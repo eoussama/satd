@@ -41,6 +41,8 @@ add the advance of every byte, up to the next space, the next tilde or the end o
 
 A piece is at most one token followed by a run of glyphs. Tokens have no width. The run ends at a space, at the end of the text, and also at the next tilde.
 
+The measure is taken on a copy of the text that holds at most 399 bytes, counted from the cursor. A run of glyphs that goes on past that is measured only as far as the copy reaches.
+
 ## The loop
 
 ```text
@@ -105,6 +107,8 @@ While `first` is true the width test is skipped. A word that is wider than the l
 If the limit is already behind the start of the line, every line gets exactly one piece. That is the case for left aligned text whose `sizeX` is smaller than its `x`.
 
 There is one exception. `first` is cleared by any piece that is put on the line, even one with no width. When a line starts with two tokens side by side, such as `~r~~h~Hello`, the first round measures 0 and clears `first`. If `Hello` is then too wide, the line ends at once with nothing but the two tokens on it. The text gets an empty line on top, and its box is one line taller.
+
+A space where a line starts does the same. A space by itself is a piece with no width: it is put on the line, it clears `first`, and its advance is added to `w`. So a text that begins with a space can get an empty line on top, and so can a line that starts at the second of two spaces in a row.
 
 ### A space is counted with the word before it
 
@@ -241,11 +245,11 @@ The same text and sizes, right aligned at (600, 100), with `R` at 0. `X = 1800` 
 | Rule                                                          | Known from | Where                                                                                          |
 | ------------------------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------- |
 | Start value and limit per alignment                           | source     | `gta-m` `font.cpp` (`ProcessCurrentString`); `gta-r` `Font.cpp`                                |
-| The measure of a piece                                        | source     | `gta-m` `font.cpp` (`GetStringWidth`, `GetNextSpace`)                                          |
+| The measure of a piece, and its copy of 399 bytes             | source     | `gta-m` `font.cpp` (`GetStringWidth`, `GetNextSpace`), `font.h`                                |
 | The loop, the width test and `first`                          | source     | `gta-m` `font.cpp` (`ProcessCurrentString`); `gta-r` `Font.cpp`                                |
 | Where each line is drawn                                      | source     | `gta-m` `font.cpp` (`ProcessCurrentString`)                                                    |
 | The advance of a space includes the outline                   | source     | `gta-m` `font.cpp` (`GetCharacterSize`)                                                        |
-| Two tokens side by side clear `first`                         | derived    | Follows from `GetStringWidth` and the loop. Not seen in game                                   |
+| Two tokens side by side, or a space, clear `first`            | derived    | Follows from `GetStringWidth` and the loop. Not seen in game                                   |
 | A line ending in a space, and the half space shift            | derived    | Follows from the loop. Not seen in game                                                        |
 | A string ending in a space loses its last line                | source     | `gta-m` `font.cpp` and `gta-r` `Font.cpp` agree. Not seen in game                              |
 | open.mp removes spaces at the end                             | source     | `omp` `Server/Components/TextDraws/textdraw.hpp` (`trimText`)                                  |

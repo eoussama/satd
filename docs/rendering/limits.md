@@ -114,7 +114,7 @@ The editor points these out without calling them errors.
 | A character the font has no glyph for                     | A gap, or another character                 | [Text](text.md)                            |
 | `{RRGGBB}` in a text                                      | It is drawn as letters                      | [Inline tokens](tokens.md)                 |
 | A new line token written longer than `~n~`                | The line is cut in the wrong place          | [Line breaking and alignment](layout.md)   |
-| Two tokens side by side before a long first word          | An empty line on top                        | [Line breaking and alignment](layout.md)   |
+| Two tokens side by side, or a space, before a long word   | An empty line on top                        | [Line breaking and alignment](layout.md)   |
 | `~h~` as the last color token before a line end           | Every further line is lighter               | [Inline tokens](tokens.md)                 |
 | In fonts 2 and 3, a line that ends in a token             | An extra glyph from off the sheet is drawn  | [Inline tokens](tokens.md)                 |
 | An outline on text that wraps or is centered              | The text is wider than without it           | [Outline and shadow](outline-shadow.md)    |
