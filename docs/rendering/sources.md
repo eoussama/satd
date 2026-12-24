@@ -87,8 +87,32 @@ None of these decides a rule. They are other people's readings of the same game,
 
 | Key               | What it is                                                                                                                                                           | License                 | Note                                                                                                                                     |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `leonardo541`     | [Leonardo541/TextDrawEditor](https://github.com/Leonardo541/TextDrawEditor/tree/51fd815ab21799fd476834cb29745229192293d7)                                            | MIT                     | Same atlas cells, width tables, line pitch and box padding. It has the two fixed widths swapped, and its own model of right aligned text |
+| `leonardo541`     | [Leonardo541/TextDrawEditor](https://github.com/Leonardo541/TextDrawEditor/tree/51fd815ab21799fd476834cb29745229192293d7)                                            | MIT                     | Same sheet cells, width tables, line pitch and box padding. It has the two fixed widths swapped, and its own model of right aligned text |
 | `sa-map-studio`   | [Walter-Correa/SA-Map-Studio](https://github.com/Walter-Correa/SA-Map-Studio/tree/462570477bc0e83ecdee40fe2c3c284eaec1ec01), `compile-sources/js/editor/tdrender.js` | MPL-2.0                 | Reads the player's own font files and follows the same font rules on a 640 by 448 canvas                                                 |
 | `samp-web`        | [Count-Saint-Germain/SA-MP-Web](https://github.com/Count-Saint-Germain/SA-MP-Web/tree/c7f3b73329b968375f30d6b9e6dd2ede9b89cff9)                                      | AGPL-3.0 and Apache-2.0 | Its tests assert a line pitch of 9 and a box padding of 4                                                                                |
 | `pawn-playground` | [xarutadas/pawn-playground](https://github.com/xarutadas/pawn-playground/tree/93a6b64634543d9c99bc333b442dcce509800869), `web/model3d.js`                            | MIT                     | Its model preview guesses the camera. Listed for where it differs                                                                        |
 | `progress2`       | [Southclaws/progress2](https://github.com/Southclaws/progress2/tree/c36a769380595318b9389292207747b922d6c7d2), `progress2.inc`                                       | None stated             | A widely used progress bar include. Its box height formula is one of the community formulas the code contradicts                         |
+
+## What each part rests on
+
+The table at the end of each part names the file behind each rule. This is the short form.
+
+| Part                                                         | Sources                                                                                                                                        |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| [The canvas](canvas.md)                                      | `gta-m`, `gta-r`, `samp-r3`, `samp-r4`, `samp-r5`, `resamp`, `samp-2008`, `libsamp`, `omp-docs`                                                |
+| [One primitive, many looks](properties.md)                   | `gta-m`, `samp-r3`, `samp-r4`, `samp-r5`, `resamp`, `samp-2008`, `omp`, `omp-sdk`                                                              |
+| [Text](text.md)                                              | `gta-m`, `gta-r`, `samp-r3`, `samp-r4`, `samp-r5`, `samp-dashr`, `samp-2008`, `libsamp`, `omp-sdk`, `stock`, `leonardo541`                     |
+| [Line breaking and alignment](layout.md)                     | `gta-m`, `gta-r`, `samp-r3`, `samp-r4`, `samp-r5`, `samp-2008`, `omp`, `omp-docs`, `leonardo541`                                               |
+| [The box](box.md)                                            | `gta-m`, `gta-r`, `samp-r3`, `leonardo541`, `samp-web`                                                                                         |
+| [Outline and shadow](outline-shadow.md)                      | `gta-m`, `gta-r`, `samp-r3`, `samp-r5`, `samp-2008`, `libsamp`, `omp`                                                                          |
+| [Inline tokens](tokens.md)                                   | `gta-m`, `gta-r`, `samp-r3`, `samp-dashr`, `libsamp`, `omp-docs`, `sa-map-studio`                                                              |
+| [Sprites](sprites.md)                                        | `gta-m`, `gta-r`, `samp-r3`, `samp-r4`, `samp-r5`, `omp-docs`                                                                                  |
+| [Model previews](previews.md)                                | `gta-r`, `samp-r3`, `samp-r4`, `samp-r5`, `resamp`, `samp-2008`, `libsamp`, `samp-mobile`, `omp`, `omp-docs`                                   |
+| [Draw order](order.md)                                       | `gta-m`, `gta-r`, `samp-r3`, `samp-r4`, `samp-2008`, `libsamp`, `omp`, `omp-sdk`                                                               |
+| [Sampling](sampling.md)                                      | `gta-m`, `gta-r`, `samp-r3`, `samp-r5`, `stock`                                                                                                |
+| [The click area](selection.md)                               | `samp-r3`, `samp-r4`, `samp-r5`, `omp-docs`                                                                                                    |
+| [Validation and limits](limits.md)                           | `gta-m`, `samp-r3`, `samp-r4`, `samp-r5`, `resamp`, `samp-2008`, `omp`, `omp-sdk`, `omp-stdlib`, `omp-docs`                                    |
+| [Differences and targets](targets.md)                        | `gta-m`, `gta-android`, `samp-r3`, `samp-r4`, `samp-r5`, `resamp`, `samp-2008`, `libsamp`, `samp-mobile`, `omp`, `omp-stdlib`, `sa-map-studio` |
+| [What the documentation and folklore get wrong](folklore.md) | `gta-r`, `omp-docs`, `leonardo541`, `progress2`, `pawn-playground`                                                                             |
+
+[Still unknown](unknowns.md) adds no rule of its own. Each of its rows comes from one of the parts above.
