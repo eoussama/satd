@@ -1,9 +1,35 @@
+import type { IHistory, IHistoryEntry } from "../../src/types/history.type.ts";
+
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_HISTORY_LIMIT } from "../../src/consts/history.const.ts";
-import { createHistory } from "../../src/helpers/history.helper.ts";
+import { createHistory, record } from "../../src/helpers/history.helper.ts";
 
 
+
+/**
+ * @description
+ * List the points of a timeline that steps without a label led to
+ *
+ * @param states - The states of the points, in order
+ * @returns The points
+ */
+function unlabeled(...states: Array<string>): Array<IHistoryEntry<string>> {
+  return states.map(state => ({ state, label: null }));
+}
+
+/**
+ * @description
+ * Create a history at a state, between the states before it and the ones undone after it
+ *
+ * @param past - The states before the present, the oldest first
+ * @param present - The state the history is at
+ * @param future - The states that were undone, the next one to redo first
+ * @returns The history
+ */
+function historyAt(past: Array<string>, present: string, future: Array<string> = []): IHistory<string> {
+  return { ...createHistory(present), past: unlabeled(...past), future: unlabeled(...future) };
+}
 
 describe("createHistory", () => {
   it("should start at the state it is given, with nothing before or after it", () => {
@@ -40,5 +66,93 @@ describe("createHistory", () => {
     expect(createHistory("a", -1).limit).toBe(0);
     expect(createHistory("a", -Infinity).limit).toBe(0);
     expect(createHistory("a", Number.NaN).limit).toBe(0);
+  });
+});
+
+describe("record", () => {
+  it("should put the new state after the present, which it keeps to go back to", () => {
+    const history = record(createHistory("a"), "b");
+
+    expect(history).toEqual(historyAt(["a"], "b"));
+  });
+
+  it("should keep the states in the order they were recorded", () => {
+    const history = record(record(record(createHistory("a"), "b"), "c"), "d");
+
+    expect(history).toEqual(historyAt(["a", "b", "c"], "d"));
+  });
+
+  it("should keep the new state by reference", () => {
+    const state = { name: "Speedometer" };
+
+    expect(record(createHistory({ name: "Untitled" }), state).present.state).toBe(state);
+  });
+
+  it("should call the step what it is told to", () => {
+    const history = record(record(createHistory("a"), "b", { label: "Move" }), "c", { label: "Resize" });
+
+    expect(history.past).toEqual([{ state: "a", label: null }, { state: "b", label: "Move" }]);
+    expect(history.present).toEqual({ state: "c", label: "Resize" });
+  });
+
+  it("should leave a step it is told no label for without one", () => {
+    expect(record(createHistory("a"), "b").present.label).toBeNull();
+    expect(record(createHistory("a"), "b", {}).present.label).toBeNull();
+    expect(record(createHistory("a"), "b", { label: undefined }).present.label).toBeNull();
+    expect(record(createHistory("a"), "b", { label: null }).present.label).toBeNull();
+  });
+
+  it("should forget what was undone", () => {
+    expect(record(historyAt(["a"], "b", ["c", "d"]), "e")).toEqual(historyAt(["a", "b"], "e"));
+  });
+
+  it("should change nothing when the state is the present one", () => {
+    const history = historyAt(["a"], "b", ["c"]);
+
+    expect(record(history, "b", { label: "Move" })).toBe(history);
+  });
+
+  it("should tell states apart by identity, not by what they hold", () => {
+    const history = record(createHistory({ x: 1 }), { x: 1 });
+
+    expect(history.past).toHaveLength(1);
+  });
+
+  it("should take a state of null or undefined as any other", () => {
+    const history = record(record(createHistory<string | null | undefined>("a"), null), undefined);
+
+    expect(history.past.map(entry => entry.state)).toEqual(["a", null]);
+    expect(history.present.state).toBeUndefined();
+    expect(record(history, undefined)).toBe(history);
+  });
+
+  it("should drop the oldest step beyond the limit, and never the present", () => {
+    const full = record(record(createHistory("a", 2), "b"), "c");
+
+    expect(full.past).toEqual(unlabeled("a", "b"));
+    expect(record(full, "d")).toEqual({ ...historyAt(["b", "c"], "d"), limit: 2 });
+    expect(record(record(full, "d"), "e")).toEqual({ ...historyAt(["c", "d"], "e"), limit: 2 });
+  });
+
+  it("should keep only the present when the limit keeps no step", () => {
+    const history = record(record(createHistory("a", 0), "b"), "c");
+
+    expect(history).toEqual({ ...historyAt([], "c"), limit: 0 });
+  });
+
+  it("should keep every step when the limit is Infinity", () => {
+    const states = Array.from({ length: 500 }, (_, index) => `${index}`);
+    const history = states.reduce((timeline, state) => record(timeline, state), createHistory("start", Infinity));
+
+    expect(history.past).toHaveLength(500);
+    expect(history.past[0]?.state).toBe("start");
+  });
+
+  it("should leave the history it is given as it was", () => {
+    const history = historyAt(["a"], "b", ["c"]);
+
+    record(history, "d", { label: "Move" });
+
+    expect(history).toEqual(historyAt(["a"], "b", ["c"]));
   });
 });

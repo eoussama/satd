@@ -1,4 +1,4 @@
-import type { IHistory } from "../types/index.ts";
+import type { IHistory, IRecordOptions } from "../types/index.ts";
 
 import { DEFAULT_HISTORY_LIMIT } from "../consts/index.ts";
 
@@ -20,5 +20,33 @@ export function createHistory<T>(state: T, limit: number = DEFAULT_HISTORY_LIMIT
     present: { state, label: null },
     future: [],
     limit: limit >= 0 ? Math.floor(limit) : 0,
+  };
+}
+
+/**
+ * @description
+ * Record a new state as a step after the present.
+ * The steps that were undone are forgotten, and the oldest step is dropped when the history would hold more than its limit.
+ * Recording the state the history is already at changes nothing.
+ *
+ * @param history - The history to record in
+ * @param state - The new state
+ * @param options - What the step is called
+ * @returns The history at the new state, or the same history when the state is the present one
+ */
+export function record<T>(history: IHistory<T>, state: T, options: IRecordOptions = {}): IHistory<T> {
+  const { label = null } = options;
+
+  if (Object.is(state, history.present.state)) {
+    return history;
+  }
+
+  const past = [...history.past, history.present];
+
+  return {
+    past: past.slice(Math.max(0, past.length - history.limit)),
+    present: { state, label },
+    future: [],
+    limit: history.limit,
   };
 }
