@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1672 512" role="img" aria-label="SATD">
+  <title>SATD</title>
+  <!-- mark -->
+  <path fill="#161d2e" stroke="#736fee" stroke-width="64" d="M64 64 H288 A160 160 0 0 1 448 224 V288 A160 160 0 0 1 288 448 H64 Z"/>
+  <path fill="#ffffff" d="M160 160 H352 V220 H288 V360 H224 V220 H160 Z"/>
+  <g fill="#ffffff" stroke="#736fee" stroke-width="20">
+    <rect x="22" y="22" width="84" height="84"/>
+    <rect x="22" y="406" width="84" height="84"/>
+    <rect x="406" y="214" width="84" height="84"/>
+  </g>
+  <!-- wordmark S A T D: cap height 320 (the height of the box interior), stems 64 -->
+  <g transform="translate(600 96)" fill="#736fee">
+    <path d="M210 0 H93 A93 93 0 0 0 93 186 H137 A36 36 0 0 1 137 258 H9 V320 H137 A98 98 0 0 0 137 124 H93 A31 31 0 0 1 93 62 H210 Z"/>
+    <path transform="translate(259 0)" fill-rule="evenodd" d="M0 320 L113 0 H175 L288 320 H221 L199.81 260 H88.19 L67 320 Z M107.26 206 L144 101.95 L180.74 206 Z"/>
+    <path transform="translate(507 0)" d="M0 0 H252 V60 H158 V320 H94 V60 H0 Z"/>
+    <path transform="translate(788 0)" fill-rule="evenodd" d="M0 0 H136 A136 136 0 0 1 272 136 V184 A136 136 0 0 1 136 320 H0 Z M64 60 V260 H136 A72 76 0 0 0 208 184 V136 A72 76 0 0 0 136 60 Z"/>
+  </g>
+</svg>
