@@ -135,7 +135,15 @@ One of the sources treats slot 208 as a blank and draws nothing for it. The deco
 
 In fonts 0 and 1 every byte has a defined result, because an `id` above 155 is a blank.
 
-In fonts 2 and 3, bytes below 32 and bytes above 239 give an `id` of 208 or more that the remap leaves alone. The game then reads past its sheets and its width tables. The editor treats those bytes as invalid in fonts 2 and 3.
+In fonts 2 and 3, bytes below 32 and bytes above 239 give an `id` of 208 or more that the remap leaves alone. The game checks such an `id` against neither its sheets nor its width tables.
+
+| `id`       | Byte                | Drawn                                                                               | Width read                                                                                        |
+| ---------- | ------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| 208        | 240                 | Font 2: a rectangle from below the sheet. Font 3: slot 0, like its exclamation mark | The width of slot 208, which the table has                                                        |
+| 209        | 241                 | A rectangle from below the sheet                                                    | The table's own fixed width, which is kept right after it                                         |
+| 210 to 255 | 242 to 255, 0 to 31 | A rectangle from below the sheet                                                    | Font 2: the widths of slots 0 to 45 of table 1, which lies right after table 0. Font 3: not known |
+
+A rectangle from below the sheet is `32 * Sx` wide and `16 * Sy` high, as for any slot from 192 on. Font 3 reads the width of an `id` from 210 on in the memory that follows both tables, which holds no font data. The editor treats all these bytes as invalid in fonts 2 and 3.
 
 The font code itself makes such an `id` in one case, which no check on the text can catch: after a token that ends a line it prints `id` 224. See [Inline tokens](tokens.md).
 
@@ -377,6 +385,7 @@ About 31.5 by 37.8 texels are spread over 46.08 by 27 pixels. The glyph is stret
 | `id`, the blank, the rule for fonts 0 and 1                 | source       | `gta-m` `font.cpp` (`RenderFontBuffer`, `GetCharacterSize`, `RemapCharacterWithoutGraphic`)                                                                           |
 | The remap of fonts 2 and 3                                  | source       | `gta-m` `font.cpp` (`FindSubFontCharacter`); `gta-r` `Font.cpp`                                                                                                       |
 | Slot 208 draws slot 0 in font 3                             | source, file | `gta-m` `font.cpp` (`PrintChar`), which its project records as matched; `stock` `models/fonts.txd`, where slot 0 of `font1` holds the glyph. `gta-r` makes it a blank |
+| What an `id` of 208 or more draws and reads                 | source       | `gta-m` `font.cpp` (`PrintChar`, `GetRenderedCharacterWidth`), `font.h` (the record of 210 bytes, two of them in a row)                                               |
 | Accented letters at bytes 128 to 175, and no other alphabet | source, file | `gta-m` `font.cpp` (the table that maps Latin-1 to these bytes); `stock` `data/fonts.dat` comments and `models/fonts.txd`                                             |
 | Cells that do not hold their character, empty cells         | file         | `stock` `models/fonts.txd`, decoded and read by eye                                                                                                                   |
 | Rectangle size and the sampled part of the cell             | source       | `gta-m` `font.cpp` (`PrintChar`), `font.h`                                                                                                                            |
