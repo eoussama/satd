@@ -600,7 +600,7 @@ The importer works on statements, not on lines. It must first remove comments fr
 | Constants the file defines               | `#define HUD_X 320.0`, `const HUD_FONT = 1;`, an enum member used as an index                                                                                                                                         |
 | Constant arithmetic on those             | `HUD_X + 12.0`, `(HUD_W / 2.0)`, `float(3)`                                                                                                                                                                           |
 | Wrapper functions around the natives     | A known name with a prefix ending in `_` or a suffix starting with `Ex` or `_`, such as `my_TextDrawCreate` or `CreatePlayerTextDrawEx`                                                                               |
-| The names of the streamer plugin         | `CreateDynamicTextDraw`, `DynamicTextDrawColour`, `CreateDynamicPlayerTextDraw`                                                                                                                                       |
+| The names of the streamer plugin         | `CreateDynamicTextDraw`, `DynamicTextDrawColour`, `DynPlayerTextSetProportional`: see [The streamer plugin's names](#the-streamer-plugins-names)                                                                      |
 | Strings in every form                    | `"text"`, the packed form `!"text"`, the raw form `\"text"`, the escapes listed above, two strings side by side, which the community compiler joins, and `#NAME` between them, which inserts the text of a definition |
 | A setter for a handle created elsewhere  | Setters in a function other than the one that creates                                                                                                                                                                 |
 
@@ -609,6 +609,26 @@ A setter belongs to the TextDraw whose handle expression it names. When a handle
 Declarations are not calls: a line that starts with `native`, `forward`, `stock`, `public` or `static` and then names one of these functions declares a wrapper, and so does a `#define`.
 
 When a setter appears twice for one handle, the last one before the show wins in the game, and the importer keeps both statements.
+
+### The streamer plugin's names
+
+The include of the textdraw streamer plugin redefines the ordinary names as macros over natives of its own. A script that uses the plugin therefore still reads `TextDrawCreate` and `PlayerTextDrawColor`, and the importer needs nothing more for it.
+
+A script can also call the plugin's natives by their own names. They take the same arguments in the same order. All but the creates and the set-strings take two more at the end, a file name and a line number, which the macros fill in and the importer must skip.
+
+The global names are regular: `CreateDynamicTextDraw`, `DestroyDynamicTextDraw`, and for the rest `DynamicTextDraw` in the place of `TextDraw`, as in `DynamicTextDrawLetterSize` and `DynamicTextDrawSetPreviewVehCol`. The colors exist in the `Colour` spelling only.
+
+The per-player names are `CreateDynamicPlayerTextDraw`, `DestroyDynamicPlayerTextDraw`, and for the rest `DynamicPlayerTextDraw` in the place of `PlayerTextDraw`, with seven exceptions:
+
+| Ordinary name                    | The plugin's native               |
+| -------------------------------- | --------------------------------- |
+| `PlayerTextDrawBoxColour`        | `DynamicPlayerTextDrawBoxColor`   |
+| `PlayerTextDrawBackgroundColour` | `DynamicPlayerTextDrawBGColour`   |
+| `PlayerTextDrawSetProportional`  | `DynPlayerTextSetProportional`    |
+| `PlayerTextDrawSetSelectable`    | `DynamicPlayerTextDrawSelectable` |
+| `PlayerTextDrawSetPreviewModel`  | `DynamicPlayerTextDrawSetPrevMdl` |
+| `PlayerTextDrawSetPreviewRot`    | `DynamicPlayerTextDrawSetPrevRot` |
+| `PlayerTextDrawSetPreviewVehCol` | `DynamicPlayerTextDrawPrevVehCol` |
 
 ### What it must mark as computed and leave untouched
 
