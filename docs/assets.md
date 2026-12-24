@@ -114,7 +114,7 @@ A text file that holds, for each of two font tables, the width of every glyph. T
 
 ### Format
 
-The file is read line by line. Before a line is looked at, every control character and every comma in it becomes a space, and leading spaces are dropped.
+The file is read line by line, a line being at most 511 bytes; a longer one is read in pieces. Before a line is looked at, every byte below 32, every byte from 128 up and every comma in it becomes a space, and leading spaces are dropped. The bytes from 128 up are part of that because the game compares each byte as a signed number; the stock file has 145 of them, all in comments.
 
 | Line                        | Meaning                                                                              |
 | --------------------------- | ------------------------------------------------------------------------------------ |
@@ -124,8 +124,11 @@ The file is read line by line. Before a line is looked at, every control charact
 | `[PROP]`                    | The next 26 lines hold 8 integers each: the 208 proportional widths, in order        |
 | `[UNPROP]`                  | The next line holds one integer: the width used when proportional is off             |
 | `[REPLACEMENT_SPACE_CHAR]`  | The next line holds one integer, kept after the 208 widths                           |
+| Anything else               | Ignored                                                                              |
 
-The value lines are taken as they come: the game does not skip a comment or an empty line between a section name and its values, or inside the 26 lines of `[PROP]`. Whatever follows the integers on a line is ignored, which is how the stock file carries a comment on every row. Integers are separated by spaces or tabs. Every value is stored in one unsigned byte.
+A section name is the first word of its line and must match exactly, capitals and brackets included; what follows it on the line is ignored. The value lines are taken as they come: the game does not skip a comment or an empty line between a section name and its values, or inside the 26 lines of `[PROP]`. Whatever follows the integers on a line is ignored, which is how the stock file carries a comment on every row. Integers are separated by spaces or tabs, and by commas, since those have become spaces. Every value is stored in one unsigned byte.
+
+A value line with fewer integers than its section asks for does not stop the game: it keeps the numbers the line before left behind. A parser must not copy that; such a line is an error.
 
 The stock file has this shape:
 
@@ -171,7 +174,7 @@ Which fixed width goes with which table is a trap. Another editor, whose tables 
 A parser should read the way the game does and then check what it got:
 
 - Both tables 0 and 1 are present, and no other.
-- Each has exactly 208 widths, a fixed width and a replacement space value.
+- Each has exactly 208 widths, a fixed width and a replacement space value, and every value line held all its integers.
 - Every value is an integer from 0 to 255.
 - `[TOTAL_FONTS]`, when present, says 2. A different number is worth a warning, not a refusal, since the game ignores it.
 
