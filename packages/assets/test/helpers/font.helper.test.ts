@@ -3,8 +3,11 @@ import type { ITexture } from "../../src/types/texture.type.ts";
 import { describe, expect, it } from "vitest";
 
 import { EAssetErrorCode } from "../../src/enums/asset-error-code.enum.ts";
+import { EFontDictionaryKind } from "../../src/enums/font-dictionary-kind.enum.ts";
 import { ETextureFormat } from "../../src/enums/texture-format.enum.ts";
-import { toAlphaMap } from "../../src/helpers/font.helper.ts";
+import { identifyFonts, toAlphaMap } from "../../src/helpers/font.helper.ts";
+import { parseTextureDictionary } from "../../src/helpers/texture-dictionary.helper.ts";
+import { buildDictionary, buildTexture } from "../builders/texture-dictionary.builder.ts";
 
 
 
@@ -23,7 +26,8 @@ const WHITE_BLOCK_ALPHA = [0, 17, 34, 51, 68, 85, 102, 119, 136, 153, 170, 187, 
 
 /**
  * @description
- * Create a sheet as the stock file has them: 512 by 512, DXT3, one level that holds nothing
+ * Create a sheet as the stock file has them: 512 by 512, DXT3, one level.
+ * Its level is as long as a stock one and holds nothing, since what a dictionary is told as goes by headers alone.
  *
  * @param name - The name of the sheet
  * @param init - Whatever differs from a stock sheet
@@ -136,5 +140,66 @@ describe("toAlphaMap", () => {
     expect(map).toBeNull();
     expect(toAlphaMap(makeSmall(null, 4, 4, WHITE_BLOCK))[0]?.code).toBe(EAssetErrorCode.UNSUPPORTED_FORMAT);
     expect(toAlphaMap(makeSheet("font1", { levels: [] }))[0]?.code).toBe(EAssetErrorCode.MISSING_LEVEL);
+  });
+});
+
+describe("identifyFonts", () => {
+  it("should tell a dictionary with the two sheets of the stock file, in its order, as stock", () => {
+    expect(identifyFonts({ textures: [makeSheet("font2"), makeSheet("font1")] })).toBe(EFontDictionaryKind.STOCK);
+  });
+
+  it("should tell a file built like the stock one as stock once it is read", () => {
+    const level = new Uint8Array(262144);
+    const sheets = ["font2", "font1"].map(name => buildTexture({ name, width: 512, height: 512, levels: [level] }));
+    const [error, dictionary] = parseTextureDictionary(buildDictionary(sheets));
+
+    expect(error).toBeNull();
+    expect(identifyFonts(dictionary ?? { textures: [] })).toBe(EFontDictionaryKind.STOCK);
+  });
+
+  it("should tell a dictionary that lacks a sheet as not a fonts.txd", () => {
+    expect(identifyFonts({ textures: [] })).toBe(EFontDictionaryKind.NOT_FONTS);
+    expect(identifyFonts({ textures: [makeSheet("font1")] })).toBe(EFontDictionaryKind.NOT_FONTS);
+    expect(identifyFonts({ textures: [makeSheet("font2")] })).toBe(EFontDictionaryKind.NOT_FONTS);
+    expect(identifyFonts({ textures: [makeSheet("font2"), makeSheet("font3")] })).toBe(EFontDictionaryKind.NOT_FONTS);
+    expect(identifyFonts({ textures: [makeSheet("radar_zero"), makeSheet("fist")] })).toBe(EFontDictionaryKind.NOT_FONTS);
+  });
+
+  it("should tell a dictionary that has the two sheets in the other order as modified", () => {
+    expect(identifyFonts({ textures: [makeSheet("font1"), makeSheet("font2")] })).toBe(EFontDictionaryKind.MODIFIED);
+  });
+
+  it("should tell a dictionary whose sheets are named in another case as modified, since the game finds them all the same", () => {
+    expect(identifyFonts({ textures: [makeSheet("FONT2"), makeSheet("font1")] })).toBe(EFontDictionaryKind.MODIFIED);
+    expect(identifyFonts({ textures: [makeSheet("font2"), makeSheet("Font1")] })).toBe(EFontDictionaryKind.MODIFIED);
+  });
+
+  it("should tell a dictionary that has another texture beside the two sheets as modified", () => {
+    expect(identifyFonts({ textures: [makeSheet("font2"), makeSheet("font1"), makeSheet("font3")] })).toBe(EFontDictionaryKind.MODIFIED);
+    expect(identifyFonts({ textures: [makeSheet("font2"), makeSheet("font1"), makeSheet("font1")] })).toBe(EFontDictionaryKind.MODIFIED);
+  });
+
+  it("should tell a dictionary whose sheets differ from the stock ones in anything their header says as modified", () => {
+    const changes: ReadonlyArray<Partial<ITexture>> = [
+      { maskName: "font1m" },
+      { filterMode: 2 },
+      { addressU: 3 },
+      { addressV: 3 },
+      { rasterFormat: 0x8300 },
+      { d3dFormat: 0x35545844 },
+      { width: 1024 },
+      { height: 1024 },
+      { depth: 32 },
+      { hasAlpha: false },
+      { format: ETextureFormat.DXT5 },
+      { levels: [] },
+      { levels: [{ width: 512, height: 512, data: new Uint8Array(262144) }, { width: 256, height: 256, data: new Uint8Array(65536) }] },
+      { levels: [{ width: 512, height: 512, data: new Uint8Array(262145) }] },
+    ];
+
+    for (const change of changes) {
+      expect(identifyFonts({ textures: [makeSheet("font2", change), makeSheet("font1")] }), JSON.stringify(Object.keys(change))).toBe(EFontDictionaryKind.MODIFIED);
+      expect(identifyFonts({ textures: [makeSheet("font2"), makeSheet("font1", change)] }), JSON.stringify(Object.keys(change))).toBe(EFontDictionaryKind.MODIFIED);
+    }
   });
 });
