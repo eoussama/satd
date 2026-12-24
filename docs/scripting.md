@@ -514,14 +514,15 @@ Three of these values equal the engine default: the background color, font 1 and
 
 The text of a TextDraw is a sequence of bytes, and the game's fonts give each byte a glyph of their own. Bytes 32 to 126 are close to ASCII. The accented letters are not where any Windows or ISO character set has them:
 
-| Bytes      | Glyphs                                        |
-| ---------- | --------------------------------------------- |
-| 128 to 150 | À Á Â Ä Æ Ç È É Ê Ë Ì Í Î Ï Ò Ó Ô Ö Ù Ú Û Ü ß |
-| 151 to 172 | à á â ä æ ç è é ê ë ì í î ï ò ó ô ö ù ú û ü   |
-| 173 to 175 | Ñ ñ ¿                                         |
-| 94 and 64  | ¡, in the places of `^` and `@`               |
+| Bytes      | Glyphs                                                    |
+| ---------- | --------------------------------------------------------- |
+| 128 to 150 | À Á Â Ä Æ Ç È É Ê Ë Ì Í Î Ï Ò Ó Ô Ö Ù Ú Û Ü ß             |
+| 151 to 172 | à á â ä æ ç è é ê ë ì í î ï ò ó ô ö ù ú û ü               |
+| 173 to 175 | Ñ ñ ¿                                                     |
+| 94         | ¡, in the place of `^`                                    |
+| 64         | In the place of `@`: ¡ in font 0, a solid block in font 1 |
 
-So to show `ñ` a script must contain byte 174, which in the Windows character set cp1252 is the sign `®`. Scripts either contain such stand-ins or pass their texts through a conversion table; the TypeScript runtime Infernus ships one, and it agrees with the table above for every letter it covers. Not every font has every glyph: in the stock atlas the cell for ¿ is empty in font 0. Which glyphs each font has is the renderer's subject; the exporter needs the mapping from the characters the user typed to these bytes, and the importer needs its inverse.
+So to show `ñ` a script must contain byte 174, which in the Windows character set cp1252 is the sign `®`. Scripts either contain such stand-ins or pass their texts through a conversion table; the TypeScript runtime Infernus ships one, and it agrees with the table above for every letter it covers. Not every font has every glyph: in the stock atlas the cell for ¿ is empty in font 0, and byte 64 is ¡ in font 0 only, which is the byte Infernus writes for it. For the accented letters the table is the game's own conversion table, and the atlas agrees with it wherever it was looked at. The comments in `fonts.dat` do not: read as cp1252 they name Ã and ã at bytes 131 and 154, where the game's table and the atlas have Ä and ä. Which glyphs each font has is the renderer's subject; the exporter needs the mapping from the characters the user typed to these bytes, and the importer needs its inverse.
 
 How a byte gets from the source file into the compiled script depends on the file's encoding, and the compiler decides the encoding by itself. It reads the whole file first; if every byte sequence in it is valid UTF-8, it treats the file as UTF-8 and turns each character of a string into its Unicode number. Otherwise it takes each byte as it is. The server then keeps the low 8 bits of each cell of the string.
 
