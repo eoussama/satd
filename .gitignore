@@ -1,36 +1,30 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+# Env
+.env*
+!.env.example
 
-# dependencies
-/node_modules
-/.pnp
-.pnp.js
+# Dependencies
+node_modules/
 
-# testing
-/coverage
+# Build output
+dist/
+build/
 
-# next.js
-/.next/
-/out/
+# Tool caches
+.eslintcache
+coverage/
 
-# production
-/build
+# Test reports
+playwright-report/
+test-results/
 
-# misc
+# Logs
+*.log
+
+# OS
 .DS_Store
-*.pem
+Thumbs.db
 
-# debug
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.pnpm-debug.log*
-
-# local env files
-*.env
-
-# vercel
-.vercel
-
-# typescript
-*.tsbuildinfo
-next-env.d.ts
+# Editors
+.idea/
+.vscode/
+*.swp
