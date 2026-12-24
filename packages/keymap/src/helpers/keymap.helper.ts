@@ -1,6 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 
-import type { ICommandDefault, IShortcut, TKeymap, TOverrides } from "../types/index.ts";
+import type { IBinding, ICommandDefault, IConflict, IShortcut, TKeymap, TOverrides } from "../types/index.ts";
 
 import { findOverride } from "./overrides.helper.ts";
 import { isSameShortcut } from "./shortcut.helper.ts";
@@ -51,4 +51,24 @@ export function resolveCommand(keymap: TKeymap, shortcut: IShortcut, context: TN
   const binding = bound.find(candidate => candidate.context === context) ?? bound.find(candidate => candidate.context === null);
 
   return binding?.command ?? null;
+}
+
+/**
+ * @description
+ * Find the shortcuts that more than one command has in one context, each of which can only run the first of them.
+ * A shortcut that one command has in a context and another has without one is no conflict:
+ * the command of the context is the one meant to run there.
+ *
+ * @param keymap - The keymap to look in
+ * @returns The conflicts, in the order the keymap comes to their shortcuts
+ */
+export function findConflicts(keymap: TKeymap): ReadonlyArray<IConflict> {
+  return keymap.flatMap((binding, index) => {
+    const shares = (other: IBinding): boolean => other.context === binding.context && isSameShortcut(other.shortcut, binding.shortcut);
+    const commands = [...new Set(keymap.filter(shares).map(other => other.command))];
+
+    return keymap.findIndex(shares) === index && commands.length > 1
+      ? [{ shortcut: binding.shortcut, context: binding.context, commands }]
+      : [];
+  });
 }

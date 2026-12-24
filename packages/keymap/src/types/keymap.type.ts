@@ -63,3 +63,28 @@ export interface IBinding {
  * The bindings are in the order of the defaults, and those of one command in the order of its shortcuts.
  */
 export type TKeymap = ReadonlyArray<IBinding>;
+
+/**
+ * @description
+ * A conflict: a shortcut that more than one command has in one context, where it can only run the first of them
+ */
+export interface IConflict {
+
+  /**
+   * @description
+   * The shortcut the commands share
+   */
+  readonly shortcut: IShortcut;
+
+  /**
+   * @description
+   * The context the commands share it in, or null when they are commands that have no context
+   */
+  readonly context: TNullable<string>;
+
+  /**
+   * @description
+   * The ids of the commands, two at least, in the order of the keymap: the first is the one the shortcut runs
+   */
+  readonly commands: ReadonlyArray<string>;
+}

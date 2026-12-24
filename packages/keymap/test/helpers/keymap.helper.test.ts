@@ -3,7 +3,7 @@ import type { IShortcut } from "../../src/types/shortcut.type.ts";
 
 import { describe, expect, it } from "vitest";
 
-import { createKeymap, findShortcuts, resolveCommand } from "../../src/helpers/keymap.helper.ts";
+import { createKeymap, findConflicts, findShortcuts, resolveCommand } from "../../src/helpers/keymap.helper.ts";
 import { parseShortcut } from "../../src/helpers/shortcut.helper.ts";
 
 
@@ -238,5 +238,127 @@ describe("resolveCommand", () => {
     expect(resolveCommand(keymap, shortcut("f4"), "canvas")).toBe("edit.redo");
     expect(resolveCommand(keymap, shortcut("mod+y"), "canvas")).toBeNull();
     expect(resolveCommand(keymap, shortcut("mod+shift+z"), "canvas")).toBeNull();
+  });
+});
+
+describe("findConflicts", () => {
+  it("should find none where every shortcut runs one command", () => {
+    expect(findConflicts(createKeymap(DEFAULTS))).toEqual([]);
+    expect(findConflicts([])).toEqual([]);
+  });
+
+  it("should find a shortcut two commands have in the same context", () => {
+    const keymap = createKeymap([
+      { command: "edit.duplicate", shortcuts: [shortcut("mod+d")], context: "canvas" },
+      { command: "edit.undo", shortcuts: [shortcut("mod+z")], context: "canvas" },
+      { command: "selection.clear", shortcuts: [shortcut("escape"), shortcut("mod+d")], context: "canvas" },
+    ]);
+
+    expect(findConflicts(keymap)).toEqual([
+      { shortcut: shortcut("mod+d"), context: "canvas", commands: ["edit.duplicate", "selection.clear"] },
+    ]);
+  });
+
+  it("should find a shortcut two commands without a context have", () => {
+    const keymap = createKeymap([
+      { command: "help.shortcuts", shortcuts: [shortcut("?")] },
+      { command: "help.about", shortcuts: [shortcut("?")] },
+    ]);
+
+    expect(findConflicts(keymap)).toEqual([
+      { shortcut: shortcut("?"), context: null, commands: ["help.shortcuts", "help.about"] },
+    ]);
+  });
+
+  it("should tell every command that has the shortcut, the one it runs first", () => {
+    const keymap = createKeymap([
+      { command: "tool.select", shortcuts: [shortcut("v")], context: "canvas" },
+      { command: "tool.move", shortcuts: [shortcut("v")], context: "canvas" },
+      { command: "edit.paste", shortcuts: [shortcut("v")], context: "canvas" },
+    ]);
+    const [conflict] = findConflicts(keymap);
+
+    expect(conflict?.commands).toEqual(["tool.select", "tool.move", "edit.paste"]);
+    expect(resolveCommand(keymap, shortcut("v"), "canvas")).toBe(conflict?.commands[0]);
+  });
+
+  it("should find each shortcut once, in the order the keymap comes to them", () => {
+    const keymap = createKeymap([
+      { command: "one", shortcuts: [shortcut("a"), shortcut("b")], context: "canvas" },
+      { command: "two", shortcuts: [shortcut("b"), shortcut("a")], context: "canvas" },
+      { command: "three", shortcuts: [shortcut("b")], context: "canvas" },
+    ]);
+
+    expect(findConflicts(keymap)).toEqual([
+      { shortcut: shortcut("a"), context: "canvas", commands: ["one", "two"] },
+      { shortcut: shortcut("b"), context: "canvas", commands: ["one", "two", "three"] },
+    ]);
+  });
+
+  it("should find none for a shortcut two commands have in different contexts", () => {
+    const keymap = createKeymap([
+      { command: "selection.edit", shortcuts: [shortcut("enter")], context: "canvas" },
+      { command: "text.commit", shortcuts: [shortcut("enter")], context: "text" },
+    ]);
+
+    expect(findConflicts(keymap)).toEqual([]);
+  });
+
+  it("should find none for a shortcut one command has in a context and another has without one", () => {
+    const keymap = createKeymap([
+      { command: "app.close", shortcuts: [shortcut("escape")] },
+      { command: "text.cancel", shortcuts: [shortcut("escape")], context: "text" },
+    ]);
+
+    expect(findConflicts(keymap)).toEqual([]);
+  });
+
+  it("should find the same shortcut once for each context it is shared in", () => {
+    const keymap = createKeymap([
+      { command: "one", shortcuts: [shortcut("a")], context: "canvas" },
+      { command: "two", shortcuts: [shortcut("a")], context: "canvas" },
+      { command: "three", shortcuts: [shortcut("a")], context: "text" },
+      { command: "four", shortcuts: [shortcut("a")], context: "text" },
+    ]);
+
+    expect(findConflicts(keymap)).toEqual([
+      { shortcut: shortcut("a"), context: "canvas", commands: ["one", "two"] },
+      { shortcut: shortcut("a"), context: "text", commands: ["three", "four"] },
+    ]);
+  });
+
+  it("should find none for two shortcuts that hold different modifiers with the same key", () => {
+    const keymap = createKeymap([
+      { command: "edit.undo", shortcuts: [shortcut("mod+z")], context: "canvas" },
+      { command: "edit.redo", shortcuts: [shortcut("mod+shift+z")], context: "canvas" },
+      { command: "view.zoom", shortcuts: [shortcut("z")], context: "canvas" },
+    ]);
+
+    expect(findConflicts(keymap)).toEqual([]);
+  });
+
+  it("should find none for a command that has the same shortcut twice", () => {
+    const keymap = createKeymap([{ command: "edit.undo", shortcuts: [shortcut("mod+z"), shortcut("mod+z")], context: "canvas" }]);
+
+    expect(findConflicts(keymap)).toEqual([]);
+  });
+
+  it("should tell a command once that has the shared shortcut twice", () => {
+    const keymap = createKeymap([
+      { command: "edit.undo", shortcuts: [shortcut("mod+z"), shortcut("mod+z")], context: "canvas" },
+      { command: "view.zoom", shortcuts: [shortcut("mod+z")], context: "canvas" },
+    ]);
+
+    expect(findConflicts(keymap)).toEqual([
+      { shortcut: shortcut("mod+z"), context: "canvas", commands: ["edit.undo", "view.zoom"] },
+    ]);
+  });
+
+  it("should find a shortcut the user gave a command that another command has", () => {
+    const keymap = createKeymap(DEFAULTS, { "edit.undo": [shortcut("mod+z"), shortcut("mod+y")] });
+
+    expect(findConflicts(keymap)).toEqual([
+      { shortcut: shortcut("mod+y"), context: "canvas", commands: ["edit.undo", "edit.redo"] },
+    ]);
   });
 });
