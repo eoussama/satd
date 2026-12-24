@@ -2,7 +2,7 @@ import type { TNullable } from "@eoussama/core";
 
 import type { IHistory, IRecordOptions } from "../types/index.ts";
 
-import { isNil } from "@eoussama/core";
+import { isDefined, isNil } from "@eoussama/core";
 
 import { DEFAULT_HISTORY_LIMIT } from "../consts/index.ts";
 
@@ -50,7 +50,7 @@ export function record<T>(history: IHistory<T>, state: T, options: IRecordOption
     return history;
   }
 
-  if (!isNil(mergeKey) && mergeKey === history.mergeKey) {
+  if (isDefined(mergeKey) && mergeKey === history.mergeKey) {
     return { ...history, present: { state, label } };
   }
 

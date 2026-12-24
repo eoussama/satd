@@ -2,7 +2,7 @@ import type { TNullable } from "@eoussama/core";
 
 import type { IHistory } from "../types/index.ts";
 
-import { isNil } from "@eoussama/core";
+import { isDefined, isNil } from "@eoussama/core";
 
 import { record } from "./history.helper.ts";
 
@@ -24,7 +24,7 @@ import { record } from "./history.helper.ts";
  * @returns The history with the gesture open, or the same history when one already is
  */
 export function beginGesture<T>(history: IHistory<T>, label: TNullable<string> = null): IHistory<T> {
-  if (!isNil(history.gesture)) {
+  if (isDefined(history.gesture)) {
     return history;
   }
 
