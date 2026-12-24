@@ -16,7 +16,7 @@ Each source is pinned to the commit that was read.
 | `gta-r`       | [gta-reversed/gta-reversed](https://github.com/gta-reversed/gta-reversed/tree/7beed6d04dc4a113dcce06e096c1d432882896de), the game rewritten by hand from the binary            | None stated | Good and readable, with known slips in the font code. It restores only three of the four color bytes after a shadow, it declares the outline and shadow sizes unsigned, and it draws nothing for the exclamation mark of font 3. `gta-m` is right on all three |
 | `gta-android` | [Almamu/gtasa-android-matching](https://github.com/Almamu/gtasa-android-matching/tree/3522df1564fa94741cebb7b71bcb704e87d20e52), the same work for the Android build           | GPL-3.0     | Used only to say where the mobile engine differs from the PC one                                                                                                                                                                                               |
 
-Files read in `gta-m`, under `src/Game/`: `Renderer/font.cpp`, `Renderer/font.h`, `Renderer/sprite2d.cpp`, `Maths/Rect.h`, `FrontEnd/hud.cpp`, `FrontEnd/hud_colour.cpp`, `FrontEnd/Frontend.cpp`, `Text/messages.cpp`, `Core/dma.h`. The original machine code of `CFont::RenderString`, at address `0x719B40`, was recovered from the history of the same repository and settles how the text color is restored after a shadow.
+Files read in `gta-m`, under `src/Game/`: `Renderer/font.cpp`, `Renderer/font.h`, `Renderer/sprite2d.cpp`, `Maths/Rect.h`, `FrontEnd/hud.cpp`, `FrontEnd/hud_colour.cpp`, `FrontEnd/Frontend.cpp`, `Text/messages.cpp`, `Core/dma.h`. And in its RenderWare part, under `src/RenderWare/driver/d3d9/`: `d3d9rendst.c`. The original machine code of `CFont::RenderString`, at address `0x719B40`, was recovered from the history of the same repository and settles how the text color is restored after a shadow.
 
 One of the work notes of `gta-m` was read as well, `docs/journal/2026-12-06-2328-wina-doppler-clock-x87.md`. It records that the processor rounds every step of floating point arithmetic to 32 bits while the game draws, measured in the original game under Wine.
 
@@ -72,16 +72,19 @@ Files read in `omp-docs`: the `TextDraw` and `PlayerTextDraw` pages under `funct
 
 ## The game's data files
 
-| Key     | What it is                                                                          | How strong                                                         |
-| ------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `stock` | `data/fonts.dat` and `models/fonts.txd` of an unmodified GTA San Andreas 1.0 for PC | The real thing. They are Rockstar's and are not in this repository |
+| Key     | What it is                                                                                      | How strong                                                         |
+| ------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `stock` | `data/fonts.dat`, `models/fonts.txd` and `models/txd/LD_SPAC.txd` of GTA San Andreas 1.0 for PC | The real thing. They are Rockstar's and are not in this repository |
 
-| File               | Size in bytes | SHA-256                                                            |
-| ------------------ | ------------- | ------------------------------------------------------------------ |
-| `data/fonts.dat`   | 3,576         | `0b6ecb4493b0261eece4b025e31aa7b55ae68ca8529c4f7064b5b3b7297c913c` |
-| `models/fonts.txd` | 524,584       | `5ca77cddb15f96de29b3786cb5620492dbc310d29af2d1374e644d74f1a61cbf` |
+| File                     | Size in bytes | SHA-256                                                            |
+| ------------------------ | ------------- | ------------------------------------------------------------------ |
+| `data/fonts.dat`         | 3,576         | `0b6ecb4493b0261eece4b025e31aa7b55ae68ca8529c4f7064b5b3b7297c913c` |
+| `models/fonts.txd`       | 524,584       | `5ca77cddb15f96de29b3786cb5620492dbc310d29af2d1374e644d74f1a61cbf` |
+| `models/txd/LD_SPAC.txd` | 186,312       | `89f5837f9bc52f6a616b56e41b057a4870d0398491394c793aa817692215fce1` |
 
-Anyone who owns the game can check a rule marked file against their own copy. Modified copies of both files circulate, so compare the hash first.
+Anyone who owns the game can check a rule marked file against their own copy. Modified copies of the two font files circulate, so compare the hash first.
+
+The widths parsed from this `fonts.dat` are the ones other projects carry in their own tables. `LD_SPAC.txd` was read from the same set of files, and was not compared with a second copy.
 
 ## Other editors, for cross-checking numbers
 
@@ -108,7 +111,7 @@ The table at the end of each part names the file behind each rule. This is the s
 | [The box](box.md)                                            | `gta-m`, `gta-r`, `samp-r3`, `leonardo541`, `samp-web`                                                                                         |
 | [Outline and shadow](outline-shadow.md)                      | `gta-m`, `gta-r`, `samp-r3`, `samp-r5`, `samp-2008`, `libsamp`, `omp`                                                                          |
 | [Inline tokens](tokens.md)                                   | `gta-m`, `gta-r`, `samp-r3`, `samp-dashr`, `libsamp`, `omp-docs`, `sa-map-studio`                                                              |
-| [Sprites](sprites.md)                                        | `gta-m`, `gta-r`, `samp-r3`, `samp-r4`, `samp-r5`, `omp-docs`                                                                                  |
+| [Sprites](sprites.md)                                        | `gta-m`, `gta-r`, `samp-r3`, `samp-r4`, `samp-r5`, `omp-docs`, `stock`                                                                         |
 | [Model previews](previews.md)                                | `gta-r`, `samp-r3`, `samp-r4`, `samp-r5`, `resamp`, `samp-2008`, `libsamp`, `samp-mobile`, `omp`, `omp-docs`                                   |
 | [Draw order](order.md)                                       | `gta-m`, `gta-r`, `samp-r3`, `samp-r4`, `samp-2008`, `libsamp`, `omp`, `omp-sdk`                                                               |
 | [Sampling](sampling.md)                                      | `gta-m`, `gta-r`, `samp-r3`, `samp-r5`, `stock`                                                                                                |

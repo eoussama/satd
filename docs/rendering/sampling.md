@@ -77,9 +77,20 @@ A box or a sprite ends where its fractional edge falls. Without antialiasing a p
 
 ### Blending of a sprite that follows a box
 
-The routine that draws a box switches off the blending that uses the alpha of the color, once it is done. The font code switches it back on each time it empties its buffer. The routine that draws a sprite sets neither.
+The routine that draws a box switches off the blending that uses the alpha of the color, once it is done. The font code switches it back on each time it empties a buffer that holds text. The routine that draws a sprite sets neither.
 
-So what a sprite's tint alpha does may depend on what was drawn just before the sprite. The sources read for this reference do not show what the layer below does in that state.
+The layer below, the engine's Direct3D 9 driver, blends a rectangle when one of two things holds: that state is on, or the texture is flagged as having alpha.
+
+| The sprite's texture    | When its alpha and the alpha of the tint count                                                                |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Flagged as having alpha | Always                                                                                                        |
+| Not flagged             | Only while the state is on. After a box, and until the font buffer is next emptied, the sprite is drawn solid |
+
+When the TextDraws start, the state is on if the game's own 2D pass printed any text, which it does while the HUD is shown. Otherwise it is as the last thing drawn left it.
+
+`LD_SPAC:white`, the usual texture for a flat rectangle, is not flagged: its file stores it with no alpha. A half transparent rectangle made from it should come out solid when a TextDraw with a box and a lower id is on the screen and no text was emptied from the buffer between the two. A model preview is drawn from a texture that the client creates with alpha.
+
+This is read from the code. How the engine sets the flag when it loads a texture was not read, and none of this was seen in the game.
 
 ### The edge of a sheet
 
@@ -122,5 +133,8 @@ The same goes the other way. Text drawn from an outline font, or smoothed by the
 | Texture coordinates start at 1/1024                      | source     | `gta-m` `sprite2d.cpp` (`SetVertices`)                                                                                          |
 | The half pixel                                           | derived    | General knowledge of Direct3D 9, not read in these sources                                                                      |
 | Which routines switch blending by vertex alpha           | source     | `gta-m` `sprite2d.cpp` (`DrawRect`, `Draw`), `font.cpp` (`RenderFontBuffer`)                                                    |
+| The driver blends for the state or for a texture's alpha | source     | `gta-m` `d3d9rendst.c`, in its RenderWare part                                                                                  |
+| `LD_SPAC:white` has no alpha                             | file       | `stock` `models/txd/LD_SPAC.txd`, parsed for this reference                                                                     |
+| A sprite with no alpha is solid after a box              | derived    | From the three rows above. Not seen in game                                                                                     |
 
 The keys in the last column are listed in [Sources](sources.md).

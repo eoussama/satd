@@ -120,6 +120,7 @@ The editor points these out without calling them errors.
 | Right aligned text with a box                             | The box runs to the left edge of the screen | [Line breaking and alignment](layout.md)   |
 | A selectable TextDraw with the default text size          | It can be clicked far outside what it shows | [The click area](selection.md)             |
 | A sprite or a preview with the default text size or color | It covers the screen, or is drawn dim       | [One primitive, many looks](properties.md) |
+| A sprite of a texture with no alpha, drawn after a box    | The alpha of its color is not used          | [Sampling](sampling.md)                    |
 | A box that another TextDraw's text should be under        | Text drawn earlier can end up above it      | [Draw order](order.md)                     |
 | A preview of a vehicle with no preview colors             | The colors are not defined                  | [Model previews](previews.md)              |
 

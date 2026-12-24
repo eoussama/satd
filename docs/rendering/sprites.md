@@ -60,6 +60,7 @@ The default text size is 1280 by 1280. A sprite that is shown before `TextDrawTe
 
 - The whole texture, stretched over the rectangle.
 - Every texel is multiplied by the text color, alpha included. That is the tint. While the cursor is over a selectable sprite, the hover color is used in place of the text color.
+- Whether the alpha is blended at all depends on the texture and on what was drawn just before the sprite. A sprite whose texture has no alpha, drawn right after a box, comes out solid. See [Sampling](sampling.md).
 - The texture is read with linear filtering. See [Sampling](sampling.md).
 - The sprite is drawn at once, in its turn. It is not held back the way text is. See [Draw order](order.md).
 
@@ -71,7 +72,9 @@ The letter size, the alignment, the box and its color, the background color, the
 
 ## A plain rectangle
 
-The library `LD_SPAC` has a small texture that is plain white, `LD_SPAC:white`. Tinted, it is a rectangle of one flat color whose size is exactly the text size and whose alpha is the text color's. It is the precise way to draw a filled rectangle, where the box of a text TextDraw has its 4 pixels of padding.
+The library `LD_SPAC` has a small texture that is plain white, `LD_SPAC:white`. It is 8 by 8 texels and is stored with no alpha. Tinted, it is a rectangle of one flat color whose size is exactly the text size. It is the precise way to draw a filled rectangle, where the box of a text TextDraw has its 4 pixels of padding.
+
+Its alpha is the text color's only while the game blends by the alpha of the color, which a box drawn just before it switches off. See [Sampling](sampling.md).
 
 ## Negative sizes
 
@@ -111,7 +114,9 @@ A sprite holds one of the 200 slots from the moment the client creates it until 
 | Drawn at once                                      | source     | `samp-r3` `CTextDraw.cpp`; `samp-r4` section 2.4                                                                             |
 | Negative sizes mirror                              | derived    | From `gta-m` `sprite2d.cpp` and culling being off. Not seen in game                                                          |
 | No texture draws nothing, the click area is stored | source     | `samp-r3` `ScriptAndTasks.cpp` (`DrawSprite`), `CTextDraw.cpp`                                                               |
-| `LD_SPAC:white` as the precise rectangle           | source     | `omp-docs` `TextDrawLetterSize.md`. The texture itself was not read for this reference                                       |
+| `LD_SPAC:white` as the precise rectangle           | source     | `omp-docs` `TextDrawLetterSize.md`                                                                                           |
+| `LD_SPAC:white` is 8 by 8, white, with no alpha    | file       | `stock` `models/txd/LD_SPAC.txd`, parsed for this reference                                                                  |
+| When the alpha of a sprite is blended              | derived    | From `gta-m` `sprite2d.cpp`, `font.cpp` and `d3d9rendst.c`. Not seen in game                                                 |
 | 200 slots, and the text path without one           | source     | `samp-r3` `ScriptAndTasks.cpp`, `CTextDraw.cpp`; `samp-r4` section 14.3a                                                     |
 
 The keys in the last column are listed in [Sources](sources.md).
