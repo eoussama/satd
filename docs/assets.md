@@ -282,7 +282,21 @@ On platform 9 this field decides how to read the data.
 | 21                         | 4 bytes per pixel: blue, green, red, alpha               |
 | 22                         | 4 bytes per pixel: blue, green, red, one unused byte     |
 
-The four characters are stored in order, so `DXT1` is the integer `0x31545844`. For any other value the raster format's pixel format says what the data is and the depth says how many bytes a pixel takes; the 16-bit formats are little-endian words with alpha in the highest bits, then red, green and blue.
+The four characters are stored in order, so `DXT1` is the integer `0x31545844`. For any other value the raster format's pixel format says what the data is:
+
+| Pixel format | Bytes per pixel | Layout                                                                                                       |
+| ------------ | --------------- | ------------------------------------------------------------------------------------------------------------ |
+| 8888         | 4               | Blue, green, red, alpha                                                                                      |
+| 888          | 4               | Blue, green, red, one unused byte                                                                            |
+| 1555         | 2               | A little-endian word: alpha in bit 15, red in bits 10 to 14, green in bits 5 to 9, blue in bits 0 to 4       |
+| 555          | 2               | As 1555, with bit 15 unused                                                                                  |
+| 565          | 2               | A little-endian word: red in bits 11 to 15, green in bits 5 to 10, blue in bits 0 to 4                       |
+| 4444         | 2               | A little-endian word: alpha in bits 12 to 15, red in bits 8 to 11, green in bits 4 to 7, blue in bits 0 to 3 |
+| Luminance 8  | 1               | One gray level, taken for red, green and blue                                                                |
+
+A channel of fewer than 8 bits is scaled to the range 0 to 255: four bits times 17, five and six bits by repeating their high bits as in a DXT block below, one bit to 0 or 255. A format without alpha is opaque. Only the first two rows occur in the stock files examined; the others are as another library reads them and were not compared with a file.
+
+With a palette, the data of a level is one byte per pixel, the number of a palette entry. The same library reads a 4-bit palette of depth 4 as two entries per byte, the high half first. An entry's alpha counts only when the texture is flagged as having alpha.
 
 What the game's own files use, counted in two ways:
 
