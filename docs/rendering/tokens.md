@@ -158,7 +158,7 @@ A line ends in a token when:
 
 - the text ends in one, as in `~r~Hello~w~`,
 - a token stands right before a `~n~`,
-- the line wraps at a piece that starts with a token, because that token stays at the end of the line before it. Wrapped text with colored words does this,
+- the line wraps at a piece that starts with a token other than a button, because that token stays at the end of the line before it. Wrapped text with colored words does this,
 - the line holds nothing but tokens.
 
 A button token is not one of these: the font code prints nothing more after a button at the end of a line.
