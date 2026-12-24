@@ -1,0 +1,90 @@
+# Sources
+
+Part of [How the game draws a TextDraw](../rendering.md).
+
+Every part ends with a table that names where each rule was read. This page lists what those names stand for, and how far each one can be trusted.
+
+The game and the client are closed. What is known comes from people who took them apart, from the open.mp server, and from the game's own data files. Their code is not copied into this project: the rules are facts, and the project's code is written from the rules.
+
+Each source is pinned to the commit that was read.
+
+## The game
+
+| Key           | What it is                                                                                                                                                                     | License     | How strong                                                                                                                                                                                                               |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `gta-m`       | [Almamu/gtasa-windows-matching](https://github.com/Almamu/gtasa-windows-matching/tree/ea41f44e753c5fc22fce41bf5ec6ef0f038582de), a decompilation of GTA San Andreas 1.0 for PC | GPL-3.0     | The strongest. Its goal is source that compiles back to the original bytes, function by function, and it records `CFont::RenderString` as matched. It wins when sources disagree. Its build was not re-run for this work |
+| `gta-r`       | [gta-reversed/gta-reversed](https://github.com/gta-reversed/gta-reversed/tree/7beed6d04dc4a113dcce06e096c1d432882896de), the game rewritten by hand from the binary            | None stated | Good and readable, with known slips in the font code. It restores only three of the four color bytes after a shadow, and it declares the outline and shadow sizes unsigned. `gta-m` is right on both                     |
+| `gta-android` | [Almamu/gtasa-android-matching](https://github.com/Almamu/gtasa-android-matching/tree/3522df1564fa94741cebb7b71bcb704e87d20e52), the same work for the Android build           | GPL-3.0     | Used only to say where the mobile engine differs from the PC one                                                                                                                                                         |
+
+Files read in `gta-m`, under `src/Game/`: `Renderer/font.cpp`, `Renderer/font.h`, `Renderer/sprite2d.cpp`, `Maths/Rect.h`, `FrontEnd/hud.cpp`, `FrontEnd/hud_colour.cpp`, `Text/messages.cpp`, `Core/dma.h`. The original machine code of `CFont::RenderString`, at address `0x719B40`, was recovered from the history of the same repository and settles how the text color is restored after a shadow.
+
+Files read in `gta-r`, under `source/`: `game_sa/Font.cpp`, `game_sa/Font.h`, `game_sa/Sprite2d.cpp`, `game_sa/Hud.cpp`, `game_sa/HudColours.cpp`, `game_sa/TxdStore.cpp`, `game_sa/common.h`, `game_sa/RenderWare/rw/rwplcore.h`, `app/app_game.cpp`.
+
+File read in `gta-android`: `src/Code/Renderer/font.cpp`.
+
+## The SA-MP client
+
+| Key          | What it is                                                                                                                                                               | License     | How strong                                                                                                                                                                                                         |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `samp-r3`    | [ts03-coder/samp-re](https://github.com/ts03-coder/samp-re/tree/4035427d3ee9135ed158388d721ca60fc23ce328), the 0.3.7-R3-1 client rebuilt in C++                          | None stated | Strong. Its functions replace the original's one by one inside the running client, and it ships tests that run both on the same data                                                                               |
+| `samp-r4`    | [ghosty2004/sandrust-mp](https://github.com/ghosty2004/sandrust-mp/tree/cecba156034ff83940820fc51f05f85851d2b587), notes on the 0.3.7-R4 client                          | MPL-2.0     | Strong for what it labels as observed in the code. It labels what it inferred and what it does not know. A few of its points come from Direct3D call logs of the original client                                   |
+| `samp-r5`    | [Dryxio/samp-source](https://github.com/Dryxio/samp-source/tree/6dff3305ecdb80cd41805fcf22fc2ffd366939d8), a reconstruction of the 0.3.7-R5 client that aims at matching | None stated | Strong for the functions its evidence files mark as matched: text drawing, the sprite loader, the preview camera, peds and vehicles. Some files are proposals it has not accepted yet. Its claims were not re-run  |
+| `resamp`     | [1therealcloud/ReSAMP](https://github.com/1therealcloud/ReSAMP/tree/40cd04cbb3a230f55840f73201b5a741cdb9fc88), a rebuild of the 0.3.7-R5 client                          | None stated | Agrees with the others. Its font code shares a lineage with the Android decompilation, so it is not an independent witness for the font rules                                                                      |
+| `samp-dashr` | [dashr9230/SA-MP](https://github.com/dashr9230/SA-MP/tree/44395b4a615356015573fac7ac17908646378caf), a decompilation of the 0.3.7-R5-1 client                            | None stated | Used for one point: the client's number insertion call does nothing                                                                                                                                                |
+| `samp-2008`  | The SA-MP team's own source from 2007 and 2008, as kept in [Just-Archives/SA-MP](https://github.com/Just-Archives/SA-MP)                                                 | Not open    | The original code, but older than 0.3.7. It has no sprites, previews or click areas, and its text limit is 256. Used for the draw mapping, the 640 and 448 constants and the server's defaults. Read, never copied |
+| `libsamp`    | [Knogle/libsamp](https://github.com/Knogle/libsamp/tree/ba17472211ee60b211d5b564f8150a0e80367177), notes of a replacement client checked against the original            | MIT         | The only source here with traces and screenshots of the original 0.3.7-R5 client running. It marks what it observed and what it still has to verify                                                                |
+
+Files read in `samp-r3`, under `samp-re/src/`: `game/CTextDraw.cpp`, `game/util/ScriptAndTasks.cpp`, `game/FontMenuPad.cpp`, `gui/Snapshot.cpp`, `gui/Labels.cpp`, `gui/CObjectSelection.cpp`, `net/pools/SimplePools.cpp`, `net/Pools.h`, `net/rpc/ScriptRPCObjects.cpp`, `main/SampMain.cpp`.
+
+File read in `samp-r4`: `docs/re/subsystems/ui-rendering.md`. Its section numbers are quoted in the tables.
+
+Files read in `samp-r5`, under `client/saco/`: `closure_textdraw_render_text.cpp`, `closure_textdraw_set_text.cpp`, `closure_textdraw_texture_loader.cpp`, `closure_textdraw_txd.cpp`, `closure_textdraw_native_sprite.cpp`, `closure_preview_renderer_owner.cpp`, `closure_ped_preview_render.cpp`, `closure_vehicle_preview_render.cpp`.
+
+Files read in `resamp`, under `source/`: `GUI/TextDraw/TextDraw.cpp`, `GUI/TextDraw/ModelPreview.cpp`, `Renderer/Font.cpp`, `Renderer/ScreenScale.h`.
+
+File read in `samp-dashr`: `saco/game/font.cpp`.
+
+Files read in `samp-2008`: `saco/game/textdraw.cpp` and `server/textdrawpool.cpp`.
+
+File read in `libsamp`: `docs/re/textdraw_render_stack.md`.
+
+## The open.mp server and its documentation
+
+| Key          | What it is                                                                                                                                                      | License     | How strong                                                                                         |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------- |
+| `omp`        | [openmultiplayer/open.mp](https://github.com/openmultiplayer/open.mp/tree/2b4a69dd606dc2f93e98b0f1ffe8801cc01633f5), the server                                 | MPL-2.0     | The real thing for what the server stores, trims and sends                                         |
+| `omp-sdk`    | [openmultiplayer/open.mp-sdk](https://github.com/openmultiplayer/open.mp-sdk/tree/08cc69a32d96c0eb8fe063d26c78259e54ca853f)                                     | MIT         | The real thing for the server's limits                                                             |
+| `omp-stdlib` | [openmultiplayer/omp-stdlib](https://github.com/openmultiplayer/omp-stdlib/tree/716125eaed368456dd8e243bf63e642b7002463c), the Pawn includes                    | MPL-2.0     | The real thing for the script API                                                                  |
+| `omp-docs`   | [openmultiplayer/web](https://github.com/openmultiplayer/web/tree/842c4dee12ed56f7dca3e77b6f5961709e21e4c4), the documentation under `frontend/docs/scripting/` | None stated | Says what scripters are told. Several of its statements about drawing are contradicted by the code |
+
+Files read in `omp`: `Server/Components/TextDraws/textdraw.hpp`, `Shared/NetCode/textdraw.hpp`, `Server/Components/Pawn/Scripting/TextDraw/Natives.cpp`, `Server/Components/Pawn/Scripting/TextDraw/PlayerNatives.cpp`, `Server/Components/Pawn/format.cpp`.
+
+File read in `omp-sdk`: `include/values.hpp`.
+
+File read in `omp-stdlib`: `omp_textdraw.inc`.
+
+Files read in `omp-docs`: the `TextDraw` and `PlayerTextDraw` pages under `functions/`, and `textdraws.md`, `textdrawsprites.md`, `gametextstyles.md` and `limits.md` under `resources/`.
+
+## The game's data files
+
+| Key     | What it is                                                                          | How strong                                                         |
+| ------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `stock` | `data/fonts.dat` and `models/fonts.txd` of an unmodified GTA San Andreas 1.0 for PC | The real thing. They are Rockstar's and are not in this repository |
+
+| File               | Size in bytes | SHA-256                                                            |
+| ------------------ | ------------- | ------------------------------------------------------------------ |
+| `data/fonts.dat`   | 3,576         | `0b6ecb4493b0261eece4b025e31aa7b55ae68ca8529c4f7064b5b3b7297c913c` |
+| `models/fonts.txd` | 524,584       | `5ca77cddb15f96de29b3786cb5620492dbc310d29af2d1374e644d74f1a61cbf` |
+
+Anyone who owns the game can check a rule marked file against their own copy. Modified copies of both files circulate, so compare the hash first.
+
+## Other editors, for cross-checking numbers
+
+None of these decides a rule. They are other people's readings of the same game, and they are listed because they arrive at the same numbers, or because they do not.
+
+| Key             | What it is                                                                                                                                                           | License                 | Note                                                                                                                                     |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `leonardo541`   | [Leonardo541/TextDrawEditor](https://github.com/Leonardo541/TextDrawEditor/tree/51fd815ab21799fd476834cb29745229192293d7)                                            | MIT                     | Same atlas cells, width tables, line pitch and box padding. It has the two fixed widths swapped, and its own model of right aligned text |
+| `sa-map-studio` | [Walter-Correa/SA-Map-Studio](https://github.com/Walter-Correa/SA-Map-Studio/tree/462570477bc0e83ecdee40fe2c3c284eaec1ec01), `compile-sources/js/editor/tdrender.js` | MPL-2.0                 | Reads the player's own font files and follows the same font rules on a 640 by 448 canvas                                                 |
+| `samp-web`      | [Count-Saint-Germain/SA-MP-Web](https://github.com/Count-Saint-Germain/SA-MP-Web/tree/c7f3b73329b968375f30d6b9e6dd2ede9b89cff9)                                      | AGPL-3.0 and Apache-2.0 | Its tests assert a line pitch of 9 and a box padding of 4                                                                                |
+| `progress2`     | [Southclaws/progress2](https://github.com/Southclaws/progress2/tree/c36a769380595318b9389292207747b922d6c7d2), `progress2.inc`                                       | None stated             | A widely used progress bar include. Its box height formula is one of the community formulas the code contradicts                         |

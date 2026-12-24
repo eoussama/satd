@@ -13,6 +13,7 @@ Read them in this order. Each part stands on the ones before it.
 | Part                              | What it covers                                                              |
 | --------------------------------- | --------------------------------------------------------------------------- |
 | [The canvas](rendering/canvas.md) | The 640 by 448 units, how they map to pixels, and what is in pixels instead |
+| [Sources](rendering/sources.md)   | Where each rule was read, and how far each source can be trusted            |
 
 ## Notation
 
