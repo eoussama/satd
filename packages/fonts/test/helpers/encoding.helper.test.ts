@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { decodeText, encodeText } from "../../src/helpers/encoding.helper.ts";
+import { decodeText, encodeText, getByteLength } from "../../src/helpers/encoding.helper.ts";
 
 
 
@@ -175,5 +175,32 @@ describe("the two together", () => {
 
   it("should give an inverted exclamation mark back as the caret that draws it", () => {
     expect(decodeText(encodeText("¡Hola!").bytes)).toBe("^Hola!");
+  });
+});
+
+describe("getByteLength", () => {
+  it("should return 0 for an empty text", () => {
+    expect(getByteLength("")).toBe(0);
+  });
+
+  it("should count one byte for each character of the game's set", () => {
+    expect(getByteLength("Hello")).toBe(5);
+    expect(getByteLength("¿Qué?")).toBe(5);
+    expect(getByteLength("~r~¡Ñandú!")).toBe(10);
+  });
+
+  it("should count a text of the game's set as long as it is in code units", () => {
+    const text = decodeText(range(1, 255));
+
+    expect(getByteLength(text)).toBe(text.length);
+  });
+
+  it("should not count the characters that have no byte", () => {
+    expect(getByteLength("a€b")).toBe(2);
+    expect(getByteLength("😀")).toBe(0);
+  });
+
+  it("should count 799 bytes for a text at the game's limit, whatever its characters", () => {
+    expect(getByteLength("é".repeat(799))).toBe(799);
   });
 });

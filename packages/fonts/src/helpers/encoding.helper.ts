@@ -130,3 +130,16 @@ export function decodeText(bytes: ArrayLike<number>): string {
 
   return (end === -1 ? values : values.slice(0, end)).map(toCharacter).join("");
 }
+
+/**
+ * @description
+ * Count the bytes of a text as the game receives it, which is what its limits on a text are counted in.
+ * A character that has no byte is not counted, since it cannot be sent.
+ * A text made only of characters of the game's set has as many bytes as it has UTF-16 code units.
+ *
+ * @param text - The text to measure
+ * @returns The number of bytes of the text
+ */
+export function getByteLength(text: string): number {
+  return encodeText(text).bytes.length;
+}
