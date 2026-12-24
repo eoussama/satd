@@ -1,0 +1,76 @@
+name: Deploy
+
+# Publishes the editor to GitHub Pages when a release is published, or by hand from the
+# Actions tab: Deploy → Run workflow.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deployment at a time; a newer one waits for the running one instead of cancelling it mid-deploy.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Installs the pnpm version pinned by `packageManager` in package.json.
+      - name: Setup PNPM
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      # The end-to-end tests run in Chromium, with the system libraries it needs.
+      - name: Install Chromium
+        run: pnpm --filter @textdraw/editor exec playwright install --with-deps chromium
+
+      # Audit, type check, lint, unit tests, build and end-to-end tests: nothing deploys unless all of them pass.
+      - name: Check
+        run: pnpm check
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v6
+
+      - name: Upload the Editor
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: apps/editor/dist
+
+  deploy:
+    name: deploy
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    permissions:
+      pages: write
+      id-token: write
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v5
