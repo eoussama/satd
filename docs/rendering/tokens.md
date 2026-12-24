@@ -114,6 +114,8 @@ A button token draws a small picture at the pen, in place of a glyph, and moves 
 | In copies | Not drawn in shadow and outline copies, but the pen moves the same        |
 | Measured  | As nothing. A line with buttons is wider on screen than the game measured |
 
+A button is drawn the moment the font code reaches it. Glyphs are collected and drawn together, once the whole buffer has been gone through. So the glyphs that are emptied from the buffer together with a button, and their shadow and outline copies, are drawn over the button where they overlap it. See [Draw order](order.md).
+
 On PC the game loads the pictures of only four buttons: up, down, left and right. The other ten have no picture. The game draws a rectangle with no texture as a plain rectangle in its color, so those ten should come out as white squares. That is read from the code and was not seen.
 
 ## Tokens that do nothing
@@ -190,7 +192,7 @@ The same happens at a `~n~`.
 The first rule depends on a flag the font code keeps from the last time it emptied its buffer. The flag says whether the last thing drawn was a shadow or outline copy.
 
 - Normally the last thing drawn was a line itself, the flag is off, and the first rule holds.
-- If the buffer was emptied between the copies of a line and the line, the flag is on. Until the buffer is emptied again after a line, lines do not hand their end color on. The next line starts in the color this line started in, and then gets the token that was put back.
+- If the last entry in the buffer was a copy when the buffer was last emptied, the flag is on. That happens when the buffer fills up after one or more copies of a line were written and before the line itself. The flag stays on until the buffer is emptied with a line as its last entry. While it is on, lines do not hand their end color on. The next line starts in the color this line started in, and then gets the token that was put back.
 
 When the buffer is emptied can be worked out exactly. See [Draw order](order.md).
 
@@ -205,7 +207,7 @@ hazard: the text has a color token,
         and at the first line end after that token more than 252 bytes remain
 ```
 
-What remains is counted from after the `~n~` for a forced break, and from the piece that did not fit for a wrap. Only the first line end after the token matters, because less text remains at every later one.
+What remains is counted from after the `~n~` for a forced break. For a wrap it is counted from the piece that did not fit, without the token that piece starts with, unless that token is a button. Only the first line end after the token matters, because less text remains at every later one.
 
 The documentation puts this as color codes beyond the 255th character. The rule above is what the code does. The editor reports it as an error.
 
@@ -224,6 +226,7 @@ The documentation puts this as color codes beyond the 255th character. The rule 
 | The measuring routine replaces key tokens in its copy          | source       | `gta-m` `font.cpp` (`GetStringWidth`), `messages.cpp`                                         |
 | A letter `k` between two tokens is measured wrong              | derived      | From the row above. Not seen in game                                                          |
 | Button size, place, color and pen move                         | source       | `gta-m` `font.cpp` (`PrintChar`, `RenderFontBuffer`)                                          |
+| A button is drawn at once, glyphs at the end                   | source       | `gta-m` `font.cpp` (`PrintChar`), `sprite2d.cpp` (`Draw`, `AddToBuffer`)                      |
 | Only four button pictures are loaded on PC                     | source       | `gta-m` `font.cpp` (`Shutdown`); `gta-r` `Font.cpp` (`Initialise`)                            |
 | The other buttons are white squares                            | derived      | From `gta-m` `sprite2d.cpp`. Not seen in game                                                 |
 | Unknown tokens are skipped, a tilde cannot be shown            | source       | `gta-m` `font.cpp` (`ParseToken`)                                                             |
