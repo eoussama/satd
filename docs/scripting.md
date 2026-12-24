@@ -434,7 +434,7 @@ The classic form has a cost that the model must know about. Its six decimals are
 
 The middle column is 100,000 values drawn evenly from each range; it is what a position or a size computed by a tool looks like. The cut removes up to a millionth, and the text reads back as the same float32 only when it removed less than half the distance to the next float32. From 32 up that distance is at least 0.0000038, so it always does. Each halving of the size halves the distance and with it the chance.
 
-The last column is every multiple of 0.001 in each range; it is what a person types. Such a number has a float32 either just above it or just below it. Just above, the cut gives the typed number back and nothing is lost: 0.3 and 1.12 are of that kind. Just below, the cut lands a millionth lower, and below 16 that is a different float32: `0.48` is written `0.479999`, and `0.29` is written `0.289999`. It is one typed number in two.
+The last column is every multiple of 0.001 in each range; it is what a person types. The float32 nearest to such a number is the number itself, or just above it, or just below it. At it or just above, the cut takes away only the excess and nothing is lost: 0.3 and 1.12 are of that kind. Just below, the cut lands a millionth lower, and below 16 that is a different float32: `0.48` is written `0.479999`, and `0.29` is written `0.289999`. It is one typed number in two.
 
 A value saved and loaded several times through `%f` can lose one unit of the sixth decimal each time. `1.8` becomes `1.799999`, then `1.799998`, and stays there; in a sample of 200,000 values the loss stopped after at most 17 rounds.
 
@@ -450,7 +450,7 @@ The exporter therefore needs three ways of writing a float, and must say which o
 
 "Shortest" is the shortest decimal that reads back as the same float32, with at least one digit after the point; nine significant digits are always enough. It is the only style that is both exact and readable, and should be the default for new code.
 
-Whatever the style, the text must be a number the compiler accepts as a float: digits, a point, at least one digit after it, optionally `e` and an exponent. `6.` and `.5` are not valid, and `6` is an integer. The compiler's own conversion of such a literal was emulated for 400,000 values in both the shortest and the classic style and gave the intended float32 every time.
+Whatever the style, the text must be a number the compiler accepts as a float: digits, a point, at least one digit after it, optionally `e` and an exponent. `6.` and `.5` are not valid, and `6` is an integer. The exponent is a lowercase `e`, an optional minus sign and digits: `1.0e-7` is valid, while `1e-7`, `1.0E-7` and `1.0e+7` are not, which rules out what JavaScript prints for very small and very large numbers. A plus sign in front of a number is not valid either, and a minus sign is an operator applied to the number, not part of it. The compiler's own conversion of such a literal was emulated for 400,000 values in both the shortest and the classic style and gave the intended float32 every time.
 
 ### Colors
 
