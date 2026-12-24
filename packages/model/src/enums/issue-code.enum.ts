@@ -83,8 +83,9 @@ export const EIssueCode = {
   /**
    * @description
    * A selectable TextDraw has a text size that leaves nothing to click.
-   * The game clicks text aligned to the left or to the right between its x and the x of its text size,
-   * and centered text, a sprite or a model preview over its text size.
+   * The game clicks text aligned to the left from its x to the x of its text size,
+   * and text aligned to the right over as much on the other side of its x.
+   * It clicks centered text, a sprite or a model preview over its text size.
    */
   NOT_CLICKABLE: "not-clickable",
 

@@ -182,8 +182,9 @@ function validateSprite(textdraw: ITextDraw): Array<IIssue> {
 /**
  * @description
  * Check that a selectable TextDraw leaves the game something to click.
- * Text aligned to the left or to the right is clicked between its x and the x of its text size, which is a place
- * on the canvas and not a width. Centered text, a sprite and a model preview are clicked over their text size.
+ * Text aligned to the left is clicked from its x to the x of its text size, which is a place on the canvas and
+ * not a width. Text aligned to the right is clicked over as much on the other side of its x, so either one needs
+ * a text size that ends past its x. Centered text, a sprite and a model preview are clicked over their text size.
  * Either way a text size of zero or less leaves nothing on the screen to click.
  *
  * @param textdraw - The TextDraw to check
