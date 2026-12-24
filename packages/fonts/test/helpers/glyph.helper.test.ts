@@ -188,6 +188,12 @@ describe("getGlyph", () => {
       }
     });
 
+    it("should read byte 127, the one between the letters and the accented letters, at slot 95", () => {
+      for (const source of SUBFONTS) {
+        expect(getGlyph(source, 127)).toEqual({ slot: 95, cell: 95 });
+      }
+    });
+
     it("should read the bytes from 176 to 239 directly, at slots 144 to 207", () => {
       for (const source of SUBFONTS) {
         for (const byte of range(176, 239)) {

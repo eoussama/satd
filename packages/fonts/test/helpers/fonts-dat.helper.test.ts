@@ -157,6 +157,13 @@ describe("parseFontData", () => {
       expect(parseFontData(bytes)).toEqual([null, { data: DATA, warnings: [] }]);
     });
 
+    it("should take the last byte below 32 and the first above 127 for spaces", () => {
+      const line = lineOf("25");
+
+      expect(parseFontData(writeWith({ [line]: "\u001F25" }))).toEqual([null, { data: DATA, warnings: [] }]);
+      expect(parseFontData(writeWith({ [line]: "\u008025" }))).toEqual([null, { data: DATA, warnings: [] }]);
+    });
+
     it("should read numbers written with a sign or with zeros in front", () => {
       const bytes = writeWith({ [lineOf("30")]: "+030", [lineOf("11")]: "0011" });
 
@@ -295,6 +302,12 @@ describe("parseFontData", () => {
       expect(problemsOf(writeWith({ [row]: "1 2 3x 4 5 6 7 8" }))).toEqual([[row, "expected 8 whole numbers after [PROP], found 3"]]);
       expect(problemsOf(writeWith({ [row]: "1 2 3.5 4 5 6 7 8" }))).toEqual([[row, "expected 8 whole numbers after [PROP], found 3"]]);
       expect(problemsOf(writeWith({ [row]: "1 2 + 4 5 6 7 8" }))).toEqual([[row, "expected 8 whole numbers after [PROP], found 2"]]);
+    });
+
+    it("should not take byte 127 for a space, since the game does not", () => {
+      const line = lineOf("25");
+
+      expect(problemsOf(writeWith({ [line]: "\u007F25" }))).toEqual([[line, "expected 1 whole number after [UNPROP], found 0"]]);
     });
 
     it("should take the lines after a section name as they come, and refuse a comment or an empty line among them", () => {
