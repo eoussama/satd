@@ -12,6 +12,7 @@ Every statement here was checked against the source it names in [Sources](#sourc
 - [Defaults](#defaults)
 - [Limits and validation](#limits-and-validation)
 - [The code scripters expect](#the-code-scripters-expect)
+- [Reading code back](#reading-code-back)
 - [Sources](#sources)
 
 ## Terms
@@ -361,7 +362,7 @@ Each row is something an exporter must refuse to write or a linter must report. 
 
 ## The code scripters expect
 
-Taken from the exporters of the existing editors and from four public gamemodes. The gamemode figures are measured.
+Taken from the exporters of the existing editors and from four public gamemodes. The gamemode figures are measured; their limits are stated under [What real code looks like](#what-real-code-looks-like).
 
 ### Variables
 
@@ -531,6 +532,110 @@ The automatic detection was read in the source of the community compiler, versio
 
 Inside a string the compiler's escape character is `\`. The exporter must write `\\` for a backslash and `\"` for a quote. The escapes an importer must read are `\\`, `\"`, `\'`, `\%`, `\a`, `\b`, `\e`, `\f`, `\n`, `\r`, `\t`, `\v`, `\xNN;` in hex and `\NNN;` in decimal, where the semicolon is optional. A script can change the escape character with `#pragma ctrlchar`; a file that does so is rare and should be reported, not guessed at.
 
+## Reading code back
+
+### What real code looks like
+
+Four public gamemodes were scanned with a tokenizer that skips comments and splits arguments on balanced brackets. A create call counts as literal when x and y are numbers, the text is one quoted string and nothing follows it. A setter counts as literal when every value after the handle is a number, `true` or `false`.
+
+| Gamemode           | Creates | Literal creates | Setters | Literal setters | Literal or named constant |
+| ------------------ | ------- | --------------- | ------- | --------------- | ------------------------- |
+| SP-RP              | 228     | 215 (94.3%)     | 2195    | 2150 (97.9%)    | 2178 (99.2%)              |
+| gta-chronicles     | 268     | 255 (95.1%)     | 2594    | 2490 (96.0%)    | 2518 (97.1%)              |
+| ScavengeSurvive    | 105     | 84 (80.0%)      | 1086    | 1018 (93.7%)    | 1042 (95.9%)              |
+| Wild-West-Roleplay | 54      | 10 (18.5%)      | 332     | 175 (52.7%)     | 231 (69.6%)               |
+| All four           | 655     | 564 (86.1%)     | 6207    | 5833 (94.0%)    | 5969 (96.2%)              |
+
+In 45 of the 655 creates the text is not a quoted string: it comes from a variable, an array or a function, for translation or because it is built at run time.
+
+What the figures support and what they do not:
+
+- Most calls in code of this kind can be read completely from their text. A reader that handles literals, named constants and nothing else covers about 19 of 20 setters.
+- The exception is not noise. The gamemode at 18.5% builds its interface by hand, with positions computed from variables. Code written that way is mostly out of reach of any reader that does not run it.
+- The sample is small and narrow: three of the four repositories belong to one owner and two of them share history, so it is two or three independent code bases. Private gamemodes may look different. The figures size the work; they do not describe the community.
+- The scan was repeated three times with separately written scanners. The counts of literal calls agree exactly; the totals differ by at most 1.5% from how declarations are excluded.
+
+### What a tolerant importer must recognize
+
+The importer works on statements, not on lines. It must first remove comments from consideration without disturbing strings, then find calls, then split their arguments.
+
+| It must accept                          | Examples                                                                                                                                                                            |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Both spellings of every name            | `TextDrawColor` and `TextDrawColour`, `...SetPreviewVehCol` and `...SetPreviewVehicleColours`                                                                                       |
+| Global and per-player forms             | `TextDrawFont(td, 1)` and `PlayerTextDrawFont(playerid, td, 1)`                                                                                                                     |
+| Any handle expression                   | `td`, `td[3]`, `td[playerid][3]`, `g_Hud[playerid][E_HUD_CLOCK]`, compared without their spaces                                                                                     |
+| A declaration with the create           | `new Text:td = TextDrawCreate(...)`, `static PlayerText:td = ...`                                                                                                                   |
+| Calls across several lines              | A line break anywhere between two tokens                                                                                                                                            |
+| Several calls on one line               | `TextDrawFont(td, 1); TextDrawSetOutline(td, 1);`                                                                                                                                   |
+| Comments anywhere                       | `// ...` to the end of the line and `/* ... */`, also between arguments                                                                                                             |
+| Numbers in every form                   | `320.0`, `-5.5`, `1_000.0`, `1.0e2`, `0xFF0000FF`, `0b101`, `-1`, and the same in parentheses                                                                                       |
+| A tag in front of a value               | `bool:1`, `TEXT_DRAW_FONT:1`, `_:TEXT_DRAW_FONT_1`. A tag changes no bits, so `Float:320` is not 320.0                                                                              |
+| `true` and `false`                      | In any argument that is a switch                                                                                                                                                    |
+| The named constants                     | Every name in the tables above, with both spellings of center                                                                                                                       |
+| Constants the file defines              | `#define HUD_X 320.0`, `const HUD_FONT = 1;`, an enum member used as an index                                                                                                       |
+| Constant arithmetic on those            | `HUD_X + 12.0`, `(HUD_W / 2.0)`, `float(3)`                                                                                                                                         |
+| Wrapper functions around the natives    | A known name with a prefix ending in `_` or a suffix starting with `Ex` or `_`, such as `my_TextDrawCreate` or `CreatePlayerTextDrawEx`                                             |
+| The names of the streamer plugin        | `CreateDynamicTextDraw`, `DynamicTextDrawColour`, `CreateDynamicPlayerTextDraw`                                                                                                     |
+| Strings in every form                   | `"text"`, the packed form `!"text"`, the escapes listed above, two strings side by side, which the compiler joins, and `#NAME` between them, which inserts the text of a definition |
+| A setter for a handle created elsewhere | Setters in a function other than the one that creates                                                                                                                               |
+
+A setter belongs to the TextDraw whose handle expression it names. When a handle is created more than once in a file, a setter belongs to the nearest create before it in the same function, and failing that to the last create of that handle in the file.
+
+Declarations are not calls: a line that starts with `native`, `forward`, `stock`, `public` or `static` and then names one of these functions declares a wrapper, and so does a `#define`.
+
+When a setter appears twice for one handle, the last one before the show wins in the game, and the importer keeps both statements.
+
+### What it must mark as computed and leave untouched
+
+An argument is computed when its value cannot be worked out from the file. The importer shows what it can, locks the property against editing, and writes the argument back exactly as it was.
+
+| Case                                                          | Example                                                                                                                 |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| A variable or an array element                                | `TextDrawCreate(baseX, baseY, text)`                                                                                    |
+| A function call that is not constant arithmetic               | `floatadd(x, offset)`, `GetLanguageString(playerid, "TITLE")`                                                           |
+| Arithmetic that contains either                               | `uiX[playerid] - (uiWidth[playerid] * 0.666666667)`                                                                     |
+| A macro that takes arguments                                  | `COLOR_WITH_ALPHA(0xFF0000, alpha)`                                                                                     |
+| Text with format arguments after it                           | `TextDrawSetString(td, "Score: %d", score)`                                                                             |
+| A handle indexed by a loop variable                           | `slot[playerid][i] = CreatePlayerTextDraw(playerid, 100.0 + i * 20.0, ...)`, which is many TextDraws from one statement |
+| A create inside a condition that the file decides at run time | `if (IsPlayerAdmin(playerid)) { ... }`                                                                                  |
+| A value changed after the show                                | A second `TextDrawColour` in a callback: the importer keeps the first as the design and the second as a statement       |
+
+One statement can be partly computed. `TextDrawLetterSize(td, 0.3, scale * 1.2)` has an editable width and a locked height.
+
+### What it must keep verbatim
+
+Everything it will have to write again and the user did not change:
+
+- The text of every argument, character for character: `0.479999` stays `0.479999`, `0xff0000ff` keeps its case, `TEXT_DRAW_ALIGN_CENTRE` stays `CENTRE`, `HUD_X + 12.0` stays an expression.
+- The name of the function as written, with its spelling and any wrapper prefix or suffix.
+- The handle expression as written, with its spaces.
+- The order of the statements.
+- Every statement it does not understand, in place.
+- Comments, blank lines and indentation.
+- The line endings of the file, and whether its last line has one.
+- The bytes of the file outside what it rewrites, which also keeps the encoding.
+
+### What lossless round trip means
+
+Three properties, each stronger than the one before. The package should state which one it guarantees for a given file.
+
+1. **Same values.** Importing a file and exporting it produces code that creates the same TextDraws: every one of the 20 fields is the same float32, integer or byte string. A file of literal calls can always have this.
+2. **Same tokens.** An argument the user did not change is written with its original text. This is what keeps `0.479999` from becoming `0.48` and a hand-written `320.0` from becoming `320.000000`.
+3. **Same bytes.** Importing and exporting without a change gives back the file byte for byte. After a change, the output differs from the input only where it must:
+
+| Change in the editor               | Difference in the file                                                       |
+| ---------------------------------- | ---------------------------------------------------------------------------- |
+| A property that has a setter       | The bytes of that argument, and nothing else                                 |
+| A property that has no setter yet  | One inserted statement after the TextDraw's last setter, in the file's style |
+| A property returned to the default | Nothing removed: the argument takes the default value                        |
+| A deleted TextDraw                 | Its create, its setters and its declaration removed; other statements stay   |
+| A new TextDraw                     | A declaration and a block of statements added, in the file's style           |
+| A locked property                  | Not possible                                                                 |
+
+"The file's style" is read from the file: the float style, hex or decimal colors, the spelling, numbers or names for fonts and alignments, `1` or `true`, the indentation. Where the file gives no example, the exporter's own settings apply.
+
+Two existing tools already work in this direction and are the standard to meet. pawn-playground replaces only the arguments that changed and keeps the file's decimals, spelling and constants. SA-Map-Studio keeps the comments and the blank lines around each TextDraw. Their code was read for this document; neither was run.
+
 ## Sources
 
 Each entry names what was read and at which commit. The files were read from clones made on 24 December 2026.
@@ -564,6 +669,7 @@ The editors:
 - [San-Andreas-Online/web-textdraw-editor](https://github.com/San-Andreas-Online/web-textdraw-editor/tree/d1161493a44a85926be7c9d626620a8fdafb996e) at `d116149`, called the web designer above: `app/src/utils/exportPawn.js`, `importPawn.js`.
 - [Walter-Correa/SA-Map-Studio](https://github.com/Walter-Correa/SA-Map-Studio/tree/462570477bc0e83ecdee40fe2c3c284eaec1ec01) at `4625704`: `compile-sources/js/editor/pwn.js`, `docs/multiplayer/export.md`.
 - [xarutadas/pawn-playground](https://github.com/xarutadas/pawn-playground/tree/93a6b64634543d9c99bc333b442dcce509800869) at `93a6b64`: `web/tdparse.js`, `web/tdwrite.js`, `web/textdraw.js`.
+- [nexquery/samp-textdraw-streamer](https://github.com/nexquery/samp-textdraw-streamer/tree/ef7ad25a758f45ece7c3f8a57c4ee8b4a417e115) at `ef7ad25`: `textdraw-streamer.inc`.
 - [pawn-lang/YSI-Includes](https://github.com/pawn-lang/YSI-Includes/tree/fa673344659bce16fc13f0c11151eafbdf7c890f) at `fa67334`: `YSI_Server/y_td/y_td_entry.inc`.
 
 The gamemodes scanned:
