@@ -526,6 +526,8 @@ So to show `ñ` a script must contain byte 174, which in the Windows character s
 
 How a byte gets from the source file into the compiled script depends on the file's encoding, and the compiler decides the encoding by itself. It reads the whole file first; if every byte sequence in it is valid UTF-8, it treats the file as UTF-8 and turns each character of a string into its Unicode number. Otherwise it takes each byte as it is. The server then keeps the low 8 bits of each cell of the string.
 
+The decoding applies to ordinary strings and to character constants. A packed string, written `!"text"`, is never decoded: its bytes are taken as they are in either encoding, so in a UTF-8 file `!"®"` holds two bytes, 194 and 174. `#pragma pack` swaps which of the two forms is the packed one.
+
 | Source file     | Written in the string | Byte the client receives | Works |
 | --------------- | --------------------- | ------------------------ | ----- |
 | Any             | `\xAE;`               | 174                      | Yes   |
@@ -546,7 +548,11 @@ What follows for the exporter:
 
 The automatic detection was read in the source of the community compiler, version 3.10.10. That it is the same in the compiler shipped with SA-MP and in the one shipped with open.mp is expected, since all three come from the same code, but was not checked.
 
-Inside a string the compiler's escape character is `\`. The exporter must write `\\` for a backslash and `\"` for a quote. The escapes an importer must read are `\\`, `\"`, `\'`, `\%`, `\a`, `\b`, `\e`, `\f`, `\n`, `\r`, `\t`, `\v`, `\xNN;` in hex and `\NNN;` in decimal, where the semicolon is optional. A script can change the escape character with `#pragma ctrlchar`; a file that does so is rare and should be reported, not guessed at.
+Inside a string the compiler's escape character is `\`. The exporter must write `\\` for a backslash and `\"` for a quote. The escapes an importer must read are `\\`, `\"`, `\'`, `\%`, `\a`, `\b`, `\e`, `\f`, `\n`, `\r`, `\t`, `\v`, `\xNN;` in hex and `\NNN;` in decimal, where the semicolon is optional. The number is not limited to two or three digits: `\x` takes every hex digit that follows and `\` before a digit takes every decimal digit, so the semicolon is what keeps the next character out of the number. `\xAE;5` is two characters and `\xAE5` is one, of which the client receives the low 8 bits.
+
+Two more forms change how a string is read. A string with the escape character in front of its opening quote, `\"text"`, is raw: nothing inside it is an escape. A line that ends in `\` is joined to the next line, whose leading blanks are dropped; that works between any two characters, the middle of a string included.
+
+A script can change the escape character with `#pragma ctrlchar`; a file that does so is rare and should be reported, not guessed at.
 
 ## Reading code back
 
