@@ -117,7 +117,7 @@ The space after a word is added to `w` as soon as the word is placed. A line tha
 - Centered: such a line is centered with its space, so its letters sit half a space to the left of where they would be centered.
 - Right aligned: such a line is moved right by one `space`, which makes up for it. Its letters end at `X`.
 
-A line ended by `~n~` right after a letter has no space at its end. Right aligned, it is still moved right by one `space`, so its letters end one `space` to the right of `X`. Writing a space before the `~n~` avoids that.
+A line ended by `~n~` right after a letter has no space at its end. Right aligned, it is still moved right by one `space`, so its letters end one `space` to the right of `X`. Writing a space before the `~n~` avoids that. The same goes for a line that wraps at a token with no space before it, as `Hello~r~World` can.
 
 ### What `~n~` does
 
