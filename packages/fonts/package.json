@@ -1,0 +1,20 @@
+{
+  "name": "@satd/fonts",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The game's two font sheets as data: the glyph a byte draws in each font, how wide it is, and where it is on the sheet",
+  "license": "MIT",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@eoussama/core": "^0.1.2",
+    "@satd/model": "workspace:*"
+  }
+}
