@@ -12,7 +12,6 @@ import { record } from "./history.helper.ts";
  * @description
  * Begin a gesture: a change made little by little, such as a drag, that one undo is to take back.
  * Nothing is recorded yet: the first change of the gesture adds its step, and the later ones go into that step.
- *
  * In the middle of a gesture everything else works as it does anywhere, on the timeline as it stands,
  * and whatever changes the history ends the gesture, keeping its step as far as it got.
  * An undo goes back to where the gesture began, and a redo then brings back how far it had got.
@@ -37,7 +36,8 @@ export function beginGesture<T>(history: IHistory<T>, label: TNullable<string> =
  * Move an open gesture to a new state, without adding a step for it.
  * Only the first change adds a step, the one step of the gesture, as recording the state would:
  * what was undone is forgotten, and the oldest step is dropped beyond the limit.
- * The step goes away again for as long as the gesture is back at the very state it began at.
+ * The step goes away again for as long as the gesture is back at the very state it began at,
+ * and what adding it made the history forget is back with it.
  *
  * @param history - The history the gesture is open in
  * @param state - The state the gesture is at
@@ -66,7 +66,7 @@ export function updateGesture<T>(history: IHistory<T>, state: T): IHistory<T> {
  * with whatever could be redone then still there to redo.
  *
  * @param history - The history the gesture is open in
- * @param isEqual - What tells if the state the gesture ends at is the one it began at, which by default is being the very same value
+ * @param isEqual - Tells if the state the gesture ends at is the one it began at, which by default it is only when both are the very same value
  * @returns The history with the gesture closed, or the same history when no gesture is open
  */
 export function commitGesture<T>(history: IHistory<T>, isEqual: (before: T, after: T) => boolean = Object.is): IHistory<T> {
