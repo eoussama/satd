@@ -27,6 +27,28 @@ export interface IHistoryEntry<T> {
 
 /**
  * @description
+ * A gesture that is open: a change still being made, such as a drag, which ends as one step or as none
+ *
+ * @param T - The type of the states
+ */
+export interface IHistoryGesture<T> {
+
+  /**
+   * @description
+   * The history as it was when the gesture began.
+   * Cancelling the gesture goes back to it, and so does committing a gesture that ends where it began.
+   */
+  readonly origin: IHistory<T>;
+
+  /**
+   * @description
+   * What the step the gesture makes is called, or null when it has no label
+   */
+  readonly label: TNullable<string>;
+}
+
+/**
+ * @description
  * A timeline of states: what came before the present, the present, and what was undone.
  * Its points read in order as the past, then the present, then the future.
  *
@@ -67,4 +89,11 @@ export interface IHistory<T> {
    * It is null when the next change is a step of its own.
    */
   readonly mergeKey: TNullable<string>;
+
+  /**
+   * @description
+   * The gesture that is open, or null when none is.
+   * From its first change on, the step of the gesture is on the timeline as any other step is.
+   */
+  readonly gesture: TNullable<IHistoryGesture<T>>;
 }

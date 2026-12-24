@@ -52,6 +52,7 @@ describe("createHistory", () => {
       future: [],
       limit: DEFAULT_HISTORY_LIMIT,
       mergeKey: null,
+      gesture: null,
     });
   });
 

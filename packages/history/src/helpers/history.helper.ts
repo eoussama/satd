@@ -25,6 +25,7 @@ export function createHistory<T>(state: T, limit: number = DEFAULT_HISTORY_LIMIT
     future: [],
     limit: limit >= 0 ? Math.floor(limit) : 0,
     mergeKey: null,
+    gesture: null,
   };
 }
 
@@ -34,6 +35,7 @@ export function createHistory<T>(state: T, limit: number = DEFAULT_HISTORY_LIMIT
  * The steps that were undone are forgotten, and the oldest step is dropped when the history would hold more than its limit.
  * A state recorded under the merge key of the change right before it adds no step: it takes the place of the present,
  * and the step that led there is called what the later change is called.
+ * A state recorded in the middle of a gesture ends the gesture, and is a step after the step of the gesture.
  * Recording the state the history is already at changes nothing.
  *
  * @param history - The history to record in
@@ -60,6 +62,7 @@ export function record<T>(history: IHistory<T>, state: T, options: IRecordOption
     future: [],
     limit: history.limit,
     mergeKey,
+    gesture: null,
   };
 }
 
@@ -67,6 +70,7 @@ export function record<T>(history: IHistory<T>, state: T, options: IRecordOption
  * @description
  * Jump straight to a point of the timeline, undoing or redoing every step on the way.
  * The points are counted from 0 along the past, the present, then the future, so the present is at the length of the past.
+ * A jump ends a run of merged changes, and a gesture that is open, whose step stays on the timeline as far as it got.
  *
  * @param history - The history to move along
  * @param index - Where the point is on the timeline
@@ -86,12 +90,14 @@ export function jumpTo<T>(history: IHistory<T>, index: number): IHistory<T> {
     present,
     future: timeline.slice(index + 1),
     mergeKey: null,
+    gesture: null,
   };
 }
 
 /**
  * @description
- * Undo the last step: go back to the point before the present, and keep the present to redo
+ * Undo the last step: go back to the point before the present, and keep the present to redo.
+ * In the middle of a gesture that has changed something, the last step is the step of the gesture.
  *
  * @param history - The history to undo in
  * @returns The history one step back, or the same history when there is nothing to undo
@@ -102,7 +108,8 @@ export function undo<T>(history: IHistory<T>): IHistory<T> {
 
 /**
  * @description
- * Redo the step that was undone last: go forward to the point after the present, and keep the present to undo
+ * Redo the step that was undone last: go forward to the point after the present, and keep the present to undo.
+ * In the middle of a gesture that has changed something, there is nothing to redo.
  *
  * @param history - The history to redo in
  * @returns The history one step forward, or the same history when there is nothing to redo
@@ -157,7 +164,8 @@ export function redoLabel(history: IHistory<unknown>): TNullable<string> {
 
 /**
  * @description
- * Forget every step of a history, and keep its present and its limit
+ * Forget every step of a history, and keep its present and its limit.
+ * Clearing ends a run of merged changes, and a gesture that is open, at the state it got to.
  *
  * @param history - The history to clear
  * @returns The history with nothing to undo or redo, or the same history when it already has nothing
@@ -167,5 +175,5 @@ export function clearHistory<T>(history: IHistory<T>): IHistory<T> {
     return history;
   }
 
-  return { ...history, past: [], future: [], mergeKey: null };
+  return { ...history, past: [], future: [], mergeKey: null, gesture: null };
 }
