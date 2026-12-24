@@ -71,7 +71,7 @@ export function getCellHeight(cell: number): number {
 export function getGlyphQuad(cell: number): IGlyphQuad {
   const isShort = cell >= FIRST_SHORT_CELL;
   const left = (cell % SHEET_COLUMNS) / SHEET_COLUMNS;
-  const start = Math.fround(Math.floor(cell / SHEET_COLUMNS) / SHEET_ROWS);
+  const start = Math.floor(cell / SHEET_COLUMNS) / SHEET_ROWS;
   const end = add(start, CELL_V);
 
   return {
