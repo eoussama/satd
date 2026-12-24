@@ -408,6 +408,8 @@ LetterSize, TextSize, Alignment, Color, UseBox, BoxColor, SetShadow, SetOutline,
 BackgroundColor, Font, SetProportional, SetSelectable, then the preview calls
 ```
 
+Two of the four depart from it in one place each. Nexor's writes `SetSelectable` after the preview calls, not before. adri1's writes `SetShadow` a second time after `SetProportional`, with the same value, so its files hold that setter twice for every TextDraw. iPLEOMAX's and Leonardo541's have no preview calls, and Leonardo541's stops at `SetProportional`.
+
 Zamaroht, Nickk and the web tools each have an order of their own. New code should use the common one. An edited file keeps the order it has.
 
 ### Numbers
