@@ -1,0 +1,53 @@
+# How the game draws a TextDraw
+
+This is the reference for how the game puts a TextDraw on the screen. The layout engine and the renderer of this project are ported from it, and their code is checked against it.
+
+"The game" is GTA San Andreas 1.0 for PC, running the SA-MP 0.3.7 client, with nothing else installed. Other clients and mods are covered in their own part.
+
+The client has almost no drawing code of its own. For a TextDraw that shows text, it sets the state of the game's font code and asks the game to print a string. For a sprite or a model preview, it draws one textured rectangle. So showing a TextDraw the way the game does means following the game's font code, rule for rule. Nothing in this reference is tuned by eye.
+
+## Parts
+
+Read them in this order. Each part stands on the ones before it.
+
+| Part                              | What it covers                                                              |
+| --------------------------------- | --------------------------------------------------------------------------- |
+| [The canvas](rendering/canvas.md) | The 640 by 448 units, how they map to pixels, and what is in pixels instead |
+
+## Notation
+
+The same names are used in every part.
+
+| Name                 | Meaning                                                                 |
+| -------------------- | ----------------------------------------------------------------------- |
+| `W`, `H`             | Width and height of the screen, in pixels                               |
+| unit                 | One step on the canvas TextDraws are placed on                          |
+| `sx`, `sy`           | Pixels per unit, across and down: `W / 640` and `H / 448`               |
+| `x`, `y`             | Position of the TextDraw, in units, as given to `TextDrawCreate`        |
+| `X`, `Y`             | The same position in pixels: `x * sx` and `y * sy`                      |
+| `letterX`, `letterY` | The two values of `TextDrawLetterSize`                                  |
+| `Sx`, `Sy`           | Glyph scale, in pixels: `letterX * sx` and `letterY * sy / 2`           |
+| `sizeX`, `sizeY`     | The two values of `TextDrawTextSize`                                    |
+| byte                 | One character of the text. The game reads text as bytes, not as Unicode |
+| `trunc(v)`           | `v` with its fraction dropped, toward zero                              |
+
+Positions on the screen have their origin at the top left corner, with `y` growing downward.
+
+Colors are written the way Pawn writes them, as `0xRRGGBBAA`.
+
+The game computes all of this in 32-bit floats. A port that wants the same last digit rounds to 32 bits at the same steps.
+
+Engine names such as `CFont::PrintString` are given where they help a reader find the rule in the sources.
+
+## How each rule is marked
+
+Every part ends with a table that says how each of its rules is known.
+
+| Mark    | Meaning                                                                                 |
+| ------- | --------------------------------------------------------------------------------------- |
+| source  | Read in the code of the game or of the client, decompiled or rebuilt. Not seen running  |
+| file    | Read from the game's own data files                                                     |
+| game    | Seen in the running game, on the original client                                        |
+| derived | Worked out from rules marked source or file. Not written anywhere as such, and not seen |
+
+Most rules are marked source. Very little of this reference was measured in the running game.
