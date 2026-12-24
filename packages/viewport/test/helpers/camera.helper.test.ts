@@ -117,6 +117,11 @@ describe("panBy", () => {
     }
   });
 
+  it("should move nothing along an axis whose distance is not a number", () => {
+    expect(panBy({ x: 10, y: 20, zoom: 2 }, { x: Number.NaN, y: -50 })).toEqual({ x: 10, y: 45, zoom: 2 });
+    expect(panBy({ x: 10, y: 20, zoom: 2 }, { x: 100, y: Number.NaN })).toEqual({ x: -40, y: 20, zoom: 2 });
+  });
+
   it("should return a new camera and leave the one it is given alone", () => {
     const camera: ICamera = Object.freeze({ x: 1, y: 2, zoom: 1 });
     const panned = panBy(camera, { x: 0, y: 0 });
@@ -179,6 +184,19 @@ describe("zoomTo", () => {
         expect(zoomTo(camera, camera.zoom, anchor)).toEqual(camera);
       }
     }
+  });
+
+  it("should not move a camera that is already at the zoom, however far off the anchor is", () => {
+    for (const camera of CAMERAS) {
+      for (const far of [Number.MAX_VALUE, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, Number.NaN]) {
+        expect(zoomTo(camera, camera.zoom, { x: far, y: far })).toEqual(camera);
+      }
+    }
+  });
+
+  it("should take an anchor that is not a number for the viewport's top left corner", () => {
+    expect(zoomTo({ x: 0, y: 0, zoom: 1 }, 2, { x: Number.NaN, y: 50 })).toEqual({ x: 0, y: 25, zoom: 2 });
+    expect(zoomTo({ x: 12.3, y: -45.6, zoom: 1 }, 7, { x: Number.NaN, y: Number.NaN })).toEqual({ x: 12.3, y: -45.6, zoom: 7 });
   });
 
   it("should stop the zoom at its limits", () => {

@@ -26,6 +26,7 @@ export function createCamera(init: TCameraInit = {}): ICamera {
  * @description
  * Move the camera so that what it shows moves by a distance on the screen, as dragging the canvas by hand does:
  * what was under the pointer when the drag began stays under it.
+ * A distance that is not a number along an axis moves nothing along it.
  *
  * @param camera - The camera to move
  * @param distance - How far what is shown moves, in screen pixels
@@ -35,8 +36,8 @@ export function panBy(camera: ICamera, distance: IPoint): ICamera {
   const zoom = clampZoom(camera.zoom);
 
   return {
-    x: toFinite(camera.x - distance.x / zoom),
-    y: toFinite(camera.y - distance.y / zoom),
+    x: toFinite(camera.x - toFinite(distance.x) / zoom),
+    y: toFinite(camera.y - toFinite(distance.y) / zoom),
     zoom,
   };
 }
@@ -45,6 +46,7 @@ export function panBy(camera: ICamera, distance: IPoint): ICamera {
  * @description
  * Set the zoom of the camera, keeping the world point under a place on the screen under it.
  * The zoom stops at its limits, and a camera that is already at the zoom it ends at does not move.
+ * An anchor that is not a number along an axis is the viewport's top left corner along it.
  *
  * @param camera - The camera to zoom
  * @param zoom - The zoom to set
@@ -60,8 +62,8 @@ export function zoomTo(camera: ICamera, zoom: number, anchor: IPoint): ICamera {
   const shift = 1 / from - 1 / to;
 
   return {
-    x: toFinite(camera.x + anchor.x * shift),
-    y: toFinite(camera.y + anchor.y * shift),
+    x: toFinite(camera.x + toFinite(anchor.x) * shift),
+    y: toFinite(camera.y + toFinite(anchor.y) * shift),
     zoom: to,
   };
 }
