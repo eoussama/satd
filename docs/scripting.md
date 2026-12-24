@@ -719,27 +719,47 @@ The script names itself V1.12. The repository it was read from was last changed 
 
 A project is `<name>.tde`, a different format from adri1's with the same extension; `tdlist.lst` lists the projects. The file holds `key=value` lines. The first is `TDFile=yes`. Every other key starts with the number of the TextDraw, from 0:
 
-| Key suffix                       | Type    | Meaning                     |
-| -------------------------------- | ------- | --------------------------- |
-| `T_Created`                      | Integer | 1 when the TextDraw exists  |
-| `T_Text`                         | Text    | The text                    |
-| `T_X`, `T_Y`                     | Float   | Position                    |
-| `T_XSize`, `T_YSize`             | Float   | Letter size                 |
-| `T_TextSizeX`, `T_TextSizeY`     | Float   | Text size                   |
-| `T_Alignment`                    | Integer | Alignment                   |
-| `T_Color`                        | Integer | Letter color                |
-| `T_BackColor`                    | Integer | Background color            |
-| `T_BoxColor`                     | Integer | Box color                   |
-| `T_UseBox`                       | Integer | Box                         |
-| `T_Font`                         | Integer | Font                        |
-| `T_Outline`, `T_Shadow`          | Integer | Outline and shadow          |
-| `T_Proportional`, `T_Selectable` | Integer | Proportional and selectable |
-| `T_Mode`                         | Integer | 0 global, 1 player          |
-| `T_PreviewModel`                 | Integer | Preview model, -1 for none  |
-| `PMRotX`, `PMRotY`, `PMRotZ`     | Float   | Preview rotation            |
-| `PMZoom`                         | Float   | Preview zoom                |
+| Key suffix                       | Type    | Meaning                                                                                              |
+| -------------------------------- | ------- | ---------------------------------------------------------------------------------------------------- |
+| `T_Created`                      | Integer | Present when the TextDraw exists. The loader tests for the key, not for its value, which is always 1 |
+| `T_Text`                         | Text    | The text                                                                                             |
+| `T_X`, `T_Y`                     | Float   | Position                                                                                             |
+| `T_XSize`, `T_YSize`             | Float   | Letter size                                                                                          |
+| `T_TextSizeX`, `T_TextSizeY`     | Float   | Text size                                                                                            |
+| `T_Alignment`                    | Integer | Alignment                                                                                            |
+| `T_Color`                        | Integer | Letter color                                                                                         |
+| `T_BackColor`                    | Integer | Background color                                                                                     |
+| `T_BoxColor`                     | Integer | Box color                                                                                            |
+| `T_UseBox`                       | Integer | Box                                                                                                  |
+| `T_Font`                         | Integer | Font                                                                                                 |
+| `T_Outline`, `T_Shadow`          | Integer | Outline and shadow                                                                                   |
+| `T_Proportional`, `T_Selectable` | Integer | Proportional and selectable                                                                          |
+| `T_Mode`                         | Integer | 0 global, 1 player                                                                                   |
+| `T_PreviewModel`                 | Integer | Preview model, -1 for none                                                                           |
+| `PMRotX`, `PMRotY`, `PMRotZ`     | Float   | Preview rotation                                                                                     |
+| `PMZoom`                         | Float   | Preview zoom                                                                                         |
 
-So the letter width of TextDraw 3 is the line `3T_XSize=0.500000`. The editor writes a key only when its value was changed, so most keys are absent. An absent key means the editor's own starting value, not the engine's: letter size 0.5 by 1.0, shadow 1, letter color `0xFFFFFFFF`, box and background `0x000000FF`, text size 0 by 0, font 1, proportional on, preview rotation -16, 0, -55. The editor applies the text size and the box color only when the box is on, in the game and in its export alike. The format has no vehicle colors.
+So the letter width of TextDraw 3 is the line `3T_XSize=0.500000`. The numbers run from 0 to 89. The editor writes a key only when its value was changed, so most keys are absent. An absent key means the editor's own starting value, not the engine's:
+
+| Key suffix                       | Starting value    |
+| -------------------------------- | ----------------- |
+| `T_Text`                         | `New Textdraw`    |
+| `T_X`, `T_Y`                     | 250.0, 10.0       |
+| `T_XSize`, `T_YSize`             | 0.5, 1.0          |
+| `T_TextSizeX`, `T_TextSizeY`     | 0.0, 0.0          |
+| `T_Alignment`                    | 0                 |
+| `T_Color`                        | `0xFFFFFFFF`      |
+| `T_BackColor`, `T_BoxColor`      | `0x000000FF`      |
+| `T_UseBox`                       | 0                 |
+| `T_Font`                         | 1                 |
+| `T_Outline`, `T_Shadow`          | 0, 1              |
+| `T_Proportional`, `T_Selectable` | 1, 0              |
+| `T_Mode`                         | 0                 |
+| `T_PreviewModel`                 | -1                |
+| `PMRotX`, `PMRotY`, `PMRotZ`     | -16.0, 0.0, -55.0 |
+| `PMZoom`                         | 1.0               |
+
+The editor does not pass every value to the game. It applies the box, its color and the text size only when the box is on, and the preview model and rotation only when the model is 0 or more, in the game and in its plain export alike. That export also leaves out the alignment when it is 0 or 1 and the shadow when the outline is not 0; its other exports, which write whole filterscripts, were not read line by line. The format has no vehicle colors.
 
 ### Nickk's editor (NTD), version 6.1.1
 
