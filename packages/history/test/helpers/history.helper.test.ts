@@ -3,7 +3,7 @@ import type { IHistory, IHistoryEntry } from "../../src/types/history.type.ts";
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_HISTORY_LIMIT } from "../../src/consts/history.const.ts";
-import { createHistory, jumpTo, record } from "../../src/helpers/history.helper.ts";
+import { canRedo, canUndo, createHistory, jumpTo, record, redo, undo } from "../../src/helpers/history.helper.ts";
 
 
 
@@ -204,5 +204,97 @@ describe("jumpTo", () => {
     jumpTo(history, 0);
 
     expect(history).toEqual(historyAt(["a", "b"], "c", ["d"]));
+  });
+});
+
+describe("undo", () => {
+  it("should go back to the point before the present, and keep the present to redo", () => {
+    expect(undo(historyAt(["a", "b"], "c"))).toEqual(historyAt(["a"], "b", ["c"]));
+  });
+
+  it("should undo the steps one at a time, the last one first", () => {
+    const history = undo(undo(historyAt(["a", "b"], "c", ["d"])));
+
+    expect(history).toEqual(historyAt([], "a", ["b", "c", "d"]));
+  });
+
+  it("should change nothing when there is nothing to undo", () => {
+    const history = historyAt([], "a", ["b"]);
+
+    expect(undo(history)).toBe(history);
+  });
+
+  it("should leave the history it is given as it was", () => {
+    const history = historyAt(["a"], "b", ["c"]);
+
+    undo(history);
+
+    expect(history).toEqual(historyAt(["a"], "b", ["c"]));
+  });
+});
+
+describe("redo", () => {
+  it("should go forward to the point after the present, and keep the present to undo", () => {
+    expect(redo(historyAt(["a"], "b", ["c", "d"]))).toEqual(historyAt(["a", "b"], "c", ["d"]));
+  });
+
+  it("should redo the steps one at a time, the one undone last first", () => {
+    const history = redo(redo(historyAt(["a"], "b", ["c", "d"])));
+
+    expect(history).toEqual(historyAt(["a", "b", "c"], "d"));
+  });
+
+  it("should bring back what an undo took away, label included", () => {
+    const history = record(record(createHistory("a"), "b", { label: "Move" }), "c", { label: "Resize" });
+
+    expect(redo(undo(history))).toEqual(history);
+    expect(redo(redo(undo(undo(history))))).toEqual(history);
+  });
+
+  it("should change nothing when there is nothing to redo", () => {
+    const history = historyAt(["a"], "b");
+
+    expect(redo(history)).toBe(history);
+  });
+
+  it("should have nothing to redo once a state is recorded after an undo", () => {
+    const history = record(undo(historyAt(["a"], "b")), "c");
+
+    expect(history).toEqual(historyAt(["a"], "c"));
+    expect(redo(history)).toBe(history);
+  });
+
+  it("should leave the history it is given as it was", () => {
+    const history = historyAt(["a"], "b", ["c"]);
+
+    redo(history);
+
+    expect(history).toEqual(historyAt(["a"], "b", ["c"]));
+  });
+});
+
+describe("canUndo", () => {
+  it("should be true when a point comes before the present", () => {
+    expect(canUndo(historyAt(["a"], "b"))).toBe(true);
+  });
+
+  it("should be false when the present is the oldest point", () => {
+    expect(canUndo(createHistory("a"))).toBe(false);
+    expect(canUndo(historyAt([], "a", ["b"]))).toBe(false);
+  });
+
+  it("should be false when the limit keeps no step", () => {
+    expect(canUndo(record(createHistory("a", 0), "b"))).toBe(false);
+  });
+});
+
+describe("canRedo", () => {
+  it("should be true when a point comes after the present", () => {
+    expect(canRedo(historyAt([], "a", ["b"]))).toBe(true);
+  });
+
+  it("should be false when the present is the newest point", () => {
+    expect(canRedo(createHistory("a"))).toBe(false);
+    expect(canRedo(historyAt(["a"], "b"))).toBe(false);
   });
 });

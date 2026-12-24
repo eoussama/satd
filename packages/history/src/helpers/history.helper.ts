@@ -77,3 +77,47 @@ export function jumpTo<T>(history: IHistory<T>, index: number): IHistory<T> {
     future: timeline.slice(index + 1),
   };
 }
+
+/**
+ * @description
+ * Undo the last step: go back to the point before the present, and keep the present to redo
+ *
+ * @param history - The history to undo in
+ * @returns The history one step back, or the same history when there is nothing to undo
+ */
+export function undo<T>(history: IHistory<T>): IHistory<T> {
+  return jumpTo(history, history.past.length - 1);
+}
+
+/**
+ * @description
+ * Redo the step that was undone last: go forward to the point after the present, and keep the present to undo
+ *
+ * @param history - The history to redo in
+ * @returns The history one step forward, or the same history when there is nothing to redo
+ */
+export function redo<T>(history: IHistory<T>): IHistory<T> {
+  return jumpTo(history, history.past.length + 1);
+}
+
+/**
+ * @description
+ * Check if a history has a step to undo
+ *
+ * @param history - The history to check
+ * @returns True if a point comes before the present, false otherwise
+ */
+export function canUndo(history: IHistory<unknown>): boolean {
+  return history.past.length > 0;
+}
+
+/**
+ * @description
+ * Check if a history has a step to redo
+ *
+ * @param history - The history to check
+ * @returns True if a point comes after the present, false otherwise
+ */
+export function canRedo(history: IHistory<unknown>): boolean {
+  return history.future.length > 0;
+}
