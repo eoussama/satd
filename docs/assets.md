@@ -11,6 +11,7 @@ Every statement was checked against the source it names in [Sources](#sources), 
 - [data/fonts.dat](#datafontsdat)
 - [Texture dictionaries (TXD)](#texture-dictionaries-txd)
 - [models/fonts.txd](#modelsfontstxd)
+- [Sprite libraries](#sprite-libraries)
 - [Sources](#sources)
 
 ## data/fonts.dat
@@ -296,6 +297,86 @@ The values are used as they are. They are not rescaled so that 221 becomes 255, 
 
 Decoded this way, the stock atlases are equal byte for byte to the alpha of the atlas images another editor ships.
 
+## Sprite libraries
+
+A sprite TextDraw names its picture as `library:texture`. The library is a TXD and the texture is one of its entries.
+
+### How the client finds a library
+
+Read from a rebuild of the 0.3.7 client:
+
+| Library name                                  | Where the texture comes from                                                                                                         |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `hud`                                         | The game's HUD dictionary, which is always loaded                                                                                    |
+| `samaps`                                      | `SAMP/samaps.txd`                                                                                                                    |
+| `vehicleprev`                                 | `SAMP/vehicles128.txd`                                                                                                               |
+| Starts with `mdl`, shorter than 10 characters | The dictionary of a custom model. The rest of the name is read as a number, so `mdl-2000` is model -2000: the hyphen is a minus sign |
+| Anything else                                 | A dictionary the game already has under that name; if there is none, `models/txd/<name>.txd`                                         |
+
+The last row is why libraries outside `models/txd` work at all: `particle` and the weapon icon dictionaries are known to the game from elsewhere. It is also why they are unreliable: a dictionary the game knows but has not loaded gives no picture. Only the first 10 characters of the name are used for the lookup.
+
+The documentation says only the libraries in `models/txd` and `SAMP` can be used, and then lists weapon icons from other dictionaries. The table above is the client's own rule and explains both.
+
+### What the stock files hold
+
+Measured on the stock files. The count is the number of textures; pixels are summed over them.
+
+| File                     | Bytes   | Textures | Pixels  | Largest    | Formats                |
+| ------------------------ | ------- | -------- | ------- | ---------- | ---------------------- |
+| `models/hud.txd`         | 51,624  | 69       | 50,688  | 128 by 128 | DXT1 59, DXT3 10       |
+| `models/particle.txd`    | 650,536 | 34       | 161,536 | 128 by 128 | 888 14, 8888 20        |
+| `models/txd/ld_beat.txd` | 22,312  | 14       | 20,480  | 64 by 64   | DXT3 14                |
+| `models/txd/ld_bum.txd`  | 16,816  | 3        | 32,784  | 128 by 128 | DXT1 3                 |
+| `models/txd/ld_card.txd` | 441,000 | 53       | 868,352 | 128 by 128 | DXT1 53                |
+| `models/txd/ld_drv.txd`  | 258,096 | 16       | 258,064 | 256 by 256 | DXT1 2, DXT3 14        |
+| `models/txd/ld_grav.txd` | 262,440 | 22       | 286,720 | 256 by 256 | DXT1 4, DXT3 18        |
+| `models/txd/ld_none.txd` | 113,864 | 24       | 122,176 | 256 by 256 | DXT1 21, DXT3 3        |
+| `models/txd/ld_otb.txd`  | 605,368 | 57       | 581,636 | 256 by 256 | DXT1 1, DXT3 54, 888 2 |
+| `models/txd/ld_otb2.txd` | 198,056 | 11       | 327,680 | 512 by 512 | DXT1 1, DXT3 10        |
+| `models/txd/ld_plan.txd` | 84,528  | 4        | 102,416 | 256 by 256 | DXT1 3, DXT3 1         |
+| `models/txd/ld_poke.txd` | 480,936 | 61       | 946,176 | 256 by 256 | DXT1 61                |
+| `models/txd/ld_pool.txd` | 9,000   | 2        | 17,408  | 128 by 128 | DXT1 2                 |
+| `models/txd/ld_rce1.txd` | 197,416 | 6        | 393,216 | 256 by 256 | DXT1 6                 |
+| `models/txd/ld_rce2.txd` | 197,416 | 6        | 393,216 | 256 by 256 | DXT1 6                 |
+| `models/txd/ld_rce3.txd` | 197,416 | 6        | 393,216 | 256 by 256 | DXT1 6                 |
+| `models/txd/ld_rce4.txd` | 197,416 | 6        | 393,216 | 256 by 256 | DXT1 6                 |
+| `models/txd/ld_rce5.txd` | 32,936  | 1        | 65,536  | 256 by 256 | DXT1 1                 |
+| `models/txd/ld_roul.txd` | 6,568   | 3        | 12,288  | 64 by 64   | DXT1 3                 |
+| `models/txd/ld_shtr.txd` | 277,544 | 33       | 290,560 | 256 by 256 | DXT1 16, DXT3 17       |
+| `models/txd/ld_slot.txd` | 13,096  | 6        | 24,576  | 64 by 64   | DXT1 6                 |
+| `models/txd/ld_spac.txd` | 186,312 | 17       | 237,120 | 256 by 256 | DXT1 15, DXT3 2        |
+| `models/txd/ld_tatt.txd` | 104,488 | 48       | 196,608 | 64 by 64   | DXT1 48                |
+
+Together: 23 files, 4,605,184 bytes, 502 textures, 6,175,668 pixels.
+
+The radar icons in `hud` are 16 by 16. `ld_spac:white`, which the comments of open.mp's standard library recommend for a plain rectangle, is 8 by 8 and DXT1.
+
+Not measured, because the copy examined does not have them: `intro1` to `intro4`, `ld_chat`, `ld_dual`, `ld_race`, `loadscs`, `outro`, `splash1` and `splash2` in `models/txd`, and the two files in `SAMP`. The documentation lists them. Another tool's extraction gives 57 libraries and 626 textures in all, with the loading screens (`loadscs` and its relatives, 512 by 512 and larger) making up more than half of the pixels. Its sizes are not the stock ones: the tool that made it can merge several installs and keeps the largest version of each texture, and its `hud` icons are 64 by 64.
+
+The documentation's own list is shorter than the files. It gives 7 textures for `LD_POKE`, which has 61, and 1 for `LD_PLAN`, which has 4; it has no entry for `LD_SPAC` or `particle`. The picker of sprites should be built from the user's files, not from that list.
+
+### What gets used
+
+In the four gamemodes scanned for the scripting reference, 129 create calls have a quoted text of the form `library:texture`. Six of those are clock texts such as `00:00`, which is a reminder that the form alone does not make a sprite; the font does.
+
+| Library                  | Uses   |
+| ------------------------ | ------ |
+| Custom models, `mdl-...` | 101    |
+| `ld_beat`                | 12     |
+| `ld_poke`                | 6      |
+| `ld_drv`                 | 2      |
+| `ld_pool`, `ld_chat`     | 1 each |
+
+The sample is small and narrow, as that reference explains, and all the custom ones are in the two gamemodes that share code. What it shows is that custom textures are not a corner case: on a server that has them, they can be most of the sprites.
+
+So the order of work is: `ld_spac`, `hud` and the other small `ld_` files first, since they are what a stock server can use and they cost 4 megabytes in all; custom TXDs next, since they need no more than the same parser and a way to give the file a model number; the loading screens and the menu art last or never.
+
+### Custom textures
+
+A server that offers custom models hands its players a DFF and a TXD for each. A sprite can use a texture of such a TXD by naming the library `mdl` followed by the model number, which for custom objects is negative, from -1000 to -30000: `mdl-2000:logo` is the texture `logo` in the TXD of model -2000.
+
+The client keeps what it downloads in `Documents\GTA San Andreas User Files\SAMP\cache`, in a folder for each server and under names made from checksums, so a file cannot be found there by its model number. The editor asks the user for the TXD, which they have because they made it or run the server, and for the model number it stands for. Everything else is the ordinary TXD path, including DXT5 and palettes, which is where such formats turn up.
+
 ## Sources
 
 The files were read from clones and copies made on 24 December 2026. The game files themselves were read where they lay and are not in this repository.
@@ -308,6 +389,7 @@ How the game and the client read them:
 
 - [Almamu/gtasa-windows-matching](https://github.com/Almamu/gtasa-windows-matching/tree/ea41f44e753c5fc22fce41bf5ec6ef0f038582de) at `ea41f44`, a byte-matching decompilation of the game: `src/Game/Renderer/font.cpp` (`LoadFontValues`, the font textures), `src/Game/Renderer/font.h` (208 widths, the 210-byte table), and the file loader's `LoadLine`.
 - [gta-reversed/gta-reversed](https://github.com/gta-reversed/gta-reversed/tree/7beed6d04dc4a113dcce06e096c1d432882896de) at `7beed6d`: `source/game_sa/RenderWare/rw/rwcore.h` and `rwplcore.h` (raster formats, filter and addressing values), `source/game_sa/TxdStore.cpp` (names compared in uppercase), `source/game_sa/Directory.h` and `Streaming.cpp` (archive entries, `VER2`), `source/game_sa/Models/VehicleModelInfo.cpp` (the paint colors, `CARCOLS.DAT`), `source/game_sa/Plugins/CollisionPlugin` (collision inside a vehicle's model).
+- [ts03-coder/samp-re](https://github.com/ts03-coder/samp-re/tree/4035427d3ee9135ed158388d721ca60fc23ce328) at `4035427`, a rebuild of the 0.3.7 client: `samp-re/src/game/CTextDraw.cpp` (how a library name is resolved), `samp-re/src/game/util/ScriptAndTasks.cpp` (loading a TXD from `models/txd` or `SAMP`), `samp-re/src/gui/Snapshot.cpp` (what a preview takes from a model).
 
 Other readers of the same files, used as cross-checks:
 
@@ -315,3 +397,9 @@ Other readers of the same files, used as cross-checks:
 - [DepsCian/RWKit](https://github.com/DepsCian/RWKit/tree/778942f882d407a7e79d207b7dc13cb59db1ae12) at `778942f`: `src/txd/parser.ts`, `src/txd/texture-decoder.ts`, `src/codecs/formats.ts` (header fields, flags, platforms 8 and 9, palettes), `src/codecs/dxt.ts` (DXT5, and the rule that DXT3 and DXT5 always use four colors). Licensed GPL-3.0; read for the layout, not used.
 - [xarutadas/pawn-playground](https://github.com/xarutadas/pawn-playground/tree/93a6b64634543d9c99bc333b442dcce509800869) at `93a6b64`: `tools/sprites.mjs` (which files it reads, and that it merges installs), `web/sprites` (the pictures the DXT decoding was compared with).
 - [AmyrAhmady/openmp-models](https://github.com/AmyrAhmady/openmp-models/tree/84e60aa2e79946dcff79f654c7f691fed0b4aca1) at `84e60aa`: `data/source/catalogs` (the catalog of model textures and the counts of models).
+
+The sprites and their documentation:
+
+- [openmultiplayer/web](https://github.com/openmultiplayer/web/tree/842c4dee12ed56f7dca3e77b6f5961709e21e4c4) at `842c4de`: [`frontend/docs/scripting/resources/textdrawsprites.md`](https://github.com/openmultiplayer/web/blob/842c4dee12ed56f7dca3e77b6f5961709e21e4c4/frontend/docs/scripting/resources/textdrawsprites.md) (35 sections, 496 pictures), `frontend/docs/scripting/functions/AddSimpleModel.md` (custom model numbers, the client's cache).
+- [openmultiplayer/omp-stdlib](https://github.com/openmultiplayer/omp-stdlib/tree/716125eaed368456dd8e243bf63e642b7002463c) at `716125e`: the comments of `omp_textdraw.inc`.
+- The four gamemodes of the [scripting reference](scripting.md#sources), for the use of sprite libraries.
