@@ -854,11 +854,11 @@ The servers and their scripting interface:
 - The SA-MP 0.3.7 includes, as kept in [dashr9230/SA-MP](https://github.com/dashr9230/SA-MP/tree/44395b4a615356015573fac7ac17908646378caf) at `44395b4`: `pawno/include/a_samp.inc` and `a_players.inc`.
 - The YSF include, in the copy kept in [adri1-/TDEdtior](https://github.com/adri1-/TDEdtior/tree/9b17dd74b88afa02992da7ce6d69d65953359cc7): `Server/pawno/include/YSF.inc`.
 - An SA-MP server source from 2007 (`server/textdrawpool.cpp`), read for the defaults of the SA-MP line. It is older than 0.3.7.
-- [pawn-lang/compiler](https://github.com/pawn-lang/compiler/tree/134ad7a836c581546665340aedb59efd4636e269) at `134ad7a`, version 3.10.10: `source/compiler/sc2.c` (number and string literals, escapes), `sci18n.c` (UTF-8 detection), `sc5.c` (warning texts), `source/amx/amx.c` (strings cut to bytes).
+- [pawn-lang/compiler](https://github.com/pawn-lang/compiler/tree/134ad7a836c581546665340aedb59efd4636e269) at `134ad7a`, version 3.10.10: `source/compiler/sc2.c` (number and string literals, escapes, packed and raw strings, joined lines), `sc.h` (the line limit, also at the tag `binaries-20140330`), `sc3.c` (arguments by name and by placeholder, the unary operators), `sci18n.c` (UTF-8 detection), `sc5.c` (warning texts), `source/amx/amx.c` (strings cut to bytes).
 
 The client and the game:
 
-- [ts03-coder/samp-re](https://github.com/ts03-coder/samp-re/tree/4035427d3ee9135ed158388d721ca60fc23ce328) at `4035427`, a rebuild of the 0.3.7 client: `samp-re/src/game/CTextDraw.cpp` (text checks, sprite names), `samp-re/src/game/util/ScriptAndTasks.cpp` (200 texture slots).
+- [ts03-coder/samp-re](https://github.com/ts03-coder/samp-re/tree/4035427d3ee9135ed158388d721ca60fc23ce328) at `4035427`, a rebuild of the 0.3.7 client: `samp-re/src/game/CTextDraw.cpp` (text checks, sprite names), `samp-re/src/game/util/ScriptAndTasks.cpp` (200 texture slots), `samp-re/src/net/rpc/ScriptRPCObjects.cpp` (what the two text messages do with a long text), `samp-re/src/gui/CObjectSelection.cpp` (the click sent when selection is canceled).
 - [Almamu/gtasa-windows-matching](https://github.com/Almamu/gtasa-windows-matching/tree/ea41f44e753c5fc22fce41bf5ec6ef0f038582de) at `ea41f44`, a byte-matching decompilation of the game: `src/Game/Renderer/font.cpp` (the accent table, the rule for empty text and `*`).
 - [dockfries/infernus](https://github.com/dockfries/infernus/tree/a539f39399f312ac16d344da2cb8a871d9324f1e) at `a539f39`: `packages/core/src/utils/i18n.ts` (a second table of the game's bytes).
 - The stock `models/fonts.txd` of the game (SHA-256 starting `5ca77cdd`), looked at cell by cell for the glyphs at bytes 64, 94 and 173 to 175.
