@@ -273,7 +273,7 @@ RPC 134 is the complete description of a TextDraw as the game sees it: 67 bytes 
 
 Numbers are little-endian. Alignment travels as the three flag bits, not as the number the script passed: 1 sets bit 1, 2 sets bit 3, 3 sets bit 2, and 0 sets none.
 
-These 20 fields are all there is. An editor property that is not one of them, or a combination of them, cannot reach the game.
+These are the 20 fields this document speaks of: the flags byte holds three of them (box, alignment, proportional), the two vehicle colors count as two, and the length is not one. They are all there is. An editor property that is not one of them, or a combination of them, cannot reach the game.
 
 ### What SetString does
 
