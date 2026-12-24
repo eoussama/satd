@@ -139,7 +139,7 @@ describe("parseFontData", () => {
     it("should ignore whatever follows the numbers of a line", () => {
       const row = lineOf(writeRows(TABLES[0])[3]!);
       const bytes = writeWith({
-        [row]: `${LINES[row - 1]}    #\t24 8 9 : ; < = > ?`,
+        [row]: `${LINES[row - 1]}    #\tthe fourth row: 1 2 3`,
         [lineOf("30")]: "30 is the width of every glyph",
         [lineOf("11")]: "11#a comment with no space before it",
       });
@@ -192,7 +192,7 @@ describe("parseFontData", () => {
 
     it("should skip the lines between sections that are not section names", () => {
       const bytes = writeWith({
-        [lineOf("", lineOf("[FONT_ID]"))]: "12 13 14 15 16 17 18 19",
+        [lineOf("", lineOf("[FONT_ID]"))]: "1 2 3 4 5 6 7 8",
         [lineOf("", lineOf("[UNPROP]"))]: "[SOMETHING_ELSE]",
         [lineOf("", lineOf("[REPLACEMENT_SPACE_CHAR]"))]: "#[UNPROP]",
       });
