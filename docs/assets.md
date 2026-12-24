@@ -9,6 +9,7 @@ Every statement was checked against the source it names in [Sources](#sources), 
 ## Contents
 
 - [data/fonts.dat](#datafontsdat)
+- [Texture dictionaries (TXD)](#texture-dictionaries-txd)
 - [Sources](#sources)
 
 ## data/fonts.dat
@@ -90,6 +91,174 @@ A different hash is not an error. Modified files circulate: of the three other c
 
 The hash is that of the file in one public copy of the PC version, whose keepers say their hashes are not a certificate of a retail disc. Its two tables equal, value for value, the tables embedded in another editor.
 
+## Texture dictionaries (TXD)
+
+A TXD is a RenderWare file that holds named textures. Fonts and sprites are both read from TXDs, with the same parser.
+
+### Chunks
+
+The file is a tree of chunks. Every chunk starts with a 12-byte header of three little-endian 32-bit integers:
+
+| Offset | Field      | Meaning                                                                                    |
+| ------ | ---------- | ------------------------------------------------------------------------------------------ |
+| 0      | Type       | What the chunk is                                                                          |
+| 4      | Size       | Length of what follows the header, in bytes                                                |
+| 8      | Library id | The RenderWare version that wrote it. San Andreas files have `0x1803FFFF`, version 3.6.0.3 |
+
+A TXD uses four types:
+
+| Type   | Name               | Holds                                            |
+| ------ | ------------------ | ------------------------------------------------ |
+| `0x16` | Texture dictionary | The whole file                                   |
+| `0x01` | Struct             | The data of the chunk it is in                   |
+| `0x15` | Texture native     | One texture                                      |
+| `0x03` | Extension          | Optional additions. Empty in every file examined |
+
+They nest like this:
+
+```text
+Texture dictionary
+  Struct                 4 bytes: texture count (uint16), device id (uint16)
+  Texture native         once per texture
+    Struct               the header below, an optional palette, then the pixel data
+    Extension
+  Extension
+```
+
+The device id is 2 in every stock file examined. A parser must walk the chunks by their sizes and skip any type it does not know, not assume this exact sequence: an extension may have content, and a file made by a tool may hold chunks the game's files do not.
+
+### The texture header
+
+The struct inside a texture native starts with an 88-byte header. Offsets are from the start of the struct's data, after its 12-byte chunk header.
+
+| Offset | Size | Type   | Field                                                                                                             |
+| ------ | ---- | ------ | ----------------------------------------------------------------------------------------------------------------- |
+| 0      | 4    | uint32 | Platform. 9 for the PC version of San Andreas (Direct3D 9); 8 in files made for the earlier games                 |
+| 4      | 4    | uint32 | Filter and addressing: bits 0 to 7 filter mode, bits 8 to 11 addressing along u, bits 12 to 15 along v            |
+| 8      | 32   | bytes  | Name, padded with zero bytes                                                                                      |
+| 40     | 32   | bytes  | Mask name, padded with zero bytes. Empty in every stock file examined                                             |
+| 72     | 4    | uint32 | Raster format, see below                                                                                          |
+| 76     | 4    | uint32 | Direct3D format, see below                                                                                        |
+| 80     | 2    | uint16 | Width                                                                                                             |
+| 82     | 2    | uint16 | Height                                                                                                            |
+| 84     | 1    | uint8  | Depth in bits per pixel: 16 for compressed textures, 32 for the uncompressed ones examined, 8 or 4 with a palette |
+| 85     | 1    | uint8  | Number of mip levels                                                                                              |
+| 86     | 1    | uint8  | Raster type. 4, a texture                                                                                         |
+| 87     | 1    | uint8  | Flags: bit 0 has alpha, bit 1 cube map, bit 2 mip levels are generated, bit 3 compressed                          |
+
+Then, in order:
+
+1. A palette, only when the raster format says so: 256 entries of 4 bytes (red, green, blue, alpha) for an 8-bit palette. No stock file examined has one. For the rare 4-bit palette another library reads 16 entries when the depth is 4 and 32 otherwise, which was not checked on a file.
+2. For each mip level: a uint32 giving the length of the level's data in bytes, then the data.
+
+Names are compared without regard to case. The stock files mix cases freely (`radar_ZERO`, `Health`, `DUALITY`), the game finds a dictionary by an uppercase form of its name, and every tool read for this document lowercases texture names before comparing them.
+
+Filter mode is 1 for nearest, 2 for linear, 3 to 6 for the four mip variants. Addressing is 1 for wrap, 2 for mirror, 3 for clamp, 4 for border. Of the 504 stock textures examined, 503 say nearest and all say wrap. The game sets the filter itself when it draws text and sprites, so the renderer does not take its sampling from these fields.
+
+Platform 8 files differ in two fields: offset 87 holds the compression as a number, 1 to 5 for DXT1 to DXT5 and 0 for none, and offset 76 is not a format code. The stock files examined are all platform 9. A parser should read both, because textures made by players can come from tools written for the earlier games.
+
+### Raster format
+
+A set of bits. The low byte is zero in every file examined.
+
+| Bits     | Meaning                                                                                                                   |
+| -------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `0x0F00` | Pixel format: `0x0100` 1555, `0x0200` 565, `0x0300` 4444, `0x0400` luminance 8, `0x0500` 8888, `0x0600` 888, `0x0A00` 555 |
+| `0x1000` | Mip levels were generated automatically                                                                                   |
+| `0x2000` | 8-bit palette                                                                                                             |
+| `0x4000` | 4-bit palette                                                                                                             |
+| `0x8000` | Has mip levels                                                                                                            |
+
+For a compressed texture the pixel format names the format the data would have uncompressed, and tells DXT1 with one bit of alpha (1555) from DXT1 without (565).
+
+### Direct3D format
+
+On platform 9 this field decides how to read the data.
+
+| Value                      | Data                                                     |
+| -------------------------- | -------------------------------------------------------- |
+| The four characters `DXT1` | DXT1 blocks                                              |
+| `DXT3`                     | DXT3 blocks                                              |
+| `DXT5`                     | DXT5 blocks                                              |
+| `DXT2`, `DXT4`             | As DXT3 and DXT5, with color already multiplied by alpha |
+| 21                         | 4 bytes per pixel: blue, green, red, alpha               |
+| 22                         | 4 bytes per pixel: blue, green, red, one unused byte     |
+
+The four characters are stored in order, so `DXT1` is the integer `0x31545844`. For any other value the raster format's pixel format says what the data is and the depth says how many bytes a pixel takes; the 16-bit formats are little-endian words with alpha in the highest bits, then red, green and blue.
+
+What the game's own files use, counted in two ways:
+
+| Format            | The 504 font and sprite textures examined | A catalog of 32,216 model textures |
+| ----------------- | ----------------------------------------- | ---------------------------------- |
+| DXT1              | 323                                       | 29,113                             |
+| DXT3              | 145                                       | 2,189                              |
+| 888 uncompressed  | 16                                        | 785                                |
+| 8888 uncompressed | 20                                        | 118                                |
+| 1555 uncompressed | 0                                         | 11                                 |
+| DXT5              | 0                                         | 0                                  |
+
+So DXT1, DXT3 and three uncompressed layouts cover the game's own files. DXT5 appears in neither count; it and palettes are for textures made by players.
+
+### Mip levels
+
+Level 0 is the full size. Level n is `max(1, width >> n)` by `max(1, height >> n)`. Each level is stored whole, with its own length in front. The editor only ever needs level 0, and skips the rest by their lengths.
+
+Every one of the 504 font and sprite textures examined has exactly one level.
+
+### DXT blocks
+
+All three formats cut the image into blocks of 4 by 4 pixels, stored row by row from the top left. A texture has `ceil(width / 4)` by `ceil(height / 4)` blocks; when a side is not a multiple of 4, the pixels of the edge blocks that fall outside are dropped. Within a block the 16 pixels are numbered 0 to 15 along the rows, so pixel i is at column `i % 4`, row `floor(i / 4)`.
+
+**The color block**, 8 bytes, is the whole of DXT1 and the second half of DXT3 and DXT5:
+
+| Offset | Size | Field                                                                       |
+| ------ | ---- | --------------------------------------------------------------------------- |
+| 0      | 2    | Color c0, a little-endian 565 word                                          |
+| 2      | 2    | Color c1, the same                                                          |
+| 4      | 4    | A little-endian 32-bit word of indexes. Pixel i uses bits `2i` and `2i + 1` |
+
+A 565 word has red in bits 11 to 15, green in bits 5 to 10 and blue in bits 0 to 4. Each is widened to 8 bits by repeating its high bits:
+
+```text
+red8   = (red5 << 3)   | (red5 >> 2)
+green8 = (green6 << 2) | (green6 >> 4)
+blue8  = (blue5 << 3)  | (blue5 >> 2)
+```
+
+The four colors an index can choose are:
+
+| Index | When c0 > c1 as integers, and always in DXT3 and DXT5 | In DXT1 when c0 <= c1 |
+| ----- | ----------------------------------------------------- | --------------------- |
+| 0     | c0                                                    | c0                    |
+| 1     | c1                                                    | c1                    |
+| 2     | `(2 * c0 + c1) / 3`, per channel                      | `(c0 + c1) / 2`       |
+| 3     | `(c0 + 2 * c1) / 3`, per channel                      | Transparent black     |
+
+DXT1 has no other alpha: a pixel is opaque unless it is that fourth entry.
+
+Graphics cards do not agree on how to round the two blended colors, so two correct decoders can differ by one or two levels in a channel. Rounding to nearest is a sound choice. A decoder written from this description and compared with another tool's output for nine of the stock libraries gave the same alpha in every pixel and colors within 2 levels.
+
+**DXT3**, 16 bytes: 8 bytes of alpha, then the color block. The alpha is a little-endian 64-bit word holding 4 bits for each pixel, pixel i in bits `4i` to `4i + 3`; in bytes, pixel i is in byte `floor(i / 2)`, the low half for an even i and the high half for an odd one. The 4 bits become 8 by multiplying by 17.
+
+**DXT5**, 16 bytes: two alpha values a0 and a1 of one byte each, a little-endian 48-bit word holding 3 bits for each pixel, pixel i in bits `3i` to `3i + 2`, then the color block. The 3 bits choose among eight values:
+
+| Index  | When a0 > a1                                    | When a0 <= a1                                   |
+| ------ | ----------------------------------------------- | ----------------------------------------------- |
+| 0      | a0                                              | a0                                              |
+| 1      | a1                                              | a1                                              |
+| 2 to 7 | `((8 - k) * a0 + (k - 1) * a1) / 7` for index k |                                                 |
+| 2 to 5 |                                                 | `((6 - k) * a0 + (k - 1) * a1) / 5` for index k |
+| 6      |                                                 | 0                                               |
+| 7      |                                                 | 255                                             |
+
+No stock file uses DXT5, so this part could not be compared with real data. It agrees with the DXT5 decoder of another RenderWare library.
+
+Length check before decoding: a level of DXT1 has `blocks * 8` bytes and a level of DXT3 or DXT5 has `blocks * 16`. A level whose stored length is shorter is refused, not padded.
+
+### What a parser returns
+
+For each texture: its name, its size, the pixels of level 0 as 8-bit red, green, blue and alpha, and the alpha flag from the header, which says whether the texture is meant to have transparency.
+
 ## Sources
 
 The files were read from clones and copies made on 24 December 2026. The game files themselves were read where they lay and are not in this repository.
@@ -101,7 +270,11 @@ The game's files:
 How the game and the client read them:
 
 - [Almamu/gtasa-windows-matching](https://github.com/Almamu/gtasa-windows-matching/tree/ea41f44e753c5fc22fce41bf5ec6ef0f038582de) at `ea41f44`, a byte-matching decompilation of the game: `src/Game/Renderer/font.cpp` (`LoadFontValues`, the font textures), `src/Game/Renderer/font.h` (208 widths, the 210-byte table), and the file loader's `LoadLine`.
+- [gta-reversed/gta-reversed](https://github.com/gta-reversed/gta-reversed/tree/7beed6d04dc4a113dcce06e096c1d432882896de) at `7beed6d`: `source/game_sa/RenderWare/rw/rwcore.h` and `rwplcore.h` (raster formats, filter and addressing values), `source/game_sa/TxdStore.cpp` (names compared in uppercase), `source/game_sa/Directory.h` and `Streaming.cpp` (archive entries, `VER2`), `source/game_sa/Models/VehicleModelInfo.cpp` (the paint colors, `CARCOLS.DAT`), `source/game_sa/Plugins/CollisionPlugin` (collision inside a vehicle's model).
 
 Other readers of the same files, used as cross-checks:
 
 - [Leonardo541/TextDrawEditor](https://github.com/Leonardo541/TextDrawEditor/tree/51fd815ab21799fd476834cb29745229192293d7) at `51fd815`: `assets/js/txd/texturedictionary.js` (header offsets), `assets/js/ui/drawableui/fontui.js` (its copy of the width tables and its pairing of the fixed widths), `assets/images/font1.png` and `font2.png` (the atlases the decoded alpha was compared with).
+- [DepsCian/RWKit](https://github.com/DepsCian/RWKit/tree/778942f882d407a7e79d207b7dc13cb59db1ae12) at `778942f`: `src/txd/parser.ts`, `src/txd/texture-decoder.ts`, `src/codecs/formats.ts` (header fields, flags, platforms 8 and 9, palettes), `src/codecs/dxt.ts` (DXT5, and the rule that DXT3 and DXT5 always use four colors). Licensed GPL-3.0; read for the layout, not used.
+- [xarutadas/pawn-playground](https://github.com/xarutadas/pawn-playground/tree/93a6b64634543d9c99bc333b442dcce509800869) at `93a6b64`: `tools/sprites.mjs` (which files it reads, and that it merges installs), `web/sprites` (the pictures the DXT decoding was compared with).
+- [AmyrAhmady/openmp-models](https://github.com/AmyrAhmady/openmp-models/tree/84e60aa2e79946dcff79f654c7f691fed0b4aca1) at `84e60aa`: `data/source/catalogs` (the catalog of model textures and the counts of models).
