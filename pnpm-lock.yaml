@@ -259,6 +259,12 @@ importers:
         specifier: ^0.1.2
         version: 0.1.2
 
+  packages/snap:
+    dependencies:
+      '@eoussama/core':
+        specifier: ^0.1.2
+        version: 0.1.2
+
   packages/viewport:
     dependencies:
       '@eoussama/core':

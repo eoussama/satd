@@ -1,0 +1,19 @@
+{
+  "name": "@satd/snap",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "description": "What a rectangle catches on as it is moved or resized, and how several are aligned and spread, as pure geometry",
+  "license": "MIT",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@eoussama/core": "^0.1.2"
+  }
+}
