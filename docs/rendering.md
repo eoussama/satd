@@ -10,21 +10,22 @@ The client has almost no drawing code of its own. For a TextDraw that shows text
 
 Read them in this order. Each part stands on the ones before it.
 
-| Part                                                 | What it covers                                                                                              |
-| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| [The canvas](rendering/canvas.md)                    | The 640 by 448 units, how they map to pixels, and what is in pixels instead                                 |
-| [One primitive, many looks](rendering/properties.md) | The values of a TextDraw, which kind of TextDraw reads which, and the defaults                              |
-| [Text](rendering/text.md)                            | The font state, the two glyph sheets, and how a byte becomes a glyph and a step of the pen                  |
-| [Line breaking and alignment](rendering/layout.md)   | How a string is broken into lines, where each line is drawn, and the three meanings of the text size        |
-| [The box](rendering/box.md)                          | How the box takes its rectangle from the text, and its 4 pixels of padding                                  |
-| [Outline and shadow](rendering/outline-shadow.md)    | The shifted copies drawn behind a line, their colors, and what they cost                                    |
-| [Inline tokens](rendering/tokens.md)                 | The `~x~` tokens: colors, new lines, keys and buttons, and how a color carries over a line break            |
-| [Sprites](rendering/sprites.md)                      | Font 4: how a texture is named and found, and the rectangle it is stretched over                            |
-| [Model previews](rendering/previews.md)              | Font 5: the camera, where the model is put, and how the render is drawn                                     |
-| [Draw order](rendering/order.md)                     | What is drawn over what: the id, and the buffer that holds text back                                        |
-| [Sampling](rendering/sampling.md)                    | How pixels get their color: filtering, the alpha of the sheets, and why a crisp view is not the game's look |
-| [The click area](rendering/selection.md)             | The rectangle a selectable TextDraw is clicked in, which TextDraw wins, and the hover color                 |
-| [Sources](rendering/sources.md)                      | Where each rule was read, and how far each source can be trusted                                            |
+| Part                                                 | What it covers                                                                                               |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| [The canvas](rendering/canvas.md)                    | The 640 by 448 units, how they map to pixels, and what is in pixels instead                                  |
+| [One primitive, many looks](rendering/properties.md) | The values of a TextDraw, which kind of TextDraw reads which, and the defaults                               |
+| [Text](rendering/text.md)                            | The font state, the two glyph sheets, and how a byte becomes a glyph and a step of the pen                   |
+| [Line breaking and alignment](rendering/layout.md)   | How a string is broken into lines, where each line is drawn, and the three meanings of the text size         |
+| [The box](rendering/box.md)                          | How the box takes its rectangle from the text, and its 4 pixels of padding                                   |
+| [Outline and shadow](rendering/outline-shadow.md)    | The shifted copies drawn behind a line, their colors, and what they cost                                     |
+| [Inline tokens](rendering/tokens.md)                 | The `~x~` tokens: colors, new lines, keys and buttons, and how a color carries over a line break             |
+| [Sprites](rendering/sprites.md)                      | Font 4: how a texture is named and found, and the rectangle it is stretched over                             |
+| [Model previews](rendering/previews.md)              | Font 5: the camera, where the model is put, and how the render is drawn                                      |
+| [Draw order](rendering/order.md)                     | What is drawn over what: the id, and the buffer that holds text back                                         |
+| [Sampling](rendering/sampling.md)                    | How pixels get their color: filtering, the alpha of the sheets, and why a crisp view is not the game's look  |
+| [The click area](rendering/selection.md)             | The rectangle a selectable TextDraw is clicked in, which TextDraw wins, and the hover color                  |
+| [Validation and limits](rendering/limits.md)         | What the client and the server check or change, how many of each thing there can be, and what nothing checks |
+| [Sources](rendering/sources.md)                      | Where each rule was read, and how far each source can be trusted                                             |
 
 ## Notation
 
