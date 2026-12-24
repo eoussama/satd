@@ -10,6 +10,7 @@ Every statement was checked against the source it names in [Sources](#sources), 
 
 - [data/fonts.dat](#datafontsdat)
 - [Texture dictionaries (TXD)](#texture-dictionaries-txd)
+- [models/fonts.txd](#modelsfontstxd)
 - [Sources](#sources)
 
 ## data/fonts.dat
@@ -258,6 +259,42 @@ Length check before decoding: a level of DXT1 has `blocks * 8` bytes and a level
 ### What a parser returns
 
 For each texture: its name, its size, the pixels of level 0 as 8-bit red, green, blue and alpha, and the alpha flag from the header, which says whether the texture is meant to have transparency.
+
+## models/fonts.txd
+
+What the stock file contains, read from the file itself.
+
+| Property           | Value                                                                     |
+| ------------------ | ------------------------------------------------------------------------- |
+| Size               | 524,584 bytes                                                             |
+| SHA-256            | `5ca77cddb15f96de29b3786cb5620492dbc310d29af2d1374e644d74f1a61cbf`        |
+| Textures           | 2, in this order: `font2`, `font1`                                        |
+| Size of each       | 512 by 512                                                                |
+| Format of each     | DXT3, raster format `0x0300` (4444), depth 16, flags alpha and compressed |
+| Mip levels         | 1, of 262,144 bytes                                                       |
+| Filter, addressing | Nearest, wrap along both axes                                             |
+| Mask names         | Empty                                                                     |
+
+Each texture is an atlas of 16 columns. The cells are 32 pixels wide and 40 tall, which makes twelve full rows and a last row of 32. `font2` holds font 0 in its upper rows and font 2 in its lower rows, and uses width table 0. `font1` holds fonts 1 and 3 and uses width table 1.
+
+Three facts about the pixels, measured on the file:
+
+- Every pixel of both textures is pure white. Each of the 16,384 color blocks has c0 `0xFFFF`, c1 `0x0000` and all indexes 0. The glyphs are in the alpha alone.
+- The alpha has few levels. `font2` uses 11 of the 16 possible values and `font1` uses 10.
+- `font1` never reaches full opacity: its highest alpha is 13 of 15, which is 221 of 255. `font2` does reach 255.
+
+### From atlas to alpha map
+
+The editor keeps each atlas as one byte per pixel:
+
+1. Find the textures named `font1` and `font2`, in any case and any order.
+2. Accept any size. The game addresses a cell as a fraction of the texture, a sixteenth of its width and its height divided by 12.8, so a modified font with larger atlases works in the game and must work here.
+3. Decode level 0. For the stock DXT3 this is only the alpha half of each block: 4 bits per pixel, times 17.
+4. Keep the alpha, one byte per pixel: 262,144 bytes for a stock atlas. If any pixel is not white, keep the color too, since a texture's color is multiplied with the text color when it is drawn; in the stock file none is.
+
+The values are used as they are. They are not rescaled so that 221 becomes 255, not smoothed, and not thresholded: text in the game is as soft and as faint as these bytes make it, and an editor that draws it crisper is drawing something else.
+
+Decoded this way, the stock atlases are equal byte for byte to the alpha of the atlas images another editor ships.
 
 ## Sources
 
