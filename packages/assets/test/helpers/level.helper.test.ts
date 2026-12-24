@@ -1,0 +1,47 @@
+import { describe, expect, it } from "vitest";
+
+import { EAssetErrorCode } from "../../src/enums/asset-error-code.enum.ts";
+import { AssetError } from "../../src/errors/asset.error.ts";
+import { checkLevel } from "../../src/helpers/level.helper.ts";
+
+
+
+describe("checkLevel", () => {
+  it("should find nothing wrong with data that holds exactly the bytes its size takes", () => {
+    expect(checkLevel(new Uint8Array(16), 2, 2, 16)).toBeNull();
+  });
+
+  it("should ignore what follows the bytes that are needed", () => {
+    expect(checkLevel(new Uint8Array(20), 2, 2, 16)).toBeNull();
+  });
+
+  it("should take a level of one pixel, and one as long as a texture can be", () => {
+    expect(checkLevel(new Uint8Array(4), 1, 1, 4)).toBeNull();
+    expect(checkLevel(new Uint8Array(4), 16384, 1, 4)).toBeNull();
+    expect(checkLevel(new Uint8Array(4), 1, 16384, 4)).toBeNull();
+  });
+
+  it("should refuse data that is shorter than its size takes, and say by how much", () => {
+    const error = checkLevel(new Uint8Array(15), 2, 2, 16);
+
+    expect(error).toBeInstanceOf(AssetError);
+    expect(error?.code).toBe(EAssetErrorCode.TRUNCATED);
+    expect(error?.offset).toBeNull();
+    expect(error?.message).toBe("A level of 2 by 2 takes 16 bytes, and 15 are there");
+  });
+
+  it("should refuse a width or a height that is zero, negative, too long, not whole or not a number", () => {
+    for (const side of [0, -1, 16385, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(checkLevel(new Uint8Array(64), side, 2, 16)?.code).toBe(EAssetErrorCode.INVALID_SIZE);
+      expect(checkLevel(new Uint8Array(64), 2, side, 16)?.code).toBe(EAssetErrorCode.INVALID_SIZE);
+    }
+  });
+
+  it("should say which size it refuses", () => {
+    expect(checkLevel(new Uint8Array(0), 0, 40000, 0)?.message).toBe("A level cannot be 0 by 40000: each side is a whole number from 1 to 16384");
+  });
+
+  it("should look at the size before the data", () => {
+    expect(checkLevel(new Uint8Array(0), 0, 2, 16)?.code).toBe(EAssetErrorCode.INVALID_SIZE);
+  });
+});

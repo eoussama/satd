@@ -27,6 +27,12 @@ export const EAssetErrorCode = {
    * The game refuses it.
    */
   UNSUPPORTED_VERSION: "unsupported-version",
+
+  /**
+   * @description
+   * A width or a height is not a whole number from 1 to 16384
+   */
+  INVALID_SIZE: "invalid-size",
 } as const;
 
 export type TAssetErrorCode = (typeof EAssetErrorCode)[keyof typeof EAssetErrorCode];
