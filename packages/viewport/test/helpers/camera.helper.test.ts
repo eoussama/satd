@@ -1,10 +1,11 @@
 import type { ICamera } from "../../src/types/camera.type.ts";
+import type { IPoint } from "../../src/types/point.type.ts";
 
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_CAMERA } from "../../src/consts/camera.const.ts";
 import { ZOOM_MAX, ZOOM_MIN } from "../../src/consts/zoom.const.ts";
-import { createCamera, panBy } from "../../src/helpers/camera.helper.ts";
+import { createCamera, panBy, zoomBy, zoomTo } from "../../src/helpers/camera.helper.ts";
 import { screenToWorld, worldToScreen } from "../../src/helpers/projection.helper.ts";
 
 
@@ -21,6 +22,17 @@ const CAMERAS: ReadonlyArray<ICamera> = [
   { x: -1e6, y: 1e6, zoom: 6.1 },
   { x: 0.1, y: -0.3, zoom: ZOOM_MIN },
   { x: 99999.9, y: -0.001, zoom: ZOOM_MAX },
+];
+
+/**
+ * @description
+ * Places on and around a viewport that a zoom is anchored to, the viewport's top left corner among them
+ */
+const ANCHORS: ReadonlyArray<IPoint> = [
+  { x: 0, y: 0 },
+  { x: 960, y: 540 },
+  { x: 1919.5, y: 0.25 },
+  { x: -40, y: 2000 },
 ];
 
 describe("createCamera", () => {
@@ -115,6 +127,149 @@ describe("panBy", () => {
       expect(camera.x).toBeCloseTo(start.x, 6);
       expect(camera.y).toBeCloseTo(start.y, 6);
       expect(camera.zoom).toBe(start.zoom);
+    }
+  });
+});
+
+describe("zoomTo", () => {
+  it("should set the zoom and move the camera toward the anchor when zooming in", () => {
+    expect(zoomTo({ x: 0, y: 0, zoom: 1 }, 2, { x: 100, y: 50 })).toEqual({ x: 50, y: 25, zoom: 2 });
+  });
+
+  it("should move the camera away from the anchor when zooming out", () => {
+    expect(zoomTo({ x: 50, y: 25, zoom: 2 }, 1, { x: 100, y: 50 })).toEqual({ x: 0, y: 0, zoom: 1 });
+  });
+
+  it("should keep the world point under the anchor under it", () => {
+    for (const camera of CAMERAS) {
+      for (const anchor of ANCHORS) {
+        for (const zoom of [ZOOM_MIN, 0.3, 1, 2.5, 17, ZOOM_MAX]) {
+          const before = screenToWorld(camera, anchor);
+          const after = screenToWorld(zoomTo(camera, zoom, anchor), anchor);
+
+          expect(after.x).toBeCloseTo(before.x, 8);
+          expect(after.y).toBeCloseTo(before.y, 8);
+        }
+      }
+    }
+  });
+
+  it("should leave the camera in place when the anchor is the viewport's top left corner", () => {
+    expect(zoomTo({ x: 12.3, y: -45.6, zoom: 1 }, 7, { x: 0, y: 0 })).toEqual({ x: 12.3, y: -45.6, zoom: 7 });
+  });
+
+  it("should not move a camera that is already at the zoom", () => {
+    for (const camera of CAMERAS) {
+      for (const anchor of ANCHORS) {
+        expect(zoomTo(camera, camera.zoom, anchor)).toEqual(camera);
+      }
+    }
+  });
+
+  it("should stop the zoom at its limits", () => {
+    expect(zoomTo({ x: 0, y: 0, zoom: 1 }, 0, { x: 0, y: 0 }).zoom).toBe(ZOOM_MIN);
+    expect(zoomTo({ x: 0, y: 0, zoom: 1 }, -2, { x: 0, y: 0 }).zoom).toBe(ZOOM_MIN);
+    expect(zoomTo({ x: 0, y: 0, zoom: 1 }, 1000, { x: 0, y: 0 }).zoom).toBe(ZOOM_MAX);
+  });
+
+  it("should not move a camera at a limit that is asked to go beyond it", () => {
+    const smallest: ICamera = { x: 7.7, y: -3.3, zoom: ZOOM_MIN };
+    const largest: ICamera = { x: 7.7, y: -3.3, zoom: ZOOM_MAX };
+
+    for (const anchor of ANCHORS) {
+      expect(zoomTo(smallest, 0.001, anchor)).toEqual(smallest);
+      expect(zoomTo(largest, 500, anchor)).toEqual(largest);
+    }
+  });
+
+  it("should take a zoom that is not a number for 100%", () => {
+    expect(zoomTo({ x: 0, y: 0, zoom: 4 }, Number.NaN, { x: 0, y: 0 })).toEqual({ x: 0, y: 0, zoom: 1 });
+  });
+
+  it("should read the camera's own zoom as the nearer limit when it is outside them", () => {
+    expect(zoomTo({ x: 0, y: 0, zoom: 1000 }, ZOOM_MAX, { x: 100, y: 50 })).toEqual({ x: 0, y: 0, zoom: ZOOM_MAX });
+    expect(zoomTo({ x: 0, y: 0, zoom: 0 }, 1, { x: 100, y: 50 })).toEqual({ x: 1900, y: 950, zoom: 1 });
+  });
+
+  it("should return a new camera and leave the one it is given alone", () => {
+    const camera: ICamera = Object.freeze({ x: 1, y: 2, zoom: 1 });
+    const zoomed = zoomTo(camera, 1, Object.freeze({ x: 5, y: 5 }));
+
+    expect(zoomed).not.toBe(camera);
+    expect(camera).toEqual({ x: 1, y: 2, zoom: 1 });
+  });
+});
+
+describe("zoomBy", () => {
+  it("should multiply the zoom by the factor", () => {
+    expect(zoomBy({ x: 0, y: 0, zoom: 1 }, 2, { x: 100, y: 50 })).toEqual({ x: 50, y: 25, zoom: 2 });
+    expect(zoomBy({ x: 50, y: 25, zoom: 2 }, 0.5, { x: 100, y: 50 })).toEqual({ x: 0, y: 0, zoom: 1 });
+    expect(zoomBy({ x: 0, y: 0, zoom: 3 }, 1.5, { x: 0, y: 0 }).zoom).toBe(4.5);
+  });
+
+  it("should keep the world point under the anchor under it", () => {
+    for (const camera of CAMERAS) {
+      for (const anchor of ANCHORS) {
+        for (const factor of [0.01, 0.5, 0.9, 1.1, 2, 300]) {
+          const before = screenToWorld(camera, anchor);
+          const after = screenToWorld(zoomBy(camera, factor, anchor), anchor);
+
+          expect(after.x).toBeCloseTo(before.x, 8);
+          expect(after.y).toBeCloseTo(before.y, 8);
+        }
+      }
+    }
+  });
+
+  it("should leave the camera as it is for a factor of 1", () => {
+    for (const camera of CAMERAS) {
+      for (const anchor of ANCHORS) {
+        expect(zoomBy(camera, 1, anchor)).toEqual(camera);
+      }
+    }
+  });
+
+  it("should stop the zoom at its limits", () => {
+    expect(zoomBy({ x: 0, y: 0, zoom: 32 }, 4, { x: 0, y: 0 }).zoom).toBe(ZOOM_MAX);
+    expect(zoomBy({ x: 0, y: 0, zoom: 0.1 }, 0.25, { x: 0, y: 0 }).zoom).toBe(ZOOM_MIN);
+    expect(zoomBy({ x: 0, y: 0, zoom: 1 }, Number.MAX_VALUE, { x: 0, y: 0 }).zoom).toBe(ZOOM_MAX);
+  });
+
+  it("should zoom all the way out for a factor of zero or less", () => {
+    expect(zoomBy({ x: 0, y: 0, zoom: 8 }, 0, { x: 0, y: 0 }).zoom).toBe(ZOOM_MIN);
+    expect(zoomBy({ x: 0, y: 0, zoom: 8 }, -3, { x: 0, y: 0 }).zoom).toBe(ZOOM_MIN);
+  });
+
+  it("should not move a camera at a limit that is asked to go beyond it", () => {
+    const smallest: ICamera = { x: 7.7, y: -3.3, zoom: ZOOM_MIN };
+    const largest: ICamera = { x: 7.7, y: -3.3, zoom: ZOOM_MAX };
+
+    for (const anchor of ANCHORS) {
+      expect(zoomBy(smallest, 0.8, anchor)).toEqual(smallest);
+      expect(zoomBy(largest, 1.25, anchor)).toEqual(largest);
+    }
+  });
+
+  it("should multiply the nearer limit when the camera's own zoom is outside them", () => {
+    expect(zoomBy({ x: 0, y: 0, zoom: 1000 }, 0.5, { x: 0, y: 0 }).zoom).toBe(32);
+    expect(zoomBy({ x: 0, y: 0, zoom: 0 }, 2, { x: 0, y: 0 }).zoom).toBe(0.1);
+  });
+
+  it("should end where it began after ten thousand zooms in and out, each around another place", () => {
+    for (const start of CAMERAS.filter(camera => camera.zoom > ZOOM_MIN && camera.zoom < ZOOM_MAX)) {
+      let camera = start;
+
+      for (let step = 1; step <= 10_000; step++) {
+        const anchor: IPoint = { x: (step * 37) % 1920, y: (step * 91) % 1080 };
+        const factor = 1 + (step % 7) / 20;
+
+        camera = zoomBy(camera, factor, anchor);
+        camera = zoomBy(camera, 1 / factor, anchor);
+      }
+
+      expect(camera.x).toBeCloseTo(start.x, 6);
+      expect(camera.y).toBeCloseTo(start.y, 6);
+      expect(camera.zoom).toBeCloseTo(start.zoom, 9);
     }
   });
 });
