@@ -184,6 +184,8 @@ On open.mp the text parameter of `TextDrawCreate`, `CreatePlayerTextDraw`, `Text
 | Text of 8192 bytes or more     | The result is an empty string                                                                                                                          |
 | More arguments than specifiers | Formats what it can and logs "Insufficient specifiers given"                                                                                           |
 
+A width or a precision may also be `*`, which takes its number from the next argument. A `%` followed by a letter that is not in the list is dropped and the letter is kept, so `"50%~n~"` with an argument after it loses its percent sign.
+
 So the same text needs `%` written once in a call without arguments and twice in a call with them. SA-MP 0.3.7 declares these natives with exactly one text parameter: a call with more arguments does not compile there, and scripts build the text first with `format`.
 
 ### Tag and spelling modes of the open.mp standard library
