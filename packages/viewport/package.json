@@ -1,0 +1,16 @@
+{
+  "name": "@satd/viewport",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The camera of the infinite canvas: what it shows of the world, and how it pans and zooms",
+  "license": "MIT",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  }
+}

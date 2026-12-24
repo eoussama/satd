@@ -253,6 +253,8 @@ importers:
         specifier: ^0.1.2
         version: 0.1.2
 
+  packages/viewport: {}
+
 packages:
 
   '@antfu/eslint-config@9.5.1':
