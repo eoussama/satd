@@ -74,6 +74,8 @@ function toIssue(textdrawId: TNullable<string>, code: TIssueCode, message: strin
  * @description
  * Check the tildes of a text the way the game reads them: the first opens a pair, the next closes it, and so on.
  * A pair left open counts as unmatched only, however long it runs.
+ * A key token is looked for only when the tildes are right: the game replaces a text whose tildes are wrong
+ * before it looks for one, so that text never shows the error a key token brings.
  *
  * @param textdrawId - The id of the TextDraw the text belongs to
  * @param text - The text to check
@@ -94,7 +96,7 @@ function validateTildes(textdrawId: string, text: string): Array<IIssue> {
     issues.push(toIssue(textdrawId, EIssueCode.TILDE_CODE_TOO_LONG, `A pair of tildes holds more than ${MAX_TILDE_CODE_LENGTH} characters. The game shows "Error: unmatched tilde" in place of the text.`));
   }
 
-  if (text.length > MAX_KEY_TOKEN_TEXT_LENGTH && codes.some(code => /^k/i.test(code))) {
+  if (issues.length === 0 && text.length > MAX_KEY_TOKEN_TEXT_LENGTH && codes.some(code => /^k/i.test(code))) {
     issues.push(toIssue(textdrawId, EIssueCode.KEY_TOKEN_IN_LONG_TEXT, `The text holds a key token and is longer than ${MAX_KEY_TOKEN_TEXT_LENGTH} bytes. The game shows "Error: can't use k-codes in long string" in its place.`));
   }
 

@@ -172,6 +172,18 @@ describe("validateTextDraw", () => {
         expect(validateTextDraw(make({ text: text.padEnd(256, "a") }))).toEqual([]);
       }
     });
+
+    it("should not be told of in a text with a tilde left over, which the game replaces first", () => {
+      const issues = validateTextDraw(make({ text: `${KEY_TOKEN.padEnd(256, "a")}~` }));
+
+      expect(codesOf(issues)).toEqual([EIssueCode.UNMATCHED_TILDE]);
+    });
+
+    it("should not be told of in a text with a pair that is too long, which the game replaces first", () => {
+      const issues = validateTextDraw(make({ text: `${KEY_TOKEN}~${"a".repeat(24)}~`.padEnd(256, "a") }));
+
+      expect(codesOf(issues)).toEqual([EIssueCode.TILDE_CODE_TOO_LONG]);
+    });
   });
 
   describe("a text that draws nothing", () => {
