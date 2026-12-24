@@ -23,6 +23,7 @@ Read them in this order. Each part stands on the ones before it.
 | [Model previews](rendering/previews.md)              | Font 5: the camera, where the model is put, and how the render is drawn                                     |
 | [Draw order](rendering/order.md)                     | What is drawn over what: the id, and the buffer that holds text back                                        |
 | [Sampling](rendering/sampling.md)                    | How pixels get their color: filtering, the alpha of the sheets, and why a crisp view is not the game's look |
+| [The click area](rendering/selection.md)             | The rectangle a selectable TextDraw is clicked in, which TextDraw wins, and the hover color                 |
 | [Sources](rendering/sources.md)                      | Where each rule was read, and how far each source can be trusted                                            |
 
 ## Notation
