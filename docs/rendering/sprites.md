@@ -1,0 +1,117 @@
+# Sprites
+
+Part of [How the game draws a TextDraw](../rendering.md).
+
+A TextDraw with font 4 shows a picture from the game's texture files. Its text is not printed. It names the picture.
+
+## The name
+
+The text is a library, a colon and a texture: `library:texture`. A library is a texture dictionary, a `.txd` file. `hud:radardisc` is the texture `radardisc` of the library `hud`.
+
+The client accepts the name only if:
+
+- it has a colon,
+- the whole text is shorter than 64 bytes,
+- it has no slash and no backslash.
+
+The library is what stands before the first colon. The texture is everything after it.
+
+If the name is not accepted, no texture is loaded and nothing is drawn.
+
+Setting the text again with `TextDrawSetString` loads the texture anew.
+
+## How the library is found
+
+The client tries these in order and takes the first that applies.
+
+| The library is                                   | The client uses                                                                                                               |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| Exactly `hud`                                    | The game's HUD dictionary, which is always loaded                                                                             |
+| Exactly `samaps`                                 | `SAMP\samaps.txd`                                                                                                             |
+| Exactly `vehicleprev`                            | `SAMP\vehicles128.txd`                                                                                                        |
+| `mdl` and a number, shorter than 10 bytes in all | The dictionary of the custom model with that number. Only on a client with custom models                                      |
+| Anything else                                    | A dictionary the game already has under that name. If there is none, the file of that name in `models\txd`, with `.txd` added |
+
+In the fourth row the rest of the name is read as a number, sign included. `mdl-2000` is custom model -2000: the hyphen is a minus sign, not a separator.
+
+The last row is the one most sprites go through, and it has consequences.
+
+- Any dictionary the game already knows works, whichever file it came from. That is why libraries that are not files in `models\txd` can be shown, such as `fonts`. The documentation says only `models\txd` and `SAMP` work, which is too narrow.
+- A dictionary the game knows but has not loaded at that moment gives no texture.
+- Only the first 10 bytes of the library's name are used to look for a dictionary the game already has. The file is then opened under the full name. A library with a longer name that is not a file in `models\txd` cannot be found.
+- The game's lookup by name ignores case. The three fixed names in the first rows are compared exactly, in small letters.
+
+The texture is then looked up by its name in that dictionary.
+
+## The rectangle
+
+| Edge   | In pixels          |
+| ------ | ------------------ |
+| Left   | `x * sx`           |
+| Top    | `y * sy`           |
+| Right  | `(x + sizeX) * sx` |
+| Bottom | `(y + sizeY) * sy` |
+
+For a sprite the text size is a width and a height in units, counted from the position. Each is scaled by its own axis. This is unlike text, where `sizeY` is scaled by `sx`.
+
+The default text size is 1280 by 1280. A sprite that is shown before `TextDrawTextSize` is set covers everything to the right of and below its position.
+
+## What is drawn
+
+- The whole texture, stretched over the rectangle.
+- Every texel is multiplied by the text color, alpha included. That is the tint. While the cursor is over a selectable sprite, the hover color is used in place of the text color.
+- The texture is read with linear filtering. See [Sampling](sampling.md).
+- The sprite is drawn at once, in its turn. It is not held back the way text is. See [Draw order](order.md).
+
+The default text color is `0xE1E1E1FF`, so a sprite is drawn slightly dim until its color is set to `0xFFFFFFFF`.
+
+## What is not read
+
+The letter size, the alignment, the box and its color, the background color, the shadow, the outline and the proportional flag have no effect on a sprite.
+
+## A plain rectangle
+
+The library `LD_SPAC` has a small texture that is plain white, `LD_SPAC:white`. Tinted, it is a rectangle of one flat color whose size is exactly the text size and whose alpha is the text color's. It is the precise way to draw a filled rectangle, where the box of a text TextDraw has its 4 pixels of padding.
+
+## Negative sizes
+
+The game does not check the sign of the width or the height. The texture's corners stay tied to the rectangle's corners, so:
+
+- a negative `sizeX` draws the sprite to the left of `x`, mirrored,
+- a negative `sizeY` draws it above `y`, upside down.
+
+This is read from the code. It was not seen in the game.
+
+A sprite with a size of zero or less cannot be clicked. See [The click area](selection.md).
+
+## When there is nothing to show
+
+| Case                                    | Result                                                           |
+| --------------------------------------- | ---------------------------------------------------------------- |
+| The name is not accepted                | Nothing is drawn. The click area is still stored                 |
+| The library or the texture is not found | Nothing is drawn. The click area is still stored                 |
+| All 200 texture slots are taken         | The TextDraw is drawn as text in font 4, which is an error state |
+
+A sprite holds one of the 200 slots from the moment the client creates it until it is hidden or destroyed. Model previews take their slots from the same 200. See [Validation and limits](limits.md).
+
+## How this is known
+
+| Rule                                               | Known from | Where                                                                                                                        |
+| -------------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| The form of the name and its three checks          | source     | `samp-r3` `CTextDraw.cpp` (`LoadSprite`); `samp-r5` `closure_textdraw_texture_loader.cpp`                                    |
+| Setting the text loads the texture again           | source     | `samp-r3` `CTextDraw.cpp` (`SetText`); `samp-r5` `closure_textdraw_set_text.cpp`                                             |
+| The order in which the library is found            | source     | `samp-r3` `CTextDraw.cpp`, `ScriptAndTasks.cpp`; `samp-r5` `closure_textdraw_texture_loader.cpp`, `closure_textdraw_txd.cpp` |
+| The first 10 bytes are used for the lookup         | source     | `samp-r3` and `samp-r5`, the same files                                                                                      |
+| The game's lookup ignores case                     | source     | `gta-r` `TxdStore.cpp`                                                                                                       |
+| A known but unloaded dictionary gives no texture   | derived    | From the lookup. Not seen in game                                                                                            |
+| The documentation's rule for libraries             | source     | `omp-docs` `textdrawsprites.md`                                                                                              |
+| The rectangle                                      | source     | `samp-r3` `CTextDraw.cpp` (`DrawSpriteBox`); `samp-r4` section 14.3                                                          |
+| Whole texture, tinted by the text or hover color   | source     | `samp-r3` `CTextDraw.cpp`; `gta-m` `sprite2d.cpp` (`Draw`, `SetVertices`)                                                    |
+| Linear filtering                                   | source     | `samp-r3` `ScriptAndTasks.cpp`; `samp-r5` `closure_textdraw_native_sprite.cpp`                                               |
+| Drawn at once                                      | source     | `samp-r3` `CTextDraw.cpp`; `samp-r4` section 2.4                                                                             |
+| Negative sizes mirror                              | derived    | From `gta-m` `sprite2d.cpp` and culling being off. Not seen in game                                                          |
+| No texture draws nothing, the click area is stored | source     | `samp-r3` `ScriptAndTasks.cpp` (`DrawSprite`), `CTextDraw.cpp`                                                               |
+| `LD_SPAC:white` as the precise rectangle           | source     | `omp-docs` `TextDrawLetterSize.md`. The texture itself was not read for this reference                                       |
+| 200 slots, and the text path without one           | source     | `samp-r3` `ScriptAndTasks.cpp`, `CTextDraw.cpp`; `samp-r4` section 14.3a                                                     |
+
+The keys in the last column are listed in [Sources](sources.md).
