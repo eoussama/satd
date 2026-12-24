@@ -8,11 +8,11 @@ This part gathers what the client and the server check, what they change without
 
 The client checks a text when a TextDraw is shown and when its text is set. It checks three things, in this order.
 
-| Check                                                                          | What the client does                                                                                                                                  |
-| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The text is 800 bytes or longer                                                | The text is not taken. On show, the TextDraw is not created and the client writes `Warning: ignoring large TextDraw size=` and the length to the chat |
-| A tilde has no partner, or more than 23 bytes stand between two tildes         | The text is replaced by `Error: unmatched tilde`                                                                                                      |
-| The text has a token that starts with `k` or `K`, and is longer than 255 bytes | The text is replaced by `Error: can't use k-codes in long string`                                                                                     |
+| Check                                                                          | What the client does                                                                                                                                                                                                                                                                    |
+| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The text is 800 bytes or longer                                                | The text is not taken. On show, the TextDraw is not created and the client writes `Warning: ignoring large TextDraw size=` and the length to the chat. When the text of a shown TextDraw is set, 800 bytes leave it with an empty text, and more than 800 leave it with the text it had |
+| A tilde has no partner, or more than 23 bytes stand between two tildes         | The text is replaced by `Error: unmatched tilde`                                                                                                                                                                                                                                        |
+| The text has a token that starts with `k` or `K`, and is longer than 255 bytes | The text is replaced by `Error: can't use k-codes in long string`                                                                                                                                                                                                                       |
 
 So the longest text a TextDraw can show is 799 bytes.
 
