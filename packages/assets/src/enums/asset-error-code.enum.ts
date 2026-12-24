@@ -46,6 +46,19 @@ export const EAssetErrorCode = {
    * A width or a height is not a whole number from 1 to 16384
    */
   INVALID_SIZE: "invalid-size",
+
+  /**
+   * @description
+   * A texture does not have the level that was asked for
+   */
+  MISSING_LEVEL: "missing-level",
+
+  /**
+   * @description
+   * The header of a texture names no layout the game reads: its fields contradict each other,
+   * or name one the game refuses, such as a 4-bit palette.
+   */
+  UNSUPPORTED_FORMAT: "unsupported-format",
 } as const;
 
 export type TAssetErrorCode = (typeof EAssetErrorCode)[keyof typeof EAssetErrorCode];
