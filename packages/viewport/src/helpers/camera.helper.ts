@@ -2,7 +2,7 @@ import type { ICamera, IPoint, TCameraInit } from "../types/index.ts";
 
 import { DEFAULT_CAMERA } from "../consts/index.ts";
 import { toFinite } from "./number.helper.ts";
-import { clampZoom } from "./zoom.helper.ts";
+import { clampZoom, toNextZoomStop, toPreviousZoomStop } from "./zoom.helper.ts";
 
 
 
@@ -78,4 +78,32 @@ export function zoomTo(camera: ICamera, zoom: number, anchor: IPoint): ICamera {
  */
 export function zoomBy(camera: ICamera, factor: number, anchor: IPoint): ICamera {
   return zoomTo(camera, clampZoom(camera.zoom) * factor, anchor);
+}
+
+/**
+ * @description
+ * Step the zoom of the camera in to the next stop, as a key or a button does,
+ * keeping the world point under a place on the screen under it.
+ * A camera at the largest zoom stays as it is.
+ *
+ * @param camera - The camera to zoom
+ * @param anchor - The place on the screen that keeps showing the same world point, such as the viewport's center
+ * @returns The zoomed camera
+ */
+export function zoomIn(camera: ICamera, anchor: IPoint): ICamera {
+  return zoomTo(camera, toNextZoomStop(camera.zoom), anchor);
+}
+
+/**
+ * @description
+ * Step the zoom of the camera out to the previous stop, as a key or a button does,
+ * keeping the world point under a place on the screen under it.
+ * A camera at the smallest zoom stays as it is.
+ *
+ * @param camera - The camera to zoom
+ * @param anchor - The place on the screen that keeps showing the same world point, such as the viewport's center
+ * @returns The zoomed camera
+ */
+export function zoomOut(camera: ICamera, anchor: IPoint): ICamera {
+  return zoomTo(camera, toPreviousZoomStop(camera.zoom), anchor);
 }

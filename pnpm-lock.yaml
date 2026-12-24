@@ -253,7 +253,11 @@ importers:
         specifier: ^0.1.2
         version: 0.1.2
 
-  packages/viewport: {}
+  packages/viewport:
+    dependencies:
+      '@eoussama/core':
+        specifier: ^0.1.2
+        version: 0.1.2
 
 packages:
 
