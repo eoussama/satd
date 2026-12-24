@@ -1013,3 +1013,102 @@ describe("snapResize", () => {
     });
   });
 });
+
+describe("snapping among as many rectangles as a server holds for one player", () => {
+  /**
+   * @description
+   * How many rectangles there are: 2,048 for the global TextDraws and 256 for the player's own
+   */
+  const COUNT = 2304;
+
+  /**
+   * @description
+   * How many calls are timed
+   */
+  const CALLS = 2000;
+
+  /**
+   * @description
+   * How long a call may take on average, in milliseconds.
+   * A quarter of one leaves a slow machine room, and is still well under the millisecond a move of the pointer can spare.
+   */
+  const BUDGET = 0.25;
+
+  /**
+   * @description
+   * Make a source of numbers from 0 to 1 that look random and are the same on every run
+   *
+   * @param seed - The number the source starts from
+   * @returns A function that gives the next number each time it is called
+   */
+  function createRandom(seed: number): () => number {
+    let state = seed;
+
+    return () => {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+
+      return state / 0x100000000;
+    };
+  }
+
+  /**
+   * @description
+   * Scatter the rectangles over the screen, in many sizes, and lay them out as what a rectangle can snap to,
+   * with the screen and two guides
+   *
+   * @returns The rectangles, the screen and the guides, as candidates and as neighbors
+   */
+  function scatter() {
+    const random = createRandom(1);
+    const rects = Array.from({ length: COUNT }, () => ({ x: random() * 600, y: random() * 420, width: 5 + random() * 55, height: 5 + random() * 25 }));
+
+    return createSnapTargets([
+      ...rects.flatMap((rect, index) => toRectCandidates(rect, `rect-${index}`)),
+      ...toFrameCandidates(SCREEN),
+      ...toGuideCandidates([{ id: "upright", axis: EAxis.X, position: 160 }, { id: "level", axis: EAxis.Y, position: 112 }]),
+    ], rects);
+  }
+
+  it("should have six candidates for each rectangle to search, and each rectangle as a neighbor", () => {
+    const targets = scatter();
+
+    expect(targets.candidates.x).toHaveLength(COUNT * 3 + 4);
+    expect(targets.candidates.y).toHaveLength(COUNT * 3 + 4);
+    expect(targets.neighbors.x).toHaveLength(COUNT);
+    expect(targets.neighbors.y).toHaveLength(COUNT);
+  });
+
+  it("should take well under a millisecond to snap a move, on average", () => {
+    const targets = scatter();
+    const random = createRandom(2);
+    const options = { threshold: 4, grid: GRID };
+    const started = Date.now();
+    let snapped = 0;
+
+    for (let call = 0; call < CALLS; call++) {
+      const result = snapMove({ x: random() * 600, y: random() * 420, width: 40, height: 14 }, targets, options);
+
+      snapped += result.lines.length > 0 ? 1 : 0;
+    }
+
+    expect((Date.now() - started) / CALLS).toBeLessThan(BUDGET);
+    expect(snapped).toBeGreaterThan(CALLS / 2);
+  });
+
+  it("should take well under a millisecond to snap a resize, on average", () => {
+    const targets = scatter();
+    const random = createRandom(3);
+    const options = { threshold: 4, grid: GRID, keepRatio: true };
+    const started = Date.now();
+    let snapped = 0;
+
+    for (let call = 0; call < CALLS; call++) {
+      const result = snapResize({ x: random() * 600, y: random() * 420, width: 40, height: 14 }, EHandle.BOTTOM_RIGHT, targets, options);
+
+      snapped += result.lines.length > 0 ? 1 : 0;
+    }
+
+    expect((Date.now() - started) / CALLS).toBeLessThan(BUDGET);
+    expect(snapped).toBeGreaterThan(CALLS / 2);
+  });
+});
