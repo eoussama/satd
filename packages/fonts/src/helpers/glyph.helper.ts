@@ -94,7 +94,8 @@ export function toGlyphId(byte: number): number {
  * A space, an underscore and, in fonts 0 and 1, every byte past the last one they draw are blanks:
  * nothing is drawn, and the pen moves by the width of slot 0.
  * For the exclamation mark of font 3 the game reads the width of slot 208 and draws cell 0.
- * In fonts 2 and 3 a byte below 32 or above 239 has a slot past the sheet, which the game draws from all the same.
+ * In fonts 2 and 3 a byte below 32 or above 239 has a slot past the sheet, which the game draws from all the same,
+ * but for byte 240 in font 3, whose slot is the one the exclamation mark is sent to.
  * Tokens are not looked at here: a tilde is given the glyph it would have if the game ever drew one.
  *
  * @param source - Where the font takes its glyphs from
@@ -134,7 +135,8 @@ export function hasGlyph(source: IFontSource, byte: number): boolean {
 
 /**
  * @description
- * Read the width of a glyph, which the pen moves by once it is multiplied by the scale of the letters.
+ * Read the width of a glyph. The pen moves by it, plus the outline, times the scale of the letters,
+ * and neither of those two is looked at here.
  * With proportional off it is the table's one unproportional width, whatever the glyph.
  * With it on it is the byte the game keeps at the glyph's slot, and the game does not check the slot:
  * slot 208 reads the replacement space value, slot 209 the unproportional width,

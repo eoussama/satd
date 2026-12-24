@@ -28,8 +28,9 @@ export const INVERTED_EXCLAMATION_BYTE = 94;
 /**
  * @description
  * What is added to a byte that stands for no character, to get the character that stands for it in a text.
- * The bytes from 176 up are such bytes: fonts 2 and 3 read them directly in the lower rows of their sheet,
- * and no character of any set means that. Each is written as a character of the private use area, U+E0B0 to U+E0FF,
+ * The bytes from 176 up are such bytes: a font draws a glyph of the lower rows of its sheet for some of them
+ * and nothing for others, and none of them is a character of its own.
+ * Each is written as a character of the private use area, from U+E0B0 to U+E0FF,
  * so that a text read from a script can hold it and give it back unchanged.
  */
 export const BYTE_STAND_IN_BASE = 0xE000;

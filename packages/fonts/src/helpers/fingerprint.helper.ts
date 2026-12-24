@@ -23,7 +23,8 @@ const HASH_PRIME = 0x01000193;
  * Take the fingerprint of a width table: the sum of its widths, and a hash of everything it holds.
  * The hash is FNV-1a in 32 bits, taken over the table as the game keeps it:
  * the 208 widths in order, then the replacement space value, then the unproportional width.
- * Two tables with one fingerprint are the same table for every purpose but an attack, which a width table is no target of.
+ * It tells a table that was modified, by hand or by a tool, from the one it was made from.
+ * It is no proof against a table built on purpose to have the fingerprint of another.
  *
  * @param table - The table to take the fingerprint of
  * @returns The fingerprint of the table

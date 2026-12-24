@@ -117,7 +117,7 @@ export function encodeText(text: string): IEncodedText {
  * @description
  * Turn the bytes of a text back into a text, one character of one UTF-16 code unit for each byte.
  * The text ends at the first zero byte, as it does for the game. A byte from 1 to 127 is the character of that number,
- * a byte from 128 to 175 its accented letter, and a byte from 176 up, which stands for no character,
+ * a byte from 128 to 175 its accented character, and a byte from 176 up, which stands for no character,
  * its stand-in in the private use area. Encoding the text gives the same bytes back.
  * The byte of the caret comes back as a caret, though it draws an inverted exclamation mark.
  *

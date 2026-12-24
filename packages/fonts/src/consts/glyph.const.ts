@@ -5,7 +5,8 @@ import type { IRemapRange } from "../types/index.ts";
 /**
  * @description
  * The byte of glyph id 0, which is the space.
- * The game takes it from every byte of a text to get the byte's glyph id, and counts on from 255 back to 0.
+ * The game takes it from every byte of a text to get the byte's glyph id, and keeps the result in 8 bits:
+ * a byte below 32 wraps around to an id from 224 to 255.
  */
 export const FIRST_GLYPH_BYTE = 32;
 
@@ -39,8 +40,8 @@ export const LAST_MAIN_FONT_GLYPH_ID = 155;
 
 /**
  * @description
- * What fonts 0 and 1, the first font of each sheet, draw from another slot than its own.
- * They read the sheet directly but for this one id.
+ * The one glyph id that fonts 0 and 1, the first font of each sheet, draw from another slot than its own.
+ * They read the sheet directly for every other id up to their last.
  */
 export const MAIN_FONT_REMAP: ReadonlyArray<IRemapRange> = [
   { first: 145, last: 145, slot: 64 },
