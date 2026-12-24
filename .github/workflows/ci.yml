@@ -44,7 +44,7 @@ jobs:
 
       # The end-to-end tests run in Chromium, with the system libraries it needs.
       - name: Install Chromium
-        run: pnpm --filter @textdraw/editor exec playwright install --with-deps chromium
+        run: pnpm --filter @satd/editor exec playwright install --with-deps chromium
 
       - name: Check
         run: pnpm check

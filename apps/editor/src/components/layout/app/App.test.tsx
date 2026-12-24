@@ -11,7 +11,7 @@ describe("the app", () => {
   it("should name the editor and say which version it is", () => {
     render(<App />);
 
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("EO TextDraw Editor");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("SATD");
     expect(screen.getByText(/^v\d+\.\d+\.\d+$/)).toBeDefined();
   });
 

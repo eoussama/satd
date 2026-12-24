@@ -1,4 +1,4 @@
-import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@textdraw/model";
+import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@satd/model";
 
 
 
@@ -12,7 +12,7 @@ function App() {
   return (
     <div className="app">
       <header className="app__header">
-        <h1 className="app__title">EO TextDraw Editor</h1>
+        <h1 className="app__title">SATD</h1>
         <span className="app__version">{`v${__APP_VERSION__}`}</span>
       </header>
 

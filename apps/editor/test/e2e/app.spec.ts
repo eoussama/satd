@@ -8,8 +8,8 @@ test.describe("the editor", () => {
   });
 
   test("opens under its name", async ({ page }) => {
-    await expect(page).toHaveTitle("EO TextDraw Editor");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("EO TextDraw Editor");
+    await expect(page).toHaveTitle("SATD");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("SATD");
   });
 
   test("lays the game's screen out at 640 by 448", async ({ page }) => {
