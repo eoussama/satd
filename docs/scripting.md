@@ -13,6 +13,7 @@ Every statement here was checked against the source it names in [Sources](#sourc
 - [Limits and validation](#limits-and-validation)
 - [The code scripters expect](#the-code-scripters-expect)
 - [Reading code back](#reading-code-back)
+- [Project formats of the in-game editors](#project-formats-of-the-in-game-editors)
 - [Sources](#sources)
 
 ## Terms
@@ -635,6 +636,126 @@ Three properties, each stronger than the one before. The package should state wh
 "The file's style" is read from the file: the float style, hex or decimal colors, the spelling, numbers or names for fonts and alignments, `1` or `true`, the indentation. Where the file gives no example, the exporter's own settings apply.
 
 Two existing tools already work in this direction and are the standard to meet. pawn-playground replaces only the arguments that changed and keeps the file's decimals, spelling and constants. SA-Map-Studio keeps the comments and the blank lines around each TextDraw. Their code was read for this document; neither was run.
+
+## Project formats of the in-game editors
+
+Each of the five in-game editors keeps its projects in a format of its own. All five also write Pawn, which the importer above reads; these layouts are for reading the project files directly.
+
+Colors in all five are signed decimal numbers in the `0xRRGGBBAA` layout. Floats are written with `%f` in the four text formats.
+
+### iPLEOMAX's editor, version 1.16
+
+A project is `<name>.itd`; `projects.lst` lists the projects. One line per TextDraw, ending in a carriage return and a line feed, with 18 fields separated by `|`:
+
+```text
+posX|posY|letterX|letterY|textX|textY|alignment|color|usebox|boxcolor|shadow|outline|bgcolor|font|proportional|selectable|type|text
+```
+
+The first six are floats and the next eleven are integers. `type` is 0 for a global TextDraw and 1 for a player TextDraw. `text` comes last and runs to the end of the line; the editor reads at most 127 characters of it. The format has no preview fields.
+
+The editor does not pass every field to the game as stored. It shows alignment 0 as 1, and it applies the text size only when the box is on or the font is 4. Its export, as [Defaults](#defaults) notes, drops two more calls.
+
+This layout was read from a copy of version 1.16 kept in another project's repository, not from the author's release. Later versions may add fields.
+
+### adri1's TDEditor, version 1.2
+
+A project is `<name>.tde`; `tdelist.txt` lists the projects. One line per TextDraw with 25 fields separated by `|`: the 18 above, then
+
+```text
+...|text|previewModel|rotX|rotY|rotZ|zoom|vehicleColor1|vehicleColor2
+```
+
+`previewModel` and the two colors are integers; the rotation and the zoom are floats. Here the text is in the middle, so it cannot contain `|`.
+
+For alignment 2 the editor passes the two text size values to the game in the opposite order, `textY` then `textX`, both while editing and in its Pawn export, while its loader passes them as stored. A migration should follow the export, since that is the code that ran on servers. The repository read is version 1.2, from 2014; later releases may differ.
+
+### Zamaroht's editor
+
+A project is `<name>.tde`, a different format from adri1's with the same extension; `tdlist.lst` lists the projects. The file holds `key=value` lines. The first is `TDFile=yes`. Every other key starts with the number of the TextDraw, from 0:
+
+| Key suffix                       | Type    | Meaning                     |
+| -------------------------------- | ------- | --------------------------- |
+| `T_Created`                      | Integer | 1 when the TextDraw exists  |
+| `T_Text`                         | Text    | The text                    |
+| `T_X`, `T_Y`                     | Float   | Position                    |
+| `T_XSize`, `T_YSize`             | Float   | Letter size                 |
+| `T_TextSizeX`, `T_TextSizeY`     | Float   | Text size                   |
+| `T_Alignment`                    | Integer | Alignment                   |
+| `T_Color`                        | Integer | Letter color                |
+| `T_BackColor`                    | Integer | Background color            |
+| `T_BoxColor`                     | Integer | Box color                   |
+| `T_UseBox`                       | Integer | Box                         |
+| `T_Font`                         | Integer | Font                        |
+| `T_Outline`, `T_Shadow`          | Integer | Outline and shadow          |
+| `T_Proportional`, `T_Selectable` | Integer | Proportional and selectable |
+| `T_Mode`                         | Integer | 0 global, 1 player          |
+| `T_PreviewModel`                 | Integer | Preview model, -1 for none  |
+| `PMRotX`, `PMRotY`, `PMRotZ`     | Float   | Preview rotation            |
+| `PMZoom`                         | Float   | Preview zoom                |
+
+So the letter width of TextDraw 3 is the line `3T_XSize=0.500000`. The editor writes a key only when its value was changed, so most keys are absent. An absent key means the editor's own starting value, not the engine's: letter size 0.5 by 1.0, shadow 1, letter color `0xFFFFFFFF`, box and background `0x000000FF`, text size 0 by 0, font 1, proportional on, preview rotation -16, 0, -55. The editor applies the text size and the box color only when the box is on, in the game and in its export alike. The format has no vehicle colors.
+
+### Nickk's editor (NTD), version 6.1.1
+
+A project is `scriptfiles/ntd/projects/<name>.ntdp`; `ntd/projects.list` lists the projects. The file holds `key=value` lines, three for each TextDraw numbered from 0:
+
+```text
+td_<n>_string=<text>
+td_<n>_data=<28 fields separated by spaces>
+td_<n>_bar_data=<max> <direction>
+```
+
+The 28 fields of `td_<n>_data`, in order:
+
+| Fields   | Type           | Meaning                                                         |
+| -------- | -------------- | --------------------------------------------------------------- |
+| 1, 2     | Float          | Position                                                        |
+| 3        | Integer        | Font. 6 is the editor's own progress bar, not a TextDraw        |
+| 4        | Integer        | 1 global, 0 player                                              |
+| 5, 6     | Integer        | Outline, shadow                                                 |
+| 7, 8     | Float          | Letter size                                                     |
+| 9 to 11  | Integer        | Letter color, background color, box color                       |
+| 12       | Integer        | Box                                                             |
+| 13, 14   | Float          | Text size                                                       |
+| 15       | Integer        | Selectable                                                      |
+| 16       | Integer        | Alignment                                                       |
+| 17       | Integer        | Proportional                                                    |
+| 18       | Integer        | Preview model                                                   |
+| 19, 20   | Integer        | Preview vehicle colors                                          |
+| 21 to 23 | Float          | Preview rotation                                                |
+| 24       | Float          | Preview zoom                                                    |
+| 25 to 27 | Integer        | Alpha of the letter, background and box colors, kept separately |
+| 28       | Text, up to 34 | Variable name, empty for none                                   |
+
+`td_<n>_bar_data` belongs to the progress bars. This format and Nexor's are the two that keep the user's variable names.
+
+### Nexor's editor, version 1.4
+
+A project is the SQLite database `scriptfiles/projects/<name>.db`, with four tables. `textdrawlar` holds the TextDraws:
+
+| Column                                            | Type    | Meaning                                 |
+| ------------------------------------------------- | ------- | --------------------------------------- |
+| `id`                                              | Integer | Number of the TextDraw, the primary key |
+| `icerik`                                          | Text    | The text                                |
+| `posX`, `posY`                                    | Real    | Position                                |
+| `lettersizeX`, `lettersizeY`                      | Real    | Letter size                             |
+| `textsizeX`, `textsizeY`                          | Real    | Text size                               |
+| `alignment`                                       | Integer | Alignment                               |
+| `color`, `boxcolor`, `bgcolor`                    | Integer | Letter, box and background colors       |
+| `usebox`                                          | Integer | Box                                     |
+| `shadow`, `outline`                               | Integer | Shadow and outline                      |
+| `font`                                            | Integer | Font                                    |
+| `proportional`, `selectable`                      | Integer | Proportional and selectable             |
+| `previewModel`                                    | Integer | Preview model                           |
+| `previewX`, `previewY`, `previewZ`, `previewZoom` | Real    | Preview rotation and zoom               |
+| `previewVC1`, `previewVC2`                        | Integer | Preview vehicle colors                  |
+| `globalPlayer`                                    | Integer | 0 global, 1 player                      |
+| `degiskenadi`                                     | Text    | Variable name                           |
+| `grup`                                            | Integer | Group                                   |
+
+That is 28 columns. `ayarlar` has one row of settings: `version`, `saat`, `hud`, and the array names `global` and `player` used in the export (by default `Text_Global` and `Text_Player`). `gerial` is the undo history and `silinenler` the deleted TextDraws; both have the columns of `textdrawlar` and one more.
+
+Reading it in a browser needs a SQLite reader. The editor's own text export is ordinary Pawn with three decimals, which the importer reads without one.
 
 ## Sources
 
