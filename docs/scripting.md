@@ -14,6 +14,7 @@ Every statement here was checked against the source it names in [Sources](#sourc
 - [The code scripters expect](#the-code-scripters-expect)
 - [Reading code back](#reading-code-back)
 - [Project formats of the in-game editors](#project-formats-of-the-in-game-editors)
+- [Targets other than Pawn](#targets-other-than-pawn)
 - [Sources](#sources)
 
 ## Terms
@@ -757,6 +758,24 @@ That is 28 columns. `ayarlar` has one row of settings: `version`, `saat`, `hud`,
 
 Reading it in a browser needs a SQLite reader. The editor's own text export is ordinary Pawn with three decimals, which the importer reads without one.
 
+## Targets other than Pawn
+
+Every binding exposes the same 20 properties under other names, so once the model is the native one a generator for any of them is a table of names. What follows is how alive each one was on 24 December 2026.
+
+| Language   | Runtime                       | State                                                                                                                     |
+| ---------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| C and C++  | The open.mp SDK and its C API | Part of the server. The C API ships a machine-readable description with 45 `TextDraw_` and 42 `PlayerTextDraw_` functions |
+| C#         | SampSharp                     | Last commit October 2026                                                                                                  |
+| Rust       | omprs-gdk                     | Last commit December 2026                                                                                                 |
+| Go         | kodeyeen/omp, ompgo           | Last commits June and April 2026                                                                                          |
+| TypeScript | omp-node                      | Described by its authors as work in progress. Last commit August 2026                                                     |
+| TypeScript | Infernus                      | Its readme says it is no longer maintained and will be archived, yet its repository still changed in December 2026        |
+| TypeScript | samp-node                     | Last commit December 2021                                                                                                 |
+| Python     | PySAMP                        | An SA-MP plugin. Last commit August 2025                                                                                  |
+| Lua        | Several small projects        | Found by search only; none was inspected                                                                                  |
+
+Pawn is the language both servers are scripted in out of the box and the only one their documentation covers. How many servers use any of the others was not measured. Two of the three TypeScript options are stale or winding down. The others are worth generating only as thin back ends over the same model, and only after Pawn in both styles is right.
+
 ## Sources
 
 Each entry names what was read and at which commit. The files were read from clones made on 24 December 2026.
@@ -796,5 +815,9 @@ The editors:
 The gamemodes scanned:
 
 - [DignitySAMP/SP-RP](https://github.com/DignitySAMP/SP-RP/tree/b4dea02d73ad4660c7a02536b2d11be7c2a42ded) at `b4dea02`, [DignitySAMP/gta-chronicles](https://github.com/DignitySAMP/gta-chronicles/tree/73ab10c17fd6def214af0377076f4cfd2906ddd1) at `73ab10c`, [DignitySAMP/Wild-West-Roleplay](https://github.com/DignitySAMP/Wild-West-Roleplay/tree/97717002a9a6e06472a8069936f1726fdcb5129e) at `9771700`, [Southclaws/ScavengeSurvive](https://github.com/Southclaws/ScavengeSurvive/tree/399ba8e8fd164243b32fb694f4bb6ce37fe40c35) at `399ba8e`. Files ending in `.pwn`, `.inc` and `.p`.
+
+The other runtimes:
+
+- [openmultiplayer/open.mp-capi](https://github.com/openmultiplayer/open.mp-capi/tree/d952ccb75511fe50880d9bd1fe0648bb2a172d30) (`apidocs/api.json`), [ikkentim/SampSharp](https://github.com/ikkentim/SampSharp), [Sreyas-Sreelal/omprs-gdk](https://github.com/Sreyas-Sreelal/omprs-gdk), [kodeyeen/omp](https://github.com/kodeyeen/omp), [ompgo-dev/ompgo](https://github.com/ompgo-dev/ompgo), [omp-node/core](https://github.com/omp-node/core), [AmyrAhmady/omp-node](https://github.com/AmyrAhmady/omp-node), [dockfries/infernus](https://github.com/dockfries/infernus), [AmyrAhmady/samp-node](https://github.com/AmyrAhmady/samp-node), [pysamp/PySAMP](https://github.com/pysamp/PySAMP). Dates are those of the last commit in each clone.
 
 Measured for this document, with scripts that are not part of the repository: the float tables (the server's formatter emulated in Python and ported to JavaScript on Node 26, compared with exact truncation), the compiler's literal conversion (emulated in Python), and the gamemode counts.
