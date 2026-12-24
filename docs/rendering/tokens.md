@@ -72,9 +72,33 @@ Every color but black ends at pure white.
 A key token is written as two tokens: `~k~` and then the name of an action, such as `~k~~VEHICLE_ENTER_EXIT~`. Before the text is printed, the client has the game replace the pair with the name of the key the player has bound to that action.
 
 - What is shown depends on each player's controls. The editor cannot know it and shows a stand-in.
-- The game looks for a small `k`. If the name that follows is not an action it knows, it removes `~k~` and the one byte after it, and leaves the rest.
+- The game looks for a small `k`. The name has to be one of the 56 below, written in capitals and closed by a tilde.
+- If the name that follows is not one of them, the game removes `~k~` and the one byte after it, and leaves the rest. For `~k~~JUMP~` the rest is `JUMP~`, with a tilde that has no partner. The font code looks for the closing tilde of a token without watching for the end of the text, so it reads on into the memory behind the text. The client checked the tildes before the replacement and does not check them again. The editor reports an unknown action name as an error.
 - A text with a key token may be at most 255 bytes long. See [Validation and limits](limits.md).
 - `~K~` with a capital is not replaced. It reaches the font code, which reads it as the L1 button.
+- The routine that measures a piece runs the same replacement on its own copy of the text, every time. It matches the three bytes `~k~` wherever they stand, also where the `k` is a letter between two tokens, as in `~r~k~w~`. That piece is then measured wrong: the copy has lost the `k` and the token after it, and the glyphs that follow are measured in their place. The line itself is drawn from the real text.
+
+```text
+PED_FIREWEAPON              PED_FIREWEAPON_ALT          PED_LOCK_TARGET
+PED_CYCLE_WEAPON_LEFT       PED_CYCLE_WEAPON_RIGHT      PED_CYCLE_TARGET_LEFT
+PED_CYCLE_TARGET_RIGHT      PED_JUMPING                 PED_SPRINT
+PED_DUCK                    PED_LOOKBEHIND              PED_ANSWER_PHONE
+PED_SNIPER_ZOOM_IN          PED_SNIPER_ZOOM_OUT         PED_CENTER_CAMERA_BEHIND_PLAYER
+PED_1RST_PERSON_LOOK_LEFT   PED_1RST_PERSON_LOOK_RIGHT  PED_1RST_PERSON_LOOK_UP
+PED_1RST_PERSON_LOOK_DOWN   SNEAK_ABOUT                 GO_LEFT
+GO_RIGHT                    GO_FORWARD                  GO_BACK
+VEHICLE_FIREWEAPON          VEHICLE_FIREWEAPON_ALT      VEHICLE_ENTER_EXIT
+VEHICLE_STEERLEFT           VEHICLE_STEERRIGHT          VEHICLE_STEERUP
+VEHICLE_STEERDOWN           VEHICLE_ACCELERATE          VEHICLE_BRAKE
+VEHICLE_HANDBRAKE           VEHICLE_HORN                VEHICLE_LOOKLEFT
+VEHICLE_LOOKRIGHT           VEHICLE_LOOKBEHIND          VEHICLE_MOUSELOOK
+VEHICLE_RADIO_STATION_UP    VEHICLE_RADIO_STATION_DOWN  VEHICLE_TURRETLEFT
+VEHICLE_TURRETRIGHT         VEHICLE_TURRETUP            VEHICLE_TURRETDOWN
+CONVERSATION_YES            CONVERSATION_NO             GROUP_CONTROL_FWD
+GROUP_CONTROL_BWD           TOGGLE_SUBMISSIONS          TOGGLE_DPAD
+SHOW_MOUSE_POINTER_TOGGLE   CAMERA_CHANGE_VIEW_ALL_SITUATIONS
+NETWORK_TALK                SWITCH_DEBUG_CAM_ON         TAKE_SCREEN_SHOT
+```
 
 ## Buttons
 
@@ -196,6 +220,9 @@ The documentation puts this as color codes beyond the 255th character. The rule 
 | The lighter table                                              | derived      | Computed from the rule. `omp-docs` `gametextstyles.md` shows the same stacking                |
 | Tokens are kept in the text and a key token becomes a key name | source, game | `samp-r3` `CTextDraw.cpp`; `gta-m` `messages.cpp`; `libsamp` trace of the original client     |
 | How an unknown action name is handled, and `~K~`               | derived      | From `gta-m` `messages.cpp` and `font.cpp`. Not seen in game                                  |
+| The action names                                               | source       | `gta-m` `ControllerConfig.cpp`                                                                |
+| The measuring routine replaces key tokens in its copy          | source       | `gta-m` `font.cpp` (`GetStringWidth`), `messages.cpp`                                         |
+| A letter `k` between two tokens is measured wrong              | derived      | From the row above. Not seen in game                                                          |
 | Button size, place, color and pen move                         | source       | `gta-m` `font.cpp` (`PrintChar`, `RenderFontBuffer`)                                          |
 | Only four button pictures are loaded on PC                     | source       | `gta-m` `font.cpp` (`Shutdown`); `gta-r` `Font.cpp` (`Initialise`)                            |
 | The other buttons are white squares                            | derived      | From `gta-m` `sprite2d.cpp`. Not seen in game                                                 |
