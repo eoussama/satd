@@ -51,7 +51,7 @@ Positions on the screen have their origin at the top left corner, with `y` growi
 
 Colors are written the way Pawn writes them, as `0xRRGGBBAA`.
 
-The game computes all of this in 32-bit floats. A port that wants the same last digit rounds to 32 bits at the same steps.
+The game computes all of this in 32-bit floats. A port that wants the same last digit rounds to 32 bits at the same steps. The steps the client takes for a position, a scale and a text size are in [The canvas](rendering/canvas.md).
 
 Engine names such as `CFont::PrintString` are given where they help a reader find the rule in the sources.
 

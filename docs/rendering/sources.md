@@ -18,6 +18,8 @@ Each source is pinned to the commit that was read.
 
 Files read in `gta-m`, under `src/Game/`: `Renderer/font.cpp`, `Renderer/font.h`, `Renderer/sprite2d.cpp`, `Maths/Rect.h`, `FrontEnd/hud.cpp`, `FrontEnd/hud_colour.cpp`, `FrontEnd/Frontend.cpp`, `Text/messages.cpp`, `Core/dma.h`. The original machine code of `CFont::RenderString`, at address `0x719B40`, was recovered from the history of the same repository and settles how the text color is restored after a shadow.
 
+One of the work notes of `gta-m` was read as well, `docs/journal/2026-12-06-2328-wina-doppler-clock-x87.md`. It records that the processor rounds every step of floating point arithmetic to 32 bits while the game draws, measured in the original game under Wine.
+
 Files read in `gta-r`, under `source/`: `game_sa/Font.cpp`, `game_sa/Font.h`, `game_sa/FontSpecifiers.h`, `game_sa/Sprite2d.cpp`, `game_sa/Hud.cpp`, `game_sa/HudColours.cpp`, `game_sa/TxdStore.cpp`, `game_sa/FileLoader.cpp`, `game_sa/Plugins/CollisionPlugin/CollisionPlugin.cpp`, `game_sa/common.h`, `game_sa/RenderWare/rw/rwplcore.h`, `app/app_game.cpp`.
 
 File read in `gta-android`: `src/Code/Renderer/font.cpp`.

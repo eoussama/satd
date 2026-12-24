@@ -67,7 +67,43 @@ sprite and preview: X = x * W * ux
                     Y = y * H * uy
 ```
 
-With the stock values both forms give `x * sx` and `y * sy`. They differ only if something changes `ux` or `uy`, which is what [Differences and targets](targets.md) covers.
+With the stock values both forms give `x * sx` and `y * sy`, up to the rounding described next. They differ by more only if something changes `ux` or `uy`, which is what [Differences and targets](targets.md) covers.
+
+### In floats
+
+`ux` and `uy` are 32-bit floats, so they are not exactly `1 / 640` and `1 / 448`. Both are a hair larger. The client multiplies in a fixed order, and while the game draws a frame the processor rounds every step to a 32-bit float. `f(v)` is `v` rounded that way.
+
+```text
+text position:     X  = f(W - f(f(640 - x) * f(W * ux)))
+                   Y  = f(H - f(f(448 - y) * f(H * uy)))
+
+glyph scale:       Sx = f(f(W * letterX) * ux)
+                   Sy = f(f(f(H * letterY) * uy) * 0.5)
+
+wrap edge:         f(f(W * sizeX) * ux)
+center size:       f(f(W * sizeY) * ux)
+
+sprite or preview: left   = f(x * f(W * ux))
+                   top    = f(y * f(H * uy))
+                   right  = f(f(x + sizeX) * f(W * ux))
+                   bottom = f(f(y + sizeY) * f(H * uy))
+```
+
+The results stay within a thousandth of a pixel of the plain formulas. That is enough to matter in one place: the test that drops a glyph whose pen is below 0, which is in [Text](text.md).
+
+- `X` at `x = 0` comes out as exactly 0 at every common screen width.
+- `Y` at `y = 0` comes out as exactly 0 at some screen heights and a hair below 0 at others.
+
+| `Y` at `y = 0` | Screen heights                                         |
+| -------------- | ------------------------------------------------------ |
+| Exactly 0      | 448, 600, 720, 864, 1024, 1050, 1080, 1200, 1440, 2160 |
+| A hair below 0 | 480, 768, 800, 900, 960, 1600                          |
+
+So on a screen 768 pixels high, text placed at `y = 0` should lose every glyph of its first line and keep that line's shadow, which starts lower. On a screen 1080 pixels high it should lose nothing.
+
+This is worked out from the formula. It was not seen in the game, and it rests on the processor rounding to 32 bits: if it kept more digits, `X` at `x = 0` and `Y` at `y = 0` would be below 0 on every screen. It is listed in [Still unknown](unknowns.md).
+
+The editor computes these values in the client's order, so that it drops the glyphs the game drops.
 
 ## Positions are not rounded
 
@@ -105,6 +141,9 @@ This is why the editor lays a screen out at a chosen resolution. A picture laid 
 | Text position formula                          | source     | `samp-r3` `CTextDraw.cpp`; `samp-r5` `closure_textdraw_render_text.cpp`; `samp-r4`; `samp-2008`  |
 | Sprite position formula                        | source     | `samp-r3` `CTextDraw.cpp`; `samp-r4` section 14.3                                                |
 | `ux` and `uy` are read on every frame          | source     | `samp-r3`; `samp-r5`; `samp-r4` section 14.2                                                     |
+| The order of the client's multiplications      | source     | `samp-r3` `CTextDraw.cpp`; `samp-r5` `closure_textdraw_render_text.cpp`                          |
+| Every step is rounded to a 32-bit float        | source     | A work note of `gta-m`, measured in the original game under Wine, without the client             |
+| `Y` at `y = 0` falls below 0 on some screens   | derived    | Computed from the two rows above and the stock values of `ux` and `uy`. Not seen in game         |
 | TextDraws span the full width of a wide screen | game       | `libsamp`: screenshots of the original 0.3.7-R5 client at 2560 by 1440                           |
 | No aspect correction for TextDraws             | source     | `samp-r4` sections 2.5 and 9; `resamp` `ScreenScale.h`                                           |
 | The stretch table                              | derived    | Arithmetic on the two formulas                                                                   |
