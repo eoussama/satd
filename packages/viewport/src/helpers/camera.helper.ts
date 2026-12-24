@@ -1,4 +1,4 @@
-import type { ICamera, TCameraInit } from "../types/index.ts";
+import type { ICamera, IPoint, TCameraInit } from "../types/index.ts";
 
 import { DEFAULT_CAMERA } from "../consts/index.ts";
 import { toFinite } from "./number.helper.ts";
@@ -19,5 +19,24 @@ export function createCamera(init: TCameraInit = {}): ICamera {
     x: toFinite(init.x ?? DEFAULT_CAMERA.x),
     y: toFinite(init.y ?? DEFAULT_CAMERA.y),
     zoom: clampZoom(init.zoom ?? DEFAULT_CAMERA.zoom),
+  };
+}
+
+/**
+ * @description
+ * Move the camera so that what it shows moves by a distance on the screen, as dragging the canvas by hand does:
+ * what was under the pointer when the drag began stays under it.
+ *
+ * @param camera - The camera to move
+ * @param distance - How far what is shown moves, in screen pixels
+ * @returns The moved camera
+ */
+export function panBy(camera: ICamera, distance: IPoint): ICamera {
+  const zoom = clampZoom(camera.zoom);
+
+  return {
+    x: toFinite(camera.x - distance.x / zoom),
+    y: toFinite(camera.y - distance.y / zoom),
+    zoom,
   };
 }
