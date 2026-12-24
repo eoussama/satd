@@ -1,3 +1,4 @@
+export * from "./encoded-text.type.ts";
 export * from "./font-data-problem.type.ts";
 export * from "./font-data.type.ts";
 export * from "./font-fingerprint.type.ts";
