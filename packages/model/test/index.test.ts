@@ -1,5 +1,6 @@
 import type { IColorChannels, IDocument, IIssue, IParseProblem, IPreview, ITextDraw, IVector2, IVector3, TAlignment, TColor, TDocumentInit, TFont, TIssueCode, TScope, TSeverity, TTextDrawInit } from "../src/index.ts";
 
+import { isObject } from "@eoussama/core";
 import { describe, expect, it } from "vitest";
 
 import * as model from "../src/index.ts";
@@ -13,6 +14,21 @@ import * as model from "../src/index.ts";
  * @param _value - A value of the type, which is never given
  */
 function expectType<T>(_value?: T): void { }
+
+/**
+ * @description
+ * Freeze a value and everything it holds, so that changing any of it throws
+ *
+ * @param value - The value to freeze
+ * @returns The same value, frozen
+ */
+function freeze<T>(value: T): T {
+  if (isObject(value) || Array.isArray(value)) {
+    Object.values(value).forEach(freeze);
+  }
+
+  return Object.freeze(value);
+}
 
 describe("the model", () => {
   it("should export its constants, enums, errors and helpers, and nothing else", () => {
@@ -85,5 +101,23 @@ describe("the model", () => {
     expect(error).toBeNull();
     expect(read).toEqual(document);
     expect(model.validateDocument(document)).toEqual([]);
+  });
+
+  it("should change nothing of what it is given", () => {
+    const init = freeze({
+      id: "a",
+      name: "gCar",
+      font: model.EFont.PREVIEW,
+      position: { x: 320, y: 224 },
+      preview: { model: 411, rotation: { x: -16, y: 0, z: -55 }, vehicleColors: [3, 6] as const },
+    });
+    const textdraw = freeze(model.createTextDraw(init));
+    const document = freeze(model.createDocument(freeze({ name: "Garage", textdraws: [textdraw] })));
+
+    expect(model.validateTextDraw(textdraw)).toEqual([]);
+    expect(model.validateDocument(document)).toEqual([]);
+    expect(model.parseDocument(model.serializeDocument(document))).toEqual([null, document]);
+    expect(model.withAlpha(textdraw.color, 0)).toBe(0xE1E1E100);
+    expect(model.toColor(freeze(model.toChannels(textdraw.color)))).toBe(textdraw.color);
   });
 });
