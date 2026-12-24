@@ -116,6 +116,7 @@ describe("isRectVisible", () => {
   it("should take a rectangle told from its opposite corner for the same area", () => {
     expect(isRectVisible(CAMERA, VIEWPORT, { x: 250, y: 300, width: -50, height: -50 })).toBe(true);
     expect(isRectVisible(CAMERA, VIEWPORT, { x: 101, y: 201, width: -51, height: -51 })).toBe(true);
+    expect(isRectVisible(CAMERA, VIEWPORT, { x: 550, y: 450, width: -51, height: -51 })).toBe(true);
     expect(isRectVisible(CAMERA, VIEWPORT, { x: 100, y: 300, width: -50, height: -50 })).toBe(false);
     expect(isRectVisible(CAMERA, VIEWPORT, { x: 650, y: 300, width: -50, height: -50 })).toBe(false);
     expect(isRectVisible(CAMERA, VIEWPORT, { x: 250, y: 200, width: -50, height: -50 })).toBe(false);
