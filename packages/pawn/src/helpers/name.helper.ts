@@ -1,0 +1,102 @@
+import { FALLBACK_NAME, MAX_NAME_LENGTH, RESERVED_WORDS } from "../consts/index.ts";
+
+
+
+/**
+ * @description
+ * Check if a name is one a Pawn variable can have: letters, digits, underscores and at signs, no digit first,
+ * 31 characters at most, and not a word the compiler keeps for itself.
+ * An underscore alone and an at sign alone are not names: the compiler reads them as something else.
+ *
+ * @param name - The name to check
+ * @returns True if the name is a valid Pawn symbol, false otherwise
+ */
+export function isPawnName(name: string): boolean {
+  return /^[a-z_@][\w@]*$/i.test(name)
+    && name !== "_"
+    && name !== "@"
+    && name.length <= MAX_NAME_LENGTH
+    && !RESERVED_WORDS.includes(name);
+}
+
+/**
+ * @description
+ * Make a name one a Pawn variable can have, changing as little of it as that takes.
+ * Whatever a symbol cannot hold becomes an underscore, a name that starts with a digit gets one in front,
+ * a reserved word gets one behind, and a name longer than 31 characters is cut.
+ * A name that is valid comes back as it is.
+ *
+ * @param name - The name to make valid
+ * @returns The name as a valid Pawn symbol
+ */
+export function toPawnName(name: string): string {
+  if (isPawnName(name)) {
+    return name;
+  }
+
+  const filled = name.trim().replace(/[^\w@]/g, "_");
+  const started = /^\d/.test(filled) ? `_${filled}` : filled;
+  const cut = started.slice(0, MAX_NAME_LENGTH);
+
+  if (/^[_@]*$/.test(cut)) {
+    return FALLBACK_NAME;
+  }
+
+  return RESERVED_WORDS.includes(cut) ? `${cut}_` : cut;
+}
+
+/**
+ * @description
+ * Find the first name a base can take that no symbol has yet: the base itself, then the base with _2 behind it,
+ * then _3, and so on. The base is cut where the number would not fit in 31 characters.
+ *
+ * @param base - The name to start from, a valid Pawn symbol
+ * @param taken - The names that are taken
+ * @returns The base, or the base with the first number that makes it a name of its own
+ */
+function toFreeName(base: string, taken: ReadonlySet<string>): string {
+  let name = base;
+
+  for (let count = 2; taken.has(name); count++) {
+    const suffix = `_${count}`;
+
+    name = `${base.slice(0, MAX_NAME_LENGTH - suffix.length)}${suffix}`;
+  }
+
+  return name;
+}
+
+/**
+ * @description
+ * Make a list of names valid Pawn symbols that are each one of a kind, in the order they are given.
+ * A name that is valid, and that no name before it and no reserved name has, is kept as it is, whatever the
+ * other names need. Every other name is made valid, and numbered when the result is taken.
+ *
+ * @param names - The names to make valid and unique
+ * @param reserved - Names that none of them may take, such as the ones the code around them uses
+ * @returns The names as valid Pawn symbols, one for each name given and in the same order
+ */
+export function toPawnNames(names: ReadonlyArray<string>, reserved: ReadonlyArray<string> = []): Array<string> {
+  const taken = new Set(reserved);
+  const kept = names.map((name) => {
+    const isKept = isPawnName(name) && !taken.has(name);
+
+    if (isKept) {
+      taken.add(name);
+    }
+
+    return isKept;
+  });
+
+  return names.map((name, index) => {
+    if (kept[index] === true) {
+      return name;
+    }
+
+    const free = toFreeName(toPawnName(name), taken);
+
+    taken.add(free);
+
+    return free;
+  });
+}
