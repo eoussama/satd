@@ -18,6 +18,7 @@ Read them in this order. Each part stands on the ones before it.
 | [Line breaking and alignment](rendering/layout.md)   | How a string is broken into lines, where each line is drawn, and the three meanings of the text size |
 | [The box](rendering/box.md)                          | How the box takes its rectangle from the text, and its 4 pixels of padding                           |
 | [Outline and shadow](rendering/outline-shadow.md)    | The shifted copies drawn behind a line, their colors, and what they cost                             |
+| [Inline tokens](rendering/tokens.md)                 | The `~x~` tokens: colors, new lines, keys and buttons, and how a color carries over a line break     |
 | [Sources](rendering/sources.md)                      | Where each rule was read, and how far each source can be trusted                                     |
 
 ## Notation

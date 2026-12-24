@@ -1,0 +1,182 @@
+# Inline tokens
+
+Part of [How the game draws a TextDraw](../rendering.md).
+
+A token is a tilde, some bytes and a closing tilde, written inside the text. Tokens change the color, break the line or draw a button. They are the game's own, from `CFont::ParseToken`. The client adds none.
+
+## The form
+
+The game looks at the first byte after the opening tilde and at nothing else. It then skips everything up to the closing tilde.
+
+Tokens are written with exactly one byte between the tildes, three bytes in all. The code that breaks lines assumes that length for `~n~` and for buttons.
+
+A token draws no glyph and has no width when lines are measured.
+
+## The tokens
+
+| Token                             | What it does                                       |
+| --------------------------------- | -------------------------------------------------- |
+| `~r~`                             | Red                                                |
+| `~g~`                             | Green                                              |
+| `~b~`                             | Blue                                               |
+| `~y~`                             | Yellow                                             |
+| `~p~`                             | Purple                                             |
+| `~w~` and `~s~`                   | White                                              |
+| `~l~`                             | Black                                              |
+| `~h~`                             | Makes the current color lighter                    |
+| `~n~`                             | Starts a new line                                  |
+| `~k~`                             | Stands for the name of a key, see below            |
+| `~u~`, `~d~`, `~<~`, `~>~`        | Draws the up, down, left or right button           |
+| `~x~`, `~o~`, `~q~`, `~t~`        | Draws the cross, circle, square or triangle button |
+| `~m~`, `~a~`, `~j~`, `~v~`, `~c~` | Draws the L2, L3, R1, R2 or R3 button              |
+| Anything else                     | Nothing. The token is skipped                      |
+
+Capital letters work the same, with one exception: black is the small `l` only. `~L~` is skipped.
+
+## Colors
+
+| Token           | Red | Green | Blue | As hex   |
+| --------------- | --- | ----- | ---- | -------- |
+| `~r~`           | 180 | 25    | 29   | `B4191D` |
+| `~g~`           | 54  | 104   | 44   | `36682C` |
+| `~b~`           | 50  | 60    | 127  | `323C7F` |
+| `~y~`           | 226 | 192   | 99   | `E2C063` |
+| `~p~`           | 168 | 110   | 252  | `A86EFC` |
+| `~w~` and `~s~` | 225 | 225   | 225  | `E1E1E1` |
+| `~l~`           | 0   | 0     | 0    | `000000` |
+
+A color token replaces the red, green and blue of the text from that point on. The alpha stays what the text color gave it.
+
+### Lighter
+
+`~h~` multiplies each of red, green and blue by 1.5, drops the fraction, and stops at 255. It works on whatever the color is at that point, including the TextDraw's own text color. Several in a row add up.
+
+| After | `~h~`         | `~h~~h~`      | `~h~~h~~h~`   |
+| ----- | ------------- | ------------- | ------------- |
+| `~r~` | 255, 37, 43   | 255, 55, 64   | 255, 82, 96   |
+| `~g~` | 81, 156, 66   | 121, 234, 99  | 181, 255, 148 |
+| `~b~` | 75, 90, 190   | 112, 135, 255 | 168, 202, 255 |
+| `~y~` | 255, 255, 148 | 255, 255, 222 | 255, 255, 255 |
+| `~p~` | 252, 165, 255 | 255, 247, 255 | 255, 255, 255 |
+| `~w~` | 255, 255, 255 | 255, 255, 255 | 255, 255, 255 |
+| `~l~` | 0, 0, 0       | 0, 0, 0       | 0, 0, 0       |
+
+Every color but black ends at pure white.
+
+## New line
+
+`~n~` ends the line. What it does to line counts, and why it is best written with a space before it in right aligned text, is in [Line breaking and alignment](layout.md).
+
+## Key names
+
+A key token is written as two tokens: `~k~` and then the name of an action, such as `~k~~VEHICLE_ENTER_EXIT~`. Before the text is printed, the client has the game replace the pair with the name of the key the player has bound to that action.
+
+- What is shown depends on each player's controls. The editor cannot know it and shows a stand-in.
+- The game looks for a small `k`. If the name that follows is not an action it knows, it removes `~k~` and the one byte after it, and leaves the rest.
+- A text with a key token may be at most 255 bytes long. See [Validation and limits](limits.md).
+- `~K~` with a capital is not replaced. It reaches the font code, which reads it as the L1 button.
+
+## Buttons
+
+A button token draws a small picture at the pen, in place of a glyph, and moves the pen past it.
+
+| Property  | Value                                                                     |
+| --------- | ------------------------------------------------------------------------- |
+| Left edge | The pen                                                                   |
+| Top       | `2 * Sy` below the top of the line                                        |
+| Size      | `17 * Sy` pixels across and down                                          |
+| Color     | White, with the alpha of the text                                         |
+| Pen moves | `17 * Sy` pixels, plus the outline's size taken as pixels, not as units   |
+| In copies | Not drawn in shadow and outline copies, but the pen moves the same        |
+| Measured  | As nothing. A line with buttons is wider on screen than the game measured |
+
+On PC the game loads the pictures of only four buttons: up, down, left and right. The other ten have no picture. The game draws a rectangle with no texture as a plain rectangle in its color, so those ten should come out as white squares. That is read from the code and was not seen.
+
+## Tokens that do nothing
+
+Any other first byte gives a token that is skipped. Two tildes with nothing between them are such a token too.
+
+That is why a tilde cannot be shown in a TextDraw: every tilde opens or closes a token.
+
+Number tokens such as `~1~` are among these. The game can fill numbers into them, but the client calls that routine in a way that does nothing.
+
+## Braces do nothing
+
+`{RRGGBB}`, which colors chat and dialogs, is not a token here. Neither the font code nor the client looks for a brace in a TextDraw. The braces and the six digits are drawn as glyphs.
+
+## Tokens and line breaking
+
+- A token after a glyph is a place where a line can break.
+- Two tokens side by side at the start of a line change how the first word is treated.
+- A button whose word does not fit moves to the next line with it.
+
+All three are explained in [Line breaking and alignment](layout.md).
+
+## Colors across lines
+
+Two things carry a color from one line of a wrapped text to the next.
+
+**A line starts in the color the line before it ended in.** The game applies each line's color tokens to its own idea of the current color while it lines the text up, and the next line starts from there.
+
+**The last color token is written again at the start of the next line.** When a line ends, the game takes the letter of the last color token it has seen in the text so far and puts that token back in front of the rest of the text.
+
+For the seven plain colors the second rule changes nothing: the token sets the color the line already has.
+
+For `~h~` it does. The line already starts in the lighter color, and the token that is put back lightens it once more. A text that wraps after `~r~~h~` gets lighter with every line:
+
+| Line | Starts in   | After the `~h~` that was put back |
+| ---- | ----------- | --------------------------------- |
+| 1    | Text color  | 255, 37, 43, from `~r~~h~`        |
+| 2    | 255, 37, 43 | 255, 55, 64                       |
+| 3    | 255, 55, 64 | 255, 82, 96                       |
+
+The same happens at a `~n~`.
+
+### When the first rule is switched off
+
+The first rule depends on a flag the font code keeps from the last time it emptied its buffer. The flag says whether the last thing drawn was a shadow or outline copy.
+
+- Normally the last thing drawn was a line itself, the flag is off, and the first rule holds.
+- If the buffer was emptied between the copies of a line and the line, the flag is on. Until the buffer is emptied again after a line, lines do not hand their end color on. The next line starts in the color this line started in, and then gets the token that was put back.
+
+When the buffer is emptied can be worked out exactly. See [Draw order](order.md).
+
+## The 256 byte hazard
+
+When a line ends and a color token has been seen, the game builds the rest of the text, with the token in front, in a buffer of 256 bytes. It does not check the length.
+
+If more than 252 bytes of text are left at that point, the game writes past the buffer. That corrupts its memory and can crash it.
+
+```text
+hazard: the text has a color token,
+        and at the first line end after that token more than 252 bytes remain
+```
+
+What remains is counted from after the `~n~` for a forced break, and from the piece that did not fit for a wrap. Only the first line end after the token matters, because less text remains at every later one.
+
+The documentation puts this as color codes beyond the 255th character. The rule above is what the code does. The editor reports it as an error.
+
+## How this is known
+
+| Rule                                                           | Known from   | Where                                                                                         |
+| -------------------------------------------------------------- | ------------ | --------------------------------------------------------------------------------------------- |
+| Only the first byte counts, capitals work, `l` is small only   | source       | `gta-m` `font.cpp` (`ParseToken`); `gta-r` `Font.cpp`                                         |
+| The color values                                               | source       | `gta-m` `hud_colour.cpp`; `gta-r` `HudColours.cpp`. Cross-checked with `sa-map-studio`        |
+| Colors keep the alpha                                          | source       | `gta-m` `font.cpp` (`ParseToken`)                                                             |
+| `~h~` is times 1.5, capped at 255                              | source       | `gta-m` `font.cpp` (`ParseToken`), `font.h`                                                   |
+| The lighter table                                              | derived      | Computed from the rule. `omp-docs` `gametextstyles.md` shows the same stacking                |
+| Tokens are kept in the text and a key token becomes a key name | source, game | `samp-r3` `CTextDraw.cpp`; `gta-m` `messages.cpp`; `libsamp` trace of the original client     |
+| How an unknown action name is handled, and `~K~`               | derived      | From `gta-m` `messages.cpp` and `font.cpp`. Not seen in game                                  |
+| Button size, place, color and pen move                         | source       | `gta-m` `font.cpp` (`PrintChar`, `RenderFontBuffer`)                                          |
+| Only four button pictures are loaded on PC                     | source       | `gta-m` `font.cpp` (`Shutdown`); `gta-r` `Font.cpp` (`Initialise`)                            |
+| The other buttons are white squares                            | derived      | From `gta-m` `sprite2d.cpp`. Not seen in game                                                 |
+| Unknown tokens are skipped, a tilde cannot be shown            | source       | `gta-m` `font.cpp` (`ParseToken`)                                                             |
+| Numbers are never filled in                                    | source       | `samp-dashr` `saco/game/font.cpp`; `samp-r3` `FontMenuPad.cpp`                                |
+| Braces are not parsed                                          | source       | `gta-m` `font.cpp`; `samp-r3` `CTextDraw.cpp` (`SetText`)                                     |
+| A line starts in the color the last one ended in               | source       | `gta-m` `font.cpp` (`RenderString`). Not seen in game                                         |
+| The last color token is put back                               | source       | `gta-m` `font.cpp` (`ProcessCurrentString`)                                                   |
+| The flag that switches the first rule off                      | source       | `gta-m` `font.cpp` (`RenderString`, `RenderFontBuffer`). Not seen in game                     |
+| The 256 byte buffer and the unchecked copy                     | source       | `gta-m` `font.cpp` (`ProcessCurrentString`). `gta-r` has a checked copy, which is its own fix |
+| The crash                                                      | derived      | From the row above. `omp-docs` `limits.md` warns of a crash in other words                    |
+
+The keys in the last column are listed in [Sources](sources.md).
