@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="SATD">
+  <title>SATD</title>
+  <!-- the box: a D-shaped frame -->
+  <path fill="#161d2e" stroke="#736fee" stroke-width="64" d="M64 64 H288 A160 160 0 0 1 448 224 V288 A160 160 0 0 1 288 448 H64 Z"/>
+  <!-- the text it holds -->
+  <path fill="#ffffff" d="M160 160 H352 V220 H288 V360 H224 V220 H160 Z"/>
+  <!-- selection handles -->
+  <g fill="#ffffff" stroke="#736fee" stroke-width="20">
+    <rect x="22" y="22" width="84" height="84"/>
+    <rect x="22" y="406" width="84" height="84"/>
+    <rect x="406" y="214" width="84" height="84"/>
+  </g>
+</svg>

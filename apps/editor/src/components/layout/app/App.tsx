@@ -12,6 +12,7 @@ function App() {
   return (
     <div className="app">
       <header className="app__header">
+        <img className="app__logo" src="./favicon.svg" alt="" width="24" height="24" />
         <h1 className="app__title">SATD</h1>
         <span className="app__version">{`v${__APP_VERSION__}`}</span>
       </header>
