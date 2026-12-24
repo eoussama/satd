@@ -30,6 +30,19 @@ export const EAssetErrorCode = {
 
   /**
    * @description
+   * The file does not start with a texture dictionary
+   */
+  NOT_A_DICTIONARY: "not-a-dictionary",
+
+  /**
+   * @description
+   * A texture was written for a platform other than Direct3D 9.
+   * The game refuses it, and with it the whole dictionary.
+   */
+  UNSUPPORTED_PLATFORM: "unsupported-platform",
+
+  /**
+   * @description
    * A width or a height is not a whole number from 1 to 16384
    */
   INVALID_SIZE: "invalid-size",

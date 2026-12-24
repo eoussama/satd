@@ -1,5 +1,26 @@
 /**
  * @description
+ * How long the header of a texture is, in bytes.
+ * A palette, if the texture has one, and its levels follow it.
+ */
+export const TEXTURE_HEADER_SIZE = 88;
+
+/**
+ * @description
+ * How many bytes the header of a texture keeps for its name, and as many again for the name of its mask.
+ * A name ends at its first zero byte, and the game keeps 31 characters of one that has none.
+ */
+export const TEXTURE_NAME_SIZE = 32;
+
+/**
+ * @description
+ * The platform a texture has to be written for: 9, which is Direct3D 9.
+ * The game refuses any other, and with it the whole dictionary.
+ */
+export const TEXTURE_PLATFORM = 9;
+
+/**
+ * @description
  * The longest side a texture can have, in pixels.
  * No graphics card the game runs on takes a longer one.
  */
@@ -17,3 +38,10 @@ export const PIXEL_FORMAT_MASK = 0x0F00;
  * How long an 8-bit palette is, in bytes: 256 colors of 4 bytes each, red, green, blue and alpha
  */
 export const PALETTE_8_SIZE = 1024;
+
+/**
+ * @description
+ * How long a 4-bit palette is, in bytes: 32 colors of 4 bytes each, which is what the game's own code writes.
+ * The game cannot read a texture that has one, so it is only ever skipped.
+ */
+export const PALETTE_4_SIZE = 128;
