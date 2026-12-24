@@ -8,6 +8,10 @@ Every statement was checked against the source it names in [Sources](#sources), 
 
 ## Contents
 
+- [Policy](#policy)
+- [Which file is for what](#which-file-is-for-what)
+- [With no files](#with-no-files)
+- [Getting the files in a browser](#getting-the-files-in-a-browser)
 - [data/fonts.dat](#datafontsdat)
 - [Texture dictionaries (TXD)](#texture-dictionaries-txd)
 - [models/fonts.txd](#modelsfontstxd)
@@ -15,6 +19,94 @@ Every statement was checked against the source it names in [Sources](#sources), 
 - [Models](#models)
 - [Budgets](#budgets)
 - [Sources](#sources)
+
+## Policy
+
+The editor ships no file made by Rockstar, whole or in part, converted or not. That covers the font atlases, the width tables of `fonts.dat`, the sprites, the models and anything cut or rendered from them. The repository holds none, the published site serves none, and the tests use files they generate themselves.
+
+Fonts, sprites and models are read in the browser from the copy of the game the user has installed. The files stay on the user's machine: they are parsed in the page, kept in the browser's own storage for that site, and never uploaded.
+
+Two consequences shape everything below. The editor must be useful before the user has given it any file, and giving it the two font files must be as easy as a browser allows.
+
+## Which file is for what
+
+Paths are relative to the game's folder. Sizes are those of the stock PC files described in [Sources](#sources).
+
+| To draw                              | The editor needs                                                          | Size                        |
+| ------------------------------------ | ------------------------------------------------------------------------- | --------------------------- |
+| Text in fonts 0 to 3                 | `models/fonts.txd` and `data/fonts.dat`                                   | 524,584 and 3,576 bytes     |
+| Sprites from `hud`                   | `models/hud.txd`                                                          | 51,624 bytes                |
+| Sprites from the other libraries     | The library's file in `models/txd/`, for example `models/txd/ld_spac.txd` | 6,568 to 605,368 bytes each |
+| Sprites from `particle`              | `models/particle.txd`                                                     | 650,536 bytes               |
+| Sprites from `samaps`, `vehicleprev` | `SAMP/samaps.txd`, `SAMP/vehicles128.txd`, which the SA-MP installer adds | Not measured                |
+| Custom sprites (`mdl-...`)           | The TXD the server hands its players, which the user supplies             | Any                         |
+| Model previews                       | `models/gta3.img` and what is listed under [Models](#models)              | About 0.9 GB                |
+
+Fonts need exactly two files, half a megabyte together. Nothing else is needed for text, in any font, at any size.
+
+## With no files
+
+What the editor can do before it has been given anything, and what it cannot.
+
+| Exact without any file                                    | Needs the font files                              | Needs a sprite or model file       |
+| --------------------------------------------------------- | ------------------------------------------------- | ---------------------------------- |
+| Every property of every TextDraw, in the game's own units | The shape of each glyph                           | The picture inside a sprite        |
+| Reading and writing Pawn code and the project file        | The width of each glyph, so the width of any text | The picture inside a model preview |
+| Positions, and the rectangle of a sprite or a preview     | Where a text wraps, so how many lines it has      |                                    |
+| Colors                                                    | The height of a box around wrapped text           |                                    |
+| A box whose text is the one-glyph placeholder `_`         |                                                   |                                    |
+| Every check a linter makes on the code                    |                                                   |                                    |
+
+Without the font files the editor draws text with a stand-in, a font the browser already has, and says so on the canvas. The widths of a stand-in are not the game's, so a text may wrap elsewhere in the game. A sprite or a preview without its file is drawn as its rectangle with its name.
+
+The widths come from `data/fonts.dat`, a Rockstar file, so they are not shipped either. That is why the font files are asked for first and as early as possible.
+
+## Getting the files in a browser
+
+A page cannot read a folder on its own. The user must hand the files over, and browsers differ in how that can be done.
+
+| Way                                               | Chrome and Edge | Firefox | Safari | Notes                                                           |
+| ------------------------------------------------- | --------------- | ------- | ------ | --------------------------------------------------------------- |
+| File input, one or several files                  | Yes             | Yes     | Yes    | Works everywhere                                                |
+| Dropping files on the page                        | Yes             | Yes     | Yes    | The same files as a file input gives                            |
+| File input for a whole folder (`webkitdirectory`) | 7               | 50      | 11.1   | Gives every file under the folder with its relative path        |
+| Directory picker (`showDirectoryPicker`)          | 86              | No      | No     | Gives a handle that can be kept and used again on a later visit |
+
+Numbers are the first version with support. On phones the folder input arrived late (Chrome for Android 132, Firefox for Android 142, Safari on iOS 18.4) and the directory picker exists only in Chrome for Android 132 and later.
+
+### The directory picker and Program Files
+
+Chromium refuses to hand a page certain folders through the directory picker, whatever the user chooses. On Windows the list includes, with everything beneath them:
+
+- `Program Files`, `Program Files (x86)` and the 64-bit `Program Files` as seen from a 32-bit process
+- `Windows`
+- The roaming, local and common application data folders
+
+It also refuses the home folder, the desktop, Documents and Downloads themselves, but allows the folders inside them.
+
+The usual install folders of the disc version and of Steam are both under `Program Files (x86)`, so for a player who kept them the directory picker cannot open the game's folder. The picker is still worth offering, for the users whose game lives elsewhere and because its handle can be remembered: Chromium lets the user allow a site to use a folder on every visit, after which the handle stored by the page works without another prompt.
+
+### What follows for onboarding
+
+- The first thing offered is a plain file input and a drop target that ask for two named files, `fonts.txd` and `fonts.dat`. The list of refused folders belongs to the File System Access interface, which the directory picker is part of and a plain file input is not.
+- Files are recognized by name and checked by content, never trusted by name alone. A user will drop the wrong `fonts.txd` sooner or later.
+- The folder input is the fallback for everything beyond fonts, since sprites are a few dozen files in two folders. Whether Chromium applies its list to a folder input was not tested.
+- The directory picker is an extra for Chromium, never the only way.
+
+### Keeping the files between visits
+
+What the user hands over is copied into the origin private file system, a storage area that belongs to the site and that no other site or program sees.
+
+| Fact                                | Chrome and Edge       | Firefox                                   | Safari                 |
+| ----------------------------------- | --------------------- | ----------------------------------------- | ---------------------- |
+| Origin private file system          | 86                    | 111                                       | 15.2                   |
+| Fast synchronous access in a worker | 102                   | 111                                       | 15.2                   |
+| How much a site may store           | Up to 60% of the disk | The smaller of 10% of the disk and 10 GiB | Around 60% of the disk |
+| Asking for persistence (`persist`)  | 55                    | 57                                        | 15.2                   |
+
+One rule decides the design. Safari, when its tracking prevention is on, deletes everything a site stored by script if the user has not interacted with the site for seven days of browser use. Other browsers delete only under storage pressure, and rarely. So the stored copy is a cache: the editor must work when it is gone, notice that it is gone, and ask for the files again without losing the user's project. The project itself therefore cannot live only in that storage.
+
+What is stored is the files as given, not what was decoded from them. Decoding is fast enough to repeat on every start (see [Budgets](#budgets)), and the original bytes are what a later version of the parser will want.
 
 ## data/fonts.dat
 
@@ -482,3 +574,9 @@ The sprites and their documentation:
 - [openmultiplayer/web](https://github.com/openmultiplayer/web/tree/842c4dee12ed56f7dca3e77b6f5961709e21e4c4) at `842c4de`: [`frontend/docs/scripting/resources/textdrawsprites.md`](https://github.com/openmultiplayer/web/blob/842c4dee12ed56f7dca3e77b6f5961709e21e4c4/frontend/docs/scripting/resources/textdrawsprites.md) (35 sections, 496 pictures), `frontend/docs/scripting/functions/AddSimpleModel.md` (custom model numbers, the client's cache).
 - [openmultiplayer/omp-stdlib](https://github.com/openmultiplayer/omp-stdlib/tree/716125eaed368456dd8e243bf63e642b7002463c) at `716125e`: the comments of `omp_textdraw.inc`.
 - The four gamemodes of the [scripting reference](scripting.md#sources), for the use of sprite libraries.
+
+The browser facts:
+
+- [mdn/browser-compat-data](https://github.com/mdn/browser-compat-data): `api/Window.json` (`showDirectoryPicker`), `api/HTMLInputElement.json` (`webkitdirectory`), `api/StorageManager.json` (`getDirectory`, `persist`), `api/FileSystemSyncAccessHandle.json`, `api/WEBGL_compressed_texture_s3tc.json`.
+- [mdn/content](https://github.com/mdn/content): [Storage quotas and eviction criteria](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria) (quotas, Safari's seven days).
+- [chromium/chromium](https://github.com/chromium/chromium): [`chrome/browser/file_system_access/chrome_file_system_access_permission_context.cc`](https://github.com/chromium/chromium/blob/main/chrome/browser/file_system_access/chrome_file_system_access_permission_context.cc) (the list of refused folders, the permission that lasts across visits).
