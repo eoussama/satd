@@ -1,0 +1,170 @@
+# Model previews
+
+Part of [How the game draws a TextDraw](../rendering.md).
+
+A TextDraw with font 5 shows a 3D model: a skin, a vehicle or an object. The client renders the model into a texture of its own, off the screen, and then draws that texture the way it draws a sprite.
+
+## When the model is rendered
+
+- On the first game frame after the TextDraw is shown, and once only. The texture is kept and drawn on every frame after that.
+- Again after the graphics device is reset, for example when the player leaves and returns to the game window.
+- Again when the script shows the TextDraw anew. Changing the model, the rotation, the zoom or the colors does nothing on screen until then.
+
+Until the texture exists, the TextDraw has no texture slot and is drawn as text. See [One primitive, many looks](properties.md).
+
+## Which models
+
+The client reads the model number as a signed 16-bit value.
+
+| Model number                | Rendered as                                                           |
+| --------------------------- | --------------------------------------------------------------------- |
+| A skin                      | A ped                                                                 |
+| 400 to 611                  | A vehicle                                                             |
+| 321 to 373, and 615 or more | An object. If the game has no such model, the placeholder model 18631 |
+| Below 0                     | A custom object. If the client has no such model, 18631               |
+| Anything else               | Never rendered. The TextDraw stays in the text path                   |
+
+Model numbers of 20000 or more read past the game's model table. Number 20000 crashed the original client when it was tried.
+
+Four objects are always replaced by 18631: 1373, 3118, 3552 and 3553. Two vehicles are replaced by others: 569 becomes 537 and 570 becomes 538.
+
+## The target
+
+| Property | Value                                                                                 |
+| -------- | ------------------------------------------------------------------------------------- |
+| Size     | 256 by 256 pixels, whatever the text size                                             |
+| Format   | 32 bits, with alpha                                                                   |
+| Depth    | Its own depth buffer, 256 by 256, shared by all previews                              |
+| Cleared  | To the background color of the TextDraw, alpha included. The depth is cleared with it |
+
+The background color is the one `TextDrawBackgroundColor` sets. The box color is not used.
+
+## The camera
+
+The camera is created once and is the same for every preview. Coordinates are the game's: `x` to the east, `y` to the north, `z` up.
+
+| Property    | Value                    |
+| ----------- | ------------------------ |
+| Position    | (0, 0, 50)               |
+| Looks       | Along `-y`, with `+z` up |
+| Projection  | Perspective              |
+| View window | 0.5 by 0.5               |
+| Near plane  | 0.01                     |
+| Far plane   | 300                      |
+
+The view window is the tangent of half the field of view, so the field of view is `2 * atan(0.5)`, 53.13 degrees, both across and down. The view is square.
+
+At a distance `d` in front of the camera the view is `d` wide and `d` high.
+
+## Light and render state
+
+- One light: an ambient light, white. There is no directional light, so the model has no shading from light. It shows its textures and its own vertex colors.
+- Depth test on, depth write on, smooth shading, fog off.
+- For objects the client also sets the alpha test reference to 0, and writes 0 to the cull mode, which is not one of the cull modes the engine names. What that does was not seen.
+
+## Where the model is put
+
+`r` is the radius of the model's collision sphere and `(cx, cy, cz)` its center. Both come from the model's collision data.
+
+| Kind    | Place                                                             |
+| ------- | ----------------------------------------------------------------- |
+| Ped     | At `(0, -2.25 * zoom, 50.05)`. For skin 162, `z` is 50.15         |
+| Vehicle | At `(0, (-1 - 2 * r) * zoom, 50)`                                 |
+| Boat    | At `(0, -5.5 - 2.5 * r, 50)`. The zoom is not used                |
+| Object  | Its origin is moved by `(-cx, (-0.1 - 2.25 * r) * zoom, 50 - cz)` |
+
+The camera is at `y = 0` and looks toward negative `y`, so the model is in front of it at a distance of the `y` value without its sign.
+
+- A ped is 2.25 units away at zoom 1. The view is 2.25 units high there, which holds a standing ped.
+- A vehicle is `1 + 2 * r` away at zoom 1, one unit further than the width of its sphere.
+
+### Zoom
+
+The zoom multiplies the distance. A larger zoom puts the model further away, so it looks smaller. 1 is the default. A zoom below 1 brings the model closer.
+
+### Rotation
+
+The three rotation values are angles in degrees, about the `x`, `y` and `z` axes. The client applies them in that order, skipping any that is 0. Each one is combined before what was applied earlier, which makes it a turn about the model's own axis.
+
+Seen from the outside, with axes that do not move, that is the same as: turn the model about `z`, then about `y`, then about `x`, and then put it in its place. The model turns about its own origin. Its place does not change.
+
+The placeholder model 18631 is turned 180 degrees about `z` and the rotation of the TextDraw is not used for it.
+
+Which way a positive angle turns is decided by the engine's own rotation routine. It was not checked.
+
+With no rotation, the camera sees the side of the model that points to `+y`. The game's models face `+y`, so a preview with no rotation shows a ped or a vehicle from the front.
+
+### Vehicle colors
+
+If both preview colors are set, the vehicle is painted with them before it is rendered. They are color numbers from the game's car color table.
+
+If either is -1, the client does not paint the vehicle, and it keeps the colors it was created with. The sources do not say which those are. The editor asks for both colors.
+
+### Peds
+
+The client creates a ped, gives it the model, runs one step of the game's animation update, and renders it. So a ped stands in an animated pose, not in the flat pose its model file holds. Which pose exactly is not known.
+
+## How the result is drawn
+
+The texture is drawn like a sprite. See [Sprites](sprites.md).
+
+| Edge   | In pixels          |
+| ------ | ------------------ |
+| Left   | `x * sx`           |
+| Top    | `y * sy`           |
+| Right  | `(x + sizeX) * sx` |
+| Bottom | `(y + sizeY) * sy` |
+
+- It is tinted by the text color, alpha included. With the default text color the model is slightly dim.
+- The texture keeps the alpha it was cleared with. A background color with an alpha of 0 leaves only the model.
+- The render is square. A rectangle that is not square in pixels stretches it. It is square on a given screen when `sizeY = sizeX * sx / sy`, which is a different `sizeY` on every screen shape.
+
+One reimplementation of the client for Android draws the texture upside down, to make up for how its own render target is stored. The editor shows the model upright.
+
+## What is confirmed for the PC client
+
+| Point                                                           | Standing                                                                 |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| The 256 by 256 target, its format and the shared depth buffer   | Read in three PC sources, and seen in a trace of the original client     |
+| The camera, the clip planes, the view window, the ambient light | Read in three PC sources, one of them matched to the original bytes      |
+| The clear to the background color                               | Read in three PC sources, and seen in a trace of the original client     |
+| Where peds and vehicles are put, and the two replaced vehicles  | Read in three PC sources, one of them matched to the original bytes      |
+| Where objects are put, and the four replaced objects            | Read in two PC sources. The matched one has not reached this routine yet |
+| Drawn in the sprite rectangle with the text color               | Seen in a Direct3D call log of the original client                       |
+| The upside down draw                                            | Known only from an Android reimplementation                              |
+| The direction of a positive rotation                            | Not known                                                                |
+| The pose of a ped                                               | Not known                                                                |
+| The colors of a vehicle with no preview colors                  | Not known                                                                |
+| Any shading beyond the ambient light, such as reflections       | Not known                                                                |
+
+The open points are listed with the screenshot that would settle each in [Still unknown](unknowns.md).
+
+## What the editor needs for an exact preview
+
+The numbers above are enough for the camera. The model's own data is not in this project: the mesh, its textures, and for vehicles and objects the collision sphere that sets the distance. A vehicle's collision data is inside its model file. An object's is in the game's collision archives.
+
+## How this is known
+
+| Rule                                              | Known from   | Where                                                                                                                 |
+| ------------------------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------- |
+| Rendered once, for each preview without a slot    | source       | `samp-r3` `CTextDraw.cpp` (`CreatePreview`), `SimplePools.cpp`; `samp-r4` section 14.3a                               |
+| Freed and rendered again after a device reset     | source       | `samp-r4` section 14.3a                                                                                               |
+| Nothing is sent again until the script shows it   | source       | `omp` `Server/Components/TextDraws/textdraw.hpp`; `samp-2008`                                                         |
+| Which model numbers render as what                | source       | `samp-r3` `CTextDraw.cpp`; `samp-r4` section 14.3a                                                                    |
+| Number 20000 crashed the client                   | game         | `samp-r4` section 14.3a, measured on the original client                                                              |
+| The target, its format and its clear              | source, game | `samp-r3` `Labels.cpp`, `Snapshot.cpp`; `samp-r5` `closure_preview_renderer_owner.cpp`; `libsamp` trace               |
+| The camera                                        | source       | `samp-r3` `Labels.cpp`; `samp-r5` `closure_preview_renderer_owner.cpp`; `samp-r4`; `resamp`                           |
+| The field of view                                 | derived      | From the view window                                                                                                  |
+| The light and the render state                    | source       | `samp-r3` `Snapshot.cpp`; `samp-r5`; `gta-r` `rwplcore.h` for the names of the states                                 |
+| Ped and vehicle placement                         | source       | `samp-r3` `Snapshot.cpp`; `samp-r5` `closure_ped_preview_render.cpp`, `closure_vehicle_preview_render.cpp`; `samp-r4` |
+| Object placement and the replaced objects         | source       | `samp-r3` `Snapshot.cpp`; `samp-r4` section 14.3a; `resamp` `ModelPreview.cpp`                                        |
+| Zoom multiplies the distance                      | source       | The same. `omp-docs` `TextDrawSetPreviewRot.md` says the same in words                                                |
+| Rotation order and how each turn is combined      | source       | `samp-r3` `Snapshot.cpp`; `samp-r4` section 14.3a; `gta-r` `rwplcore.h`                                               |
+| The same rotation seen with fixed axes            | derived      | From the row above                                                                                                    |
+| What the camera sees with no rotation             | derived      | From the camera and the placement. Not seen in game by this project                                                   |
+| Vehicle colors only when both are set             | source       | `samp-r3` `Snapshot.cpp`; `samp-r5` `closure_vehicle_preview_render.cpp`                                              |
+| The animation step for peds                       | source       | `samp-r3` `Snapshot.cpp`; `samp-r5` `closure_ped_preview_render.cpp`; `samp-r4`                                       |
+| Drawn in the sprite rectangle with the text color | game         | `samp-r4` section 14.3a, from a Direct3D call log of the original client                                              |
+| A vehicle's collision data is in its model file   | source       | `gta-r` `FileLoader.cpp`, `Plugins/CollisionPlugin/CollisionPlugin.cpp`                                               |
+
+The keys in the last column are listed in [Sources](sources.md).

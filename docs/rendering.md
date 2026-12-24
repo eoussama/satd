@@ -20,6 +20,7 @@ Read them in this order. Each part stands on the ones before it.
 | [Outline and shadow](rendering/outline-shadow.md)    | The shifted copies drawn behind a line, their colors, and what they cost                             |
 | [Inline tokens](rendering/tokens.md)                 | The `~x~` tokens: colors, new lines, keys and buttons, and how a color carries over a line break     |
 | [Sprites](rendering/sprites.md)                      | Font 4: how a texture is named and found, and the rectangle it is stretched over                     |
+| [Model previews](rendering/previews.md)              | Font 5: the camera, where the model is put, and how the render is drawn                              |
 | [Sources](rendering/sources.md)                      | Where each rule was read, and how far each source can be trusted                                     |
 
 ## Notation
