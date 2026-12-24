@@ -1,0 +1,58 @@
+name: Check
+
+# Every push to master and every pull request runs what `pnpm check` runs before a commit:
+# the audit, type check, lint, unit tests, build, and the end-to-end tests against the
+# built editor.
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+# Read-only: nothing here publishes; the deploy is deploy.yml's.
+permissions:
+  contents: read
+
+# A newer push to the same branch makes an older run's result moot.
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Installs the pnpm version pinned by `packageManager` in package.json.
+      - name: Setup PNPM
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      # The end-to-end tests run in Chromium, with the system libraries it needs.
+      - name: Install Chromium
+        run: pnpm --filter @textdraw/editor exec playwright install --with-deps chromium
+
+      - name: Check
+        run: pnpm check
+
+      - name: Keep the end-to-end report of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: apps/editor/playwright-report/
+          retention-days: 7

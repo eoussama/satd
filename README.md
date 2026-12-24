@@ -9,6 +9,7 @@
     <img src="https://img.shields.io/github/v/tag/eoussama/eo-textdraw-editor" alt="Latest tag" />
     <img src="https://img.shields.io/github/license/eoussama/eo-textdraw-editor" alt="License" />
     <img src="https://img.shields.io/github/languages/code-size/eoussama/eo-textdraw-editor" alt="Code size" />
+    <a href="https://github.com/eoussama/eo-textdraw-editor/actions/workflows/ci.yml"><img src="https://github.com/eoussama/eo-textdraw-editor/actions/workflows/ci.yml/badge.svg" alt="Check workflow status" /></a>
 </p>
 
 ## Description
