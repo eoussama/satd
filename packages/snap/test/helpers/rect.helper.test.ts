@@ -1,9 +1,18 @@
 import { describe, expect, it } from "vitest";
 
 import { EAxis } from "../../src/enums/axis.enum.ts";
-import { getBounds, getSize } from "../../src/helpers/rect.helper.ts";
+import { getBounds, getEnd, getSize, getStart, toAxisRect } from "../../src/helpers/rect.helper.ts";
 
 
+
+describe("getStart", () => {
+  it("should read the left side on the x axis and the top on the y axis", () => {
+    const rect = { x: 10, y: 20, width: 30, height: 40 };
+
+    expect(getStart(rect, EAxis.X)).toBe(10);
+    expect(getStart(rect, EAxis.Y)).toBe(20);
+  });
+});
 
 describe("getSize", () => {
   it("should read the width on the x axis and the height on the y axis", () => {
@@ -11,6 +20,36 @@ describe("getSize", () => {
 
     expect(getSize(rect, EAxis.X)).toBe(30);
     expect(getSize(rect, EAxis.Y)).toBe(40);
+  });
+});
+
+describe("getEnd", () => {
+  it("should read the right side on the x axis and the bottom on the y axis", () => {
+    const rect = { x: 10, y: 20, width: 30, height: 40 };
+
+    expect(getEnd(rect, EAxis.X)).toBe(40);
+    expect(getEnd(rect, EAxis.Y)).toBe(60);
+  });
+
+  it("should be where a rectangle without a size starts", () => {
+    const rect = { x: -5, y: 7.5, width: 0, height: 0 };
+
+    expect(getEnd(rect, EAxis.X)).toBe(-5);
+    expect(getEnd(rect, EAxis.Y)).toBe(7.5);
+  });
+});
+
+describe("toAxisRect", () => {
+  it("should see a rectangle from left to right on the x axis, and from top to bottom across it", () => {
+    expect(toAxisRect({ x: 10, y: 20, width: 30, height: 40 }, EAxis.X)).toEqual({ start: 10, end: 40, crossStart: 20, crossEnd: 60 });
+  });
+
+  it("should see a rectangle from top to bottom on the y axis, and from left to right across it", () => {
+    expect(toAxisRect({ x: 10, y: 20, width: 30, height: 40 }, EAxis.Y)).toEqual({ start: 20, end: 60, crossStart: 10, crossEnd: 40 });
+  });
+
+  it("should see a rectangle without a size as ending where it starts", () => {
+    expect(toAxisRect({ x: -5, y: 7.5, width: 0, height: 0 }, EAxis.X)).toEqual({ start: -5, end: -5, crossStart: 7.5, crossEnd: 7.5 });
   });
 });
 

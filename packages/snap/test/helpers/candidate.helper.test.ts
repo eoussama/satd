@@ -153,8 +153,15 @@ describe("createSnapTargets", () => {
     const right = { x: 40, y: 25, width: 10, height: 10 };
     const targets = createSnapTargets([], [right, left, middle]);
 
-    expect(targets.neighbors.x).toEqual([left, middle, right]);
-    expect(targets.neighbors.y).toEqual([middle, right, left]);
+    expect(targets.neighbors.x.map(neighbor => neighbor.start)).toEqual([0, 20, 40]);
+    expect(targets.neighbors.y.map(neighbor => neighbor.start)).toEqual([0, 25, 50]);
+  });
+
+  it("should keep each neighbor as the axis sees it: along the axis, then across it", () => {
+    const targets = createSnapTargets([], [{ x: 10, y: 20, width: 30, height: 40 }]);
+
+    expect(targets.neighbors.x).toEqual([{ start: 10, end: 40, crossStart: 20, crossEnd: 60 }]);
+    expect(targets.neighbors.y).toEqual([{ start: 20, end: 60, crossStart: 10, crossEnd: 40 }]);
   });
 
   it("should leave out a neighbor with a number that is not finite", () => {
@@ -167,8 +174,8 @@ describe("createSnapTargets", () => {
       { ...neighbor, height: Number.NaN },
     ]);
 
-    expect(targets.neighbors.x).toEqual([neighbor]);
-    expect(targets.neighbors.y).toEqual([neighbor]);
+    expect(targets.neighbors.x).toEqual([{ start: 0, end: 10, crossStart: 0, crossEnd: 10 }]);
+    expect(targets.neighbors.y).toEqual([{ start: 0, end: 10, crossStart: 0, crossEnd: 10 }]);
   });
 
   it("should have no neighbors when it is given none", () => {

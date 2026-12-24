@@ -1,3 +1,4 @@
+export * from "./axis-rect.type.ts";
 export * from "./candidate.type.ts";
 export * from "./grid.type.ts";
 export * from "./guide.type.ts";

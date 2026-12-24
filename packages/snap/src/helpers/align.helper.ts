@@ -5,7 +5,7 @@ import { isNil } from "@eoussama/core";
 
 import { SNAP_TOLERANCE } from "../consts/index.ts";
 import { EAxis, ERectAlignment } from "../enums/index.ts";
-import { getBounds, getSize } from "./rect.helper.ts";
+import { getBounds, getSize, getStart } from "./rect.helper.ts";
 
 
 
@@ -44,8 +44,9 @@ export function alignRects(rects: ReadonlyArray<IRect>, alignment: TRectAlignmen
   const [axis, ratio] = LINES[alignment];
 
   return rects.map((rect) => {
-    const place = target[axis] + (getSize(target, axis) - getSize(rect, axis)) * ratio;
+    const start = getStart(rect, axis);
+    const place = getStart(target, axis) + (getSize(target, axis) - getSize(rect, axis)) * ratio;
 
-    return { x: rect.x, y: rect.y, [axis]: Math.abs(place - rect[axis]) <= SNAP_TOLERANCE ? rect[axis] : place };
+    return { x: rect.x, y: rect.y, [axis]: Math.abs(place - start) <= SNAP_TOLERANCE ? start : place };
   });
 }

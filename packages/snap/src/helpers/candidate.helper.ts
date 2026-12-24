@@ -5,7 +5,7 @@ import type { IGuide, IRect, ISnapCandidate, ISnapTargets } from "../types/index
 
 import { EAxis, ESnapSource } from "../enums/index.ts";
 import { getCrossAxis } from "./axis.helper.ts";
-import { getSize } from "./rect.helper.ts";
+import { getEnd, getSize, getStart, toAxisRect } from "./rect.helper.ts";
 
 
 
@@ -22,10 +22,11 @@ import { getSize } from "./rect.helper.ts";
  */
 function toAxisCandidates(rect: IRect, axis: TAxis, source: TSnapSource, id: TNullable<string>): Array<ISnapCandidate> {
   const cross = getCrossAxis(axis);
+  const from = getStart(rect, axis);
   const size = getSize(rect, axis);
-  const positions = size === 0 ? [rect[axis]] : [rect[axis], rect[axis] + size / 2, rect[axis] + size];
+  const positions = size === 0 ? [from] : [from, from + size / 2, from + size];
 
-  return positions.map(position => ({ axis, position, start: rect[cross], end: rect[cross] + getSize(rect, cross), source, id }));
+  return positions.map(position => ({ axis, position, start: getStart(rect, cross), end: getEnd(rect, cross), source, id }));
 }
 
 /**
@@ -66,7 +67,7 @@ export function toGuideCandidates(guides: ReadonlyArray<IGuide>): Array<ISnapCan
 /**
  * @description
  * Lay out what a rectangle can snap to, once, before it is moved or resized.
- * The candidates are sorted by position and the neighbors by where they start, for each axis.
+ * The candidates are sorted by position and the neighbors by where they start, for each axis, as that axis sees them.
  * A candidate or a neighbor with a number that is not finite is left out, since nothing can be near it.
  *
  * @param candidates - The candidates to snap to, whatever they come from
@@ -85,8 +86,8 @@ export function createSnapTargets(candidates: ReadonlyArray<ISnapCandidate>, nei
       [EAxis.Y]: sorted.filter(candidate => candidate.axis === EAxis.Y),
     },
     neighbors: {
-      [EAxis.X]: [...finite].sort((one, other) => one.x - other.x),
-      [EAxis.Y]: [...finite].sort((one, other) => one.y - other.y),
+      [EAxis.X]: finite.map(rect => toAxisRect(rect, EAxis.X)).sort((one, other) => one.start - other.start),
+      [EAxis.Y]: finite.map(rect => toAxisRect(rect, EAxis.Y)).sort((one, other) => one.start - other.start),
     },
   };
 }

@@ -1,6 +1,6 @@
 import type { TAxis } from "../enums/index.ts";
+import type { IAxisRect } from "./axis-rect.type.ts";
 import type { ISnapCandidate } from "./candidate.type.ts";
-import type { IRect } from "./rect.type.ts";
 
 
 
@@ -19,7 +19,7 @@ export interface ISnapTargets {
 
   /**
    * @description
-   * The rectangles a moved one can be evenly spaced with, sorted for each axis by where they start on it
+   * The rectangles a moved one can be evenly spaced with, as each axis sees them, sorted by where they start on it
    */
-  readonly neighbors: Readonly<Record<TAxis, ReadonlyArray<IRect>>>;
+  readonly neighbors: Readonly<Record<TAxis, ReadonlyArray<IAxisRect>>>;
 }

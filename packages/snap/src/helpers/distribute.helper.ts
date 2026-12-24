@@ -3,7 +3,7 @@ import type { IPoint, IRect } from "../types/index.ts";
 
 import { SNAP_TOLERANCE } from "../consts/index.ts";
 import { EDistribution } from "../enums/index.ts";
-import { getSize } from "./rect.helper.ts";
+import { getEnd, getSize, getStart } from "./rect.helper.ts";
 
 
 
@@ -23,7 +23,12 @@ import { getSize } from "./rect.helper.ts";
 export function distributeRects(rects: ReadonlyArray<IRect>, axis: TAxis, distribution: TDistribution): Array<IPoint> {
   const positions: Array<IPoint> = rects.map(rect => ({ x: rect.x, y: rect.y }));
   const [first, ...between] = rects
-    .map((rect, index) => ({ rect, index, size: getSize(rect, axis), center: rect[axis] + getSize(rect, axis) / 2 }))
+    .map((rect, index) => {
+      const start = getStart(rect, axis);
+      const size = getSize(rect, axis);
+
+      return { rect, index, start, size, center: start + size / 2 };
+    })
     .sort((one, other) => one.center - other.center);
   const last = between.pop();
 
@@ -32,18 +37,18 @@ export function distributeRects(rects: ReadonlyArray<IRect>, axis: TAxis, distri
   }
 
   const count = between.length + 1;
-  const end = first.rect[axis] + first.size;
-  const gap = (last.rect[axis] - end - between.reduce((sum, item) => sum + item.size, 0)) / count;
+  const end = getEnd(first.rect, axis);
+  const gap = (last.start - end - between.reduce((sum, item) => sum + item.size, 0)) / count;
   const stride = (last.center - first.center) / count;
   let taken = 0;
 
-  between.forEach(({ rect, index, size }, order) => {
+  between.forEach(({ rect, index, start, size }, order) => {
     const place = distribution === EDistribution.GAPS
       ? end + gap * (order + 1) + taken
       : first.center + stride * (order + 1) - size / 2;
 
     taken += size;
-    positions[index] = { x: rect.x, y: rect.y, [axis]: Math.abs(place - rect[axis]) <= SNAP_TOLERANCE ? rect[axis] : place };
+    positions[index] = { x: rect.x, y: rect.y, [axis]: Math.abs(place - start) <= SNAP_TOLERANCE ? start : place };
   });
 
   return positions;

@@ -1,7 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 
 import type { TAxis, THandle } from "../enums/index.ts";
-import type { IPoint, IRect, ISnapCandidate, ISnapGap, ISnapLine, ISnapOptions, ISnapResizeOptions, ISnapResult, ISnapTargets } from "../types/index.ts";
+import type { IAxisRect, IPoint, IRect, ISnapCandidate, ISnapGap, ISnapLine, ISnapOptions, ISnapResizeOptions, ISnapResult, ISnapTargets } from "../types/index.ts";
 
 import { isDefined } from "@eoussama/core";
 
@@ -9,7 +9,7 @@ import { SNAP_TOLERANCE } from "../consts/index.ts";
 import { EAxis, EHandle } from "../enums/index.ts";
 import { getCrossAxis } from "./axis.helper.ts";
 import { snapToGrid } from "./grid.helper.ts";
-import { getSize } from "./rect.helper.ts";
+import { getEnd, getSize, getStart, toAxisRect } from "./rect.helper.ts";
 
 
 
@@ -51,13 +51,13 @@ interface IRow {
    * @description
    * The neighbor the rectangle comes after, or null if it comes after none or is over one
    */
-  readonly before: TNullable<IRect>;
+  readonly before: TNullable<IAxisRect>;
 
   /**
    * @description
    * The neighbor the rectangle comes before, or null if it comes before none or is over one
    */
-  readonly after: TNullable<IRect>;
+  readonly after: TNullable<IAxisRect>;
 }
 
 /**
@@ -145,16 +145,15 @@ function closer(start: number, one: TNullable<number>, other: TNullable<number>)
  * Make the gap between two rectangles that follow one another on an axis
  *
  * @param axis - The axis the gap is measured along
- * @param before - The rectangle the gap starts at the end of
- * @param after - The rectangle the gap ends at the start of
+ * @param before - The rectangle the gap starts at the end of, as the axis sees it
+ * @param after - The rectangle the gap ends at the start of, as the axis sees it
  * @returns The gap, to be drawn in the middle of what the two rectangles share of the other axis
  */
-function toGap(axis: TAxis, before: IRect, after: IRect): ISnapGap {
-  const cross = getCrossAxis(axis);
-  const start = Math.max(before[cross], after[cross]);
-  const end = Math.min(before[cross] + getSize(before, cross), after[cross] + getSize(after, cross));
+function toGap(axis: TAxis, before: IAxisRect, after: IAxisRect): ISnapGap {
+  const start = Math.max(before.crossStart, after.crossStart);
+  const end = Math.min(before.crossEnd, after.crossEnd);
 
-  return { axis, start: before[axis] + getSize(before, axis), end: after[axis], position: (start + end) / 2 };
+  return { axis, start: before.end, end: after.start, position: (start + end) / 2 };
 }
 
 /**
@@ -178,39 +177,36 @@ function isAsWide(one: ISnapGap, other: ISnapGap): boolean {
  * It is in none when its center is over a block.
  *
  * @param axis - The axis the row runs along
- * @param neighbors - The neighbors, sorted by where they start on the axis
+ * @param neighbors - The neighbors as the axis sees them, sorted by where they start on it
  * @param rect - The rectangle, where the pointer has it
  * @returns The gaps of the row, and the neighbors the rectangle is between
  */
-function readRow(axis: TAxis, neighbors: ReadonlyArray<IRect>, rect: IRect): IRow {
+function readRow(axis: TAxis, neighbors: ReadonlyArray<IAxisRect>, rect: IRect): IRow {
   const cross = getCrossAxis(axis);
-  const near = rect[cross];
-  const far = near + getSize(rect, cross);
-  const center = rect[axis] + getSize(rect, axis) / 2;
+  const near = getStart(rect, cross);
+  const far = getEnd(rect, cross);
+  const center = getStart(rect, axis) + getSize(rect, axis) / 2;
   const gaps: Array<ISnapGap> = [];
-  let before: TNullable<IRect> = null;
-  let after: TNullable<IRect> = null;
-  let last: TNullable<IRect> = null;
+  let before: TNullable<IAxisRect> = null;
+  let after: TNullable<IAxisRect> = null;
+  let last: TNullable<IAxisRect> = null;
   let reach = -Infinity;
 
   for (const neighbor of neighbors) {
-    const start = neighbor[axis];
-    const end = start + getSize(neighbor, axis);
-
-    if (neighbor[cross] >= far || neighbor[cross] + getSize(neighbor, cross) <= near) {
+    if (neighbor.crossStart >= far || neighbor.crossEnd <= near) {
       continue;
     }
 
-    if (start > reach && reach < center && center < start) {
+    if (neighbor.start > reach && reach < center && center < neighbor.start) {
       before = last;
       after = neighbor;
     }
-    else if (start > reach && last !== null) {
+    else if (neighbor.start > reach && last !== null) {
       gaps.push(toGap(axis, last, neighbor));
     }
 
-    if (end > reach) {
-      reach = end;
+    if (neighbor.end > reach) {
+      reach = neighbor.end;
       last = neighbor;
     }
   }
@@ -231,10 +227,10 @@ function readRow(axis: TAxis, neighbors: ReadonlyArray<IRect>, rect: IRect): IRo
  * @returns Where the rectangle starts once it is evenly spaced, the nearest place if there are several, or null if none is near
  */
 function findSpacedStart(axis: TAxis, row: IRow, rect: IRect, threshold: number): TNullable<number> {
-  const start = rect[axis];
+  const start = getStart(rect, axis);
   const size = getSize(rect, axis);
-  const from = row.before === null ? -Infinity : row.before[axis] + getSize(row.before, axis);
-  const to = row.after === null ? Infinity : row.after[axis];
+  const from = row.before === null ? -Infinity : row.before.end;
+  const to = row.after === null ? Infinity : row.after.start;
   let nearest: TNullable<number> = null;
 
   for (const gap of row.gaps) {
@@ -272,7 +268,7 @@ function findSpacedStart(axis: TAxis, row: IRow, rect: IRect, threshold: number)
  * @returns Where the rectangle starts on the axis, which is where it started if it snaps to nothing
  */
 function findStart(axis: TAxis, rect: IRect, targets: ISnapTargets, row: IRow, options: ISnapOptions): number {
-  const start = rect[axis];
+  const start = getStart(rect, axis);
   const size = getSize(rect, axis);
   const candidates = targets.candidates[axis];
   const atStart = findNearest(candidates, start, 0, options.threshold);
@@ -326,13 +322,12 @@ function collectLines(candidates: ReadonlyArray<ISnapCandidate>, position: numbe
  */
 function collectMoveLines(axis: TAxis, rect: IRect, candidates: ReadonlyArray<ISnapCandidate>, lines: Array<ISnapLine>): void {
   const cross = getCrossAxis(axis);
-  const start = rect[cross];
-  const end = start + getSize(rect, cross);
-  const size = getSize(rect, axis);
-  const afterStart = collectLines(candidates, rect[axis], start, end, 0, lines);
-  const afterCenter = collectLines(candidates, rect[axis] + size / 2, start, end, afterStart, lines);
+  const start = getStart(rect, cross);
+  const end = getEnd(rect, cross);
+  const afterStart = collectLines(candidates, getStart(rect, axis), start, end, 0, lines);
+  const afterCenter = collectLines(candidates, getStart(rect, axis) + getSize(rect, axis) / 2, start, end, afterStart, lines);
 
-  collectLines(candidates, rect[axis] + size, start, end, afterCenter, lines);
+  collectLines(candidates, getEnd(rect, axis), start, end, afterCenter, lines);
 }
 
 /**
@@ -346,11 +341,12 @@ function collectMoveLines(axis: TAxis, rect: IRect, candidates: ReadonlyArray<IS
  * @param gaps - The gaps found so far, which the new ones are added to
  */
 function collectGaps(axis: TAxis, row: IRow, rect: IRect, gaps: Array<ISnapGap>): void {
+  const moved = toAxisRect(rect, axis);
   const own = [
-    ...(row.before === null ? [] : [toGap(axis, row.before, rect)]),
-    ...(row.after === null ? [] : [toGap(axis, rect, row.after)]),
+    ...(row.before === null ? [] : [toGap(axis, row.before, moved)]),
+    ...(row.after === null ? [] : [toGap(axis, moved, row.after)]),
   ].filter(gap => gap.end > gap.start);
-  const even = own.filter(gap => [...own, ...row.gaps].some(other => other !== gap && isAsWide(other, gap)));
+  const even = own.filter(gap => own.some(other => other !== gap && isAsWide(other, gap)) || row.gaps.some(other => isAsWide(other, gap)));
 
   gaps.push(...even, ...row.gaps.filter(gap => even.some(other => isAsWide(other, gap))));
 }
@@ -404,7 +400,7 @@ export function snapMove(rect: IRect, targets: ISnapTargets, options: ISnapOptio
  * @returns Where the edge is on the axis
  */
 function getEdge(rect: IRect, axis: TAxis, side: number): number {
-  return side < 0 ? rect[axis] : rect[axis] + getSize(rect, axis);
+  return side < 0 ? getStart(rect, axis) : getEnd(rect, axis);
 }
 
 /**
@@ -421,15 +417,14 @@ function getEdge(rect: IRect, axis: TAxis, side: number): number {
  * @returns Where the edge goes, or null if it has no candidate to snap to
  */
 function findEdge(axis: TAxis, rect: IRect, side: number, targets: ISnapTargets, options: ISnapOptions): TNullable<number> {
-  const start = rect[axis];
-  const end = start + getSize(rect, axis);
-
   if (side === 0) {
     return null;
   }
 
   const edge = getEdge(rect, axis, side);
-  const nearest = findNearest(targets.candidates[axis], edge, 0, options.threshold, side < 0 ? -Infinity : start, side < 0 ? end : Infinity);
+  const floor = side < 0 ? -Infinity : getStart(rect, axis);
+  const ceiling = side < 0 ? getEnd(rect, axis) : Infinity;
+  const nearest = findNearest(targets.candidates[axis], edge, 0, options.threshold, floor, ceiling);
 
   return nearest !== null && Math.abs(nearest - edge) <= SNAP_TOLERANCE ? edge : nearest;
 }
@@ -446,16 +441,13 @@ function findEdge(axis: TAxis, rect: IRect, side: number, targets: ISnapTargets,
  * @returns Where the edge goes, or null if it has no line of the grid to go to
  */
 function findGridEdge(axis: TAxis, rect: IRect, side: number, options: ISnapOptions): TNullable<number> {
-  const start = rect[axis];
-  const end = start + getSize(rect, axis);
-
   if (side === 0 || !isDefined(options.grid)) {
     return null;
   }
 
   const edge = snapToGrid(getEdge(rect, axis, side), options.grid.size[axis], options.grid.origin[axis]);
 
-  return (side < 0 ? edge < end : edge > start) ? edge : null;
+  return (side < 0 ? edge < getEnd(rect, axis) : edge > getStart(rect, axis)) ? edge : null;
 }
 
 /**
@@ -469,7 +461,7 @@ function findGridEdge(axis: TAxis, rect: IRect, side: number, options: ISnapOpti
  * @returns Where the rectangle starts on the axis and its size, once the edge has moved
  */
 function moveEdge(rect: IRect, axis: TAxis, side: number, edge: TNullable<number>): TSpan {
-  const start = rect[axis];
+  const start = getStart(rect, axis);
   const size = getSize(rect, axis);
 
   if (edge === null) {
@@ -492,7 +484,7 @@ function moveEdge(rect: IRect, axis: TAxis, side: number, edge: TNullable<number
  * @returns Where the rectangle starts on the axis and its size, once grown
  */
 function growSpan(rect: IRect, axis: TAxis, side: number, growth: number): TSpan {
-  return [rect[axis] - growth * (1 - side) / 2, getSize(rect, axis) + growth];
+  return [getStart(rect, axis) - growth * (1 - side) / 2, getSize(rect, axis) + growth];
 }
 
 /**
@@ -570,7 +562,7 @@ function collectEdgeLines(axis: TAxis, rect: IRect, side: number, candidates: Re
   const cross = getCrossAxis(axis);
 
   if (side !== 0) {
-    collectLines(candidates, getEdge(rect, axis, side), rect[cross], rect[cross] + getSize(rect, cross), 0, lines);
+    collectLines(candidates, getEdge(rect, axis, side), getStart(rect, cross), getEnd(rect, cross), 0, lines);
   }
 }
 
