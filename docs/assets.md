@@ -430,6 +430,8 @@ Read from a rebuild of the 0.3.7 client:
 
 The last row is why libraries outside `models/txd` work at all: `particle` and the weapon icon dictionaries are known to the game from elsewhere. It is also why they are unreliable: a dictionary the game knows but has not loaded gives no picture. Only the first 10 characters of the name are used for the lookup.
 
+The first three names are compared exactly and in lowercase. `HUD` works all the same, because it falls to the last row and the game finds its dictionaries without regard to case. `SAMAPS` and `VEHICLEPREV` do not, unless an earlier TextDraw already loaded the dictionary under its lowercase name: the last row looks for a file of that name in `models/txd`. The `mdl` row applies only on a client that downloads custom models; on any other, such a name also falls to the last row.
+
 The documentation says only the libraries in `models/txd` and `SAMP` can be used, and then lists weapon icons from other dictionaries. The table above is the client's own rule and explains both.
 
 ### What the stock files hold
@@ -466,7 +468,7 @@ Together: 23 files, 4,605,184 bytes, 502 textures, 6,175,668 pixels.
 
 The radar icons in `hud` are 16 by 16. `ld_spac:white`, which the comments of open.mp's standard library recommend for a plain rectangle, is 8 by 8 and DXT1.
 
-Not measured, because the copy examined does not have them: `intro1` to `intro4`, `ld_chat`, `ld_dual`, `ld_race`, `loadscs`, `outro`, `splash1` and `splash2` in `models/txd`, and the two files in `SAMP`. The documentation lists them. Another tool's extraction gives 57 libraries and 626 textures in all, with the loading screens (`loadscs` and its relatives, 512 by 512 and larger) making up more than half of the pixels. Its sizes are not the stock ones: the tool that made it can merge several installs and keeps the largest version of each texture, and its `hud` icons are 64 by 64.
+Not measured, because the copy examined does not have them: `intro1` to `intro4`, `ld_chat`, `ld_dual`, `ld_race`, `loadscs`, `outro`, `splash1` and `splash2` in `models/txd`, and the two files in `SAMP`. The documentation lists them, except `vehicleprev`, which it does not mention. Another tool's extraction gives 57 libraries and 626 textures in all, with the loading screens (`loadscs` and its relatives, 512 by 512 and larger) making up more than half of the pixels. Its sizes are not the stock ones: the tool that made it can merge several installs and keeps the largest version of each texture, and its `hud` icons are 64 by 64.
 
 The documentation's own list is shorter than the files. It gives 7 textures for `LD_POKE`, which has 61, and 1 for `LD_PLAN`, which has 4; it has no entry for `LD_SPAC` or `particle`. The picker of sprites should be built from the user's files, not from that list.
 
@@ -488,7 +490,7 @@ So the order of work is: `ld_spac`, `hud` and the other small `ld_` files first,
 
 ### Custom textures
 
-A server that offers custom models hands its players a DFF and a TXD for each. A sprite can use a texture of such a TXD by naming the library `mdl` followed by the model number, which for custom objects is negative, from -1000 to -30000: `mdl-2000:logo` is the texture `logo` in the TXD of model -2000.
+A server that offers custom models hands its players a DFF and a TXD for each. Custom models came with SA-MP 0.3.DL, which is how the documentation of `AddSimpleModel` marks them, and need a client that downloads them. A sprite can use a texture of such a TXD by naming the library `mdl` followed by the model number, which for custom objects is negative, from -1000 to -30000: `mdl-2000:logo` is the texture `logo` in the TXD of model -2000.
 
 The client keeps what it downloads in `Documents\GTA San Andreas User Files\SAMP\cache`, in a folder for each server and under names made from checksums, so a file cannot be found there by its model number. The editor asks the user for the TXD, which they have because they made it or run the server, and for the model number it stands for. Everything else is the ordinary TXD path, including DXT5 and palettes, which is where such formats turn up.
 
