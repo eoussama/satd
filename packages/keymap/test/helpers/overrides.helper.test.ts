@@ -5,7 +5,16 @@ import type { IShortcut } from "../../src/types/shortcut.type.ts";
 import { describe, expect, it } from "vitest";
 
 import { OverridesError } from "../../src/errors/overrides.error.ts";
-import { bindShortcut, findOverride, parseOverrides, rebindShortcut, resetCommand, serializeOverrides, unbindShortcut } from "../../src/helpers/overrides.helper.ts";
+import {
+  bindShortcut,
+  findOverride,
+  findUnknownCommands,
+  parseOverrides,
+  rebindShortcut,
+  resetCommand,
+  serializeOverrides,
+  unbindShortcut,
+} from "../../src/helpers/overrides.helper.ts";
 import { parseShortcut } from "../../src/helpers/shortcut.helper.ts";
 
 
@@ -344,6 +353,33 @@ describe("resetCommand", () => {
 
     expect(resetCommand(overrides, "edit.undo")).toEqual({ "edit.redo": [shortcut("f4")] });
     expect(overrides).toEqual({ "edit.undo": [shortcut("f2")], "edit.redo": [shortcut("f4")] });
+  });
+});
+
+describe("findUnknownCommands", () => {
+  it("should find none when the app has every command the user has shortcuts for", () => {
+    expect(findUnknownCommands(DEFAULTS, {})).toEqual([]);
+    expect(findUnknownCommands(DEFAULTS, { "edit.undo": [shortcut("f2")], "view.rulers": [] })).toEqual([]);
+  });
+
+  it("should find the commands the app does not have, in the order the overrides have them", () => {
+    expect(findUnknownCommands(DEFAULTS, OVERRIDES)).toEqual(["view.grid"]);
+    expect(findUnknownCommands(DEFAULTS, { "view.snap": [], "edit.undo": [], "view.grid": [shortcut("g")] })).toEqual(["view.snap", "view.grid"]);
+    expect(findUnknownCommands([], OVERRIDES)).toEqual(["edit.undo", "edit.redo", "view.grid"]);
+  });
+
+  it("should find a command the app does not have that is called what every object answers to", () => {
+    const [, overrides] = parseOverrides("{\"version\":1,\"overrides\":{\"__proto__\":[],\"toString\":[]}}");
+
+    expect(findUnknownCommands(DEFAULTS, overrides!)).toEqual(["__proto__", "toString"]);
+  });
+
+  it("should find them still after the user changes and saves their shortcuts", () => {
+    const changed = unbindShortcut(DEFAULTS, bindShortcut(DEFAULTS, OVERRIDES, "edit.redo", shortcut("f4")), "edit.undo", shortcut("mod+z"));
+    const [, read] = parseOverrides(serializeOverrides(resetCommand(changed, "edit.redo")));
+
+    expect(findUnknownCommands(DEFAULTS, read!)).toEqual(["view.grid"]);
+    expect(findOverride(read!, "view.grid")).toEqual(findOverride(OVERRIDES, "view.grid"));
   });
 });
 

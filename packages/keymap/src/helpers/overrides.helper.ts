@@ -222,6 +222,20 @@ export function resetCommand(overrides: TOverrides, command: string): TOverrides
 
 /**
  * @description
+ * Find the commands the user has shortcuts for that the app does not have.
+ * They are what another build saved, most likely a newer one, and they are kept for it:
+ * nothing here drops them, and they bind nothing in the meantime.
+ *
+ * @param defaults - The commands of the app, each with the shortcuts it starts with
+ * @param overrides - The user's own shortcuts
+ * @returns The ids of the commands, in the order the overrides have them
+ */
+export function findUnknownCommands(defaults: ReadonlyArray<ICommandDefault>, overrides: TOverrides): ReadonlyArray<string> {
+  return Object.keys(overrides).filter(command => !defaults.some(item => item.command === command));
+}
+
+/**
+ * @description
  * Write the user's own shortcuts as the JSON text they are saved as, indented by two spaces.
  * Each shortcut is written as its text, such as "mod+shift+z".
  *
@@ -240,7 +254,8 @@ export function serializeOverrides(overrides: TOverrides): string {
  * The text is not trusted: it has to be JSON in the version of the format this build writes,
  * with a list under each command, and in each list nothing but texts that parseShortcut reads.
  * Whatever else the text holds is left out.
- * The shortcuts of a command the app does not have are kept, so that a build does not lose what a newer one saved.
+ * The shortcuts of a command the app does not have are kept, so that a build does not lose what a newer one saved:
+ * findUnknownCommands tells which they are.
  *
  * @param text - The JSON text to read
  * @returns The user's own shortcuts, or an error that lists everything wrong with the text and where
