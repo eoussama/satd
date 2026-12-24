@@ -110,7 +110,7 @@ The table at the end of each part names the file behind each rule. This is the s
 | [Line breaking and alignment](layout.md)                     | `gta-m`, `gta-r`, `samp-r3`, `samp-r4`, `samp-r5`, `samp-2008`, `omp`, `omp-docs`, `leonardo541`                                               |
 | [The box](box.md)                                            | `gta-m`, `gta-r`, `samp-r3`, `leonardo541`, `samp-web`                                                                                         |
 | [Outline and shadow](outline-shadow.md)                      | `gta-m`, `gta-r`, `samp-r3`, `samp-r5`, `samp-2008`, `libsamp`, `omp`                                                                          |
-| [Inline tokens](tokens.md)                                   | `gta-m`, `gta-r`, `samp-r3`, `samp-dashr`, `libsamp`, `omp-docs`, `sa-map-studio`                                                              |
+| [Inline tokens](tokens.md)                                   | `gta-m`, `gta-r`, `samp-r3`, `samp-dashr`, `libsamp`, `omp-docs`, `sa-map-studio`, `stock`                                                     |
 | [Sprites](sprites.md)                                        | `gta-m`, `gta-r`, `samp-r3`, `samp-r4`, `samp-r5`, `omp-docs`, `stock`                                                                         |
 | [Model previews](previews.md)                                | `gta-r`, `samp-r3`, `samp-r4`, `samp-r5`, `resamp`, `samp-2008`, `libsamp`, `samp-mobile`, `omp`, `omp-docs`                                   |
 | [Draw order](order.md)                                       | `gta-m`, `gta-r`, `samp-r3`, `samp-r4`, `samp-2008`, `libsamp`, `omp`, `omp-sdk`                                                               |
