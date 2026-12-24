@@ -5,11 +5,36 @@ import type { IFontDataProblem, IFontTable, IParsedFontData } from "../types/ind
 
 import { isDefined, isNil } from "@eoussama/core";
 
-import { FONT_TABLE_COUNT, MAX_LINE_LENGTH, MAX_WIDTH, SLOT_COUNT, WIDTHS_PER_LINE } from "../consts/index.ts";
+import { SLOT_COUNT } from "../consts/index.ts";
 import { EFontSection, EFontTable } from "../enums/index.ts";
 import { FontDataError } from "../errors/index.ts";
 
 
+
+/**
+ * @description
+ * How many bytes of a line the game reads at once, one less than its buffer holds.
+ * It reads a longer line in pieces, and takes each piece for a line.
+ */
+const MAX_LINE_LENGTH = 511;
+
+/**
+ * @description
+ * How many widths a line of [PROP] holds
+ */
+const WIDTHS_PER_LINE = 8;
+
+/**
+ * @description
+ * How many tables the game has room for, which is also what [TOTAL_FONTS] says in the stock file
+ */
+const FONT_TABLE_COUNT = 2;
+
+/**
+ * @description
+ * The largest value a table can hold, since the game keeps each one in an unsigned byte
+ */
+const MAX_WIDTH = 255;
 
 /**
  * @description
