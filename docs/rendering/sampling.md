@@ -69,7 +69,9 @@ A model preview is a texture of 256 by 256, so it is read a quarter of a texel o
 
 Direct3D 9, which the game draws with, counts a pixel's center as a whole coordinate. A browser's canvas and WebGL count it as a half. A rectangle at the same numbers therefore falls half a pixel differently, and a texture is filtered half a pixel differently.
 
-Whether the game's engine corrects for this before it hands its rectangles to Direct3D is not in any source read for this reference. The editor's renderer keeps the offset in one place, so that one screenshot can settle it.
+The game's engine does not correct for this. Its 2D layer copies the corners it is given into the buffer that Direct3D draws from, unchanged, and the game's own drawing routines add nothing on the way. So the Direct3D rule applies as it stands. A renderer that counts pixel centers at halves gets the same pixels by drawing everything half a pixel further right and further down.
+
+No screenshot has confirmed this. The editor's renderer keeps the offset in one place, so that one screenshot can.
 
 ### Edges
 
@@ -92,11 +94,22 @@ When the TextDraws start, the state is on if the game's own 2D pass printed any 
 
 This is read from the code. How the engine sets the flag when it loads a texture was not read, and none of this was seen in the game.
 
-### The edge of a sheet
+### The edge of a texture
 
-The font code does not set how a texture is read past its own edge. This matters only for the last column and the last row of a sheet, within a texel of the edge.
+Neither the font code nor the sprite routine sets how a texture is read past its own edge. Whatever was set last is used.
 
-All four are listed in [Still unknown](unknowns.md).
+- The game's HUD pass sets it at its start: the read is held at the edge. The pass the game runs after its screen fade sets the same.
+- Before it draws the 3D scene, the game sets it to wrap around to the other side.
+
+So on a frame where the HUD pass ran, the read should be held at the edge while the TextDraws are drawn. On a frame where it did not run, wrapping may still be in force. Neither was seen.
+
+It matters in three places.
+
+- The last row of a sheet. Its short glyphs are sampled down to the bottom edge of the sheet and a little past it.
+- The right and bottom edges of a sprite, whose texture coordinates end 1/1024 past the edge.
+- The extra glyph after a token that ends a line, which lies wholly off the sheet. See [Inline tokens](tokens.md).
+
+All four are listed in [Still unknown](unknowns.md). The row there on a line that ends in a token is the one that shows how the edge is read.
 
 ## A crisp view is an inspection mode
 
@@ -131,7 +144,9 @@ The same goes the other way. Text drawn from an outline font, or smoothed by the
 | A box is solid at alpha 255 and blended otherwise        | source     | `gta-m` `sprite2d.cpp` (`DrawRect`)                                                                                             |
 | Sprites are drawn with the linear filter                 | source     | `samp-r3` `ScriptAndTasks.cpp`; `samp-r5` `closure_textdraw_native_sprite.cpp`; `gta-r` `rwplcore.h` for the name of the filter |
 | Texture coordinates start at 1/1024                      | source     | `gta-m` `sprite2d.cpp` (`SetVertices`)                                                                                          |
-| The half pixel                                           | derived    | General knowledge of Direct3D 9, not read in these sources                                                                      |
+| Where Direct3D 9 puts a pixel's center                   | derived    | General knowledge of Direct3D 9, not read in these sources                                                                      |
+| The engine hands rectangles on unchanged                 | source     | `gta-m` `d3d92drend.c` in its RenderWare part, `handy.cpp`, `sprite2d.cpp`                                                      |
+| What sets the read past a texture's edge                 | source     | `gta-m` `hud.cpp` (`Draw`, `DrawAfterFade`), `handy.cpp` (`DefinedState`)                                                       |
 | Which routines switch blending by vertex alpha           | source     | `gta-m` `sprite2d.cpp` (`DrawRect`, `Draw`), `font.cpp` (`RenderFontBuffer`)                                                    |
 | The driver blends for the state or for a texture's alpha | source     | `gta-m` `d3d9rendst.c`, in its RenderWare part                                                                                  |
 | `LD_SPAC:white` has no alpha                             | file       | `stock` `models/txd/LD_SPAC.txd`, parsed for this reference                                                                     |
