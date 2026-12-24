@@ -287,7 +287,7 @@ On open.mp the stored copy is cut to 799 bytes and loses its trailing spaces, as
 
 ### Selection
 
-`SelectTextDraw` takes one color for the whole selection session; there is no hover color per TextDraw. The server reports a click only for a TextDraw that is selectable and shown to the clicking player. Leaving selection calls `OnPlayerClickTextDraw` with `INVALID_TEXT_DRAW`. The area that reacts to the cursor comes from the text size, which is a matter for the renderer; for the exporter it means `TextDrawTextSize` must be written for a selectable TextDraw even when it has no box.
+`SelectTextDraw` takes one color for the whole selection session; there is no hover color per TextDraw. The server reports a click only for a TextDraw that is selectable and shown to the clicking player. Leaving selection calls `OnPlayerClickTextDraw` with `INVALID_TEXT_DRAW`, whether the player pressed Escape or the script called `CancelSelectTextDraw`: the client answers the cancel message with that click. A click handler that calls `CancelSelectTextDraw` without first testing for `INVALID_TEXT_DRAW` therefore calls itself through the client without end, which the documentation warns about. Generated handlers must start with that test. The area that reacts to the cursor comes from the text size, which is a matter for the renderer; for the exporter it means `TextDrawTextSize` must be written for a selectable TextDraw even when it has no box.
 
 ### Ids and order
 
