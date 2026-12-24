@@ -8,6 +8,9 @@ Every statement here was checked against the source it names in [Sources](#sourc
 
 - [Terms](#terms)
 - [The natives](#the-natives)
+- [What a call does](#what-a-call-does)
+- [Defaults](#defaults)
+- [Limits and validation](#limits-and-validation)
 - [Sources](#sources)
 
 ## Terms
@@ -215,6 +218,146 @@ Three consequences for an exporter:
 
 The rows for `NO_TAGS` and `SAMP_COMPAT` with `bool:` follow from the declarations, which keep `bool:` in every mode. The whole table comes from reading the includes and the compiler's source; nothing was compiled for it.
 
+## What a call does
+
+### Setters only store
+
+On both servers a setter writes a field of the server's copy of the TextDraw and sends nothing. The client learns the value of every property in one message, when the TextDraw is shown. That is why a change made after showing is invisible until the script shows the TextDraw again, as the documentation of the setters warns.
+
+Showing a TextDraw that is already shown sends the whole message again. There is no lighter way to change a color, a size, a font or, on open.mp, a position.
+
+The text is the one exception.
+
+### The messages
+
+The server and the client talk about TextDraws through four message numbers (RPC, the protocol's remote procedure call).
+
+| RPC | Direction        | Sent by                                     | Carries                                        |
+| --- | ---------------- | ------------------------------------------- | ---------------------------------------------- |
+| 134 | Server to client | A show call                                 | Every property and the text, as laid out below |
+| 135 | Server to client | A hide call, or destroying a shown TextDraw | The id                                         |
+| 105 | Server to client | `TextDrawSetString` and its variants        | The id and the new text                        |
+| 83  | Server to client | `SelectTextDraw` and `CancelSelectTextDraw` | On or off, and the hover color                 |
+| 83  | Client to server | A click, or leaving selection               | The clicked id, or `0xFFFF`                    |
+
+RPC 134 is the complete description of a TextDraw as the game sees it: 67 bytes and the text.
+
+| Offset | Size | Type    | Field                                                                       |
+| ------ | ---- | ------- | --------------------------------------------------------------------------- |
+| 0      | 2    | uint16  | Id. A player TextDraw is sent as 2048 plus its id                           |
+| 2      | 1    | uint8   | Flags: bit 0 box, bit 1 left, bit 2 right, bit 3 center, bit 4 proportional |
+| 3      | 8    | float32 | Letter size, width then height                                              |
+| 11     | 4    | bytes   | Letter color, as red, green, blue, alpha                                    |
+| 15     | 8    | float32 | Text size, width then height                                                |
+| 23     | 4    | bytes   | Box color                                                                   |
+| 27     | 1    | uint8   | Shadow                                                                      |
+| 28     | 1    | uint8   | Outline                                                                     |
+| 29     | 4    | bytes   | Background color                                                            |
+| 33     | 1    | uint8   | Font                                                                        |
+| 34     | 1    | uint8   | Selectable                                                                  |
+| 35     | 8    | float32 | Position, x then y                                                          |
+| 43     | 2    | uint16  | Preview model                                                               |
+| 45     | 12   | float32 | Preview rotation, x, y, z                                                   |
+| 57     | 4    | float32 | Preview zoom                                                                |
+| 61     | 4    | int16   | Preview vehicle colors, first then second                                   |
+| 65     | 2    | uint16  | Length of the text in bytes                                                 |
+| 67     |      | bytes   | The text                                                                    |
+
+Numbers are little-endian. Alignment travels as the three flag bits, not as the number the script passed: 1 sets bit 1, 2 sets bit 3, 3 sets bit 2, and 0 sets none.
+
+These 20 fields are all there is. An editor property that is not one of them, or a combination of them, cannot reach the game.
+
+### What SetString does
+
+`TextDrawSetString` and `PlayerTextDrawSetString` store the new text and send RPC 105 at once to every player the TextDraw is shown to. No show call is needed afterwards. Players it is not shown to receive the new text with the next show.
+
+On open.mp the stored copy is cut to 799 bytes and loses its trailing spaces, as at creation. The text in RPC 105 is the text as given, before that trimming.
+
+### Per-player text on a global TextDraw
+
+`TextDrawSetStringForPlayer`, on open.mp only, sends RPC 105 to one player and stores nothing. It does not check that the TextDraw is shown to that player. The next show, to that player or to all, sends the stored text again and replaces what the player saw.
+
+### Selection
+
+`SelectTextDraw` takes one color for the whole selection session; there is no hover color per TextDraw. The server reports a click only for a TextDraw that is selectable and shown to the clicking player. Leaving selection calls `OnPlayerClickTextDraw` with `INVALID_TEXT_DRAW`. The area that reacts to the cursor comes from the text size, which is a matter for the renderer; for the exporter it means `TextDrawTextSize` must be written for a selectable TextDraw even when it has no box.
+
+### Ids and order
+
+The server gives a new TextDraw the lowest free id of its pool, and an id freed by a destroy is used again by the next create. Code that creates TextDraws in a fixed order gets ids in that order only while nothing was destroyed in between. The order in which the client draws is the renderer's subject; what matters here is that the script controls it only through the order of its create calls.
+
+A player's TextDraws are destroyed with the player on disconnect, so per-player code belongs in `OnPlayerConnect` or in a function called from it.
+
+## Defaults
+
+What a TextDraw has after the create call and before any setter. An importer gives an absent setter this value. An exporter may leave a setter out only when the value equals this one.
+
+| Property               | Setter                | Engine default                      |
+| ---------------------- | --------------------- | ----------------------------------- |
+| Letter size            | `...LetterSize`       | `0.48, 1.12`                        |
+| Text size              | `...TextSize`         | `1280.0, 1280.0`                    |
+| Alignment              | `...Alignment`        | 0: none set, which is drawn as left |
+| Letter color           | `...Colour`           | `0xE1E1E1FF`                        |
+| Box                    | `...UseBox`           | Off                                 |
+| Box color              | `...BoxColour`        | `0x80808080`                        |
+| Shadow                 | `...SetShadow`        | 2                                   |
+| Outline                | `...SetOutline`       | 0                                   |
+| Background color       | `...BackgroundColour` | `0x000000FF`                        |
+| Font                   | `...Font`             | 1                                   |
+| Proportional           | `...SetProportional`  | On                                  |
+| Selectable             | `...SetSelectable`    | Off                                 |
+| Preview model          | `...SetPreviewModel`  | 0                                   |
+| Preview rotation       | `...SetPreviewRot`    | `0.0, 0.0, 0.0`                     |
+| Preview zoom           | `...SetPreviewRot`    | `1.0`                               |
+| Preview vehicle colors | `...SetPreviewVehCol` | `-1, -1`                            |
+
+The values are open.mp's, read from the server. The SA-MP 0.3.7 server is not public. An older SA-MP server whose source is public sets the same letter size, text size, colors, shadow, outline, font, box and proportional values, and the same absence of alignment; that version predates selection and previews, so the last five rows are known for open.mp only.
+
+Three of these defaults are easy to get wrong, and other tools do:
+
+- The shadow is 2, not 0. A design with no shadow needs `TextDrawSetShadow(td, 0)` written out.
+- Proportional is on. A design with fixed-width text needs `TextDrawSetProportional(td, false)` written out.
+- The text size is 1280 by 1280, not 0 by 0. A left-aligned text with no `TextDrawTextSize` call never wraps.
+
+What other tools assume when a setter is missing, or leave out when they export:
+
+| Tool                      | Where it differs from the engine                                                                                                                                                              |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| iPLEOMAX's editor, export | Leaves out `SetProportional` when off and `BackgroundColor` when 0, although its own preview sets both. The exported code then draws proportional text with an opaque black shadow or outline |
+| The web designer, export  | Leaves out `SetProportional` when off. For player TextDraws also leaves out `SetShadow` and `SetOutline` when 0, so a shadow of 0 becomes 2                                                   |
+| The web designer, import  | Starts from font 0, letter size 0.2 by 0.9, shadow 0, proportional off, letter color `0xFFFFFFFF`, background `0x00000080`                                                                    |
+| SA-Map-Studio, import     | Starts from shadow 1, box color `0x00000080` and alignment 1                                                                                                                                  |
+| YSI `TD_Create`           | Same numbers as the engine except proportional, which it takes as off                                                                                                                         |
+
+The rule that avoids all of these: decide what to write by comparing with the engine default, never with zero and never with the editor's own starting values.
+
+## Limits and validation
+
+What a design must respect, and who enforces it. "Server" is open.mp unless a row says otherwise; the SA-MP server is not public. "Client" is the SA-MP 0.3.7 client, which both servers serve.
+
+| What                                  | Limit                                                     | What happens beyond it                                                                                          |
+| ------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Global TextDraws                      | 2048, ids 0 to 2047                                       | Server: create returns `INVALID_TEXT_DRAW`                                                                      |
+| Player TextDraws                      | 256 per player, ids 0 to 255                              | Server: create returns `INVALID_TEXT_DRAW`                                                                      |
+| Text length                           | 799 bytes                                                 | Server: cuts the text to 799 bytes. Client: a text of 800 bytes or more is dropped and the TextDraw stays empty |
+| Trailing spaces                       | None are kept                                             | Server: removes them. A text of spaces only becomes empty                                                       |
+| Empty text, or text starting with `*` | Draws nothing, box included                               | Client: the game's own rule. Use `_` for a TextDraw that is only a box                                          |
+| Tildes                                | They must pair up                                         | Client: replaces the text with "Error: unmatched tilde"                                                         |
+| Characters between two tildes         | 23                                                        | Client: the same error                                                                                          |
+| Key codes (`~k~`)                     | Only in texts of 255 bytes or fewer                       | Client: replaces the text with "Error: can't use k-codes in long string"                                        |
+| Sprite text (font 4)                  | `library:texture`, fewer than 64 bytes, no `/` and no `\` | Client: no texture is loaded                                                                                    |
+| Sprite library name                   | The first 10 characters are what the client looks up      | Client: a longer name can miss a dictionary that is loaded                                                      |
+| Sprites and previews shown at once    | 200 texture slots on the client                           | Client: a TextDraw with no slot has no texture. The documentation says 100                                      |
+| Font                                  | 0 to 5 are meaningful                                     | Server: a value below 0 or from 16 up becomes 0. Values 6 to 15 are sent as they are and do not display         |
+| Alignment                             | 0 to 3                                                    | Server: any other value leaves the three alignment bits undefined in the message                                |
+| Shadow, outline                       | One byte each on the wire                                 | Server: only the low 8 bits are sent                                                                            |
+| Preview model                         | 16 bits on the wire                                       | Server: only the low 16 bits are sent                                                                           |
+| Preview vehicle colors                | 16 bits each, signed                                      | Server: only the low 16 bits are sent. -1 on either leaves the vehicle's own colors                             |
+| Format string                         | Fewer than 8192 bytes                                     | Server: the text becomes empty                                                                                  |
+
+The documentation's 1024-character limit for the text and its warning about color codes past the 255th character are older statements. The enforced limit is 799 on both sides. The warning has a cause in the game, which belongs to the renderer's reference; a linter should still flag color codes in long texts that wrap.
+
+Each row is something an exporter must refuse to write or a linter must report. None of them is reported by the Pawn compiler.
+
 ## Sources
 
 Each entry names what was read and at which commit. The files were read from clones made on 24 December 2026.
@@ -227,4 +370,17 @@ The servers and their scripting interface:
 - [openmultiplayer/web](https://github.com/openmultiplayer/web/tree/842c4dee12ed56f7dca3e77b6f5961709e21e4c4) at `842c4de`: `frontend/docs/scripting/functions` (101 TextDraw pages, 57 of them marked as open.mp only), `frontend/docs/scripting/resources/limits.md`, `frontend/docs/changelog.md`.
 - The SA-MP 0.3.7 includes, as kept in [dashr9230/SA-MP](https://github.com/dashr9230/SA-MP/tree/44395b4a615356015573fac7ac17908646378caf) at `44395b4`: `pawno/include/a_samp.inc` and `a_players.inc`.
 - The YSF include, in the copy kept in [adri1-/TDEdtior](https://github.com/adri1-/TDEdtior/tree/9b17dd74b88afa02992da7ce6d69d65953359cc7): `Server/pawno/include/YSF.inc`.
+- An SA-MP server source from 2007 (`server/textdrawpool.cpp`), read for the defaults of the SA-MP line. It is older than 0.3.7.
 - [pawn-lang/compiler](https://github.com/pawn-lang/compiler/tree/134ad7a836c581546665340aedb59efd4636e269) at `134ad7a`, version 3.10.10: `source/compiler/sc2.c` (number and string literals, escapes), `sci18n.c` (UTF-8 detection), `sc5.c` (warning texts), `source/amx/amx.c` (strings cut to bytes).
+
+The client and the game:
+
+- [ts03-coder/samp-re](https://github.com/ts03-coder/samp-re/tree/4035427d3ee9135ed158388d721ca60fc23ce328) at `4035427`, a rebuild of the 0.3.7 client: `samp-re/src/game/CTextDraw.cpp` (text checks, sprite names), `samp-re/src/game/util/ScriptAndTasks.cpp` (200 texture slots).
+- [Almamu/gtasa-windows-matching](https://github.com/Almamu/gtasa-windows-matching/tree/ea41f44e753c5fc22fce41bf5ec6ef0f038582de) at `ea41f44`, a byte-matching decompilation of the game: `src/Game/Renderer/font.cpp` (the accent table, the rule for empty text and `*`).
+
+The editors:
+
+- iPLEOMAX's editor 1.16, as kept in [Yiin/story-of-cities-2013](https://github.com/Yiin/story-of-cities-2013/tree/7801be7bd2ed4b9575e21c06b78b08b7a038bc07) at `7801be7`: `filterscripts/iTD.pwn`.
+- [San-Andreas-Online/web-textdraw-editor](https://github.com/San-Andreas-Online/web-textdraw-editor/tree/d1161493a44a85926be7c9d626620a8fdafb996e) at `d116149`, called the web designer above: `app/src/utils/exportPawn.js`, `importPawn.js`.
+- [Walter-Correa/SA-Map-Studio](https://github.com/Walter-Correa/SA-Map-Studio/tree/462570477bc0e83ecdee40fe2c3c284eaec1ec01) at `4625704`: `compile-sources/js/editor/pwn.js`, `docs/multiplayer/export.md`.
+- [pawn-lang/YSI-Includes](https://github.com/pawn-lang/YSI-Includes/tree/fa673344659bce16fc13f0c11151eafbdf7c890f) at `fa67334`: `YSI_Server/y_td/y_td_entry.inc`.
