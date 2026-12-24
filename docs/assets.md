@@ -346,7 +346,7 @@ The four colors an index can choose are:
 | 2     | `(2 * c0 + c1) / 3`, per channel                      | `(c0 + c1) / 2`       |
 | 3     | `(c0 + 2 * c1) / 3`, per channel                      | Transparent black     |
 
-DXT1 has no other alpha: a pixel is opaque unless it is that fourth entry.
+DXT1 has no other alpha: a pixel is opaque unless it is that fourth entry. The block alone decides, and the header's alpha flag agrees with it in the stock files: of the 323 DXT1 textures examined, the 165 flagged as having alpha all have such pixels, and the 158 others have none, although 152 of them use the three-color form.
 
 Graphics cards do not agree on how to round the two blended colors, so two correct decoders can differ by one or two levels in a channel. Rounding to nearest is a sound choice. A decoder written from this description and compared with another tool's output for nine of the stock libraries gave the same alpha in every pixel and colors within 2 levels.
 
@@ -364,6 +364,8 @@ Graphics cards do not agree on how to round the two blended colors, so two corre
 | 7      |                                                 | 255                                             |
 
 No stock file uses DXT5, so this part could not be compared with real data. It agrees with the DXT5 decoder of another RenderWare library.
+
+**DXT2 and DXT4** are DXT3 and DXT5 whose color was multiplied by alpha when the file was made. To give back plain color, a pixel whose alpha is from 1 to 254 has each color channel multiplied by 255, divided by that alpha, rounded and held to 255. No stock file examined uses them either; this is how the same library reads them.
 
 Length check before decoding: a level of DXT1 has `blocks * 8` bytes and a level of DXT3 or DXT5 has `blocks * 16`. A level whose stored length is shorter is refused, not padded.
 
