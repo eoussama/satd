@@ -167,8 +167,8 @@ describe("validateTextDraw", () => {
       }
     });
 
-    it("should not be seen in a k after the tilde that closes a pair, or outside any pair", () => {
-      for (const text of ["~r~kite", "k~r~", "kkk"]) {
+    it("should not be seen in a k anywhere but right after the tilde that opens a pair", () => {
+      for (const text of ["~r~kite", "k~r~", "kkk", "~wk~"]) {
         expect(validateTextDraw(make({ text: text.padEnd(256, "a") }))).toEqual([]);
       }
     });
@@ -197,6 +197,12 @@ describe("validateTextDraw", () => {
 
     it("should take an underscore, and text with spaces around it", () => {
       for (const text of ["_", " a", "a ", "_ "]) {
+        expect(validateTextDraw(make({ text }))).toEqual([]);
+      }
+    });
+
+    it("should take a text of blanks that are not spaces, which open.mp does not strip", () => {
+      for (const text of ["\t", "\n"]) {
         expect(validateTextDraw(make({ text }))).toEqual([]);
       }
     });

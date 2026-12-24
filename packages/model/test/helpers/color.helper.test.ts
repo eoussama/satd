@@ -39,6 +39,11 @@ describe("toChannels", () => {
     expect(toChannels(0x80000000)).toEqual({ red: 128, green: 0, blue: 0, alpha: 0 });
   });
 
+  it("should take the signed number a 32-bit cell holds for the color it stands for", () => {
+    expect(toChannels(-1)).toEqual({ red: 255, green: 255, blue: 255, alpha: 255 });
+    expect(toChannels(-16776961)).toEqual({ red: 255, green: 0, blue: 0, alpha: 255 });
+  });
+
   it("should give back the color it was built from", () => {
     for (const color of COLORS) {
       expect(toColor(toChannels(color))).toBe(color);
@@ -69,6 +74,11 @@ describe("formatHexColor", () => {
   it("should fill a small color with leading zeros", () => {
     expect(formatHexColor(0xFF)).toBe("0x000000FF");
     expect(formatHexColor(0)).toBe("0x00000000");
+  });
+
+  it("should write the signed number a 32-bit cell holds as the color it stands for", () => {
+    expect(formatHexColor(-1)).toBe("0xFFFFFFFF");
+    expect(formatHexColor(-16776961)).toBe("0xFF0000FF");
   });
 });
 

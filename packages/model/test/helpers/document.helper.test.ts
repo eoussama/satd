@@ -155,6 +155,13 @@ describe("parseDocument", () => {
     expect(document?.textdraws[1]?.color).toBe(4294967295);
   });
 
+  it("should keep a color of zero, the black that does not show", () => {
+    const [error, document] = parseDocument(writeWith({ "textdraws.0.color": 0, "textdraws.0.boxColor": 0, "textdraws.0.backgroundColor": 0 }));
+
+    expect(error).toBeNull();
+    expect(document?.textdraws[0]).toMatchObject({ color: 0, boxColor: 0, backgroundColor: 0 });
+  });
+
   it("should leave out whatever the record does not hold", () => {
     const text = writeWith({
       "zoom": 2,
