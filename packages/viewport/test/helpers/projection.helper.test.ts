@@ -4,7 +4,7 @@ import type { IRect } from "../../src/types/rect.type.ts";
 
 import { describe, expect, it } from "vitest";
 
-import { ZOOM_MAX, ZOOM_MIN } from "../../src/consts/zoom.const.ts";
+import { ZOOM_MAX, ZOOM_MIN, ZOOM_STOPS } from "../../src/consts/zoom.const.ts";
 import {
   screenToWorld,
   screenToWorldDistance,
@@ -84,6 +84,18 @@ describe("screenToWorld", () => {
       }
     }
   });
+
+  it("should give back the very point worldToScreen was given, when the point, the camera and the zoom are whole", () => {
+    for (const zoom of ZOOM_STOPS.filter(Number.isInteger)) {
+      for (const position of [-100_000, -1, 0, 37, 99_999]) {
+        for (const point of [{ x: 0, y: 0 }, { x: 640, y: 448 }, { x: -12_345, y: 67_890 }]) {
+          const camera: ICamera = { x: position, y: -position, zoom };
+
+          expect(screenToWorld(camera, worldToScreen(camera, point))).toEqual(point);
+        }
+      }
+    }
+  });
 });
 
 describe("worldToScreen", () => {
@@ -114,6 +126,18 @@ describe("worldToScreen", () => {
 
         expect(screen.x).toBeCloseTo(point.x, 6);
         expect(screen.y).toBeCloseTo(point.y, 6);
+      }
+    }
+  });
+
+  it("should give back the very place screenToWorld was given, when the zoom is a power of two", () => {
+    for (const zoom of [0.25, 0.5, 1, 2, 4, 8, 16, 32, 64]) {
+      for (const position of [-100_000, -1.5, 0, 37.25, 99_999]) {
+        for (const place of [{ x: 0, y: 0 }, { x: 1919, y: 1079 }, { x: -300.5, y: 4000.25 }]) {
+          const camera: ICamera = { x: position, y: -position, zoom };
+
+          expect(worldToScreen(camera, screenToWorld(camera, place))).toEqual(place);
+        }
       }
     }
   });
