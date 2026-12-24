@@ -39,6 +39,25 @@ const US_KEYBOARD: ReadonlyMap<string, string> = new Map([
 
 /**
  * @description
+ * What a browser calls a key it cannot tell anything of but its place:
+ * one that only starts an accent, and one it does not know
+ */
+const UNTOLD_KEYS: ReadonlyArray<string> = ["Dead", "Unidentified"];
+
+/**
+ * @description
+ * Check if what a browser says of a key is the name of the key, and not what the key types.
+ * A name is a word of letters and digits that starts in upper case, such as "Enter", "Shift" or "F5", which no key types.
+ *
+ * @param value - The name of a key or what it types, as a browser gives it
+ * @returns True if the value names the key, false if it is what the key types or tells nothing of the key
+ */
+function isName(value: string): boolean {
+  return /^[A-Z][A-Za-z\d]+$/.test(value) && !UNTOLD_KEYS.includes(value);
+}
+
+/**
+ * @description
  * Tell the key a shortcut has for what a browser says of a key: its name, or the character it types.
  * A browser's names are a shortcut's own in another case, and a character is itself,
  * but for a letter in upper case, a space and +.
@@ -78,7 +97,7 @@ function readKey(press: IKeyPress, option: boolean): TNullable<string> {
   const told = toKey(press.key);
   const digit = /^Digit(\d)$/.exec(press.code)?.[1] ?? null;
 
-  if (press.key.length > 1 && told !== null) {
+  if (isName(press.key)) {
     return told;
   }
 
@@ -99,9 +118,11 @@ function readKey(press: IKeyPress, option: boolean): TNullable<string> {
  * What a key types depends on the layout in use, so a press is read by these rules, the first that fits deciding:
  *
  * - A press that holds the modifier a shortcut has no word for makes none: Control on Apple's platforms,
- *   the Windows key on the others. Neither does a key an input method takes to compose with.
+ *   the Windows key on the others.
  * - A key that types nothing is the key its name says: enter, escape, backspace, delete, tab, an arrow,
  *   home, end, page up, page down, f1 to f24. The numpad's enter and arrows are those keys.
+ *   A key with any other name makes no shortcut, wherever it is on the keyboard: a modifier alone, a key that locks,
+ *   Insert, a key an input method takes to compose with or to switch.
  * - On Apple's platforms Option changes what most keys type, z to Ω and / to ÷.
  *   With it held a key is what a US keyboard has in its place, and what it types only if that place has nothing.
  * - A key that types +, - or ? is the plus key, the - key or the ? key wherever the layout has it, the numpad included:
@@ -113,7 +134,8 @@ function readKey(press: IKeyPress, option: boolean): TNullable<string> {
  *   So "/" is whatever types it: a key of its own on a US keyboard, Shift with : on a French one.
  * - A key that types none of those, as on a Russian, a Greek or an Arabic layout,
  *   is what a US keyboard has in its place: a letter, the space bar or a symbol.
- * - Any other press makes no shortcut, that of a modifier alone among them.
+ *   So is a key that only starts an accent, and one the browser knows nothing of but its place.
+ * - Any other press makes no shortcut.
  *
  * Shift is held in the shortcut unless its key is a symbol, which Shift is part of typing.
  * AltGr cannot be told from the modifiers a browser reports it as, which on Windows are Control and Alt.
@@ -126,7 +148,7 @@ function readKey(press: IKeyPress, option: boolean): TNullable<string> {
 export function readShortcut(press: IKeyPress, platform: TPlatform): TNullable<IShortcut> {
   const apple = platform === EPlatform.APPLE;
 
-  if (press.key === "Process" || (apple ? press.ctrlKey : press.metaKey)) {
+  if (apple ? press.ctrlKey : press.metaKey) {
     return null;
   }
 

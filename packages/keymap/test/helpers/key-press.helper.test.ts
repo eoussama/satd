@@ -151,6 +151,16 @@ describe("readShortcut", () => {
         expect(read(press("F25", "F25"), platform)).toBeNull();
       }
     });
+
+    it("should read no shortcut from such a key in a place where a US keyboard has a key", () => {
+      for (const platform of PLATFORMS) {
+        expect(read(press("ZenkakuHankaku", "Backquote"), platform)).toBeNull();
+        expect(read(press("Hankaku", "Backquote"), platform)).toBeNull();
+        expect(read(press("Zenkaku", "Backquote", { altKey: true }), platform)).toBeNull();
+        expect(read(press("Insert", "KeyI"), platform)).toBeNull();
+        expect(read(press("ContextMenu", "Digit1"), platform)).toBeNull();
+      }
+    });
   });
 
   describe("the letters", () => {
@@ -378,8 +388,18 @@ describe("readShortcut", () => {
 
     it("should read a key that only starts an accent", () => {
       expect(read(press("Dead", "BracketLeft"), EPlatform.OTHER)).toBe("[");
+      expect(read(press("Dead", "Quote"), EPlatform.OTHER)).toBe("'");
       expect(read(press("Dead", "Equal", { ctrlKey: true }), EPlatform.OTHER)).toBe("mod+=");
+      expect(read(press("Dead", "Digit6", { shiftKey: true }), EPlatform.OTHER)).toBe("shift+6");
       expect(read(press("Dead", "KeyE", { altKey: true }), EPlatform.APPLE)).toBe("alt+e");
+      expect(read(press("Dead", "KeyN", { altKey: true, metaKey: true }), EPlatform.APPLE)).toBe("mod+alt+n");
+    });
+
+    it("should read a key the browser knows nothing of but its place", () => {
+      expect(read(press("Unidentified", "KeyA"), EPlatform.OTHER)).toBe("a");
+      expect(read(press("Unidentified", "Slash", { ctrlKey: true }), EPlatform.OTHER)).toBe("mod+/");
+      expect(read(press("Unidentified", "Digit3", { shiftKey: true }), EPlatform.OTHER)).toBe("shift+3");
+      expect(read(press("Unidentified", "KeyA", { altKey: true }), EPlatform.APPLE)).toBe("alt+a");
     });
 
     it("should read the space bar when it types a space of another kind", () => {
@@ -480,6 +500,15 @@ describe("readShortcut", () => {
         expect(read(press("NumLock", "NumLock"), platform)).toBeNull();
         expect(read(press("ScrollLock", "ScrollLock"), platform)).toBeNull();
       }
+    });
+
+    it("should read none from a modifier or a lock a keyboard has in the place of another key", () => {
+      expect(read(press("Control", "KeyA", { ctrlKey: true }), EPlatform.OTHER)).toBeNull();
+      expect(read(press("Meta", "KeyA", { metaKey: true }), EPlatform.APPLE)).toBeNull();
+      expect(read(press("Shift", "Space", { shiftKey: true }), EPlatform.OTHER)).toBeNull();
+      expect(read(press("Alt", "Digit1", { altKey: true }), EPlatform.APPLE)).toBeNull();
+      expect(read(press("AltGraph", "Slash"), EPlatform.OTHER)).toBeNull();
+      expect(read(press("CapsLock", "Backquote"), EPlatform.OTHER)).toBeNull();
     });
   });
 
