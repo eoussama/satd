@@ -26,6 +26,9 @@ const SEVERITIES: Record<TIssueCode, TSeverity> = {
   [EIssueCode.SPRITE_WITH_SLASH]: ESeverity.ERROR,
   [EIssueCode.SPRITE_LIBRARY_TOO_LONG]: ESeverity.WARNING,
   [EIssueCode.NOT_CLICKABLE]: ESeverity.WARNING,
+  [EIssueCode.NON_FINITE_NUMBER]: ESeverity.ERROR,
+  [EIssueCode.INVALID_COLOR]: ESeverity.ERROR,
+  [EIssueCode.NUMBER_OUT_OF_RANGE]: ESeverity.WARNING,
 };
 
 /**
@@ -33,6 +36,12 @@ const SEVERITIES: Record<TIssueCode, TSeverity> = {
  * The one library the game knows by its whole name, though that name is longer than what it tells libraries apart by
  */
 const VEHICLE_PREVIEW_LIBRARY = "vehicleprev";
+
+/**
+ * @description
+ * A number of a TextDraw, after what a message calls it
+ */
+type TNumber = readonly [label: string, value: number];
 
 /**
  * @description
@@ -176,6 +185,75 @@ function validateClick(textdraw: ITextDraw): Array<IIssue> {
 
 /**
  * @description
+ * Check if a number is finite and still not one of the whole numbers the game or the model keeps for it.
+ * A number that is not finite is left to its own rule.
+ *
+ * @param value - The number to check
+ * @param least - The least whole number that is kept
+ * @param most - The most whole number that is kept
+ * @returns True if the number is finite and is not a whole number from the least to the most, false otherwise
+ */
+function isOutside(value: number, least: number, most: number): boolean {
+  return Number.isFinite(value) && !(Number.isInteger(value) && value >= least && value <= most);
+}
+
+/**
+ * @description
+ * Check the numbers of a TextDraw against what holds them.
+ * Pawn and a saved document hold finite numbers only, a color is 32 bits without a sign,
+ * and the game keeps the shadow and the outline in 8 bits with a sign,
+ * a model preview's model and vehicle colors in 16 bits with a sign.
+ *
+ * @param textdraw - The TextDraw to check
+ * @returns The issues with the numbers
+ */
+function validateNumbers(textdraw: ITextDraw): Array<IIssue> {
+  const { backgroundColor, boxColor, color, id, letterSize, outline, position, preview, shadow, textSize } = textdraw;
+  const fractions: Array<TNumber> = [
+    ["x of the position", position.x],
+    ["y of the position", position.y],
+    ["x of the letter size", letterSize.x],
+    ["y of the letter size", letterSize.y],
+    ["x of the text size", textSize.x],
+    ["y of the text size", textSize.y],
+    ["x of the preview's rotation", preview.rotation.x],
+    ["y of the preview's rotation", preview.rotation.y],
+    ["z of the preview's rotation", preview.rotation.z],
+    ["zoom of the preview", preview.zoom],
+  ];
+  const colors: Array<TNumber> = [
+    ["color", color],
+    ["box color", boxColor],
+    ["background color", backgroundColor],
+  ];
+  const bytes: Array<TNumber> = [
+    ["shadow", shadow],
+    ["outline", outline],
+  ];
+  const words: Array<TNumber> = [
+    ["model of the preview", preview.model],
+    ["first vehicle color", preview.vehicleColors[0]],
+    ["second vehicle color", preview.vehicleColors[1]],
+  ];
+
+  return [
+    ...[...fractions, ...colors, ...bytes, ...words]
+      .filter(([, value]) => !Number.isFinite(value))
+      .map(([label]) => toIssue(id, EIssueCode.NON_FINITE_NUMBER, `The ${label} is not a finite number.`)),
+    ...colors
+      .filter(([, value]) => isOutside(value, 0, 0xFFFFFFFF))
+      .map(([label, value]) => toIssue(id, EIssueCode.INVALID_COLOR, `The ${label} is ${value}, which is not a whole number from 0 to 0xFFFFFFFF.`)),
+    ...bytes
+      .filter(([, value]) => isOutside(value, -128, 127))
+      .map(([label, value]) => toIssue(id, EIssueCode.NUMBER_OUT_OF_RANGE, `The ${label} is ${value}, and the game keeps a whole number from -128 to 127.`)),
+    ...words
+      .filter(([, value]) => isOutside(value, -32768, 32767))
+      .map(([label, value]) => toIssue(id, EIssueCode.NUMBER_OUT_OF_RANGE, `The ${label} is ${value}, and the game keeps a whole number from -32768 to 32767.`)),
+  ];
+}
+
+/**
+ * @description
  * List what the game or the server would refuse, drop or distort in a TextDraw, as far as the TextDraw alone tells.
  * A length in bytes is counted in UTF-16 code units, which is the game's count for every character of its own
  * 8-bit set. Whether a character is in that set is for the fonts to tell.
@@ -188,5 +266,6 @@ export function validateTextDraw(textdraw: ITextDraw): Array<IIssue> {
     ...validateText(textdraw),
     ...validateSprite(textdraw),
     ...validateClick(textdraw),
+    ...validateNumbers(textdraw),
   ];
 }

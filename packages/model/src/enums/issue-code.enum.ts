@@ -87,6 +87,28 @@ export const EIssueCode = {
    * and centered text, a sprite or a model preview over its text size.
    */
   NOT_CLICKABLE: "not-clickable",
+
+  /**
+   * @description
+   * A number is infinite, or is not a number at all.
+   * Neither Pawn code nor a saved document can hold it.
+   */
+  NON_FINITE_NUMBER: "non-finite-number",
+
+  /**
+   * @description
+   * A color is not a whole number from 0 to 0xFFFFFFFF.
+   * A saved document cannot hold it.
+   */
+  INVALID_COLOR: "invalid-color",
+
+  /**
+   * @description
+   * A number the game keeps in 8 or 16 bits is not a whole number that fits in them:
+   * the shadow and the outline from -128 to 127, a model preview's model and vehicle colors from -32768 to 32767.
+   * The game keeps the bits that fit, which make another number.
+   */
+  NUMBER_OUT_OF_RANGE: "number-out-of-range",
 } as const;
 
 export type TIssueCode = (typeof EIssueCode)[keyof typeof EIssueCode];

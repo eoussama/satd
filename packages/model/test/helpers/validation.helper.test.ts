@@ -366,4 +366,130 @@ describe("validateTextDraw", () => {
       expect(validateTextDraw(make({ textSize: { x: 0, y: 0 } }))).toEqual([]);
     });
   });
+  describe("a number that is not finite", () => {
+    it.each([
+      ["position", { position: { x: Number.NaN, y: 0 } }, "The x of the position is not a finite number."],
+      ["position", { position: { x: 0, y: Number.POSITIVE_INFINITY } }, "The y of the position is not a finite number."],
+      ["letter size", { letterSize: { x: Number.NEGATIVE_INFINITY, y: 1 } }, "The x of the letter size is not a finite number."],
+      ["letter size", { letterSize: { x: 1, y: Number.NaN } }, "The y of the letter size is not a finite number."],
+      ["text size", { textSize: { x: Number.NaN, y: 1 } }, "The x of the text size is not a finite number."],
+      ["text size", { textSize: { x: 1, y: Number.NaN } }, "The y of the text size is not a finite number."],
+      ["color", { color: Number.NaN }, "The color is not a finite number."],
+      ["box color", { boxColor: Number.POSITIVE_INFINITY }, "The box color is not a finite number."],
+      ["background color", { backgroundColor: Number.NaN }, "The background color is not a finite number."],
+      ["shadow", { shadow: Number.NaN }, "The shadow is not a finite number."],
+      ["outline", { outline: Number.NEGATIVE_INFINITY }, "The outline is not a finite number."],
+      ["preview", { preview: { rotation: { x: Number.NaN, y: 0, z: 0 } } }, "The x of the preview's rotation is not a finite number."],
+      ["preview", { preview: { rotation: { x: 0, y: Number.NaN, z: 0 } } }, "The y of the preview's rotation is not a finite number."],
+      ["preview", { preview: { rotation: { x: 0, y: 0, z: Number.NaN } } }, "The z of the preview's rotation is not a finite number."],
+      ["preview", { preview: { zoom: Number.POSITIVE_INFINITY } }, "The zoom of the preview is not a finite number."],
+      ["preview", { preview: { model: Number.NaN } }, "The model of the preview is not a finite number."],
+      ["preview", { preview: { vehicleColors: [Number.NaN, 1] } }, "The first vehicle color is not a finite number."],
+      ["preview", { preview: { vehicleColors: [1, Number.NaN] } }, "The second vehicle color is not a finite number."],
+    ] satisfies Array<[string, Partial<TTextDrawInit>, string]>)("should be refused in the %s: %j", (_, init, message) => {
+      expect(validateTextDraw(make(init))).toEqual([{
+        code: EIssueCode.NON_FINITE_NUMBER,
+        severity: ESeverity.ERROR,
+        textdrawId: "a",
+        message,
+      }]);
+    });
+
+    it("should be told for every number that is not finite", () => {
+      const issues = validateTextDraw(make({ position: { x: Number.NaN, y: Number.NaN }, shadow: Number.NaN }));
+
+      expect(codesOf(issues)).toEqual([EIssueCode.NON_FINITE_NUMBER, EIssueCode.NON_FINITE_NUMBER, EIssueCode.NON_FINITE_NUMBER]);
+    });
+
+    it("should not stand in the way of numbers the game allows, however odd", () => {
+      const textdraw = make({
+        position: { x: -5000.5, y: 99999 },
+        letterSize: { x: -1, y: 0 },
+        textSize: { x: -640, y: 0.001 },
+        preview: { model: -1000, rotation: { x: 720, y: -0.5, z: 1e6 }, zoom: -2, vehicleColors: [255, 0] },
+      });
+
+      expect(validateTextDraw(textdraw)).toEqual([]);
+    });
+  });
+
+  describe("a color", () => {
+    it("should be any whole number from 0 to 0xFFFFFFFF", () => {
+      for (const color of [0, 1, 0x80000000, 0xFFFFFFFF]) {
+        expect(validateTextDraw(make({ color, boxColor: color, backgroundColor: color }))).toEqual([]);
+      }
+    });
+
+    it("should be refused when it is negative, too large or a fraction", () => {
+      for (const color of [-1, 0x100000000, 1.5]) {
+        const issues = validateTextDraw(make({ color, boxColor: color, backgroundColor: color }));
+
+        expect(codesOf(issues)).toEqual([EIssueCode.INVALID_COLOR, EIssueCode.INVALID_COLOR, EIssueCode.INVALID_COLOR]);
+        expect(issues[0]?.severity).toBe(ESeverity.ERROR);
+      }
+    });
+
+    it("should be told by what it colors", () => {
+      const issues = validateTextDraw(make({ color: -1, boxColor: -2, backgroundColor: -3 }));
+
+      expect(issues.map(issue => issue.message)).toEqual([
+        "The color is -1, which is not a whole number from 0 to 0xFFFFFFFF.",
+        "The box color is -2, which is not a whole number from 0 to 0xFFFFFFFF.",
+        "The background color is -3, which is not a whole number from 0 to 0xFFFFFFFF.",
+      ]);
+    });
+  });
+
+  describe("a shadow or an outline", () => {
+    it("should be any whole number from -128 to 127", () => {
+      for (const size of [-128, -1, 0, 127]) {
+        expect(validateTextDraw(make({ shadow: size, outline: size }))).toEqual([]);
+      }
+    });
+
+    it("should be warned about beyond -128 or 127, or as a fraction", () => {
+      for (const size of [-129, 128, 255, 1.5]) {
+        const issues = validateTextDraw(make({ shadow: size, outline: size }));
+
+        expect(codesOf(issues)).toEqual([EIssueCode.NUMBER_OUT_OF_RANGE, EIssueCode.NUMBER_OUT_OF_RANGE]);
+        expect(issues[0]?.severity).toBe(ESeverity.WARNING);
+      }
+    });
+
+    it("should be told with what it is and what the game keeps", () => {
+      const issues = validateTextDraw(make({ shadow: 128, outline: -129 }));
+
+      expect(issues.map(issue => issue.message)).toEqual([
+        "The shadow is 128, and the game keeps a whole number from -128 to 127.",
+        "The outline is -129, and the game keeps a whole number from -128 to 127.",
+      ]);
+    });
+  });
+
+  describe("a model preview's model and vehicle colors", () => {
+    it("should be any whole numbers from -32768 to 32767", () => {
+      for (const value of [-32768, -1, 0, 32767]) {
+        expect(validateTextDraw(make({ preview: { model: value, vehicleColors: [value, value] } }))).toEqual([]);
+      }
+    });
+
+    it("should be warned about beyond -32768 or 32767, or as fractions", () => {
+      for (const value of [-32769, 32768, 65535, 411.5]) {
+        const issues = validateTextDraw(make({ preview: { model: value, vehicleColors: [value, value] } }));
+
+        expect(codesOf(issues)).toEqual([EIssueCode.NUMBER_OUT_OF_RANGE, EIssueCode.NUMBER_OUT_OF_RANGE, EIssueCode.NUMBER_OUT_OF_RANGE]);
+        expect(issues[0]?.severity).toBe(ESeverity.WARNING);
+      }
+    });
+
+    it("should be told with what they are and what the game keeps", () => {
+      const issues = validateTextDraw(make({ preview: { model: 32768, vehicleColors: [-32769, 40000] } }));
+
+      expect(issues.map(issue => issue.message)).toEqual([
+        "The model of the preview is 32768, and the game keeps a whole number from -32768 to 32767.",
+        "The first vehicle color is -32769, and the game keeps a whole number from -32768 to 32767.",
+        "The second vehicle color is 40000, and the game keeps a whole number from -32768 to 32767.",
+      ]);
+    });
+  });
 });
