@@ -1,0 +1,148 @@
+/**
+ * @description
+ * What can go wrong between a TextDraw and its Pawn code, in either direction
+ */
+export const EPawnIssueCode = {
+  /**
+   * @description
+   * A text holds a character the game has no byte for.
+   * A question mark is written in its place.
+   */
+  UNENCODABLE_CHARACTER: "unencodable-character",
+
+  /**
+   * @description
+   * A number cannot be written as it is: it is not finite, it is not whole where a whole number is taken,
+   * or it is not a color. What is written in its place is told in the message.
+   */
+  INVALID_NUMBER: "invalid-number",
+
+  /**
+   * @description
+   * A name is not a valid Pawn symbol, or another TextDraw or the code around it has it already.
+   * The TextDraw is exported under another name, told in the message.
+   */
+  NAME_CHANGED: "name-changed",
+
+  /**
+   * @description
+   * A line of the exported code is longer than the 4095 characters the compiler reads.
+   * A text of the 799 bytes the game takes fills 3995 of them when every byte is an escape, so it takes a
+   * longer text, or a long handle beside a full one, to get there. The compiler's own message names no TextDraw.
+   */
+  LINE_TOO_LONG: "line-too-long",
+
+  /**
+   * @description
+   * The code changes the compiler's escape character with #pragma ctrlchar.
+   * Its strings cannot be told from the rest without guessing, so nothing of it is read.
+   */
+  ESCAPE_CHARACTER_CHANGED: "escape-character-changed",
+
+  /**
+   * @description
+   * A comment that starts with a slash and an asterisk is never closed, so everything after it is a comment.
+   */
+  UNTERMINATED_COMMENT: "unterminated-comment",
+
+  /**
+   * @description
+   * A string or a character constant is not closed on its line.
+   */
+  UNTERMINATED_STRING: "unterminated-string",
+
+  /**
+   * @description
+   * A call opens a parenthesis that nothing closes, so its arguments run to the end of the code.
+   * The call is not read.
+   */
+  UNBALANCED_CALL: "unbalanced-call",
+
+  /**
+   * @description
+   * An argument is computed: its value is not in the text. It is a variable, a call, arithmetic on either,
+   * or a text with format arguments after it.
+   * The TextDraw keeps the value it had for it, and the argument is to be written back as it is.
+   */
+  COMPUTED_ARGUMENT: "computed-argument",
+
+  /**
+   * @description
+   * A text holds a byte the game's fonts have no character for, such as a control byte or one above 175.
+   * The TextDraw shows a question mark in its place, and the argument is to be written back as it is.
+   */
+  UNKNOWN_BYTE: "unknown-byte",
+
+  /**
+   * @description
+   * A call sets alignment 0, which is what a TextDraw has before any alignment is set.
+   * The client draws it as left, and the TextDraw is given left.
+   */
+  ALIGNMENT_NOT_SET: "alignment-not-set",
+
+  /**
+   * @description
+   * A call sets an alignment that is none of 0, 1, 2 and 3.
+   * The server sends flags nobody set for it. The TextDraw keeps the alignment it had.
+   */
+  UNSUPPORTED_ALIGNMENT: "unsupported-alignment",
+
+  /**
+   * @description
+   * A call sets a font that is none of 0 to 5.
+   * The game has no such font. The TextDraw keeps the font it had.
+   */
+  UNSUPPORTED_FONT: "unsupported-font",
+
+  /**
+   * @description
+   * A whole number is passed where a float is taken, or a float where a whole number is.
+   * The compiler warns and passes the bits unchanged, so 320 arrives as a float next to zero.
+   * The TextDraw is given what the bits make, as the game is.
+   */
+  TAG_MISMATCH: "tag-mismatch",
+
+  /**
+   * @description
+   * A float is written with an exponent that builds of the compiler do not raise alike:
+   * a negative one, or one above 4. The TextDraw is given the value the number has in arithmetic.
+   */
+  UNRELIABLE_EXPONENT: "unreliable-exponent",
+
+  /**
+   * @description
+   * A call leaves out an argument the function has no value for.
+   * It does not compile, and what it would have set is not read.
+   */
+  MISSING_ARGUMENT: "missing-argument",
+
+  /**
+   * @description
+   * A call passes more arguments than the function takes, or one under a name the function does not have.
+   * What it passes beyond is not read.
+   */
+  UNEXPECTED_ARGUMENT: "unexpected-argument",
+
+  /**
+   * @description
+   * A call cannot be given to a TextDraw: it creates one and keeps its handle nowhere the text shows,
+   * or it names a handle that no create in the text has.
+   * It is kept among the statements that belong to no TextDraw.
+   */
+  UNATTRIBUTED_CALL: "unattributed-call",
+
+  /**
+   * @description
+   * A create runs in a loop, so the one statement makes several TextDraws.
+   * It is read as one.
+   */
+  CREATE_IN_LOOP: "create-in-loop",
+
+  /**
+   * @description
+   * A create runs under a condition the script decides while it runs, so the TextDraw is not always made.
+   */
+  CONDITIONAL_CREATE: "conditional-create",
+} as const;
+
+export type TPawnIssueCode = (typeof EPawnIssueCode)[keyof typeof EPawnIssueCode];
