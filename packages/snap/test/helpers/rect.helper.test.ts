@@ -1,8 +1,18 @@
 import { describe, expect, it } from "vitest";
 
-import { getBounds } from "../../src/helpers/rect.helper.ts";
+import { EAxis } from "../../src/enums/axis.enum.ts";
+import { getBounds, getSize } from "../../src/helpers/rect.helper.ts";
 
 
+
+describe("getSize", () => {
+  it("should read the width on the x axis and the height on the y axis", () => {
+    const rect = { x: 10, y: 20, width: 30, height: 40 };
+
+    expect(getSize(rect, EAxis.X)).toBe(30);
+    expect(getSize(rect, EAxis.Y)).toBe(40);
+  });
+});
 
 describe("getBounds", () => {
   it("should hold every rectangle, from the leftmost left to the rightmost right and the highest top to the lowest bottom", () => {

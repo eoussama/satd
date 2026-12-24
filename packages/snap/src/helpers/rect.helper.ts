@@ -1,8 +1,23 @@
 import type { TNullable } from "@eoussama/core";
 
+import type { TAxis } from "../enums/index.ts";
 import type { IRect } from "../types/index.ts";
 
+import { EAxis } from "../enums/index.ts";
 
+
+
+/**
+ * @description
+ * Read how much room a rectangle takes on an axis: its width on the x axis, its height on the y axis
+ *
+ * @param rect - The rectangle to read
+ * @param axis - The axis to read it on
+ * @returns The width or the height of the rectangle
+ */
+export function getSize(rect: IRect, axis: TAxis): number {
+  return axis === EAxis.X ? rect.width : rect.height;
+}
 
 /**
  * @description
