@@ -10,7 +10,7 @@ import { ERasterFlag } from "../../src/enums/raster-flag.enum.ts";
 import { ETextureFlag } from "../../src/enums/texture-flag.enum.ts";
 import { ETextureFormat } from "../../src/enums/texture-format.enum.ts";
 import { AssetError } from "../../src/errors/asset.error.ts";
-import { parseTextureDictionary } from "../../src/helpers/texture-dictionary.helper.ts";
+import { findTexture, parseTextureDictionary } from "../../src/helpers/texture-dictionary.helper.ts";
 import { buildChunk, join, toBytes } from "../builders/chunk.builder.ts";
 import { buildDictionary, buildTexture, buildTextureStruct } from "../builders/texture-dictionary.builder.ts";
 
@@ -526,5 +526,40 @@ describe("parseTextureDictionary", () => {
     const bytes = buildDictionary([buildTexture(DXT1), buildTexture(DXT3), buildTexture({ ...PLAIN, platform: 8 })]);
 
     expect(refuse(bytes).code).toBe(EAssetErrorCode.UNSUPPORTED_PLATFORM);
+  });
+});
+
+describe("findTexture", () => {
+  const dictionary = parse(buildDictionary([
+    buildTexture({ ...DXT1, name: "radar_ZERO" }),
+    buildTexture({ ...DXT3, name: "Health" }),
+    buildTexture({ ...PLAIN, name: "health", width: 2 }),
+    buildTexture({ ...DXT1, name: [0x63, 0x61, 0x66, 0xE9] }),
+  ]));
+
+  it("should find a texture by its name", () => {
+    expect(findTexture(dictionary, "radar_ZERO")?.name).toBe("radar_ZERO");
+  });
+
+  it("should find a texture whatever the case of the letters", () => {
+    expect(findTexture(dictionary, "RADAR_zero")?.name).toBe("radar_ZERO");
+    expect(findTexture(dictionary, "radar_zero")?.name).toBe("radar_ZERO");
+  });
+
+  it("should take the last of the textures that have the name, as the game does", () => {
+    expect(findTexture(dictionary, "HEALTH")?.name).toBe("health");
+    expect(findTexture(dictionary, "Health")?.format).toBe(ETextureFormat.RGBA_8888);
+  });
+
+  it("should tell letters beyond a to z apart by their case, as the game does", () => {
+    expect(findTexture(dictionary, "CAF\u00E9")?.name).toBe("caf\u00E9");
+    expect(findTexture(dictionary, "caf\u00C9")).toBeNull();
+  });
+
+  it("should return null for a name no texture has", () => {
+    expect(findTexture(dictionary, "radar")).toBeNull();
+    expect(findTexture(dictionary, "radar_zero ")).toBeNull();
+    expect(findTexture(dictionary, "")).toBeNull();
+    expect(findTexture({ textures: [] }, "health")).toBeNull();
   });
 });

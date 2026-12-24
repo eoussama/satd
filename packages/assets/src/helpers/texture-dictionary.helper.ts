@@ -314,3 +314,30 @@ export function parseTextureDictionary(bytes: Uint8Array): TResult<AssetError, I
 
   return [null, { textures }];
 }
+
+/**
+ * @description
+ * Bring the letters a to z of a name to upper case, and leave everything else as it is.
+ * This is how the game compares the names of textures.
+ *
+ * @param name - The name to bring to upper case
+ * @returns The name, with no letter from a to z in lower case
+ */
+function foldCase(name: string): string {
+  return name.replace(/[a-z]+/g, letters => letters.toUpperCase());
+}
+
+/**
+ * @description
+ * Find a texture of a dictionary by its name, the way the game does: without regard to the case of the letters
+ * a to z, and taking the last of the textures that have the name, since the game looks from the end of the file.
+ *
+ * @param dictionary - The dictionary to look in
+ * @param name - The name of the texture
+ * @returns The texture, or null if the dictionary has none of that name
+ */
+export function findTexture(dictionary: ITextureDictionary, name: string): TNullable<ITexture> {
+  const wanted = foldCase(name);
+
+  return dictionary.textures.findLast(texture => foldCase(texture.name) === wanted) ?? null;
+}
