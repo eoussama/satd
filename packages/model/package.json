@@ -1,0 +1,16 @@
+{
+  "name": "@textdraw/model",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "description": "What a TextDraw is: its properties, in the game's own units",
+  "license": "MIT",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  }
+}
