@@ -23,7 +23,7 @@ export function createHistory<T>(state: T, limit: number = DEFAULT_HISTORY_LIMIT
     past: [],
     present: { state, label: null },
     future: [],
-    limit: limit >= 0 ? Math.floor(limit) : 0,
+    limit: limit > 0 ? Math.floor(limit) : 0,
     mergeKey: null,
     gesture: null,
   };

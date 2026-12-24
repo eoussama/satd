@@ -82,6 +82,10 @@ describe("createHistory", () => {
     expect(createHistory("a", -Infinity).limit).toBe(0);
     expect(createHistory("a", Number.NaN).limit).toBe(0);
   });
+
+  it("should take a limit of negative zero for zero", () => {
+    expect(createHistory("a", -0).limit).toBe(0);
+  });
 });
 
 describe("record", () => {
