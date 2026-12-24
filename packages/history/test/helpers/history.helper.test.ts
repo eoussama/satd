@@ -3,7 +3,7 @@ import type { IHistory, IHistoryEntry } from "../../src/types/history.type.ts";
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_HISTORY_LIMIT } from "../../src/consts/history.const.ts";
-import { canRedo, canUndo, createHistory, jumpTo, record, redo, undo } from "../../src/helpers/history.helper.ts";
+import { canRedo, canUndo, createHistory, jumpTo, record, redo, redoLabel, undo, undoLabel } from "../../src/helpers/history.helper.ts";
 
 
 
@@ -296,5 +296,50 @@ describe("canRedo", () => {
   it("should be false when the present is the newest point", () => {
     expect(canRedo(createHistory("a"))).toBe(false);
     expect(canRedo(historyAt(["a"], "b"))).toBe(false);
+  });
+});
+
+describe("undoLabel", () => {
+  it("should be the label of the step that led to the present", () => {
+    const history = record(record(createHistory("a"), "b", { label: "Move" }), "c", { label: "Resize" });
+
+    expect(undoLabel(history)).toBe("Resize");
+    expect(undoLabel(undo(history))).toBe("Move");
+  });
+
+  it("should be null when the step has no label", () => {
+    expect(undoLabel(record(createHistory("a"), "b"))).toBeNull();
+  });
+
+  it("should be null when there is nothing to undo", () => {
+    const history = record(createHistory("a"), "b", { label: "Move" });
+
+    expect(undoLabel(createHistory("a"))).toBeNull();
+    expect(undoLabel(undo(history))).toBeNull();
+  });
+
+  it("should be null when the step that led to the present was dropped", () => {
+    const history = record(record(createHistory("a", 1), "b", { label: "Move" }), "c", { label: "Resize" });
+
+    expect(undo(history).present.label).toBe("Move");
+    expect(undoLabel(undo(history))).toBeNull();
+  });
+});
+
+describe("redoLabel", () => {
+  it("should be the label of the step that leads to the point after the present", () => {
+    const history = record(record(createHistory("a"), "b", { label: "Move" }), "c", { label: "Resize" });
+
+    expect(redoLabel(undo(history))).toBe("Resize");
+    expect(redoLabel(undo(undo(history)))).toBe("Move");
+  });
+
+  it("should be null when the step has no label", () => {
+    expect(redoLabel(undo(record(createHistory("a"), "b")))).toBeNull();
+  });
+
+  it("should be null when there is nothing to redo", () => {
+    expect(redoLabel(createHistory("a"))).toBeNull();
+    expect(redoLabel(record(createHistory("a"), "b", { label: "Move" }))).toBeNull();
   });
 });

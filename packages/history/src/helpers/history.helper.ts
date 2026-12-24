@@ -1,3 +1,5 @@
+import type { TNullable } from "@eoussama/core";
+
 import type { IHistory, IRecordOptions } from "../types/index.ts";
 
 import { isNil } from "@eoussama/core";
@@ -120,4 +122,26 @@ export function canUndo(history: IHistory<unknown>): boolean {
  */
 export function canRedo(history: IHistory<unknown>): boolean {
   return history.future.length > 0;
+}
+
+/**
+ * @description
+ * Tell what the step an undo would take back is called, to show as "Undo Move"
+ *
+ * @param history - The history to read
+ * @returns The label of the step, or null when it has none or there is nothing to undo
+ */
+export function undoLabel(history: IHistory<unknown>): TNullable<string> {
+  return canUndo(history) ? history.present.label : null;
+}
+
+/**
+ * @description
+ * Tell what the step a redo would bring back is called, to show as "Redo Move"
+ *
+ * @param history - The history to read
+ * @returns The label of the step, or null when it has none or there is nothing to redo
+ */
+export function redoLabel(history: IHistory<unknown>): TNullable<string> {
+  return history.future[0]?.label ?? null;
 }
