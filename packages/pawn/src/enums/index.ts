@@ -8,5 +8,6 @@ export * from "./line-ending.enum.ts";
 export * from "./property.enum.ts";
 export * from "./setter-policy.enum.ts";
 export * from "./target.enum.ts";
+export * from "./token-kind.enum.ts";
 export * from "./type.enum.ts";
 export * from "./variable-shape.enum.ts";

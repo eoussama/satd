@@ -1,0 +1,218 @@
+import type { TNullable } from "@eoussama/core";
+
+import type { TPawnIssueCode, TTokenKind } from "../enums/index.ts";
+import type { IPawnIssue, IPawnToken, IPawnTokens } from "../types/index.ts";
+
+import { EPawnIssueCode, ETokenKind } from "../enums/index.ts";
+import { createPawnIssue } from "./issue.helper.ts";
+import { skipJoinedLine } from "./string.helper.ts";
+
+
+
+/**
+ * @description
+ * The operators of more than one character, the longer ones before the ones they start with
+ */
+const OPERATORS: ReadonlyArray<string> = [">>>=", "<<=", ">>=", ">>>", "...", "==", "!=", "<=", ">=", "&&", "||", "++", "--", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<", ">>", "::", ".."];
+
+/**
+ * @description
+ * A piece that was read: its kind, where it ends, and what is wrong with it if anything is
+ */
+type TPiece = readonly [kind: TTokenKind, end: number, problem: TNullable<TPawnIssueCode>];
+
+/**
+ * @description
+ * What was passed over between two pieces: where the next piece starts, how many lines ended on the way,
+ * and where a comment that is never closed starts, if there is one
+ */
+type TGap = readonly [next: number, lines: number, open: TNullable<number>];
+
+/**
+ * @description
+ * Find where a line ends
+ *
+ * @param source - The code
+ * @param start - A place on the line
+ * @returns Where the end of the line is, or the end of the code if it is the last line
+ */
+function findLineEnd(source: string, start: number): number {
+  const ending = /[\r\n]/g;
+
+  ending.lastIndex = start;
+
+  return ending.exec(source)?.index ?? source.length;
+}
+
+/**
+ * @description
+ * Find where a run of characters ends
+ *
+ * @param source - The code
+ * @param start - Where the run starts
+ * @param pattern - What the run is made of, a pattern that matches at one place only and matches at the start
+ * @returns Where the run ends, which is at least one character on
+ */
+function findEnd(source: string, start: number, pattern: RegExp): number {
+  pattern.lastIndex = start;
+  pattern.test(source);
+
+  return Math.max(pattern.lastIndex, start + 1);
+}
+
+/**
+ * @description
+ * Find where a text between quotes ends.
+ * A backslash keeps the character after it out of consideration unless the text is raw, a line joined to the
+ * next one by a backslash goes on, and the end of any other line ends a text that was not closed.
+ *
+ * @param source - The code
+ * @param start - Where the opening quote is
+ * @param isRaw - Whether a backslash is a character like any other
+ * @returns Where the text ends, and whether it is closed there
+ */
+function findQuoteEnd(source: string, start: number, isRaw: boolean): readonly [end: number, isClosed: boolean] {
+  const quote = source.charAt(start);
+  let index = start + 1;
+
+  while (index < source.length) {
+    const character = source.charAt(index);
+    const joined = character === "\\" ? skipJoinedLine(source, index) : index;
+
+    if (joined !== index) {
+      index = joined;
+    }
+    else if (character === quote) {
+      return [index + 1, true];
+    }
+    else if (character === "\n" || character === "\r") {
+      return [index, false];
+    }
+    else {
+      index += character === "\\" && !isRaw ? 2 : 1;
+    }
+  }
+
+  return [source.length, false];
+}
+
+/**
+ * @description
+ * Read the piece that starts at a place where there is neither a blank nor a comment
+ *
+ * @param source - The code
+ * @param start - Where the piece starts
+ * @returns The kind of the piece, where it ends, and what is wrong with it if anything is
+ */
+function readPiece(source: string, start: number): TPiece {
+  const prefix = /^(?:!\\?|\\!?)?"/.exec(source.slice(start, start + 3))?.[0];
+  const character = source.charAt(start);
+
+  if (prefix !== undefined) {
+    const [end, isClosed] = findQuoteEnd(source, start + prefix.length - 1, prefix.includes("\\"));
+
+    return [ETokenKind.STRING, end, isClosed ? null : EPawnIssueCode.UNTERMINATED_STRING];
+  }
+
+  if (character === "'") {
+    const [end, isClosed] = findQuoteEnd(source, start, false);
+
+    return [ETokenKind.CHARACTER, end, isClosed ? null : EPawnIssueCode.UNTERMINATED_STRING];
+  }
+
+  if (/\d/.test(character)) {
+    return [ETokenKind.NUMBER, findEnd(source, start, /0x[\da-f_]*|0b[01_]*|\d[\d_]*(?:\.\d[\d_]*(?:e-?\d+)?)?/iy), null];
+  }
+
+  if (/[a-z_@]/i.test(character)) {
+    return [ETokenKind.IDENTIFIER, findEnd(source, start, /[\w@]+/y), null];
+  }
+
+  return [ETokenKind.PUNCTUATOR, start + (OPERATORS.find(operator => source.startsWith(operator, start))?.length ?? 1), null];
+}
+
+/**
+ * @description
+ * Pass over what is not code: blanks, ends of lines, lines joined by a backslash, and comments of both kinds
+ *
+ * @param source - The code
+ * @param start - Where to look from
+ * @returns Where the next piece of code starts, how many lines ended on the way, and where a comment that is
+ * never closed starts, if there is one
+ */
+function skipBlanks(source: string, start: number): TGap {
+  let index = start;
+  let lines = 0;
+
+  while (index < source.length) {
+    const character = source.charAt(index);
+    const joined = character === "\\" ? skipJoinedLine(source, index) : index;
+    const close = source.startsWith("/*", index) ? source.indexOf("*/", index + 2) : null;
+
+    if (joined !== index) {
+      index = joined;
+    }
+    else if (source.startsWith("//", index)) {
+      index = findLineEnd(source, index);
+    }
+    else if (close === -1) {
+      return [source.length, lines, index];
+    }
+    else if (close !== null) {
+      lines += source.slice(index, close).split(/\r\n|\r|\n/).length - 1;
+      index = close + 2;
+    }
+    else if (character === "\n" || character === "\r") {
+      index += source.startsWith("\r\n", index) ? 2 : 1;
+      lines += 1;
+    }
+    else if (character <= " ") {
+      index += 1;
+    }
+    else {
+      break;
+    }
+  }
+
+  return [index, lines, null];
+}
+
+/**
+ * @description
+ * Take Pawn code apart into its pieces, the way the compiler's own reader would: comments of both kinds and
+ * blanks are passed over, a string is one piece whatever it holds, and lines joined by a backslash are one line.
+ * Nothing makes it fail. Code that is cut off in a comment or in a string gives the pieces before it and an issue.
+ *
+ * @param source - The code to take apart
+ * @returns The pieces and the issues
+ */
+export function tokenize(source: string): IPawnTokens {
+  const tokens: Array<IPawnToken> = [];
+  const issues: Array<IPawnIssue> = [];
+  let line = 0;
+  let index = 0;
+
+  while (index < source.length) {
+    const [start, lines, open] = skipBlanks(source, index);
+
+    line += lines;
+    index = start;
+
+    if (open !== null) {
+      issues.push(createPawnIssue(EPawnIssueCode.UNTERMINATED_COMMENT, "A comment that starts with /* is never closed, so nothing after it is read.", null, { start: open, end: source.length }));
+    }
+
+    if (start < source.length) {
+      const [kind, end, problem] = readPiece(source, start);
+
+      tokens.push({ kind, text: source.slice(start, end), start, end, line });
+      index = end;
+
+      if (problem !== null) {
+        issues.push(createPawnIssue(problem, "A text between quotes is not closed on its line.", null, { start, end }));
+      }
+    }
+  }
+
+  return { tokens, issues };
+}
