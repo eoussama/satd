@@ -1,0 +1,126 @@
+# Sampling
+
+Part of [How the game draws a TextDraw](../rendering.md).
+
+The parts before this one say where every rectangle goes. This one says how its pixels get their color. It decides whether text in the editor has the look of the game or only its layout.
+
+## Rectangles are not snapped
+
+Every rectangle, of a glyph, a box, a sprite or a preview, is handed to the graphics card at its fractional position. Nothing is rounded to whole pixels on the way.
+
+## Glyphs
+
+| Property | Value                                                                                        |
+| -------- | -------------------------------------------------------------------------------------------- |
+| Texture  | One of the two sheets, see [Text](text.md)                                                   |
+| Filter   | Linear, between the four nearest texels. The font code sets it each time it draws its buffer |
+| Mipmaps  | None. Each sheet has one level                                                               |
+| Color    | The sheet is white, so a glyph has the color of the text                                     |
+| Alpha    | The alpha of the texel times the alpha of the text color                                     |
+| Blending | Over what is behind it, by that alpha                                                        |
+
+The sheet's own file says to read it without filtering. The font code overrides that.
+
+A glyph is almost never drawn at the size it has on the sheet. At 1920 by 1080 with the default letter size, about 31.5 by 37.8 texels are spread over 46.08 by 27 pixels: stretched to 146% across and squeezed to 71% down. That, with the linear filter, is the soft look of game text.
+
+Small text is squeezed a lot, and with no mipmaps the filter skips texels. Thin strokes break up. That is how the game looks, and the editor shows it.
+
+### The sheets have few alpha levels
+
+The sheets are stored as DXT3, which keeps 4 bits of alpha for each texel. The stock sheets use even fewer levels than that allows.
+
+| Sheet   | Fonts   | Alpha levels in use                                   | Highest |
+| ------- | ------- | ----------------------------------------------------- | ------- |
+| `font2` | 0 and 2 | 11: 0, 34, 51, 102, 136, 153, 170, 187, 221, 238, 255 | 255     |
+| `font1` | 1 and 3 | 10: 0, 17, 34, 68, 85, 102, 136, 153, 204, 221        | 221     |
+
+Two things follow.
+
+- The edges of the glyphs have coarse steps. Text that is smoothed more finely than this looks better than the game, and is wrong.
+- `font1` never reaches full alpha. The solid inside of a glyph of font 1 or font 3 is drawn at 221 of 255, about 87%, even when the text color is fully opaque. Fonts 0 and 2 reach 255.
+
+## Boxes
+
+A box has no texture. Each pixel it covers gets the box color: solid if the alpha is 255, blended over what is behind it otherwise.
+
+## Sprites and previews
+
+| Property            | Value                                                              |
+| ------------------- | ------------------------------------------------------------------ |
+| Filter              | Linear. The client sets it before each sprite                      |
+| Mipmaps             | Not used. The filter the client sets is the one without mipmaps    |
+| Texture coordinates | From `1 / 1024` to `1 + 1 / 1024`, across and down                 |
+| Color               | The texel times the text color, channel by channel, alpha included |
+
+The texture coordinates are not 0 to 1. The game shifts every picture by 1/1024 of its own size.
+
+| Texture size | The shift in texels |
+| ------------ | ------------------- |
+| 64           | 1/16                |
+| 256          | 1/4                 |
+| 512          | 1/2                 |
+| 1024         | 1                   |
+
+A model preview is a texture of 256 by 256, so it is read a quarter of a texel off.
+
+## What is not settled
+
+### Half a pixel
+
+Direct3D 9, which the game draws with, counts a pixel's center as a whole coordinate. A browser's canvas and WebGL count it as a half. A rectangle at the same numbers therefore falls half a pixel differently, and a texture is filtered half a pixel differently.
+
+Whether the game's engine corrects for this before it hands its rectangles to Direct3D is not in any source read for this reference. The editor's renderer keeps the offset in one place, so that one screenshot can settle it.
+
+### Edges
+
+A box or a sprite ends where its fractional edge falls. Without antialiasing a pixel is either inside or outside. With multisampling switched on, the edge is smoothed. Which of the two a player sees depends on their settings. No measurement was made.
+
+### Blending of a sprite that follows a box
+
+The routine that draws a box switches off the blending that uses the alpha of the color, once it is done. The font code switches it back on each time it empties its buffer. The routine that draws a sprite sets neither.
+
+So what a sprite's tint alpha does may depend on what was drawn just before the sprite. The sources read for this reference do not show what the layer below does in that state.
+
+### The edge of a sheet
+
+The font code does not set how a texture is read past its own edge. This matters only for the last column and the last row of a sheet, within a texel of the edge.
+
+All four are listed in [Still unknown](unknowns.md).
+
+## A crisp view is an inspection mode
+
+Drawing the sheets with no filter, each texel a clean block, gives sharp pixel-art letters. No player ever sees that. The game always filters, and it almost never draws a glyph at its own size.
+
+The editor's normal view filters the way the game does, at the resolution the user picks. A crisp view is still useful, to see where a cell ends, how rectangles overlap or which texels a glyph samples. It is offered as a mode for looking closely, and is labeled as not being the game's look.
+
+The same goes the other way. Text drawn from an outline font, or smoothed by the browser, is cleaner than the game and is not what the player gets.
+
+## What the renderer does
+
+| Step           | Rule                                                                            |
+| -------------- | ------------------------------------------------------------------------------- |
+| Resolution     | Draw at the chosen screen size. Do not draw at 640 by 448 and scale the picture |
+| Positions      | Keep them fractional                                                            |
+| Glyph texture  | The part of the cell given in [Text](text.md), linear filter, no mipmaps        |
+| Glyph color    | The text color, with its alpha times the texel's alpha                          |
+| Sprite texture | The whole picture shifted by 1/1024, linear filter, no mipmaps                  |
+| Sprite color   | The texel times the text color                                                  |
+| Blending       | Source over, by alpha                                                           |
+
+## How this is known
+
+| Rule                                                     | Known from | Where                                                                                                                           |
+| -------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Rectangles are passed on as floats                       | source     | `gta-m` `font.cpp` (`PrintChar`), `sprite2d.cpp`                                                                                |
+| Glyphs are drawn with the linear filter                  | source     | `gta-m` `sprite2d.cpp` (`RenderVertexBuffer`); `gta-r` `Sprite2d.cpp`                                                           |
+| The sheets have one mip level and are flagged unfiltered | file       | `stock` `models/fonts.txd`, parsed                                                                                              |
+| The sheets are white, and their alpha levels             | file       | `stock` `models/fonts.txd`, decoded for this reference                                                                          |
+| Alpha blending in the 2D pass                            | source     | `gta-r` `app_game.cpp` (`Render2dStuff`); `gta-m` `hud.cpp`, `font.cpp` (`RenderFontBuffer`)                                    |
+| The scale figures at 1920 by 1080                        | derived    | From the glyph rectangle and the sampled part of the cell                                                                       |
+| A box is solid at alpha 255 and blended otherwise        | source     | `gta-m` `sprite2d.cpp` (`DrawRect`)                                                                                             |
+| Sprites are drawn with the linear filter                 | source     | `samp-r3` `ScriptAndTasks.cpp`; `samp-r5` `closure_textdraw_native_sprite.cpp`; `gta-r` `rwplcore.h` for the name of the filter |
+| Texture coordinates start at 1/1024                      | source     | `gta-m` `sprite2d.cpp` (`SetVertices`)                                                                                          |
+| The half pixel                                           | derived    | General knowledge of Direct3D 9, not read in these sources                                                                      |
+| Which routines switch blending by vertex alpha           | source     | `gta-m` `sprite2d.cpp` (`DrawRect`, `Draw`), `font.cpp` (`RenderFontBuffer`)                                                    |
+
+The keys in the last column are listed in [Sources](sources.md).
