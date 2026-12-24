@@ -1,8 +1,10 @@
+import type { ISnapCandidate } from "../../src/types/candidate.type.ts";
+
 import { describe, expect, it } from "vitest";
 
 import { EAxis } from "../../src/enums/axis.enum.ts";
 import { ESnapSource } from "../../src/enums/snap-source.enum.ts";
-import { toFrameCandidates, toGuideCandidates, toRectCandidates } from "../../src/helpers/candidate.helper.ts";
+import { createSnapTargets, toFrameCandidates, toGuideCandidates, toRectCandidates } from "../../src/helpers/candidate.helper.ts";
 
 
 
@@ -86,5 +88,104 @@ describe("toGuideCandidates", () => {
 
   it("should give nothing for no guides", () => {
     expect(toGuideCandidates([])).toEqual([]);
+  });
+});
+
+describe("createSnapTargets", () => {
+  /**
+   * @description
+   * Make a candidate from a guide, which is all a test of sorting needs
+   *
+   * @param id - The id of the guide
+   * @param axis - The axis the guide is on
+   * @param position - Where the guide is
+   * @returns The candidate
+   */
+  function toCandidate(id: string, axis: ISnapCandidate["axis"], position: number): ISnapCandidate {
+    return { axis, position, start: null, end: null, source: ESnapSource.GUIDE, id };
+  }
+
+  it("should sort the candidates of each axis by position", () => {
+    const targets = createSnapTargets([
+      toCandidate("a", EAxis.X, 300),
+      toCandidate("b", EAxis.Y, 40),
+      toCandidate("c", EAxis.X, -20),
+      toCandidate("d", EAxis.Y, 7.5),
+      toCandidate("e", EAxis.X, 100),
+    ]);
+
+    expect(targets.candidates.x.map(candidate => candidate.id)).toEqual(["c", "e", "a"]);
+    expect(targets.candidates.y.map(candidate => candidate.id)).toEqual(["d", "b"]);
+  });
+
+  it("should keep candidates at one position in the order given", () => {
+    const targets = createSnapTargets([
+      toCandidate("a", EAxis.X, 100),
+      toCandidate("b", EAxis.X, 50),
+      toCandidate("c", EAxis.X, 100),
+      toCandidate("d", EAxis.X, 100),
+    ]);
+
+    expect(targets.candidates.x.map(candidate => candidate.id)).toEqual(["b", "a", "c", "d"]);
+  });
+
+  it("should keep the candidates themselves, as they were given", () => {
+    const candidate = toCandidate("a", EAxis.X, 10);
+
+    expect(createSnapTargets([candidate]).candidates.x[0]).toBe(candidate);
+  });
+
+  it("should leave out a candidate whose position is not a finite number", () => {
+    const targets = createSnapTargets([
+      toCandidate("a", EAxis.X, Number.NaN),
+      toCandidate("b", EAxis.X, 5),
+      toCandidate("c", EAxis.X, Infinity),
+      toCandidate("d", EAxis.Y, -Infinity),
+    ]);
+
+    expect(targets.candidates.x.map(candidate => candidate.id)).toEqual(["b"]);
+    expect(targets.candidates.y).toEqual([]);
+  });
+
+  it("should sort the neighbors by where they start on each axis", () => {
+    const left = { x: 0, y: 50, width: 10, height: 10 };
+    const middle = { x: 20, y: 0, width: 10, height: 10 };
+    const right = { x: 40, y: 25, width: 10, height: 10 };
+    const targets = createSnapTargets([], [right, left, middle]);
+
+    expect(targets.neighbors.x).toEqual([left, middle, right]);
+    expect(targets.neighbors.y).toEqual([middle, right, left]);
+  });
+
+  it("should leave out a neighbor with a number that is not finite", () => {
+    const neighbor = { x: 0, y: 0, width: 10, height: 10 };
+    const targets = createSnapTargets([], [
+      { ...neighbor, x: Number.NaN },
+      { ...neighbor, y: Infinity },
+      neighbor,
+      { ...neighbor, width: -Infinity },
+      { ...neighbor, height: Number.NaN },
+    ]);
+
+    expect(targets.neighbors.x).toEqual([neighbor]);
+    expect(targets.neighbors.y).toEqual([neighbor]);
+  });
+
+  it("should have no neighbors when it is given none", () => {
+    const targets = createSnapTargets(toFrameCandidates({ x: 0, y: 0, width: 640, height: 448 }));
+
+    expect(targets.candidates.x.map(candidate => candidate.position)).toEqual([0, 320, 640]);
+    expect(targets.candidates.y.map(candidate => candidate.position)).toEqual([0, 224, 448]);
+    expect(targets.neighbors).toEqual({ x: [], y: [] });
+  });
+
+  it("should leave the lists it is given in the order they were in", () => {
+    const candidates = [toCandidate("a", EAxis.X, 300), toCandidate("b", EAxis.X, 100)];
+    const neighbors = [{ x: 40, y: 40, width: 1, height: 1 }, { x: 0, y: 0, width: 1, height: 1 }];
+
+    createSnapTargets(candidates, neighbors);
+
+    expect(candidates.map(candidate => candidate.id)).toEqual(["a", "b"]);
+    expect(neighbors.map(neighbor => neighbor.x)).toEqual([40, 0]);
   });
 });

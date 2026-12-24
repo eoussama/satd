@@ -1,7 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 
 import type { TAxis, TSnapSource } from "../enums/index.ts";
-import type { IGuide, IRect, ISnapCandidate } from "../types/index.ts";
+import type { IGuide, IRect, ISnapCandidate, ISnapTargets } from "../types/index.ts";
 
 import { EAxis, ESnapSource } from "../enums/index.ts";
 import { getCrossAxis } from "./axis.helper.ts";
@@ -61,4 +61,32 @@ export function toFrameCandidates(frame: IRect): Array<ISnapCandidate> {
  */
 export function toGuideCandidates(guides: ReadonlyArray<IGuide>): Array<ISnapCandidate> {
   return guides.map(guide => ({ axis: guide.axis, position: guide.position, start: null, end: null, source: ESnapSource.GUIDE, id: guide.id }));
+}
+
+/**
+ * @description
+ * Lay out what a rectangle can snap to, once, before it is moved or resized.
+ * The candidates are sorted by position and the neighbors by where they start, for each axis.
+ * A candidate or a neighbor with a number that is not finite is left out, since nothing can be near it.
+ *
+ * @param candidates - The candidates to snap to, whatever they come from
+ * @param neighbors - The other rectangles, which a moved one can be evenly spaced with
+ * @returns The candidates and the neighbors, sorted for each axis
+ */
+export function createSnapTargets(candidates: ReadonlyArray<ISnapCandidate>, neighbors: ReadonlyArray<IRect> = []): ISnapTargets {
+  const sorted = candidates
+    .filter(candidate => Number.isFinite(candidate.position))
+    .sort((one, other) => one.position - other.position);
+  const finite = neighbors.filter(rect => [rect.x, rect.y, rect.width, rect.height].every(Number.isFinite));
+
+  return {
+    candidates: {
+      [EAxis.X]: sorted.filter(candidate => candidate.axis === EAxis.X),
+      [EAxis.Y]: sorted.filter(candidate => candidate.axis === EAxis.Y),
+    },
+    neighbors: {
+      [EAxis.X]: [...finite].sort((one, other) => one.x - other.x),
+      [EAxis.Y]: [...finite].sort((one, other) => one.y - other.y),
+    },
+  };
 }
