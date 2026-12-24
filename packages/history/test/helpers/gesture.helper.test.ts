@@ -311,12 +311,12 @@ describe("cancelGesture", () => {
   it("should bring back what the gesture made the history forget", () => {
     const full = undo(record(record(createHistory("a", 2), "b"), "c"));
     const moved = drag(beginGesture(full), "d", "e");
-    const cancelled = cancelGesture(moved);
+    const canceled = cancelGesture(moved);
 
     expect(moved.future).toEqual([]);
-    expect(cancelled.past).toEqual(unlabeled("a"));
-    expect(cancelled.present.state).toBe("b");
-    expect(cancelled.future).toEqual(unlabeled("c"));
+    expect(canceled.past).toEqual(unlabeled("a"));
+    expect(canceled.present.state).toBe("b");
+    expect(canceled.future).toEqual(unlabeled("c"));
   });
 
   it("should let a run of merged changes go on", () => {
@@ -329,10 +329,10 @@ describe("cancelGesture", () => {
 
   it("should change nothing when no gesture is open", () => {
     const history = historyAt(["a"], "b");
-    const cancelled = cancelGesture(drag(beginGesture(history), "c"));
+    const canceled = cancelGesture(drag(beginGesture(history), "c"));
 
     expect(cancelGesture(history)).toBe(history);
-    expect(cancelGesture(cancelled)).toBe(cancelled);
+    expect(cancelGesture(canceled)).toBe(canceled);
   });
 
   it("should leave the history it is given as it was", () => {

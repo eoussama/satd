@@ -36,7 +36,7 @@ export interface IHistoryGesture<T> {
   /**
    * @description
    * The history as it was when the gesture began.
-   * Cancelling the gesture goes back to it, and so does committing a gesture that ends where it began.
+   * Canceling the gesture goes back to it, and so does committing a gesture that ends where it began.
    */
   readonly origin: IHistory<T>;
 

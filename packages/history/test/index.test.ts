@@ -113,7 +113,7 @@ describe("the history", () => {
     expect(moved.present.state[0]).not.toBe(start[0]);
   });
 
-  it("should be back at the very history a gesture began in when the gesture is cancelled or ends where it began", () => {
+  it("should be back at the very history a gesture began in when the gesture is canceled or ends where it began", () => {
     const start: TBoxes = [{ id: "a", x: 0 }];
     const session = history.undo(history.record(history.createHistory(start), moveBox(start, "a", 5), { label: "Move" }));
     const dragged = history.updateGesture(history.beginGesture(session, "Move"), moveBox(start, "a", 9));
