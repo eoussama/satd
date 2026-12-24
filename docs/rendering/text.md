@@ -127,7 +127,7 @@ Any other `id` is its own slot. So in fonts 2 and 3 the punctuation that is not 
 
 ### Slot 208
 
-Slot 208 does not exist on the sheet. Only the exclamation mark of font 3 maps to it. For that one case the game draws slot 0 of `font1`, which holds font 3's exclamation mark where a space would be, and moves the pen by the width the table gives for slot 208, which is 10.
+Slot 208 does not exist on the sheet. The remap sends only the exclamation mark of font 3 to it. For that one case the game draws slot 0 of `font1`, which holds font 3's exclamation mark where a space would be, and moves the pen by the width the table gives for slot 208, which is 10. The glyph is drawn in the tall rectangle, `20 * Sy` high, because the game has already turned the slot into 0 when it picks the height.
 
 One of the sources treats slot 208 as a blank and draws nothing for it. The decompilation that matches the original bytes draws slot 0, and the stock sheet has the glyph waiting there.
 

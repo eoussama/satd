@@ -57,7 +57,7 @@ Before an entry is written, the font code makes two tests, in this order.
 
 Then the entry is written.
 
-Emptying the buffer draws its entries in the order they were written, and leaves it empty.
+Emptying the buffer draws its entries in the order they were written, and leaves it empty. One thing is drawn out of that order: a button token is drawn the moment its entry is reached, while the glyphs are drawn together at the end, so a button lies under every glyph of the same emptying. See [Inline tokens](tokens.md).
 
 The buffer is empty when the TextDraws start, because the game's own 2D pass ends by emptying it.
 
