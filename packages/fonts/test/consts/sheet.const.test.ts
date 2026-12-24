@@ -7,7 +7,7 @@ import {
   CELL_INSET_RIGHT,
   CELL_INSET_TOP,
   CELL_WIDTH,
-  FIRST_SHORT_SLOT,
+  FIRST_SHORT_CELL,
   SHEET_COLUMNS,
   SHEET_ROWS,
   SHEET_SIZE,
@@ -36,9 +36,9 @@ describe("the sheet", () => {
     expect(SHEET_ROWS).toBe(SHEET_SIZE / CELL_HEIGHT);
   });
 
-  it("should start its short row at slot 192 and end it at the last slot", () => {
-    expect(FIRST_SHORT_SLOT).toBe(12 * SHEET_COLUMNS);
-    expect(FIRST_SHORT_SLOT + SHEET_COLUMNS).toBe(SLOT_COUNT);
+  it("should start its short row at cell 192 and end it at the last cell", () => {
+    expect(FIRST_SHORT_CELL).toBe(12 * SHEET_COLUMNS);
+    expect(FIRST_SHORT_CELL + SHEET_COLUMNS).toBe(SLOT_COUNT);
   });
 
   it("should leave out of a cell what the game leaves out", () => {

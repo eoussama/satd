@@ -5,18 +5,18 @@ import { getCellHeight, getGlyphQuad, toTexels } from "../../src/helpers/sheet.h
 
 
 describe("getCellHeight", () => {
-  it("should return 40 for the slots of the twelve whole rows", () => {
+  it("should return 40 for the cells of the twelve whole rows", () => {
     expect(getCellHeight(0)).toBe(40);
     expect(getCellHeight(33)).toBe(40);
     expect(getCellHeight(191)).toBe(40);
   });
 
-  it("should return 32 for the slots of the short last row", () => {
+  it("should return 32 for the cells of the short last row", () => {
     expect(getCellHeight(192)).toBe(32);
     expect(getCellHeight(207)).toBe(32);
   });
 
-  it("should return 32 for the slots past the sheet, which the game draws as low", () => {
+  it("should return 32 for the numbers past the sheet, which the game draws as low", () => {
     expect(getCellHeight(208)).toBe(32);
     expect(getCellHeight(255)).toBe(32);
   });
@@ -52,7 +52,7 @@ describe("getGlyphQuad", () => {
     expect(quad.bottomRight).toBeCloseTo(12 / 12.8 + 0.063125, 7);
   });
 
-  it("should treat the last slot of a whole row and the first of the short row differently", () => {
+  it("should treat the last cell of a whole row and the first of the short row differently", () => {
     const whole = getGlyphQuad(191);
     const short = getGlyphQuad(192);
 
@@ -60,7 +60,7 @@ describe("getGlyphQuad", () => {
     expect(short.bottomLeft - short.top).toBeCloseTo(0.060025, 7);
   });
 
-  it("should place a slot past the sheet below its bottom edge, in the column its number gives", () => {
+  it("should place a number past the sheet below its bottom edge, in the column it gives", () => {
     const quad = getGlyphQuad(224);
 
     expect(quad.left).toBe(0);
@@ -71,8 +71,8 @@ describe("getGlyphQuad", () => {
   });
 
   it("should give numbers a 32-bit float holds, as the game's are", () => {
-    for (let slot = 0; slot < 256; slot++) {
-      for (const value of Object.values(getGlyphQuad(slot))) {
+    for (let cell = 0; cell < 256; cell++) {
+      for (const value of Object.values(getGlyphQuad(cell))) {
         expect(Math.fround(value)).toBe(value);
       }
     }

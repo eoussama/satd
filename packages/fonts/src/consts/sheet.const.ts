@@ -38,10 +38,10 @@ export const SHORT_CELL_HEIGHT = 32;
 
 /**
  * @description
- * The first slot of the short last row.
+ * The first cell of the short last row.
  * From it on, the game draws a glyph in a rectangle as high as a short cell.
  */
-export const FIRST_SHORT_SLOT = 192;
+export const FIRST_SHORT_CELL = 192;
 
 /**
  * @description

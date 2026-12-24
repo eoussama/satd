@@ -6,7 +6,7 @@ import {
   CELL_INSET_RIGHT,
   CELL_INSET_TOP,
   CELL_WIDTH,
-  FIRST_SHORT_SLOT,
+  FIRST_SHORT_CELL,
   SHEET_COLUMNS,
   SHEET_ROWS,
   SHEET_SIZE,
@@ -44,32 +44,34 @@ function add(a: number, b: number): number {
 
 /**
  * @description
- * Tell how high the cell of a slot is, in texels of a stock sheet.
+ * Tell how high a cell is, in texels of a stock sheet.
  * The glyph's rectangle on the screen follows it: the game draws a glyph of the short last row,
- * and of any slot past it, in a rectangle that is lower by as much.
+ * and of any number past it, in a rectangle that is lower by as much.
  *
- * @param slot - The slot of the cell, from 0 to 255
- * @returns 40 for a slot below 192, 32 from there on
+ * @param cell - The cell a glyph draws, from 0 to 255
+ * @returns 40 for a cell below 192, 32 from there on
  */
-export function getCellHeight(slot: number): number {
-  return slot < FIRST_SHORT_SLOT ? CELL_HEIGHT : SHORT_CELL_HEIGHT;
+export function getCellHeight(cell: number): number {
+  return cell < FIRST_SHORT_CELL ? CELL_HEIGHT : SHORT_CELL_HEIGHT;
 }
 
 /**
  * @description
- * Find the part of a sheet the game samples for the glyph of a slot, as fractions of the sheet:
+ * Find the part of a sheet the game samples for a glyph, as fractions of the sheet:
  * from 0 at its left and top edges to 1 at its right and bottom ones.
  * It is a little less than the cell, since the game leaves a margin out at three of its edges.
  * The numbers are worked out in 32-bit floats and in the game's order, so they are the game's to the last digit.
- * A slot from 208 on has no cell: what the game samples for it lies below the sheet.
+ * A number from 208 on is no cell of the sheet: what the game samples for it lies below the sheet.
+ * It is the cell a glyph draws that is asked for, which is not the slot its width is read at
+ * for the exclamation mark of font 3.
  *
- * @param slot - The slot of the glyph, from 0 to 255
+ * @param cell - The cell the glyph draws, from 0 to 255
  * @returns The sampled part of the sheet, as fractions of its width and its height
  */
-export function getGlyphQuad(slot: number): IGlyphQuad {
-  const isShort = slot >= FIRST_SHORT_SLOT;
-  const left = (slot % SHEET_COLUMNS) / SHEET_COLUMNS;
-  const start = Math.fround(Math.floor(slot / SHEET_COLUMNS) / SHEET_ROWS);
+export function getGlyphQuad(cell: number): IGlyphQuad {
+  const isShort = cell >= FIRST_SHORT_CELL;
+  const left = (cell % SHEET_COLUMNS) / SHEET_COLUMNS;
+  const start = Math.fround(Math.floor(cell / SHEET_COLUMNS) / SHEET_ROWS);
   const end = add(start, CELL_V);
 
   return {
