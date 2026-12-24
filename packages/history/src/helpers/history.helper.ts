@@ -145,3 +145,18 @@ export function undoLabel(history: IHistory<unknown>): TNullable<string> {
 export function redoLabel(history: IHistory<unknown>): TNullable<string> {
   return history.future[0]?.label ?? null;
 }
+
+/**
+ * @description
+ * Forget every step of a history, and keep its present and its limit
+ *
+ * @param history - The history to clear
+ * @returns The history with nothing to undo or redo, or the same history when it already has nothing
+ */
+export function clearHistory<T>(history: IHistory<T>): IHistory<T> {
+  if (!canUndo(history) && !canRedo(history)) {
+    return history;
+  }
+
+  return { ...history, past: [], future: [] };
+}

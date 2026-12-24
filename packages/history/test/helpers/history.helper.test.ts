@@ -3,7 +3,7 @@ import type { IHistory, IHistoryEntry } from "../../src/types/history.type.ts";
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_HISTORY_LIMIT } from "../../src/consts/history.const.ts";
-import { canRedo, canUndo, createHistory, jumpTo, record, redo, redoLabel, undo, undoLabel } from "../../src/helpers/history.helper.ts";
+import { canRedo, canUndo, clearHistory, createHistory, jumpTo, record, redo, redoLabel, undo, undoLabel } from "../../src/helpers/history.helper.ts";
 
 
 
@@ -341,5 +341,37 @@ describe("redoLabel", () => {
   it("should be null when there is nothing to redo", () => {
     expect(redoLabel(createHistory("a"))).toBeNull();
     expect(redoLabel(record(createHistory("a"), "b", { label: "Move" }))).toBeNull();
+  });
+});
+
+describe("clearHistory", () => {
+  it("should forget what came before the present and what was undone", () => {
+    expect(clearHistory(historyAt(["a", "b"], "c", ["d"]))).toEqual(historyAt([], "c"));
+    expect(clearHistory(historyAt(["a"], "b"))).toEqual(historyAt([], "b"));
+    expect(clearHistory(historyAt([], "a", ["b"]))).toEqual(historyAt([], "a"));
+  });
+
+  it("should keep the present as it is, and the limit", () => {
+    const history = undo(record(record(createHistory("a", 5), "b", { label: "Move" }), "c"));
+    const cleared = clearHistory(history);
+
+    expect(cleared.present).toBe(history.present);
+    expect(cleared.limit).toBe(5);
+  });
+
+  it("should change nothing when there is nothing to forget", () => {
+    const history = createHistory("a");
+    const cleared = clearHistory(historyAt(["a"], "b", ["c"]));
+
+    expect(clearHistory(history)).toBe(history);
+    expect(clearHistory(cleared)).toBe(cleared);
+  });
+
+  it("should leave the history it is given as it was", () => {
+    const history = historyAt(["a"], "b", ["c"]);
+
+    clearHistory(history);
+
+    expect(history).toEqual(historyAt(["a"], "b", ["c"]));
   });
 });
