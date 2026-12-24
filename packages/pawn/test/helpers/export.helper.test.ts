@@ -1,0 +1,703 @@
+import type { ITextDraw, TTextDrawInit } from "@satd/model";
+
+import type { TPawnExportInit } from "../../src/types/export.type.ts";
+
+import { createTextDraw, EAlignment, EFont, EScope, ESeverity } from "@satd/model";
+import { describe, expect, it } from "vitest";
+
+import { MAX_LINE_LENGTH } from "../../src/consts/export.const.ts";
+import { PAWN_NATIVES } from "../../src/consts/native.const.ts";
+import { EAccentStyle } from "../../src/enums/accent-style.enum.ts";
+import { EPawnArgument } from "../../src/enums/argument.enum.ts";
+import { EColorStyle } from "../../src/enums/color-style.enum.ts";
+import { EFloatStyle } from "../../src/enums/float-style.enum.ts";
+import { EPawnIssueCode } from "../../src/enums/issue-code.enum.ts";
+import { ELineEnding } from "../../src/enums/line-ending.enum.ts";
+import { EPawnProperty } from "../../src/enums/property.enum.ts";
+import { ESetterPolicy } from "../../src/enums/setter-policy.enum.ts";
+import { EPawnTarget } from "../../src/enums/target.enum.ts";
+import { EVariableShape } from "../../src/enums/variable-shape.enum.ts";
+import { exportPawn } from "../../src/helpers/export.helper.ts";
+import { isPawnName } from "../../src/helpers/name.helper.ts";
+
+
+
+/**
+ * @description
+ * Make a TextDraw named after its id
+ *
+ * @param id - The id and the name of the TextDraw
+ * @param init - Whatever differs from the defaults
+ * @returns The TextDraw
+ */
+function make(id: string, init: Partial<TTextDrawInit> = {}): ITextDraw {
+  return createTextDraw({ id, name: id, ...init });
+}
+
+/**
+ * @description
+ * Export TextDraws and give the lines of the code, without the empty one the last line ending leaves
+ *
+ * @param textdraws - The TextDraws to export
+ * @param init - Whatever differs from the default options
+ * @returns The lines of the code
+ */
+function lines(textdraws: ReadonlyArray<ITextDraw>, init: TPawnExportInit = {}): Array<string> {
+  return exportPawn(textdraws, init).code.split("\n").slice(0, -1);
+}
+
+/**
+ * @description
+ * The score of the scripting reference's example, the same per-player TextDraw written for each server
+ */
+const SCORE = make("score", {
+  scope: EScope.PLAYER,
+  text: "Score",
+  position: { x: 320, y: 400 },
+  letterSize: { x: 0.3, y: 1.2 },
+  textSize: { x: 20, y: 200 },
+  alignment: EAlignment.CENTER,
+  color: 0xFFFFFFFF,
+  useBox: true,
+  boxColor: 0x00000080,
+  shadow: 0,
+  outline: 1,
+});
+
+/**
+ * @description
+ * The setters the reference's example writes out, in its order
+ */
+const WRITTEN_OUT = [
+  EPawnProperty.LETTER_SIZE,
+  EPawnProperty.TEXT_SIZE,
+  EPawnProperty.ALIGNMENT,
+  EPawnProperty.COLOR,
+  EPawnProperty.USE_BOX,
+  EPawnProperty.BOX_COLOR,
+  EPawnProperty.SHADOW,
+  EPawnProperty.OUTLINE,
+  EPawnProperty.BACKGROUND_COLOR,
+  EPawnProperty.FONT,
+  EPawnProperty.PROPORTIONAL,
+];
+
+describe("exportPawn", () => {
+  describe("the two targets", () => {
+    const options: TPawnExportInit = { variables: EVariableShape.ARRAY, playerArray: "hud", explicit: { score: WRITTEN_OUT, other: [] } };
+    const textdraws = [SCORE, make("other", { scope: EScope.PLAYER })];
+
+    it("should write the reference's example for the SA-MP includes", () => {
+      expect(lines(textdraws, { ...options, target: EPawnTarget.SAMP }).slice(0, 14)).toEqual([
+        "new PlayerText:hud[MAX_PLAYERS][2];",
+        "",
+        "hud[playerid][0] = CreatePlayerTextDraw(playerid, 320.0, 400.0, \"Score\");",
+        "PlayerTextDrawLetterSize(playerid, hud[playerid][0], 0.3, 1.2);",
+        "PlayerTextDrawTextSize(playerid, hud[playerid][0], 20.0, 200.0);",
+        "PlayerTextDrawAlignment(playerid, hud[playerid][0], 2);",
+        "PlayerTextDrawColor(playerid, hud[playerid][0], 0xFFFFFFFF);",
+        "PlayerTextDrawUseBox(playerid, hud[playerid][0], 1);",
+        "PlayerTextDrawBoxColor(playerid, hud[playerid][0], 0x00000080);",
+        "PlayerTextDrawSetShadow(playerid, hud[playerid][0], 0);",
+        "PlayerTextDrawSetOutline(playerid, hud[playerid][0], 1);",
+        "PlayerTextDrawBackgroundColor(playerid, hud[playerid][0], 0x000000FF);",
+        "PlayerTextDrawFont(playerid, hud[playerid][0], 1);",
+        "PlayerTextDrawSetProportional(playerid, hud[playerid][0], 1);",
+      ]);
+    });
+
+    it("should write the reference's example for open.mp, where seven of the twelve calls differ", () => {
+      const samp = lines(textdraws, { ...options, target: EPawnTarget.SAMP }).slice(2, 14);
+      const openMp = lines(textdraws, { ...options, target: EPawnTarget.OPEN_MP }).slice(2, 14);
+
+      expect(openMp).toEqual([
+        "hud[playerid][0] = CreatePlayerTextDraw(playerid, 320.0, 400.0, \"Score\");",
+        "PlayerTextDrawLetterSize(playerid, hud[playerid][0], 0.3, 1.2);",
+        "PlayerTextDrawTextSize(playerid, hud[playerid][0], 20.0, 200.0);",
+        "PlayerTextDrawAlignment(playerid, hud[playerid][0], TEXT_DRAW_ALIGN_CENTER);",
+        "PlayerTextDrawColour(playerid, hud[playerid][0], 0xFFFFFFFF);",
+        "PlayerTextDrawUseBox(playerid, hud[playerid][0], true);",
+        "PlayerTextDrawBoxColour(playerid, hud[playerid][0], 0x00000080);",
+        "PlayerTextDrawSetShadow(playerid, hud[playerid][0], 0);",
+        "PlayerTextDrawSetOutline(playerid, hud[playerid][0], 1);",
+        "PlayerTextDrawBackgroundColour(playerid, hud[playerid][0], 0x000000FF);",
+        "PlayerTextDrawFont(playerid, hud[playerid][0], TEXT_DRAW_FONT_1);",
+        "PlayerTextDrawSetProportional(playerid, hud[playerid][0], true);",
+      ]);
+      expect(openMp.filter((line, index) => line !== samp[index])).toHaveLength(7);
+    });
+
+    it("should leave out the three setters of the example whose value is the engine's default, and no other", () => {
+      const all = lines([SCORE], { explicit: { score: WRITTEN_OUT } });
+      const changed = lines([SCORE]);
+
+      expect(all.filter(line => !changed.includes(line)).map(line => /^\w+/.exec(line)?.[0])).toEqual([
+        "PlayerTextDrawBackgroundColour",
+        "PlayerTextDrawFont",
+        "PlayerTextDrawSetProportional",
+      ]);
+    });
+
+    it("should write for open.mp when no target is asked for", () => {
+      expect(exportPawn([SCORE]).code).toBe(exportPawn([SCORE], { target: EPawnTarget.OPEN_MP }).code);
+    });
+
+    it("should call only functions the target has, under names its compiler keeps whole", () => {
+      const textdraws = [make("a", { font: EFont.PREVIEW }), make("b", { scope: EScope.PLAYER, font: EFont.PREVIEW })];
+      const called = (target: "samp" | "open.mp"): Array<string> => [...exportPawn(textdraws, { target, setters: ESetterPolicy.ALL, functions: true }).code.matchAll(/\b(\w*TextDraw\w*)\(/g)].map(match => match[1] ?? "").filter(name => !/^(?:Create|Show|Hide)(?:Global|Player)TextDraws$/.test(name));
+
+      expect(called(EPawnTarget.SAMP).every(name => name in PAWN_NATIVES && name.length <= 31 && !/Colour|SetPos/.test(name))).toBe(true);
+      expect(called(EPawnTarget.OPEN_MP).every(name => name in PAWN_NATIVES && !/Color|VehCol/.test(name))).toBe(true);
+      expect(called(EPawnTarget.OPEN_MP)).toContain("PlayerTextDrawSetPreviewVehicleColours");
+      expect(called(EPawnTarget.SAMP)).toContain("PlayerTextDrawSetPreviewVehCol");
+    });
+  });
+
+  describe("the setters", () => {
+    it("should write nothing but the create for a TextDraw that has the engine's defaults", () => {
+      expect(lines([make("td", { text: "Hello", position: { x: 10, y: 20 } })])).toEqual([
+        "new Text:td;",
+        "",
+        "td = TextDrawCreate(10.0, 20.0, \"Hello\");",
+      ]);
+    });
+
+    it("should write a setter whose value is 0 or false when that is not the engine's default", () => {
+      const code = exportPawn([make("td", { shadow: 0, proportional: false, textSize: { x: 0, y: 0 }, color: 0, backgroundColor: 0, boxColor: 0, letterSize: { x: 0, y: 0 } })]).code;
+
+      expect(code).toContain("TextDrawSetShadow(td, 0);");
+      expect(code).toContain("TextDrawSetProportional(td, false);");
+      expect(code).toContain("TextDrawTextSize(td, 0.0, 0.0);");
+      expect(code).toContain("TextDrawColour(td, 0x00000000);");
+      expect(code).toContain("TextDrawBackgroundColour(td, 0x00000000);");
+      expect(code).toContain("TextDrawBoxColour(td, 0x00000000);");
+      expect(code).toContain("TextDrawLetterSize(td, 0.0, 0.0);");
+    });
+
+    it("should leave out a setter whose value is 0 or false when that is the engine's default", () => {
+      const code = exportPawn([make("td", { outline: 0, useBox: false, selectable: false })]).code;
+
+      expect(code).not.toMatch(/SetOutline|UseBox|SetSelectable/);
+    });
+
+    it("should take a float for the default when it is the same float32, however it was typed", () => {
+      expect(exportPawn([make("td", { letterSize: { x: Math.fround(0.48), y: Math.fround(1.12) } })]).code).not.toContain("LetterSize");
+      expect(exportPawn([make("td", { letterSize: { x: 0.479999, y: 1.12 } })]).code).toContain("TextDrawLetterSize(td, 0.479999, 1.12);");
+    });
+
+    it("should write a setter when one of its two values differs", () => {
+      expect(exportPawn([make("td", { letterSize: { x: 0.48, y: 2 } })]).code).toContain("TextDrawLetterSize(td, 0.48, 2.0);");
+      expect(exportPawn([make("td", { preview: { zoom: 2 }, font: EFont.PREVIEW })]).code).toContain("TextDrawSetPreviewRot(td, 0.0, 0.0, 0.0, 2.0);");
+    });
+
+    it("should write the setters in the usual order", () => {
+      const code = lines([make("td", { selectable: true, proportional: false, font: EFont.MENU, backgroundColor: 1, outline: 1, shadow: 1, boxColor: 1, useBox: true, color: 1, alignment: EAlignment.RIGHT, textSize: { x: 1, y: 1 }, letterSize: { x: 1, y: 1 } })]);
+
+      expect(code.slice(3).map(line => /^TextDraw(\w+)/.exec(line)?.[1])).toEqual([
+        "LetterSize",
+        "TextSize",
+        "Alignment",
+        "Colour",
+        "UseBox",
+        "BoxColour",
+        "SetShadow",
+        "SetOutline",
+        "BackgroundColour",
+        "Font",
+        "SetProportional",
+        "SetSelectable",
+      ]);
+    });
+
+    it("should write every setter a text reads when all are asked for, and none of a model preview's", () => {
+      const code = lines([make("td")], { setters: ESetterPolicy.ALL });
+
+      expect(code).toHaveLength(15);
+      expect(code.join("\n")).not.toContain("Preview");
+      expect(code).toContain("TextDrawAlignment(td, TEXT_DRAW_ALIGN_LEFT);");
+      expect(code).toContain("TextDrawSetSelectable(td, false);");
+    });
+
+    it("should write for a sprite only what the game reads of one", () => {
+      const sprite = make("td", { font: EFont.SPRITE, text: "hud:radar_impound", letterSize: { x: 1, y: 1 }, useBox: true, shadow: 0, outline: 2, alignment: EAlignment.CENTER, proportional: false, backgroundColor: 5, boxColor: 5, preview: { model: 411 } });
+
+      expect(lines([sprite], { setters: ESetterPolicy.ALL }).slice(2)).toEqual([
+        "td = TextDrawCreate(0.0, 0.0, \"hud:radar_impound\");",
+        "TextDrawTextSize(td, 1280.0, 1280.0);",
+        "TextDrawColour(td, 0xE1E1E1FF);",
+        "TextDrawFont(td, TEXT_DRAW_FONT_SPRITE_DRAW);",
+        "TextDrawSetSelectable(td, false);",
+      ]);
+      expect(lines([sprite]).slice(2)).toEqual([
+        "td = TextDrawCreate(0.0, 0.0, \"hud:radar_impound\");",
+        "TextDrawFont(td, TEXT_DRAW_FONT_SPRITE_DRAW);",
+      ]);
+    });
+
+    it("should write for a model preview what the game reads of one, its three own setters last", () => {
+      const preview = make("td", { font: EFont.PREVIEW, useBox: true, shadow: 0, preview: { model: 411, rotation: { x: -16, y: 0, z: -55 }, zoom: 1.5, vehicleColors: [3, 6] } });
+
+      expect(lines([preview], { setters: ESetterPolicy.ALL }).slice(2)).toEqual([
+        "td = TextDrawCreate(0.0, 0.0, \"_\");",
+        "TextDrawTextSize(td, 1280.0, 1280.0);",
+        "TextDrawColour(td, 0xE1E1E1FF);",
+        "TextDrawBackgroundColour(td, 0x000000FF);",
+        "TextDrawFont(td, TEXT_DRAW_FONT_MODEL_PREVIEW);",
+        "TextDrawSetSelectable(td, false);",
+        "TextDrawSetPreviewModel(td, 411);",
+        "TextDrawSetPreviewRot(td, -16.0, 0.0, -55.0, 1.5);",
+        "TextDrawSetPreviewVehicleColours(td, 3, 6);",
+      ]);
+    });
+
+    it("should leave the preview setters of a text out even when their values are not the defaults", () => {
+      expect(exportPawn([make("td", { preview: { model: 411, zoom: 2, vehicleColors: [1, 1] } })]).code).not.toContain("Preview");
+    });
+
+    it("should write the text size of a selectable TextDraw that has no box", () => {
+      const code = exportPawn([make("td", { selectable: true, textSize: { x: 100, y: 20 } })]).code;
+
+      expect(code).toContain("TextDrawTextSize(td, 100.0, 20.0);");
+      expect(code).toContain("TextDrawSetSelectable(td, true);");
+      expect(code).not.toContain("UseBox");
+    });
+  });
+
+  describe("the setters asked for by name", () => {
+    it("should write them first and in the order given, whatever their values and the kind", () => {
+      const sprite = make("td", { font: EFont.SPRITE, textSize: { x: 16, y: 16 } });
+      const explicit = { td: [EPawnProperty.FONT, EPawnProperty.LETTER_SIZE, EPawnProperty.PREVIEW_MODEL] };
+
+      expect(lines([sprite], { explicit }).slice(3)).toEqual([
+        "TextDrawFont(td, TEXT_DRAW_FONT_SPRITE_DRAW);",
+        "TextDrawLetterSize(td, 0.48, 1.12);",
+        "TextDrawSetPreviewModel(td, 0);",
+        "TextDrawTextSize(td, 16.0, 16.0);",
+      ]);
+    });
+
+    it("should write a setter once, however often it is asked for", () => {
+      const code = lines([make("td")], { explicit: { td: [EPawnProperty.FONT, EPawnProperty.FONT] } });
+
+      expect(code.filter(line => line.includes("TextDrawFont"))).toHaveLength(1);
+    });
+
+    it("should pass over what is not a property, and over the ids of other TextDraws", () => {
+      const explicit = { td: ["nonsense" as "font"], other: [EPawnProperty.FONT] };
+
+      expect(lines([make("td")], { explicit })).toEqual(["new Text:td;", "", "td = TextDrawCreate(0.0, 0.0, \"_\");"]);
+    });
+  });
+
+  describe("the arguments written as they are given", () => {
+    it("should write the text given in the place of the value", () => {
+      const verbatim = { td: { [EPawnArgument.X]: "HUD_X + 12.0", [EPawnArgument.TEXT]: "GetTitle(playerid)", [EPawnArgument.LETTER_WIDTH]: "0.479999" } };
+
+      expect(lines([make("td", { position: { x: 1, y: 2 } })], { verbatim }).slice(2)).toEqual([
+        "td = TextDrawCreate(HUD_X + 12.0, 2.0, GetTitle(playerid));",
+        "TextDrawLetterSize(td, 0.479999, 1.12);",
+      ]);
+    });
+
+    it("should write the setter of such an argument even when the kind does not read it", () => {
+      const verbatim = { td: { [EPawnArgument.PREVIEW_MODEL]: "modelid" } };
+
+      expect(lines([make("td")], { verbatim })[3]).toBe("TextDrawSetPreviewModel(td, modelid);");
+    });
+
+    it("should report nothing of a value it does not write", () => {
+      const verbatim = { td: { [EPawnArgument.TEXT]: "title", [EPawnArgument.X]: "x", [EPawnArgument.SHADOW]: "size" } };
+      const textdraw = make("td", { text: "日本", position: { x: Number.NaN, y: 0 }, shadow: 1.5 });
+
+      expect(exportPawn([textdraw], { verbatim }).issues).toEqual([]);
+    });
+  });
+
+  describe("the variables", () => {
+    const textdraws = [make("gBox"), make("pScore", { scope: EScope.PLAYER }), make("gLogo"), make("pName", { scope: EScope.PLAYER })];
+
+    it("should give each TextDraw a variable of its own, one for each player for a per-player one", () => {
+      const code = lines(textdraws);
+
+      expect(code.slice(0, 5)).toEqual([
+        "new Text:gBox;",
+        "new PlayerText:pScore[MAX_PLAYERS];",
+        "new Text:gLogo;",
+        "new PlayerText:pName[MAX_PLAYERS];",
+        "",
+      ]);
+      expect(code.filter(line => line.includes("Create"))).toEqual([
+        "gBox = TextDrawCreate(0.0, 0.0, \"_\");",
+        "pScore[playerid] = CreatePlayerTextDraw(playerid, 0.0, 0.0, \"_\");",
+        "gLogo = TextDrawCreate(0.0, 0.0, \"_\");",
+        "pName[playerid] = CreatePlayerTextDraw(playerid, 0.0, 0.0, \"_\");",
+      ]);
+    });
+
+    it("should keep the TextDraws of each scope in an array when asked to, numbered in their order", () => {
+      const code = lines(textdraws, { variables: EVariableShape.ARRAY, globalArray: "Text_Global", playerArray: "Text_Player" });
+
+      expect(code.slice(0, 3)).toEqual([
+        "new Text:Text_Global[2];",
+        "new PlayerText:Text_Player[MAX_PLAYERS][2];",
+        "",
+      ]);
+      expect(code.filter(line => line.includes("Create"))).toEqual([
+        "Text_Global[0] = TextDrawCreate(0.0, 0.0, \"_\");",
+        "Text_Player[playerid][0] = CreatePlayerTextDraw(playerid, 0.0, 0.0, \"_\");",
+        "Text_Global[1] = TextDrawCreate(0.0, 0.0, \"_\");",
+        "Text_Player[playerid][1] = CreatePlayerTextDraw(playerid, 0.0, 0.0, \"_\");",
+      ]);
+    });
+
+    it("should declare only the array of a scope that has a TextDraw", () => {
+      expect(lines([make("a")], { variables: EVariableShape.ARRAY })[0]).toBe("new Text:GlobalTextDraws[1];");
+      expect(lines([make("a")], { variables: EVariableShape.ARRAY })[1]).toBe("");
+      expect(lines([make("a", { scope: EScope.PLAYER })], { variables: EVariableShape.ARRAY })[0]).toBe("new PlayerText:PlayerTextDraws[MAX_PLAYERS][1];");
+    });
+
+    it("should pass the handle to every setter", () => {
+      const code = lines([make("a", { scope: EScope.PLAYER, shadow: 0, outline: 1 })], { variables: EVariableShape.ARRAY, playerArray: "hud" });
+
+      expect(code.slice(3)).toEqual([
+        "PlayerTextDrawSetShadow(playerid, hud[playerid][0], 0);",
+        "PlayerTextDrawSetOutline(playerid, hud[playerid][0], 1);",
+      ]);
+    });
+
+    it("should leave the declarations out when asked to", () => {
+      expect(lines(textdraws, { declarations: false })[0]).toBe("gBox = TextDrawCreate(0.0, 0.0, \"_\");");
+      expect(exportPawn(textdraws, { declarations: false }).code).not.toContain("new ");
+    });
+
+    it("should make the names of the arrays valid and tell them apart", () => {
+      const code = exportPawn(textdraws, { variables: EVariableShape.ARRAY, globalArray: "my hud", playerArray: "my_hud" }).code;
+
+      expect(code).toContain("new Text:my_hud_2[2];");
+      expect(code).toContain("new PlayerText:my_hud[MAX_PLAYERS][2];");
+    });
+  });
+
+  describe("the names", () => {
+    it("should keep a name that is a valid symbol of its own", () => {
+      expect(exportPawn([make("gLogo"), make("Textdraw0")]).issues).toEqual([]);
+    });
+
+    it("should change a name that is not a valid symbol, and tell of it", () => {
+      const { code, issues } = exportPawn([createTextDraw({ id: "a", name: "my hud" }), createTextDraw({ id: "b", name: "9lives" }), createTextDraw({ id: "c", name: "" })]);
+
+      expect(code).toContain("new Text:my_hud;");
+      expect(code).toContain("new Text:_9lives;");
+      expect(code).toContain("new Text:TextDraw;");
+      expect(issues).toEqual([
+        { code: EPawnIssueCode.NAME_CHANGED, severity: ESeverity.WARNING, textdrawId: "a", range: null, message: "\"my hud\" is not a name a Pawn variable can have here. It is exported as my_hud." },
+        { code: EPawnIssueCode.NAME_CHANGED, severity: ESeverity.WARNING, textdrawId: "b", range: null, message: "\"9lives\" is not a name a Pawn variable can have here. It is exported as _9lives." },
+        { code: EPawnIssueCode.NAME_CHANGED, severity: ESeverity.WARNING, textdrawId: "c", range: null, message: "\"\" is not a name a Pawn variable can have here. It is exported as TextDraw." },
+      ]);
+    });
+
+    it("should number a name that a TextDraw before it has", () => {
+      const { code, issues } = exportPawn([createTextDraw({ id: "a", name: "hud" }), createTextDraw({ id: "b", name: "hud" })]);
+
+      expect(code).toContain("hud_2 = TextDrawCreate");
+      expect(issues.map(issue => issue.textdrawId)).toEqual(["b"]);
+    });
+
+    it("should keep clear of the names the code around it uses", () => {
+      const names = ["playerid", "MAX_PLAYERS", "TextDrawCreate", "TEXT_DRAW_FONT_1", "true", "CreateGlobalHud"];
+      const { code, issues } = exportPawn(names.map((name, index) => createTextDraw({ id: String(index), name })), { functions: true, functionName: "Hud" });
+
+      expect(issues).toHaveLength(6);
+
+      for (const name of names) {
+        expect(code).toContain(`new Text:${name}_2;`);
+      }
+    });
+
+    it("should leave a name the functions would take alone when there are no functions", () => {
+      expect(exportPawn([make("CreateGlobalTextDraws")]).issues).toEqual([]);
+    });
+
+    it("should not tell of a name when the TextDraws are kept in arrays", () => {
+      expect(exportPawn([createTextDraw({ id: "a", name: "my hud" })], { variables: EVariableShape.ARRAY }).issues).toEqual([]);
+    });
+
+    it("should always declare valid symbols", () => {
+      const names = ["", " ", "a b", "new", "1", "_", "ñ", "a".repeat(40), "a".repeat(40), "x", "x"];
+      const { code } = exportPawn(names.map((name, index) => createTextDraw({ id: String(index), name })));
+      const declared = [...code.matchAll(/new Text:(\S+);/g)].map(match => match[1] ?? "");
+
+      expect(declared).toHaveLength(11);
+      expect(new Set(declared).size).toBe(11);
+      expect(declared.every(isPawnName)).toBe(true);
+    });
+  });
+
+  describe("the functions", () => {
+    const textdraws = [make("gBox", { useBox: true }), make("pScore", { scope: EScope.PLAYER }), make("gLogo")];
+
+    it("should wrap the TextDraws of each scope in three functions, the global ones first", () => {
+      expect(lines(textdraws, { functions: true })).toEqual([
+        "new Text:gBox;",
+        "new PlayerText:pScore[MAX_PLAYERS];",
+        "new Text:gLogo;",
+        "",
+        "stock CreateGlobalTextDraws()",
+        "{",
+        "\tgBox = TextDrawCreate(0.0, 0.0, \"_\");",
+        "\tTextDrawUseBox(gBox, true);",
+        "",
+        "\tgLogo = TextDrawCreate(0.0, 0.0, \"_\");",
+        "}",
+        "",
+        "stock ShowGlobalTextDraws(playerid)",
+        "{",
+        "\tTextDrawShowForPlayer(playerid, gBox);",
+        "\tTextDrawShowForPlayer(playerid, gLogo);",
+        "}",
+        "",
+        "stock HideGlobalTextDraws(playerid)",
+        "{",
+        "\tTextDrawHideForPlayer(playerid, gBox);",
+        "\tTextDrawHideForPlayer(playerid, gLogo);",
+        "}",
+        "",
+        "stock CreatePlayerTextDraws(playerid)",
+        "{",
+        "\tpScore[playerid] = CreatePlayerTextDraw(playerid, 0.0, 0.0, \"_\");",
+        "}",
+        "",
+        "stock ShowPlayerTextDraws(playerid)",
+        "{",
+        "\tPlayerTextDrawShow(playerid, pScore[playerid]);",
+        "}",
+        "",
+        "stock HidePlayerTextDraws(playerid)",
+        "{",
+        "\tPlayerTextDrawHide(playerid, pScore[playerid]);",
+        "}",
+      ]);
+    });
+
+    it("should not create the global TextDraws in a function that takes a player", () => {
+      expect(exportPawn(textdraws, { functions: true }).code).toContain("stock CreateGlobalTextDraws()\n");
+    });
+
+    it("should write no function for a scope that has no TextDraw", () => {
+      const names = (scope: 0 | 1): Array<string> => [...exportPawn([make("a", { scope })], { functions: true }).code.matchAll(/stock (\w+)\(/g)].map(match => match[1] ?? "");
+
+      expect(names(EScope.GLOBAL)).toEqual(["CreateGlobalTextDraws", "ShowGlobalTextDraws", "HideGlobalTextDraws"]);
+      expect(names(EScope.PLAYER)).toEqual(["CreatePlayerTextDraws", "ShowPlayerTextDraws", "HidePlayerTextDraws"]);
+    });
+
+    it("should name the functions after what is asked", () => {
+      const code = exportPawn(textdraws, { functions: true, functionName: "Hud" }).code;
+
+      for (const name of ["CreateGlobalHud()", "ShowGlobalHud(playerid)", "HideGlobalHud(playerid)", "CreatePlayerHud(playerid)", "ShowPlayerHud(playerid)", "HidePlayerHud(playerid)"]) {
+        expect(code).toContain(`stock ${name}\n`);
+      }
+    });
+
+    it("should make the names of the functions valid symbols of 31 characters at most", () => {
+      const code = exportPawn(textdraws, { functions: true, functionName: "my very long speedometer name" }).code;
+      const names = [...code.matchAll(/stock (\w+)\(/g)].map(match => match[1] ?? "");
+
+      expect(names).toHaveLength(6);
+      expect(names.every(isPawnName)).toBe(true);
+      expect(names[0]).toBe("CreateGlobalmy_very_long_speedo");
+    });
+
+    it("should not name a function as one of the TextDraw functions is named", () => {
+      const code = exportPawn(textdraws, { functions: true, functionName: "TextDraw" }).code;
+
+      expect(code).toContain("stock CreatePlayerTextDraw_2(playerid)\n");
+      expect(code).toContain("stock CreateGlobalTextDraw()\n");
+    });
+
+    it("should start the lines of a function with what is asked", () => {
+      const code = lines([make("a")], { functions: true, indent: "    " });
+
+      expect(code[4]).toBe("    a = TextDrawCreate(0.0, 0.0, \"_\");");
+      expect(lines([make("a")], { indent: "    " })[2]).toBe("a = TextDrawCreate(0.0, 0.0, \"_\");");
+    });
+  });
+
+  describe("the values", () => {
+    it("should write every float with a point, in the style asked for", () => {
+      const textdraw = make("td", { position: { x: 317.8, y: 80 }, letterSize: { x: 0.48, y: 1.8 } });
+
+      expect(lines([textdraw])[2]).toBe("td = TextDrawCreate(317.8, 80.0, \"_\");");
+      expect(lines([textdraw], { floatStyle: EFloatStyle.CLASSIC }).slice(2)).toEqual([
+        "td = TextDrawCreate(317.799987, 80.000000, \"_\");",
+        "TextDrawLetterSize(td, 0.479999, 1.799999);",
+      ]);
+      expect(lines([textdraw], { floatStyle: EFloatStyle.FIXED }).slice(2)).toEqual([
+        "td = TextDrawCreate(317.800, 80.000, \"_\");",
+        "TextDrawLetterSize(td, 0.480, 1.800);",
+      ]);
+      expect(lines([textdraw], { floatStyle: EFloatStyle.FIXED, decimals: 1 })[2]).toBe("td = TextDrawCreate(317.8, 80.0, \"_\");");
+    });
+
+    it("should write a color as 0xRRGGBBAA or as the signed number a cell holds", () => {
+      const textdraw = make("td", { color: 0xFF0000FF, boxColor: 0xFFFFFFFF, backgroundColor: 0x00000096 });
+
+      expect(lines([textdraw]).slice(3)).toEqual([
+        "TextDrawColour(td, 0xFF0000FF);",
+        "TextDrawBoxColour(td, 0xFFFFFFFF);",
+        "TextDrawBackgroundColour(td, 0x00000096);",
+      ]);
+      expect(lines([textdraw], { colorStyle: EColorStyle.DECIMAL }).slice(3)).toEqual([
+        "TextDrawColour(td, -16776961);",
+        "TextDrawBoxColour(td, -1);",
+        "TextDrawBackgroundColour(td, 150);",
+      ]);
+    });
+
+    it("should write a switch as 1 and 0 for SA-MP and as true and false for open.mp", () => {
+      const textdraw = make("td", { useBox: true, proportional: false });
+
+      expect(lines([textdraw], { target: EPawnTarget.SAMP }).slice(3)).toEqual(["TextDrawUseBox(td, 1);", "TextDrawSetProportional(td, 0);"]);
+      expect(lines([textdraw]).slice(3)).toEqual(["TextDrawUseBox(td, true);", "TextDrawSetProportional(td, false);"]);
+    });
+
+    it("should write a font and an alignment as numbers for SA-MP and as named constants for open.mp", () => {
+      for (const font of Object.values(EFont)) {
+        expect(exportPawn([make("td", { font })], { target: EPawnTarget.SAMP, setters: ESetterPolicy.ALL }).code).toContain(`TextDrawFont(td, ${font});`);
+      }
+
+      expect(exportPawn([make("td", { font: EFont.GOTHIC })]).code).toContain("TextDrawFont(td, TEXT_DRAW_FONT_0);");
+      expect(exportPawn([make("td", { font: EFont.PRICEDOWN })]).code).toContain("TextDrawFont(td, TEXT_DRAW_FONT_3);");
+      expect(exportPawn([make("td", { alignment: EAlignment.RIGHT })]).code).toContain("TextDrawAlignment(td, TEXT_DRAW_ALIGN_RIGHT);");
+      expect(exportPawn([make("td", { alignment: EAlignment.RIGHT })], { target: EPawnTarget.SAMP }).code).toContain("TextDrawAlignment(td, 3);");
+    });
+
+    it("should write whole numbers without a point, a negative one with its sign", () => {
+      const textdraw = make("td", { font: EFont.PREVIEW, preview: { model: -1005, vehicleColors: [0, 126] }, shadow: -1 });
+
+      expect(lines([textdraw], { explicit: { td: [EPawnProperty.SHADOW] } }).slice(3)).toEqual([
+        "TextDrawSetShadow(td, -1);",
+        "TextDrawFont(td, TEXT_DRAW_FONT_MODEL_PREVIEW);",
+        "TextDrawSetPreviewModel(td, -1005);",
+        "TextDrawSetPreviewVehicleColours(td, 0, 126);",
+      ]);
+    });
+  });
+
+  describe("the text", () => {
+    it("should escape a quote and a backslash, and leave a percent sign and a tilde alone", () => {
+      expect(lines([make("td", { text: "say \"hi\" \\ 50% ~r~" })])[2]).toBe("td = TextDrawCreate(0.0, 0.0, \"say \\\"hi\\\" \\\\ 50% ~r~\");");
+    });
+
+    it("should write an accented letter as the escape of the game's byte for it", () => {
+      expect(lines([make("td", { text: "Camión ñ" })])[2]).toBe("td = TextDrawCreate(0.0, 0.0, \"Cami\\xA6;n \\xAE;\");");
+    });
+
+    it("should write an accented letter as the Windows-1252 character of that byte when asked to", () => {
+      expect(lines([make("td", { text: "Camión ñ é" })], { accents: EAccentStyle.RAW })[2]).toBe("td = TextDrawCreate(0.0, 0.0, \"Cami¦n ® ž\");");
+    });
+
+    it("should write a question mark for a character the game has no byte for, and tell which", () => {
+      const { code, issues } = exportPawn([make("td", { text: "São 日本 ã\n" })]);
+
+      expect(code).toContain("\"S?o ?? ??\"");
+      expect(issues).toEqual([{
+        code: EPawnIssueCode.UNENCODABLE_CHARACTER,
+        severity: ESeverity.ERROR,
+        textdrawId: "td",
+        range: null,
+        message: "The game has no byte for \"ã\", \"日\", \"本\", \"\\n\". A question mark is written in the place of each.",
+      }]);
+    });
+  });
+
+  describe("the numbers no code can hold", () => {
+    it("should write 0.0 for a float that is not finite, and tell of it", () => {
+      const { code, issues } = exportPawn([make("td", { position: { x: Number.NaN, y: Number.POSITIVE_INFINITY } })]);
+
+      expect(code).toContain("td = TextDrawCreate(0.0, 0.0, \"_\");");
+      expect(issues.map(issue => [issue.code, issue.severity, issue.message])).toEqual([
+        [EPawnIssueCode.INVALID_NUMBER, ESeverity.ERROR, "The value of position.x is NaN, which no float can hold. It is written as 0.0."],
+        [EPawnIssueCode.INVALID_NUMBER, ESeverity.ERROR, "The value of position.y is Infinity, which no float can hold. It is written as 0.0."],
+      ]);
+    });
+
+    it("should write a whole number for one that is not, and tell of it", () => {
+      const { code, issues } = exportPawn([make("td", { shadow: 1.5, outline: Number.NaN })], { explicit: { td: [EPawnProperty.SHADOW, EPawnProperty.OUTLINE] } });
+
+      expect(code).toContain("TextDrawSetShadow(td, 1);");
+      expect(code).toContain("TextDrawSetOutline(td, 0);");
+      expect(issues.map(issue => issue.message)).toEqual([
+        "The value of shadow is 1.5, which is not a whole number a cell can hold. It is written as 1.",
+        "The value of outline is NaN, which is not a whole number a cell can hold. It is written as 0.",
+      ]);
+    });
+
+    it("should write a color for a number that is not one, and tell of it", () => {
+      const { code, issues } = exportPawn([make("td", { color: -1, boxColor: 0x1FFFFFFFF, backgroundColor: 0.5 })]);
+
+      expect(code).toContain("TextDrawColour(td, 0xFFFFFFFF);");
+      expect(code).toContain("TextDrawBoxColour(td, 0xFFFFFFFF);");
+      expect(code).toContain("TextDrawBackgroundColour(td, 0x00000000);");
+      expect(issues.map(issue => issue.message)).toEqual([
+        "The value of color is -1, which is not a color. It is written as 0xFFFFFFFF.",
+        "The value of boxColor is 8589934591, which is not a color. It is written as 0xFFFFFFFF.",
+        "The value of backgroundColor is 0.5, which is not a color. It is written as 0x00000000.",
+      ]);
+    });
+  });
+
+  describe("the lines", () => {
+    it("should end every line the way asked, the last one included", () => {
+      const lf = exportPawn([make("td", { shadow: 0 })]).code;
+      const crlf = exportPawn([make("td", { shadow: 0 })], { lineEnding: ELineEnding.CRLF }).code;
+
+      expect(lf).toBe("new Text:td;\n\ntd = TextDrawCreate(0.0, 0.0, \"_\");\nTextDrawSetShadow(td, 0);\n");
+      expect(crlf).toBe(lf.replaceAll("\n", "\r\n"));
+    });
+
+    it("should leave an empty line between two TextDraws and after the declarations", () => {
+      expect(lines([make("a"), make("b")])).toEqual([
+        "new Text:a;",
+        "new Text:b;",
+        "",
+        "a = TextDrawCreate(0.0, 0.0, \"_\");",
+        "",
+        "b = TextDrawCreate(0.0, 0.0, \"_\");",
+      ]);
+    });
+
+    it("should write no code for no TextDraw", () => {
+      expect(exportPawn([])).toEqual({ code: "", issues: [] });
+      expect(exportPawn([], { functions: true, variables: EVariableShape.ARRAY })).toEqual({ code: "", issues: [] });
+    });
+
+    it("should tell of a line longer than the compiler reads, which only a text longer than the game takes makes", () => {
+      const long = make("td", { text: "é".repeat(820) });
+      const { issues } = exportPawn([long, make("short")]);
+
+      expect(issues).toEqual([{
+        code: EPawnIssueCode.LINE_TOO_LONG,
+        severity: ESeverity.ERROR,
+        textdrawId: "td",
+        range: null,
+        message: `A line is 4134 characters long, and the compiler reads ${MAX_LINE_LENGTH} of a line at most. Fewer escapes in the text make it shorter.`,
+      }]);
+      expect(exportPawn([long], { accents: EAccentStyle.RAW }).issues).toEqual([]);
+      expect(exportPawn([make("td", { text: "é".repeat(799) })]).issues).toEqual([]);
+    });
+
+    it("should count what a line inside a function starts with", () => {
+      const fits = make("td", { text: "a".repeat(MAX_LINE_LENGTH - "td = TextDrawCreate(0.0, 0.0, \"\");".length) });
+
+      expect(exportPawn([fits]).issues).toEqual([]);
+      expect(exportPawn([fits], { functions: true }).issues).toHaveLength(1);
+    });
+  });
+
+  it("should change nothing of what it is given", () => {
+    const textdraws = Object.freeze([Object.freeze(SCORE)]);
+    const init = Object.freeze({ explicit: Object.freeze({ score: Object.freeze([EPawnProperty.FONT]) }), verbatim: Object.freeze({ score: Object.freeze({ [EPawnArgument.X]: "x" }) }) });
+
+    expect(() => exportPawn(textdraws, init)).not.toThrow();
+  });
+});

@@ -84,6 +84,13 @@ const TEXT = toParameter(EPawnArgument.TEXT, EPawnType.STRING, ["text", "string"
 
 /**
  * @description
+ * What a function that creates a TextDraw takes, after the player if it is a per-player one:
+ * the position and the text
+ */
+export const CREATE_PARAMETERS: ReadonlyArray<IPawnParameter> = [...POSITION, TEXT];
+
+/**
+ * @description
  * The setters, in the order scripts and most editors write them in after a create
  */
 const SETTERS: ReadonlyArray<ISetter> = [
@@ -282,10 +289,10 @@ function toSetterNatives(setter: ISetter): Array<[string, IPawnNative]> {
  * The functions that only read a TextDraw are left out.
  */
 export const PAWN_NATIVES: Readonly<Record<string, IPawnNative>> = Object.fromEntries<IPawnNative>([
-  ["TextDrawCreate", toNative(EPawnCall.CREATE, EScope.GLOBAL, [...POSITION, TEXT])],
-  ["CreatePlayerTextDraw", toNative(EPawnCall.CREATE, EScope.PLAYER, [...POSITION, TEXT])],
-  ["CreateDynamicTextDraw", toNative(EPawnCall.CREATE, EScope.GLOBAL, [...POSITION, TEXT])],
-  ["CreateDynamicPlayerTextDraw", toNative(EPawnCall.CREATE, EScope.PLAYER, [...POSITION, TEXT])],
+  ["TextDrawCreate", toNative(EPawnCall.CREATE, EScope.GLOBAL, CREATE_PARAMETERS)],
+  ["CreatePlayerTextDraw", toNative(EPawnCall.CREATE, EScope.PLAYER, CREATE_PARAMETERS)],
+  ["CreateDynamicTextDraw", toNative(EPawnCall.CREATE, EScope.GLOBAL, CREATE_PARAMETERS)],
+  ["CreateDynamicPlayerTextDraw", toNative(EPawnCall.CREATE, EScope.PLAYER, CREATE_PARAMETERS)],
   ...SETTERS.flatMap(toSetterNatives),
   ["TextDrawSetString", toNative(EPawnCall.STRING, EScope.GLOBAL, [TEXT])],
   ["PlayerTextDrawSetString", toNative(EPawnCall.STRING, EScope.PLAYER, [TEXT])],
