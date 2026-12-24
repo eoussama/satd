@@ -297,7 +297,7 @@ The four characters are stored in order, so `DXT1` is the integer `0x31545844`. 
 | 4444         | 2               | A little-endian word: alpha in bits 12 to 15, red in bits 8 to 11, green in bits 4 to 7, blue in bits 0 to 3 |
 | Luminance 8  | 1               | One gray level, taken for red, green and blue                                                                |
 
-A channel of fewer than 8 bits is scaled to the range 0 to 255: four bits times 17, five and six bits by repeating their high bits as in a DXT block below, one bit to 0 or 255. A format without alpha is opaque. Only the first two rows occur in the stock files examined; the others are as another library reads them and were not compared with a file.
+A channel of fewer than 8 bits is scaled to the range 0 to 255: four bits times 17, five and six bits by repeating their high bits as in a DXT block below, one bit to 0 or 255. A format without alpha is opaque. Only the first two rows occur in the stock files examined, where both were read this way and matched another tool's pictures. The layouts of the other rows are as another library reads them and were not compared with a file; that library scales five bits by rounding, which differs from repeating the high bits by at most one level.
 
 With a palette, the data of a level is one byte per pixel, the number of a palette entry. The same library reads a 4-bit palette of depth 4 as two entries per byte, the high half first. An entry's alpha counts only when the texture is flagged as having alpha.
 
