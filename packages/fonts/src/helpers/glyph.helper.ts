@@ -1,6 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 
-import type { IFontSource, IGlyph, IRemapRange } from "../types/index.ts";
+import type { IFontData, IFontSource, IFontTable, IGlyph, IRemapRange } from "../types/index.ts";
 
 import { isDefined } from "@eoussama/core";
 import { EFont } from "@satd/model";
@@ -8,6 +8,7 @@ import { EFont } from "@satd/model";
 import {
   BLANK_SLOT,
   FIRST_GLYPH_BYTE,
+  FONT_RECORD_SIZE,
   LAST_MAIN_FONT_GLYPH_ID,
   MAIN_FONT_REMAP,
   PRICEDOWN_REMAP,
@@ -16,6 +17,7 @@ import {
   SUBFONT_REMAP,
   TILDE_BYTE,
   UNDERSCORE_SLOT,
+  UNPROPORTIONAL_SLOT,
 } from "../consts/index.ts";
 
 
@@ -52,6 +54,26 @@ function toSlot(source: IFontSource, id: number): number {
   const own = source.font === EFont.PRICEDOWN ? findSlot(PRICEDOWN_REMAP, id) : null;
 
   return own ?? findSlot(SUBFONT_REMAP, id) ?? id;
+}
+
+/**
+ * @description
+ * Read the byte the game keeps at a place of a table's record
+ *
+ * @param table - The table to read
+ * @param place - The place in its record, from 0 to 209
+ * @returns The value kept there, or null if the table has no width for that slot
+ */
+function readRecord(table: IFontTable, place: number): TNullable<number> {
+  if (place === REPLACEMENT_SPACE_SLOT) {
+    return table.replacementSpace;
+  }
+
+  if (place === UNPROPORTIONAL_SLOT) {
+    return table.unproportional;
+  }
+
+  return table.widths[place] ?? null;
 }
 
 /**
@@ -108,4 +130,32 @@ export function hasGlyph(source: IFontSource, byte: number): boolean {
   const { cell } = getGlyph(source, byte);
 
   return byte !== TILDE_BYTE && isDefined(cell) && cell < SLOT_COUNT;
+}
+
+/**
+ * @description
+ * Read the width of a glyph, which the pen moves by once it is multiplied by the scale of the letters.
+ * With proportional off it is the table's one unproportional width, whatever the glyph.
+ * With it on it is the byte the game keeps at the glyph's slot, and the game does not check the slot:
+ * slot 208 reads the replacement space value, slot 209 the unproportional width,
+ * and a slot from 210 on reads into what lies after the table.
+ * Only fonts 2 and 3 have such slots. After the first table lies the second, so font 2 reads the widths
+ * of the second table from its start. After the second lies memory that holds no font data,
+ * and what font 3 reads there cannot be told from the tables.
+ *
+ * @param data - The font data to read
+ * @param source - Where the font takes its glyphs from
+ * @param glyph - The glyph, as the font makes it of a byte
+ * @param proportional - Whether each glyph takes its own width
+ * @returns The width, or null where the game reads past both tables or the data has no width
+ */
+export function getGlyphWidth(data: IFontData, source: IFontSource, glyph: IGlyph, proportional: boolean): TNullable<number> {
+  if (!proportional) {
+    return data.tables[source.table].unproportional;
+  }
+
+  const place = source.table * FONT_RECORD_SIZE + glyph.slot;
+  const table: TNullable<IFontTable> = data.tables[Math.floor(place / FONT_RECORD_SIZE)] ?? null;
+
+  return isDefined(table) ? readRecord(table, place % FONT_RECORD_SIZE) : null;
 }

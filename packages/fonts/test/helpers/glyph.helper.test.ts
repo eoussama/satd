@@ -1,10 +1,11 @@
+import type { IFontData } from "../../src/types/font-data.type.ts";
 import type { IFontSource } from "../../src/types/font-source.type.ts";
 
 import { EFont } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { FONT_SOURCES } from "../../src/consts/font-source.const.ts";
-import { getGlyph, hasGlyph, toGlyphId } from "../../src/helpers/glyph.helper.ts";
+import { getGlyph, getGlyphWidth, hasGlyph, toGlyphId } from "../../src/helpers/glyph.helper.ts";
 
 
 
@@ -25,6 +26,17 @@ const SUBFONTS: ReadonlyArray<IFontSource> = [FONT_SOURCES[EFont.MENU], FONT_SOU
  * The four fonts
  */
 const FONTS: ReadonlyArray<IFontSource> = [...MAIN_FONTS, ...SUBFONTS];
+
+/**
+ * @description
+ * Font data with made-up widths: a slot's width is its number in the first table, and 1000 more in the second
+ */
+const DATA: IFontData = {
+  tables: [
+    { widths: Array.from({ length: 208 }, (_, slot) => slot), unproportional: 500, replacementSpace: 600 },
+    { widths: Array.from({ length: 208 }, (_, slot) => 1000 + slot), unproportional: 1500, replacementSpace: 1600 },
+  ],
+};
 
 /**
  * @description
@@ -296,5 +308,81 @@ describe("hasGlyph", () => {
   it("should return true for the exclamation mark of font 3, which is drawn from cell 0", () => {
     expect(hasGlyph(FONT_SOURCES[EFont.PRICEDOWN], byteOf("!"))).toBe(true);
     expect(hasGlyph(FONT_SOURCES[EFont.PRICEDOWN], 240)).toBe(true);
+  });
+});
+
+describe("getGlyphWidth", () => {
+  describe("with proportional on", () => {
+    it("should read the width of a glyph at its slot, in the table of its font", () => {
+      const byte = byteOf("A");
+
+      expect(getGlyphWidth(DATA, FONT_SOURCES[EFont.GOTHIC], getGlyph(FONT_SOURCES[EFont.GOTHIC], byte), true)).toBe(33);
+      expect(getGlyphWidth(DATA, FONT_SOURCES[EFont.SUBTITLES], getGlyph(FONT_SOURCES[EFont.SUBTITLES], byte), true)).toBe(1033);
+      expect(getGlyphWidth(DATA, FONT_SOURCES[EFont.MENU], getGlyph(FONT_SOURCES[EFont.MENU], byte), true)).toBe(155);
+      expect(getGlyphWidth(DATA, FONT_SOURCES[EFont.PRICEDOWN], getGlyph(FONT_SOURCES[EFont.PRICEDOWN], byte), true)).toBe(1155);
+    });
+
+    it("should move the pen by the width of slot 0 for a blank", () => {
+      for (const character of " _") {
+        expect(getGlyphWidth(DATA, FONT_SOURCES[EFont.GOTHIC], getGlyph(FONT_SOURCES[EFont.GOTHIC], byteOf(character)), true)).toBe(0);
+        expect(getGlyphWidth(DATA, FONT_SOURCES[EFont.PRICEDOWN], getGlyph(FONT_SOURCES[EFont.PRICEDOWN], byteOf(character)), true)).toBe(1000);
+      }
+    });
+
+    it("should read the last width of a table at slot 207", () => {
+      expect(getGlyphWidth(DATA, FONT_SOURCES[EFont.MENU], { slot: 207, cell: 207 }, true)).toBe(207);
+      expect(getGlyphWidth(DATA, FONT_SOURCES[EFont.PRICEDOWN], { slot: 207, cell: 207 }, true)).toBe(1207);
+    });
+
+    it("should read the replacement space value for the exclamation mark of font 3", () => {
+      const source = FONT_SOURCES[EFont.PRICEDOWN];
+
+      expect(getGlyphWidth(DATA, source, getGlyph(source, byteOf("!")), true)).toBe(1600);
+    });
+
+    it("should read the replacement space value at slot 208 and the unproportional width at slot 209", () => {
+      expect(getGlyphWidth(DATA, FONT_SOURCES[EFont.MENU], getGlyph(FONT_SOURCES[EFont.MENU], 240), true)).toBe(600);
+      expect(getGlyphWidth(DATA, FONT_SOURCES[EFont.MENU], getGlyph(FONT_SOURCES[EFont.MENU], 241), true)).toBe(500);
+      expect(getGlyphWidth(DATA, FONT_SOURCES[EFont.PRICEDOWN], getGlyph(FONT_SOURCES[EFont.PRICEDOWN], 241), true)).toBe(1500);
+    });
+
+    it("should read on into the second table for a slot past the end of the first", () => {
+      const source = FONT_SOURCES[EFont.MENU];
+
+      expect(getGlyphWidth(DATA, source, getGlyph(source, 242), true)).toBe(1000);
+      expect(getGlyphWidth(DATA, source, getGlyph(source, 0), true)).toBe(1014);
+      expect(getGlyphWidth(DATA, source, getGlyph(source, 31), true)).toBe(1045);
+    });
+
+    it("should return null for a slot past the end of the second table, where no font data lies", () => {
+      const source = FONT_SOURCES[EFont.PRICEDOWN];
+
+      expect(getGlyphWidth(DATA, source, getGlyph(source, 242), true)).toBeNull();
+      expect(getGlyphWidth(DATA, source, getGlyph(source, 0), true)).toBeNull();
+      expect(getGlyphWidth(DATA, source, getGlyph(source, 31), true)).toBeNull();
+    });
+
+    it("should return null where a table has no width for the slot", () => {
+      const empty: IFontData = { tables: [{ ...DATA.tables[0], widths: [] }, DATA.tables[1]] };
+
+      expect(getGlyphWidth(empty, FONT_SOURCES[EFont.GOTHIC], { slot: 33, cell: 33 }, true)).toBeNull();
+    });
+  });
+
+  describe("with proportional off", () => {
+    it("should give every glyph the unproportional width of its table", () => {
+      for (const byte of [byteOf("A"), byteOf("i"), byteOf(" "), byteOf("_"), 200]) {
+        expect(getGlyphWidth(DATA, FONT_SOURCES[EFont.GOTHIC], getGlyph(FONT_SOURCES[EFont.GOTHIC], byte), false)).toBe(500);
+        expect(getGlyphWidth(DATA, FONT_SOURCES[EFont.MENU], getGlyph(FONT_SOURCES[EFont.MENU], byte), false)).toBe(500);
+        expect(getGlyphWidth(DATA, FONT_SOURCES[EFont.SUBTITLES], getGlyph(FONT_SOURCES[EFont.SUBTITLES], byte), false)).toBe(1500);
+        expect(getGlyphWidth(DATA, FONT_SOURCES[EFont.PRICEDOWN], getGlyph(FONT_SOURCES[EFont.PRICEDOWN], byte), false)).toBe(1500);
+      }
+    });
+
+    it("should give it to a glyph whose slot is past both tables too", () => {
+      const source = FONT_SOURCES[EFont.PRICEDOWN];
+
+      expect(getGlyphWidth(DATA, source, getGlyph(source, 0), false)).toBe(1500);
+    });
   });
 });
