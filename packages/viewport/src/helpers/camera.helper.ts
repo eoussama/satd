@@ -70,6 +70,7 @@ export function zoomTo(camera: ICamera, zoom: number, anchor: IPoint): ICamera {
  * @description
  * Multiply the zoom of the camera by a factor, keeping the world point under a place on the screen under it.
  * A factor above 1 zooms in and one below 1 zooms out, as far as the limits.
+ * One that is not a number does not zoom.
  *
  * @param camera - The camera to zoom
  * @param factor - What the zoom is multiplied by
@@ -77,7 +78,7 @@ export function zoomTo(camera: ICamera, zoom: number, anchor: IPoint): ICamera {
  * @returns The zoomed camera
  */
 export function zoomBy(camera: ICamera, factor: number, anchor: IPoint): ICamera {
-  return zoomTo(camera, clampZoom(camera.zoom) * factor, anchor);
+  return zoomTo(camera, clampZoom(camera.zoom) * (Number.isNaN(factor) ? 1 : factor), anchor);
 }
 
 /**

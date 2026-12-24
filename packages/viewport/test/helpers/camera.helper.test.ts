@@ -255,6 +255,14 @@ describe("zoomBy", () => {
     expect(zoomBy({ x: 0, y: 0, zoom: 8 }, -3, { x: 0, y: 0 }).zoom).toBe(ZOOM_MIN);
   });
 
+  it("should not zoom for a factor that is not a number", () => {
+    for (const camera of CAMERAS) {
+      for (const anchor of ANCHORS) {
+        expect(zoomBy(camera, Number.NaN, anchor)).toEqual(camera);
+      }
+    }
+  });
+
   it("should not move a camera at a limit that is asked to go beyond it", () => {
     const smallest: ICamera = { x: 7.7, y: -3.3, zoom: ZOOM_MIN };
     const largest: ICamera = { x: 7.7, y: -3.3, zoom: ZOOM_MAX };
