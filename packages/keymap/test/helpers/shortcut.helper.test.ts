@@ -174,6 +174,13 @@ describe("parseShortcut", () => {
     }
   });
 
+  it("should refuse a letter that is not one from a to z, even one that becomes one in lower case", () => {
+    expect(refusal("mod+\u212A")).toBe("\"mod+\u212A\" is not a shortcut: \"\u212A\" is neither a modifier nor a key");
+    expect(refusal("\u212A")).toMatch(/is neither a modifier nor a key$/);
+    expect(refusal("bac\u212Aspace")).toMatch(/is neither a modifier nor a key$/);
+    expect(refusal("mod+\u0130")).toMatch(/is neither a modifier nor a key$/);
+  });
+
   it("should tell the first of two parts that are neither a modifier nor a key", () => {
     expect(refusal("ctrl+cmd+z")).toBe("\"ctrl+cmd+z\" is not a shortcut: \"ctrl\" is neither a modifier nor a key");
   });

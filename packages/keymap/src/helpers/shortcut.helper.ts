@@ -134,7 +134,8 @@ export function isSameShortcut(first: IShortcut, second: IShortcut): boolean {
  * @returns The shortcut, or an error that says why the text is not one
  */
 export function parseShortcut(text: string): TResult<Error, IShortcut> {
-  const parts = text.toLowerCase().split("+").map(part => part.trim());
+  // Only the letters from A to Z change case: lower case for the whole text would make a k of the Kelvin sign.
+  const parts = text.replace(/[A-Z]/g, letter => letter.toLowerCase()).split("+").map(part => part.trim());
   const modifiers = parts.filter(isModifier);
   const keys = parts.filter(part => !isModifier(part));
   const [key, ...others] = keys;
