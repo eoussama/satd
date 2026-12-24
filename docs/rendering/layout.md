@@ -110,7 +110,7 @@ There is one exception. `first` is cleared by any piece that is put on the line,
 
 The space after a word is added to `w` as soon as the word is placed. A line that ends because the next word did not fit therefore has a `w` that includes that last space.
 
-- Centered: such a line is centered with its space, so its letters sit half a space to the left of the last line's.
+- Centered: such a line is centered with its space, so its letters sit half a space to the left of where they would be centered.
 - Right aligned: such a line is moved right by one `space`, which makes up for it. Its letters end at `X`.
 
 A line ended by `~n~` right after a letter has no space at its end. Right aligned, it is still moved right by one `space`, so its letters end one `space` to the right of `X`. Writing a space before the `~n~` avoids that.

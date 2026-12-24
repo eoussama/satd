@@ -67,3 +67,21 @@ Every part ends with a table that says how each of its rules is known.
 | derived | Worked out from rules marked source or file. Not written anywhere as such, and not seen |
 
 Most rules are marked source. Very little of this reference was measured in the running game.
+
+## The rules in short
+
+Each line is a summary. The part it links to has the rule itself, with its exceptions.
+
+| What                  | In short                                                                                                                     | Part                                               |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| A position            | `X = x * W / 640` and `Y = y * H / 448`. The canvas is 640 by 448, stretched over the whole screen                           | [The canvas](rendering/canvas.md)                  |
+| A glyph               | A rectangle of `32 * letterX` by `10 * letterY` units, cut from a cell of 32 by 40 texels on one of two sheets               | [Text](rendering/text.md)                          |
+| The pen               | Moves by `(width + outline) * letterX` units after each byte, with the width from the game's tables                          | [Text](rendering/text.md)                          |
+| A line                | Starts `9 * letterY` units below the line before it                                                                          | [Text](rendering/text.md)                          |
+| Wrapping              | Left: at `sizeX`, a place on the canvas. Center: lines of at most `sizeY` units. Right: at an edge the TextDraw does not set | [Line breaking and alignment](rendering/layout.md) |
+| The box               | As wide as the wrap limit, as high as the lines, plus 4 pixels on every side                                                 | [The box](rendering/box.md)                        |
+| A shadow              | One copy of the line in the background color, `n` units to the right and down                                                | [Outline and shadow](rendering/outline-shadow.md)  |
+| An outline            | Eight copies around the line, and every glyph `n` wider. It replaces the shadow                                              | [Outline and shadow](rendering/outline-shadow.md)  |
+| A sprite or a preview | A rectangle of `sizeX` by `sizeY` units from the position, tinted by the text color                                          | [Sprites](rendering/sprites.md)                    |
+| What is on top        | The higher id, except that text is drawn later than boxes, sprites and previews                                              | [Draw order](rendering/order.md)                   |
+| The click area        | A rectangle from the position and the text size. Not the box, not the text                                                   | [The click area](rendering/selection.md)           |
