@@ -1,0 +1,99 @@
+# Still unknown
+
+Part of [How the game draws a TextDraw](../rendering.md).
+
+Almost every rule in this reference was read in code. Reading code says what the game is told to do. It does not show what comes out on a screen. This page lists the points that are open, and for each one the screenshot that would close it.
+
+## How to take a screenshot that counts
+
+- The original SA-MP 0.3.7 client, with its build noted, on an unmodified game with stock `fonts.txd` and `fonts.dat`.
+- Antialiasing off, the HUD on, a fixed resolution. Unless a row says otherwise: 1920 by 1080, where `sx = 3`.
+- One case in each picture, shown by a script that is kept with the picture.
+- With each picture: the script, the resolution and the client build.
+
+Each row below gives the values to script, what the code predicts, and what to look at.
+
+## Layout
+
+| Open point                                 | What to script                                                                                                   | What the code predicts                                                                                                     | What to look at                                                  |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| The box and the wrap of right aligned text | Right aligned at `x = 400`, box on, a text of one word. Three times, with `sizeX` at 0, 200 and 400              | All three boxes start off the left of the screen and end 4 pixels right of pixel 1200                                      | The left edge of each box                                        |
+| The same while an area name shows          | The same three, captured in the seconds after the player enters a new area and its name is on the screen         | The same as above, as long as the HUD was drawn on that frame                                                              | Whether any box now starts at pixel 536, which is `180 * sx - 4` |
+| A string that ends in a space              | On a server that does not trim: the text `Hello` and a space, box on                                             | No letters, and a box 8 pixels high                                                                                        | Whether `Hello` is drawn                                         |
+| A leading asterisk                         | The text `*Hello`, box on                                                                                        | Nothing at all                                                                                                             | Whether anything is drawn                                        |
+| Two tokens before a long word              | Left aligned at `x = 100` with `sizeX = 120`, box on, the text `~r~~h~Hello`. Beside it the same with `~r~Hello` | The first has an empty line on top and a box two lines high. The second has one line                                       | The height of the two boxes                                      |
+| The half space of a wrapped centered line  | The centered example of [Line breaking and alignment](layout.md), with `sizeY = 60`                              | `Hello` starts at pixel 891.6 and `World` at 890.88                                                                        | The left ends of the two words                                   |
+| Glyphs that start off the screen           | The text `Hello` with a shadow of 2, at (-1, 100) and again at (100, -1)                                         | At (-1, 100) the letter `H` is gone and its shadow is drawn. At (100, -1) all letters are gone and their shadows are drawn | Which letters and which shadows remain                           |
+| A letter size of zero or less              | Letter sizes of (0, 1), (-0.5, 1) and (0.5, -1)                                                                  | Nothing was worked out for this case                                                                                       | What is drawn at all                                             |
+
+## Color, shadow and outline
+
+| Open point                          | What to script                                                                                                         | What the code predicts                                                                          | What to look at                            |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| A negative shadow                   | A shadow of -2                                                                                                         | The shadow is 2 units up and to the left                                                        | Where the shadow is                        |
+| A negative outline                  | The same word three times, with an outline of 1, of -1 and of 0                                                        | 1 and -1 show the same outline. The word with -1 is narrower than with 0, the word with 1 wider | The widths of the three words              |
+| The alpha of text that has a shadow | Text color `0xFFFFFF40`, background color `0x000000FF`, a shadow of 1. And the reverse: `0xFFFFFFFF` with `0x00000040` | The letters keep their own alpha in both                                                        | How solid the letters are in each          |
+| `font1` never reaches full alpha    | The same white word in font 1 and in font 0, each on an opaque black box                                               | The brightest pixel is 221 in font 1 and 255 in font 0                                          | The brightest pixel of each word           |
+| `~h~` over a line break             | The text `~r~~h~` and three words, with a text size that puts one word on each line                                    | Each line is lighter than the one above: 255, 37, 43, then 255, 55, 64, then 255, 82, 96        | The color of each line                     |
+| Buttons that have no picture on PC  | The text `A~x~B~u~C`                                                                                                   | A white square after `A`, an arrow button after `B`                                             | What stands after `A`                      |
+| A font above 5                      | Fonts 6, 10 and 16, each with a short text                                                                             | The documentation says nothing is displayed                                                     | What is drawn, on a session that may crash |
+
+## Sprites and previews
+
+| Open point                                     | What to script                                                                                                             | What the code predicts                                                | What to look at                                                             |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| A box whose `sizeX` is left of its `x`         | Left aligned at `x = 400` with `sizeX = 200`, box on, the text one underscore                                              | A box from pixel 604 to pixel 1196                                    | Whether the box is drawn                                                    |
+| A sprite with a negative size                  | A sprite of a picture that is not symmetric, with a text size of (-50, 50), then (50, -50)                                 | Drawn to the left of `x`, mirrored. Then above `y`, upside down       | Where the picture is and which way it faces                                 |
+| The 201st sprite                               | 201 sprites of `LD_SPAC:white` in a grid                                                                                   | 200 are drawn. The last one is treated as text in font 4              | How many squares are drawn, and what is at the place of the last            |
+| The tint alpha of a sprite after a box         | A sprite of `LD_SPAC:white` with the color `0xFF000080`, once alone and once with a boxed TextDraw of a lower id on screen | Not settled                                                           | Whether the sprite is half transparent in both                              |
+| A library name longer than 10 bytes            | A sprite from a weapon icon library with a long name, such as `brassknuckle`, while the player holds that weapon           | No texture is found                                                   | Whether the icon shows                                                      |
+| The direction of a positive rotation           | A vehicle preview with rotations of (0, 0, 30), (0, 0, -30) and (-16, 0, 0)                                                | Not settled. The order of the turns is: about `z`, then `y`, then `x` | Which side turns toward the viewer, and whether the roof shows in the third |
+| What a preview shows with no rotation          | A vehicle and a skin with a rotation of (0, 0, 0)                                                                          | Both are seen from the front                                          | Which side faces the viewer                                                 |
+| The pose of a ped                              | A preview of skin 0                                                                                                        | Not settled                                                           | The stance of the ped                                                       |
+| The colors of a vehicle with no preview colors | A preview of one vehicle model with no colors set, shown twice in one session                                              | Not settled                                                           | The two colors, and whether they are the same both times                    |
+| Where an object is put, on R5                  | A preview of an object whose collision sphere is not centered on its origin, at zoom 1 and at zoom 2                       | Its origin is moved by `(-cx, (-0.1 - 2.25 * r) * zoom, 50 - cz)`     | Where the object sits in the square, compared with the editor               |
+| Whether a preview is upright                   | Any preview                                                                                                                | Upright                                                               | Which way is up                                                             |
+
+## Draw order
+
+| Open point                           | What to script                                                                                                     | What the code predicts                                          | What to look at                 |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------- | ------------------------------- |
+| Text over a later box                | Id 1: a word in font 1. Id 2: an opaque box that covers the word                                                   | The word is visible, above the box                              | Whether the word shows          |
+| A change of sheet empties the buffer | Id 1: a word in font 1. Id 2: a word in font 0, elsewhere. Id 3: an opaque box that covers the first word          | The first word is hidden by the box. The second word is visible | Whether the first word shows    |
+| A full buffer empties itself         | The five TextDraws of the example in [Draw order](order.md), each box laid over the text of the TextDraw before it | The stacking given in that example                              | Which texts are covered         |
+| Text and the screen fade             | A word and a box, captured while the screen is faded to black                                                      | The word is visible on black. The box is not                    | What is visible during the fade |
+
+## Pixels
+
+| Open point              | What to script                                                                                                               | What the code predicts                | What to look at                                                         |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | ----------------------------------------------------------------------- |
+| The half pixel          | A sprite of `LD_SPAC:white` at (100, 56) with a text size of (10, 56). Its rectangle is whole pixels: 300 to 330, 135 to 270 | Not settled                           | Whether the pixels at its four edges are pure white, or blended         |
+| Edges with antialiasing | The same sprite at (100.5, 56), with antialiasing off and then on                                                            | Off: a hard edge. On: a smoothed edge | The pixels at the left edge                                             |
+| The filter of glyphs    | One letter at a letter size of (1, 4), in each font                                                                          | A soft, filtered letter               | The letter against the editor's render of it, pixel by pixel            |
+| The click area          | The four TextDraws of the example in [The click area](selection.md), selectable, with a hover color                          | The four rectangles of that example   | The pixels at which the hover color comes on and goes off, on each side |
+
+## Hazards
+
+These are predicted to corrupt or crash the game. They are tested on a session that may be lost.
+
+| Open point                      | What to script                                                                      | What the code predicts                                                                  | What to look at                                                             |
+| ------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| The buffer of 256 bytes         | The text `~r~A~n~` and then 300 letters                                             | The game writes past a buffer. A crash is likely                                        | Whether the game survives                                                   |
+| A line of more than 463 bytes   | A text of 470 underscores in font 1, and a second TextDraw with two words in font 0 | The first widths of table 0 are overwritten, so the space between the two words changes | The gap between the two words, before and after the first TextDraw is shown |
+| A model number of 20000 or more | A preview of model 20000                                                            | A crash, as was measured once on the original client                                    | Whether the game survives                                                   |
+
+## Other clients
+
+Nothing is predicted for these. The same pictures as above, taken on each, would show whether the client draws like the PC 0.3.7 client.
+
+| Target                              | What to capture                                                                        |
+| ----------------------------------- | -------------------------------------------------------------------------------------- |
+| SA-MP 0.3.7-R1 and R2               | The layout and draw order rows                                                         |
+| SA-MP 0.3.DL                        | The layout rows, and a sprite and a preview of a custom model                          |
+| The open.mp client                  | The layout, color and draw order rows                                                  |
+| A mobile client                     | The layout rows, above all the one on glyphs that start off the screen                 |
+| The PC client with a widescreen mod | A word and a sprite at the same `x`, to see whether they still start at the same pixel |
+
+## How this is known
+
+Every row is a rule from another part, and the mark it has there. This page adds no rule. A row whose prediction reads "not settled" has nothing in the sources to predict from.

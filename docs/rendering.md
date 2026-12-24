@@ -27,6 +27,7 @@ Read them in this order. Each part stands on the ones before it.
 | [Validation and limits](rendering/limits.md)                           | What the client and the server check or change, how many of each thing there can be, and what nothing checks |
 | [Differences and targets](rendering/targets.md)                        | Other client builds, 0.3.DL, open.mp, mobile clients and widescreen mods: what is known and what is not      |
 | [What the documentation and folklore get wrong](rendering/folklore.md) | Claims that scripters meet, set against what the code says                                                   |
+| [Still unknown](rendering/unknowns.md)                                 | The open points, each with the screenshot that would settle it                                               |
 | [Sources](rendering/sources.md)                                        | Where each rule was read, and how far each source can be trusted                                             |
 
 ## Notation
