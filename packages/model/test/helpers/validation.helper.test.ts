@@ -238,6 +238,7 @@ describe("validateTextDraw", () => {
       expect(validateTextDraw(make({ font: EFont.PREVIEW, text: "{FF0000}" }))).toEqual([]);
     });
   });
+
   describe("a sprite", () => {
     it("should take a library and a texture with a colon between them", () => {
       for (const text of ["hud:radar_impound", "LD_SPAC:white", "samaps:map", "mdl-2000:texture", "a:b:c"]) {
@@ -313,6 +314,7 @@ describe("validateTextDraw", () => {
       }
     });
   });
+
   describe("a selectable TextDraw", () => {
     it("should be clickable at its defaults, where the text size covers the canvas", () => {
       expect(validateTextDraw(make({ selectable: true }))).toEqual([]);
@@ -393,6 +395,7 @@ describe("validateTextDraw", () => {
       expect(validateTextDraw(make({ textSize: { x: 0, y: 0 } }))).toEqual([]);
     });
   });
+
   describe("a number that is not finite", () => {
     it.each([
       ["position", { position: { x: Number.NaN, y: 0 } }, "The x of the position is not a finite number."],
