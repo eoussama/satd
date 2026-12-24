@@ -21,6 +21,7 @@ Read them in this order. Each part stands on the ones before it.
 | [Inline tokens](rendering/tokens.md)                 | The `~x~` tokens: colors, new lines, keys and buttons, and how a color carries over a line break     |
 | [Sprites](rendering/sprites.md)                      | Font 4: how a texture is named and found, and the rectangle it is stretched over                     |
 | [Model previews](rendering/previews.md)              | Font 5: the camera, where the model is put, and how the render is drawn                              |
+| [Draw order](rendering/order.md)                     | What is drawn over what: the id, and the buffer that holds text back                                 |
 | [Sources](rendering/sources.md)                      | Where each rule was read, and how far each source can be trusted                                     |
 
 ## Notation

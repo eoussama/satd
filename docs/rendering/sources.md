@@ -59,7 +59,7 @@ File read in `libsamp`: `docs/re/textdraw_render_stack.md`.
 
 Files read in `omp`: `Server/Components/TextDraws/textdraw.hpp`, `Shared/NetCode/textdraw.hpp`, `Server/Components/Pawn/Scripting/TextDraw/Natives.cpp`, `Server/Components/Pawn/Scripting/TextDraw/PlayerNatives.cpp`, `Server/Components/Pawn/format.cpp`.
 
-Files read in `omp-sdk`: `include/values.hpp` and `include/Server/Components/TextDraws/textdraws.hpp`.
+Files read in `omp-sdk`, under `include/`: `values.hpp`, `Impl/pool_impl.hpp` and `Server/Components/TextDraws/textdraws.hpp`.
 
 File read in `omp-stdlib`: `omp_textdraw.inc`.
 
