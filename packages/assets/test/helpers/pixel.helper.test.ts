@@ -5,19 +5,19 @@ import type { AssetError } from "../../src/errors/asset.error.ts";
 import { describe, expect, it } from "vitest";
 
 import { EAssetErrorCode } from "../../src/enums/asset-error-code.enum.ts";
-import { decode555, decode565, decode888, decode1555, decode4444, decode8888, decodeLuminance8 } from "../../src/helpers/pixel.helper.ts";
+import { decode555, decode565, decode888, decode1555, decode4444, decode8888, decodeLuminance8, decodePalette8 } from "../../src/helpers/pixel.helper.ts";
 
 
 
 /**
  * @description
- * A decoder of a layout
+ * A decoder of a layout that has no palette
  */
 type TDecoder = (data: Uint8Array, width: number, height: number) => TResult<AssetError, Uint8Array<ArrayBuffer>>;
 
 /**
  * @description
- * Each decoder, after its name and with how many bytes a pixel takes in its layout
+ * Each decoder that has no palette, after its name and with how many bytes a pixel takes in its layout
  */
 const DECODERS: ReadonlyArray<readonly [name: string, decode: TDecoder, size: number]> = [
   ["decode8888", decode8888, 4],
@@ -28,6 +28,16 @@ const DECODERS: ReadonlyArray<readonly [name: string, decode: TDecoder, size: nu
   ["decode4444", decode4444, 2],
   ["decodeLuminance8", decodeLuminance8, 1],
 ];
+
+/**
+ * @description
+ * A palette whose colors 0, 1 and 255 are set, and whose other colors are transparent black
+ */
+const PALETTE = new Uint8Array(1024);
+
+PALETTE.set([1, 2, 3, 4], 0);
+PALETTE.set([10, 20, 30, 40], 4);
+PALETTE.set([250, 251, 252, 253], 1020);
 
 describe("decode8888", () => {
   it("should read blue, green, red and alpha, in that order", () => {
@@ -96,7 +106,51 @@ describe("decodeLuminance8", () => {
   });
 });
 
-describe("every decoder", () => {
+describe("decodePalette8", () => {
+  it("should take each byte for the number of a color of the palette", () => {
+    const [error, pixels] = decodePalette8(Uint8Array.from([0, 1, 255, 2]), PALETTE, 2, 2, true);
+
+    expect(error).toBeNull();
+    expect(pixels).toEqual(Uint8Array.from([1, 2, 3, 4, 10, 20, 30, 40, 250, 251, 252, 253, 0, 0, 0, 0]));
+  });
+
+  it("should make every pixel opaque when the texture is not flagged as having alpha", () => {
+    const [error, pixels] = decodePalette8(Uint8Array.from([0, 1, 255, 2]), PALETTE, 2, 2, false);
+
+    expect(error).toBeNull();
+    expect(pixels).toEqual(Uint8Array.from([1, 2, 3, 255, 10, 20, 30, 255, 250, 251, 252, 255, 0, 0, 0, 255]));
+  });
+
+  it("should read a palette that is a view on a longer buffer", () => {
+    const palette = Uint8Array.from([9, 9, ...PALETTE]).subarray(2);
+
+    expect(decodePalette8(Uint8Array.from([1]), palette, 1, 1, true)).toEqual([null, Uint8Array.from([10, 20, 30, 40])]);
+  });
+
+  it("should ignore what follows the 256 colors of the palette", () => {
+    const palette = Uint8Array.from([...PALETTE, 7, 7, 7, 7]);
+
+    expect(decodePalette8(Uint8Array.from([255]), palette, 1, 1, true)).toEqual([null, Uint8Array.from([250, 251, 252, 253])]);
+  });
+
+  it("should return an error for a palette shorter than 256 colors", () => {
+    const [error, pixels] = decodePalette8(Uint8Array.from([0]), PALETTE.subarray(0, 1023), 1, 1, true);
+
+    expect(error?.code).toBe(EAssetErrorCode.TRUNCATED);
+    expect(error?.message).toBe("An 8-bit palette takes 1024 bytes, and 1023 are there");
+    expect(pixels).toBeNull();
+  });
+
+  it("should return an error for data shorter than one byte for each pixel", () => {
+    expect(decodePalette8(Uint8Array.from([0, 1, 2]), PALETTE, 2, 2, true)[0]?.code).toBe(EAssetErrorCode.TRUNCATED);
+  });
+
+  it("should return an error for a size a texture cannot have", () => {
+    expect(decodePalette8(Uint8Array.from([0, 1, 2]), PALETTE, 0, 2, true)[0]?.code).toBe(EAssetErrorCode.INVALID_SIZE);
+  });
+});
+
+describe("every decoder of a layout that has no palette", () => {
   it("should return 4 bytes for each pixel", () => {
     for (const [, decode, size] of DECODERS) {
       const [error, pixels] = decode(new Uint8Array(6 * size), 3, 2);

@@ -1,7 +1,8 @@
 import type { TResult } from "@eoussama/core";
 
-import type { AssetError } from "../errors/index.ts";
-
+import { PALETTE_8_SIZE } from "../consts/index.ts";
+import { EAssetErrorCode } from "../enums/index.ts";
+import { AssetError } from "../errors/index.ts";
 import { unpack555, unpack565, unpack1555, unpack4444 } from "./color.helper.ts";
 import { checkLevel } from "./level.helper.ts";
 
@@ -144,4 +145,31 @@ export function decode4444(data: Uint8Array, width: number, height: number): TRe
  */
 export function decodeLuminance8(data: Uint8Array, width: number, height: number): TResult<AssetError, Uint8Array<ArrayBuffer>> {
   return decodePixels(data, width, height, 1, (source, offset) => source.getUint8(offset) * 0x01010100 + 0xFF);
+}
+
+/**
+ * @description
+ * Decode a level that has an 8-bit palette to red, green, blue and alpha.
+ * A pixel is one byte, the number of one of the 256 colors of the palette.
+ * The alpha of a color counts only when the texture is flagged as having alpha.
+ *
+ * @param data - The bytes of the level
+ * @param palette - The palette: 256 colors of 4 bytes each, red, green, blue and alpha
+ * @param width - How many pixels wide the level is
+ * @param height - How many pixels tall the level is
+ * @param hasAlpha - Whether the texture is flagged as having alpha
+ * @returns The pixels of the level, 4 bytes each, row by row from the top left, or an error if the level cannot be decoded or the palette is short
+ */
+export function decodePalette8(data: Uint8Array, palette: Uint8Array, width: number, height: number, hasAlpha: boolean): TResult<AssetError, Uint8Array<ArrayBuffer>> {
+  if (palette.length < PALETTE_8_SIZE) {
+    return [new AssetError(EAssetErrorCode.TRUNCATED, `An 8-bit palette takes ${PALETTE_8_SIZE} bytes, and ${palette.length} are there`), null];
+  }
+
+  const colors = new DataView(palette.buffer, palette.byteOffset, palette.byteLength);
+
+  return decodePixels(data, width, height, 1, (source, offset) => {
+    const color = colors.getUint32(source.getUint8(offset) * 4);
+
+    return hasAlpha ? color : (color | 0xFF) >>> 0;
+  });
 }
