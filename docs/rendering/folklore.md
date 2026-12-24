@@ -28,15 +28,16 @@ The documentation is right about the swap for centered text, about the text size
 
 These are other people's work on the same problem. They are listed because a reader may trust them, not to fault them.
 
-| Where             | What it has                                                                               | What the code says                                                       | Part                                     |
-| ----------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ---------------------------------------- |
-| `progress2`       | A box's letter size is 0.1 times its height                                               | The height is `9 * letterY` units for each line, plus 8 pixels           | [The box](box.md)                        |
-| `leonardo541`     | The fixed width is 27 for fonts 1 and 3, and 20 for fonts 0 and 2                         | It is the other way around: 27 for fonts 0 and 2, 20 for fonts 1 and 3   | [Text](text.md)                          |
-| `leonardo541`     | A right aligned box starts at `640 - sizeX`                                               | The text size does not reach the font code for right aligned text        | [Line breaking and alignment](layout.md) |
-| `leonardo541`     | A glyph is the whole cell of 32 by 40 texels                                              | The game samples the cell minus a margin, about 31.5 by 37.8 texels      | [Text](text.md)                          |
-| `pawn-playground` | A preview camera with a field of view of 22 degrees, moved closer by dividing by the zoom | The field of view is 53.13 degrees, and the zoom multiplies the distance | [Model previews](previews.md)            |
-| `gta-r`           | After a shadow or an outline, only the red, green and blue of the text color are restored | The original machine code restores all four bytes                        | [Outline and shadow](outline-shadow.md)  |
-| `gta-r`           | The sizes of the outline and the shadow are unsigned                                      | They are signed                                                          | [Outline and shadow](outline-shadow.md)  |
+| Where             | What it has                                                                               | What the code says                                                              | Part                                     |
+| ----------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ---------------------------------------- |
+| `progress2`       | A box's letter size is 0.1 times its height                                               | The height is `9 * letterY` units for each line, plus 8 pixels                  | [The box](box.md)                        |
+| `leonardo541`     | The fixed width is 27 for fonts 1 and 3, and 20 for fonts 0 and 2                         | It is the other way around: 27 for fonts 0 and 2, 20 for fonts 1 and 3          | [Text](text.md)                          |
+| `leonardo541`     | A right aligned box starts at `640 - sizeX`                                               | The text size does not reach the font code for right aligned text               | [Line breaking and alignment](layout.md) |
+| `leonardo541`     | A glyph is the whole cell of 32 by 40 texels                                              | The game samples the cell minus a margin, about 31.5 by 37.8 texels             | [Text](text.md)                          |
+| `pawn-playground` | A preview camera with a field of view of 22 degrees, moved closer by dividing by the zoom | The field of view is 53.13 degrees, and the zoom multiplies the distance        | [Model previews](previews.md)            |
+| `gta-r`           | After a shadow or an outline, only the red, green and blue of the text color are restored | The original machine code restores all four bytes                               | [Outline and shadow](outline-shadow.md)  |
+| `gta-r`           | The sizes of the outline and the shadow are unsigned                                      | They are signed                                                                 | [Outline and shadow](outline-shadow.md)  |
+| `gta-r`           | The exclamation mark of font 3 is a blank that draws nothing                              | The game draws slot 0 of the sheet for it, where the stock sheet holds the mark | [Text](text.md)                          |
 
 The keys in the first column are listed in [Sources](sources.md).
 

@@ -25,6 +25,7 @@ Each row below gives the values to script, what the code predicts, and what to l
 | The half space of a wrapped centered line  | The centered example of [Line breaking and alignment](layout.md), with `sizeY = 60`                              | `Hello` starts at pixel 891.6 and `World` at 890.88                                                                        | The left ends of the two words                                   |
 | Glyphs that start off the screen           | The text `Hello` with a shadow of 2, at (-1, 100) and again at (100, -1)                                         | At (-1, 100) the letter `H` is gone and its shadow is drawn. At (100, -1) all letters are gone and their shadows are drawn | Which letters and which shadows remain                           |
 | A letter size of zero or less              | Letter sizes of (0, 1), (-0.5, 1) and (0.5, -1)                                                                  | Nothing was worked out for this case                                                                                       | What is drawn at all                                             |
+| The exclamation mark of font 3             | The text `A!B` in font 3                                                                                         | A heavy exclamation mark between the two letters, and a pen move of 10 for it                                              | Whether the mark is drawn                                        |
 
 ## Color, shadow and outline
 

@@ -129,6 +129,8 @@ Any other `id` is its own slot. So in fonts 2 and 3 the punctuation that is not 
 
 Slot 208 does not exist on the sheet. Only the exclamation mark of font 3 maps to it. For that one case the game draws slot 0 of `font1`, which holds font 3's exclamation mark where a space would be, and moves the pen by the width the table gives for slot 208, which is 10.
 
+One of the sources treats slot 208 as a blank and draws nothing for it. The decompilation that matches the original bytes draws slot 0, and the stock sheet has the glyph waiting there.
+
 ### Bytes with no cell
 
 In fonts 0 and 1 every byte has a defined result, because an `id` above 155 is a blank.
@@ -360,29 +362,29 @@ About 31.5 by 37.8 texels are spread over 46.08 by 27 pixels. The glyph is stret
 
 ## How this is known
 
-| Rule                                                        | Known from   | Where                                                                                                                                                |
-| ----------------------------------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The font state the client sets, and its order               | source, game | `samp-r3` `CTextDraw.cpp`; `samp-r5` `closure_textdraw_render_text.cpp`; `samp-r4` section 14.2; `samp-2008`; `libsamp` trace of the original client |
-| The right justify wrap is never set                         | source       | The same four, and a commented-out call in `samp-2008`                                                                                               |
-| The alpha fade is back at 255, the slant is always 0        | source       | `gta-m` `hud.cpp`, `font.cpp`                                                                                                                        |
-| Numbers are never filled in                                 | source       | `samp-dashr` `saco/game/font.cpp`; `samp-r3` `FontMenuPad.cpp`                                                                                       |
-| Which font uses which sheet, table and rows                 | source       | `gta-m` `font.cpp` (`SetFontStyle`); `gta-r` `Font.cpp`                                                                                              |
-| The typeface names                                          | source       | `omp-sdk` `textdraws.hpp`. Labels only                                                                                                               |
-| Sheet size, format, mip level, white color                  | file         | `stock` `models/fonts.txd`, decoded                                                                                                                  |
-| The grid of 16 by 12.8 cells                                | source       | `gta-m` `font.h`, `font.cpp` (`PrintChar`)                                                                                                           |
-| `id`, the blank, the rule for fonts 0 and 1                 | source       | `gta-m` `font.cpp` (`RenderFontBuffer`, `GetCharacterSize`, `RemapCharacterWithoutGraphic`)                                                          |
-| The remap of fonts 2 and 3                                  | source       | `gta-m` `font.cpp` (`FindSubFontCharacter`); `gta-r` `Font.cpp`                                                                                      |
-| Slot 208 draws slot 0 in font 3                             | source, file | `gta-m` `font.cpp` (`PrintChar`); `stock` `models/fonts.txd`, where slot 0 of `font1` holds the glyph                                                |
-| Accented letters at bytes 128 to 175, and no other alphabet | source, file | `gta-m` `font.cpp` (the table that maps Latin-1 to these bytes); `stock` `data/fonts.dat` comments and `models/fonts.txd`                            |
-| Cells that do not hold their character, empty cells         | file         | `stock` `models/fonts.txd`, decoded and read by eye                                                                                                  |
-| Rectangle size and the sampled part of the cell             | source       | `gta-m` `font.cpp` (`PrintChar`), `font.h`                                                                                                           |
-| The advance, with and without proportional                  | source       | `gta-m` `font.cpp` (`GetCharacterSize`, `RenderFontBuffer`)                                                                                          |
-| The pitch                                                   | source       | `gta-m` `font.cpp` (`ProcessCurrentString`), `font.h`                                                                                                |
-| Whole glyphs are skipped off the screen                     | source       | `gta-m` `font.cpp` (`PrintChar`). The effect on screen was not seen                                                                                  |
-| Empty strings and a leading asterisk                        | source       | `gta-m` `font.cpp` (`PrintString`); `samp-r3` `CTextDraw.cpp`. Not seen in game                                                                      |
-| An underscore shows as a blank                              | source, game | `gta-m` `font.cpp`; `libsamp` trace of the original client                                                                                           |
-| Layout of `fonts.dat` and of the record in memory           | source, file | `gta-m` `font.cpp` (`LoadFontValues`), `font.h`; `stock` `data/fonts.dat`                                                                            |
-| The widths and their hashes                                 | file         | `stock` `data/fonts.dat`, parsed for this reference                                                                                                  |
-| Another editor has the fixed widths swapped                 | source       | `leonardo541` `assets/js/ui/drawableui/fontui.js`                                                                                                    |
+| Rule                                                        | Known from   | Where                                                                                                                                                                 |
+| ----------------------------------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The font state the client sets, and its order               | source, game | `samp-r3` `CTextDraw.cpp`; `samp-r5` `closure_textdraw_render_text.cpp`; `samp-r4` section 14.2; `samp-2008`; `libsamp` trace of the original client                  |
+| The right justify wrap is never set                         | source       | The same four, and a commented-out call in `samp-2008`                                                                                                                |
+| The alpha fade is back at 255, the slant is always 0        | source       | `gta-m` `hud.cpp`, `font.cpp`                                                                                                                                         |
+| Numbers are never filled in                                 | source       | `samp-dashr` `saco/game/font.cpp`; `samp-r3` `FontMenuPad.cpp`                                                                                                        |
+| Which font uses which sheet, table and rows                 | source       | `gta-m` `font.cpp` (`SetFontStyle`); `gta-r` `Font.cpp`                                                                                                               |
+| The typeface names                                          | source       | `omp-sdk` `textdraws.hpp`. Labels only                                                                                                                                |
+| Sheet size, format, mip level, white color                  | file         | `stock` `models/fonts.txd`, decoded                                                                                                                                   |
+| The grid of 16 by 12.8 cells                                | source       | `gta-m` `font.h`, `font.cpp` (`PrintChar`)                                                                                                                            |
+| `id`, the blank, the rule for fonts 0 and 1                 | source       | `gta-m` `font.cpp` (`RenderFontBuffer`, `GetCharacterSize`, `RemapCharacterWithoutGraphic`)                                                                           |
+| The remap of fonts 2 and 3                                  | source       | `gta-m` `font.cpp` (`FindSubFontCharacter`); `gta-r` `Font.cpp`                                                                                                       |
+| Slot 208 draws slot 0 in font 3                             | source, file | `gta-m` `font.cpp` (`PrintChar`), which its project records as matched; `stock` `models/fonts.txd`, where slot 0 of `font1` holds the glyph. `gta-r` makes it a blank |
+| Accented letters at bytes 128 to 175, and no other alphabet | source, file | `gta-m` `font.cpp` (the table that maps Latin-1 to these bytes); `stock` `data/fonts.dat` comments and `models/fonts.txd`                                             |
+| Cells that do not hold their character, empty cells         | file         | `stock` `models/fonts.txd`, decoded and read by eye                                                                                                                   |
+| Rectangle size and the sampled part of the cell             | source       | `gta-m` `font.cpp` (`PrintChar`), `font.h`                                                                                                                            |
+| The advance, with and without proportional                  | source       | `gta-m` `font.cpp` (`GetCharacterSize`, `RenderFontBuffer`)                                                                                                           |
+| The pitch                                                   | source       | `gta-m` `font.cpp` (`ProcessCurrentString`), `font.h`                                                                                                                 |
+| Whole glyphs are skipped off the screen                     | source       | `gta-m` `font.cpp` (`PrintChar`). The effect on screen was not seen                                                                                                   |
+| Empty strings and a leading asterisk                        | source       | `gta-m` `font.cpp` (`PrintString`); `samp-r3` `CTextDraw.cpp`. Not seen in game                                                                                       |
+| An underscore shows as a blank                              | source, game | `gta-m` `font.cpp`; `libsamp` trace of the original client                                                                                                            |
+| Layout of `fonts.dat` and of the record in memory           | source, file | `gta-m` `font.cpp` (`LoadFontValues`), `font.h`; `stock` `data/fonts.dat`                                                                                             |
+| The widths and their hashes                                 | file         | `stock` `data/fonts.dat`, parsed for this reference                                                                                                                   |
+| Another editor has the fixed widths swapped                 | source       | `leonardo541` `assets/js/ui/drawableui/fontui.js`                                                                                                                     |
 
 The keys in the last column are listed in [Sources](sources.md).
