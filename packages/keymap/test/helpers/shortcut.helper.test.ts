@@ -3,7 +3,8 @@ import type { IShortcut } from "../../src/types/shortcut.type.ts";
 import { describe, expect, it } from "vitest";
 
 import { ENamedKey } from "../../src/enums/named-key.enum.ts";
-import { isSameShortcut, parseShortcut, serializeShortcut } from "../../src/helpers/shortcut.helper.ts";
+import { EPlatform } from "../../src/enums/platform.enum.ts";
+import { formatShortcut, isSameShortcut, parseShortcut, serializeShortcut } from "../../src/helpers/shortcut.helper.ts";
 
 
 
@@ -43,6 +44,21 @@ function refusal(text: string): string {
   expect(error).toBeInstanceOf(Error);
 
   return error!.message;
+}
+
+/**
+ * @description
+ * Read a shortcut the tests write as text, which fails the test when the text is not one
+ *
+ * @param text - The text of the shortcut
+ * @returns The shortcut
+ */
+function shortcut(text: string): IShortcut {
+  const [error, read] = parseShortcut(text);
+
+  expect(error).toBeNull();
+
+  return read!;
 }
 
 describe("isSameShortcut", () => {
@@ -222,23 +238,120 @@ describe("serializeShortcut", () => {
 
   it("should write every shortcut as a text that reads back as the same shortcut", () => {
     for (const key of KEYS) {
-      for (const shortcut of [PLAIN, { mod: true, alt: false, shift: true }, { mod: true, alt: true, shift: true }]) {
-        expect(parseShortcut(serializeShortcut({ ...shortcut, key }))).toEqual([null, { ...shortcut, key }]);
+      for (const held of [PLAIN, { mod: true, alt: false, shift: true }, { mod: true, alt: true, shift: true }]) {
+        expect(parseShortcut(serializeShortcut({ ...held, key }))).toEqual([null, { ...held, key }]);
       }
     }
 
     for (const key of SYMBOLS) {
-      for (const shortcut of [PLAIN, { mod: true, alt: false, shift: false }, { mod: true, alt: true, shift: false }]) {
-        expect(parseShortcut(serializeShortcut({ ...shortcut, key }))).toEqual([null, { ...shortcut, key }]);
+      for (const held of [PLAIN, { mod: true, alt: false, shift: false }, { mod: true, alt: true, shift: false }]) {
+        expect(parseShortcut(serializeShortcut({ ...held, key }))).toEqual([null, { ...held, key }]);
       }
     }
   });
 
   it("should write a text read with another case, order and spacing in its one form", () => {
     for (const text of ["mod+alt+shift+z", "Shift + Alt + Mod + Z", "z+SHIFT+mod+alt", " alt+z+mod+shift "]) {
-      const [, shortcut] = parseShortcut(text);
-
-      expect(serializeShortcut(shortcut!)).toBe("mod+alt+shift+z");
+      expect(serializeShortcut(shortcut(text))).toBe("mod+alt+shift+z");
     }
+  });
+});
+
+describe("formatShortcut", () => {
+  it("should write Apple's symbols with nothing between them", () => {
+    expect(formatShortcut(shortcut("mod+z"), EPlatform.APPLE)).toBe("⌘Z");
+    expect(formatShortcut(shortcut("alt+z"), EPlatform.APPLE)).toBe("⌥Z");
+    expect(formatShortcut(shortcut("shift+z"), EPlatform.APPLE)).toBe("⇧Z");
+    expect(formatShortcut(shortcut("mod+shift+z"), EPlatform.APPLE)).toBe("⇧⌘Z");
+  });
+
+  it("should write Apple's modifiers in the order Option, Shift, Command", () => {
+    expect(formatShortcut(shortcut("mod+alt+shift+z"), EPlatform.APPLE)).toBe("⌥⇧⌘Z");
+    expect(formatShortcut(shortcut("mod+alt+z"), EPlatform.APPLE)).toBe("⌥⌘Z");
+    expect(formatShortcut(shortcut("alt+shift+z"), EPlatform.APPLE)).toBe("⌥⇧Z");
+  });
+
+  it("should write the names of the other platforms joined by +", () => {
+    expect(formatShortcut(shortcut("mod+z"), EPlatform.OTHER)).toBe("Ctrl+Z");
+    expect(formatShortcut(shortcut("alt+z"), EPlatform.OTHER)).toBe("Alt+Z");
+    expect(formatShortcut(shortcut("shift+z"), EPlatform.OTHER)).toBe("Shift+Z");
+    expect(formatShortcut(shortcut("mod+shift+z"), EPlatform.OTHER)).toBe("Ctrl+Shift+Z");
+  });
+
+  it("should write the modifiers of the other platforms in the order Ctrl, Alt, Shift", () => {
+    expect(formatShortcut(shortcut("mod+alt+shift+z"), EPlatform.OTHER)).toBe("Ctrl+Alt+Shift+Z");
+    expect(formatShortcut(shortcut("mod+alt+z"), EPlatform.OTHER)).toBe("Ctrl+Alt+Z");
+    expect(formatShortcut(shortcut("alt+shift+z"), EPlatform.OTHER)).toBe("Alt+Shift+Z");
+  });
+
+  it("should write a key with nothing held as the key alone", () => {
+    for (const platform of [EPlatform.APPLE, EPlatform.OTHER]) {
+      expect(formatShortcut(shortcut("v"), platform)).toBe("V");
+      expect(formatShortcut(shortcut("?"), platform)).toBe("?");
+      expect(formatShortcut(shortcut("space"), platform)).toBe("Space");
+    }
+  });
+
+  it("should write letters and function keys in upper case, and digits and symbols as they are", () => {
+    for (const platform of [EPlatform.APPLE, EPlatform.OTHER]) {
+      expect(formatShortcut(shortcut("a"), platform)).toBe("A");
+      expect(formatShortcut(shortcut("f12"), platform)).toBe("F12");
+      expect(formatShortcut(shortcut("7"), platform)).toBe("7");
+      expect(formatShortcut(shortcut("["), platform)).toBe("[");
+      expect(formatShortcut(shortcut("-"), platform)).toBe("-");
+    }
+  });
+
+  it("should write the named keys as Apple's keyboards print them", () => {
+    expect(Object.values(ENamedKey).map(key => formatShortcut(shortcut(key), EPlatform.APPLE))).toEqual([
+      "Space",
+      "↩",
+      "⎋",
+      "⌫",
+      "⌦",
+      "⇥",
+      "↑",
+      "↓",
+      "←",
+      "→",
+      "↖",
+      "↘",
+      "⇞",
+      "⇟",
+      "+",
+    ]);
+  });
+
+  it("should write the named keys as the other platforms call them", () => {
+    expect(Object.values(ENamedKey).map(key => formatShortcut(shortcut(key), EPlatform.OTHER))).toEqual([
+      "Space",
+      "Enter",
+      "Esc",
+      "Backspace",
+      "Delete",
+      "Tab",
+      "↑",
+      "↓",
+      "←",
+      "→",
+      "Home",
+      "End",
+      "Page Up",
+      "Page Down",
+      "+",
+    ]);
+  });
+
+  it("should write a named key after the modifiers held with it", () => {
+    expect(formatShortcut(shortcut("alt+arrowup"), EPlatform.APPLE)).toBe("⌥↑");
+    expect(formatShortcut(shortcut("alt+arrowup"), EPlatform.OTHER)).toBe("Alt+↑");
+    expect(formatShortcut(shortcut("mod+shift+enter"), EPlatform.APPLE)).toBe("⇧⌘↩");
+    expect(formatShortcut(shortcut("mod+shift+enter"), EPlatform.OTHER)).toBe("Ctrl+Shift+Enter");
+    expect(formatShortcut(shortcut("mod+pagedown"), EPlatform.OTHER)).toBe("Ctrl+Page Down");
+  });
+
+  it("should write the plus key as the symbol it types", () => {
+    expect(formatShortcut(shortcut("mod+plus"), EPlatform.APPLE)).toBe("⌘+");
+    expect(formatShortcut(shortcut("mod+plus"), EPlatform.OTHER)).toBe("Ctrl++");
   });
 });

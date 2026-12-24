@@ -1,8 +1,10 @@
 import type { TResult } from "@eoussama/core";
 
+import type { TNamedKey, TPlatform } from "../enums/index.ts";
 import type { IShortcut } from "../types/index.ts";
 
-import { isKey, isSymbolKey } from "./key.helper.ts";
+import { ENamedKey, EPlatform } from "../enums/index.ts";
+import { isKey, isNamedKey, isSymbolKey } from "./key.helper.ts";
 
 
 
@@ -17,6 +19,81 @@ const MODIFIERS = ["mod", "alt", "shift"] as const;
  * One of the modifiers a shortcut can hold
  */
 type TModifier = (typeof MODIFIERS)[number];
+
+/**
+ * @description
+ * How a platform writes a shortcut for people
+ */
+interface IWriting {
+
+  /**
+   * @description
+   * The modifiers in the order the platform writes them, each with what it writes for it
+   */
+  readonly modifiers: ReadonlyArray<readonly [modifier: TModifier, text: string]>;
+
+  /**
+   * @description
+   * What the platform writes between the parts of a shortcut
+   */
+  readonly separator: string;
+
+  /**
+   * @description
+   * What the platform writes for each of the named keys
+   */
+  readonly keys: Readonly<Record<TNamedKey, string>>;
+}
+
+/**
+ * @description
+ * How each kind of platform writes a shortcut for people.
+ * Apple's write the symbols printed on their keyboards, in the order their menus do.
+ */
+const WRITINGS: Readonly<Record<TPlatform, IWriting>> = {
+  [EPlatform.APPLE]: {
+    modifiers: [["alt", "⌥"], ["shift", "⇧"], ["mod", "⌘"]],
+    separator: "",
+    keys: {
+      [ENamedKey.SPACE]: "Space",
+      [ENamedKey.ENTER]: "↩",
+      [ENamedKey.ESCAPE]: "⎋",
+      [ENamedKey.BACKSPACE]: "⌫",
+      [ENamedKey.DELETE]: "⌦",
+      [ENamedKey.TAB]: "⇥",
+      [ENamedKey.ARROW_UP]: "↑",
+      [ENamedKey.ARROW_DOWN]: "↓",
+      [ENamedKey.ARROW_LEFT]: "←",
+      [ENamedKey.ARROW_RIGHT]: "→",
+      [ENamedKey.HOME]: "↖",
+      [ENamedKey.END]: "↘",
+      [ENamedKey.PAGE_UP]: "⇞",
+      [ENamedKey.PAGE_DOWN]: "⇟",
+      [ENamedKey.PLUS]: "+",
+    },
+  },
+  [EPlatform.OTHER]: {
+    modifiers: [["mod", "Ctrl"], ["alt", "Alt"], ["shift", "Shift"]],
+    separator: "+",
+    keys: {
+      [ENamedKey.SPACE]: "Space",
+      [ENamedKey.ENTER]: "Enter",
+      [ENamedKey.ESCAPE]: "Esc",
+      [ENamedKey.BACKSPACE]: "Backspace",
+      [ENamedKey.DELETE]: "Delete",
+      [ENamedKey.TAB]: "Tab",
+      [ENamedKey.ARROW_UP]: "↑",
+      [ENamedKey.ARROW_DOWN]: "↓",
+      [ENamedKey.ARROW_LEFT]: "←",
+      [ENamedKey.ARROW_RIGHT]: "→",
+      [ENamedKey.HOME]: "Home",
+      [ENamedKey.END]: "End",
+      [ENamedKey.PAGE_UP]: "Page Up",
+      [ENamedKey.PAGE_DOWN]: "Page Down",
+      [ENamedKey.PLUS]: "+",
+    },
+  },
+};
 
 /**
  * @description
@@ -107,4 +184,23 @@ export function parseShortcut(text: string): TResult<Error, IShortcut> {
  */
 export function serializeShortcut(shortcut: IShortcut): string {
   return [...MODIFIERS.filter(modifier => shortcut[modifier]), shortcut.key].join("+");
+}
+
+/**
+ * @description
+ * Write a shortcut for people, the way the platform it is shown on writes one.
+ * Apple's platforms write symbols with nothing between them, the modifiers in the order Option, Shift, Command: ⌥⇧⌘Z.
+ * The others write names joined by +, the modifiers in the order Ctrl, Alt, Shift: Ctrl+Alt+Shift+Z.
+ * A letter or a function key is written in upper case, and a named key as the platform calls it.
+ *
+ * @param shortcut - The shortcut to write
+ * @param platform - The kind of platform the shortcut is shown on
+ * @returns The shortcut, as people read it there
+ */
+export function formatShortcut(shortcut: IShortcut, platform: TPlatform): string {
+  const writing = WRITINGS[platform];
+  const held = writing.modifiers.filter(([modifier]) => shortcut[modifier]).map(([, text]) => text);
+  const key = isNamedKey(shortcut.key) ? writing.keys[shortcut.key] : shortcut.key.toUpperCase();
+
+  return [...held, key].join(writing.separator);
 }

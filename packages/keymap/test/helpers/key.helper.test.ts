@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { ENamedKey } from "../../src/enums/named-key.enum.ts";
-import { isKey, isSymbolKey } from "../../src/helpers/key.helper.ts";
+import { isKey, isNamedKey, isSymbolKey } from "../../src/helpers/key.helper.ts";
 
 
 
@@ -10,6 +10,32 @@ import { isKey, isSymbolKey } from "../../src/helpers/key.helper.ts";
  * Every symbol ASCII has, + included
  */
 const ASCII_SYMBOLS = [..."!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~"];
+
+describe("isNamedKey", () => {
+  it("should return true for every named key", () => {
+    for (const key of Object.values(ENamedKey)) {
+      expect(isNamedKey(key)).toBe(true);
+    }
+  });
+
+  it("should return false for a key that is written as what it types", () => {
+    for (const key of ["a", "1", "f1", "?", "-", "+", " "]) {
+      expect(isNamedKey(key)).toBe(false);
+    }
+  });
+
+  it("should return false for a name in any case but lower", () => {
+    for (const key of ["Enter", "SPACE", "ArrowUp", "ARROW_UP"]) {
+      expect(isNamedKey(key)).toBe(false);
+    }
+  });
+
+  it("should return false for a name browsers have that a shortcut does not, and for nothing", () => {
+    for (const key of ["insert", "minus", "esc", "return", "up", ""]) {
+      expect(isNamedKey(key)).toBe(false);
+    }
+  });
+});
 
 describe("isSymbolKey", () => {
   it("should return true for every symbol of ASCII but +", () => {
