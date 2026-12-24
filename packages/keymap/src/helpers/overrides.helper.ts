@@ -1,8 +1,12 @@
-import type { TNullable } from "@eoussama/core";
+import type { TNonEmptyArray, TNullable, TResult } from "@eoussama/core";
 
-import type { ICommandDefault, IShortcut, TOverrides } from "../types/index.ts";
+import type { ICommandDefault, IOverridesProblem, IShortcut, TOverrides } from "../types/index.ts";
 
-import { isSameShortcut, serializeShortcut } from "./shortcut.helper.ts";
+import { isObject, tryCatchSync } from "@eoussama/core";
+
+import { OVERRIDES_VERSION } from "../consts/index.ts";
+import { OverridesError } from "../errors/index.ts";
+import { isSameShortcut, parseShortcut, serializeShortcut } from "./shortcut.helper.ts";
 
 
 
@@ -51,6 +55,95 @@ function changeShortcuts(defaults: ReadonlyArray<ICommandDefault>, overrides: TO
   }
 
   return own !== undefined && isSameList(after, own) ? resetCommand(overrides, command) : { ...overrides, [command]: after };
+}
+
+/**
+ * @description
+ * Note that a value is not what the format expects, and carry on with a stand-in for it.
+ * The stand-in only keeps the reading going: shortcuts with a problem are never returned.
+ *
+ * @param problems - The problems found so far, which the new one is added to
+ * @param path - Where the value is in the text
+ * @param message - What is wrong with the value
+ * @param fallback - What stands in for the value
+ * @returns The stand-in
+ */
+function reject<T>(problems: Array<IOverridesProblem>, path: string, message: string, fallback: T): T {
+  problems.push({ path, message });
+
+  return fallback;
+}
+
+/**
+ * @description
+ * Read one shortcut of a command, from the text a shortcut is written as
+ *
+ * @param value - The value to read
+ * @param path - Where the value is in the text
+ * @param problems - The problems found so far
+ * @returns The shortcut alone in a list, or an empty list if the value is not the text of one
+ */
+function readShortcut(value: unknown, path: string, problems: Array<IOverridesProblem>): ReadonlyArray<IShortcut> {
+  if (typeof value !== "string") {
+    return reject(problems, path, "expected a string", []);
+  }
+
+  const [error, shortcut] = parseShortcut(value);
+
+  return error === null ? [shortcut] : reject(problems, path, error.message, []);
+}
+
+/**
+ * @description
+ * Read the shortcuts the user left one command with
+ *
+ * @param value - The value to read
+ * @param path - Where the value is in the text
+ * @param problems - The problems found so far
+ * @returns The shortcuts, without whatever among them is not one
+ */
+function readShortcuts(value: unknown, path: string, problems: Array<IOverridesProblem>): ReadonlyArray<IShortcut> {
+  return Array.isArray(value)
+    ? value.flatMap((shortcut: unknown, index) => readShortcut(shortcut, `${path}[${index}]`, problems))
+    : reject(problems, path, "expected a list", []);
+}
+
+/**
+ * @description
+ * Read the user's own shortcuts.
+ * Shortcuts saved in another version of the format are not read any further, since their fields may mean something else.
+ *
+ * @param value - The value to read
+ * @param problems - The problems found so far
+ * @returns The shortcuts, or a stand-in for whatever in them is not what the format expects
+ */
+function readOverrides(value: unknown, problems: Array<IOverridesProblem>): TOverrides {
+  if (!isObject(value)) {
+    return reject(problems, "", "expected an object", {});
+  }
+
+  if (value.version !== OVERRIDES_VERSION) {
+    return reject(problems, "version", `expected ${OVERRIDES_VERSION}`, {});
+  }
+
+  if (!isObject(value.overrides)) {
+    return reject(problems, "overrides", "expected an object", {});
+  }
+
+  return Object.fromEntries(Object.entries(value.overrides).map(([command, shortcuts]) => {
+    return [command, readShortcuts(shortcuts, `overrides[${JSON.stringify(command)}]`, problems)];
+  }));
+}
+
+/**
+ * @description
+ * Check if a list has anything in it
+ *
+ * @param items - The list to check
+ * @returns True if the list has at least one item, false otherwise
+ */
+function isNonEmpty<T>(items: Array<T>): items is TNonEmptyArray<T> {
+  return items.length > 0;
 }
 
 /**
@@ -125,4 +218,42 @@ export function resetCommand(overrides: TOverrides, command: string): TOverrides
   return findOverride(overrides, command) === null
     ? overrides
     : Object.fromEntries(Object.entries(overrides).filter(([key]) => key !== command));
+}
+
+/**
+ * @description
+ * Write the user's own shortcuts as the JSON text they are saved as, indented by two spaces.
+ * Each shortcut is written as its text, such as "mod+shift+z".
+ *
+ * @param overrides - The user's own shortcuts
+ * @returns The JSON text of the shortcuts
+ */
+export function serializeOverrides(overrides: TOverrides): string {
+  const written = Object.entries(overrides).map(([command, shortcuts]) => [command, shortcuts.map(serializeShortcut)]);
+
+  return JSON.stringify({ version: OVERRIDES_VERSION, overrides: Object.fromEntries(written) }, null, 2);
+}
+
+/**
+ * @description
+ * Read the user's own shortcuts from the JSON text they are saved as.
+ * The text is not trusted: it has to be JSON in the version of the format this build writes,
+ * with a list under each command, and in each list nothing but texts that parseShortcut reads.
+ * Whatever else the text holds is left out.
+ * The shortcuts of a command the app does not have are kept, so that a build does not lose what a newer one saved.
+ *
+ * @param text - The JSON text to read
+ * @returns The user's own shortcuts, or an error that lists everything wrong with the text and where
+ */
+export function parseOverrides(text: string): TResult<OverridesError, TOverrides> {
+  const [error, value] = tryCatchSync<Error, unknown>(() => JSON.parse(text));
+
+  if (error !== null) {
+    return [new OverridesError([{ path: "", message: "expected JSON" }]), null];
+  }
+
+  const problems: Array<IOverridesProblem> = [];
+  const overrides = readOverrides(value, problems);
+
+  return isNonEmpty(problems) ? [new OverridesError(problems), null] : [null, overrides];
 }

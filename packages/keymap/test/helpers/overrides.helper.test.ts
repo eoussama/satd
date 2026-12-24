@@ -4,7 +4,8 @@ import type { IShortcut } from "../../src/types/shortcut.type.ts";
 
 import { describe, expect, it } from "vitest";
 
-import { bindShortcut, findOverride, rebindShortcut, resetCommand, unbindShortcut } from "../../src/helpers/overrides.helper.ts";
+import { OverridesError } from "../../src/errors/overrides.error.ts";
+import { bindShortcut, findOverride, parseOverrides, rebindShortcut, resetCommand, serializeOverrides, unbindShortcut } from "../../src/helpers/overrides.helper.ts";
 import { parseShortcut } from "../../src/helpers/shortcut.helper.ts";
 
 
@@ -48,6 +49,43 @@ const DEFAULTS: ReadonlyArray<ICommandDefault> = freeze([
   { command: "edit.redo", shortcuts: [shortcut("mod+shift+z"), shortcut("mod+y")], context: "canvas" },
   { command: "view.rulers", shortcuts: [] },
 ]);
+
+/**
+ * @description
+ * What a user left three commands with: one with two shortcuts, one with none, and one the app does not have
+ */
+const OVERRIDES: TOverrides = freeze({
+  "edit.undo": [shortcut("mod+z"), shortcut("alt+backspace")],
+  "edit.redo": [],
+  "view.grid": [shortcut("mod+alt+plus"), shortcut("?"), shortcut("shift+f12")],
+});
+
+/**
+ * @description
+ * Write what is saved for a list of commands, the way the format has it
+ *
+ * @param overrides - What is saved under each command, which need not be what the format expects
+ * @returns The JSON text
+ */
+function write(overrides: unknown): string {
+  return JSON.stringify({ version: 1, overrides });
+}
+
+/**
+ * @description
+ * Read the problems a text is refused for, which fails the test when the text is read
+ *
+ * @param text - The text to read
+ * @returns What the error holds
+ */
+function problems(text: string): OverridesError["problems"] {
+  const [error, overrides] = parseOverrides(text);
+
+  expect(overrides).toBeNull();
+  expect(error).toBeInstanceOf(OverridesError);
+
+  return error!.problems;
+}
 
 describe("findOverride", () => {
   it("should find the shortcuts the user left a command with", () => {
@@ -306,5 +344,188 @@ describe("resetCommand", () => {
 
     expect(resetCommand(overrides, "edit.undo")).toEqual({ "edit.redo": [shortcut("f4")] });
     expect(overrides).toEqual({ "edit.undo": [shortcut("f2")], "edit.redo": [shortcut("f4")] });
+  });
+});
+
+describe("serializeOverrides", () => {
+  it("should write JSON that holds every shortcut as its text, under its command", () => {
+    expect(JSON.parse(serializeOverrides(OVERRIDES))).toEqual({
+      version: 1,
+      overrides: {
+        "edit.undo": ["mod+z", "alt+backspace"],
+        "edit.redo": [],
+        "view.grid": ["mod+alt+plus", "?", "shift+f12"],
+      },
+    });
+  });
+
+  it("should indent by two spaces, with the version first", () => {
+    expect(serializeOverrides({})).toBe("{\n  \"version\": 1,\n  \"overrides\": {}\n}");
+    expect(serializeOverrides({ "edit.undo": [shortcut("mod+z")] })).toBe([
+      "{",
+      "  \"version\": 1,",
+      "  \"overrides\": {",
+      "    \"edit.undo\": [",
+      "      \"mod+z\"",
+      "    ]",
+      "  }",
+      "}",
+    ].join("\n"));
+  });
+
+  it("should write a command that is called what every object answers to", () => {
+    const overrides = bindShortcut(DEFAULTS, {}, "__proto__", shortcut("p"));
+
+    expect(serializeOverrides(overrides)).toContain("\"__proto__\": [");
+  });
+
+  it("should change nothing of what it is given", () => {
+    const overrides: TOverrides = freeze({ "edit.undo": [shortcut("mod+z")], "edit.redo": [] });
+
+    expect(JSON.parse(serializeOverrides(overrides))).toEqual({ version: 1, overrides: { "edit.undo": ["mod+z"], "edit.redo": [] } });
+    expect(overrides).toEqual({ "edit.undo": [shortcut("mod+z")], "edit.redo": [] });
+  });
+});
+
+describe("parseOverrides", () => {
+  it("should read back the shortcuts that were written", () => {
+    expect(parseOverrides(serializeOverrides(OVERRIDES))).toEqual([null, OVERRIDES]);
+    expect(parseOverrides(serializeOverrides({}))).toEqual([null, {}]);
+  });
+
+  it("should read shortcuts that write back as the same text", () => {
+    const text = serializeOverrides(OVERRIDES);
+    const [, overrides] = parseOverrides(text);
+
+    expect(overrides).not.toBeNull();
+    expect(serializeOverrides(overrides!)).toBe(text);
+  });
+
+  it("should keep the commands in the order they were saved in", () => {
+    const [, overrides] = parseOverrides(serializeOverrides(OVERRIDES));
+
+    expect(Object.keys(overrides!)).toEqual(["edit.undo", "edit.redo", "view.grid"]);
+  });
+
+  it("should keep the empty list of a command the user left with no shortcut", () => {
+    expect(parseOverrides(write({ "edit.undo": [] }))).toEqual([null, { "edit.undo": [] }]);
+  });
+
+  it("should keep the shortcuts of a command no app is known to have", () => {
+    expect(parseOverrides(write({ "command.of.a.newer.build": ["f9"] }))).toEqual([null, { "command.of.a.newer.build": [shortcut("f9")] }]);
+  });
+
+  it("should read a shortcut written in another case, order or spacing", () => {
+    expect(parseOverrides(write({ "edit.redo": ["Shift + Mod + Z", " F4 "] }))).toEqual([null, {
+      "edit.redo": [shortcut("mod+shift+z"), shortcut("f4")],
+    }]);
+  });
+
+  it("should keep a shortcut a command has twice, which changes nothing of what it runs", () => {
+    expect(parseOverrides(write({ "edit.undo": ["mod+z", "mod+z"] }))).toEqual([null, {
+      "edit.undo": [shortcut("mod+z"), shortcut("mod+z")],
+    }]);
+  });
+
+  it("should leave out whatever the format does not hold", () => {
+    const text = JSON.stringify({ version: 1, theme: "dark", overrides: { "edit.undo": ["mod+z"] }, sequences: [["g", "g"]] });
+
+    expect(parseOverrides(text)).toEqual([null, { "edit.undo": [shortcut("mod+z")] }]);
+  });
+
+  it("should read a command that is called what every object answers to, as a command", () => {
+    const [error, overrides] = parseOverrides("{\"version\":1,\"overrides\":{\"__proto__\":[\"p\"],\"constructor\":[\"c\"]}}");
+
+    expect(error).toBeNull();
+    expect(Object.keys(overrides!)).toEqual(["__proto__", "constructor"]);
+    expect(findOverride(overrides!, "__proto__")).toEqual([shortcut("p")]);
+    expect(findOverride(overrides!, "constructor")).toEqual([shortcut("c")]);
+    expect(Object.getPrototypeOf(overrides)).toBe(Object.prototype);
+    expect(findOverride({}, "p")).toBeNull();
+  });
+
+  it("should return an error for text that is not JSON", () => {
+    for (const text of ["", "{", "not json", "{\"version\":1,}", "undefined"]) {
+      expect(problems(text)).toEqual([{ path: "", message: "expected JSON" }]);
+    }
+  });
+
+  it("should return an error for JSON that is not an object", () => {
+    for (const text of ["null", "[]", "42", "\"overrides\"", "true"]) {
+      expect(problems(text)).toEqual([{ path: "", message: "expected an object" }]);
+    }
+  });
+
+  it("should return an error for another version of the format, and read no further", () => {
+    for (const version of [0, 2, "1", null, [1]]) {
+      expect(problems(JSON.stringify({ version, overrides: "not looked at" }))).toEqual([{ path: "version", message: "expected 1" }]);
+    }
+
+    expect(problems("{\"overrides\":{}}")).toEqual([{ path: "version", message: "expected 1" }]);
+    expect(problems("{}")).toEqual([{ path: "version", message: "expected 1" }]);
+  });
+
+  it("should return an error when the commands are not in an object", () => {
+    for (const overrides of [null, [], "edit.undo", 3, true]) {
+      expect(problems(write(overrides))).toEqual([{ path: "overrides", message: "expected an object" }]);
+    }
+
+    expect(problems("{\"version\":1}")).toEqual([{ path: "overrides", message: "expected an object" }]);
+  });
+
+  it("should return an error for a command whose shortcuts are not in a list", () => {
+    for (const shortcuts of ["mod+z", null, {}, 5, true]) {
+      expect(problems(write({ "edit.undo": shortcuts }))).toEqual([{ path: "overrides[\"edit.undo\"]", message: "expected a list" }]);
+    }
+  });
+
+  it("should return an error for a shortcut that is not a text", () => {
+    for (const item of [5, null, true, ["mod+z"], { key: "z" }]) {
+      expect(problems(write({ "edit.undo": ["mod+z", item] }))).toEqual([{ path: "overrides[\"edit.undo\"][1]", message: "expected a string" }]);
+    }
+  });
+
+  it("should return an error for a text that is not a shortcut, which says why", () => {
+    expect(problems(write({ "edit.undo": ["ctrl+z"] }))).toEqual([{
+      path: "overrides[\"edit.undo\"][0]",
+      message: "\"ctrl+z\" is not a shortcut: \"ctrl\" is neither a modifier nor a key",
+    }]);
+    expect(problems(write({ "edit.undo": ["mod+z", ""] }))).toEqual([{
+      path: "overrides[\"edit.undo\"][1]",
+      message: "\"\" is not a shortcut: it is empty",
+    }]);
+    expect(problems(write({ "help.shortcuts": ["shift+?"] }))).toEqual([{
+      path: "overrides[\"help.shortcuts\"][0]",
+      message: "\"shift+?\" is not a shortcut: Shift is part of what types a symbol, so \"shift\" does not go with \"?\"",
+    }]);
+  });
+
+  it("should tell where the shortcuts of a command with a name of any kind are", () => {
+    expect(problems(write({ "": 1 }))).toEqual([{ path: "overrides[\"\"]", message: "expected a list" }]);
+    expect(problems(write({ "a \"b\"": [1] }))).toEqual([{ path: "overrides[\"a \\\"b\\\"\"][0]", message: "expected a string" }]);
+  });
+
+  it("should list everything wrong with a text, in the order it is in", () => {
+    const text = write({
+      "edit.undo": ["mod+z", 5, "cmd+z"],
+      "edit.redo": "mod+y",
+      "view.grid": ["g"],
+      "view.rulers": [null],
+    });
+
+    expect(problems(text)).toEqual([
+      { path: "overrides[\"edit.undo\"][1]", message: "expected a string" },
+      { path: "overrides[\"edit.undo\"][2]", message: "\"cmd+z\" is not a shortcut: \"cmd\" is neither a modifier nor a key" },
+      { path: "overrides[\"edit.redo\"]", message: "expected a list" },
+      { path: "overrides[\"view.rulers\"][0]", message: "expected a string" },
+    ]);
+  });
+
+  it("should return no shortcut at all when anything is wrong", () => {
+    const [error, overrides] = parseOverrides(write({ "edit.undo": ["mod+z"], "edit.redo": ["nonsense"] }));
+
+    expect(error).toBeInstanceOf(OverridesError);
+    expect(error?.message).toBe("The shortcuts cannot be read. overrides[\"edit.redo\"][0]: \"nonsense\" is not a shortcut: \"nonsense\" is neither a modifier nor a key");
+    expect(overrides).toBeNull();
   });
 });
