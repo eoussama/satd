@@ -1,7 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 
 import type { TAxis } from "../enums/index.ts";
-import type { IRect, ISnapCandidate, ISnapLine, ISnapOptions, ISnapResult, ISnapTargets } from "../types/index.ts";
+import type { IRect, ISnapCandidate, ISnapGap, ISnapLine, ISnapOptions, ISnapResult, ISnapTargets } from "../types/index.ts";
 
 import { isDefined } from "@eoussama/core";
 
@@ -12,6 +12,32 @@ import { snapToGrid } from "./grid.helper.ts";
 import { getSize } from "./rect.helper.ts";
 
 
+
+/**
+ * @description
+ * What a moved rectangle has beside it on an axis: its row, the neighbors that share a stretch of the other axis with it
+ */
+interface IRow {
+
+  /**
+   * @description
+   * The gaps between neighbors of the row that follow one another, from the start of the axis to its end.
+   * The gap the rectangle is in is not one of them.
+   */
+  readonly gaps: ReadonlyArray<ISnapGap>;
+
+  /**
+   * @description
+   * The neighbor the rectangle comes after, or null if it comes after none or is over one
+   */
+  readonly before: TNullable<IRect>;
+
+  /**
+   * @description
+   * The neighbor the rectangle comes before, or null if it comes before none or is over one
+   */
+  readonly after: TNullable<IRect>;
+}
 
 /**
  * @description
@@ -92,25 +118,144 @@ function closer(start: number, one: TNullable<number>, other: TNullable<number>)
 
 /**
  * @description
+ * Make the gap between two rectangles that follow one another on an axis
+ *
+ * @param axis - The axis the gap is measured along
+ * @param before - The rectangle the gap starts at the end of
+ * @param after - The rectangle the gap ends at the start of
+ * @returns The gap, to be drawn in the middle of what the two rectangles share of the other axis
+ */
+function toGap(axis: TAxis, before: IRect, after: IRect): ISnapGap {
+  const cross = getCrossAxis(axis);
+  const start = Math.max(before[cross], after[cross]);
+  const end = Math.min(before[cross] + getSize(before, cross), after[cross] + getSize(after, cross));
+
+  return { axis, start: before[axis] + getSize(before, axis), end: after[axis], position: (start + end) / 2 };
+}
+
+/**
+ * @description
+ * Check if two gaps are as wide as each other, within the tolerance
+ *
+ * @param one - A gap
+ * @param other - Another gap
+ * @returns True if the gaps are as wide as each other, false otherwise
+ */
+function isAsWide(one: ISnapGap, other: ISnapGap): boolean {
+  return Math.abs((one.end - one.start) - (other.end - other.start)) <= SNAP_TOLERANCE;
+}
+
+/**
+ * @description
+ * Read what a moved rectangle has beside it on an axis.
+ * Its row is made of the neighbors that share a stretch of the other axis with it.
+ * Neighbors of the row that touch or overlap on the axis make one block, and two blocks have a gap between them.
+ * The rectangle is in the gap its center is in, after the neighbor that ends one block and before the one that starts the next.
+ * It is in none when its center is over a block.
+ *
+ * @param axis - The axis the row runs along
+ * @param neighbors - The neighbors, sorted by where they start on the axis
+ * @param rect - The rectangle, where the pointer has it
+ * @returns The gaps of the row, and the neighbors the rectangle is between
+ */
+function readRow(axis: TAxis, neighbors: ReadonlyArray<IRect>, rect: IRect): IRow {
+  const cross = getCrossAxis(axis);
+  const near = rect[cross];
+  const far = near + getSize(rect, cross);
+  const center = rect[axis] + getSize(rect, axis) / 2;
+  const gaps: Array<ISnapGap> = [];
+  let before: TNullable<IRect> = null;
+  let after: TNullable<IRect> = null;
+  let last: TNullable<IRect> = null;
+  let reach = -Infinity;
+
+  for (const neighbor of neighbors) {
+    const start = neighbor[axis];
+    const end = start + getSize(neighbor, axis);
+
+    if (neighbor[cross] >= far || neighbor[cross] + getSize(neighbor, cross) <= near) {
+      continue;
+    }
+
+    if (start > reach && reach < center && center < start) {
+      before = last;
+      after = neighbor;
+    }
+    else if (start > reach && last !== null) {
+      gaps.push(toGap(axis, last, neighbor));
+    }
+
+    if (end > reach) {
+      reach = end;
+      last = neighbor;
+    }
+  }
+
+  return { gaps, before: center > reach ? last : before, after };
+}
+
+/**
+ * @description
+ * Find where a moved rectangle starts on an axis once it is evenly spaced with its row.
+ * It is evenly spaced where its gap with the neighbor before it, or with the one after it, is as wide as a gap of the row,
+ * as long as it still fits between the two, and where its gaps with the two are as wide as each other.
+ *
+ * @param axis - The axis the rectangle snaps on
+ * @param row - What the rectangle has beside it on the axis
+ * @param rect - The rectangle, where the pointer has it
+ * @param threshold - How near the rectangle has to be to where it is evenly spaced
+ * @returns Where the rectangle starts once it is evenly spaced, the nearest place if there are several, or null if none is near
+ */
+function findSpacedStart(axis: TAxis, row: IRow, rect: IRect, threshold: number): TNullable<number> {
+  const start = rect[axis];
+  const size = getSize(rect, axis);
+  const from = row.before === null ? -Infinity : row.before[axis] + getSize(row.before, axis);
+  const to = row.after === null ? Infinity : row.after[axis];
+  let nearest: TNullable<number> = null;
+
+  for (const gap of row.gaps) {
+    const width = gap.end - gap.start;
+
+    if (row.before !== null && from + width + size <= to) {
+      nearest = closer(start, nearest, from + width);
+    }
+
+    if (row.after !== null && to - width - size >= from) {
+      nearest = closer(start, nearest, to - width - size);
+    }
+  }
+
+  if (row.before !== null && row.after !== null && to - from > size) {
+    nearest = closer(start, nearest, from + (to - from - size) / 2);
+  }
+
+  return nearest !== null && Math.abs(nearest - start) <= threshold ? nearest : null;
+}
+
+/**
+ * @description
  * Find where a moved rectangle starts on an axis once it has snapped.
- * Its start, its center and its end each look for their nearest candidate, and the nearest of the three wins.
+ * Its start, its center and its end each look for their nearest candidate, its row for where it is evenly spaced,
+ * and the nearest of them all wins.
  * A rectangle within the tolerance of where it would go stays exactly where it is.
- * With no candidate near, its start goes to the grid, if there is one.
+ * With nothing near, its start goes to the grid, if there is one.
  *
  * @param axis - The axis the rectangle snaps on
  * @param rect - The rectangle, where the pointer has it
  * @param targets - What the rectangle can snap to
+ * @param row - What the rectangle has beside it on the axis
  * @param options - How near a candidate has to be, and the grid to fall back on
  * @returns Where the rectangle starts on the axis, which is where it started if it snaps to nothing
  */
-function findStart(axis: TAxis, rect: IRect, targets: ISnapTargets, options: ISnapOptions): number {
+function findStart(axis: TAxis, rect: IRect, targets: ISnapTargets, row: IRow, options: ISnapOptions): number {
   const start = rect[axis];
   const size = getSize(rect, axis);
   const candidates = targets.candidates[axis];
   const atStart = findNearest(candidates, start, 0, options.threshold);
   const atCenter = findNearest(candidates, start, size / 2, options.threshold);
   const atEnd = findNearest(candidates, start, size, options.threshold);
-  const nearest = closer(start, closer(start, atStart, atCenter), atEnd);
+  const aligned = closer(start, closer(start, atStart, atCenter), atEnd);
+  const nearest = closer(start, aligned, findSpacedStart(axis, row, rect, options.threshold));
 
   if (nearest !== null) {
     return Math.abs(nearest - start) <= SNAP_TOLERANCE ? start : nearest;
@@ -168,27 +313,59 @@ function collectMoveLines(axis: TAxis, rect: IRect, candidates: ReadonlyArray<IS
 
 /**
  * @description
+ * Add the gaps to draw for a moved rectangle on one axis, when it is evenly spaced where it ends up:
+ * each gap it has with a neighbor that another gap is as wide as, then the gaps of its row that are as wide.
+ *
+ * @param axis - The axis the gaps are on
+ * @param row - What the rectangle has beside it on the axis
+ * @param rect - The rectangle, where it ends up
+ * @param gaps - The gaps found so far, which the new ones are added to
+ */
+function collectGaps(axis: TAxis, row: IRow, rect: IRect, gaps: Array<ISnapGap>): void {
+  const own = [
+    ...(row.before === null ? [] : [toGap(axis, row.before, rect)]),
+    ...(row.after === null ? [] : [toGap(axis, rect, row.after)]),
+  ].filter(gap => gap.end > gap.start);
+  const even = own.filter(gap => [...own, ...row.gaps].some(other => other !== gap && isAsWide(other, gap)));
+
+  gaps.push(...even, ...row.gaps.filter(gap => even.some(other => isAsWide(other, gap))));
+}
+
+/**
+ * @description
  * Snap a rectangle that is being moved.
- * On each axis, on its own, the rectangle goes to the nearest candidate that its start, its center or its end
- * is within the threshold of. Of two candidates as near as each other, the one toward the start of the axis wins:
- * the one on the left, or the upper one.
- * Candidates win over the grid: only on an axis where none is within the threshold does the rectangle go to the grid,
- * by its left side or its top, however far the nearest line of the grid is.
- * A line is given for every candidate the rectangle lies on where it ends up, whether it had to move there or not.
+ * On each axis, on its own, the rectangle goes to the nearest place within the threshold where its start, its center
+ * or its end lies on a candidate, or where it is evenly spaced with its neighbors. Of two places as near as each other,
+ * the one toward the start of the axis wins: the one on the left, or the upper one.
+ *
+ * It is evenly spaced with the neighbors that share a stretch of the other axis with it: where its gap with the one before it,
+ * or with the one after it, is as wide as a gap between two of them that follow one another, or where its gaps with the two
+ * are as wide as each other. Those neighbors are read where the pointer has the rectangle.
+ *
+ * Candidates and neighbors win over the grid: only on an axis where nothing is within the threshold does the rectangle go
+ * to the grid, by its left side or its top, however far the nearest line of the grid is.
+ *
+ * A line is given for every candidate the rectangle lies on where it ends up, and a gap for every gap it is evenly spaced with,
+ * whether it had to move there or not.
  *
  * @param rect - The rectangle, where the pointer has it
  * @param targets - What the rectangle can snap to
  * @param options - How near a candidate has to be, and the grid to fall back on
- * @returns Where the rectangle ends up, how far the snap took it, and the lines to draw
+ * @returns Where the rectangle ends up, how far the snap took it, and the lines and the gaps to draw
  */
 export function snapMove(rect: IRect, targets: ISnapTargets, options: ISnapOptions): ISnapResult {
-  const x = findStart(EAxis.X, rect, targets, options);
-  const y = findStart(EAxis.Y, rect, targets, options);
+  const across = readRow(EAxis.X, targets.neighbors.x, rect);
+  const down = readRow(EAxis.Y, targets.neighbors.y, rect);
+  const x = findStart(EAxis.X, rect, targets, across, options);
+  const y = findStart(EAxis.Y, rect, targets, down, options);
   const snapped: IRect = { x, y, width: rect.width, height: rect.height };
   const lines: Array<ISnapLine> = [];
+  const gaps: Array<ISnapGap> = [];
 
   collectMoveLines(EAxis.X, snapped, targets.candidates.x, lines);
   collectMoveLines(EAxis.Y, snapped, targets.candidates.y, lines);
+  collectGaps(EAxis.X, across, snapped, gaps);
+  collectGaps(EAxis.Y, down, snapped, gaps);
 
-  return { rect: snapped, delta: { x: x - rect.x, y: y - rect.y }, lines };
+  return { rect: snapped, delta: { x: x - rect.x, y: y - rect.y }, lines, gaps };
 }

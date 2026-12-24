@@ -1,3 +1,4 @@
+import type { TAxis } from "../enums/index.ts";
 import type { ISnapCandidate } from "./candidate.type.ts";
 import type { IGrid } from "./grid.type.ts";
 import type { IPoint } from "./point.type.ts";
@@ -22,6 +23,39 @@ export interface ISnapLine extends ISnapCandidate {
    * Where the line ends on the other axis: where the rectangle ends, or what the candidate came from if that ends last
    */
   readonly end: number;
+}
+
+/**
+ * @description
+ * A gap to draw where a rectangle is evenly spaced: the room between two rectangles side by side, as wide as another gap
+ */
+export interface ISnapGap {
+
+  /**
+   * @description
+   * The axis the gap is measured along.
+   * A gap on the x axis lies between a rectangle and the next one to its right.
+   */
+  readonly axis: TAxis;
+
+  /**
+   * @description
+   * Where the gap starts on its axis, which is where the rectangle before it ends
+   */
+  readonly start: number;
+
+  /**
+   * @description
+   * Where the gap ends on its axis, which is where the rectangle after it starts
+   */
+  readonly end: number;
+
+  /**
+   * @description
+   * Where to draw the gap on the other axis: the middle of the stretch its two rectangles share,
+   * or of what lies between them when they share none
+   */
+  readonly position: number;
 }
 
 /**
@@ -70,4 +104,12 @@ export interface ISnapResult {
    * Those of the x axis come first, and those of an axis come by position.
    */
   readonly lines: ReadonlyArray<ISnapLine>;
+
+  /**
+   * @description
+   * The gaps to draw, when the rectangle is evenly spaced with its neighbors where it ends up.
+   * Those of the x axis come first. On an axis, the gaps the rectangle has with its neighbors come first,
+   * then the gaps between neighbors that are as wide, from the start of the axis to its end.
+   */
+  readonly gaps: ReadonlyArray<ISnapGap>;
 }

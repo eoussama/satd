@@ -56,14 +56,14 @@ describe("snapMove", () => {
     const rect = { x: 300, y: 300, width: 30, height: 10 };
     const result = snapMove(rect, TARGETS, OPTIONS);
 
-    expect(result).toEqual({ rect, delta: { x: 0, y: 0 }, lines: [] });
+    expect(result).toEqual({ rect, delta: { x: 0, y: 0 }, lines: [], gaps: [] });
     expect(result.rect).not.toBe(rect);
   });
 
   it("should leave a rectangle where it is when there is nothing to snap to", () => {
     const rect = { x: 12.5, y: -7, width: 30, height: 10 };
 
-    expect(snapMove(rect, createSnapTargets([]), OPTIONS)).toEqual({ rect, delta: { x: 0, y: 0 }, lines: [] });
+    expect(snapMove(rect, createSnapTargets([]), OPTIONS)).toEqual({ rect, delta: { x: 0, y: 0 }, lines: [], gaps: [] });
   });
 
   it("should bring the left side of a rectangle to a candidate", () => {
@@ -297,7 +297,7 @@ describe("snapMove", () => {
     it("should go to the grid by its left side and its top when there is nothing else to snap to", () => {
       const result = snapMove({ x: 13, y: 27, width: 25, height: 7 }, createSnapTargets([]), { threshold: 5, grid: GRID });
 
-      expect(result).toEqual({ rect: { x: 16, y: 24, width: 25, height: 7 }, delta: { x: 3, y: -3 }, lines: [] });
+      expect(result).toEqual({ rect: { x: 16, y: 24, width: 25, height: 7 }, delta: { x: 3, y: -3 }, lines: [], gaps: [] });
     });
 
     it("should go to the grid however far its nearest line is", () => {
@@ -360,6 +360,294 @@ describe("snapMove", () => {
       const result = snapMove({ x: 0.29, y: 0.1 + 0.2, width: 1, height: 1 }, createSnapTargets([]), { threshold: 0.01, grid });
 
       expect(result.rect).toEqual({ x: 0.3, y: 0.3, width: 1, height: 1 });
+    });
+  });
+
+  describe("equal spacing", () => {
+    /**
+     * @description
+     * A neighbor from 0 to 20 across, and from 0 to 20 down as the other two are
+     */
+    const FIRST: IRect = { x: 0, y: 0, width: 20, height: 20 };
+
+    /**
+     * @description
+     * A neighbor from 30 to 50 across, which leaves a gap of 10 after the first
+     */
+    const SECOND: IRect = { x: 30, y: 0, width: 20, height: 20 };
+
+    /**
+     * @description
+     * A neighbor from 100 to 120 across, which leaves a gap of 50 after the second
+     */
+    const THIRD: IRect = { x: 100, y: 0, width: 20, height: 20 };
+
+    /**
+     * @description
+     * The first two neighbors, with nothing to snap to but their spacing
+     */
+    const PAIR = createSnapTargets([], [FIRST, SECOND]);
+
+    /**
+     * @description
+     * The three neighbors, with nothing to snap to but their spacing
+     */
+    const TRIO = createSnapTargets([], [FIRST, SECOND, THIRD]);
+
+    it("should snap after the last neighbor, where its gap is as wide as the gap before", () => {
+      const result = snapMove({ x: 62, y: 5, width: 15, height: 10 }, PAIR, OPTIONS);
+
+      expect(result).toEqual({
+        rect: { x: 60, y: 5, width: 15, height: 10 },
+        delta: { x: -2, y: 0 },
+        lines: [],
+        gaps: [
+          { axis: EAxis.X, start: 50, end: 60, position: 10 },
+          { axis: EAxis.X, start: 20, end: 30, position: 10 },
+        ],
+      });
+    });
+
+    it("should snap before the first neighbor, where its gap is as wide as the gap after", () => {
+      const result = snapMove({ x: -27, y: 5, width: 15, height: 10 }, PAIR, OPTIONS);
+
+      expect(result.rect.x).toBe(-25);
+      expect(result.gaps).toEqual([
+        { axis: EAxis.X, start: -10, end: 0, position: 10 },
+        { axis: EAxis.X, start: 20, end: 30, position: 10 },
+      ]);
+    });
+
+    it("should snap between two neighbors, where its gaps with them are as wide as each other", () => {
+      const result = snapMove({ x: 66, y: 5, width: 15, height: 10 }, createSnapTargets([], [SECOND, THIRD]), OPTIONS);
+
+      expect(result.rect.x).toBe(67.5);
+      expect(result.gaps).toEqual([
+        { axis: EAxis.X, start: 50, end: 67.5, position: 10 },
+        { axis: EAxis.X, start: 82.5, end: 100, position: 10 },
+      ]);
+    });
+
+    it("should snap between two neighbors, where its gap with one of them is as wide as a gap of the row", () => {
+      const afterSecond = snapMove({ x: 62, y: 5, width: 15, height: 10 }, TRIO, OPTIONS);
+      const beforeThird = snapMove({ x: 73, y: 5, width: 15, height: 10 }, TRIO, OPTIONS);
+
+      expect(afterSecond.rect.x).toBe(60);
+      expect(afterSecond.gaps).toEqual([
+        { axis: EAxis.X, start: 50, end: 60, position: 10 },
+        { axis: EAxis.X, start: 20, end: 30, position: 10 },
+      ]);
+      expect(beforeThird.rect.x).toBe(75);
+      expect(beforeThird.gaps).toEqual([
+        { axis: EAxis.X, start: 90, end: 100, position: 10 },
+        { axis: EAxis.X, start: 20, end: 30, position: 10 },
+      ]);
+    });
+
+    it("should give its two gaps and the gap of the row when all three are as wide", () => {
+      const fourth = { x: 85, y: 0, width: 20, height: 20 };
+      const result = snapMove({ x: 61, y: 5, width: 15, height: 10 }, createSnapTargets([], [FIRST, SECOND, fourth]), OPTIONS);
+
+      expect(result.rect.x).toBe(60);
+      expect(result.gaps).toEqual([
+        { axis: EAxis.X, start: 50, end: 60, position: 10 },
+        { axis: EAxis.X, start: 75, end: 85, position: 10 },
+        { axis: EAxis.X, start: 20, end: 30, position: 10 },
+      ]);
+    });
+
+    it("should snap to the nearest of the gaps of a row, and to the left one of two as near", () => {
+      const wide = { x: 80, y: 0, width: 20, height: 20 };
+      const targets = createSnapTargets([], [FIRST, SECOND, wide]);
+
+      expect(snapMove({ x: 112, y: 5, width: 15, height: 10 }, targets, OPTIONS).rect.x).toBe(110);
+      expect(snapMove({ x: 127, y: 5, width: 15, height: 10 }, targets, OPTIONS).rect.x).toBe(130);
+      expect(snapMove({ x: 120, y: 5, width: 15, height: 10 }, targets, { threshold: 10 }).rect.x).toBe(110);
+    });
+
+    it("should give every gap of the row that is as wide, from left to right, and none that is not", () => {
+      const third = { x: 60, y: 0, width: 20, height: 20 };
+      const fourth = { x: 95, y: 0, width: 20, height: 20 };
+      const result = snapMove({ x: 126, y: 5, width: 15, height: 10 }, createSnapTargets([], [fourth, third, SECOND, FIRST]), OPTIONS);
+
+      expect(result.rect.x).toBe(125);
+      expect(result.gaps).toEqual([
+        { axis: EAxis.X, start: 115, end: 125, position: 10 },
+        { axis: EAxis.X, start: 20, end: 30, position: 10 },
+        { axis: EAxis.X, start: 50, end: 60, position: 10 },
+      ]);
+    });
+
+    it("should snap after a neighbor only where it still fits before the next", () => {
+      const next = { x: 170, y: 0, width: 20, height: 20 };
+      const tight = createSnapTargets([], [FIRST, { x: 36, y: 0, width: 104, height: 20 }, next]);
+      const exact = createSnapTargets([], [FIRST, { x: 35, y: 0, width: 105, height: 20 }, next]);
+
+      expect(snapMove({ x: 155, y: 5, width: 15, height: 10 }, tight, OPTIONS)).toEqual({
+        rect: { x: 155, y: 5, width: 15, height: 10 },
+        delta: { x: 0, y: 0 },
+        lines: [],
+        gaps: [],
+      });
+      expect(snapMove({ x: 139.5, y: 5, width: 15, height: 10 }, tight, OPTIONS).rect.x).toBe(139.5);
+      expect(snapMove({ x: 154, y: 5, width: 15, height: 10 }, exact, OPTIONS).rect.x).toBe(155);
+      expect(snapMove({ x: 141, y: 5, width: 15, height: 10 }, exact, OPTIONS).rect.x).toBe(140);
+    });
+
+    it("should give no gap where the rectangle touches a neighbor", () => {
+      const next = { x: 170, y: 0, width: 20, height: 20 };
+      const targets = createSnapTargets([], [FIRST, { x: 35, y: 0, width: 105, height: 20 }, next]);
+      const result = snapMove({ x: 154, y: 5, width: 15, height: 10 }, targets, OPTIONS);
+
+      expect(result.gaps).toEqual([
+        { axis: EAxis.X, start: 140, end: 155, position: 10 },
+        { axis: EAxis.X, start: 20, end: 35, position: 10 },
+      ]);
+    });
+
+    it("should space a rectangle with the neighbors that share a stretch of the other axis with it, and with no other", () => {
+      expect(snapMove({ x: 62, y: 200, width: 15, height: 10 }, PAIR, OPTIONS).rect.x).toBe(62);
+      expect(snapMove({ x: 62, y: 20, width: 15, height: 10 }, PAIR, OPTIONS).rect.x).toBe(62);
+      expect(snapMove({ x: 62, y: -10, width: 15, height: 10 }, PAIR, OPTIONS).rect.x).toBe(62);
+      expect(snapMove({ x: 62, y: 19.5, width: 15, height: 10 }, PAIR, OPTIONS).rect.x).toBe(60);
+      expect(snapMove({ x: 62, y: -9.5, width: 15, height: 10 }, PAIR, OPTIONS).rect.x).toBe(60);
+    });
+
+    it("should leave out of a row a neighbor on another row, and the gaps it has", () => {
+      const below = { x: 54, y: 300, width: 20, height: 20 };
+      const result = snapMove({ x: 62, y: 5, width: 15, height: 10 }, createSnapTargets([], [FIRST, SECOND, below]), OPTIONS);
+
+      expect(result.rect.x).toBe(60);
+      expect(result.gaps).toHaveLength(2);
+    });
+
+    it("should space a rectangle from top to bottom on the y axis", () => {
+      const targets = createSnapTargets([], [{ x: 0, y: 0, width: 20, height: 20 }, { x: 0, y: 30, width: 20, height: 20 }]);
+      const result = snapMove({ x: 5, y: 62, width: 10, height: 15 }, targets, OPTIONS);
+
+      expect(result.rect).toEqual({ x: 5, y: 60, width: 10, height: 15 });
+      expect(result.gaps).toEqual([
+        { axis: EAxis.Y, start: 50, end: 60, position: 10 },
+        { axis: EAxis.Y, start: 20, end: 30, position: 10 },
+      ]);
+    });
+
+    it("should take neighbors that touch or overlap for one block, with no gap inside", () => {
+      const over = { x: 10, y: 0, width: 30, height: 20 };
+      const touching = { x: 40, y: 0, width: 5, height: 20 };
+      const last = { x: 55, y: 0, width: 20, height: 20 };
+      const result = snapMove({ x: 87, y: 5, width: 15, height: 10 }, createSnapTargets([], [FIRST, over, touching, last]), OPTIONS);
+
+      expect(result.rect.x).toBe(85);
+      expect(result.gaps).toEqual([
+        { axis: EAxis.X, start: 75, end: 85, position: 10 },
+        { axis: EAxis.X, start: 45, end: 55, position: 10 },
+      ]);
+    });
+
+    it("should end a block where its longest neighbor ends, not its last", () => {
+      const long = { x: 0, y: 0, width: 100, height: 20 };
+      const inside = { x: 20, y: 5, width: 10, height: 5 };
+      const next = { x: 120, y: 0, width: 20, height: 20 };
+      const result = snapMove({ x: 158, y: 5, width: 15, height: 10 }, createSnapTargets([], [long, inside, next]), OPTIONS);
+
+      expect(result.rect.x).toBe(160);
+      expect(result.gaps).toEqual([
+        { axis: EAxis.X, start: 140, end: 160, position: 10 },
+        { axis: EAxis.X, start: 100, end: 120, position: 10 },
+      ]);
+    });
+
+    it("should not space a rectangle whose center is over a neighbor", () => {
+      const result = snapMove({ x: 37, y: 5, width: 10, height: 10 }, TRIO, OPTIONS);
+
+      expect(result.rect.x).toBe(37);
+      expect(result.gaps).toEqual([]);
+    });
+
+    it("should draw a gap in the middle of what its two rectangles share of the other axis, or of what lies between them", () => {
+      const upper = { x: 0, y: 0, width: 20, height: 10 };
+      const lower = { x: 30, y: 20, width: 20, height: 10 };
+      const result = snapMove({ x: 62, y: 5, width: 15, height: 20 }, createSnapTargets([], [upper, lower]), OPTIONS);
+
+      expect(result.gaps).toEqual([
+        { axis: EAxis.X, start: 50, end: 60, position: 22.5 },
+        { axis: EAxis.X, start: 20, end: 30, position: 15 },
+      ]);
+    });
+
+    it("should draw its own gaps where the rectangle ends up on the other axis", () => {
+      const targets = createSnapTargets(toGuideCandidates([{ id: "level", axis: EAxis.Y, position: 6 }]), [FIRST, SECOND]);
+      const result = snapMove({ x: 62, y: 5, width: 15, height: 10 }, targets, OPTIONS);
+
+      expect(result.rect).toEqual({ x: 60, y: 6, width: 15, height: 10 });
+      expect(result.gaps).toEqual([
+        { axis: EAxis.X, start: 50, end: 60, position: 11 },
+        { axis: EAxis.X, start: 20, end: 30, position: 10 },
+      ]);
+    });
+
+    it("should snap to whichever is nearer of a candidate and an even gap, and to the left one of two as near", () => {
+      /**
+       * @description
+       * Lay an upright guide beside the two neighbors
+       *
+       * @param position - Where the guide is on the x axis
+       * @returns The neighbors and the guide, as what a rectangle can snap to
+       */
+      function withGuide(position: number) {
+        return createSnapTargets(toGuideCandidates([{ id: "guide", axis: EAxis.X, position }]), [FIRST, SECOND]);
+      }
+
+      const rect = { x: 62, y: 5, width: 15, height: 10 };
+      const toGuide = snapMove(rect, withGuide(63), OPTIONS);
+      const toGap = snapMove(rect, withGuide(65.5), OPTIONS);
+      const toBoth = snapMove(rect, withGuide(60), OPTIONS);
+
+      expect(toGuide.rect.x).toBe(63);
+      expect(toGuide.lines).toHaveLength(1);
+      expect(toGuide.gaps).toEqual([]);
+      expect(toGap.rect.x).toBe(60);
+      expect(toGap.lines).toEqual([]);
+      expect(toGap.gaps).toHaveLength(2);
+      expect(snapMove(rect, withGuide(64), OPTIONS).rect.x).toBe(60);
+      expect(toBoth.rect.x).toBe(60);
+      expect(toBoth.lines).toHaveLength(1);
+      expect(toBoth.gaps).toHaveLength(2);
+    });
+
+    it("should snap to an even gap within the threshold rather than to the grid, and to the grid beyond it", () => {
+      const options = { threshold: 5, grid: GRID };
+
+      expect(snapMove({ x: 62, y: 5, width: 15, height: 10 }, PAIR, options).rect.x).toBe(60);
+      expect(snapMove({ x: 70, y: 5, width: 15, height: 10 }, PAIR, options).rect.x).toBe(72);
+    });
+
+    it("should give the gaps of a rectangle that is evenly spaced without having snapped", () => {
+      const result = snapMove({ x: 60, y: 5, width: 15, height: 10 }, PAIR, { threshold: 0 });
+
+      expect(result.delta).toEqual({ x: 0, y: 0 });
+      expect(result.gaps).toHaveLength(2);
+    });
+
+    it("should leave an evenly spaced rectangle exactly where it is, whatever noise the sums carry", () => {
+      const targets = createSnapTargets([], [{ x: 0.1, y: 0, width: 0.1, height: 1 }, { x: 0.5, y: 0, width: 0.1, height: 1 }]);
+      const result = snapMove({ x: 0.9, y: 0, width: 0.1, height: 1 }, targets, { threshold: 0.05 });
+
+      expect(0.5 + 0.1 + (0.5 - (0.1 + 0.1))).not.toBe(0.9);
+      expect(result.rect.x).toBe(0.9);
+      expect(result.delta).toEqual({ x: 0, y: 0 });
+      expect(result.gaps).toHaveLength(2);
+    });
+
+    it("should space a rectangle without a height that lies across its neighbors", () => {
+      const result = snapMove({ x: 62, y: 10, width: 15, height: 0 }, PAIR, OPTIONS);
+
+      expect(result.rect.x).toBe(60);
+      expect(result.gaps).toEqual([
+        { axis: EAxis.X, start: 50, end: 60, position: 10 },
+        { axis: EAxis.X, start: 20, end: 30, position: 10 },
+      ]);
     });
   });
 });
