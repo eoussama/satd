@@ -233,6 +233,31 @@ describe("parseDocument", () => {
     }
   });
 
+  it("should tell every TextDraw that has the id of one before it", () => {
+    const [error, document] = parseDocument(writeWith({ "textdraws.2.id": "a", "textdraws.3.id": "a" }));
+
+    expect(error?.problems).toEqual([
+      { path: "textdraws[2].id", message: "expected an id that no TextDraw before it has" },
+      { path: "textdraws[3].id", message: "expected an id that no TextDraw before it has" },
+    ]);
+    expect(document).toBeNull();
+  });
+
+  it("should tell ids apart by their case, and take an empty one once", () => {
+    expect(parseDocument(writeWith({ "textdraws.0.id": "", "textdraws.2.id": "B" }))[0]).toBeNull();
+  });
+
+  it("should not take TextDraws that have no id to read for ones that share an id", () => {
+    const [error] = parseDocument(JSON.stringify({ version: 1, name: "", textdraws: [null, null, { ...DOCUMENT.textdraws[0], id: 1 }, { ...DOCUMENT.textdraws[0], id: 1 }] }));
+
+    expect(error?.problems).toEqual([
+      { path: "textdraws[0]", message: "expected an object" },
+      { path: "textdraws[1]", message: "expected an object" },
+      { path: "textdraws[2].id", message: "expected a string" },
+      { path: "textdraws[3].id", message: "expected a string" },
+    ]);
+  });
+
   it.each([
     ["id", 5, "expected a string"],
     ["name", null, "expected a string"],

@@ -70,6 +70,31 @@ function readString(value: unknown, path: string, problems: Array<IParseProblem>
 
 /**
  * @description
+ * Read the id of a TextDraw, which has to be one that no TextDraw before it has.
+ * Two TextDraws with one id are two the editor cannot tell apart.
+ *
+ * @param value - The value to read
+ * @param path - Where the value is in the document
+ * @param problems - The problems found so far
+ * @param ids - The ids read so far, which the new one is added to
+ * @returns The id, or a stand-in if the value is not a string or is an id already read
+ */
+function readId(value: unknown, path: string, problems: Array<IParseProblem>, ids: Set<string>): string {
+  if (typeof value !== "string") {
+    return reject(problems, path, "a string", "");
+  }
+
+  if (ids.has(value)) {
+    return reject(problems, path, "an id that no TextDraw before it has", value);
+  }
+
+  ids.add(value);
+
+  return value;
+}
+
+/**
+ * @description
  * Read a boolean
  *
  * @param value - The value to read
@@ -217,15 +242,16 @@ function readPreview(value: unknown, path: string, problems: Array<IParseProblem
  * @param value - The value to read
  * @param path - Where the value is in the document
  * @param problems - The problems found so far
+ * @param ids - The ids of the TextDraws read so far
  * @returns The TextDraw, or a stand-in for whatever in it is not what the format expects
  */
-function readTextDraw(value: unknown, path: string, problems: Array<IParseProblem>): ITextDraw {
+function readTextDraw(value: unknown, path: string, problems: Array<IParseProblem>, ids: Set<string>): ITextDraw {
   if (!isObject(value)) {
     return reject(problems, path, "an object", createTextDraw({ id: "", name: "" }));
   }
 
   return {
-    id: readString(value.id, `${path}.id`, problems),
+    id: readId(value.id, `${path}.id`, problems, ids),
     name: readString(value.name, `${path}.name`, problems),
     scope: readValueOf(EScope, value.scope, `${path}.scope`, problems, DEFAULT_TEXTDRAW.scope),
     text: readString(value.text, `${path}.text`, problems),
@@ -264,11 +290,13 @@ function readDocument(value: unknown, problems: Array<IParseProblem>): IDocument
     return reject(problems, "version", `${DOCUMENT_VERSION}`, createDocument({ name: "" }));
   }
 
+  const ids = new Set<string>();
+
   return {
     version: DOCUMENT_VERSION,
     name: readString(value.name, "name", problems),
     textdraws: Array.isArray(value.textdraws)
-      ? value.textdraws.map((textdraw: unknown, index) => readTextDraw(textdraw, `textdraws[${index}]`, problems))
+      ? value.textdraws.map((textdraw: unknown, index) => readTextDraw(textdraw, `textdraws[${index}]`, problems, ids))
       : reject(problems, "textdraws", "a list", []),
   };
 }
@@ -288,7 +316,8 @@ function isNonEmpty<T>(items: Array<T>): items is TNonEmptyArray<T> {
  * @description
  * Read a document from the JSON text the editor saves.
  * The text is not trusted: every field has to be there and be of its type, a number finite,
- * a color a whole number from 0 to 0xFFFFFFFF, a font, an alignment or a scope one the game has.
+ * a color a whole number from 0 to 0xFFFFFFFF, a font, an alignment or a scope one the game has,
+ * an id one that no TextDraw before it has.
  * Whatever the record does not hold is left out. What the game would make of the values is not checked here.
  *
  * @param text - The JSON text to read
