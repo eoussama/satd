@@ -168,6 +168,12 @@ describe("bindShortcut", () => {
     });
   });
 
+  it("should keep the one shortcut of a command whose two defaults write the same when put end to end", () => {
+    const defaults = [{ command: "view.rulers", shortcuts: [shortcut("f1"), shortcut("2")] }];
+
+    expect(bindShortcut(defaults, { "view.rulers": [] }, "view.rulers", shortcut("f12"))).toEqual({ "view.rulers": [shortcut("f12")] });
+  });
+
   it("should leave what the user did with other commands as it is, and where it is", () => {
     const overrides = { "edit.redo": [shortcut("f4")], "edit.undo": [shortcut("f2")], "view.grid": [shortcut("g")] };
     const bound = bindShortcut(DEFAULTS, overrides, "edit.undo", shortcut("f3"));

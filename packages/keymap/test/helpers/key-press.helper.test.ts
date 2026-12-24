@@ -430,6 +430,11 @@ describe("readShortcut", () => {
       expect(read(press("|", "KeyL", { altKey: true, shiftKey: true }), EPlatform.APPLE)).toBe("alt+shift+l");
     });
 
+    it("should read that letter where another layout has another one, which Option leaves no way to tell", () => {
+      expect(read(press("æ", "KeyQ", { altKey: true }), EPlatform.APPLE)).toBe("alt+q");
+      expect(read(press("Ω", "KeyY", { altKey: true }), EPlatform.APPLE)).toBe("alt+y");
+    });
+
     it("should read the digit of a key of the row of digits", () => {
       expect(read(press("¶", "Digit7", { altKey: true }), EPlatform.APPLE)).toBe("alt+7");
       expect(read(press("[", "Digit5", { altKey: true }), EPlatform.APPLE)).toBe("alt+5");
@@ -509,6 +514,74 @@ describe("readShortcut", () => {
       expect(read(press("Alt", "Digit1", { altKey: true }), EPlatform.APPLE)).toBeNull();
       expect(read(press("AltGraph", "Slash"), EPlatform.OTHER)).toBeNull();
       expect(read(press("CapsLock", "Backquote"), EPlatform.OTHER)).toBeNull();
+    });
+  });
+
+  describe("the layouts", () => {
+    it("should read what is pressed on a US keyboard", () => {
+      expect(read(press("z", "KeyZ", { ctrlKey: true }), EPlatform.OTHER)).toBe("mod+z");
+      expect(read(press("Z", "KeyZ", { ctrlKey: true, shiftKey: true }), EPlatform.OTHER)).toBe("mod+shift+z");
+      expect(read(press("a", "KeyA", { ctrlKey: true }), EPlatform.OTHER)).toBe("mod+a");
+      expect(read(press("+", "Equal", { ctrlKey: true, shiftKey: true }), EPlatform.OTHER)).toBe("mod+plus");
+      expect(read(press("=", "Equal", { ctrlKey: true }), EPlatform.OTHER)).toBe("mod+=");
+      expect(read(press("-", "Minus", { ctrlKey: true }), EPlatform.OTHER)).toBe("mod+-");
+      expect(read(press("?", "Slash", { shiftKey: true }), EPlatform.OTHER)).toBe("?");
+      expect(read(press("1", "Digit1"), EPlatform.OTHER)).toBe("1");
+      expect(read(press("!", "Digit1", { shiftKey: true }), EPlatform.OTHER)).toBe("shift+1");
+      expect(read(press("ArrowLeft", "ArrowLeft", { shiftKey: true }), EPlatform.OTHER)).toBe("shift+arrowleft");
+    });
+
+    it("should read what is pressed on a US keyboard on Apple's platforms", () => {
+      expect(read(press("z", "KeyZ", { metaKey: true }), EPlatform.APPLE)).toBe("mod+z");
+      expect(read(press("z", "KeyZ", { metaKey: true, shiftKey: true }), EPlatform.APPLE)).toBe("mod+shift+z");
+      expect(read(press("a", "KeyA", { metaKey: true }), EPlatform.APPLE)).toBe("mod+a");
+      expect(read(press("+", "Equal", { metaKey: true, shiftKey: true }), EPlatform.APPLE)).toBe("mod+plus");
+      expect(read(press("=", "Equal", { metaKey: true }), EPlatform.APPLE)).toBe("mod+=");
+      expect(read(press("-", "Minus", { metaKey: true }), EPlatform.APPLE)).toBe("mod+-");
+      expect(read(press("?", "Slash", { shiftKey: true }), EPlatform.APPLE)).toBe("?");
+      expect(read(press("¡", "Digit1", { altKey: true }), EPlatform.APPLE)).toBe("alt+1");
+      expect(read(press("å", "KeyA", { altKey: true }), EPlatform.APPLE)).toBe("alt+a");
+      expect(read(press("ArrowLeft", "ArrowLeft", { altKey: true, shiftKey: true }), EPlatform.APPLE)).toBe("alt+shift+arrowleft");
+    });
+
+    it("should read what is pressed on a French keyboard", () => {
+      expect(read(press("z", "KeyW", { ctrlKey: true }), EPlatform.OTHER)).toBe("mod+z");
+      expect(read(press("Z", "KeyW", { ctrlKey: true, shiftKey: true }), EPlatform.OTHER)).toBe("mod+shift+z");
+      expect(read(press("a", "KeyQ", { ctrlKey: true }), EPlatform.OTHER)).toBe("mod+a");
+      expect(read(press("+", "Equal", { ctrlKey: true, shiftKey: true }), EPlatform.OTHER)).toBe("mod+plus");
+      expect(read(press("=", "Equal", { ctrlKey: true }), EPlatform.OTHER)).toBe("mod+=");
+      expect(read(press("-", "Digit6", { ctrlKey: true }), EPlatform.OTHER)).toBe("mod+-");
+      expect(read(press("?", "KeyM", { shiftKey: true }), EPlatform.OTHER)).toBe("?");
+      expect(read(press("&", "Digit1"), EPlatform.OTHER)).toBe("1");
+      expect(read(press("1", "Digit1", { shiftKey: true }), EPlatform.OTHER)).toBe("shift+1");
+      expect(read(press("ArrowLeft", "ArrowLeft", { shiftKey: true }), EPlatform.OTHER)).toBe("shift+arrowleft");
+    });
+
+    it("should read what is pressed on a German keyboard", () => {
+      expect(read(press("z", "KeyY", { ctrlKey: true }), EPlatform.OTHER)).toBe("mod+z");
+      expect(read(press("Z", "KeyY", { ctrlKey: true, shiftKey: true }), EPlatform.OTHER)).toBe("mod+shift+z");
+      expect(read(press("y", "KeyZ", { ctrlKey: true }), EPlatform.OTHER)).toBe("mod+y");
+      expect(read(press("a", "KeyA", { ctrlKey: true }), EPlatform.OTHER)).toBe("mod+a");
+      expect(read(press("+", "BracketRight", { ctrlKey: true }), EPlatform.OTHER)).toBe("mod+plus");
+      expect(read(press("=", "Digit0", { ctrlKey: true, shiftKey: true }), EPlatform.OTHER)).toBe("mod+shift+0");
+      expect(read(press("-", "Slash", { ctrlKey: true }), EPlatform.OTHER)).toBe("mod+-");
+      expect(read(press("?", "Minus", { shiftKey: true }), EPlatform.OTHER)).toBe("?");
+      expect(read(press("1", "Digit1"), EPlatform.OTHER)).toBe("1");
+      expect(read(press("!", "Digit1", { shiftKey: true }), EPlatform.OTHER)).toBe("shift+1");
+      expect(read(press("ArrowLeft", "ArrowLeft", { shiftKey: true }), EPlatform.OTHER)).toBe("shift+arrowleft");
+    });
+
+    it("should read what is pressed on a Russian keyboard", () => {
+      expect(read(press("я", "KeyZ", { ctrlKey: true }), EPlatform.OTHER)).toBe("mod+z");
+      expect(read(press("Я", "KeyZ", { ctrlKey: true, shiftKey: true }), EPlatform.OTHER)).toBe("mod+shift+z");
+      expect(read(press("ф", "KeyA", { ctrlKey: true }), EPlatform.OTHER)).toBe("mod+a");
+      expect(read(press("+", "Equal", { ctrlKey: true, shiftKey: true }), EPlatform.OTHER)).toBe("mod+plus");
+      expect(read(press("=", "Equal", { ctrlKey: true }), EPlatform.OTHER)).toBe("mod+=");
+      expect(read(press("-", "Minus", { ctrlKey: true }), EPlatform.OTHER)).toBe("mod+-");
+      expect(read(press("?", "Digit7", { shiftKey: true }), EPlatform.OTHER)).toBe("?");
+      expect(read(press("1", "Digit1"), EPlatform.OTHER)).toBe("1");
+      expect(read(press("!", "Digit1", { shiftKey: true }), EPlatform.OTHER)).toBe("shift+1");
+      expect(read(press("ArrowLeft", "ArrowLeft", { shiftKey: true }), EPlatform.OTHER)).toBe("shift+arrowleft");
     });
   });
 
