@@ -140,6 +140,9 @@ function readKey(press: IKeyPress, option: boolean): TNullable<string> {
  * Shift is held in the shortcut unless its key is a symbol, which Shift is part of typing.
  * AltGr cannot be told from the modifiers a browser reports it as, which on Windows are Control and Alt.
  * A symbol typed with it may be read as held with mod and alt, or as the digit of its key, so no shortcut should count on one.
+ * Nor can the letter a layout has on a key be told while Option is held on Apple's platforms.
+ * There alt with a letter is pressed on the key a US keyboard has the letter on,
+ * which is another key for a, q, z, w and m on a French keyboard, and for y and z on a German one.
  *
  * @param press - The key press, which a browser's keyboard event is
  * @param platform - The kind of platform the key is pressed on
