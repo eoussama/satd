@@ -59,4 +59,12 @@ export interface IHistory<T> {
    * A step leads from one point to the next, so the present is not counted, and is never dropped.
    */
   readonly limit: number;
+
+  /**
+   * @description
+   * The key the step that led to the present was recorded under, for as long as the step takes more changes:
+   * a change recorded under the same key becomes part of it.
+   * It is null when the next change is a step of its own.
+   */
+  readonly mergeKey: TNullable<string>;
 }

@@ -1,4 +1,5 @@
 import type { IHistory, IHistoryEntry } from "../../src/types/history.type.ts";
+import type { IRecordOptions } from "../../src/types/record.type.ts";
 
 import { describe, expect, it } from "vitest";
 
@@ -6,6 +7,18 @@ import { DEFAULT_HISTORY_LIMIT } from "../../src/consts/history.const.ts";
 import { canRedo, canUndo, clearHistory, createHistory, jumpTo, record, redo, redoLabel, undo, undoLabel } from "../../src/helpers/history.helper.ts";
 
 
+
+/**
+ * @description
+ * What a nudge with an arrow key is recorded with, so that the nudges of one run are one step
+ */
+const NUDGE: IRecordOptions = { label: "Nudge", mergeKey: "nudge" };
+
+/**
+ * @description
+ * What a letter typed in a field is recorded with, so that the letters of one run are one step
+ */
+const TYPING: IRecordOptions = { label: "Type", mergeKey: "typing" };
 
 /**
  * @description
@@ -38,6 +51,7 @@ describe("createHistory", () => {
       present: { state: "a", label: null },
       future: [],
       limit: DEFAULT_HISTORY_LIMIT,
+      mergeKey: null,
     });
   });
 
@@ -148,12 +162,80 @@ describe("record", () => {
     expect(history.past[0]?.state).toBe("start");
   });
 
+  it("should make one step of the changes recorded under one key, one right after the other", () => {
+    const history = record(record(record(createHistory("a"), "b", NUDGE), "c", NUDGE), "d", NUDGE);
+
+    expect(history).toEqual({ ...createHistory("a"), past: unlabeled("a"), present: { state: "d", label: "Nudge" }, mergeKey: "nudge" });
+    expect(undo(history).present.state).toBe("a");
+  });
+
+  it("should call a merged step what its last change is called", () => {
+    const first = record(createHistory("a"), "b", { label: "Type b", mergeKey: "typing" });
+    const second = record(first, "c", { label: "Type c", mergeKey: "typing" });
+
+    expect(second.present).toEqual({ state: "c", label: "Type c" });
+    expect(record(second, "d", { mergeKey: "typing" }).present).toEqual({ state: "d", label: null });
+  });
+
+  it("should not merge the first change under a key into the step before it", () => {
+    const history = record(record(createHistory("a"), "b"), "c", NUDGE);
+
+    expect(history.past).toEqual(unlabeled("a", "b"));
+    expect(history.present).toEqual({ state: "c", label: "Nudge" });
+  });
+
+  it("should start a new step under another key", () => {
+    const history = record(record(record(createHistory("a"), "b", NUDGE), "c", TYPING), "d", TYPING);
+
+    expect(history.past).toEqual([{ state: "a", label: null }, { state: "b", label: "Nudge" }]);
+    expect(history.present).toEqual({ state: "d", label: "Type" });
+  });
+
+  it("should start a new step without a key, and after a change recorded without one", () => {
+    const history = record(record(record(createHistory("a"), "b", NUDGE), "c"), "d", NUDGE);
+
+    expect(history.past.map(entry => entry.state)).toEqual(["a", "b", "c"]);
+    expect(history.present.state).toBe("d");
+  });
+
+  it("should take a key of null or undefined for no key", () => {
+    const withNull = record(record(createHistory("a"), "b", { mergeKey: null }), "c", { mergeKey: null });
+    const withUndefined = record(record(createHistory("a"), "b", { mergeKey: undefined }), "c", { mergeKey: undefined });
+
+    expect(withNull).toEqual(historyAt(["a", "b"], "c"));
+    expect(withUndefined).toEqual(historyAt(["a", "b"], "c"));
+  });
+
+  it("should take an empty key for a key", () => {
+    const history = record(record(createHistory("a"), "b", { mergeKey: "" }), "c", { mergeKey: "" });
+
+    expect(history.past).toEqual(unlabeled("a"));
+    expect(history.present.state).toBe("c");
+  });
+
+  it("should drop no step when it merges at the limit", () => {
+    const history = record(record(record(createHistory("a", 1), "b"), "c", NUDGE), "d", NUDGE);
+
+    expect(history.past).toEqual(unlabeled("b"));
+    expect(history.present.state).toBe("d");
+  });
+
+  it("should leave a run of merged changes open when it is given the present state again", () => {
+    const run = record(createHistory("a"), "b", NUDGE);
+
+    expect(record(run, "b", TYPING)).toBe(run);
+    expect(record(record(run, "b"), "c", NUDGE).past).toEqual(unlabeled("a"));
+  });
+
   it("should leave the history it is given as it was", () => {
     const history = historyAt(["a"], "b", ["c"]);
+    const run = record(createHistory("a"), "b", NUDGE);
 
     record(history, "d", { label: "Move" });
+    record(run, "c", NUDGE);
 
     expect(history).toEqual(historyAt(["a"], "b", ["c"]));
+    expect(run).toEqual({ ...createHistory("a"), past: unlabeled("a"), present: { state: "b", label: "Nudge" }, mergeKey: "nudge" });
   });
 });
 
@@ -182,10 +264,20 @@ describe("jumpTo", () => {
     });
   });
 
+  it("should end a run of merged changes, so that the same key starts a new step", () => {
+    const run = record(record(createHistory("a"), "b"), "c", NUDGE);
+    const history = record(jumpTo(jumpTo(run, 0), 2), "d", NUDGE);
+
+    expect(history.past.map(entry => entry.state)).toEqual(["a", "b", "c"]);
+    expect(history.present.state).toBe("d");
+  });
+
   it("should change nothing when the history is already at the point", () => {
     const history = historyAt(["a", "b"], "c", ["d"]);
+    const run = record(createHistory("a"), "b", NUDGE);
 
     expect(jumpTo(history, 2)).toBe(history);
+    expect(jumpTo(run, 1)).toBe(run);
   });
 
   it("should change nothing when the timeline has no such point", () => {
@@ -216,6 +308,20 @@ describe("undo", () => {
     const history = undo(undo(historyAt(["a", "b"], "c", ["d"])));
 
     expect(history).toEqual(historyAt([], "a", ["b", "c", "d"]));
+  });
+
+  it("should take back in one go the changes that were merged into one step", () => {
+    const run = record(record(record(createHistory("a"), "b"), "c", NUDGE), "d", NUDGE);
+
+    expect(undo(run).present.state).toBe("b");
+  });
+
+  it("should end a run of merged changes, so that the same key starts a new step", () => {
+    const run = record(record(createHistory("a"), "b"), "c", NUDGE);
+    const history = record(undo(run), "d", NUDGE);
+
+    expect(history.past).toEqual(unlabeled("a", "b"));
+    expect(history.present).toEqual({ state: "d", label: "Nudge" });
   });
 
   it("should change nothing when there is nothing to undo", () => {
@@ -251,10 +357,20 @@ describe("redo", () => {
     expect(redo(redo(undo(undo(history))))).toEqual(history);
   });
 
+  it("should not open again the run of merged changes that an undo ended", () => {
+    const run = record(record(createHistory("a"), "b", NUDGE), "c", NUDGE);
+    const history = record(redo(undo(run)), "d", NUDGE);
+
+    expect(history.past).toEqual([{ state: "a", label: null }, { state: "c", label: "Nudge" }]);
+    expect(history.present).toEqual({ state: "d", label: "Nudge" });
+  });
+
   it("should change nothing when there is nothing to redo", () => {
     const history = historyAt(["a"], "b");
+    const run = record(createHistory("a"), "b", NUDGE);
 
     expect(redo(history)).toBe(history);
+    expect(redo(run)).toBe(run);
   });
 
   it("should have nothing to redo once a state is recorded after an undo", () => {
@@ -357,6 +473,14 @@ describe("clearHistory", () => {
 
     expect(cleared.present).toBe(history.present);
     expect(cleared.limit).toBe(5);
+  });
+
+  it("should end a run of merged changes, so that the same key starts a new step", () => {
+    const run = record(createHistory("a"), "b", NUDGE);
+    const history = record(clearHistory(run), "c", NUDGE);
+
+    expect(history.past).toEqual([{ state: "b", label: "Nudge" }]);
+    expect(history.present).toEqual({ state: "c", label: "Nudge" });
   });
 
   it("should change nothing when there is nothing to forget", () => {

@@ -14,4 +14,13 @@ export interface IRecordOptions {
    * A step recorded without a label has none.
    */
   readonly label?: TNullable<string>;
+
+  /**
+   * @description
+   * What tells the changes that belong together, such as the letters typed in one field or the nudges of one selection.
+   * A change recorded under the key of the change right before it becomes part of its step, so one undo takes back both.
+   * Another key or no key starts a new step, and so does the same key after an undo, a redo, a jump or a clear.
+   * The history keeps no clock: a change that comes too long after the last one is recorded under another key.
+   */
+  readonly mergeKey?: TNullable<string>;
 }

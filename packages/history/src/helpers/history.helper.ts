@@ -24,6 +24,7 @@ export function createHistory<T>(state: T, limit: number = DEFAULT_HISTORY_LIMIT
     present: { state, label: null },
     future: [],
     limit: limit >= 0 ? Math.floor(limit) : 0,
+    mergeKey: null,
   };
 }
 
@@ -31,18 +32,24 @@ export function createHistory<T>(state: T, limit: number = DEFAULT_HISTORY_LIMIT
  * @description
  * Record a new state as a step after the present.
  * The steps that were undone are forgotten, and the oldest step is dropped when the history would hold more than its limit.
+ * A state recorded under the merge key of the change right before it adds no step: it takes the place of the present,
+ * and the step that led there is called what the later change is called.
  * Recording the state the history is already at changes nothing.
  *
  * @param history - The history to record in
  * @param state - The new state
- * @param options - What the step is called
+ * @param options - What the step is called, and the key that makes it one step with the changes around it
  * @returns The history at the new state, or the same history when the state is the present one
  */
 export function record<T>(history: IHistory<T>, state: T, options: IRecordOptions = {}): IHistory<T> {
-  const { label = null } = options;
+  const { label = null, mergeKey = null } = options;
 
   if (Object.is(state, history.present.state)) {
     return history;
+  }
+
+  if (!isNil(mergeKey) && mergeKey === history.mergeKey) {
+    return { ...history, present: { state, label } };
   }
 
   const past = [...history.past, history.present];
@@ -52,6 +59,7 @@ export function record<T>(history: IHistory<T>, state: T, options: IRecordOption
     present: { state, label },
     future: [],
     limit: history.limit,
+    mergeKey,
   };
 }
 
@@ -77,6 +85,7 @@ export function jumpTo<T>(history: IHistory<T>, index: number): IHistory<T> {
     past: timeline.slice(0, index),
     present,
     future: timeline.slice(index + 1),
+    mergeKey: null,
   };
 }
 
@@ -158,5 +167,5 @@ export function clearHistory<T>(history: IHistory<T>): IHistory<T> {
     return history;
   }
 
-  return { ...history, past: [], future: [] };
+  return { ...history, past: [], future: [], mergeKey: null };
 }
