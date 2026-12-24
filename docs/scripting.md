@@ -83,7 +83,7 @@ Selection is per player and takes no handle: `SelectTextDraw(playerid, hovercolo
 
 Constants: `MAX_TEXT_DRAWS (2048)`, `MAX_PLAYER_TEXT_DRAWS (256)`, `INVALID_TEXT_DRAW (0xFFFF)`, `TEXT_DRAW_FONT_SPRITE_DRAW 4` and `TEXT_DRAW_FONT_MODEL_PREVIEW 5`. None is tagged, so scripts write `Text:INVALID_TEXT_DRAW` and `PlayerText:INVALID_TEXT_DRAW`. There are no names for fonts 0 to 3 and none for the alignments.
 
-SA-MP 0.3.7 has no native that reads a property back and none that moves a TextDraw. The YSF plugin adds both, under the names open.mp later took; a script that calls `TextDrawGetAlignment` or `TextDrawSetPos` on SA-MP depends on it.
+SA-MP 0.3.7 has no native that reads a property back and none that moves a TextDraw. The YSF plugin adds both; a script that calls `TextDrawGetAlignment` or `TextDrawSetPos` on SA-MP depends on it. open.mp later took the plugin's names with one exception: what YSF calls `TextDrawGetFontSize` and `PlayerTextDrawGetFontSize` is `...GetTextSize` on open.mp. The copy of the YSF include read for this is from 2014 and has no `TextDrawSetStringForPlayer`.
 
 ### open.mp
 
@@ -113,6 +113,8 @@ From `omp_textdraw.inc` of the open.mp standard library. Every setter returns `b
 | `TextDrawHideForPlayer(playerid, Text:textid)`                            | `PlayerTextDrawHide(playerid, PlayerText:textid)`                                               |                                                                       |                                                                                                           |
 | `TextDrawShowForAll(Text:textid)`                                         | None                                                                                            |                                                                       |                                                                                                           |
 | `TextDrawHideForAll(Text:textid)`                                         | None                                                                                            |                                                                       |                                                                                                           |
+
+The parameter names are those of the global natives. Two per-player natives name theirs differently, which matters only to a call that passes arguments by name: `PlayerTextDrawUseBox` has `bool:boxEnabled`, and `PlayerTextDrawSetPreviewRot` has `Float:rotX, Float:rotY, Float:rotZ, Float:zoom = 1.0`.
 
 The natives below exist only on open.mp.
 
