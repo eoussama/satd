@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { EAssetErrorCode } from "../../src/enums/asset-error-code.enum.ts";
-import { decodeDxt1, decodeDxt3, decodeDxt5 } from "../../src/helpers/dxt.helper.ts";
+import { decodeDxt1, decodeDxt3, decodeDxt5, unpremultiply } from "../../src/helpers/dxt.helper.ts";
 
 
 
@@ -364,5 +364,37 @@ describe("decodeDxt5", () => {
 
   it("should return an error for a size a texture cannot have", () => {
     expect(decodeDxt5(Uint8Array.from([255, 0, ...RISING_CHOICES, ...GRAYS]), Number.NaN, 4)[0]?.code).toBe(EAssetErrorCode.INVALID_SIZE);
+  });
+});
+
+describe("unpremultiply", () => {
+  it("should multiply each channel by 255, divide it by the alpha and round it", () => {
+    expect(unpremultiply(Uint8Array.from([100, 50, 25, 128]))).toEqual(Uint8Array.from([199, 100, 50, 128]));
+  });
+
+  it("should hold a channel to 255", () => {
+    expect(unpremultiply(Uint8Array.from([200, 100, 99, 100]))).toEqual(Uint8Array.from([255, 255, 252, 100]));
+    expect(unpremultiply(Uint8Array.from([1, 0, 255, 1]))).toEqual(Uint8Array.from([255, 0, 255, 1]));
+  });
+
+  it("should leave a pixel that is invisible or opaque as it is", () => {
+    expect(unpremultiply(Uint8Array.from([10, 20, 30, 0, 40, 50, 60, 255]))).toEqual(Uint8Array.from([10, 20, 30, 0, 40, 50, 60, 255]));
+  });
+
+  it("should take each pixel on its own", () => {
+    expect(unpremultiply(Uint8Array.from([100, 50, 25, 128, 10, 20, 30, 0, 127, 127, 127, 254]))).toEqual(Uint8Array.from([199, 100, 50, 128, 10, 20, 30, 0, 128, 128, 128, 254]));
+  });
+
+  it("should leave bytes that do not make a whole pixel as they are", () => {
+    expect(unpremultiply(Uint8Array.from([100, 50, 25, 128, 100, 50, 25]))).toEqual(Uint8Array.from([199, 100, 50, 128, 100, 50, 25]));
+    expect(unpremultiply(new Uint8Array(0))).toEqual(new Uint8Array(0));
+  });
+
+  it("should return an array of its own and leave the one it is given alone", () => {
+    const pixels = Uint8Array.from([100, 50, 25, 128]);
+    const plain = unpremultiply(pixels);
+
+    expect(plain).not.toBe(pixels);
+    expect(pixels).toEqual(Uint8Array.from([100, 50, 25, 128]));
   });
 });

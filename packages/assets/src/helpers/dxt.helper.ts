@@ -256,3 +256,29 @@ export function decodeDxt5(data: Uint8Array, width: number, height: number): TRe
     }
   });
 }
+
+/**
+ * @description
+ * Give back plain color to pixels whose color was multiplied by their alpha, as DXT2 and DXT4 store them.
+ * Each channel of a pixel whose alpha is from 1 to 254 is multiplied by 255, divided by that alpha,
+ * rounded and held to 255. The other pixels are left as they are.
+ *
+ * @param pixels - The pixels, 4 bytes each: red, green, blue and alpha
+ * @returns The same pixels with plain color, in an array of their own
+ */
+export function unpremultiply(pixels: Uint8Array): Uint8Array<ArrayBuffer> {
+  const plain = new Uint8Array(pixels);
+  const view = new DataView(plain.buffer);
+
+  for (let offset = 0; offset + 4 <= plain.length; offset += 4) {
+    const alpha = view.getUint8(offset + 3);
+
+    if (alpha > 0 && alpha < 255) {
+      for (let channel = offset; channel < offset + 3; channel++) {
+        view.setUint8(channel, Math.min(Math.round(view.getUint8(channel) * 255 / alpha), 255));
+      }
+    }
+  }
+
+  return plain;
+}
