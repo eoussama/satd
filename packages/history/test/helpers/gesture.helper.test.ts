@@ -158,6 +158,15 @@ describe("updateGesture", () => {
     expect(back.present).toBe(begun.present);
   });
 
+  it("should keep a run of merged changes ended while the gesture is back at the state it began at", () => {
+    const run = record(createHistory("a"), "b", { mergeKey: "nudge" });
+    const history = record(drag(beginGesture(run), "c", "b"), "d", { mergeKey: "nudge" });
+
+    expect(history.past).toEqual(unlabeled("a", "b"));
+    expect(history.present.state).toBe("d");
+    expect(history.gesture).toBeNull();
+  });
+
   it("should add the step again when the gesture leaves the state it began at once more", () => {
     const begun = beginGesture(historyAt(["a"], "b", ["c"]), "Move");
     const moved = drag(begun, "d", "b", "e", "f");

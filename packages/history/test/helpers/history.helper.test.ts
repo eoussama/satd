@@ -141,6 +141,13 @@ describe("record", () => {
     expect(record(history, undefined)).toBe(history);
   });
 
+  it("should drop no step while the history holds no more than its limit", () => {
+    const history = record(record(record(createHistory("a", 4), "b"), "c"), "d");
+
+    expect(history.past).toEqual(unlabeled("a", "b", "c"));
+    expect(record(history, "e").past).toEqual(unlabeled("a", "b", "c", "d"));
+  });
+
   it("should drop the oldest step beyond the limit, and never the present", () => {
     const full = record(record(createHistory("a", 2), "b"), "c");
 
