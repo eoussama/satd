@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { roundPointToStep, roundToStep, tidy } from "../../src/helpers/step.helper.ts";
+import { EDirection } from "../../src/enums/direction.enum.ts";
+import { nudge, roundPointToStep, roundToStep, tidy } from "../../src/helpers/step.helper.ts";
 
 
 
@@ -94,5 +95,53 @@ describe("roundPointToStep", () => {
 
     expect(roundPointToStep(point, 1)).toEqual(point);
     expect(roundPointToStep(point, 1)).not.toBe(point);
+  });
+});
+
+describe("nudge", () => {
+  it("should move a position by the step, to the left, to the right, up or down", () => {
+    expect(nudge({ x: 10, y: 20 }, EDirection.LEFT, 1)).toEqual({ x: 9, y: 20 });
+    expect(nudge({ x: 10, y: 20 }, EDirection.RIGHT, 1)).toEqual({ x: 11, y: 20 });
+    expect(nudge({ x: 10, y: 20 }, EDirection.UP, 1)).toEqual({ x: 10, y: 19 });
+    expect(nudge({ x: 10, y: 20 }, EDirection.DOWN, 1)).toEqual({ x: 10, y: 21 });
+  });
+
+  it("should move by a step of any size", () => {
+    expect(nudge({ x: 10, y: 20 }, EDirection.RIGHT, 0.5)).toEqual({ x: 10.5, y: 20 });
+    expect(nudge({ x: 10, y: 20 }, EDirection.UP, 10)).toEqual({ x: 10, y: 10 });
+  });
+
+  it("should move past zero and beyond any edge", () => {
+    expect(nudge({ x: 0.5, y: 0 }, EDirection.LEFT, 1)).toEqual({ x: -0.5, y: 0 });
+    expect(nudge({ x: 640, y: 448 }, EDirection.DOWN, 5)).toEqual({ x: 640, y: 453 });
+  });
+
+  it("should leave no noise behind, however many nudges follow one another", () => {
+    let point = { x: 0, y: 0.3 };
+
+    for (let count = 0; count < 3; count++) {
+      point = nudge(point, EDirection.RIGHT, 0.1);
+    }
+
+    expect(point).toEqual({ x: 0.3, y: 0.3 });
+    expect(nudge({ x: 0.3, y: 0.3 }, EDirection.UP, 0.1)).toEqual({ x: 0.3, y: 0.2 });
+  });
+
+  it("should leave the axis it does not move on exactly as it is", () => {
+    const noisy = 0.1 + 0.2;
+
+    expect(nudge({ x: 5, y: noisy }, EDirection.LEFT, 1).y).toBe(noisy);
+    expect(nudge({ x: noisy, y: 5 }, EDirection.DOWN, 1).x).toBe(noisy);
+  });
+
+  it("should stay in place with a step of zero", () => {
+    expect(nudge({ x: 10, y: 20 }, EDirection.LEFT, 0)).toEqual({ x: 10, y: 20 });
+    expect(nudge({ x: 0, y: 0 }, EDirection.UP, 0)).toEqual({ x: 0, y: 0 });
+  });
+
+  it("should give a position of its own", () => {
+    const point = { x: 1, y: 2 };
+
+    expect(nudge(point, EDirection.LEFT, 0)).not.toBe(point);
   });
 });

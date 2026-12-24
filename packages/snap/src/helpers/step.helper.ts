@@ -1,6 +1,20 @@
+import type { TDirection } from "../enums/index.ts";
 import type { IPoint } from "../types/index.ts";
 
+import { EDirection } from "../enums/index.ts";
 
+
+
+/**
+ * @description
+ * Where each direction leads on each axis: -1 toward the left or the top, 1 toward the right or the bottom, 0 nowhere
+ */
+const DIRECTIONS: Record<TDirection, IPoint> = {
+  [EDirection.LEFT]: { x: -1, y: 0 },
+  [EDirection.RIGHT]: { x: 1, y: 0 },
+  [EDirection.UP]: { x: 0, y: -1 },
+  [EDirection.DOWN]: { x: 0, y: 1 },
+};
 
 /**
  * @description
@@ -43,4 +57,23 @@ export function roundToStep(value: number, step: number): number {
  */
 export function roundPointToStep(point: IPoint, step: number): IPoint {
   return { x: roundToStep(point.x, step), y: roundToStep(point.y, step) };
+}
+
+/**
+ * @description
+ * Nudge a position by a step in one direction.
+ * The axis it moves on comes out tidy, so that three nudges of 0.1 make 0.3, and the other axis is left as it is.
+ *
+ * @param point - The position to nudge
+ * @param direction - The way to nudge it
+ * @param step - How far to nudge it
+ * @returns The nudged position
+ */
+export function nudge(point: IPoint, direction: TDirection, step: number): IPoint {
+  const { x, y } = DIRECTIONS[direction];
+
+  return {
+    x: x === 0 ? point.x : tidy(point.x + x * step),
+    y: y === 0 ? point.y : tidy(point.y + y * step),
+  };
 }
