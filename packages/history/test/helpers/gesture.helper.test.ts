@@ -188,6 +188,15 @@ describe("updateGesture", () => {
     expect(updateGesture(moved, "c")).toBe(moved);
   });
 
+  it("should know a state that is not a number for the one it is at and for the one it began at, though it equals nothing", () => {
+    const begun = beginGesture(createHistory(Number.NaN));
+    const moved = updateGesture(begun, 1);
+
+    expect(updateGesture(begun, Number.NaN)).toBe(begun);
+    expect(updateGesture(moved, Number.NaN)).toEqual(begun);
+    expect(updateGesture(moved, Number.NaN).present).toBe(begun.present);
+  });
+
   it("should leave the history it is given as it was", () => {
     const origin = historyAt(["a"], "b", ["c"]);
     const begun = beginGesture(origin, "Move");
@@ -228,6 +237,14 @@ describe("commitGesture", () => {
     const origin = historyAt(["a"], "b", ["c"]);
 
     expect(commitGesture(beginGesture(origin, "Move"))).toBe(origin);
+  });
+
+  it("should be no step at all when the gesture began and ends at a state that is not a number, though it equals nothing", () => {
+    const origin = createHistory(Number.NaN);
+    const back = updateGesture(updateGesture(beginGesture(origin), 1), Number.NaN);
+
+    expect(commitGesture(beginGesture(origin))).toBe(origin);
+    expect(commitGesture(back)).toBe(origin);
   });
 
   it("should tell the state it ends at from the one it began at by identity when it is given no equality", () => {

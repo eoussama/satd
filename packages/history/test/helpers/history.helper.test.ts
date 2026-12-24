@@ -145,6 +145,13 @@ describe("record", () => {
     expect(record(history, undefined)).toBe(history);
   });
 
+  it("should know a state that is not a number for the present one, though it equals nothing", () => {
+    const history = createHistory(Number.NaN);
+
+    expect(record(history, Number.NaN)).toBe(history);
+    expect(record(history, 1).past).toHaveLength(1);
+  });
+
   it("should drop no step while the history holds no more than its limit", () => {
     const history = record(record(record(createHistory("a", 4), "b"), "c"), "d");
 
@@ -439,6 +446,10 @@ describe("undoLabel", () => {
     expect(undoLabel(record(createHistory("a"), "b"))).toBeNull();
   });
 
+  it("should take an empty label for a label", () => {
+    expect(undoLabel(record(createHistory("a"), "b", { label: "" }))).toBe("");
+  });
+
   it("should be null when there is nothing to undo", () => {
     const history = record(createHistory("a"), "b", { label: "Move" });
 
@@ -464,6 +475,10 @@ describe("redoLabel", () => {
 
   it("should be null when the step has no label", () => {
     expect(redoLabel(undo(record(createHistory("a"), "b")))).toBeNull();
+  });
+
+  it("should take an empty label for a label", () => {
+    expect(redoLabel(undo(record(createHistory("a"), "b", { label: "" })))).toBe("");
   });
 
   it("should be null when there is nothing to redo", () => {
