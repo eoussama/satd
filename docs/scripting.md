@@ -11,6 +11,7 @@ Every statement here was checked against the source it names in [Sources](#sourc
 - [What a call does](#what-a-call-does)
 - [Defaults](#defaults)
 - [Limits and validation](#limits-and-validation)
+- [The code scripters expect](#the-code-scripters-expect)
 - [Sources](#sources)
 
 ## Terms
@@ -358,6 +359,178 @@ The documentation's 1024-character limit for the text and its warning about colo
 
 Each row is something an exporter must refuse to write or a linter must report. None of them is reported by the Pawn compiler.
 
+## The code scripters expect
+
+Taken from the exporters of the existing editors and from four public gamemodes. The gamemode figures are measured.
+
+### Variables
+
+| Shape               | Declaration                            | Used by                                                                                                               | Share of 655 creates |
+| ------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| `name[playerid][N]` | `new PlayerText:name[MAX_PLAYERS][N];` | adri1 (`TDEditor_PTD`), Nickk (`PlayerTD`), Nexor (`Text_Player`), the web designer (`prefix_player`)                 | 49.0%                |
+| `name[N]`           | `new Text:name[N];`                    | adri1 (`TDEditor_TD`), Nickk (`PublicTD`), Nexor (`Text_Global`), the web designer (`prefix_global`)                  | 17.3%                |
+| `name`              | `new Text:name;`                       | Zamaroht and iPLEOMAX (`Textdraw0`, `Textdraw1`, ...), Leonardo541 (names the user gives), Nickk with named TextDraws | 16.8%                |
+| `name[playerid]`    | `new PlayerText:name[MAX_PLAYERS];`    | iPLEOMAX (`Textdraw0[MAX_PLAYERS]`), Nickk with named TextDraws                                                       | 13.9%                |
+| Anything else       |                                        | Indexes that are variables, enum members or expressions                                                               | 3.1%                 |
+
+An exporter should offer all four shapes, with the names under the user's control. An array index is a plain number in almost all real code; enum members as indexes are rare enough to be an option, not the default.
+
+### Global or per-player
+
+In the same sample 75.6% of the creates are per-player (495 of 655). Per-player is the common case, not the special one, and the exporter must be able to write the whole design as either.
+
+The two kinds differ in every call: the function names, the extra `playerid` argument, the tag of the handle, and where the code runs. A global TextDraw is created once, usually in `OnGameModeInit` or `OnFilterScriptInit`. A player TextDraw is created for each player, usually in `OnPlayerConnect`.
+
+### Lines, functions and whole files
+
+The existing tools write one or more of these layouts:
+
+| Layout       | What is written                                                                                                              | Written by                                       |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| Lines only   | The declarations, then for each TextDraw its create call and setters, separated by a blank line                              | The five in-game editors, SA-Map-Studio          |
+| Functions    | The same lines inside functions the script calls: one that creates, usually one that shows and one that hides or destroys    | The web designer, SA-Map-Studio, pawn-playground |
+| Filterscript | A complete script, or its callbacks: `OnFilterScriptInit`, `OnFilterScriptExit` and, for player TextDraws, `OnPlayerConnect` | Zamaroht, Nickk, Leonardo541, SA-Map-Studio      |
+| Include      | A file the gamemode includes, which hooks the callbacks itself                                                               | SA-Map-Studio                                    |
+
+One mistake to avoid is in the web designer's function layout: its single create function takes `playerid` and also creates the global TextDraws, so they are created again for every player.
+
+A create call is followed directly by its setters, one call per line. Four of the editors (iPLEOMAX, adri1, Nexor and Leonardo541) and the example in open.mp's documentation write them in the same order:
+
+```text
+LetterSize, TextSize, Alignment, Color, UseBox, BoxColor, SetShadow, SetOutline,
+BackgroundColor, Font, SetProportional, SetSelectable, then the preview calls
+```
+
+Zamaroht, Nickk and the web tools each have an order of their own. New code should use the common one. An edited file keeps the order it has.
+
+### Numbers
+
+Every coordinate and size is a float32 from the script to the screen: a Pawn `Float:` cell is a float32, the server stores one, the message carries one. The editor's model should hold float32 values, not doubles, so that what it shows is what the code will produce.
+
+The in-game editors write floats with the server's `%f`, which gives six decimals. On open.mp that formatter does not round: it writes the digits of the value one after another and stops. So `0.48`, which as a float32 is 0.47999998927, is written `0.479999`, and `317.8` is written `317.799987`. The SA-MP server's formatter is not public, but code exported on it carries the same cut numbers.
+
+How to reproduce it exactly: take the float32, write out its exact decimal expansion, and cut it after the sixth decimal. The cut is toward zero for both signs. In JavaScript the exact expansion of a float32 held in a number is `value.toFixed(60)` for any size a TextDraw uses, so the classic text is that string up to and including six digits after the point. This recipe and a line-for-line port of the server's formatter both matched exact truncation on all 200,000 float32 values they were tried on.
+
+The classic form has a cost that the model must know about. Its six decimals are fewer than a float32 below 32 can need, so the written number does not always read back as the same float32:
+
+| Size of the value | Written text reads back as the same float32 |
+| ----------------- | ------------------------------------------- |
+| 32 and above      | Always (106,881 of 106,881 sampled)         |
+| 16 to 32          | 95.5%                                       |
+| 1 to 16           | 28.0%                                       |
+| Below 1           | 13.2%                                       |
+
+From 32 up, neighboring float32 values are at least 0.0000038 apart, more than twice what the cut can remove, so the nearest float32 to the written text is always the original. Below that the gaps are smaller than the cut. The sample is random float32 values, which is the worst case; a number a person typed, such as 0.3 or 1.12, is usually stable. But `0.48` is not: it comes back as `0.479999`, a different float32. A value saved and loaded several times through `%f` can lose one unit of the sixth decimal each time; in a sample of 200,000 values the loss stopped after at most 17 rounds.
+
+Real code holds both forms. In the four gamemodes scanned for this document, 1.799999 appears 11 times and 1.800000 never, which is truncation. But 0.290000 and 0.480000 appear too, once each, where truncation would have written 0.289999 and 0.479999. Nothing can be assumed about a number from its look.
+
+The exporter therefore needs three ways of writing a float, and must say which one is in use:
+
+| Style    | Text for float32 0.48 | Text for float32 317.8 | Reads back as the same float32 |
+| -------- | --------------------- | ---------------------- | ------------------------------ |
+| Shortest | `0.48`                | `317.8`                | Always                         |
+| Classic  | `0.479999`            | `317.799987`           | Not always, see above          |
+| Fixed    | `0.480`               | `317.800`              | Only when the decimals suffice |
+
+"Shortest" is the shortest decimal that reads back as the same float32, with at least one digit after the point; nine significant digits are always enough. It is the only style that is both exact and readable, and should be the default for new code.
+
+Whatever the style, the text must be a number the compiler accepts as a float: digits, a point, at least one digit after it, optionally `e` and an exponent. `6.` and `.5` are not valid, and `6` is an integer. The compiler's own conversion of such a literal was emulated for 400,000 values in both the shortest and the classic style and gave the intended float32 every time.
+
+### Colors
+
+A color argument is one cell: `0xRRGGBBAA`. A cell is signed, so the same color has a decimal form that is negative from `0x80000000` up:
+
+```text
+decimal = hex < 0x80000000 ? hex : hex - 0x100000000
+```
+
+`0xFFFFFFFF` is `-1`, `0x000000FF` is `255`, `0xFF0000FF` is `-16776961`.
+
+Zamaroht's, iPLEOMAX's, adri1's, Nickk's and Nexor's editors write the decimal form. The web tools write eight hex digits. Hex shows the four channels, so it is the default; decimal is an option for code that must look like an older tool's. In hex the compiler requires a lowercase `0x`; the digits may be either case.
+
+### Switches, fonts and alignments
+
+`UseBox`, `SetProportional` and `SetSelectable` take `1` and `0` in the SA-MP style and `true` and `false` in the open.mp style. Fonts and alignments are plain numbers in the SA-MP style and named constants in the open.mp style. For the names, the numbered font names (`TEXT_DRAW_FONT_0`) are the ones other tools and the documentation use most.
+
+### The two styles side by side
+
+The same player TextDraw, every setter written out, first for the SA-MP includes:
+
+```pawn
+new PlayerText:hud[MAX_PLAYERS][2];
+
+hud[playerid][0] = CreatePlayerTextDraw(playerid, 320.0, 400.0, "Score");
+PlayerTextDrawLetterSize(playerid, hud[playerid][0], 0.3, 1.2);
+PlayerTextDrawTextSize(playerid, hud[playerid][0], 20.0, 200.0);
+PlayerTextDrawAlignment(playerid, hud[playerid][0], 2);
+PlayerTextDrawColor(playerid, hud[playerid][0], 0xFFFFFFFF);
+PlayerTextDrawUseBox(playerid, hud[playerid][0], 1);
+PlayerTextDrawBoxColor(playerid, hud[playerid][0], 0x00000080);
+PlayerTextDrawSetShadow(playerid, hud[playerid][0], 0);
+PlayerTextDrawSetOutline(playerid, hud[playerid][0], 1);
+PlayerTextDrawBackgroundColor(playerid, hud[playerid][0], 0x000000FF);
+PlayerTextDrawFont(playerid, hud[playerid][0], 1);
+PlayerTextDrawSetProportional(playerid, hud[playerid][0], 1);
+```
+
+and then for open.mp, where seven of the twelve calls differ:
+
+```pawn
+new PlayerText:hud[MAX_PLAYERS][2];
+
+hud[playerid][0] = CreatePlayerTextDraw(playerid, 320.0, 400.0, "Score");
+PlayerTextDrawLetterSize(playerid, hud[playerid][0], 0.3, 1.2);
+PlayerTextDrawTextSize(playerid, hud[playerid][0], 20.0, 200.0);
+PlayerTextDrawAlignment(playerid, hud[playerid][0], TEXT_DRAW_ALIGN_CENTER);
+PlayerTextDrawColour(playerid, hud[playerid][0], 0xFFFFFFFF);
+PlayerTextDrawUseBox(playerid, hud[playerid][0], true);
+PlayerTextDrawBoxColour(playerid, hud[playerid][0], 0x00000080);
+PlayerTextDrawSetShadow(playerid, hud[playerid][0], 0);
+PlayerTextDrawSetOutline(playerid, hud[playerid][0], 1);
+PlayerTextDrawBackgroundColour(playerid, hud[playerid][0], 0x000000FF);
+PlayerTextDrawFont(playerid, hud[playerid][0], TEXT_DRAW_FONT_1);
+PlayerTextDrawSetProportional(playerid, hud[playerid][0], true);
+```
+
+Three of these values equal the engine default: the background color, font 1 and proportional on. An exporter set to leave defaults out would drop those three lines and no other.
+
+### Text, encoding and the game's bytes
+
+The text of a TextDraw is a sequence of bytes, and the game's fonts give each byte a glyph of their own. Bytes 32 to 126 are close to ASCII. The accented letters are not where any Windows or ISO character set has them:
+
+| Bytes      | Glyphs                                        |
+| ---------- | --------------------------------------------- |
+| 128 to 150 | À Á Â Ä Æ Ç È É Ê Ë Ì Í Î Ï Ò Ó Ô Ö Ù Ú Û Ü ß |
+| 151 to 172 | à á â ä æ ç è é ê ë ì í î ï ò ó ô ö ù ú û ü   |
+| 173 to 175 | Ñ ñ ¿                                         |
+| 94 and 64  | ¡, in the places of `^` and `@`               |
+
+So to show `ñ` a script must contain byte 174, which in the Windows character set cp1252 is the sign `®`. Scripts either contain such stand-ins or pass their texts through a conversion table; the TypeScript runtime Infernus ships one, and it agrees with the table above for every letter it covers. Not every font has every glyph: in the stock atlas the cell for ¿ is empty in font 0. Which glyphs each font has is the renderer's subject; the exporter needs the mapping from the characters the user typed to these bytes, and the importer needs its inverse.
+
+How a byte gets from the source file into the compiled script depends on the file's encoding, and the compiler decides the encoding by itself. It reads the whole file first; if every byte sequence in it is valid UTF-8, it treats the file as UTF-8 and turns each character of a string into its Unicode number. Otherwise it takes each byte as it is. The server then keeps the low 8 bits of each cell of the string.
+
+| Source file     | Written in the string | Byte the client receives | Works |
+| --------------- | --------------------- | ------------------------ | ----- |
+| Any             | `\xAE;`               | 174                      | Yes   |
+| Not valid UTF-8 | The single byte 174   | 174                      | Yes   |
+| UTF-8           | `®`, which is U+00AE  | 174                      | Yes   |
+| Not valid UTF-8 | The single byte 128   | 128                      | Yes   |
+| UTF-8           | `€`, which is U+20AC  | 172                      | No    |
+| UTF-8           | The character U+0080  | 128                      | Yes   |
+
+Bytes 160 to 255 survive either encoding when the file shows them as their cp1252 characters, because cp1252 and Unicode agree there. Bytes 128 to 159 do not: cp1252 shows them as characters such as `€` and `Š`, whose Unicode numbers are far above 255, and five of them (129, 141, 143, 144, 157) have no cp1252 character at all. That range holds every accented capital and the first nine lowercase letters.
+
+What follows for the exporter:
+
+- The escape `\xNN;`, with the semicolon, is right in every encoding and should be the default for bytes from 128 up. It is ugly but cannot go wrong.
+- Raw bytes are what older tools write and what scripters are used to seeing in an ANSI editor. They need a file that is not valid UTF-8, which in practice means saving as cp1252. SA-Map-Studio defaults to that.
+- A UTF-8 file with the visible stand-in characters works only for bytes 160 to 255.
+- The file as a whole must stay in one encoding. Adding one raw byte from 128 up to a file that was pure ASCII changes nothing else; adding it to a UTF-8 file that holds other non-ASCII text stops the compiler from reading that text as UTF-8.
+
+The automatic detection was read in the source of the community compiler, version 3.10.10. That it is the same in the compiler shipped with SA-MP and in the one shipped with open.mp is expected, since all three come from the same code, but was not checked.
+
+Inside a string the compiler's escape character is `\`. The exporter must write `\\` for a backslash and `\"` for a quote. The escapes an importer must read are `\\`, `\"`, `\'`, `\%`, `\a`, `\b`, `\e`, `\f`, `\n`, `\r`, `\t`, `\v`, `\xNN;` in hex and `\NNN;` in decimal, where the semicolon is optional. A script can change the escape character with `#pragma ctrlchar`; a file that does so is rare and should be reported, not guessed at.
+
 ## Sources
 
 Each entry names what was read and at which commit. The files were read from clones made on 24 December 2026.
@@ -377,10 +550,24 @@ The client and the game:
 
 - [ts03-coder/samp-re](https://github.com/ts03-coder/samp-re/tree/4035427d3ee9135ed158388d721ca60fc23ce328) at `4035427`, a rebuild of the 0.3.7 client: `samp-re/src/game/CTextDraw.cpp` (text checks, sprite names), `samp-re/src/game/util/ScriptAndTasks.cpp` (200 texture slots).
 - [Almamu/gtasa-windows-matching](https://github.com/Almamu/gtasa-windows-matching/tree/ea41f44e753c5fc22fce41bf5ec6ef0f038582de) at `ea41f44`, a byte-matching decompilation of the game: `src/Game/Renderer/font.cpp` (the accent table, the rule for empty text and `*`).
+- [dockfries/infernus](https://github.com/dockfries/infernus/tree/a539f39399f312ac16d344da2cb8a871d9324f1e) at `a539f39`: `packages/core/src/utils/i18n.ts` (a second table of the game's bytes).
+- The stock `models/fonts.txd` of the game (SHA-256 starting `5ca77cdd`), looked at cell by cell for the glyphs at bytes 64, 94 and 173 to 175.
 
 The editors:
 
+- [dimmyi/Zamaroht-s-TextDraw-Editor-V4.0](https://github.com/dimmyi/Zamaroht-s-TextDraw-Editor-V4.0/tree/4867f79bc6a200612b819bda889cb6595a0b5045) at `4867f79`: `filterscripts/TD.pwn`.
 - iPLEOMAX's editor 1.16, as kept in [Yiin/story-of-cities-2013](https://github.com/Yiin/story-of-cities-2013/tree/7801be7bd2ed4b9575e21c06b78b08b7a038bc07) at `7801be7`: `filterscripts/iTD.pwn`.
+- [adri1-/TDEdtior](https://github.com/adri1-/TDEdtior/tree/9b17dd74b88afa02992da7ce6d69d65953359cc7) at `9b17dd7`: `Server/filterscripts/TDE.pwn`.
+- [Nickk888SAMP/TextDraw-Editor](https://github.com/Nickk888SAMP/TextDraw-Editor/tree/095b2e557d3e51c294ec84d60a412bef3af05431) at `095b2e5`: `filterscripts/ntd/ntd.pwn`.
+- [nexquery/samp-textdraw-editor](https://github.com/nexquery/samp-textdraw-editor/tree/c3bf06d5de8acdc3d1d0f7b5c0e4eb8b8fd8331d) at `c3bf06d`: `scriptfiles/projects/TestAll.db`, `scriptfiles/export/TestAll.txt`, `gamemodes/kutuphane/hud/proje.pwn`.
+- [Leonardo541/TextDrawEditor](https://github.com/Leonardo541/TextDrawEditor/tree/51fd815ab21799fd476834cb29745229192293d7) at `51fd815`: `assets/js/main.js`.
 - [San-Andreas-Online/web-textdraw-editor](https://github.com/San-Andreas-Online/web-textdraw-editor/tree/d1161493a44a85926be7c9d626620a8fdafb996e) at `d116149`, called the web designer above: `app/src/utils/exportPawn.js`, `importPawn.js`.
 - [Walter-Correa/SA-Map-Studio](https://github.com/Walter-Correa/SA-Map-Studio/tree/462570477bc0e83ecdee40fe2c3c284eaec1ec01) at `4625704`: `compile-sources/js/editor/pwn.js`, `docs/multiplayer/export.md`.
+- [xarutadas/pawn-playground](https://github.com/xarutadas/pawn-playground/tree/93a6b64634543d9c99bc333b442dcce509800869) at `93a6b64`: `web/tdparse.js`, `web/tdwrite.js`, `web/textdraw.js`.
 - [pawn-lang/YSI-Includes](https://github.com/pawn-lang/YSI-Includes/tree/fa673344659bce16fc13f0c11151eafbdf7c890f) at `fa67334`: `YSI_Server/y_td/y_td_entry.inc`.
+
+The gamemodes scanned:
+
+- [DignitySAMP/SP-RP](https://github.com/DignitySAMP/SP-RP/tree/b4dea02d73ad4660c7a02536b2d11be7c2a42ded) at `b4dea02`, [DignitySAMP/gta-chronicles](https://github.com/DignitySAMP/gta-chronicles/tree/73ab10c17fd6def214af0377076f4cfd2906ddd1) at `73ab10c`, [DignitySAMP/Wild-West-Roleplay](https://github.com/DignitySAMP/Wild-West-Roleplay/tree/97717002a9a6e06472a8069936f1726fdcb5129e) at `9771700`, [Southclaws/ScavengeSurvive](https://github.com/Southclaws/ScavengeSurvive/tree/399ba8e8fd164243b32fb694f4bb6ce37fe40c35) at `399ba8e`. Files ending in `.pwn`, `.inc` and `.p`.
+
+Measured for this document, with scripts that are not part of the repository: the float tables (the server's formatter emulated in Python and ported to JavaScript on Node 26, compared with exact truncation), the compiler's literal conversion (emulated in Python), and the gamemode counts.
