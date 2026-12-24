@@ -72,7 +72,7 @@ A page cannot read a folder on its own. The user must hand the files over, and b
 | File input for a whole folder (`webkitdirectory`) | 7               | 50      | 11.1   | Gives every file under the folder with its relative path        |
 | Directory picker (`showDirectoryPicker`)          | 86              | No      | No     | Gives a handle that can be kept and used again on a later visit |
 
-Numbers are the first version with support. On phones the folder input arrived late (Chrome for Android 132, Firefox for Android 142, Safari on iOS 18.4) and the directory picker exists only in Chrome for Android 132 and later.
+Numbers are the first version with support. Under Chrome and Edge, here and in the next table, the number is Chrome's. Edge took Chrome's engine at version 79 and has the same number from there on; for the two entries older than that, the folder input and `persist`, Edge's own numbers are 13 and 79. On phones the folder input arrived late (Chrome for Android 132, Firefox for Android 142, Safari on iOS 18.4) and the directory picker exists only in Chrome for Android 132 and later.
 
 ### The directory picker and Program Files
 
