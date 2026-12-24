@@ -79,6 +79,14 @@ export const EIssueCode = {
    * Another library that starts with the same 10 is the same one to the game, which draws from the one it loaded first.
    */
   SPRITE_LIBRARY_TOO_LONG: "sprite-library-too-long",
+
+  /**
+   * @description
+   * A selectable TextDraw has a text size that leaves nothing to click.
+   * The game clicks text aligned to the left or to the right between its x and the x of its text size,
+   * and centered text, a sprite or a model preview over its text size.
+   */
+  NOT_CLICKABLE: "not-clickable",
 } as const;
 
 export type TIssueCode = (typeof EIssueCode)[keyof typeof EIssueCode];

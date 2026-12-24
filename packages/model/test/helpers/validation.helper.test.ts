@@ -3,6 +3,7 @@ import type { ITextDraw, TTextDrawInit } from "../../src/types/textdraw.type.ts"
 
 import { describe, expect, it } from "vitest";
 
+import { EAlignment } from "../../src/enums/alignment.enum.ts";
 import { EFont } from "../../src/enums/font.enum.ts";
 import { EIssueCode } from "../../src/enums/issue-code.enum.ts";
 import { ESeverity } from "../../src/enums/severity.enum.ts";
@@ -283,6 +284,86 @@ describe("validateTextDraw", () => {
       for (const font of [...TEXT_FONTS, EFont.PREVIEW]) {
         expect(validateTextDraw(make({ font, text }))).toEqual([]);
       }
+    });
+  });
+  describe("a selectable TextDraw", () => {
+    it("should be clickable at its defaults, where the text size covers the canvas", () => {
+      expect(validateTextDraw(make({ selectable: true }))).toEqual([]);
+    });
+
+    it("should warn when a sprite or a model preview has no width or no height", () => {
+      for (const font of [EFont.SPRITE, EFont.PREVIEW]) {
+        for (const textSize of [{ x: 0, y: 16 }, { x: 16, y: 0 }, { x: -16, y: 16 }, { x: 16, y: -16 }]) {
+          const issues = validateTextDraw(make({ font, text: "hud:radar_impound", selectable: true, textSize }));
+
+          expect(codesOf(issues)).toEqual([EIssueCode.NOT_CLICKABLE]);
+          expect(issues[0]?.severity).toBe(ESeverity.WARNING);
+        }
+      }
+    });
+
+    it("should take a sprite or a model preview with a size, wherever it is", () => {
+      for (const font of [EFont.SPRITE, EFont.PREVIEW]) {
+        const textdraw = make({ font, text: "hud:radar_impound", selectable: true, position: { x: 600, y: 400 }, textSize: { x: 16, y: 16 } });
+
+        expect(validateTextDraw(textdraw)).toEqual([]);
+      }
+    });
+
+    it("should warn when centered text has a text size of zero or less", () => {
+      for (const textSize of [{ x: 0, y: 100 }, { x: 10, y: 0 }, { x: -10, y: 100 }, { x: 10, y: -100 }]) {
+        const issues = validateTextDraw(make({ alignment: EAlignment.CENTER, selectable: true, textSize }));
+
+        expect(codesOf(issues)).toEqual([EIssueCode.NOT_CLICKABLE]);
+      }
+    });
+
+    it("should take centered text with a text size, wherever it is", () => {
+      const textdraw = make({ alignment: EAlignment.CENTER, selectable: true, position: { x: 320, y: 200 }, textSize: { x: 10, y: 100 } });
+
+      expect(validateTextDraw(textdraw)).toEqual([]);
+    });
+
+    it("should warn when the text size of text aligned to a side ends at its x or before it", () => {
+      for (const alignment of [EAlignment.LEFT, EAlignment.RIGHT]) {
+        for (const x of [300, 299.5, 10]) {
+          const issues = validateTextDraw(make({ alignment, selectable: true, position: { x: 300, y: 200 }, textSize: { x, y: 10 } }));
+
+          expect(codesOf(issues)).toEqual([EIssueCode.NOT_CLICKABLE]);
+        }
+      }
+    });
+
+    it("should take text aligned to a side whose text size ends past its x", () => {
+      for (const alignment of [EAlignment.LEFT, EAlignment.RIGHT]) {
+        const textdraw = make({ alignment, selectable: true, position: { x: 300, y: 200 }, textSize: { x: 300.5, y: 10 } });
+
+        expect(validateTextDraw(textdraw)).toEqual([]);
+      }
+    });
+
+    it("should warn when text aligned to a side has no height to click", () => {
+      for (const y of [0, -10]) {
+        const issues = validateTextDraw(make({ selectable: true, position: { x: 300, y: 200 }, textSize: { x: 400, y } }));
+
+        expect(codesOf(issues)).toEqual([EIssueCode.NOT_CLICKABLE]);
+      }
+    });
+
+    it("should warn when a text size of zero or less ends before the screen starts", () => {
+      for (const x of [0, -10]) {
+        const issues = validateTextDraw(make({ selectable: true, position: { x: -50, y: 200 }, textSize: { x, y: 10 } }));
+
+        expect(codesOf(issues)).toEqual([EIssueCode.NOT_CLICKABLE]);
+      }
+    });
+
+    it("should take text that starts before the screen and ends on it", () => {
+      expect(validateTextDraw(make({ selectable: true, position: { x: -50, y: 200 }, textSize: { x: 10, y: 10 } }))).toEqual([]);
+    });
+
+    it("should not mind the text size of a TextDraw that is not selectable", () => {
+      expect(validateTextDraw(make({ textSize: { x: 0, y: 0 } }))).toEqual([]);
     });
   });
 });

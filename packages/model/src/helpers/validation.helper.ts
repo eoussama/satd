@@ -4,7 +4,7 @@ import type { TIssueCode, TSeverity } from "../enums/index.ts";
 import type { IIssue, ITextDraw } from "../types/index.ts";
 
 import { MAX_KEY_TOKEN_TEXT_LENGTH, MAX_SPRITE_LIBRARY_LENGTH, MAX_SPRITE_TEXT_LENGTH, MAX_TEXT_LENGTH, MAX_TILDE_CODE_LENGTH } from "../consts/index.ts";
-import { EIssueCode, ESeverity } from "../enums/index.ts";
+import { EAlignment, EIssueCode, ESeverity } from "../enums/index.ts";
 import { isPreviewFont, isSpriteFont, isTextFont } from "./font.helper.ts";
 
 
@@ -25,6 +25,7 @@ const SEVERITIES: Record<TIssueCode, TSeverity> = {
   [EIssueCode.SPRITE_TEXT_TOO_LONG]: ESeverity.ERROR,
   [EIssueCode.SPRITE_WITH_SLASH]: ESeverity.ERROR,
   [EIssueCode.SPRITE_LIBRARY_TOO_LONG]: ESeverity.WARNING,
+  [EIssueCode.NOT_CLICKABLE]: ESeverity.WARNING,
 };
 
 /**
@@ -155,6 +156,26 @@ function validateSprite(textdraw: ITextDraw): Array<IIssue> {
 
 /**
  * @description
+ * Check that a selectable TextDraw leaves the game something to click.
+ * Text aligned to the left or to the right is clicked between its x and the x of its text size, which is a place
+ * on the canvas and not a width. Centered text, a sprite and a model preview are clicked over their text size.
+ * Either way a text size of zero or less leaves nothing on the screen to click.
+ *
+ * @param textdraw - The TextDraw to check
+ * @returns The issue with the area a click lands on, none if there is one or the TextDraw is not selectable
+ */
+function validateClick(textdraw: ITextDraw): Array<IIssue> {
+  const { alignment, font, id, position, selectable, textSize } = textdraw;
+  const isAnchored = isTextFont(font) && alignment !== EAlignment.CENTER;
+  const isClickable = textSize.x > (isAnchored ? Math.max(position.x, 0) : 0) && textSize.y > 0;
+
+  return selectable && !isClickable
+    ? [toIssue(id, EIssueCode.NOT_CLICKABLE, "It is selectable, but its text size leaves the game nothing to click.")]
+    : [];
+}
+
+/**
+ * @description
  * List what the game or the server would refuse, drop or distort in a TextDraw, as far as the TextDraw alone tells.
  * A length in bytes is counted in UTF-16 code units, which is the game's count for every character of its own
  * 8-bit set. Whether a character is in that set is for the fonts to tell.
@@ -166,5 +187,6 @@ export function validateTextDraw(textdraw: ITextDraw): Array<IIssue> {
   return [
     ...validateText(textdraw),
     ...validateSprite(textdraw),
+    ...validateClick(textdraw),
   ];
 }
