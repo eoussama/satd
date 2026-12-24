@@ -27,6 +27,9 @@
     "node": ">=24"
   },
   "scripts": {
+    "dev": "pnpm --filter @textdraw/editor dev",
+    "build": "pnpm --filter @textdraw/editor build",
+    "preview": "pnpm --filter @textdraw/editor preview",
     "typecheck": "tsc --noEmit && pnpm -r typecheck",
     "lint": "dx lint",
     "fix": "dx fix",
