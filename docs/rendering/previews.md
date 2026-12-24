@@ -166,5 +166,6 @@ The numbers above are enough for the camera. The model's own data is not in this
 | The animation step for peds                       | source       | `samp-r3` `Snapshot.cpp`; `samp-r5` `closure_ped_preview_render.cpp`; `samp-r4`                                       |
 | Drawn in the sprite rectangle with the text color | game         | `samp-r4` section 14.3a, from a Direct3D call log of the original client                                              |
 | A vehicle's collision data is in its model file   | source       | `gta-r` `FileLoader.cpp`, `Plugins/CollisionPlugin/CollisionPlugin.cpp`                                               |
+| The upside down draw on Android                   | source       | `samp-mobile` `game/textdraw.cpp`                                                                                     |
 
 The keys in the last column are listed in [Sources](sources.md).

@@ -25,6 +25,7 @@ Read them in this order. Each part stands on the ones before it.
 | [Sampling](rendering/sampling.md)                    | How pixels get their color: filtering, the alpha of the sheets, and why a crisp view is not the game's look  |
 | [The click area](rendering/selection.md)             | The rectangle a selectable TextDraw is clicked in, which TextDraw wins, and the hover color                  |
 | [Validation and limits](rendering/limits.md)         | What the client and the server check or change, how many of each thing there can be, and what nothing checks |
+| [Differences and targets](rendering/targets.md)      | Other client builds, 0.3.DL, open.mp, mobile clients and widescreen mods: what is known and what is not      |
 | [Sources](rendering/sources.md)                      | Where each rule was read, and how far each source can be trusted                                             |
 
 ## Notation
