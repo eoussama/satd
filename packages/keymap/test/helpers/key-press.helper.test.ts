@@ -258,6 +258,24 @@ describe("readShortcut", () => {
     });
   });
 
+  describe("the question mark", () => {
+    it("should read it where a layout types it with a key of the row of digits", () => {
+      expect(read(press("?", "Digit7", { shiftKey: true }), EPlatform.OTHER)).toBe("?");
+      expect(read(press("?", "Digit7", { shiftKey: true, ctrlKey: true }), EPlatform.OTHER)).toBe("mod+?");
+      expect(read(press("?", "Digit7", { shiftKey: true, metaKey: true }), EPlatform.APPLE)).toBe("mod+?");
+      expect(read(press("?", "Digit6", { shiftKey: true }), EPlatform.OTHER)).toBe("?");
+    });
+
+    it("should read the digit of such a key when it types the digit", () => {
+      expect(read(press("7", "Digit7"), EPlatform.OTHER)).toBe("7");
+      expect(read(press("7", "Digit7", { ctrlKey: true }), EPlatform.OTHER)).toBe("mod+7");
+    });
+
+    it("should read the digit of such a key with Option held on Apple's platforms", () => {
+      expect(read(press("?", "Digit7", { shiftKey: true, altKey: true }), EPlatform.APPLE)).toBe("alt+shift+7");
+    });
+  });
+
   describe("the symbols", () => {
     it("should read every symbol a key types, but + as plus", () => {
       for (const symbol of "!\"#$%&'()*,-./:;<=>?@[\\]^_`{|}~") {

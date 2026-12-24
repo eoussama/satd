@@ -86,7 +86,7 @@ function readKey(press: IKeyPress, option: boolean): TNullable<string> {
     return digit ?? readPlace(press) ?? told;
   }
 
-  if (told === ENamedKey.PLUS || told === "-") {
+  if (told === ENamedKey.PLUS || told === "-" || told === "?") {
     return told;
   }
 
@@ -104,13 +104,13 @@ function readKey(press: IKeyPress, option: boolean): TNullable<string> {
  *   home, end, page up, page down, f1 to f24. The numpad's enter and arrows are those keys.
  * - On Apple's platforms Option changes what most keys type, z to Ω and / to ÷.
  *   With it held a key is what a US keyboard has in its place, and what it types only if that place has nothing.
- * - A key that types + or - is the plus key or the - key wherever the layout has it, the numpad included:
- *   zooming goes by what is printed on the key, even where that is a key of the row of digits.
+ * - A key that types +, - or ? is the plus key, the - key or the ? key wherever the layout has it, the numpad included:
+ *   zooming and asking for help go by what is printed on the key, even where that is a key of the row of digits.
+ *   So "?" is whatever types it: Shift with / on a US keyboard, Shift with , on a French one, Shift with 7 on a Russian one.
  * - A key of the row of digits is its digit, whatever the layout types with it.
  *   So shift+1 is one press on a US keyboard, which types ! with it, and on a French one, which types 1.
  * - Any other key is what it types: a space, a letter from a to z in either case, a digit of the numpad, a symbol.
- *   So "?" is whatever types it: Shift with / on a US keyboard, Shift with , on a French one,
- *   and a key of its own where a layout has one.
+ *   So "/" is whatever types it: a key of its own on a US keyboard, Shift with : on a French one.
  * - A key that types none of those, as on a Russian, a Greek or an Arabic layout,
  *   is what a US keyboard has in its place: a letter, the space bar or a symbol.
  * - Any other press makes no shortcut, that of a modifier alone among them.
