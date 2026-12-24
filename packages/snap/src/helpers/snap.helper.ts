@@ -1,17 +1,38 @@
 import type { TNullable } from "@eoussama/core";
 
-import type { TAxis } from "../enums/index.ts";
-import type { IRect, ISnapCandidate, ISnapGap, ISnapLine, ISnapOptions, ISnapResult, ISnapTargets } from "../types/index.ts";
+import type { TAxis, THandle } from "../enums/index.ts";
+import type { IPoint, IRect, ISnapCandidate, ISnapGap, ISnapLine, ISnapOptions, ISnapResult, ISnapTargets } from "../types/index.ts";
 
 import { isDefined } from "@eoussama/core";
 
 import { SNAP_TOLERANCE } from "../consts/index.ts";
-import { EAxis } from "../enums/index.ts";
+import { EAxis, EHandle } from "../enums/index.ts";
 import { getCrossAxis } from "./axis.helper.ts";
 import { snapToGrid } from "./grid.helper.ts";
 import { getSize } from "./rect.helper.ts";
 
 
+
+/**
+ * @description
+ * The edge each handle drags on each axis: -1 for the one a rectangle starts with, 1 for the one it ends with, 0 for neither
+ */
+const HANDLE_SIDES: Record<THandle, IPoint> = {
+  [EHandle.TOP_LEFT]: { x: -1, y: -1 },
+  [EHandle.TOP]: { x: 0, y: -1 },
+  [EHandle.TOP_RIGHT]: { x: 1, y: -1 },
+  [EHandle.RIGHT]: { x: 1, y: 0 },
+  [EHandle.BOTTOM_RIGHT]: { x: 1, y: 1 },
+  [EHandle.BOTTOM]: { x: 0, y: 1 },
+  [EHandle.BOTTOM_LEFT]: { x: -1, y: 1 },
+  [EHandle.LEFT]: { x: -1, y: 0 },
+};
+
+/**
+ * @description
+ * A rectangle as one axis sees it: where it starts, and its size
+ */
+type TSpan = readonly [start: number, size: number];
 
 /**
  * @description
@@ -68,22 +89,25 @@ function findIndex(candidates: ReadonlyArray<ISnapCandidate>, position: number):
 /**
  * @description
  * Find the candidate nearest to one line of a rectangle, and where the rectangle starts once that line is on it.
- * Only a candidate within the threshold counts.
+ * Only a candidate within the threshold counts, and only one after the floor and before the ceiling,
+ * which keep a dragged edge on its side of the edge across from it. A candidate the line is on already always counts.
  * Of a candidate before the line and one after it, as near as each other, the one before wins.
  *
  * @param candidates - The candidates of one axis, sorted by position
  * @param start - Where the rectangle starts on the axis
  * @param offset - How far after its start the line of the rectangle is
  * @param threshold - How near a candidate has to be
+ * @param floor - The place a candidate has to be after
+ * @param ceiling - The place a candidate has to be before
  * @returns Where the rectangle starts once its line is on the nearest candidate, or null if none is near
  */
-function findNearest(candidates: ReadonlyArray<ISnapCandidate>, start: number, offset: number, threshold: number): TNullable<number> {
+function findNearest(candidates: ReadonlyArray<ISnapCandidate>, start: number, offset: number, threshold: number, floor: number = -Infinity, ceiling: number = Infinity): TNullable<number> {
   const line = start + offset;
   const index = findIndex(candidates, line);
   const before = index > 0 ? candidates[index - 1] : undefined;
   const after = candidates[index];
-  const isBeforeNear = before !== undefined && line - before.position <= threshold;
-  const isAfterNear = after !== undefined && after.position - line <= threshold;
+  const isBeforeNear = before !== undefined && before.position > floor && line - before.position <= threshold;
+  const isAfterNear = after !== undefined && (after.position < ceiling || after.position === line) && after.position - line <= threshold;
 
   if (isBeforeNear && (!isAfterNear || line - before.position <= after.position - line)) {
     return before.position - offset;
@@ -368,4 +392,161 @@ export function snapMove(rect: IRect, targets: ISnapTargets, options: ISnapOptio
   collectGaps(EAxis.Y, down, snapped, gaps);
 
   return { rect: snapped, delta: { x: x - rect.x, y: y - rect.y }, lines, gaps };
+}
+
+/**
+ * @description
+ * Read where the edge a handle drags on an axis is
+ *
+ * @param rect - The rectangle the edge is of
+ * @param axis - The axis the edge is on
+ * @param side - The edge the handle drags: -1 for the one the rectangle starts with, 1 for the one it ends with
+ * @returns Where the edge is on the axis
+ */
+function getEdge(rect: IRect, axis: TAxis, side: number): number {
+  return side < 0 ? rect[axis] : rect[axis] + getSize(rect, axis);
+}
+
+/**
+ * @description
+ * Find the candidate the edge a handle drags on an axis snaps to: the nearest one within the threshold
+ * that keeps the edge on its side of the edge across from it, so that the rectangle keeps a size.
+ * An edge within the tolerance of the candidate stays exactly where it is.
+ *
+ * @param axis - The axis the edge is on
+ * @param rect - The rectangle, as the pointer has resized it
+ * @param side - The edge the handle drags, or 0 if it drags none on the axis
+ * @param targets - What the rectangle can snap to
+ * @param options - How near a candidate has to be
+ * @returns Where the edge goes, or null if it has no candidate to snap to
+ */
+function findEdge(axis: TAxis, rect: IRect, side: number, targets: ISnapTargets, options: ISnapOptions): TNullable<number> {
+  const start = rect[axis];
+  const end = start + getSize(rect, axis);
+
+  if (side === 0) {
+    return null;
+  }
+
+  const edge = getEdge(rect, axis, side);
+  const nearest = findNearest(targets.candidates[axis], edge, 0, options.threshold, side < 0 ? -Infinity : start, side < 0 ? end : Infinity);
+
+  return nearest !== null && Math.abs(nearest - edge) <= SNAP_TOLERANCE ? edge : nearest;
+}
+
+/**
+ * @description
+ * Find the line of the grid the edge a handle drags on an axis goes to: the nearest one,
+ * as long as it keeps the edge on its side of the edge across from it
+ *
+ * @param axis - The axis the edge is on
+ * @param rect - The rectangle, as the pointer has resized it
+ * @param side - The edge the handle drags, or 0 if it drags none on the axis
+ * @param options - The grid, if there is one
+ * @returns Where the edge goes, or null if it has no line of the grid to go to
+ */
+function findGridEdge(axis: TAxis, rect: IRect, side: number, options: ISnapOptions): TNullable<number> {
+  const start = rect[axis];
+  const end = start + getSize(rect, axis);
+
+  if (side === 0 || !isDefined(options.grid)) {
+    return null;
+  }
+
+  const edge = snapToGrid(getEdge(rect, axis, side), options.grid.size[axis], options.grid.origin[axis]);
+
+  return (side < 0 ? edge < end : edge > start) ? edge : null;
+}
+
+/**
+ * @description
+ * Move the edge a handle drags on an axis, leaving the edge across from it where it is
+ *
+ * @param rect - The rectangle the edge is of
+ * @param axis - The axis the edge is on
+ * @param side - The edge the handle drags
+ * @param edge - Where the edge goes, or null if it stays
+ * @returns Where the rectangle starts on the axis and its size, once the edge has moved
+ */
+function moveEdge(rect: IRect, axis: TAxis, side: number, edge: TNullable<number>): TSpan {
+  const start = rect[axis];
+  const size = getSize(rect, axis);
+
+  if (edge === null) {
+    return [start, size];
+  }
+
+  return side < 0 ? [edge, size + (start - edge)] : [start, size + (edge - (start + size))];
+}
+
+/**
+ * @description
+ * Snap the edge a handle drags on an axis: to a candidate if one is near, otherwise to the grid if there is one
+ *
+ * @param axis - The axis the edge is on
+ * @param rect - The rectangle, as the pointer has resized it
+ * @param side - The edge the handle drags, or 0 if it drags none on the axis
+ * @param targets - What the rectangle can snap to
+ * @param options - How near a candidate has to be, and the grid to fall back on
+ * @returns Where the rectangle starts on the axis and its size, once the edge has snapped
+ */
+function resizeSpan(axis: TAxis, rect: IRect, side: number, targets: ISnapTargets, options: ISnapOptions): TSpan {
+  return moveEdge(rect, axis, side, findEdge(axis, rect, side, targets, options) ?? findGridEdge(axis, rect, side, options));
+}
+
+/**
+ * @description
+ * Add the lines to draw for a resized rectangle on one axis: those the edge its handle drags lies on
+ *
+ * @param axis - The axis the lines are on
+ * @param rect - The rectangle, as it ends up
+ * @param side - The edge the handle drags, or 0 if it drags none on the axis
+ * @param candidates - The candidates of the axis, sorted by position
+ * @param lines - The lines found so far, which the new ones are added to
+ */
+function collectEdgeLines(axis: TAxis, rect: IRect, side: number, candidates: ReadonlyArray<ISnapCandidate>, lines: Array<ISnapLine>): void {
+  const cross = getCrossAxis(axis);
+
+  if (side !== 0) {
+    collectLines(candidates, getEdge(rect, axis, side), rect[cross], rect[cross] + getSize(rect, cross), 0, lines);
+  }
+}
+
+/**
+ * @description
+ * Snap a rectangle that is being resized by one of its handles.
+ * Only the edges the handle drags snap: one for a handle on a side, two for a handle on a corner.
+ * Each goes, on its own, to the nearest candidate within the threshold, the one toward the start of the axis of two as near.
+ * An edge never snaps onto the edge across from it or past it, so the rectangle keeps a size.
+ *
+ * Candidates win over the grid: only an edge with none within the threshold goes to the grid, to its nearest line.
+ *
+ * A line is given for every candidate a dragged edge lies on where it ends up, whether it had to move there or not.
+ * The centers of the rectangle and the edges that stay still give none.
+ *
+ * @param rect - The rectangle, as the pointer has resized it
+ * @param handle - The handle the rectangle is resized by
+ * @param targets - What the rectangle can snap to
+ * @param options - How near a candidate has to be, and the grid to fall back on
+ * @returns The rectangle as it ends up, how far the snap took the edges its handle drags, and the lines to draw
+ */
+export function snapResize(rect: IRect, handle: THandle, targets: ISnapTargets, options: ISnapOptions): ISnapResult {
+  const sides = HANDLE_SIDES[handle];
+  const [x, width] = resizeSpan(EAxis.X, rect, sides.x, targets, options);
+  const [y, height] = resizeSpan(EAxis.Y, rect, sides.y, targets, options);
+  const snapped: IRect = { x, y, width, height };
+  const lines: Array<ISnapLine> = [];
+
+  collectEdgeLines(EAxis.X, snapped, sides.x, targets.candidates.x, lines);
+  collectEdgeLines(EAxis.Y, snapped, sides.y, targets.candidates.y, lines);
+
+  return {
+    rect: snapped,
+    delta: {
+      x: sides.x === 0 ? 0 : getEdge(snapped, EAxis.X, sides.x) - getEdge(rect, EAxis.X, sides.x),
+      y: sides.y === 0 ? 0 : getEdge(snapped, EAxis.Y, sides.y) - getEdge(rect, EAxis.Y, sides.y),
+    },
+    lines,
+    gaps: [],
+  };
 }

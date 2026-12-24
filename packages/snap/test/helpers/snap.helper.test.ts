@@ -5,9 +5,10 @@ import type { ISnapOptions } from "../../src/types/snap.type.ts";
 import { describe, expect, it } from "vitest";
 
 import { EAxis } from "../../src/enums/axis.enum.ts";
+import { EHandle } from "../../src/enums/handle.enum.ts";
 import { ESnapSource } from "../../src/enums/snap-source.enum.ts";
 import { createSnapTargets, toFrameCandidates, toGuideCandidates, toRectCandidates } from "../../src/helpers/candidate.helper.ts";
-import { snapMove } from "../../src/helpers/snap.helper.ts";
+import { snapMove, snapResize } from "../../src/helpers/snap.helper.ts";
 
 
 
@@ -648,6 +649,225 @@ describe("snapMove", () => {
         { axis: EAxis.X, start: 50, end: 60, position: 10 },
         { axis: EAxis.X, start: 20, end: 30, position: 10 },
       ]);
+    });
+  });
+});
+
+describe("snapResize", () => {
+  /**
+   * @description
+   * A rectangle being resized, from 200 to 250 across and from 200 to 230 down
+   */
+  const RECT: IRect = { x: 200, y: 200, width: 50, height: 30 };
+
+  /**
+   * @description
+   * A guide a little outside each side of the rectangle: 3 to its left, 2 to its right, 2 above it and 3 below it
+   */
+  const AROUND = createSnapTargets(toGuideCandidates([
+    { id: "left", axis: EAxis.X, position: 197 },
+    { id: "right", axis: EAxis.X, position: 252 },
+    { id: "top", axis: EAxis.Y, position: 198 },
+    { id: "bottom", axis: EAxis.Y, position: 233 },
+  ]));
+
+  /**
+   * @description
+   * Lay upright guides down, as all a rectangle can snap to
+   *
+   * @param positions - Where the guides are on the x axis
+   * @returns The guides, as what a rectangle can snap to
+   */
+  function upright(...positions: Array<number>) {
+    return createSnapTargets(toGuideCandidates(positions.map(position => ({ id: `x${position}`, axis: EAxis.X, position }))));
+  }
+
+  it("should snap the edges its handle drags, and leave the others where they are", () => {
+    const cases = [
+      [EHandle.TOP_LEFT, { x: 197, y: 198, width: 53, height: 32 }, { x: -3, y: -2 }],
+      [EHandle.TOP, { x: 200, y: 198, width: 50, height: 32 }, { x: 0, y: -2 }],
+      [EHandle.TOP_RIGHT, { x: 200, y: 198, width: 52, height: 32 }, { x: 2, y: -2 }],
+      [EHandle.RIGHT, { x: 200, y: 200, width: 52, height: 30 }, { x: 2, y: 0 }],
+      [EHandle.BOTTOM_RIGHT, { x: 200, y: 200, width: 52, height: 33 }, { x: 2, y: 3 }],
+      [EHandle.BOTTOM, { x: 200, y: 200, width: 50, height: 33 }, { x: 0, y: 3 }],
+      [EHandle.BOTTOM_LEFT, { x: 197, y: 200, width: 53, height: 33 }, { x: -3, y: 3 }],
+      [EHandle.LEFT, { x: 197, y: 200, width: 53, height: 30 }, { x: -3, y: 0 }],
+    ] as const;
+
+    for (const [handle, rect, delta] of cases) {
+      const result = snapResize(RECT, handle, AROUND, OPTIONS);
+
+      expect(result.rect).toEqual(rect);
+      expect(result.delta).toEqual(delta);
+    }
+  });
+
+  it("should leave a rectangle as it is when no candidate is near the edges its handle drags", () => {
+    const result = snapResize(RECT, EHandle.BOTTOM_RIGHT, TARGETS, OPTIONS);
+
+    expect(result).toEqual({ rect: RECT, delta: { x: 0, y: 0 }, lines: [], gaps: [] });
+    expect(result.rect).not.toBe(RECT);
+  });
+
+  it("should give the lines of the candidates its dragged edges snapped to, x axis first", () => {
+    const result = snapResize(RECT, EHandle.BOTTOM_RIGHT, AROUND, OPTIONS);
+
+    expect(result.lines).toEqual([
+      { axis: EAxis.X, position: 252, start: 200, end: 233, source: ESnapSource.GUIDE, id: "right" },
+      { axis: EAxis.Y, position: 233, start: 200, end: 252, source: ESnapSource.GUIDE, id: "bottom" },
+    ]);
+  });
+
+  it("should stretch a line from the resized rectangle to what its candidate came from", () => {
+    const result = snapResize({ x: 30, y: 300, width: 68, height: 40 }, EHandle.RIGHT, TARGETS, OPTIONS);
+
+    expect(result.rect).toEqual({ x: 30, y: 300, width: 70, height: 40 });
+    expect(result.lines).toEqual([{ axis: EAxis.X, position: 100, start: 100, end: 340, source: ESnapSource.RECT, id: "box" }]);
+  });
+
+  it("should snap neither the center nor an edge that stays still, and give them no line", () => {
+    const targets = upright(200, 222, 225);
+    const result = snapResize(RECT, EHandle.RIGHT, targets, OPTIONS);
+
+    expect(result.rect).toEqual(RECT);
+    expect(result.lines).toEqual([]);
+    expect(snapMove(RECT, targets, OPTIONS).lines).toHaveLength(2);
+  });
+
+  it("should give a line for a candidate a dragged edge lies on without having snapped to it", () => {
+    const result = snapResize(RECT, EHandle.LEFT, upright(200), { threshold: 0 });
+
+    expect(result.delta).toEqual({ x: 0, y: 0 });
+    expect(result.lines).toEqual([{ axis: EAxis.X, position: 200, start: 200, end: 230, source: ESnapSource.GUIDE, id: "x200" }]);
+  });
+
+  it("should snap an edge to a candidate as far as the threshold, and to none further", () => {
+    expect(snapResize(RECT, EHandle.RIGHT, upright(255), OPTIONS).rect.width).toBe(55);
+    expect(snapResize(RECT, EHandle.RIGHT, upright(255.1), OPTIONS).rect.width).toBe(50);
+    expect(snapResize(RECT, EHandle.LEFT, upright(195), OPTIONS).rect).toEqual({ x: 195, y: 200, width: 55, height: 30 });
+    expect(snapResize(RECT, EHandle.LEFT, upright(194.9), OPTIONS).rect).toEqual(RECT);
+  });
+
+  it("should snap an edge to the nearest candidate, and to the left or the upper one of two as near", () => {
+    const level = createSnapTargets(toGuideCandidates([
+      { id: "lower", axis: EAxis.Y, position: 232 },
+      { id: "upper", axis: EAxis.Y, position: 228 },
+    ]));
+
+    expect(snapResize(RECT, EHandle.RIGHT, upright(247, 251, 254), OPTIONS).rect.width).toBe(51);
+    expect(snapResize(RECT, EHandle.RIGHT, upright(248, 252), OPTIONS).rect.width).toBe(48);
+    expect(snapResize(RECT, EHandle.LEFT, upright(198, 202), OPTIONS).rect.x).toBe(198);
+    expect(snapResize(RECT, EHandle.BOTTOM, level, OPTIONS).rect.height).toBe(28);
+  });
+
+  it("should keep the edge across from a dragged one where it is", () => {
+    const left = snapResize(RECT, EHandle.LEFT, upright(203), OPTIONS).rect;
+    const top = snapResize(RECT, EHandle.TOP, AROUND, OPTIONS).rect;
+
+    expect(left).toEqual({ x: 203, y: 200, width: 47, height: 30 });
+    expect(left.x + left.width).toBe(250);
+    expect(top.y + top.height).toBe(230);
+  });
+
+  it("should never snap an edge onto the edge across from it, or past it", () => {
+    const thin = { x: 200, y: 200, width: 3, height: 30 };
+
+    expect(snapResize(thin, EHandle.RIGHT, upright(199, 200), OPTIONS).rect).toEqual(thin);
+    expect(snapResize(thin, EHandle.RIGHT, upright(199, 200, 207), OPTIONS).rect.width).toBe(7);
+    expect(snapResize(thin, EHandle.RIGHT, upright(201), OPTIONS).rect.width).toBe(1);
+    expect(snapResize(thin, EHandle.LEFT, upright(203, 204), OPTIONS).rect).toEqual(thin);
+    expect(snapResize(thin, EHandle.LEFT, upright(196, 203, 204), OPTIONS).rect).toEqual({ x: 196, y: 200, width: 7, height: 30 });
+    expect(snapResize(thin, EHandle.LEFT, upright(202), OPTIONS).rect).toEqual({ x: 202, y: 200, width: 1, height: 30 });
+  });
+
+  it("should let an edge of a rectangle without a width snap outward only", () => {
+    const flat = { x: 200, y: 200, width: 0, height: 30 };
+
+    expect(snapResize(flat, EHandle.RIGHT, upright(197), OPTIONS).rect).toEqual(flat);
+    expect(snapResize(flat, EHandle.RIGHT, upright(204), OPTIONS).rect).toEqual({ x: 200, y: 200, width: 4, height: 30 });
+    expect(snapResize(flat, EHandle.LEFT, upright(204), OPTIONS).rect).toEqual(flat);
+    expect(snapResize(flat, EHandle.LEFT, upright(197), OPTIONS).rect).toEqual({ x: 197, y: 200, width: 3, height: 30 });
+  });
+
+  it("should keep an edge of a rectangle without a width on a candidate it lies on, whichever edge it is", () => {
+    const flat = { x: 200, y: 200, width: 0, height: 30 };
+
+    expect(snapResize(flat, EHandle.RIGHT, upright(197, 200, 204), OPTIONS).rect).toEqual(flat);
+    expect(snapResize(flat, EHandle.LEFT, upright(197, 200, 204), OPTIONS).rect).toEqual(flat);
+    expect(snapResize(flat, EHandle.LEFT, upright(200), OPTIONS).lines).toHaveLength(1);
+  });
+
+  it("should put a dragged left side exactly on the candidate, without the noise of a sum", () => {
+    const result = snapResize({ x: 0.1 + 0.1, y: 0, width: 7, height: 1 }, EHandle.LEFT, upright(0.3), OPTIONS);
+
+    expect(result.rect.x).toBe(0.3);
+  });
+
+  it("should leave a dragged edge that lies on a candidate exactly where it is, whatever noise the sums carry", () => {
+    const rect = { x: 0.1, y: 0, width: 0.2, height: 1 };
+    const result = snapResize(rect, EHandle.RIGHT, upright(0.3), { threshold: 0.05 });
+
+    expect(0.1 + 0.2).not.toBe(0.3);
+    expect(result.rect).toEqual(rect);
+    expect(result.delta).toEqual({ x: 0, y: 0 });
+    expect(result.lines).toHaveLength(1);
+  });
+
+  it("should snap to nothing with a threshold that is negative or not a number", () => {
+    expect(snapResize(RECT, EHandle.RIGHT, upright(251), { threshold: -1 }).rect).toEqual(RECT);
+    expect(snapResize(RECT, EHandle.RIGHT, upright(251), { threshold: Number.NaN }).rect).toEqual(RECT);
+  });
+
+  it("should take no notice of the neighbors, which only a moved rectangle is spaced with", () => {
+    const targets = createSnapTargets([], [{ x: 100, y: 200, width: 30, height: 30 }, { x: 150, y: 200, width: 30, height: 30 }]);
+    const result = snapResize({ x: 198, y: 200, width: 50, height: 30 }, EHandle.LEFT, targets, OPTIONS);
+
+    expect(result.rect.x).toBe(198);
+    expect(result.gaps).toEqual([]);
+  });
+
+  describe("the grid", () => {
+    it("should send the edges its handle drags to the grid, and leave the others where they are", () => {
+      const rect = { x: 203, y: 203, width: 50, height: 30 };
+      const options = { threshold: 5, grid: GRID };
+
+      expect(snapResize(rect, EHandle.BOTTOM_RIGHT, createSnapTargets([]), options)).toEqual({
+        rect: { x: 203, y: 203, width: 53, height: 29 },
+        delta: { x: 3, y: -1 },
+        lines: [],
+        gaps: [],
+      });
+      expect(snapResize(rect, EHandle.TOP_LEFT, createSnapTargets([]), options).rect).toEqual({ x: 200, y: 200, width: 53, height: 33 });
+      expect(snapResize(rect, EHandle.TOP, createSnapTargets([]), options).rect).toEqual({ x: 203, y: 200, width: 50, height: 33 });
+    });
+
+    it("should snap an edge to a candidate within the threshold rather than to the grid", () => {
+      const result = snapResize({ x: 203, y: 203, width: 50, height: 30 }, EHandle.BOTTOM_RIGHT, upright(251), { threshold: 5, grid: GRID });
+
+      expect(result.rect).toEqual({ x: 203, y: 203, width: 48, height: 29 });
+    });
+
+    it("should keep an edge on a candidate it lies on rather than send it to the grid", () => {
+      const result = snapResize({ x: 203, y: 203, width: 50, height: 30 }, EHandle.RIGHT, upright(253), { threshold: 5, grid: GRID });
+
+      expect(result.rect.width).toBe(50);
+    });
+
+    it("should not send an edge to a line of the grid on the edge across from it, or past it", () => {
+      const thin = { x: 201, y: 201, width: 2, height: 2 };
+      const options = { threshold: 5, grid: GRID };
+
+      expect(snapResize(thin, EHandle.BOTTOM_RIGHT, createSnapTargets([]), options).rect).toEqual(thin);
+      expect(snapResize(thin, EHandle.TOP_LEFT, createSnapTargets([]), options).rect).toEqual({ x: 200, y: 200, width: 3, height: 3 });
+      expect(snapResize({ x: 205, y: 205, width: 2, height: 2 }, EHandle.TOP_LEFT, createSnapTargets([]), options).rect).toEqual({ x: 205, y: 205, width: 2, height: 2 });
+      expect(snapResize({ x: 200, y: 200, width: 4, height: 4 }, EHandle.BOTTOM_RIGHT, createSnapTargets([]), options).rect).toEqual({ x: 200, y: 200, width: 8, height: 8 });
+    });
+
+    it("should leave an edge where it is on an axis the grid has no lines on", () => {
+      const grid = { size: { x: 0, y: 8 }, origin: { x: 0, y: 0 } };
+      const result = snapResize({ x: 203, y: 203, width: 50, height: 30 }, EHandle.BOTTOM_RIGHT, createSnapTargets([]), { threshold: 5, grid });
+
+      expect(result.rect).toEqual({ x: 203, y: 203, width: 50, height: 29 });
     });
   });
 });

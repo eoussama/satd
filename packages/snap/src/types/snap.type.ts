@@ -75,7 +75,8 @@ export interface ISnapOptions {
    * @description
    * The grid a rectangle goes to on an axis where no candidate is within the threshold, if there is a grid.
    * Candidates come first: where one is near, the grid is not looked at on that axis.
-   * A moved rectangle goes to the grid by its left side and its top, which keeps its size.
+   * A moved rectangle goes to the grid by its left side and its top, which keeps its size,
+   * and a resized one by the edges its handle drags.
    */
   readonly grid?: IGrid;
 }
@@ -94,7 +95,8 @@ export interface ISnapResult {
 
   /**
    * @description
-   * How far the snap took the rectangle on each axis, which is 0 on an axis it did not snap on
+   * How far the snap took the rectangle on each axis, or the edge its handle drags when it is resized.
+   * It is 0 on an axis nothing snapped on.
    */
   readonly delta: IPoint;
 
@@ -110,6 +112,7 @@ export interface ISnapResult {
    * The gaps to draw, when the rectangle is evenly spaced with its neighbors where it ends up.
    * Those of the x axis come first. On an axis, the gaps the rectangle has with its neighbors come first,
    * then the gaps between neighbors that are as wide, from the start of the axis to its end.
+   * A resized rectangle has none.
    */
   readonly gaps: ReadonlyArray<ISnapGap>;
 }
