@@ -3,7 +3,7 @@ import type { IShortcut } from "../../src/types/shortcut.type.ts";
 
 import { describe, expect, it } from "vitest";
 
-import { createKeymap, findShortcuts } from "../../src/helpers/keymap.helper.ts";
+import { createKeymap, findShortcuts, resolveCommand } from "../../src/helpers/keymap.helper.ts";
 import { parseShortcut } from "../../src/helpers/shortcut.helper.ts";
 
 
@@ -144,5 +144,99 @@ describe("findShortcuts", () => {
     expect(findShortcuts(createKeymap(DEFAULTS), "view.rulers")).toEqual([]);
     expect(findShortcuts(createKeymap(DEFAULTS, { "edit.undo": [] }), "edit.undo")).toEqual([]);
     expect(findShortcuts([], "edit.undo")).toEqual([]);
+  });
+});
+
+describe("resolveCommand", () => {
+  it("should find the command a shortcut runs in the context it is pressed in", () => {
+    const keymap = createKeymap(DEFAULTS);
+
+    expect(resolveCommand(keymap, shortcut("mod+z"), "canvas")).toBe("edit.undo");
+    expect(resolveCommand(keymap, shortcut("enter"), "text")).toBe("text.commit");
+  });
+
+  it("should find a command by any of its shortcuts", () => {
+    const keymap = createKeymap(DEFAULTS);
+
+    expect(resolveCommand(keymap, shortcut("mod+shift+z"), "canvas")).toBe("edit.redo");
+    expect(resolveCommand(keymap, shortcut("mod+y"), "canvas")).toBe("edit.redo");
+  });
+
+  it("should find nothing for a shortcut that runs no command", () => {
+    const keymap = createKeymap(DEFAULTS);
+
+    expect(resolveCommand(keymap, shortcut("mod+k"), "canvas")).toBeNull();
+    expect(resolveCommand(keymap, shortcut("mod+k"))).toBeNull();
+    expect(resolveCommand([], shortcut("mod+z"), "canvas")).toBeNull();
+  });
+
+  it("should find nothing for a shortcut that only runs a command in another context", () => {
+    const keymap = createKeymap(DEFAULTS);
+
+    expect(resolveCommand(keymap, shortcut("mod+z"), "text")).toBeNull();
+    expect(resolveCommand(keymap, shortcut("enter"), "canvas")).toBeNull();
+    expect(resolveCommand(keymap, shortcut("mod+z"), "layers")).toBeNull();
+  });
+
+  it("should find nothing in no context for a shortcut that runs a command in one", () => {
+    const keymap = createKeymap(DEFAULTS);
+
+    expect(resolveCommand(keymap, shortcut("mod+z"))).toBeNull();
+    expect(resolveCommand(keymap, shortcut("mod+z"), null)).toBeNull();
+  });
+
+  it("should find a command that has no context in every context, and in none", () => {
+    const keymap = createKeymap(DEFAULTS);
+
+    expect(resolveCommand(keymap, shortcut("?"), "canvas")).toBe("help.shortcuts");
+    expect(resolveCommand(keymap, shortcut("?"), "text")).toBe("help.shortcuts");
+    expect(resolveCommand(keymap, shortcut("?"), "layers")).toBe("help.shortcuts");
+    expect(resolveCommand(keymap, shortcut("?"))).toBe("help.shortcuts");
+  });
+
+  it("should tell a shortcut from one that holds another modifier with the same key", () => {
+    const keymap = createKeymap(DEFAULTS);
+
+    expect(resolveCommand(keymap, shortcut("z"), "canvas")).toBeNull();
+    expect(resolveCommand(keymap, shortcut("mod+alt+z"), "canvas")).toBeNull();
+    expect(resolveCommand(keymap, shortcut("mod+alt+shift+z"), "canvas")).toBeNull();
+  });
+
+  it("should find a different command for the same shortcut in each context that has one", () => {
+    const keymap = createKeymap([
+      { command: "selection.edit", shortcuts: [shortcut("enter")], context: "canvas" },
+      { command: "text.commit", shortcuts: [shortcut("enter")], context: "text" },
+    ]);
+
+    expect(resolveCommand(keymap, shortcut("enter"), "canvas")).toBe("selection.edit");
+    expect(resolveCommand(keymap, shortcut("enter"), "text")).toBe("text.commit");
+  });
+
+  it("should find the command of the context before the one that runs everywhere, whichever comes first", () => {
+    const everywhere = { command: "app.close", shortcuts: [shortcut("escape")] };
+    const text = { command: "text.cancel", shortcuts: [shortcut("escape")], context: "text" };
+
+    for (const keymap of [createKeymap([everywhere, text]), createKeymap([text, everywhere])]) {
+      expect(resolveCommand(keymap, shortcut("escape"), "text")).toBe("text.cancel");
+      expect(resolveCommand(keymap, shortcut("escape"), "canvas")).toBe("app.close");
+      expect(resolveCommand(keymap, shortcut("escape"))).toBe("app.close");
+    }
+  });
+
+  it("should find the first of two commands the same shortcut runs in the same context", () => {
+    const keymap = createKeymap([
+      { command: "edit.duplicate", shortcuts: [shortcut("mod+d")], context: "canvas" },
+      { command: "selection.clear", shortcuts: [shortcut("mod+d")], context: "canvas" },
+    ]);
+
+    expect(resolveCommand(keymap, shortcut("mod+d"), "canvas")).toBe("edit.duplicate");
+  });
+
+  it("should follow the user's overrides", () => {
+    const keymap = createKeymap(DEFAULTS, { "edit.redo": [shortcut("f4")] });
+
+    expect(resolveCommand(keymap, shortcut("f4"), "canvas")).toBe("edit.redo");
+    expect(resolveCommand(keymap, shortcut("mod+y"), "canvas")).toBeNull();
+    expect(resolveCommand(keymap, shortcut("mod+shift+z"), "canvas")).toBeNull();
   });
 });
