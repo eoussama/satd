@@ -466,6 +466,15 @@ describe("snapCamera", () => {
     expect(snapped.y).toBe(0);
   });
 
+  it("should leave a camera where it is when its device pixels are too many to count", () => {
+    const far: ICamera = { x: 1e308, y: -1e308, zoom: ZOOM_MAX };
+    const near: ICamera = { x: 10.3, y: -3.6, zoom: 2 };
+
+    expect(snapCamera(far, 2)).toEqual(far);
+    expect(snapCamera(near, Number.POSITIVE_INFINITY)).toEqual(near);
+    expect(snapCamera({ x: 0, y: 0, zoom: 2 }, Number.POSITIVE_INFINITY)).toEqual({ x: 0, y: 0, zoom: 2 });
+  });
+
   it("should count a pixel ratio that is not above zero as 1", () => {
     const camera: ICamera = { x: 10.3, y: -3.6, zoom: 2 };
 

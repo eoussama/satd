@@ -111,6 +111,21 @@ export function zoomOut(camera: ICamera, anchor: IPoint): ICamera {
 
 /**
  * @description
+ * Round where the camera is along an axis to the nearest device pixel.
+ * One so far out that its device pixels are too many to count stays where it is.
+ *
+ * @param position - The x or the y of the camera, in world units
+ * @param scale - How many device pixels a world unit takes
+ * @returns The position, on a device pixel
+ */
+function snapPosition(position: number, scale: number): number {
+  const pixels = position * scale;
+
+  return toFinite(Number.isFinite(pixels) ? Math.round(pixels) / scale : position);
+}
+
+/**
+ * @description
  * Move the camera by half a device pixel at most, so that the world's origin lands on the corner of a device pixel.
  * When a world unit takes a whole number of device pixels, every whole world unit then lands on one,
  * and what is drawn pixel for pixel stays crisp.
@@ -126,8 +141,8 @@ export function snapCamera(camera: ICamera, pixelRatio: TPixelRatio): ICamera {
   const scale = zoom * (pixelRatio > 0 ? pixelRatio : 1);
 
   return {
-    x: toFinite(Math.round(camera.x * scale) / scale),
-    y: toFinite(Math.round(camera.y * scale) / scale),
+    x: snapPosition(camera.x, scale),
+    y: snapPosition(camera.y, scale),
     zoom,
   };
 }
