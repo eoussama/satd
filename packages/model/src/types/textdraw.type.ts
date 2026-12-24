@@ -1,3 +1,5 @@
+import type { TPrettify } from "@eoussama/core";
+
 import type { TAlignment, TFont, TScope } from "../enums/index.ts";
 import type { TColor } from "./color.type.ts";
 import type { IPreview } from "./preview.type.ts";
@@ -128,3 +130,14 @@ export interface ITextDraw {
    */
   readonly preview: IPreview;
 }
+
+/**
+ * @description
+ * What a TextDraw is created from: its id, its name, and whatever differs from the defaults.
+ * A model preview can be given in part.
+ */
+export type TTextDrawInit = TPrettify<
+  & Pick<ITextDraw, "id" | "name">
+  & Partial<Omit<ITextDraw, "id" | "name" | "preview">>
+  & { readonly preview?: Partial<IPreview> }
+>;
