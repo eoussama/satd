@@ -1,5 +1,7 @@
 import type { IHistory, IRecordOptions } from "../types/index.ts";
 
+import { isNil } from "@eoussama/core";
+
 import { DEFAULT_HISTORY_LIMIT } from "../consts/index.ts";
 
 
@@ -48,5 +50,30 @@ export function record<T>(history: IHistory<T>, state: T, options: IRecordOption
     present: { state, label },
     future: [],
     limit: history.limit,
+  };
+}
+
+/**
+ * @description
+ * Jump straight to a point of the timeline, undoing or redoing every step on the way.
+ * The points are counted from 0 along the past, the present, then the future, so the present is at the length of the past.
+ *
+ * @param history - The history to move along
+ * @param index - Where the point is on the timeline
+ * @returns The history at that point, or the same history when it is already there or the timeline has no such point
+ */
+export function jumpTo<T>(history: IHistory<T>, index: number): IHistory<T> {
+  const timeline = [...history.past, history.present, ...history.future];
+  const present = timeline[index];
+
+  if (isNil(present) || index === history.past.length) {
+    return history;
+  }
+
+  return {
+    ...history,
+    past: timeline.slice(0, index),
+    present,
+    future: timeline.slice(index + 1),
   };
 }

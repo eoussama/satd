@@ -3,7 +3,7 @@ import type { IHistory, IHistoryEntry } from "../../src/types/history.type.ts";
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_HISTORY_LIMIT } from "../../src/consts/history.const.ts";
-import { createHistory, record } from "../../src/helpers/history.helper.ts";
+import { createHistory, jumpTo, record } from "../../src/helpers/history.helper.ts";
 
 
 
@@ -154,5 +154,55 @@ describe("record", () => {
     record(history, "d", { label: "Move" });
 
     expect(history).toEqual(historyAt(["a"], "b", ["c"]));
+  });
+});
+
+describe("jumpTo", () => {
+  it("should go back to a point of the past, keeping what it passes to redo", () => {
+    expect(jumpTo(historyAt(["a", "b", "c"], "d"), 1)).toEqual(historyAt(["a"], "b", ["c", "d"]));
+  });
+
+  it("should go forward to a point of the future, keeping what it passes to undo", () => {
+    expect(jumpTo(historyAt(["a"], "b", ["c", "d", "e"]), 3)).toEqual(historyAt(["a", "b", "c"], "d", ["e"]));
+  });
+
+  it("should reach both ends of the timeline", () => {
+    const history = historyAt(["a", "b"], "c", ["d", "e"]);
+
+    expect(jumpTo(history, 0)).toEqual(historyAt([], "a", ["b", "c", "d", "e"]));
+    expect(jumpTo(history, 4)).toEqual(historyAt(["a", "b", "c", "d"], "e"));
+  });
+
+  it("should keep each label with the state its step led to", () => {
+    const history = record(record(createHistory("a"), "b", { label: "Move" }), "c", { label: "Resize" });
+
+    expect(jumpTo(history, 0)).toEqual({
+      ...createHistory("a"),
+      future: [{ state: "b", label: "Move" }, { state: "c", label: "Resize" }],
+    });
+  });
+
+  it("should change nothing when the history is already at the point", () => {
+    const history = historyAt(["a", "b"], "c", ["d"]);
+
+    expect(jumpTo(history, 2)).toBe(history);
+  });
+
+  it("should change nothing when the timeline has no such point", () => {
+    const history = historyAt(["a", "b"], "c", ["d"]);
+
+    expect(jumpTo(history, -1)).toBe(history);
+    expect(jumpTo(history, 4)).toBe(history);
+    expect(jumpTo(history, 0.5)).toBe(history);
+    expect(jumpTo(history, Infinity)).toBe(history);
+    expect(jumpTo(history, Number.NaN)).toBe(history);
+  });
+
+  it("should leave the history it is given as it was", () => {
+    const history = historyAt(["a", "b"], "c", ["d"]);
+
+    jumpTo(history, 0);
+
+    expect(history).toEqual(historyAt(["a", "b"], "c", ["d"]));
   });
 });
