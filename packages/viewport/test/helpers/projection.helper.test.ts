@@ -1,10 +1,18 @@
 import type { ICamera } from "../../src/types/camera.type.ts";
 import type { IPoint } from "../../src/types/point.type.ts";
+import type { IRect } from "../../src/types/rect.type.ts";
 
 import { describe, expect, it } from "vitest";
 
 import { ZOOM_MAX, ZOOM_MIN } from "../../src/consts/zoom.const.ts";
-import { screenToWorld, screenToWorldDistance, worldToScreen, worldToScreenDistance } from "../../src/helpers/projection.helper.ts";
+import {
+  screenToWorld,
+  screenToWorldDistance,
+  screenToWorldRect,
+  worldToScreen,
+  worldToScreenDistance,
+  worldToScreenRect,
+} from "../../src/helpers/projection.helper.ts";
 
 
 
@@ -32,6 +40,17 @@ const POINTS: ReadonlyArray<IPoint> = [
   { x: 1919.5, y: 1079.25 },
   { x: -300, y: 4000 },
   { x: 0.1, y: 0.7 },
+];
+
+/**
+ * @description
+ * Rectangles on and around a viewport: one with no size, and one told from its bottom right corner
+ */
+const RECTS: ReadonlyArray<IRect> = [
+  { x: 0, y: 0, width: 640, height: 448 },
+  { x: 12.5, y: -40, width: 0.5, height: 300.25 },
+  { x: 100, y: 100, width: 0, height: 0 },
+  { x: 300, y: 200, width: -120, height: -60 },
 ];
 
 describe("screenToWorld", () => {
@@ -164,6 +183,92 @@ describe("worldToScreenDistance", () => {
 
       expect(to.x - from.x).toBeCloseTo(worldToScreenDistance(camera, 40), 6);
       expect(to.y - from.y).toBeCloseTo(worldToScreenDistance(camera, -20), 6);
+    }
+  });
+});
+
+describe("screenToWorldRect", () => {
+  it("should move the corner as a place and scale the size as a distance", () => {
+    expect(screenToWorldRect({ x: 10, y: 20, zoom: 2 }, { x: 100, y: 50, width: 64, height: 32 })).toEqual({ x: 60, y: 45, width: 32, height: 16 });
+  });
+
+  it("should keep a rectangle with no size as one", () => {
+    expect(screenToWorldRect({ x: 10, y: 20, zoom: 2 }, { x: 100, y: 50, width: 0, height: 0 })).toEqual({ x: 60, y: 45, width: 0, height: 0 });
+  });
+
+  it("should keep a rectangle told from its opposite corner the same area", () => {
+    const camera: ICamera = { x: 10, y: 20, zoom: 2 };
+    const rect = screenToWorldRect(camera, { x: 164, y: 82, width: -64, height: -32 });
+
+    expect(rect).toEqual({ x: 92, y: 61, width: -32, height: -16 });
+    expect({ x: rect.x + rect.width, y: rect.y + rect.height }).toEqual(screenToWorld(camera, { x: 100, y: 50 }));
+  });
+
+  it("should put the far corner where screenToWorld puts it", () => {
+    for (const camera of CAMERAS) {
+      for (const rect of RECTS) {
+        const world = screenToWorldRect(camera, rect);
+        const corner = screenToWorld(camera, { x: rect.x + rect.width, y: rect.y + rect.height });
+
+        expect(world.x + world.width).toBeCloseTo(corner.x, 9);
+        expect(world.y + world.height).toBeCloseTo(corner.y, 9);
+      }
+    }
+  });
+
+  it("should undo worldToScreenRect", () => {
+    for (const camera of CAMERAS) {
+      for (const rect of RECTS) {
+        const world = screenToWorldRect(camera, worldToScreenRect(camera, rect));
+
+        expect(world.x).toBeCloseTo(rect.x, 9);
+        expect(world.y).toBeCloseTo(rect.y, 9);
+        expect(world.width).toBeCloseTo(rect.width, 9);
+        expect(world.height).toBeCloseTo(rect.height, 9);
+      }
+    }
+  });
+});
+
+describe("worldToScreenRect", () => {
+  it("should move the corner as a place and scale the size as a distance", () => {
+    expect(worldToScreenRect({ x: 10, y: 20, zoom: 2 }, { x: 60, y: 45, width: 32, height: 16 })).toEqual({ x: 100, y: 50, width: 64, height: 32 });
+  });
+
+  it("should keep a rectangle with no size as one", () => {
+    expect(worldToScreenRect({ x: 10, y: 20, zoom: 2 }, { x: 60, y: 45, width: 0, height: 0 })).toEqual({ x: 100, y: 50, width: 0, height: 0 });
+  });
+
+  it("should keep a rectangle told from its opposite corner the same area", () => {
+    const camera: ICamera = { x: 10, y: 20, zoom: 2 };
+    const rect = worldToScreenRect(camera, { x: 92, y: 61, width: -32, height: -16 });
+
+    expect(rect).toEqual({ x: 164, y: 82, width: -64, height: -32 });
+    expect({ x: rect.x + rect.width, y: rect.y + rect.height }).toEqual(worldToScreen(camera, { x: 60, y: 45 }));
+  });
+
+  it("should put the far corner where worldToScreen puts it", () => {
+    for (const camera of CAMERAS) {
+      for (const rect of RECTS) {
+        const screen = worldToScreenRect(camera, rect);
+        const corner = worldToScreen(camera, { x: rect.x + rect.width, y: rect.y + rect.height });
+
+        expect(screen.x + screen.width).toBeCloseTo(corner.x, 6);
+        expect(screen.y + screen.height).toBeCloseTo(corner.y, 6);
+      }
+    }
+  });
+
+  it("should undo screenToWorldRect", () => {
+    for (const camera of CAMERAS) {
+      for (const rect of RECTS) {
+        const screen = worldToScreenRect(camera, screenToWorldRect(camera, rect));
+
+        expect(screen.x).toBeCloseTo(rect.x, 6);
+        expect(screen.y).toBeCloseTo(rect.y, 6);
+        expect(screen.width).toBeCloseTo(rect.width, 6);
+        expect(screen.height).toBeCloseTo(rect.height, 6);
+      }
     }
   });
 });

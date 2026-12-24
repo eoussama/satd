@@ -1,4 +1,4 @@
-import type { ICamera, IPoint } from "../types/index.ts";
+import type { ICamera, IPoint, IRect } from "../types/index.ts";
 
 import { toFinite } from "./number.helper.ts";
 import { clampZoom } from "./zoom.helper.ts";
@@ -61,4 +61,36 @@ export function screenToWorldDistance(camera: ICamera, distance: number): number
  */
 export function worldToScreenDistance(camera: ICamera, distance: number): number {
   return toFinite(distance * clampZoom(camera.zoom));
+}
+
+/**
+ * @description
+ * Find the rectangle of the world a rectangle of the screen shows
+ *
+ * @param camera - The camera the world is looked at from
+ * @param rect - The rectangle on the screen, in pixels from the viewport's top left corner
+ * @returns The same rectangle in the world
+ */
+export function screenToWorldRect(camera: ICamera, rect: IRect): IRect {
+  return {
+    ...screenToWorld(camera, rect),
+    width: screenToWorldDistance(camera, rect.width),
+    height: screenToWorldDistance(camera, rect.height),
+  };
+}
+
+/**
+ * @description
+ * Find the rectangle of the screen a rectangle of the world shows in, which is outside the viewport when it is out of view
+ *
+ * @param camera - The camera the world is looked at from
+ * @param rect - The rectangle in the world
+ * @returns The same rectangle on the screen, in pixels from the viewport's top left corner
+ */
+export function worldToScreenRect(camera: ICamera, rect: IRect): IRect {
+  return {
+    ...worldToScreen(camera, rect),
+    width: worldToScreenDistance(camera, rect.width),
+    height: worldToScreenDistance(camera, rect.height),
+  };
 }
