@@ -231,8 +231,8 @@ The struct inside a texture native starts with an 88-byte header. Offsets are fr
 | ------ | ---- | ------ | ----------------------------------------------------------------------------------------------------------------- |
 | 0      | 4    | uint32 | Platform. 9 for the PC version of San Andreas (Direct3D 9); 8 in files made for the earlier games                 |
 | 4      | 4    | uint32 | Filter and addressing: bits 0 to 7 filter mode, bits 8 to 11 addressing along u, bits 12 to 15 along v            |
-| 8      | 32   | bytes  | Name, padded with zero bytes                                                                                      |
-| 40     | 32   | bytes  | Mask name, padded with zero bytes. Empty in every stock file examined                                             |
+| 8      | 32   | bytes  | Name, ended by a zero byte                                                                                        |
+| 40     | 32   | bytes  | Mask name, ended by a zero byte. Empty in every stock file examined                                               |
 | 72     | 4    | uint32 | Raster format, see below                                                                                          |
 | 76     | 4    | uint32 | Direct3D format, see below                                                                                        |
 | 80     | 2    | uint16 | Width                                                                                                             |
@@ -246,6 +246,8 @@ Then, in order:
 
 1. A palette, only when the raster format says so: 256 entries of 4 bytes (red, green, blue, alpha) for an 8-bit palette. No stock file examined has one. For the rare 4-bit palette another library reads 16 entries when the depth is 4 and 32 otherwise, which was not checked on a file.
 2. For each mip level: a uint32 giving the length of the level's data in bytes, then the data.
+
+A name is the bytes up to the first zero byte, and what follows that byte is not always zero. In the 504 stock textures examined the name fields are clean, but 308 of the mask fields start with a zero byte and then hold leftover bytes. A parser that only strips zero bytes from the end reads those as names.
 
 Names are compared without regard to case. The stock files mix cases freely (`radar_ZERO`, `Health`, `DUALITY`), the game finds a dictionary by an uppercase form of its name, and every tool read for this document lowercases texture names before comparing them.
 
@@ -368,7 +370,7 @@ What the stock file contains, read from the file itself.
 | Format of each     | DXT3, raster format `0x0300` (4444), depth 16, flags alpha and compressed |
 | Mip levels         | 1, of 262,144 bytes                                                       |
 | Filter, addressing | Nearest, wrap along both axes                                             |
-| Mask names         | Empty                                                                     |
+| Mask names         | Empty: both fields are zero throughout                                    |
 
 Each texture is an atlas of 16 columns. The cells are 32 pixels wide and 40 tall, which makes twelve full rows and a last row of 32. `font2` holds font 0 in its upper rows and font 2 in its lower rows, and uses width table 0. `font1` holds fonts 1 and 3 and uses width table 1.
 
