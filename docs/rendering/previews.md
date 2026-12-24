@@ -7,7 +7,7 @@ A TextDraw with font 5 shows a 3D model: a skin, a vehicle or an object. The cli
 ## When the model is rendered
 
 - On the first game frame after the TextDraw is shown, and once only. The texture is kept and drawn on every frame after that.
-- Again after the graphics device is reset, for example when the player leaves and returns to the game window.
+- Again after the graphics device is reset. The client frees the texture then and renders it anew on the next frame.
 - Again when the script shows the TextDraw anew. Changing the model, the rotation, the zoom or the colors does nothing on screen until then.
 
 Until the texture exists, the TextDraw has no texture slot and is drawn as text. See [One primitive, many looks](properties.md).
