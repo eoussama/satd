@@ -1,10 +1,103 @@
+import type { IDocument } from "../../src/types/document.type.ts";
+
 import { describe, expect, it } from "vitest";
 
+import { EAlignment } from "../../src/enums/alignment.enum.ts";
+import { EFont } from "../../src/enums/font.enum.ts";
 import { EScope } from "../../src/enums/scope.enum.ts";
-import { createDocument } from "../../src/helpers/document.helper.ts";
+import { DocumentError } from "../../src/errors/document.error.ts";
+import { createDocument, parseDocument, serializeDocument } from "../../src/helpers/document.helper.ts";
 import { createTextDraw } from "../../src/helpers/textdraw.helper.ts";
 
 
+
+/**
+ * @description
+ * A document whose TextDraws differ from the defaults in every field between them
+ */
+const DOCUMENT: IDocument = createDocument({
+  name: "Speedometer",
+  textdraws: [
+    createTextDraw({ id: "a", name: "gTitle" }),
+    createTextDraw({
+      id: "b",
+      name: "gSpeed",
+      scope: EScope.PLAYER,
+      text: "~r~100 ~w~km/h",
+      position: { x: -12.5, y: 700.125 },
+      letterSize: { x: 0.238997, y: -1 },
+      textSize: { x: 320, y: 0 },
+      alignment: EAlignment.CENTER,
+      color: 0xFFFFFFFF,
+      useBox: true,
+      boxColor: 0x00000066,
+      shadow: -1,
+      outline: 300,
+      backgroundColor: 0x80000000,
+      font: EFont.PRICEDOWN,
+      proportional: false,
+      selectable: true,
+    }),
+    createTextDraw({ id: "c", name: "gIcon", font: EFont.SPRITE, text: "hud:radar_impound", textSize: { x: 16, y: -16 } }),
+    createTextDraw({
+      id: "d",
+      name: "gCar",
+      font: EFont.PREVIEW,
+      preview: { model: 411, rotation: { x: -16, y: 0, z: -55 }, zoom: 0.5, vehicleColors: [3, 6] },
+    }),
+  ],
+});
+
+/**
+ * @description
+ * Find what holds a value in the test document as JSON reads it, to change it as untrusted text would
+ *
+ * @param document - The document, as JSON reads it
+ * @param path - Where the value is, with a dot between each key or index
+ * @returns What holds the value, and the key it holds it under
+ */
+function locate(document: unknown, path: string): [Record<string, unknown>, string] {
+  const keys = path.split(".");
+  const last = keys.pop()!;
+  const holder = keys.reduce((value, key) => (value as Record<string, unknown>)[key], document);
+
+  return [holder as Record<string, unknown>, last];
+}
+
+/**
+ * @description
+ * Write the test document with some of its values replaced
+ *
+ * @param changes - The new values, each under the path of the value it replaces
+ * @returns The JSON text of the changed document
+ */
+function writeWith(changes: Record<string, unknown>): string {
+  const document: unknown = JSON.parse(serializeDocument(DOCUMENT));
+
+  for (const [path, value] of Object.entries(changes)) {
+    const [holder, key] = locate(document, path);
+
+    holder[key] = value;
+  }
+
+  return JSON.stringify(document);
+}
+
+/**
+ * @description
+ * Write the test document with one of its values taken out
+ *
+ * @param path - Where the value to take out is
+ * @returns The JSON text of the changed document
+ */
+function writeWithout(path: string): string {
+  const document: unknown = JSON.parse(serializeDocument(DOCUMENT));
+  const [holder, key] = locate(document, path);
+
+  delete holder[key];
+
+  return JSON.stringify(document);
+}
 
 describe("createDocument", () => {
   it("should create an empty document in the current version of the format", () => {
@@ -26,5 +119,257 @@ describe("createDocument", () => {
     textdraws.push(createTextDraw({ id: "b", name: "gSecond" }));
 
     expect(document.textdraws).toHaveLength(1);
+  });
+});
+
+describe("serializeDocument", () => {
+  it("should write JSON that holds the whole document", () => {
+    expect(JSON.parse(serializeDocument(DOCUMENT))).toEqual(DOCUMENT);
+  });
+
+  it("should indent by two spaces, with the version first", () => {
+    expect(serializeDocument(createDocument({ name: "Empty" }))).toBe("{\n  \"version\": 1,\n  \"name\": \"Empty\",\n  \"textdraws\": []\n}");
+  });
+});
+
+describe("parseDocument", () => {
+  it("should read back the document that was written", () => {
+    expect(parseDocument(serializeDocument(DOCUMENT))).toEqual([null, DOCUMENT]);
+  });
+
+  it("should read a document that writes back as the same text", () => {
+    const text = serializeDocument(DOCUMENT);
+    const [, document] = parseDocument(text);
+
+    expect(document).not.toBeNull();
+    expect(serializeDocument(document!)).toBe(text);
+  });
+
+  it("should read an empty document", () => {
+    expect(parseDocument("{\"version\":1,\"name\":\"\",\"textdraws\":[]}")).toEqual([null, { version: 1, name: "", textdraws: [] }]);
+  });
+
+  it("should keep the white whose red would turn a signed number negative", () => {
+    const [, document] = parseDocument(serializeDocument(DOCUMENT));
+
+    expect(document?.textdraws[1]?.color).toBe(4294967295);
+  });
+
+  it("should leave out whatever the record does not hold", () => {
+    const text = writeWith({
+      "zoom": 2,
+      "textdraws.0.locked": true,
+      "textdraws.0.position.z": 5,
+      "textdraws.0.preview.rotation.w": 1,
+    });
+
+    expect(parseDocument(text)).toEqual([null, DOCUMENT]);
+  });
+
+  it("should leave what the game would make of a value to validation", () => {
+    const text = writeWith({
+      "textdraws.0.shadow": 1.5,
+      "textdraws.0.outline": 999,
+      "textdraws.0.preview.model": -70000,
+      "textdraws.0.text": "",
+    });
+    const [error, document] = parseDocument(text);
+
+    expect(error).toBeNull();
+    expect(document?.textdraws[0]).toMatchObject({ shadow: 1.5, outline: 999, text: "", preview: { model: -70000 } });
+  });
+
+  it("should return an error for text that is not JSON", () => {
+    for (const text of ["", "{", "not json", "{\"version\":1,}", "undefined"]) {
+      const [error, document] = parseDocument(text);
+
+      expect(error).toBeInstanceOf(DocumentError);
+      expect(error?.problems).toEqual([{ path: "", message: "expected JSON" }]);
+      expect(document).toBeNull();
+    }
+  });
+
+  it("should return an error for JSON that is not an object", () => {
+    for (const text of ["null", "[]", "42", "\"document\"", "true"]) {
+      const [error, document] = parseDocument(text);
+
+      expect(error?.problems).toEqual([{ path: "", message: "expected an object" }]);
+      expect(document).toBeNull();
+    }
+  });
+
+  it("should not read a document in another version of the format any further", () => {
+    for (const version of [0, 2, "1", null, undefined]) {
+      const [error, document] = parseDocument(JSON.stringify({ version, name: 5, textdraws: "none" }));
+
+      expect(error?.problems).toEqual([{ path: "version", message: "expected 1" }]);
+      expect(document).toBeNull();
+    }
+  });
+
+  it("should tell when the name or the list of TextDraws is not what it should be", () => {
+    const [error] = parseDocument("{\"version\":1,\"name\":5,\"textdraws\":{}}");
+
+    expect(error?.problems).toEqual([
+      { path: "name", message: "expected a string" },
+      { path: "textdraws", message: "expected a list" },
+    ]);
+  });
+
+  it("should tell when the name or the list of TextDraws is missing", () => {
+    const [error] = parseDocument("{\"version\":1}");
+
+    expect(error?.problems).toEqual([
+      { path: "name", message: "expected a string" },
+      { path: "textdraws", message: "expected a list" },
+    ]);
+  });
+
+  it("should tell which TextDraw is not an object", () => {
+    for (const textdraw of [null, "gTitle", 7, []]) {
+      const [error] = parseDocument(JSON.stringify({ version: 1, name: "", textdraws: [DOCUMENT.textdraws[0], textdraw] }));
+
+      expect(error?.problems).toEqual([{ path: "textdraws[1]", message: "expected an object" }]);
+    }
+  });
+
+  it.each([
+    ["id", 5, "expected a string"],
+    ["name", null, "expected a string"],
+    ["scope", 2, "expected one of 0, 1"],
+    ["scope", "global", "expected one of 0, 1"],
+    ["text", 1, "expected a string"],
+    ["position", "0,0", "expected an object"],
+    ["position", [0, 0], "expected an object"],
+    ["letterSize", null, "expected an object"],
+    ["textSize", 1280, "expected an object"],
+    ["alignment", 0, "expected one of 1, 2, 3"],
+    ["alignment", 4, "expected one of 1, 2, 3"],
+    ["color", -1, "expected a color, a whole number from 0 to 4294967295"],
+    ["color", 4294967296, "expected a color, a whole number from 0 to 4294967295"],
+    ["color", 1.5, "expected a color, a whole number from 0 to 4294967295"],
+    ["color", "0xFF0000FF", "expected a color, a whole number from 0 to 4294967295"],
+    ["useBox", 1, "expected true or false"],
+    ["boxColor", null, "expected a color, a whole number from 0 to 4294967295"],
+    ["shadow", "2", "expected a finite number"],
+    ["outline", null, "expected a finite number"],
+    ["backgroundColor", true, "expected a color, a whole number from 0 to 4294967295"],
+    ["font", 6, "expected one of 0, 1, 2, 3, 4, 5"],
+    ["font", -1, "expected one of 0, 1, 2, 3, 4, 5"],
+    ["font", 1.5, "expected one of 0, 1, 2, 3, 4, 5"],
+    ["proportional", "true", "expected true or false"],
+    ["selectable", 0, "expected true or false"],
+    ["preview", null, "expected an object"],
+    ["preview", [], "expected an object"],
+  ])("should tell when the %s of a TextDraw is %j", (field, value, message) => {
+    const [error, document] = parseDocument(writeWith({ [`textdraws.1.${field}`]: value }));
+
+    expect(error?.problems).toEqual([{ path: `textdraws[1].${field}`, message }]);
+    expect(document).toBeNull();
+  });
+
+  it.each([
+    "id",
+    "name",
+    "scope",
+    "text",
+    "position",
+    "letterSize",
+    "textSize",
+    "alignment",
+    "color",
+    "useBox",
+    "boxColor",
+    "shadow",
+    "outline",
+    "backgroundColor",
+    "font",
+    "proportional",
+    "selectable",
+    "preview",
+  ])("should tell when the %s of a TextDraw is missing", (field) => {
+    const [error] = parseDocument(writeWithout(`textdraws.0.${field}`));
+
+    expect(error?.problems).toHaveLength(1);
+    expect(error?.problems[0].path).toBe(`textdraws[0].${field}`);
+  });
+
+  it.each([
+    ["position", "x"],
+    ["position", "y"],
+    ["letterSize", "x"],
+    ["letterSize", "y"],
+    ["textSize", "x"],
+    ["textSize", "y"],
+  ])("should tell when the %s of a TextDraw has a %s that is not a number", (field, axis) => {
+    const [error] = parseDocument(writeWith({ [`textdraws.2.${field}.${axis}`]: "1" }));
+
+    expect(error?.problems).toEqual([{ path: `textdraws[2].${field}.${axis}`, message: "expected a finite number" }]);
+  });
+
+  it.each([
+    ["model", "411", "preview.model", "expected a finite number"],
+    ["zoom", null, "preview.zoom", "expected a finite number"],
+    ["rotation", [0, 0, 0], "preview.rotation", "expected an object"],
+    ["rotation", { x: 0, y: 0 }, "preview.rotation.z", "expected a finite number"],
+    ["rotation", { x: "0", y: 0, z: 0 }, "preview.rotation.x", "expected a finite number"],
+    ["rotation", { x: 0, y: null, z: 0 }, "preview.rotation.y", "expected a finite number"],
+    ["vehicleColors", "3,6", "preview.vehicleColors", "expected a list of two numbers"],
+    ["vehicleColors", [3], "preview.vehicleColors", "expected a list of two numbers"],
+    ["vehicleColors", [3, 6, 9], "preview.vehicleColors", "expected a list of two numbers"],
+    ["vehicleColors", ["3", 6], "preview.vehicleColors[0]", "expected a finite number"],
+    ["vehicleColors", [3, null], "preview.vehicleColors[1]", "expected a finite number"],
+  ])("should tell when the %s of a model preview is %j", (field, value, path, message) => {
+    const [error] = parseDocument(writeWith({ [`textdraws.3.preview.${field}`]: value }));
+
+    expect(error?.problems).toEqual([{ path: `textdraws[3].${path}`, message }]);
+  });
+
+  it("should tell when a number is written too large for JSON to keep finite", () => {
+    const text = serializeDocument(DOCUMENT).replace("700.125", "1e999");
+    const [error] = parseDocument(text);
+
+    expect(error?.problems).toEqual([{ path: "textdraws[1].position.y", message: "expected a finite number" }]);
+  });
+
+  it("should not read back a number that was not finite when it was written", () => {
+    const broken = createTextDraw({ id: "a", name: "gBroken", position: { x: Number.NaN, y: Number.POSITIVE_INFINITY } });
+    const [error] = parseDocument(serializeDocument(createDocument({ name: "Broken", textdraws: [broken] })));
+
+    expect(error?.problems).toEqual([
+      { path: "textdraws[0].position.x", message: "expected a finite number" },
+      { path: "textdraws[0].position.y", message: "expected a finite number" },
+    ]);
+  });
+
+  it("should list everything wrong, in every TextDraw", () => {
+    const [error, document] = parseDocument(writeWith({
+      "name": null,
+      "textdraws.0.id": 1,
+      "textdraws.0.position.x": "left",
+      "textdraws.2": "gIcon",
+      "textdraws.3.font": 9,
+      "textdraws.3.preview.zoom": "far",
+    }));
+
+    expect(error?.problems).toEqual([
+      { path: "name", message: "expected a string" },
+      { path: "textdraws[0].id", message: "expected a string" },
+      { path: "textdraws[0].position.x", message: "expected a finite number" },
+      { path: "textdraws[2]", message: "expected an object" },
+      { path: "textdraws[3].font", message: "expected one of 0, 1, 2, 3, 4, 5" },
+      { path: "textdraws[3].preview.zoom", message: "expected a finite number" },
+    ]);
+    expect(error?.message).toBe("The document cannot be read. name: expected a string, and 5 more");
+    expect(document).toBeNull();
+  });
+
+  it("should never throw, whatever it is given", () => {
+    const texts = ["", "\u0000", "[".repeat(100000), "{\"__proto__\":{\"version\":1}}", "{\"version\":1,\"name\":\"a\",\"textdraws\":[{\"__proto__\":null}]}"];
+
+    for (const text of texts) {
+      expect(() => parseDocument(text)).not.toThrow();
+      expect(parseDocument(text)[0]).toBeInstanceOf(DocumentError);
+    }
   });
 });

@@ -1,6 +1,13 @@
-import type { IDocument, TDocumentInit } from "../types/index.ts";
+import type { TNonEmptyArray, TResult, TValueOf } from "@eoussama/core";
 
-import { DOCUMENT_VERSION } from "../consts/index.ts";
+import type { IDocument, IParseProblem, IPreview, ITextDraw, IVector2, IVector3, TColor, TDocumentInit } from "../types/index.ts";
+
+import { isObject, tryCatchSync } from "@eoussama/core";
+
+import { DEFAULT_TEXTDRAW, DOCUMENT_VERSION } from "../consts/index.ts";
+import { EAlignment, EFont, EScope } from "../enums/index.ts";
+import { DocumentError } from "../errors/index.ts";
+import { createTextDraw } from "./textdraw.helper.ts";
 
 
 
@@ -18,4 +25,284 @@ export function createDocument(init: TDocumentInit): IDocument {
     name: init.name,
     textdraws: [...(init.textdraws ?? [])],
   };
+}
+
+/**
+ * @description
+ * Write a document as the JSON text the editor saves, indented by two spaces
+ *
+ * @param document - The document to write
+ * @returns The JSON text of the document
+ */
+export function serializeDocument(document: IDocument): string {
+  return JSON.stringify(document, null, 2);
+}
+
+/**
+ * @description
+ * Note that a value is not what the format expects, and carry on with a stand-in for it.
+ * The stand-in only keeps the reading going: a document with a problem is never returned.
+ *
+ * @param problems - The problems found so far, which the new one is added to
+ * @param path - Where the value is in the document
+ * @param expected - What the format expects there
+ * @param fallback - What stands in for the value
+ * @returns The stand-in
+ */
+function reject<T>(problems: Array<IParseProblem>, path: string, expected: string, fallback: T): T {
+  problems.push({ path, message: `expected ${expected}` });
+
+  return fallback;
+}
+
+/**
+ * @description
+ * Read a string
+ *
+ * @param value - The value to read
+ * @param path - Where the value is in the document
+ * @param problems - The problems found so far
+ * @returns The string, or a stand-in if the value is not one
+ */
+function readString(value: unknown, path: string, problems: Array<IParseProblem>): string {
+  return typeof value === "string" ? value : reject(problems, path, "a string", "");
+}
+
+/**
+ * @description
+ * Read a boolean
+ *
+ * @param value - The value to read
+ * @param path - Where the value is in the document
+ * @param problems - The problems found so far
+ * @returns The boolean, or a stand-in if the value is not one
+ */
+function readBoolean(value: unknown, path: string, problems: Array<IParseProblem>): boolean {
+  return typeof value === "boolean" ? value : reject(problems, path, "true or false", false);
+}
+
+/**
+ * @description
+ * Read a number.
+ * JSON has no way to write one that is not finite, but reads one written too large as infinite.
+ *
+ * @param value - The value to read
+ * @param path - Where the value is in the document
+ * @param problems - The problems found so far
+ * @returns The number, or a stand-in if the value is not a finite one
+ */
+function readNumber(value: unknown, path: string, problems: Array<IParseProblem>): number {
+  return typeof value === "number" && Number.isFinite(value) ? value : reject(problems, path, "a finite number", 0);
+}
+
+/**
+ * @description
+ * Read a color
+ *
+ * @param value - The value to read
+ * @param path - Where the value is in the document
+ * @param problems - The problems found so far
+ * @returns The color, or a stand-in if the value is not a whole number from 0 to 0xFFFFFFFF
+ */
+function readColor(value: unknown, path: string, problems: Array<IParseProblem>): TColor {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 0xFFFFFFFF
+    ? value
+    : reject(problems, path, "a color, a whole number from 0 to 4294967295", 0);
+}
+
+/**
+ * @description
+ * Read one of the values of an enum
+ *
+ * @param values - The enum the value has to be one of
+ * @param value - The value to read
+ * @param path - Where the value is in the document
+ * @param problems - The problems found so far
+ * @param fallback - What stands in for a value the enum does not have
+ * @returns The value, or the stand-in if the enum does not have it
+ */
+function readValueOf<T extends Record<string, number>>(values: T, value: unknown, path: string, problems: Array<IParseProblem>, fallback: TValueOf<T>): TValueOf<T> {
+  const known = Object.values(values) as Array<TValueOf<T>>;
+
+  return known.find(item => item === value) ?? reject(problems, path, `one of ${known.join(", ")}`, fallback);
+}
+
+/**
+ * @description
+ * Read a pair of numbers
+ *
+ * @param value - The value to read
+ * @param path - Where the value is in the document
+ * @param problems - The problems found so far
+ * @returns The pair, or a stand-in for whatever in it is not what the format expects
+ */
+function readVector2(value: unknown, path: string, problems: Array<IParseProblem>): IVector2 {
+  if (!isObject(value)) {
+    return reject(problems, path, "an object", DEFAULT_TEXTDRAW.position);
+  }
+
+  return {
+    x: readNumber(value.x, `${path}.x`, problems),
+    y: readNumber(value.y, `${path}.y`, problems),
+  };
+}
+
+/**
+ * @description
+ * Read three numbers, one for each axis
+ *
+ * @param value - The value to read
+ * @param path - Where the value is in the document
+ * @param problems - The problems found so far
+ * @returns The three numbers, or a stand-in for whatever in them is not what the format expects
+ */
+function readVector3(value: unknown, path: string, problems: Array<IParseProblem>): IVector3 {
+  if (!isObject(value)) {
+    return reject(problems, path, "an object", DEFAULT_TEXTDRAW.preview.rotation);
+  }
+
+  return {
+    x: readNumber(value.x, `${path}.x`, problems),
+    y: readNumber(value.y, `${path}.y`, problems),
+    z: readNumber(value.z, `${path}.z`, problems),
+  };
+}
+
+/**
+ * @description
+ * Read the two colors of a vehicle
+ *
+ * @param value - The value to read
+ * @param path - Where the value is in the document
+ * @param problems - The problems found so far
+ * @returns The two colors, or a stand-in for whatever in them is not what the format expects
+ */
+function readVehicleColors(value: unknown, path: string, problems: Array<IParseProblem>): IPreview["vehicleColors"] {
+  if (!Array.isArray(value) || value.length !== 2) {
+    return reject(problems, path, "a list of two numbers", DEFAULT_TEXTDRAW.preview.vehicleColors);
+  }
+
+  return [
+    readNumber(value[0], `${path}[0]`, problems),
+    readNumber(value[1], `${path}[1]`, problems),
+  ];
+}
+
+/**
+ * @description
+ * Read what a model preview shows
+ *
+ * @param value - The value to read
+ * @param path - Where the value is in the document
+ * @param problems - The problems found so far
+ * @returns The preview, or a stand-in for whatever in it is not what the format expects
+ */
+function readPreview(value: unknown, path: string, problems: Array<IParseProblem>): IPreview {
+  if (!isObject(value)) {
+    return reject(problems, path, "an object", DEFAULT_TEXTDRAW.preview);
+  }
+
+  return {
+    model: readNumber(value.model, `${path}.model`, problems),
+    rotation: readVector3(value.rotation, `${path}.rotation`, problems),
+    zoom: readNumber(value.zoom, `${path}.zoom`, problems),
+    vehicleColors: readVehicleColors(value.vehicleColors, `${path}.vehicleColors`, problems),
+  };
+}
+
+/**
+ * @description
+ * Read a TextDraw, keeping the fields of the record and nothing else
+ *
+ * @param value - The value to read
+ * @param path - Where the value is in the document
+ * @param problems - The problems found so far
+ * @returns The TextDraw, or a stand-in for whatever in it is not what the format expects
+ */
+function readTextDraw(value: unknown, path: string, problems: Array<IParseProblem>): ITextDraw {
+  if (!isObject(value)) {
+    return reject(problems, path, "an object", createTextDraw({ id: "", name: "" }));
+  }
+
+  return {
+    id: readString(value.id, `${path}.id`, problems),
+    name: readString(value.name, `${path}.name`, problems),
+    scope: readValueOf(EScope, value.scope, `${path}.scope`, problems, DEFAULT_TEXTDRAW.scope),
+    text: readString(value.text, `${path}.text`, problems),
+    position: readVector2(value.position, `${path}.position`, problems),
+    letterSize: readVector2(value.letterSize, `${path}.letterSize`, problems),
+    textSize: readVector2(value.textSize, `${path}.textSize`, problems),
+    alignment: readValueOf(EAlignment, value.alignment, `${path}.alignment`, problems, DEFAULT_TEXTDRAW.alignment),
+    color: readColor(value.color, `${path}.color`, problems),
+    useBox: readBoolean(value.useBox, `${path}.useBox`, problems),
+    boxColor: readColor(value.boxColor, `${path}.boxColor`, problems),
+    shadow: readNumber(value.shadow, `${path}.shadow`, problems),
+    outline: readNumber(value.outline, `${path}.outline`, problems),
+    backgroundColor: readColor(value.backgroundColor, `${path}.backgroundColor`, problems),
+    font: readValueOf(EFont, value.font, `${path}.font`, problems, DEFAULT_TEXTDRAW.font),
+    proportional: readBoolean(value.proportional, `${path}.proportional`, problems),
+    selectable: readBoolean(value.selectable, `${path}.selectable`, problems),
+    preview: readPreview(value.preview, `${path}.preview`, problems),
+  };
+}
+
+/**
+ * @description
+ * Read a document.
+ * A document in another version of the format is not read any further, since its fields may mean something else.
+ *
+ * @param value - The value to read
+ * @param problems - The problems found so far
+ * @returns The document, or a stand-in for whatever in it is not what the format expects
+ */
+function readDocument(value: unknown, problems: Array<IParseProblem>): IDocument {
+  if (!isObject(value)) {
+    return reject(problems, "", "an object", createDocument({ name: "" }));
+  }
+
+  if (value.version !== DOCUMENT_VERSION) {
+    return reject(problems, "version", `${DOCUMENT_VERSION}`, createDocument({ name: "" }));
+  }
+
+  return {
+    version: DOCUMENT_VERSION,
+    name: readString(value.name, "name", problems),
+    textdraws: Array.isArray(value.textdraws)
+      ? value.textdraws.map((textdraw: unknown, index) => readTextDraw(textdraw, `textdraws[${index}]`, problems))
+      : reject(problems, "textdraws", "a list", []),
+  };
+}
+
+/**
+ * @description
+ * Check if a list has anything in it
+ *
+ * @param items - The list to check
+ * @returns True if the list has at least one item, false otherwise
+ */
+function isNonEmpty<T>(items: Array<T>): items is TNonEmptyArray<T> {
+  return items.length > 0;
+}
+
+/**
+ * @description
+ * Read a document from the JSON text the editor saves.
+ * The text is not trusted: every field has to be there and be of its type, a number finite,
+ * a color a whole number from 0 to 0xFFFFFFFF, a font, an alignment or a scope one the game has.
+ * Whatever the record does not hold is left out. What the game would make of the values is not checked here.
+ *
+ * @param text - The JSON text to read
+ * @returns The document, or an error that lists everything wrong with the text and where
+ */
+export function parseDocument(text: string): TResult<DocumentError, IDocument> {
+  const [error, value] = tryCatchSync<Error, unknown>(() => JSON.parse(text));
+
+  if (error !== null) {
+    return [new DocumentError([{ path: "", message: "expected JSON" }]), null];
+  }
+
+  const problems: Array<IParseProblem> = [];
+  const document = readDocument(value, problems);
+
+  return isNonEmpty(problems) ? [new DocumentError(problems), null] : [null, document];
 }
