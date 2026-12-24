@@ -701,7 +701,7 @@ The editor does not pass every field to the game as stored. It shows alignment 0
 
 This layout was read from a copy of version 1.16 kept in another project's repository, not from the author's release. Later versions may add fields.
 
-### adri1's TDEditor, version 1.2
+### adri1's TDEditor, version 1.12
 
 A project is `<name>.tde`; `tdelist.txt` lists the projects. One line per TextDraw with 25 fields separated by `|`: the 18 above, then
 
@@ -711,7 +711,9 @@ A project is `<name>.tde`; `tdelist.txt` lists the projects. One line per TextDr
 
 `previewModel` and the two colors are integers; the rotation and the zoom are floats. Here the text is in the middle, so it cannot contain `|`.
 
-For alignment 2 the editor passes the two text size values to the game in the opposite order, `textY` then `textX`, both while editing and in its Pawn export, while its loader passes them as stored. A migration should follow the export, since that is the code that ran on servers. The repository read is version 1.2, from 2014; later releases may differ.
+For alignment 2 the editor passes the two text size values to the game in the opposite order, `textY` then `textX`, in its Pawn export and in most of what it does while editing. Its loader, and the two dialogs that take a typed size, pass them as stored. A migration should follow the export, since that is the code that ran on servers. The export writes the text size only when the box is on or the font is 4 or 5.
+
+The script names itself V1.12. The repository it was read from was last changed in 2014 and also holds an empty file named `1.2.rtf`, so which release this is cannot be told more exactly; later releases may differ.
 
 ### Zamaroht's editor
 
