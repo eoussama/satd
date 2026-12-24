@@ -1,4 +1,5 @@
 import type { ISnapCandidate } from "./candidate.type.ts";
+import type { IGrid } from "./grid.type.ts";
 import type { IPoint } from "./point.type.ts";
 import type { IRect } from "./rect.type.ts";
 
@@ -35,6 +36,14 @@ export interface ISnapOptions {
    * Whoever calls turns a distance in screen pixels into those units, by the zoom.
    */
   readonly threshold: number;
+
+  /**
+   * @description
+   * The grid a rectangle goes to on an axis where no candidate is within the threshold, if there is a grid.
+   * Candidates come first: where one is near, the grid is not looked at on that axis.
+   * A moved rectangle goes to the grid by its left side and its top, which keeps its size.
+   */
+  readonly grid?: IGrid;
 }
 
 /**

@@ -3,9 +3,12 @@ import type { TNullable } from "@eoussama/core";
 import type { TAxis } from "../enums/index.ts";
 import type { IRect, ISnapCandidate, ISnapLine, ISnapOptions, ISnapResult, ISnapTargets } from "../types/index.ts";
 
+import { isDefined } from "@eoussama/core";
+
 import { SNAP_TOLERANCE } from "../consts/index.ts";
 import { EAxis } from "../enums/index.ts";
 import { getCrossAxis } from "./axis.helper.ts";
+import { snapToGrid } from "./grid.helper.ts";
 import { getSize } from "./rect.helper.ts";
 
 
@@ -92,12 +95,13 @@ function closer(start: number, one: TNullable<number>, other: TNullable<number>)
  * Find where a moved rectangle starts on an axis once it has snapped.
  * Its start, its center and its end each look for their nearest candidate, and the nearest of the three wins.
  * A rectangle within the tolerance of where it would go stays exactly where it is.
+ * With no candidate near, its start goes to the grid, if there is one.
  *
  * @param axis - The axis the rectangle snaps on
  * @param rect - The rectangle, where the pointer has it
  * @param targets - What the rectangle can snap to
- * @param options - How near a candidate has to be
- * @returns Where the rectangle starts on the axis, which is where it started if nothing is near
+ * @param options - How near a candidate has to be, and the grid to fall back on
+ * @returns Where the rectangle starts on the axis, which is where it started if it snaps to nothing
  */
 function findStart(axis: TAxis, rect: IRect, targets: ISnapTargets, options: ISnapOptions): number {
   const start = rect[axis];
@@ -108,7 +112,11 @@ function findStart(axis: TAxis, rect: IRect, targets: ISnapTargets, options: ISn
   const atEnd = findNearest(candidates, start, size, options.threshold);
   const nearest = closer(start, closer(start, atStart, atCenter), atEnd);
 
-  return nearest === null || Math.abs(nearest - start) <= SNAP_TOLERANCE ? start : nearest;
+  if (nearest !== null) {
+    return Math.abs(nearest - start) <= SNAP_TOLERANCE ? start : nearest;
+  }
+
+  return isDefined(options.grid) ? snapToGrid(start, options.grid.size[axis], options.grid.origin[axis]) : start;
 }
 
 /**
@@ -164,11 +172,13 @@ function collectMoveLines(axis: TAxis, rect: IRect, candidates: ReadonlyArray<IS
  * On each axis, on its own, the rectangle goes to the nearest candidate that its start, its center or its end
  * is within the threshold of. Of two candidates as near as each other, the one toward the start of the axis wins:
  * the one on the left, or the upper one.
+ * Candidates win over the grid: only on an axis where none is within the threshold does the rectangle go to the grid,
+ * by its left side or its top, however far the nearest line of the grid is.
  * A line is given for every candidate the rectangle lies on where it ends up, whether it had to move there or not.
  *
  * @param rect - The rectangle, where the pointer has it
  * @param targets - What the rectangle can snap to
- * @param options - How near a candidate has to be
+ * @param options - How near a candidate has to be, and the grid to fall back on
  * @returns Where the rectangle ends up, how far the snap took it, and the lines to draw
  */
 export function snapMove(rect: IRect, targets: ISnapTargets, options: ISnapOptions): ISnapResult {

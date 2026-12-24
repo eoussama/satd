@@ -1,3 +1,4 @@
+import type { IGrid } from "../../src/types/grid.type.ts";
 import type { IRect } from "../../src/types/rect.type.ts";
 import type { ISnapOptions } from "../../src/types/snap.type.ts";
 
@@ -31,9 +32,24 @@ const TARGETS = createSnapTargets(toRectCandidates(BOX, "box"));
 
 /**
  * @description
+ * What a rectangle can snap to when two guides that cross at 100, 100 are all there is
+ */
+const CROSS = createSnapTargets(toGuideCandidates([
+  { id: "upright", axis: EAxis.X, position: 100 },
+  { id: "level", axis: EAxis.Y, position: 100 },
+]));
+
+/**
+ * @description
  * A threshold of 5 units
  */
 const OPTIONS: ISnapOptions = { threshold: 5 };
+
+/**
+ * @description
+ * A grid with a line every 8 units on both axes, counted from the origin of the plane
+ */
+const GRID: IGrid = { size: { x: 8, y: 8 }, origin: { x: 0, y: 0 } };
 
 describe("snapMove", () => {
   it("should leave a rectangle where it is when no candidate is near", () => {
@@ -275,5 +291,75 @@ describe("snapMove", () => {
 
   it("should snap to a candidate however far with a threshold without end", () => {
     expect(snapMove({ x: -5000, y: 9000, width: 20, height: 10 }, TARGETS, { threshold: Infinity }).rect).toEqual({ x: 80, y: 120, width: 20, height: 10 });
+  });
+
+  describe("the grid", () => {
+    it("should go to the grid by its left side and its top when there is nothing else to snap to", () => {
+      const result = snapMove({ x: 13, y: 27, width: 25, height: 7 }, createSnapTargets([]), { threshold: 5, grid: GRID });
+
+      expect(result).toEqual({ rect: { x: 16, y: 24, width: 25, height: 7 }, delta: { x: 3, y: -3 }, lines: [] });
+    });
+
+    it("should go to the grid however far its nearest line is", () => {
+      const grid = { size: { x: 100, y: 100 }, origin: { x: 0, y: 0 } };
+      const result = snapMove({ x: 149, y: 151, width: 25, height: 7 }, createSnapTargets([]), { threshold: 5, grid });
+
+      expect(result.rect).toEqual({ x: 100, y: 200, width: 25, height: 7 });
+    });
+
+    it("should count the lines of the grid from its origin, with a size for each axis", () => {
+      const grid = { size: { x: 10, y: 4 }, origin: { x: 5, y: 1 } };
+      const result = snapMove({ x: 22, y: 22, width: 25, height: 7 }, createSnapTargets([]), { threshold: 5, grid });
+
+      expect(result.rect).toEqual({ x: 25, y: 21, width: 25, height: 7 });
+    });
+
+    it("should snap to a candidate within the threshold rather than to the grid", () => {
+      const result = snapMove({ x: 103, y: 99, width: 20, height: 50 }, CROSS, { threshold: 5, grid: GRID });
+
+      expect(result.rect).toEqual({ x: 100, y: 100, width: 20, height: 50 });
+    });
+
+    it("should go to the grid when the nearest candidate is beyond the threshold", () => {
+      const result = snapMove({ x: 107, y: 93, width: 80, height: 50 }, CROSS, { threshold: 5, grid: GRID });
+
+      expect(result.rect).toEqual({ x: 104, y: 96, width: 80, height: 50 });
+    });
+
+    it("should choose between a candidate and the grid on each axis on its own", () => {
+      const options = { threshold: 5, grid: GRID };
+
+      expect(snapMove({ x: 98, y: 203, width: 20, height: 10 }, TARGETS, options).rect).toEqual({ x: 100, y: 200, width: 20, height: 10 });
+      expect(snapMove({ x: 203, y: 98, width: 20, height: 50 }, TARGETS, options).rect).toEqual({ x: 200, y: 100, width: 20, height: 50 });
+    });
+
+    it("should stay on a candidate it lies on rather than leave it for the grid", () => {
+      const result = snapMove({ x: 100, y: 300, width: 20, height: 10 }, TARGETS, { threshold: 5, grid: GRID });
+
+      expect(result.rect.x).toBe(100);
+      expect(result.delta.x).toBe(0);
+    });
+
+    it("should give the line of a candidate the grid happens to bring it onto", () => {
+      const grid = { size: { x: 50, y: 50 }, origin: { x: 0, y: 0 } };
+      const result = snapMove({ x: 97, y: 300, width: 20, height: 10 }, TARGETS, { threshold: 2, grid });
+
+      expect(result.rect.x).toBe(100);
+      expect(result.lines).toEqual([{ axis: EAxis.X, position: 100, start: 100, end: 310, source: ESnapSource.RECT, id: "box" }]);
+    });
+
+    it("should stay where it is on an axis the grid has no lines on", () => {
+      const grid = { size: { x: 0, y: 8 }, origin: { x: 0, y: 0 } };
+      const result = snapMove({ x: 13.37, y: 27, width: 25, height: 7 }, createSnapTargets([]), { threshold: 5, grid });
+
+      expect(result.rect).toEqual({ x: 13.37, y: 24, width: 25, height: 7 });
+    });
+
+    it("should come out of a grid of tenths without the noise of floats", () => {
+      const grid = { size: { x: 0.1, y: 0.1 }, origin: { x: 0, y: 0 } };
+      const result = snapMove({ x: 0.29, y: 0.1 + 0.2, width: 1, height: 1 }, createSnapTargets([]), { threshold: 0.01, grid });
+
+      expect(result.rect).toEqual({ x: 0.3, y: 0.3, width: 1, height: 1 });
+    });
   });
 });
