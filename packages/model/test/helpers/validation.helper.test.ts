@@ -210,4 +210,79 @@ describe("validateTextDraw", () => {
       expect(validateTextDraw(make({ font: EFont.PREVIEW, text: "{FF0000}" }))).toEqual([]);
     });
   });
+  describe("a sprite", () => {
+    it("should take a library and a texture with a colon between them", () => {
+      for (const text of ["hud:radar_impound", "LD_SPAC:white", "samaps:map", "mdl-2000:texture", "a:b:c"]) {
+        expect(validateTextDraw(make({ font: EFont.SPRITE, text }))).toEqual([]);
+      }
+    });
+
+    it("should refuse a text with no colon", () => {
+      for (const text of ["", "_", "hud", "hud radar_impound"]) {
+        const issues = validateTextDraw(make({ font: EFont.SPRITE, text }));
+
+        expect(codesOf(issues)).toEqual([EIssueCode.SPRITE_WITHOUT_COLON]);
+        expect(issues[0]?.severity).toBe(ESeverity.ERROR);
+      }
+    });
+
+    it("should take a text of 63 characters", () => {
+      expect(validateTextDraw(make({ font: EFont.SPRITE, text: `hud:${"a".repeat(59)}` }))).toEqual([]);
+    });
+
+    it("should refuse a text of 64 characters", () => {
+      const issues = validateTextDraw(make({ font: EFont.SPRITE, text: `hud:${"a".repeat(60)}` }));
+
+      expect(codesOf(issues)).toEqual([EIssueCode.SPRITE_TEXT_TOO_LONG]);
+      expect(issues[0]?.severity).toBe(ESeverity.ERROR);
+      expect(issues[0]?.message).toContain("63 characters long at most, and this one is 64");
+    });
+
+    it("should refuse a slash or a backslash", () => {
+      for (const text of ["hud/extra:radar", "hud:radar\\impound", "../hud:radar", "hud:/"]) {
+        const issues = validateTextDraw(make({ font: EFont.SPRITE, text }));
+
+        expect(codesOf(issues)).toEqual([EIssueCode.SPRITE_WITH_SLASH]);
+        expect(issues[0]?.severity).toBe(ESeverity.ERROR);
+      }
+    });
+
+    it("should take a library whose name is 10 characters long", () => {
+      expect(validateTextDraw(make({ font: EFont.SPRITE, text: "abcdefghij:texture" }))).toEqual([]);
+    });
+
+    it("should warn about a library whose name is 11 characters long", () => {
+      const issues = validateTextDraw(make({ font: EFont.SPRITE, text: "abcdefghijk:texture" }));
+
+      expect(codesOf(issues)).toEqual([EIssueCode.SPRITE_LIBRARY_TOO_LONG]);
+      expect(issues[0]?.severity).toBe(ESeverity.WARNING);
+    });
+
+    it("should take the vehicle previews, the one long library the game knows by its whole name", () => {
+      expect(validateTextDraw(make({ font: EFont.SPRITE, text: "vehicleprev:400" }))).toEqual([]);
+      expect(codesOf(validateTextDraw(make({ font: EFont.SPRITE, text: "VehiclePrev:400" })))).toEqual([EIssueCode.SPRITE_LIBRARY_TOO_LONG]);
+    });
+
+    it("should measure the library up to the first colon", () => {
+      expect(validateTextDraw(make({ font: EFont.SPRITE, text: "hud:a_long_texture_name:x" }))).toEqual([]);
+    });
+
+    it("should tell everything wrong with a text at once", () => {
+      const issues = validateTextDraw(make({ font: EFont.SPRITE, text: `models/txd/${"a".repeat(60)}` }));
+
+      expect(codesOf(issues)).toEqual([EIssueCode.SPRITE_WITHOUT_COLON, EIssueCode.SPRITE_TEXT_TOO_LONG, EIssueCode.SPRITE_WITH_SLASH]);
+    });
+
+    it("should not hold a sprite to what only matters for text", () => {
+      expect(validateTextDraw(make({ font: EFont.SPRITE, text: "*:{FF0000}" }))).toEqual([]);
+    });
+
+    it("should not hold text or a model preview to what only matters for a sprite", () => {
+      const text = `a/b\\c ${"a".repeat(70)}`;
+
+      for (const font of [...TEXT_FONTS, EFont.PREVIEW]) {
+        expect(validateTextDraw(make({ font, text }))).toEqual([]);
+      }
+    });
+  });
 });

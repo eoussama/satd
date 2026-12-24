@@ -3,9 +3,9 @@ import type { TNullable } from "@eoussama/core";
 import type { TIssueCode, TSeverity } from "../enums/index.ts";
 import type { IIssue, ITextDraw } from "../types/index.ts";
 
-import { MAX_KEY_TOKEN_TEXT_LENGTH, MAX_TEXT_LENGTH, MAX_TILDE_CODE_LENGTH } from "../consts/index.ts";
+import { MAX_KEY_TOKEN_TEXT_LENGTH, MAX_SPRITE_LIBRARY_LENGTH, MAX_SPRITE_TEXT_LENGTH, MAX_TEXT_LENGTH, MAX_TILDE_CODE_LENGTH } from "../consts/index.ts";
 import { EIssueCode, ESeverity } from "../enums/index.ts";
-import { isPreviewFont, isTextFont } from "./font.helper.ts";
+import { isPreviewFont, isSpriteFont, isTextFont } from "./font.helper.ts";
 
 
 
@@ -21,7 +21,17 @@ const SEVERITIES: Record<TIssueCode, TSeverity> = {
   [EIssueCode.EMPTY_TEXT]: ESeverity.ERROR,
   [EIssueCode.LEADING_ASTERISK]: ESeverity.ERROR,
   [EIssueCode.EMBEDDED_COLOR]: ESeverity.WARNING,
+  [EIssueCode.SPRITE_WITHOUT_COLON]: ESeverity.ERROR,
+  [EIssueCode.SPRITE_TEXT_TOO_LONG]: ESeverity.ERROR,
+  [EIssueCode.SPRITE_WITH_SLASH]: ESeverity.ERROR,
+  [EIssueCode.SPRITE_LIBRARY_TOO_LONG]: ESeverity.WARNING,
 };
+
+/**
+ * @description
+ * The one library the game knows by its whole name, though that name is longer than what it tells libraries apart by
+ */
+const VEHICLE_PREVIEW_LIBRARY = "vehicleprev";
 
 /**
  * @description
@@ -109,6 +119,42 @@ function validateText(textdraw: ITextDraw): Array<IIssue> {
 
 /**
  * @description
+ * Check the text of a sprite, which names a texture as library:texture, against what the game loads.
+ * Whether the library and the texture exist is not known here.
+ *
+ * @param textdraw - The TextDraw to check
+ * @returns The issues with the sprite, none if the TextDraw is not one
+ */
+function validateSprite(textdraw: ITextDraw): Array<IIssue> {
+  const { font, id, text } = textdraw;
+  const separator = text.indexOf(":");
+  const issues: Array<IIssue> = [];
+
+  if (!isSpriteFont(font)) {
+    return issues;
+  }
+
+  if (separator === -1) {
+    issues.push(toIssue(id, EIssueCode.SPRITE_WITHOUT_COLON, "A sprite's text names its texture as library:texture, and this one has no colon. The game loads no texture, and the sprite is not drawn."));
+  }
+
+  if (text.length > MAX_SPRITE_TEXT_LENGTH) {
+    issues.push(toIssue(id, EIssueCode.SPRITE_TEXT_TOO_LONG, `A sprite's text is ${MAX_SPRITE_TEXT_LENGTH} characters long at most, and this one is ${text.length}. The game loads no texture, and the sprite is not drawn.`));
+  }
+
+  if (/[/\\]/.test(text)) {
+    issues.push(toIssue(id, EIssueCode.SPRITE_WITH_SLASH, "A sprite's text cannot hold a slash or a backslash. The game loads no texture, and the sprite is not drawn."));
+  }
+
+  if (separator > MAX_SPRITE_LIBRARY_LENGTH && text.slice(0, separator) !== VEHICLE_PREVIEW_LIBRARY) {
+    issues.push(toIssue(id, EIssueCode.SPRITE_LIBRARY_TOO_LONG, `The game tells sprite libraries apart by their first ${MAX_SPRITE_LIBRARY_LENGTH} characters, and this library's name is longer. Another library that starts the same is the same one to the game.`));
+  }
+
+  return issues;
+}
+
+/**
+ * @description
  * List what the game or the server would refuse, drop or distort in a TextDraw, as far as the TextDraw alone tells.
  * A length in bytes is counted in UTF-16 code units, which is the game's count for every character of its own
  * 8-bit set. Whether a character is in that set is for the fonts to tell.
@@ -117,5 +163,8 @@ function validateText(textdraw: ITextDraw): Array<IIssue> {
  * @returns The issues with the TextDraw, none if the game takes it as it is
  */
 export function validateTextDraw(textdraw: ITextDraw): Array<IIssue> {
-  return validateText(textdraw);
+  return [
+    ...validateText(textdraw),
+    ...validateSprite(textdraw),
+  ];
 }

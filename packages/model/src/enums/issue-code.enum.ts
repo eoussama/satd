@@ -51,6 +51,34 @@ export const EIssueCode = {
    * It does not color a TextDraw, where a token such as ~r~ does.
    */
   EMBEDDED_COLOR: "embedded-color",
+
+  /**
+   * @description
+   * A sprite's text has no colon between its library and its texture.
+   * The game loads no texture, and the sprite is not drawn.
+   */
+  SPRITE_WITHOUT_COLON: "sprite-without-colon",
+
+  /**
+   * @description
+   * A sprite's text is 64 characters or longer.
+   * The game loads no texture, and the sprite is not drawn.
+   */
+  SPRITE_TEXT_TOO_LONG: "sprite-text-too-long",
+
+  /**
+   * @description
+   * A sprite's text holds a slash or a backslash.
+   * The game loads no texture, and the sprite is not drawn.
+   */
+  SPRITE_WITH_SLASH: "sprite-with-slash",
+
+  /**
+   * @description
+   * A sprite's library has a name longer than the 10 characters the game tells libraries apart by.
+   * Another library that starts with the same 10 is the same one to the game, which draws from the one it loaded first.
+   */
+  SPRITE_LIBRARY_TOO_LONG: "sprite-library-too-long",
 } as const;
 
 export type TIssueCode = (typeof EIssueCode)[keyof typeof EIssueCode];
