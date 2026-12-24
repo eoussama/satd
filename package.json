@@ -34,7 +34,8 @@
     "lint": "dx lint",
     "fix": "dx fix",
     "test": "vitest run",
-    "test:e2e": "pnpm --filter @textdraw/editor test:e2e"
+    "test:e2e": "pnpm --filter @textdraw/editor test:e2e",
+    "check": "pnpm audit && pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm test:e2e"
   },
   "devDependencies": {
     "@eoussama/dx": "^0.1.3",
