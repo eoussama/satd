@@ -1,1 +1,4 @@
 export * from "./color.type.ts";
+export * from "./preview.type.ts";
+export * from "./textdraw.type.ts";
+export * from "./vector.type.ts";

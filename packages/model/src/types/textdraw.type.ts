@@ -1,0 +1,130 @@
+import type { TAlignment, TFont, TScope } from "../enums/index.ts";
+import type { TColor } from "./color.type.ts";
+import type { IPreview } from "./preview.type.ts";
+import type { IVector2 } from "./vector.type.ts";
+
+
+
+/**
+ * @description
+ * A TextDraw: what the game's client receives to draw one, in the game's own units,
+ * and what the editor needs to tell one from another.
+ * A box, a sprite and a model preview are this same record with other values.
+ */
+export interface ITextDraw {
+
+  /**
+   * @description
+   * What tells it from every other TextDraw in the editor.
+   * It never changes, and the game never sees it.
+   */
+  readonly id: string;
+
+  /**
+   * @description
+   * The Pawn variable it is exported as, and what the editor lists it under
+   */
+  readonly name: string;
+
+  /**
+   * @description
+   * Whether it is made once for the server or once for each player
+   */
+  readonly scope: TScope;
+
+  /**
+   * @description
+   * Its text as a script passes it, tokens such as ~r~ included.
+   * For a sprite it names the texture, as library:texture.
+   */
+  readonly text: string;
+
+  /**
+   * @description
+   * The x and y a script creates it at, in canvas units.
+   * They can be negative or lie beyond the canvas.
+   */
+  readonly position: IVector2;
+
+  /**
+   * @description
+   * The scale of its letters, the x and y TextDrawLetterSize takes
+   */
+  readonly letterSize: IVector2;
+
+  /**
+   * @description
+   * The x and y TextDrawTextSize takes.
+   * What they mean depends on the alignment and the font: where text wraps and its box ends,
+   * how wide centered text is, how wide and tall a sprite or a model preview is, where a click lands.
+   */
+  readonly textSize: IVector2;
+
+  /**
+   * @description
+   * The side its text is aligned to
+   */
+  readonly alignment: TAlignment;
+
+  /**
+   * @description
+   * The color TextDrawColor takes: the color of its text, or what tints a sprite or a model preview
+   */
+  readonly color: TColor;
+
+  /**
+   * @description
+   * Whether a box is drawn behind its text
+   */
+  readonly useBox: boolean;
+
+  /**
+   * @description
+   * The color of its box
+   */
+  readonly boxColor: TColor;
+
+  /**
+   * @description
+   * The size of its shadow, which the game keeps as a signed 8-bit number.
+   * The game ignores it when there is an outline.
+   */
+  readonly shadow: number;
+
+  /**
+   * @description
+   * The size of its outline, which the game keeps as a signed 8-bit number
+   */
+  readonly outline: number;
+
+  /**
+   * @description
+   * The color TextDrawBackgroundColor takes: the color of its shadow or outline,
+   * and what lies behind a model preview
+   */
+  readonly backgroundColor: TColor;
+
+  /**
+   * @description
+   * Its font, which also decides whether it draws text, a sprite or a model preview
+   */
+  readonly font: TFont;
+
+  /**
+   * @description
+   * Whether each letter takes its own width, rather than all of them the same
+   */
+  readonly proportional: boolean;
+
+  /**
+   * @description
+   * Whether a player can click it
+   */
+  readonly selectable: boolean;
+
+  /**
+   * @description
+   * What it shows as a model preview
+   */
+  readonly preview: IPreview;
+}
