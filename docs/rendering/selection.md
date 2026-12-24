@@ -56,13 +56,14 @@ A rectangle whose right is not greater than its left, or whose bottom is not gre
 The client tests every TextDraw from id 0 to id 2303 and keeps the last one that is hit.
 
 - Only TextDraws that are selectable and have been drawn at least once are tested.
-- The highest id under the cursor wins. A player's own TextDraw wins over a global one.
+- The highest id under the cursor wins the click. A player's own TextDraw wins over a global one.
 - A TextDraw with an empty text is never drawn, so it stores no rectangle and cannot be clicked. One whose text starts with an asterisk draws nothing but still stores its rectangle.
 
 ## Hover and click
 
-- The TextDraw under the cursor is drawn with the hover color in place of its text color. The hover color is the one given to `SelectTextDraw`, with its alpha. For text it colors the glyphs. For a sprite or a preview it is the tint. The box keeps its color.
-- A click is sent when the left mouse button is released over a hovered TextDraw. The selection stays on.
+- Every tested TextDraw whose rectangle holds the cursor is drawn with the hover color in place of its text color, not only the one that wins the click. Where two selectable TextDraws overlap under the cursor, both change color.
+- The hover color is the one given to `SelectTextDraw`, with its alpha. For text it colors the glyphs. For a sprite or a preview it is the tint. The box keeps its color.
+- A click is sent when the left mouse button is released while a TextDraw is hovered. It names the one with the highest id. The selection stays on.
 - The Escape key ends the selection. The client then reports id 65535, which stands for none.
 
 ## Example
@@ -88,6 +89,7 @@ The first one is 60 pixels high, which is 24.9 units, for a `sizeY` of 20.
 | All ids are tested and the last hit wins             | source     | `samp-r3` `CObjectSelection.cpp`; `samp-r4` section 14.4                                             |
 | Only selectable TextDraws that were drawn are tested | source     | `samp-r3` `CObjectSelection.cpp`                                                                     |
 | The hover color replaces the text color              | source     | `samp-r3` `CTextDraw.cpp`; `samp-r5`; `omp-docs` `SelectTextDraw.md` says the box is not highlighted |
+| Every hit TextDraw gets the hover color              | source     | `samp-r3` `CObjectSelection.cpp`. Not seen in game                                                   |
 | Click on button release, Escape reports 65535        | source     | `samp-r3` `CObjectSelection.cpp`; `samp-r4` section 14.4                                             |
 | A zero or negative text size cannot be clicked       | derived    | From the hit test. `omp-docs` says the same of the click callback                                    |
 | The height in units on each screen shape             | derived    | From `cs` being scaled by `sx`                                                                       |

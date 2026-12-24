@@ -75,7 +75,7 @@ A sprite or a preview that has no slot is drawn as text, with font 4 or 5. That 
 | Preview model, rotation and zoom | Not read                                | Not read          | Read                             |
 | Preview vehicle colors           | Not read                                | Not read          | Read when the model is a vehicle |
 
-While a player is selecting TextDraws with the mouse, the TextDraw under the cursor uses the hover color in place of its text color, whatever its kind.
+While a player is selecting TextDraws with the mouse, every selectable TextDraw under the cursor uses the hover color in place of its text color, whatever its kind.
 
 A filled box is not a kind. It is a text TextDraw with its box turned on, and the box takes its shape from the text. That is covered in [The box](box.md).
 
