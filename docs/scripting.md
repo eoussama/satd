@@ -552,6 +552,8 @@ Inside a string the compiler's escape character is `\`. The exporter must write 
 
 Two more forms change how a string is read. A string with the escape character in front of its opening quote, `\"text"`, is raw: nothing inside it is an escape. A line that ends in `\` is joined to the next line, whose leading blanks are dropped; that works between any two characters, the middle of a string included.
 
+A string cannot be longer than a line, and the compiler reads a line of at most 4,095 characters, joined lines counted together. That number was read in the source of the community compiler, where it has stood since the earliest tagged version; the limit of the older compiler shipped with SA-MP was not read, and is commonly given as 511. A text near the 799-byte limit fits in 4,095 characters while most of it is plain. Written in escapes it may not: `\xNN;` takes six characters, so about 680 escaped bytes fill the line. The exporter must measure each line it is about to write and report one that would not fit, since the compiler's message for it names no TextDraw.
+
 A script can change the escape character with `#pragma ctrlchar`; a file that does so is rare and should be reported, not guessed at.
 
 ## Reading code back
