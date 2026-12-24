@@ -50,6 +50,7 @@ export const MAX_SPRITE_LIBRARY_LENGTH = 10;
 /**
  * @description
  * How many textures the game holds at once for sprites and model previews together.
- * Beyond it a sprite or a model preview gets no texture, so its picture is not drawn.
+ * Beyond it a sprite or a model preview gets no texture: the game draws no picture,
+ * and hands its text to the fonts as if it were text to draw.
  */
 export const MAX_TEXTURES = 200;
