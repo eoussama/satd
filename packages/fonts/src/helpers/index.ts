@@ -1,3 +1,4 @@
+export * from "./fingerprint.helper.ts";
 export * from "./font-data.helper.ts";
 export * from "./font-source.helper.ts";
 export * from "./fonts-dat.helper.ts";
