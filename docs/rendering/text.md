@@ -137,6 +137,8 @@ In fonts 0 and 1 every byte has a defined result, because an `id` above 155 is a
 
 In fonts 2 and 3, bytes below 32 and bytes above 239 give an `id` of 208 or more that the remap leaves alone. The game then reads past its sheets and its width tables. The editor treats those bytes as invalid in fonts 2 and 3.
 
+The font code itself makes such an `id` in one case, which no check on the text can catch: after a token that ends a line it prints `id` 224. See [Inline tokens](tokens.md).
+
 ## The character set
 
 The bytes are the game's own set. They are not Unicode and not Windows-1252.

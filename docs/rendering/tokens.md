@@ -112,6 +112,35 @@ Number tokens such as `~1~` are among these. The game can fill numbers into them
 
 All three are explained in [Line breaking and alignment](layout.md).
 
+## A line that ends in a token
+
+When the last thing on a line is a token, the font code prints one glyph too many. After the token it reads the byte that ends the line, which is 0, and takes it for a character. Its `id` is `(0 - 32) mod 256`, which is 224.
+
+| Font    | What `id` 224 gives                                                                          |
+| ------- | -------------------------------------------------------------------------------------------- |
+| 0 and 1 | A blank, because every `id` above 155 is one. Nothing shows                                  |
+| 2 and 3 | Slot 224, which the remap leaves alone. A rectangle is drawn for it, and it is off the sheet |
+
+In fonts 2 and 3 the rectangle is at the pen, where the next glyph would have been. It is `32 * Sx` wide and `16 * Sy` high, in the color the line has at that point. Its texture coordinates lie wholly below the bottom edge of the sheet, in column 0.
+
+What it shows depends on how the texture is read past its edge. See [Sampling](sampling.md).
+
+- If the read is held at the edge, the rectangle repeats the last row of texels of the sheet, under slot 192. On `font2` that row is empty and nothing shows. On `font1` its first 8 texels are filled, which gives font 3 a bar about `8 * Sx` wide and `16 * Sy` high after the line.
+- If the read wraps around, the rectangle shows the lower three quarters of slot 16, which holds the digit `0` of the sheet's upper font.
+
+A line ends in a token when:
+
+- the text ends in one, as in `~r~Hello~w~`,
+- a token stands right before a `~n~`,
+- the line wraps at a piece that starts with a token, because that token stays at the end of the line before it. Wrapped text with colored words does this,
+- the line holds nothing but tokens.
+
+A button token is not one of these: the font code prints nothing more after a button at the end of a line.
+
+The shadow and outline copies of the line print the same extra glyph, in the background color.
+
+Both decompilations of the game have this code. What it shows was not seen, and it is listed in [Still unknown](unknowns.md).
+
 ## Colors across lines
 
 Two things carry a color from one line of a wrapped text to the next.
@@ -173,6 +202,8 @@ The documentation puts this as color codes beyond the 255th character. The rule 
 | Unknown tokens are skipped, a tilde cannot be shown            | source       | `gta-m` `font.cpp` (`ParseToken`)                                                             |
 | Numbers are never filled in                                    | source       | `samp-dashr` `saco/game/font.cpp`; `samp-r3` `FontMenuPad.cpp`                                |
 | Braces are not parsed                                          | source       | `gta-m` `font.cpp`; `samp-r3` `CTextDraw.cpp` (`SetText`)                                     |
+| One more glyph after a token that ends a line                  | source       | `gta-m` `font.cpp` (`RenderFontBuffer`, `PrintChar`); `gta-r` `Font.cpp` has the same         |
+| What that glyph would show on each sheet                       | derived      | From the row above and `stock` `models/fonts.txd`, decoded. Not seen in game                  |
 | A line starts in the color the last one ended in               | source       | `gta-m` `font.cpp` (`RenderString`). Not seen in game                                         |
 | The last color token is put back                               | source       | `gta-m` `font.cpp` (`ProcessCurrentString`)                                                   |
 | The flag that switches the first rule off                      | source       | `gta-m` `font.cpp` (`RenderString`, `RenderFontBuffer`). Not seen in game                     |
