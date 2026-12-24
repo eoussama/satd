@@ -1,3 +1,5 @@
+import type { TNullable } from "@eoussama/core";
+
 import type { IGrid } from "../../src/types/grid.type.ts";
 import type { IRect } from "../../src/types/rect.type.ts";
 import type { ISnapOptions } from "../../src/types/snap.type.ts";
@@ -868,6 +870,146 @@ describe("snapResize", () => {
       const result = snapResize({ x: 203, y: 203, width: 50, height: 30 }, EHandle.BOTTOM_RIGHT, createSnapTargets([]), { threshold: 5, grid });
 
       expect(result.rect).toEqual({ x: 203, y: 203, width: 50, height: 29 });
+    });
+  });
+
+  describe("keeping the ratio", () => {
+    /**
+     * @description
+     * A rectangle twice as wide as it is tall, from 200 to 260 across and from 200 to 230 down
+     */
+    const WIDE: IRect = { x: 200, y: 200, width: 60, height: 30 };
+
+    /**
+     * @description
+     * A threshold of 5 units, with the ratio kept
+     */
+    const LOCKED = { threshold: 5, keepRatio: true };
+
+    /**
+     * @description
+     * Lay one upright guide and one level guide down, as all a rectangle can snap to
+     *
+     * @param x - Where the upright guide is on the x axis, or null to leave it out
+     * @param y - Where the level guide is on the y axis, or null to leave it out
+     * @returns The guides, as what a rectangle can snap to
+     */
+    function guides(x: TNullable<number>, y: TNullable<number>) {
+      return createSnapTargets(toGuideCandidates([
+        ...(x === null ? [] : [{ id: "upright", axis: EAxis.X, position: x }]),
+        ...(y === null ? [] : [{ id: "level", axis: EAxis.Y, position: y }]),
+      ]));
+    }
+
+    it("should let the edge that snaps lead, and the other edge of a corner follow by the ratio", () => {
+      const byWidth = snapResize(WIDE, EHandle.BOTTOM_RIGHT, guides(264, null), LOCKED);
+      const byHeight = snapResize(WIDE, EHandle.BOTTOM_RIGHT, guides(null, 232), LOCKED);
+
+      expect(byWidth.rect).toEqual({ x: 200, y: 200, width: 64, height: 32 });
+      expect(byWidth.delta).toEqual({ x: 4, y: 2 });
+      expect(byWidth.lines.map(line => line.id)).toEqual(["upright"]);
+      expect(byHeight.rect).toEqual({ x: 200, y: 200, width: 64, height: 32 });
+      expect(byHeight.delta).toEqual({ x: 4, y: 2 });
+      expect(byHeight.lines.map(line => line.id)).toEqual(["level"]);
+    });
+
+    it("should shrink the rectangle by the ratio when the edge that leads moves inward", () => {
+      expect(snapResize(WIDE, EHandle.BOTTOM_RIGHT, guides(256, null), LOCKED).rect).toEqual({ x: 200, y: 200, width: 56, height: 28 });
+    });
+
+    it("should move the edges the corner drags, and leave the corner across from it where it is", () => {
+      expect(snapResize(WIDE, EHandle.TOP_LEFT, guides(196, null), LOCKED)).toMatchObject({ rect: { x: 196, y: 198, width: 64, height: 32 }, delta: { x: -4, y: -2 } });
+      expect(snapResize(WIDE, EHandle.TOP_RIGHT, guides(null, 197), LOCKED)).toMatchObject({ rect: { x: 200, y: 197, width: 66, height: 33 }, delta: { x: 6, y: -3 } });
+      expect(snapResize(WIDE, EHandle.BOTTOM_LEFT, guides(197, null), LOCKED)).toMatchObject({ rect: { x: 197, y: 200, width: 63, height: 31.5 }, delta: { x: -3, y: 1.5 } });
+      expect(snapResize(WIDE, EHandle.BOTTOM_RIGHT, guides(null, 227), LOCKED)).toMatchObject({ rect: { x: 200, y: 200, width: 54, height: 27 }, delta: { x: -6, y: -3 } });
+    });
+
+    it("should let, of the two edges a corner drags, the one with the less far to go lead", () => {
+      const result = snapResize(WIDE, EHandle.BOTTOM_RIGHT, guides(264, 231), LOCKED);
+
+      expect(result.rect).toEqual({ x: 200, y: 200, width: 62, height: 31 });
+      expect(result.lines.map(line => line.id)).toEqual(["level"]);
+    });
+
+    it("should let the edge of the x axis lead when the two have as far to go", () => {
+      const result = snapResize(WIDE, EHandle.BOTTOM_RIGHT, guides(262, 232), LOCKED);
+
+      expect(result.rect).toEqual({ x: 200, y: 200, width: 62, height: 31 });
+      expect(result.lines.map(line => line.id)).toEqual(["upright"]);
+    });
+
+    it("should not snap the edge that follows, however near a candidate is", () => {
+      const result = snapResize(WIDE, EHandle.BOTTOM_RIGHT, guides(262, 233), LOCKED);
+
+      expect(result.rect).toEqual({ x: 200, y: 200, width: 62, height: 31 });
+      expect(result.lines.map(line => line.id)).toEqual(["upright"]);
+    });
+
+    it("should give the line of a candidate the ratio happens to bring the edge that follows onto", () => {
+      const result = snapResize(WIDE, EHandle.BOTTOM_RIGHT, guides(264, 232), LOCKED);
+
+      expect(result.rect).toEqual({ x: 200, y: 200, width: 64, height: 32 });
+      expect(result.lines.map(line => line.id)).toEqual(["upright", "level"]);
+    });
+
+    it("should keep the rectangle centered on the other axis when it is resized by a side", () => {
+      const right = snapResize(WIDE, EHandle.RIGHT, guides(264, null), LOCKED);
+
+      expect(right.rect).toEqual({ x: 200, y: 199, width: 64, height: 32 });
+      expect(right.delta).toEqual({ x: 4, y: 0 });
+      expect(right.lines).toEqual([{ axis: EAxis.X, position: 264, start: 199, end: 231, source: ESnapSource.GUIDE, id: "upright" }]);
+      expect(snapResize(WIDE, EHandle.LEFT, guides(196, null), LOCKED)).toMatchObject({ rect: { x: 196, y: 199, width: 64, height: 32 }, delta: { x: -4, y: 0 } });
+      expect(snapResize(WIDE, EHandle.TOP, guides(null, 197), LOCKED)).toMatchObject({ rect: { x: 197, y: 197, width: 66, height: 33 }, delta: { x: 0, y: -3 } });
+      expect(snapResize(WIDE, EHandle.BOTTOM, guides(null, 233), LOCKED)).toMatchObject({ rect: { x: 197, y: 200, width: 66, height: 33 }, delta: { x: 0, y: 3 } });
+    });
+
+    it("should not snap or give a line on an axis a side handle drags no edge of", () => {
+      const result = snapResize(WIDE, EHandle.RIGHT, guides(264, 199), LOCKED);
+
+      expect(result.rect).toEqual({ x: 200, y: 199, width: 64, height: 32 });
+      expect(result.lines.map(line => line.id)).toEqual(["upright"]);
+      expect(snapResize(WIDE, EHandle.RIGHT, guides(null, 201), LOCKED).rect).toEqual(WIDE);
+    });
+
+    it("should leave a rectangle exactly as it is when nothing is near, whatever its ratio", () => {
+      const rect = { x: 0.1, y: 0.7, width: 0.3, height: 0.1 };
+
+      for (const handle of Object.values(EHandle)) {
+        expect(snapResize(rect, handle, guides(50, 50), LOCKED)).toEqual({ rect, delta: { x: 0, y: 0 }, lines: [], gaps: [] });
+      }
+    });
+
+    it("should leave a rectangle whose leading edge lies on a candidate exactly as it is", () => {
+      const rect = { x: 0.1, y: 0.7, width: 0.2, height: 0.7 };
+      const result = snapResize(rect, EHandle.BOTTOM_RIGHT, guides(0.3, null), { threshold: 0.05, keepRatio: true });
+
+      expect(result.rect).toEqual(rect);
+      expect(result.delta).toEqual({ x: 0, y: 0 });
+      expect(result.lines).toHaveLength(1);
+    });
+
+    it("should let an edge lead to the grid only when neither edge has a candidate near", () => {
+      const rect = { x: 0, y: 0, width: 30, height: 20 };
+      const none = createSnapTargets([]);
+
+      expect(snapResize(rect, EHandle.BOTTOM_RIGHT, none, { threshold: 10, keepRatio: true, grid: { size: { x: 9, y: 22 }, origin: { x: 0, y: 0 } } }).rect).toEqual({ x: 0, y: 0, width: 33, height: 22 });
+      expect(snapResize(rect, EHandle.BOTTOM_RIGHT, none, { threshold: 10, keepRatio: true, grid: { size: { x: 9, y: 100 }, origin: { x: 0, y: 0 } } }).rect).toEqual({ x: 0, y: 0, width: 27, height: 18 });
+      expect(snapResize(rect, EHandle.BOTTOM_RIGHT, guides(36, null), { threshold: 10, keepRatio: true, grid: { size: { x: 9, y: 22 }, origin: { x: 0, y: 0 } } }).rect).toEqual({ x: 0, y: 0, width: 36, height: 24 });
+    });
+
+    it("should let each edge snap on its own when the rectangle has no width or no height, and so no ratio", () => {
+      const flat = snapResize({ x: 200, y: 200, width: 0, height: 30 }, EHandle.BOTTOM_RIGHT, guides(204, 232), LOCKED);
+      const thin = snapResize({ x: 200, y: 200, width: 60, height: 0 }, EHandle.BOTTOM_RIGHT, guides(264, 202), LOCKED);
+
+      expect(flat.rect).toEqual({ x: 200, y: 200, width: 4, height: 32 });
+      expect(thin.rect).toEqual({ x: 200, y: 200, width: 64, height: 2 });
+    });
+
+    it("should let each edge snap on its own when the ratio is not kept", () => {
+      const targets = guides(264, 231);
+
+      expect(snapResize(WIDE, EHandle.BOTTOM_RIGHT, targets, { threshold: 5, keepRatio: false }).rect).toEqual({ x: 200, y: 200, width: 64, height: 31 });
+      expect(snapResize(WIDE, EHandle.BOTTOM_RIGHT, targets, { threshold: 5 }).rect).toEqual({ x: 200, y: 200, width: 64, height: 31 });
     });
   });
 });

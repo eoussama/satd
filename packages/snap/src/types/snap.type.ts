@@ -83,6 +83,20 @@ export interface ISnapOptions {
 
 /**
  * @description
+ * How a rectangle snaps as it is resized
+ */
+export interface ISnapResizeOptions extends ISnapOptions {
+
+  /**
+   * @description
+   * Whether the rectangle keeps the ratio of its width to its height as it snaps.
+   * A rectangle without a width or a height has no ratio to keep.
+   */
+  readonly keepRatio?: boolean;
+}
+
+/**
+ * @description
  * Where a rectangle ends up once it has snapped, and what to draw to explain why
  */
 export interface ISnapResult {
@@ -96,7 +110,7 @@ export interface ISnapResult {
   /**
    * @description
    * How far the snap took the rectangle on each axis, or the edge its handle drags when it is resized.
-   * It is 0 on an axis nothing snapped on.
+   * It is 0 on an axis nothing snapped on, and on an axis the handle drags no edge of.
    */
   readonly delta: IPoint;
 
