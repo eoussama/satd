@@ -6,9 +6,11 @@ import { describe, expect, it } from "vitest";
 import { EAlignment } from "../../src/enums/alignment.enum.ts";
 import { EFont } from "../../src/enums/font.enum.ts";
 import { EIssueCode } from "../../src/enums/issue-code.enum.ts";
+import { EScope } from "../../src/enums/scope.enum.ts";
 import { ESeverity } from "../../src/enums/severity.enum.ts";
+import { createDocument } from "../../src/helpers/document.helper.ts";
 import { createTextDraw } from "../../src/helpers/textdraw.helper.ts";
-import { validateTextDraw } from "../../src/helpers/validation.helper.ts";
+import { validateDocument, validateTextDraw } from "../../src/helpers/validation.helper.ts";
 
 
 
@@ -33,6 +35,19 @@ const KEY_TOKEN = "~k~~PED_SPRINT~";
  */
 function make(init: Partial<TTextDrawInit> = {}): ITextDraw {
   return createTextDraw({ id: "a", name: "gTest", ...init });
+}
+
+/**
+ * @description
+ * Create as many TextDraws as asked, each with an id and a name of its own
+ *
+ * @param count - How many TextDraws to create
+ * @param prefix - What the ids and names start with, to keep two lists apart
+ * @param init - Whatever differs from the defaults, in all of them
+ * @returns The TextDraws
+ */
+function makeMany(count: number, prefix: string, init: Partial<TTextDrawInit> = {}): Array<ITextDraw> {
+  return Array.from({ length: count }, (_, index) => make({ ...init, id: `${prefix}${index}`, name: `g${prefix}${index}` }));
 }
 
 /**
@@ -489,6 +504,164 @@ describe("validateTextDraw", () => {
         "The model of the preview is 32768, and the game keeps a whole number from -32768 to 32767.",
         "The first vehicle color is -32769, and the game keeps a whole number from -32768 to 32767.",
         "The second vehicle color is 40000, and the game keeps a whole number from -32768 to 32767.",
+      ]);
+    });
+  });
+});
+
+describe("validateDocument", () => {
+  it("should find nothing wrong with an empty document", () => {
+    expect(validateDocument(createDocument({ name: "Empty" }))).toEqual([]);
+  });
+
+  it("should find nothing wrong with TextDraws the game takes as they are", () => {
+    const document = createDocument({ name: "Speedometer", textdraws: makeMany(3, "a") });
+
+    expect(validateDocument(document)).toEqual([]);
+  });
+
+  it("should tell the issues with each TextDraw, in the order of the document", () => {
+    const document = createDocument({
+      name: "Speedometer",
+      textdraws: [
+        make({ id: "a", name: "gFirst", text: "100~" }),
+        make({ id: "b", name: "gSecond" }),
+        make({ id: "c", name: "gThird", font: EFont.SPRITE, text: "radar", shadow: 300 }),
+      ],
+    });
+
+    expect(validateDocument(document).map(issue => [issue.textdrawId, issue.code])).toEqual([
+      ["a", EIssueCode.UNMATCHED_TILDE],
+      ["c", EIssueCode.SPRITE_WITHOUT_COLON],
+      ["c", EIssueCode.NUMBER_OUT_OF_RANGE],
+    ]);
+  });
+
+  describe("ids and names", () => {
+    it("should refuse an id that a TextDraw before it has", () => {
+      const document = createDocument({
+        name: "Speedometer",
+        textdraws: [make({ id: "a", name: "gFirst" }), make({ id: "b", name: "gSecond" }), make({ id: "a", name: "gThird" })],
+      });
+
+      expect(validateDocument(document)).toEqual([{
+        code: EIssueCode.DUPLICATE_ID,
+        severity: ESeverity.ERROR,
+        textdrawId: "a",
+        message: "A TextDraw before it has the same id, so the editor cannot tell the two apart.",
+      }]);
+    });
+
+    it("should refuse a name that a TextDraw before it has, whatever their scopes", () => {
+      const document = createDocument({
+        name: "Speedometer",
+        textdraws: [make({ id: "a", name: "gSpeed" }), make({ id: "b", name: "gSpeed", scope: EScope.PLAYER })],
+      });
+
+      expect(validateDocument(document)).toEqual([{
+        code: EIssueCode.DUPLICATE_NAME,
+        severity: ESeverity.ERROR,
+        textdrawId: "b",
+        message: "A TextDraw before it is named gSpeed too, so the two would be exported as one Pawn variable.",
+      }]);
+    });
+
+    it("should tell every TextDraw after the first that has the same id or name", () => {
+      const document = createDocument({
+        name: "Speedometer",
+        textdraws: [make({ id: "a", name: "gSpeed" }), make({ id: "a", name: "gSpeed" }), make({ id: "a", name: "gSpeed" })],
+      });
+
+      expect(codesOf(validateDocument(document))).toEqual([
+        EIssueCode.DUPLICATE_ID,
+        EIssueCode.DUPLICATE_NAME,
+        EIssueCode.DUPLICATE_ID,
+        EIssueCode.DUPLICATE_NAME,
+      ]);
+    });
+
+    it("should tell names apart by their case, as Pawn does", () => {
+      const document = createDocument({
+        name: "Speedometer",
+        textdraws: [make({ id: "a", name: "gSpeed" }), make({ id: "b", name: "gspeed" })],
+      });
+
+      expect(validateDocument(document)).toEqual([]);
+    });
+  });
+
+  describe("how many TextDraws there are", () => {
+    it("should take 2048 global TextDraws and 256 per-player ones together", () => {
+      const document = createDocument({
+        name: "Full",
+        textdraws: [...makeMany(2048, "a"), ...makeMany(256, "b", { scope: EScope.PLAYER })],
+      });
+
+      expect(validateDocument(document)).toEqual([]);
+    });
+
+    it("should refuse 2049 global TextDraws", () => {
+      const document = createDocument({ name: "Full", textdraws: makeMany(2049, "a") });
+
+      expect(validateDocument(document)).toEqual([{
+        code: EIssueCode.TOO_MANY_GLOBAL_TEXTDRAWS,
+        severity: ESeverity.ERROR,
+        textdrawId: null,
+        message: "There are 2049 global TextDraws, and a server creates 2048 at most.",
+      }]);
+    });
+
+    it("should refuse 257 per-player TextDraws", () => {
+      const document = createDocument({ name: "Full", textdraws: makeMany(257, "a", { scope: EScope.PLAYER }) });
+
+      expect(validateDocument(document)).toEqual([{
+        code: EIssueCode.TOO_MANY_PLAYER_TEXTDRAWS,
+        severity: ESeverity.ERROR,
+        textdrawId: null,
+        message: "There are 257 per-player TextDraws, and a server creates 256 for one player at most.",
+      }]);
+    });
+
+    it("should take 200 sprites and model previews together", () => {
+      const document = createDocument({
+        name: "Icons",
+        textdraws: [
+          ...makeMany(100, "a", { font: EFont.SPRITE, text: "hud:radar_impound" }),
+          ...makeMany(100, "b", { font: EFont.PREVIEW, scope: EScope.PLAYER }),
+          ...makeMany(50, "c"),
+        ],
+      });
+
+      expect(validateDocument(document)).toEqual([]);
+    });
+
+    it("should warn about 201 sprites and model previews together", () => {
+      const document = createDocument({
+        name: "Icons",
+        textdraws: [
+          ...makeMany(100, "a", { font: EFont.SPRITE, text: "hud:radar_impound" }),
+          ...makeMany(101, "b", { font: EFont.PREVIEW, scope: EScope.PLAYER }),
+        ],
+      });
+
+      expect(validateDocument(document)).toEqual([{
+        code: EIssueCode.TOO_MANY_TEXTURES,
+        severity: ESeverity.WARNING,
+        textdrawId: null,
+        message: "There are 201 sprites and model previews, and the game holds 200 textures at once, so it cannot draw them all while they are all shown.",
+      }]);
+    });
+
+    it("should tell what there is too much of after what is wrong with the TextDraws", () => {
+      const document = createDocument({
+        name: "Full",
+        textdraws: [...makeMany(2048, "a"), make({ id: "a0", name: "gLast", text: "" })],
+      });
+
+      expect(validateDocument(document).map(issue => [issue.textdrawId, issue.code])).toEqual([
+        ["a0", EIssueCode.EMPTY_TEXT],
+        ["a0", EIssueCode.DUPLICATE_ID],
+        [null, EIssueCode.TOO_MANY_GLOBAL_TEXTDRAWS],
       ]);
     });
   });

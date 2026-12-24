@@ -109,6 +109,39 @@ export const EIssueCode = {
    * The game keeps the bits that fit, which make another number.
    */
   NUMBER_OUT_OF_RANGE: "number-out-of-range",
+
+  /**
+   * @description
+   * A TextDraw has the id of one before it in the document, so the editor cannot tell the two apart.
+   */
+  DUPLICATE_ID: "duplicate-id",
+
+  /**
+   * @description
+   * A TextDraw has the name of one before it in the document, so the two would be exported as one Pawn variable.
+   */
+  DUPLICATE_NAME: "duplicate-name",
+
+  /**
+   * @description
+   * A document has more than 2048 global TextDraws.
+   * The server creates no more than that.
+   */
+  TOO_MANY_GLOBAL_TEXTDRAWS: "too-many-global-textdraws",
+
+  /**
+   * @description
+   * A document has more than 256 per-player TextDraws.
+   * The server creates no more than that for one player.
+   */
+  TOO_MANY_PLAYER_TEXTDRAWS: "too-many-player-textdraws",
+
+  /**
+   * @description
+   * A document has more than 200 sprites and model previews together.
+   * The game holds no more textures than that at once, so it cannot draw them all while they are all shown.
+   */
+  TOO_MANY_TEXTURES: "too-many-textures",
 } as const;
 
 export type TIssueCode = (typeof EIssueCode)[keyof typeof EIssueCode];

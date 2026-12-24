@@ -1,10 +1,19 @@
 import type { TNullable } from "@eoussama/core";
 
 import type { TIssueCode, TSeverity } from "../enums/index.ts";
-import type { IIssue, ITextDraw } from "../types/index.ts";
+import type { IDocument, IIssue, ITextDraw } from "../types/index.ts";
 
-import { MAX_KEY_TOKEN_TEXT_LENGTH, MAX_SPRITE_LIBRARY_LENGTH, MAX_SPRITE_TEXT_LENGTH, MAX_TEXT_LENGTH, MAX_TILDE_CODE_LENGTH } from "../consts/index.ts";
-import { EAlignment, EIssueCode, ESeverity } from "../enums/index.ts";
+import {
+  MAX_GLOBAL_TEXTDRAWS,
+  MAX_KEY_TOKEN_TEXT_LENGTH,
+  MAX_PLAYER_TEXTDRAWS,
+  MAX_SPRITE_LIBRARY_LENGTH,
+  MAX_SPRITE_TEXT_LENGTH,
+  MAX_TEXT_LENGTH,
+  MAX_TEXTURES,
+  MAX_TILDE_CODE_LENGTH,
+} from "../consts/index.ts";
+import { EAlignment, EIssueCode, EScope, ESeverity } from "../enums/index.ts";
 import { isPreviewFont, isSpriteFont, isTextFont } from "./font.helper.ts";
 
 
@@ -29,6 +38,11 @@ const SEVERITIES: Record<TIssueCode, TSeverity> = {
   [EIssueCode.NON_FINITE_NUMBER]: ESeverity.ERROR,
   [EIssueCode.INVALID_COLOR]: ESeverity.ERROR,
   [EIssueCode.NUMBER_OUT_OF_RANGE]: ESeverity.WARNING,
+  [EIssueCode.DUPLICATE_ID]: ESeverity.ERROR,
+  [EIssueCode.DUPLICATE_NAME]: ESeverity.ERROR,
+  [EIssueCode.TOO_MANY_GLOBAL_TEXTDRAWS]: ESeverity.ERROR,
+  [EIssueCode.TOO_MANY_PLAYER_TEXTDRAWS]: ESeverity.ERROR,
+  [EIssueCode.TOO_MANY_TEXTURES]: ESeverity.WARNING,
 };
 
 /**
@@ -267,5 +281,81 @@ export function validateTextDraw(textdraw: ITextDraw): Array<IIssue> {
     ...validateSprite(textdraw),
     ...validateClick(textdraw),
     ...validateNumbers(textdraw),
+  ];
+}
+
+/**
+ * @description
+ * Check that every TextDraw of a document has an id and a name of its own.
+ * The first to have one keeps it, and each one after it that has it too is an issue.
+ *
+ * @param textdraws - The TextDraws of the document
+ * @returns The issues with ids and names that come twice
+ */
+function validateDuplicates(textdraws: ReadonlyArray<ITextDraw>): Array<IIssue> {
+  const ids = new Set<string>();
+  const names = new Set<string>();
+  const issues: Array<IIssue> = [];
+
+  for (const { id, name } of textdraws) {
+    if (ids.has(id)) {
+      issues.push(toIssue(id, EIssueCode.DUPLICATE_ID, "A TextDraw before it has the same id, so the editor cannot tell the two apart."));
+    }
+
+    if (names.has(name)) {
+      issues.push(toIssue(id, EIssueCode.DUPLICATE_NAME, `A TextDraw before it is named ${name} too, so the two would be exported as one Pawn variable.`));
+    }
+
+    ids.add(id);
+    names.add(name);
+  }
+
+  return issues;
+}
+
+/**
+ * @description
+ * Check that a document has no more TextDraws than a server creates, and no more sprites and
+ * model previews than the game holds textures for
+ *
+ * @param textdraws - The TextDraws of the document
+ * @returns The issues with how many TextDraws there are
+ */
+function validateCounts(textdraws: ReadonlyArray<ITextDraw>): Array<IIssue> {
+  const globals = textdraws.filter(textdraw => textdraw.scope === EScope.GLOBAL).length;
+  const players = textdraws.length - globals;
+  const textures = textdraws.filter(textdraw => !isTextFont(textdraw.font)).length;
+  const issues: Array<IIssue> = [];
+
+  if (globals > MAX_GLOBAL_TEXTDRAWS) {
+    issues.push(toIssue(null, EIssueCode.TOO_MANY_GLOBAL_TEXTDRAWS, `There are ${globals} global TextDraws, and a server creates ${MAX_GLOBAL_TEXTDRAWS} at most.`));
+  }
+
+  if (players > MAX_PLAYER_TEXTDRAWS) {
+    issues.push(toIssue(null, EIssueCode.TOO_MANY_PLAYER_TEXTDRAWS, `There are ${players} per-player TextDraws, and a server creates ${MAX_PLAYER_TEXTDRAWS} for one player at most.`));
+  }
+
+  if (textures > MAX_TEXTURES) {
+    issues.push(toIssue(null, EIssueCode.TOO_MANY_TEXTURES, `There are ${textures} sprites and model previews, and the game holds ${MAX_TEXTURES} textures at once, so it cannot draw them all while they are all shown.`));
+  }
+
+  return issues;
+}
+
+/**
+ * @description
+ * List what the game or the server would refuse, drop or distort in a document: the issues with each of its
+ * TextDraws in turn, then ids and names that come twice, then what there is too much of.
+ *
+ * @param document - The document to check
+ * @returns The issues with the document, none if the game takes it as it is
+ */
+export function validateDocument(document: IDocument): Array<IIssue> {
+  const { textdraws } = document;
+
+  return [
+    ...textdraws.flatMap(textdraw => validateTextDraw(textdraw)),
+    ...validateDuplicates(textdraws),
+    ...validateCounts(textdraws),
   ];
 }
