@@ -83,7 +83,7 @@ Selection is per player and takes no handle: `SelectTextDraw(playerid, hovercolo
 
 Constants: `MAX_TEXT_DRAWS (2048)`, `MAX_PLAYER_TEXT_DRAWS (256)`, `INVALID_TEXT_DRAW (0xFFFF)`, `TEXT_DRAW_FONT_SPRITE_DRAW 4` and `TEXT_DRAW_FONT_MODEL_PREVIEW 5`. None is tagged, so scripts write `Text:INVALID_TEXT_DRAW` and `PlayerText:INVALID_TEXT_DRAW`. There are no names for fonts 0 to 3 and none for the alignments.
 
-SA-MP 0.3.7 has no native that reads a property back and none that moves a TextDraw. The YSF plugin adds both; a script that calls `TextDrawGetAlignment` or `TextDrawSetPos` on SA-MP depends on it. open.mp later took the plugin's names with one exception: what YSF calls `TextDrawGetFontSize` and `PlayerTextDrawGetFontSize` is `...GetTextSize` on open.mp. The copy of the YSF include read for this is from 2014 and has no `TextDrawSetStringForPlayer`.
+SA-MP 0.3.7 has no native that reads a property back and none that moves a TextDraw. The YSF plugin adds both; a script that calls `TextDrawGetAlignment` or `TextDrawSetPos` on SA-MP depends on it. open.mp later took the plugin's names. The copy of the YSF include read for this, from a repository last changed in 2014, differs in two places: it has no `TextDrawSetStringForPlayer`, and where open.mp has `...GetTextSize` it declares `...GetFontSize`, with the same parameters. That the two are the same getter is read from the declaration alone; the plugin's source was not.
 
 ### open.mp
 
