@@ -1,0 +1,19 @@
+{
+  "name": "@satd/keymap",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Keyboard shortcuts the user can change: what one is, how a key press makes one, and which command it runs",
+  "license": "MIT",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@eoussama/core": "^0.1.2"
+  }
+}
