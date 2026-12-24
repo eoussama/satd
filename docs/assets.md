@@ -12,6 +12,7 @@ Every statement was checked against the source it names in [Sources](#sources), 
 - [Texture dictionaries (TXD)](#texture-dictionaries-txd)
 - [models/fonts.txd](#modelsfontstxd)
 - [Sprite libraries](#sprite-libraries)
+- [Models](#models)
 - [Sources](#sources)
 
 ## data/fonts.dat
@@ -377,6 +378,63 @@ A server that offers custom models hands its players a DFF and a TXD for each. A
 
 The client keeps what it downloads in `Documents\GTA San Andreas User Files\SAMP\cache`, in a folder for each server and under names made from checksums, so a file cannot be found there by its model number. The editor asks the user for the TXD, which they have because they made it or run the server, and for the model number it stands for. Everything else is the ordinary TXD path, including DXT5 and palettes, which is where such formats turn up.
 
+## Models
+
+A model preview is a small 3D rendering of a skin, a vehicle or an object. It is the last thing the editor will draw from real data, and this section only fixes what it will need.
+
+### What a preview needs
+
+| Input                                        | Where it comes from                                                                                                                                |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The model's shape                            | A DFF file, RenderWare's model format, built from the same chunks as a TXD                                                                         |
+| Its textures                                 | The TXD the model is registered with                                                                                                               |
+| Which DFF and TXD an id means                | The definition files (`.ide`) that `data/gta.dat` lists                                                                                            |
+| Whether it is a skin, a vehicle or an object | The same definition files. The three are placed in front of the camera differently                                                                 |
+| The bounding sphere's radius                 | The model's collision data. The camera distance of a vehicle or an object depends on it; a skin has a fixed distance                               |
+| The bounding sphere's center                 | The same, for objects only                                                                                                                         |
+| A vehicle's two colors                       | `data/carcols.dat` for the palette; the parts to paint are the materials colored (60, 255, 0) for the first color and (255, 0, 175) for the second |
+
+Two of these are easy to miss. A vehicle's collision data is inside its DFF, so a vehicle needs nothing more; an object's is in a separate collision file inside the archive. And the client repaints a vehicle only when neither preview color is -1, so the editor should make the user choose both.
+
+### Where the files are
+
+Models and their textures are packed in archives: `models/gta3.img` for almost everything, `models/gta_int.img` for interiors, and, as another tool reads them, `SAMP/SAMP.img` for the objects SA-MP adds, numbered from 18631.
+
+An archive of this version starts with the four characters `VER2` and a uint32 count of entries. Each entry is 32 bytes:
+
+| Offset | Size | Field                                           |
+| ------ | ---- | ----------------------------------------------- |
+| 0      | 4    | Where the file starts, in sectors of 2048 bytes |
+| 4      | 2    | Its length in sectors                           |
+| 6      | 2    | Its length in the archive, 0 in practice        |
+| 8      | 24   | Its name with extension, ended by a zero byte   |
+
+The archive is far too large to read whole. The browser reads the directory, then one file at a time by slicing the archive at the entry's offset, which costs nothing for the part not read.
+
+### Sizes
+
+| What                                   | Size                                                      |
+| -------------------------------------- | --------------------------------------------------------- |
+| `models/gta3.img`                      | 937,680,896 bytes in the copy examined                    |
+| One model file, in a sample of 143     | Median 180,224 bytes, from 6,144 to 280,576               |
+| All model textures, by one catalog     | 3,456 dictionaries, 32,216 textures, 1,002,513,984 pixels |
+| The same as uncompressed pixels        | 3.7 GiB                                                   |
+| Models in that catalog                 | 11,336 objects, 312 skins, 212 vehicles                   |
+| The picture a preview is rendered into | 256 by 256, so 262,144 bytes                              |
+
+Nothing of this can be loaded ahead of need. A preview loads one model and one dictionary when it is first drawn and renders again only when its model, rotation, zoom or colors change.
+
+### What is deferred
+
+All of it, until fonts and sprites are done:
+
+- The DFF parser, the definition files, the collision files and the archive reader.
+- The camera, whose numbers are known from the client but have not been checked against screenshots of the game.
+- The pose of a skin, which the client takes from an animation and not from the model's rest pose.
+- The paint of vehicles.
+
+Until then a preview is drawn as its rectangle, filled with its background color and labeled with its model number, which is exact for layout.
+
 ## Sources
 
 The files were read from clones and copies made on 24 December 2026. The game files themselves were read where they lay and are not in this repository.
@@ -397,6 +455,7 @@ Other readers of the same files, used as cross-checks:
 - [DepsCian/RWKit](https://github.com/DepsCian/RWKit/tree/778942f882d407a7e79d207b7dc13cb59db1ae12) at `778942f`: `src/txd/parser.ts`, `src/txd/texture-decoder.ts`, `src/codecs/formats.ts` (header fields, flags, platforms 8 and 9, palettes), `src/codecs/dxt.ts` (DXT5, and the rule that DXT3 and DXT5 always use four colors). Licensed GPL-3.0; read for the layout, not used.
 - [xarutadas/pawn-playground](https://github.com/xarutadas/pawn-playground/tree/93a6b64634543d9c99bc333b442dcce509800869) at `93a6b64`: `tools/sprites.mjs` (which files it reads, and that it merges installs), `web/sprites` (the pictures the DXT decoding was compared with).
 - [AmyrAhmady/openmp-models](https://github.com/AmyrAhmady/openmp-models/tree/84e60aa2e79946dcff79f654c7f691fed0b4aca1) at `84e60aa`: `data/source/catalogs` (the catalog of model textures and the counts of models).
+- [Fiki-io/textdraw-samp-mobile](https://github.com/Fiki-io/textdraw-samp-mobile/tree/a61a90a343bef6200db5ca5f92c4aa39a0588a7e) at `a61a90a`: the 143 model files whose sizes are quoted.
 
 The sprites and their documentation:
 
