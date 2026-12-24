@@ -1,0 +1,32 @@
+/**
+ * @description
+ * What can be wrong with a game file or with a texture, each named after what it lacks
+ */
+export const EAssetErrorCode = {
+  /**
+   * @description
+   * The bytes end before something of a known size does, such as a header or the pixels of a level
+   */
+  TRUNCATED: "truncated",
+
+  /**
+   * @description
+   * A size the bytes hold reaches beyond what holds it, as when a chunk says it is longer than the chunk it is in
+   */
+  OVERRUN: "overrun",
+
+  /**
+   * @description
+   * A chunk that has to be there is not
+   */
+  MISSING_CHUNK: "missing-chunk",
+
+  /**
+   * @description
+   * A chunk was written by a RenderWare newer than the game's own, 3.6.0.3.
+   * The game refuses it.
+   */
+  UNSUPPORTED_VERSION: "unsupported-version",
+} as const;
+
+export type TAssetErrorCode = (typeof EAssetErrorCode)[keyof typeof EAssetErrorCode];
