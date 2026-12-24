@@ -10,12 +10,13 @@ The client has almost no drawing code of its own. For a TextDraw that shows text
 
 Read them in this order. Each part stands on the ones before it.
 
-| Part                                                 | What it covers                                                                             |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| [The canvas](rendering/canvas.md)                    | The 640 by 448 units, how they map to pixels, and what is in pixels instead                |
-| [One primitive, many looks](rendering/properties.md) | The values of a TextDraw, which kind of TextDraw reads which, and the defaults             |
-| [Text](rendering/text.md)                            | The font state, the two glyph sheets, and how a byte becomes a glyph and a step of the pen |
-| [Sources](rendering/sources.md)                      | Where each rule was read, and how far each source can be trusted                           |
+| Part                                                 | What it covers                                                                                       |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| [The canvas](rendering/canvas.md)                    | The 640 by 448 units, how they map to pixels, and what is in pixels instead                          |
+| [One primitive, many looks](rendering/properties.md) | The values of a TextDraw, which kind of TextDraw reads which, and the defaults                       |
+| [Text](rendering/text.md)                            | The font state, the two glyph sheets, and how a byte becomes a glyph and a step of the pen           |
+| [Line breaking and alignment](rendering/layout.md)   | How a string is broken into lines, where each line is drawn, and the three meanings of the text size |
+| [Sources](rendering/sources.md)                      | Where each rule was read, and how far each source can be trusted                                     |
 
 ## Notation
 
