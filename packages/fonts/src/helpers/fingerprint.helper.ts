@@ -37,16 +37,19 @@ export function getFontFingerprint(table: IFontTable): IFontFingerprint {
 
 /**
  * @description
- * Check if a table has a given fingerprint
+ * Check if font data has a given pair of fingerprints, one for each of its tables.
+ * Both the sum and the hash of both tables have to be the ones given.
  *
- * @param table - The table to check
- * @param fingerprint - The fingerprint it should have
- * @returns True if the table has that sum and that hash, false otherwise
+ * @param data - The font data to check
+ * @param fingerprints - The fingerprints its two tables should have, each under the number of its table
+ * @returns True if both tables have their fingerprint, false otherwise
  */
-function hasFingerprint(table: IFontTable, fingerprint: IFontFingerprint): boolean {
-  const { sum, hash } = getFontFingerprint(table);
+export function hasFontFingerprints(data: IFontData, fingerprints: readonly [IFontFingerprint, IFontFingerprint]): boolean {
+  return Object.values(EFontTable).every((table) => {
+    const { sum, hash } = getFontFingerprint(data.tables[table]);
 
-  return sum === fingerprint.sum && hash === fingerprint.hash;
+    return sum === fingerprints[table].sum && hash === fingerprints[table].hash;
+  });
 }
 
 /**
@@ -59,5 +62,5 @@ function hasFingerprint(table: IFontTable, fingerprint: IFontFingerprint): boole
  * @returns True if both tables are the stock ones, false otherwise
  */
 export function isStockFontData(data: IFontData): boolean {
-  return Object.values(EFontTable).every(table => hasFingerprint(data.tables[table], STOCK_FONT_FINGERPRINTS[table]));
+  return hasFontFingerprints(data, STOCK_FONT_FINGERPRINTS);
 }

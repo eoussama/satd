@@ -3,7 +3,7 @@ import type { IFontData, IFontTable } from "../../src/types/font-data.type.ts";
 import { describe, expect, it } from "vitest";
 
 import { STOCK_FONT_FINGERPRINTS } from "../../src/consts/stock.const.ts";
-import { getFontFingerprint, isStockFontData } from "../../src/helpers/fingerprint.helper.ts";
+import { getFontFingerprint, hasFontFingerprints, isStockFontData } from "../../src/helpers/fingerprint.helper.ts";
 
 
 
@@ -88,6 +88,33 @@ describe("getFontFingerprint", () => {
     const traded = { ...TABLE, unproportional: TABLE.replacementSpace, replacementSpace: TABLE.unproportional };
 
     expect(getFontFingerprint(traded).hash).not.toBe(getFontFingerprint(TABLE).hash);
+  });
+});
+
+describe("hasFontFingerprints", () => {
+  const other: IFontTable = { ...TABLE, unproportional: 29 };
+  const data: IFontData = { tables: [TABLE, other] };
+
+  it("should return true for font data whose two tables have the fingerprints given", () => {
+    expect(hasFontFingerprints(data, [getFontFingerprint(TABLE), getFontFingerprint(other)])).toBe(true);
+  });
+
+  it("should return false when only one of the two tables has its fingerprint", () => {
+    expect(hasFontFingerprints(data, [getFontFingerprint(TABLE), getFontFingerprint(TABLE)])).toBe(false);
+    expect(hasFontFingerprints(data, [getFontFingerprint(other), getFontFingerprint(other)])).toBe(false);
+  });
+
+  it("should return false when the two tables have each other's fingerprint", () => {
+    expect(hasFontFingerprints(data, [getFontFingerprint(other), getFontFingerprint(TABLE)])).toBe(false);
+  });
+
+  it("should return false when a table has the sum given and another hash, or the hash and another sum", () => {
+    const { sum, hash } = getFontFingerprint(TABLE);
+    const same: IFontData = { tables: [TABLE, TABLE] };
+
+    expect(hasFontFingerprints(same, [{ sum, hash }, { sum, hash: hash + 1 }])).toBe(false);
+    expect(hasFontFingerprints(same, [{ sum, hash }, { sum: sum + 1, hash }])).toBe(false);
+    expect(hasFontFingerprints(same, [{ sum, hash }, { sum, hash }])).toBe(true);
   });
 });
 

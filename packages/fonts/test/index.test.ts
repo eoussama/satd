@@ -141,6 +141,7 @@ describe("the fonts", () => {
       "getGlyph",
       "getGlyphQuad",
       "getGlyphWidth",
+      "hasFontFingerprints",
       "hasGlyph",
       "isStockFontData",
       "parseFontData",
