@@ -314,6 +314,11 @@ describe("readShortcut", () => {
       expect(read(press(";", "KeyZ", { ctrlKey: true }), EPlatform.OTHER)).toBe("mod+;");
     });
 
+    it("should read such a symbol on a layout without the letter too, which nothing tells from one that has it elsewhere", () => {
+      expect(read(press("~", "KeyZ", { ctrlKey: true, shiftKey: true }), EPlatform.OTHER)).toBe("mod+~");
+      expect(read(press("ئ", "KeyZ", { ctrlKey: true }), EPlatform.OTHER)).toBe("mod+z");
+    });
+
     it("should read the symbols the numpad types", () => {
       expect(read(press("*", "NumpadMultiply"), EPlatform.OTHER)).toBe("*");
       expect(read(press("/", "NumpadDivide"), EPlatform.OTHER)).toBe("/");

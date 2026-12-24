@@ -143,6 +143,8 @@ function readKey(press: IKeyPress, option: boolean): TNullable<string> {
  * Nor can the letter a layout has on a key be told while Option is held on Apple's platforms.
  * There alt with a letter is pressed on the key a US keyboard has the letter on,
  * which is another key for a, q, z, w and m on a French keyboard, and for y and z on a German one.
+ * A layout without the letters from a to z may still type a symbol with a key a US keyboard has a letter on,
+ * as an Arabic one types ~ with Shift and the key of z. The press is read as the symbol, so mod+shift+z has no press there.
  *
  * @param press - The key press, which a browser's keyboard event is
  * @param platform - The kind of platform the key is pressed on
