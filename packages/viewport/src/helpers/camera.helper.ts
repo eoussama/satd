@@ -1,4 +1,4 @@
-import type { ICamera, IPoint, TCameraInit } from "../types/index.ts";
+import type { ICamera, IPoint, TCameraInit, TPixelRatio } from "../types/index.ts";
 
 import { DEFAULT_CAMERA } from "../consts/index.ts";
 import { toFinite } from "./number.helper.ts";
@@ -106,4 +106,27 @@ export function zoomIn(camera: ICamera, anchor: IPoint): ICamera {
  */
 export function zoomOut(camera: ICamera, anchor: IPoint): ICamera {
   return zoomTo(camera, toPreviousZoomStop(camera.zoom), anchor);
+}
+
+/**
+ * @description
+ * Move the camera by half a device pixel at most, so that the world's origin lands on the corner of a device pixel.
+ * When a world unit takes a whole number of device pixels, every whole world unit then lands on one,
+ * and what is drawn pixel for pixel stays crisp.
+ * Snap the camera a frame is drawn with and keep the one that pans and zooms as it is,
+ * since a pan of less than half a device pixel is lost to the snap.
+ *
+ * @param camera - The camera to snap
+ * @param pixelRatio - How many device pixels a screen pixel takes
+ * @returns The snapped camera
+ */
+export function snapCamera(camera: ICamera, pixelRatio: TPixelRatio): ICamera {
+  const zoom = clampZoom(camera.zoom);
+  const scale = zoom * (pixelRatio > 0 ? pixelRatio : 1);
+
+  return {
+    x: toFinite(Math.round(camera.x * scale) / scale),
+    y: toFinite(Math.round(camera.y * scale) / scale),
+    zoom,
+  };
 }

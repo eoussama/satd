@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { DEFAULT_CAMERA } from "../../src/consts/camera.const.ts";
 import { ZOOM_MAX, ZOOM_MIN, ZOOM_STOPS } from "../../src/consts/zoom.const.ts";
-import { createCamera, panBy, zoomBy, zoomIn, zoomOut, zoomTo } from "../../src/helpers/camera.helper.ts";
+import { createCamera, panBy, snapCamera, zoomBy, zoomIn, zoomOut, zoomTo } from "../../src/helpers/camera.helper.ts";
 import { screenToWorld, worldToScreen } from "../../src/helpers/projection.helper.ts";
 
 
@@ -388,5 +388,89 @@ describe("zoomOut", () => {
       expect(back.y).toBeCloseTo(camera.y, 9);
       expect(back.zoom).toBe(camera.zoom);
     }
+  });
+});
+
+describe("snapCamera", () => {
+  it("should round the camera to whole world units when one takes one device pixel", () => {
+    expect(snapCamera({ x: 10.4, y: -3.6, zoom: 1 }, 1)).toEqual({ x: 10, y: -4, zoom: 1 });
+  });
+
+  it("should round the camera to the parts of a world unit that device pixels cut it into", () => {
+    expect(snapCamera({ x: 10.3, y: -3.6, zoom: 2 }, 1)).toEqual({ x: 10.5, y: -3.5, zoom: 2 });
+    expect(snapCamera({ x: 10.3, y: -3.6, zoom: 1 }, 2)).toEqual({ x: 10.5, y: -3.5, zoom: 1 });
+    expect(snapCamera({ x: 10.3, y: -3.6, zoom: 2 }, 2)).toEqual({ x: 10.25, y: -3.5, zoom: 2 });
+    expect(snapCamera({ x: 10.3, y: -3.6, zoom: 4 }, 1.25)).toEqual({ x: 10.4, y: -3.6, zoom: 4 });
+  });
+
+  it("should round the camera to whole world units or more when a device pixel takes several of them", () => {
+    expect(snapCamera({ x: 10.3, y: -3.6, zoom: 0.5 }, 1)).toEqual({ x: 10, y: -4, zoom: 0.5 });
+    expect(snapCamera({ x: 13, y: -3.6, zoom: 0.25 }, 2)).toEqual({ x: 14, y: -4, zoom: 0.25 });
+  });
+
+  it("should land every whole world unit on a device pixel when a world unit takes a whole number of them", () => {
+    for (const [zoom, pixelRatio] of [[1, 1], [3, 1], [1, 2], [2, 1.5], [4, 1.25], [0.5, 2], [ZOOM_MAX, 3]] as const) {
+      for (const start of CAMERAS) {
+        const camera = snapCamera({ ...start, zoom }, pixelRatio);
+
+        for (const unit of [-7, 0, 1, 640]) {
+          const place = worldToScreen(camera, { x: Math.round(camera.x) + unit, y: Math.round(camera.y) + unit });
+
+          expect(place.x * pixelRatio).toBeCloseTo(Math.round(place.x * pixelRatio), 6);
+          expect(place.y * pixelRatio).toBeCloseTo(Math.round(place.y * pixelRatio), 6);
+        }
+      }
+    }
+  });
+
+  it("should move what is shown by half a device pixel at most", () => {
+    for (const pixelRatio of [1, 1.25, 1.5, 2, 3]) {
+      for (const camera of CAMERAS) {
+        const before = worldToScreen(camera, { x: 0, y: 0 });
+        const after = worldToScreen(snapCamera(camera, pixelRatio), { x: 0, y: 0 });
+
+        expect(Math.abs(after.x - before.x) * pixelRatio).toBeLessThanOrEqual(0.5 + 1e-6);
+        expect(Math.abs(after.y - before.y) * pixelRatio).toBeLessThanOrEqual(0.5 + 1e-6);
+      }
+    }
+  });
+
+  it("should leave a camera that is already snapped as it is", () => {
+    for (const pixelRatio of [1, 1.25, 1.5, 2, 3]) {
+      for (const camera of CAMERAS) {
+        const snapped = snapCamera(camera, pixelRatio);
+
+        expect(snapCamera(snapped, pixelRatio)).toEqual(snapped);
+      }
+    }
+  });
+
+  it("should keep the zoom, and bring one outside the limits into them", () => {
+    expect(snapCamera({ x: 0, y: 0, zoom: 1.37 }, 2).zoom).toBe(1.37);
+    expect(snapCamera({ x: 0.3, y: 0.3, zoom: 0 }, 1)).toEqual({ x: 0, y: 0, zoom: ZOOM_MIN });
+    expect(snapCamera({ x: 0.3, y: 0.3, zoom: 1000 }, 1)).toEqual({ x: 0.296875, y: 0.296875, zoom: ZOOM_MAX });
+  });
+
+  it("should snap a camera just left of or above the origin to the plain zero, not the negative one", () => {
+    const snapped = snapCamera({ x: -0.2, y: -0.4, zoom: 1 }, 1);
+
+    expect(snapped.x).toBe(0);
+    expect(snapped.y).toBe(0);
+  });
+
+  it("should count a pixel ratio that is not above zero as 1", () => {
+    const camera: ICamera = { x: 10.3, y: -3.6, zoom: 2 };
+
+    for (const pixelRatio of [0, -2, Number.NaN]) {
+      expect(snapCamera(camera, pixelRatio)).toEqual(snapCamera(camera, 1));
+    }
+  });
+
+  it("should return a new camera and leave the one it is given alone", () => {
+    const camera: ICamera = Object.freeze({ x: 1, y: 2, zoom: 1 });
+    const snapped = snapCamera(camera, 1);
+
+    expect(snapped).toEqual(camera);
+    expect(snapped).not.toBe(camera);
   });
 });
