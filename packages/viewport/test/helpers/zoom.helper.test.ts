@@ -67,6 +67,13 @@ describe("toNextZoomStop", () => {
     expect(toNextZoomStop(63.99)).toBe(ZOOM_MAX);
   });
 
+  it("should take a zoom for one on a stop up to a millionth below it, and no further", () => {
+    expect(toNextZoomStop(1 - 9e-7)).toBe(1.5);
+    expect(toNextZoomStop(1 - 2e-6)).toBe(1);
+    expect(toNextZoomStop(48 * (1 - 9e-7))).toBe(ZOOM_MAX);
+    expect(toNextZoomStop(48 * (1 - 2e-6))).toBe(48);
+  });
+
   it("should step from 100% for what is not a number", () => {
     expect(toNextZoomStop(Number.NaN)).toBe(1.5);
   });
@@ -108,6 +115,13 @@ describe("toPreviousZoomStop", () => {
   it("should take a zoom that is visibly above a stop for one above it", () => {
     expect(toPreviousZoomStop(1.0001)).toBe(1);
     expect(toPreviousZoomStop(0.0501)).toBe(ZOOM_MIN);
+  });
+
+  it("should take a zoom for one on a stop up to a millionth above it, and no further", () => {
+    expect(toPreviousZoomStop(1 + 9e-7)).toBe(0.75);
+    expect(toPreviousZoomStop(1 + 2e-6)).toBe(1);
+    expect(toPreviousZoomStop(0.1 * (1 + 9e-7))).toBe(ZOOM_MIN);
+    expect(toPreviousZoomStop(0.1 * (1 + 2e-6))).toBe(0.1);
   });
 
   it("should step from 100% for what is not a number", () => {
