@@ -8,14 +8,14 @@ import { clampZoom } from "./zoom.helper.ts";
 /**
  * @description
  * Find the zoom at which a length of the world fills a length of the screen.
- * A length of nothing never fills it, so its zoom has no end, and no room at all is filled at a zoom of zero.
+ * A length of nothing never fills it, so its zoom has no end, and no room is filled at a zoom of zero or less.
  *
  * @param room - The length of the screen to fill, in pixels
  * @param length - The length of the world to fill it with, counted either way
  * @returns The zoom, which the caller brings into the limits
  */
 function toFillingZoom(room: number, length: number): number {
-  return length === 0 ? Number.POSITIVE_INFINITY : Math.max(room, 0) / Math.abs(length);
+  return length === 0 ? Number.POSITIVE_INFINITY : room / Math.abs(length);
 }
 
 /**
