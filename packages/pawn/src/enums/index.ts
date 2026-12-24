@@ -10,4 +10,5 @@ export * from "./setter-policy.enum.ts";
 export * from "./target.enum.ts";
 export * from "./token-kind.enum.ts";
 export * from "./type.enum.ts";
+export * from "./value.enum.ts";
 export * from "./variable-shape.enum.ts";

@@ -1,0 +1,523 @@
+import type { TNullable } from "@eoussama/core";
+
+import type { IPawnNumber, IPawnString, IPawnToken, TPawnConstants, TPawnResult } from "../types/index.ts";
+
+import { PAWN_CONSTANTS } from "../consts/index.ts";
+import { EPawnValue, ETokenKind } from "../enums/index.ts";
+import { cellToFloat, floatToCell, parseCellLiteral } from "./cell.helper.ts";
+import { parseFloatLiteral } from "./float.helper.ts";
+import { parseCharacter, parseString } from "./string.helper.ts";
+
+
+
+/**
+ * @description
+ * The operators that take two values, those that bind the least first, as Pawn ranks them:
+ * the bitwise ones below the shifts, the shifts below the sums, the sums below the products
+ */
+const LEVELS: ReadonlyArray<ReadonlyArray<string>> = [["|"], ["^"], ["&"], ["<<", ">>", ">>>"], ["+", "-"], ["*", "/", "%"]];
+
+/**
+ * @description
+ * An expression on its way to a value: its pieces, how far the reading has come, and what names stand for
+ */
+interface IReading {
+
+  /**
+   * @description
+   * The pieces of the expression
+   */
+  readonly tokens: ReadonlyArray<IPawnToken>;
+
+  /**
+   * @description
+   * The code the pieces are from, which the text of a #define is taken from
+   */
+  readonly source: string;
+
+  /**
+   * @description
+   * The names the code gives values to
+   */
+  readonly constants: TPawnConstants;
+
+  /**
+   * @description
+   * The names being worked out, so that one that stands for itself is not followed forever
+   */
+  readonly open: ReadonlyArray<string>;
+
+  /**
+   * @description
+   * Which piece is read next
+   */
+  position: number;
+}
+
+/**
+ * @description
+ * Make a whole number
+ *
+ * @param value - The number, which is brought into the 32 bits of a cell
+ * @returns The number as a value
+ */
+function toCellValue(value: number): IPawnNumber {
+  return { kind: EPawnValue.CELL, value: value | 0 };
+}
+
+/**
+ * @description
+ * Make a float, or nothing if the number is not one a script can hold
+ *
+ * @param value - The number, which is brought to a float32
+ * @returns The float as a value, or null if it is not finite
+ */
+function toFloatValue(value: number): TNullable<IPawnNumber> {
+  const float = Math.fround(value);
+
+  return Number.isFinite(float) ? { kind: EPawnValue.FLOAT, value: float } : null;
+}
+
+/**
+ * @description
+ * Look at the piece that is read next, without reading it
+ *
+ * @param reading - The expression being read
+ * @param offset - How many pieces further to look
+ * @returns The text of the piece, or an empty text if there is none
+ */
+function peek(reading: IReading, offset: number = 0): string {
+  return reading.tokens[reading.position + offset]?.text ?? "";
+}
+
+/**
+ * @description
+ * Divide a whole number by another the way Pawn does, rounding toward minus infinity,
+ * with a remainder that has the sign of the divisor
+ *
+ * @param left - The number to divide
+ * @param right - The number to divide by, which is not 0
+ * @returns The quotient and the remainder
+ */
+function divide(left: number, right: number): readonly [quotient: number, remainder: number] {
+  const quotient = Math.floor(left / right);
+
+  return [quotient, left - quotient * right];
+}
+
+/**
+ * @description
+ * What each operator between two whole numbers comes to, before it is brought into the 32 bits of a cell
+ */
+const CELL_OPERATORS: Readonly<Record<string, (left: number, right: number) => number>> = {
+  "|": (left, right) => left | right,
+  "^": (left, right) => left ^ right,
+  "&": (left, right) => left & right,
+  "<<": (left, right) => left << right,
+  ">>": (left, right) => left >> right,
+  ">>>": (left, right) => left >>> right,
+  "+": (left, right) => left + right,
+  "-": (left, right) => left - right,
+  "*": (left, right) => Math.imul(left, right),
+  "/": (left, right) => divide(left, right)[0],
+  "%": (left, right) => divide(left, right)[1],
+};
+
+/**
+ * @description
+ * What each operator between two floats comes to. Only the four operators of arithmetic take floats.
+ */
+const FLOAT_OPERATORS: Readonly<Record<string, (left: number, right: number) => number>> = {
+  "+": (left, right) => left + right,
+  "-": (left, right) => left - right,
+  "*": (left, right) => left * right,
+  "/": (left, right) => left / right,
+};
+
+/**
+ * @description
+ * What each operator in front of a whole number comes to
+ */
+const UNARY_OPERATORS: Readonly<Record<string, (value: number) => number>> = {
+  "-": value => -value,
+  "~": value => ~value,
+  "!": value => value === 0 ? 1 : 0,
+};
+
+/**
+ * @description
+ * Work out an operator between two whole numbers, in the 32 bits of a cell
+ *
+ * @param operator - The operator
+ * @param left - The number before it
+ * @param right - The number after it
+ * @returns What it comes to, or null for a division by 0
+ */
+function applyCells(operator: string, left: number, right: number): TNullable<IPawnNumber> {
+  const isDivision = operator === "/" || operator === "%";
+  const result = isDivision && right === 0 ? undefined : CELL_OPERATORS[operator]?.(left, right);
+
+  return result === undefined ? null : toCellValue(result);
+}
+
+/**
+ * @description
+ * Work out an operator between two floats, in float32 as the server's float functions do
+ *
+ * @param operator - The operator
+ * @param left - The float before it
+ * @param right - The float after it
+ * @returns What it comes to, or null for an operator that takes no float or a result that is not finite
+ */
+function applyFloats(operator: string, left: number, right: number): TNullable<IPawnNumber> {
+  const result = FLOAT_OPERATORS[operator]?.(left, right);
+
+  return result === undefined ? null : toFloatValue(result);
+}
+
+/**
+ * @description
+ * Work out an operator between two values.
+ * Two whole numbers stay whole. When either is a float the other is made one, as the float operators of
+ * the standard includes do, and a string takes no operator.
+ *
+ * @param operator - The operator
+ * @param left - The value before it
+ * @param right - The value after it
+ * @returns What it comes to, or null if it cannot be worked out
+ */
+function applyOperator(operator: string, left: TPawnResult, right: TPawnResult): TNullable<TPawnResult> {
+  if (left.kind === EPawnValue.STRING || right.kind === EPawnValue.STRING) {
+    return null;
+  }
+
+  return left.kind === EPawnValue.CELL && right.kind === EPawnValue.CELL
+    ? applyCells(operator, left.value, right.value)
+    : applyFloats(operator, left.value, right.value);
+}
+
+/**
+ * @description
+ * Put a tag on a value. A tag changes no bit: Float: on a whole number gives the float its bits make,
+ * and any other tag on a float gives the whole number its bits make.
+ *
+ * @param tag - The tag, without its colon
+ * @param value - The value to tag
+ * @returns The value under the tag, or null if it is a string
+ */
+function applyTag(tag: string, value: TPawnResult): TNullable<TPawnResult> {
+  if (value.kind === EPawnValue.STRING) {
+    return null;
+  }
+
+  if (tag === "Float") {
+    return value.kind === EPawnValue.FLOAT ? value : { kind: EPawnValue.FLOAT, value: cellToFloat(value.value) };
+  }
+
+  return value.kind === EPawnValue.CELL ? value : toCellValue(floatToCell(value.value));
+}
+
+/**
+ * @description
+ * Work out an operator in front of a value.
+ * A minus sign takes a float too, and the other two take whole numbers only.
+ *
+ * @param operator - The operator: a minus sign, an exclamation mark or a tilde
+ * @param value - The value after it
+ * @returns What it comes to, or null if the operator does not take the value
+ */
+function applyUnary(operator: string, value: TPawnResult): TNullable<TPawnResult> {
+  if (value.kind === EPawnValue.FLOAT && operator === "-") {
+    return { kind: EPawnValue.FLOAT, value: -value.value };
+  }
+
+  const result = value.kind === EPawnValue.CELL ? UNARY_OPERATORS[operator]?.(value.value) : undefined;
+
+  return result === undefined ? null : toCellValue(result);
+}
+
+/**
+ * @description
+ * Work out what a name stands for: what the code gives it, or failing that what the standard libraries do
+ *
+ * @param reading - The expression being read
+ * @param name - The name
+ * @returns The value of the name, or null if the code does not tell it
+ */
+function readName(reading: IReading, name: string): TNullable<TPawnResult> {
+  const constant = reading.constants.get(name);
+  const standard = Object.hasOwn(PAWN_CONSTANTS, name) ? PAWN_CONSTANTS[name] : undefined;
+
+  if (constant !== undefined) {
+    return reading.open.includes(name) ? null : readAll({ ...reading, tokens: constant.tokens, open: [...reading.open, name], position: 0 });
+  }
+
+  return standard === undefined ? null : toCellValue(standard);
+}
+
+/**
+ * @description
+ * Read what follows a number sign between strings: the text up to the next string or number sign, which
+ * the compiler puts in the string as it is. A name that is a #define is replaced by its text first.
+ * A text that would need more of the compiler than that is left alone: one that holds a quote or a
+ * backslash, or a #define that stands for another.
+ *
+ * @param reading - The expression being read, at the piece after the number sign
+ * @returns The bytes of the text, or null if it cannot be told without the compiler
+ */
+function readStringized(reading: IReading): TNullable<Array<number>> {
+  const start = reading.position;
+  const isMacro = (token: IPawnToken): boolean => reading.constants.get(token.text)?.isMacro === true;
+
+  while (reading.position < reading.tokens.length && peek(reading) !== "#" && reading.tokens[reading.position]?.kind !== ETokenKind.STRING) {
+    reading.position += 1;
+  }
+
+  const written = reading.tokens.slice(start, reading.position);
+  const [first] = written;
+  const pieces = written.length === 1 && first !== undefined && isMacro(first) ? reading.constants.get(first.text)?.tokens ?? [] : written;
+  const text = reading.source.slice(pieces[0]?.start ?? 0, pieces.at(-1)?.end ?? 0);
+
+  return pieces.some(isMacro) || !/^[\x20\x21\x23-\x5B\x5D-\x7E]*$/.test(text) ? null : Array.from(text, character => character.charCodeAt(0));
+}
+
+/**
+ * @description
+ * Check if the piece that is read next is part of a string: a string between quotes, a number sign,
+ * or a name that stands for a string
+ *
+ * @param reading - The expression being read
+ * @returns True if a string starts or goes on there, false otherwise
+ */
+function isString(reading: IReading): boolean {
+  const token = reading.tokens[reading.position];
+
+  return token?.kind === ETokenKind.STRING
+    || token?.text === "#"
+    || (token?.kind === ETokenKind.IDENTIFIER && readName(reading, token.text)?.kind === EPawnValue.STRING);
+}
+
+/**
+ * @description
+ * Read one part of a string
+ *
+ * @param reading - The expression being read, at a piece that is part of a string
+ * @returns The bytes of the part, or null if it cannot be read
+ */
+function readStringPart(reading: IReading): TNullable<ReadonlyArray<number>> {
+  const token = reading.tokens[reading.position];
+  const text = token?.text ?? "";
+
+  reading.position += 1;
+
+  if (token?.kind === ETokenKind.STRING) {
+    return parseString(text);
+  }
+
+  if (text === "#") {
+    return readStringized(reading);
+  }
+
+  const named = readName(reading, text);
+
+  return named?.kind === EPawnValue.STRING ? named.bytes : null;
+}
+
+/**
+ * @description
+ * Read strings that stand side by side as one, which is how the compiler joins them:
+ * strings between quotes, texts behind a number sign, and names that stand for a string
+ *
+ * @param reading - The expression being read, at the first of the strings
+ * @returns The string, or null if a part of it cannot be read
+ */
+function readStrings(reading: IReading): TNullable<IPawnString> {
+  const bytes: Array<number> = [];
+
+  while (isString(reading)) {
+    const part = readStringPart(reading);
+
+    if (part === null) {
+      return null;
+    }
+
+    bytes.push(...part);
+  }
+
+  return { kind: EPawnValue.STRING, bytes };
+}
+
+/**
+ * @description
+ * Read an expression between parentheses, from after the opening one to the closing one
+ *
+ * @param reading - The expression being read, at the piece after the opening parenthesis
+ * @returns The value, or null if it cannot be read or the parenthesis is not closed
+ */
+function readGroup(reading: IReading): TNullable<TPawnResult> {
+  const inner = readBinary(reading, 0);
+  const isClosed = peek(reading) === ")";
+
+  reading.position += 1;
+
+  return isClosed ? inner : null;
+}
+
+/**
+ * @description
+ * Read a number as written: a whole number in any base, or a float
+ *
+ * @param text - The number as written
+ * @returns The value, or null if it is not a number to the compiler
+ */
+function readNumber(text: string): TNullable<TPawnResult> {
+  const cell = parseCellLiteral(text);
+  const float = parseFloatLiteral(text);
+
+  if (cell !== null) {
+    return toCellValue(cell);
+  }
+
+  return float === null ? null : toFloatValue(float);
+}
+
+/**
+ * @description
+ * Read a character constant as written
+ *
+ * @param text - The constant as written
+ * @returns The number of the character, or null if it is not one character between single quotes
+ */
+function readCharacter(text: string): TNullable<TPawnResult> {
+  const cell = parseCharacter(text);
+
+  return cell === null ? null : toCellValue(cell);
+}
+
+/**
+ * @description
+ * Read a value that no operator is part of: a number, a character, a string, a name, a call to float,
+ * or an expression between parentheses
+ *
+ * @param reading - The expression being read
+ * @returns The value, or null if it cannot be read from the code alone
+ */
+function readPrimary(reading: IReading): TNullable<TPawnResult> {
+  const token = reading.tokens[reading.position];
+  const text = token?.text ?? "";
+
+  if (isString(reading)) {
+    return readStrings(reading);
+  }
+
+  reading.position += 1;
+
+  if (text === "float" && peek(reading) === "(") {
+    reading.position += 1;
+
+    const inner = readGroup(reading);
+
+    return inner?.kind === EPawnValue.CELL ? toFloatValue(inner.value) : null;
+  }
+
+  if (text === "(") {
+    return readGroup(reading);
+  }
+
+  if (token?.kind === ETokenKind.NUMBER) {
+    return readNumber(text);
+  }
+
+  if (token?.kind === ETokenKind.CHARACTER) {
+    return readCharacter(text);
+  }
+
+  return token?.kind === ETokenKind.IDENTIFIER ? readName(reading, text) : null;
+}
+
+/**
+ * @description
+ * Read a value with the operators and the tags that stand in front of it
+ *
+ * @param reading - The expression being read
+ * @returns The value, or null if it cannot be read from the code alone
+ */
+function readUnary(reading: IReading): TNullable<TPawnResult> {
+  const token = reading.tokens[reading.position];
+  const text = token?.text ?? "";
+  const isTag = token?.kind === ETokenKind.IDENTIFIER && peek(reading, 1) === ":";
+
+  if (!isTag && !["-", "!", "~"].includes(text)) {
+    return readPrimary(reading);
+  }
+
+  reading.position += isTag ? 2 : 1;
+
+  const value = readUnary(reading);
+
+  if (value === null) {
+    return null;
+  }
+
+  return isTag ? applyTag(text, value) : applyUnary(text, value);
+}
+
+/**
+ * @description
+ * Read values joined by the operators of one rank, each of them read with the operators that bind more
+ *
+ * @param reading - The expression being read
+ * @param level - The rank of the operators, 0 for the ones that bind the least
+ * @returns The value, or null if it cannot be read from the code alone
+ */
+function readBinary(reading: IReading, level: number): TNullable<TPawnResult> {
+  const operators = LEVELS[level];
+
+  if (operators === undefined) {
+    return readUnary(reading);
+  }
+
+  let left = readBinary(reading, level + 1);
+
+  while (left !== null && operators.includes(peek(reading))) {
+    const operator = peek(reading);
+
+    reading.position += 1;
+
+    const right = readBinary(reading, level + 1);
+
+    left = right === null ? null : applyOperator(operator, left, right);
+  }
+
+  return left;
+}
+
+/**
+ * @description
+ * Read a whole expression: every piece has to be part of it
+ *
+ * @param reading - The expression to read, from its first piece
+ * @returns The value, or null if it cannot be read from the code alone
+ */
+function readAll(reading: IReading): TNullable<TPawnResult> {
+  const value = readBinary(reading, 0);
+
+  return reading.position === reading.tokens.length ? value : null;
+}
+
+/**
+ * @description
+ * Work out what an expression of Pawn code comes to, when the code alone tells it.
+ * It reads numbers in every form, characters, true and false, the named fonts and alignments of open.mp,
+ * the names the code itself gives values to, tags, arithmetic and bitwise operators on all of those,
+ * float() of a whole number, and strings standing side by side.
+ * Anything else makes the expression computed: a variable, a call, a condition. It is never guessed.
+ *
+ * @param tokens - The pieces of the expression
+ * @param source - The code the pieces are from
+ * @param constants - The names the code gives values to
+ * @returns The value, or null if the expression is computed
+ */
+export function evaluateExpression(tokens: ReadonlyArray<IPawnToken>, source: string, constants: TPawnConstants): TNullable<TPawnResult> {
+  return tokens.length === 0 ? null : readAll({ tokens, source, constants, open: [], position: 0 });
+}

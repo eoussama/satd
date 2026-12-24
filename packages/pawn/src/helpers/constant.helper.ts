@@ -1,0 +1,300 @@
+import type { IPawnConstant, IPawnToken, TPawnConstants } from "../types/index.ts";
+
+import { EPawnValue, ETokenKind } from "../enums/index.ts";
+import { evaluateExpression } from "./expression.helper.ts";
+import { findDirectives, findPartners } from "./syntax.helper.ts";
+
+
+
+/**
+ * @description
+ * A piece of code as it is being read for the names it gives values to
+ */
+interface ICode {
+
+  /**
+   * @description
+   * The pieces of the code
+   */
+  readonly tokens: ReadonlyArray<IPawnToken>;
+
+  /**
+   * @description
+   * The code itself
+   */
+  readonly source: string;
+
+  /**
+   * @description
+   * Where the partner of each bracket is
+   */
+  readonly partners: ReadonlyArray<number>;
+
+  /**
+   * @description
+   * The names found so far, which new ones are added to
+   */
+  readonly constants: Map<string, IPawnConstant>;
+}
+
+/**
+ * @description
+ * Make a piece that was not written, to stand where another one is
+ *
+ * @param text - The text of the piece
+ * @param at - The piece it stands at
+ * @param kind - The kind of the piece
+ * @returns The piece
+ */
+function toToken(text: string, at: IPawnToken, kind: IPawnToken["kind"] = ETokenKind.PUNCTUATOR): IPawnToken {
+  return { kind, text, start: at.start, end: at.end, line: at.line };
+}
+
+/**
+ * @description
+ * Keep a name with what it stands for. The first meaning a name is given is the one it keeps.
+ *
+ * @param code - The code being read
+ * @param name - The name
+ * @param tokens - The expression the name stands for
+ * @param isMacro - Whether the name is a #define
+ */
+function keep(code: ICode, name: string, tokens: ReadonlyArray<IPawnToken>, isMacro: boolean): void {
+  if (!code.constants.has(name)) {
+    code.constants.set(name, { tokens, isMacro });
+  }
+}
+
+/**
+ * @description
+ * Write a whole number as the pieces that stand for it: its digits, and a minus sign in front if it is negative
+ *
+ * @param value - The whole number
+ * @param at - The piece the number stands at
+ * @returns The pieces
+ */
+function toNumberTokens(value: number, at: IPawnToken): Array<IPawnToken> {
+  const digits = toToken(String(Math.abs(value)), at, ETokenKind.NUMBER);
+
+  return value < 0 ? [toToken("-", at), digits] : [digits];
+}
+
+/**
+ * @description
+ * Find where the expression of a constant ends: at a semicolon, at a comma that is not inside brackets,
+ * or with its line, when the next line starts something new.
+ * Whether a line that starts with an operator goes on with the expression depends on how the compiler is
+ * run, so an expression followed by such a line has no end that can be told.
+ *
+ * @param code - The code being read
+ * @param start - Where the expression starts
+ * @returns Where the piece after the expression is, or -1 if the end cannot be told
+ */
+function findExpressionEnd(code: ICode, start: number): number {
+  let index = start;
+  let line = code.tokens[start]?.line;
+
+  while (index < code.tokens.length && code.tokens[index]?.line === line && code.tokens[index]?.text !== ";" && code.tokens[index]?.text !== ",") {
+    index = Math.max(code.partners[index] ?? -1, index) + 1;
+    line = code.tokens[index - 1]?.line;
+  }
+
+  const next = code.tokens[index];
+  const isNew = next === undefined || next.kind === ETokenKind.IDENTIFIER || ["#", "}", ";", ","].includes(next.text);
+
+  return isNew ? index : -1;
+}
+
+/**
+ * @description
+ * Find the first piece after a place that passes a test
+ *
+ * @param code - The code being read
+ * @param index - The place to look after
+ * @param test - The test the piece has to pass
+ * @returns Where the piece is, or where the code ends if no piece passes
+ */
+function findNext(code: ICode, index: number, test: (token: IPawnToken) => boolean): number {
+  let next = index + 1;
+
+  while (next < code.tokens.length && !code.tokens.slice(next, next + 1).some(test)) {
+    next += 1;
+  }
+
+  return next;
+}
+
+/**
+ * @description
+ * Read a #define that takes no parameters and stands for something: the rest of its line is its meaning.
+ * One that takes parameters is a macro whose value depends on what it is given, and is left alone.
+ *
+ * @param code - The code being read
+ * @param index - Where the number sign of the line is
+ */
+function readDefine(code: ICode, index: number): void {
+  const [keyword, name, ...meaning] = code.tokens.slice(index + 1, findNext(code, index, token => token.line !== code.tokens[index]?.line));
+  const [first] = meaning;
+  const hasParameters = first?.text === "(" && first.start === name?.end;
+
+  if (keyword?.text === "define" && name?.kind === ETokenKind.IDENTIFIER && first !== undefined && !hasParameters) {
+    keep(code, name.text, meaning, true);
+  }
+}
+
+/**
+ * @description
+ * Read a constant declared with const, with or without a tag: a name, an equals sign and an expression
+ * that ends at a semicolon, at a comma or with its line. A tag is kept in front of the expression,
+ * since it decides what the bits of the value are read as.
+ *
+ * @param code - The code being read
+ * @param index - Where the const keyword is
+ */
+function readConst(code: ICode, index: number): void {
+  const hasTag = code.tokens[index + 2]?.text === ":";
+  const start = index + (hasTag ? 3 : 1);
+  const name = code.tokens[start];
+  const end = findExpressionEnd(code, start + 2);
+  const expression = code.tokens.slice(start + 2, Math.max(end, start + 2));
+  const [first] = expression;
+
+  if (name?.kind === ETokenKind.IDENTIFIER && code.tokens[start + 1]?.text === "=" && first !== undefined) {
+    keep(code, name.text, hasTag ? [...code.tokens.slice(index + 1, index + 3), toToken("(", first), ...expression, toToken(")", first)] : expression, false);
+  }
+}
+
+/**
+ * @description
+ * Work out an expression of an enum, which has to come to a whole number
+ *
+ * @param code - The code being read
+ * @param tokens - The pieces of the expression
+ * @returns The whole number, or NaN if the code does not tell it
+ */
+function readCell(code: ICode, tokens: ReadonlyArray<IPawnToken>): number {
+  const value = evaluateExpression(tokens, code.source, code.constants);
+
+  return value?.kind === EPawnValue.CELL ? value.value : Number.NaN;
+}
+
+/**
+ * @description
+ * Split the members of an enum, which stand between braces with commas between them
+ *
+ * @param code - The code being read
+ * @param open - Where the opening brace is
+ * @returns The pieces of each member, in order
+ */
+function splitMembers(code: ICode, open: number): Array<Array<IPawnToken>> {
+  const close = code.partners[open] ?? -1;
+  const members: Array<Array<IPawnToken>> = [];
+  let start = open + 1;
+
+  for (let index = start; index <= close; index = Math.max(code.partners[index] ?? -1, index) + 1) {
+    if (index === close || code.tokens[index]?.text === ",") {
+      members.push(code.tokens.slice(start, index));
+      start = index + 1;
+    }
+  }
+
+  return members.filter(member => member.length > 0);
+}
+
+/**
+ * @description
+ * Read how an enum counts, from what stands between its keyword and its opening brace.
+ * It counts up by 1 unless it says otherwise between parentheses: by a step after +=, or by multiplying
+ * after *= or after <<=, which doubles as many times as it says.
+ *
+ * @param code - The code being read
+ * @param header - The pieces between the keyword and the brace
+ * @returns The step and the multiplier, which are NaN when the code does not tell them
+ */
+function readCounting(code: ICode, header: ReadonlyArray<IPawnToken>): readonly [step: number, multiplier: number] {
+  const group = header.findIndex(token => token.text === "(");
+  const [operator, ...amount] = group === -1 ? [] : header.slice(group + 1, -1);
+  const count = operator === undefined ? 1 : readCell(code, amount);
+  const countings: Readonly<Record<string, readonly [number, number]>> = { "+=": [count, 1], "*=": [1, count], "<<=": [1, 2 ** count] };
+
+  return countings[operator?.text ?? "+="] ?? [Number.NaN, Number.NaN];
+}
+
+/**
+ * @description
+ * Read an enum: each member is a name for a whole number, and the name of the enum for the number after the last.
+ * The numbering is the compiler's: a member takes the value it is given or the one that was counted to, and
+ * the count then goes on by the step of the enum, or by the size of a member that has one between square
+ * brackets. An enum that multiplies has its count multiplied by both.
+ * A member whose value the code does not tell ends the reading, since every name after it depends on it.
+ *
+ * @param code - The code being read
+ * @param index - Where the enum keyword is
+ */
+function readEnum(code: ICode, index: number): void {
+  const open = findNext(code, index, token => token.text === "{" || token.text === ";");
+  const header = code.tokens.slice(index + 1, open);
+  const [step, multiplier] = readCounting(code, header);
+  const owner = header.findLast((token, at) => token.kind === ETokenKind.IDENTIFIER && header[at + 1]?.text !== ":" && header.slice(0, at).every(before => before.text !== "("));
+  let value = 0;
+
+  if (code.tokens[open]?.text !== "{" || code.partners[open] === -1 || Number.isNaN(step) || Number.isNaN(multiplier)) {
+    return;
+  }
+
+  for (const member of splitMembers(code, open)) {
+    const [name, ...rest] = member[1]?.text === ":" ? member.slice(2) : member;
+    const assign = rest.findIndex(token => token.text === "=");
+    const close = rest.findIndex(token => token.text === "]");
+    const size = rest[0]?.text === "[" ? readCell(code, rest.slice(1, close)) : step;
+
+    value = assign === -1 ? value : readCell(code, rest.slice(assign + 1));
+
+    if (name?.kind !== ETokenKind.IDENTIFIER || Number.isNaN(value) || Number.isNaN(size)) {
+      return;
+    }
+
+    keep(code, name.text, toNumberTokens(value, name), false);
+    value = multiplier === 1 ? (value + size) | 0 : Math.imul(value, Math.imul(size, multiplier));
+  }
+
+  if (owner !== undefined) {
+    keep(code, owner.text, toNumberTokens(value, owner), false);
+  }
+}
+
+/**
+ * @description
+ * Gather the names a piece of code gives values to: every #define that takes no parameters, every const,
+ * and every member of an enum. Nothing is worked out here but the numbering of enums: a name keeps the
+ * expression it stands for, which is worked out where the name is used.
+ *
+ * @param tokens - The pieces of the code
+ * @param source - The code itself
+ * @returns The names, each with what it stands for
+ */
+export function readConstants(tokens: ReadonlyArray<IPawnToken>, source: string): TPawnConstants {
+  const code: ICode = { tokens, source, partners: findPartners(tokens), constants: new Map() };
+  const directives = findDirectives(tokens);
+  let depth = 0;
+
+  tokens.forEach((token, index) => {
+    const isDirective = directives[index] === true;
+    const isKeyword = !isDirective && depth === 0 && token.kind === ETokenKind.IDENTIFIER;
+
+    depth += token.text === "(" ? 1 : 0;
+    depth -= token.text === ")" ? 1 : 0;
+
+    if (isDirective && tokens[index - 1]?.line !== token.line) {
+      readDefine(code, index);
+    }
+    else if (isKeyword && token.text === "const") {
+      readConst(code, index);
+    }
+    else if (isKeyword && token.text === "enum") {
+      readEnum(code, index);
+    }
+  });
+
+  return code.constants;
+}

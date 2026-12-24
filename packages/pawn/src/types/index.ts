@@ -4,3 +4,4 @@ export * from "./native.type.ts";
 export * from "./string.type.ts";
 export * from "./text.type.ts";
 export * from "./token.type.ts";
+export * from "./value.type.ts";
