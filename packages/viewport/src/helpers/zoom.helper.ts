@@ -4,8 +4,8 @@ import { DEFAULT_CAMERA, ZOOM_MAX, ZOOM_MIN, ZOOM_STOPS } from "../consts/index.
 
 /**
  * @description
- * How near a stop a zoom has to be to count as on it, as a part of the zoom.
- * A zoom that was multiplied away from a stop and back lands this near, and a step this small could not be seen.
+ * How near a stop a zoom has to be to count as on it, as a part of the zoom: a millionth.
+ * A zoom that was multiplied away from a stop and back lands a hair off it, and a step from there onto the stop would show nothing.
  */
 const STOP_TOLERANCE = 1e-6;
 

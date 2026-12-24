@@ -1,7 +1,7 @@
 /**
  * @description
  * How many pixels a line of a wheel counts for.
- * Three lines are a notch of most mouse wheels, and so are 100 pixels where a browser tells a wheel in pixels.
+ * Three lines are a notch of most mouse wheels, and so are about 100 pixels where a browser tells a wheel in pixels.
  */
 export const WHEEL_LINE_PIXELS = 100 / 3;
 
