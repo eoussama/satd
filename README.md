@@ -32,11 +32,11 @@ The editor is a [pnpm](https://pnpm.io) workspace. Each package tests itself and
 
 The packages are built from three references, each checked against the game's own files and code. The code is held to them.
 
-| Reference                                           | What it covers                                                              |
-| --------------------------------------------------- | --------------------------------------------------------------------------- |
-| [How the game draws a TextDraw](docs/rendering.md)  | The rules the layout and the renderer follow, from the canvas to draw order |
+| Reference                                             | What it covers                                                              |
+| ----------------------------------------------------- | --------------------------------------------------------------------------- |
+| [How the game draws a TextDraw](docs/rendering.md)    | The rules the layout and the renderer follow, from the canvas to draw order |
 | [TextDraws from the script's side](docs/scripting.md) | The natives of SA-MP and open.mp, their defaults and limits, and Pawn code  |
-| [The game files the editor reads](docs/assets.md)   | The font files and texture dictionaries, and how they are read in a browser |
+| [The game files the editor reads](docs/assets.md)     | The font files and texture dictionaries, and how they are read in a browser |
 
 ## Development
 
