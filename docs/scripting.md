@@ -422,24 +422,31 @@ How to reproduce it exactly: take the float32, write out its exact decimal expan
 
 The classic form has a cost that the model must know about. Its six decimals are fewer than a float32 below 32 can need, so the written number does not always read back as the same float32:
 
-| Size of the value | Written text reads back as the same float32 |
-| ----------------- | ------------------------------------------- |
-| 32 and above      | Always (106,881 of 106,881 sampled)         |
-| 16 to 32          | 95.5%                                       |
-| 1 to 16           | 28.0%                                       |
-| Below 1           | 13.2%                                       |
+| Size of the value | Any float32 of that size | A decimal with up to three places |
+| ----------------- | ------------------------ | --------------------------------- |
+| 32 and above      | Always                   | Always                            |
+| 16 to 32          | 95.4%                    | 97.6%                             |
+| 8 to 16           | 47.9%                    | 50.4%                             |
+| 4 to 8            | 23.9%                    | 50.4%                             |
+| 2 to 4            | 11.9%                    | 50.4%                             |
+| 1 to 2            | 6.0%                     | 50.4%                             |
+| Below 1           | 2.0%                     | 51.1%                             |
 
-From 32 up, neighboring float32 values are at least 0.0000038 apart, more than twice what the cut can remove, so the nearest float32 to the written text is always the original. Below that the gaps are smaller than the cut. The sample is random float32 values, which is the worst case; a number a person typed, such as 0.3 or 1.12, is usually stable. But `0.48` is not: it comes back as `0.479999`, a different float32. A value saved and loaded several times through `%f` can lose one unit of the sixth decimal each time; in a sample of 200,000 values the loss stopped after at most 17 rounds.
+The middle column is 100,000 values drawn evenly from each range; it is what a position or a size computed by a tool looks like. The cut removes up to a millionth, and the text reads back as the same float32 only when it removed less than half the distance to the next float32. From 32 up that distance is at least 0.0000038, so it always does. Each halving of the size halves the distance and with it the chance.
+
+The last column is every multiple of 0.001 in each range; it is what a person types. Such a number has a float32 either just above it or just below it. Just above, the cut gives the typed number back and nothing is lost: 0.3 and 1.12 are of that kind. Just below, the cut lands a millionth lower, and below 16 that is a different float32: `0.48` is written `0.479999`, and `0.29` is written `0.289999`. It is one typed number in two.
+
+A value saved and loaded several times through `%f` can lose one unit of the sixth decimal each time. `1.8` becomes `1.799999`, then `1.799998`, and stays there; in a sample of 200,000 values the loss stopped after at most 17 rounds.
 
 Real code holds both forms. In the four gamemodes scanned for this document, 1.799999 appears 11 times and 1.800000 never, which is truncation. But 0.290000 and 0.480000 appear too, once each, where truncation would have written 0.289999 and 0.479999. Nothing can be assumed about a number from its look.
 
 The exporter therefore needs three ways of writing a float, and must say which one is in use:
 
-| Style    | Text for float32 0.48 | Text for float32 317.8 | Reads back as the same float32 |
-| -------- | --------------------- | ---------------------- | ------------------------------ |
-| Shortest | `0.48`                | `317.8`                | Always                         |
-| Classic  | `0.479999`            | `317.799987`           | Not always, see above          |
-| Fixed    | `0.480`               | `317.800`              | Only when the decimals suffice |
+| Style    | Text for float32 0.48 | Text for float32 317.8 | Reads back as the same float32            |
+| -------- | --------------------- | ---------------------- | ----------------------------------------- |
+| Shortest | `0.48`                | `317.8`                | Always                                    |
+| Classic  | `0.479999`            | `317.799987`           | From 32 up, and less and less often below |
+| Fixed    | `0.480`               | `317.800`              | Only when the decimals suffice            |
 
 "Shortest" is the shortest decimal that reads back as the same float32, with at least one digit after the point; nine significant digits are always enough. It is the only style that is both exact and readable, and should be the default for new code.
 
