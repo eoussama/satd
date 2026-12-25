@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 
 import { getBoxRectangle } from "../../src/helpers/box.helper.ts";
 import { toFontState } from "../../src/helpers/font-state.helper.ts";
-import { toTextPosition } from "../../src/helpers/screen.helper.ts";
+import { getPixelsPerUnit, toTextPosition } from "../../src/helpers/screen.helper.ts";
 
 
 
@@ -167,6 +167,35 @@ describe("getBoxRectangle", () => {
       expect(box.right).toBe(440 * screen.width / 640 + 4);
       expect(box.bottom).toBe(Math.fround(position.y + 4));
     }
+  });
+
+  it("should pad by the units of the reference's table, which shrink as the screen grows", () => {
+    const paddings = [{ width: 640, height: 448 }, SCREENS.small, SCREENS.large].map((screen) => {
+      const position = toTextPosition({ x: 200, y: 150 }, screen);
+      const box = boxOf(EXAMPLE, screen, 0);
+      const unit = getPixelsPerUnit(screen);
+
+      return [(position.x - box.left) / unit.x, (position.y - box.top) / unit.y];
+    });
+
+    expect(paddings[0]).toEqual([4, 4]);
+    expect(paddings[1]?.[0]).toBe(4);
+    expect(paddings[1]?.[1]).toBeCloseTo(3.73, 2);
+    expect(paddings[2]?.[0]).toBeCloseTo(1.33, 2);
+    expect(paddings[2]?.[1]).toBeCloseTo(1.66, 2);
+  });
+
+  it("should be a given number of units high for the letter size the reference's formula gives", () => {
+    for (const screen of Object.values(SCREENS)) {
+      const unit = getPixelsPerUnit(screen);
+      const letterY = 20 / 9 - 8 / (9 * unit.y);
+      const box = boxOf({ position: { x: 100, y: 100 }, letterSize: { x: 0.5, y: letterY }, textSize: { x: 300, y: 0 } }, screen, 1);
+
+      expect((box.bottom - box.top) / unit.y).toBeCloseTo(20, 3);
+    }
+
+    expect(8 / (9 * getPixelsPerUnit(SCREENS.small).y)).toBeCloseTo(0.83, 2);
+    expect(8 / (9 * getPixelsPerUnit(SCREENS.large).y)).toBeCloseTo(0.37, 2);
   });
 
   it("should work out by hand on a screen the size of the canvas", () => {

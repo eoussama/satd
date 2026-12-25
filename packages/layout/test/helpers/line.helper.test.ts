@@ -638,6 +638,11 @@ describe("breakLines", () => {
       expect(lines[0]?.x).toBeCloseTo(891.6, 3);
       expect(lines[1]?.x).toBeCloseTo(890.88, 3);
       expect(lines[1]?.y).toBeCloseTo(506.44, 2);
+
+      const end = (lines[0]?.x ?? 0) + measurePiece(stateOf(EXAMPLE, QUOTED, FULL_HD), bytesOf("Hello"), 0);
+
+      expect(end).toBeCloseTo(1006.8, 3);
+      expect(960 - ((lines[0]?.x ?? 0) + end) / 2).toBeCloseTo(10.8, 3);
     });
 
     it("should lay out the example aligned to the left, whose text size is its right edge", () => {

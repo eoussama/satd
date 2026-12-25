@@ -3,7 +3,7 @@ import type { IScreen } from "../../src/types/screen.type.ts";
 import { describe, expect, it } from "vitest";
 
 import { ESpriteSource } from "../../src/enums/sprite-source.enum.ts";
-import { toTextPosition } from "../../src/helpers/screen.helper.ts";
+import { getPixelsPerUnit, toTextPosition } from "../../src/helpers/screen.helper.ts";
 import { parseSpriteName, toSpriteRectangle } from "../../src/helpers/sprite.helper.ts";
 
 
@@ -113,6 +113,15 @@ describe("toSpriteRectangle", () => {
     expect(small.bottom).toBeCloseTo(107.1, 1);
     expect(large).toEqual({ left: 0, top: 0, right: 300, bottom: 241.071441650390625 });
     expect(large.bottom).toBeCloseTo(241.1, 1);
+  });
+
+  it("should be square in pixels for the height the reference gives, which differs with the shape of the screen", () => {
+    for (const screen of [{ width: 640, height: 480 }, { width: 1280, height: 720 }, FULL_HD, { width: 2560, height: 1080 }]) {
+      const unit = getPixelsPerUnit(screen);
+      const rectangle = toSpriteRectangle({ x: 100, y: 100 }, { x: 60, y: 60 * unit.x / unit.y }, screen);
+
+      expect(rectangle.bottom - rectangle.top).toBeCloseTo(rectangle.right - rectangle.left, 3);
+    }
   });
 
   it("should count the size from the position, in units", () => {
