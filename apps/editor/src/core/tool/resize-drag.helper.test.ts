@@ -1,6 +1,7 @@
 import type { ITextDraw } from "@satd/model";
 
 import { undoLabel } from "@satd/history";
+import { createTextDraw } from "@satd/model";
 import { EHandle } from "@satd/snap";
 import { beforeEach, describe, expect, it } from "vitest";
 
@@ -8,6 +9,9 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { addSprite } from "../../test/pointer.ts";
+import { addTextDraw } from "../document/document.helper.ts";
+import { readScreenLayout } from "../layout/screen.helper.ts";
+import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
 import { createResizeDrag } from "./resize-drag.helper.ts";
 
 
@@ -52,6 +56,26 @@ describe("a drag that resizes", () => {
 
     expect(first()?.textSize).toEqual({ x: 197, y: 100 });
     expect(useToolStore.getState().drag?.guides).toBeNull();
+  });
+
+  it("should draw what it caught on along all of a text that breaks into more lines as it is given less room", () => {
+    // Under the second sprite, and one line of 18 units as it is.
+    const text = createTextDraw({ id: "text", name: "text", text: "Hello big world", position: { x: 230, y: 320 }, letterSize: { x: 0.5, y: 2 }, textSize: { x: 600, y: 0 }, shadow: 0 });
+
+    useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, text), null, ["text"]);
+
+    const drag = createResizeDrag({ x: 600, y: 329 }, EHandle.RIGHT);
+
+    drag?.move({ x: 297, y: 329 }, NONE);
+
+    const lines = useToolStore.getState().drag?.guides?.lines;
+    const resized = useDocumentStore.getState().history.present.state.textdraws.find(textdraw => textdraw.id === "text");
+    const { y, height } = getTextDrawBounds(resized!, readScreenLayout());
+
+    expect(height).toBeGreaterThan(30);
+    expect(lines).toHaveLength(1);
+    expect(lines?.[0]).toMatchObject({ position: 300, start: 210 });
+    expect(lines?.[0]?.end).toBeCloseTo(y + height, 1);
   });
 
   it("should catch by the edge that is dragged while the middle stays where it is", () => {

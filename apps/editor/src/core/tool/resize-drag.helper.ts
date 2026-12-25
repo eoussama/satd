@@ -12,7 +12,7 @@ import { useToolStore } from "../../state/tool.state.ts";
 import { EDragKind } from "../enums/drag-kind.enum.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { editTextDraws } from "../properties/edit.helper.ts";
-import { getResizeFrame } from "../resize/frame.helper.ts";
+import { getFrameRect, getResizeFrame } from "../resize/frame.helper.ts";
 import { locksRatio, resizeTextDraw } from "../resize/resize.helper.ts";
 import { HANDLE_CURSORS } from "../stage/handle.helper.ts";
 import { describeResize } from "./readout.helper.ts";
@@ -56,6 +56,24 @@ function toInner(snapping: ISnapping, reach: IPoint): ISnapping {
   const lines: IGrid | undefined = grid === undefined ? undefined : { size: grid.size, origin: { x: grid.origin.x - reach.x, y: grid.origin.y - reach.y } };
 
   return { targets: inner, options: { ...options, grid: lines } };
+}
+
+/**
+ * @description
+ * Bring the lines the dragged edges caught on back to where the edges are seen, each long enough to reach along all of the TextDraw
+ * as it is now: a text that is given less room breaks into more lines, and is taller than the rectangle that was dragged.
+ *
+ * @param lines - The lines, where the numbers of the TextDraw have the edges
+ * @param reach - How far what is seen is from the edge that is resized
+ * @param around - The rectangle the resized TextDraw is seen in
+ * @returns The lines to draw
+ */
+function toShown(lines: ReadonlyArray<ISnapLine>, reach: IPoint, around: IRect): Array<ISnapLine> {
+  return lines.map((line) => {
+    const [start, size] = line.axis === EAxis.X ? [around.y, around.height] : [around.x, around.width];
+
+    return { ...line, position: line.position + reach[line.axis], start: Math.min(line.start, start), end: Math.max(line.end, start + size) };
+  });
 }
 
 /**
@@ -137,9 +155,11 @@ export function createResizeDrag(start: IPoint, handle: THandle): TNullable<IToo
       const isOn = (axis: keyof IPoint): boolean => sides[axis] !== 0 && ((snapping?.options.grid?.size[axis] ?? 0) > 0 || lines.some(line => line.axis === axis));
       const change = { handle, rect, keepRatio: keys.shift, fromCenter: keys.alt, caught: { x: isOn(EAxis.X), y: isOn(EAxis.Y) } };
       const resized = resizeTextDraw(textdraw, frame, change, { data, screen, step: readStep() });
-      const shown: Array<ISnapLine> = lines.map(line => ({ ...line, position: line.position + reach[line.axis] }));
 
       useDocumentStore.getState().updateGesture(document => editTextDraws(document, [id], () => resized));
+
+      const shown = toShown(lines, reach, getFrameRect(getResizeFrame(resized, readScreenLayout()) ?? frame));
+
       useToolStore.getState().show({
         kind: EDragKind.RESIZE,
         marquee: null,
