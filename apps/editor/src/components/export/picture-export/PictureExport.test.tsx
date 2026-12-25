@@ -107,7 +107,7 @@ describe("the export as a picture", () => {
     answer = async () => ({ file: new Blob(["x"]), size: { width: 1, height: 1 }, notes: ["models/hud.txd is not in the game folder."] });
     await mount();
 
-    expect(within(screen.getByRole("region", { name: "Not as a player would see it" })).getByRole("listitem").textContent).toBe("models/hud.txd is not in the game folder.");
+    expect(within(screen.getByRole("region", { name: "Left out, or not exact" })).getByRole("listitem").textContent).toBe("models/hud.txd is not in the game folder.");
   });
 
   it("should say why there is no picture, with nothing to take", async () => {

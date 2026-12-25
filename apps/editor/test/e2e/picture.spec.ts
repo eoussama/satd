@@ -186,7 +186,7 @@ test.describe("the export as a picture", () => {
       await page.evaluate(`window.__SATD__.document.getState().change("Fill", document => ({ ...document, textdraws: document.textdraws.slice(6, 8).map((textdraw, index) => ({ ...textdraw, ...(index === 0 ? { font: 5 } : { text: "ld_none:thing" }) })) }))`);
       await openPicture(page);
 
-      await expect(page.getByRole("region", { name: "Not as a player would see it" }).getByRole("listitem")).toHaveText([/ld_none\.txd is not in the game folder/, /A model preview is left out/]);
+      await expect(page.getByRole("region", { name: "Left out, or not exact" }).getByRole("listitem")).toHaveText([/ld_none\.txd is not in the game folder/, /A model preview is left out/]);
     });
   });
 });

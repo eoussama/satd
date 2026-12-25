@@ -118,7 +118,7 @@ function PictureExport(): JSX.Element {
 
           {shot !== null && shot.notes.length > 0 && (
             <section aria-labelledby={notesId} className="flex max-h-28 shrink-0 flex-col gap-1 overflow-y-auto border-t px-3 py-2 text-xs">
-              <h3 id={notesId} className="font-semibold">Not as a player would see it</h3>
+              <h3 id={notesId} className="font-semibold">Left out, or not exact</h3>
 
               <ul className="flex flex-col gap-1">
                 {shot.notes.map(note => (
