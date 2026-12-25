@@ -93,7 +93,7 @@ function LayerName(props: ILayerNameProps): JSX.Element {
       />
 
       {problem !== null && (
-        <p id={problemId} role="alert" className="absolute top-full -left-1 z-10 mt-1 rounded-md border border-destructive/60 bg-popover px-2 py-1 text-xs whitespace-nowrap text-destructive shadow-md">
+        <p id={problemId} role="alert" className="absolute top-full -left-1 z-10 mt-1 w-max max-w-[calc(100%+3rem)] rounded-md border border-destructive/60 bg-popover px-2 py-1 text-xs text-destructive shadow-md">
           {problem}
         </p>
       )}
