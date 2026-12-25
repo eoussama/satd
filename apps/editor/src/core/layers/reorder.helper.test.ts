@@ -1,0 +1,195 @@
+import type { TNullable } from "@eoussama/core";
+import type { IDocument, TScope } from "@satd/model";
+
+import type { IStackTarget } from "../types/layer.type.ts";
+
+import { createDocument, createTextDraw, EScope } from "@satd/model";
+import { describe, expect, it } from "vitest";
+
+import { bringToFront, findDropPlace, moveTextDraws, sendToBack, setScope } from "./reorder.helper.ts";
+import { toLayerRows } from "./rows.helper.ts";
+
+
+
+/**
+ * @description
+ * Make a document of TextDraws named by a letter each: a small letter is global, and a capital a player's own
+ *
+ * @param letters - The letters, in the order a script creates the TextDraws
+ * @returns The document
+ */
+function documentOf(letters: string): IDocument {
+  return createDocument({
+    name: "Untitled",
+    textdraws: [...letters].map(letter => createTextDraw({ id: letter.toLowerCase(), name: letter, scope: letter === letter.toLowerCase() ? EScope.GLOBAL : EScope.PLAYER })),
+  });
+}
+
+/**
+ * @description
+ * Write a document back as letters: a small letter for a global TextDraw, and a capital for a player's own
+ *
+ * @param document - The document
+ * @returns The letters, in the order of the document
+ */
+function lettersOf(document: IDocument): string {
+  return document.textdraws.map(textdraw => textdraw.scope === EScope.GLOBAL ? textdraw.id : textdraw.id.toUpperCase()).join("");
+}
+
+/**
+ * @description
+ * Make the target of a move
+ *
+ * @param scope - The scope moved in
+ * @param above - The id of the TextDraw moved over, or null for under all
+ * @returns The target
+ */
+function over(scope: TScope, above: TNullable<string>): IStackTarget {
+  return { scope, above };
+}
+
+describe("reordering TextDraws", () => {
+  describe("moving", () => {
+    it("should put a TextDraw right over another of its scope", () => {
+      expect(lettersOf(moveTextDraws(documentOf("abcd"), ["a"], over(EScope.GLOBAL, "c")))).toBe("bcad");
+      expect(lettersOf(moveTextDraws(documentOf("abcd"), ["d"], over(EScope.GLOBAL, "a")))).toBe("adbc");
+    });
+
+    it("should put a TextDraw under all of its scope", () => {
+      expect(lettersOf(moveTextDraws(documentOf("abcd"), ["c"], over(EScope.GLOBAL, null)))).toBe("cabd");
+    });
+
+    it("should move several at once, in the order they have among themselves", () => {
+      expect(lettersOf(moveTextDraws(documentOf("abcde"), ["d", "a"], over(EScope.GLOBAL, "e")))).toBe("bcead");
+      expect(lettersOf(moveTextDraws(documentOf("abcde"), ["e", "c"], over(EScope.GLOBAL, null)))).toBe("ceabd");
+    });
+
+    it("should leave the TextDraws of the other scope where they are among the others", () => {
+      expect(lettersOf(moveTextDraws(documentOf("aXbYc"), ["a"], over(EScope.GLOBAL, "c")))).toBe("XbYca");
+      expect(lettersOf(moveTextDraws(documentOf("aXbYc"), ["c"], over(EScope.GLOBAL, null)))).toBe("caXbY");
+    });
+
+    it("should give a TextDraw the scope it is moved into", () => {
+      expect(lettersOf(moveTextDraws(documentOf("abXY"), ["a"], over(EScope.PLAYER, "x")))).toBe("bXAY");
+      expect(lettersOf(moveTextDraws(documentOf("abXY"), ["y"], over(EScope.GLOBAL, null)))).toBe("yabX");
+    });
+
+    it("should put a TextDraw in a scope that has none", () => {
+      const moved = moveTextDraws(documentOf("abc"), ["b"], over(EScope.PLAYER, null));
+
+      expect(lettersOf(moved)).toBe("acB");
+    });
+
+    it("should change nothing of the TextDraws that do not move, nor of one that moves within its scope", () => {
+      const document = documentOf("abc");
+      const moved = moveTextDraws(document, ["a"], over(EScope.GLOBAL, "c"));
+
+      expect(moved.textdraws).toEqual([document.textdraws[1], document.textdraws[2], document.textdraws[0]]);
+      expect(moved.textdraws[2]).toBe(document.textdraws[0]);
+    });
+
+    it("should be the same document when nothing moves", () => {
+      const document = documentOf("abc");
+
+      expect(moveTextDraws(document, ["b"], over(EScope.GLOBAL, "a"))).toBe(document);
+      expect(moveTextDraws(document, ["a"], over(EScope.GLOBAL, null))).toBe(document);
+      expect(moveTextDraws(document, [], over(EScope.GLOBAL, "a"))).toBe(document);
+      expect(moveTextDraws(document, ["z"], over(EScope.GLOBAL, "a"))).toBe(document);
+    });
+
+    it("should go under all of the scope when the TextDraw to go over is not of that scope", () => {
+      expect(lettersOf(moveTextDraws(documentOf("abX"), ["b"], over(EScope.GLOBAL, "x")))).toBe("baX");
+    });
+  });
+
+  describe("bringing to the front and sending to the back", () => {
+    it("should put TextDraws over all the others of their scope", () => {
+      expect(lettersOf(bringToFront(documentOf("abcd"), ["a", "c"]))).toBe("bdac");
+    });
+
+    it("should put TextDraws under all the others of their scope", () => {
+      expect(lettersOf(sendToBack(documentOf("abcd"), ["b", "d"]))).toBe("bdac");
+    });
+
+    it("should keep each TextDraw in its scope when both scopes are picked from", () => {
+      expect(lettersOf(bringToFront(documentOf("aXbY"), ["a", "x"]))).toBe("baYX");
+      expect(lettersOf(sendToBack(documentOf("aXbY"), ["b", "y"]))).toBe("baYX");
+    });
+
+    it("should be the same document when they are there already", () => {
+      const document = documentOf("abcd");
+
+      expect(bringToFront(document, ["d"])).toBe(document);
+      expect(bringToFront(document, ["c", "d"])).toBe(document);
+      expect(sendToBack(document, ["a", "b"])).toBe(document);
+      expect(bringToFront(document, ["a", "b", "c", "d"])).toBe(document);
+    });
+  });
+
+  describe("changing the scope", () => {
+    it("should give the TextDraws the scope and leave the order of the document", () => {
+      expect(lettersOf(setScope(documentOf("abc"), ["b"], EScope.PLAYER))).toBe("aBc");
+      expect(lettersOf(setScope(documentOf("aBC"), ["b", "c"], EScope.GLOBAL))).toBe("abc");
+    });
+
+    it("should be the same document when they have the scope already", () => {
+      const document = documentOf("aB");
+
+      expect(setScope(document, ["a"], EScope.GLOBAL)).toBe(document);
+      expect(setScope(document, ["z"], EScope.PLAYER)).toBe(document);
+    });
+  });
+
+  describe("where a drag would drop", () => {
+    // The rows of "abXY" are: the head of the player's, Y, X, the head of the global ones, b, a.
+    const rows = toLayerRows(documentOf("abXY").textdraws);
+
+    it("should be over the row under the gap, in the scope of the row over it", () => {
+      expect(findDropPlace(rows, ["x"], 5)).toEqual({ target: over(EScope.GLOBAL, "a"), gap: 5 });
+      expect(findDropPlace(rows, ["x"], 1)).toEqual({ target: over(EScope.PLAYER, "y"), gap: 1 });
+    });
+
+    it("should be under all of a scope at the gap after its last row", () => {
+      expect(findDropPlace(rows, ["b"], 6)).toEqual({ target: over(EScope.GLOBAL, null), gap: 6 });
+      expect(findDropPlace(rows, ["y"], 3)).toEqual({ target: over(EScope.PLAYER, null), gap: 3 });
+    });
+
+    it("should be the top of a scope at the gap right under its head", () => {
+      expect(findDropPlace(rows, ["a"], 4)).toEqual({ target: over(EScope.GLOBAL, "b"), gap: 4 });
+    });
+
+    it("should take the gap over the first head as the top of its scope", () => {
+      expect(findDropPlace(rows, ["x"], 0)).toEqual({ target: over(EScope.PLAYER, "y"), gap: 1 });
+    });
+
+    it("should pass over the rows that are dragged to the first that stays", () => {
+      expect(findDropPlace(rows, ["b"], 4)).toEqual({ target: over(EScope.GLOBAL, "a"), gap: 4 });
+      expect(findDropPlace(rows, ["b", "a"], 4)).toEqual({ target: over(EScope.GLOBAL, null), gap: 4 });
+    });
+
+    it("should take a gap past the end as the last one, and the nearest one for a place between two", () => {
+      expect(findDropPlace(rows, ["b"], 40)?.gap).toBe(6);
+      expect(findDropPlace(rows, ["b"], 4.6)?.gap).toBe(5);
+      expect(findDropPlace(rows, ["b"], 4.4)?.gap).toBe(4);
+    });
+
+    it("should be the top of a scope that has no TextDraw, under its head", () => {
+      const lonely = toLayerRows(documentOf("a").textdraws);
+
+      expect(findDropPlace(lonely, ["a"], 1)).toEqual({ target: over(EScope.PLAYER, null), gap: 1 });
+    });
+
+    it("should be nowhere in a list with no row", () => {
+      expect(findDropPlace([], ["a"], 0)).toBeNull();
+    });
+
+    it("should reorder as the list shows it when the drop is made", () => {
+      const document = documentOf("abcd");
+      const shown = toLayerRows(document.textdraws);
+      const place = findDropPlace(shown, ["a"], 2);
+
+      // The list shows d, c, b, a under two heads. Dropping a at the gap under the head of the global ones puts it on top.
+      expect(lettersOf(moveTextDraws(document, ["a"], place!.target))).toBe("bcda");
+    });
+  });
+});
