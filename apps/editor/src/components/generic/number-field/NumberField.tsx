@@ -338,14 +338,14 @@ function NumberField(props: INumberFieldProps): JSX.Element {
     <div
       data-slot="number-field"
       data-scrubbing={scrubbing ? "" : undefined}
-      className="flex h-6 min-w-0 flex-1 items-center rounded-md border border-input bg-stage text-xs transition-colors hover:border-muted-foreground/60 focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/40 data-scrubbing:border-ring"
+      className="flex h-6 min-w-0 flex-1 items-baseline rounded-md border border-input bg-stage text-xs transition-colors hover:border-muted-foreground/60 focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/40 data-scrubbing:border-ring"
     >
       <Tooltip>
         <TooltipTrigger
           render={(
             <label
               htmlFor={id}
-              className="flex h-full min-w-4 shrink-0 cursor-ew-resize touch-none items-center justify-center px-1 text-muted-foreground select-none hover:text-foreground"
+              className="block h-full min-w-4 shrink-0 cursor-ew-resize touch-none px-1 text-center leading-5.5 text-muted-foreground select-none hover:text-foreground"
               onPointerDown={onPointerDown}
               onPointerMove={onPointerMove}
               onPointerUp={onPointerUp}
@@ -373,7 +373,7 @@ function NumberField(props: INumberFieldProps): JSX.Element {
         data-settled={typed === null ? "" : undefined}
         value={typed ?? shown}
         placeholder={isMixed(value) ? "Mixed" : undefined}
-        className="h-full w-full min-w-0 truncate bg-transparent pr-1 text-foreground tabular-nums outline-none placeholder:text-muted-foreground"
+        className="h-full w-full min-w-0 truncate bg-transparent pr-1 leading-5.5 text-foreground tabular-nums outline-none placeholder:text-muted-foreground"
         onChange={(event: ChangeEvent<HTMLInputElement>) => edit(readTyped(event.target.value, shown, (event.nativeEvent as Partial<InputEvent>).inputType))}
         onFocus={(event: FocusEvent<HTMLInputElement>) => event.target.select()}
         onKeyDown={onKeyDown}
