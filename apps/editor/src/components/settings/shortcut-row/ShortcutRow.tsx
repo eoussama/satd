@@ -26,6 +26,7 @@ const NAMES = new Intl.ListFormat("en", { style: "long", type: "conjunction" });
  * A command in the list of shortcuts: what it is called, and each of its shortcuts as a button that records another in its place,
  * with a button that removes it. After them are the button that adds a shortcut, and the one that gives the command back
  * its defaults once its shortcuts were changed. Every change is kept in the settings as it is made, and in force at once.
+ * The name keeps its room however many shortcuts the command has: they go on to another line under the first.
  * Under the command is said of each of its shortcuts what is wrong with it, if anything:
  * that another command has it too, with which of them it runs and a button that takes it over for this one,
  * or that the browser keeps it for itself.
@@ -63,10 +64,10 @@ function ShortcutRow(props: IShortcutRowProps): JSX.Element {
 
   return (
     <li data-command={command} className="flex flex-col rounded-md px-2 py-0.5 focus-within:bg-muted/60 hover:bg-muted/60">
-      <div className="flex min-h-7 items-center gap-3">
-        <span className="min-w-0 flex-1 truncate">{title}</span>
+      <div className="flex min-h-7 items-start gap-3">
+        <span className="min-w-36 flex-1 truncate leading-7">{title}</span>
 
-        <div className="flex flex-wrap items-center justify-end gap-x-1.5 gap-y-1">
+        <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-1.5 gap-y-1 py-0.5">
           {keys.map(key => (
             <span key={key.id} className="flex items-center gap-px">
               <ShortcutRecorder label={key.label} name={`Change ${key.label}, a shortcut of ${title}`} onRecord={shortcut => onRecord(key, shortcut)} />

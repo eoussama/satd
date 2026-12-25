@@ -125,6 +125,18 @@ test.describe("the settings", () => {
     await expect(dialog.getByRole("button", { name: "Reset all" })).toBeDisabled();
   });
 
+  test("keep the name of a command whole however many shortcuts it has", async ({ page }) => {
+    const dialog = await openSettings(page);
+    const name = dialog.getByRole("listitem").filter({ hasText: /^Duplicate/ }).getByText("Duplicate", { exact: true });
+
+    for (const keys of ["ControlOrMeta+Backspace", "ArrowUp", "ControlOrMeta+Alt+Shift+F11", "ControlOrMeta+Alt+Shift+k", "ControlOrMeta+Alt+Shift+j", "ControlOrMeta+Alt+Shift+F12"]) {
+      await recordShortcut(page, "Add a shortcut to Duplicate", keys);
+    }
+
+    await expect(dialog.getByRole("button", { name: /^Change .+, a shortcut of Duplicate$/ })).toHaveCount(7);
+    expect(await name.evaluate(element => element.scrollWidth <= element.clientWidth && element.clientWidth > 0)).toBe(true);
+  });
+
   test("give up on a shortcut that is being recorded with Escape, and stay open", async ({ page }) => {
     const dialog = await openSettings(page);
     const button = dialog.getByRole("button", { name: `Change ${UNDO}, a shortcut of Undo` });
