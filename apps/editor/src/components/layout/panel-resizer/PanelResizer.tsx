@@ -7,6 +7,7 @@ import { ESide } from "../../../core/enums/side.enum.ts";
 import { cn } from "../../../core/utils/cn.ts";
 import { usePanelResize } from "../../../hooks/panel-resize.hook.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 
 
 
@@ -14,6 +15,7 @@ import { useSettingsStore } from "../../../state/settings.state.ts";
  * @description
  * The edge of a panel toward the stage, which resizes the panel: dragged with the pointer, or moved with the arrow keys.
  * It lies over the panel's border, a few pixels wide so that it is easy to catch, and lights up as a line when it is.
+ * Its tooltip stays beside the pointer along the edge, and says what a double click does, which nothing else shows.
  *
  * @param props - The panel resizer props
  * @returns The rendered edge
@@ -25,21 +27,29 @@ function PanelResizer(props: IPanelResizerProps): JSX.Element {
   const { dragging, handlers } = usePanelResize(panel);
 
   return (
-    <div
-      role="separator"
-      tabIndex={0}
-      aria-label={`Resize ${title.toLowerCase()} panel`}
-      aria-orientation="vertical"
-      aria-valuenow={width}
-      aria-valuemin={PANEL_MIN_WIDTH}
-      aria-valuemax={PANEL_MAX_WIDTH}
-      data-dragging={dragging ? "" : undefined}
-      className={cn(
-        "absolute inset-y-0 z-10 w-2 cursor-col-resize touch-none outline-none after:absolute after:inset-y-0 after:w-0.5 after:transition-colors hover:after:bg-primary/60 focus-visible:after:bg-primary data-dragging:after:bg-primary",
-        side === ESide.LEFT ? "-right-1 after:right-0.5" : "-left-1 after:left-0.5",
-      )}
-      {...handlers}
-    />
+    <Tooltip trackCursorAxis="y">
+      <TooltipTrigger
+        render={(
+          <div
+            role="separator"
+            tabIndex={0}
+            aria-label={`Resize ${title.toLowerCase()} panel`}
+            aria-orientation="vertical"
+            aria-valuenow={width}
+            aria-valuemin={PANEL_MIN_WIDTH}
+            aria-valuemax={PANEL_MAX_WIDTH}
+            data-dragging={dragging ? "" : undefined}
+            className={cn(
+              "absolute inset-y-0 z-10 w-2 cursor-col-resize touch-none outline-none after:absolute after:inset-y-0 after:w-0.5 after:transition-colors hover:after:bg-primary/60 focus-visible:after:bg-primary data-dragging:after:bg-primary",
+              side === ESide.LEFT ? "-right-1 after:right-0.5" : "-left-1 after:left-0.5",
+            )}
+            {...handlers}
+          />
+        )}
+      />
+
+      <TooltipContent side={side === ESide.LEFT ? "right" : "left"}>Drag to resize, double-click to reset</TooltipContent>
+    </Tooltip>
   );
 }
 

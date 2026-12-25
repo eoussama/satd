@@ -79,6 +79,16 @@ describe("the panel resizer", () => {
     expect(useSettingsStore.getState().settings.panels.layers.width).toBe(PANEL_DEFAULT_WIDTH + PANEL_RESIZE_STEP);
   });
 
+  it("should say in a tooltip how it is used, when it takes the focus", async () => {
+    render(<PanelResizer panel={EPanel.LAYERS} />);
+
+    expect(screen.queryByText("Drag to resize, double-click to reset")).toBeNull();
+
+    fireEvent.focus(screen.getByRole("separator"));
+
+    expect(await screen.findByText("Drag to resize, double-click to reset")).toBeDefined();
+  });
+
   it("should give its panel its default width back on a double click", () => {
     useSettingsStore.getState().resizePanel(EPanel.LAYERS, 400);
     render(<PanelResizer panel={EPanel.LAYERS} />);
