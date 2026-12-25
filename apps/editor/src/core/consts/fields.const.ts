@@ -1,6 +1,6 @@
-import type { ITextDraw, TFont } from "@satd/model";
+import type { ITextDraw, TAlignment, TFont } from "@satd/model";
 
-import type { INumberField, TColorField, TToggleField } from "../types/property.type.ts";
+import type { IField, INumberField, TColorField, TToggleField } from "../types/property.type.ts";
 
 import { EFont } from "@satd/model";
 
@@ -226,3 +226,36 @@ export const TOGGLE_FIELDS = {
     write: (textdraw, selectable) => ({ ...textdraw, selectable }),
   },
 } as const satisfies Record<string, TToggleField>;
+
+/**
+ * @description
+ * The text of a TextDraw, as the panel edits it
+ */
+export const TEXT_FIELD: IField<string> = {
+  title: "Text",
+  action: "Edit text",
+  read: textdraw => textdraw.text,
+  write: (textdraw, text) => ({ ...textdraw, text }),
+};
+
+/**
+ * @description
+ * The font of a TextDraw, as the panel edits it
+ */
+export const FONT_FIELD: IField<TFont> = {
+  title: "Font",
+  action: "Change font",
+  read: textdraw => textdraw.font,
+  write: (textdraw, font) => ({ ...textdraw, font }),
+};
+
+/**
+ * @description
+ * The alignment of a TextDraw, as the panel edits it
+ */
+export const ALIGNMENT_FIELD: IField<TAlignment> = {
+  title: "Alignment",
+  action: "Align",
+  read: textdraw => textdraw.alignment,
+  write: (textdraw, alignment) => ({ ...textdraw, alignment }),
+};

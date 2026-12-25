@@ -1,7 +1,7 @@
-import { createTextDraw } from "@satd/model";
+import { createTextDraw, EAlignment, EFont } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
-import { COLOR_FIELDS, FONT_TITLES, NUMBER_FIELDS, TOGGLE_FIELDS } from "./fields.const.ts";
+import { ALIGNMENT_FIELD, COLOR_FIELDS, FONT_FIELD, FONT_TITLES, NUMBER_FIELDS, TEXT_FIELD, TOGGLE_FIELDS } from "./fields.const.ts";
 
 
 
@@ -76,6 +76,13 @@ describe("the fields of a TextDraw", () => {
       expect(field.read(flipped)).toBe(!field.read(TEXTDRAW));
       expect(field.write(flipped, field.read(TEXTDRAW))).toEqual(TEXTDRAW);
     }
+  });
+
+  it("should read and write the text, the font and the alignment", () => {
+    expect(TEXT_FIELD.read(TEXT_FIELD.write(TEXTDRAW, "~r~Wasted"))).toBe("~r~Wasted");
+    expect(FONT_FIELD.read(FONT_FIELD.write(TEXTDRAW, EFont.SPRITE))).toBe(EFont.SPRITE);
+    expect(ALIGNMENT_FIELD.read(ALIGNMENT_FIELD.write(TEXTDRAW, EAlignment.RIGHT))).toBe(EAlignment.RIGHT);
+    expect(TEXT_FIELD.write(TEXT_FIELD.write(TEXTDRAW, "x"), TEXTDRAW.text)).toEqual(TEXTDRAW);
   });
 
   it("should name a field in full, and a change of it", () => {
