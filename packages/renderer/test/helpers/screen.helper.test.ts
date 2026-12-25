@@ -356,6 +356,7 @@ describe("paintScreen", () => {
 
     expect(paintScreen(renderer, screen, listOf([]))).toEqual([null, { quads: 0, batches: 0, skipped: [] }]);
     expect(callsOf(double, "drawArraysInstanced")).toEqual([]);
+    expect(callsOf(double, "bufferSubData")).toEqual([]);
     expect(callsOf(double, "clear")).toHaveLength(1);
   });
 

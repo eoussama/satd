@@ -239,7 +239,10 @@ export function paintScreen(renderer: IRenderer, screen: IScreen, list: IDisplay
     resources.quadBytes = frame.data.byteLength;
   }
 
-  gl.bufferSubData(gl.ARRAY_BUFFER, 0, frame.bytes, 0, encoding.quads * QUAD_BYTES);
+  // A length of zero would hand over every byte of the buffers, not none.
+  if (encoding.quads > 0) {
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, frame.bytes, 0, encoding.quads * QUAD_BYTES);
+  }
 
   // No unit is left with a texture that was dropped, or with a screen that is being painted.
   for (let unit = 0; unit < TEXTURE_UNITS; unit++) {
