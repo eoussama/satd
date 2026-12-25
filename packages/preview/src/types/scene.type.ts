@@ -138,3 +138,36 @@ export interface IScenePart {
    */
   readonly materials: ReadonlyArray<ISceneMaterial>;
 }
+
+/**
+ * @description
+ * What the client draws for a preview, once the game has built it: the atomics in the order they are drawn,
+ * the lights of the world, and how the graphics card is set for all of them
+ */
+export interface IScene {
+
+  /**
+   * @description
+   * The atomics, in the order they are drawn. A later one is drawn over an earlier one at the same depth,
+   * and one that is blended only shows what was drawn before it.
+   */
+  readonly parts: ReadonlyArray<IScenePart>;
+
+  /**
+   * @description
+   * The lights the atomics are lit with
+   */
+  readonly lights: ILights;
+
+  /**
+   * @description
+   * The threshold of the alpha test, from 0 to 255: 0 for an object, 1 for a vehicle and for a skin
+   */
+  readonly alphaReference: number;
+
+  /**
+   * @description
+   * Whether a triangle that faces away from the camera is dropped
+   */
+  readonly cullsBackFaces: boolean;
+}

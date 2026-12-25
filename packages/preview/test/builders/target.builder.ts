@@ -1,4 +1,6 @@
-import type { IDrawState, ITarget, IVertex } from "../../src/types/target.type.ts";
+import type { IPicture } from "@satd/raster";
+
+import type { IDrawState, IVertex } from "../../src/types/target.type.ts";
 import type { IModelTexture } from "../../src/types/texture.type.ts";
 import type { TRgba } from "./texture.builder.ts";
 
@@ -89,7 +91,7 @@ export function buildTexturedState(texture: IModelTexture): IDrawState {
  * @param row - The row of the pixel
  * @returns Its red, green, blue and alpha
  */
-export function readPixel(target: Pick<ITarget, "pixels">, column: number, row: number): ReadonlyArray<number> {
+export function readPixel(target: Pick<IPicture, "pixels">, column: number, row: number): ReadonlyArray<number> {
   return [...target.pixels.subarray((row * 256 + column) * 4, (row * 256 + column) * 4 + 4)];
 }
 
@@ -101,7 +103,7 @@ export function readPixel(target: Pick<ITarget, "pixels">, column: number, row: 
  * @param background - The color that was not drawn over
  * @returns The pixels, row by row from the top left
  */
-export function listDrawn(target: Pick<ITarget, "pixels">, background: TRgba): ReadonlyArray<readonly [number, number]> {
+export function listDrawn(target: Pick<IPicture, "pixels">, background: TRgba): ReadonlyArray<readonly [number, number]> {
   const drawn: Array<readonly [number, number]> = [];
 
   for (let index = 0; index < 256 * 256; index++) {
