@@ -69,7 +69,9 @@ const PRIMES = listPrimes(ROUNDS);
 
 /**
  * @description
- * The number each round adds: the first 32 bits of the fraction of the cube root of a prime
+ * The number each round adds: the first 32 bits of the fraction of the cube root of a prime.
+ * They are worked out, not written down. A cube root would have to be thousands of units in its last place off
+ * for one of them to come out as another number, so every engine makes the same ones.
  */
 const ROUND_CONSTANTS = toWords(PRIMES.map(prime => toFraction(Math.cbrt(prime))));
 
