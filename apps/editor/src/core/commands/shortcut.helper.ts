@@ -10,7 +10,9 @@ import { findCommand } from "./command.helper.ts";
 
 /**
  * @description
- * What takes keys for itself: a field being typed in, and a menu, a list or a dialog being browsed
+ * What takes keys for itself: a field being typed in, and a menu, a list or a dialog being browsed.
+ * A list of the editor's own, such as the layers, is not one: it says that the shortcuts are welcome in it,
+ * since what is selected in it is what the commands act on.
  */
 const KEY_TAKERS = [
   "input",
@@ -19,14 +21,15 @@ const KEY_TAKERS = [
   "[contenteditable='']",
   "[contenteditable='true']",
   "[role='menu']",
-  "[role='listbox']",
+  "[role='listbox']:not([data-shortcuts])",
   "[role='dialog']",
 ].join(", ");
 
 /**
  * @description
  * Check if what a key is pressed on takes keys for itself, so that a letter typed there is a letter and not a shortcut.
- * It does when it is a field being typed in or is inside one, or is inside a menu, a list or a dialog.
+ * It does when it is a field being typed in or is inside one, or is inside a menu, a list or a dialog,
+ * unless the list is one that welcomes the shortcuts.
  *
  * @param target - What the key is pressed on, which is what has the focus
  * @returns True if the keys are its own, false otherwise

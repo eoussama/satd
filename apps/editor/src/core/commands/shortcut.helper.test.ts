@@ -72,6 +72,14 @@ describe("the shortcuts", () => {
       expect(takesKeys(mount("<span></span>", mount("<div contenteditable=\"true\"></div>")))).toBe(true);
     });
 
+    it("should not be a list that says the shortcuts are welcome in it, though a field in it still is", () => {
+      const list = mount("<div role=\"listbox\" data-shortcuts></div>");
+
+      expect(takesKeys(list)).toBe(false);
+      expect(takesKeys(mount("<div role=\"option\"></div>", list))).toBe(false);
+      expect(takesKeys(mount("<input />", list))).toBe(true);
+    });
+
     it("should not be a button, the page, or what cannot be edited", () => {
       expect(takesKeys(mount("<button></button>"))).toBe(false);
       expect(takesKeys(mount("<div contenteditable=\"false\"></div>"))).toBe(false);
