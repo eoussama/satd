@@ -205,6 +205,20 @@ test.describe("the game's files", () => {
       await expect(dialog.locator("[data-slot=game-part]").nth(2)).toContainText("1 file");
     });
 
+    test("is known in every window that is open, and forgotten in all of them", async ({ page, context }) => {
+      const other = await context.newPage();
+
+      await openEditor(other);
+      await expect(viewStatus(other)).toHaveText(/^Outline/);
+
+      const dialog = await giveFolder(page, game);
+
+      await expect(viewStatus(other)).toHaveText(/^Game/);
+      await dialog.getByRole("button", { name: "Forget the files" }).click();
+      await page.getByRole("alertdialog").getByRole("button", { name: "Forget" }).click();
+      await expect(viewStatus(other)).toHaveText(/^Outline/);
+    });
+
     test("is forgotten when asked, and the editor draws in outline again", async ({ page }) => {
       const dialog = await giveFolder(page, game);
 

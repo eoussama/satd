@@ -1,3 +1,5 @@
+import type { Locator, Page } from "@playwright/test";
+
 import { expect, test } from "@playwright/test";
 
 import { addTextDraw, layer, readTextDraws } from "./helpers/document.helper.ts";
@@ -138,33 +140,6 @@ test.describe("the projects", () => {
 
     await expect(page.getByRole("menuitem", { name: /TextDraws? · / })).toHaveText(["Second2 TextDraws · just now", "First1 TextDraw · just now"]);
     await expect(page.getByRole("menuitem", { name: /TextDraws? · / })).toHaveCount(2);
-  });
-
-  test("are not written over from a window that shows them as they were before another window changed them", async ({ page, context }) => {
-    await addTextDraw(page);
-    await waitUntilSaved(page);
-
-    const other = await context.newPage();
-
-    await openEditor(other);
-    await expect(other.getByRole("status")).toHaveText("1 TextDraw");
-    await addTextDraw(other, "Box");
-    await addTextDraw(other, "Sprite");
-    await waitUntilSaved(other);
-
-    // The first window still shows one TextDraw. Looking around in it is enough for it to have something to keep.
-    await page.bringToFront();
-    await page.mouse.move(640, 400);
-    await page.mouse.wheel(60, 40);
-
-    await expect(saveStatus(page)).toHaveText("Not saved: this browser keeps a later version");
-    await expect(page.getByRole("status")).toHaveText(/^1 TextDraw/);
-
-    await page.reload();
-
-    await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
-    await expect(page.getByRole("status")).toHaveText("3 TextDraws");
-    await expect(saveStatus(page)).toHaveText("Saved");
   });
 
   test("keep nothing of a new project that was only looked at", async ({ page }) => {
@@ -317,5 +292,121 @@ test.describe("a browser that keeps nothing", () => {
 
     await expect(saveStatus(page)).toHaveText("Not saved: this browser keeps nothing");
     expect(await page.evaluate(held)).toBe(true);
+  });
+});
+
+test.describe("two windows", () => {
+  /**
+   * @description
+   * Open a second window of the editor, onto the project the first one has
+   *
+   * @param page - The first window
+   * @returns The second window, once it says where the project is
+   */
+  async function openSecond(page: Page): Promise<Page> {
+    const other = await page.context().newPage();
+
+    await other.goto("/");
+    await expect(away(other)).toBeVisible();
+
+    return other;
+  }
+
+  /**
+   * @description
+   * Find what lies over a window whose project another one has
+   *
+   * @param page - The window
+   * @returns The dialog
+   */
+  function away(page: Page): Locator {
+    return page.getByRole("alertdialog", { name: /is open in another window/ });
+  }
+
+  test.beforeEach(async ({ page }) => {
+    await openEditor(page);
+    await addTextDraw(page);
+    await renameDocument(page, "Speedometer");
+    await waitUntilSaved(page);
+  });
+
+  test("edit a project one at a time: the second is told, and can take it over with every change made in the first", async ({ page }) => {
+    const other = await openSecond(page);
+
+    // Nothing can be done under what the second window says.
+    await other.keyboard.press("Escape");
+    await other.keyboard.press("ControlOrMeta+a");
+    await other.keyboard.press("Delete");
+    await expect(away(other)).toBeVisible();
+
+    // The first goes on, and leaves a name half typed.
+    await addTextDraw(page, "Box");
+    await page.getByRole("textbox", { name: "Name", exact: true }).fill("gBox");
+
+    await away(other).getByRole("button", { name: "Go on here" }).click();
+    await expect(away(other)).toBeHidden();
+    expect((await readTextDraws(other)).map(({ name }) => name)).toEqual(["TextDraw1", "gBox"]);
+    await expect(away(page)).toContainText("It was taken over there, with every change made here.");
+
+    // And back, with what was done in the second.
+    await addTextDraw(other, "Sprite");
+    await away(page).getByRole("button", { name: "Go on here" }).click();
+    await expect(page.getByRole("status")).toHaveText("3 TextDraws");
+    await expect(away(other)).toBeVisible();
+    await addTextDraw(page, "Text");
+    await expect(saveStatus(page)).toHaveText("Saved");
+  });
+
+  test("go on by themselves with a project once the window that had it is closed", async ({ page }) => {
+    const other = await openSecond(page);
+
+    await away(other).getByRole("button", { name: "Go on here" }).click();
+    await addTextDraw(other, "Box");
+    await waitUntilSaved(other);
+    await expect(away(page)).toBeVisible();
+    await other.close();
+    await page.evaluate("window.dispatchEvent(new Event('focus'))");
+
+    await expect(away(page)).toBeHidden();
+    await expect(page.getByRole("status")).toHaveText("2 TextDraws");
+  });
+
+  test("have a project each, list what the other keeps, and have their own back after a reload", async ({ page }) => {
+    const other = await openSecond(page);
+
+    await away(other).getByRole("button", { name: "New project" }).click();
+    await addTextDraw(other);
+    await addTextDraw(other);
+    await renameDocument(other, "Menu");
+    await waitUntilSaved(other);
+
+    await page.getByRole("button", { name: /^Document/ }).click();
+    await page.getByRole("menuitem", { name: "Open recent" }).click();
+    await expect(page.getByRole("menuitem", { name: /^Menu\s*2 TextDraws/ })).toBeVisible();
+
+    // One that is open in the other window is asked about before it is opened here.
+    await page.getByRole("menuitem", { name: /^Menu/ }).click();
+    await page.getByRole("alertdialog", { name: "Menu is open in another window" }).getByRole("button", { name: "Cancel" }).click();
+    await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeVisible();
+
+    await page.reload();
+    await other.reload();
+    await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeVisible();
+    await expect(other.getByRole("button", { name: "Document Menu" })).toBeVisible();
+  });
+
+  test("have the same settings, whichever they are changed in", async ({ page }) => {
+    const other = await openSecond(page);
+
+    await away(other).getByRole("button", { name: "New project" }).click();
+
+    const grid = "window.__SATD__.settings.getState().settings.view.grid";
+    const rulers = "window.__SATD__.settings.getState().settings.view.rulers";
+
+    await page.evaluate("window.__SATD__.view.getState().toggleOption('grid')");
+    await expect.poll(async () => other.evaluate(grid)).toBe(await page.evaluate(grid));
+    await other.evaluate("window.__SATD__.view.getState().toggleOption('rulers')");
+    await expect.poll(async () => page.evaluate(rulers)).toBe(await other.evaluate(rulers));
+    expect(await other.evaluate(grid)).toBe(await page.evaluate(grid));
   });
 });
