@@ -9,6 +9,7 @@ import { ESaveTone } from "../core/enums/save-tone.enum.ts";
 import { EStorageFailure } from "../core/enums/storage-failure.enum.ts";
 import { readProjectMark } from "../core/project/mark.helper.ts";
 import { useDocumentStore } from "../state/document.state.ts";
+import { useExportStore } from "../state/export.state.ts";
 import { useProjectStore } from "../state/project.state.ts";
 import { useViewStore } from "../state/view.state.ts";
 import { useSaveReport } from "./save-report.hook.ts";
@@ -74,11 +75,19 @@ describe("useSaveReport", () => {
     expect(result.current.tone).toBe(ESaveTone.BEHIND);
   });
 
-  it("should call the file behind once what is behind the TextDraws changes", () => {
+  it("should call the file behind once what is behind the TextDraws changes, or how the project is exported", () => {
     const { result } = renderHook(() => useSaveReport());
 
     act(() => useProjectStore.getState().attach({ name: "hud.satd.json", handle: null, mark: readProjectMark() }));
     act(() => useViewStore.getState().setBackground({ kind: EBackground.CHECKERBOARD, color: 0 }));
+
+    expect(result.current.tone).toBe(ESaveTone.BEHIND);
+
+    act(() => useProjectStore.getState().attach({ name: "hud.satd.json", handle: null, mark: readProjectMark() }));
+
+    expect(result.current.tone).toBe(ESaveTone.DONE);
+
+    act(() => useExportStore.getState().setPawn({ functions: true }));
 
     expect(result.current.tone).toBe(ESaveTone.BEHIND);
   });

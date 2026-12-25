@@ -3,6 +3,7 @@ import type { IDocument } from "@satd/model";
 import type { ICamera, ISize } from "@satd/viewport";
 
 import type { IBackground } from "../types/background.type.ts";
+import type { IExportSettings } from "../types/export.type.ts";
 import type { IEditorInit, IProject } from "../types/project.type.ts";
 
 import { isObject, tryCatchSync } from "@eoussama/core";
@@ -11,6 +12,7 @@ import { createCamera } from "@satd/viewport";
 import { CAMERA_REACH, PROJECT_VERSION } from "../consts/project.const.ts";
 import { readCustomEntries } from "../custom/entry.helper.ts";
 import { EBackground } from "../enums/background.enum.ts";
+import { isDefaultExportSettings, readExportSettings } from "../export/settings.helper.ts";
 import { clampScreen } from "../view/screen.helper.ts";
 
 
@@ -98,21 +100,54 @@ function readBackground(value: unknown): TNullable<IBackground> {
 
 /**
  * @description
+ * Tell what a project says of how it is exported: nothing when it is exported as any new one is.
+ * What was read of imported code is kept only for the TextDraws the document has.
+ *
+ * @param document - The document
+ * @param settings - How the project is exported, or null when that is not known
+ * @returns What the project says, or null when it has nothing to say
+ */
+function toSaidExport(document: IDocument, settings: TNullable<IExportSettings>): TNullable<IExportSettings> {
+  if (settings === null) {
+    return null;
+  }
+
+  const read = new Map(Object.entries(settings.read));
+  const kept = document.textdraws.flatMap(({ id }) => {
+    const textdraw = read.get(id);
+
+    return textdraw === undefined ? [] : [[id, textdraw] as const];
+  });
+  const said = { ...settings, read: Object.fromEntries(kept) };
+
+  return isDefaultExportSettings(said) ? null : said;
+}
+
+/**
+ * @description
  * Make a project of a document and what the editor keeps beside it.
  * The id of a TextDraw the document does not have is left out, so a project never speaks of what is gone.
  *
  * @param document - The document
  * @param editor - What the editor keeps beside it: what is hidden and locked, the target screen, the camera,
- * what the screen shows behind the TextDraws and the custom models
+ * what the screen shows behind the TextDraws, the custom models and how the project is exported
  * @returns The project, in the current version of the format
  */
 export function createProject(document: IDocument, editor: IEditorInit = {}): IProject {
-  const { hidden = [], locked = [], screen = null, camera = null, background = null, customs = [] } = editor;
+  const { hidden = [], locked = [], screen = null, camera = null, background = null, customs = [], export: exported = null } = editor;
 
   return {
     version: PROJECT_VERSION,
     document,
-    editor: { hidden: keepIds(document, hidden), locked: keepIds(document, locked), screen, camera, background, customs },
+    editor: {
+      hidden: keepIds(document, hidden),
+      locked: keepIds(document, locked),
+      screen,
+      camera,
+      background,
+      customs,
+      export: toSaidExport(document, exported),
+    },
   };
 }
 
@@ -132,8 +167,8 @@ export function serializeProject(project: IProject): string {
  * Read a project from the JSON text the editor saves. The text is not trusted.
  * Its document is read by the model, which says everything wrong with it, and a project whose document cannot be read is not read.
  * What the editor keeps beside the document is read leniently: whatever of it is missing or is not what the format expects
- * is taken as nothing hidden, nothing locked, no screen, no camera, no background and no custom model, since none of it is worth
- * refusing a project for.
+ * is taken as nothing hidden, nothing locked, no screen, no camera, no background, no custom model and nothing said of how it is exported,
+ * since none of it is worth refusing a project for.
  *
  * @param text - The JSON text to read
  * @returns The project, or an error that says why the text is not one
@@ -165,5 +200,6 @@ export function parseProject(text: string): TResult<Error, IProject> {
     camera: readCamera(editor.camera),
     background: readBackground(editor.background),
     customs: readCustomEntries(editor.customs),
+    export: readExportSettings(editor.export),
   })];
 }

@@ -2,6 +2,7 @@ import type { IProject } from "../types/project.type.ts";
 
 import { useCustomStore } from "../../state/custom.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useExportStore } from "../../state/export.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { isSameContent, readProjectMark } from "./mark.helper.ts";
@@ -12,7 +13,7 @@ import { createProject } from "./project.helper.ts";
 /**
  * @description
  * Make the project of what is being edited now: the document, and beside it what is hidden and locked,
- * the target screen, the camera, what the screen shows behind the TextDraws and the custom models.
+ * the target screen, the camera, what the screen shows behind the TextDraws, the custom models and how the project is exported.
  * It is what is kept in the browser and saved to a file.
  *
  * @returns The project as it is now
@@ -21,7 +22,15 @@ export function snapshotProject(): IProject {
   const { history, hidden, locked } = useDocumentStore.getState();
   const { screen, camera, background } = useViewStore.getState();
 
-  return createProject(history.present.state, { hidden, locked, screen, camera, background, customs: useCustomStore.getState().customs });
+  return createProject(history.present.state, {
+    hidden,
+    locked,
+    screen,
+    camera,
+    background,
+    customs: useCustomStore.getState().customs,
+    export: useExportStore.getState().settings,
+  });
 }
 
 /**

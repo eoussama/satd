@@ -5,6 +5,7 @@ import { createDocument, createTextDraw } from "@satd/model";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useExportStore } from "../../state/export.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
@@ -126,6 +127,18 @@ describe("keeping the project in the browser", () => {
     });
   });
 
+  describe("how the project is exported", () => {
+    it("should be kept with the project, a moment after it changes", async () => {
+      useExportStore.getState().setPawn({ functions: true });
+
+      expect(useProjectStore.getState().status).toBe(ESaveStatus.SAVING);
+
+      await pass();
+
+      expect(parseProject(kept()?.project ?? "")[1]?.editor.export?.pawn.functions).toBe(true);
+    });
+  });
+
   describe("a project the browser keeps", () => {
     beforeEach(async () => {
       add("a");
@@ -159,6 +172,7 @@ describe("keeping the project in the browser", () => {
         camera: useViewStore.getState().camera,
         background: { kind: EBackground.CHECKERBOARD, color: 0x112233FF },
         customs: [],
+        export: null,
       });
     });
 

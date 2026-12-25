@@ -4,6 +4,7 @@ import { createDocument } from "@satd/model";
 import { describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_BACKGROUND } from "../core/consts/background.const.ts";
+import { DEFAULT_EXPORT_SETTINGS } from "../core/consts/export.const.ts";
 import { ESaveStatus } from "../core/enums/save-status.enum.ts";
 import { EStorageFailure } from "../core/enums/storage-failure.enum.ts";
 import { useProjectStore } from "./project.state.ts";
@@ -18,6 +19,7 @@ const MARK: IProjectMark = {
   camera: { x: 0, y: 0, zoom: 1 },
   background: DEFAULT_BACKGROUND,
   customs: [],
+  export: DEFAULT_EXPORT_SETTINGS,
 };
 
 const FILE: IProjectFile = { name: "speedometer.satd.json", handle: null, mark: MARK };

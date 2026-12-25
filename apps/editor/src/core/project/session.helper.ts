@@ -7,6 +7,7 @@ import type { IProjectRecord } from "../types/storage.type.ts";
 
 import { createDocument } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useExportStore } from "../../state/export.state.ts";
 import { usePictureStore } from "../../state/picture.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
@@ -53,7 +54,7 @@ function readId(value: unknown): TNullable<string> {
 /**
  * @description
  * Show a project in the editor, in place of the one that is there: its document with a history that starts anew,
- * what it has hidden and locked, its target screen, its camera, what its screen shows behind the TextDraws and its custom models.
+ * what it has hidden and locked, its target screen, its camera, what its screen shows behind the TextDraws, its custom models and how it is exported.
  * A project that says no screen is laid out at the one the settings start a project with, one that says no camera
  * is shown whole, and one that says nothing of what is behind its TextDraws is shown over black.
  * The browser is told which project is open, so that the editor opens with it the next time.
@@ -74,6 +75,7 @@ export function showProject(id: string, project: IProject, file: TNullable<IOpen
   void openCustoms(editor.customs);
   useDocumentStore.getState().open(document, editor.hidden, editor.locked);
   useViewStore.getState().restore(editor.screen ?? useSettingsStore.getState().settings.editor.screen, editor.camera, editor.background ?? DEFAULT_BACKGROUND);
+  useExportStore.getState().open(editor.export);
 
   const mark = readProjectMark();
 

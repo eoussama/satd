@@ -2,6 +2,7 @@ import { createTextDraw } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useExportStore } from "../../state/export.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { addTextDraw } from "../document/document.helper.ts";
@@ -33,7 +34,13 @@ describe("the project as it is now", () => {
       const project = snapshotProject();
 
       expect(project.document).toBe(useDocumentStore.getState().history.present.state);
-      expect(project.editor).toEqual({ hidden: ["b"], locked: ["a"], screen: { width: 1280, height: 720 }, camera: useViewStore.getState().camera, background: useViewStore.getState().background, customs: [] });
+      expect(project.editor).toEqual({ hidden: ["b"], locked: ["a"], screen: { width: 1280, height: 720 }, camera: useViewStore.getState().camera, background: useViewStore.getState().background, customs: [], export: null });
+    });
+
+    it("should hold how the project is exported once something was asked for", () => {
+      useExportStore.getState().setPawn({ functions: true });
+
+      expect(snapshotProject().editor.export?.pawn.functions).toBe(true);
     });
 
     it("should leave out what is hidden or locked and is no longer in the document", () => {

@@ -7,6 +7,7 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { createCustom } from "../../test/custom.ts";
 import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
+import { DEFAULT_EXPORT_SETTINGS } from "../consts/export.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { isSameContent, isSameMark, readProjectMark } from "./mark.helper.ts";
@@ -21,6 +22,7 @@ const MARK: IProjectMark = {
   camera: { x: 10, y: 20, zoom: 2 },
   background: DEFAULT_BACKGROUND,
   customs: [],
+  export: DEFAULT_EXPORT_SETTINGS,
 };
 
 describe("the mark of a project", () => {
@@ -65,6 +67,16 @@ describe("the mark of a project", () => {
       expect(isSameContent(MARK, { ...MARK, background: { ...MARK.background, kind: EBackground.CHECKERBOARD } })).toBe(false);
       expect(isSameContent(MARK, { ...MARK, background: { ...MARK.background, color: 0x010203FF } })).toBe(false);
       expect(isSameContent(MARK, { ...MARK, customs: [createCustom(-2000)] })).toBe(false);
+    });
+
+    it("should differ when the document is exported another way, and not for what is remembered of a TextDraw it does not have", () => {
+      const read = { gone: { setters: [], arguments: {} } };
+      const document = createDocument({ name: "Speedometer", textdraws: [createTextDraw({ id: "gone", name: "Gone" })] });
+
+      expect(isSameContent(MARK, { ...MARK, export: { ...MARK.export, pawn: { ...MARK.export.pawn, functions: true } } })).toBe(false);
+      expect(isSameContent(MARK, { ...MARK, export: { ...MARK.export, picture: { ...MARK.export.picture, scale: 2 } } })).toBe(false);
+      expect(isSameContent(MARK, { ...MARK, export: { ...MARK.export, read } })).toBe(true);
+      expect(isSameContent({ ...MARK, document }, { ...MARK, document, export: { ...MARK.export, read } })).toBe(false);
     });
 
     it("should hold the same when other sets have the very ids that were hidden and locked", () => {

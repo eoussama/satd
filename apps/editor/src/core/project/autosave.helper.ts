@@ -1,6 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 
 import { useCustomStore } from "../../state/custom.state.ts";
+import { useExportStore } from "../../state/export.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { subscribeToSettledDocument } from "../../state/stores.helper.ts";
@@ -310,6 +311,7 @@ export function watchProject(delay: number = AUTOSAVE_DELAY): () => void {
     subscribeToSettledDocument(follow),
     useCustomStore.subscribe(follow),
     useViewStore.subscribe(follow),
+    useExportStore.subscribe(follow),
     useProjectStore.subscribe((state, previous) => {
       if (state.kept !== previous.kept) {
         follow();

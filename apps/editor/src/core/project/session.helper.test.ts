@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useCustomStore } from "../../state/custom.state.ts";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useExportStore } from "../../state/export.state.ts";
 import { usePictureStore } from "../../state/picture.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
@@ -17,6 +18,7 @@ import { createCustom } from "../../test/custom.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { recordToasts } from "../../test/toasts.ts";
 import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
+import { DEFAULT_EXPORT_SETTINGS, DEFAULT_PAWN_SETTINGS } from "../consts/export.const.ts";
 import { DEFAULT_EDITOR_SETTINGS } from "../consts/settings.const.ts";
 import { DATABASE_NAME, PENDING_STORAGE_KEY, PROJECT_STORAGE_KEY, PROJECTS_STORE } from "../consts/storage.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
@@ -196,6 +198,17 @@ describe("the session of the editor", () => {
 
       showProject("two", MENU);
       expect(useCustomStore.getState().customs).toEqual([]);
+    });
+
+    it("should export the project as it says, and as every new one is when it says nothing", () => {
+      showProject("one", createProject(SPEEDOMETER.document, { export: { ...DEFAULT_EXPORT_SETTINGS, pawn: { ...DEFAULT_PAWN_SETTINGS, functions: true } } }));
+
+      expect(useExportStore.getState().settings.pawn.functions).toBe(true);
+      expect(hasUnkeptChanges()).toBe(false);
+
+      showProject("two", MENU);
+
+      expect(useExportStore.getState().settings).toBe(DEFAULT_EXPORT_SETTINGS);
     });
 
     it("should show the picture the browser keeps for a project that is laid over one", async () => {

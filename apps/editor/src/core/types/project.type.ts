@@ -4,13 +4,15 @@ import type { ICamera, ISize } from "@satd/viewport";
 
 import type { IBackground } from "./background.type.ts";
 import type { ICustomEntry } from "./custom.type.ts";
+import type { IExportSettings } from "./export.type.ts";
 
 
 
 /**
  * @description
  * What the editor keeps of a project beside its document: how the user left its TextDraws in the editor,
- * the screen it is laid out for, where it was looked at from, what the screen shows behind the TextDraws, and the custom models it uses.
+ * the screen it is laid out for, where it was looked at from, what the screen shows behind the TextDraws, the custom models it uses,
+ * and how it is exported.
  * None of it is the game's. It is saved with the project and never exported.
  */
 export interface IEditorData {
@@ -54,6 +56,12 @@ export interface IEditorData {
    * The files are not in the project: they stay in the browser, beside it.
    */
   readonly customs: ReadonlyArray<ICustomEntry>;
+
+  /**
+   * @description
+   * How the project is exported, or null in a project that does not say, which is then exported as any new one is
+   */
+  readonly export: TNullable<IExportSettings>;
 }
 
 /**
@@ -97,6 +105,12 @@ export interface IEditorInit {
    * The custom models of the server the project is for
    */
   readonly customs?: ReadonlyArray<ICustomEntry>;
+
+  /**
+   * @description
+   * How the project is exported
+   */
+  readonly export?: TNullable<IExportSettings>;
 }
 
 /**
@@ -173,6 +187,12 @@ export interface IProjectMark {
    * The custom models the project had. The list is never changed in place, so it is told apart by which it is.
    */
   readonly customs: ReadonlyArray<ICustomEntry>;
+
+  /**
+   * @description
+   * How the project was exported
+   */
+  readonly export: IExportSettings;
 }
 
 /**
