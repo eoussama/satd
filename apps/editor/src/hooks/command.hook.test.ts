@@ -33,6 +33,20 @@ describe("useCommand", () => {
     expect(renderHook(() => useCommand(ECommand.REDO)).result.current.shortcut).toBe("⇧⌘Z");
   });
 
+  it("should show the shortcut the user gave the command, as soon as they do", () => {
+    vi.stubGlobal("navigator", { platform: "Win32" });
+
+    const { result } = renderHook(() => useCommand(ECommand.UNDO));
+
+    act(() => useSettingsStore.getState().setShortcuts({ [ECommand.UNDO]: [{ mod: true, alt: false, shift: false, key: "u" }] }));
+
+    expect(result.current.shortcut).toBe("Ctrl+U");
+
+    act(() => useSettingsStore.getState().setShortcuts({ [ECommand.UNDO]: [] }));
+
+    expect(result.current.shortcut).toBeNull();
+  });
+
   it("should give no shortcut for a command nothing runs", () => {
     const { result } = renderHook(() => useCommand(ECommand.TOGGLE_SCOPE));
 

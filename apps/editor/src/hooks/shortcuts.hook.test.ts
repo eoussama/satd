@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { runCommand } from "../core/commands/command.helper.ts";
 import { ECommand } from "../core/enums/command.enum.ts";
 import { useDocumentStore } from "../state/document.state.ts";
+import { useSettingsStore } from "../state/settings.state.ts";
 import { useShortcuts } from "./shortcuts.hook.ts";
 
 
@@ -34,6 +35,20 @@ describe("useShortcuts", () => {
     fireEvent.keyDown(document.body, { key: "y", code: "KeyY", ctrlKey: true });
 
     expect(count()).toBe(1);
+  });
+
+  it("should run a command with the shortcut the user gave it, and no longer with the one it started with", () => {
+    renderHook(() => useShortcuts());
+    runCommand(ECommand.NEW_TEXTDRAW);
+    useSettingsStore.getState().setShortcuts({ [ECommand.UNDO]: [{ mod: true, alt: false, shift: false, key: "u" }] });
+
+    fireEvent.keyDown(document.body, { key: "z", code: "KeyZ", ctrlKey: true });
+
+    expect(count()).toBe(1);
+
+    fireEvent.keyDown(document.body, { key: "u", code: "KeyU", ctrlKey: true });
+
+    expect(count()).toBe(0);
   });
 
   it("should keep the press of a shortcut from the browser, and leave any other key to it", () => {
