@@ -53,7 +53,7 @@ const SCANNERS: Readonly<Partial<Record<string, { readonly pattern: RegExp; read
  * and no more than a number of bytes at once. A longer line comes in pieces, each of which the game takes for a line.
  *
  * @param bytes - The bytes of the file
- * @param limit - The most bytes the game reads of a line at once
+ * @param limit - The most bytes the game reads of a line at once, which is taken for 1 when it is less
  * @returns The lines in order, each with its number in the file
  */
 export function readLines(bytes: Uint8Array, limit: number): ReadonlyArray<ILine> {
@@ -62,7 +62,7 @@ export function readLines(bytes: Uint8Array, limit: number): ReadonlyArray<ILine
   let number = 1;
 
   while (position < bytes.length) {
-    const piece = bytes.subarray(position, position + limit);
+    const piece = bytes.subarray(position, position + Math.max(limit, 1));
     const feed = piece.indexOf(LINE_FEED);
     const length = feed === -1 ? piece.length : feed + 1;
 

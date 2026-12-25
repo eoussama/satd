@@ -58,6 +58,17 @@ describe("readLines", () => {
     ]);
   });
 
+  it("should read a byte at once at the least, whatever it is told to read at once", () => {
+    for (const limit of [1, 0, -5]) {
+      expect(readLines(toFile("ab\nc"), limit)).toEqual([
+        { number: 1, text: "a" },
+        { number: 1, text: "b" },
+        { number: 1, text: "" },
+        { number: 2, text: "c" },
+      ]);
+    }
+  });
+
   it("should end a piece on a line feed that is the last byte it can hold", () => {
     expect(readLines(toFile("abc\nde\n"), 4)).toEqual([{ number: 1, text: "abc" }, { number: 2, text: "de" }]);
     expect(readLines(toFile("abcd\ne"), 4)).toEqual([{ number: 1, text: "abcd" }, { number: 1, text: "" }, { number: 2, text: "e" }]);
