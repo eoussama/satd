@@ -51,6 +51,18 @@ describe("the view in the status bar", () => {
     expect(button.textContent).toBe("Outline · no WebGL2");
   });
 
+  it("should say that a folder is being read for as long as it is, and the view again after", () => {
+    const button = mount();
+
+    act(() => useGameStore.getState().begin());
+
+    expect(button.textContent).toBe("Reading the game's files");
+
+    act(() => useGameStore.getState().fail("Nothing was found."));
+
+    expect(button.textContent).toBe("Outline · no game files");
+  });
+
   it("should open the settings on the game's files", () => {
     fireEvent.click(mount());
 
