@@ -1,0 +1,307 @@
+import type { Page } from "@playwright/test";
+
+import { readFile, writeFile } from "node:fs/promises";
+
+import { expect, test } from "@playwright/test";
+
+import { addTextDraw, readSteps, readTextDraws } from "./helpers/document.helper.ts";
+import { openEditor, pickFromDocumentMenu, renameDocument, saveStatus, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
+
+
+
+/**
+ * @description
+ * Tell the window of a file dragged over it or dropped on it, the way a browser does
+ *
+ * @param page - The page the editor is on
+ * @param type - What the drag does: it enters, moves on, leaves or is dropped
+ * @param name - What the file is called
+ * @param text - What the file holds
+ * @returns A promise that settles once the window was told
+ */
+async function drag(page: Page, type: "dragenter" | "dragleave" | "dragover" | "drop", name: string, text: string): Promise<void> {
+  await page.evaluate(`(() => {
+    const transfer = new DataTransfer();
+
+    transfer.items.add(new File([${JSON.stringify(text)}], ${JSON.stringify(name)}, { type: "application/json" }));
+    window.dispatchEvent(new DragEvent(${JSON.stringify(type)}, { bubbles: true, cancelable: true, dataTransfer: transfer }));
+  })()`);
+}
+
+/**
+ * @description
+ * Save the project to a file from its shortcut, where the browser downloads it, and keep the file
+ *
+ * @param page - The page the editor is on
+ * @param path - Where to keep the downloaded file
+ * @returns What the browser called the file
+ */
+async function saveTo(page: Page, path: string): Promise<string> {
+  const [download] = await Promise.all([page.waitForEvent("download"), page.keyboard.press("ControlOrMeta+s")]);
+
+  await download.saveAs(path);
+
+  return download.suggestedFilename();
+}
+
+/**
+ * @description
+ * Open a file from the document menu, where the browser asks for it through a file input
+ *
+ * @param page - The page the editor is on
+ * @param path - The file to open
+ * @returns A promise that settles once the file was handed to the editor
+ */
+async function openFrom(page: Page, path: string): Promise<void> {
+  await page.getByRole("button", { name: /^Document/ }).click();
+
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("menuitem", { name: /^Open file/ }).click()]);
+
+  await chooser.setFiles(path);
+}
+
+test.describe("the file of a project", () => {
+  test.beforeEach(async ({ page }) => {
+    await withoutFilePickers(page);
+    await openEditor(page);
+  });
+
+  test("is saved as a download named after the project, and opened back as it was", async ({ page }, testInfo) => {
+    const path = testInfo.outputPath("speedometer.satd.json");
+
+    await addTextDraw(page, "Text");
+    await addTextDraw(page, "Sprite");
+    await renameDocument(page, "Speedometer");
+
+    const textdraws = await readTextDraws(page);
+
+    expect(await saveTo(page, path)).toBe("Speedometer.satd.json");
+    await expect(toast(page, "Saved to Speedometer.satd.json")).toBeVisible();
+    await expect(saveStatus(page)).toHaveText("Saved to Speedometer.satd.json");
+
+    const saved = JSON.parse(await readFile(path, "utf8")) as { version: number; document: { name: string; textdraws: Array<unknown> }; editor: { screen: unknown } };
+
+    expect(saved.version).toBe(1);
+    expect(saved.document.name).toBe("Speedometer");
+    expect(saved.document.textdraws).toEqual(textdraws);
+    expect(saved.editor.screen).toEqual({ width: 1920, height: 1080 });
+
+    await pickFromDocumentMenu(page, /^New project/);
+    await expect(page.getByRole("status")).toHaveText("0 TextDraws");
+    await openFrom(page, path);
+
+    await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeVisible();
+    await expect(page.getByRole("status")).toHaveText("2 TextDraws");
+    await expect(saveStatus(page)).toHaveText("Saved to speedometer.satd.json");
+    expect(await readTextDraws(page)).toEqual(textdraws);
+
+    // The file opened as a project of its own, which the browser keeps beside the one it was saved from.
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeVisible();
+    await page.getByRole("button", { name: /^Document/ }).click();
+    await page.getByRole("menuitem", { name: "Open recent" }).click();
+    await expect(page.getByRole("menuitem", { name: /^Speedometer\s*2 TextDraws/ })).toHaveCount(1);
+  });
+
+  test("is said to be behind once the project changes, and no longer once it is saved again", async ({ page }, testInfo) => {
+    await addTextDraw(page);
+    await saveTo(page, testInfo.outputPath("first.satd.json"));
+    await expect(saveStatus(page)).toHaveText("Saved to Untitled.satd.json");
+
+    await addTextDraw(page, "Box");
+    await expect(saveStatus(page)).toHaveText("Untitled.satd.json has unsaved changes");
+
+    // Looking at the project from elsewhere changes nothing of its file.
+    await page.keyboard.press("ControlOrMeta+z");
+    await page.mouse.move(640, 400);
+    await page.mouse.wheel(60, 40);
+    await expect(saveStatus(page)).toHaveText("Saved to Untitled.satd.json");
+
+    await page.keyboard.press("ControlOrMeta+Shift+z");
+
+    const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Untitled.satd.json has unsaved changes" }).click()]);
+
+    expect(download.suggestedFilename()).toBe("Untitled.satd.json");
+    await expect(saveStatus(page)).toHaveText("Saved to Untitled.satd.json");
+  });
+
+  test("is saved under the name of the project when it is saved as a new file", async ({ page }, testInfo) => {
+    await addTextDraw(page);
+    await saveTo(page, testInfo.outputPath("first.satd.json"));
+    await renameDocument(page, "Scoreboard");
+
+    const [download] = await Promise.all([page.waitForEvent("download"), page.keyboard.press("ControlOrMeta+Shift+s")]);
+
+    expect(download.suggestedFilename()).toBe("Scoreboard.satd.json");
+    await expect(saveStatus(page)).toHaveText("Saved to Scoreboard.satd.json");
+  });
+
+  test("is refused with what is wrong with it when it is not a project, and nothing changes", async ({ page }, testInfo) => {
+    const broken = testInfo.outputPath("broken.satd.json");
+    const cut = testInfo.outputPath("cut.satd.json");
+
+    await writeFile(broken, JSON.stringify({ version: 1, document: { version: 1, name: "Broken", textdraws: [{ id: "a", name: 7 }] }, editor: {} }));
+    await writeFile(cut, "{\"version\":1,\"document\":{\"version\":1,\"na");
+    await addTextDraw(page);
+    await addTextDraw(page, "Box");
+    await renameDocument(page, "Speedometer");
+    await waitUntilSaved(page);
+
+    const before = { textdraws: await readTextDraws(page), steps: await readSteps(page), id: await page.evaluate("window.__SATD__.project.getState().id") };
+
+    await openFrom(page, broken);
+
+    await expect(toast(page, /^broken\.satd\.json was not opened\. The document cannot be read\. textdraws\[0\]\.name: expected a string, and \d+ more$/)).toBeVisible();
+    await expect(page.getByRole("alert")).toContainText("broken.satd.json was not opened.");
+
+    await openFrom(page, cut);
+
+    await expect(toast(page, "cut.satd.json was not opened. The project cannot be read. expected a JSON object")).toBeVisible();
+
+    await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeVisible();
+    await expect(saveStatus(page)).toHaveText("Saved");
+    expect(await readTextDraws(page)).toEqual(before.textdraws);
+    expect(await readSteps(page)).toBe(before.steps);
+    expect(await page.evaluate("window.__SATD__.project.getState().id")).toBe(before.id);
+    expect(await page.evaluate("window.__SATD__.project.getState().projects.length")).toBe(1);
+
+    // A toast that says something went wrong stays until it is dismissed.
+    await toast(page, /^cut\.satd\.json/).getByLabel("Dismiss").click();
+    await expect(toast(page, /^cut\.satd\.json/)).toBeHidden();
+    await expect(toast(page, /^broken\.satd\.json/)).toBeVisible();
+  });
+
+  test("is opened when it is dropped on the window, which says so while it is dragged", async ({ page }) => {
+    const text = JSON.stringify({
+      version: 1,
+      document: { version: 1, name: "Dropped", textdraws: [] },
+      editor: { hidden: [], locked: [], screen: { width: 1280, height: 720 }, camera: null },
+    });
+
+    await addTextDraw(page);
+    await drag(page, "dragenter", "dropped.satd.json", text);
+    await expect(page.locator("[data-slot=drop-overlay]")).toContainText("Drop a project file to open it");
+
+    await drag(page, "dragleave", "dropped.satd.json", text);
+    await expect(page.locator("[data-slot=drop-overlay]")).toHaveCount(0);
+
+    await drag(page, "dragenter", "dropped.satd.json", text);
+    await drag(page, "drop", "dropped.satd.json", text);
+
+    await expect(page.locator("[data-slot=drop-overlay]")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Document Dropped" })).toBeVisible();
+    await expect(page.getByRole("status")).toHaveText("0 TextDraws");
+    await expect(page.getByRole("button", { name: /^Target screen/ })).toContainText("1280 × 720");
+    await expect(saveStatus(page)).toHaveText("Saved to dropped.satd.json");
+  });
+
+  test("is asked about before a project whose file is behind is left", async ({ page }, testInfo) => {
+    await addTextDraw(page);
+    await saveTo(page, testInfo.outputPath("first.satd.json"));
+    await addTextDraw(page, "Box");
+
+    const question = page.getByRole("alertdialog", { name: "Save the changes to Untitled.satd.json?" });
+
+    await page.getByRole("button", { name: /^Document/ }).click();
+    await page.getByRole("menuitem", { name: /^New project/ }).click();
+    await expect(question.getByRole("button")).toHaveText(["Cancel", "Don't save", "Save"]);
+
+    await question.getByRole("button", { name: "Cancel" }).click();
+    await expect(question).toBeHidden();
+    await expect(page.getByRole("status")).toHaveText(/^2 TextDraws/);
+
+    // Saving first writes the file, and then leaves.
+    await page.getByRole("button", { name: /^Document/ }).click();
+    await page.getByRole("menuitem", { name: /^New project/ }).click();
+
+    const [download] = await Promise.all([page.waitForEvent("download"), question.getByRole("button", { name: "Save", exact: true }).click()]);
+
+    expect(download.suggestedFilename()).toBe("Untitled.satd.json");
+    await expect(page.getByRole("status")).toHaveText("0 TextDraws");
+    await expect(saveStatus(page)).toHaveText("Saved");
+  });
+
+  test("is left as it was when the answer is not to save, with the project still in the browser", async ({ page }, testInfo) => {
+    await addTextDraw(page);
+    await renameDocument(page, "Speedometer");
+    await saveTo(page, testInfo.outputPath("first.satd.json"));
+    await addTextDraw(page, "Box");
+
+    await page.getByRole("button", { name: /^Document/ }).click();
+    await page.getByRole("menuitem", { name: /^New project/ }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Don't save" }).click();
+
+    await expect(page.getByRole("status")).toHaveText("0 TextDraws");
+    await page.getByRole("button", { name: /^Document/ }).click();
+    await page.getByRole("menuitem", { name: "Open recent" }).click();
+    await expect(page.getByRole("menuitem", { name: /^Speedometer\s*2 TextDraws/ })).toBeVisible();
+  });
+
+  test("holds the window when it is closed over a file that is behind", async ({ page }, testInfo) => {
+    await addTextDraw(page);
+    await saveTo(page, testInfo.outputPath("first.satd.json"));
+    await addTextDraw(page, "Box");
+    await expect(saveStatus(page)).toHaveText("Untitled.satd.json has unsaved changes");
+    await expect.poll(async () => page.evaluate("window.__SATD__.project.getState().status")).toBe("saved");
+
+    const asked = page.waitForEvent("dialog");
+
+    await page.close({ runBeforeUnload: true });
+
+    const dialog = await asked;
+
+    expect(dialog.type()).toBe("beforeunload");
+    await dialog.dismiss();
+    await expect(page.getByRole("status")).toHaveText(/^2 TextDraws/);
+  });
+});
+
+test.describe("a browser that writes back to files", () => {
+  test("asks where to save once, and writes to the same file from then on", async ({ page }) => {
+    // What stands in for the two pickers: it hands over one file, and remembers how often it was asked and what was written.
+    await page.addInitScript(`
+      window.__files__ = { asked: 0, written: [] };
+
+      const handle = {
+        kind: "file",
+        name: "picked.satd.json",
+        createWritable: async () => {
+          let text = "";
+
+          return { write: async (data) => { text += data; }, close: async () => { window.__files__.written.push(text); } };
+        },
+        getFile: async () => new File([window.__files__.written.at(-1) ?? ""], "picked.satd.json"),
+      };
+
+      window.showSaveFilePicker = async () => { window.__files__.asked++; return handle; };
+      window.showOpenFilePicker = async () => [handle];
+    `);
+    await openEditor(page);
+    await addTextDraw(page);
+    await page.keyboard.press("ControlOrMeta+s");
+
+    await expect(saveStatus(page)).toHaveText("Saved to picked.satd.json");
+    expect(await page.evaluate("window.__files__.asked")).toBe(1);
+
+    await addTextDraw(page, "Box");
+    await expect(saveStatus(page)).toHaveText("picked.satd.json has unsaved changes");
+    await page.keyboard.press("ControlOrMeta+s");
+
+    await expect(saveStatus(page)).toHaveText("Saved to picked.satd.json");
+    expect(await page.evaluate("window.__files__.asked")).toBe(1);
+    expect(await page.evaluate("window.__files__.written.map(text => JSON.parse(text).document.textdraws.length)")).toEqual([1, 2]);
+
+    // Saving as a new file asks again, whatever file the project is tied to.
+    await page.keyboard.press("ControlOrMeta+Shift+s");
+    await expect.poll(async () => page.evaluate("window.__files__.asked")).toBe(2);
+
+    // And a file opened with the picker is written back to without asking.
+    await page.keyboard.press("ControlOrMeta+o");
+    await expect(page.getByRole("status")).toHaveText("2 TextDraws");
+    await addTextDraw(page, "Sprite");
+    await page.keyboard.press("ControlOrMeta+s");
+
+    await expect.poll(async () => page.evaluate("window.__files__.written.length")).toBe(4);
+    expect(await page.evaluate("window.__files__.asked")).toBe(2);
+  });
+});
