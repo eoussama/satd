@@ -103,6 +103,17 @@ So the bit in the header counts for a compressed texture only. A texture stored 
 
 This is read from the code. None of it was seen in the game.
 
+### The alpha test
+
+Whenever it blends, the engine's driver also tests the alpha of each pixel it is about to draw, and leaves the pixel out when the test fails. It switches the test on and off together with the blending. The alpha it tests is the one it blends by, and the test passes when that alpha is greater than a reference.
+
+| Who sets the reference                                               | To  | What is left out                                      |
+| -------------------------------------------------------------------- | --- | ----------------------------------------------------- |
+| The game's HUD pass, at its start                                    | 0   | Pixels with an alpha of 0, which would change nothing |
+| The game, before it draws the 3D scene and before it draws its menus | 2   | Pixels with an alpha of 0, 1 or 2                     |
+
+The font code, the box routine, the sprite routine and the client set neither the test nor the reference. So on a frame where the HUD pass ran, the reference is 0 while the TextDraws are drawn, and the test changes no pixel. On a frame where it did not run, the reference may still be 2, and the faintest pixels would be left out: those whose alpha comes to 1 or 2 of 255. Neither was seen. The editor draws the frame on which the HUD pass ran.
+
 ### The edge of a texture
 
 Neither the font code nor the sprite routine sets how a texture is read past its own edge. Whatever was set last is used.
@@ -139,6 +150,7 @@ The same goes the other way. Text drawn from an outline font, or smoothed by the
 | Sprite texture | The whole picture shifted by 1/1024, linear filter, no mipmaps                  |
 | Sprite color   | The texel times the text color                                                  |
 | Blending       | Source over, by alpha                                                           |
+| Alpha test     | None. With its reference at 0 it leaves out only what would change nothing      |
 
 ## How this is known
 
@@ -160,6 +172,9 @@ The same goes the other way. Text drawn from an outline font, or smoothed by the
 | The driver blends for the state or for a texture's alpha | source     | `gta-m` `d3d9rendst.c`, in its RenderWare part                                                                                  |
 | Where the flag of a texture comes from when it is read   | source     | `gta-m` `d3d9texdic.c` (`_rwD3D9NativeTextureRead`), `d3d9raster.c` (the table of pixel formats)                                |
 | `LD_SPAC:white` is compressed, with the bit off          | file       | `stock` `models/txd/LD_SPAC.txd`, parsed for this reference                                                                     |
-| A sprite with no alpha is solid after a box              | derived    | From the three rows above. Not seen in game                                                                                     |
+| A sprite with no alpha is solid after a box              | derived    | From the rows above on blending and on the flag. Not seen in game                                                               |
+| The alpha test goes with the blending, and its function  | source     | `gta-m` `d3d9rendst.c` (`_rwD3D9RenderStateVertexAlphaEnable`, `_rwD3D9RWSetRasterStage`)                                       |
+| Who sets the reference of the alpha test, and to what    | source     | `gta-m` `hud.cpp` (`Draw`), `handy.cpp` (`DefinedState`, `DefinedState2d`), `Main.cpp` (`Idle`, `FrontendIdle`)                 |
+| What the alpha test leaves out on each kind of frame     | derived    | From the two rows above. Not seen in game                                                                                       |
 
 The keys in the last column are listed in [Sources](sources.md).
