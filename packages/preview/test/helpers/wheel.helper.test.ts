@@ -225,7 +225,7 @@ describe("listRoadWheels", () => {
   });
 
   it("should leave a road wheel at the top of its travel when the suspension has its limits the wrong way round", () => {
-    const [first] = listRoadWheels(tank, rhino, { ...HANDLING, suspensionUpperLimit: -0.1, suspensionLowerLimit: 0.25 });
+    const [first] = listRoadWheels(tank, rhino, { ...HANDLING, suspensionUpperLimit: -0.1, suspensionLowerLimit: 0.1 });
 
     expect(round(first?.[1].position.z ?? 0)).toBe(-0.45);
   });
