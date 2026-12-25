@@ -526,6 +526,12 @@ interface IWork {
 
   /**
    * @description
+   * Whether the rule of one says it already, and need not write its id
+   */
+  readonly isSettled: (index: number, textdraw: ITextDraw) => boolean;
+
+  /**
+   * @description
    * What each has its rule say
    */
   readonly wanted: (index: number, textdraw: ITextDraw) => IWanted;
@@ -557,19 +563,19 @@ interface IWork {
  * @returns The rules that were changed, none when only all of the text tells what they say now, or null when one cannot be written in place
  */
 function* rewriteRules(work: IWork): Generator<void, TNullable<ReadonlyArray<ISheetPatch>>> {
-  const { changes, pairs, reading, staying, textdraws, unit, wanted } = work;
+  const { changes, isSettled, pairs, reading, staying, textdraws, unit, wanted } = work;
   const patches: Array<ISheetPatch> = [];
   let isWhole = !reading.faults.some(fault => fault.code === ESheetProblemCode.UNCLOSED_BLOCK);
 
   for (const [index, textdraw] of textdraws.entries()) {
     const place = pairs[index] ?? -1;
     const rule = staying.has(index) ? reading.rules[place] : undefined;
-    const target = wanted(index, textdraw);
 
-    if (rule === undefined || target.before === null || (!target.writesId && isSameTextDraw(target.before, textdraw))) {
+    if (rule === undefined || isSettled(index, textdraw)) {
       continue;
     }
 
+    const target = wanted(index, textdraw);
     const written = writeRule(reading, rule.group, reading.source.slice(rule.start, rule.end), target, unit, getIndent(reading.source, rule.start));
 
     if (written === null) {
@@ -731,7 +737,21 @@ export function* writeSteps(reading: ISheetReading, before: IDocument, after: ID
     };
   };
 
-  const work: IWork = { reading, textdraws, pairs, staying: findStaying(pairs, new Set(textdraws.flatMap(({ id }, index) => touched.has(id) ? [index] : []))), wanted, unit: getIndentUnit(source), changes: [], detached: [] };
+  /**
+   * @description
+   * Check if a rule says its TextDraw already, and leaves the id to the name where that gives it
+   *
+   * @param index - The place of the TextDraw
+   * @param textdraw - The TextDraw
+   * @returns True if there is nothing to write for it, false otherwise
+   */
+  const isSettled = (index: number, textdraw: ITextDraw): boolean => {
+    const old = before.textdraws[pairs[index] ?? -1];
+
+    return old !== undefined && !unnamed.has(index) && isSameTextDraw(old, textdraw);
+  };
+
+  const work: IWork = { isSettled, reading, textdraws, pairs, staying: findStaying(pairs, new Set(textdraws.flatMap(({ id }, index) => touched.has(id) ? [index] : []))), wanted, unit: getIndentUnit(source), changes: [], detached: [] };
   const isNamed = reading.title === null || after.name === before.name;
   const isInPlace = textdraws.length === rules.length && work.staying.size === textdraws.length;
 
