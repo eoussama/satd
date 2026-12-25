@@ -267,18 +267,11 @@ void main() {
   vec4 color = vec4(0.0);
   float cover = 0.0;
 
-  for (int j = 0; j < rows; j++) {
-    if (row + j < 0 || row + j >= size.y) {
-      continue;
-    }
-
+  // Only the pixels the screen has are gone through, however much further a device pixel reaches.
+  for (int j = max(-row, 0); j < min(rows, size.y - row); j++) {
     float tall = share(j, u_scale.y, down, down + span.y);
 
-    for (int i = 0; i < columns; i++) {
-      if (column + i < 0 || column + i >= size.x) {
-        continue;
-      }
-
+    for (int i = max(-column, 0); i < min(columns, size.x - column); i++) {
       float weight = tall * share(i, u_scale.x, across, across + span.x);
 
       color += texelFetch(u_screen, ivec2(column + i, row + j), 0) * weight;

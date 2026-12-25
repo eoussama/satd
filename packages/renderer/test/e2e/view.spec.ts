@@ -169,6 +169,17 @@ test.describe("a screen shown by the renderer", () => {
     } satisfies IViewCase), true);
   });
 
+  test("shows a screen of 1920 by 1080 as a thumbnail twenty device pixels wide, each of which averages ten thousand of its pixels", async ({ page }) => {
+    const outcome = await page.evaluate(view => window.harness.view(view), {
+      ...PLAIN,
+      screens: [{ scene: "text-1920x1080", rect: { x: 30.37, y: 20.61, width: 20.13, height: 11.17 } }],
+      camera: { x: 0, y: 0, zoom: 1 },
+    } satisfies IViewCase);
+
+    expectShown(outcome);
+    expect(outcome.drawn).toBeLessThanOrEqual(22 * 13);
+  });
+
   test("shows the background through a screen that hides only a part of it, and a checkerboard when there is one", async ({ page }) => {
     for (const checkerboard of [null, { light: 0xFFFFFFFF, dark: 0xCCCCCCFF, size: 8 }]) {
       for (const zoom of [3, 1.713, 0.6131]) {
