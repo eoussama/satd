@@ -76,6 +76,13 @@ describe("the frame painter", () => {
       expect(fills(calls, "select")).toHaveLength(4);
     });
 
+    it("should not be drawn on a side too short for one between its corners", () => {
+      // At this zoom the sprite is 100 by 25 pixels.
+      const calls = paint({ selection: ["a"], camera: { x: 0, y: 0, zoom: 0.5 }, document: createDocument({ name: "Untitled", textdraws: [{ ...DOCUMENT.textdraws[0]!, textSize: { x: 200, y: 50 } }] }) });
+
+      expect(fills(calls, "on-select").map(call => call.args.slice(0, 2))).toEqual([[3, 8], [53, 8], [102, 8], [102, 32], [53, 32], [3, 32]]);
+    });
+
     it("should be as large on a display with more pixels", () => {
       const calls = paint({ selection: ["a"], ratio: 2, pixels: { width: 2000, height: 1400 } });
 

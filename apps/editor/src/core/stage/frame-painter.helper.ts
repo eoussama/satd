@@ -36,7 +36,8 @@ function strokeFrame(context: CanvasRenderingContext2D, rect: IRect, thick: numb
 
 /**
  * @description
- * Draw the handles of a frame, each a light square with an edge of the color of the frame, over the line of the frame
+ * Draw the handles of a frame, each a light square with an edge of the color of the frame, over the line of the frame.
+ * One that has no room between those of the corners is not drawn, and is taken by the line.
  *
  * @param context - The context to draw on
  * @param rect - The rectangle of the frame, in whole device pixels
@@ -51,7 +52,7 @@ function paintHandles(context: CanvasRenderingContext2D, rect: IRect, frame: IRe
   // The handles lie on the middle of the line, which is drawn inside the edges of the rectangle.
   const inner = { x: (rect.x + line / 2) / ratio, y: (rect.y + line / 2) / ratio, width: (rect.width - line) / ratio, height: (rect.height - line) / ratio };
 
-  for (const handle of placeHandles(inner, frame.handles)) {
+  for (const handle of placeHandles(inner, frame.handles).filter(placed => !placed.crowded)) {
     const x = Math.round(handle.x * ratio - size / 2);
     const y = Math.round(handle.y * ratio - size / 2);
 

@@ -127,4 +127,11 @@ export interface IPlacedHandle extends IPoint {
    * The handle
    */
   readonly handle: THandle;
+
+  /**
+   * @description
+   * Whether the side it is on is too short for it to be drawn between the handles of the corners.
+   * It is taken by the edge itself then, between those two.
+   */
+  readonly crowded: boolean;
 }

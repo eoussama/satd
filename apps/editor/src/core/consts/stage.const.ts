@@ -118,9 +118,16 @@ export const HANDLE_TOUCH_REACH = 18;
 
 /**
  * @description
- * The shortest a side is that has a handle in its middle, in CSS pixels. On a shorter one it would lie on the handles of the corners.
+ * The shortest a side is that has a handle drawn in its middle, in CSS pixels. On a shorter one it would lie on the handles of the corners.
  */
 export const HANDLE_MIN_SIDE = 26;
+
+/**
+ * @description
+ * How far into its rectangle a handle that is not drawn is still grabbed, in CSS pixels: as far as the line of the frame is thick,
+ * so that what is inside is there to be moved by
+ */
+export const HANDLE_LINE_REACH = 2;
 
 /**
  * @description

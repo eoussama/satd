@@ -283,6 +283,20 @@ test.describe("the tools of the canvas", () => {
       expect(taller.textSize).toEqual(narrower.textSize);
     });
 
+    test("moves the edge a text wraps at by the edge itself, where a line of text is too low for a handle to show on it", async ({ page }) => {
+      await setTextDraws(page, [{ name: "Line", text: "Two words", font: EFont.SUBTITLES, position: { x: 100, y: 100 }, letterSize: { x: 0.3, y: 1 }, textSize: { x: 300, y: 0 }, shadow: 0 }]);
+      await clickCanvas(page, { x: 110, y: 105 });
+
+      const [first] = await readTextDraws(page);
+      const edge = await findCursor(page, { x: 301, y: 100 }, "ew-resize");
+
+      await dragCanvas(page, edge, { x: edge.x + 60, y: edge.y });
+
+      const wider = await readTextDraw(page, "Line");
+
+      expect(wider).toEqual({ ...first, textSize: { x: 360, y: 0 } });
+    });
+
     test("gives up on Escape, and keeps the shape with Shift", async ({ page }) => {
       await setTextDraws(page, [sprite("Icon", 200, 200)]);
       await clickCanvas(page, { x: 220, y: 220 });

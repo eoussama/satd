@@ -8,7 +8,7 @@ import type { IPlacedHandle } from "../types/tool.type.ts";
 
 import { EHandle, HANDLE_SIDES } from "@satd/snap";
 import { worldToScreenRect } from "@satd/viewport";
-import { HANDLE_MIN_SIDE } from "../consts/stage.const.ts";
+import { HANDLE_LINE_REACH, HANDLE_MIN_SIDE } from "../consts/stage.const.ts";
 import { EViewMode } from "../enums/view-mode.enum.ts";
 import { getFrameRect } from "../resize/frame.helper.ts";
 import { toPaintedRect } from "../textdraw/bounds.helper.ts";
@@ -48,7 +48,8 @@ export function getShownRect(frame: IResizeFrame, mode: TViewMode): IRect {
 /**
  * @description
  * Place the handles of a frame on the stage: at the corners and in the middle of the sides of its rectangle.
- * A side too short to have one between the handles of its corners goes without. The corner does what it did.
+ * On a side too short to have one between the handles of its corners it is crowded, and not drawn. It is still there to be taken:
+ * a line of text is less tall than that at most zooms, and its sides move the edge it wraps at, which no corner does by itself.
  *
  * @param rect - The rectangle the frame is drawn around, on the stage, in CSS pixels
  * @param handles - The handles it has
@@ -58,40 +59,36 @@ export function placeHandles(rect: IRect, handles: ReadonlyArray<THandle>): Arra
   const { x, y, width, height } = rect;
   const has = (handle: THandle): boolean => handles.includes(handle);
 
-  return handles
-    .filter((handle) => {
-      const sides = HANDLE_SIDES[handle];
-      const isCrowded = sides.x === 0 ? width < HANDLE_MIN_SIDE : sides.y === 0 && height < HANDLE_MIN_SIDE;
+  return handles.map((handle) => {
+    const sides = HANDLE_SIDES[handle];
+    const isShort = sides.x === 0 ? width < HANDLE_MIN_SIDE : sides.y === 0 && height < HANDLE_MIN_SIDE;
 
-      // Where the corners beside it are not there either, a side keeps its handle: it is the only way to drag that edge.
-      const corners = sides.x === 0
-        ? sides.y < 0 ? [EHandle.TOP_LEFT, EHandle.TOP_RIGHT] : [EHandle.BOTTOM_LEFT, EHandle.BOTTOM_RIGHT]
-        : sides.x < 0 ? [EHandle.TOP_LEFT, EHandle.BOTTOM_LEFT] : [EHandle.TOP_RIGHT, EHandle.BOTTOM_RIGHT];
+    // Where the corners beside it have no handles, nothing crowds it.
+    const corners = sides.x === 0
+      ? sides.y < 0 ? [EHandle.TOP_LEFT, EHandle.TOP_RIGHT] : [EHandle.BOTTOM_LEFT, EHandle.BOTTOM_RIGHT]
+      : sides.x < 0 ? [EHandle.TOP_LEFT, EHandle.BOTTOM_LEFT] : [EHandle.TOP_RIGHT, EHandle.BOTTOM_RIGHT];
 
-      return !isCrowded || !corners.some(has);
-    })
-    .map((handle) => {
-      const sides = HANDLE_SIDES[handle];
-
-      return { handle, x: x + width * (sides.x + 1) / 2, y: y + height * (sides.y + 1) / 2 };
-    });
+    return { handle, x: x + width * (sides.x + 1) / 2, y: y + height * (sides.y + 1) / 2, crowded: isShort && corners.some(has) };
+  });
 }
 
 /**
  * @description
  * Tell how far from the middle of a handle a place is along an axis, as a part of how far it may be.
  * A handle reaches as far outside its rectangle as asked, and no further into it than a quarter of the way across,
- * so that a small TextDraw can still be taken by its middle and moved.
+ * so that a small TextDraw can still be taken by its middle and moved. One that is not drawn reaches no further into it than its line.
  *
  * @param offset - How far the place is from the middle of the handle, toward the end of the axis
  * @param side - The edge the handle is on: -1 for the start, 1 for the end, 0 for neither
  * @param size - How large the rectangle is on the axis
  * @param reach - How far the handle reaches
+ * @param crowded - Whether the handle is not drawn
  * @returns The distance, where 1 is as far as the handle reaches
  */
-function getDistance(offset: number, side: number, size: number, reach: number): number {
-  const inward = side === 0 ? false : offset * side < 0;
-  const most = inward || side === 0 ? Math.min(reach, Math.max(1, size / 4)) : reach;
+function getDistance(offset: number, side: number, size: number, reach: number, crowded: boolean): number {
+  const quarter = Math.min(reach, Math.max(1, size / 4));
+  const isInward = offset * side < 0;
+  const most = side === 0 ? quarter : !isInward ? reach : crowded ? Math.min(quarter, HANDLE_LINE_REACH) : quarter;
 
   return Math.abs(offset) / most;
 }
@@ -110,10 +107,10 @@ export function findHandleAt(rect: IRect, handles: ReadonlyArray<THandle>, point
   let found: TNullable<THandle> = null;
   let nearest = Infinity;
 
-  for (const { handle, x, y } of placeHandles(rect, handles)) {
+  for (const { handle, x, y, crowded } of placeHandles(rect, handles)) {
     const sides = HANDLE_SIDES[handle];
-    const across = getDistance(point.x - x, sides.x, rect.width, reach);
-    const down = getDistance(point.y - y, sides.y, rect.height, reach);
+    const across = getDistance(point.x - x, sides.x, rect.width, reach, crowded);
+    const down = getDistance(point.y - y, sides.y, rect.height, reach, crowded);
     const distance = Math.hypot(across, down);
 
     if (across <= 1 && down <= 1 && distance < nearest) {

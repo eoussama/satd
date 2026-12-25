@@ -15,27 +15,38 @@ const RECT = { x: 100, y: 50, width: 80, height: 40 };
 describe("the handles on the stage", () => {
   it("should be at the corners and in the middle of the sides", () => {
     expect(placeHandles(RECT, EVERY)).toEqual([
-      { handle: EHandle.TOP_LEFT, x: 100, y: 50 },
-      { handle: EHandle.TOP, x: 140, y: 50 },
-      { handle: EHandle.TOP_RIGHT, x: 180, y: 50 },
-      { handle: EHandle.RIGHT, x: 180, y: 70 },
-      { handle: EHandle.BOTTOM_RIGHT, x: 180, y: 90 },
-      { handle: EHandle.BOTTOM, x: 140, y: 90 },
-      { handle: EHandle.BOTTOM_LEFT, x: 100, y: 90 },
-      { handle: EHandle.LEFT, x: 100, y: 70 },
+      { handle: EHandle.TOP_LEFT, x: 100, y: 50, crowded: false },
+      { handle: EHandle.TOP, x: 140, y: 50, crowded: false },
+      { handle: EHandle.TOP_RIGHT, x: 180, y: 50, crowded: false },
+      { handle: EHandle.RIGHT, x: 180, y: 70, crowded: false },
+      { handle: EHandle.BOTTOM_RIGHT, x: 180, y: 90, crowded: false },
+      { handle: EHandle.BOTTOM, x: 140, y: 90, crowded: false },
+      { handle: EHandle.BOTTOM_LEFT, x: 100, y: 90, crowded: false },
+      { handle: EHandle.LEFT, x: 100, y: 70, crowded: false },
     ]);
   });
 
-  it("should not be on a side too short for one between its corners", () => {
-    const handles = placeHandles({ ...RECT, height: 12 }, EVERY).map(placed => placed.handle);
+  it("should be crowded on a side too short for one between its corners", () => {
+    const crowded = placeHandles({ ...RECT, height: 12 }, EVERY).filter(placed => placed.crowded).map(placed => placed.handle);
 
-    expect(handles).not.toContain(EHandle.LEFT);
-    expect(handles).not.toContain(EHandle.RIGHT);
-    expect(handles).toContain(EHandle.TOP);
+    expect(crowded).toEqual([EHandle.RIGHT, EHandle.LEFT]);
   });
 
-  it("should stay on a short side whose corners have none, where it is the only one there is", () => {
-    expect(placeHandles({ ...RECT, height: 12 }, [EHandle.LEFT, EHandle.RIGHT])).toHaveLength(2);
+  it("should not be crowded on a short side whose corners have none", () => {
+    expect(placeHandles({ ...RECT, height: 12 }, [EHandle.LEFT, EHandle.RIGHT]).some(placed => placed.crowded)).toBe(false);
+  });
+
+  it("should be found by the edge where it is crowded, between the corners, so that a line of text can be given another width", () => {
+    const line = { ...RECT, height: 16 };
+
+    expect(findHandleAt(line, EVERY, { x: 183, y: 58 }, 7)).toBe(EHandle.RIGHT);
+    expect(findHandleAt(line, EVERY, { x: 98, y: 58 }, 7)).toBe(EHandle.LEFT);
+    expect(findHandleAt(line, EVERY, { x: 183, y: 52 }, 7)).toBe(EHandle.TOP_RIGHT);
+    expect(findHandleAt(line, EVERY, { x: 183, y: 65 }, 7)).toBe(EHandle.BOTTOM_RIGHT);
+
+    // What is inside is there to be moved by, but for the line itself.
+    expect(findHandleAt(line, EVERY, { x: 179, y: 58 }, 7)).toBe(EHandle.RIGHT);
+    expect(findHandleAt(line, EVERY, { x: 176, y: 58 }, 7)).toBeNull();
   });
 
   it("should be found a little around them, and only where they are", () => {
