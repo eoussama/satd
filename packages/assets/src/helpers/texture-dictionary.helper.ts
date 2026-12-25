@@ -70,6 +70,15 @@ const CARD_LEVELS = ERasterFlag.MIPMAP | ERasterFlag.AUTO_MIPMAP;
 
 /**
  * @description
+ * The Direct3D formats a texture cannot name when its raster format names no pixel format.
+ * The game makes such a texture from its Direct3D format alone, and gives it the raster format that goes with that,
+ * which is then not the one of the header. That goes for the formats of colors, of a palette and of DXT,
+ * and for the nine of a depth buffer, which come last here. The 0 is no format, and no graphics card has it.
+ */
+const PAIRED_D3D_FORMATS: ReadonlyArray<number> = [0, ...Object.values(ED3dFormat), 70, 71, 73, 75, 77, 79, 80, 82, 83];
+
+/**
+ * @description
  * Write a format of a header the way a message names it, as a hexadecimal number
  *
  * @param format - The raster format or the Direct3D format
@@ -86,10 +95,13 @@ function toHex(format: number): string {
  * compressed or not. It makes none of a 4-bit palette, of an 8-bit palette whose colors are not 888 or 8888,
  * or of a pixel format that is none of the seven that hold colors. It keeps 8 bits of the format and compares
  * what it kept with the header, so a format with any other bit set is refused as well.
+ * A plain texture, neither compressed nor a cube map, whose raster format is nothing but its flags for levels is
+ * the one it makes otherwise: from the Direct3D format alone. It takes one that RenderWare has no raster format for,
+ * such as 51, a gray level with alpha, when the graphics card has that format.
  * A texture flagged as one whose levels the graphics card makes is refused when the game does not have the card
  * make them: it does only for a raster format that has both of its flags for levels, and never for a texture
  * it makes with a palette.
- * A texture that is not flagged as compressed has to name the Direct3D format that goes with its raster format,
+ * Any other texture that is not flagged as compressed has to name the Direct3D format that goes with its raster format,
  * and cannot be a cube map: the game checks the format of a cube map it did not make from a compressed one
  * against one it never set.
  * See "Raster format", "Direct3D format" and "Mip levels" in docs/assets.md.
@@ -104,9 +116,15 @@ function findRefusal(rasterFormat: number, d3dFormat: number, flags: number): TN
   const layout = PIXEL_FORMATS[pixelFormat];
   const isPaletted = (rasterFormat & ERasterFlag.PALETTE_8) !== 0;
   const isCompressed = (flags & ETextureFlag.COMPRESSED) !== 0;
+  const isCubeMap = (flags & ETextureFlag.CUBE_MAP) !== 0;
   const isStray = (rasterFormat & ~RASTER_FORMAT_MASK) !== 0;
+  const isBare = !isCompressed && !isCubeMap && (rasterFormat & ~CARD_LEVELS) === 0;
 
-  if (isStray || isNil(layout) || (rasterFormat & ERasterFlag.PALETTE_4) !== 0 || (isPaletted && !PALETTE_PIXEL_FORMATS.includes(pixelFormat))) {
+  if (isBare && PAIRED_D3D_FORMATS.includes(d3dFormat)) {
+    return `has the raster format ${toHex(rasterFormat)}, which names no pixel format, and the game makes no such texture of the Direct3D format ${toHex(d3dFormat)}`;
+  }
+
+  if (!isBare && (isStray || isNil(layout) || (rasterFormat & ERasterFlag.PALETTE_4) !== 0 || (isPaletted && !PALETTE_PIXEL_FORMATS.includes(pixelFormat)))) {
     return `has the raster format ${toHex(rasterFormat)}, which the game makes no texture of`;
   }
 
@@ -114,11 +132,11 @@ function findRefusal(rasterFormat: number, d3dFormat: number, flags: number): TN
     return `is flagged as a texture whose levels the graphics card makes, and the game has no card make the levels of one with the raster format ${toHex(rasterFormat)}`;
   }
 
-  if (isCompressed) {
+  if (isCompressed || isNil(layout)) {
     return null;
   }
 
-  if ((flags & ETextureFlag.CUBE_MAP) !== 0) {
+  if (isCubeMap) {
     return "is a cube map that is not flagged as compressed, which the game refuses";
   }
 
@@ -134,12 +152,13 @@ function findRefusal(rasterFormat: number, d3dFormat: number, flags: number): TN
  * Work out the layout the levels of a texture the game takes are in, the way the game does.
  * A texture flagged as compressed is in the layout its Direct3D format names. The game hands its data to the
  * graphics card under that format without looking at it, so one that is none of the five DXT formats has no layout here.
- * Any other texture is in the layout of its raster format.
+ * Any other texture is in the layout of its raster format, and has none here when that names no pixel format:
+ * the card is handed its data under its Direct3D format too.
  *
  * @param rasterFormat - The raster format of the texture, which is one the game makes a texture of
  * @param d3dFormat - The Direct3D format of the texture
  * @param isCompressed - Whether the texture is flagged as compressed
- * @returns The layout, or null for a compressed texture whose Direct3D format is not one of DXT1 to DXT5
+ * @returns The layout, or null for a texture in a Direct3D format that is not read here, which only the graphics card knows
  */
 function resolveFormat(rasterFormat: number, d3dFormat: number, isCompressed: boolean): TNullable<TTextureFormat> {
   if (isCompressed) {
@@ -338,8 +357,9 @@ function readTexture(bytes: Uint8Array, chunk: IChunk, index: number): TResult<A
  * starts, and the search steps over it. Where a struct holds more than the game reads, such as the level of
  * a texture whose header counts none, the game takes those bytes for chunks: it mostly comes to no texture
  * it can read, and gives the dictionary up. After the last texture it looks for nothing, so there such bytes cost nothing.
- * One kind of texture only the graphics card can tell of: one flagged as compressed in a Direct3D format that is
- * not DXT. The game reads it when the card has that format. It is kept here, with no layout, and cannot be decoded.
+ * Two kinds of texture only the graphics card can tell of: one flagged as compressed in a Direct3D format that is
+ * not DXT, and one that is not and whose raster format names no pixel format. The game reads either when the card has
+ * its Direct3D format. It is kept here, with no layout, and cannot be decoded.
  * No pixel is decoded: each texture keeps its levels as the file stores them, as views on the bytes it is given.
  *
  * @param bytes - The bytes of the file

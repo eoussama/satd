@@ -18,6 +18,8 @@ const ALPHA_PIXEL_FORMATS: ReadonlyArray<number> = [EPixelFormat.RGBA_1555, EPix
  * and takes the flag from the pixel format that names: 1555, 4444 and 8888 have alpha and the others have none,
  * with a palette or without one. So a texture of 8888 has alpha to the game whatever its header says,
  * and one of 888 has none.
+ * A texture whose raster format names no pixel format is the exception: the game takes its flag from its Direct3D format.
+ * It has no layout here, so there is no picture of it to blend, and it is told to have none.
  * It is the flag the game goes by when it draws: a texture that has it is always blended over what lies behind it.
  *
  * @param texture - The texture to check

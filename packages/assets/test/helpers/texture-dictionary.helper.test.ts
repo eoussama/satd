@@ -447,7 +447,7 @@ describe("parseTextureDictionary", () => {
   });
 
   it("should refuse a pixel format that is not one of the seven that hold colors, compressed or not", () => {
-    for (const rasterFormat of [0x0000, 0x0700, 0x0800, 0x0900, 0x0B00, 0x0F00, ERasterFlag.MIPMAP, ERasterFlag.PALETTE_8]) {
+    for (const rasterFormat of [0x0700, 0x0800, 0x0900, 0x0B00, 0x0F00, ERasterFlag.PALETTE_8]) {
       for (const init of [DXT1, PLAIN]) {
         const error = refuse(buildDictionary([buildTexture({ ...init, rasterFormat, palette: new Uint8Array(1024) })]));
 
@@ -456,6 +456,48 @@ describe("parseTextureDictionary", () => {
         expect(error.message).toBe(`Texture 0 ("${init.name}") has the raster format 0x${rasterFormat.toString(16).toUpperCase()}, which the game makes no texture of, at byte 124`);
       }
     }
+  });
+
+  it("should refuse a raster format that names no pixel format for a compressed texture and for a cube map", () => {
+    for (const rasterFormat of [0x0000, ERasterFlag.MIPMAP, ERasterFlag.MIPMAP | ERasterFlag.AUTO_MIPMAP]) {
+      for (const flags of [ETextureFlag.COMPRESSED, ETextureFlag.CUBE_MAP, ETextureFlag.COMPRESSED | ETextureFlag.CUBE_MAP]) {
+        const error = refuse(buildDictionary([buildTexture({ ...DXT1, rasterFormat, d3dFormat: 51, flags })]));
+
+        expect(error.code).toBe(EAssetErrorCode.UNSUPPORTED_FORMAT);
+        expect(error.message).toContain("which the game makes no texture of");
+      }
+    }
+  });
+
+  it("should read a plain texture whose raster format names no pixel format, with no layout, as the game makes it from its Direct3D format alone", () => {
+    for (const rasterFormat of [0x0000, ERasterFlag.MIPMAP, ERasterFlag.MIPMAP | ERasterFlag.AUTO_MIPMAP]) {
+      for (const d3dFormat of [20, 28, 51, 60, 81, 0x32495441]) {
+        const { textures } = parse(buildDictionary([buildTexture({ ...PLAIN, rasterFormat, d3dFormat, flags: 0 }), buildTexture(DXT1)]));
+
+        expect(textures.map(texture => texture.name)).toEqual(["cloud", "white"]);
+        expect(textures.map(texture => texture.format)).toEqual([null, ETextureFormat.DXT1]);
+        expect(textures[0]?.levels).toHaveLength(1);
+      }
+    }
+  });
+
+  it("should refuse such a texture when RenderWare has a raster format for its Direct3D format, which the header then does not name", () => {
+    for (const rasterFormat of [0x0000, ERasterFlag.MIPMAP]) {
+      for (const d3dFormat of [0, 70, 71, 73, 75, 77, 79, 80, 82, 83, ...Object.values(ED3dFormat)]) {
+        const error = refuse(buildDictionary([buildTexture({ ...PLAIN, rasterFormat, d3dFormat })]));
+
+        expect(error.code).toBe(EAssetErrorCode.UNSUPPORTED_FORMAT);
+        expect(error.offset).toBe(52 + 72);
+        expect(error.message).toBe(`Texture 0 ("cloud") has the raster format 0x${rasterFormat.toString(16).toUpperCase()}, which names no pixel format, and the game makes no such texture of the Direct3D format 0x${d3dFormat.toString(16).toUpperCase()}, at byte 124`);
+      }
+    }
+  });
+
+  it("should ask the same of such a texture as of any other when it is flagged as one whose levels the graphics card makes", () => {
+    const init = { ...PLAIN, d3dFormat: 51, flags: ETextureFlag.AUTO_MIPMAP, levelCount: 2 };
+
+    expect(refuse(buildDictionary([buildTexture({ ...init, rasterFormat: 0 })])).message).toContain("is flagged as a texture whose levels the graphics card makes");
+    expect(parse(buildDictionary([buildTexture({ ...init, rasterFormat: ERasterFlag.MIPMAP | ERasterFlag.AUTO_MIPMAP })])).textures[0]?.levels).toHaveLength(1);
   });
 
   it("should refuse a raster format with a bit outside the byte the game keeps of one, compressed or not", () => {

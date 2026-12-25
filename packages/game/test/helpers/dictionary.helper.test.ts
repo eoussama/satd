@@ -129,12 +129,14 @@ describe("loadDictionary", () => {
     }
   });
 
-  it("should read a dictionary with a compressed texture in a format only a graphics card can tell of", async () => {
-    const bytes = buildDictionary([buildTexture({ name: "fine" }), buildTexture({ name: "other", d3dFormat: 0x32495441 })]);
+  it("should read a dictionary with a texture in a format only a graphics card can tell of, compressed or not", async () => {
+    const other = buildTexture({ name: "other", d3dFormat: 0x32495441 });
+    const gray = buildTexture({ name: "gray", rasterFormat: 0x0000, d3dFormat: 51, flags: 0x00 });
+    const bytes = buildDictionary([buildTexture({ name: "fine" }), other, gray, buildTexture({ name: "last" })]);
     const loaded = await loadDictionary(findGameFolder([buildFile("models/hud.txd", bytes)]), "models/hud.txd");
 
     expect(loaded.problems).toEqual([]);
-    expect(loaded.dictionary?.textures.map(texture => texture.format)).toEqual([ETextureFormat.DXT3, null]);
+    expect(loaded.dictionary?.textures.map(texture => texture.format)).toEqual([ETextureFormat.DXT3, null, null, ETextureFormat.DXT3]);
   });
 });
 

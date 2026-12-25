@@ -60,7 +60,8 @@ export const EAssetErrorCode = {
    * The header of a texture names no layout the game reads: its fields contradict each other,
    * or name one the game refuses, such as a 4-bit palette.
    * The game gives up the whole dictionary for such a texture, so a dictionary that holds one is not read.
-   * A texture that is read can still have no layout to decode: one flagged as compressed in a format that is not DXT.
+   * A texture that is read can still have no layout to decode: one whose format only the graphics card knows,
+   * such as one flagged as compressed in a format that is not DXT.
    */
   UNSUPPORTED_FORMAT: "unsupported-format",
 } as const;
