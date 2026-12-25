@@ -33,18 +33,6 @@ export function findKeptArguments(textdraw: ITextDraw, read: IReadTextDraw): Par
 
 /**
  * @description
- * Put values under the ids of TextDraws, in a record that has those ids and nothing else. The ids come from files, and one can be
- * called as something every object has: looked up in a plain object, it would find that.
- *
- * @param entries - Each id with its value
- * @returns The record
- */
-function toRecord<T>(entries: ReadonlyArray<readonly [id: string, value: T]>): Record<string, T> {
-  return Object.assign(Object.create(null) as Record<string, T>, Object.fromEntries(entries));
-}
-
-/**
- * @description
  * Tell the pawn package how to write some TextDraws, from how the project is exported.
  * Every option goes over as it is. What is remembered of imported code goes over for each TextDraw it was read for,
  * as far as the settings have it written back.
@@ -63,7 +51,7 @@ export function toExportOptions(settings: IExportSettings, textdraws: ReadonlyAr
 
   return {
     ...options,
-    explicit: toRecord(keepsSetters ? known.map(([textdraw, read]) => [textdraw.id, read.setters]) : []),
-    verbatim: toRecord(keepsArguments ? known.map(([textdraw, read]) => [textdraw.id, findKeptArguments(textdraw, read)]) : []),
+    explicit: Object.fromEntries(keepsSetters ? known.map(([textdraw, read]) => [textdraw.id, read.setters]) : []),
+    verbatim: Object.fromEntries(keepsArguments ? known.map(([textdraw, read]) => [textdraw.id, findKeptArguments(textdraw, read)]) : []),
   };
 }

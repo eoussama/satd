@@ -32,9 +32,7 @@ function settings(pawn: Partial<IExportSettings["pawn"]> = {}): IExportSettings 
 
 describe("the options code is written with", () => {
   it("should be the package's own until something is asked for", () => {
-    const { explicit, verbatim, ...options } = toExportOptions(DEFAULT_EXPORT_SETTINGS, [LOGO]);
-
-    expect({ ...options, explicit: { ...explicit }, verbatim: { ...verbatim } }).toEqual(DEFAULT_EXPORT_OPTIONS);
+    expect(toExportOptions(DEFAULT_EXPORT_SETTINGS, [LOGO])).toEqual(DEFAULT_EXPORT_OPTIONS);
   });
 
   it("should each go over to the package as it is", () => {
@@ -65,16 +63,16 @@ describe("the options code is written with", () => {
   it("should write back what imported code computed, and leave the setters it had to the settings", () => {
     const options = toExportOptions(settings(), [LOGO]);
 
-    expect({ ...options.verbatim }).toEqual({ logo: { "position.x": "HUD_X + offset", "text": "\"Score: %d\", score" } });
-    expect({ ...options.explicit }).toEqual({});
+    expect(options.verbatim).toEqual({ logo: { "position.x": "HUD_X + offset", "text": "\"Score: %d\", score" } });
+    expect(options.explicit).toEqual({});
     expect(exportPawn([LOGO], options).code).toContain("gLogo = TextDrawCreate(HUD_X + offset, 24.0, \"Score: %d\", score);");
   });
 
   it("should write the setters of imported code again when that is asked for, and none of its arguments when that is not", () => {
     const options = toExportOptions(settings({ keepsArguments: false, keepsSetters: true }), [LOGO]);
 
-    expect({ ...options.verbatim }).toEqual({});
-    expect({ ...options.explicit }).toEqual({ logo: READ.setters });
+    expect(options.verbatim).toEqual({});
+    expect(options.explicit).toEqual({ logo: READ.setters });
     expect(exportPawn([LOGO], options).code).toContain("TextDrawFont(gLogo, TEXT_DRAW_FONT_1);\nTextDrawSetShadow(gLogo, 2);");
   });
 
