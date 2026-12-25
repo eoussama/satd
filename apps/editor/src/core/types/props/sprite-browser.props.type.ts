@@ -1,6 +1,5 @@
-import type { ILibraryFile } from "@satd/game";
-
 import type { TShared } from "../../properties/mixed.helper.ts";
+import type { ISpriteShelf } from "../sprite.type.ts";
 
 
 
@@ -12,13 +11,13 @@ export interface ISpriteBrowserProps {
 
   /**
    * @description
-   * The sprite libraries the user's game has, in the order they are listed
+   * What there is to pick from, in the order it is listed. The list has to stay the same one for as long as it offers the same.
    */
-  libraries: ReadonlyArray<ILibraryFile>;
+  shelves: ReadonlyArray<ISpriteShelf>;
 
   /**
    * @description
-   * The text the sprites name a texture with now, or that they differ. Its library is the one shown first,
+   * The text the sprites name a texture with now, or that they differ. Its shelf is the one shown first,
    * and its texture is marked.
    */
   text: TShared<string>;

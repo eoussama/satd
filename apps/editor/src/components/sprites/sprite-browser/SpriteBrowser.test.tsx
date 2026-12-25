@@ -1,10 +1,13 @@
+import type { TArchiveReach } from "../../../core/enums/archive-reach.enum.ts";
 import type { IGameService, ILibraryListing } from "../../../core/types/game.type.ts";
 
 import { EGameProblemCode } from "@satd/game";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { EArchiveReach } from "../../../core/enums/archive-reach.enum.ts";
 import { MIXED } from "../../../core/properties/mixed.helper.ts";
+import { buildSpriteShelves, WEAPON_SHELF } from "../../../core/sprite/shelf.helper.ts";
 import { useGameStore } from "../../../state/game.state.ts";
 import { TEST_REPORT } from "../../../test/report.ts";
 import { TEST_SERVICE } from "../../../test/service.ts";
@@ -20,9 +23,12 @@ const LIBRARIES = [
   { name: "LD_NONE", path: "models/txd/LD_NONE.txd", size: 300 },
 ];
 
+const SHELVES = buildSpriteShelves(LIBRARIES, []);
+
 const LISTINGS: Record<string, ILibraryListing> = {
   hud: { textures: [{ name: "radardisc", width: 64, height: 64, hasAlpha: true }, { name: "radar_centre", width: 16, height: 16, hasAlpha: true }], problems: [] },
   LD_BEAT: { textures: [{ name: "chit", width: 32, height: 32, hasAlpha: true }, { name: "cring", width: 64, height: 64, hasAlpha: true }], problems: [] },
+  colt45: { textures: [{ name: "gun_body", width: 64, height: 64, hasAlpha: false }, { name: "colt45icon", width: 64, height: 64, hasAlpha: true }], problems: [] },
   LD_NONE: { textures: [], problems: [{ code: EGameProblemCode.UNREADABLE_FILE, path: "models/txd/LD_NONE.txd", message: "models/txd/LD_NONE.txd is not a texture dictionary the game reads." }] },
 };
 
@@ -36,7 +42,7 @@ let onPick: ReturnType<typeof vi.fn<(text: string) => void>>;
  * @param text - The text the sprite names a texture with now
  */
 function mount(text: string | typeof MIXED = "_"): void {
-  render(<SpriteBrowser libraries={LIBRARIES} text={text} onPick={onPick} />);
+  render(<SpriteBrowser shelves={SHELVES} text={text} onPick={onPick} />);
 }
 
 /**
@@ -82,7 +88,7 @@ describe("the sprite browser", () => {
 
     await waitFor(() => expect(tiles()).toEqual(["hud:radardisc, 64 × 64", "hud:radar_centre, 16 × 16"]));
 
-    expect(libraries()).toEqual(["hud2", "LD_BEAT", "LD_NONE"]);
+    expect(libraries()).toEqual(["Weapon icons", "hud2", "LD_BEAT", "LD_NONE"]);
     expect(within(screen.getByRole("navigation", { name: "Libraries" })).getByRole("button", { name: /^hud/ }).getAttribute("aria-current")).toBe("true");
   });
 
@@ -157,6 +163,43 @@ describe("the sprite browser", () => {
     expect(await screen.findByText("models/txd/LD_NONE.txd is not a texture dictionary the game reads.")).toBeDefined();
   });
 
+  describe("the weapon icons", () => {
+    /**
+     * @description
+     * Render the browser on the weapon icons
+     *
+     * @param archives - How far the archives of the game are
+     */
+    function open(archives: TArchiveReach): void {
+      useGameStore.getState().take({ ...TEST_REPORT, archives });
+      mount();
+      fireEvent.click(screen.getByRole("button", { name: "Weapon icons" }));
+    }
+
+    it("should show together, each picked by the library of its weapon, with nothing else those hold", async () => {
+      open(EArchiveReach.AT_HAND);
+      fireEvent.click(await screen.findByRole("button", { name: "colt45:colt45icon, 64 × 64" }));
+
+      expect(tiles()).toEqual(["colt45:colt45icon, 64 × 64"]);
+      expect(onPick).toHaveBeenCalledExactlyOnceWith("colt45:colt45icon");
+    });
+
+    it("should say that the archives are out of reach, with the button that brings the folder back", () => {
+      open(EArchiveReach.AWAY);
+
+      expect(screen.getByText("The weapon icons are in the archives of your game, whose folder is out of reach.")).toBeDefined();
+      expect(screen.getByRole("button", { name: "Bring the folder back" })).toBeDefined();
+    });
+
+    it("should say that the folder has none", async () => {
+      library.mockResolvedValue({ textures: [], problems: [] });
+      open(EArchiveReach.NONE);
+
+      expect(await screen.findByText("Your game folder has no archive with weapon icons in it.")).toBeDefined();
+      expect(screen.queryByRole("button", { name: "Bring the folder back" })).toBeNull();
+    });
+  });
+
   describe("searching", () => {
     it("should find a texture in every library, and list the libraries that have a match with how many", async () => {
       mount();
@@ -165,7 +208,7 @@ describe("the sprite browser", () => {
       await waitFor(() => expect(libraries()).toEqual(["LD_BEAT1"]));
 
       expect(tiles()).toEqual(["LD_BEAT:cring, 64 × 64"]);
-      expect(library.mock.calls.map(([name]) => name).toSorted()).toEqual(["LD_BEAT", "LD_NONE", "hud"]);
+      expect(library.mock.calls.map(([name]) => name).toSorted()).toEqual([...WEAPON_SHELF.libraries, "LD_BEAT", "LD_NONE", "hud"].toSorted());
     });
 
     it("should find every texture of a library by the name of the library", async () => {
@@ -222,7 +265,7 @@ describe("the sprite browser", () => {
     it("should clear what was typed on Escape, and keep the key to itself", async () => {
       const onKeyDown = vi.fn();
 
-      render(<div onKeyDown={onKeyDown}><SpriteBrowser libraries={LIBRARIES} text="_" onPick={onPick} /></div>);
+      render(<div onKeyDown={onKeyDown}><SpriteBrowser shelves={SHELVES} text="_" onPick={onPick} /></div>);
       search("cring");
       fireEvent.keyDown(screen.getByRole("searchbox"), { key: "Escape" });
 

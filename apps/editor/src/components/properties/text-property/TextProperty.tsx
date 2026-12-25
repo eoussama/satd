@@ -8,7 +8,7 @@ import { TEXT_FIELD } from "../../../core/consts/fields.const.ts";
 import { changeSelection, toSetEdit } from "../../../core/properties/edit.helper.ts";
 import { getShared, isMixed } from "../../../core/properties/mixed.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
-import { useGameStore } from "../../../state/game.state.ts";
+import { useSpriteShelves } from "../../../hooks/sprite-shelves.hook.ts";
 import SpritePicker from "../../sprites/sprite-picker/SpritePicker.tsx";
 import { Textarea } from "../../ui/textarea.tsx";
 
@@ -48,7 +48,7 @@ function TextProperty(props: ITextDrawsProps): JSX.Element {
   const { textdraws } = props;
   const text = getShared(textdraws, TEXT_FIELD.read);
   const sprites = textdraws.every(textdraw => isSpriteFont(textdraw.font));
-  const pickable = useGameStore(state => sprites && (state.game?.libraries.length ?? 0) > 0);
+  const pickable = useSpriteShelves().length > 0 && sprites;
   const limit = sprites ? MAX_SPRITE_TEXT_LENGTH : MAX_TEXT_LENGTH;
   const length = isMixed(text) ? null : text.length;
   const stayRef = useRef("");

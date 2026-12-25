@@ -550,6 +550,15 @@ describe("the game service", () => {
       expect(await after.preview(createPreviewCommand(-2000))).toMatchObject({ lack: null, reasons: [] });
     });
 
+    it("should show its textures to pick a sprite from with no game known", async () => {
+      const service = createGameService();
+
+      await service.takeCustom({ model: -2000, base: 1500 }, SHAPE, TEXTURES);
+
+      expect((await service.library("mdl-2000")).textures).toHaveLength(1);
+      expect(await service.thumbnail("mdl-2000", "logo", 64)).not.toBeNull();
+    });
+
     it("should be gone with the project it is of", async () => {
       const [service] = await take();
 
@@ -770,7 +779,7 @@ describe("the game service", () => {
     });
 
     it("should list nothing while nothing is known of the game", async () => {
-      expect(await createGameService().library("hud")).toEqual({ textures: [], problems: [] });
+      expect((await createGameService().library("hud")).textures).toEqual([]);
     });
 
     it("should make a small version of one of its textures, and none of a texture it does not have", async () => {

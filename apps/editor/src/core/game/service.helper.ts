@@ -658,11 +658,8 @@ export function createGameService(now: () => number = Date.now): IGameService {
       return { ids: Int32Array.from(definitions, definition => definition.id), names: definitions.map(definition => definition.modelName).join("\n") };
     },
 
+    // The dictionary of a custom model can be looked into with no game known, and so can the pictures of it.
     async library(library: string): Promise<ILibraryListing> {
-      if (folder === null) {
-        return { textures: [], problems: [] };
-      }
-
       const loaded = await loadLibrary(folder, library, cache);
 
       cache = loaded.cache;
@@ -671,10 +668,6 @@ export function createGameService(now: () => number = Date.now): IGameService {
     },
 
     async thumbnail(library: string, texture: string, size: number): Promise<TNullable<IThumbnail>> {
-      if (folder === null) {
-        return null;
-      }
-
       const loaded = await loadSprite(folder, library, texture, cache);
 
       // The file and its headers are kept for the next texture of the library, and the picture at full size is not.

@@ -3,7 +3,9 @@ import type { IGameService } from "../../../core/types/game.type.ts";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useCustomStore } from "../../../state/custom.state.ts";
 import { useGameStore } from "../../../state/game.state.ts";
+import { createCustom } from "../../../test/custom.ts";
 import { TEST_REPORT } from "../../../test/report.ts";
 import { TEST_SERVICE } from "../../../test/service.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
@@ -46,6 +48,15 @@ describe("the sprite picker", () => {
     mount();
 
     expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("should offer the dictionary of a custom model of the project, with no game known too", async () => {
+    useCustomStore.getState().open([createCustom(-2000)]);
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: "Pick a sprite" }));
+    fireEvent.click(await screen.findByRole("button", { name: "mdl-2000:cring, 64 × 64" }));
+
+    expect(onPick).toHaveBeenCalledWith("mdl-2000:cring");
   });
 
   it("should be a button that opens the libraries of the game in a dialog", async () => {

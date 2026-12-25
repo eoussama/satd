@@ -1,9 +1,4 @@
-import type { TNullable } from "@eoussama/core";
-import type { ILibraryFile, ILibraryTexture } from "@satd/game";
-
-import type { ILibraryListing } from "../types/game.type.ts";
-
-import { splitSpriteText } from "@satd/model";
+import type { ILibraryTexture } from "@satd/game";
 
 
 
@@ -48,34 +43,6 @@ export function matchesSprite(library: string, texture: string, query: string): 
 
 /**
  * @description
- * Check if a library is listed for what is searched for: its name holds what was typed, or one of its textures matches.
- * A library whose textures are not known yet is listed by its name alone.
- *
- * @param library - The library
- * @param listing - What the library holds, or nothing while that is not known
- * @param query - What is searched for, as toSpriteQuery gives it
- * @returns True if the library is listed, false otherwise
- */
-export function matchesLibrary(library: string, listing: ILibraryListing | undefined, query: string): boolean {
-  return query === "" || library.toLowerCase().includes(query) || (listing?.textures.some(texture => matchesSprite(library, texture.name, query)) ?? false);
-}
-
-/**
- * @description
- * Find the library the text of a sprite names among the ones the game has, whatever its letter case
- *
- * @param text - The text of the sprite
- * @param libraries - The libraries the game has
- * @returns The name of the library as its file has it, or null if the text names none of them
- */
-export function findSpriteLibrary(text: string, libraries: ReadonlyArray<ILibraryFile>): TNullable<string> {
-  const named = splitSpriteText(text)?.library.toLowerCase();
-
-  return libraries.find(library => library.name.toLowerCase() === named)?.name ?? null;
-}
-
-/**
- * @description
  * Check if the text of a sprite names a texture of a library, whatever its letter case
  *
  * @param text - The text of the sprite
@@ -89,21 +56,22 @@ export function isSpriteText(text: string, library: string, texture: string): bo
 
 /**
  * @description
- * Tell the textures of a library apart, for a list that shows them. A library can hold two textures of one name,
- * which the game tells apart by their order alone: the first of a name goes by the name, and each next one
- * by the name and which one of that name it is.
+ * Tell the textures of a list apart, for a list that shows them. A library can hold two textures of one name,
+ * which the game tells apart by their order alone: the first of a name goes by its text, and each next one
+ * by its text and which one of that name it is.
  *
- * @param textures - The textures, in the order the library holds them
- * @returns Each texture after what tells it from the others
+ * @param sprites - The textures, each after its library, in the order the library holds them
+ * @returns Each texture after what tells it from the others and its library
  */
-export function keyTextures(textures: ReadonlyArray<ILibraryTexture>): Array<readonly [key: string, texture: ILibraryTexture]> {
+export function keySprites(sprites: ReadonlyArray<readonly [library: string, texture: ILibraryTexture]>): Array<readonly [key: string, library: string, texture: ILibraryTexture]> {
   const seen = new Map<string, number>();
 
-  return textures.map((texture) => {
-    const earlier = seen.get(texture.name) ?? 0;
+  return sprites.map(([library, texture]) => {
+    const text = toSpriteText(library, texture.name);
+    const earlier = seen.get(text) ?? 0;
 
-    seen.set(texture.name, earlier + 1);
+    seen.set(text, earlier + 1);
 
-    return [earlier === 0 ? texture.name : `${texture.name}:${earlier}`, texture] as const;
+    return [earlier === 0 ? text : `${text}:${earlier}`, library, texture] as const;
   });
 }

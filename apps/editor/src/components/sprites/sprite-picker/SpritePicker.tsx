@@ -1,11 +1,10 @@
-import type { ILibraryFile } from "@satd/game";
 import type { JSX } from "react";
 
 import type { ISpritePickerProps } from "../../../core/types/props/sprite-picker.props.type.ts";
 
 import { Images } from "lucide-react";
 import { useState } from "react";
-import { useGameStore } from "../../../state/game.state.ts";
+import { useSpriteShelves } from "../../../hooks/sprite-shelves.hook.ts";
 import { Button } from "../../ui/button.tsx";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "../../ui/dialog.tsx";
 import SpriteBrowser from "../sprite-browser/SpriteBrowser.tsx";
@@ -14,27 +13,21 @@ import SpriteBrowser from "../sprite-browser/SpriteBrowser.tsx";
 
 /**
  * @description
- * The libraries of a game nothing is known of: none
- */
-const NO_LIBRARIES: ReadonlyArray<ILibraryFile> = [];
-
-/**
- * @description
  * The way to pick the texture of a sprite from the user's own game, in place of typing its name: a button that opens
- * the sprite libraries of the game in a dialog, with their textures shown. Picking one hands its text over and closes.
- * It shows only once files of the game are known and hold a library: until then there is nothing to pick from,
- * and the text is typed.
+ * the sprite libraries of the game and of the project's custom models in a dialog, with their textures shown.
+ * Picking one hands its text over and closes. It shows only once there is a library: until then there is nothing
+ * to pick from, and the text is typed.
  *
  * @param props - The sprite picker props
- * @returns The rendered button and its dialog, or nothing while the game has no library to pick from
+ * @returns The rendered button and its dialog, or nothing while there is no library to pick from
  */
 function SpritePicker(props: ISpritePickerProps): JSX.Element | null {
   const { text, onPick } = props;
-  const libraries = useGameStore(state => state.game?.libraries ?? NO_LIBRARIES);
+  const shelves = useSpriteShelves();
   const [open, setOpen] = useState(false);
   const [opened, setOpened] = useState(0);
 
-  if (libraries.length === 0) {
+  if (shelves.length === 0) {
     return null;
   }
 
@@ -59,13 +52,13 @@ function SpritePicker(props: ISpritePickerProps): JSX.Element | null {
       <DialogContent className="flex h-[34rem] max-h-[calc(100%-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[46rem]">
         <div className="flex h-12 shrink-0 flex-col justify-center border-b px-4">
           <DialogTitle>Pick a sprite</DialogTitle>
-          <DialogDescription className="sr-only">The sprite libraries of your game, and the textures each holds.</DialogDescription>
+          <DialogDescription className="sr-only">The sprite libraries of your game and of your custom models, and the textures each holds.</DialogDescription>
         </div>
 
         {/* It is made anew each time the dialog opens, so that it opens on the sprite as it is then, with nothing searched for. */}
         <SpriteBrowser
           key={opened}
-          libraries={libraries}
+          shelves={shelves}
           text={text}
           onPick={(picked) => {
             setOpen(false);
