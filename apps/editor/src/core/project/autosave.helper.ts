@@ -23,6 +23,13 @@ let timer: TNullable<ReturnType<typeof setTimeout>> = null;
 
 /**
  * @description
+ * Whether the wait under way is only for the camera to rest: nothing was edited since the project was kept.
+ * Such a wait starts over each time the camera moves, where one that ends in an edit being kept never does.
+ */
+let resting = false;
+
+/**
+ * @description
  * The writings asked for so far, one after the other: the browser is never asked to keep a project
  * while it is still keeping it, so what it keeps last is what was asked last
  */
@@ -74,6 +81,35 @@ function hasUnkeptEdits(): boolean {
 
 /**
  * @description
+ * Give up on the wait that is under way, if there is one
+ */
+function stopWaiting(): void {
+  if (timer !== null) {
+    clearTimeout(timer);
+    timer = null;
+  }
+
+  resting = false;
+}
+
+/**
+ * @description
+ * Start the wait that ends in the project being kept
+ *
+ * @param rest - Whether it only waits for the camera to rest
+ */
+function startWaiting(rest: boolean): void {
+  resting = rest;
+
+  timer = setTimeout(() => {
+    timer = null;
+    resting = false;
+    void keepProject();
+  }, wait);
+}
+
+/**
+ * @description
  * Keep the project in the browser as it is now, if it has something the browser does not keep, and say how it went.
  * The time it is listed as edited at is now, unless nothing but where it is looked at from changed:
  * looking at a project is not editing it.
@@ -109,7 +145,7 @@ async function write(): Promise<void> {
   }
 
   if (current === id) {
-    report(hasUnkeptChanges() ? ESaveStatus.SAVING : ESaveStatus.SAVED);
+    report(hasUnkeptEdits() ? ESaveStatus.SAVING : ESaveStatus.SAVED);
     follow();
   }
 }
@@ -122,10 +158,7 @@ async function write(): Promise<void> {
  * @returns A promise that settles once the browser has kept the project as it is now, or has failed to
  */
 export async function keepProject(): Promise<void> {
-  if (timer !== null) {
-    clearTimeout(timer);
-    timer = null;
-  }
+  stopWaiting();
 
   writings = writings.then(write);
 
@@ -148,10 +181,13 @@ function putAside(): void {
 
 /**
  * @description
- * Look at the project after a change: when it has something the browser does not keep, say that it is being kept
- * and have it kept in a moment, unless that is under way already. When it has nothing, say that it is kept,
- * which takes back a change that was undone before it was kept.
- * A project the browser failed to keep goes on saying so while it is tried again: until it is kept, it is not safe.
+ * Look at the project after a change, and have what the browser does not keep of it kept.
+ *
+ * - With nothing to keep, say that it is kept, which takes back a change that was undone before it was kept.
+ * - After an edit, say that it is being kept and have it kept in a moment, unless that is under way already.
+ *   A project the browser failed to keep goes on saying so while it is tried again: until it is kept, it is not safe.
+ * - When only where it is looked at from changed, say nothing, and have it kept once the camera has rested for a moment.
+ *   Looking around is not editing, and a project written again at every moment of a pan is frames the canvas does not get.
  */
 function follow(): void {
   const { status, report } = useProjectStore.getState();
@@ -164,14 +200,28 @@ function follow(): void {
     return;
   }
 
-  if (status !== ESaveStatus.FAILED) {
-    report(ESaveStatus.SAVING);
+  if (hasUnkeptEdits()) {
+    if (status !== ESaveStatus.FAILED) {
+      report(ESaveStatus.SAVING);
+    }
+
+    // An edit does not wait for the camera to rest.
+    if (timer === null || resting) {
+      stopWaiting();
+      startWaiting(false);
+    }
+
+    return;
   }
 
-  timer ??= setTimeout(() => {
-    timer = null;
-    void keepProject();
-  }, wait);
+  if (status === ESaveStatus.SAVING) {
+    report(ESaveStatus.SAVED);
+  }
+
+  if (timer === null || resting) {
+    stopWaiting();
+    startWaiting(true);
+  }
 }
 
 /**
@@ -191,7 +241,8 @@ export function isLeavingUnsafe(): boolean {
 /**
  * @description
  * Keep the project in the browser as it is edited, with no component in between.
- * A moment after a change the project is written, with every change made meanwhile, and the project store is told how it went.
+ * A moment after an edit the project is written, with every change made meanwhile, and the project store is told how it went.
+ * Where it is looked at from is written once the camera has rested for as long.
  * It is written at once when the window is hidden or left, which is the last a page hears before it may be gone,
  * and put aside where the browser keeps it at once, in case the window is gone before the database has answered.
  * And the browser is asked to hold the window when closing it would lose something.
@@ -254,10 +305,6 @@ export function watchProject(delay: number = AUTOSAVE_DELAY): () => void {
     document.removeEventListener("visibilitychange", onHide);
     window.removeEventListener("pagehide", onLeave);
     window.removeEventListener("beforeunload", onClose);
-
-    if (timer !== null) {
-      clearTimeout(timer);
-      timer = null;
-    }
+    stopWaiting();
   };
 }

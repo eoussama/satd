@@ -171,6 +171,41 @@ describe("keeping the project in the browser", () => {
       expect(useProjectStore.getState().projects[0]?.updatedAt).toBe(kept()?.updatedAt);
     });
 
+    it("should keep where the project is looked at from once the camera has rested, in one writing, and say nothing of it", async () => {
+      for (let step = 0; step < 5; step++) {
+        useViewStore.getState().panBy({ x: 10, y: 4 });
+        await vi.advanceTimersByTimeAsync(DELAY - 1);
+
+        expect(useProjectStore.getState().status).toBe(ESaveStatus.SAVED);
+      }
+
+      expect(fake.writes).toBe(1);
+
+      await vi.advanceTimersByTimeAsync(1);
+
+      expect(fake.writes).toBe(2);
+      expect(parseProject(kept()?.project ?? "")[1]?.editor.camera).toEqual(useViewStore.getState().camera);
+      expect(useProjectStore.getState().status).toBe(ESaveStatus.SAVED);
+    });
+
+    it("should not have an edit wait for the camera to rest", async () => {
+      useViewStore.getState().panBy({ x: 10, y: 4 });
+      await vi.advanceTimersByTimeAsync(DELAY - 1);
+      add("b");
+
+      expect(useProjectStore.getState().status).toBe(ESaveStatus.SAVING);
+
+      await vi.advanceTimersByTimeAsync(DELAY - 1);
+      useViewStore.getState().panBy({ x: 10, y: 4 });
+
+      expect(fake.writes).toBe(1);
+
+      await vi.advanceTimersByTimeAsync(1);
+
+      expect(fake.writes).toBe(2);
+      expect(kept()?.count).toBe(2);
+    });
+
     it("should say the project is kept again when a change is undone before it was written, and write nothing", async () => {
       add("b");
       useDocumentStore.getState().undo();

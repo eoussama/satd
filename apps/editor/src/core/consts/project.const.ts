@@ -13,6 +13,7 @@ export const PROJECT_VERSION: IProject["version"] = 1;
  * @description
  * How long after a change the project is kept in the browser, in milliseconds. Changes made meanwhile are kept with it,
  * so a drag or a word typed costs one writing and none of it waits longer than this.
+ * It is also how long the camera has to rest before where the project is looked at from is kept.
  */
 export const AUTOSAVE_DELAY = 300;
 

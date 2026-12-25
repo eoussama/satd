@@ -58,6 +58,30 @@ test.describe("the projects", () => {
     await expect(page.getByRole("status")).toHaveText("2 TextDraws");
   });
 
+  test("say nothing of saving while the canvas is only looked around, and keep where it was left once the camera rests", async ({ page }) => {
+    await addTextDraw(page);
+    await waitUntilSaved(page);
+
+    // Everything the status bar says of the saving from here on is noted, each thing once.
+    await page.evaluate(`(() => {
+      window.__said__ = new Set();
+      new MutationObserver(() => window.__said__.add(document.querySelector("[data-slot=save-status]").textContent))
+        .observe(document.querySelector("footer"), { subtree: true, childList: true, characterData: true });
+    })()`);
+    await page.mouse.move(640, 400);
+
+    // The camera moves for longer than a change waits to be kept, and never rests that long.
+    for (let turn = 0; turn < 40; turn++) {
+      await page.mouse.wheel(6, 4);
+      await page.waitForTimeout(25);
+    }
+
+    const camera = await readCamera(page);
+
+    await expect.poll(async () => page.evaluate("window.__SATD__.project.getState().kept.camera")).toEqual(camera);
+    expect(await page.evaluate("[...window.__said__].filter(text => text !== 'Saved')")).toEqual([]);
+  });
+
   test("stay apart: what is done to one is not done to the other, and the one that was open opens again", async ({ page }) => {
     await addTextDraw(page, "Text");
     await addTextDraw(page, "Box");
