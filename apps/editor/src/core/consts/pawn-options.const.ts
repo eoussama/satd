@@ -21,7 +21,7 @@ export const TARGET_CHOICES: ReadonlyArray<IChoice<TPawnTarget>> = [
  */
 export const SETTER_CHOICES: ReadonlyArray<IChoice<TSetterPolicy>> = [
   { value: ESetterPolicy.CHANGED, label: "Needed", hint: "Leaves out what a new TextDraw has anyway, and what the game does not read of it." },
-  { value: ESetterPolicy.ALL, label: "All", hint: "Writes every setter the game reads of each TextDraw." },
+  { value: ESetterPolicy.ALL, label: "All", hint: "Writes all 15 setters of each TextDraw, also what the game does not read of it, so that an import gets everything back." },
 ];
 
 /**
