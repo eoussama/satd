@@ -6,6 +6,7 @@ import { useViewStore } from "../../../state/view.state.ts";
 import IssueCount from "../../issues/issue-count/IssueCount.tsx";
 import SaveStatus from "../../project/save-status/SaveStatus.tsx";
 import CursorPosition from "../cursor-position/CursorPosition.tsx";
+import ViewStatus from "../view-status/ViewStatus.tsx";
 
 
 
@@ -13,7 +14,8 @@ import CursorPosition from "../cursor-position/CursorPosition.tsx";
  * @description
  * The status bar, along the bottom of the window: how many TextDraws the document has
  * and how many of them are selected, how many issues it has, and whether everything is saved,
- * and at its other end where the pointer is on the game's screen, the zoom, and the version of the editor.
+ * and at its other end where the pointer is on the game's screen, which view the stage shows, the zoom,
+ * and the version of the editor.
  * Nothing in it breaks onto a second line, however long a number gets.
  *
  * @returns The rendered status bar
@@ -34,6 +36,8 @@ function StatusBar(): JSX.Element {
 
       <div className="flex items-center gap-4">
         <CursorPosition />
+
+        <ViewStatus />
 
         <p title="Zoom" className="min-w-11 text-right">{zoom}</p>
 
