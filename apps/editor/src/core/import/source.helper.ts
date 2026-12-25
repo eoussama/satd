@@ -26,7 +26,9 @@ export function decodeScript(bytes: Uint8Array<ArrayBuffer>): string {
 
 /**
  * @description
- * Take the code of a file as what is to be imported. A file that is too large to be a script, or cannot be read, is said so.
+ * Take the code of a file as what is to be imported. A file that is too large to be a script, cannot be read or holds no text is said so.
+ * No text has the character numbered 0. A file that has it is a compiled script, a picture, or a text in an encoding
+ * the compiler does not read either.
  *
  * @param file - The file
  * @returns A promise that settles with whether the code was taken
@@ -46,7 +48,15 @@ async function takeScriptFile(file: File): Promise<boolean> {
     return false;
   }
 
-  useImportStore.getState().take(decodeScript(new Uint8Array(buffer)), file.name);
+  const source = decodeScript(new Uint8Array(buffer));
+
+  if (source.includes("\0")) {
+    notify(`${file.name} holds no text the compiler could read.`, { tone: EToastTone.ERROR });
+
+    return false;
+  }
+
+  useImportStore.getState().take(source, file.name);
 
   return true;
 }

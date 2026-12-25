@@ -71,6 +71,15 @@ describe("the code that is to be imported", () => {
       expect(toasts).toEqual([]);
     });
 
+    it("should stay as it was, and say so, when the file holds no text", async () => {
+      useImportStore.getState().take("x;");
+      picked = new File([Uint8Array.from([0xE0, 0xF1, 0, 8, 0, 0])], "gamemode.p");
+      await pickScript();
+
+      expect(useImportStore.getState()).toMatchObject({ source: "x;", file: null });
+      expect(toasts.map(toast => [toast.description, toast.type])).toEqual([["gamemode.p holds no text the compiler could read.", "error"]]);
+    });
+
     it("should stay as it was, and say so, when the file is too large or cannot be read", async () => {
       picked = Object.defineProperty(new File(["x"], "movie.txt"), "size", { value: SCRIPT_MAX_BYTES + 1 });
       await pickScript();
