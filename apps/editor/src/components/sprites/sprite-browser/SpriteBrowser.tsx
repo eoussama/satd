@@ -122,7 +122,7 @@ function SpriteBrowser(props: ISpriteBrowserProps): JSX.Element {
                 ref={library.name === active ? reveal : undefined}
                 type="button"
                 aria-current={library.name === active ? "true" : undefined}
-                className="flex h-6 shrink-0 items-center justify-between gap-2 rounded-sm px-2 text-left text-xs transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/40 aria-[current]:bg-accent aria-[current]:text-accent-foreground"
+                className="flex h-6 shrink-0 items-center justify-between gap-2 rounded-sm px-2 text-left text-xs transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/40 aria-[current]:bg-accent aria-[current]:text-accent-foreground"
                 onClick={() => setChosen(library.name)}
               >
                 <span className="truncate">{library.name}</span>
