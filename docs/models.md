@@ -865,14 +865,33 @@ The other kinds of vehicle have lists of their own, with the same rules. A bike'
 
 `d` is the distance from the camera to the vehicle's origin, which in a preview is the placement distance of [Where the model is put](#where-the-model-is-put), and `g` and `l` are two multipliers the game takes from its own camera, both 1 on a screen of the usual shape.
 
-| Distance                           | What is drawn                                           |
-| ---------------------------------- | ------------------------------------------------------- |
-| Below `99 * g`                     | The parts. The low detail body is not drawn             |
-| From `99 * g`                      | The low detail body alone                               |
-| Above `20 * l`, and below `99 * g` | The parts, without those that face away from the camera |
-| Below `63.6 * g`                   | Reflections are on. Beyond it the parts are drawn plain |
+| Distance                           | What is drawn                                                              |
+| ---------------------------------- | -------------------------------------------------------------------------- |
+| Below `99 * g`                     | The parts. The low detail body is not drawn                                |
+| From `99 * g`                      | The low detail body, and the wheels, which are drawn at any distance       |
+| Above `20 * l`, and below `99 * g` | The parts, without some of those that face away from the camera: see below |
+| Below `63.6 * g`                   | Reflections are on. Beyond it the parts are drawn plain                    |
 
-The thresholds are `sqrt(2) * 70`, 20 and `sqrt(2) * 45` units. For a plane, a helicopter or a train the first is `sqrt(2) * 150`, 212 units. The third row is a saving of the game's: with the camera level with the vehicle, as it always is in a preview, a door or a bumper that faces away from the camera is left out. Mostly it is hidden anyway, and it can be missed through the windows. A car at zoom 1 stands 4 to 22 units away, so the row applies to large vehicles and to any vehicle at a higher zoom.
+The thresholds are `sqrt(2) * 70`, 20 and `sqrt(2) * 45` units. For a plane or a train the first is `sqrt(2) * 150`, 212 units. A helicopter has the thresholds of a car, and only its main rotor is drawn out to 212 units. A car at zoom 1 stands 4 to 22 units away, so the third row applies to large vehicles and to any vehicle at a higher zoom.
+
+The third row is a saving of the game's. `v` is the vector from the camera to the origin of the frame an atomic hangs on, and `right`, `front` and `top` are the vehicle's `x`, `y` and `z` axes as its rotation leaves them. Each atomic has a number `n` by the part its frame belongs to:
+
+| Part                                   | `n`                                                                                           |
+| -------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `door_rf_dummy`, `door_rr_dummy`       | `v . right + 0.25 * (v . top)`                                                                |
+| `door_lf_dummy`, `door_lr_dummy`       | `-(v . right) + 0.25 * (v . top)`                                                             |
+| `bump_front_dummy`, `windscreen_dummy` | `v . front`                                                                                   |
+| `bump_rear_dummy`, `exhaust_ok`        | `-(v . front)`                                                                                |
+| `boot_dummy`                           | `-(v . front)`, plus `2.5 * (v . top)` when the handling line has the model flag `0x80000000` |
+| Anything else                          | 0                                                                                             |
+
+- A door gets a second number, `v . front` for a front door and `-(v . front)` for a rear one. When both numbers are above 0, or both below, the second is added to the first.
+- On a vehicle whose handling line has the model flag `0x1`, a van, the first term of the two rear doors is `-(v . front)`.
+- An atomic is left out when `n` is above 0 and either it is a door or `n * n` is above `0.1 * d * d`.
+- The game also asks that the camera be less than 0.2 radians above the vehicle's origin. In a preview both are at a height of 50, so that always holds.
+- Wheels and extras are never left out, and neither is anything on a frame the table does not have.
+
+What is left out is mostly hidden anyway, and it can be missed through the windows.
 
 A skin has one such limit: it is not drawn at all from `84.9 * l` units on, which is a zoom of 37.7.
 
@@ -1107,6 +1126,9 @@ Skin 0 and custom skins follow the same steps once they have a clump, with one d
 | How many stock parts lose a matrix that way                                 | file         | The stock vehicle files measured                                                                                                                                                                      |
 | Places are deleted, extras taken out, wheels copied                         | source       | `gta-m` `ModelInfo/VehicleModelInfo.cpp` (`PreprocessHierarchy`)                                                                                                                                      |
 | The distances at which parts, the low detail body and reflections are drawn | source       | `gta-m` `RwStuff/VisibilityPlugins.cpp` (`SetRenderWareCamera`, `SetupVehicleVariables`, `RenderVehicleHiDetailCB`, `RenderVehicleReallyLowDetailCB`, `GetDotProductWithCameraVector`, `RenderPedCB`) |
+| Which parts are left out, and the number of each                            | source       | `gta-m` `RwStuff/VisibilityPlugins.cpp` (`RenderVehicleHiDetailCB`, `RenderVehicleHiDetailAlphaCB`, `GetDotProductWithCameraVector`), `ModelInfo/VehicleModelInfo.cpp` (`SetVehicleComponentFlags`)   |
+| Wheels are drawn at any distance                                            | source       | `gta-m` `RwStuff/VisibilityPlugins.cpp` (`RenderWheelAtomicCB`)                                                                                                                                       |
+| A helicopter's thresholds, and its rotor's                                  | source       | `gta-m` `ModelInfo/VehicleModelInfo.cpp` (`SetAtomicRenderCallbacks`, `SetAtomicRendererCB_RealHeli`), `RwStuff/VisibilityPlugins.cpp` (`RenderHeliRotorAlphaCB`)                                     |
 | The same distances in units                                                 | derived      | The game compares squares: `2 * (70 * g)^2`, `(20 * l)^2`, `2 * (45 * g)^2`, `2 * (60 * l)^2`                                                                                                         |
 | How a wheel is placed                                                       | source       | `gta-m` `Vehicles/Automobile.cpp` (`CAutomobile::CAutomobile`, `SetupSuspensionLines`, `UpdateWheelMatrix`, `PreRender`)                                                                              |
 | The columns of a handling line                                              | file         | `stock` `vehicles/handling.cfg`, whose own comments name them                                                                                                                                         |
@@ -1411,7 +1433,7 @@ Each preview below is a TextDraw with font 5, a text size of (128, 128), a text 
 | Extras and dirt                   | Model 535 with colors 1 and 1, hidden and shown five times | The extras come and go, and the white paint is cleaner or dirtier                                             | Which parts the car has, and how clean it is            |
 | Lamps                             | Model 411 with a rotation of (0, 0, 0) at 23:00            | The lamps are off                                                                                             | Whether the headlights are lit                          |
 | Far-side parts at a high zoom     | Model 411 at zoom 4 with a rotation of (0, 0, 60)          | At 29.6 units, the door that faces away is not drawn                                                          | Whether the far door shows through the windows          |
-| The low detail body               | Model 411 at zoom 14                                       | At 103.6 units the low detail body is drawn in the place of the parts                                         | Whether the car has wheels and windows                  |
+| The low detail body               | Model 411 at zoom 14                                       | At 103.6 units the low detail body is drawn in the place of the parts, with the wheels still on it            | Whether the car has windows, and whether it has wheels  |
 
 ### How the pixels come out
 
