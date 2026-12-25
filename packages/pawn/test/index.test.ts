@@ -107,6 +107,7 @@ describe("the pawn package", () => {
       "PAWN_NATIVES",
       "PREVIEW_PROPERTIES",
       "RESERVED_WORDS",
+      "SAMP_UNKNOWN_DEFAULTS",
       "SETTER_NAMES",
       "SETTER_ORDER",
       "SETTER_PARAMETERS",

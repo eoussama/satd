@@ -140,8 +140,8 @@ const CASES: ReadonlyArray<ICase> = [
 
 /**
  * @description
- * Write what was read back with the options that match it: the setters the code has, in its order, and the
- * arguments the TextDraws do not hold as they are written
+ * Write what was read back with the options that match it: the setters the code has, in its order, the
+ * arguments the TextDraws do not hold as they are written, and no setter the code leaves to the server's default
  *
  * @param imported - What was read
  * @param options - The options that match the shape of the code
@@ -149,6 +149,7 @@ const CASES: ReadonlyArray<ICase> = [
  */
 function write(imported: IPawnImport, options: ICase["options"]): ReturnType<typeof exportPawn> {
   return exportPawn(imported.textdraws.map(({ textdraw }) => textdraw), {
+    unknownDefaults: false,
     ...options,
     explicit: Object.fromEntries(imported.textdraws.map(({ explicit, textdraw }) => [textdraw.id, explicit])),
     verbatim: Object.fromEntries(imported.textdraws.map(({ textdraw, verbatim }) => [textdraw.id, verbatim])),
@@ -226,6 +227,7 @@ describe("the round trip", () => {
     const sources = imported.textdraws.map(({ calls: others, create, textdraw }) => [textdraw.id, Object.fromEntries([create, ...others.filter(call => call.isApplied)].flatMap(call => call.arguments.map(argument => [argument.argument, argument.source])))]);
     const exported = exportPawn(imported.textdraws.map(({ textdraw }) => textdraw), {
       ...options,
+      unknownDefaults: false,
       floatStyle: EFloatStyle.SHORTEST,
       colorStyle: EColorStyle.HEX,
       explicit: Object.fromEntries(imported.textdraws.map(({ explicit, textdraw }) => [textdraw.id, explicit])),

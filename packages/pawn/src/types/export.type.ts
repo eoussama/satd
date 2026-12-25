@@ -33,6 +33,18 @@ export interface IPawnExportOptions {
 
   /**
    * @description
+   * Whether the SA-MP target writes, whatever their value, the setters of what its server is not known to give
+   * a TextDraw before a setter is called: whether it can be clicked and, for a model preview, its model,
+   * its rotation and zoom, and its vehicle colors. Each is written for a TextDraw whose kind reads it.
+   * The SA-MP 0.3.7 server is not public, and no source tells its defaults for them: the ones the model holds
+   * are open.mp's. Written out, the code makes the TextDraw the same on either server.
+   * Without it they are left out when their value is open.mp's default, as any other setter is.
+   * It changes nothing of what is written for open.mp.
+   */
+  readonly unknownDefaults: boolean;
+
+  /**
+   * @description
    * The shape of the variables the TextDraws are kept in
    */
   readonly variables: TVariableShape;

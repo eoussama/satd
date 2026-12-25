@@ -200,6 +200,81 @@ describe("exportPawn", () => {
     });
   });
 
+  describe("what SA-MP's defaults are not known for", () => {
+    const samp: TPawnExportInit = { target: EPawnTarget.SAMP };
+
+    it("should be written out for SA-MP when nothing else is asked: whether a text can be clicked, whatever it is", () => {
+      expect(lines([make("td")], samp).slice(2)).toEqual([
+        "td = TextDrawCreate(0.0, 0.0, \"_\");",
+        "TextDrawSetSelectable(td, 0);",
+      ]);
+      expect(lines([make("td", { selectable: true })], samp).slice(2)).toEqual([
+        "td = TextDrawCreate(0.0, 0.0, \"_\");",
+        "TextDrawSetSelectable(td, 1);",
+      ]);
+    });
+
+    it("should be written out for a sprite, which reads whether it can be clicked and nothing of a model preview", () => {
+      expect(lines([make("td", { font: EFont.SPRITE, text: "hud:radar_impound", preview: { model: 411 } })], samp).slice(2)).toEqual([
+        "td = TextDrawCreate(0.0, 0.0, \"hud:radar_impound\");",
+        "TextDrawFont(td, 4);",
+        "TextDrawSetSelectable(td, 0);",
+      ]);
+    });
+
+    it("should be written out for a model preview, which reads all of them, its values being the defaults or not", () => {
+      expect(lines([make("td", { font: EFont.PREVIEW })], samp).slice(2)).toEqual([
+        "td = TextDrawCreate(0.0, 0.0, \"_\");",
+        "TextDrawFont(td, 5);",
+        "TextDrawSetSelectable(td, 0);",
+        "TextDrawSetPreviewModel(td, 0);",
+        "TextDrawSetPreviewRot(td, 0.0, 0.0, 0.0, 1.0);",
+        "TextDrawSetPreviewVehCol(td, -1, -1);",
+      ]);
+      expect(lines([make("td", { font: EFont.PREVIEW, preview: { model: 411, zoom: 1.5, vehicleColors: [3, 6] } })], samp).slice(4)).toEqual([
+        "TextDrawSetSelectable(td, 0);",
+        "TextDrawSetPreviewModel(td, 411);",
+        "TextDrawSetPreviewRot(td, 0.0, 0.0, 0.0, 1.5);",
+        "TextDrawSetPreviewVehCol(td, 3, 6);",
+      ]);
+    });
+
+    it("should not bring out a setter whose default SA-MP is known to share", () => {
+      const code = exportPawn([make("a"), make("b", { scope: EScope.PLAYER, font: EFont.PREVIEW })], samp).code;
+
+      expect(code).not.toMatch(/LetterSize|TextSize|Alignment|Color|UseBox|SetShadow|SetOutline|SetProportional/);
+    });
+
+    it("should be left out like any other setter at its default, when they are not asked for", () => {
+      const quiet: TPawnExportInit = { ...samp, unknownDefaults: false };
+
+      expect(lines([make("td")], quiet).slice(2)).toEqual(["td = TextDrawCreate(0.0, 0.0, \"_\");"]);
+      expect(lines([make("td", { font: EFont.PREVIEW })], quiet).slice(2)).toEqual(["td = TextDrawCreate(0.0, 0.0, \"_\");", "TextDrawFont(td, 5);"]);
+      expect(lines([make("td", { selectable: true, font: EFont.PREVIEW, preview: { model: 411 } })], quiet).slice(4)).toEqual(["TextDrawSetSelectable(td, 1);", "TextDrawSetPreviewModel(td, 411);"]);
+    });
+
+    it("should change nothing of what is written for open.mp, whose defaults are the ones the model holds", () => {
+      const textdraws = [make("a"), make("b", { font: EFont.SPRITE, text: "hud:radar_impound" }), make("c", { scope: EScope.PLAYER, font: EFont.PREVIEW })];
+
+      expect(exportPawn(textdraws, { unknownDefaults: true }).code).toBe(exportPawn(textdraws, { unknownDefaults: false }).code);
+      expect(exportPawn(textdraws).code).not.toMatch(/SetSelectable|Preview/);
+    });
+
+    it("should write each of them once and in its place, also when it is asked for by name or all setters are", () => {
+      const preview = make("td", { font: EFont.PREVIEW });
+      const named = lines([preview], { ...samp, explicit: { td: [EPawnProperty.PREVIEW_MODEL, EPawnProperty.SELECTABLE] } }).slice(3);
+
+      expect(named).toEqual([
+        "TextDrawSetPreviewModel(td, 0);",
+        "TextDrawSetSelectable(td, 0);",
+        "TextDrawFont(td, 5);",
+        "TextDrawSetPreviewRot(td, 0.0, 0.0, 0.0, 1.0);",
+        "TextDrawSetPreviewVehCol(td, -1, -1);",
+      ]);
+      expect(lines([preview], { ...samp, setters: ESetterPolicy.ALL })).toEqual(lines([preview], { ...samp, setters: ESetterPolicy.ALL, unknownDefaults: false }));
+    });
+  });
+
   describe("the setters", () => {
     it("should write nothing but the create for a TextDraw that has the engine's defaults", () => {
       expect(lines([make("td", { text: "Hello", position: { x: 10, y: 20 } })])).toEqual([
@@ -603,7 +678,7 @@ describe("exportPawn", () => {
     it("should write a switch as 1 and 0 for SA-MP and as true and false for open.mp", () => {
       const textdraw = make("td", { useBox: true, proportional: false });
 
-      expect(lines([textdraw], { target: EPawnTarget.SAMP }).slice(3)).toEqual(["TextDrawUseBox(td, 1);", "TextDrawSetProportional(td, 0);"]);
+      expect(lines([textdraw], { target: EPawnTarget.SAMP }).slice(3)).toEqual(["TextDrawUseBox(td, 1);", "TextDrawSetProportional(td, 0);", "TextDrawSetSelectable(td, 0);"]);
       expect(lines([textdraw]).slice(3)).toEqual(["TextDrawUseBox(td, true);", "TextDrawSetProportional(td, false);"]);
     });
 

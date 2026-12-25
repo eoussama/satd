@@ -13,11 +13,14 @@ import { EAccentStyle, EColorStyle, EFloatStyle, ELineEnding, EPawnProperty, EPa
  * The long name of the setter of a preview's vehicle colors is written, since it is the one open.mp's own
  * compiler and standard library take without a warning: the library declares it whenever the compiler keeps
  * more than 31 characters of a name, which open.mp's does, and marks the short one as deprecated there.
+ * For SA-MP the setters of what its server's defaults are not known for are written out,
+ * since a setter may be left out only when its value is known to be the server's own.
  */
 export const DEFAULT_EXPORT_OPTIONS: IPawnExportOptions = {
   target: EPawnTarget.OPEN_MP,
   longNames: true,
   setters: ESetterPolicy.CHANGED,
+  unknownDefaults: true,
   variables: EVariableShape.NAMED,
   globalArray: "GlobalTextDraws",
   playerArray: "PlayerTextDraws",
@@ -41,6 +44,20 @@ export const DEFAULT_EXPORT_OPTIONS: IPawnExportOptions = {
  * A line that is longer with its ending does not compile.
  */
 export const MAX_LINE_LENGTH = 4094;
+
+/**
+ * @description
+ * What the SA-MP 0.3.7 server is not known to give a TextDraw before a setter is called:
+ * whether it can be clicked, and what it shows as a model preview.
+ * Its source is not public, and the older SA-MP server whose source is has neither selection nor previews.
+ * The defaults the model holds for them were read in open.mp's server.
+ */
+export const SAMP_UNKNOWN_DEFAULTS: ReadonlyArray<TPawnProperty> = [
+  EPawnProperty.SELECTABLE,
+  EPawnProperty.PREVIEW_MODEL,
+  EPawnProperty.PREVIEW_ROTATION,
+  EPawnProperty.PREVIEW_VEHICLE_COLORS,
+];
 
 /**
  * @description

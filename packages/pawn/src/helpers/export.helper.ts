@@ -18,6 +18,7 @@ import {
   PAWN_CONSTANTS,
   PAWN_NATIVES,
   PREVIEW_PROPERTIES,
+  SAMP_UNKNOWN_DEFAULTS,
   SETTER_NAMES,
   SETTER_ORDER,
   SETTER_PARAMETERS,
@@ -150,6 +151,8 @@ function isDefault(textdraw: ITextDraw, property: TPawnProperty): boolean {
  * The ones asked for by name come first, as they were asked for. Then come, in the usual order, the ones the
  * kind of the TextDraw reads and whose value is not the engine's default, or all of the ones it reads when
  * every setter is asked for. A setter that has an argument to write back as it is, is always written.
+ * So is one the kind of the TextDraw reads and SA-MP's default is not known for, when the code is for SA-MP
+ * and such setters are asked for: the engine's default is then open.mp's alone, and nothing to leave a setter out by.
  *
  * @param textdraw - The TextDraw to write
  * @param options - How it is written
@@ -159,11 +162,12 @@ function toProperties(textdraw: ITextDraw, options: IPawnExportOptions): Array<T
   const explicit = (options.explicit[textdraw.id] ?? []).filter(property => SETTER_ORDER.includes(property));
   const verbatim = options.verbatim[textdraw.id] ?? {};
   const read = toReadProperties(textdraw.font);
+  const unknown = options.unknownDefaults && options.target === EPawnTarget.SAMP ? SAMP_UNKNOWN_DEFAULTS : [];
   const others = SETTER_ORDER.filter((property) => {
     const isKept = SETTER_PARAMETERS[property].some(parameter => isDefined(verbatim[parameter.argument]));
-    const isWritten = read.includes(property) && (options.setters === ESetterPolicy.ALL || !isDefault(textdraw, property));
+    const isChanged = options.setters === ESetterPolicy.ALL || unknown.includes(property) || !isDefault(textdraw, property);
 
-    return isKept || isWritten;
+    return isKept || (read.includes(property) && isChanged);
   });
 
   return [...new Set([...explicit, ...others])];
