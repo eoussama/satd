@@ -1,0 +1,31 @@
+import type { JSX } from "react";
+
+import type { ICommandMenuItemProps } from "../../../core/types/props/command-menu-item.props.type.ts";
+
+import { useCommand } from "../../../hooks/command.hook.ts";
+import { DropdownMenuItem, DropdownMenuShortcut } from "../../ui/dropdown-menu.tsx";
+
+
+
+/**
+ * @description
+ * An item of a menu that runs a command: an icon, the command's title, and its shortcut at the end.
+ * It is disabled while the command is not available.
+ *
+ * @param props - The command menu item props
+ * @returns The rendered item
+ */
+function CommandMenuItem(props: ICommandMenuItemProps): JSX.Element {
+  const { command, children } = props;
+  const { title, shortcut, available, run } = useCommand(command);
+
+  return (
+    <DropdownMenuItem disabled={!available} onClick={run}>
+      {children}
+      {title}
+      {shortcut !== null && <DropdownMenuShortcut>{shortcut}</DropdownMenuShortcut>}
+    </DropdownMenuItem>
+  );
+}
+
+export default CommandMenuItem;

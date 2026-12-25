@@ -1,0 +1,86 @@
+import type { JSX, ReactNode } from "react";
+
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { Undo2 } from "lucide-react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { runCommand } from "../../../core/commands/command.helper.ts";
+import { ECommand } from "../../../core/enums/command.enum.ts";
+import { useDocumentStore } from "../../../state/document.state.ts";
+import { DropdownMenu, DropdownMenuContent } from "../../ui/dropdown-menu.tsx";
+import CommandMenuItem from "./CommandMenuItem.tsx";
+
+
+
+/**
+ * @description
+ * A menu that is open, for an item to be shown in
+ *
+ * @param props - The props of the menu
+ * @param props.children - The items of the menu
+ * @returns The rendered menu
+ */
+function Menu(props: { children: ReactNode }): JSX.Element {
+  return (
+    <DropdownMenu open>
+      <DropdownMenuContent>{props.children}</DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+describe("the command menu item", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("should show the icon it is given, the title of its command and its shortcut", () => {
+    vi.stubGlobal("navigator", { platform: "Win32" });
+    render(<Menu><CommandMenuItem command={ECommand.SELECT_ALL}><Undo2 data-testid="icon" /></CommandMenuItem></Menu>);
+
+    const item = screen.getByRole("menuitem", { name: /Select all/ });
+
+    expect(item.contains(screen.getByTestId("icon"))).toBe(true);
+    expect(item.textContent).toBe("Select allCtrl+A");
+  });
+
+  it("should write the shortcut the way Apple's platforms do, on one of them", () => {
+    vi.stubGlobal("navigator", { platform: "MacIntel" });
+    render(<Menu><CommandMenuItem command={ECommand.SELECT_ALL}><Undo2 /></CommandMenuItem></Menu>);
+
+    expect(screen.getByRole("menuitem").textContent).toBe("Select all⌘A");
+  });
+
+  it("should show no shortcut for a command without one", () => {
+    render(<Menu><CommandMenuItem command={ECommand.NEW_TEXTDRAW}><Undo2 /></CommandMenuItem></Menu>);
+
+    expect(screen.getByRole("menuitem").textContent).toBe("New TextDraw");
+  });
+
+  it("should be disabled while its command is not available, and enabled as soon as it is", () => {
+    render(<Menu><CommandMenuItem command={ECommand.UNDO}><Undo2 /></CommandMenuItem></Menu>);
+
+    expect(screen.getByRole("menuitem").getAttribute("aria-disabled")).toBe("true");
+
+    act(() => void runCommand(ECommand.NEW_TEXTDRAW));
+
+    expect(screen.getByRole("menuitem").getAttribute("aria-disabled")).not.toBe("true");
+  });
+
+  it("should run its command when it is clicked", () => {
+    render(<Menu><CommandMenuItem command={ECommand.NEW_TEXTDRAW}><Undo2 /></CommandMenuItem></Menu>);
+
+    fireEvent.click(screen.getByRole("menuitem", { name: "New TextDraw" }));
+
+    expect(useDocumentStore.getState().history.present.state.textdraws).toHaveLength(1);
+  });
+
+  it("should run nothing when it is clicked while disabled", () => {
+    render(<Menu><CommandMenuItem command={ECommand.UNDO}><Undo2 /></CommandMenuItem></Menu>);
+
+    const { history } = useDocumentStore.getState();
+
+    fireEvent.click(screen.getByRole("menuitem"));
+
+    expect(useDocumentStore.getState().history).toBe(history);
+  });
+});
