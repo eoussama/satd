@@ -13,9 +13,9 @@ import { EOutlineReason } from "../enums/outline-reason.enum.ts";
  * What the status bar says of the outline view, by why the stage is in it
  */
 const OUTLINE_TEXTS: Readonly<Record<TOutlineReason, string>> = {
-  [EOutlineReason.CHOSEN]: "Outline view",
-  [EOutlineReason.NO_GAME]: "Outline view, no game files",
-  [EOutlineReason.NO_WEBGL]: "Outline view, no WebGL2",
+  [EOutlineReason.CHOSEN]: "Outline",
+  [EOutlineReason.NO_GAME]: "Outline · no game files",
+  [EOutlineReason.NO_WEBGL]: "Outline · no WebGL2",
 };
 
 /**
@@ -36,7 +36,8 @@ function describeFonts(game: IGameReport): string {
 
 /**
  * @description
- * Say which view the stage shows, the way the status bar says it. The outline view says why when the user did not choose it,
+ * Say which view the stage shows, the way the status bar says it, by the name the View menu has for it.
+ * The outline view says why when the user did not choose it,
  * and the game view says which fonts it draws with: wherever the editor names the loaded fonts, it says whether they are
  * the stock ones or modified ones.
  *
@@ -49,5 +50,5 @@ export function describeView(reason: TNullable<TOutlineReason>, game: TNullable<
     return OUTLINE_TEXTS[reason];
   }
 
-  return game === null ? "Game view" : `Game view, ${describeFonts(game)}`;
+  return game === null ? "Game" : `Game · ${describeFonts(game)}`;
 }

@@ -26,7 +26,7 @@ function mount(): HTMLElement {
 
 describe("the view in the status bar", () => {
   it("should say that the outline view shows for want of the game's files, to start with", () => {
-    expect(mount().textContent).toBe("Outline view, no game files");
+    expect(mount().textContent).toBe("Outline · no game files");
   });
 
   it("should say that the game view shows, and with which fonts, once files of the game are known", () => {
@@ -34,7 +34,7 @@ describe("the view in the status bar", () => {
 
     act(() => useGameStore.getState().take(TEST_REPORT));
 
-    expect(button.textContent).toBe("Game view, modified fonts");
+    expect(button.textContent).toBe("Game · modified fonts");
   });
 
   it("should follow the view as the user switches it, and as the browser turns out to have no WebGL2", () => {
@@ -43,12 +43,12 @@ describe("the view in the status bar", () => {
     act(() => useGameStore.getState().take(TEST_REPORT));
     act(() => useViewStore.getState().toggleOption(EViewOption.OUTLINE));
 
-    expect(button.textContent).toBe("Outline view");
+    expect(button.textContent).toBe("Outline");
 
     act(() => useViewStore.getState().toggleOption(EViewOption.OUTLINE));
     act(() => useViewStore.getState().setWebgl(false));
 
-    expect(button.textContent).toBe("Outline view, no WebGL2");
+    expect(button.textContent).toBe("Outline · no WebGL2");
   });
 
   it("should open the settings on the game's files", () => {

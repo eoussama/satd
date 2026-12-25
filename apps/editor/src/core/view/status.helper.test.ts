@@ -9,22 +9,22 @@ import { describeView } from "./status.helper.ts";
 
 describe("what the status bar says of the view", () => {
   it("should say that the outline view shows, and why when the user did not choose it", () => {
-    expect(describeView(EOutlineReason.CHOSEN, TEST_REPORT)).toBe("Outline view");
-    expect(describeView(EOutlineReason.NO_GAME, null)).toBe("Outline view, no game files");
-    expect(describeView(EOutlineReason.NO_WEBGL, TEST_REPORT)).toBe("Outline view, no WebGL2");
+    expect(describeView(EOutlineReason.CHOSEN, TEST_REPORT)).toBe("Outline");
+    expect(describeView(EOutlineReason.NO_GAME, null)).toBe("Outline · no game files");
+    expect(describeView(EOutlineReason.NO_WEBGL, TEST_REPORT)).toBe("Outline · no WebGL2");
   });
 
   it("should say whether the game view draws with the stock fonts or with modified ones", () => {
-    expect(describeView(null, { ...TEST_REPORT, isStock: true, sheets: EFontDictionaryKind.STOCK })).toBe("Game view, stock fonts");
-    expect(describeView(null, TEST_REPORT)).toBe("Game view, modified fonts");
-    expect(describeView(null, { ...TEST_REPORT, isStock: true })).toBe("Game view, modified fonts");
+    expect(describeView(null, { ...TEST_REPORT, isStock: true, sheets: EFontDictionaryKind.STOCK })).toBe("Game · stock fonts");
+    expect(describeView(null, TEST_REPORT)).toBe("Game · modified fonts");
+    expect(describeView(null, { ...TEST_REPORT, isStock: true })).toBe("Game · modified fonts");
   });
 
   it("should say that text is laid out with stand-in widths when the game gave none", () => {
-    expect(describeView(null, { ...TEST_REPORT, data: null })).toBe("Game view, stand-in widths");
+    expect(describeView(null, { ...TEST_REPORT, data: null })).toBe("Game · stand-in widths");
   });
 
   it("should say that the game view shows when nothing more is known", () => {
-    expect(describeView(null, null)).toBe("Game view");
+    expect(describeView(null, null)).toBe("Game");
   });
 });
