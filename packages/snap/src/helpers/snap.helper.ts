@@ -416,6 +416,7 @@ function getEdge(rect: IRect, axis: TAxis, side: number): number {
  * Find the room the edge a handle drags on an axis has: the places on its side of the edge across from it.
  * The edge a rectangle ends with comes after the one it starts with, and has the places after it.
  * In a rectangle dragged through itself, whose size is negative, the two have traded places, and each keeps the side it is on.
+ * In a rectangle without a size the two are in one place, and each has the room it would have if the rectangle had a size.
  *
  * @param rect - The rectangle the edge is of
  * @param axis - The axis the edge is on
