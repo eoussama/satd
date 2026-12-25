@@ -89,7 +89,7 @@ const FORMATS: Readonly<Record<TTestFormat, readonly [raster: number, d3d: numbe
  * @param parts - The sequences, in order
  * @returns One array that holds them all
  */
-function join(...parts: ReadonlyArray<ArrayLike<number>>): Uint8Array<ArrayBuffer> {
+export function join(...parts: ReadonlyArray<ArrayLike<number>>): Uint8Array<ArrayBuffer> {
   const bytes = new Uint8Array(parts.reduce((length, part) => length + part.length, 0));
   let offset = 0;
 
@@ -109,7 +109,7 @@ function join(...parts: ReadonlyArray<ArrayLike<number>>): Uint8Array<ArrayBuffe
  * @param size - How many bytes to write it in
  * @returns The bytes, the lowest first
  */
-function toBytes(value: number, size: number): Array<number> {
+export function toBytes(value: number, size: number): Array<number> {
   return Array.from({ length: size }, (_, index) => Math.floor(value / 2 ** (index * 8)) % 256);
 }
 
@@ -121,7 +121,7 @@ function toBytes(value: number, size: number): Array<number> {
  * @param content - The bytes of its content
  * @returns The bytes of the chunk
  */
-function buildChunk(type: number, content: ArrayLike<number> = []): Uint8Array<ArrayBuffer> {
+export function buildChunk(type: number, content: ArrayLike<number> = []): Uint8Array<ArrayBuffer> {
   return join(toBytes(type, 4), toBytes(content.length, 4), toBytes(LIBRARY_ID, 4), content);
 }
 
