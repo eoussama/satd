@@ -33,3 +33,15 @@ export const DEFAULT_VIEW_OPTIONS: IViewOptions = {
   [EViewOption.SNAPPING]: true,
   gridSize: 10,
 };
+
+/**
+ * @description
+ * How thick the rulers are along the top and the left of the stage, in CSS pixels
+ */
+export const RULER_SIZE = 20;
+
+/**
+ * @description
+ * How much of the stage is left free around what the view is fitted to, in CSS pixels on every side
+ */
+export const FIT_PADDING = 32;
