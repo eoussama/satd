@@ -160,6 +160,24 @@ test.describe("the tools of the canvas", () => {
       expect(await readSteps(page)).toBe(steps);
     });
 
+    test("goes on when another button is pressed in the middle, and opens no menu over it", async ({ page }) => {
+      await dragCanvas(page, { x: 120, y: 120 }, { x: 177, y: 157 }, { holds: true });
+
+      const from = await canvasToWindow(page, { x: 177, y: 157 });
+      const to = await canvasToWindow(page, { x: 180, y: 157 });
+
+      await page.mouse.click(from.x, from.y, { button: "right" });
+      await expect(page.getByRole("menu")).toBeHidden();
+      await page.mouse.move(to.x, to.y);
+      await page.mouse.up();
+
+      expect(await readPlaces(page)).toEqual(["Icon 160 137", "Apart 300 203"]);
+
+      await page.keyboard.press("ControlOrMeta+z");
+
+      expect(await readPlaces(page)).toEqual(["Icon 100 100", "Apart 300 203"]);
+    });
+
     test("nudges with the arrow keys, by as much as the settings say", async ({ page }) => {
       await clickCanvas(page, { x: 120, y: 120 });
 

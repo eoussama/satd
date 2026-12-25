@@ -94,6 +94,12 @@ const MAIN_BUTTON = 0;
 
 /**
  * @description
+ * The bit that says the main button is down among the buttons a browser says are held
+ */
+const MAIN_BUTTON_HELD = 1;
+
+/**
+ * @description
  * No key held
  */
 const NO_KEYS: IDragKeys = { shift: false, alt: false, mod: false };
@@ -161,6 +167,7 @@ function findHandle(place: IPoint, reach: number): TNullable<THandle> {
  * - Nothing around the canvas renders while a drag goes on. The numbers it changes are written where they show,
  *   and the panels show the rest of what it did once it ends.
  * - When the camera moves in the middle of a drag, by the wheel, what is dragged stays under the pointer.
+ * - Another button pressed in the middle of a press does nothing, and opens no menu over it.
  * - The cursor says what a press would do where the pointer is.
  *
  * A press that pans the canvas never comes here: the navigation takes it first, and keeps it.
@@ -427,6 +434,48 @@ export function attachPointer(container: HTMLElement): () => void {
 
   /**
    * @description
+   * Take hold again of a pointer the stage lost with its button still down, as it does once another button was pressed and let go of.
+   * One whose button is up by then was let go of where the stage could not hear, and what it was doing is given up.
+   *
+   * @param event - The stage losing hold of the pointer, which it does after each release too
+   */
+  const onLostCapture = (event: PointerEvent): void => {
+    if (press?.pointer !== event.pointerId) {
+      return;
+    }
+
+    if ((event.buttons & MAIN_BUTTON_HELD) === 0) {
+      release(false);
+    }
+    else {
+      container.setPointerCapture(event.pointerId);
+    }
+  };
+
+  /**
+   * @description
+   * Keep a menu from opening while something is pressed: it would take the pointer, and the drag would never end.
+   * A finger or a pen that is held in one place asks for the menu itself, and gives up its press for it.
+   *
+   * @param event - What asked for the menu, before anything else hears of it
+   */
+  const onContextMenu = (event: MouseEvent): void => {
+    if (press === null) {
+      return;
+    }
+
+    if (drag === null && event instanceof PointerEvent && (event.pointerType === "touch" || event.pointerType === "pen")) {
+      release(false);
+
+      return;
+    }
+
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  };
+
+  /**
+   * @description
    * Take note of the keys that change what a drag does, as one is pressed or let go of
    *
    * @param event - The key going down or up
@@ -486,10 +535,12 @@ export function attachPointer(container: HTMLElement): () => void {
   container.addEventListener("pointermove", onPointerMove);
   container.addEventListener("pointerup", onPointerUp);
   container.addEventListener("pointercancel", onPointerCancel);
+  container.addEventListener("lostpointercapture", onLostCapture);
   container.addEventListener("click", onClick);
-  // Heard on the way down, before the shortcuts, which a drag keeps the keys from.
+  // Heard on the way down, before the shortcuts and the menu, which a drag keeps the keys and the other buttons from.
   window.addEventListener("keydown", onKeyDown, true);
   window.addEventListener("keyup", onModifier, true);
+  window.addEventListener("contextmenu", onContextMenu, true);
   window.addEventListener("blur", onBlur);
 
   return () => {
@@ -499,9 +550,11 @@ export function attachPointer(container: HTMLElement): () => void {
     container.removeEventListener("pointermove", onPointerMove);
     container.removeEventListener("pointerup", onPointerUp);
     container.removeEventListener("pointercancel", onPointerCancel);
+    container.removeEventListener("lostpointercapture", onLostCapture);
     container.removeEventListener("click", onClick);
     window.removeEventListener("keydown", onKeyDown, true);
     window.removeEventListener("keyup", onModifier, true);
+    window.removeEventListener("contextmenu", onContextMenu, true);
     window.removeEventListener("blur", onBlur);
     useToolStore.getState().point("", null);
   };

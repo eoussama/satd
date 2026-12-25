@@ -365,6 +365,52 @@ describe("the pointer on the canvas", () => {
       expect(position("a")).toEqual({ x: 100, y: 100 });
     });
 
+    it("should take hold of the pointer again when the stage loses it with the button still down", () => {
+      stage.pointer("pointerdown", 150, 150);
+      stage.pointer("pointermove", 190, 170);
+      vi.mocked(stage.container.setPointerCapture).mockClear();
+      stage.pointer("lostpointercapture", 190, 170, { buttons: 1 });
+
+      expect(stage.container.setPointerCapture).toHaveBeenCalledExactlyOnceWith(1);
+
+      stage.pointer("pointermove", 200, 170);
+      stage.pointer("pointerup", 200, 170);
+
+      expect(position("a")).toEqual({ x: 150, y: 120 });
+    });
+
+    it("should be given up when the stage loses the pointer and its release", () => {
+      stage.pointer("pointerdown", 150, 150);
+      stage.pointer("pointermove", 190, 170);
+      stage.pointer("lostpointercapture", 190, 170, { buttons: 0 });
+
+      expect(position("a")).toEqual({ x: 100, y: 100 });
+      expect(useDocumentStore.getState().history.gesture).toBeNull();
+      expect(useToolStore.getState().held).toBeNull();
+    });
+
+    it("should go on when another button is pressed in the middle of it, and open no menu", () => {
+      const heard = vi.fn((event: Event) => event.defaultPrevented);
+
+      window.addEventListener("contextmenu", heard);
+      stage.pointer("pointerdown", 150, 150);
+      stage.pointer("contextmenu", 150, 150, { button: 2 });
+      stage.pointer("pointermove", 190, 170);
+      stage.pointer("contextmenu", 190, 170, { button: 2 });
+
+      expect(heard).not.toHaveBeenCalled();
+
+      stage.pointer("pointermove", 200, 170);
+      stage.pointer("pointerup", 200, 170);
+
+      expect(position("a")).toEqual({ x: 150, y: 120 });
+
+      stage.pointer("contextmenu", 200, 170, { button: 2 });
+      window.removeEventListener("contextmenu", heard);
+
+      expect(heard).toHaveBeenCalledOnce();
+    });
+
     it("should keep every other key from doing anything while it goes on", () => {
       const heard = vi.fn();
 
@@ -718,6 +764,21 @@ describe("the pointer on the canvas", () => {
       stage.pointer("pointerup", 400, 400, { pointerType: "touch", pointerId: 8 });
       stage.drag([150, 150], [160, 150], { pointerType: "touch", pointerId: 9 });
     });
+  });
+
+  it("should leave the press of a finger that is held in one place to the menu it asks for", () => {
+    const heard = vi.fn();
+
+    window.addEventListener("contextmenu", heard);
+    stage.pointer("pointerdown", 150, 150, { pointerType: "touch", pointerId: 7 });
+    stage.pointer("contextmenu", 150, 150, { pointerType: "touch", pointerId: 7 });
+    window.removeEventListener("contextmenu", heard);
+    stage.pointer("pointermove", 190, 150, { pointerType: "touch", pointerId: 7 });
+
+    expect(heard).toHaveBeenCalledOnce();
+    expect(selected()).toEqual(["a"]);
+    expect(position("a")).toEqual({ x: 100, y: 100 });
+    expect(useDocumentStore.getState().history.gesture).toBeNull();
   });
 
   it("should stop listening once it is stopped", () => {
