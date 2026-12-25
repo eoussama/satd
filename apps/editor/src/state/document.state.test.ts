@@ -1,0 +1,370 @@
+import type { IDocument } from "@satd/model";
+
+import { canRedo, canUndo, redoLabel, undoLabel } from "@satd/history";
+import { createTextDraw } from "@satd/model";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { addTextDraw, removeTextDraws, renameDocument } from "../core/document/document.helper.ts";
+import { moveTextDraw } from "../core/textdraw/textdraw.helper.ts";
+import { useDocumentStore } from "./document.state.ts";
+
+
+
+/**
+ * @description
+ * Read the document as the store has it now
+ *
+ * @returns The present document
+ */
+function present(): IDocument {
+  return useDocumentStore.getState().history.present.state;
+}
+
+/**
+ * @description
+ * Add a TextDraw to the store's document, as one step
+ *
+ * @param id - The id of the TextDraw, which its name is made from
+ */
+function add(id: string): void {
+  useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id, name: id.toUpperCase() })));
+}
+
+/**
+ * @description
+ * Make a change that moves a TextDraw to the right
+ *
+ * @param id - The id of the TextDraw to move
+ * @param x - How far to move it, in canvas units
+ * @returns The change
+ */
+function moveBy(id: string, x: number): (document: IDocument) => IDocument {
+  return document => ({
+    ...document,
+    textdraws: document.textdraws.map(textdraw => textdraw.id === id ? moveTextDraw(textdraw, { x, y: 0 }) : textdraw),
+  });
+}
+
+describe("the document store", () => {
+  beforeEach(() => {
+    useDocumentStore.setState(useDocumentStore.getInitialState(), true);
+  });
+
+  describe("starting", () => {
+    it("should start with an empty document that has a name", () => {
+      expect(present()).toEqual({ version: 1, name: "Untitled", textdraws: [] });
+    });
+
+    it("should start with nothing to undo, nothing to redo and nothing selected", () => {
+      const { history, selection } = useDocumentStore.getState();
+
+      expect(canUndo(history)).toBe(false);
+      expect(canRedo(history)).toBe(false);
+      expect(selection).toEqual([]);
+    });
+  });
+
+  describe("changing the document", () => {
+    it("should make the changed document the present one", () => {
+      useDocumentStore.getState().change("Rename document", document => renameDocument(document, "Speedometer"));
+
+      expect(present().name).toBe("Speedometer");
+    });
+
+    it("should record one step under its label, which one undo takes back", () => {
+      add("a");
+
+      expect(useDocumentStore.getState().history.past).toHaveLength(1);
+      expect(undoLabel(useDocumentStore.getState().history)).toBe("Add TextDraw");
+
+      useDocumentStore.getState().undo();
+
+      expect(present().textdraws).toEqual([]);
+      expect(canUndo(useDocumentStore.getState().history)).toBe(false);
+    });
+
+    it("should hand the updater the document as it is now", () => {
+      add("a");
+
+      const updater = vi.fn((document: IDocument) => document);
+
+      useDocumentStore.getState().change("Nothing", updater);
+
+      expect(updater).toHaveBeenCalledExactlyOnceWith(present());
+    });
+
+    it("should record nothing, and tell no listener, when the updater returns the document it was given", () => {
+      add("a");
+
+      const listener = vi.fn();
+      const unsubscribe = useDocumentStore.subscribe(listener);
+
+      useDocumentStore.getState().change("Rename document", document => renameDocument(document, "Untitled"));
+      unsubscribe();
+
+      expect(listener).not.toHaveBeenCalled();
+      expect(useDocumentStore.getState().history.past).toHaveLength(1);
+    });
+
+    it("should record each change as a step of its own when no key joins them", () => {
+      add("a");
+      useDocumentStore.getState().change("Move", moveBy("a", 1));
+      useDocumentStore.getState().change("Move", moveBy("a", 1));
+
+      expect(useDocumentStore.getState().history.past).toHaveLength(3);
+    });
+
+    it("should make one step of the changes recorded under one key", () => {
+      add("a");
+      useDocumentStore.getState().change("Move", moveBy("a", 1), "nudge:a");
+      useDocumentStore.getState().change("Move", moveBy("a", 1), "nudge:a");
+      useDocumentStore.getState().change("Move", moveBy("a", 1), "nudge:a");
+
+      expect(useDocumentStore.getState().history.past).toHaveLength(2);
+      expect(present().textdraws[0]?.position.x).toBe(3);
+
+      useDocumentStore.getState().undo();
+
+      expect(present().textdraws[0]?.position.x).toBe(0);
+    });
+
+    it("should forget what was undone", () => {
+      add("a");
+      useDocumentStore.getState().undo();
+      add("b");
+
+      expect(canRedo(useDocumentStore.getState().history)).toBe(false);
+      expect(present().textdraws.map(textdraw => textdraw.id)).toEqual(["b"]);
+    });
+  });
+
+  describe("a gesture", () => {
+    beforeEach(() => {
+      add("a");
+    });
+
+    it("should record nothing when it begins", () => {
+      useDocumentStore.getState().beginGesture("Move");
+
+      expect(useDocumentStore.getState().history.past).toHaveLength(1);
+      expect(useDocumentStore.getState().history.gesture).not.toBeNull();
+    });
+
+    it("should be one step however many times it moves on, which one undo takes back", () => {
+      const { beginGesture, updateGesture, commitGesture, undo } = useDocumentStore.getState();
+
+      beginGesture("Move");
+      updateGesture(moveBy("a", 5));
+      updateGesture(moveBy("a", 12));
+      updateGesture(moveBy("a", 30));
+      commitGesture();
+
+      expect(useDocumentStore.getState().history.past).toHaveLength(2);
+      expect(useDocumentStore.getState().history.gesture).toBeNull();
+      expect(undoLabel(useDocumentStore.getState().history)).toBe("Move");
+      expect(present().textdraws[0]?.position.x).toBe(30);
+
+      undo();
+
+      expect(present().textdraws[0]?.position.x).toBe(0);
+    });
+
+    it("should hand the updater the document the gesture began at, each time", () => {
+      const origin = present();
+      const updater = vi.fn(moveBy("a", 5));
+
+      useDocumentStore.getState().beginGesture("Move");
+      useDocumentStore.getState().updateGesture(updater);
+      useDocumentStore.getState().updateGesture(updater);
+
+      expect(updater).toHaveBeenCalledTimes(2);
+      expect(updater).toHaveBeenNthCalledWith(1, origin);
+      expect(updater).toHaveBeenNthCalledWith(2, origin);
+      expect(present().textdraws[0]?.position.x).toBe(5);
+    });
+
+    it("should take back what it changed when it is canceled, as if it had never begun", () => {
+      const before = useDocumentStore.getState().history;
+
+      useDocumentStore.getState().beginGesture("Move");
+      useDocumentStore.getState().updateGesture(moveBy("a", 5));
+      useDocumentStore.getState().cancelGesture();
+
+      expect(useDocumentStore.getState().history).toBe(before);
+    });
+
+    it("should be no step when it ends where it began", () => {
+      const before = useDocumentStore.getState().history;
+
+      useDocumentStore.getState().beginGesture("Move");
+      useDocumentStore.getState().updateGesture(moveBy("a", 5));
+      useDocumentStore.getState().updateGesture(document => document);
+      useDocumentStore.getState().commitGesture();
+
+      expect(useDocumentStore.getState().history).toBe(before);
+    });
+
+    it("should keep what could be redone when it changes nothing", () => {
+      add("b");
+      useDocumentStore.getState().undo();
+      useDocumentStore.getState().beginGesture("Move");
+      useDocumentStore.getState().commitGesture();
+
+      expect(redoLabel(useDocumentStore.getState().history)).toBe("Add TextDraw");
+    });
+
+    it("should go on under its own label when another begins in the middle of it", () => {
+      useDocumentStore.getState().beginGesture("Move");
+      useDocumentStore.getState().beginGesture("Resize");
+      useDocumentStore.getState().updateGesture(moveBy("a", 5));
+      useDocumentStore.getState().commitGesture();
+
+      expect(undoLabel(useDocumentStore.getState().history)).toBe("Move");
+    });
+
+    it("should neither move on nor call the updater when none is open", () => {
+      const before = useDocumentStore.getState().history;
+      const updater = vi.fn(moveBy("a", 5));
+
+      useDocumentStore.getState().updateGesture(updater);
+      useDocumentStore.getState().commitGesture();
+      useDocumentStore.getState().cancelGesture();
+
+      expect(updater).not.toHaveBeenCalled();
+      expect(useDocumentStore.getState().history).toBe(before);
+    });
+
+    it("should leave out of the selection what canceling it takes back", () => {
+      useDocumentStore.getState().beginGesture("Draw");
+      useDocumentStore.getState().updateGesture(document => addTextDraw(document, createTextDraw({ id: "b", name: "B" })));
+      useDocumentStore.getState().select(["a", "b"]);
+      useDocumentStore.getState().cancelGesture();
+
+      expect(useDocumentStore.getState().selection).toEqual(["a"]);
+    });
+  });
+
+  describe("undoing and redoing", () => {
+    it("should go back a step and forward again", () => {
+      add("a");
+      add("b");
+
+      useDocumentStore.getState().undo();
+
+      expect(present().textdraws.map(textdraw => textdraw.id)).toEqual(["a"]);
+      expect(redoLabel(useDocumentStore.getState().history)).toBe("Add TextDraw");
+
+      useDocumentStore.getState().redo();
+
+      expect(present().textdraws.map(textdraw => textdraw.id)).toEqual(["a", "b"]);
+    });
+
+    it("should change nothing, and tell no listener, when there is nothing to undo or to redo", () => {
+      const listener = vi.fn();
+      const unsubscribe = useDocumentStore.subscribe(listener);
+
+      useDocumentStore.getState().undo();
+      useDocumentStore.getState().redo();
+      unsubscribe();
+
+      expect(listener).not.toHaveBeenCalled();
+    });
+
+    it("should leave out of the selection a TextDraw an undo takes away", () => {
+      add("a");
+      add("b");
+      useDocumentStore.getState().select(["b", "a"]);
+      useDocumentStore.getState().undo();
+
+      expect(useDocumentStore.getState().selection).toEqual(["a"]);
+    });
+
+    it("should not select again what a redo brings back", () => {
+      add("a");
+      useDocumentStore.getState().select(["a"]);
+      useDocumentStore.getState().undo();
+      useDocumentStore.getState().redo();
+
+      expect(present().textdraws).toHaveLength(1);
+      expect(useDocumentStore.getState().selection).toEqual([]);
+    });
+
+    it("should leave out of the selection a TextDraw a redo takes away", () => {
+      add("a");
+      useDocumentStore.getState().change("Delete", document => removeTextDraws(document, ["a"]));
+      useDocumentStore.getState().undo();
+      useDocumentStore.getState().select(["a"]);
+      useDocumentStore.getState().redo();
+
+      expect(useDocumentStore.getState().selection).toEqual([]);
+    });
+
+    it("should keep the very same selection when everything selected is still there", () => {
+      add("a");
+      add("b");
+      useDocumentStore.getState().select(["a"]);
+
+      const { selection } = useDocumentStore.getState();
+
+      useDocumentStore.getState().undo();
+
+      expect(useDocumentStore.getState().selection).toBe(selection);
+    });
+  });
+
+  describe("selecting", () => {
+    beforeEach(() => {
+      add("a");
+      add("b");
+      add("c");
+    });
+
+    it("should select the TextDraws named, in the order given, in place of what was selected", () => {
+      useDocumentStore.getState().select(["a"]);
+      useDocumentStore.getState().select(["c", "b"]);
+
+      expect(useDocumentStore.getState().selection).toEqual(["c", "b"]);
+    });
+
+    it("should leave out an id the document does not have, and one given twice", () => {
+      useDocumentStore.getState().select(["z", "b", "b", "a"]);
+
+      expect(useDocumentStore.getState().selection).toEqual(["b", "a"]);
+    });
+
+    it("should select nothing when given no ids", () => {
+      useDocumentStore.getState().select(["a"]);
+      useDocumentStore.getState().select([]);
+
+      expect(useDocumentStore.getState().selection).toEqual([]);
+    });
+
+    it("should leave the history alone", () => {
+      const { history } = useDocumentStore.getState();
+
+      useDocumentStore.getState().select(["a"]);
+
+      expect(useDocumentStore.getState().history).toBe(history);
+    });
+
+    it("should tell no listener when the selection does not change", () => {
+      useDocumentStore.getState().select(["a", "b"]);
+
+      const listener = vi.fn();
+      const unsubscribe = useDocumentStore.subscribe(listener);
+
+      useDocumentStore.getState().select(["a", "b"]);
+      useDocumentStore.getState().select(["a", "b", "z"]);
+      unsubscribe();
+
+      expect(listener).not.toHaveBeenCalled();
+    });
+
+    it("should leave out of the selection a TextDraw a change removes", () => {
+      useDocumentStore.getState().select(["a", "b"]);
+      useDocumentStore.getState().change("Delete", document => removeTextDraws(document, ["a"]));
+
+      expect(useDocumentStore.getState().selection).toEqual(["b"]);
+    });
+  });
+});
