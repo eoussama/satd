@@ -4,12 +4,13 @@ This is the reference for the code that turns a model number into the picture of
 
 Where the picture goes once it exists is a separate subject, covered in [Model previews](rendering/previews.md): the rectangle, the tint and the moment of rendering are not repeated here. Texture dictionaries, which hold a model's textures, are in [The game files the editor reads](assets.md).
 
-Every statement was read in the source named in the table that ends its section, and every layout was run against real files. The keys in those tables are listed in [Sources](#sources), and the marks are those of the [rendering reference](rendering.md#how-each-rule-is-marked): source, file, game and derived. Almost nothing here was seen in the running game, and the points that only a screenshot can settle are listed at its end.
+Every statement was read in the source named in the table that ends its section, and every layout was run against real files. The keys in those tables are listed in [Sources](#sources), and the marks are those of the [rendering reference](rendering.md#how-each-rule-is-marked): source, file, game and derived. Almost nothing here was seen in the running game, and the points that only a screenshot can settle are listed in What is not known.
 
 ## Contents
 
 - [From a number to a picture](#from-a-number-to-a-picture)
 - [The archive](#the-archive)
+- [The model file](#the-model-file)
 - [Sources](#sources)
 
 ## From a number to a picture
@@ -20,7 +21,7 @@ A preview holds a model number. The client turns it into a picture in five steps
 | ---------------------------------------------- | ----------------------------------------------------------------------------- | --------------------------------------- |
 | Decide what the number is                      | The definition files: a skin, a vehicle, an object, or nothing                | Which files a number means              |
 | Find the model file and its texture dictionary | The definition files for the two names, the archives for the bytes            | [The archive](#the-archive)             |
-| Read the model                                 | A DFF file                                                                    | The model file                          |
+| Read the model                                 | A DFF file                                                                    | [The model file](#the-model-file)       |
 | Build what is drawn                            | The game's own rules for an object, a vehicle and a skin                      | What the client builds                  |
 | Put it in front of the camera and draw it      | The model's collision bounds, the rotation, the zoom, the light and the state | Where the model is put, How it is drawn |
 
@@ -84,7 +85,7 @@ IMG MODELS\GTA_INT.IMG
 
 Its `gta.dat` names `SAMP\SAMPCOL.IMG`, which holds collision data, in the place of the stock file's archive of car recordings. So on a client, a model is looked for in `SAMP/CUSTOM.img`, then in `SAMP/SAMP.img`, then in the game's two archives, and the first that has it wins. `SAMP.img` holds the objects SA-MP adds, as another tool reads it. Neither of the two was on disk.
 
-A model that a server hands its players is not in any archive: the client downloads it as two loose files.
+A model that a server hands its players is not in any archive: the client downloads it as two loose files. See Custom models.
 
 ### Reading one model out of a gigabyte
 
@@ -130,6 +131,419 @@ Another reader of the whole install counts 21,038 entries in its 8 archives, wit
 | What the measured archives hold                          | file         | `stock` `data/Paths/carrec.img`, `data/script/script.img`; `samp-dashr` `archive/files/script.img`                    |
 | The counts over a whole install                          | file         | `sa-engine` `docs/re/formats.md`, another reader's count, not repeated here                                           |
 | A sliced `File` reads only the slice                     | derived      | From the File API. Not measured on an archive of this size                                                            |
+
+## The model file
+
+A model file, with the extension `.dff`, is a RenderWare stream like a texture dictionary: a tree of chunks, each with the 12-byte header that [The game files the editor reads](assets.md#chunks) describes. The game finds a chunk by its type and skips the chunks of any other type on the way, and it refuses a chunk written by a RenderWare older than 3.4.0.0 or newer than its own 3.6.0.3.
+
+A model is a clump. The game looks for the first chunk of type `0x10` in the file and reads that one. What the file holds after it is not read, with one exception: the body parts the player's own model is put together from, each of which is a file of several clumps that the game reads all of. A file may hold other chunks before its clump. Another reader found a dictionary of texture animations, type `0x2B`, in front of the clump in 25 files of an install; the game reads it, and a reader for previews skips it.
+
+### The tree
+
+```text
+Clump (0x10)
+  Struct                   12 bytes: the numbers of atomics, lights and cameras
+  Frame list (0x0E)
+    Struct                 4 bytes, then 56 for each frame
+    Extension              once per frame, in the frames' order
+  Geometry list (0x1A)
+    Struct                 4 bytes: the number of geometries
+    Geometry (0x0F)        once per geometry
+      Struct               a header, then colors, texture coordinates, triangles and positions
+      Material list (0x08)
+        Struct             a count, then one int32 per material
+        Material (0x07)    once per material that is not shared
+          Struct           28 bytes
+          Texture (0x06)   only when the struct says so
+            Struct         4 bytes: filter and addressing
+            String (0x02)  the texture's name
+            String (0x02)  the name of its mask
+            Extension
+          Extension
+      Extension
+  Atomic (0x14)            once per atomic
+    Struct                 16 bytes: frame, geometry, flags
+    Extension
+  Struct, Light (0x12)     once per light
+  Struct, Camera (0x05)    once per camera
+  Extension
+```
+
+A reader walks the chunks by their sizes, as for a texture dictionary, and does not assume that nothing else stands between two of them.
+
+An Extension, type `0x03`, holds a run of chunks, one per addition, each with an ordinary header. The engine hands each to the code that registered its type and skips the ones nobody registered. The additions that matter are under [Extensions](#extensions).
+
+### Clump
+
+| Offset | Size | Type  | Field   |
+| ------ | ---- | ----- | ------- |
+| 0      | 4    | int32 | Atomics |
+| 4      | 4    | int32 | Lights  |
+| 8      | 4    | int32 | Cameras |
+
+The game reads 12 bytes here whatever the size of the struct. A clump written for the earlier games has a struct of 4 bytes, the atomics alone, and RenderWare 3.2 or older in its header: the game refuses it for its version before it reads past the struct.
+
+A light is a Struct that holds the index of its frame, an int32, and then a Light chunk. A camera is the same with a Camera chunk. The game's models have lights and no cameras, and a preview draws neither: a reader skips both by their sizes.
+
+### Frames
+
+A frame is a place: a rotation and a position relative to a parent frame. Atomics are attached to frames, and frames form the tree that makes a vehicle's parts or a skin's bones.
+
+The struct of the frame list starts with the number of frames, an int32. Each frame is 56 bytes:
+
+| Offset | Size | Type      | Field                                                     |
+| ------ | ---- | --------- | --------------------------------------------------------- |
+| 0      | 12   | 3 float32 | `right`: where the frame's `x` axis points, in its parent |
+| 12     | 12   | 3 float32 | `up`: its `y` axis                                        |
+| 24     | 12   | 3 float32 | `at`: its `z` axis                                        |
+| 36     | 12   | 3 float32 | `pos`: its origin                                         |
+| 48     | 4    | int32     | The index of its parent in the list. Negative for none    |
+| 52     | 4    | uint32    | Not used: the game reads it and does nothing with it      |
+
+A point `p` of the frame is, in the parent's space:
+
+```text
+p.x * right + p.y * up + p.z * at + pos
+```
+
+RenderWare keeps a matrix as these four rows and multiplies a point from the left, so the matrix of a frame in its root's space is `M(frame) * M(parent) * ... * M(root)`: the frame's own matrix applies first.
+
+- Frame 0 is the clump's own frame, the root.
+- A parent comes before its children: the game attaches a frame to `frames[parent]` as it reads it. A reader refuses a parent index that is not lower than the frame's own.
+- After the struct comes one Extension for each frame, in order. It holds the frame's name, and for a skin its place among the bones.
+
+### Geometry
+
+The struct of the geometry list holds the number of geometries, an int32. Each Geometry chunk starts with a struct:
+
+| Offset | Size | Type   | Field             |
+| ------ | ---- | ------ | ----------------- |
+| 0      | 4    | uint32 | Format, see below |
+| 4      | 4    | int32  | Triangles         |
+| 8      | 4    | int32  | Vertices          |
+| 12     | 4    | int32  | Morph targets     |
+
+The format is a set of bits:
+
+| Bits         | Name      | Meaning, and what the engine does with it                                                                               |
+| ------------ | --------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `0x00000001` | Tri strip | The geometry was made for triangle strips. What is drawn goes by the flag of its [meshes](#the-split-into-meshes)       |
+| `0x00000002` | Positions | It has positions                                                                                                        |
+| `0x00000004` | Textured  | It has one set of texture coordinates                                                                                   |
+| `0x00000008` | Prelit    | It has a color for each vertex                                                                                          |
+| `0x00000010` | Normals   | It has a normal for each vertex. Without them no directional light is applied                                           |
+| `0x00000020` | Light     | It is lit. Without this bit the engine turns lighting off for it: see Light                                             |
+| `0x00000040` | Modulate  | The color of each material multiplies what is drawn with it. Without this bit a material's color is not used            |
+| `0x00000080` | Textured2 | It has two sets of texture coordinates or more                                                                          |
+| `0x00FF0000` |           | The number of sets of texture coordinates. When it is 0 the number is 2 with Textured2, 1 with Textured, 0 with neither |
+| `0x01000000` | Native    | The vertex data is in a form made for one graphics card, in an extension. No file measured has it; a reader refuses it  |
+
+Then, unless the geometry is native and in this order:
+
+1. With Prelit, a color for each vertex: 4 bytes, red, green, blue and alpha.
+2. For each set of texture coordinates, a pair of float32 for each vertex: `u`, then `v`. The first set of all vertices comes before the second.
+3. For each triangle, 8 bytes: four uint16, which are the second vertex, the first vertex, the index of the material in the material list, and the third vertex, in that order.
+
+Then for each morph target:
+
+| Offset | Size | Type      | Field                                  |
+| ------ | ---- | --------- | -------------------------------------- |
+| 0      | 12   | 3 float32 | Center of a sphere around the vertices |
+| 12     | 4    | float32   | Its radius                             |
+| 16     | 4    | uint32    | Not 0 when positions follow            |
+| 20     | 4    | uint32    | Not 0 when normals follow              |
+
+followed by a position of 3 float32 for each vertex, when the first of the two says so, and then a normal of 3 float32 for each vertex, when the second does.
+
+- A morph target is one shape of the geometry. Every geometry measured has exactly one. A reader takes the first and skips any other by its size.
+- A vertex index is 16 bits, and the engine refuses a geometry of 65,536 vertices or more.
+- A geometry written by a RenderWare older than 3.4.0.1 has 12 more bytes after the first 16: three float32 that give its materials their surface values. The game refuses such a file for its version, so a reader need not read them.
+- The sphere is not what the preview camera goes by. That is the collision sphere: see Where the model is put.
+
+A texture coordinate is used as it is: `u` runs across the texture and `v` down it, from the top left texel, as Direct3D has it.
+
+### Materials
+
+The struct of a material list is a count, an int32, and then one int32 for each material of the list. A negative value stands for a material whose chunk follows. Any other value is the index of an earlier entry of the same list, which this entry shares. The Material chunks then follow in the order of the negative values. Every list measured has only negative values.
+
+A material's struct is 28 bytes:
+
+| Offset | Size | Type    | Field                                                                 |
+| ------ | ---- | ------- | --------------------------------------------------------------------- |
+| 0      | 4    | int32   | Not used. 0 in every file measured                                    |
+| 4      | 4    | 4 bytes | Color: red, green, blue, alpha                                        |
+| 8      | 4    | int32   | Not used. Leftover bytes in the files measured                        |
+| 12     | 4    | int32   | Not 0 when a Texture chunk follows                                    |
+| 16     | 4    | float32 | Ambient: how much of the ambient light the surface gives back, 0 to 1 |
+| 20     | 4    | float32 | Specular. RenderWare itself does not use it                           |
+| 24     | 4    | float32 | Diffuse: how much of a directional light it gives back                |
+
+The order of the last three is ambient, specular, diffuse. What each does to a pixel is under Light.
+
+A Texture chunk names a texture and does not hold one:
+
+| Part            | Holds                                                                                                                                                 |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Struct, 4 bytes | A uint32: bits 0 to 7 a filter mode, bits 8 to 11 the addressing along `u`, bits 12 to 15 along `v`, bit 16 set when mip levels come with the texture |
+| String          | The texture's name, ended by a zero byte and filled with zeros to a multiple of 4 bytes                                                               |
+| String          | The name of a mask. The game does not use it                                                                                                          |
+| Extension       | Nothing a preview needs                                                                                                                               |
+
+A string may also be of type `0x13`, a string of 16-bit characters. None was measured.
+
+The game finds the texture by its name in the texture dictionary of the model: see The textures of a model. The filter and the addressing of this struct are those of a texture the engine would make itself, which the game never lets it do: a texture found in a dictionary keeps the filter and the addressing the dictionary gave it. A reader takes the name and nothing else.
+
+### Atomics
+
+An atomic binds a geometry to a frame. It is the thing that is drawn.
+
+| Offset | Size | Type  | Field                                                |
+| ------ | ---- | ----- | ---------------------------------------------------- |
+| 0      | 4    | int32 | The index of its frame in the frame list             |
+| 4      | 4    | int32 | The index of its geometry in the geometry list       |
+| 8      | 4    | int32 | Flags: `0x01` tested for collisions, `0x04` rendered |
+| 12     | 4    | int32 | Not used                                             |
+
+- RenderWare draws a clump by drawing each atomic that has `0x04`. Of the 4,326 atomics measured, 4,305 have flags 5 and 21 have 4.
+- When the geometry list is empty, each atomic holds its own Geometry chunk after its struct. No file measured is made that way.
+- The engine keeps the atomics of a clump in a list and adds each new one at its head. So the atomics of a clump just read stand in the reverse of the file's order, which is the order the game visits them in. A copy of a clump is made by visiting them and adding each copy at the head again: the copy has them in the file's order.
+
+### Extensions
+
+The type of an addition is a number whose upper 24 bits name who made it. `0x0253F2` is Rockstar.
+
+| Type         | In               | Holds                                                           | A preview needs it for                         |
+| ------------ | ---------------- | --------------------------------------------------------------- | ---------------------------------------------- |
+| `0x0253F2FE` | Frame            | The frame's name                                                | Vehicles, and the choice of an object's atomic |
+| `0x0000011E` | Frame            | The frame's bone number, and on one frame the list of all bones | Skins                                          |
+| `0x0000050E` | Geometry         | The meshes: the triangles again, grouped by material            | Everything                                     |
+| `0x00000116` | Geometry         | The skin: bones and weights for each vertex                     | Skins                                          |
+| `0x0253F2F9` | Geometry         | A second set of vertex colors, for the night                    | Objects that have it                           |
+| `0x00000120` | Material, atomic | A material effect: for the game's files an environment map      | Vehicles                                       |
+| `0x0253F2FC` | Material         | How the environment map is laid on                              | Vehicles                                       |
+| `0x0253F2F6` | Material         | A specular highlight                                            | Vehicles                                       |
+| `0x0253F2F3` | Atomic           | Which of the game's own ways of drawing the atomic asks for     | A few objects                                  |
+| `0x0253F2FA` | Clump            | The collision model of a vehicle                                | The distance of a vehicle                      |
+| `0x0253F2FF` | Clump            | The collision model of a custom object                          | The distance of a custom object                |
+| `0x0000001F` | Atomic, material | Which addition's way of drawing the engine attaches             | Nothing: the other chunks already say it       |
+| `0x0253F2F8` | Geometry         | Lights, particles and other effects placed on the model         | Nothing                                        |
+| `0x0253F2FD` | Geometry         | The pieces the model breaks into                                | Nothing                                        |
+| `0x00000135` | Material         | An animation of the texture coordinates                         | Nothing: a preview is one instant              |
+
+Anything else is skipped: among the files measured and counted, a morph addition (`0x105`), mip settings of another console (`0x110`) and a marker of triangle fans (`0x134`).
+
+#### The name of a frame
+
+The chunk's content is the name itself, as many bytes as the chunk's size, with no zero byte at its end. The game copies it into 24 bytes and writes the zero byte itself, so a name has 23 bytes at most; a longer one would overwrite what follows it in the game's memory. No name measured is longer than 23 bytes. Of the 23,595 frames measured, 508 have no name, and the game reads those as an empty name.
+
+Names are how the game tells the parts of a vehicle apart and how it tells a damaged version from a whole one. It compares them as they are, with regard to case.
+
+#### The split into meshes
+
+What the engine sends to the graphics card is not the triangle list of the geometry. It is this chunk, which holds the same triangles grouped by material:
+
+| Offset | Size | Type   | Field                                              |
+| ------ | ---- | ------ | -------------------------------------------------- |
+| 0      | 4    | uint32 | Flags: 0 for triangle lists, 1 for triangle strips |
+| 4      | 4    | uint32 | The number of meshes                               |
+| 8      | 4    | uint32 | The number of indices in all meshes together       |
+
+Then for each mesh:
+
+| Offset | Size | Type   | Field                                                 |
+| ------ | ---- | ------ | ----------------------------------------------------- |
+| 0      | 4    | uint32 | The number of indices                                 |
+| 4      | 4    | int32  | The index of its material in the material list        |
+| 8      | 4n   | uint32 | The indices: vertex numbers, 32 bits each in the file |
+
+- A mesh is drawn in one call with one material. The meshes are drawn in the order of the chunk.
+- With flag 0, every three indices are a triangle. With flag 1 the indices are one strip: triangle `i` is made of the indices `i`, `i + 1` and `i + 2`, and every second one is wound the other way, as Direct3D reads a strip. A strip repeats indices to jump from one run of triangles to the next, which makes triangles of no area that draw nothing.
+- Every geometry measured has this chunk. Without it the engine builds the meshes itself from the triangle list, one for each material.
+- 396 of the 4,326 geometries measured do not have their meshes in the order of the material list, so a reader goes by the index each mesh names.
+
+#### Skin
+
+A skin is in the extension of the geometry. `n` is the geometry's number of vertices.
+
+| Size         | Type       | Field                                                                                                     |
+| ------------ | ---------- | --------------------------------------------------------------------------------------------------------- |
+| 1            | uint8      | `bones`: the number of bones                                                                              |
+| 1            | uint8      | `used`: how many of them a vertex uses                                                                    |
+| 1            | uint8      | `weights`: the most weights a vertex has, 1 to 4. 0 marks an older layout                                 |
+| 1            | uint8      | Not used                                                                                                  |
+| `used`       | uint8 each | The numbers of the used bones. Absent in the older layout                                                 |
+| `4 * n`      | uint8 each | For each vertex, the numbers of four bones                                                                |
+| `16 * n`     | float32    | For each vertex, four weights, one for each of its four bones                                             |
+| `64 * bones` | float32    | For each bone, a matrix of 16 float32 that takes a vertex of the model into the space of that bone        |
+| 12           | 3 int32    | A split of the skin for graphics cards that take few bones: a limit, a number of meshes, a number of runs |
+
+- The 16 float32 of a matrix are the four rows of a frame, `right`, `up`, `at` and `pos`, each followed by a fourth value. The fourth values are not part of the matrix: the files measured hold zeros in most of them and leftover bytes in the rest. A reader takes the first three of each row.
+- When the number of meshes of the split is above 0, `bones + 2 * (meshes + runs)` more bytes follow. Every skin measured has a split of three zeros.
+- In the older layout there is no list of used bones, and each bone's matrix is preceded by 4 bytes that are skipped. One of the 524 skins measured has it.
+- The game scales the four weights of each vertex so that they add up to 1 when it takes a skinned model in. 47 of the 524 skins measured have vertices whose weights do not.
+- A file older than these keeps the skin in the extension of the atomic, and the engine reads it from there when the geometry has none. No atomic measured has one.
+
+#### Bones
+
+The extension of a frame holds, for a skin:
+
+| Offset | Size | Type  | Field                                                         |
+| ------ | ---- | ----- | ------------------------------------------------------------- |
+| 0      | 4    | int32 | A version, `0x100`. The engine refuses any other              |
+| 4      | 4    | int32 | The frame's bone number, by which animations name it          |
+| 8      | 4    | int32 | The number of bones of the hierarchy. 0 on all frames but one |
+
+and when that number is above 0:
+
+| Size | Type   | Field                                                          |
+| ---- | ------ | -------------------------------------------------------------- |
+| 4    | uint32 | Flags of the hierarchy. 0 in every file measured               |
+| 4    | int32  | The size of a key of its animations. 36 in every file measured |
+
+and then for each bone, 12 bytes: its bone number, its index in the hierarchy, and its flags, an int32 each.
+
+The list is the tree of the bones written out in one line. Bone `i` of the list is bone `i` of the skin's matrices and of each vertex's four bone numbers. The flags say how to walk it:
+
+| Flag | Meaning                                                                   |
+| ---- | ------------------------------------------------------------------------- |
+| 1    | This bone has no children: after it, go back to the parent last kept      |
+| 2    | This bone has a brother that comes later: keep its parent before going on |
+
+To give each bone its matrix in the model's space, walk the list with a stack of matrices and a current parent, which starts as the matrix of the frame above the one that holds the list:
+
+```text
+for each bone i, in order:
+  world[i] = local[i] * parent
+  if flags[i] has neither 1 nor 2: parent = world[i]
+  if flags[i] is 1:                parent = pop()
+  if flags[i] is 2:                push(parent); parent = world[i]
+  if flags[i] is 3:                the parent is left as it is
+```
+
+`local[i]` is the matrix of the frame whose bone number the entry names, or the matrix of that bone in a pose. A vertex `v` then lands at:
+
+```text
+sum over its four bones b of:  weight[b] * (v * skin[b] * world[b])
+```
+
+with `skin[b]` the matrix of the skin chunk. A normal is turned the same way, without the positions. In the pose the file itself holds, `skin[b] * world[b]` is the identity for every bone and the vertices stay where they are.
+
+In the 524 skins measured the list is on frame 1, the first below the root, or once on frame 2. The stock skins have 32 bones, or 37 or 61 where the model has fingers or a face that move.
+
+#### Night colors
+
+A uint32 that is 0 when nothing follows. Otherwise a color of 4 bytes for each vertex follows it: the vertex colors for the night. The vertex colors of the geometry itself are then those for the day. What the game makes of the two is under Vertex colors.
+
+#### Material effects
+
+In the extension of a material, a uint32 of flags, 2 for an environment map, and then two entries. Each starts with a uint32 that is its kind, and a kind of 0 holds nothing more. An environment map, kind 2, holds:
+
+| Size | Type    | Field                                    |
+| ---- | ------- | ---------------------------------------- |
+| 4    | float32 | How strong the reflection is             |
+| 4    | uint32  | Not 0 to use the alpha of what is behind |
+| 4    | uint32  | Not 0 when a Texture chunk follows       |
+
+and then that Texture chunk, which names the picture to reflect. In the stock vehicles measured the first entry is an environment map and the second is empty, and the texture is `xvehicleenv128` or `vehicleenvmap128`.
+
+In the extension of an atomic the same type is one uint32, not 0 when the atomic uses effects.
+
+The game adds two chunks of its own to a material:
+
+| Type         | Size | Holds                                                                                                                           |
+| ------------ | ---- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `0x0253F2FC` | 24   | Five float32, the scale of the map along `u` and `v`, how fast it slides along each, and its shininess, then 4 bytes that are 0 |
+| `0x0253F2F6` | 28   | A float32, the strength of a highlight, and the name of a texture in 24 bytes                                                   |
+
+What a vehicle's materials do with them is under Reflections.
+
+#### The way an atomic is drawn
+
+The chunk `0x0253F2F3` of an atomic is one uint32. The game knows three values: `0x53F20098` and `0x53F2009C` for the two ways it draws buildings, and `0x53F2009A` for the way it draws vehicles. An atomic without the chunk is drawn the engine's own way, unless its geometry has both vertex colors and night colors, which also makes it a building. See Vertex colors.
+
+#### Collision in a model file
+
+The chunk `0x0253F2FA` in the extension of a clump holds a collision model, the same bytes as an entry of a collision file: see Collision bounds. The game reads it for vehicles, whose collision is nowhere else. All 98 stock vehicle files measured have it, as a `COL3`, and in the 97 looked at closer it is named after the model with `_col` added.
+
+The chunk `0x0253F2FF` is SA-MP's. 1,300 of the 2,187 custom objects measured carry it in the extension of their clump: a collision model named `samp`. The game does not know the type and skips it; the client reads it for the models a server hands out.
+
+### What a reader returns
+
+For a preview a reader gives back:
+
+- The frames: name, matrix, parent, and the bone number and bone list where they are.
+- The geometries: positions, normals when present, vertex colors and night colors when present, the sets of texture coordinates, the flags, and the meshes with their index lists and whether they are strips.
+- The materials of each geometry: color, the three surface values, the texture's name, and the effect chunks.
+- The skin of a geometry, when it has one.
+- The atomics: frame, geometry, flags.
+- The collision chunk of the clump, as bytes.
+
+It refuses a file whose clump the game would refuse, and says why: a version outside the two limits, a chunk that runs past its parent, a count that does not fit the bytes that follow, a parent that comes after its child, a native geometry.
+
+### Measured
+
+Every `.dff` on disk was read with a parser written from this section: 7,378 files, of which 2,826 differ in content, 244,837,271 bytes together. All of them parse to the last byte of their clump. 170 are the game's own or come with tools: 98 vehicles, 35 skins and body parts, and 37 weapons and objects. 2,656 are the custom models of three gamemodes: 469 skins and 2,187 objects.
+
+| Point                       | Measured                                                                                           |
+| --------------------------- | -------------------------------------------------------------------------------------------------- |
+| RenderWare version          | 3.6.0.3 in 2,823 files, 3.5.0.0 in 1, 3.2.0.0 in 2, which the game would refuse                    |
+| Chunks at the top           | One clump in 2,816 files. Three clumps in 10, all of them body parts of the player's model         |
+| After the last chunk        | Zeros in 178 files, nothing in the others                                                          |
+| Clump struct                | 12 bytes in 2,844 clumps, 4 bytes in the 2 of version 3.2.0.0. No cameras; lights in 30 clumps     |
+| Geometries                  | 4,326, with 4,801,458 vertices and 3,229,362 triangles. One morph target each. None native         |
+| Sets of texture coordinates | 1 in 3,331 geometries, 2 in 987, all of them parts of vehicles, 0 in 8                             |
+| Positions and normals       | Both in 3,481 geometries, positions alone in 845                                                   |
+| Vertex colors               | In 994 geometries. Night colors in 942                                                             |
+| Meshes                      | Lists in 2,710 geometries, strips in 1,616. The stock vehicles are all strips, the skins all lists |
+| Materials                   | 24,872, each with a struct of 28 bytes. 24,241 name a texture, 877 of those a mask                 |
+| Material lists              | No shared entry in any                                                                             |
+| Atomic struct               | 16 bytes in all 4,326                                                                              |
+| Skins                       | 524: 32 bones in 493, 37 in 24, 61 in 6, 2 in 1. At most 4 weights in 467, 3 in 51, 2 in 4, 1 in 1 |
+| Frames                      | 23,595. One root in every clump. A single frame in 2,169 clumps, 33 in 495, 66 at most             |
+| Vehicle files               | 2 to 26 atomics and 6 to 66 frames                                                                 |
+
+Four geometries, all in the animal models of one gamemode, name a material their list does not have. The parser reports them, and the game would read past the list.
+
+Another reader parsed the 15,347 model files of a whole install and found the same picture: no native geometry, no geometry inside an atomic, 2,203 lights and no camera, and the versions 3.6.0.3, 3.5.0.0 in 1,122 chunks and 3.4.0.3 in 6.
+
+### How this is known
+
+| Rule                                                          | Known from   | Where                                                                                                                                                                              |
+| ------------------------------------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The first clump of the file is read                           | source       | `gta-m` `Core/FileLoader.cpp` (`LoadAtomicFile`, `LoadClumpFile`)                                                                                                                  |
+| The player's body parts are read whole                        | source, file | `gta-m` `Core/FileLoader.cpp` (`LoadClumpFile`), `Clothes/ClothesBuilder.cpp` (`RequestGeometry`), `Renderer/streaming.cpp` (`RequestPlayerSection`); `stock` `player`             |
+| A dictionary of texture animations in front of the clump      | source, file | `gta-m` `Renderer/streaming.cpp` (`ConvertBufferToObject`); `sa-engine` `docs/re/formats.md` for the count                                                                         |
+| The clump: its struct and the order of what follows           | source       | `gta-m` `world/baclump.c` (`RpClumpStreamRead`)                                                                                                                                    |
+| Versions refused                                              | source       | The same, and every reader below: each compares the version of its struct with the two limits                                                                                      |
+| The frame list and the extension of each frame                | source       | `gta-m` `src/babinfrm.c` (`_rwFrameListStreamRead`)                                                                                                                                |
+| A matrix is four rows and a point is multiplied from the left | source       | `gta-m` `src/plcore/bamatrix.c` (`RwMatrixMultiply`, `RwMatrixRotate`), `src/baframe.c`                                                                                            |
+| The geometry: format, colors, coordinates, triangles, shapes  | source       | `gta-m` `world/bageomet.c` (`RpGeometryStreamRead`, `RpGeometryCreate`); `gta-r` `rpworld.h` for the names of the bits                                                             |
+| The order of a triangle's four values                         | source       | `gta-m` `world/bageomet.c` (`RpGeometryStreamRead`): two 32-bit words, the vertices 0 and 1, then vertex 2 and the material                                                        |
+| 65,536 vertices are refused                                   | source       | `gta-m` `world/bageomet.c` (`RpGeometryCreate`)                                                                                                                                    |
+| A texture coordinate is used as it is                         | derived      | The engine hands the coordinates to Direct3D unchanged, and [a texture's rows are stored from the top](assets.md#dxt-blocks). `gta-m` `driver/d3d9/D3D9pipe.c` (`_rxD3D9Instance`) |
+| The material list and its shared entries                      | source       | `gta-m` `world/bamatlst.c` (`_rpMaterialListStreamRead`)                                                                                                                           |
+| The material's 28 bytes                                       | source       | `gta-m` `world/bamateri.c` (`RpMaterialStreamRead`); `gta-r` `rpworld.h` (`RpMaterialChunkInfo`), `rwplcore.h` (`RwSurfaceProperties`)                                             |
+| The texture's struct, its two strings and its lookup          | source       | `gta-m` `src/babintex.c` (`RwTextureStreamRead`), `src/plcore/rwstring.c`, `src/batextur.c` (`RwTextureRead`)                                                                      |
+| A texture found keeps its own filter and addressing           | source       | `gta-m` `src/babintex.c` (`RwTextureStreamRead`)                                                                                                                                   |
+| The atomic's 16 bytes, and a geometry inside an atomic        | source       | `gta-m` `world/baclump.c` (`ClumpAtomicStreamRead`)                                                                                                                                |
+| Only atomics with `0x04` are drawn                            | source       | `gta-m` `world/baclump.c` (`RpClumpRender`)                                                                                                                                        |
+| The order of a clump's atomics, read and copied               | source       | `gta-m` `world/baclump.c` (`RpClumpAddAtomic`, `RpClumpClone`); `gta-r` `rwplcore.h` (`rwLinkListAddLLLink`)                                                                       |
+| How an extension is read                                      | source       | `gta-m` `src/plcore/batkbin.c` (`_rwPluginRegistryReadDataChunks`)                                                                                                                 |
+| The name of a frame                                           | source       | `gta-m` `RwStuff/NodeNamePlugin.cpp`                                                                                                                                               |
+| The meshes                                                    | source       | `gta-m` `world/bamesh.c` (`_rpMeshRead`), `world/bageomet.c` (`RpGeometryUnlock`)                                                                                                  |
+| How a strip is read                                           | derived      | From Direct3D's triangle strip, which is what the engine draws a strip mesh as. `gta-m` `driver/d3d9/D3D9pipe.c`                                                                   |
+| The skin                                                      | source       | `gta-m` `plugin/skin2/rpskin.c` (`SkinGeometryRead`, `SkinAtomicRead`), `plugin/skin2/bsplit.c`                                                                                    |
+| The weights are scaled to add up to 1                         | source       | `gta-m` `ModelInfo/ClumpModelInfo.cpp` (`CClumpModelInfo::SetClump`)                                                                                                               |
+| The bones, and how the list is walked                         | source       | `gta-m` `plugin/hanim/rphanim.c` (`HAnimRead`, `RpHAnimHierarchyUpdateMatrices`)                                                                                                   |
+| Where a skinned vertex lands                                  | source       | `gta-m` `plugin/skin2/d3d9/x86matbl.c` (`_rpSkinPrepareAtomicMatrix`)                                                                                                              |
+| Night colors                                                  | source       | `gta-m` `Pipes/MBR/CustomBuildingDNPipeline.cpp` (`pluginExtraVertColourStreamReadCB`)                                                                                             |
+| Material effects                                              | source       | `gta-m` `plugin/matfx/rpmatfx.c` (`MatFXMaterialStreamRead`, `MatFXAtomicStreamRead`)                                                                                              |
+| The game's two chunks on a material                           | source       | `gta-m` `Pipes/MBR/CustomCarEnvMapPipeline.cpp` (`pluginEnvMatStreamReadCB`, `pluginSpecMatStreamReadCB`), its header                                                              |
+| The chunk that says how an atomic is drawn                    | source       | `gta-m` `RwStuff/PipelinePlugin.cpp`, `Pipes/CustomBuildingRenderer.cpp`, `Pipes/CarFXRenderer.cpp`                                                                                |
+| Collision in a vehicle's file                                 | source       | `gta-m` `Collision/CollisionPlugin.cpp` (`ClumpCollisionStreamRead`), `Core/FileLoader.cpp` (`LoadClumpFile`)                                                                      |
+| The chunk `0x0253F2FF`                                        | file         | The custom models measured. The client's code that reads it was not read                                                                                                           |
+| Everything under Measured                                     | file         | The model files on disk: see [Sources](#sources)                                                                                                                                   |
+| The counts over a whole install                               | file         | `sa-engine` `docs/re/formats.md`, another reader's                                                                                                                                 |
 
 ## Sources
 
