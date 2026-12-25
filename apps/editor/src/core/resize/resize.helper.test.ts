@@ -120,6 +120,19 @@ function expectRect(actual: IRect, expected: IRect): void {
 
 /**
  * @description
+ * Count the lines the game breaks a text into
+ *
+ * @param textdraw - The text
+ * @returns How many there are
+ */
+function countLines(textdraw: ITextDraw): number {
+  const layout = layoutTextDraw(textdraw, TEST_FONT_DATA, SCREEN);
+
+  return layout?.kind === ELayoutKind.TEXT ? layout.lines.length : 0;
+}
+
+/**
+ * @description
  * Read the numbers a resize changes, rounded to what a script would tell apart
  *
  * @param textdraw - The TextDraw
@@ -475,19 +488,6 @@ describe("resizing a TextDraw by its handles", () => {
   });
 
   describe("a line that fills its room", () => {
-    /**
-     * @description
-     * Count the lines the game breaks a text into
-     *
-     * @param textdraw - The text
-     * @returns How many there are
-     */
-    function countLines(textdraw: ITextDraw): number {
-      const layout = layoutTextDraw(textdraw, TEST_FONT_DATA, SCREEN);
-
-      return layout?.kind === ELayoutKind.TEXT ? layout.lines.length : 0;
-    }
-
     for (const step of [null, 1]) {
       it(`should stay whole as its text is given a room and is scaled with it, with ${step === null ? "nothing rounded" : "whole numbers"}`, () => {
         for (let size = 0.3; size < 0.5; size += 0.0037) {
@@ -560,6 +560,23 @@ describe("resizing a TextDraw by its handles", () => {
 
       expectRect(frameOf(resized).rect, { x: rect.x - (width - rect.width) / 2, y: rect.y - (height - rect.height), width, height });
       expect(resized.letterSize.x / resized.letterSize.y).toBeCloseTo(0.25, 3);
+    });
+
+    it("should stop at the left of the screen, where the game would break it, by any handle that takes it past that", () => {
+      const text = make({ text: "Hello big world", position: { x: 200, y: 200 }, letterSize: { x: 0.5, y: 2 }, alignment: EAlignment.RIGHT, outline: 1 });
+      const { rect } = frameOf(text);
+      const corner = drag(text, EHandle.TOP_LEFT, { x: -600, y: 0 });
+
+      expect(countLines(corner)).toBe(1);
+      expectRect(frameOf(corner).rect, { ...rect, x: 1, width: rect.x + rect.width - 1 });
+
+      for (const handle of [EHandle.TOP_LEFT, EHandle.TOP, EHandle.BOTTOM_LEFT]) {
+        const scaled = drag(text, handle, { x: -900, y: HANDLE_SIDES[handle].y * 400 }, { change: { keepRatio: true }, step: 1 });
+
+        expect(countLines(scaled)).toBe(1);
+        expect(frameOf(scaled).rect.x).toBeCloseTo(1, 1);
+        expect(scaled.letterSize.x / scaled.letterSize.y).toBeCloseTo(0.25, 3);
+      }
     });
 
     it("should leave the other side where it is with an outline, which ends its last letter a hair before its position", () => {

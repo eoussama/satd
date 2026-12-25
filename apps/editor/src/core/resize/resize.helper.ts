@@ -397,11 +397,14 @@ function solveLetters(textdraw: ITextDraw, edges: IEdges, context: IResizeContex
   const letterTolerance = DRAG_TOLERANCE * Math.abs(letterSize.x === 0 ? 1 : letterSize.x) / Math.max(RESIZE_MIN, extent.rect.width);
   const withSize = (x: number): ITextDraw => ({ ...textdraw, letterSize: { x, y: letterSize.y } });
 
+  // How far from the position the letters start and end once they are as wide as asked. Text aligned to the right ends a little before it:
+  // its outline goes into the width of the last letter too.
+  const growth = (far - near) / Math.max(RESIZE_MIN, extent.rect.width);
+  const [starts, ends] = [extent.rect.x * growth, (extent.rect.x + extent.rect.width) * growth];
+
   if (isPlace) {
-    // The outline goes into the width of the last letter too, which then ends a hair before the position of text aligned to the right.
-    const hair = (movesNear ? extent.rect.x : extent.rect.x + extent.rect.width) * (far - near) / Math.max(RESIZE_MIN, extent.rect.width);
-    const x = rounding.round(((movesNear ? near : far) - hair) / unit);
-    const width = Math.max(RESIZE_MIN, movesNear ? far - x * unit - hair : x * unit + hair - near);
+    const x = rounding.round((movesNear ? near - starts : far - ends) / unit);
+    const width = Math.max(RESIZE_MIN, movesNear ? far - x * unit - starts : x * unit + ends - near);
 
     return { ...withSize(toNeat(findLetterWidth(textdraw, width, context), letterTolerance)), position: { x, y: position.y } };
   }
@@ -410,7 +413,7 @@ function solveLetters(textdraw: ITextDraw, edges: IEdges, context: IResizeContex
 
   // Text aligned to the right wraps where it reaches the left of the screen, so it has to be measured where it goes:
   // larger letters may have the room there that they do not have where the text was.
-  const moved = alignment === EAlignment.RIGHT && movesFar ? { ...sized, position: { x: far / unit, y: position.y } } : sized;
+  const moved = alignment === EAlignment.RIGHT && movesFar ? { ...sized, position: { x: (far - ends) / unit, y: position.y } } : sized;
   const { rect } = measureLetters(moved, data, screen) ?? extent;
   const place = movesNear && movesFar ? (near + far) / 2 - rect.x - rect.width / 2 : movesNear ? far - rect.x - rect.width : near - rect.x;
 
@@ -565,6 +568,32 @@ function scaleRect(rect: IRect, factor: number, change: IResizeChange): IRect {
 
 /**
  * @description
+ * Hold the rectangle letters are dragged to at the left of the screen, a pixel short of it, where they were dragged past it.
+ * The one across stays where the drag holds it: the other side, the middle, or whatever keeps the ratio.
+ *
+ * @param rect - The rectangle of the letters, as it was before the drag
+ * @param change - The drag
+ * @returns The drag, held at the left of the screen, or the very drag it was when it does not go past that
+ */
+function holdOnScreen(rect: IRect, change: IResizeChange): IResizeChange {
+  const { rect: asked, keepRatio, fromCenter, caught } = change;
+  const past = RESIZE_MIN - asked.x;
+
+  if (past <= DRAG_TOLERANCE || rect.x <= RESIZE_MIN || rect.width === 0) {
+    return change;
+  }
+
+  // How far the left side goes for each pixel the letters grow: all of it from the other side, and half from the middle.
+  const share = (rect.x - asked.x) / (asked.width - rect.width);
+  const held = keepRatio
+    ? scaleRect(rect, 1 + (rect.x - RESIZE_MIN) / (rect.width * share), change)
+    : { ...asked, x: RESIZE_MIN, width: asked.width - past * (fromCenter ? 2 : 1) };
+
+  return { ...change, rect: held, caught: { x: true, y: caught.y } };
+}
+
+/**
+ * @description
  * Resize a sprite or a model preview: its position and its text size
  *
  * @param textdraw - The TextDraw
@@ -698,6 +727,7 @@ export function locksRatio(frame: IResizeFrame, keepRatio: boolean): boolean {
  * - The box of a text aligned to the right: its right side is the position, and its height is the letter size. Its left side
  *   is the left of the screen.
  * - Letters alone: a side gives them a room to wrap in, the top and the bottom change their height, and a corner their size.
+ *   Those that are aligned to the right stop at the left of the screen, where the game would break them into more lines.
  *
  * With the ratio kept everything grows by one factor: both sides of a picture, both letter sizes and the room of a text.
  * With the middle kept both edges of an axis move. An edge that is not dragged stays where it is.
@@ -737,7 +767,11 @@ export function resizeTextDraw(textdraw: ITextDraw, frame: IResizeFrame, change:
     return toHeld(textdraw, resizePicture(textdraw, x, y, unit, roundings));
   }
 
-  return toHeld(textdraw, isBlank
+  const resized = toHeld(textdraw, isBlank
     ? resizeBox(textdraw, x, y, context, roundings, letters.y)
     : resizeText(textdraw, frame, x, y, change, context, roundings, letters));
+  const held = form === EResizeForm.LETTERS && textdraw.alignment === EAlignment.RIGHT ? holdOnScreen(frame.rect, change) : change;
+  const isWrapped = held !== change && countLines(resized, context.data, context.screen) > countLines(textdraw, context.data, context.screen);
+
+  return isWrapped ? resizeTextDraw(textdraw, frame, held, context) : resized;
 }
