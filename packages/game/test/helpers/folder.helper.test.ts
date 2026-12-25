@@ -165,6 +165,19 @@ describe("findGameFolder", () => {
     expect(partOf(folder, EGamePart.SPRITES).found).toEqual(["LD_SPAC.txd", "mdl-2000.TXD"]);
   });
 
+  it("should put a dictionary the game makes itself where the game keeps it, when it was handed over with no folder", () => {
+    const folder = find(["vehicle.txd", "effectsPC.txd", "plant1.txd"]);
+
+    expect(Array.from(folder.files.keys())).toEqual(["models/generic/vehicle.txd", "models/effectspc.txd", "models/grass/plant1.txd"]);
+    expect(partOf(folder, EGamePart.SPRITES).found).toEqual([]);
+  });
+
+  it("should know the game's folder by a dictionary the game makes itself", () => {
+    expect(find(["Game/models/generic/vehicle.txd", "Game/readme.txt"]).root).toBe("Game");
+    expect(find(["Game/models/grass/plant1.txd"]).root).toBe("Game");
+    expect(find(["Game/models/effectsPC.txd"]).root).toBe("Game");
+  });
+
   it("should leave alone a file in a folder that is not the game's when no folder is", () => {
     const folder = find(["stuff/fonts.dat", "txd/ld_spac.txd", "fonts.txd", ""]);
 

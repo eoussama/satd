@@ -1,4 +1,4 @@
-import type { IGameFile, IGameFolder, IGamePart, TGamePart } from "../src/index.ts";
+import type { IGameFile, IGameFolder, IGamePart, ILibraryFile, TGamePart } from "../src/index.ts";
 
 import { describe, expect, it } from "vitest";
 
@@ -22,6 +22,7 @@ describe("the game", () => {
       "EGamePart",
       "FONT_DATA_PATH",
       "FONT_SHEETS_PATH",
+      "GAME_DICTIONARIES",
       "GAME_PART_PATHS",
       "HUD_PATH",
       "LIBRARY_EXTENSION",
@@ -29,8 +30,12 @@ describe("the game", () => {
       "MODEL_ARCHIVE_PATHS",
       "PARTICLE_PATH",
       "SAMAPS_PATH",
+      "SAMP_LIBRARIES",
       "VEHICLE_PREVIEW_PATH",
       "findGameFolder",
+      "getLibraryPath",
+      "isLibraryPlace",
+      "listLibraries",
       "splitPath",
       "toPathKey",
     ]);
@@ -40,6 +45,7 @@ describe("the game", () => {
     expectType<IGameFile>();
     expectType<IGameFolder>();
     expectType<IGamePart>();
+    expectType<ILibraryFile>();
     expectType<TGamePart>();
   });
 
@@ -50,5 +56,13 @@ describe("the game", () => {
     expect(folder.files.has(game.toPathKey(game.FONT_DATA_PATH))).toBe(true);
     expect(folder.files.has(game.toPathKey(game.FONT_SHEETS_PATH))).toBe(true);
     expect(folder.parts.filter(part => part.message === null).map(part => part.part)).toEqual([game.EGamePart.FONT_DATA, game.EGamePart.FONT_SHEETS]);
+  });
+
+  it("should list the libraries of a game and find the file of each the way the client does", () => {
+    const folder = game.findGameFolder([buildFile("models/hud.txd"), buildFile("models/txd/LD_SPAC.txd"), buildFile("SAMP/samaps.txd")]);
+    const libraries = game.listLibraries(folder);
+
+    expect(libraries.map(library => library.name)).toEqual(["hud", "LD_SPAC", "samaps"]);
+    expect(libraries.map(library => folder.files.get(game.toPathKey(game.getLibraryPath(library.name)))?.path)).toEqual(["models/hud.txd", "models/txd/LD_SPAC.txd", "SAMP/samaps.txd"]);
   });
 });

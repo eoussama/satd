@@ -5,8 +5,9 @@ import type { IGameFile, IGameFolder, IGamePart } from "../types/index.ts";
 
 import { isNil } from "@eoussama/core";
 
-import { GAME_PART_PATHS, LIBRARY_EXTENSION, LIBRARY_FOLDER } from "../consts/index.ts";
+import { GAME_DICTIONARIES, GAME_PART_PATHS, LIBRARY_EXTENSION, LIBRARY_FOLDER } from "../consts/index.ts";
 import { EGamePart } from "../enums/index.ts";
+import { isLibraryPlace } from "./library.helper.ts";
 import { splitPath, toPathKey } from "./path.helper.ts";
 
 
@@ -26,9 +27,10 @@ const WITHOUT: Readonly<Record<TGamePart, string>> = {
 
 /**
  * @description
- * The place of every file the editor knows by its name, in the form paths are compared in
+ * The place of every file the editor knows by its name, in the form paths are compared in:
+ * the files of each thing it reads, and those of the dictionaries the game makes itself
  */
-const KNOWN_PLACES: ReadonlySet<string> = new Set(Object.values(GAME_PART_PATHS).flat().map(toPathKey));
+const KNOWN_PLACES: ReadonlySet<string> = new Set([...Object.values(GAME_PART_PATHS).flat(), ...GAME_DICTIONARIES.values()].map(toPathKey));
 
 /**
  * @description
@@ -59,18 +61,6 @@ interface ICandidate {
    * How many files of the listing lie under it where the game keeps a file the editor knows
    */
   readonly votes: number;
-}
-
-/**
- * @description
- * Check if a place in the game's folder is that of the file of a sprite library:
- * a file right in the folder of libraries, with the extension of a texture dictionary
- *
- * @param place - The place, in the form paths are compared in
- * @returns True if a sprite can name the file as a library, false otherwise
- */
-function isLibraryPlace(place: string): boolean {
-  return place.startsWith(LIBRARY_PLACE) && place.endsWith(LIBRARY_EXTENSION) && !place.slice(LIBRARY_PLACE.length).includes("/");
 }
 
 /**
