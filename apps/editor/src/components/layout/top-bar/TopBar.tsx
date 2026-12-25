@@ -22,7 +22,8 @@ import ZoomControl from "../zoom-control/ZoomControl.tsx";
  * and the button that opens the settings.
  * The middle stays in the middle of the window for as long as the two ends leave it room.
  * In a window narrower than 1024 pixels, as one zoomed to twice its size is, the bar keeps to its icons and its numbers:
- * the editor's name, the word of the New menu and the shape of the target screen are left out, so that nothing overlaps.
+ * the editor's name, the word of the New menu, the shape of the target screen and the lines between the groups at its end
+ * are left out, so that nothing overlaps.
  *
  * @returns The rendered top bar
  */
@@ -65,7 +66,7 @@ function TopBar(): JSX.Element {
         <ScreenMenu />
         <ZoomControl />
 
-        <Separator orientation="vertical" className="mx-1 data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center" />
+        <Separator orientation="vertical" className="mx-1 max-lg:hidden data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center" />
 
         <CommandButton command={ECommand.TOGGLE_LAYERS} align={ESide.RIGHT}>
           <PanelLeft />
@@ -75,7 +76,7 @@ function TopBar(): JSX.Element {
           <PanelRight />
         </CommandButton>
 
-        <Separator orientation="vertical" className="mx-1 data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center" />
+        <Separator orientation="vertical" className="mx-1 max-lg:hidden data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center" />
 
         <CommandButton command={ECommand.SETTINGS} align={ESide.RIGHT}>
           <Settings />
