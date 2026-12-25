@@ -13,6 +13,7 @@ import { useViewStore } from "../../state/view.state.ts";
 import { insertTextDraws, removeTextDraws } from "../document/document.helper.ts";
 import { findFreeOffset } from "../document/place.helper.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
+import { openScriptText } from "../import/source.helper.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { shiftTextDraw } from "../move/move.helper.ts";
 import { createProject, parseProject, serializeProject } from "../project/project.helper.ts";
@@ -154,12 +155,14 @@ function toPlace(textdraws: ReadonlyArray<ITextDraw>, place: IPoint): IPoint {
  * They go with their middle to a place when there is one, and where they were copied otherwise.
  * Either way they are moved on a little for as long as one of them would lie right on a TextDraw that is there.
  * What was copied last in this tab is pasted in place of the text when the clipboard does not have it.
+ * A text that is Pawn code which creates TextDraws is shown in the dialog that imports, for the user to see what is in it first.
  *
  * @param clipboard - The text the clipboard holds
  * @param place - The place, in canvas units, or null for where they were copied
  */
 export function pasteText(clipboard: string, place: TNullable<IPoint>): void {
-  const [error, textdraws] = readTextDraws(isWritten ? clipboard : copied ?? clipboard);
+  const text = isWritten ? clipboard : copied ?? clipboard;
+  const [error, textdraws] = readTextDraws(text);
   const { history, change } = useDocumentStore.getState();
   const document = history.present.state;
 
@@ -170,7 +173,9 @@ export function pasteText(clipboard: string, place: TNullable<IPoint>): void {
   }
 
   if (textdraws.length === 0) {
-    notify("There are no TextDraws on the clipboard.");
+    if (!openScriptText(text)) {
+      notify("There are no TextDraws on the clipboard.");
+    }
 
     return;
   }

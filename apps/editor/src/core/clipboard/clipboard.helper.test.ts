@@ -8,6 +8,7 @@ import { createDocument, createTextDraw, serializeDocument } from "@satd/model";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useCursorStore } from "../../state/cursor.state.ts";
+import { useDialogStore } from "../../state/dialog.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
@@ -15,6 +16,7 @@ import { useViewStore } from "../../state/view.state.ts";
 import { giveClipboard } from "../../test/clipboard.ts";
 import { addSprite } from "../../test/pointer.ts";
 import { recordToasts } from "../../test/toasts.ts";
+import { EDialog } from "../enums/dialog.enum.ts";
 import { parseProject } from "../project/project.helper.ts";
 import { copySelection, cutSelection, pasteFromClipboard, pasteText, readPastePlace, readTextDraws } from "./clipboard.helper.ts";
 
@@ -193,6 +195,16 @@ describe("the clipboard", () => {
 
       expect(places().at(-1)).toBe("z 0 0");
       expect(readTextDraws("nothing")).toEqual([null, []]);
+    });
+
+    it("should show Pawn code that creates TextDraws in the dialog that imports, and change nothing", () => {
+      const { history } = useDocumentStore.getState();
+
+      pasteText("a = TextDrawCreate(1.0, 2.0, \"hi\");", null);
+
+      expect(useDialogStore.getState().dialog).toBe(EDialog.IMPORT_PAWN);
+      expect(useDocumentStore.getState().history).toBe(history);
+      expect(toasts.toasts).toEqual([]);
     });
 
     it("should say why a project or a document it cannot read is not pasted, such as one of another version", async () => {
