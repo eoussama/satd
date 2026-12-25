@@ -47,6 +47,23 @@ describe("findLineStart", () => {
     expect(findLineStart(TEXT, 3)).toBe(0);
     expect(findLineStart(TEXT, 7)).toBe(4);
   });
+
+  it("should find the start of a first line that holds nothing", () => {
+    expect(findLineStart("\none", 0)).toBe(0);
+    expect(findLineStart("\r\none", 0)).toBe(0);
+    expect(findLineStart("\none", 1)).toBe(1);
+  });
+
+  it("should look no further back than the line, in a text of 200,000 lines that all end the same way", () => {
+    const text = "one\n".repeat(200000);
+    let sum = 0;
+
+    for (let line = 0; line < 200000; line++) {
+      sum += findLineStart(text, line * 4 + 3) - line * 4;
+    }
+
+    expect(sum).toBe(0);
+  });
 });
 
 describe("findPreviousLine", () => {

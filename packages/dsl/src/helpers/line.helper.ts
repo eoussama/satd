@@ -31,7 +31,15 @@ export function findLineEnd(source: string, offset: number): number {
  * @returns Where the line starts, which is after what ends the line before it
  */
 export function findLineStart(source: string, offset: number): number {
-  return Math.max(source.lastIndexOf("\n", offset - 1), source.lastIndexOf("\r", offset - 1)) + 1;
+  let start = offset;
+
+  // Back to the nearest line end and no further: a text that ends its lines one way has none of the other
+  // to look for all the way to its start.
+  while (start > 0 && source.charAt(start - 1) !== "\n" && source.charAt(start - 1) !== "\r") {
+    start--;
+  }
+
+  return start;
 }
 
 /**
