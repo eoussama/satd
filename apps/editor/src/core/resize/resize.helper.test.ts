@@ -544,6 +544,31 @@ describe("resizing a TextDraw by its handles", () => {
     });
   });
 
+  describe("a text aligned to the right", () => {
+    it("should stay on its line as it grows both ways, though it is wider then than there was room where it stood", () => {
+      const text = make({ text: "Hello big world", position: { x: 200, y: 200 }, letterSize: { x: 0.5, y: 2 }, alignment: EAlignment.RIGHT });
+      const { rect } = frameOf(text);
+      const [width, height] = [rect.width * 1.9, rect.height * 1.9];
+
+      // It wraps at the left of the screen, which is 600 pixels from where it is.
+      expect(width).toBeGreaterThan(600);
+
+      const resized = drag(text, EHandle.TOP, { x: 0, y: -rect.height * 0.9 }, { change: { keepRatio: true } });
+
+      expectRect(frameOf(resized).rect, { x: rect.x - (width - rect.width) / 2, y: rect.y - (height - rect.height), width, height });
+      expect(resized.letterSize.x / resized.letterSize.y).toBeCloseTo(0.25, 3);
+    });
+
+    it("should leave the other side where it is with an outline, which ends its last letter a hair before its position", () => {
+      const screen = { width: 640, height: 448 };
+      const text = make({ text: "Hello big world", position: { x: 300, y: 50 }, letterSize: { x: 0.45, y: 2 }, alignment: EAlignment.RIGHT, outline: 1 });
+      const { rect } = frameOf(text, screen);
+
+      expect(rect.x + rect.width).toBeCloseTo(299.55, 4);
+      expectRect(frameOf(drag(text, EHandle.TOP_RIGHT, { x: 50, y: 0 }, { screen }), screen).rect, { ...rect, width: rect.width + 50 });
+    });
+  });
+
   describe("around the middle", () => {
     /**
      * @description

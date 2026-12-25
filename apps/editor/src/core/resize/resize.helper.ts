@@ -383,7 +383,7 @@ function findLetterWidth(textdraw: ITextDraw, width: number, context: IResizeCon
  */
 function solveLetters(textdraw: ITextDraw, edges: IEdges, context: IResizeContext, rounding: IRounding, letters: IRounding): ITextDraw {
   const { data, screen } = context;
-  const { position, letterSize } = textdraw;
+  const { position, letterSize, alignment } = textdraw;
   const { near, far, movesNear, movesFar } = edges;
   const unit = getUnitSize(screen).x;
   const extent = measureLetters(textdraw, data, screen);
@@ -398,14 +398,20 @@ function solveLetters(textdraw: ITextDraw, edges: IEdges, context: IResizeContex
   const withSize = (x: number): ITextDraw => ({ ...textdraw, letterSize: { x, y: letterSize.y } });
 
   if (isPlace) {
-    const x = rounding.round((movesNear ? near : far) / unit);
-    const width = Math.max(RESIZE_MIN, movesNear ? far - x * unit : x * unit - near);
+    // The outline goes into the width of the last letter too, which then ends a hair before the position of text aligned to the right.
+    const hair = (movesNear ? extent.rect.x : extent.rect.x + extent.rect.width) * (far - near) / Math.max(RESIZE_MIN, extent.rect.width);
+    const x = rounding.round(((movesNear ? near : far) - hair) / unit);
+    const width = Math.max(RESIZE_MIN, movesNear ? far - x * unit - hair : x * unit + hair - near);
 
     return { ...withSize(toNeat(findLetterWidth(textdraw, width, context), letterTolerance)), position: { x, y: position.y } };
   }
 
   const sized = withSize(letters.round(findLetterWidth(textdraw, far - near, context)));
-  const { rect } = measureLetters(sized, data, screen) ?? extent;
+
+  // Text aligned to the right wraps where it reaches the left of the screen, so it has to be measured where it goes:
+  // larger letters may have the room there that they do not have where the text was.
+  const moved = alignment === EAlignment.RIGHT && movesFar ? { ...sized, position: { x: far / unit, y: position.y } } : sized;
+  const { rect } = measureLetters(moved, data, screen) ?? extent;
   const place = movesNear && movesFar ? (near + far) / 2 - rect.x - rect.width / 2 : movesNear ? far - rect.x - rect.width : near - rect.x;
 
   return { ...sized, position: { x: holdNeat(place / unit, position.x, DRAG_TOLERANCE / unit), y: position.y } };
