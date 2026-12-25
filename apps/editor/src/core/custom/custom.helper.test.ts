@@ -72,7 +72,7 @@ describe("the custom models of a project", () => {
       missing.add(-2000).add(20001);
       await openCustoms([CHAIR, createCustom(20001, 7), createCustom(-2001)]);
 
-      expect(toasts.map(toast => toast.description)).toEqual(["This browser does not have the files of 2 custom models of the project: -2000, 20001."]);
+      expect(toasts.map(toast => toast.description)).toEqual(["The files of the custom models model-2000 (-2000) and model20001 (20001) are not in this browser. Placeholders stand in for them until you give them."]);
 
       toasts[0]?.actionProps?.onClick();
       expect(toasts[0]?.actionProps?.children).toBe("Give their files");

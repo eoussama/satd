@@ -130,7 +130,7 @@ export async function letUnusedGo(): Promise<void> {
     notify("Nothing was let go of. SATD is open in another window, which may still need it to undo something: close that one first.", { tone: EToastTone.ERROR });
   }
   else {
-    concludeLettingGo(`Let go of ${formatFiles(tally.count)}, ${formatBytes(tally.bytes)}.`);
+    concludeLettingGo(`Let go of ${formatFiles(tally.count)} no project used, ${formatBytes(tally.bytes)}.`);
   }
 }
 
@@ -145,7 +145,7 @@ export async function letModelsGo(): Promise<void> {
   const [, files] = await tryCatch(async () => getGameClient().unused([], []));
 
   if (files === null || !await dropModels(files.map(file => file.path))) {
-    notify("The models could not be let go of. The storage of this browser failed.", { tone: EToastTone.ERROR });
+    notify("The models could not be let go of. The storage of this browser failed. Try again, or reload SATD.", { tone: EToastTone.ERROR });
 
     return;
   }

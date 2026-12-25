@@ -225,7 +225,7 @@ describe("what nothing uses anymore", () => {
     useProjectStore.getState().report(ESaveStatus.FAILED, EStorageFailure.FULL);
     await letUnusedGo();
 
-    expect(toasts.at(-1)?.description).toBe("Let go of 4 files, 140 bytes.");
+    expect(toasts.at(-1)?.description).toBe("Let go of 4 files no project used, 140 bytes.");
   });
 
   it("should be apart from the models projects show, which go when the user asks for that", async () => {
@@ -237,7 +237,7 @@ describe("what nothing uses anymore", () => {
     drop.mockRejectedValue(new Error("no"));
     await letModelsGo();
 
-    expect(toasts.at(-1)?.description).toBe("The models could not be let go of. The storage of this browser failed.");
+    expect(toasts.at(-1)?.description).toBe("The models could not be let go of. The storage of this browser failed. Try again, or reload SATD.");
   });
 
   it("should count what the project that is open has now, and not only as it was kept", async () => {

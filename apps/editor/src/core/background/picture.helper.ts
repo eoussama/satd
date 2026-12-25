@@ -4,7 +4,7 @@ import type { TBackground } from "../enums/background.enum.ts";
 import type { IBackdropPicture } from "../types/background.type.ts";
 import type { IPictureRecord } from "../types/picture.type.ts";
 
-import { toError, tryCatch } from "@eoussama/core";
+import { tryCatch } from "@eoussama/core";
 import { usePictureStore } from "../../state/picture.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
@@ -13,6 +13,7 @@ import { SCREEN_MAX } from "../consts/screen.const.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { pickFile } from "../file/file.helper.ts";
+import { describeFileError } from "../file/problem.helper.ts";
 import { deletePicture, readPicture, writePicture } from "../storage/pictures.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 
@@ -117,17 +118,19 @@ async function layPicture(file: File): Promise<boolean> {
   const { id } = useProjectStore.getState();
 
   if (file.size > PICTURE_MAX_BYTES) {
-    notify(`${file.name} is larger than the ${PICTURE_MAX_BYTES / 1024 / 1024} MB a picture can take.`, { tone: EToastTone.ERROR });
+    notify(`${file.name} is too large. A picture can have ${PICTURE_MAX_BYTES / 1024 / 1024} MB at most.`, { tone: EToastTone.ERROR });
 
     return false;
   }
 
   const [unread, buffer] = await tryCatch<Error, ArrayBuffer>(async () => file.arrayBuffer());
   const record: TNullable<IPictureRecord> = unread === null ? { name: file.name, type: file.type, bytes: new Uint8Array(buffer) } : null;
-  const [undecoded, picture] = record === null ? [toError(unread), null] : await decodePicture(record);
+  const [, picture] = record === null ? [null, null] : await decodePicture(record);
 
   if (record === null || picture === null) {
-    notify(`${file.name} is not a picture this browser reads. ${toError(undecoded).message}`, { tone: EToastTone.ERROR });
+    notify(unread === null
+      ? `${file.name} is no picture this browser can show. Try a PNG, a JPEG or a WebP.`
+      : `${file.name} could not be read. ${describeFileError(unread)}`, { tone: EToastTone.ERROR });
 
     return false;
   }
@@ -142,7 +145,7 @@ async function layPicture(file: File): Promise<boolean> {
   useViewStore.getState().setBackground({ ...useViewStore.getState().background, kind: EBackground.PICTURE });
 
   if (unkept !== null) {
-    notify(`The picture could not be kept with the project. ${unkept.message}`, { tone: EToastTone.ERROR });
+    notify(`The picture is behind the TextDraws, but this browser could not keep it with the project, and it is gone once the project is left. ${unkept.message}`, { tone: EToastTone.ERROR });
   }
 
   return true;
@@ -212,7 +215,7 @@ export async function keepPicture(id: string, record: IPictureRecord): Promise<v
   const [unkept] = await writePicture(id, record);
 
   if (unkept !== null) {
-    notify(`The picture could not be kept with the project. ${unkept.message}`, { tone: EToastTone.ERROR });
+    notify(`This browser could not keep the picture of the project. ${unkept.message}`, { tone: EToastTone.ERROR });
   }
 }
 

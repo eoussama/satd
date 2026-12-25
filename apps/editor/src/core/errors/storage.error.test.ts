@@ -12,7 +12,7 @@ describe("an error of the browser's storage", () => {
     expect(error).toBeInstanceOf(Error);
     expect(error.name).toBe("StorageError");
     expect(error.failure).toBe(EStorageFailure.FULL);
-    expect(error.message).toBe("The storage of this browser is full.");
+    expect(error.message).toBe("The storage of this browser is full. Make room under Game files in the settings.");
   });
 
   it("should add what the browser said of it, when it said anything", () => {

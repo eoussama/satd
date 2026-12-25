@@ -158,7 +158,7 @@ describe("the picture a project is laid over", () => {
       expect(usePictureStore.getState().picture).toBeNull();
       expect(useViewStore.getState().background.kind).toBe(EBackground.BLACK);
       expect((await readPicture("one"))[1]).toBeNull();
-      expect(toasts()).toEqual([["notes.txt is not a picture this browser reads. The source image could not be decoded.", "error"]]);
+      expect(toasts()).toEqual([["notes.txt is no picture this browser can show. Try a PNG, a JPEG or a WebP.", "error"]]);
     });
 
     it("should refuse a file that is too large, without reading it", async () => {
@@ -167,7 +167,7 @@ describe("the picture a project is laid over", () => {
       await choosePicture();
 
       expect(usePictureStore.getState().picture).toBeNull();
-      expect(toasts()).toEqual([["huge.png is larger than the 32 MB a picture can take.", "error"]]);
+      expect(toasts()).toEqual([["huge.png is too large. A picture can have 32 MB at most.", "error"]]);
     });
 
     it("should keep the picture for the project it was chosen for when another is opened meanwhile, and not show it there", async () => {
@@ -195,7 +195,7 @@ describe("the picture a project is laid over", () => {
 
       expect(usePictureStore.getState().picture).not.toBeNull();
       expect(useViewStore.getState().background.kind).toBe(EBackground.PICTURE);
-      expect(toasts()[0]?.[0]).toContain("The picture could not be kept with the project.");
+      expect(toasts()[0]?.[0]).toContain("The picture is behind the TextDraws, but this browser could not keep it with the project, and it is gone once the project is left.");
     });
   });
 
@@ -238,7 +238,7 @@ describe("the picture a project is laid over", () => {
       fake.full = true;
       await copyPicture("one", "two");
 
-      expect(toasts()).toEqual([[expect.stringMatching(/^The picture could not be kept with the project\. The storage of this browser is full\./), "error"]]);
+      expect(toasts()).toEqual([[expect.stringMatching(/^This browser could not keep the picture of the project\. The storage of this browser is full\./), "error"]]);
     });
 
     it("should copy nothing from a project that has none", async () => {

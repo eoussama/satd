@@ -12,12 +12,14 @@ import { listUses } from "../cleaning/uses.helper.ts";
 import { CUSTOM_ACCEPT } from "../consts/file.const.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { pickFiles } from "../file/file.helper.ts";
+import { describeFileError } from "../file/problem.helper.ts";
 import { getGameClient } from "../game/client.helper.ts";
 import { forgetLibrary } from "../game/libraries.helper.ts";
 import { retryTextures } from "../game/textures.helper.ts";
 import { forgetPortrait } from "../model/portrait.helper.ts";
 import { retryPreviews } from "../preview/previews.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
+import { joinNames } from "../utils/names.ts";
 import { getCustomName, toCustomLibrary } from "./entry.helper.ts";
 import { NO_FILES, sortFiles } from "./given.helper.ts";
 
@@ -107,7 +109,11 @@ export async function openCustoms(customs: ReadonlyArray<ICustomEntry>): Promise
   const missing = (await settleCustoms()).filter(status => status.isMissing).map(status => status.model);
 
   if (missing.length > 0) {
-    notify(`This browser does not have the files of ${missing.length === 1 ? "a custom model" : `${missing.length} custom models`} of the project: ${missing.join(", ")}.`, {
+    const names = joinNames(useCustomStore.getState().customs.filter(custom => missing.includes(custom.model)).map(custom => `${getCustomName(custom)} (${custom.model})`));
+
+    notify(missing.length === 1
+      ? `The files of the custom model ${names} are not in this browser. A placeholder stands in for it until you give them.`
+      : `The files of the custom models ${names} are not in this browser. Placeholders stand in for them until you give them.`, {
       action: { label: missing.length === 1 ? "Give its files" : "Give their files", run: () => useDialogStore.getState().openCustoms(missing[0]) },
     });
   }
@@ -131,7 +137,7 @@ export async function addCustom(custom: ICustomModel, shape: File, textures: Fil
   resume();
 
   if (error !== null) {
-    return [false, [`The files could not be read. ${toError(error).message}`]];
+    return [false, [`The files could not be read. ${describeFileError(toError(error))}`]];
   }
 
   if (taking.entry === null) {

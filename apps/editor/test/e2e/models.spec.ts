@@ -459,8 +459,8 @@ test.describe("the models of the game", () => {
     const [chooser] = await Promise.all([other.waitForEvent("filechooser"), other.getByRole("menuitem", { name: /^Open file/ }).click()]);
 
     await chooser.setFiles(path);
-    await expect(toast(other, "This browser does not have the files of a custom model of the project: -2000.")).toBeVisible();
-    await toast(other, "This browser does not have the files").getByRole("button", { name: "Give its files" }).click();
+    await expect(toast(other, "The files of the custom model chair (-2000) are not in this browser.")).toBeVisible();
+    await toast(other, "The files of the custom model").getByRole("button", { name: "Give its files" }).click();
     await expect(other.getByRole("dialog", { name: "Custom models" }).getByRole("heading", { name: "Give the files of model -2000" })).toBeVisible();
     await giveChair(other, "Give files");
     await expect(other.locator("[data-slot=toast]")).toHaveCount(0);

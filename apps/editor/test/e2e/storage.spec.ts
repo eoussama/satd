@@ -198,7 +198,7 @@ test.describe("what the browser keeps beside the projects", () => {
 
     await other.close();
     await dialog.getByRole("button", { name: "Let go of what no project uses" }).click();
-    await expect(toast(page, "Let go of 2 files,")).toBeVisible();
+    await expect(toast(page, "Let go of 2 files no project used,")).toBeVisible();
     await expect(dialog.getByRole("button", { name: "Let go of what no project uses" })).toHaveCount(0);
     expect(await readModels(page)).toEqual(["infernus.dff", "infernus.txd"]);
   });
@@ -222,6 +222,7 @@ test.describe("what the browser keeps beside the projects", () => {
 
     await expect(note).toContainText("Infernus (411) is not kept in this browser, and your game folder is out of reach.");
     await note.getByRole("button", { name: "Bring the folder back" }).click();
+    await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
     await giveFolder(page, game);
     await closeSettings(page);
     await expect(note).toHaveCount(0);
@@ -246,7 +247,7 @@ test.describe("what the browser keeps beside the projects", () => {
       window.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: transfer }));
     })()`);
 
-    await expect(toast(page, "This browser does not have the files of a custom model of the project: -2000.").getByRole("button", { name: "Give its files" })).toBeVisible();
+    await expect(toast(page, "The files of the custom model chair (-2000) are not in this browser.").getByRole("button", { name: "Give its files" })).toBeVisible();
     await expect(page.locator("[data-slot=picture-missing]")).toContainText("This browser has no picture for the project, and shows black.");
     await layer(page, "Chair").click();
 
