@@ -33,6 +33,15 @@ describe("the overrides error", () => {
     expect(error.message).toBe("The shortcuts cannot be read. overrides[\"edit.undo\"][1]: expected a string");
   });
 
+  it("should tell the first of two problems and count the other", () => {
+    const error = new OverridesError([
+      { path: "overrides[\"edit.undo\"]", message: "expected a list" },
+      { path: "overrides[\"edit.redo\"][0]", message: "expected a string" },
+    ]);
+
+    expect(error.message).toBe("The shortcuts cannot be read. overrides[\"edit.undo\"]: expected a list, and 1 more");
+  });
+
   it("should tell the first problem and count the others", () => {
     const error = new OverridesError([
       { path: "overrides[\"edit.undo\"]", message: "expected a list" },
