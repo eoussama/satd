@@ -55,8 +55,10 @@ describe("the clipboard hook", () => {
     expect(count()).toBe(0);
   });
 
-  it("should do nothing while the settings, a dialog that exports or imports, or a question stand over the document", () => {
+  it("should do nothing while the settings, the custom models, a dialog that exports or imports, or a question stand over the document", () => {
     act(() => useDialogStore.getState().openSettings());
+    paste();
+    act(() => useDialogStore.getState().openCustoms());
     paste();
     act(() => useDialogStore.getState().openDialog(EDialog.EXPORT_PAWN));
     paste();
