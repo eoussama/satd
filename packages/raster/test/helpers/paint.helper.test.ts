@@ -1095,6 +1095,94 @@ describe("paintDisplayList", () => {
 
       expect(paintEmptied(surfaceOf(4, 4), [glyph], texturesOf(FOUR), [[EFlushCause.END, 0]]).surface).toEqual(paint(surfaceOf(4, 4), [glyph], texturesOf(FOUR)).surface);
     });
+
+    /**
+     * @description
+     * A picture of 2 by 1 texels: an opaque red one and an opaque green one
+     */
+    const PAIR = pictureOf(2, 1, [255, 0, 0, 255, 0, 255, 0, 255]);
+
+    /**
+     * @description
+     * The up button over the four pixels of the first row
+     */
+    const BUTTON = buttonOf(rectangleOf(0, 0, 4, 1), EButton.UP);
+
+    /**
+     * @description
+     * A glyph over the second row, which does not touch the button
+     */
+    const GLYPH = glyphOf(rectangleOf(0, 1, 4, 2));
+
+    it("should read the picture of a button from the nearest texel when it is painted before any glyph of that text", () => {
+      const painting = paintEmptied(surfaceOf(4, 1), [BUTTON], texturesOf(undefined, PAIR), [[EFlushCause.END, 0]]);
+
+      // Twice its size, the pixels read at 0.002, 0.502, 1.002 and 1.502 texels from the left edge:
+      // two fall in the first texel and two in the second, and none is weighed with the other.
+      expect(channelOf(painting.surface, 0)).toEqual([[255, 255, 0, 0]]);
+      expect(channelOf(painting.surface, 1)).toEqual([[0, 0, 255, 255]]);
+    });
+
+    it("should read it between its texels once a glyph of that text was painted", () => {
+      const painting = paintEmptied(surfaceOf(4, 2), [GLYPH, BUTTON], texturesOf(sheetOf(1, 1, [255]), PAIR), [[EFlushCause.END, 0]]);
+
+      expect(channelOf(painting.surface, 0).at(0)).toEqual([255, 255, 127, 0]);
+      expect(channelOf(painting.surface, 1).at(0)).toEqual([0, 0, 128, 255]);
+    });
+
+    it("should read it between its texels after a glyph whose sheet was not handed in, which the game draws all the same", () => {
+      const painting = paintEmptied(surfaceOf(4, 2), [GLYPH, BUTTON], texturesOf(undefined, PAIR), [[EFlushCause.END, 0]]);
+
+      expect(painting.skipped).toEqual([{ index: 0, reason: ESkipReason.MISSING_TEXTURE }]);
+      expect(channelOf(painting.surface, 0).at(0)).toEqual([255, 255, 127, 0]);
+    });
+
+    it("should read every button of that text from the nearest texel up to its first glyph, and none after it", () => {
+      const lower = buttonOf(rectangleOf(0, 2, 4, 3), EButton.UP);
+      const painting = paintEmptied(surfaceOf(4, 3), [BUTTON, lower, GLYPH, BUTTON], texturesOf(sheetOf(1, 1, [0]), PAIR), [[EFlushCause.END, 0]]);
+
+      // The button of the first row is painted twice, the second time between its texels and over itself.
+      expect(channelOf(painting.surface, 0)).toEqual([[255, 255, 127, 0], [0, 0, 0, 0], [255, 255, 0, 0]]);
+    });
+
+    it("should read the picture of a button between its texels when the buffer is emptied while the TextDraws are drawn", () => {
+      for (const cause of [EFlushCause.SHEET, EFlushCause.FULL]) {
+        const painting = paintEmptied(surfaceOf(4, 1), [BUTTON], texturesOf(undefined, PAIR), [[cause, 0]]);
+
+        expect(channelOf(painting.surface, 0)).toEqual([[255, 255, 127, 0]]);
+      }
+    });
+
+    it("should read it from the nearest texel only from where that text starts in the list", () => {
+      const lower = buttonOf(rectangleOf(0, 1, 4, 2), EButton.UP);
+      const painting = paintEmptied(surfaceOf(4, 2), [BUTTON, lower], texturesOf(undefined, PAIR), [[EFlushCause.FULL, 0], [EFlushCause.END, 1]]);
+
+      expect(channelOf(painting.surface, 0)).toEqual([[255, 255, 127, 0], [255, 255, 0, 0]]);
+    });
+
+    it("should paint nothing where the nearest texel has no alpha, and all of it where it has", () => {
+      const picture = pictureOf(4, 1, [255, 255, 255, 0, 255, 255, 255, 0, 255, 255, 255, 0, 255, 255, 255, 255]);
+      const button = buttonOf(rectangleOf(0, 0, 8, 1), EButton.UP);
+
+      // Each texel is read by two pixels. Between its texels, the sixth pixel reads a little of the last texel
+      // and the seventh half of it.
+      expect(channelOf(paintEmptied(surfaceOf(8, 1), [button], texturesOf(undefined, picture), [[EFlushCause.END, 0]]).surface, 3)).toEqual([[0, 0, 0, 0, 0, 0, 255, 255]]);
+      expect(channelOf(paintEmptied(surfaceOf(8, 1), [button], texturesOf(undefined, picture), [[EFlushCause.FULL, 0]]).surface, 3)).toEqual([[0, 0, 0, 0, 0, 1, 128, 255]]);
+    });
+
+    it("should tint and blend a picture that is read from the nearest texel like any other", () => {
+      const picture = pictureOf(1, 1, [255, 0, 0, 128]);
+      const button = buttonOf(rectangleOf(0, 0, 1, 1), EButton.UP, 0xFFFFFF80);
+
+      // The alpha is 128 * 128 / 255 = 64.25.
+      expect(pixelAt(paintEmptied(surfaceOf(1, 1), [button], texturesOf(undefined, picture), [[EFlushCause.END, 0]]).surface, 0, 0)).toEqual([64, 0, 0, 64]);
+    });
+
+    it("should leave a button the game has no picture of as it is", () => {
+      const button = buttonOf(rectangleOf(0.5, 0, 2.5, 1), EButton.CROSS, 0xFFFFFF80);
+
+      expect(channelOf(paintEmptied(surfaceOf(3, 1, 0x000000FF), [button], EMPTY_TEXTURES, [[EFlushCause.END, 0]]).surface, 0)).toEqual([[0, 128, 128]]);
+    });
   });
 
   describe("for what it skips", () => {

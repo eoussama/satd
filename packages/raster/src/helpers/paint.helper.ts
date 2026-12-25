@@ -16,7 +16,7 @@ import { ESkipReason, ETextureAddress } from "../enums/index.ts";
 import { blendChannel, roundChannel, tintChannel } from "./blend.helper.ts";
 import { getPixelSpan } from "./span.helper.ts";
 import { checkSurface } from "./surface.helper.ts";
-import { addressTexel, filterTexels, getTexelPosition } from "./texel.helper.ts";
+import { addressTexel, filterTexels, getNearestTexel, getTexelPosition } from "./texel.helper.ts";
 import { toSpriteKey } from "./texture.helper.ts";
 
 
@@ -107,7 +107,7 @@ interface ITexels {
 
 /**
  * @description
- * Where a texture is read along one axis: between two texels
+ * Where a texture is read along one axis: between two texels, or at one texel alone, which then stands for both
  */
 interface IReading {
 
@@ -125,7 +125,8 @@ interface IReading {
 
   /**
    * @description
-   * How far the place lies from the center of the texel before it toward the center of the one after it, from 0 to 1
+   * How far the place lies from the center of the texel before it toward the center of the one after it, from 0 to 1.
+   * It is 0 where one texel alone is read.
    */
   readonly weight: number;
 }
@@ -229,6 +230,14 @@ interface IPass {
    * until the game sets it again after its screen fade
    */
   address: TTextureAddress;
+
+  /**
+   * @description
+   * Whether it reads a texture between its texels with the linear filter, or from the nearest texel alone.
+   * The game's 2D pass, the font code and the client all set the linear filter. The pass the game runs
+   * after its screen fade sets the other one, until the font code next draws glyphs.
+   */
+  linear: boolean;
 
   /**
    * @description
@@ -336,15 +345,23 @@ function getShare(pixel: number, from: number, to: number): number {
 
 /**
  * @description
- * Find the two texels a texture coordinate lies between along one axis, and how far it lies from the first
+ * Find the two texels a texture coordinate lies between along one axis, and how far it lies from the first.
+ * With the nearest filter it is the one texel the coordinate falls in.
  *
  * @param coordinate - The texture coordinate, from 0 at one edge of the texture to 1 at the other
  * @param size - How many texels the texture has along the axis
  * @param step - How many bytes lie between a texel and the next one along the axis
  * @param address - How the texture is read past its own edge
+ * @param linear - Whether the texture is read with the linear filter, or from the nearest texel alone
  * @returns Where the texture is read along the axis
  */
-function locate(coordinate: number, size: number, step: number, address: TTextureAddress): IReading {
+function locate(coordinate: number, size: number, step: number, address: TTextureAddress, linear: boolean): IReading {
+  if (!linear) {
+    const texel = addressTexel(getNearestTexel(coordinate, size), size, address) * step;
+
+    return { near: texel, far: texel, weight: 0 };
+  }
+
   const position = getTexelPosition(coordinate, size);
   const index = Math.floor(position);
 
@@ -388,8 +405,9 @@ function readChannel(view: DataView, row: IReading, column: IReading, channel: n
 /**
  * @description
  * Find the texels along one axis that a part of a texture can be read from: every texel the center of a pixel
- * can fall next to, from one end of the part to the other. A part that is longer than the texture
- * reads all of it, however the texture is read past its edge.
+ * can fall next to, from one end of the part to the other. The nearest texel is one of the two a place lies between,
+ * so they hold what either filter reads. A part that is longer than the texture reads all of it,
+ * however the texture is read past its edge.
  *
  * @param from - The texture coordinate the part starts at
  * @param to - The texture coordinate the part ends at
@@ -477,8 +495,9 @@ function findInk(texels: ITexels, quad: IGlyphQuad, address: TTextureAddress): I
  * @param tint - The color every texel is multiplied by, alpha included
  * @param blending - Whether what is drawn is blended over what lies behind it by its alpha, or replaces it
  * @param address - How the texture is read past its own edge
+ * @param linear - Whether the texture is read with the linear filter, or from the nearest texel alone
  */
-function paintTexture(target: ITarget, rectangle: IRectangle, quad: IGlyphQuad, texels: ITexels, tint: IColorChannels, blending: boolean, address: TTextureAddress): void {
+function paintTexture(target: ITarget, rectangle: IRectangle, quad: IGlyphQuad, texels: ITexels, tint: IColorChannels, blending: boolean, address: TTextureAddress, linear: boolean): void {
   const { view, width, height, channels } = texels;
   const span = getPixelSpan(rectangle.left, rectangle.right, target.width);
   const rows = getPixelSpan(rectangle.top, rectangle.bottom, target.height);
@@ -492,14 +511,14 @@ function paintTexture(target: ITarget, rectangle: IRectangle, quad: IGlyphQuad, 
   const covered = Array.from({ length: span.end - span.start }, (_, index): IColumn => {
     const across = getShare(span.start + index, rectangle.left, rectangle.right);
 
-    return { ...locate(interpolate(quad.left, quad.right, across), width, channels, address), across };
+    return { ...locate(interpolate(quad.left, quad.right, across), width, channels, address, linear), across };
   });
   const first = Math.max(covered.findIndex(reads), 0);
   const columns = covered.slice(first, covered.findLastIndex(reads) + 1);
 
   for (let y = rows.start; y < rows.end; y++) {
     const down = getShare(y, rectangle.top, rectangle.bottom);
-    const level = locate(interpolate(quad.top, quad.bottomRight, down), height, width * channels, address);
+    const level = locate(interpolate(quad.top, quad.bottomRight, down), height, width * channels, address, linear);
     let offset = (y * target.width + span.start + first) * BYTES_PER_PIXEL;
 
     if (!touches(level, ink.top, ink.bottom)) {
@@ -508,7 +527,7 @@ function paintTexture(target: ITarget, rectangle: IRectangle, quad: IGlyphQuad, 
 
     for (const column of columns) {
       const row = slant !== 0 && column.across < down
-        ? locate(interpolate(quad.top, quad.bottomLeft, down) + column.across * slant, height, width * channels, address)
+        ? locate(interpolate(quad.top, quad.bottomLeft, down) + column.across * slant, height, width * channels, address, linear)
         : level;
 
       // A sheet that is white throughout gives a glyph the color of its text as it is.
@@ -603,14 +622,15 @@ function readPicture(pass: IPass, picture: IPicture | undefined): ITexels | TSki
  * @param texels - The texels of the texture, or why there are none to read
  * @param tint - The color every texel is multiplied by, alpha included
  * @param blending - Whether what is drawn is blended over what lies behind it by its alpha, or replaces it
+ * @param linear - Whether the texture is read with the linear filter, or from the nearest texel alone
  * @returns Null when it is painted, or why it is not
  */
-function paintTexels(pass: IPass, rectangle: IRectangle, quad: IGlyphQuad, texels: ITexels | TSkipReason, tint: IColorChannels, blending: boolean): TNullable<TSkipReason> {
+function paintTexels(pass: IPass, rectangle: IRectangle, quad: IGlyphQuad, texels: ITexels | TSkipReason, tint: IColorChannels, blending: boolean, linear: boolean): TNullable<TSkipReason> {
   if (typeof texels === "string") {
     return texels;
   }
 
-  paintTexture(pass.target, rectangle, quad, texels, tint, blending, pass.address);
+  paintTexture(pass.target, rectangle, quad, texels, tint, blending, pass.address, linear);
 
   return null;
 }
@@ -638,8 +658,12 @@ function paintCommand(pass: IPass, command: TCommand): TNullable<TSkipReason> {
     }
 
     case ECommandKind.GLYPH: {
-      // "Glyphs" in docs/rendering/sampling.md: the font code switches the blending on before it draws its buffer.
-      return paintTexels(pass, command.rectangle, command.texture, readSheet(pass, pass.textures.sheets.get(command.sheet)), color, true);
+      // "Glyphs" in docs/rendering/sampling.md: the font code sets the linear filter each time it draws the glyphs
+      // it has gathered, and nothing in the font pass sets another one after it.
+      pass.linear = true;
+
+      // The font code switches the blending on before it draws its buffer.
+      return paintTexels(pass, command.rectangle, command.texture, readSheet(pass, pass.textures.sheets.get(command.sheet)), color, true, true);
     }
 
     case ECommandKind.BUTTON: {
@@ -651,7 +675,8 @@ function paintCommand(pass: IPass, command: TCommand): TNullable<TSkipReason> {
         return null;
       }
 
-      return paintTexels(pass, command.rectangle, PICTURE_QUAD, readPicture(pass, pass.textures.buttons.get(command.button)), color, true);
+      // The routine that draws the picture sets no filter: it is read with the one that is set when it is reached.
+      return paintTexels(pass, command.rectangle, PICTURE_QUAD, readPicture(pass, pass.textures.buttons.get(command.button)), color, true, pass.linear);
     }
 
     case ECommandKind.SPRITE: {
@@ -659,12 +684,13 @@ function paintCommand(pass: IPass, command: TCommand): TNullable<TSkipReason> {
       // sets no blending. The driver blends when the texture is flagged as having alpha, or while the state is on.
       const picture = pass.textures.sprites.get(toSpriteKey(command.name));
 
-      return paintTexels(pass, command.rectangle, PICTURE_QUAD, readPicture(pass, picture), color, pass.blending || picture?.hasAlpha === true);
+      // "Sprites and previews" in docs/rendering/sampling.md: the client sets the linear filter before each sprite.
+      return paintTexels(pass, command.rectangle, PICTURE_QUAD, readPicture(pass, picture), color, pass.blending || picture?.hasAlpha === true, true);
     }
 
     case ECommandKind.PREVIEW: {
       // "How the result is drawn" in docs/rendering/previews.md: like a sprite, from a texture the client creates with alpha.
-      return paintTexels(pass, command.rectangle, PICTURE_QUAD, readPicture(pass, pass.textures.previews.get(command.textdrawId)), color, true);
+      return paintTexels(pass, command.rectangle, PICTURE_QUAD, readPicture(pass, pass.textures.previews.get(command.textdrawId)), color, true, true);
     }
   }
 }
@@ -681,7 +707,10 @@ function paintCommand(pass: IPass, command: TCommand): TNullable<TSkipReason> {
  * back on, also when that text draws nothing. In between, such a sprite is painted solid.
  * The text that is left in the font buffer when the last TextDraw is drawn reaches the screen after the game's
  * screen fade. The pass the game runs right after that fade holds the read of a texture at its edge,
- * so that text is read so whatever the frame started with.
+ * so the read is held for that text whatever the frame started with. The same pass sets the nearest filter,
+ * which reads the one texel the center of a pixel falls in. The font code sets the linear filter back when it draws
+ * the glyphs it has gathered, so only the picture of a button that is painted before any glyph of that text
+ * is read that way.
  * A model preview is painted from the render that is handed in for it. Rendering the model is not done here.
  * A command whose texture is not handed in, or cannot be read, is skipped and reported, and the rest is painted.
  * The surface that is given is left as it was.
@@ -702,7 +731,7 @@ export function paintDisplayList(surface: ISurface, list: IDisplayList, textures
 
   const { width, height } = surface;
   const pixels = new Uint8Array(surface.pixels);
-  const pass: IPass = { target: { width, height, pixels, view: new DataView(pixels.buffer) }, textures, read: new Map(), address: state.address, blending: state.blending };
+  const pass: IPass = { target: { width, height, pixels, view: new DataView(pixels.buffer) }, textures, read: new Map(), address: state.address, linear: true, blending: state.blending };
   const emptied = new Set(list.flushes.map(flush => flush.start));
   const faded = new Set(list.flushes.filter(flush => flush.cause === EFlushCause.END).map(flush => flush.start));
   const skipped: Array<ISkip> = [];
@@ -716,6 +745,7 @@ export function paintDisplayList(surface: ISurface, list: IDisplayList, textures
     // The text that is left at the end is emptied after the screen fade, once CHud::DrawAfterFade has run.
     if (faded.has(index)) {
       pass.address = ETextureAddress.CLAMP;
+      pass.linear = false;
     }
 
     const reason = paintCommand(pass, command);

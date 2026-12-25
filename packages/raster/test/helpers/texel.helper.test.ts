@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { ETextureAddress } from "../../src/enums/texture-address.enum.ts";
-import { addressTexel, filterTexels, getTexelPosition } from "../../src/helpers/texel.helper.ts";
+import { addressTexel, filterTexels, getNearestTexel, getTexelPosition } from "../../src/helpers/texel.helper.ts";
 
 
 
@@ -24,6 +24,32 @@ describe("getTexelPosition", () => {
 
   it("should read a texture of 256 texels a quarter of a texel off for a shift of 1/1024", () => {
     expect(getTexelPosition(1 / 1024, 256) - getTexelPosition(0, 256)).toBe(0.25);
+  });
+});
+
+describe("getNearestTexel", () => {
+  it("should give the texel a coordinate falls in", () => {
+    expect(getNearestTexel(0, 4)).toBe(0);
+    expect(getNearestTexel(0.24, 4)).toBe(0);
+    expect(getNearestTexel(0.26, 4)).toBe(1);
+    expect(getNearestTexel(0.99, 4)).toBe(3);
+  });
+
+  it("should give the texel whose center lies nearest, where the linear filter reads between two", () => {
+    // 0.3 of the way across 4 texels lies 0.7 past the center of the first one, and 0.3 before that of the second.
+    expect(getTexelPosition(0.3, 4)).toBeCloseTo(0.7, 12);
+    expect(getNearestTexel(0.3, 4)).toBe(1);
+  });
+
+  it("should give the texel that starts at a coordinate on the edge between two texels", () => {
+    expect(getNearestTexel(0.5, 2)).toBe(1);
+    expect(getNearestTexel(0.25, 512)).toBe(128);
+  });
+
+  it("should give a texel past either edge for a coordinate that lies off the texture", () => {
+    expect(getNearestTexel(-0.1, 4)).toBe(-1);
+    expect(getNearestTexel(1, 4)).toBe(4);
+    expect(getNearestTexel(1 + 1 / 1024, 64)).toBe(64);
   });
 });
 

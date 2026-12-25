@@ -84,6 +84,7 @@ describe("the raster", () => {
       "compositeSurface",
       "createSurface",
       "filterTexels",
+      "getNearestTexel",
       "getPixelSpan",
       "getTexelPosition",
       "paintDisplayList",

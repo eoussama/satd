@@ -21,6 +21,20 @@ export function getTexelPosition(coordinate: number, size: number): number {
 
 /**
  * @description
+ * Find the texel a texture coordinate falls in, which is the one whose center lies nearest to it.
+ * It is the only texel the nearest filter reads. The game sets that filter in the pass it runs after its screen fade,
+ * and it is still set when the picture of a button is drawn before any glyph of the text that is emptied then.
+ *
+ * @param coordinate - The texture coordinate, from 0 at one edge of the texture to 1 at the other
+ * @param size - How many texels the texture has along that axis
+ * @returns The number of the texel, which may lie past either edge of the texture
+ */
+export function getNearestTexel(coordinate: number, size: number): number {
+  return Math.floor(coordinate * size);
+}
+
+/**
+ * @description
  * Find the texel that is read for a number that may lie past either edge of the texture.
  * See "The edge of a texture" in docs/rendering/sampling.md.
  *
