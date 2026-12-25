@@ -1,4 +1,4 @@
-import type { TKeyAction } from "../enums/index.ts";
+import type { TKeyAction } from "@satd/model";
 
 
 

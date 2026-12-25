@@ -1,8 +1,8 @@
 import type { TKeyNames } from "../../src/types/key-names.type.ts";
 
+import { EKeyAction } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
-import { EKeyAction } from "../../src/enums/key-action.enum.ts";
 import { insertKeyNames } from "../../src/helpers/key.helper.ts";
 
 

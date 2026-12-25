@@ -1,12 +1,11 @@
 import type { TNullable } from "@eoussama/core";
+import type { TKeyAction } from "@satd/model";
 
-import type { TKeyAction } from "../enums/index.ts";
 import type { TKeyNames } from "../types/index.ts";
 
 import { isDefined } from "@eoussama/core";
 import { encodeText, TILDE_BYTE } from "@satd/fonts";
-
-import { EKeyAction } from "../enums/index.ts";
+import { EKeyAction } from "@satd/model";
 
 
 

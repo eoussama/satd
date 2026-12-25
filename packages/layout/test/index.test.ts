@@ -32,7 +32,6 @@ import type {
   TCommand,
   TCommandKind,
   TFlushCause,
-  TKeyAction,
   TKeyNames,
   TLayout,
   TLayoutKind,
@@ -150,7 +149,6 @@ describe("the layout", () => {
       "EButton",
       "ECommandKind",
       "EFlushCause",
-      "EKeyAction",
       "ELayoutKind",
       "EMPTY_FONT_BUFFER",
       "EPrintKind",
@@ -244,7 +242,6 @@ describe("the layout", () => {
     expectType<TCommand>();
     expectType<TCommandKind>();
     expectType<TFlushCause>();
-    expectType<TKeyAction>();
     expectType<TKeyNames>();
     expectType<TLayout>();
     expectType<TLayoutKind>();
