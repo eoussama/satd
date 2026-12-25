@@ -996,6 +996,26 @@ describe("exportPawn", () => {
   });
 
   describe("the options", () => {
+    it("should find nothing by the id of a TextDraw that is called as something every object has", () => {
+      for (const id of ["constructor", "toString", "hasOwnProperty", "__proto__"]) {
+        const textdraw = createTextDraw({ id, name: "td", shadow: 0 });
+
+        expect(lines([textdraw]).slice(2)).toEqual(["td = TextDrawCreate(0.0, 0.0, \"_\");", "TextDrawSetShadow(td, 0);"]);
+        expect(lines([textdraw], { explicit: {}, verbatim: {} })).toEqual(lines([textdraw]));
+      }
+    });
+
+    it("should find what is given by such an id, in a plain object and in one that has nothing of its own", () => {
+      const textdraw = createTextDraw({ id: "constructor", name: "td" });
+      const explicit = { constructor: [EPawnProperty.FONT] };
+      const verbatim = { constructor: { [EPawnArgument.X]: "HUD_X" } };
+      const bare = <T extends object>(values: T): T => Object.assign(Object.create(null) as T, values);
+      const expected = ["new Text:td;", "", "td = TextDrawCreate(HUD_X, 0.0, \"_\");", "TextDrawFont(td, TEXT_DRAW_FONT_1);"];
+
+      expect(lines([textdraw], { explicit, verbatim })).toEqual(expected);
+      expect(lines([textdraw], { explicit: bare(explicit), verbatim: bare(verbatim) })).toEqual(expected);
+    });
+
     it("should take an option that is given as nothing for one that is not given", () => {
       const nothing = { target: undefined, indent: undefined, lineEnding: undefined, functions: undefined, explicit: undefined, verbatim: undefined, floatStyle: undefined };
 

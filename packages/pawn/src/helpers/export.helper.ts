@@ -147,6 +147,20 @@ function isDefault(textdraw: ITextDraw, property: TPawnProperty): boolean {
 
 /**
  * @description
+ * Find what an option that is given by the id of a TextDraw holds for one.
+ * An id can be anything, and one that is called as something every object has, such as constructor, finds
+ * nothing unless the option itself has it.
+ *
+ * @param values - What the option holds, by the id of the TextDraw
+ * @param id - The id of the TextDraw
+ * @returns What the option holds for the TextDraw, or undefined if it holds nothing for it
+ */
+function findOption<T>(values: Readonly<Record<string, T>>, id: string): T | undefined {
+  return Object.hasOwn(values, id) ? values[id] : undefined;
+}
+
+/**
+ * @description
  * Tell which setters are written for a TextDraw, in order.
  * The ones asked for by name come first, as they were asked for. Then come, in the usual order, the ones the
  * kind of the TextDraw reads and whose value is not the engine's default, or all of the ones it reads when
@@ -159,8 +173,8 @@ function isDefault(textdraw: ITextDraw, property: TPawnProperty): boolean {
  * @returns The properties to write a setter for
  */
 function toProperties(textdraw: ITextDraw, options: IPawnExportOptions): Array<TPawnProperty> {
-  const explicit = (options.explicit[textdraw.id] ?? []).filter(property => SETTER_ORDER.includes(property));
-  const verbatim = options.verbatim[textdraw.id] ?? {};
+  const explicit = (findOption(options.explicit, textdraw.id) ?? []).filter(property => SETTER_ORDER.includes(property));
+  const verbatim = findOption(options.verbatim, textdraw.id) ?? {};
   const read = toReadProperties(textdraw.font);
   const unknown = options.unknownDefaults && options.target === EPawnTarget.SAMP ? SAMP_UNKNOWN_DEFAULTS : [];
   const others = SETTER_ORDER.filter((property) => {
@@ -331,7 +345,7 @@ function writeText(value: string, textdraw: ITextDraw, options: IPawnExportOptio
  */
 function writeArgument(textdraw: ITextDraw, parameter: IPawnParameter, options: IPawnExportOptions, issues: Array<IPawnIssue>): string {
   const { argument, type } = parameter;
-  const verbatim = options.verbatim[textdraw.id]?.[argument];
+  const verbatim = findOption(options.verbatim, textdraw.id)?.[argument];
   const value = ARGUMENT_VALUES[argument](textdraw);
   const isOpenMp = options.target === EPawnTarget.OPEN_MP;
 
@@ -394,13 +408,14 @@ function writeCall(name: string, playerName: string, scope: TScope, handle: stri
 function writeLines(textdraw: ITextDraw, handle: string, options: IPawnExportOptions, issues: Array<IPawnIssue>): Array<string> {
   const { scope } = textdraw;
   const properties = toProperties(textdraw, options);
+  const verbatim = findOption(options.verbatim, textdraw.id) ?? {};
   const write = (parameter: IPawnParameter): string => writeArgument(textdraw, parameter, options, issues);
   const created = CREATE_PARAMETERS.map(write).join(", ");
   const create = scope === EScope.PLAYER
     ? `${handle} = CreatePlayerTextDraw(${PLAYER}, ${created});`
     : `${handle} = TextDrawCreate(${created});`;
   const inexact = [...CREATE_PARAMETERS, ...properties.flatMap(property => SETTER_PARAMETERS[property])]
-    .filter(parameter => parameter.type === EPawnType.FLOAT && !isDefined(options.verbatim[textdraw.id]?.[parameter.argument]))
+    .filter(parameter => parameter.type === EPawnType.FLOAT && !isDefined(verbatim[parameter.argument]))
     .filter(parameter => !isExact(Number(ARGUMENT_VALUES[parameter.argument](textdraw)), options))
     .map(parameter => parameter.argument);
 
