@@ -1,6 +1,10 @@
 import type { JSX } from "react";
 
+import { openCanvasMenu } from "../../../core/tool/menu.helper.ts";
 import { useCanvas } from "../../../hooks/canvas.hook.ts";
+import { useToolStore } from "../../../state/tool.state.ts";
+import { ContextMenu, ContextMenuTrigger } from "../../ui/context-menu.tsx";
+import CanvasMenu from "../canvas-menu/CanvasMenu.tsx";
 import StageNotice from "../stage-notice/StageNotice.tsx";
 
 
@@ -12,6 +16,7 @@ import StageNotice from "../stage-notice/StageNotice.tsx";
  * and the wheel, the pointer and the keys move the view without a component rendering.
  * It takes every gesture of a finger for itself, so that none scrolls or zooms the page.
  * The Tab key reaches it, so that the arrow keys move what is selected without a pointer.
+ * A right click opens its menu, which is about the TextDraw it is on, or about the place where there is none.
  * Beside it, over its top, stands what the stage has to say once: that it shows the document in outline, and why.
  * That is no part of the canvas, so that a click on it is not a click on the canvas.
  *
@@ -22,12 +27,22 @@ function Stage(): JSX.Element {
 
   return (
     <div className="@container relative flex min-w-0 flex-1">
-      <main
-        ref={ref}
-        aria-label="Canvas"
-        tabIndex={0}
-        className="relative min-w-0 flex-1 touch-none overflow-hidden bg-stage outline-none focus-visible:after:pointer-events-none focus-visible:after:absolute focus-visible:after:inset-0 focus-visible:after:border focus-visible:after:border-ring"
-      />
+      <ContextMenu onOpenChange={open => !open && useToolStore.getState().openMenu(null)}>
+        <ContextMenuTrigger
+          render={(
+            <main
+              ref={ref}
+              aria-label="Canvas"
+              tabIndex={0}
+              onContextMenuCapture={event => openCanvasMenu(event.currentTarget, event.nativeEvent)}
+              className="relative min-w-0 flex-1 touch-none overflow-hidden bg-stage outline-none focus-visible:after:pointer-events-none focus-visible:after:absolute focus-visible:after:inset-0 focus-visible:after:border focus-visible:after:border-ring"
+            />
+          )}
+        />
+
+        <CanvasMenu />
+      </ContextMenu>
+
       <StageNotice />
     </div>
   );

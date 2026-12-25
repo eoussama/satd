@@ -1,6 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { useToolStore } from "../../../state/tool.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import Stage from "./Stage.tsx";
@@ -38,6 +39,25 @@ describe("the stage", () => {
 
     expect(screen.getByRole("main").className).toContain("overflow-hidden");
     expect(screen.getByRole("main").className).toContain("touch-none");
+  });
+
+  it("should be reached by the Tab key, under a name", () => {
+    render(<TooltipProvider><Stage /></TooltipProvider>);
+
+    expect(screen.getByRole("main", { name: "Canvas" }).tabIndex).toBe(0);
+  });
+
+  it("should open its menu on a right click, and forget where once it is closed", async () => {
+    render(<TooltipProvider><Stage /></TooltipProvider>);
+    fireEvent.contextMenu(screen.getByRole("main"), { clientX: 40, clientY: 50, button: 2 });
+
+    expect(screen.getByRole("menuitem", { name: /^Paste/ })).toBeDefined();
+    expect(useToolStore.getState().menu).toEqual({ x: 40, y: 50 });
+
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+
+    expect(useToolStore.getState().menu).toBeNull();
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
   });
 
   it("should be panned by the wheel", () => {

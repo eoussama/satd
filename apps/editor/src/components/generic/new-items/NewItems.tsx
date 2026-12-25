@@ -1,0 +1,39 @@
+import type { JSX } from "react";
+
+import { ECommand } from "../../../core/enums/command.enum.ts";
+import { ETextDrawKind } from "../../../core/enums/textdraw-kind.enum.ts";
+import CommandMenuItem from "../command-menu-item/CommandMenuItem.tsx";
+import KindIcon from "../kind-icon/KindIcon.tsx";
+
+
+
+/**
+ * @description
+ * The items of a menu that add a TextDraw of each kind to the document: text, a box, a sprite and a model preview.
+ * They are the ones of the New menu, and of the menu of the canvas, which has them put where it was opened.
+ *
+ * @returns The rendered items
+ */
+function NewItems(): JSX.Element {
+  return (
+    <>
+      <CommandMenuItem command={ECommand.NEW_TEXTDRAW} label="Text">
+        <KindIcon kind={ETextDrawKind.TEXT} />
+      </CommandMenuItem>
+
+      <CommandMenuItem command={ECommand.NEW_BOX} label="Box">
+        <KindIcon kind={ETextDrawKind.BOX} />
+      </CommandMenuItem>
+
+      <CommandMenuItem command={ECommand.NEW_SPRITE} label="Sprite">
+        <KindIcon kind={ETextDrawKind.SPRITE} />
+      </CommandMenuItem>
+
+      <CommandMenuItem command={ECommand.NEW_PREVIEW} label="Model preview">
+        <KindIcon kind={ETextDrawKind.PREVIEW} />
+      </CommandMenuItem>
+    </>
+  );
+}
+
+export default NewItems;

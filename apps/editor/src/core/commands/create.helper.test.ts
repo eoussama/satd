@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
+import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
@@ -78,6 +79,14 @@ describe("adding a TextDraw of a kind", () => {
     // The rulers leave 800 by 600 of the stage, whose middle shows (1210, 2160) of a world where a unit is a pixel.
     expect(bounds.x + bounds.width / 2).toBe(1210);
     expect(Math.abs(bounds.y + bounds.height / 2 - 2160)).toBeLessThanOrEqual(0.5);
+  });
+
+  it("should put it where the menu of the canvas was opened", () => {
+    useViewStore.setState({ screen: { width: 640, height: 448 }, camera: { x: 100, y: 0, zoom: 2 } });
+    useToolStore.getState().openMenu({ x: 200, y: 300 });
+    addNewTextDraw(ETextDrawKind.SPRITE);
+
+    expect(textdraws()[0]?.position).toEqual({ x: 168, y: 118 });
   });
 
   it("should not put it right on the last one, whatever kind that is", () => {

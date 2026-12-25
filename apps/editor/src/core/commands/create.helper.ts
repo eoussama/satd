@@ -3,8 +3,10 @@ import type { ITextDraw, IVector2 } from "@satd/model";
 import type { TTextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import type { IScreenLayout } from "../types/layout.type.ts";
 
+import { screenToWorld } from "@satd/viewport";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
+import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { KINDS } from "../consts/kind.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
@@ -14,7 +16,7 @@ import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
 import { createNewTextDraw, moveTextDraw } from "../textdraw/textdraw.helper.ts";
 import { createId } from "../utils/id.ts";
 import { getCanvasCenter } from "../view/camera.helper.ts";
-import { worldToCanvasRect } from "../view/units.helper.ts";
+import { worldToCanvas, worldToCanvasRect } from "../view/units.helper.ts";
 
 
 
@@ -35,6 +37,7 @@ function getMiddle(textdraw: ITextDraw, layout: IScreenLayout): IVector2 {
 /**
  * @description
  * Add a TextDraw of a kind to the document, in the middle of what the camera shows, as one step, and select it.
+ * One that is added from the menu of the canvas goes where the menu was opened.
  * It never lies right on one that is there: each that is added without looking elsewhere is a little down and to the right.
  * It is made for whom the settings have new TextDraws made for: the server, or each player.
  * This is what each command that creates a TextDraw does, with its own kind.
@@ -44,7 +47,8 @@ function getMiddle(textdraw: ITextDraw, layout: IScreenLayout): IVector2 {
 export function addNewTextDraw(kind: TTextDrawKind): void {
   const { change } = useDocumentStore.getState();
   const { camera, stage, screen, options } = useViewStore.getState();
-  const center = getCanvasCenter(camera, stage, screen, options);
+  const { menu } = useToolStore.getState();
+  const center = menu === null ? getCanvasCenter(camera, stage, screen, options) : worldToCanvas(screenToWorld(camera, menu), screen);
   const { scope } = useSettingsStore.getState().settings.editor;
   const id = createId();
 
