@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { runCommand } from "../../../core/commands/command.helper.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
+import { useDialogStore } from "../../../state/dialog.state.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
@@ -147,6 +148,15 @@ describe("the top bar", () => {
       "Zoom menu",
       "Toggle layers panel",
       "Toggle properties panel",
+      "Settings",
     ]);
+  });
+
+  it("should open the settings from the button at its end", () => {
+    render(<TopBar />);
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+
+    expect(useDialogStore.getState().settings).toBe(true);
+    expect(screen.getByRole("button", { name: "Settings" }).getAttribute("aria-pressed")).toBe("true");
   });
 });

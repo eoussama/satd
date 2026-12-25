@@ -1,12 +1,18 @@
 import type { JSX } from "react";
 
+import { TOAST_LIMIT } from "../../../core/consts/toast.const.ts";
+import { toastManager } from "../../../core/toast/toast.helper.ts";
 import { useIssues } from "../../../hooks/issues.hook.ts";
 import { useShortcuts } from "../../../hooks/shortcuts.hook.ts";
+import SettingsDialog from "../../settings/settings-dialog/SettingsDialog.tsx";
+import { ToastProvider } from "../../ui/toast.tsx";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import LayersPanel from "../layers-panel/LayersPanel.tsx";
 import PropertiesPanel from "../properties-panel/PropertiesPanel.tsx";
+import QuestionDialog from "../question-dialog/QuestionDialog.tsx";
 import Stage from "../stage/Stage.tsx";
 import StatusBar from "../status-bar/StatusBar.tsx";
+import Toaster from "../toaster/Toaster.tsx";
 import TopBar from "../top-bar/TopBar.tsx";
 
 
@@ -15,6 +21,8 @@ import TopBar from "../top-bar/TopBar.tsx";
  * @description
  * The editor's frame: the top bar, the stage between the layers panel and the properties panel, and the status bar.
  * It fills the window, and is where key presses become commands and where the document is validated.
+ * Over the frame stand what the editor shows over itself: the settings dialog, the question it asks before doing something,
+ * and the toasts that say what just happened.
  *
  * @returns The rendered editor
  */
@@ -24,17 +32,23 @@ function App(): JSX.Element {
 
   return (
     <TooltipProvider delay={500}>
-      <div className="flex h-full flex-col">
-        <TopBar />
+      <ToastProvider toastManager={toastManager} limit={TOAST_LIMIT}>
+        <div className="flex h-full flex-col">
+          <TopBar />
 
-        <div className="flex min-h-0 flex-1">
-          <LayersPanel />
-          <Stage />
-          <PropertiesPanel />
+          <div className="flex min-h-0 flex-1">
+            <LayersPanel />
+            <Stage />
+            <PropertiesPanel />
+          </div>
+
+          <StatusBar />
         </div>
 
-        <StatusBar />
-      </div>
+        <SettingsDialog />
+        <QuestionDialog />
+        <Toaster />
+      </ToastProvider>
     </TooltipProvider>
   );
 }
