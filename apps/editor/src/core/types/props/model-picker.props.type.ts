@@ -22,6 +22,12 @@ export interface IModelPickerProps {
 
   /**
    * @description
+   * What tells the shelves there are to pick from, all of them unless given
+   */
+  shelves?: ReadonlyArray<string>;
+
+  /**
+   * @description
    * Called with the number of the model that is picked
    *
    * @param model - The number of the model

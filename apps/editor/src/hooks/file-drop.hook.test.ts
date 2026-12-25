@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { takeGameDrop } from "../core/game/game.helper.ts";
 import { createProject, serializeProject } from "../core/project/project.helper.ts";
+import { useDialogStore } from "../state/dialog.state.ts";
 import { useDocumentStore } from "../state/document.state.ts";
 import { createDrop } from "../test/folder.ts";
 import { useFileDrop } from "./file-drop.hook.ts";
@@ -104,6 +105,18 @@ describe("useFileDrop", () => {
     drag("drop", [new File(["x"], "fonts.txd")]);
 
     expect(takeGameDrop).toHaveBeenCalledOnce();
+  });
+
+  it("should take nothing while the custom models are open, whose form takes files, and still keep the browser from opening one", () => {
+    vi.mocked(takeGameDrop).mockClear();
+    useDialogStore.getState().openCustoms();
+
+    const { result } = renderHook(() => useFileDrop());
+
+    drag("dragenter", [new File(["x"], "chair.txd")]);
+    expect(result.current).toBe(false);
+    expect(drag("drop", [new File(["x"], "chair.txd")])).toBe(true);
+    expect(takeGameDrop).not.toHaveBeenCalled();
   });
 
   it("should stop listening once the editor is gone", () => {

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { takeGameDrop } from "../core/game/game.helper.ts";
 import { isGameDrop } from "../core/game/listing.helper.ts";
 import { openDroppedProject } from "../core/project/session.helper.ts";
+import { useDialogStore } from "../state/dialog.state.ts";
 
 
 
@@ -23,6 +24,7 @@ function dragsFile(event: DragEvent): boolean {
  * A project file is opened. A folder is taken for the game's, and so is a file with the extension of one the editor
  * reads of the game: it is read as the game's files are, in the worker.
  * A file dropped on a page is otherwise opened by the browser in place of the page, which would leave the editor.
+ * While the custom models of the project are open a file is dropped on their form, and nothing is taken here.
  * What is dragged and is no file is left alone: a text dragged into a field still lands in it.
  * It is used once, at the top of the editor.
  *
@@ -45,7 +47,7 @@ export function useFileDrop(): boolean {
       if (dragsFile(event)) {
         event.preventDefault();
         depth++;
-        setDragging(true);
+        setDragging(!useDialogStore.getState().customs);
       }
     };
 
@@ -70,7 +72,7 @@ export function useFileDrop(): boolean {
     const onLeave = (event: DragEvent): void => {
       if (dragsFile(event)) {
         depth = Math.max(0, depth - 1);
-        setDragging(depth > 0);
+        setDragging(depth > 0 && !useDialogStore.getState().customs);
       }
     };
 
@@ -85,6 +87,11 @@ export function useFileDrop(): boolean {
         event.preventDefault();
         depth = 0;
         setDragging(false);
+        // While the custom models are open a file is for them, and lands where they say it does or nowhere.
+        if (useDialogStore.getState().customs) {
+          return;
+        }
+
         // What was dropped is only there to be asked about while the drop is being told of.
         void (isGameDrop(event.dataTransfer) ? takeGameDrop(event.dataTransfer) : openDroppedProject(event.dataTransfer));
       }

@@ -3,9 +3,10 @@ import type { ChangeEvent, JSX, KeyboardEvent } from "react";
 
 import type { IModelBrowserProps } from "../../../core/types/props/model-browser.props.type.ts";
 
-import { Search, X } from "lucide-react";
+import { Boxes, Search, X } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { NUMBER_FIELDS } from "../../../core/consts/fields.const.ts";
+import { toCustomModels } from "../../../core/custom/entry.helper.ts";
 import { EArchiveReach } from "../../../core/enums/archive-reach.enum.ts";
 import { requestModelNames } from "../../../core/model/name.helper.ts";
 import { buildShelves, findShelf, searchShelves } from "../../../core/model/shelf.helper.ts";
@@ -13,6 +14,7 @@ import { toModelNumber } from "../../../core/preview/command.helper.ts";
 import { isMixed } from "../../../core/properties/mixed.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
 import { reveal } from "../../../core/utils/reveal.ts";
+import { useCustomStore } from "../../../state/custom.state.ts";
 import { useGameStore } from "../../../state/game.state.ts";
 import { useModelStore } from "../../../state/model.state.ts";
 import { Button } from "../../ui/button.tsx";
@@ -58,6 +60,7 @@ function readNumber(query: string): TNullable<number> {
  *   The other shelves say how many of theirs were found, and narrow it down. Enter picks the first one.
  * - A number no shelf has can be picked by itself: the game may have a model there that nothing names.
  * - Everything the user's game has beside what people have names for is on a shelf of its own once the game was asked for it.
+ * - The custom models of the project have a shelf of their own, and a button leads to where they are added.
  * - While the archives of the game are out of reach it is said why a model has no picture, with the way to bring them back.
  *
  * Escape clears what was typed before it closes anything.
@@ -66,11 +69,12 @@ function readNumber(query: string): TNullable<number> {
  * @returns The rendered browser
  */
 function ModelBrowser(props: IModelBrowserProps): JSX.Element {
-  const { value, onPick } = props;
+  const { value, shelves: only, onPick, onCustoms } = props;
   const inputRef = useRef<HTMLInputElement>(null);
   const names = useModelStore(state => state.names);
   const reach = useGameStore(state => state.game?.archives ?? null);
-  const shelves = useMemo(() => buildShelves(names), [names]);
+  const customs = useCustomStore(state => state.customs);
+  const shelves = useMemo(() => buildShelves(names, toCustomModels(customs), only), [names, customs, only]);
   const [typed, setTyped] = useState("");
   const [chosen, setChosen] = useState<TNullable<string>>(() => isMixed(value) ? null : findShelf(shelves, toModelNumber(value)));
   const [narrowed, setNarrowed] = useState<TNullable<string>>(null);
@@ -203,6 +207,13 @@ function ModelBrowser(props: IModelBrowserProps): JSX.Element {
               <span className="shrink-0 text-muted-foreground tabular-nums">{formatCount(shelf.models.length)}</span>
             </button>
           ))}
+
+          {onCustoms !== undefined && (
+            <Button variant="outline" size="sm" className="mt-1.5 w-full shrink-0" onClick={onCustoms}>
+              <Boxes className="size-3.5" />
+              Custom models
+            </Button>
+          )}
         </nav>
 
         {active === undefined

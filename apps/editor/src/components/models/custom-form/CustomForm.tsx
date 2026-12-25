@@ -1,0 +1,254 @@
+import type { TNullable } from "@eoussama/core";
+import type { ChangeEvent, DragEvent, FormEvent, JSX } from "react";
+
+import type { ICustomFormProps } from "../../../core/types/props/custom-form.props.type.ts";
+
+import { CUSTOM_OBJECT_MODELS, CUSTOM_SKIN_MODELS } from "@satd/game";
+import { FileCheck, FileUp } from "lucide-react";
+import { useId, useRef, useState } from "react";
+import { BASE_SHELVES, FIRST_BASES } from "../../../core/consts/shelf.const.ts";
+import { addCustom } from "../../../core/custom/custom.helper.ts";
+import { proposeNumber } from "../../../core/custom/entry.helper.ts";
+import { NO_FILES, sortFiles } from "../../../core/custom/given.helper.ts";
+import { formatBytes } from "../../../core/game/format.helper.ts";
+import { isCustomSkinNumber } from "../../../core/model/number.helper.ts";
+import { clampNumber } from "../../../core/properties/number.helper.ts";
+import { cn } from "../../../core/utils/cn.ts";
+import { useCustomStore } from "../../../state/custom.state.ts";
+import NumberField from "../../generic/number-field/NumberField.tsx";
+import { Button } from "../../ui/button.tsx";
+import { ToggleGroup, ToggleGroupItem } from "../../ui/toggle-group.tsx";
+import ModelPicker from "../model-picker/ModelPicker.tsx";
+
+
+
+/**
+ * @description
+ * What a custom model can be, as the two buttons that choose it tell it
+ */
+const KINDS = { skin: "skin", object: "object" } as const;
+
+/**
+ * @description
+ * The form a custom model is given to the project with: whether it is a skin or an object, its number, the model it is based on,
+ * and its two files, which are chosen or dropped together or one by one. What is wrong with a file or a number
+ * is said in place, and nothing is taken in until all of it is right.
+ * For a model the project knows already it asks for the files alone, with what else is known filled in.
+ *
+ * @param props - The custom form props
+ * @returns The rendered form
+ */
+function CustomForm(props: ICustomFormProps): JSX.Element {
+  const { entry, onDone } = props;
+  const customs = useCustomStore(state => state.customs);
+  const [isSkin, setIsSkin] = useState(() => entry !== null && isCustomSkinNumber(entry.model));
+  const [model, setModel] = useState(() => entry?.model ?? proposeNumber(false, customs));
+  const [base, setBase] = useState(entry?.base ?? FIRST_BASES.object);
+  const [given, setGiven] = useState(NO_FILES);
+  const [problems, setProblems] = useState<ReadonlyArray<string>>([]);
+  const [isTaking, setIsTaking] = useState(false);
+  const [isOver, setIsOver] = useState(false);
+  const originRef = useRef(0);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const id = useId();
+  const [min, max] = isSkin ? CUSTOM_SKIN_MODELS : CUSTOM_OBJECT_MODELS;
+  const isReplacing = entry === null && customs.some(custom => custom.model === model);
+
+  /**
+   * @description
+   * Make the model a skin or an object, with a number of its kind and a base it can be made from
+   *
+   * @param pressed - The kinds that are pressed after the click, which is none when the pressed one is clicked
+   */
+  const onKind = (pressed: ReadonlyArray<string>): void => {
+    const [kind] = pressed;
+
+    if (kind !== undefined) {
+      const skin = kind === KINDS.skin;
+
+      setIsSkin(skin);
+      setModel(proposeNumber(skin, customs));
+      setBase(FIRST_BASES[skin ? KINDS.skin : KINDS.object]);
+      setProblems([]);
+    }
+  };
+
+  /**
+   * @description
+   * Take files the user chose or dropped, each for what its extension says it is
+   *
+   * @param files - The files
+   */
+  const take = (files: Iterable<File>): void => {
+    const [next, refused] = sortFiles(given, files);
+
+    setGiven(next);
+    setProblems(refused === null ? [] : [refused]);
+  };
+
+  /**
+   * @description
+   * Take the files that are dropped on the form, and keep the window from taking them for a sprite library of the game
+   *
+   * @param event - The drop
+   */
+  const onDrop = (event: DragEvent): void => {
+    event.preventDefault();
+    setIsOver(false);
+    take(event.dataTransfer.files);
+  };
+
+  /**
+   * @description
+   * Give the model to the project, or say what is wrong
+   *
+   * @param event - The form being sent
+   */
+  const onSubmit = (event: FormEvent): void => {
+    const { shape, textures } = given;
+
+    event.preventDefault();
+
+    if (shape === null || textures === null) {
+      return;
+    }
+
+    setIsTaking(true);
+    void addCustom({ model, base }, shape, textures).then(([taken, wrong]) => {
+      setIsTaking(false);
+      setProblems(wrong);
+
+      if (taken) {
+        setGiven(NO_FILES);
+        setModel(proposeNumber(isSkin, useCustomStore.getState().customs));
+
+        if (wrong.length === 0) {
+          onDone();
+        }
+      }
+    });
+  };
+
+  /**
+   * @description
+   * Show one of the two files, or that it is still to be given
+   *
+   * @param title - What the file is
+   * @param extension - Its extension
+   * @param file - The file, or null while it was not given
+   * @returns The rendered line
+   */
+  const slot = (title: string, extension: string, file: TNullable<File>): JSX.Element => (
+    <span className="flex min-w-0 items-center gap-2">
+      <FileCheck aria-hidden className={cn("size-3.5 shrink-0", file === null ? "text-muted-foreground opacity-40" : "text-primary")} />
+      <span className="shrink-0">{title}</span>
+      <span className="truncate text-muted-foreground">{file === null ? extension : `${file.name}, ${formatBytes(file.size)}`}</span>
+    </span>
+  );
+
+  return (
+    <form aria-labelledby={`${id}-title`} className="flex flex-col gap-3 text-xs" onSubmit={onSubmit}>
+      <h3 id={`${id}-title`} className="text-xs font-semibold">{entry === null ? "Add a model" : `Give the files of model ${entry.model}`}</h3>
+
+      <div className="grid grid-cols-[5.5rem_minmax(0,1fr)_5.5rem_minmax(0,1fr)] items-center gap-x-2 gap-y-2">
+        <span className="text-muted-foreground">Kind</span>
+        <ToggleGroup aria-label="Kind" className="w-full" disabled={entry !== null} value={[isSkin ? KINDS.skin : KINDS.object]} onValueChange={onKind}>
+          <ToggleGroupItem value={KINDS.object}>Object</ToggleGroupItem>
+          <ToggleGroupItem value={KINDS.skin}>Skin</ToggleGroupItem>
+        </ToggleGroup>
+
+        <span className="pl-2 text-muted-foreground">Number</span>
+        {entry === null
+          ? (
+              <NumberField
+                label="ID"
+                title="Number"
+                hint={isSkin ? "The new id of AddCharModel: from 20001 to 30000" : "The new id of AddSimpleModel: from -1000 down to -30000"}
+                value={model}
+                step={1}
+                min={min}
+                max={max}
+                integer
+                onSet={setModel}
+                onStep={delta => setModel(clampNumber(model + delta, { min, max, integer: true }))}
+                onScrubStart={() => {
+                  originRef.current = model;
+                }}
+                onScrub={delta => setModel(clampNumber(originRef.current + delta, { min, max, integer: true }))}
+                onScrubEnd={keep => keep || setModel(originRef.current)}
+              />
+            )
+          : <span className="tabular-nums">{entry.model}</span>}
+
+        <span className="text-muted-foreground">Based on</span>
+        <ModelPicker title={isSkin ? "Pick the skin it is based on" : "Pick the object it is based on"} value={base} shelves={BASE_SHELVES[isSkin ? KINDS.skin : KINDS.object]} onPick={setBase} />
+
+        <span className="pl-2 text-muted-foreground">Base number</span>
+        <NumberField
+          label="ID"
+          title="Base number"
+          hint="The base id the script declares the model with. The client takes the animations of a skin from it, and the size of an object that brings no collision."
+          value={base}
+          step={1}
+          min={0}
+          max={19999}
+          integer
+          onSet={setBase}
+          onStep={delta => setBase(clampNumber(base + delta, { min: 0, max: 19999, integer: true }))}
+          onScrubStart={() => {
+            originRef.current = base;
+          }}
+          onScrub={delta => setBase(clampNumber(originRef.current + delta, { min: 0, max: 19999, integer: true }))}
+          onScrubEnd={keep => keep || setBase(originRef.current)}
+        />
+      </div>
+
+      <div
+        data-slot="custom-drop"
+        data-over={isOver ? "" : undefined}
+        className="flex items-center gap-3 rounded-md border border-dashed border-input bg-stage p-3 data-over:border-primary"
+        onDragOver={(event) => {
+          event.preventDefault();
+          setIsOver(true);
+        }}
+        onDragLeave={() => setIsOver(false)}
+        onDrop={onDrop}
+      >
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          {slot("Model", ".dff", given.shape)}
+          {slot("Textures", ".txd", given.textures)}
+        </div>
+
+        <input
+          ref={inputRef}
+          type="file"
+          multiple
+          accept=".dff,.txd"
+          aria-label="The model file and the texture dictionary"
+          className="sr-only"
+          tabIndex={-1}
+          onChange={(event: ChangeEvent<HTMLInputElement>) => {
+            take(event.target.files ?? []);
+            // The same files can be chosen again after something was wrong with them.
+            event.target.value = "";
+          }}
+        />
+
+        <Button variant="outline" size="sm" onClick={() => inputRef.current?.click()}>
+          <FileUp className="size-3.5" />
+          Choose files
+        </Button>
+      </div>
+
+      {problems.length > 0 && <div role="alert" className="flex flex-col gap-1 text-pretty text-destructive">{problems.map(problem => <p key={problem}>{problem}</p>)}</div>}
+      {isReplacing && <p className="text-pretty text-warning">{`The project has a model ${model} already, which this one takes the place of.`}</p>}
+
+      <div className="flex justify-end gap-2">
+        {entry !== null && <Button variant="ghost" size="sm" onClick={onDone}>Cancel</Button>}
+        <Button type="submit" size="sm" disabled={given.shape === null || given.textures === null || isTaking}>{entry === null ? "Add model" : "Give files"}</Button>
+      </div>
+    </form>
+  );
+}
+
+export default CustomForm;

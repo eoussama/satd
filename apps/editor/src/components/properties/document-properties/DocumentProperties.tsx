@@ -13,9 +13,12 @@ import { EViewOption } from "../../../core/enums/view-option.enum.ts";
 import { cn } from "../../../core/utils/cn.ts";
 import { getScreenShape } from "../../../core/view/screen.helper.ts";
 import { useScreenLayout } from "../../../hooks/screen-layout.hook.ts";
+import { useCustomStore } from "../../../state/custom.state.ts";
+import { useDialogStore } from "../../../state/dialog.state.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
 import NumberField from "../../generic/number-field/NumberField.tsx";
+import { Button } from "../../ui/button.tsx";
 import { Input } from "../../ui/input.tsx";
 import { Switch } from "../../ui/switch.tsx";
 import BackgroundProperty from "../background-property/BackgroundProperty.tsx";
@@ -32,6 +35,7 @@ import PropertySection from "../property-section/PropertySection.tsx";
  *   A count over its limit is shown as an error. Then how many of the game's 200 texture slots the screen takes,
  *   which is what the layout knows and the document alone does not: one for each sprite and each model preview
  *   that is shown and holds one. Pictures the game has no slot left for are counted beside it, as an error.
+ *   Last come the custom models of the server the project is for, with the way to add one.
  * - Screen: the resolution the game's screen is laid out at, in pixels, and its shape. The view fits the screen again when it changes.
  *   And what the screen shows behind the TextDraws: black, a color, a checkerboard, or a picture of the user's own.
  * - View: the grid and how large it is, the rulers, and snapping.
@@ -49,6 +53,7 @@ function DocumentProperties(): JSX.Element {
   const draftRef = useRef<TNullable<string>>(null);
   const originRef = useRef<ISize>(screen);
   const { slots, slotless } = useScreenLayout();
+  const customs = useCustomStore(state => state.customs.length);
   const players = textdraws.filter(textdraw => textdraw.scope === EScope.PLAYER).length;
   const counts = [
     [SCOPE_TITLES[EScope.GLOBAL], textdraws.length - players, SCOPE_LIMITS[EScope.GLOBAL]],
@@ -143,6 +148,11 @@ function DocumentProperties(): JSX.Element {
           <span className={cn("text-xs tabular-nums", slotless.size > 0 && "text-destructive")}>
             {slotless.size > 0 ? `${slots} / ${MAX_TEXTURES}, ${slotless.size} left out` : `${slots} / ${MAX_TEXTURES}`}
           </span>
+        </PropertyRow>
+
+        <PropertyRow label="Models">
+          <span className="flex-1 text-xs tabular-nums">{`${customs} custom`}</span>
+          <Button variant="outline" size="sm" aria-label="Manage custom models" onClick={() => useDialogStore.getState().openCustoms()}>Manage</Button>
         </PropertyRow>
       </PropertySection>
 

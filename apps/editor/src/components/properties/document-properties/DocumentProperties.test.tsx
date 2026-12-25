@@ -3,8 +3,11 @@ import { createTextDraw, EFont, EScope, MAX_TEXTURES } from "@satd/model";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { useCustomStore } from "../../../state/custom.state.ts";
+import { useDialogStore } from "../../../state/dialog.state.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
+import { createCustom } from "../../../test/custom.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import DocumentProperties from "./DocumentProperties.tsx";
 
@@ -121,7 +124,16 @@ describe("the document properties", () => {
       act(() => useDocumentStore.getState().change("Fill", document => ({ ...document, textdraws })));
       settings();
 
-      expect(rows("Document").slice(1)).toEqual(["Global3 / 2048", "Per-player1 / 256", "Texture slots2 / 200"]);
+      expect(rows("Document").slice(1, -1)).toEqual(["Global3 / 2048", "Per-player1 / 256", "Texture slots2 / 200"]);
+    });
+
+    it("should count the custom models of the project, and lead to them", () => {
+      useCustomStore.getState().open([createCustom(-2000), createCustom(20001, 7)]);
+      settings();
+      expect(rows("Document").at(-1)).toBe("Models2 customManage");
+
+      fireEvent.click(screen.getByRole("button", { name: "Manage custom models" }));
+      expect(useDialogStore.getState().customs).toBe(true);
     });
 
     it("should count no slot for a picture that is hidden, which the game is not shown", () => {
@@ -131,7 +143,7 @@ describe("the document properties", () => {
       act(() => useDocumentStore.getState().setHidden(["c"], true));
       settings();
 
-      expect(rows("Document").at(-1)).toBe("Texture slots1 / 200");
+      expect(rows("Document")).toContain("Texture slots1 / 200");
     });
 
     it("should count the pictures the game has no slot left for beside the slots, as an error", () => {

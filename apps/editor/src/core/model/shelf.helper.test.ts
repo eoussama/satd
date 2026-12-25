@@ -3,7 +3,7 @@ import type { ICatalogModel } from "@satd/catalog";
 import { EModelGroup, VEHICLES } from "@satd/catalog";
 import { describe, expect, it } from "vitest";
 
-import { ALL_SHELF, CUSTOM_SHELF } from "../consts/shelf.const.ts";
+import { ALL_SHELF, BASE_SHELVES, CUSTOM_SHELF } from "../consts/shelf.const.ts";
 import { buildShelves, findShelf, searchShelves } from "./shelf.helper.ts";
 
 
@@ -42,6 +42,13 @@ describe("the shelves of the model picker", () => {
 
     expect(shelves[1]).toMatchObject({ id: CUSTOM_SHELF, models: [CUSTOM] });
     expect(shelves[0]?.models.filter(model => model.id === -2000)).toHaveLength(1);
+  });
+
+  it("should be only those that are asked for", () => {
+    const shelves = buildShelves(NAMES, [CUSTOM], BASE_SHELVES.skin);
+
+    expect(shelves.map(shelf => shelf.title)).toEqual(["All models", "Skins"]);
+    expect(shelves[0]?.models).toEqual(shelves[1]?.models);
   });
 
   it("should keep what answers to a search by number and by name, in any order of the words, and leave out the shelves with nothing", () => {

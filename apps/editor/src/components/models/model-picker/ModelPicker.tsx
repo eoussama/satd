@@ -6,6 +6,8 @@ import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { getModelName } from "../../../core/model/name.helper.ts";
 import { isMixed } from "../../../core/properties/mixed.helper.ts";
+import { useCustomStore } from "../../../state/custom.state.ts";
+import { useDialogStore } from "../../../state/dialog.state.ts";
 import { useModelStore } from "../../../state/model.state.ts";
 import { Button } from "../../ui/button.tsx";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "../../ui/dialog.tsx";
@@ -22,12 +24,13 @@ import ModelBrowser from "../model-browser/ModelBrowser.tsx";
  * @returns The rendered button and its dialog
  */
 function ModelPicker(props: IModelPickerProps): JSX.Element {
-  const { value, title = "Pick a model", onPick } = props;
+  const { value, title = "Pick a model", shelves, onPick } = props;
   const [open, setOpen] = useState(false);
   const [opened, setOpened] = useState(0);
 
-  // The names of the game arrive after the button shows.
+  // The names of the game arrive after the button shows, and a custom model can be given a file of another name.
   useModelStore(state => state.names);
+  useCustomStore(state => state.customs);
 
   const name = isMixed(value) ? "Mixed" : getModelName(value) ?? "No name";
 
@@ -59,10 +62,17 @@ function ModelPicker(props: IModelPickerProps): JSX.Element {
         <ModelBrowser
           key={opened}
           value={value}
+          shelves={shelves}
           onPick={(model) => {
             setOpen(false);
             onPick(model);
           }}
+          onCustoms={shelves === undefined
+            ? () => {
+                setOpen(false);
+                useDialogStore.getState().openCustoms();
+              }
+            : undefined}
         />
       </DialogContent>
     </Dialog>

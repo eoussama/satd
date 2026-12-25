@@ -1,9 +1,10 @@
+import type { TNullable } from "@eoussama/core";
 import type { ICatalogModel, TModelGroup } from "@satd/catalog";
 
 import type { IModelShelf } from "../types/model.type.ts";
 
 import { COMPONENTS, EModelGroup, EVehicleCategory, findCatalogModel, NAMED_OBJECTS, SAMP_OBJECTS, searchModels, SKINS, VEHICLES, WEAPONS } from "@satd/catalog";
-import { ALL_SHELF, CUSTOM_SHELF, VEHICLE_TITLES } from "../consts/shelf.const.ts";
+import { ALL_SHELF, CUSTOM_SHELF, MAP_SHELF, VEHICLE_TITLES } from "../consts/shelf.const.ts";
 import { isObjectNumber } from "./number.helper.ts";
 
 
@@ -30,20 +31,15 @@ const CATALOG_SHELVES: ReadonlyArray<IModelShelf> = [
 
 /**
  * @description
- * What a model is to the picker that has no name but the one of its definition
- */
-const MAP_SHELF = "map";
-
-/**
- * @description
  * Put every model there is to pick on its shelf: those people have names for, everything else the definition files
  * of the user's game declare that a preview shows, and the models of the user's own server. A shelf with nothing on it is left out.
  *
  * @param names - What the definition files of the user's game call each model, none while that is not known
  * @param customs - The custom models of the project
+ * @param only - What tells the shelves there are to be, all of them unless given
  * @returns The shelves, the one with every model first
  */
-export function buildShelves(names: ReadonlyMap<number, string>, customs: ReadonlyArray<ICatalogModel> = []): ReadonlyArray<IModelShelf> {
+export function buildShelves(names: ReadonlyMap<number, string>, customs: ReadonlyArray<ICatalogModel> = [], only: TNullable<ReadonlyArray<string>> = null): ReadonlyArray<IModelShelf> {
   const own = new Set(customs.map(model => model.id));
   const group: TModelGroup = EModelGroup.OBJECT;
   const objects = Array.from(names)
@@ -54,7 +50,7 @@ export function buildShelves(names: ReadonlyMap<number, string>, customs: Readon
     { id: CUSTOM_SHELF, title: "Custom models", isPart: false, models: customs },
     ...CATALOG_SHELVES,
     { id: MAP_SHELF, title: "Map objects", isPart: false, models: objects },
-  ].filter(shelf => shelf.models.length > 0);
+  ].filter(shelf => shelf.models.length > 0 && (only === null || only.includes(shelf.id)));
 
   return [{ id: ALL_SHELF, title: "All models", isPart: false, models: shelves.filter(shelf => !shelf.isPart).flatMap(shelf => shelf.models) }, ...shelves];
 }
