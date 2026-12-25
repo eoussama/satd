@@ -146,6 +146,7 @@ const BOXES: ReadonlyArray<readonly [string, Partial<TTextDrawInit>]> = [
   ["a plain box", { ...PLAIN, textSize: { x: 200, y: 0 } }],
   ["a plain box from its right to its left, as other editors write them", { ...PLAIN, position: { x: 200, y: 50 }, textSize: { x: 100, y: 0 } }],
   ["a plain box around its position", { ...PLAIN, position: { x: 320, y: 50 }, alignment: EAlignment.CENTER, textSize: { x: 0, y: 100 } }],
+  ["a plain box with a word whose letters have no width", { ...PLAIN, text: "box", textSize: { x: 200, y: 0 } }],
   ["a plain box of three lines", { ...PLAIN, text: "_~n~_~n~_", letterSize: { x: 0, y: 2 }, textSize: { x: 200, y: 0 } }],
 ];
 
@@ -463,11 +464,13 @@ describe("resizing a TextDraw by its handles", () => {
 
   describe("a plain box", () => {
     it("should be able to be thinner than the pixels the game adds around it, as a line is", () => {
-      const line = drag(make({ ...PLAIN, textSize: { x: 200, y: 0 } }), EHandle.BOTTOM, { x: 0, y: -114.48 });
-      const { height } = getFrameRect(frameOf(line));
+      for (const text of ["_", "box"]) {
+        const line = drag(make({ ...PLAIN, text, textSize: { x: 200, y: 0 } }), EHandle.BOTTOM, { x: 0, y: -114.48 });
+        const { height } = getFrameRect(frameOf(line));
 
-      expect(height).toBeCloseTo(2, 1);
-      expect(line.letterSize.y).toBeLessThan(0);
+        expect(height).toBeCloseTo(2, 1);
+        expect(line.letterSize.y).toBeLessThan(0);
+      }
     });
   });
 

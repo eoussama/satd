@@ -21,8 +21,20 @@ export function isBlankText(text: string): boolean {
 
 /**
  * @description
+ * Check if a text shows nothing to read: it has nothing but blanks, or its letters have no width.
+ * Scripts write a box alone both ways, the second with any word in it and a letter size of 0 across.
+ *
+ * @param textdraw - The text
+ * @returns True if the game draws no letter of it that shows, whatever its text says, false otherwise
+ */
+export function hasNothingToRead(textdraw: ITextDraw): boolean {
+  return textdraw.letterSize.x === 0 || isBlankText(textdraw.text);
+}
+
+/**
+ * @description
  * Tell the kind of a TextDraw, as a scripter thinks of it. The font tells a sprite and a model preview from text,
- * and text is a box when its box is on and it has nothing but blanks to show.
+ * and text is a box when its box is on and it has nothing to read.
  *
  * @param textdraw - The TextDraw
  * @returns Its kind
@@ -36,5 +48,5 @@ export function getTextDrawKind(textdraw: ITextDraw): TTextDrawKind {
     return ETextDrawKind.PREVIEW;
   }
 
-  return textdraw.useBox && isBlankText(textdraw.text) ? ETextDrawKind.BOX : ETextDrawKind.TEXT;
+  return textdraw.useBox && hasNothingToRead(textdraw) ? ETextDrawKind.BOX : ETextDrawKind.TEXT;
 }

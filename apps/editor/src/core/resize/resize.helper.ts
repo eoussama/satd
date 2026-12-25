@@ -9,7 +9,7 @@ import { DEFAULT_TEXTDRAW, EAlignment, isTextFont, toFloat32 } from "@satd/model
 import { HANDLE_SIDES, roundToStep, tidy } from "@satd/snap";
 import { DRAG_TOLERANCE, LETTER_SIZE_HAIR, LETTER_SIZE_HAIRS, LETTER_SIZE_MIN, LETTER_SIZE_STEP, RESIZE_MIN } from "../consts/drag.const.ts";
 import { EResizeForm } from "../enums/resize-form.enum.ts";
-import { isBlankText } from "../textdraw/kind.helper.ts";
+import { hasNothingToRead } from "../textdraw/kind.helper.ts";
 import { holdNeat, toNeat } from "../textdraw/neat.helper.ts";
 import { getUnitSize } from "../view/units.helper.ts";
 import { countLines, measureLetters } from "./letters.helper.ts";
@@ -715,7 +715,7 @@ export function resizeTextDraw(textdraw: ITextDraw, frame: IResizeFrame, change:
   const { keepRatio, fromCenter, caught } = change;
   const sides = HANDLE_SIDES[change.handle];
   const unit = getUnitSize(context.screen);
-  const isBlank = isTextFont(textdraw.font) && isBlankText(textdraw.text);
+  const isBlank = isTextFont(textdraw.font) && textdraw.useBox && hasNothingToRead(textdraw);
 
   // Where everything grows by one factor, it is the factor that is rounded, and what follows from it is not rounded again.
   const isScaled = locksRatio(frame, keepRatio) && !isBlank;

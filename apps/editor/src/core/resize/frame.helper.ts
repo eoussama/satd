@@ -12,7 +12,7 @@ import { DEFAULT_TEXTDRAW, EAlignment, isTextFont } from "@satd/model";
 import { EHandle } from "@satd/snap";
 import { EResizeForm } from "../enums/resize-form.enum.ts";
 import { toRect } from "../textdraw/bounds.helper.ts";
-import { isBlankText } from "../textdraw/kind.helper.ts";
+import { hasNothingToRead } from "../textdraw/kind.helper.ts";
 import { isSameSize } from "../view/screen.helper.ts";
 import { getUnitSize } from "../view/units.helper.ts";
 import { getCopyMargin, layoutLetters, measureLetters } from "./letters.helper.ts";
@@ -116,7 +116,7 @@ function getBoxFrame(textdraw: ITextDraw, text: ITextLayout, box: NonNullable<IT
   const [near, far] = getRoom(textdraw, unit.x);
   const handles = isFlat ? isRight ? [EHandle.RIGHT] : SIDES : isRight ? NOT_LEFT : EVERY;
 
-  if (isBlankText(textdraw.text)) {
+  if (hasNothingToRead(textdraw)) {
     const mirrored = { x: rectangle.right < rectangle.left, y: rectangle.bottom < rectangle.top };
 
     return { form: isRight ? EResizeForm.REACH : EResizeForm.BLANK, rect: toRect(rectangle), margin: NONE, mirrored, handles };
