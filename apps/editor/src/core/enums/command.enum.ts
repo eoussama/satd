@@ -100,6 +100,12 @@ export const ECommand = {
    * Show or hide the rulers
    */
   TOGGLE_RULERS: "view.toggle-rulers",
+
+  /**
+   * @description
+   * Turn snapping on or off
+   */
+  TOGGLE_SNAPPING: "view.toggle-snapping",
 } as const;
 
 export type TCommand = (typeof ECommand)[keyof typeof ECommand];

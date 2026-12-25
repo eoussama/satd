@@ -10,6 +10,7 @@ import { toggleGridCommand } from "../commands/toggle-grid.command.ts";
 import { toggleLayersCommand } from "../commands/toggle-layers.command.ts";
 import { togglePropertiesCommand } from "../commands/toggle-properties.command.ts";
 import { toggleRulersCommand } from "../commands/toggle-rulers.command.ts";
+import { toggleSnappingCommand } from "../commands/toggle-snapping.command.ts";
 import { undoCommand } from "../commands/undo.command.ts";
 import { zoomActualCommand } from "../commands/zoom-actual.command.ts";
 import { zoomFitCommand } from "../commands/zoom-fit.command.ts";
@@ -42,4 +43,5 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   zoomSelectionCommand,
   toggleGridCommand,
   toggleRulersCommand,
+  toggleSnappingCommand,
 ];
