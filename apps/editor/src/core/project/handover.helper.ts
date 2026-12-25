@@ -12,6 +12,8 @@ import { NOTICES_STORAGE_KEY } from "../consts/storage.const.ts";
 import { HOLD_WAIT } from "../consts/window.const.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
 import { EAway } from "../enums/away.enum.ts";
+import { ESaveStatus } from "../enums/save-status.enum.ts";
+import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { EWindowMessage } from "../enums/window-message.enum.ts";
 import { followGame } from "../game/game.helper.ts";
@@ -83,7 +85,7 @@ function hasOnlyHere(): boolean {
  * @param id - The id of the project
  */
 function giveUp(id: string): void {
-  const { id: current, projects, away, leave } = useProjectStore.getState();
+  const { id: current, projects, away, leave, report } = useProjectStore.getState();
   const { closeSettings, closeCustoms, closeDialog, answer } = useDialogStore.getState();
 
   if (id !== current || away !== null) {
@@ -98,6 +100,12 @@ function giveUp(id: string): void {
   closeSettings();
   closeCustoms();
   closeDialog();
+
+  // The status bar goes on saying what is only here, under the question what to do about it.
+  if (isUnkept) {
+    report(ESaveStatus.FAILED, EStorageFailure.ELSEWHERE);
+  }
+
   leave(isUnkept ? EAway.UNKEPT : EAway.TAKEN);
 }
 

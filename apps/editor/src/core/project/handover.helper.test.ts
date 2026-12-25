@@ -21,8 +21,10 @@ import { PROJECT_LOCK_PREFIX, WINDOW_CHANNEL } from "../consts/window.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { EAway } from "../enums/away.enum.ts";
 import { EOutlineReason } from "../enums/outline-reason.enum.ts";
+import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { ESettingsSection } from "../enums/settings-section.enum.ts";
 import { EStorageArea } from "../enums/storage-area.enum.ts";
+import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 import { EWindowMessage } from "../enums/window-message.enum.ts";
 import { followGame } from "../game/game.helper.ts";
 import { closeDatabase } from "../storage/database.helper.ts";
@@ -171,6 +173,7 @@ describe("a window beside others", () => {
       await keepProject();
       locks.holdElsewhere(LOCK, true);
       await vi.waitFor(() => expect(useProjectStore.getState().away).toBe(EAway.UNKEPT));
+      expect(useProjectStore.getState()).toMatchObject({ status: ESaveStatus.FAILED, failure: EStorageFailure.ELSEWHERE });
 
       expect(isLeavingUnsafe()).toBe(true);
 
