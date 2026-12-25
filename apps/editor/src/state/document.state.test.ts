@@ -363,4 +363,70 @@ describe("the document store", () => {
       expect(useDocumentStore.getState().selection).toEqual(["b"]);
     });
   });
+
+  describe("hiding and locking", () => {
+    beforeEach(() => {
+      add("a");
+      add("b");
+    });
+
+    it("should start with nothing hidden and nothing locked", () => {
+      expect(useDocumentStore.getState().hidden.size).toBe(0);
+      expect(useDocumentStore.getState().locked.size).toBe(0);
+    });
+
+    it("should hide TextDraws and show them again", () => {
+      useDocumentStore.getState().setHidden(["a", "b"], true);
+
+      expect([...useDocumentStore.getState().hidden]).toEqual(["a", "b"]);
+
+      useDocumentStore.getState().setHidden(["a"], false);
+
+      expect([...useDocumentStore.getState().hidden]).toEqual(["b"]);
+    });
+
+    it("should lock TextDraws and unlock them", () => {
+      useDocumentStore.getState().setLocked(["b"], true);
+
+      expect([...useDocumentStore.getState().locked]).toEqual(["b"]);
+
+      useDocumentStore.getState().setLocked(["b"], false);
+
+      expect(useDocumentStore.getState().locked.size).toBe(0);
+    });
+
+    it("should be no step of the history, and leave the document and the selection alone", () => {
+      useDocumentStore.getState().select(["a"]);
+
+      const { history, selection } = useDocumentStore.getState();
+
+      useDocumentStore.getState().setHidden(["a"], true);
+      useDocumentStore.getState().setLocked(["a"], true);
+
+      expect(useDocumentStore.getState().history).toBe(history);
+      expect(useDocumentStore.getState().selection).toBe(selection);
+    });
+
+    it("should tell no listener when nothing changes", () => {
+      useDocumentStore.getState().setHidden(["a"], true);
+
+      const listener = vi.fn();
+      const unsubscribe = useDocumentStore.subscribe(listener);
+
+      useDocumentStore.getState().setHidden(["a"], true);
+      useDocumentStore.getState().setLocked(["a"], false);
+      unsubscribe();
+
+      expect(listener).not.toHaveBeenCalled();
+    });
+
+    it("should have a TextDraw hidden again when its deletion is undone", () => {
+      useDocumentStore.getState().setHidden(["a"], true);
+      useDocumentStore.getState().change("Delete", document => removeTextDraws(document, ["a"]));
+      useDocumentStore.getState().undo();
+
+      expect(present().textdraws.map(textdraw => textdraw.id)).toEqual(["a", "b"]);
+      expect(useDocumentStore.getState().hidden.has("a")).toBe(true);
+    });
+  });
 });

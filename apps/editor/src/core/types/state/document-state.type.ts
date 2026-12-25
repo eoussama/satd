@@ -36,6 +36,21 @@ export interface IDocumentState {
 
   /**
    * @description
+   * The ids of the TextDraws that are hidden in the editor: they stay in the document and are exported, and are not drawn on the canvas.
+   * It is kept beside the document, not in it, so hiding is no step of the history.
+   * An id stays here when its TextDraw is deleted, so that the TextDraw is hidden again if the deletion is undone.
+   */
+  hidden: ReadonlySet<string>;
+
+  /**
+   * @description
+   * The ids of the TextDraws that are locked in the editor: the pointer leaves them alone on the canvas.
+   * It is kept beside the document as what is hidden is, and an id stays here the same way.
+   */
+  locked: ReadonlySet<string>;
+
+  /**
+   * @description
    * Change the document, as one step that one undo takes back. This is the one way to change it outside a gesture.
    * A change that returns the document it was given records nothing.
    *
@@ -98,4 +113,22 @@ export interface IDocumentState {
    * @param ids - The ids of the TextDraws to select
    */
   select: (ids: ReadonlyArray<string>) => void;
+
+  /**
+   * @description
+   * Hide TextDraws in the editor, or show them again
+   *
+   * @param ids - The ids of the TextDraws
+   * @param hidden - Whether they are to be hidden
+   */
+  setHidden: (ids: ReadonlyArray<string>, hidden: boolean) => void;
+
+  /**
+   * @description
+   * Lock TextDraws in the editor, or unlock them
+   *
+   * @param ids - The ids of the TextDraws
+   * @param locked - Whether they are to be locked
+   */
+  setLocked: (ids: ReadonlyArray<string>, locked: boolean) => void;
 }

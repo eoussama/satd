@@ -9,6 +9,7 @@ import { createDocument } from "@satd/model";
 import { create } from "zustand";
 import { DEFAULT_DOCUMENT_NAME } from "../core/consts/document.const.ts";
 import { isSameSelection, repairSelection } from "../core/document/selection.helper.ts";
+import { withMembers } from "../core/utils/set.ts";
 
 
 
@@ -46,6 +47,18 @@ export const useDocumentStore = create<IDocumentState>((set, get) => {
      * The ids of the selected TextDraws, in the order they were selected
      */
     selection: [],
+
+    /**
+     * @description
+     * The ids of the TextDraws that are hidden in the editor
+     */
+    hidden: new Set<string>(),
+
+    /**
+     * @description
+     * The ids of the TextDraws that are locked in the editor
+     */
+    locked: new Set<string>(),
 
     /**
      * @description
@@ -129,6 +142,36 @@ export const useDocumentStore = create<IDocumentState>((set, get) => {
 
       if (!isSameSelection(selection, state.selection)) {
         set({ selection });
+      }
+    },
+
+    /**
+     * @description
+     * Hide TextDraws in the editor, or show them again
+     *
+     * @param ids - The ids of the TextDraws
+     * @param hidden - Whether they are to be hidden
+     */
+    setHidden(ids: ReadonlyArray<string>, hidden: boolean): void {
+      const next = withMembers(get().hidden, ids, hidden);
+
+      if (next !== get().hidden) {
+        set({ hidden: next });
+      }
+    },
+
+    /**
+     * @description
+     * Lock TextDraws in the editor, or unlock them
+     *
+     * @param ids - The ids of the TextDraws
+     * @param locked - Whether they are to be locked
+     */
+    setLocked(ids: ReadonlyArray<string>, locked: boolean): void {
+      const next = withMembers(get().locked, ids, locked);
+
+      if (next !== get().locked) {
+        set({ locked: next });
       }
     },
   };
