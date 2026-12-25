@@ -4,6 +4,7 @@ import { canUndo, undoLabel } from "@satd/history";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
+import { settleTyping } from "../sheet/engine.helper.ts";
 
 
 
@@ -20,5 +21,9 @@ export const undoCommand: ICommand = {
   repeats: true,
   isAvailable: () => canUndo(useDocumentStore.getState().history),
   detail: () => undoLabel(useDocumentStore.getState().history),
-  run: () => useDocumentStore.getState().undo(),
+  run: () => {
+    // What was just typed in the text of the document is the last step, though the document may not say it yet.
+    settleTyping();
+    useDocumentStore.getState().undo();
+  },
 };

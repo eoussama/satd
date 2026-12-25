@@ -1,0 +1,655 @@
+import type { TNullable } from "@eoussama/core";
+import type { ISheetChange } from "@satd/dsl";
+import type { IDocument } from "@satd/model";
+
+import type { ISheetReading, ISheetSaid, ISheetTyping, ISheetWritten } from "../types/sheet.type.ts";
+
+import { printSheet } from "@satd/dsl";
+import { ESeverity } from "@satd/model";
+import { useDocumentStore } from "../../state/document.state.ts";
+import { useSettingsStore } from "../../state/settings.state.ts";
+import { useSheetStore } from "../../state/sheet.state.ts";
+import { SHEET_LIVE, SHEET_LONG, SHEET_PAUSE, SHEET_REST, SHEET_SETTLE, SHEET_SLICE, SHEET_STEP } from "../consts/sheet.const.ts";
+import { listIds } from "../document/id.helper.ts";
+import { carryTraces, forgetTraces } from "../document/trace.helper.ts";
+import { EPanel } from "../enums/panel.enum.ts";
+import { findChange, findChanges } from "./diff.helper.ts";
+import { isSaid, toDocument } from "./document.helper.ts";
+import { describeWritten, OUTDATED_NOTE } from "./note.helper.ts";
+import { findPicked } from "./place.helper.ts";
+import { followSheet, readSheet, rereadSheet } from "./reading.helper.ts";
+import { writeSteps } from "./writing.helper.ts";
+
+
+
+/*
+ * How the text and the document stay one thing.
+ *
+ * There is one history, the document's. Each of its documents has a text, and going to a document takes its text along:
+ * so an undo gives both back, whichever of the two the change was made in, and the text of before a drag is the one that was typed.
+ *
+ * - What is typed is read at once and becomes the document, as a step of its history. Letters that follow one another are one step.
+ *   A line that cannot be read says nothing, and the TextDraw keeps what it had (document.helper.ts).
+ * - TextDraws a half-typed text loses stay on the canvas for a moment. When there are fewer of them and more that is wrong,
+ *   as after a brace is deleted or a comment is opened, the document waits until the text has them again or the typing has rested.
+ *   What the user deletes whole leaves nothing wrong behind, and goes at once.
+ * - What changes the document anywhere else is written into the text as soon as the change is over, a slice at a time where it is a lot.
+ *   While a drag goes on it is written several times a second, as long as that takes no more than a slice.
+ * - With the panel closed nothing is written until somebody asks for the text, as keeping the project does.
+ */
+
+/**
+ * @description
+ * The text of a document of the history, and what of it is the user's
+ */
+interface IKeptText {
+
+  /**
+   * @description
+   * The text
+   */
+  readonly source: string;
+
+  /**
+   * @description
+   * The text as the user typed it last, or null when the user typed none of it
+   */
+  readonly typed: TNullable<string>;
+}
+
+/**
+ * @description
+ * A change of the document that is being written into the text
+ */
+interface IJob {
+
+  /**
+   * @description
+   * The document the text is to say
+   */
+  readonly document: IDocument;
+
+  /**
+   * @description
+   * What is left to write
+   */
+  readonly steps: Generator<void, ISheetWritten>;
+}
+
+/**
+ * @description
+ * The letters that make one step of the history
+ */
+interface IBurst {
+
+  /**
+   * @description
+   * What tells the step from the others
+   */
+  readonly count: number;
+
+  /**
+   * @description
+   * What the step was begun under, or null for letters that are typed
+   */
+  readonly key: TNullable<string>;
+
+  /**
+   * @description
+   * When the last of the letters was typed
+   */
+  readonly time: number;
+
+  /**
+   * @description
+   * Where the first of what was typed stands
+   */
+  readonly start: number;
+
+  /**
+   * @description
+   * Where the last of it ends
+   */
+  readonly end: number;
+}
+
+/**
+ * @description
+ * The text of each document of the history, for as long as the history has it
+ */
+const texts = new WeakMap<IDocument, IKeptText>();
+
+/**
+ * @description
+ * What is being written, or null while the text says the document
+ */
+let job: TNullable<IJob> = null;
+
+/**
+ * @description
+ * The wait for the next slice of what is being written, while there is one
+ */
+let slicing: TNullable<ReturnType<typeof setTimeout>> = null;
+
+/**
+ * @description
+ * The wait for a drag to be written while it goes on, while there is one
+ */
+let following: TNullable<ReturnType<typeof setTimeout>> = null;
+
+/**
+ * @description
+ * Whether the drag that goes on changes too much to be written before it ends
+ */
+let isHeavy = false;
+
+/**
+ * @description
+ * The wait for the typing to rest, while something typed is yet to be taken
+ */
+let resting: TNullable<ReturnType<typeof setTimeout>> = null;
+
+/**
+ * @description
+ * How the letters typed last were typed
+ */
+let typing: TNullable<ISheetTyping> = null;
+
+/**
+ * @description
+ * The step of the history that is being typed
+ */
+let burst: IBurst = { count: 0, key: null, time: Number.NEGATIVE_INFINITY, start: 0, end: 0 };
+
+/**
+ * @description
+ * Give up on a wait
+ *
+ * @param timer - The wait, or null when there is none
+ * @returns Null, which is what is left of it
+ */
+function giveUp(timer: TNullable<ReturnType<typeof setTimeout>>): null {
+  if (timer !== null) {
+    clearTimeout(timer);
+  }
+
+  return null;
+}
+
+/**
+ * @description
+ * Check if the panel of the text shows
+ *
+ * @returns True if it is open, false while it is closed
+ */
+function isShown(): boolean {
+  return !useSettingsStore.getState().settings.panels[EPanel.SHEET].collapsed;
+}
+
+/**
+ * @description
+ * Read the document as it is now
+ *
+ * @returns The document
+ */
+function readPresent(): IDocument {
+  return useDocumentStore.getState().history.present.state;
+}
+
+/**
+ * @description
+ * Take a text as the one of the document as it is now
+ *
+ * @param said - What the text says, and the document
+ * @param typed - What it says as the user typed it last, or null
+ * @param note - What the user is to know of what was written into it, nothing unless given
+ */
+function take(said: ISheetSaid, typed: TNullable<ISheetReading>, note: TNullable<string> = null): void {
+  texts.set(said.document, { source: said.reading.source, typed: typed?.source ?? null });
+  useSheetStore.getState().take(said, typed, note);
+}
+
+/**
+ * @description
+ * Begin with the text of the document as it is now: the one the project was kept with, or the document printed.
+ * A text that does not say what the document is, as when another tool wrote the file, is brought to it: the document is what counts.
+ */
+function start(): void {
+  const document = readPresent();
+  const { kept } = useSheetStore.getState();
+
+  if (kept === null) {
+    take({ reading: readSheet(printSheet(document)), document }, null);
+
+    return;
+  }
+
+  const typed = readSheet(kept);
+
+  if (isSaid(typed, document)) {
+    take({ reading: typed, document }, typed);
+
+    return;
+  }
+
+  const written = drain(writeSteps(typed, toDocument(typed, document.name)[0], document, typed));
+
+  // A copy of a project has another name than its text gives it, and nothing is wrong with that.
+  const isCopy = isSaid(typed, { ...document, name: typed.name ?? document.name });
+
+  take({ reading: written.reading, document }, written.typed, isCopy ? null : OUTDATED_NOTE);
+}
+
+/**
+ * @description
+ * Take every step that is left
+ *
+ * @param steps - The steps
+ * @returns What they come to
+ */
+function drain<T>(steps: Generator<void, T>): T {
+  let step = steps.next();
+
+  while (step.done !== true) {
+    step = steps.next();
+  }
+
+  return step.value;
+}
+
+/**
+ * @description
+ * Go to the text a document of the history has
+ *
+ * @param said - What the text says now, and its document
+ * @param document - The document
+ * @param text - Its text
+ */
+function travel(said: ISheetSaid, document: IDocument, text: IKeptText): void {
+  const { typed } = useSheetStore.getState();
+  const reading = followSheet(said.reading, text.source, findChanges(said.reading.source, text.source));
+  const own = text.typed === null || text.typed === text.source ? reading : null;
+
+  take({ reading, document }, text.typed === null ? null : own ?? (typed?.source === text.typed ? typed : followSheet(reading, text.typed, findChanges(text.source, text.typed))));
+}
+
+/**
+ * @description
+ * Bring the text to the document as it is now, for as long as there is time. What is left is gone on with in a moment.
+ *
+ * @param budget - How long it may take, in milliseconds
+ * @returns Whether the text says the document now
+ */
+function follow(budget: number): boolean {
+  const { draft, said, typed } = useSheetStore.getState();
+  const document = readPresent();
+
+  slicing = giveUp(slicing);
+
+  if (said === null) {
+    start();
+
+    return true;
+  }
+
+  if (said.document === document) {
+    job = null;
+
+    return true;
+  }
+
+  const text = draft === null ? texts.get(document) : undefined;
+
+  if (text !== undefined) {
+    job = null;
+    travel(said, document, text);
+
+    return true;
+  }
+
+  if (job?.document !== document) {
+    // What was typed and not taken yet is the text by now. The document went on without it, and is what counts.
+    const own = draft === null ? null : draft.reading ?? readSheet(draft.source);
+    const from = own === null ? said : { reading: own, document: toDocument(own, document.name, said)[0] };
+
+    resting = giveUp(resting);
+    job = { document, steps: writeSteps(from.reading, from.document, document, own ?? typed, new Set(useDocumentStore.getState().selection)) };
+  }
+
+  const deadline = performance.now() + budget;
+  let step = job.steps.next();
+
+  while (step.done !== true && performance.now() < deadline) {
+    step = job.steps.next();
+  }
+
+  if (step.done !== true) {
+    return false;
+  }
+
+  const { reading, typed: own } = step.value;
+
+  job = null;
+  take({ reading, document }, own, describeWritten(step.value, own !== null));
+
+  return true;
+}
+
+/**
+ * @description
+ * Bring the text to the document a slice at a time, so that the canvas never waits for it
+ */
+function followSoon(): void {
+  if (!follow(SHEET_SLICE)) {
+    slicing = setTimeout(followSoon, 0);
+  }
+}
+
+/**
+ * @description
+ * Hear of a change of the document: write it into the text once it is over, and while a drag goes on as often as it is told of.
+ * A drag that changes more than can be written in a slice is written when it ends.
+ */
+function onDocument(): void {
+  const isDragged = useDocumentStore.getState().history.gesture !== null;
+
+  if (!isShown()) {
+    return;
+  }
+
+  if (!isDragged) {
+    following = giveUp(following);
+    isHeavy = false;
+    followSoon();
+
+    return;
+  }
+
+  if (following === null && !isHeavy) {
+    following = setTimeout(() => {
+      following = null;
+      isHeavy = !follow(SHEET_SLICE);
+
+      if (isHeavy) {
+        job = null;
+      }
+    }, SHEET_LIVE);
+  }
+}
+
+/**
+ * @description
+ * Check if a text lost TextDraws to something that is wrong with it, which is what a text that is half typed looks like
+ *
+ * @param before - What the text the document says says
+ * @param after - What the text says as it is typed now
+ * @returns True if it has fewer rules and more errors, false otherwise
+ */
+function isHalfTyped(before: ISheetReading, after: ISheetReading): boolean {
+  const count = (reading: ISheetReading): number => reading.faults.filter(fault => fault.severity === ESeverity.ERROR).length;
+
+  return after.rules.length < before.rules.length && count(after) > count(before);
+}
+
+/**
+ * @description
+ * Make the document what the text says, as a step of its history. The TextDraws of the rules the caret is in are selected with it,
+ * or else what is selected stays so, under the ids it has now. What is new starts shown and unlocked, and what goes by another id
+ * since its name was typed over keeps what the editor keeps beside it.
+ *
+ * @param said - What the text said before, and its document
+ * @param reading - What the text says
+ */
+function apply(said: ISheetSaid, reading: ISheetReading): void {
+  const { change, selection } = useDocumentStore.getState();
+  const [document, pairs] = toDocument(reading, said.document.name, said);
+  const known = listIds(said.document);
+  const renamed = new Map<string, string>();
+  const fresh: Array<string> = [];
+
+  for (const [index, { id }] of document.textdraws.entries()) {
+    const before = said.document.textdraws[pairs[index] ?? -1]?.id;
+
+    if (before !== undefined) {
+      renamed.set(before, id);
+    }
+    else if (!known.has(id)) {
+      fresh.push(id);
+    }
+  }
+
+  const picked = typing === null ? [] : findPicked(reading, typing.from, typing.to);
+
+  resting = giveUp(resting);
+  job = null;
+  forgetTraces(fresh);
+  carryTraces(renamed);
+  take({ reading, document }, reading);
+  change(SHEET_STEP, () => document, `sheet-${burst.count}`, picked.length > 0 ? picked : selection.map(id => renamed.get(id) ?? id));
+}
+
+/**
+ * @description
+ * Take what was typed once the typing has rested. A long text is read then, and may turn out to be half typed.
+ */
+function onRest(): void {
+  const { draft, hold, said } = useSheetStore.getState();
+
+  resting = null;
+
+  if (draft === null || said === null) {
+    return;
+  }
+
+  const reading = draft.reading ?? readSheet(draft.source);
+
+  if (draft.reading === null && isHalfTyped(said.reading, reading)) {
+    hold({ source: draft.source, reading });
+    resting = setTimeout(onRest, SHEET_SETTLE - SHEET_REST);
+  }
+  else {
+    apply(said, reading);
+  }
+}
+
+/**
+ * @description
+ * Tell which step of the history something typed is of: the one before it, when it goes on right there and at once, or a new one
+ *
+ * @param change - What was replaced
+ * @param how - How it was typed
+ */
+function countStep(change: ISheetChange, how: ISheetTyping): void {
+  const now = performance.now();
+  const end = change.start + change.text.length;
+  const isNear = change.start <= burst.end + 1 && change.end >= burst.start - 1;
+  const isSame = how.key === burst.key && (how.key !== null || (how.joins && now - burst.time < SHEET_PAUSE && isNear));
+
+  burst = isSame
+    ? { ...burst, time: now, start: Math.min(burst.start, change.start), end: Math.max(end, burst.end + change.text.length - (change.end - change.start)) }
+    : { count: burst.count + 1, key: how.key, time: how.joins || how.key !== null ? now : Number.NEGATIVE_INFINITY, start: change.start, end };
+}
+
+/**
+ * @description
+ * Take what the user typed in the text. It is read with as little of the text as tells what it means and becomes the document at once.
+ * Where only all of a long text tells it is read once the typing rests, and what a half-typed text lost is let go of later still.
+ *
+ * @param source - The text as it is now
+ * @param change - What was replaced in it
+ * @param how - How it was typed
+ */
+export function typeSheet(source: string, change: ISheetChange, how: ISheetTyping): void {
+  const { draft, hold, said, take: settle, typed } = useSheetStore.getState();
+
+  if (said === null) {
+    return;
+  }
+
+  countStep(change, how);
+  typing = how;
+  resting = giveUp(resting);
+
+  if (source === said.reading.source) {
+    settle(said, typed);
+
+    return;
+  }
+
+  // A text that was not read yet cannot be read on from, but what was typed since the one that was can be all of what changed.
+  const base = draft === null ? said.reading : draft.reading ?? said.reading;
+  const whole = draft?.reading === null ? findChange(base.source, source) ?? change : change;
+  const reading = rereadSheet(base, source, whole) ?? (source.length <= SHEET_LONG ? readSheet(source) : null);
+
+  if (reading !== null && !isHalfTyped(said.reading, reading)) {
+    apply(said, reading);
+
+    return;
+  }
+
+  hold({ source, reading });
+  resting = setTimeout(onRest, reading === null ? SHEET_REST : SHEET_SETTLE);
+}
+
+/**
+ * @description
+ * Select the TextDraws of the rules a caret or a selection of the text is in. Outside of every rule what is selected stays so.
+ *
+ * @param from - Where the selection starts, which is where it ends for a caret
+ * @param to - Where it ends
+ */
+export function pickFromSheet(from: number, to: number): void {
+  const { draft, said } = useSheetStore.getState();
+  const picked = draft !== null || said === null ? [] : findPicked(said.reading, from, to);
+
+  if (picked.length > 0) {
+    useDocumentStore.getState().select(picked);
+  }
+}
+
+/**
+ * @description
+ * Have the text and the document say the same now: take what was typed, or write what is left to write
+ *
+ * @param typed - Whether what was typed and still waits is taken too. It is left to wait where a half-typed line is not to be cut short.
+ */
+export function settleSheet(typed: boolean = true): void {
+  const { draft, said } = useSheetStore.getState();
+
+  if (draft !== null && said !== null && said.document === readPresent()) {
+    if (typed) {
+      apply(said, draft.reading ?? readSheet(draft.source));
+    }
+
+    return;
+  }
+
+  follow(Number.POSITIVE_INFINITY);
+}
+
+/**
+ * @description
+ * Read the text of the document as it is now, with what was typed in it and what was done on the canvas. A document that has none is printed.
+ *
+ * @returns The text
+ */
+export function readText(): string {
+  if (useSheetStore.getState().said === null && useSheetStore.getState().kept === null) {
+    return printSheet(readPresent());
+  }
+
+  settleSheet();
+
+  return useSheetStore.getState().said?.reading.source ?? "";
+}
+
+/**
+ * @description
+ * Make the document a text of a file says
+ *
+ * @param source - The text
+ * @param name - What the document is called unless the text names it
+ * @returns The document, or null when the text has errors and nothing in it can be read
+ */
+export function readDocument(source: string, name: string): TNullable<IDocument> {
+  const reading = readSheet(source);
+
+  return reading.rules.length === 0 && reading.faults.some(fault => fault.severity === ESeverity.ERROR) ? null : toDocument(reading, name)[0];
+}
+
+/**
+ * @description
+ * Keep the text and the document one, for as long as the editor shows: write what is done to the document into the text while the panel shows it,
+ * and begin with the text of each project that is opened. What was typed is taken before the window is hidden or left,
+ * so that it is there to be kept.
+ *
+ * @returns Stops the watching, and gives up on what waits
+ */
+export function watchSheet(): () => void {
+  /**
+   * @description
+   * Begin with a text where one is asked for: the panel shows it, or the project was kept with it
+   */
+  const begin = (): void => {
+    const { kept, said } = useSheetStore.getState();
+
+    if (said === null && (kept !== null || isShown())) {
+      start();
+    }
+  };
+
+  /**
+   * @description
+   * Take what was typed as the window is hidden or left
+   */
+  const onLeave = (): void => {
+    if (useSheetStore.getState().draft !== null) {
+      settleSheet();
+    }
+  };
+
+  const unsubscribes = [
+    useDocumentStore.subscribe((state, previous) => {
+      if (state.history !== previous.history) {
+        begin();
+        onDocument();
+      }
+    }),
+    useSettingsStore.subscribe((state, previous) => {
+      const [panel, before] = [state.settings.panels[EPanel.SHEET], previous.settings.panels[EPanel.SHEET]];
+
+      if (panel.collapsed === before.collapsed) {
+        return;
+      }
+
+      if (!panel.collapsed) {
+        followSoon();
+      }
+      else if (useSheetStore.getState().typed === null) {
+        // Nothing of it is the user's: it is printed again when the panel opens again.
+        useSheetStore.getState().open(null);
+      }
+      else {
+        settleSheet();
+      }
+    }),
+  ];
+
+  // Heard before whoever keeps the project hears of it.
+  window.addEventListener("pagehide", onLeave, true);
+  document.addEventListener("visibilitychange", onLeave, true);
+  begin();
+
+  return () => {
+    unsubscribes.forEach(unsubscribe => unsubscribe());
+    window.removeEventListener("pagehide", onLeave, true);
+    document.removeEventListener("visibilitychange", onLeave, true);
+    slicing = giveUp(slicing);
+    following = giveUp(following);
+    resting = giveUp(resting);
+    job = null;
+    typing = null;
+    isHeavy = false;
+    burst = { ...burst, time: Number.NEGATIVE_INFINITY };
+  };
+}

@@ -23,7 +23,8 @@ export function forgetTraces(ids: ReadonlyArray<string>): void {
 /**
  * @description
  * Have TextDraws that go on under other ids keep what the editor keeps beside the document: whether each is hidden or locked,
- * and what its code had when it was imported. The old ids keep it as well, for when what gave them the new ones is undone.
+ * and what its code had when it was imported. The old ids keep it as well, for when what gave them the new ones is undone,
+ * unless another TextDraw goes on under one of them.
  *
  * @param pairs - Each new id, by the old one
  */
@@ -31,7 +32,7 @@ export function carryTraces(pairs: ReadonlyMap<string, string>): void {
   const { hidden, locked, setHidden, setLocked } = useDocumentStore.getState();
   const { settings, remember } = useExportStore.getState();
   const moved = [...pairs].filter(([before, after]) => before !== after);
-  const listNew = (ids: ReadonlySet<string>) => moved.filter(([before]) => ids.has(before)).map(([, after]) => after);
+  const listNew = (ids: ReadonlySet<string>, has: boolean) => moved.filter(([before]) => ids.has(before) === has).map(([, after]) => after);
 
   const read = moved.flatMap(([before, after]) => {
     const kept = Object.hasOwn(settings.read, before) ? settings.read[before] : null;
@@ -39,7 +40,9 @@ export function carryTraces(pairs: ReadonlyMap<string, string>): void {
     return isNil(kept) ? [] : [[after, kept] as const];
   });
 
-  setHidden(listNew(hidden), true);
-  setLocked(listNew(locked), true);
+  setHidden(listNew(hidden, false), false);
+  setHidden(listNew(hidden, true), true);
+  setLocked(listNew(locked, false), false);
+  setLocked(listNew(locked, true), true);
   remember(Object.fromEntries(read));
 }

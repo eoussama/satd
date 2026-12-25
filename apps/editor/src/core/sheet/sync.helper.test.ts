@@ -1,0 +1,509 @@
+import type { ISheetTyping } from "../types/sheet.type.ts";
+
+import { printSheet } from "@satd/dsl";
+import { undoLabel } from "@satd/history";
+import { createDocument, createTextDraw } from "@satd/model";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { useDocumentStore } from "../../state/document.state.ts";
+import { useSettingsStore } from "../../state/settings.state.ts";
+import { useSheetStore } from "../../state/sheet.state.ts";
+import { SHEET_LIVE, SHEET_PAUSE, SHEET_REST, SHEET_SETTLE } from "../consts/sheet.const.ts";
+import { EPanel } from "../enums/panel.enum.ts";
+import { findChange } from "./diff.helper.ts";
+import { OUTDATED_NOTE } from "./note.helper.ts";
+import { pickFromSheet, settleSheet, typeSheet, watchSheet } from "./sync.helper.ts";
+
+
+
+/**
+ * @description
+ * A text as a person writes one, with a comment, a named value and a group
+ */
+const SOURCE = `$gold: #F2C14E;
+
+// The panel.
+@group panel {
+  origin: 100 100;
+
+  back { use-box: true; }
+  title {
+    text: "Bank";
+    position: 8 4;  // inside
+    color: $gold;
+  }
+}
+`;
+
+let stop: () => void = () => {};
+
+/**
+ * @description
+ * Read the text as it is shown: what is typed, or what the document says
+ *
+ * @returns The text
+ */
+function text(): string {
+  const { draft, said } = useSheetStore.getState();
+
+  return draft?.source ?? said?.reading.source ?? "";
+}
+
+/**
+ * @description
+ * Read the ids of the TextDraws of the document
+ *
+ * @returns The ids
+ */
+function ids(): Array<string> {
+  return useDocumentStore.getState().history.present.state.textdraws.map(textdraw => textdraw.id);
+}
+
+/**
+ * @description
+ * Read a TextDraw of the document
+ *
+ * @param id - Its id
+ * @returns The TextDraw
+ */
+function find(id: string) {
+  return useDocumentStore.getState().history.present.state.textdraws.find(textdraw => textdraw.id === id);
+}
+
+/**
+ * @description
+ * Count the steps there are to undo
+ *
+ * @returns How many
+ */
+function steps(): number {
+  return useDocumentStore.getState().history.past.length;
+}
+
+/**
+ * @description
+ * Type something in the text, in place of something it has
+ *
+ * @param before - What is replaced, or what stands right before the caret when nothing is
+ * @param after - What stands there then
+ * @param how - How it is typed, letter by letter unless given
+ */
+function type(before: string, after: string, how: Partial<ISheetTyping> = {}): void {
+  const source = text().replace(before, () => after);
+  const change = findChange(text(), source)!;
+  const caret = change.start + change.text.length;
+
+  typeSheet(source, change, { key: null, joins: true, from: caret, to: caret, ...how });
+}
+
+/**
+ * @description
+ * Open a project with a text, and the panel that shows it
+ *
+ * @param source - The text
+ */
+function open(source: string = SOURCE): void {
+  useSettingsStore.getState().togglePanel(EPanel.SHEET);
+  stop = watchSheet();
+  type(text(), source, { joins: false });
+  vi.advanceTimersByTime(SHEET_PAUSE);
+}
+
+describe("the text and the document", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    stop();
+    vi.useRealTimers();
+  });
+
+  describe("a project without a text", () => {
+    it("should have none until the panel shows it, and then be printed", () => {
+      stop = watchSheet();
+      useDocumentStore.getState().change("Add", document => createDocument({ name: document.name, textdraws: [createTextDraw({ id: "a", name: "a", shadow: 1 })] }));
+
+      expect(useSheetStore.getState().said).toBeNull();
+
+      useSettingsStore.getState().togglePanel(EPanel.SHEET);
+
+      expect(text()).toBe("@name \"Untitled\";\n\na {\n  shadow: 1;\n}\n");
+      expect(useSheetStore.getState().typed).toBeNull();
+    });
+
+    it("should be printed again after the panel was closed, as long as nothing of it was typed", () => {
+      stop = watchSheet();
+      useSettingsStore.getState().togglePanel(EPanel.SHEET);
+      useSettingsStore.getState().togglePanel(EPanel.SHEET);
+
+      expect(useSheetStore.getState().said).toBeNull();
+    });
+  });
+
+  describe("a project with a text", () => {
+    it("should begin with it, whether the panel shows or not", () => {
+      stop = watchSheet();
+      useSheetStore.getState().open("// Mine\na { }\n");
+      useDocumentStore.getState().open(createDocument({ name: "Bank", textdraws: [createTextDraw({ id: "a", name: "a" })] }));
+
+      expect(text()).toBe("// Mine\na { }\n");
+      expect(useSheetStore.getState().typed).not.toBeNull();
+      expect(useSheetStore.getState().note).toBeNull();
+    });
+
+    it("should bring one that does not say what the document is to it, and tell that", () => {
+      stop = watchSheet();
+      useSheetStore.getState().open("// Mine\na { shadow: 1; }\nb { }\n");
+      useDocumentStore.getState().open(createDocument({ name: "Bank", textdraws: [createTextDraw({ id: "a", name: "a", shadow: 3 })] }));
+
+      expect(text()).toBe("// Mine\na { shadow: 3; }\n");
+      expect(useSheetStore.getState().note).toBe(OUTDATED_NOTE);
+    });
+  });
+
+  it("should say nothing of a copy of a project, whose text has the name of the first", () => {
+    stop = watchSheet();
+    useSheetStore.getState().open("@name \"Bank\";\na { }\n");
+    useDocumentStore.getState().open(createDocument({ name: "Bank copy", textdraws: [createTextDraw({ id: "a", name: "a" })] }));
+
+    expect(text()).toBe("@name \"Bank copy\";\na { }\n");
+    expect(useSheetStore.getState().note).toBeNull();
+  });
+
+  describe("typing", () => {
+    it("should make the document what the text says, at once, and select what is typed in", () => {
+      open();
+
+      expect(ids()).toEqual(["back", "title"]);
+      expect(find("title")).toMatchObject({ text: "Bank", position: { x: 108, y: 104 }, color: 0xF2C14EFF });
+
+      type("Bank", "Banks");
+
+      expect(find("title")?.text).toBe("Banks");
+      expect(useDocumentStore.getState().selection).toEqual(["title"]);
+      expect(undoLabel(useDocumentStore.getState().history)).toBe("Edit as text");
+    });
+
+    it("should be one step for letters that follow one another, and another after a pause, elsewhere, and for a paste", () => {
+      open();
+
+      const before = steps();
+
+      type("Bank", "Banks");
+      type("Banks", "Banks ");
+      type("Banks ", "Banks o");
+
+      expect(steps()).toBe(before + 1);
+
+      vi.advanceTimersByTime(SHEET_PAUSE);
+      type("Banks o", "Banks of");
+
+      expect(steps()).toBe(before + 2);
+
+      type("8 4", "88 4");
+
+      expect(steps()).toBe(before + 3);
+
+      type("88 4", "880 4", { joins: false });
+      type("880 4", "8800 4");
+
+      expect(steps()).toBe(before + 5);
+    });
+
+    it("should be one step for what goes on under a key, as a drag over the picker does", () => {
+      open();
+
+      const before = steps();
+
+      type("#F2C14E", "#F2C14F", { key: "color-1", joins: false });
+      vi.advanceTimersByTime(SHEET_PAUSE * 2);
+      type("#F2C14F", "#F2C150", { key: "color-1", joins: false });
+      type("#F2C150", "#000000", { key: "color-2", joins: false });
+
+      expect(steps()).toBe(before + 2);
+    });
+
+    it("should keep what a TextDraw had while the line that says it is half typed", () => {
+      open();
+
+      type("$gold;", "$gol;");
+      type("8 4", "8");
+
+      expect(find("title")).toMatchObject({ color: 0xF2C14EFF, position: { x: 108, y: 104 } });
+    });
+
+    it("should make a step of a comment too, which an undo takes back", () => {
+      open();
+      type("// The panel.", "// The panels.");
+      useDocumentStore.getState().undo();
+
+      expect(text()).toBe(SOURCE);
+    });
+
+    it("should go on with what is hidden and locked under another name", () => {
+      open();
+      useDocumentStore.getState().setHidden(["title"], true);
+      type("title {", "titles {");
+
+      expect(ids()).toEqual(["back", "titles"]);
+      expect(useDocumentStore.getState().hidden.has("titles")).toBe(true);
+    });
+
+    it("should show a rule that is new though one of its name was hidden and deleted", () => {
+      open();
+      useDocumentStore.getState().setHidden(["back"], true);
+      type("  back { use-box: true; }\n", "", { joins: false });
+
+      expect(ids()).toEqual(["title"]);
+
+      type("  title {", "  back { }\n  title {", { joins: false });
+
+      expect(useDocumentStore.getState().hidden.has("back")).toBe(false);
+    });
+
+    it("should leave TextDraws on the canvas that a half-typed text loses, until the typing has rested", () => {
+      open();
+      type("title {", "title ");
+
+      expect(ids()).toEqual(["back", "title"]);
+      expect(text()).toContain("title \n");
+
+      vi.advanceTimersByTime(SHEET_SETTLE / 2);
+      type("title ", "title {");
+
+      expect(ids()).toEqual(["back", "title"]);
+      expect(useSheetStore.getState().draft).toBeNull();
+
+      type("title {", "title ");
+      vi.advanceTimersByTime(SHEET_SETTLE);
+
+      expect(ids()).toEqual(["back"]);
+    });
+
+    it("should let go at once of what is deleted whole", () => {
+      open();
+      type("  back { use-box: true; }\n", "", { joins: false });
+
+      expect(ids()).toEqual(["title"]);
+    });
+
+    it("should read a long text whole only once the typing rests", () => {
+      open(`${SOURCE}${"\n// Nothing is said here.".repeat(3000)}`);
+      type("#F2C14E;", "#000000;", { joins: false });
+
+      expect(find("title")?.color).toBe(0xF2C14EFF);
+
+      vi.advanceTimersByTime(SHEET_REST);
+
+      expect(find("title")?.color).toBe(0x000000FF);
+
+      type("Bank", "Banks");
+
+      expect(find("title")?.text).toBe("Banks");
+    });
+  });
+
+  describe("the canvas", () => {
+    /**
+     * @description
+     * Move a TextDraw
+     *
+     * @param id - Its id
+     * @param x - Where it goes
+     */
+    const move = (id: string, x: number): void => {
+      useDocumentStore.getState().change("Move", document => ({ ...document, textdraws: document.textdraws.map(textdraw => textdraw.id === id ? { ...textdraw, position: { ...textdraw.position, x } } : textdraw) }));
+    };
+
+    it("should be written into the text where it belongs, with the rest as it was typed", () => {
+      open();
+      move("title", 112);
+
+      expect(text()).toBe(SOURCE.replace("8 4;", "12 4;"));
+    });
+
+    it("should give the text back as it was typed when it is undone, and as it was written when it is redone", () => {
+      open();
+      move("title", 112);
+      useDocumentStore.getState().undo();
+
+      expect(text()).toBe(SOURCE);
+      expect(useSheetStore.getState().typed?.source).toBe(SOURCE);
+
+      useDocumentStore.getState().redo();
+
+      expect(text()).toBe(SOURCE.replace("8 4;", "12 4;"));
+    });
+
+    it("should undo what was typed and what was dragged one after the other, whichever it was", () => {
+      open();
+      type("Bank", "Shop");
+      move("title", 112);
+      type("Shop", "Shops", { joins: false });
+      useDocumentStore.getState().undo();
+
+      expect(text()).toBe(SOURCE.replace("Bank", "Shop").replace("8 4;", "12 4;"));
+      expect(find("title")?.text).toBe("Shop");
+
+      useDocumentStore.getState().undo();
+      useDocumentStore.getState().undo();
+
+      expect(text()).toBe(SOURCE);
+      expect(find("title")).toMatchObject({ text: "Bank", position: { x: 108 } });
+    });
+
+    it("should be written while a drag goes on, a few times a second, and once more as it ends", () => {
+      open();
+
+      const { beginGesture, commitGesture, updateGesture } = useDocumentStore.getState();
+      const drag = (x: number): void => updateGesture(document => ({ ...document, textdraws: document.textdraws.map(textdraw => ({ ...textdraw, position: { ...textdraw.position, x } })) }));
+
+      beginGesture("Move");
+      drag(110);
+
+      expect(text()).toBe(SOURCE);
+
+      vi.advanceTimersByTime(SHEET_LIVE);
+
+      expect(text()).toContain("position: 10 4;");
+
+      drag(111);
+      commitGesture();
+
+      expect(text()).toContain("position: 11 4;");
+
+      useDocumentStore.getState().undo();
+
+      expect(text()).toBe(SOURCE);
+    });
+
+    it("should give the text back when a drag is given up", () => {
+      open();
+      useDocumentStore.getState().beginGesture("Move");
+      useDocumentStore.getState().updateGesture(document => ({ ...document, textdraws: [] }));
+      vi.advanceTimersByTime(SHEET_LIVE);
+
+      expect(text()).not.toContain("title");
+
+      useDocumentStore.getState().cancelGesture();
+
+      expect(text()).toBe(SOURCE);
+    });
+
+    it("should take out a line it wrote once the value is back, and tell when a value no longer follows its name", () => {
+      open();
+
+      const set = (fields: object): void => useDocumentStore.getState().change("Set", document => ({ ...document, textdraws: document.textdraws.map(textdraw => textdraw.id === "title" ? { ...textdraw, ...fields } : textdraw) }));
+
+      set({ outline: 1 });
+
+      expect(text()).toContain("outline: 1;");
+
+      set({ outline: 0 });
+
+      expect(text()).toBe(SOURCE);
+
+      set({ color: 1 });
+
+      expect(useSheetStore.getState().note).toContain("The color of title");
+    });
+
+    it("should be written a slice at a time where it is a lot, and at once when somebody needs the text", () => {
+      const document = createDocument({ name: "", textdraws: Array.from({ length: 400 }, (_, index) => createTextDraw({ id: `a${index}`, name: `a${index}`, shadow: 1 })) });
+      const clock = vi.spyOn(performance, "now");
+      let now = 0;
+
+      open(printSheet(document));
+      clock.mockImplementation(() => now++);
+      useDocumentStore.getState().change("Set", current => ({ ...current, textdraws: current.textdraws.map(textdraw => ({ ...textdraw, shadow: 3 })) }));
+
+      expect(text()).not.toContain("shadow: 3;");
+
+      vi.advanceTimersByTime(10);
+
+      expect(text()).not.toContain("shadow: 3;");
+
+      settleSheet();
+
+      expect(text().match(/shadow: 3;/g)).toHaveLength(400);
+      clock.mockRestore();
+    });
+
+    it("should go on writing by itself until all of it is written", () => {
+      const clock = vi.spyOn(performance, "now");
+      let now = 0;
+
+      open();
+      clock.mockImplementation(() => now += 100);
+      useDocumentStore.getState().change("Set", current => ({ ...current, textdraws: current.textdraws.map(textdraw => ({ ...textdraw, shadow: 3 })) }));
+
+      expect(text()).toBe(SOURCE);
+
+      vi.advanceTimersByTime(10);
+
+      expect(text().match(/shadow: 3;/g)).toHaveLength(2);
+      clock.mockRestore();
+    });
+
+    it("should be what counts when it changes under something that was typed and not taken yet", () => {
+      open();
+      type("title {", "title ");
+      move("back", 5);
+
+      expect(ids()).toEqual(["back", "title"]);
+      expect(useSheetStore.getState().draft).toBeNull();
+      expect(find("back")?.position.x).toBe(5);
+      expect(text()).toContain("title {");
+    });
+  });
+
+  describe("with the panel closed", () => {
+    it("should write nothing until the text is asked for", () => {
+      open();
+      useSettingsStore.getState().togglePanel(EPanel.SHEET);
+      useDocumentStore.getState().change("Rename", document => ({ ...document, textdraws: document.textdraws.slice(1) }));
+
+      expect(text()).toBe(SOURCE);
+
+      settleSheet();
+
+      expect(text()).toBe(SOURCE.replace("  back { use-box: true; }\n", ""));
+    });
+
+    it("should have taken what was typed", () => {
+      open();
+      type("title {", "title ");
+      useSettingsStore.getState().togglePanel(EPanel.SHEET);
+
+      expect(ids()).toEqual(["back"]);
+    });
+  });
+
+  it("should select the TextDraw of the rule the caret goes to, and leave the selection alone outside of every rule", () => {
+    open();
+    pickFromSheet(SOURCE.indexOf("back"), SOURCE.indexOf("back"));
+
+    expect(useDocumentStore.getState().selection).toEqual(["back"]);
+
+    pickFromSheet(SOURCE.indexOf("back"), SOURCE.indexOf("Bank"));
+
+    expect(useDocumentStore.getState().selection).toEqual(["back", "title"]);
+
+    pickFromSheet(0, 0);
+
+    expect(useDocumentStore.getState().selection).toEqual(["back", "title"]);
+  });
+
+  it("should take what was typed before the window is left, and leave it to wait when only the writing is asked for", () => {
+    open();
+    type("title {", "title ");
+    settleSheet(false);
+
+    expect(ids()).toEqual(["back", "title"]);
+
+    window.dispatchEvent(new Event("pagehide"));
+
+    expect(ids()).toEqual(["back"]);
+  });
+});

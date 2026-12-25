@@ -20,6 +20,7 @@ import { usePreviewStore } from "../state/preview.state.ts";
 import { useProjectStore } from "../state/project.state.ts";
 import { usePropertiesStore } from "../state/properties.state.ts";
 import { useSettingsStore } from "../state/settings.state.ts";
+import { useSheetStore } from "../state/sheet.state.ts";
 import { useToolStore } from "../state/tool.state.ts";
 import { useViewStore } from "../state/view.state.ts";
 import { giveWebgl, installRecordingContexts } from "./context.ts";
@@ -32,7 +33,7 @@ installRecordingContexts();
 // Each test starts from an editor nobody has touched: nothing rendered, nothing kept in the browser, nothing known of the editor as an app,
 // an empty document with nothing to undo, the default settings, a view nobody has moved, the pointer off the stage, over no TextDraw and dragging nothing,
 // the layers panel on its list, nothing asked of the properties panel, no issue found, the settings dialog closed, nothing asked,
-// a project the browser keeps nothing of, exported as every new one is, no code to import, nothing known of the user's game and of no model preview,
+// a project the browser keeps nothing of, exported as every new one is and written as no text yet, no code to import, nothing known of the user's game and of no model preview,
 // no notice sent away, no picture behind the TextDraws, no custom model, and a browser without WebGL2.
 afterEach(() => {
   cleanup();
@@ -53,6 +54,7 @@ afterEach(() => {
   useProjectStore.setState(useProjectStore.getInitialState(), true);
   useExportStore.setState(useExportStore.getInitialState(), true);
   useImportStore.setState(useImportStore.getInitialState(), true);
+  useSheetStore.setState(useSheetStore.getInitialState(), true);
   useGameStore.setState(useGameStore.getInitialState(), true);
   useNoticeStore.setState({ dismissed: new Set() });
   usePictureStore.setState(usePictureStore.getInitialState(), true);

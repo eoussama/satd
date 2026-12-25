@@ -32,4 +32,12 @@ describe("what the editor keeps beside the document under an id", () => {
     expect([...useDocumentStore.getState().locked]).toEqual(["b", "y"]);
     expect(useExportStore.getState().settings.read).toEqual({ b: read, y: read });
   });
+
+  it("should be that of the TextDraw that goes on under an id, and not of the one that had it", () => {
+    useDocumentStore.getState().setHidden(["row"], true);
+
+    carryTraces(new Map([["row#2", "row"], ["row#3", "row#2"]]));
+
+    expect([...useDocumentStore.getState().hidden]).toEqual([]);
+  });
 });

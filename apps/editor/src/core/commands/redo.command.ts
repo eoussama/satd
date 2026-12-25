@@ -4,6 +4,7 @@ import { canRedo, redoLabel } from "@satd/history";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
+import { settleTyping } from "../sheet/engine.helper.ts";
 
 
 
@@ -20,5 +21,9 @@ export const redoCommand: ICommand = {
   repeats: true,
   isAvailable: () => canRedo(useDocumentStore.getState().history),
   detail: () => redoLabel(useDocumentStore.getState().history),
-  run: () => useDocumentStore.getState().redo(),
+  run: () => {
+    // What was just typed in the text of the document is the last step, though the document may not say it yet.
+    settleTyping();
+    useDocumentStore.getState().redo();
+  },
 };
