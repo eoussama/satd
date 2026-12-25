@@ -763,11 +763,11 @@ describe("importPawn", () => {
 
       expect(imported.textdraw).toEqual(createTextDraw({ id: "textdraw-1", name: "td", position: { x: 1, y: 2 }, letterSize: { x: 0.5, y: DEFAULT_TEXTDRAW.letterSize.y } }));
       expect(importPawn(source).issues.map(issue => [issue.code, issue.severity, issue.message])).toEqual([
-        [EPawnIssueCode.MISSING_ARGUMENT, ESeverity.ERROR, "The call passes nothing for text, which the function has no value of its own for. It does not compile."],
-        [EPawnIssueCode.MISSING_ARGUMENT, ESeverity.ERROR, "The call passes nothing for letterSize.y, which the function has no value of its own for. It does not compile."],
-        [EPawnIssueCode.MISSING_ARGUMENT, ESeverity.ERROR, "The call passes nothing for font, which the function has no value of its own for. It does not compile."],
-        [EPawnIssueCode.MISSING_ARGUMENT, ESeverity.ERROR, "The call passes nothing for shadow, which the function has no value of its own for. It does not compile."],
-        [EPawnIssueCode.MISSING_ARGUMENT, ESeverity.ERROR, "The call passes nothing for color, which the function has no value of its own for. It does not compile."],
+        [EPawnIssueCode.MISSING_ARGUMENT, ESeverity.ERROR, "The call passes nothing for text, which the function has no value of its own for, so nothing is read of it."],
+        [EPawnIssueCode.MISSING_ARGUMENT, ESeverity.ERROR, "The call passes nothing for letterSize.y, which the function has no value of its own for, so nothing is read of it."],
+        [EPawnIssueCode.MISSING_ARGUMENT, ESeverity.ERROR, "The call passes nothing for font, which the function has no value of its own for, so nothing is read of it."],
+        [EPawnIssueCode.MISSING_ARGUMENT, ESeverity.ERROR, "The call passes nothing for shadow, which the function has no value of its own for, so nothing is read of it."],
+        [EPawnIssueCode.MISSING_ARGUMENT, ESeverity.ERROR, "The call passes nothing for color, which the function has no value of its own for, so nothing is read of it."],
       ]);
     });
   });

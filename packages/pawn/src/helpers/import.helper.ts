@@ -449,7 +449,7 @@ function readAssignments(code: ICode, invocation: IPawnInvocation, textdrawId: T
     }
 
     if (parameter.fallback === null) {
-      issues.push(createLocatedIssue(EPawnIssueCode.MISSING_ARGUMENT, `The call passes nothing for ${parameter.argument}, which the function has no value of its own for. It does not compile.`, range, textdrawId));
+      issues.push(createLocatedIssue(EPawnIssueCode.MISSING_ARGUMENT, `The call passes nothing for ${parameter.argument}, which the function has no value of its own for, so nothing is read of it.`, range, textdrawId));
 
       return [];
     }

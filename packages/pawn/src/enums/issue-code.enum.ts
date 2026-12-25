@@ -141,7 +141,8 @@ export const EPawnIssueCode = {
   /**
    * @description
    * A call leaves out an argument the function has no value for.
-   * It does not compile, and what it would have set is not read.
+   * With an underscore in its place the call does not compile. With nothing there the compiler only warns, and the
+   * function is left to whatever lies where the argument would be. What it would have set is not read.
    */
   MISSING_ARGUMENT: "missing-argument",
 
