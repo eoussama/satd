@@ -1,0 +1,494 @@
+import type { TNullable } from "@eoussama/core";
+import type { THandle } from "@satd/snap";
+import type { IPoint } from "@satd/viewport";
+
+import type { IDragKeys, IToolDrag } from "../types/tool.type.ts";
+import type { IPick, IPickedPlace } from "./pick.helper.ts";
+
+import { EPlatform } from "@satd/keymap";
+import { isTextFont } from "@satd/model";
+import { screenToWorld } from "@satd/viewport";
+import { useCursorStore } from "../../state/cursor.state.ts";
+import { useDocumentStore } from "../../state/document.state.ts";
+import { useHoverStore } from "../../state/hover.state.ts";
+import { useToolStore } from "../../state/tool.state.ts";
+import { useViewStore } from "../../state/view.state.ts";
+import { runCommand } from "../commands/command.helper.ts";
+import { DRAG_SLOP, HANDLE_REACH, HANDLE_TOUCH_REACH, HOVER_SLACK } from "../consts/stage.const.ts";
+import { ECommand } from "../enums/command.enum.ts";
+import { readScreenLayout } from "../layout/screen.helper.ts";
+import { getResizeFrame } from "../resize/frame.helper.ts";
+import { findHandleAt, HANDLE_CURSORS, toStageRect } from "../stage/handle.helper.ts";
+import { findTextDrawsAt } from "../stage/hit.helper.ts";
+import { getPlatform } from "../utils/platform.ts";
+import { isUnderRuler } from "../view/camera.helper.ts";
+import { readViewMode } from "../view/mode.helper.ts";
+import { createMarqueeDrag } from "./marquee-drag.helper.ts";
+import { createMoveDrag } from "./move-drag.helper.ts";
+import { isSamePlace, pickOnClick, pickOnPress } from "./pick.helper.ts";
+import { createResizeDrag } from "./resize-drag.helper.ts";
+import { readResizable } from "./subject.helper.ts";
+
+
+
+/**
+ * @description
+ * A press of the main button on the canvas, which becomes a click or a drag
+ */
+interface IPress {
+
+  /**
+   * @description
+   * The pointer that pressed
+   */
+  readonly pointer: number;
+
+  /**
+   * @description
+   * Where it pressed, in CSS pixels from the corner of the stage
+   */
+  readonly place: IPoint;
+
+  /**
+   * @description
+   * Where it pressed, in world units
+   */
+  readonly point: IPoint;
+
+  /**
+   * @description
+   * The handle it pressed, or null when it pressed none
+   */
+  readonly handle: TNullable<THandle>;
+
+  /**
+   * @description
+   * What the press selected
+   */
+  readonly pick: IPick;
+
+  /**
+   * @description
+   * The ids of the TextDraws under it, from the one on top down
+   */
+  readonly stack: ReadonlyArray<string>;
+
+  /**
+   * @description
+   * Whether a key that adds to what is selected was held
+   */
+  readonly adds: boolean;
+
+  /**
+   * @description
+   * What was selected before it
+   */
+  readonly previous: ReadonlyArray<string>;
+}
+
+/**
+ * @description
+ * The mouse button a browser numbers 0: the main one, the left for most
+ */
+const MAIN_BUTTON = 0;
+
+/**
+ * @description
+ * No key held
+ */
+const NO_KEYS: IDragKeys = { shift: false, alt: false, mod: false };
+
+/**
+ * @description
+ * The keys that change what a drag does while they are held, as a browser names them
+ */
+const DRAG_KEYS: ReadonlyArray<string> = ["Shift", "Alt", "Control", "Meta"];
+
+/**
+ * @description
+ * Read the keys that change what a drag does
+ *
+ * @param event - What tells which keys are held
+ * @returns The keys
+ */
+function readKeys(event: Pick<MouseEvent, "shiftKey" | "altKey" | "ctrlKey" | "metaKey">): IDragKeys {
+  return { shift: event.shiftKey, alt: event.altKey, mod: event.ctrlKey || event.metaKey };
+}
+
+/**
+ * @description
+ * Find every TextDraw a place of the stage is over that the pointer may take, from the one on top down:
+ * not those that are hidden, which are not there, nor those that are locked, which it passes through
+ *
+ * @param place - The place, in CSS pixels from the corner of the stage
+ * @returns The ids of the TextDraws
+ */
+export function findStack(place: IPoint): Array<string> {
+  const { camera, options } = useViewStore.getState();
+  const { history, hidden, locked } = useDocumentStore.getState();
+
+  return isUnderRuler(place, options)
+    ? []
+    : findTextDrawsAt(readScreenLayout(), history.present.state.textdraws, screenToWorld(camera, place), HOVER_SLACK / camera.zoom, id => hidden.has(id) || locked.has(id));
+}
+
+/**
+ * @description
+ * Find the handle of the selected TextDraw a place of the stage is on
+ *
+ * @param place - The place, in CSS pixels from the corner of the stage
+ * @param reach - How far from its middle a handle is grabbed, in CSS pixels
+ * @returns The handle, or null when the place is on none
+ */
+function findHandle(place: IPoint, reach: number): TNullable<THandle> {
+  const { camera, options } = useViewStore.getState();
+  const textdraw = readResizable();
+  const frame = textdraw === null || isUnderRuler(place, options) ? null : getResizeFrame(textdraw, readScreenLayout());
+
+  return frame === null ? null : findHandleAt(toStageRect(frame, readViewMode(), camera), frame.handles, place, reach);
+}
+
+/**
+ * @description
+ * Make the canvas a place to work on: selecting, moving and resizing with the pointer.
+ * Every handler changes a store and nothing else, so what is drawn follows on the next frame.
+ *
+ * - A click selects the TextDraw on top, and a click on nothing selects nothing. With Shift, Control or Command it adds
+ *   the TextDraw or takes it out. A second click in the same place reaches the TextDraw below, and a double click on a text edits it.
+ * - A drag of what is selected moves it, a drag of a handle resizes it, and a drag on nothing draws a rectangle that selects.
+ *   What the keys held with a drag do is told where each drag is made. A key pressed or let go of in the middle counts at once.
+ * - Escape gives a drag up, and leaves everything as it was. The other keys do nothing while a drag goes on.
+ * - When the camera moves in the middle of a drag, by the wheel, what is dragged stays under the pointer.
+ * - The cursor says what a press would do where the pointer is.
+ *
+ * A press that pans the canvas never comes here: the navigation takes it first, and keeps it.
+ * A finger works as the mouse does, until a second one goes down: the two then move the canvas, and what the first began is given up.
+ *
+ * @param container - The stage
+ * @returns Stops the listening
+ */
+export function attachPointer(container: HTMLElement): () => void {
+  const fingers = new Set<number>();
+  let press: TNullable<IPress> = null;
+  let drag: TNullable<IToolDrag> = null;
+  let clicked: TNullable<IPress> = null;
+  let picked: TNullable<IPickedPlace> = null;
+  let last: IPoint = { x: 0, y: 0 };
+  let keys = NO_KEYS;
+
+  /**
+   * @description
+   * Say with the cursor what a press would do where the pointer is, or what the drag that goes on does
+   */
+  const refresh = (): void => {
+    const { point } = useToolStore.getState();
+    const { position } = useCursorStore.getState();
+
+    if (drag !== null) {
+      point(drag.cursor(keys), null);
+
+      return;
+    }
+
+    const handle = position === null ? null : findHandle(position, HANDLE_REACH);
+
+    if (handle !== null) {
+      point(HANDLE_CURSORS[handle], handle);
+    }
+    else {
+      point(position !== null && useHoverStore.getState().id !== null ? keys.alt ? "copy" : "move" : "", null);
+    }
+  };
+
+  /**
+   * @description
+   * Take the drag to where the pointer was last, with the camera and the keys as they are
+   */
+  const follow = (): void => {
+    drag?.move(screenToWorld(useViewStore.getState().camera, last), keys);
+    refresh();
+  };
+
+  /**
+   * @description
+   * Let go of the press and of the drag it became
+   *
+   * @param keeps - Whether what the drag did is kept
+   */
+  const release = (keeps: boolean): void => {
+    const ended = drag;
+
+    drag = null;
+    press = null;
+
+    if (keeps) {
+      ended?.end();
+    }
+    else {
+      ended?.cancel();
+    }
+
+    refresh();
+  };
+
+  /**
+   * @description
+   * Find where an event happened on the stage
+   *
+   * @param event - The event
+   * @returns The place, in CSS pixels from the corner of the stage
+   */
+  const locate = (event: MouseEvent): IPoint => {
+    const bounds = container.getBoundingClientRect();
+
+    return { x: event.clientX - bounds.x, y: event.clientY - bounds.y };
+  };
+
+  /**
+   * @description
+   * Press what is under the pointer: a handle, a TextDraw or nothing
+   *
+   * @param event - The pointer going down
+   */
+  const onPointerDown = (event: PointerEvent): void => {
+    const isTouch = event.pointerType === "touch";
+
+    if (isTouch) {
+      fingers.add(event.pointerId);
+    }
+
+    if (fingers.size > 1) {
+      release(false);
+
+      return;
+    }
+
+    // On Apple's systems a click with Control held is a right click, which opens the menu.
+    const opensMenu = event.ctrlKey && getPlatform() === EPlatform.APPLE;
+    const place = locate(event);
+
+    if (press !== null || event.button !== MAIN_BUTTON || opensMenu || isUnderRuler(place, useViewStore.getState().options) || (isTouch && useViewStore.getState().hand)) {
+      return;
+    }
+
+    // A field that is being typed in is left first, so that what was typed goes to the TextDraws it was typed for
+    // and not to the ones this press selects.
+    if (document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement) {
+      document.activeElement.blur();
+    }
+
+    const { selection, select } = useDocumentStore.getState();
+
+    keys = readKeys(event);
+    last = place;
+
+    const handle = findHandle(place, isTouch ? HANDLE_TOUCH_REACH : HANDLE_REACH);
+    const adds = keys.shift || keys.mod;
+    const stack = handle === null ? findStack(place) : [];
+    const pick = handle === null ? pickOnPress(stack, selection, adds, picked?.id ?? null) : { found: null, wasSelected: true, selection };
+
+    press = { pointer: event.pointerId, place, point: screenToWorld(useViewStore.getState().camera, place), handle, pick, stack, adds, previous: selection };
+    clicked = null;
+    container.setPointerCapture(event.pointerId);
+    select(pick.selection);
+    refresh();
+  };
+
+  /**
+   * @description
+   * Begin the drag a press becomes, by what was pressed
+   *
+   * @param from - The press
+   * @returns The drag, or null when what was pressed cannot be dragged
+   */
+  const begin = (from: IPress): TNullable<IToolDrag> => {
+    if (from.handle !== null) {
+      return createResizeDrag(from.point, from.handle);
+    }
+
+    return from.pick.found === null ? createMarqueeDrag(from.point, from.previous) : createMoveDrag(from.point, from.pick.found);
+  };
+
+  /**
+   * @description
+   * Follow the pointer: turn the press into a drag once it has gone far enough, and move the drag on
+   *
+   * @param event - The pointer moving
+   */
+  const onPointerMove = (event: PointerEvent): void => {
+    if (press === null) {
+      keys = readKeys(event);
+      refresh();
+
+      return;
+    }
+
+    if (press.pointer !== event.pointerId) {
+      return;
+    }
+
+    keys = readKeys(event);
+    last = locate(event);
+
+    if (drag === null && Math.hypot(last.x - press.place.x, last.y - press.place.y) >= DRAG_SLOP) {
+      drag = begin(press);
+    }
+
+    if (drag !== null) {
+      follow();
+    }
+  };
+
+  /**
+   * @description
+   * End the drag, or leave the press for the click that follows it
+   *
+   * @param event - The pointer going up
+   */
+  const onPointerUp = (event: PointerEvent): void => {
+    fingers.delete(event.pointerId);
+
+    if (press?.pointer !== event.pointerId) {
+      return;
+    }
+
+    clicked = drag === null ? press : null;
+    release(true);
+  };
+
+  /**
+   * @description
+   * Give up on what a pointer that was taken away was doing
+   *
+   * @param event - The pointer being canceled
+   */
+  const onPointerCancel = (event: PointerEvent): void => {
+    fingers.delete(event.pointerId);
+
+    if (press?.pointer === event.pointerId) {
+      release(false);
+    }
+  };
+
+  /**
+   * @description
+   * Select what a click picks, or edit the text a double click is on. The browser counts the clicks, by the pace
+   * the user has set the system to. The first click of a double click may have reached a TextDraw below
+   * the one that was selected, which is the one that was meant.
+   *
+   * @param event - The click
+   */
+  const onClick = (event: MouseEvent): void => {
+    const from = clicked;
+
+    clicked = null;
+
+    if (from === null || from.handle !== null) {
+      return;
+    }
+
+    const { history, select } = useDocumentStore.getState();
+    const isAgain = picked !== null && isSamePlace(picked.place, from.place) && from.previous.length === 1 && from.previous[0] === picked.id;
+    const isDouble = event.detail === 2 && isAgain && !from.adds;
+    const meant = isDouble ? picked?.from ?? picked?.id ?? null : null;
+    const textdraw = history.present.state.textdraws.find(candidate => candidate.id === meant);
+
+    if (textdraw !== undefined && isTextFont(textdraw.font)) {
+      select([textdraw.id]);
+      picked = { place: from.place, id: textdraw.id, from: null };
+      runCommand(ECommand.EDIT_TEXT);
+
+      return;
+    }
+
+    const selection = pickOnClick(from.pick, from.stack, from.adds, isAgain);
+    const [id] = selection;
+
+    select(selection);
+    picked = selection.length === 1 && id !== undefined && from.pick.found !== null
+      ? { place: from.place, id, from: isAgain && id !== from.previous[0] ? from.previous[0] ?? null : null }
+      : null;
+    refresh();
+  };
+
+  /**
+   * @description
+   * Take note of the keys that change what a drag does, as one is pressed or let go of
+   *
+   * @param event - The key going down or up
+   */
+  const onModifier = (event: KeyboardEvent): void => {
+    if (DRAG_KEYS.includes(event.key)) {
+      keys = readKeys(event);
+      follow();
+    }
+  };
+
+  /**
+   * @description
+   * Give a drag up on Escape, and keep every other key from doing anything to the document while one goes on.
+   * The keys that change what the drag does count at once.
+   *
+   * @param event - The key going down
+   */
+  const onKeyDown = (event: KeyboardEvent): void => {
+    if (press !== null) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+
+      if (event.key === "Escape") {
+        const { previous } = press;
+
+        release(false);
+        useDocumentStore.getState().select(previous);
+      }
+    }
+
+    onModifier(event);
+  };
+
+  /**
+   * @description
+   * Take every key for let go of when the window loses the keyboard, since their release would go unheard
+   */
+  const onBlur = (): void => {
+    keys = NO_KEYS;
+    follow();
+  };
+
+  const unsubscribes = [
+    useViewStore.subscribe((state, previous) => {
+      if (state.camera !== previous.camera || state.stage !== previous.stage) {
+        follow();
+      }
+    }),
+    // A drag changes the document itself, and says so to nobody it is told of here.
+    useDocumentStore.subscribe(() => drag === null && refresh()),
+    useHoverStore.subscribe(() => drag === null && refresh()),
+    useCursorStore.subscribe(() => drag === null && refresh()),
+  ];
+
+  container.addEventListener("pointerdown", onPointerDown);
+  container.addEventListener("pointermove", onPointerMove);
+  container.addEventListener("pointerup", onPointerUp);
+  container.addEventListener("pointercancel", onPointerCancel);
+  container.addEventListener("click", onClick);
+  // Heard on the way down, before the shortcuts, which a drag keeps the keys from.
+  window.addEventListener("keydown", onKeyDown, true);
+  window.addEventListener("keyup", onModifier, true);
+  window.addEventListener("blur", onBlur);
+
+  return () => {
+    release(false);
+    unsubscribes.forEach(unsubscribe => unsubscribe());
+    container.removeEventListener("pointerdown", onPointerDown);
+    container.removeEventListener("pointermove", onPointerMove);
+    container.removeEventListener("pointerup", onPointerUp);
+    container.removeEventListener("pointercancel", onPointerCancel);
+    container.removeEventListener("click", onClick);
+    window.removeEventListener("keydown", onKeyDown, true);
+    window.removeEventListener("keyup", onModifier, true);
+    window.removeEventListener("blur", onBlur);
+    useToolStore.getState().point("", null);
+  };
+}

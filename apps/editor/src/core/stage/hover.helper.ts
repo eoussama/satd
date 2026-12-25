@@ -1,33 +1,16 @@
-import type { IRect } from "@satd/snap";
-
 import { screenToWorld } from "@satd/viewport";
 import { useCursorStore } from "../../state/cursor.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
 import { useHoverStore } from "../../state/hover.state.ts";
+import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { HOVER_SLACK } from "../consts/stage.const.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
-import { getRulerInsets } from "../view/camera.helper.ts";
+import { isUnderRuler } from "../view/camera.helper.ts";
 import { findTextDrawAt } from "./hit.helper.ts";
 
 
-
-/**
- * @description
- * Check if a place of the stage is under a ruler, which covers what the canvas shows there
- *
- * @param place - The place, in CSS pixels from the stage's top left corner
- * @param place.x - Its distance from the left of the stage
- * @param place.y - Its distance from the top of the stage
- * @param insets - How far the rulers reach into the stage along each axis
- * @param insets.x - How far the left ruler reaches
- * @param insets.y - How far the top ruler reaches
- * @returns True if a ruler covers the place, false otherwise
- */
-function isUnderRuler(place: Pick<IRect, "x" | "y">, insets: Pick<IRect, "x" | "y">): boolean {
-  return place.x < insets.x || place.y < insets.y;
-}
 
 /**
  * @description
@@ -36,6 +19,7 @@ function isUnderRuler(place: Pick<IRect, "x" | "y">, insets: Pick<IRect, "x" | "
  * It is found again whenever the pointer moves, and whenever what is under a pointer that has not moved may have changed:
  * the camera, the target screen, the rulers, the document, what is hidden or locked, the widths text is laid out with.
  * A hidden TextDraw is not found, since it is not there to point at, and neither is a locked one, which the pointer leaves alone.
+ * Nothing is found while a drag goes on, or while the pointer is over a handle.
  * While the pointer is off the stage the store is left to whoever else tells it, the list of layers:
  * it is only told that the pointer is over nothing once, when the pointer leaves.
  *
@@ -50,6 +34,15 @@ export function trackHover(): () => void {
    */
   const update = (): void => {
     const { position } = useCursorStore.getState();
+    const { drag, handle } = useToolStore.getState();
+
+    // A drag has its own say of what is under the pointer, and a press on a handle takes the handle and not what is under it.
+    if (position !== null && (drag !== null || handle !== null)) {
+      over = true;
+      useHoverStore.getState().hover(null);
+
+      return;
+    }
 
     if (position === null) {
       if (over) {
@@ -62,7 +55,7 @@ export function trackHover(): () => void {
 
     const { camera, options } = useViewStore.getState();
     const { history, hidden, locked } = useDocumentStore.getState();
-    const found = isUnderRuler(position, getRulerInsets(options))
+    const found = isUnderRuler(position, options)
       ? null
       : findTextDrawAt(readScreenLayout(), history.present.state.textdraws, screenToWorld(camera, position), HOVER_SLACK / camera.zoom, id => hidden.has(id) || locked.has(id));
 
@@ -75,6 +68,7 @@ export function trackHover(): () => void {
     useViewStore.subscribe(update),
     useDocumentStore.subscribe(update),
     useGameStore.subscribe(update),
+    useToolStore.subscribe(update),
   ];
 
   return () => unsubscribes.forEach(unsubscribe => unsubscribe());

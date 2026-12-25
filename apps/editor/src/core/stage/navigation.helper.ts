@@ -3,6 +3,7 @@ import type { IPoint } from "@satd/viewport";
 
 import { useCursorStore } from "../../state/cursor.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
+import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { takesKeys } from "../commands/shortcut.helper.ts";
 import { isKeyboardWorked, isPressable, watchKeyboard } from "../utils/keyboard.ts";
@@ -95,6 +96,7 @@ function getMiddle(first: IPoint, second: IPoint): IPoint {
  * - A drag with the middle button pans, and so does a drag with the main button while Space is held or the hand tool is on.
  *   The stage keeps the pointer for the whole drag, and shows a hand that is open before it and closed during it.
  *   Space held is the hand and nothing else: it does not press the button a click left the focus on.
+ *   A press that pans goes no further than here, so nothing is selected or moved by it.
  * - Two fingers pan and pinch at once, around the place between them. One finger pans while the hand tool is on.
  *
  * @param container - The stage
@@ -124,12 +126,13 @@ export function attachNavigation(container: HTMLElement): () => void {
 
   /**
    * @description
-   * Show the cursor that says what a drag would do: an open hand when it would pan, a closed one while it does
+   * Show the cursor that says what a press would do: an open hand when it would pan, a closed one while it does,
+   * and otherwise what the tools of the canvas say
    */
   const refresh = (): void => {
     const ready = space || useViewStore.getState().hand;
 
-    container.style.cursor = drag !== null ? "grabbing" : ready ? "grab" : "";
+    container.style.cursor = drag !== null ? "grabbing" : ready ? "grab" : useToolStore.getState().cursor;
   };
 
   /**
@@ -178,6 +181,11 @@ export function attachNavigation(container: HTMLElement): () => void {
     }
 
     const pans = event.button === MIDDLE_BUTTON || (event.button === MAIN_BUTTON && (space || useViewStore.getState().hand));
+
+    // A press that pans is for no tool of the canvas, which hear of it after this.
+    if (pans || drag !== null) {
+      event.stopImmediatePropagation();
+    }
 
     if (pans && drag === null) {
       drag = { pointer: event.pointerId, from: place };
@@ -375,15 +383,22 @@ export function attachNavigation(container: HTMLElement): () => void {
 
   const unwatch = watchKeyboard();
 
-  const unsubscribe = useViewStore.subscribe((state, previous) => {
-    if (state.hand !== previous.hand) {
-      refresh();
-    }
+  const unsubscribes = [
+    useViewStore.subscribe((state, previous) => {
+      if (state.hand !== previous.hand) {
+        refresh();
+      }
 
-    if (state.stage !== previous.stage) {
-      follow();
-    }
-  });
+      if (state.stage !== previous.stage) {
+        follow();
+      }
+    }),
+    useToolStore.subscribe((state, previous) => {
+      if (state.cursor !== previous.cursor) {
+        refresh();
+      }
+    }),
+  ];
 
   // The wheel has to be listened to actively: a passive listener cannot keep the page from scrolling or zooming.
   container.addEventListener("wheel", onWheel, { passive: false });
@@ -402,7 +417,7 @@ export function attachNavigation(container: HTMLElement): () => void {
   refresh();
 
   return () => {
-    unsubscribe();
+    unsubscribes.forEach(unsubscribe => unsubscribe());
     unwatch();
     container.removeEventListener("wheel", onWheel);
     container.removeEventListener("pointerdown", onPointerDown);

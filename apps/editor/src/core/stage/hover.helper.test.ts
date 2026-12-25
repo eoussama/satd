@@ -1,13 +1,16 @@
 import type { ITextDraw } from "@satd/model";
 
 import { createTextDraw, EFont } from "@satd/model";
+import { EHandle } from "@satd/snap";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { useCursorStore } from "../../state/cursor.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useHoverStore } from "../../state/hover.state.ts";
+import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { addTextDraw } from "../document/document.helper.ts";
+import { EDragKind } from "../enums/drag-kind.enum.ts";
 import { EViewOption } from "../enums/view-option.enum.ts";
 import { trackHover } from "./hover.helper.ts";
 
@@ -111,6 +114,28 @@ describe("the hover of the canvas", () => {
     useViewStore.getState().toggleOption(EViewOption.RULERS);
 
     expect(useHoverStore.getState().id).toBe("a");
+  });
+
+  it("should find nothing while a drag goes on, and what is under the pointer again once it is over", () => {
+    useCursorStore.getState().move({ x: 150, y: 150 });
+    useToolStore.getState().show({ kind: EDragKind.MOVE, marquee: null, guides: null, readout: "" });
+
+    expect(useHoverStore.getState().id).toBeNull();
+
+    useCursorStore.getState().move({ x: 350, y: 150 });
+
+    expect(useHoverStore.getState().id).toBeNull();
+
+    useToolStore.getState().show(null);
+
+    expect(useHoverStore.getState().id).toBe("b");
+  });
+
+  it("should find nothing under a pointer on a handle, which is what a press would take", () => {
+    useToolStore.getState().point("ew-resize", EHandle.LEFT);
+    useCursorStore.getState().move({ x: 101, y: 150 });
+
+    expect(useHoverStore.getState().id).toBeNull();
   });
 
   it("should tell that the pointer is over nothing once it leaves the stage", () => {

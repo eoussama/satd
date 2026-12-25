@@ -1,0 +1,94 @@
+import { beforeEach, describe, expect, it } from "vitest";
+
+import { useDocumentStore } from "../../state/document.state.ts";
+import { useSettingsStore } from "../../state/settings.state.ts";
+import { useViewStore } from "../../state/view.state.ts";
+import { addSprite } from "../../test/pointer.ts";
+import { EViewOption } from "../enums/view-option.enum.ts";
+import { createSnapping, readMovable, readResizable, readStep } from "./subject.helper.ts";
+
+
+
+describe("what the tools act on", () => {
+  beforeEach(() => {
+    addSprite("a", 100, 100);
+    addSprite("b", 300, 100);
+    addSprite("c", 500, 100);
+    useViewStore.setState({ screen: { width: 640, height: 448 }, camera: { x: 0, y: 0, zoom: 1 }, stage: { x: 0, y: 0, width: 1000, height: 800 } });
+  });
+
+  it("should be the selected TextDraws that are not locked, in the order of the document, hidden ones included", () => {
+    useDocumentStore.getState().select(["c", "b", "a"]);
+    useDocumentStore.getState().setLocked(["b"], true);
+    useDocumentStore.getState().setHidden(["a"], true);
+
+    expect(readMovable().map(textdraw => textdraw.id)).toEqual(["a", "c"]);
+  });
+
+  it("should have handles on the one that is selected alone, shown and not locked", () => {
+    expect(readResizable()).toBeNull();
+
+    useDocumentStore.getState().select(["a", "b"]);
+
+    expect(readResizable()).toBeNull();
+
+    useDocumentStore.getState().select(["b"]);
+
+    expect(readResizable()?.id).toBe("b");
+
+    useDocumentStore.getState().setLocked(["b"], true);
+
+    expect(readResizable()).toBeNull();
+
+    useDocumentStore.getState().setLocked(["b"], false);
+    useDocumentStore.getState().setHidden(["b"], true);
+
+    expect(readResizable()).toBeNull();
+  });
+
+  it("should round to the step of the settings, and not at all while they say so", () => {
+    useSettingsStore.getState().setCanvas({ roundStep: 0.5 });
+
+    expect(readStep()).toBe(0.5);
+
+    useSettingsStore.getState().setCanvas({ round: false });
+
+    expect(readStep()).toBeNull();
+  });
+
+  describe("snapping", () => {
+    it("should be to the shown TextDraws that are not dragged", () => {
+      useDocumentStore.getState().setHidden(["c"], true);
+
+      expect(createSnapping(new Set(["a"]))()?.targets.neighbors.x.map(neighbor => neighbor.start)).toEqual([300]);
+    });
+
+    it("should be nothing while snapping is off, and be there again once it is on", () => {
+      const read = createSnapping(new Set(["a"]));
+
+      useViewStore.getState().toggleOption(EViewOption.SNAPPING);
+
+      expect(read()).toBeNull();
+
+      useViewStore.getState().toggleOption(EViewOption.SNAPPING);
+
+      expect(read()).not.toBeNull();
+    });
+
+    it("should be laid out once for a drag, and again when the view or the settings change", () => {
+      const read = createSnapping(new Set(["a"]));
+      const first = read()?.targets;
+
+      expect(read()?.targets).toBe(first);
+
+      useViewStore.getState().panBy({ x: -350, y: 0 });
+
+      expect(read()?.targets).not.toBe(first);
+      expect(read()?.targets.neighbors.x.map(neighbor => neighbor.start)).toEqual([300, 500]);
+
+      useViewStore.getState().panBy({ x: -100, y: 0 });
+
+      expect(read()?.targets.neighbors.x.map(neighbor => neighbor.start)).toEqual([500]);
+    });
+  });
+});

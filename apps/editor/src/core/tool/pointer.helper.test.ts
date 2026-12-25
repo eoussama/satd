@@ -1,0 +1,712 @@
+import type { ITextDraw } from "@satd/model";
+
+import type { ITestStage } from "../../test/pointer.ts";
+
+import { undoLabel } from "@satd/history";
+import { createTextDraw, EScope } from "@satd/model";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { useCursorStore } from "../../state/cursor.state.ts";
+import { useDocumentStore } from "../../state/document.state.ts";
+import { usePropertiesStore } from "../../state/properties.state.ts";
+import { useSettingsStore } from "../../state/settings.state.ts";
+import { useToolStore } from "../../state/tool.state.ts";
+import { useViewStore } from "../../state/view.state.ts";
+import { addSprite, key, mountStage } from "../../test/pointer.ts";
+import { addTextDraw } from "../document/document.helper.ts";
+import { ESnapTarget } from "../enums/snap-target.enum.ts";
+import { EViewOption } from "../enums/view-option.enum.ts";
+
+
+
+let stage: ITestStage;
+
+/**
+ * @description
+ * Read what is selected
+ *
+ * @returns The ids, in the order they were selected
+ */
+function selected(): ReadonlyArray<string> {
+  return useDocumentStore.getState().selection;
+}
+
+/**
+ * @description
+ * Read the TextDraws of the document
+ *
+ * @returns The TextDraws, in the order of the document
+ */
+function textdraws(): ReadonlyArray<ITextDraw> {
+  return useDocumentStore.getState().history.present.state.textdraws;
+}
+
+/**
+ * @description
+ * Read where a TextDraw is
+ *
+ * @param id - The id of the TextDraw
+ * @returns Its position
+ */
+function position(id: string): ITextDraw["position"] | undefined {
+  return textdraws().find(textdraw => textdraw.id === id)?.position;
+}
+
+/**
+ * @description
+ * Count the steps the history can undo
+ *
+ * @returns How many there are
+ */
+function steps(): number {
+  return useDocumentStore.getState().history.past.length;
+}
+
+describe("the pointer on the canvas", () => {
+  // Two sprites of 100 by 100, far enough apart that neither catches on the other, and one that lies over the corner of the second.
+  beforeEach(() => {
+    stage = mountStage();
+    addSprite("a", 100, 100);
+    addSprite("b", 300, 210);
+    addSprite("over", 350, 260);
+    useDocumentStore.getState().select([]);
+    useViewStore.getState().toggleOption(EViewOption.SNAPPING);
+  });
+
+  afterEach(() => {
+    stage.dispose();
+  });
+
+  describe("a click", () => {
+    it("should select the TextDraw under it, in place of what was selected", () => {
+      stage.click(150, 150);
+
+      expect(selected()).toEqual(["a"]);
+
+      stage.click(320, 230);
+
+      expect(selected()).toEqual(["b"]);
+      expect(steps()).toBe(3);
+    });
+
+    it("should select the one the game draws over the others, a player's own over a global one", () => {
+      stage.click(380, 290);
+
+      expect(selected()).toEqual(["over"]);
+
+      useDocumentStore.getState().change("Scope", document => ({ ...document, textdraws: document.textdraws.map(textdraw => textdraw.id === "b" ? { ...textdraw, scope: EScope.PLAYER } : textdraw) }));
+      useDocumentStore.getState().select([]);
+      stage.click(380, 290);
+
+      expect(selected()).toEqual(["b"]);
+    });
+
+    it("should select nothing on nothing", () => {
+      stage.click(150, 150);
+      stage.click(600, 50);
+
+      expect(selected()).toEqual([]);
+    });
+
+    it("should pass through a locked TextDraw, and not find a hidden one", () => {
+      useDocumentStore.getState().setLocked(["over"], true);
+      stage.click(380, 290);
+
+      expect(selected()).toEqual(["b"]);
+
+      useDocumentStore.getState().setHidden(["b"], true);
+      stage.click(380, 290);
+
+      expect(selected()).toEqual([]);
+    });
+
+    it("should add to what is selected and take out of it with Shift, Control or Command", () => {
+      for (const held of [{ shiftKey: true }, { ctrlKey: true }, { metaKey: true }]) {
+        useDocumentStore.getState().select(["a"]);
+        stage.click(320, 230, held);
+
+        expect(selected()).toEqual(["a", "b"]);
+
+        stage.click(150, 150, held);
+
+        expect(selected()).toEqual(["b"]);
+
+        stage.click(600, 50, held);
+
+        expect(selected()).toEqual(["b"]);
+      }
+    });
+
+    it("should select alone one of several that are selected", () => {
+      useDocumentStore.getState().select(["a", "b"]);
+      stage.click(150, 150);
+
+      expect(selected()).toEqual(["a"]);
+    });
+
+    it("should reach the TextDraw below on a second click in the same place, and the one on top again after the last", () => {
+      stage.click(380, 290);
+      stage.click(381, 290);
+
+      expect(selected()).toEqual(["b"]);
+
+      stage.click(381, 290);
+
+      expect(selected()).toEqual(["over"]);
+    });
+
+    it("should select the one on top when the click before it was elsewhere", () => {
+      stage.click(380, 290);
+      stage.click(380, 290);
+      stage.click(365, 280);
+
+      expect(selected()).toEqual(["over"]);
+    });
+
+    it("should do nothing with another button, or on a ruler", () => {
+      stage.click(150, 150, { button: 2 });
+
+      expect(selected()).toEqual([]);
+
+      useViewStore.getState().toggleOption(EViewOption.RULERS);
+      useViewStore.setState({ camera: { x: 100, y: 100, zoom: 1 } });
+      stage.click(10, 50);
+
+      expect(selected()).toEqual([]);
+    });
+
+    it("should have what is typed in a field go to the TextDraw it was typed for", () => {
+      const field = document.body.appendChild(document.createElement("input"));
+      const seen: Array<ReadonlyArray<string>> = [];
+
+      useDocumentStore.getState().select(["b"]);
+      field.addEventListener("blur", () => seen.push(selected()));
+      field.focus();
+      stage.click(150, 150);
+      field.remove();
+
+      expect(seen).toEqual([["b"]]);
+      expect(selected()).toEqual(["a"]);
+    });
+  });
+
+  describe("a double click", () => {
+    beforeEach(() => {
+      useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "text", name: "text", text: "Wasted", position: { x: 100, y: 320 }, letterSize: { x: 1, y: 4 } })));
+      useDocumentStore.getState().select([]);
+    });
+
+    it("should edit the text it is on", () => {
+      stage.click(130, 340);
+      stage.click(130, 340, { detail: 2 });
+
+      expect(selected()).toEqual(["text"]);
+      expect(usePropertiesStore.getState().typing).toBe(true);
+    });
+
+    it("should edit the text that was selected, though its first click reached what lies below", () => {
+      addSprite("under", 90, 300);
+      useDocumentStore.getState().change("Reorder", document => ({ ...document, textdraws: document.textdraws.toSorted((one, other) => Number(one.id === "text") - Number(other.id === "text")) }));
+      stage.click(130, 340);
+      stage.click(130, 340);
+
+      expect(selected()).toEqual(["under"]);
+
+      useDocumentStore.getState().select([]);
+      stage.click(130, 340);
+      stage.click(130, 340, { detail: 1 });
+      stage.click(130, 340, { detail: 2 });
+
+      expect(selected()).toEqual(["text"]);
+      expect(usePropertiesStore.getState().typing).toBe(true);
+    });
+
+    it("should reach the TextDraw below on a sprite, which has no text to edit", () => {
+      stage.click(380, 290);
+      stage.click(380, 290, { detail: 2 });
+
+      expect(selected()).toEqual(["b"]);
+      expect(usePropertiesStore.getState().typing).toBe(false);
+    });
+  });
+
+  describe("a drag of a TextDraw", () => {
+    it("should move it as one step, with what is typed about it, and select it", () => {
+      stage.drag([150, 150], [173, 141]);
+
+      expect(position("a")).toEqual({ x: 123, y: 91 });
+      expect(selected()).toEqual(["a"]);
+      expect(steps()).toBe(4);
+      expect(undoLabel(useDocumentStore.getState().history)).toBe("Move");
+
+      useDocumentStore.getState().undo();
+
+      expect(position("a")).toEqual({ x: 100, y: 100 });
+      expect(selected()).toEqual(["a"]);
+    });
+
+    it("should move everything that is selected when it begins on one of them", () => {
+      useDocumentStore.getState().select(["a", "b"]);
+      stage.drag([150, 150], [160, 170]);
+
+      expect([position("a"), position("b"), position("over")]).toEqual([{ x: 110, y: 120 }, { x: 310, y: 230 }, { x: 350, y: 260 }]);
+      expect(selected()).toEqual(["a", "b"]);
+    });
+
+    it("should leave what is locked where it is, and take what is hidden along", () => {
+      useDocumentStore.getState().select(["a", "b", "over"]);
+      useDocumentStore.getState().setLocked(["b"], true);
+      useDocumentStore.getState().setHidden(["over"], true);
+      stage.drag([150, 150], [160, 150]);
+
+      expect([position("a")?.x, position("b")?.x, position("over")?.x]).toEqual([110, 300, 360]);
+    });
+
+    it("should not begin with a hand that trembles", () => {
+      stage.drag([150, 150], [152, 151]);
+
+      expect(position("a")).toEqual({ x: 100, y: 100 });
+      expect(steps()).toBe(3);
+    });
+
+    it("should move the one a click reached under another", () => {
+      stage.click(380, 290);
+      stage.click(380, 290);
+      stage.drag([370, 300], [380, 300]);
+
+      expect(position("b")).toEqual({ x: 310, y: 210 });
+      expect(position("over")).toEqual({ x: 350, y: 260 });
+    });
+
+    it("should keep to one axis while Shift is held, from the moment it is", () => {
+      stage.pointer("pointerdown", 150, 150);
+      stage.pointer("pointermove", 190, 170);
+
+      expect(position("a")).toEqual({ x: 140, y: 120 });
+
+      key("keydown", "Shift");
+
+      expect(position("a")).toEqual({ x: 140, y: 100 });
+
+      key("keyup", "Shift");
+
+      expect(position("a")).toEqual({ x: 140, y: 120 });
+
+      stage.pointer("pointerup", 190, 170);
+    });
+
+    it("should drag a copy while Alt is held, which is what is selected then", () => {
+      stage.drag([150, 150], [190, 150], { altKey: true });
+
+      const [first, copy] = textdraws();
+
+      expect(textdraws()).toHaveLength(4);
+      expect(first?.position).toEqual({ x: 100, y: 100 });
+      expect(copy).toMatchObject({ name: "a2", position: { x: 140, y: 100 } });
+      expect(selected()).toEqual([copy?.id]);
+      expect(undoLabel(useDocumentStore.getState().history)).toBe("Duplicate");
+      expect(steps()).toBe(4);
+    });
+
+    it("should change its mind with Alt in the middle, and make no more than one copy", () => {
+      stage.pointer("pointerdown", 150, 150);
+      stage.pointer("pointermove", 190, 150);
+      key("keydown", "Alt");
+      key("keyup", "Alt");
+
+      expect(textdraws()).toHaveLength(3);
+      expect(position("a")?.x).toBe(140);
+      expect(selected()).toEqual(["a"]);
+
+      key("keydown", "Alt");
+      stage.pointer("pointermove", 200, 150, { altKey: true });
+      stage.pointer("pointerup", 200, 150, { altKey: true });
+
+      expect(textdraws().map(textdraw => textdraw.position.x)).toEqual([100, 150, 300, 350]);
+      expect(steps()).toBe(4);
+    });
+
+    it("should leave no copy right over the original, where nobody would know of it", () => {
+      stage.pointer("pointerdown", 150, 150);
+      stage.pointer("pointermove", 190, 150, { altKey: true });
+      stage.pointer("pointermove", 150, 150, { altKey: true });
+      stage.pointer("pointerup", 150, 150, { altKey: true });
+
+      expect(textdraws()).toHaveLength(3);
+      expect(selected()).toEqual(["a"]);
+    });
+
+    it("should be given up on Escape, and leave everything as it was before the press", () => {
+      useDocumentStore.getState().select(["b"]);
+
+      const { history } = useDocumentStore.getState();
+
+      stage.pointer("pointerdown", 150, 150);
+      stage.pointer("pointermove", 190, 170);
+
+      expect(key("keydown", "Escape").defaultPrevented).toBe(true);
+      expect(useDocumentStore.getState().history).toBe(history);
+      expect(selected()).toEqual(["b"]);
+
+      stage.pointer("pointermove", 250, 170);
+      stage.pointer("pointerup", 250, 170);
+      stage.pointer("click", 250, 170, { detail: 1 });
+
+      expect(useDocumentStore.getState().history).toBe(history);
+      expect(selected()).toEqual(["b"]);
+      expect(useToolStore.getState().drag).toBeNull();
+    });
+
+    it("should be given up when the browser takes the pointer away", () => {
+      stage.pointer("pointerdown", 150, 150);
+      stage.pointer("pointermove", 190, 170);
+      stage.pointer("pointercancel", 190, 170);
+
+      expect(position("a")).toEqual({ x: 100, y: 100 });
+    });
+
+    it("should keep every other key from doing anything while it goes on", () => {
+      const heard = vi.fn();
+
+      window.addEventListener("keydown", heard);
+      stage.pointer("pointerdown", 150, 150);
+      stage.pointer("pointermove", 190, 170);
+      key("keydown", "Delete");
+      stage.pointer("pointerup", 190, 170);
+
+      expect(heard).not.toHaveBeenCalled();
+
+      key("keydown", "Delete");
+      window.removeEventListener("keydown", heard);
+
+      expect(heard).toHaveBeenCalledOnce();
+    });
+
+    it("should stay under the pointer when the camera moves in the middle of it", () => {
+      stage.pointer("pointerdown", 150, 150);
+      stage.pointer("pointermove", 170, 150);
+      useViewStore.getState().panBy({ x: -30, y: 0 });
+
+      expect(position("a")).toEqual({ x: 150, y: 100 });
+
+      stage.pointer("pointerup", 170, 150);
+    });
+
+    it("should tell where it is, and how far several went", () => {
+      stage.pointer("pointerdown", 150, 150);
+      stage.pointer("pointermove", 170, 140);
+
+      expect(useToolStore.getState().drag?.readout).toBe("X 120  Y 90");
+
+      stage.pointer("pointerup", 170, 140);
+
+      expect(useToolStore.getState().drag).toBeNull();
+
+      useDocumentStore.getState().select(["a", "b"]);
+      stage.pointer("pointerdown", 170, 140);
+      stage.pointer("pointermove", 180, 130);
+
+      expect(useToolStore.getState().drag?.readout).toBe("X +10  Y -10");
+
+      stage.pointer("pointerup", 180, 130);
+    });
+  });
+
+  describe("snapping and rounding", () => {
+    beforeEach(() => {
+      useViewStore.getState().toggleOption(EViewOption.SNAPPING);
+    });
+
+    it("should catch on another TextDraw from as far as the settings say, and draw what it caught on", () => {
+      // The left of the second is at 300: at 295 the first is five pixels away from it.
+      stage.pointer("pointerdown", 150, 130);
+      stage.pointer("pointermove", 345, 110);
+
+      expect(position("a")?.x).toBe(300);
+      expect(useToolStore.getState().drag?.guides?.lines.some(line => line.position === 300)).toBe(true);
+
+      useSettingsStore.getState().setCanvas({ snapThreshold: 3 });
+      stage.pointer("pointermove", 345, 111);
+
+      expect(position("a")?.x).toBe(295);
+
+      stage.pointer("pointerup", 345, 111);
+    });
+
+    it("should not catch on what the settings turn off, at once", () => {
+      const { snapTargets } = useSettingsStore.getState().settings.canvas;
+
+      stage.pointer("pointerdown", 150, 130);
+      stage.pointer("pointermove", 345, 110);
+      useSettingsStore.getState().setCanvas({ snapTargets: { ...snapTargets, [ESnapTarget.TEXTDRAWS]: false } });
+      stage.pointer("pointermove", 345, 111);
+
+      expect(position("a")?.x).toBe(295);
+
+      stage.pointer("pointermove", 53, 111);
+
+      expect(position("a")?.x).toBe(0);
+
+      useSettingsStore.getState().setCanvas({ snapTargets: { [ESnapTarget.GRID]: true, [ESnapTarget.SCREEN]: false, [ESnapTarget.TEXTDRAWS]: false } });
+      stage.pointer("pointermove", 53, 112);
+
+      expect(position("a")?.x).toBe(3);
+
+      stage.pointer("pointerup", 53, 112);
+    });
+
+    it("should catch on nothing while Control or Command is held, or while snapping is off", () => {
+      stage.drag([150, 130], [345, 110], { ctrlKey: true });
+
+      expect(position("a")?.x).toBe(295);
+
+      useDocumentStore.getState().undo();
+      useViewStore.getState().toggleOption(EViewOption.SNAPPING);
+      stage.drag([150, 130], [345, 110]);
+
+      expect(position("a")?.x).toBe(295);
+    });
+
+    it("should land on the grid while the grid shows", () => {
+      useViewStore.getState().toggleOption(EViewOption.GRID);
+      stage.drag([150, 150], [187, 163]);
+
+      expect(position("a")).toEqual({ x: 140, y: 110 });
+    });
+
+    it("should land on the step positions are rounded to, or where the pointer is", () => {
+      useSettingsStore.getState().setCanvas({ roundStep: 5 });
+      stage.drag([150, 150], [173, 169], { ctrlKey: true });
+
+      expect(position("a")).toEqual({ x: 125, y: 120 });
+
+      useSettingsStore.getState().setCanvas({ round: false });
+      useViewStore.setState({ camera: { x: 0, y: 0, zoom: 4 } });
+      useDocumentStore.getState().select(["a"]);
+      stage.drag([600, 600], [630, 600], { ctrlKey: true });
+
+      expect(position("a")).toEqual({ x: 132.5, y: 120 });
+    });
+  });
+
+  describe("a drag of a handle", () => {
+    beforeEach(() => {
+      useDocumentStore.getState().select(["a"]);
+    });
+
+    it("should resize the selected TextDraw as one step", () => {
+      stage.drag([200, 200], [230, 180]);
+
+      expect(textdraws()[0]).toMatchObject({ position: { x: 100, y: 100 }, textSize: { x: 130, y: 80 } });
+      expect(steps()).toBe(4);
+      expect(undoLabel(useDocumentStore.getState().history)).toBe("Resize");
+    });
+
+    it("should keep the shape with Shift and the middle with Alt", () => {
+      stage.drag([200, 200], [230, 200], { shiftKey: true });
+
+      expect(textdraws()[0]?.textSize).toEqual({ x: 130, y: 130 });
+
+      useDocumentStore.getState().undo();
+      stage.drag([200, 150], [230, 150], { altKey: true });
+
+      expect(textdraws()[0]).toMatchObject({ position: { x: 70, y: 100 }, textSize: { x: 160, y: 100 } });
+    });
+
+    it("should have the dragged edge catch on what is near, and tell what it changes", () => {
+      useViewStore.getState().toggleOption(EViewOption.SNAPPING);
+      stage.pointer("pointerdown", 200, 150);
+      stage.pointer("pointermove", 296, 150);
+
+      expect(textdraws()[0]?.textSize.x).toBe(200);
+      expect(useToolStore.getState().drag?.guides?.lines.map(line => line.position)).toEqual([300]);
+      expect(useToolStore.getState().drag?.readout).toBe("200 × 100");
+
+      stage.pointer("pointerup", 296, 150);
+    });
+
+    it("should have the edge of a box catch by what is seen of it, the pixels the game adds included", () => {
+      useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "box", name: "box", text: "_", useBox: true, position: { x: 100, y: 330 }, letterSize: { x: 0, y: 5 }, textSize: { x: 200, y: 0 } })), null, ["box"]);
+      useViewStore.getState().toggleOption(EViewOption.SNAPPING);
+      stage.drag([203, 352], [298, 352]);
+
+      // The box ends 4 pixels after its limit, and the sprite starts at 300.
+      expect(textdraws().at(-1)?.textSize.x).toBe(296);
+    });
+
+    it("should be given up on Escape", () => {
+      const { history } = useDocumentStore.getState();
+
+      stage.pointer("pointerdown", 200, 200);
+      stage.pointer("pointermove", 260, 260);
+      key("keydown", "Escape");
+
+      expect(useDocumentStore.getState().history).toBe(history);
+      expect(selected()).toEqual(["a"]);
+    });
+
+    it("should not be there for a locked TextDraw or for several, whose corner is a TextDraw like any other", () => {
+      useDocumentStore.getState().select(["a", "b"]);
+      stage.drag([198, 198], [208, 198]);
+
+      expect(textdraws().slice(0, 2)).toMatchObject([{ position: { x: 110, y: 100 }, textSize: { x: 100, y: 100 } }, { position: { x: 310, y: 210 } }]);
+
+      useDocumentStore.getState().undo();
+      useDocumentStore.getState().select(["a"]);
+      useDocumentStore.getState().setLocked(["a"], true);
+      stage.drag([198, 198], [208, 198]);
+
+      expect(textdraws()[0]?.textSize).toEqual({ x: 100, y: 100 });
+    });
+  });
+
+  describe("a drag on nothing", () => {
+    it("should select what its rectangle touches once it ends, and frame it meanwhile", () => {
+      stage.pointer("pointerdown", 50, 50);
+      stage.pointer("pointermove", 310, 220);
+
+      expect(selected()).toEqual([]);
+      expect(useToolStore.getState().drag).toMatchObject({ marquee: { rect: { x: 50, y: 50, width: 260, height: 170 }, ids: ["a", "b"] }, readout: "2 touched" });
+
+      stage.pointer("pointerup", 310, 220);
+
+      expect(selected()).toEqual(["a", "b"]);
+      expect(steps()).toBe(3);
+    });
+
+    it("should select only what it encloses with Alt held", () => {
+      stage.drag([50, 50], [310, 220], { altKey: true });
+
+      expect(selected()).toEqual(["a"]);
+    });
+
+    it("should add to what was selected with Shift, Control or Command held", () => {
+      useDocumentStore.getState().select(["over"]);
+      stage.drag([50, 50], [210, 210], { shiftKey: true });
+
+      expect(selected()).toEqual(["over", "a"]);
+    });
+
+    it("should leave out what is hidden or locked", () => {
+      useDocumentStore.getState().setHidden(["a"], true);
+      useDocumentStore.getState().setLocked(["over"], true);
+      stage.drag([50, 50], [600, 440]);
+
+      expect(selected()).toEqual(["b"]);
+    });
+
+    it("should bring back what was selected on Escape", () => {
+      useDocumentStore.getState().select(["over"]);
+      stage.pointer("pointerdown", 50, 50);
+
+      expect(selected()).toEqual([]);
+
+      stage.pointer("pointermove", 210, 210);
+      key("keydown", "Escape");
+
+      expect(selected()).toEqual(["over"]);
+    });
+  });
+
+  describe("the cursor", () => {
+    it("should say what a press would do: move, resize one way or another, or nothing much", () => {
+      const read = (x: number, y: number): string => {
+        stage.pointer("pointermove", x, y);
+
+        return stage.container.style.cursor;
+      };
+
+      expect(read(150, 150)).toBe("move");
+      expect(read(600, 50)).toBe("");
+
+      useDocumentStore.getState().select(["a"]);
+
+      expect([read(100, 100), read(150, 100), read(200, 100), read(200, 150)]).toEqual(["nwse-resize", "ns-resize", "nesw-resize", "ew-resize"]);
+      expect(read(150, 150)).toBe("move");
+    });
+
+    it("should say that a drag would leave a copy while Alt is held", () => {
+      stage.pointer("pointermove", 150, 150);
+      key("keydown", "Alt");
+
+      expect(stage.container.style.cursor).toBe("copy");
+
+      key("keyup", "Alt");
+
+      expect(stage.container.style.cursor).toBe("move");
+    });
+
+    it("should stay what the drag does wherever the pointer goes", () => {
+      useDocumentStore.getState().select(["a"]);
+      stage.pointer("pointerdown", 200, 200);
+      stage.pointer("pointermove", 700, 500);
+
+      expect(stage.container.style.cursor).toBe("nwse-resize");
+
+      stage.pointer("pointerup", 700, 500);
+      stage.pointer("pointermove", 720, 20);
+
+      expect(stage.container.style.cursor).toBe("");
+    });
+
+    it("should be the hand while the hand is what a press would use", () => {
+      stage.pointer("pointermove", 150, 150);
+      useViewStore.getState().toggleHand();
+
+      expect(stage.container.style.cursor).toBe("grab");
+
+      useViewStore.getState().toggleHand();
+
+      expect(stage.container.style.cursor).toBe("move");
+    });
+
+    it("should be the usual one once the pointer has left the stage", () => {
+      stage.pointer("pointermove", 150, 150);
+      useCursorStore.getState().move(null);
+
+      expect(stage.container.style.cursor).toBe("");
+    });
+  });
+
+  describe("beside the navigation", () => {
+    it("should neither select nor move with a press that pans", () => {
+      useViewStore.getState().toggleHand();
+      stage.drag([150, 150], [190, 150]);
+
+      expect(position("a")).toEqual({ x: 100, y: 100 });
+      expect(selected()).toEqual([]);
+      expect(useViewStore.getState().camera.x).toBe(-40);
+
+      useViewStore.getState().toggleHand();
+      stage.drag([190, 150], [170, 150], { button: 1 });
+
+      expect(selected()).toEqual([]);
+    });
+
+    it("should work with one finger, and give up what it began when a second one goes down to move the canvas", () => {
+      stage.pointer("pointerdown", 150, 150, { pointerType: "touch", pointerId: 7 });
+      stage.pointer("pointermove", 180, 150, { pointerType: "touch", pointerId: 7 });
+
+      expect(position("a")?.x).toBe(130);
+
+      stage.pointer("pointerdown", 400, 400, { pointerType: "touch", pointerId: 8 });
+
+      expect(position("a")?.x).toBe(100);
+
+      stage.pointer("pointermove", 200, 150, { pointerType: "touch", pointerId: 7 });
+
+      expect(position("a")?.x).toBe(100);
+
+      stage.pointer("pointerup", 200, 150, { pointerType: "touch", pointerId: 7 });
+      stage.pointer("pointerup", 400, 400, { pointerType: "touch", pointerId: 8 });
+      stage.drag([150, 150], [160, 150], { pointerType: "touch", pointerId: 9 });
+    });
+  });
+
+  it("should stop listening once it is stopped", () => {
+    stage.dispose();
+    stage.click(150, 150);
+
+    expect(selected()).toEqual([]);
+  });
+});

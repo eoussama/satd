@@ -24,6 +24,20 @@ export function getRulerInsets(options: IViewOptions): IPoint {
 
 /**
  * @description
+ * Check if a place of the stage is under a ruler, which covers what the canvas shows there
+ *
+ * @param place - The place, in CSS pixels from the stage's top left corner
+ * @param options - The view options, which say whether the rulers are shown
+ * @returns True if a ruler covers the place, false otherwise
+ */
+export function isUnderRuler(place: IPoint, options: IViewOptions): boolean {
+  const insets = getRulerInsets(options);
+
+  return place.x < insets.x || place.y < insets.y;
+}
+
+/**
+ * @description
  * Find the middle of what the rulers leave of the stage: the place a zoom from a key or a button is anchored to
  *
  * @param stage - The size of the stage, in CSS pixels
