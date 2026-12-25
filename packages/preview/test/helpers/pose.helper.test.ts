@@ -109,6 +109,15 @@ describe("sampleTrack", () => {
     expect(sampleTrack(buildTrack(0, [key(0, STILL, 1), key(1e-9, QUARTER_Z, 2)])).position?.x).toBe(1);
   });
 
+  it("should stay on the first key of a track with too many keys for how short its loop is to be walked", () => {
+    // A loop of a hundredth of a second is walked when it has two keys, which is ten thousand turns of two steps,
+    // and not when it has two thousand, which is twenty million steps.
+    const crowded = Array.from({ length: 2000 }, (_, index) => key(index * 0.01 / 1999, index === 0 ? STILL : QUARTER_Z, index + 1));
+
+    expect(sampleTrack(buildTrack(0, [key(0, STILL, 1), key(0.01, STILL, 2)])).position?.x).not.toBe(1);
+    expect(sampleTrack(buildTrack(0, crowded))).toEqual({ rotation: STILL, position: { x: 1, y: 0, z: 0 } });
+  });
+
   it("should stay on the first key of a track with a time that is not a number", () => {
     expect(sampleTrack(buildTrack(0, [key(0, STILL, 1), key(Number.NaN, QUARTER_Z, 2)])).position?.x).toBe(1);
     expect(sampleTrack(buildTrack(0, [key(0, STILL, 1), key(Number.POSITIVE_INFINITY, QUARTER_Z, 2)])).position?.x).toBe(1);

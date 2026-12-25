@@ -33,10 +33,10 @@ const SLOTS = 4;
 
 /**
  * @description
- * The most times a track can go around its loop in the step of the client for its keys to be walked.
- * A loop that is shorter than that takes no time to speak of, and the game itself would walk it for ever.
+ * The most steps from key to key a track is walked for in the step of the client. A track that would take more
+ * has too many keys for how short its loop is: the game itself would be stopped by it for as long.
  */
-const MAX_LOOPS = 2 ** 20;
+const MAX_STEPS = 2 ** 20;
 
 /**
  * @description
@@ -75,8 +75,8 @@ function blendRotations(from: IQuaternion, to: IQuaternion, share: number): IQua
  * Find where a track has its bone once the client has stepped the animation by 100 seconds, the way the game
  * walks a track: from its first key, each key lasting until the next, and the way round from the last key
  * to the first lasting as long as the first key is late. The times are added up as 32-bit floats, as the game does.
- * A track with one key stays on it. A track with no key, or whose keys take no time to speak of or hold a time
- * that is not a number, has no loop to go around: the first key stands for it, or no rotation without one.
+ * A track with one key stays on it. A track with no key, or whose keys take no time to speak of for their number
+ * or hold a time that is not a number, has no loop to go around: the first key stands for it, or no rotation without one.
  * See "Which instant" in docs/models.md.
  *
  * @param track - The track of a bone
@@ -92,17 +92,18 @@ export function sampleTrack(track: IAnimationTrack): IBonePose {
     return { rotation: NO_TURN, position: null };
   }
 
-  if (isNil(second) || !(length * MAX_LOOPS > ANIMATION_STEP) || !Number.isFinite(length)) {
+  if (isNil(second) || !(length * MAX_STEPS > ANIMATION_STEP * keys.length) || !Number.isFinite(length)) {
     return { rotation: first.key.rotation, position: first.key.position };
   }
 
   // The bone starts on its way from the first key to the second, and goes on from key to key, around and around.
+  const loop = [...others, first, second];
   let before = first;
   let after = second;
   let left = Math.fround(second.span - ANIMATION_STEP);
 
   while (left <= 0) {
-    for (const step of [...others, first, second]) {
+    for (const step of loop) {
       if (left > 0) {
         break;
       }
