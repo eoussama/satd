@@ -77,6 +77,25 @@ test.describe("the properties", () => {
     await expect(property(page, "Position X")).toHaveValue(String(before));
   });
 
+  test("show a number of six characters whole beside another, and cut a longer one with an ellipsis", async ({ page }) => {
+    await addTextDraw(page, "Text");
+
+    const field = property(page, "Position Y");
+
+    await field.fill("101.25");
+    await page.keyboard.press("Enter");
+    await layer(page, "TextDraw1").click();
+
+    expect(await field.evaluate(input => input.scrollWidth <= input.clientWidth)).toBe(true);
+
+    await field.fill("-1234.5678");
+    await page.keyboard.press("Enter");
+    await layer(page, "TextDraw1").click();
+
+    expect(await field.evaluate(input => input.scrollWidth > input.clientWidth)).toBe(true);
+    await expect(field).toHaveCSS("text-overflow", "ellipsis");
+  });
+
   test("leave a number as it is when what is typed is not one", async ({ page }) => {
     await addTextDraw(page, "Text");
 

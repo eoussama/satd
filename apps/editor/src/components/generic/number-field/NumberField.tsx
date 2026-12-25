@@ -325,7 +325,7 @@ function NumberField(props: INumberFieldProps): JSX.Element {
           render={(
             <label
               htmlFor={id}
-              className="flex h-full min-w-5 shrink-0 cursor-ew-resize touch-none items-center justify-center pr-1 pl-1.5 text-muted-foreground select-none hover:text-foreground"
+              className="flex h-full min-w-4 shrink-0 cursor-ew-resize touch-none items-center justify-center px-1 text-muted-foreground select-none hover:text-foreground"
               onPointerDown={onPointerDown}
               onPointerMove={onPointerMove}
               onPointerUp={onPointerUp}
@@ -352,7 +352,7 @@ function NumberField(props: INumberFieldProps): JSX.Element {
         autoComplete="off"
         value={draft !== null && Object.is(draft.over, value) ? draft.text : isMixed(value) ? "" : formatNumber(value)}
         placeholder={isMixed(value) ? "Mixed" : undefined}
-        className="h-full w-full min-w-0 bg-transparent pr-1.5 text-foreground tabular-nums outline-none placeholder:text-muted-foreground"
+        className="h-full w-full min-w-0 truncate bg-transparent pr-1 text-foreground tabular-nums outline-none placeholder:text-muted-foreground"
         onChange={(event: ChangeEvent<HTMLInputElement>) => edit(event.target.value)}
         onFocus={(event: FocusEvent<HTMLInputElement>) => event.target.select()}
         onKeyDown={onKeyDown}
