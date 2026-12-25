@@ -38,6 +38,7 @@ const KEPT = {
   version: 1,
   panels: {
     layers: { width: 320, collapsed: true },
+    sheet: { width: 700, collapsed: false },
     properties: { width: 210, collapsed: false },
   },
   view: { grid: true, rulers: false, snapping: false, outline: false, gridSize: 16 },

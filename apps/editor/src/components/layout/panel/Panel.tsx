@@ -8,6 +8,7 @@ import { useEffect, useRef } from "react";
 import { PANELS } from "../../../core/consts/panel.const.ts";
 import { ESide } from "../../../core/enums/side.enum.ts";
 import { cn } from "../../../core/utils/cn.ts";
+import { usePanelWidth } from "../../../hooks/panel-width.hook.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
 import CommandButton from "../../generic/command-button/CommandButton.tsx";
 import PanelResizer from "../panel-resizer/PanelResizer.tsx";
@@ -16,18 +17,18 @@ import PanelResizer from "../panel-resizer/PanelResizer.tsx";
 
 /**
  * @description
- * A panel at a side of the stage: a header with its title, or what it is given in its place, and the button that collapses it,
+ * A panel at a side of the stage: a header with its title, or what it is given in its place, its own buttons and the one that collapses it,
  * what it holds in a part that scrolls by itself, and the edge that resizes it.
- * It is as wide as the settings say, and is not rendered at all while it is collapsed.
+ * It is as wide as it was left, or as the window has room for beside the others, and is not rendered at all while it is collapsed.
  * When it collapses with the focus in it, the focus goes to the other button that toggles it, which opens it again.
  *
  * @param props - The panel props
  * @returns The rendered panel, or null while it is collapsed
  */
 function Panel(props: IPanelProps): TNullable<JSX.Element> {
-  const { panel, header, children } = props;
+  const { panel, header, actions, children } = props;
   const { title, side, command } = PANELS[panel];
-  const width = useSettingsStore(state => state.settings.panels[panel].width);
+  const width = usePanelWidth(panel);
   const collapsed = useSettingsStore(state => state.settings.panels[panel].collapsed);
   const ref = useRef<HTMLElement>(null);
 
@@ -58,9 +59,13 @@ function Panel(props: IPanelProps): TNullable<JSX.Element> {
         <h2 className={header === undefined ? "text-xs font-semibold" : "sr-only"}>{title}</h2>
         {header}
 
-        <CommandButton command={command} small align={side}>
-          {side === ESide.LEFT ? <PanelLeftClose /> : <PanelRightClose />}
-        </CommandButton>
+        <div className="flex items-center gap-0.5">
+          {actions}
+
+          <CommandButton command={command} small align={side}>
+            {side === ESide.LEFT ? <PanelLeftClose /> : <PanelRightClose />}
+          </CommandButton>
+        </div>
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">

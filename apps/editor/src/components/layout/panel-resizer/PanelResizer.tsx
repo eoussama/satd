@@ -2,11 +2,11 @@ import type { JSX } from "react";
 
 import type { IPanelResizerProps } from "../../../core/types/props/panel-resizer.props.type.ts";
 
-import { PANEL_MAX_WIDTH, PANEL_MIN_WIDTH, PANELS } from "../../../core/consts/panel.const.ts";
+import { PANELS } from "../../../core/consts/panel.const.ts";
 import { ESide } from "../../../core/enums/side.enum.ts";
 import { cn } from "../../../core/utils/cn.ts";
 import { usePanelResize } from "../../../hooks/panel-resize.hook.ts";
-import { useSettingsStore } from "../../../state/settings.state.ts";
+import { usePanelWidth } from "../../../hooks/panel-width.hook.ts";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 
 
@@ -22,8 +22,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
  */
 function PanelResizer(props: IPanelResizerProps): JSX.Element {
   const { panel } = props;
-  const { title, side } = PANELS[panel];
-  const width = useSettingsStore(state => state.settings.panels[panel].width);
+  const { title, side, widths } = PANELS[panel];
+  const width = usePanelWidth(panel);
   const { dragging, handlers } = usePanelResize(panel);
 
   return (
@@ -36,8 +36,8 @@ function PanelResizer(props: IPanelResizerProps): JSX.Element {
             aria-label={`Resize ${title.toLowerCase()} panel`}
             aria-orientation="vertical"
             aria-valuenow={width}
-            aria-valuemin={PANEL_MIN_WIDTH}
-            aria-valuemax={PANEL_MAX_WIDTH}
+            aria-valuemin={widths.min}
+            aria-valuemax={widths.max}
             data-dragging={dragging ? "" : undefined}
             className={cn(
               "absolute inset-y-0 z-10 w-2 cursor-col-resize touch-none outline-none after:absolute after:inset-y-0 after:w-0.5 after:transition-colors hover:after:bg-primary/60 focus-visible:after:bg-primary data-dragging:after:bg-primary",

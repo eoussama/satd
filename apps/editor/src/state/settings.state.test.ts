@@ -1,7 +1,7 @@
 import { EScope } from "@satd/model";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { PANEL_DEFAULT_WIDTH, PANEL_MAX_WIDTH, PANEL_MIN_WIDTH } from "../core/consts/panel.const.ts";
+import { PANEL_DEFAULT_WIDTH, PANEL_MAX_WIDTH, PANEL_MIN_WIDTH, SHEET_PANEL_WIDTHS } from "../core/consts/panel.const.ts";
 import { DEFAULT_SETTINGS, SETTINGS_STORAGE_KEY, SNAP_THRESHOLD_MAX } from "../core/consts/settings.const.ts";
 import { DEFAULT_VIEW_OPTIONS } from "../core/consts/view.const.ts";
 import { EPanel } from "../core/enums/panel.enum.ts";
@@ -41,6 +41,7 @@ describe("the settings store", () => {
         ...DEFAULT_SETTINGS,
         panels: {
           layers: { width: 320, collapsed: true },
+          sheet: { width: 700, collapsed: false },
           properties: { width: 400, collapsed: false },
         },
         view: { grid: true, rulers: false, snapping: true, outline: false, gridSize: 8 },
@@ -111,6 +112,7 @@ describe("the settings store", () => {
         ...DEFAULT_SETTINGS,
         panels: {
           layers: { width: PANEL_DEFAULT_WIDTH, collapsed: false },
+          sheet: { width: SHEET_PANEL_WIDTHS.initial, collapsed: true },
           properties: { width: 360, collapsed: false },
         },
       }));
@@ -147,6 +149,7 @@ describe("the settings store", () => {
         ...DEFAULT_SETTINGS,
         panels: {
           layers: { width: PANEL_DEFAULT_WIDTH, collapsed: false },
+          sheet: { width: SHEET_PANEL_WIDTHS.initial, collapsed: true },
           properties: { width: PANEL_DEFAULT_WIDTH, collapsed: true },
         },
       }));

@@ -7,6 +7,31 @@ import type { TSide } from "../enums/side.enum.ts";
 
 /**
  * @description
+ * How wide a panel can be, in CSS pixels
+ */
+export interface IPanelWidths {
+
+  /**
+   * @description
+   * How wide it is until the user resizes it
+   */
+  readonly initial: number;
+
+  /**
+   * @description
+   * The narrowest it can be made
+   */
+  readonly min: number;
+
+  /**
+   * @description
+   * The widest it can be made
+   */
+  readonly max: number;
+}
+
+/**
+ * @description
  * What a panel is, apart from how the user left it
  */
 export interface IPanelInfo {
@@ -28,6 +53,12 @@ export interface IPanelInfo {
    * The id of the command that collapses the panel and opens it again
    */
   readonly command: TCommand;
+
+  /**
+   * @description
+   * How wide it can be
+   */
+  readonly widths: IPanelWidths;
 }
 
 /**

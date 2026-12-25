@@ -20,7 +20,7 @@ export interface IPanelSettings {
 
   /**
    * @description
-   * How wide the panel is when it is open, in CSS pixels, from PANEL_MIN_WIDTH to PANEL_MAX_WIDTH
+   * How wide the panel is when it is open, in CSS pixels, within the widths it can have
    */
   readonly width: number;
 

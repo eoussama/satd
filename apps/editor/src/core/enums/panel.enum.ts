@@ -12,6 +12,12 @@ export const EPanel = {
 
   /**
    * @description
+   * The panel between the layers and the stage, which shows the document as text
+   */
+  SHEET: "sheet",
+
+  /**
+   * @description
    * The panel at the right, which shows the properties of what is selected
    */
   PROPERTIES: "properties",

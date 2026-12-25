@@ -343,6 +343,12 @@ export const ECommand = {
 
   /**
    * @description
+   * Collapse or open the panel that shows the document as text
+   */
+  TOGGLE_SHEET: "view.toggle-sheet",
+
+  /**
+   * @description
    * Step the zoom in to the next stop
    */
   ZOOM_IN: "view.zoom-in",

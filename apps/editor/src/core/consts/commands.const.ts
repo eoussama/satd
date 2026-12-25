@@ -41,6 +41,7 @@ import { toggleOutlineCommand } from "../commands/toggle-outline.command.ts";
 import { togglePropertiesCommand } from "../commands/toggle-properties.command.ts";
 import { toggleRulersCommand } from "../commands/toggle-rulers.command.ts";
 import { toggleScopeCommand } from "../commands/toggle-scope.command.ts";
+import { toggleSheetCommand } from "../commands/toggle-sheet.command.ts";
 import { toggleSnappingCommand } from "../commands/toggle-snapping.command.ts";
 import { undoCommand } from "../commands/undo.command.ts";
 import { zoomActualCommand } from "../commands/zoom-actual.command.ts";
@@ -95,6 +96,7 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   ...FLIP_COMMANDS,
   ...NUDGE_COMMANDS,
   toggleLayersCommand,
+  toggleSheetCommand,
   togglePropertiesCommand,
   zoomInCommand,
   zoomOutCommand,

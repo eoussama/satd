@@ -3,13 +3,14 @@ import type { TOverrides } from "@satd/keymap";
 import type { ISize } from "@satd/viewport";
 
 import type { TPanel } from "../enums/panel.enum.ts";
+import type { IPanelWidths } from "../types/panel.type.ts";
 import type { ICanvasSettings, IEditorSettings, IPanelSettings, ISettings } from "../types/settings.type.ts";
 import type { IViewOptions } from "../types/view.type.ts";
 
 import { isObject, tryCatchSync } from "@eoussama/core";
 import { isSameShortcut, parseOverrides, serializeOverrides } from "@satd/keymap";
 import { EScope } from "@satd/model";
-import { PANEL_MAX_WIDTH, PANEL_MIN_WIDTH } from "../consts/panel.const.ts";
+import { PANEL_WIDTHS, PANELS } from "../consts/panel.const.ts";
 import { DEFAULT_SETTINGS, SETTINGS_VERSION, SNAP_THRESHOLD_MAX, SNAP_THRESHOLD_MIN, STEP_MAX, STEP_MIN } from "../consts/settings.const.ts";
 import { MADE_NEWER } from "../consts/version.const.ts";
 import { EAlignTarget } from "../enums/align-target.enum.ts";
@@ -33,13 +34,14 @@ const NO_SETTINGS = "There are no SATD settings in it, or a part of them is miss
 
 /**
  * @description
- * Bring a width to one a panel can have: a whole number of pixels from PANEL_MIN_WIDTH to PANEL_MAX_WIDTH
+ * Bring a width to one a panel can have: a whole number of pixels from its narrowest to its widest
  *
  * @param width - The width asked for, in CSS pixels
+ * @param widths - How wide the panel can be, which is as wide as a panel of a list can unless given
  * @returns The nearest width a panel can have
  */
-export function clampPanelWidth(width: number): number {
-  return Math.min(PANEL_MAX_WIDTH, Math.max(PANEL_MIN_WIDTH, Math.round(width)));
+export function clampPanelWidth(width: number, widths: IPanelWidths = PANEL_WIDTHS): number {
+  return Math.min(widths.max, Math.max(widths.min, Math.round(width)));
 }
 
 /**
@@ -134,16 +136,18 @@ function readFlags<T extends string>(keys: Readonly<Record<string, T>>, value: u
  * Read how a panel was left, taking the fallback for whatever is not what the format expects
  *
  * @param value - The value to read
- * @param fallback - How the panel is left when nothing says otherwise
+ * @param panel - The panel
  * @returns How the panel was left
  */
-function readPanel(value: unknown, fallback: IPanelSettings): IPanelSettings {
+function readPanel(value: unknown, panel: TPanel): IPanelSettings {
+  const fallback = DEFAULT_SETTINGS.panels[panel];
+
   if (!isObject(value)) {
     return fallback;
   }
 
   return {
-    width: typeof value.width === "number" && Number.isFinite(value.width) ? clampPanelWidth(value.width) : fallback.width,
+    width: typeof value.width === "number" && Number.isFinite(value.width) ? clampPanelWidth(value.width, PANELS[panel].widths) : fallback.width,
     collapsed: typeof value.collapsed === "boolean" ? value.collapsed : fallback.collapsed,
   };
 }
@@ -280,8 +284,9 @@ export function readSettings(value: unknown): ISettings {
   return {
     version: SETTINGS_VERSION,
     panels: {
-      [EPanel.LAYERS]: readPanel(panels[EPanel.LAYERS], DEFAULT_SETTINGS.panels[EPanel.LAYERS]),
-      [EPanel.PROPERTIES]: readPanel(panels[EPanel.PROPERTIES], DEFAULT_SETTINGS.panels[EPanel.PROPERTIES]),
+      [EPanel.LAYERS]: readPanel(panels[EPanel.LAYERS], EPanel.LAYERS),
+      [EPanel.SHEET]: readPanel(panels[EPanel.SHEET], EPanel.SHEET),
+      [EPanel.PROPERTIES]: readPanel(panels[EPanel.PROPERTIES], EPanel.PROPERTIES),
     },
     view: readViewOptions(value.view, DEFAULT_SETTINGS.view),
     canvas: readCanvas(value.canvas, DEFAULT_SETTINGS.canvas),
@@ -381,7 +386,7 @@ function withPanel(settings: ISettings, panel: TPanel, change: Partial<IPanelSet
  * @returns The settings with the panel at the nearest width it can have, or the same settings when it is already that wide
  */
 export function resizePanel(settings: ISettings, panel: TPanel, width: number): ISettings {
-  return withPanel(settings, panel, { width: clampPanelWidth(width) });
+  return withPanel(settings, panel, { width: clampPanelWidth(width, PANELS[panel].widths) });
 }
 
 /**

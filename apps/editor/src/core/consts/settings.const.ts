@@ -7,7 +7,7 @@ import { EPanel } from "../enums/panel.enum.ts";
 import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
 import { ESnapTarget } from "../enums/snap-target.enum.ts";
 import { EWheelAction } from "../enums/wheel-action.enum.ts";
-import { PANEL_DEFAULT_WIDTH } from "./panel.const.ts";
+import { PANEL_DEFAULT_WIDTH, SHEET_PANEL_WIDTHS } from "./panel.const.ts";
 import { DEFAULT_SCREEN } from "./screen.const.ts";
 import { DEFAULT_VIEW_OPTIONS } from "./view.const.ts";
 
@@ -97,13 +97,14 @@ export const DEFAULT_EDITOR_SETTINGS: IEditorSettings = {
 
 /**
  * @description
- * The settings of someone who has changed none: both panels open at their default width, the view options, the canvas
+ * The settings of someone who has changed none: the layers and the properties open at their default width and the text closed, the view options, the canvas
  * and the editor as they come, and every command with the shortcuts it starts with
  */
 export const DEFAULT_SETTINGS: ISettings = {
   version: SETTINGS_VERSION,
   panels: {
     [EPanel.LAYERS]: { width: PANEL_DEFAULT_WIDTH, collapsed: false },
+    [EPanel.SHEET]: { width: SHEET_PANEL_WIDTHS.initial, collapsed: true },
     [EPanel.PROPERTIES]: { width: PANEL_DEFAULT_WIDTH, collapsed: false },
   },
   view: DEFAULT_VIEW_OPTIONS,

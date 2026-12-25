@@ -25,6 +25,12 @@ export interface IPanelProps {
 
   /**
    * @description
+   * The buttons at the end of the header, before the one that collapses the panel
+   */
+  actions?: ReactNode;
+
+  /**
+   * @description
    * What the panel holds, under its header
    */
   children?: ReactNode;

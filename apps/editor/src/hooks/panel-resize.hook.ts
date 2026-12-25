@@ -5,8 +5,9 @@ import type { TPanel } from "../core/enums/panel.enum.ts";
 import type { IPanelResize } from "../core/types/panel.type.ts";
 
 import { useRef, useState } from "react";
-import { PANEL_DEFAULT_WIDTH, PANEL_MAX_WIDTH, PANEL_MIN_WIDTH, PANEL_RESIZE_STEP, PANELS } from "../core/consts/panel.const.ts";
-import { getDraggedWidth, getMaxPanelWidth } from "../core/panel/panel.helper.ts";
+import { PANEL_RESIZE_STEP, PANELS } from "../core/consts/panel.const.ts";
+import { EPanel } from "../core/enums/panel.enum.ts";
+import { fitPanels, getDraggedWidth, getMaxPanelWidth } from "../core/panel/panel.helper.ts";
 import { useSettingsStore } from "../state/settings.state.ts";
 
 
@@ -23,15 +24,30 @@ import { useSettingsStore } from "../state/settings.state.ts";
 export function usePanelResize(panel: TPanel): IPanelResize {
   const [dragging, setDragging] = useState(false);
   const dragRef = useRef<TNullable<{ x: number; width: number }>>(null);
+  const { initial, max, min } = PANELS[panel].widths;
 
   /**
    * @description
-   * Take a width for the panel, as far as the window has room for it
+   * Read how wide the panel shows, which is narrower than it was left in a window without the room
+   *
+   * @returns Its width, in CSS pixels
+   */
+  const readWidth = (): number => fitPanels(useSettingsStore.getState().settings, window.innerWidth)[panel];
+
+  /**
+   * @description
+   * Take a width for the panel, as far as the window has room for it.
+   * Panels that gave way to the stage are left as they show, or they would give way again and the edge would not follow the pointer.
    *
    * @param width - The width asked for, in CSS pixels
    */
   const resize = (width: number): void => {
     const { settings, resizePanel } = useSettingsStore.getState();
+    const shown = fitPanels(settings, window.innerWidth);
+
+    for (const other of Object.values(EPanel).filter(candidate => candidate !== panel && !settings.panels[candidate].collapsed)) {
+      resizePanel(other, shown[other]);
+    }
 
     resizePanel(panel, Math.min(width, getMaxPanelWidth(settings, panel, window.innerWidth)));
   };
@@ -66,7 +82,7 @@ export function usePanelResize(panel: TPanel): IPanelResize {
 
         // The edge keeps the pointer for the whole drag, wherever it goes.
         event.currentTarget.setPointerCapture(event.pointerId);
-        dragRef.current = { x: event.clientX, width: useSettingsStore.getState().settings.panels[panel].width };
+        dragRef.current = { x: event.clientX, width: readWidth() };
         setDragging(true);
       },
 
@@ -80,7 +96,7 @@ export function usePanelResize(panel: TPanel): IPanelResize {
       onPointerCancel: cancel,
 
       onKeyDown(event: KeyboardEvent<HTMLElement>): void {
-        const { width } = useSettingsStore.getState().settings.panels[panel];
+        const width = readWidth();
         const step = getDraggedWidth(PANELS[panel].side, 0, PANEL_RESIZE_STEP);
 
         if (event.key === "Escape" && dragRef.current !== null) {
@@ -93,10 +109,10 @@ export function usePanelResize(panel: TPanel): IPanelResize {
           resize(width - step);
         }
         else if (event.key === "Home") {
-          resize(PANEL_MIN_WIDTH);
+          resize(min);
         }
         else if (event.key === "End") {
-          resize(PANEL_MAX_WIDTH);
+          resize(max);
         }
         else {
           return;
@@ -107,7 +123,7 @@ export function usePanelResize(panel: TPanel): IPanelResize {
       },
 
       onDoubleClick(): void {
-        resize(PANEL_DEFAULT_WIDTH);
+        resize(initial);
       },
     },
   };
