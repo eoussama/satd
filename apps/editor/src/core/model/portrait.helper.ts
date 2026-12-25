@@ -24,12 +24,13 @@ type TShow = (portrait: TNullable<IThumbnail>) => void;
 
 /**
  * @description
- * How a skin and a weapon are shown in a list: a skin from the front, as it stands, and a weapon from its side,
- * further away than a preview starts, where a rifle does not fit the picture. Everything else is shown from three quarters.
+ * How a skin and a weapon are shown in a list: a skin from the front, as it stands, and a weapon from its side and slanted,
+ * further away than a preview starts: a rifle and a sword are longer than the picture is wide there.
+ * Everything else is shown from three quarters.
  */
 const LOOKS: Readonly<Record<string, Pick<IPreview, "rotation" | "zoom">>> = {
   [EModelGroup.SKIN]: { rotation: VIEWS[EModelView.FRONT], zoom: 1 },
-  [EModelGroup.WEAPON]: { rotation: { x: 0, y: 0, z: 90 }, zoom: 1.6 },
+  [EModelGroup.WEAPON]: { rotation: { x: 0, y: -45, z: 0 }, zoom: 2 },
 };
 
 /**

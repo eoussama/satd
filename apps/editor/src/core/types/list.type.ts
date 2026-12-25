@@ -54,3 +54,16 @@ export interface IVirtualList<T extends HTMLElement> {
    */
   readonly reveal: (index: number) => void;
 }
+
+/**
+ * @description
+ * What a grid that renders only the rows of tiles in view is built from
+ */
+export interface IVirtualGrid<T extends HTMLElement> extends IVirtualList<T> {
+
+  /**
+   * @description
+   * How many tiles there are in a row
+   */
+  readonly columns: number;
+}

@@ -100,7 +100,7 @@ describe("the small pictures of models", () => {
 
   it("should show a skin from the front, a weapon from its side and further away, and anything else from three quarters, on nothing", () => {
     expect(toPortraitCommand(7).preview).toMatchObject({ rotation: { x: 0, y: 0, z: 0 }, zoom: 1 });
-    expect(toPortraitCommand(355).preview).toMatchObject({ rotation: { x: 0, y: 0, z: 90 }, zoom: 1.6 });
+    expect(toPortraitCommand(355).preview).toMatchObject({ rotation: { x: 0, y: -45, z: 0 }, zoom: 2 });
     expect(toPortraitCommand(411).preview).toMatchObject({ rotation: { x: -15, y: 0, z: -35 }, vehicleColors: [-1, -1] });
     expect(toPortraitCommand(1500).backgroundColor).toBe(0);
   });

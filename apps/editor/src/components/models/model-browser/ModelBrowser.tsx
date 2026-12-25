@@ -1,0 +1,226 @@
+import type { TNullable } from "@eoussama/core";
+import type { ChangeEvent, JSX, KeyboardEvent } from "react";
+
+import type { IModelBrowserProps } from "../../../core/types/props/model-browser.props.type.ts";
+
+import { Search, X } from "lucide-react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { NUMBER_FIELDS } from "../../../core/consts/fields.const.ts";
+import { EArchiveReach } from "../../../core/enums/archive-reach.enum.ts";
+import { requestModelNames } from "../../../core/model/name.helper.ts";
+import { buildShelves, findShelf, searchShelves } from "../../../core/model/shelf.helper.ts";
+import { toModelNumber } from "../../../core/preview/command.helper.ts";
+import { isMixed } from "../../../core/properties/mixed.helper.ts";
+import { cn } from "../../../core/utils/cn.ts";
+import { reveal } from "../../../core/utils/reveal.ts";
+import { useGameStore } from "../../../state/game.state.ts";
+import { useModelStore } from "../../../state/model.state.ts";
+import { Button } from "../../ui/button.tsx";
+import { Input } from "../../ui/input.tsx";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
+import FolderButton from "../folder-button/FolderButton.tsx";
+import ModelGrid from "../model-grid/ModelGrid.tsx";
+
+
+
+/**
+ * @description
+ * Write how many models there are, with a comma after the thousands
+ *
+ * @param count - The number of models
+ * @returns The number as text, such as "14,017"
+ */
+function formatCount(count: number): string {
+  return count.toLocaleString("en-US");
+}
+
+/**
+ * @description
+ * Read a model number from what is searched for
+ *
+ * @param query - What is searched for
+ * @returns The number, or null when it is no whole number or one no TextDraw can hold
+ */
+function readNumber(query: string): TNullable<number> {
+  const { min, max } = NUMBER_FIELDS.model;
+  const number = /^-?\d+$/.test(query) ? Number(query) : null;
+
+  return number !== null && number >= min && number <= max ? number : null;
+}
+
+/**
+ * @description
+ * The models a preview can show, to pick one from: a field to search with, the shelves in a list, and the models
+ * of the shelf that is chosen.
+ *
+ * - It opens on the shelf of the model that is set, with the model in view.
+ * - What is typed is looked for in the numbers and the names of all models, and is shown on the shelf with all of them.
+ *   The other shelves say how many of theirs were found, and narrow it down. Enter picks the first one.
+ * - A number no shelf has can be picked by itself: the game may have a model there that nothing names.
+ * - Everything the user's game has beside what people have names for is on a shelf of its own once the game was asked for it.
+ * - While the archives of the game are out of reach it is said why a model has no picture, with the way to bring them back.
+ *
+ * Escape clears what was typed before it closes anything.
+ *
+ * @param props - The model browser props
+ * @returns The rendered browser
+ */
+function ModelBrowser(props: IModelBrowserProps): JSX.Element {
+  const { value, onPick } = props;
+  const inputRef = useRef<HTMLInputElement>(null);
+  const names = useModelStore(state => state.names);
+  const reach = useGameStore(state => state.game?.archives ?? null);
+  const shelves = useMemo(() => buildShelves(names), [names]);
+  const [typed, setTyped] = useState("");
+  const [chosen, setChosen] = useState<TNullable<string>>(() => isMixed(value) ? null : findShelf(shelves, toModelNumber(value)));
+  const [narrowed, setNarrowed] = useState<TNullable<string>>(null);
+  // A search goes through some seventeen thousand models. The letters show first, and what they find a moment later.
+  const query = useDeferredValue(typed.trim());
+  const found = useMemo(() => searchShelves(shelves, query), [shelves, query]);
+  const wanted = query === "" ? chosen : narrowed;
+  const active = found.find(shelf => shelf.id === wanted) ?? found[0];
+  const number = readNumber(query);
+
+  useEffect(requestModelNames, []);
+
+  /**
+   * @description
+   * Take what is typed. Another search starts on the shelf with all models.
+   *
+   * @param text - What the field holds
+   */
+  const search = (text: string): void => {
+    setTyped(text);
+
+    if (text.trim() === "") {
+      setNarrowed(null);
+    }
+  };
+
+  /**
+   * @description
+   * Clear what was typed on Escape and keep the key from closing the dialog the field is in, pick what was found first on Enter,
+   * and go to the models with the down arrow
+   *
+   * @param event - The key press
+   */
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
+    if (event.nativeEvent.isComposing) {
+      return;
+    }
+
+    if (event.key === "Escape" && typed !== "") {
+      event.preventDefault();
+      event.stopPropagation();
+      search("");
+    }
+    else if (event.key === "Enter" && query !== "" && typed.trim() === query) {
+      // A whole number is the model it names, before every other model whose number only starts with it.
+      const first = active?.models.find(model => model.id === number)?.id ?? active?.models[0]?.id ?? number;
+
+      event.preventDefault();
+
+      if (first !== null) {
+        onPick(first);
+      }
+    }
+    else if (event.key === "ArrowDown") {
+      event.preventDefault();
+      event.currentTarget.closest("[data-slot=model-browser]")?.querySelector<HTMLElement>("[data-slot=model-tile][tabindex='0']")?.focus();
+    }
+  };
+
+  return (
+    <div data-slot="model-browser" className="flex min-h-0 flex-1 flex-col">
+      <div className="relative flex items-center border-b p-2">
+        <Search aria-hidden className="pointer-events-none absolute left-4 size-3.5 text-muted-foreground" />
+
+        <Input
+          ref={inputRef}
+          autoFocus
+          type="search"
+          aria-label="Search models"
+          placeholder="Search by name or number"
+          spellCheck={false}
+          autoComplete="off"
+          value={typed}
+          className="px-7 [&::-webkit-search-cancel-button]:hidden"
+          onChange={(event: ChangeEvent<HTMLInputElement>) => search(event.target.value)}
+          onKeyDown={onKeyDown}
+        />
+
+        {typed !== "" && (
+          <Tooltip>
+            <TooltipTrigger
+              render={(
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Clear the search"
+                  className="absolute right-2.5"
+                  onClick={() => {
+                    search("");
+                    inputRef.current?.focus();
+                  }}
+                />
+              )}
+            >
+              <X className="size-3.5" />
+            </TooltipTrigger>
+
+            <TooltipContent>Clear the search</TooltipContent>
+          </Tooltip>
+        )}
+      </div>
+
+      {(reach === EArchiveReach.AWAY || reach === EArchiveReach.UNREAD) && (
+        <div role="status" className="flex shrink-0 items-center justify-between gap-3 border-b bg-panel px-3 py-1.5 text-xs text-pretty text-muted-foreground">
+          <span>
+            {reach === EArchiveReach.UNREAD
+              ? "Your folder was read before the editor could show models."
+              : "Your game folder is out of reach. Models that are not kept show no picture."}
+          </span>
+
+          <FolderButton />
+        </div>
+      )}
+
+      <div className="flex min-h-0 flex-1">
+        <nav aria-label="Kinds of model" className="flex w-44 shrink-0 scroll-p-2 flex-col gap-0.5 overflow-y-auto border-r bg-panel p-2">
+          {found.map(shelf => (
+            <button
+              key={shelf.id}
+              ref={shelf.id === active?.id ? reveal : undefined}
+              type="button"
+              aria-current={shelf.id === active?.id ? "true" : undefined}
+              className={cn(
+                "flex h-6 shrink-0 items-center justify-between gap-2 rounded-sm px-2 text-left text-xs transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/40 aria-[current]:bg-accent aria-[current]:text-accent-foreground",
+                shelf.isPart && "pl-5",
+              )}
+              onClick={() => (query === "" ? setChosen : setNarrowed)(shelf.id)}
+            >
+              <span className="truncate">{shelf.title}</span>
+              <span className="shrink-0 text-muted-foreground tabular-nums">{formatCount(shelf.models.length)}</span>
+            </button>
+          ))}
+        </nav>
+
+        {active === undefined
+          ? (
+              <div className="flex flex-1 flex-col items-center justify-center gap-2 p-4 text-center text-xs text-muted-foreground">
+                <p>{number === null ? "No model matches." : `Nothing names model ${number}.`}</p>
+                {number !== null && <Button variant="outline" size="sm" onClick={() => onPick(number)}>{`Use ${number} all the same`}</Button>}
+              </div>
+            )
+          : <ModelGrid key={active.id} title={active.title} models={active.models} value={value} onPick={onPick} />}
+      </div>
+
+      <p className="flex h-7 shrink-0 items-center justify-between gap-3 border-t px-3 text-[0.6875rem] text-muted-foreground">
+        <span>{active === undefined ? "" : `${active.title}: ${formatCount(active.models.length)}`}</span>
+        <span>Any other number can be typed</span>
+      </p>
+    </div>
+  );
+}
+
+export default ModelBrowser;

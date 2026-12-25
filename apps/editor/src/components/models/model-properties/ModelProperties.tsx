@@ -8,10 +8,14 @@ import { NO_VEHICLE_COLOR } from "../../../core/consts/vehicle.const.ts";
 import { EProperty } from "../../../core/enums/property.enum.ts";
 import { isVehicleNumber } from "../../../core/model/number.helper.ts";
 import { toModelNumber } from "../../../core/preview/command.helper.ts";
+import { changeSelection, toSetEdit } from "../../../core/properties/edit.helper.ts";
 import { getSharedIgnoredReason } from "../../../core/properties/ignored.helper.ts";
+import { getShared } from "../../../core/properties/mixed.helper.ts";
 import NumberProperty from "../../properties/number-property/NumberProperty.tsx";
 import PropertyRow from "../../properties/property-row/PropertyRow.tsx";
 import PropertySection from "../../properties/property-section/PropertySection.tsx";
+import ModelNote from "../model-note/ModelNote.tsx";
+import ModelPicker from "../model-picker/ModelPicker.tsx";
 import ModelView from "../model-view/ModelView.tsx";
 import VehicleColorProperty from "../vehicle-color-property/VehicleColorProperty.tsx";
 
@@ -43,8 +47,14 @@ function ModelProperties(props: ITextDrawsProps): JSX.Element {
       {shown !== undefined && <ModelView textdraw={shown} />}
 
       <PropertyRow label="Model">
+        <ModelPicker value={getShared(textdraws, NUMBER_FIELDS.model.read)} onPick={model => changeSelection(NUMBER_FIELDS.model.action, toSetEdit(NUMBER_FIELDS.model, model))} />
+      </PropertyRow>
+
+      <PropertyRow label="Number">
         <NumberProperty textdraws={textdraws} field={NUMBER_FIELDS.model} />
       </PropertyRow>
+
+      {shown !== undefined && <ModelNote id={shown.id} />}
 
       <PropertyRow label="Rotation">
         <NumberProperty textdraws={textdraws} field={NUMBER_FIELDS.rotationX} />

@@ -1,0 +1,164 @@
+import type { TShared } from "../../../core/properties/mixed.helper.ts";
+
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { EArchiveReach } from "../../../core/enums/archive-reach.enum.ts";
+import { requestModelNames } from "../../../core/model/name.helper.ts";
+import { MIXED } from "../../../core/properties/mixed.helper.ts";
+import { useGameStore } from "../../../state/game.state.ts";
+import { useModelStore } from "../../../state/model.state.ts";
+import { TEST_REPORT } from "../../../test/report.ts";
+import { TooltipProvider } from "../../ui/tooltip.tsx";
+import ModelBrowser from "./ModelBrowser.tsx";
+
+
+
+vi.mock("../../../core/model/portrait.helper.ts", () => ({ watchPortrait: vi.fn(() => () => {}) }));
+vi.mock("../../../core/model/name.helper.ts", () => ({ requestModelNames: vi.fn() }));
+vi.mock("../../../core/game/game.helper.ts", () => ({ bringFolderBack: vi.fn(async () => {}) }));
+
+const onPick = vi.fn();
+
+/**
+ * @description
+ * Render the browser
+ *
+ * @param value - The model that is set
+ */
+function browse(value: TShared<number> = 411): void {
+  render(<TooltipProvider><ModelBrowser value={value} onPick={onPick} /></TooltipProvider>);
+}
+
+/**
+ * @description
+ * List the shelves, with how many models each has
+ *
+ * @returns What each shelf says
+ */
+function shelves(): Array<string | null> {
+  return within(screen.getByRole("navigation")).getAllByRole("button").map(shelf => shelf.textContent);
+}
+
+/**
+ * @description
+ * Type in the search field
+ *
+ * @param text - What to type
+ */
+function search(text: string): void {
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: text } });
+}
+
+/**
+ * @description
+ * List the models that show
+ *
+ * @returns The name of each tile
+ */
+function tiles(): Array<string | null> {
+  return screen.queryAllByRole("button").filter(button => button.dataset.slot === "model-tile").map(tile => tile.getAttribute("aria-label"));
+}
+
+describe("the models to pick from", () => {
+  beforeEach(() => {
+    onPick.mockClear();
+  });
+
+  it("should open on the shelf of the model that is set, and on all models for several", () => {
+    browse(446);
+    expect(screen.getByRole("button", { current: true }).textContent).toBe("Boats10");
+    expect(tiles()).toContain("Squalo (446)");
+  });
+
+  it("should open on all models when the selected TextDraws differ", () => {
+    browse(MIXED);
+
+    expect(screen.getByRole("button", { current: true }).textContent).toMatch(/^All models/);
+  });
+
+  it("should show the models of the shelf that is chosen", () => {
+    browse();
+    fireEvent.click(screen.getByRole("button", { name: /^Skins/ }));
+
+    expect(tiles()[1]).toBe("The Truth (1)");
+  });
+
+  it("should ask the user's game for the models nobody has a name for, and have a shelf of them once they are known", () => {
+    browse();
+    expect(requestModelNames).toHaveBeenCalled();
+    expect(shelves().some(shelf => shelf?.startsWith("Map objects"))).toBe(false);
+
+    act(() => useModelStore.getState().take(new Map([[1500, "test_crate"]])));
+    expect(shelves().at(-1)).toBe("Map objects1");
+  });
+
+  it("should look for what is typed among all models, and narrow it down by shelf", () => {
+    browse();
+    search("squalo");
+    expect(shelves()).toEqual(["All models1", "Vehicles1", "Boats1"]);
+    expect(tiles()).toEqual(["Squalo (446)"]);
+
+    search("rc ");
+    fireEvent.click(screen.getByRole("button", { name: /^SA-MP objects/ }));
+    expect(screen.getByRole("button", { current: true }).textContent).toMatch(/^SA-MP objects/);
+
+    search("");
+    expect(screen.getByRole("button", { current: true }).textContent).toMatch(/^Sports cars/);
+  });
+
+  it("should pick the first that was found on Enter, and the very one a number names", () => {
+    browse();
+    search("squalo");
+    fireEvent.keyDown(screen.getByRole("searchbox"), { key: "Enter" });
+    search("41");
+    fireEvent.keyDown(screen.getByRole("searchbox"), { key: "Enter" });
+
+    expect(onPick.mock.calls).toEqual([[446], [41]]);
+  });
+
+  it("should let a number be picked that nothing names, and none a TextDraw cannot hold", () => {
+    browse();
+    search("32000");
+    fireEvent.click(screen.getByRole("button", { name: "Use 32000 all the same" }));
+    expect(onPick).toHaveBeenCalledExactlyOnceWith(32000);
+
+    search("99999");
+    expect(screen.getByText("No model matches.")).toBeTruthy();
+  });
+
+  it("should clear the search on Escape before the key closes anything, and from its button", () => {
+    const onKeyDown = vi.fn();
+
+    render(<TooltipProvider><div onKeyDown={onKeyDown} role="presentation"><ModelBrowser value={411} onPick={onPick} /></div></TooltipProvider>);
+    search("squalo");
+    fireEvent.keyDown(screen.getByRole("searchbox"), { key: "Escape" });
+    expect(onKeyDown).not.toHaveBeenCalled();
+    expect(screen.getByRole<HTMLInputElement>("searchbox").value).toBe("");
+
+    fireEvent.keyDown(screen.getByRole("searchbox"), { key: "Escape" });
+    expect(onKeyDown).toHaveBeenCalledOnce();
+
+    search("squalo");
+    fireEvent.click(screen.getByRole("button", { name: "Clear the search" }));
+    expect(screen.getByRole<HTMLInputElement>("searchbox").value).toBe("");
+  });
+
+  it("should go from the field to the models with the down arrow", () => {
+    browse(446);
+    fireEvent.keyDown(screen.getByRole("searchbox"), { key: "ArrowDown" });
+
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Squalo (446)");
+  });
+
+  it("should say why models have no picture while the archives are out of reach, and offer the folder back", () => {
+    useGameStore.getState().take({ ...TEST_REPORT, archives: EArchiveReach.AWAY });
+    browse();
+
+    expect(screen.getByRole("status").textContent).toContain("Your game folder is out of reach.");
+    expect(screen.getByRole("button", { name: "Bring the folder back" })).toBeTruthy();
+
+    act(() => useGameStore.getState().take({ ...TEST_REPORT, archives: EArchiveReach.AT_HAND }));
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+});
