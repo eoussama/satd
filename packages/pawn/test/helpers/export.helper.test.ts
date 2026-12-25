@@ -971,6 +971,19 @@ describe("exportPawn", () => {
       ]);
     });
 
+    it("should tell of them after what is wrong with the create and before what is wrong with a setter", () => {
+      const broken = make("td", { position: { x: Number.NaN, y: 0.29 }, shadow: 1.5, letterSize: { x: 0.29, y: 1.8 } });
+      const { issues } = exportPawn([make("other", { outline: 0.5 }), broken], { floatStyle: EFloatStyle.CLASSIC });
+
+      expect(issues.map(issue => [issue.textdrawId, issue.code])).toEqual([
+        ["other", EPawnIssueCode.INVALID_NUMBER],
+        ["td", EPawnIssueCode.INVALID_NUMBER],
+        ["td", EPawnIssueCode.INEXACT_FLOAT],
+        ["td", EPawnIssueCode.INVALID_NUMBER],
+      ]);
+      expect(issues[2]?.message).toContain("does not hold position.y, letterSize.x, letterSize.y:");
+    });
+
     it("should tell of the floats of the setters that are written only", () => {
       const sprite = make("td", { font: EFont.SPRITE, letterSize: { x: 0.29, y: 1.8 } });
 
