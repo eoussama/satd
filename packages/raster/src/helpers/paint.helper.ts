@@ -96,6 +96,13 @@ interface ITexels {
    * The texels row by row from the top left, to read them byte by byte
    */
   readonly view: DataView;
+
+  /**
+   * @description
+   * The texels with any alpha of each part of the texture that was painted so far, by the part.
+   * A screen draws the same few glyphs many times, and each is looked through once.
+   */
+  readonly inks: Map<string, IInk>;
 }
 
 /**
@@ -135,6 +142,62 @@ interface IColumn extends IReading {
    */
   readonly across: number;
 }
+
+/**
+ * @description
+ * The texels of a part of a texture that have any alpha, as the range that holds them along each axis.
+ * What is blended from a texel with no alpha changes nothing, so a rectangle is only gone through
+ * where it reads one of these.
+ */
+interface IInk {
+
+  /**
+   * @description
+   * Where the first column of texels with any alpha starts, in bytes along a row
+   */
+  readonly left: number;
+
+  /**
+   * @description
+   * Where the last column of texels with any alpha starts, in bytes along a row
+   */
+  readonly right: number;
+
+  /**
+   * @description
+   * Where the first row of texels with any alpha starts, in bytes down the texture
+   */
+  readonly top: number;
+
+  /**
+   * @description
+   * Where the last row of texels with any alpha starts, in bytes down the texture
+   */
+  readonly bottom: number;
+}
+
+/**
+ * @description
+ * Every texel there is. It stands for the texels with any alpha where nothing may be left out:
+ * when what is drawn replaces what lies behind it, whatever its alpha.
+ */
+const EVERYWHERE: IInk = {
+  left: Number.NEGATIVE_INFINITY,
+  right: Number.POSITIVE_INFINITY,
+  top: Number.NEGATIVE_INFINITY,
+  bottom: Number.POSITIVE_INFINITY,
+};
+
+/**
+ * @description
+ * No texel at all: what a part of a texture with no alpha anywhere has. Nothing of it is painted.
+ */
+const NOWHERE: IInk = {
+  left: Number.POSITIVE_INFINITY,
+  right: Number.NEGATIVE_INFINITY,
+  top: Number.POSITIVE_INFINITY,
+  bottom: Number.NEGATIVE_INFINITY,
+};
 
 /**
  * @description
@@ -289,6 +352,19 @@ function locate(coordinate: number, size: number, step: number, address: TTextur
 
 /**
  * @description
+ * Tell whether a place a texture is read at along one axis takes anything from a range of texels
+ *
+ * @param reading - Where the texture is read along the axis
+ * @param first - Where the first texel of the range starts, in bytes along the axis
+ * @param last - Where the last texel of the range starts, in bytes along the axis
+ * @returns True if either of the two texels the place lies between is in the range, false otherwise
+ */
+function touches(reading: IReading, first: number, last: number): boolean {
+  return (reading.near >= first && reading.near <= last) || (reading.far >= first && reading.far <= last);
+}
+
+/**
+ * @description
  * Read one channel of a texture at a place between four texels
  *
  * @param view - The texels of the texture
@@ -306,6 +382,79 @@ function readChannel(view: DataView, row: IReading, column: IReading, channel: n
     column.weight,
     row.weight,
   );
+}
+
+/**
+ * @description
+ * Find the texels along one axis that a part of a texture can be read from: every texel the center of a pixel
+ * can fall next to, from one end of the part to the other. A part that is longer than the texture
+ * reads all of it, however the texture is read past its edge.
+ *
+ * @param from - The texture coordinate the part starts at
+ * @param to - The texture coordinate the part ends at
+ * @param size - How many texels the texture has along the axis
+ * @returns The number of the first texel and of the last, which may lie past either edge of the texture
+ */
+function getReach(from: number, to: number, size: number): readonly [number, number] {
+  const start = getTexelPosition(interpolate(from, to, 0), size);
+  const end = getTexelPosition(interpolate(from, to, 1), size);
+  const first = Math.floor(Math.min(start, end));
+  const last = Math.floor(Math.max(start, end)) + 1;
+
+  return last - first < size ? [first, last] : [0, size - 1];
+}
+
+/**
+ * @description
+ * Look through the texels a part of a texture can be read from for those with any alpha.
+ * The bottom edge of the part is taken to be level.
+ *
+ * @param texels - The texels of the texture
+ * @param quad - The part of the texture, as fractions of its width and its height
+ * @param address - How the texture is read past its own edge
+ * @returns The range that holds those texels along each axis, which holds none when the part has no alpha anywhere
+ */
+function scanInk(texels: ITexels, quad: IGlyphQuad, address: TTextureAddress): IInk {
+  const { view, width, height, channels } = texels;
+  const [firstColumn, lastColumn] = getReach(quad.left, quad.right, width);
+  const [firstRow, lastRow] = getReach(quad.top, quad.bottomRight, height);
+  let { left, right, top, bottom } = NOWHERE;
+
+  for (let j = firstRow; j <= lastRow; j++) {
+    const row = addressTexel(j, height, address) * width * channels;
+
+    for (let i = firstColumn; i <= lastColumn; i++) {
+      const column = addressTexel(i, width, address) * channels;
+
+      if (view.getUint8(row + column + channels - 1) > 0) {
+        left = Math.min(left, column);
+        right = Math.max(right, column);
+        top = Math.min(top, row);
+        bottom = Math.max(bottom, row);
+      }
+    }
+  }
+
+  return { left, right, top, bottom };
+}
+
+/**
+ * @description
+ * Find the texels with any alpha among those a part of a texture can be read from.
+ * A part is looked through the first time it is painted, and what is found is kept for the next time.
+ *
+ * @param texels - The texels of the texture
+ * @param quad - The part of the texture, as fractions of its width and its height
+ * @param address - How the texture is read past its own edge
+ * @returns The range that holds those texels along each axis
+ */
+function findInk(texels: ITexels, quad: IGlyphQuad, address: TTextureAddress): IInk {
+  const key = `${quad.left} ${quad.right} ${quad.top} ${quad.bottomRight}`;
+  const ink = texels.inks.get(key) ?? scanInk(texels, quad, address);
+
+  texels.inks.set(key, ink);
+
+  return ink;
 }
 
 /**
@@ -334,16 +483,27 @@ function paintTexture(target: ITarget, rectangle: IRectangle, quad: IGlyphQuad, 
   const rows = getPixelSpan(rectangle.top, rectangle.bottom, target.height);
   const slant = quad.bottomRight - quad.bottomLeft;
   const isWhite = channels === 1;
-  const columns = Array.from({ length: span.end - span.start }, (_, index): IColumn => {
+
+  // Blended, a texel with no alpha changes nothing: the columns and the rows that read none with any are left out.
+  // A part whose bottom edge slants is gone through whole.
+  const ink = blending && slant === 0 ? findInk(texels, quad, address) : EVERYWHERE;
+  const reads = (column: IColumn): boolean => touches(column, ink.left, ink.right);
+  const covered = Array.from({ length: span.end - span.start }, (_, index): IColumn => {
     const across = getShare(span.start + index, rectangle.left, rectangle.right);
 
     return { ...locate(interpolate(quad.left, quad.right, across), width, channels, address), across };
   });
+  const first = Math.max(covered.findIndex(reads), 0);
+  const columns = covered.slice(first, covered.findLastIndex(reads) + 1);
 
   for (let y = rows.start; y < rows.end; y++) {
     const down = getShare(y, rectangle.top, rectangle.bottom);
     const level = locate(interpolate(quad.top, quad.bottomRight, down), height, width * channels, address);
-    let offset = (y * target.width + span.start) * BYTES_PER_PIXEL;
+    let offset = (y * target.width + span.start + first) * BYTES_PER_PIXEL;
+
+    if (!touches(level, ink.top, ink.bottom)) {
+      continue;
+    }
 
     for (const column of columns) {
       const row = slant !== 0 && column.across < down
@@ -383,7 +543,7 @@ function toTexels(width: number, height: number, data: Uint8Array, channels: num
     return ESkipReason.UNREADABLE_TEXTURE;
   }
 
-  return { width, height, channels, view: new DataView(data.buffer, data.byteOffset, data.byteLength) };
+  return { width, height, channels, view: new DataView(data.buffer, data.byteOffset, data.byteLength), inks: new Map() };
 }
 
 /**

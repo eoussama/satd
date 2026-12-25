@@ -490,10 +490,41 @@ describe("paintDisplayList", () => {
       expect(channelOf(painting.surface, 3)).toEqual([[150, 200]]);
     });
 
+    it("should leave out the columns and the rows that read no texel with any alpha, and paint the rest the same", () => {
+      const alpha = [0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+      const white = sheetOf(4, 4, alpha);
+      const colored: ISheet = { ...white, pixels: Uint8Array.from(alpha.flatMap(value => [255, 255, 255, value])) };
+      const expected = [
+        [0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 64, 128, 64, 0, 0, 0],
+        [0, 0, 128, 255, 128, 0, 0, 0],
+        [0, 0, 64, 128, 64, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0],
+      ];
+
+      // The one texel with alpha has its center at the fourth pixel. A pixel beside it reads half of it, a corner a quarter.
+      expect(channelOf(paint(surfaceOf(8, 8), [glyphOf(rectangleOf(0, 0, 8, 8))], texturesOf(white)).surface, 3)).toEqual(expected);
+      expect(channelOf(paint(surfaceOf(8, 8), [glyphOf(rectangleOf(0, 0, 8, 8))], texturesOf(colored)).surface, 3)).toEqual(expected);
+      expect(channelOf(paint(surfaceOf(8, 8), [glyphOf(rectangleOf(0, 0, 8, 8))], texturesOf(white), WRAPPED).surface, 3)).toEqual(expected);
+    });
+
     it("should paint nothing from a part of a texture that has no alpha anywhere", () => {
       const surface = surfaceOf(4, 4, 0x3A506BFF);
 
       expect(paint(surface, [glyphOf(rectangleOf(0, 0, 4, 4))], texturesOf(sheetOf(2, 2, [0, 0, 0, 0]))).surface).toEqual(surface);
+    });
+
+    it("should paint nothing where a rectangle reads only the part of a texture that has no alpha", () => {
+      const sheet = sheetOf(4, 1, [0, 0, 0, 255]);
+
+      // The surface shows the left half of the rectangle, which reads the first two texels.
+      expect(channelOf(paint(surfaceOf(2, 1), [glyphOf(rectangleOf(0, 0, 4, 1))], texturesOf(sheet)).surface, 3)).toEqual([[0, 0]]);
+
+      // Shown whole, its last pixel reads halfway between the third texel and the last.
+      expect(channelOf(paint(surfaceOf(4, 1), [glyphOf(rectangleOf(0, 0, 4, 1))], texturesOf(sheet)).surface, 3)).toEqual([[0, 0, 0, 128]]);
     });
 
     it("should read a part that is longer than the texture itself", () => {
