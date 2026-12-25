@@ -1,0 +1,31 @@
+import type { ICommand } from "../types/command.type.ts";
+
+import { deleteCommand } from "../commands/delete.command.ts";
+import { deselectCommand } from "../commands/deselect.command.ts";
+import { duplicateCommand } from "../commands/duplicate.command.ts";
+import { newTextDrawCommand } from "../commands/new-textdraw.command.ts";
+import { redoCommand } from "../commands/redo.command.ts";
+import { selectAllCommand } from "../commands/select-all.command.ts";
+import { toggleLayersCommand } from "../commands/toggle-layers.command.ts";
+import { togglePropertiesCommand } from "../commands/toggle-properties.command.ts";
+import { undoCommand } from "../commands/undo.command.ts";
+
+
+
+/**
+ * @description
+ * The commands of the editor: the registry every button, menu item and shortcut runs from.
+ * They are in the order they are listed in, group after group.
+ * Where two commands have one shortcut, the first of them here is the one it runs.
+ */
+export const COMMANDS: ReadonlyArray<ICommand> = [
+  newTextDrawCommand,
+  undoCommand,
+  redoCommand,
+  selectAllCommand,
+  deselectCommand,
+  duplicateCommand,
+  deleteCommand,
+  toggleLayersCommand,
+  togglePropertiesCommand,
+];

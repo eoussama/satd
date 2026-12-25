@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest";
+
+import { useDocumentStore } from "../../state/document.state.ts";
+import { COMMANDS } from "../consts/commands.const.ts";
+import { ECommandGroup } from "../enums/command-group.enum.ts";
+import { ECommand } from "../enums/command.enum.ts";
+import { findCommand, runCommand } from "./command.helper.ts";
+
+
+
+describe("the commands", () => {
+  describe("the registry", () => {
+    it("should have one command for each id, and no other", () => {
+      expect(COMMANDS.map(command => command.id).toSorted()).toEqual(Object.values(ECommand).toSorted());
+    });
+
+    it("should give every command a title and a group", () => {
+      for (const command of COMMANDS) {
+        expect(command.title).not.toBe("");
+        expect(Object.values(ECommandGroup)).toContain(command.group);
+      }
+    });
+
+    it("should list the commands of a group together", () => {
+      const groups = COMMANDS.map(command => command.group).filter((group, index, all) => group !== all[index - 1]);
+
+      expect(new Set(groups).size).toBe(groups.length);
+    });
+  });
+
+  describe("finding", () => {
+    it("should find a command by its id", () => {
+      expect(findCommand(ECommand.UNDO)?.title).toBe("Undo");
+      expect(findCommand("edit.redo")?.id).toBe(ECommand.REDO);
+    });
+
+    it("should find nothing under an id the editor does not have", () => {
+      expect(findCommand("edit.paste")).toBeNull();
+      expect(findCommand("")).toBeNull();
+    });
+  });
+
+  describe("running", () => {
+    it("should run a command that is available, and tell that it ran", () => {
+      expect(runCommand(ECommand.NEW_TEXTDRAW)).toBe(true);
+      expect(useDocumentStore.getState().history.present.state.textdraws).toHaveLength(1);
+    });
+
+    it("should not run a command that is not available, and tell that it did not", () => {
+      expect(runCommand(ECommand.UNDO)).toBe(false);
+      expect(runCommand(ECommand.DELETE)).toBe(false);
+    });
+
+    it("should run nothing under an id the editor does not have", () => {
+      expect(runCommand("edit.paste")).toBe(false);
+    });
+  });
+});
