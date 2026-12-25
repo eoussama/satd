@@ -3,8 +3,9 @@ import type { IShortcut, TKeymap, TPlatform } from "@satd/keymap";
 
 import type { ICommand } from "../types/command.type.ts";
 
-import { readShortcut, resolveCommand } from "@satd/keymap";
+import { ENamedKey, readShortcut, resolveCommand } from "@satd/keymap";
 import { ECommand } from "../enums/command.enum.ts";
+import { isKeyboardWorked, isPressable } from "../utils/keyboard.ts";
 import { findCommand } from "./command.helper.ts";
 
 
@@ -52,6 +53,12 @@ const HISTORY_COMMANDS: ReadonlyArray<string> = [ECommand.UNDO, ECommand.REDO];
  * The changes the browser makes to a field by itself, from its own history of what was typed
  */
 const HISTORY_INPUTS: ReadonlyArray<string> = ["historyUndo", "historyRedo"];
+
+/**
+ * @description
+ * The keys that press the control that has the focus
+ */
+const PRESSING_KEYS: ReadonlyArray<string> = [ENamedKey.ENTER, ENamedKey.SPACE];
 
 /**
  * @description
@@ -129,12 +136,29 @@ export function readTyped(value: string, shown: string, inputType: unknown): TNu
 
 /**
  * @description
+ * Check if a key press is for the control it is pressed on: Enter or the space bar on a button, brought to it with the Tab key.
+ * A click leaves the focus on a button too, and the next Enter is then for the canvas, unless the canvas has no use for it.
+ *
+ * @param shortcut - The shortcut pressed
+ * @param target - What the key is pressed on
+ * @param command - The command the shortcut would run
+ * @returns True if the control is to have the press, false otherwise
+ */
+export function isPress(shortcut: IShortcut, target: TNullable<EventTarget>, command: ICommand): boolean {
+  const isPressing = PRESSING_KEYS.includes(shortcut.key) && !shortcut.mod && !shortcut.alt && !shortcut.shift;
+
+  return isPressing && isPressable(target) && (isKeyboardWorked() || !command.isAvailable());
+}
+
+/**
+ * @description
  * Run the command a key press stands for, if it stands for one that may run where the key is pressed.
  *
  * - A press something else has already handled, and one that only composes a character, run nothing.
  * - A press on what takes keys for itself runs only a command whose shortcuts run while typing.
  *   Any other is left to what it is pressed on, so mod+z in a field undoes the typing.
  * - A field in which nothing is being typed has no typing to undo: undo and redo run from it.
+ * - Enter and the space bar press the control the Tab key brought the focus to, whatever command has them.
  * - A press a field needs for itself is left to what takes keys whatever command has it, so a letter is always typed.
  * - A press that stands for a command is kept from the browser, whether the command then runs or not,
  *   so mod+d never opens the browser's bookmarks.
@@ -161,7 +185,7 @@ export function runKeyPress(event: KeyboardEvent, keymap: TKeymap, platform: TPl
 
   const allowed = !isFieldKey(shortcut) && (command.whileTyping || (isSettled(event.target) && HISTORY_COMMANDS.includes(command.id)));
 
-  if (takesKeys(event.target) && !allowed) {
+  if ((takesKeys(event.target) && !allowed) || isPress(shortcut, event.target, command)) {
     return null;
   }
 

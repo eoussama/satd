@@ -4,9 +4,11 @@ import { createKeymap, EPlatform } from "@satd/keymap";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
+import { usePropertiesStore } from "../../state/properties.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { COMMAND_DEFAULTS, KEYMAP } from "../consts/keymap.const.ts";
 import { ECommand } from "../enums/command.enum.ts";
+import { watchKeyboard } from "../utils/keyboard.ts";
 import { runCommand } from "./command.helper.ts";
 import { isFieldKey, isSettled, readTyped, runKeyPress, takesKeys, undoesElsewhere } from "./shortcut.helper.ts";
 
@@ -407,6 +409,52 @@ describe("the shortcuts", () => {
       expect(runKeyPress(held, KEYMAP, EPlatform.OTHER)).toBeNull();
       expect(count()).toBe(2);
       expect(held.defaultPrevented).toBe(true);
+    });
+  });
+
+  describe("enter on a button", () => {
+    /**
+     * @description
+     * Press Enter on a button, with a text selected or nothing
+     *
+     * @param tabbed - Whether the Tab key brought the focus to the button
+     * @param selected - Whether a text is selected, which Enter edits
+     * @returns Whether the press was kept from the button
+     */
+    function pressEnter(tabbed: boolean, selected: boolean): boolean {
+      const unwatch = watchKeyboard();
+      const button = mount("<button></button>");
+
+      runCommand(ECommand.NEW_TEXTDRAW);
+
+      if (!selected) {
+        useDocumentStore.getState().select([]);
+      }
+
+      if (tabbed) {
+        press({ key: "Tab", code: "Tab" });
+      }
+
+      const event = press({ key: "Enter", code: "Enter" }, button);
+
+      runKeyPress(event, KEYMAP, EPlatform.OTHER);
+      unwatch();
+
+      return event.defaultPrevented;
+    }
+
+    it("should press the button the Tab key brought the focus to", () => {
+      expect(pressEnter(true, true)).toBe(false);
+      expect(usePropertiesStore.getState().typing).toBe(false);
+    });
+
+    it("should be the canvas's on a button a click left the focus on", () => {
+      expect(pressEnter(false, true)).toBe(true);
+      expect(usePropertiesStore.getState().typing).toBe(true);
+    });
+
+    it("should press the button when the canvas has no use for it", () => {
+      expect(pressEnter(false, false)).toBe(false);
     });
   });
 });
