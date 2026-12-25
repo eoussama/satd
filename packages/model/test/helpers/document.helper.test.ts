@@ -123,8 +123,78 @@ describe("createDocument", () => {
 });
 
 describe("serializeDocument", () => {
-  it("should write JSON that holds the whole document", () => {
-    expect(JSON.parse(serializeDocument(DOCUMENT))).toEqual(DOCUMENT);
+  it("should write JSON that holds the whole document, each float as the decimal that stands for it", () => {
+    const textdraw = createTextDraw({ id: "a", name: "gTitle", position: { x: 317.8, y: 0.1 }, textSize: { x: 100.1, y: 33.3 }, preview: { rotation: { x: 0.1, y: -22.3, z: 359.9 }, zoom: 0.7 } });
+
+    expect(JSON.parse(serializeDocument(createDocument({ name: "One", textdraws: [textdraw] })))).toEqual({
+      version: 1,
+      name: "One",
+      textdraws: [{
+        id: "a",
+        name: "gTitle",
+        scope: 0,
+        text: "_",
+        position: { x: 317.8, y: 0.1 },
+        letterSize: { x: 0.48, y: 1.12 },
+        textSize: { x: 100.1, y: 33.3 },
+        alignment: 1,
+        color: 0xE1E1E1FF,
+        useBox: false,
+        boxColor: 0x80808080,
+        shadow: 2,
+        outline: 0,
+        backgroundColor: 0x000000FF,
+        font: 1,
+        proportional: true,
+        selectable: false,
+        preview: { model: 0, rotation: { x: 0.1, y: -22.3, z: 359.9 }, zoom: 0.7, vehicleColors: [-1, -1] },
+      }],
+    });
+  });
+
+  it("should write a letter size of 0.48 as 0.48, not as the digits a double holds of the float32", () => {
+    const text = serializeDocument(createDocument({ name: "One", textdraws: [createTextDraw({ id: "a", name: "gTitle" })] }));
+
+    expect(text).toContain("\"letterSize\": {\n        \"x\": 0.48,\n        \"y\": 1.12\n      }");
+    expect(text).not.toContain("0.4799999");
+  });
+
+  it("should write the fields of a TextDraw in the order the record declares them", () => {
+    const [textdraw] = DOCUMENT.textdraws;
+    const saved = JSON.parse(serializeDocument(DOCUMENT)) as { textdraws: Array<{ preview: object }> };
+
+    expect(Object.keys(saved.textdraws[0] ?? {})).toEqual(Object.keys(textdraw ?? {}));
+    expect(Object.keys(saved.textdraws[0]?.preview ?? {})).toEqual(Object.keys(textdraw?.preview ?? {}));
+  });
+
+  it("should write the whole numbers as they are, also those no float32 holds", () => {
+    const textdraw = { ...createTextDraw({ id: "a", name: "gWhole" }), color: 0xE1E1E1FF, shadow: 16777217, outline: 0.1, preview: { ...DOCUMENT.textdraws[0]!.preview, model: 16777217, vehicleColors: [0.1, 16777217] as const } };
+    const saved = JSON.parse(serializeDocument(createDocument({ name: "Whole", textdraws: [textdraw] }))) as { textdraws: Array<object> };
+
+    expect(saved.textdraws[0]).toMatchObject({ color: 0xE1E1E1FF, shadow: 16777217, outline: 0.1, preview: { model: 16777217, vehicleColors: [0.1, 16777217] } });
+  });
+
+  it("should write a float that is not a float32 as the decimal of the float32 nearest to it", () => {
+    const textdraw = { ...createTextDraw({ id: "a", name: "gDouble" }), position: { x: 0.123456789012, y: 16777217 } };
+    const saved = JSON.parse(serializeDocument(createDocument({ name: "Double", textdraws: [textdraw] }))) as { textdraws: Array<object> };
+
+    expect(saved.textdraws[0]).toMatchObject({ position: { x: 0.12345679, y: 16777216 } });
+  });
+
+  it("should write a float that is not finite as nothing, as JSON does", () => {
+    const textdraw = createTextDraw({ id: "a", name: "gBroken", position: { x: Number.NaN, y: Number.NEGATIVE_INFINITY } });
+    const saved = JSON.parse(serializeDocument(createDocument({ name: "Broken", textdraws: [textdraw] }))) as { textdraws: Array<object> };
+
+    expect(saved.textdraws[0]).toMatchObject({ position: { x: null, y: null } });
+  });
+
+  it("should leave the document it writes as it is", () => {
+    const before = JSON.stringify(DOCUMENT);
+
+    serializeDocument(DOCUMENT);
+
+    expect(JSON.stringify(DOCUMENT)).toBe(before);
+    expect(DOCUMENT.textdraws[0]?.letterSize.x).toBe(Math.fround(0.48));
   });
 
   it("should indent by two spaces, with the version first", () => {
@@ -135,6 +205,23 @@ describe("serializeDocument", () => {
 describe("parseDocument", () => {
   it("should read back the document that was written", () => {
     expect(parseDocument(serializeDocument(DOCUMENT))).toEqual([null, DOCUMENT]);
+  });
+
+  it("should read back every float of a document as the float32 it was written from", () => {
+    const view = new DataView(new ArrayBuffer(4));
+    const textdraws = Array.from({ length: 200 }, (_, index) => {
+      const floats = Array.from({ length: 10 }, (__, place) => {
+        view.setUint32(0, Math.imul(index * 10 + place + 1, 2654435761) & 0x7F7FFFFF);
+
+        return view.getFloat32(0) * (place % 2 === 0 ? 1 : -1);
+      });
+      const [x = 0, y = 0, width = 0, height = 0, wrap = 0, center = 0, pitch = 0, roll = 0, yaw = 0, zoom = 0] = floats;
+
+      return createTextDraw({ id: `t${index}`, name: `gFloat${index}`, position: { x, y }, letterSize: { x: width, y: height }, textSize: { x: wrap, y: center }, preview: { rotation: { x: pitch, y: roll, z: yaw }, zoom } });
+    });
+    const document = createDocument({ name: "Floats", textdraws });
+
+    expect(parseDocument(serializeDocument(document))).toEqual([null, document]);
   });
 
   it("should read a document that writes back as the same text", () => {

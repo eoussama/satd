@@ -7,6 +7,7 @@ import { isObject, tryCatchSync } from "@eoussama/core";
 import { DEFAULT_TEXTDRAW, DOCUMENT_VERSION } from "../consts/index.ts";
 import { EAlignment, EFont, EScope } from "../enums/index.ts";
 import { DocumentError } from "../errors/index.ts";
+import { formatFloat32 } from "./float.helper.ts";
 import { createTextDraw } from "./textdraw.helper.ts";
 
 
@@ -29,13 +30,51 @@ export function createDocument(init: TDocumentInit): IDocument {
 
 /**
  * @description
- * Write a document as the JSON text the editor saves, indented by two spaces
+ * Give a float32 as the number of the shortest decimal that reads back as it, which JSON then writes as that decimal
+ *
+ * @param value - The float32
+ * @returns The number JSON writes in as few digits as tell the float32 from every other
+ */
+function toSavedFloat(value: number): number {
+  return Number(formatFloat32(value));
+}
+
+/**
+ * @description
+ * Give a TextDraw as it is saved: the same record, with each of its 32-bit floats as the decimal that stands for it
+ *
+ * @param textdraw - The TextDraw to save
+ * @returns The TextDraw, its fields in the same order, with its floats ready to be written
+ */
+function toSavedTextDraw(textdraw: ITextDraw): ITextDraw {
+  const { letterSize, position, preview, textSize } = textdraw;
+  const { rotation } = preview;
+
+  return {
+    ...textdraw,
+    position: { x: toSavedFloat(position.x), y: toSavedFloat(position.y) },
+    letterSize: { x: toSavedFloat(letterSize.x), y: toSavedFloat(letterSize.y) },
+    textSize: { x: toSavedFloat(textSize.x), y: toSavedFloat(textSize.y) },
+    preview: {
+      ...preview,
+      rotation: { x: toSavedFloat(rotation.x), y: toSavedFloat(rotation.y), z: toSavedFloat(rotation.z) },
+      zoom: toSavedFloat(preview.zoom),
+    },
+  };
+}
+
+/**
+ * @description
+ * Write a document as the JSON text the editor saves, indented by two spaces.
+ * A float32 is written as the shortest decimal that reads back as it: a letter size of 0.48 is saved as 0.48,
+ * not as the 0.47999998927116394 a float32 holds of it, and parseDocument reads the same float32 from it.
+ * The whole numbers are written as they are.
  *
  * @param document - The document to write
  * @returns The JSON text of the document
  */
 export function serializeDocument(document: IDocument): string {
-  return JSON.stringify(document, null, 2);
+  return JSON.stringify({ ...document, textdraws: document.textdraws.map(toSavedTextDraw) }, null, 2);
 }
 
 /**
