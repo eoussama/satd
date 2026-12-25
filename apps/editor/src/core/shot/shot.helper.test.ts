@@ -1,3 +1,4 @@
+import type { IDisplayList } from "@satd/layout";
 import type { ISkip } from "@satd/raster";
 
 import type { IGameService } from "../types/game.type.ts";
@@ -22,6 +23,7 @@ import { describeMissing, findCrop, getShotScreen, takeShot } from "./shot.helpe
 
 
 const WHOLE: IShotInit = { scale: null, background: true, around: null };
+const SCREEN = { x: 0, y: 0, width: 640, height: 448 };
 const PROBLEM = { code: EGameProblemCode.MISSING_TEXTURE, path: "models/hud.txd", message: "models/hud.txd has no texture named nope." };
 
 let asked: Array<IShotRequest>;
@@ -157,6 +159,31 @@ describe("a picture of the game's screen", () => {
       expect((await take()).notes).toEqual([PROBLEM.message]);
     });
 
+    it("should be said of what is in the picture alone", async () => {
+      skipped = [{ index: 1, reason: ESkipReason.MISSING_TEXTURE }];
+
+      expect((await take({ around: ["a"] })).notes).toEqual([]);
+      expect((await take({ around: ["b"] })).notes).toEqual([PROBLEM.message]);
+    });
+
+    it("should be said of the file of what was left out, whether that is text, a button or a sprite, and of no other", () => {
+      const problem = (path: string): typeof PROBLEM => ({ ...PROBLEM, path, message: `${path} is broken.` });
+      const problems = ["models/fonts.txd", "models/pcbtns.txd", "models/txd/LD_TEST.txd", "models/hud.txd"].map(problem);
+      const skips = (list: IDisplayList): Array<ISkip> => list.commands.map((_, index) => ({ index, reason: ESkipReason.MISSING_TEXTURE }));
+
+      useDocumentStore.getState().change("Fill", document => ({ ...document, textdraws: [createTextDraw({ id: "t", name: "t", text: "Hi ~u~", shadow: 0 })] }));
+
+      const text = readScreenLayout().list;
+
+      expect(describeMissing(text, SCREEN, skips(text), problems, TEST_REPORT)).toEqual(["models/fonts.txd is broken.", "models/pcbtns.txd is broken."]);
+
+      useDocumentStore.getState().change("Fill", document => ({ ...document, textdraws: [createTextDraw({ id: "s", name: "s", text: "ld_test:chit", font: EFont.SPRITE, textSize: { x: 10, y: 10 } })] }));
+
+      const sprite = readScreenLayout().list;
+
+      expect(describeMissing(sprite, SCREEN, skips(sprite), problems, TEST_REPORT)).toEqual(["models/txd/LD_TEST.txd is broken."]);
+    });
+
     it("should count the model previews that are left out", () => {
       const preview = (id: string): ReturnType<typeof createTextDraw> => createTextDraw({ id, name: id, font: EFont.PREVIEW, textSize: { x: 10, y: 10 } });
 
@@ -165,20 +192,20 @@ describe("a picture of the game's screen", () => {
       const { list } = readScreenLayout();
       const skip = (index: number): ISkip => ({ index, reason: ESkipReason.MISSING_TEXTURE });
 
-      expect(describeMissing(list, [skip(0)], [], TEST_REPORT)).toEqual(["A model preview is left out. The editor has no picture of its model."]);
-      expect(describeMissing(list, [skip(0), skip(1)], [], TEST_REPORT)).toEqual(["2 model previews are left out. The editor has no picture of their models."]);
+      expect(describeMissing(list, SCREEN, [skip(0)], [], TEST_REPORT)).toEqual(["A model preview is left out. The editor has no picture of its model."]);
+      expect(describeMissing(list, SCREEN, [skip(0), skip(1)], [], TEST_REPORT)).toEqual(["2 model previews are left out. The editor has no picture of their models."]);
     });
 
     it("should say that the letters stand by widths that stand in for the game's, where there are letters", () => {
       const message = "data/fonts.dat was not found.";
       const report = { ...TEST_REPORT, data: null, parts: [{ part: EGamePart.FONT_DATA, found: [], missing: ["data/fonts.dat"], message }] };
 
-      expect(describeMissing(readScreenLayout().list, [], [], report)).toEqual([]);
+      expect(describeMissing(readScreenLayout().list, SCREEN, [], [], report)).toEqual([]);
 
       useDocumentStore.getState().change("Fill", document => ({ ...document, textdraws: [createTextDraw({ id: "t", name: "t", text: "Hi" })] }));
 
-      expect(describeMissing(readScreenLayout().list, [], [], report)).toEqual([message]);
-      expect(describeMissing(readScreenLayout().list, [], [], { ...report, parts: [], problems: [{ code: EGameProblemCode.UNREADABLE_FILE, path: "data/fonts.dat", message: "It is broken." }] })).toEqual(["It is broken."]);
+      expect(describeMissing(readScreenLayout().list, SCREEN, [], [], report)).toEqual([message]);
+      expect(describeMissing(readScreenLayout().list, SCREEN, [], [], { ...report, parts: [], problems: [{ code: EGameProblemCode.UNREADABLE_FILE, path: "data/fonts.dat", message: "It is broken." }] })).toEqual(["It is broken."]);
     });
   });
 

@@ -1,6 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 import type { IGameProblem } from "@satd/game";
-import type { IDisplayList } from "@satd/layout";
+import type { IDisplayList, TCommand } from "@satd/layout";
 import type { ISkip } from "@satd/raster";
 import type { IRect, ISize } from "@satd/viewport";
 
@@ -8,7 +8,7 @@ import type { IGameReport } from "../types/game.type.ts";
 import type { IScreenLayout } from "../types/layout.type.ts";
 import type { IShot, IShotBackdrop, IShotInit } from "../types/shot.type.ts";
 
-import { EGamePart, FONT_DATA_PATH, getScreenNeeds } from "@satd/game";
+import { BUTTONS_PATH, EGamePart, FONT_DATA_PATH, FONT_SHEETS_PATH, getLibraryPath, getScreenNeeds, toPathKey } from "@satd/game";
 import { ECommandKind } from "@satd/layout";
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -22,7 +22,7 @@ import { EBackground } from "../enums/background.enum.ts";
 import { getGameClient } from "../game/client.helper.ts";
 import { createLayouter } from "../layout/layouter.helper.ts";
 import { readStageTheme } from "../stage/theme.helper.ts";
-import { toPaintedRect } from "../textdraw/bounds.helper.ts";
+import { toPaintedRect, toRect } from "../textdraw/bounds.helper.ts";
 import { getScreenColor } from "../view/background.helper.ts";
 import { paintInWorker } from "./client.helper.ts";
 
@@ -88,22 +88,62 @@ async function readBackdrop(): Promise<IShotBackdrop> {
 
 /**
  * @description
+ * Tell which file of the game a thing the game paints takes its texture from
+ *
+ * @param command - What the game paints
+ * @returns The path of the file from the game's folder, or null for what is painted from no file
+ */
+function toTexturePath(command: TCommand): TNullable<string> {
+  switch (command.kind) {
+    case ECommandKind.GLYPH:
+      return FONT_SHEETS_PATH;
+
+    case ECommandKind.SPRITE:
+      return getLibraryPath(command.name.library);
+
+    case ECommandKind.BUTTON:
+      return BUTTONS_PATH;
+
+    default:
+      return null;
+  }
+}
+
+/**
+ * @description
+ * Check if something the game paints is in the part of the screen a picture is of
+ *
+ * @param command - What the game paints
+ * @param crop - The part of the screen, in pixels
+ * @returns True if some of it is, false otherwise
+ */
+function isInside(command: TCommand, crop: IRect): boolean {
+  const { x, y, width, height } = toRect(command.rectangle);
+
+  return x < crop.x + crop.width && y < crop.y + crop.height && x + width > crop.x && y + height > crop.y;
+}
+
+/**
+ * @description
  * Say what a player would see and a picture does not have as they would, for want of a file of the game or of a picture of a model.
- * What is wrong with a file is said in the words of the game package.
+ * What is wrong with a file is said in the words of the game package. Only what is in the picture counts.
  *
  * @param list - What the game paints
+ * @param crop - The part of the screen the picture is of, in pixels
  * @param skipped - What of it was not painted
  * @param problems - Why textures could not be read
  * @param game - What is known of the user's game
  * @returns What there is to say, a sentence or two for each thing, each once
  */
-export function describeMissing(list: IDisplayList, skipped: ReadonlyArray<ISkip>, problems: ReadonlyArray<IGameProblem>, game: IGameReport): Array<string> {
-  const previews = new Set(skipped.map(({ index }) => list.commands[index]).filter(command => command?.kind === ECommandKind.PREVIEW).map(command => command?.textdrawId));
+export function describeMissing(list: IDisplayList, crop: IRect, skipped: ReadonlyArray<ISkip>, problems: ReadonlyArray<IGameProblem>, game: IGameReport): Array<string> {
+  const left = skipped.flatMap(({ index }) => list.commands.slice(index, index + 1)).filter(command => isInside(command, crop));
+  const previews = new Set(left.filter(command => command.kind === ECommandKind.PREVIEW).map(command => command.textdrawId));
+  const files = new Set(left.map(toTexturePath).filter(path => path !== null).map(toPathKey));
   const widths = game.parts.find(part => part.part === EGamePart.FONT_DATA)?.message ?? game.problems.find(problem => problem.path === FONT_DATA_PATH)?.message ?? null;
 
   return [...new Set([
-    ...(game.data === null && widths !== null && list.commands.some(command => command.kind === ECommandKind.GLYPH) ? [widths] : []),
-    ...(skipped.length === 0 ? [] : problems.map(problem => problem.message)),
+    ...(game.data === null && widths !== null && list.commands.some(command => command.kind === ECommandKind.GLYPH && isInside(command, crop)) ? [widths] : []),
+    ...problems.filter(problem => problem.path !== null && files.has(toPathKey(problem.path))).map(problem => problem.message),
     ...(previews.size === 0 ? [] : [previews.size === 1 ? "A model preview is left out. The editor has no picture of its model." : `${previews.size} model previews are left out. The editor has no picture of their models.`]),
   ])];
 }
@@ -140,6 +180,6 @@ export async function takeShot(init: IShotInit, signal: AbortSignal): Promise<IS
   return {
     file: new Blob([png], { type: PNG_FILE.mime }),
     size: { width: crop.width, height: crop.height },
-    notes: describeMissing(layout.list, skipped, textures.problems, game),
+    notes: describeMissing(layout.list, crop, skipped, textures.problems, game),
   };
 }
