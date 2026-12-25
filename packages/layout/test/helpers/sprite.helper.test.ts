@@ -1,5 +1,6 @@
 import type { IScreen } from "../../src/types/screen.type.ts";
 
+import { splitSpriteText } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { ESpriteSource } from "../../src/enums/sprite-source.enum.ts";
@@ -88,6 +89,19 @@ describe("parseSpriteName", () => {
 
   it("should take the names of a text whose tildes pair up as they are", () => {
     expect(parseSpriteName("hud:~r~disc")).toMatchObject({ library: "hud", texture: "~r~disc" });
+  });
+
+  it("should take a text the client accepts apart as the model does", () => {
+    for (const text of ["hud:radardisc", "vehicleprev:400", "VehiclePrev:400", "brassknuckle:icon", "a:b:c", ":white", "hud:", "mdl-2000:skin", "hud:~r~disc"]) {
+      expect(parseSpriteName(text)).toMatchObject({ ...splitSpriteText(text) });
+    }
+  });
+
+  it("should refuse a text the model takes apart, when the client does not accept it", () => {
+    for (const text of ["hud/radar:disc", `hud:${"a".repeat(60)}`]) {
+      expect(splitSpriteText(text)).not.toBeNull();
+      expect(parseSpriteName(text)).toBeNull();
+    }
   });
 
   it("should count a text in the bytes the game receives", () => {
