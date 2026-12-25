@@ -120,6 +120,17 @@ describe("composeSheetChanges", () => {
     expect(compose([{ start: 2, end: 3, text: "x" }], [{ start: 0, end: 10, text: "new" }])).toEqual([{ start: 0, end: 10, text: "new" }]);
   });
 
+  it("should make one list of two lists of 50,000 changes each, going through each of them once", () => {
+    const text = DIGITS.repeat(50000);
+    const first = Array.from({ length: 50000 }, (_, index) => ({ start: index * 10 + 1, end: index * 10 + 2, text: "ab" }));
+    const second = Array.from({ length: 50000 }, (_, index) => ({ start: index * 11 + 7, end: index * 11 + 8, text: "" }));
+    const composed = composeSheetChanges(text, first, second);
+
+    expect(composed).toHaveLength(100000);
+    expect(composed.slice(0, 3)).toEqual([{ start: 1, end: 2, text: "ab" }, { start: 6, end: 7, text: "" }, { start: 11, end: 12, text: "ab" }]);
+    expect(applySheetChanges(text, composed)).toBe(applySheetChanges(applySheetChanges(text, first), second));
+  });
+
   it("should give the same text as making the changes one after the other, whatever they are", () => {
     let seed = 7;
     const next = (limit: number) => {

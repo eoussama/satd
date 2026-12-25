@@ -58,35 +58,61 @@ export function applySheetChanges(source: string, changes: ReadonlyArray<ISheetC
 
 /**
  * @description
- * Cut a list of pieces at a place of the text they make, so that a piece starts there
+ * Take a part of a piece
+ *
+ * @param piece - The piece
+ * @param from - Where the part starts, counted in the piece
+ * @param to - Where the part ends, counted in the piece
+ * @returns The part, which is a piece of the same kind
+ */
+function slicePiece(piece: TPiece, from: number, to: number): TPiece {
+  return typeof piece === "string" ? piece.slice(from, to) : { start: piece.start + from, end: piece.start + to };
+}
+
+/**
+ * @description
+ * Make changes to the text a list of pieces makes: what each change takes out goes, and its text stands in its place.
+ * A text that is put in where a piece starts stands before that piece.
+ * The pieces and the changes are gone through once, side by side, however many there are of either.
  *
  * @param pieces - The pieces
- * @param offset - The place, counted in the text the pieces make
- * @returns The pieces, and the place among them of the one that starts at the offset
+ * @param changes - The changes, told against the text the pieces make, in its order, of which no two touch
+ * @returns The pieces of the text with every change made
  */
-function cutPieces(pieces: ReadonlyArray<TPiece>, offset: number): readonly [pieces: Array<TPiece>, index: number] {
-  const cut: Array<TPiece> = [];
-  let index = -1;
+function replacePieces(pieces: ReadonlyArray<TPiece>, changes: ReadonlyArray<ISheetChange>): Array<TPiece> {
+  const replaced: Array<TPiece> = [];
+  let next = 0;
   let reached = 0;
+  let kept = 0;
 
   for (const piece of pieces) {
     const length = typeof piece === "string" ? piece.length : piece.end - piece.start;
-    const inside = offset - reached;
+    const end = reached + length;
+    let change = changes[next];
 
-    if (index === -1 && inside > 0 && inside < length) {
-      cut.push(typeof piece === "string" ? piece.slice(0, inside) : { start: piece.start, end: piece.start + inside });
-      index = cut.length;
-      cut.push(typeof piece === "string" ? piece.slice(inside) : { start: piece.start + inside, end: piece.end });
-    }
-    else {
-      index = index === -1 && inside === 0 ? cut.length : index;
-      cut.push(piece);
+    // What a change that started in an earlier piece takes out of this one is gone already.
+    kept = Math.max(kept, reached);
+
+    while (change !== undefined && change.start < end) {
+      if (change.start > kept) {
+        replaced.push(slicePiece(piece, kept - reached, change.start - reached));
+      }
+
+      replaced.push(change.text);
+      kept = change.end;
+      next++;
+      change = changes[next];
     }
 
-    reached += length;
+    if (kept < end) {
+      replaced.push(slicePiece(piece, kept - reached, length));
+    }
+
+    reached = end;
   }
 
-  return [cut, index === -1 ? cut.length : index];
+  // A change that is left starts where the text ends, and puts its text there.
+  return [...replaced, ...changes.slice(next).map(change => change.text)];
 }
 
 /**
@@ -102,7 +128,7 @@ function cutPieces(pieces: ReadonlyArray<TPiece>, offset: number): readonly [pie
  * @returns The changes to make to the first text, in its order, of which no two touch
  */
 export function composeSheetChanges(source: string, first: ReadonlyArray<ISheetChange>, second: ReadonlyArray<ISheetChange>): Array<ISheetChange> {
-  let pieces: Array<TPiece> = [];
+  const pieces: Array<TPiece> = [];
   let index = 0;
 
   for (const change of tidyChanges(first)) {
@@ -112,20 +138,12 @@ export function composeSheetChanges(source: string, first: ReadonlyArray<ISheetC
 
   pieces.push({ start: index, end: source.length });
 
-  // The later changes are made from the last to the first, so that the places of the earlier ones stay true.
-  for (const change of tidyChanges(second).toReversed()) {
-    const [tail, end] = cutPieces(pieces, change.end);
-    const [head, start] = cutPieces(tail, change.start);
-
-    pieces = [...head.slice(0, start), change.text, ...head.slice(end + head.length - tail.length)];
-  }
-
   const changes: Array<ISheetChange> = [];
   let text = "";
 
   index = 0;
 
-  for (const piece of [...pieces, { start: source.length, end: source.length }]) {
+  for (const piece of [...replacePieces(pieces, tidyChanges(second)), { start: source.length, end: source.length }]) {
     if (typeof piece === "string") {
       text += piece;
     }
