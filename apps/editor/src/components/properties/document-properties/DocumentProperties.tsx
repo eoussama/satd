@@ -17,6 +17,7 @@ import { useViewStore } from "../../../state/view.state.ts";
 import NumberField from "../../generic/number-field/NumberField.tsx";
 import { Input } from "../../ui/input.tsx";
 import { Switch } from "../../ui/switch.tsx";
+import BackgroundProperty from "../background-property/BackgroundProperty.tsx";
 import PropertyRow from "../property-row/PropertyRow.tsx";
 import PropertySection from "../property-section/PropertySection.tsx";
 
@@ -29,6 +30,7 @@ import PropertySection from "../property-section/PropertySection.tsx";
  * - Document: its name, which is typed in place, and how many TextDraws of each scope and how many pictures it has,
  *   of how many a server and the game hold. A count over its limit is shown as an error.
  * - Screen: the resolution the game's screen is laid out at, in pixels, and its shape. The view fits the screen again when it changes.
+ *   And what the screen shows behind the TextDraws: black, a color, a checkerboard, or a picture of the user's own.
  * - View: the grid and how large it is, the rulers, and snapping.
  *
  * The screen and the view are settings of the editor, kept with it and not with the document, so changing them is no step of the history.
@@ -166,6 +168,8 @@ function DocumentProperties(): JSX.Element {
         <PropertyRow label="Shape">
           <span className="text-xs tabular-nums">{getScreenShape(screen)}</span>
         </PropertyRow>
+
+        <BackgroundProperty />
       </PropertySection>
 
       <PropertySection title="View">

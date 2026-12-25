@@ -1,0 +1,108 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { choosePicture } from "../../../core/background/picture.helper.ts";
+import { EBackground } from "../../../core/enums/background.enum.ts";
+import { usePictureStore } from "../../../state/picture.state.ts";
+import { useViewStore } from "../../../state/view.state.ts";
+import { TooltipProvider } from "../../ui/tooltip.tsx";
+import BackgroundProperty from "./BackgroundProperty.tsx";
+
+
+
+vi.mock("../../../core/background/picture.helper.ts", async original => ({
+  ...await original<typeof import("../../../core/background/picture.helper.ts")>(),
+  choosePicture: vi.fn(async () => {}),
+}));
+
+/**
+ * @description
+ * Render the rows of the background
+ */
+function mount(): void {
+  render(<TooltipProvider><BackgroundProperty /></TooltipProvider>);
+}
+
+/**
+ * @description
+ * Pick what the screen shows from the select, with a whole press of the mouse: a click with no press before it is not taken
+ *
+ * @param name - What the choice is called
+ */
+function pick(name: string): void {
+  fireEvent.click(screen.getByRole("combobox", { name: "Background" }));
+
+  const option = screen.getByRole("option", { name });
+
+  fireEvent.pointerDown(option);
+  fireEvent.mouseDown(option);
+  fireEvent.pointerUp(option);
+  fireEvent.mouseUp(option);
+  fireEvent.click(option);
+}
+
+describe("the background of the project in the properties", () => {
+  beforeEach(() => {
+    vi.mocked(choosePicture).mockClear();
+  });
+
+  it("should say what the screen shows behind the TextDraws, which is black to start with", () => {
+    mount();
+
+    expect(screen.getByRole("combobox", { name: "Background" }).textContent).toBe("Black");
+    expect(screen.queryByRole("textbox", { name: "Background color" })).toBeNull();
+    expect(screen.queryByText("Picture")).toBeNull();
+  });
+
+  it("should offer black, a color, a checkerboard and a picture", () => {
+    mount();
+    fireEvent.click(screen.getByRole("combobox", { name: "Background" }));
+
+    expect(screen.getAllByRole("option").map(option => option.textContent)).toEqual(["Black", "Color", "Checkerboard", "Picture"]);
+  });
+
+  it("should set what the screen shows, and keep the color it has", () => {
+    useViewStore.getState().setBackground({ kind: EBackground.BLACK, color: 0x112233FF });
+    mount();
+    pick("Checkerboard");
+
+    expect(useViewStore.getState().background).toEqual({ kind: EBackground.CHECKERBOARD, color: 0x112233FF });
+  });
+
+  it("should show the color once the screen shows one, and take another that is typed, solid whatever its alpha", () => {
+    useViewStore.getState().setBackground({ kind: EBackground.COLOR, color: 0x112233FF });
+    mount();
+
+    const field = screen.getByRole("textbox", { name: "Background color" });
+
+    expect((field as HTMLInputElement).value).toBe("0x112233FF");
+
+    fireEvent.change(field, { target: { value: "736FEE40" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+
+    expect(useViewStore.getState().background).toEqual({ kind: EBackground.COLOR, color: 0x736FEEFF });
+  });
+
+  it("should say that the project has no picture yet, and offer to choose one", () => {
+    useViewStore.getState().setBackground({ kind: EBackground.PICTURE, color: 0x112233FF });
+    mount();
+
+    expect(screen.getByText("None")).toBeDefined();
+
+    fireEvent.click(screen.getByRole("button", { name: "Choose" }));
+
+    expect(choosePicture).toHaveBeenCalledOnce();
+  });
+
+  it("should name the picture the project is laid over, and offer to replace it", () => {
+    useViewStore.getState().setBackground({ kind: EBackground.PICTURE, color: 0x112233FF });
+    mount();
+    act(() => usePictureStore.getState().show({ name: "server.png", width: 1920, height: 1080, image: {} as CanvasImageSource }));
+
+    expect(screen.getByText("server.png")).toBeDefined();
+
+    fireEvent.click(screen.getByRole("button", { name: "Replace" }));
+
+    expect(choosePicture).toHaveBeenCalledOnce();
+  });
+});
