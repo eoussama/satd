@@ -157,6 +157,7 @@ describe("keeping the project in the browser", () => {
         screen: useViewStore.getState().screen,
         camera: useViewStore.getState().camera,
         background: { kind: EBackground.CHECKERBOARD, color: 0x112233FF },
+        customs: [],
       });
     });
 

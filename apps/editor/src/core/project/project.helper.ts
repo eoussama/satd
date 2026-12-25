@@ -9,6 +9,7 @@ import { isObject, tryCatchSync } from "@eoussama/core";
 import { parseDocument } from "@satd/model";
 import { createCamera } from "@satd/viewport";
 import { CAMERA_REACH, PROJECT_VERSION } from "../consts/project.const.ts";
+import { readCustomEntries } from "../custom/entry.helper.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { clampScreen } from "../view/screen.helper.ts";
 
@@ -101,17 +102,17 @@ function readBackground(value: unknown): TNullable<IBackground> {
  * The id of a TextDraw the document does not have is left out, so a project never speaks of what is gone.
  *
  * @param document - The document
- * @param editor - What the editor keeps beside it: what is hidden and locked, the target screen, the camera
- * and what the screen shows behind the TextDraws
+ * @param editor - What the editor keeps beside it: what is hidden and locked, the target screen, the camera,
+ * what the screen shows behind the TextDraws and the custom models
  * @returns The project, in the current version of the format
  */
 export function createProject(document: IDocument, editor: IEditorInit = {}): IProject {
-  const { hidden = [], locked = [], screen = null, camera = null, background = null } = editor;
+  const { hidden = [], locked = [], screen = null, camera = null, background = null, customs = [] } = editor;
 
   return {
     version: PROJECT_VERSION,
     document,
-    editor: { hidden: keepIds(document, hidden), locked: keepIds(document, locked), screen, camera, background },
+    editor: { hidden: keepIds(document, hidden), locked: keepIds(document, locked), screen, camera, background, customs },
   };
 }
 
@@ -131,7 +132,7 @@ export function serializeProject(project: IProject): string {
  * Read a project from the JSON text the editor saves. The text is not trusted.
  * Its document is read by the model, which says everything wrong with it, and a project whose document cannot be read is not read.
  * What the editor keeps beside the document is read leniently: whatever of it is missing or is not what the format expects
- * is taken as nothing hidden, nothing locked, no screen, no camera and no background, since none of it is worth
+ * is taken as nothing hidden, nothing locked, no screen, no camera, no background and no custom model, since none of it is worth
  * refusing a project for.
  *
  * @param text - The JSON text to read
@@ -163,5 +164,6 @@ export function parseProject(text: string): TResult<Error, IProject> {
     screen: readScreen(editor.screen),
     camera: readCamera(editor.camera),
     background: readBackground(editor.background),
+    customs: readCustomEntries(editor.customs),
   })];
 }

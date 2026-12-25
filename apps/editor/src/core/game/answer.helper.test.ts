@@ -27,14 +27,15 @@ const ABSENT: IGameProblem = { code: EGameProblemCode.MISSING_FILE, path: "model
  * @param parts - What was read: the kind and the number that is drawn, the picture, what is wrong and what is at hand
  * @returns The reading
  */
-function read(number: number, parts: { kind?: TPreviewKind; drawn?: number; picture?: TNullable<IPicture>; problems?: Array<IGameProblem>; issues?: Array<IPreviewIssue> } & Partial<Pick<IPreviewReading, "isDefined" | "reach">> = {}): IPreviewReading {
-  const { kind = EPreviewKind.VEHICLE, drawn = number, picture = PICTURE, problems = [], issues = [], isDefined = true, reach = EArchiveReach.AT_HAND } = parts;
+function read(number: number, parts: { kind?: TPreviewKind; drawn?: number; picture?: TNullable<IPicture>; problems?: Array<IGameProblem>; issues?: Array<IPreviewIssue> } & Partial<Pick<IPreviewReading, "isDefined" | "isLost" | "reach">> = {}): IPreviewReading {
+  const { kind = EPreviewKind.VEHICLE, drawn = number, picture = PICTURE, problems = [], issues = [], isDefined = true, isLost = false, reach = EArchiveReach.AT_HAND } = parts;
 
   return {
     number,
     model: { subject: { kind, model: drawn, definition: null }, source: null, problems, paintProblems: [] },
     rendered: { picture, issues, problems, cache: null as never },
     isDefined,
+    isLost,
     reach,
   };
 }
@@ -108,6 +109,13 @@ describe("what is told of a model preview", () => {
       const problem = { code: EGameProblemCode.MISSING_FILE, path: null, message: "Model 0 has no model file." };
 
       expect(describePreview(read(0, { picture: null, problems: [problem], reach: EArchiveReach.AWAY }))).toMatchObject({ lack: EPreviewLack.MISSING, reasons: [problem.message] });
+    });
+
+    it("should be that the files of a custom model are to be given again, with a placeholder at hand or without", () => {
+      const reasons = ["The files of custom model -2000 are not in this browser. Give them to the project again to see it."];
+
+      expect(describePreview(read(-2000, { drawn: 18631, kind: EPreviewKind.OBJECT, isLost: true }))).toEqual({ picture: PICTURE, lack: null, reasons });
+      expect(describePreview(read(-2000, { drawn: 18631, kind: EPreviewKind.OBJECT, isLost: true, picture: null, reach: EArchiveReach.AWAY }))).toEqual({ picture: null, lack: EPreviewLack.MISSING, reasons });
     });
 
     it("should be that nothing says what the number is when a file that says so is missing, in place of a placeholder that may be wrong", () => {

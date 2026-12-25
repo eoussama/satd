@@ -54,6 +54,18 @@ export const EGameCall = {
 
   /**
    * @description
+   * Take the custom models of a project
+   */
+  CUSTOMS: "customs",
+
+  /**
+   * @description
+   * Take a custom model in
+   */
+  TAKE_CUSTOM: "take-custom",
+
+  /**
+   * @description
    * Read what the game calls its models
    */
   NAMES: "names",

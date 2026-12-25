@@ -17,6 +17,7 @@ const MARK: IProjectMark = {
   screen: { width: 1920, height: 1080 },
   camera: { x: 0, y: 0, zoom: 1 },
   background: DEFAULT_BACKGROUND,
+  customs: [],
 };
 
 const FILE: IProjectFile = { name: "speedometer.satd.json", handle: null, mark: MARK };

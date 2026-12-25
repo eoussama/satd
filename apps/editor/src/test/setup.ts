@@ -4,6 +4,7 @@ import { afterEach } from "vitest";
 import { DEFAULT_SETTINGS } from "../core/consts/settings.const.ts";
 import { useAppStore } from "../state/app.state.ts";
 import { useCursorStore } from "../state/cursor.state.ts";
+import { useCustomStore } from "../state/custom.state.ts";
 import { useDialogStore } from "../state/dialog.state.ts";
 import { useDocumentStore } from "../state/document.state.ts";
 import { useGameStore } from "../state/game.state.ts";
@@ -27,7 +28,7 @@ installRecordingContexts();
 // Each test starts from an editor nobody has touched: nothing rendered, nothing kept in the browser, nothing known of the editor as an app,
 // an empty document with nothing to undo, the default settings, a view nobody has moved, the pointer off the stage and over no TextDraw,
 // the layers panel on its list, no issue found, the settings dialog closed, nothing asked,
-// a project the browser keeps nothing of, nothing known of the user's game and of no model preview, no notice sent away, no picture behind the TextDraws, and a browser without WebGL2.
+// a project the browser keeps nothing of, nothing known of the user's game and of no model preview, no notice sent away, no picture behind the TextDraws, no custom model, and a browser without WebGL2.
 afterEach(() => {
   cleanup();
   localStorage.clear();
@@ -45,6 +46,7 @@ afterEach(() => {
   useGameStore.setState(useGameStore.getInitialState(), true);
   useNoticeStore.setState({ dismissed: new Set() });
   usePictureStore.setState(usePictureStore.getInitialState(), true);
+  useCustomStore.setState(useCustomStore.getInitialState(), true);
   useModelStore.setState(useModelStore.getInitialState(), true);
   usePreviewStore.setState(usePreviewStore.getInitialState(), true);
 });

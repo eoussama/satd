@@ -1,5 +1,8 @@
+import type { ICustomModel } from "@satd/game";
 import type { IFakeIndexedDb } from "../../test/indexeddb.ts";
+
 import type { TGameReading } from "../enums/game-reading.enum.ts";
+import type { ICustomTaking } from "../types/custom.type.ts";
 import type { IGameIndex, IGameProgress, IGameReport, IGameService } from "../types/game.type.ts";
 
 import { EFontDictionaryKind } from "@satd/assets";
@@ -12,10 +15,10 @@ import { TEST_FONT_DATA } from "../../test/fonts.ts";
 import { buildDictionary, buildGameFiles, buildSprite } from "../../test/game.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { toListing } from "../../test/listing.ts";
-import { buildArchive, buildModelFiles } from "../../test/models.ts";
+import { buildArchive, buildModel, buildModelFiles, buildTexture } from "../../test/models.ts";
 import { createPreviewCommand } from "../../test/preview.ts";
 import { MODELS_UNREAD } from "../consts/game-message.const.ts";
-import { DATABASE_NAME, GAME_STORE } from "../consts/storage.const.ts";
+import { CUSTOMS_STORE, DATABASE_NAME, GAME_STORE } from "../consts/storage.const.ts";
 import { EArchiveReach } from "../enums/archive-reach.enum.ts";
 import { EGameReading } from "../enums/game-reading.enum.ts";
 import { EPreviewLack } from "../enums/preview-lack.enum.ts";
@@ -492,6 +495,138 @@ describe("the game service", () => {
       expect(known.get(1500)).toBe("test_crate");
       expect(known.get(411)).toBe("infernus");
       expect(known.size).toBe(ids.length);
+    });
+  });
+
+  describe("a custom model", () => {
+    const SHAPE = { name: "chair.dff", file: new Blob([buildModel({ texture: "logo", colors: [[255, 255, 255, 255], [250, 250, 250, 255], [240, 240, 240, 255]] })]) };
+    const TEXTURES = { name: "chair.txd", file: new Blob([buildTexture("logo", [0, 200, 0, 255], [0, 100, 0, 255])]) };
+
+    /**
+     * @description
+     * Create a service that has read the folder of the tests with its models, and give it a custom model
+     *
+     * @param custom - The number of the model and that of its base
+     * @returns A promise that settles with the service and what taking the model in came to
+     */
+    async function take(custom: ICustomModel = { model: -2000, base: 1500 }): Promise<readonly [service: IGameService, taking: ICustomTaking]> {
+      const service = createGameService(() => 1000);
+
+      await service.read(toListing(MODEL_FILES), EGameReading.REPLACE, quiet);
+
+      return [service, await service.takeCustom(custom, SHAPE, TEXTURES)];
+    }
+
+    it("should be drawn once it was taken in, and be named by its files", async () => {
+      const [service, { entry, problems }] = await take();
+      const answer = await service.preview(createPreviewCommand(-2000));
+
+      expect(problems).toEqual([]);
+      expect(entry).toMatchObject({ model: -2000, base: 1500, shape: { name: "chair.dff", size: SHAPE.file.size }, textures: { name: "chair.txd", size: TEXTURES.file.size } });
+      expect(answer).toMatchObject({ lack: null, reasons: [] });
+      expect(answer.picture?.pixels.slice((128 * 256 + 128) * 4, (128 * 256 + 128) * 4 + 2)).not.toEqual(Uint8Array.from([0, 0]));
+    });
+
+    it("should have its dictionary be a library a sprite can name", async () => {
+      const [service] = await take();
+      const bundle = await service.textures({ sheets: [], sprites: [sprite("mdl-2000", "logo")], buttons: [] });
+
+      expect((await service.library("mdl-2000")).textures.map(texture => texture.name)).toEqual(["logo"]);
+      expect(bundle.sprites.map(([key]) => key)).toEqual(["mdl-2000:logo"]);
+    });
+
+    it("should be there on a later visit for a project that names it, before the game is known or after, with no folder", async () => {
+      const [service, { entry }] = await take();
+      const [before, after] = [createGameService(), createGameService()];
+
+      await service.preview(createPreviewCommand(-2000));
+      await service.keep([-2000], []);
+      await before.customs([entry!]);
+      await before.restore();
+      await after.restore();
+
+      expect(await after.customs([entry!])).toEqual([{ model: -2000, isMissing: false, problem: null }]);
+      expect(await before.preview(createPreviewCommand(-2000))).toMatchObject({ lack: null, reasons: [] });
+      expect(await after.preview(createPreviewCommand(-2000))).toMatchObject({ lack: null, reasons: [] });
+    });
+
+    it("should be gone with the project it is of", async () => {
+      const [service] = await take();
+
+      await service.customs([]);
+
+      expect((await service.preview(createPreviewCommand(-2000))).reasons).toEqual(["The project has no custom model -2000. The game shows a placeholder for a model it does not have."]);
+      expect((await service.library("mdl-2000")).textures).toEqual([]);
+    });
+
+    it("should be said to be missing where the browser does not have its files", async () => {
+      const [service, { entry }] = await take();
+
+      fake.databases.get(DATABASE_NAME)!.get(CUSTOMS_STORE)!.clear();
+      await service.customs([]);
+
+      expect(await service.customs([entry!])).toEqual([{ model: -2000, isMissing: true, problem: null }]);
+      expect((await service.preview(createPreviewCommand(-2000))).reasons[0]).toMatch(/^The files of custom model -2000 are not in this browser\./);
+    });
+
+    it("should say what is wrong with a file the game would refuse, and take nothing in", async () => {
+      const service = createGameService();
+      const swapped = await service.takeCustom({ model: -2000, base: 1500 }, { name: "chair.dff", file: TEXTURES.file }, { name: "chair.txd", file: SHAPE.file });
+
+      expect(swapped.entry).toBeNull();
+      expect(swapped.problems).toHaveLength(2);
+      expect(swapped.problems[0]).toMatch(/^The model file of custom model -2000 is not one the game reads\./);
+      expect(fake.databases.get(DATABASE_NAME)?.get(CUSTOMS_STORE)?.size ?? 0).toBe(0);
+    });
+
+    it("should say what is wrong with its numbers: one no server can give, and a base the client makes no model from", async () => {
+      expect((await take({ model: 411, base: 1500 }))[1].problems[0]).toMatch(/^411 is not the number of a custom model\./);
+      expect((await take({ model: -2000, base: 411 }))[1].problems).toEqual(["infernus (411) is no object of the map. A custom object has to be based on one, and a vehicle, a weapon or a skin is none."]);
+      expect((await take({ model: 20001, base: 1500 }))[1].problems).toEqual(["test_crate (1500) is no skin. A custom skin has to be based on one, whose animations it takes."]);
+      expect((await take({ model: 20001, base: 7 }))[1].entry).not.toBeNull();
+    });
+
+    it("should be taken in without a word on its base while nothing says which model each number is", async () => {
+      const taking = await createGameService().takeCustom({ model: -2000, base: 411 }, SHAPE, TEXTURES);
+
+      expect(taking.entry?.base).toBe(411);
+    });
+
+    it("should be known until the window is closed when the browser cannot keep its files, which is said", async () => {
+      const service = createGameService();
+
+      await service.read(toListing(MODEL_FILES), EGameReading.REPLACE, quiet);
+      fake.full = true;
+
+      const { entry, problems } = await service.takeCustom({ model: -2000, base: 1500 }, SHAPE, TEXTURES);
+
+      expect(entry).not.toBeNull();
+      expect(problems[0]).toMatch(/^Its files could not be kept\. The storage of this browser is full\./);
+      expect((await service.preview(createPreviewCommand(-2000))).reasons).toEqual([]);
+    });
+
+    it("should give way to another under its number, and leave the others", async () => {
+      const [service] = await take();
+      const { picture } = await service.preview(createPreviewCommand(-2000));
+
+      await service.takeCustom({ model: -2001, base: 1500 }, SHAPE, TEXTURES);
+      await service.takeCustom({ model: -2000, base: 1500 }, SHAPE, { name: "other.txd", file: new Blob([buildTexture("logo", [200, 0, 0, 255], [100, 0, 0, 255])]) });
+
+      expect((await service.preview(createPreviewCommand(-2000))).picture?.pixels).not.toEqual(picture?.pixels);
+      expect((await service.preview(createPreviewCommand(-2001))).picture?.pixels).toEqual(picture?.pixels);
+    });
+
+    it("should stay when another game folder is read, and not be kept with the game", async () => {
+      const [service] = await take();
+
+      await service.preview(createPreviewCommand(-2000));
+      await service.keep([-2000], []);
+      await service.read(toListing(MODEL_FILES), EGameReading.REPLACE, quiet);
+
+      const { files } = fake.databases.get(DATABASE_NAME)!.get(GAME_STORE)!.get("index") as IGameIndex;
+
+      expect((await service.preview(createPreviewCommand(-2000))).reasons).toEqual([]);
+      expect(files.some(file => file.path.startsWith("custom/"))).toBe(false);
     });
   });
 

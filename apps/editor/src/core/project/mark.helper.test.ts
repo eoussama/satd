@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { createCustom } from "../../test/custom.ts";
 import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { EBackground } from "../enums/background.enum.ts";
@@ -19,6 +20,7 @@ const MARK: IProjectMark = {
   screen: { width: 1920, height: 1080 },
   camera: { x: 10, y: 20, zoom: 2 },
   background: DEFAULT_BACKGROUND,
+  customs: [],
 };
 
 describe("the mark of a project", () => {
@@ -54,7 +56,7 @@ describe("the mark of a project", () => {
       expect(isSameMark(MARK, { ...MARK, screen: { ...MARK.screen }, camera: { ...MARK.camera } })).toBe(true);
     });
 
-    it("should differ when the document, what is hidden, what is locked or the screen differs", () => {
+    it("should differ when the document, what is hidden, what is locked, the screen or a custom model differs", () => {
       expect(isSameContent(MARK, { ...MARK, document: { ...MARK.document } })).toBe(false);
       expect(isSameContent(MARK, { ...MARK, hidden: new Set(["b"]) })).toBe(false);
       expect(isSameContent(MARK, { ...MARK, hidden: new Set(["a", "b"]) })).toBe(false);
@@ -62,6 +64,7 @@ describe("the mark of a project", () => {
       expect(isSameContent(MARK, { ...MARK, screen: { width: 1280, height: 720 } })).toBe(false);
       expect(isSameContent(MARK, { ...MARK, background: { ...MARK.background, kind: EBackground.CHECKERBOARD } })).toBe(false);
       expect(isSameContent(MARK, { ...MARK, background: { ...MARK.background, color: 0x010203FF } })).toBe(false);
+      expect(isSameContent(MARK, { ...MARK, customs: [createCustom(-2000)] })).toBe(false);
     });
 
     it("should hold the same when other sets have the very ids that were hidden and locked", () => {

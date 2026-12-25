@@ -1,7 +1,9 @@
+import type { ICustomModel } from "@satd/game";
 import type { IPreviewCommand } from "@satd/layout";
 
 import type { EGameCall } from "../enums/game-call.enum.ts";
 import type { TGameReading } from "../enums/game-reading.enum.ts";
+import type { ICustomEntry, ICustomGiven } from "./custom.type.ts";
 import type { IGameProgress, IListedFile, ITextureNeeds } from "./game.type.ts";
 
 
@@ -19,6 +21,8 @@ export type TGameRequest
     | { readonly id: number; readonly call: typeof EGameCall.PREVIEW; readonly command: IPreviewCommand }
     | { readonly id: number; readonly call: typeof EGameCall.PORTRAIT; readonly command: IPreviewCommand; readonly size: number }
     | { readonly id: number; readonly call: typeof EGameCall.KEEP; readonly models: ReadonlyArray<number>; readonly libraries: ReadonlyArray<string> }
+    | { readonly id: number; readonly call: typeof EGameCall.CUSTOMS; readonly entries: ReadonlyArray<ICustomEntry> }
+    | { readonly id: number; readonly call: typeof EGameCall.TAKE_CUSTOM; readonly custom: ICustomModel; readonly shape: ICustomGiven; readonly textures: ICustomGiven }
     | { readonly id: number; readonly call: typeof EGameCall.NAMES }
     | { readonly id: number; readonly call: typeof EGameCall.LIBRARY; readonly library: string }
     | { readonly id: number; readonly call: typeof EGameCall.THUMBNAIL; readonly library: string; readonly texture: string; readonly size: number };

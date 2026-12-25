@@ -1,9 +1,11 @@
 import type { TNullable } from "@eoussama/core";
-import type { IGameCache, IGameFile, IGameFolder, IGamePart, IGameProblem, ISourceFile } from "@satd/game";
+import type { ICustomModel, IGameCache, IGameFile, IGameFolder, IGamePart, IGameProblem, ISourceFile } from "@satd/game";
 import type { IDisplayList, IPreviewCommand, IRectangle } from "@satd/layout";
+import type { IModelTable } from "@satd/preview";
 
 import type { TArchiveReach } from "../enums/archive-reach.enum.ts";
 import type { TGameReading } from "../enums/game-reading.enum.ts";
+import type { ICustomEntry, ICustomGiven, ICustomStatus, ICustomTaking } from "../types/custom.type.ts";
 import type { IGameIndex, IGameProgress, IGameRead, IGameReport, IGameService, IKeptFile, ILibraryListing, IListedFile, ITextureBundle, ITextureNeeds, IThumbnail } from "../types/game.type.ts";
 import type { IModelNames, IPreviewAnswer } from "../types/preview.type.ts";
 import type { IPlacedFile } from "./folder.helper.ts";
@@ -11,11 +13,11 @@ import type { IPlacedFile } from "./folder.helper.ts";
 import { CLIENT_DEFINITIONS } from "@satd/catalog";
 import { getGlyphQuad } from "@satd/fonts";
 import {
+  addCustomModel,
   ANIMATION_GROUPS_PATH,
   ANIMATIONS_PATH,
   BUTTONS_PATH,
   CUSTOM_DEFINITIONS_PATH,
-  CUSTOM_FOLDER,
   DEFAULT_DEFINITION_PATHS,
   DEFAULT_LIST_PATH,
   EGamePart,
@@ -27,6 +29,7 @@ import {
   FONT_SHEETS_PATH,
   getLibraryPath,
   HANDLING_PATH,
+  listCustomModels,
   listLibraries,
   loadDefinitions,
   loadDictionary,
@@ -40,16 +43,21 @@ import {
   loadTextures,
   MAP_LIST_PATH,
   refreshGameCache,
+  removeCustomModel,
   SAMP_DEFINITIONS_PATH,
+  toCustomPlace,
   toPathKey,
   trimGameCache,
   VEHICLE_PAINTS_PATH,
 } from "@satd/game";
 import { ECommandKind, ESpriteSource } from "@satd/layout";
+import { EArchiveEntryKind } from "@satd/models";
 import { MODELS_UNREAD } from "../consts/game-message.const.ts";
 import { GAME_INDEX_VERSION } from "../consts/game.const.ts";
+import { checkBase, findCustomFiles, isCustomPlace, readWhole } from "../custom/files.helper.ts";
 import { EArchiveReach } from "../enums/archive-reach.enum.ts";
 import { EGameReading } from "../enums/game-reading.enum.ts";
+import { writeCustomFiles } from "../storage/customs.helper.ts";
 import { addGameFiles, clearGame, readGameIndex, toKeptFile, writeGameFiles } from "../storage/game.helper.ts";
 import { describePreview } from "./answer.helper.ts";
 import { isArchivePlace, placeFiles, toFolder, toGameFile, toKeptFiles } from "./folder.helper.ts";
@@ -215,6 +223,18 @@ export function createGameService(now: () => number = Date.now): IGameService {
   // The files of the folder, which grow as those of more models are kept. The folder stays the same one meanwhile:
   // the game package starts anew on another.
   let placed = new Map<string, IGameFile>();
+  // The files of the custom models of the project, which are of no game folder, and the numbers of those whose files are not here.
+  let customs: ReadonlyMap<string, ISourceFile> = new Map();
+  let lost: ReadonlySet<number> = new Set();
+
+  /**
+   * @description
+   * Start anew on what is read of the game, with nothing but some files and those of the custom models
+   *
+   * @param files - The files
+   * @returns What has been read of the game then
+   */
+  const startCache = (files: Iterable<readonly [place: string, file: ISourceFile]> = []): IGameCache => ({ ...EMPTY_GAME_CACHE, files: new Map([...files, ...customs]) });
 
   /**
    * @description
@@ -281,6 +301,24 @@ export function createGameService(now: () => number = Date.now): IGameService {
 
   /**
    * @description
+   * Read what each model number is, for what a custom model is based on
+   *
+   * @returns A promise that settles with the definitions, or with null when they are not all known and cannot say what is none
+   */
+  const readTable = async (): Promise<TNullable<IModelTable>> => {
+    if (folder === null) {
+      return null;
+    }
+
+    const { table, cache: read, problems } = await loadDefinitions(folder, cache);
+
+    cache = read;
+
+    return problems.some(problem => problem.code === EGameProblemCode.MISSING_FILE) ? null : table;
+  };
+
+  /**
+   * @description
    * Render a model preview from what is at hand of the game
    *
    * @param from - The game's folder
@@ -296,7 +334,7 @@ export function createGameService(now: () => number = Date.now): IGameService {
     // The definition files are told with the folder. Here only what the one model lacks counts.
     const problems = [...model.problems, ...command.preview.vehicleColors.includes(-1) ? model.paintProblems : []];
 
-    return [describePreview({ number: command.preview.model, model, rendered: { ...rendered, problems }, isDefined, reach: toReach(about) }), rendered.cache];
+    return [describePreview({ number: command.preview.model, model, rendered: { ...rendered, problems }, isDefined, isLost: lost.has(command.preview.model), reach: toReach(about) }), rendered.cache];
   };
 
   return {
@@ -410,12 +448,12 @@ export function createGameService(now: () => number = Date.now): IGameService {
       if (error === null) {
         // From here on a file is read from where the browser keeps it, the first time something names it.
         folder = open(listed);
-        cache = { ...EMPTY_GAME_CACHE, files: new Map(Array.from(read.files).filter(([place]) => place === FONT_DATA_PLACE || place === FONT_SHEETS_PLACE)) };
+        cache = startCache(Array.from(read.files).filter(([place]) => place === FONT_DATA_PLACE || place === FONT_SHEETS_PLACE));
       }
       else {
         // A browser that keeps nothing leaves the files where they were read to, until the window is closed.
         folder = next;
-        cache = { ...EMPTY_GAME_CACHE, files: read.files };
+        cache = startCache(read.files);
       }
 
       return { report: await describe(folder, listed), refused: null, changed, added };
@@ -444,7 +482,7 @@ export function createGameService(now: () => number = Date.now): IGameService {
       index = kept;
       unkept = null;
       archives = new Map();
-      cache = EMPTY_GAME_CACHE;
+      cache = startCache();
 
       return describe(open(kept), kept);
     },
@@ -461,7 +499,7 @@ export function createGameService(now: () => number = Date.now): IGameService {
       index = null;
       unkept = null;
       archives = new Map();
-      cache = EMPTY_GAME_CACHE;
+      cache = startCache();
     },
 
     async textures(needs: ITextureNeeds): Promise<ITextureBundle> {
@@ -518,7 +556,7 @@ export function createGameService(now: () => number = Date.now): IGameService {
       cache = (await trimGameCache(folder, [used], cache)).cache;
 
       const known = new Set(index.files.map(file => file.path));
-      const taken = Array.from(cache.files.values()).filter(file => !known.has(file.path) && !file.path.startsWith(`${CUSTOM_FOLDER}/`));
+      const taken = Array.from(cache.files.values()).filter(file => !known.has(file.path) && !isCustomPlace(file.path));
 
       // A browser that keeps nothing of the game keeps none of this either, which was said when the folder was read.
       if (taken.length === 0 || unkept !== null) {
@@ -540,6 +578,71 @@ export function createGameService(now: () => number = Date.now): IGameService {
       cache = { ...cache, files: new Map(Array.from(cache.files).filter(([place]) => findArchivePath(place) === null)) };
 
       return null;
+    },
+
+    async customs(entries: ReadonlyArray<ICustomEntry>): Promise<ReadonlyArray<ICustomStatus>> {
+      const files = new Map<string, ISourceFile>();
+      const missing = new Set<number>();
+
+      for (const entry of entries) {
+        const found = await findCustomFiles(entry, customs);
+
+        if (found === null) {
+          missing.add(entry.model);
+        }
+
+        found?.forEach(file => files.set(file.path, file));
+      }
+
+      cache = listCustomModels(cache).reduce((read, custom) => removeCustomModel(custom.model, read), cache);
+      customs = files;
+      lost = missing;
+      cache = { ...cache, files: new Map([...cache.files, ...files]), models: { ...cache.models, definitions: null } };
+
+      const table = await readTable();
+
+      return entries.map(entry => ({
+        model: entry.model,
+        isMissing: missing.has(entry.model),
+        problem: missing.has(entry.model) ? null : checkBase(entry, table),
+      }));
+    },
+
+    async takeCustom(custom: ICustomModel, shape: ICustomGiven, textures: ICustomGiven): Promise<ICustomTaking> {
+      const files = { model: await readWhole(shape.file), dictionary: await readWhole(textures.file) };
+      const taken = addCustomModel(custom, files, cache);
+
+      if (taken.problems.length > 0) {
+        return { entry: null, problems: taken.problems.map(problem => problem.message) };
+      }
+
+      const problem = checkBase(custom, await readTable());
+
+      if (problem !== null) {
+        return { entry: null, problems: [problem] };
+      }
+
+      const placedFiles = [EArchiveEntryKind.MODEL, EArchiveEntryKind.DICTIONARY].map(kind => taken.cache.files.get(toCustomPlace(custom, kind)));
+      const [model, dictionary] = placedFiles;
+
+      if (model === undefined || dictionary === undefined) {
+        return { entry: null, problems: ["The files could not be taken in."] };
+      }
+
+      const [error] = await writeCustomFiles(new Map([[model.hash, model.bytes], [dictionary.hash, dictionary.bytes]]));
+
+      cache = taken.cache;
+      customs = new Map([...Array.from(customs).filter(([place]) => !isCustomPlace(place, custom.model)), [model.path, model], [dictionary.path, dictionary]]);
+      lost = new Set(Array.from(lost).filter(number => number !== custom.model));
+
+      return {
+        entry: {
+          ...custom,
+          shape: { name: shape.name, size: model.size, hash: model.hash },
+          textures: { name: textures.name, size: dictionary.size, hash: dictionary.hash },
+        },
+        problems: error === null ? [] : [`Its files could not be kept. ${error.message} They are known until this window is closed.`],
+      };
     },
 
     async names(): Promise<IModelNames> {

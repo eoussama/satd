@@ -1,12 +1,13 @@
 import type { TNullable } from "@eoussama/core";
 import type { TFontDictionaryKind } from "@satd/assets";
 import type { IFontData, TFontSheet } from "@satd/fonts";
-import type { IGamePart, IGameProblem, ILibraryFile, ILibraryTexture } from "@satd/game";
+import type { ICustomModel, IGamePart, IGameProblem, ILibraryFile, ILibraryTexture } from "@satd/game";
 import type { IPreviewCommand, ISpriteName, TButton } from "@satd/layout";
 import type { IPicture, ISheet, ISpritePicture } from "@satd/raster";
 
 import type { TArchiveReach } from "../enums/archive-reach.enum.ts";
 import type { TGameReading } from "../enums/game-reading.enum.ts";
+import type { ICustomEntry, ICustomGiven, ICustomStatus, ICustomTaking } from "./custom.type.ts";
 import type { IModelNames, IPreviewAnswer } from "./preview.type.ts";
 
 
@@ -439,6 +440,28 @@ export interface IGameService {
    * @returns A promise that settles with null, or with why the browser could not keep it, in words to show a user
    */
   readonly keep: (models: ReadonlyArray<number>, libraries: ReadonlyArray<string>) => Promise<TNullable<string>>;
+
+  /**
+   * @description
+   * Take the custom models of a project as the ones there are, in place of those of another. Their files are read
+   * from where the browser keeps them. They are drawn from then on, and their dictionaries are libraries a sprite can name.
+   *
+   * @param entries - The custom models, as the project names them
+   * @returns A promise that settles with how each stands in this browser, in the order they were given
+   */
+  readonly customs: (entries: ReadonlyArray<ICustomEntry>) => Promise<ReadonlyArray<ICustomStatus>>;
+
+  /**
+   * @description
+   * Check the two files of a custom model the way the game reads them, take the model in, and keep the files in the browser.
+   * Files the game would refuse change nothing, and neither do two numbers the client makes no model of.
+   *
+   * @param custom - The number of the model, and that of the model it is based on
+   * @param shape - Its model file
+   * @param textures - Its texture dictionary
+   * @returns A promise that settles with the model as the project is to name it, or with what is wrong
+   */
+  readonly takeCustom: (custom: ICustomModel, shape: ICustomGiven, textures: ICustomGiven) => Promise<ICustomTaking>;
 
   /**
    * @description

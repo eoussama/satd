@@ -3,13 +3,14 @@ import type { IDocument } from "@satd/model";
 import type { ICamera, ISize } from "@satd/viewport";
 
 import type { IBackground } from "./background.type.ts";
+import type { ICustomEntry } from "./custom.type.ts";
 
 
 
 /**
  * @description
  * What the editor keeps of a project beside its document: how the user left its TextDraws in the editor,
- * the screen it is laid out for, where it was looked at from and what the screen shows behind the TextDraws.
+ * the screen it is laid out for, where it was looked at from, what the screen shows behind the TextDraws, and the custom models it uses.
  * None of it is the game's. It is saved with the project and never exported.
  */
 export interface IEditorData {
@@ -46,6 +47,13 @@ export interface IEditorData {
    * A picture is not in the project: it stays in the browser, beside it.
    */
   readonly background: TNullable<IBackground>;
+
+  /**
+   * @description
+   * The custom models of the server the project is for, each with the names and the hashes of its two files.
+   * The files are not in the project: they stay in the browser, beside it.
+   */
+  readonly customs: ReadonlyArray<ICustomEntry>;
 }
 
 /**
@@ -83,6 +91,12 @@ export interface IEditorInit {
    * What the game's screen shows behind the TextDraws
    */
   readonly background?: TNullable<IBackground>;
+
+  /**
+   * @description
+   * The custom models of the server the project is for
+   */
+  readonly customs?: ReadonlyArray<ICustomEntry>;
 }
 
 /**
@@ -153,6 +167,12 @@ export interface IProjectMark {
    * What the game's screen showed behind the TextDraws
    */
   readonly background: IBackground;
+
+  /**
+   * @description
+   * The custom models the project had. The list is never changed in place, so it is told apart by which it is.
+   */
+  readonly customs: ReadonlyArray<ICustomEntry>;
 }
 
 /**

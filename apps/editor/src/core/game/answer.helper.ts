@@ -53,6 +53,12 @@ export interface IPreviewReading {
 
   /**
    * @description
+   * Whether the number is that of a custom model of the project whose files are not in this browser
+   */
+  readonly isLost: boolean;
+
+  /**
+   * @description
    * Whether the archives of the game can be read now
    */
   readonly reach: TArchiveReach;
@@ -73,13 +79,25 @@ function toTitle(number: number, definition: IPreviewSubject["definition"] = nul
 
 /**
  * @description
+ * Say that the files of a custom model are not in this browser
+ *
+ * @param number - The number of the model
+ * @returns What to say
+ */
+function describeLost(number: number): string {
+  return `The files of custom model ${number} are not in this browser. Give them to the project again to see it.`;
+}
+
+/**
+ * @description
  * Say why there is another model in the picture than the one that was asked for, if there is
  *
  * @param number - The model number the preview asks for
  * @param subject - What the client draws for it
+ * @param isLost - Whether it is a custom model of the project whose files are not in this browser
  * @returns Why, or null when the model is the one that was asked for
  */
-function describeStandIn(number: number, subject: IPreviewSubject): TNullable<string> {
+function describeStandIn(number: number, subject: IPreviewSubject, isLost: boolean): TNullable<string> {
   if (subject.model === number) {
     return null;
   }
@@ -90,6 +108,10 @@ function describeStandIn(number: number, subject: IPreviewSubject): TNullable<st
 
   if (REPLACED_OBJECT_MODELS.has(number)) {
     return `The game never previews model ${number}. It shows a placeholder in its place.`;
+  }
+
+  if (isLost) {
+    return describeLost(number);
   }
 
   if (isCustomNumber(number)) {
@@ -135,10 +157,14 @@ function describeIssue(number: number, issue: IPreviewIssue): TNullable<string> 
  * @returns What there is to tell
  */
 function describeLack(reading: IPreviewReading): IPreviewAnswer {
-  const { number, model: { subject, problems }, isDefined, reach } = reading;
+  const { number, model: { subject, problems }, isDefined, isLost, reach } = reading;
   const title = toTitle(number, subject.definition);
   // A skin is only told by the definition files. Without them its number is one the client draws nothing for.
   const isUntold = subject.definition === null && (!isDefined || (subject.kind === EPreviewKind.NONE && findCatalogModel(number)?.group === EModelGroup.SKIN));
+
+  if (isLost) {
+    return { picture: null, lack: EPreviewLack.MISSING, reasons: [describeLost(number)] };
+  }
 
   if (reach === EArchiveReach.UNREAD) {
     return { picture: null, lack: EPreviewLack.AWAY, reasons: [MODELS_UNREAD] };
@@ -181,7 +207,7 @@ function describeLack(reading: IPreviewReading): IPreviewAnswer {
  * @returns The picture or why there is none, and what to say of it
  */
 export function describePreview(reading: IPreviewReading): IPreviewAnswer {
-  const { number, model: { subject }, rendered: { picture, issues, problems }, isDefined } = reading;
+  const { number, model: { subject }, rendered: { picture, issues, problems }, isDefined, isLost } = reading;
   const isGuess = subject.model !== number && !isDefined && !REPLACED_VEHICLE_MODELS.has(number) && !REPLACED_OBJECT_MODELS.has(number);
 
   if (picture === null || isGuess) {
@@ -189,7 +215,7 @@ export function describePreview(reading: IPreviewReading): IPreviewAnswer {
   }
 
   const wrong: ReadonlyArray<IGameProblem> = problems;
-  const reasons = [describeStandIn(number, subject), ...wrong.map(problem => problem.message), ...issues.map(issue => describeIssue(number, issue))];
+  const reasons = [describeStandIn(number, subject, isLost), ...wrong.map(problem => problem.message), ...issues.map(issue => describeIssue(number, issue))];
 
   return { picture, lack: null, reasons: Array.from(new Set(reasons.filter(reason => reason !== null))) };
 }

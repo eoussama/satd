@@ -33,7 +33,7 @@ describe("the project as it is now", () => {
       const project = snapshotProject();
 
       expect(project.document).toBe(useDocumentStore.getState().history.present.state);
-      expect(project.editor).toEqual({ hidden: ["b"], locked: ["a"], screen: { width: 1280, height: 720 }, camera: useViewStore.getState().camera, background: useViewStore.getState().background });
+      expect(project.editor).toEqual({ hidden: ["b"], locked: ["a"], screen: { width: 1280, height: 720 }, camera: useViewStore.getState().camera, background: useViewStore.getState().background, customs: [] });
     });
 
     it("should leave out what is hidden or locked and is no longer in the document", () => {

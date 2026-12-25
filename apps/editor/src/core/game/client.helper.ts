@@ -1,7 +1,9 @@
 import type { TNullable } from "@eoussama/core";
+import type { ICustomModel } from "@satd/game";
 import type { IPreviewCommand } from "@satd/layout";
 
 import type { TGameReading } from "../enums/game-reading.enum.ts";
+import type { ICustomEntry, ICustomGiven, ICustomStatus, ICustomTaking } from "../types/custom.type.ts";
 import type { TGameReply, TGameRequest, TGameWorker } from "../types/game-channel.type.ts";
 import type { IGameProgress, IGameRead, IGameReport, IGameService, ILibraryListing, IListedFile, ITextureBundle, ITextureNeeds, IThumbnail } from "../types/game.type.ts";
 import type { IModelNames, IPreviewAnswer } from "../types/preview.type.ts";
@@ -128,6 +130,8 @@ export function createGameClient(worker: TGameWorker): IGameService {
     preview: async (command: IPreviewCommand) => request<IPreviewAnswer>({ call: EGameCall.PREVIEW, command }),
     portrait: async (command: IPreviewCommand, size: number) => request<TNullable<IThumbnail>>({ call: EGameCall.PORTRAIT, command, size }),
     keep: async (models: ReadonlyArray<number>, libraries: ReadonlyArray<string>) => request<TNullable<string>>({ call: EGameCall.KEEP, models, libraries }),
+    customs: async (entries: ReadonlyArray<ICustomEntry>) => request<ReadonlyArray<ICustomStatus>>({ call: EGameCall.CUSTOMS, entries }),
+    takeCustom: async (custom: ICustomModel, shape: ICustomGiven, textures: ICustomGiven) => request<ICustomTaking>({ call: EGameCall.TAKE_CUSTOM, custom, shape, textures }),
     names: async () => request<IModelNames>({ call: EGameCall.NAMES }),
     library: async (library: string) => request<ILibraryListing>({ call: EGameCall.LIBRARY, library }),
     thumbnail: async (library: string, texture: string, size: number) => request<TNullable<IThumbnail>>({ call: EGameCall.THUMBNAIL, library, texture, size }),

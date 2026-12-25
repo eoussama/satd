@@ -56,6 +56,12 @@ export function serveGame(service: IGameService, reply: (message: TGameReply) =>
       case EGameCall.KEEP:
         return service.keep(request.models, request.libraries);
 
+      case EGameCall.CUSTOMS:
+        return service.customs(request.entries);
+
+      case EGameCall.TAKE_CUSTOM:
+        return service.takeCustom(request.custom, request.shape, request.textures);
+
       case EGameCall.NAMES:
         return service.names();
 

@@ -2,6 +2,7 @@ import { createDocument, createTextDraw, DocumentError } from "@satd/model";
 import { ZOOM_MAX } from "@satd/viewport";
 import { describe, expect, it } from "vitest";
 
+import { createCustom } from "../../test/custom.ts";
 import { CAMERA_REACH } from "../consts/project.const.ts";
 import { SCREEN_MAX, SCREEN_MIN } from "../consts/screen.const.ts";
 import { EBackground } from "../enums/background.enum.ts";
@@ -26,11 +27,11 @@ describe("a project", () => {
 
       expect(project.version).toBe(1);
       expect(project.document).toBe(DOCUMENT);
-      expect(project.editor).toEqual({ hidden: ["b"], locked: ["a", "c"], screen: { width: 1280, height: 720 }, camera: { x: -40, y: 12, zoom: 2 }, background });
+      expect(project.editor).toEqual({ hidden: ["b"], locked: ["a", "c"], screen: { width: 1280, height: 720 }, camera: { x: -40, y: 12, zoom: 2 }, background, customs: [] });
     });
 
     it("should have nothing hidden, nothing locked, no screen, no camera and no background unless told", () => {
-      expect(createProject(DOCUMENT).editor).toEqual({ hidden: [], locked: [], screen: null, camera: null, background: null });
+      expect(createProject(DOCUMENT).editor).toEqual({ hidden: [], locked: [], screen: null, camera: null, background: null, customs: [] });
     });
 
     it("should list the ids in the order of the document, each once", () => {
@@ -49,6 +50,15 @@ describe("a project", () => {
 
       expect(error).toBeNull();
       expect(read).toEqual(project);
+    });
+
+    it("should keep the custom models a project names, and leave out what is none", () => {
+      const customs = [{ ...createCustom(-2000), shape: { name: "a.dff", size: 1, hash: "a".repeat(64) }, textures: { name: "a.txd", size: 1, hash: "b".repeat(64) } }];
+      const [, project] = parseProject(serializeProject(createProject(DOCUMENT, { customs })));
+      const [, broken] = parseProject(JSON.stringify({ version: 1, document: DOCUMENT, editor: { customs: [5, createCustom(-2000)] } }));
+
+      expect(project?.editor.customs).toEqual(customs);
+      expect(broken?.editor.customs).toEqual([]);
     });
 
     it("should keep the editor's part beside the document and out of it", () => {
@@ -84,10 +94,10 @@ describe("a project", () => {
 
     it("should take a missing or broken editor's part as nothing hidden, nothing locked, no screen, no camera and no background", () => {
       const [, missing] = parseProject(JSON.stringify({ version: 1, document: DOCUMENT }));
-      const [, broken] = parseProject(JSON.stringify({ version: 1, document: DOCUMENT, editor: { hidden: "a", locked: 4, screen: "1080p", camera: [0, 0, 1], background: "blue" } }));
+      const [, broken] = parseProject(JSON.stringify({ version: 1, document: DOCUMENT, editor: { hidden: "a", locked: 4, screen: "1080p", camera: [0, 0, 1], background: "blue", customs: { a: 1 } } }));
 
-      expect(missing?.editor).toEqual({ hidden: [], locked: [], screen: null, camera: null, background: null });
-      expect(broken?.editor).toEqual({ hidden: [], locked: [], screen: null, camera: null, background: null });
+      expect(missing?.editor).toEqual({ hidden: [], locked: [], screen: null, camera: null, background: null, customs: [] });
+      expect(broken?.editor).toEqual({ hidden: [], locked: [], screen: null, camera: null, background: null, customs: [] });
     });
 
     it("should read what the screen shows behind the TextDraws, and the color it keeps", () => {
