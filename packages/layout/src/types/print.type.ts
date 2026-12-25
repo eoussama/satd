@@ -38,6 +38,7 @@ export interface IPrint {
   /**
    * @description
    * The glyphs it draws, from left to right. A blank draws none, and neither does a glyph whose pen is off the screen.
+   * A print of the text of a sprite or of a model preview without a texture slot has none: its glyphs have no width.
    */
   readonly glyphs: ReadonlyArray<IPlacedGlyph>;
 

@@ -1,6 +1,7 @@
 /**
  * @description
- * What the game draws a TextDraw as, which its font decides
+ * What the game draws a TextDraw as. Its font decides it, but for a sprite or a model preview
+ * the client holds no texture slot for: that one is drawn as text.
  */
 export const ELayoutKind = {
   /**
