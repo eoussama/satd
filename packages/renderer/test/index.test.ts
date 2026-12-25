@@ -15,6 +15,7 @@ import type {
   ITextureTable,
   IView,
   IViewUniforms,
+  TPaintAttribute,
   TRendererErrorCode,
   TSampling,
   TSource,
@@ -101,13 +102,13 @@ describe("the renderer", () => {
       "COARSE_BITS",
       "CORNERS",
       "DOWN_OFFSET",
+      "EPaintAttribute",
       "ERendererErrorCode",
       "ESampling",
       "ESource",
       "FRAME_CAPACITY",
       "FRAME_GROWTH",
       "MODE_OFFSET",
-      "PAINT_ATTRIBUTE",
       "PAINT_FRAGMENT_SHADER",
       "PAINT_VERTEX_SHADER",
       "QUAD_BYTES",
@@ -184,6 +185,7 @@ describe("the renderer", () => {
     expectType<ITextureTable>();
     expectType<IView>();
     expectType<IViewUniforms>();
+    expectType<TPaintAttribute>();
     expectType<TRendererErrorCode>();
     expectType<TSampling>();
     expectType<TSource>();

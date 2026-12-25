@@ -7,7 +7,8 @@ import { EFontSheet } from "@satd/fonts";
 import { ESkipReason, ETextureAddress } from "@satd/raster";
 import { describe, expect, it } from "vitest";
 
-import { PAINT_ATTRIBUTE, QUAD_BYTES, TEXTURE_UNITS } from "../../src/consts/index.ts";
+import { QUAD_BYTES, TEXTURE_UNITS } from "../../src/consts/index.ts";
+import { EPaintAttribute } from "../../src/enums/paint-attribute.enum.ts";
 import { ERendererErrorCode } from "../../src/enums/renderer-error-code.enum.ts";
 import { createRenderer, disposeRenderer } from "../../src/helpers/renderer.helper.ts";
 import { createScreen, disposeScreen, paintScreen, readScreen, resizeScreen } from "../../src/helpers/screen.helper.ts";
@@ -352,7 +353,7 @@ describe("paintScreen", () => {
 
     expect(encoding?.batches).toBe(3);
     expect(callsOf(double, "drawArraysInstanced")).toEqual([[gl.TRIANGLE_STRIP, 0, 4, 8], [gl.TRIANGLE_STRIP, 0, 4, 8], [gl.TRIANGLE_STRIP, 0, 4, 4]]);
-    expect(callsOf(double, "vertexAttribPointer").filter(([attribute]) => attribute === PAINT_ATTRIBUTE.SPAN).map(call => call.at(-1))).toEqual([0, 8 * QUAD_BYTES, 16 * QUAD_BYTES]);
+    expect(callsOf(double, "vertexAttribPointer").filter(([attribute]) => attribute === EPaintAttribute.SPAN).map(call => call.at(-1))).toEqual([0, 8 * QUAD_BYTES, 16 * QUAD_BYTES]);
   });
 
   it("should read the color of a quad as four bytes and how it is painted as four whole numbers", () => {
@@ -361,8 +362,8 @@ describe("paintScreen", () => {
 
     paintScreen(renderer, screen, listOf([boxOf(SQUARE, WHITE)]));
 
-    expect(callsOf(double, "vertexAttribPointer").at(-1)).toEqual([PAINT_ATTRIBUTE.TINT, 4, gl.UNSIGNED_BYTE, false, QUAD_BYTES, 64]);
-    expect(callsOf(double, "vertexAttribIPointer")).toEqual([[PAINT_ATTRIBUTE.MODE, 4, gl.BYTE, QUAD_BYTES, 68]]);
+    expect(callsOf(double, "vertexAttribPointer").at(-1)).toEqual([EPaintAttribute.TINT, 4, gl.UNSIGNED_BYTE, false, QUAD_BYTES, 64]);
+    expect(callsOf(double, "vertexAttribIPointer")).toEqual([[EPaintAttribute.MODE, 4, gl.BYTE, QUAD_BYTES, 68]]);
   });
 
   it("should draw nothing for an empty list, and still start the screen over", () => {

@@ -1,7 +1,8 @@
 import { invariant, isDefined } from "@eoussama/core";
 import { describe, expect, it } from "vitest";
 
-import { PAINT_ATTRIBUTE, SAMPLER_NAMES, TEXTURE_UNITS } from "../../src/consts/index.ts";
+import { SAMPLER_NAMES, TEXTURE_UNITS } from "../../src/consts/index.ts";
+import { EPaintAttribute } from "../../src/enums/paint-attribute.enum.ts";
 import { ERendererErrorCode } from "../../src/enums/renderer-error-code.enum.ts";
 import { createResources, deleteResources, prepareTexture } from "../../src/helpers/resources.helper.ts";
 import { callsOf, createContextDouble } from "../doubles/context.double.ts";
@@ -63,7 +64,7 @@ describe("createResources", () => {
 
     createResources(double.gl);
 
-    expect(callsOf(double, "vertexAttribDivisor")).toEqual([PAINT_ATTRIBUTE.SPAN, PAINT_ATTRIBUTE.ACROSS, PAINT_ATTRIBUTE.DOWN, PAINT_ATTRIBUTE.SLANT, PAINT_ATTRIBUTE.TINT, PAINT_ATTRIBUTE.MODE].map(attribute => [attribute, 1]));
+    expect(callsOf(double, "vertexAttribDivisor")).toEqual([EPaintAttribute.SPAN, EPaintAttribute.ACROSS, EPaintAttribute.DOWN, EPaintAttribute.SLANT, EPaintAttribute.TINT, EPaintAttribute.MODE].map(attribute => [attribute, 1]));
     expect(callsOf(double, "enableVertexAttribArray").map(([attribute]) => attribute)).toEqual([0, 0, 1, 2, 3, 4, 5, 6]);
   });
 

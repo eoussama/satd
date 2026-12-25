@@ -2,8 +2,8 @@ import type { TResult } from "@eoussama/core";
 
 import type { IResources } from "../types/index.ts";
 
-import { CORNERS, PAINT_ATTRIBUTE, PAINT_FRAGMENT_SHADER, PAINT_VERTEX_SHADER, SAMPLER_NAMES, VIEW_CORNER_ATTRIBUTE, VIEW_FRAGMENT_SHADER, VIEW_VERTEX_SHADER } from "../consts/index.ts";
-import { ERendererErrorCode } from "../enums/index.ts";
+import { CORNERS, PAINT_FRAGMENT_SHADER, PAINT_VERTEX_SHADER, SAMPLER_NAMES, VIEW_CORNER_ATTRIBUTE, VIEW_FRAGMENT_SHADER, VIEW_VERTEX_SHADER } from "../consts/index.ts";
+import { EPaintAttribute, ERendererErrorCode } from "../enums/index.ts";
 import { RendererError } from "../errors/index.ts";
 import { createProgram } from "./program.helper.ts";
 
@@ -70,10 +70,10 @@ export function createResources(gl: WebGL2RenderingContext): TResult<RendererErr
   // What is the same for the four corners of a quad is read once for each quad.
   // Where in the buffer of quads it is read from is set for each draw call.
   gl.bindVertexArray(paintArray);
-  gl.enableVertexAttribArray(PAINT_ATTRIBUTE.CORNER);
-  gl.vertexAttribPointer(PAINT_ATTRIBUTE.CORNER, 2, gl.FLOAT, false, 0, 0);
+  gl.enableVertexAttribArray(EPaintAttribute.CORNER);
+  gl.vertexAttribPointer(EPaintAttribute.CORNER, 2, gl.FLOAT, false, 0, 0);
 
-  for (const attribute of [PAINT_ATTRIBUTE.SPAN, PAINT_ATTRIBUTE.ACROSS, PAINT_ATTRIBUTE.DOWN, PAINT_ATTRIBUTE.SLANT, PAINT_ATTRIBUTE.TINT, PAINT_ATTRIBUTE.MODE]) {
+  for (const attribute of [EPaintAttribute.SPAN, EPaintAttribute.ACROSS, EPaintAttribute.DOWN, EPaintAttribute.SLANT, EPaintAttribute.TINT, EPaintAttribute.MODE]) {
     gl.enableVertexAttribArray(attribute);
     gl.vertexAttribDivisor(attribute, 1);
   }

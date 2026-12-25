@@ -8,8 +8,8 @@ import type { IEncoding, IRenderer, IResources, IScreen, IScreenTarget } from ".
 import { isNil } from "@eoussama/core";
 import { blendChannel, BYTES_PER_PIXEL, CHANNEL_MAX, DEFAULT_FRAME_STATE } from "@satd/raster";
 
-import { ACROSS_OFFSET, DOWN_OFFSET, MODE_OFFSET, PAINT_ATTRIBUTE, QUAD_BYTES, SLANT_OFFSET, SPAN_OFFSET, TEXTURE_UNITS, TINT_OFFSET } from "../consts/index.ts";
-import { ERendererErrorCode } from "../enums/index.ts";
+import { ACROSS_OFFSET, DOWN_OFFSET, MODE_OFFSET, QUAD_BYTES, SLANT_OFFSET, SPAN_OFFSET, TEXTURE_UNITS, TINT_OFFSET } from "../consts/index.ts";
+import { EPaintAttribute, ERendererErrorCode } from "../enums/index.ts";
 import { RendererError } from "../errors/index.ts";
 import { encodeDisplayList } from "./encode.helper.ts";
 import { checkScreenSize } from "./limit.helper.ts";
@@ -161,13 +161,13 @@ export function disposeScreen(renderer: IRenderer, screen: IScreen): void {
 function pointQuads(gl: WebGL2RenderingContext, first: number): void {
   const start = first * QUAD_BYTES;
 
-  gl.vertexAttribPointer(PAINT_ATTRIBUTE.SPAN, 4, gl.FLOAT, false, QUAD_BYTES, start + SPAN_OFFSET * FLOAT_BYTES);
-  gl.vertexAttribPointer(PAINT_ATTRIBUTE.ACROSS, 4, gl.FLOAT, false, QUAD_BYTES, start + ACROSS_OFFSET * FLOAT_BYTES);
-  gl.vertexAttribPointer(PAINT_ATTRIBUTE.DOWN, 4, gl.FLOAT, false, QUAD_BYTES, start + DOWN_OFFSET * FLOAT_BYTES);
-  gl.vertexAttribPointer(PAINT_ATTRIBUTE.SLANT, 4, gl.FLOAT, false, QUAD_BYTES, start + SLANT_OFFSET * FLOAT_BYTES);
-  gl.vertexAttribPointer(PAINT_ATTRIBUTE.TINT, 4, gl.UNSIGNED_BYTE, false, QUAD_BYTES, start + TINT_OFFSET);
+  gl.vertexAttribPointer(EPaintAttribute.SPAN, 4, gl.FLOAT, false, QUAD_BYTES, start + SPAN_OFFSET * FLOAT_BYTES);
+  gl.vertexAttribPointer(EPaintAttribute.ACROSS, 4, gl.FLOAT, false, QUAD_BYTES, start + ACROSS_OFFSET * FLOAT_BYTES);
+  gl.vertexAttribPointer(EPaintAttribute.DOWN, 4, gl.FLOAT, false, QUAD_BYTES, start + DOWN_OFFSET * FLOAT_BYTES);
+  gl.vertexAttribPointer(EPaintAttribute.SLANT, 4, gl.FLOAT, false, QUAD_BYTES, start + SLANT_OFFSET * FLOAT_BYTES);
+  gl.vertexAttribPointer(EPaintAttribute.TINT, 4, gl.UNSIGNED_BYTE, false, QUAD_BYTES, start + TINT_OFFSET);
   // The four bytes that say how a quad is painted are small whole numbers, which the shader takes as they are.
-  gl.vertexAttribIPointer(PAINT_ATTRIBUTE.MODE, 4, gl.BYTE, QUAD_BYTES, start + MODE_OFFSET);
+  gl.vertexAttribIPointer(EPaintAttribute.MODE, 4, gl.BYTE, QUAD_BYTES, start + MODE_OFFSET);
 }
 
 /**

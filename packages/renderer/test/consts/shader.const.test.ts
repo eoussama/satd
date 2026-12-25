@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { PAINT_ATTRIBUTE, TEXTURE_UNITS } from "../../src/consts/index.ts";
+import { TEXTURE_UNITS } from "../../src/consts/index.ts";
 import { PAINT_FRAGMENT_SHADER, PAINT_VERTEX_SHADER, SAMPLER_NAMES, VIEW_FRAGMENT_SHADER, VIEW_VERTEX_SHADER } from "../../src/consts/shader.const.ts";
-import { ESampling, ESource } from "../../src/enums/index.ts";
+import { EPaintAttribute, ESampling, ESource } from "../../src/enums/index.ts";
 
 
 
@@ -34,13 +34,13 @@ describe("the shaders", () => {
   });
 
   it("should take what a quad holds at the places the buffers are read at", () => {
-    expect(PAINT_VERTEX_SHADER).toContain(`layout(location = ${PAINT_ATTRIBUTE.CORNER}) in vec2 a_corner;`);
-    expect(PAINT_VERTEX_SHADER).toContain(`layout(location = ${PAINT_ATTRIBUTE.SPAN}) in vec4 a_span;`);
-    expect(PAINT_VERTEX_SHADER).toContain(`layout(location = ${PAINT_ATTRIBUTE.ACROSS}) in vec4 a_across;`);
-    expect(PAINT_VERTEX_SHADER).toContain(`layout(location = ${PAINT_ATTRIBUTE.DOWN}) in vec4 a_down;`);
-    expect(PAINT_VERTEX_SHADER).toContain(`layout(location = ${PAINT_ATTRIBUTE.SLANT}) in vec4 a_slant;`);
-    expect(PAINT_VERTEX_SHADER).toContain(`layout(location = ${PAINT_ATTRIBUTE.TINT}) in vec4 a_tint;`);
-    expect(PAINT_VERTEX_SHADER).toContain(`layout(location = ${PAINT_ATTRIBUTE.MODE}) in ivec4 a_mode;`);
+    expect(PAINT_VERTEX_SHADER).toContain(`layout(location = ${EPaintAttribute.CORNER}) in vec2 a_corner;`);
+    expect(PAINT_VERTEX_SHADER).toContain(`layout(location = ${EPaintAttribute.SPAN}) in vec4 a_span;`);
+    expect(PAINT_VERTEX_SHADER).toContain(`layout(location = ${EPaintAttribute.ACROSS}) in vec4 a_across;`);
+    expect(PAINT_VERTEX_SHADER).toContain(`layout(location = ${EPaintAttribute.DOWN}) in vec4 a_down;`);
+    expect(PAINT_VERTEX_SHADER).toContain(`layout(location = ${EPaintAttribute.SLANT}) in vec4 a_slant;`);
+    expect(PAINT_VERTEX_SHADER).toContain(`layout(location = ${EPaintAttribute.TINT}) in vec4 a_tint;`);
+    expect(PAINT_VERTEX_SHADER).toContain(`layout(location = ${EPaintAttribute.MODE}) in ivec4 a_mode;`);
     expect(VIEW_VERTEX_SHADER).toContain("layout(location = 0) in vec2 a_corner;");
   });
 

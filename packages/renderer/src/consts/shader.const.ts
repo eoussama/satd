@@ -1,7 +1,7 @@
 import { CHANNEL_MAX } from "@satd/raster";
 
-import { ESampling, ESource } from "../enums/index.ts";
-import { PAINT_ATTRIBUTE, VIEW_CORNER_ATTRIBUTE } from "./attribute.const.ts";
+import { EPaintAttribute, ESampling, ESource } from "../enums/index.ts";
+import { VIEW_CORNER_ATTRIBUTE } from "./attribute.const.ts";
 import { TEXTURE_UNITS } from "./batch.const.ts";
 
 
@@ -30,13 +30,13 @@ export const SAMPLER_NAMES: ReadonlyArray<string> = Array.from({ length: TEXTURE
  */
 export const PAINT_VERTEX_SHADER = `#version 300 es
 
-layout(location = ${PAINT_ATTRIBUTE.CORNER}) in vec2 a_corner;
-layout(location = ${PAINT_ATTRIBUTE.SPAN}) in vec4 a_span;
-layout(location = ${PAINT_ATTRIBUTE.ACROSS}) in vec4 a_across;
-layout(location = ${PAINT_ATTRIBUTE.DOWN}) in vec4 a_down;
-layout(location = ${PAINT_ATTRIBUTE.SLANT}) in vec4 a_slant;
-layout(location = ${PAINT_ATTRIBUTE.TINT}) in vec4 a_tint;
-layout(location = ${PAINT_ATTRIBUTE.MODE}) in ivec4 a_mode;
+layout(location = ${EPaintAttribute.CORNER}) in vec2 a_corner;
+layout(location = ${EPaintAttribute.SPAN}) in vec4 a_span;
+layout(location = ${EPaintAttribute.ACROSS}) in vec4 a_across;
+layout(location = ${EPaintAttribute.DOWN}) in vec4 a_down;
+layout(location = ${EPaintAttribute.SLANT}) in vec4 a_slant;
+layout(location = ${EPaintAttribute.TINT}) in vec4 a_tint;
+layout(location = ${EPaintAttribute.MODE}) in ivec4 a_mode;
 
 uniform vec2 u_size;
 
