@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { renameDocument } from "./helpers/project.helper.ts";
+
 
 
 test.describe("the editor", () => {
@@ -55,6 +57,8 @@ test.describe("the editor", () => {
   });
 
   test("keeps every control of the top bar apart in a window zoomed to twice its size, and each under its name", async ({ page }) => {
+    // The name of the project is what gives way when there is no room for all of it.
+    await renameDocument(page, "The panels of every player");
     await page.setViewportSize({ width: 720, height: 450 });
 
     const banner = page.getByRole("banner");

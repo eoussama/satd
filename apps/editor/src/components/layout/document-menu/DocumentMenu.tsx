@@ -106,7 +106,7 @@ function DocumentMenu(): JSX.Element {
         <TooltipTrigger
           render={(
             <DropdownMenuTrigger
-              render={<Button ref={triggerRef} variant="ghost" className="max-w-64 gap-1 px-2 text-foreground" />}
+              render={<Button ref={triggerRef} variant="ghost" className="max-w-64 min-w-12 shrink gap-1 px-2 text-foreground" />}
             />
           )}
         >
