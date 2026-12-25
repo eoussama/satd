@@ -295,6 +295,15 @@ importers:
         specifier: workspace:*
         version: link:../fonts
 
+  packages/dsl:
+    dependencies:
+      '@eoussama/core':
+        specifier: ^0.1.2
+        version: 0.1.2
+      '@satd/model':
+        specifier: workspace:*
+        version: link:../model
+
   packages/fonts:
     dependencies:
       '@eoussama/core':

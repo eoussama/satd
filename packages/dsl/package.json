@@ -1,0 +1,20 @@
+{
+  "name": "@satd/dsl",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A screen of TextDraws as a text: read, printed, and changed where a person wrote it",
+  "license": "MIT",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@eoussama/core": "^0.1.2",
+    "@satd/model": "workspace:*"
+  }
+}
