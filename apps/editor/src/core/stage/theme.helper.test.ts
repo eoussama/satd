@@ -13,6 +13,9 @@ const TOKENS: Record<string, string> = {
   "--panel": "#161d2e",
   "--border": "#252f49",
   "--primary": "#736fee",
+  "--primary-foreground": "#ffffff",
+  "--guide": "#ff7ab8",
+  "--guide-foreground": "#1b0a13",
 };
 
 describe("the theme of the stage", () => {
@@ -39,6 +42,9 @@ describe("the theme of the stage", () => {
       edge: "#252f49",
       mark: "#736fee",
       select: "#736fee",
+      onSelect: "#ffffff",
+      guide: "#ff7ab8",
+      onGuide: "#1b0a13",
     });
   });
 

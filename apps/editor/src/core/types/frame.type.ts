@@ -6,6 +6,7 @@ import type { TRulerUnit } from "../enums/ruler-unit.enum.ts";
 import type { TViewMode } from "../enums/view-mode.enum.ts";
 import type { IBackdropPicture, IBackground } from "./background.type.ts";
 import type { IScreenLayout } from "./layout.type.ts";
+import type { IDragView } from "./tool.type.ts";
 import type { IViewOptions } from "./view.type.ts";
 
 
@@ -121,6 +122,18 @@ export interface IFrame extends IContentFrame {
    * The id of the TextDraw the pointer is over, on the canvas or in the list of layers, or null while it is over none
    */
   readonly hovered: TNullable<string>;
+
+  /**
+   * @description
+   * The ids of the TextDraws that are locked in the editor, which have no handles
+   */
+  readonly locked: ReadonlySet<string>;
+
+  /**
+   * @description
+   * What a drag on the canvas shows, or null while there is none
+   */
+  readonly drag: TNullable<IDragView>;
 }
 
 /**
@@ -137,8 +150,8 @@ export interface IStale {
 
   /**
    * @description
-   * Whether the overlay canvas is to be drawn again: the grid, the frames of what is selected or pointed at,
-   * the rulers and the marks of the cursor
+   * Whether the overlay canvas is to be drawn again: the grid, the frames of what is selected or pointed at, the handles,
+   * what a drag shows, the rulers and the marks of the cursor
    */
   readonly overlay: boolean;
 }

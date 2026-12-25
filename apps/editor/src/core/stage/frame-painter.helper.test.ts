@@ -1,0 +1,114 @@
+import type { IContextCall } from "../../test/context.ts";
+import type { IFrame } from "../types/frame.type.ts";
+
+import { createDocument, createTextDraw, EFont } from "@satd/model";
+import { describe, expect, it } from "vitest";
+
+import { createRecordingContext } from "../../test/context.ts";
+import { fills, frame } from "../../test/frame.ts";
+import { TEST_THEME } from "../../test/theme.ts";
+import { GROUP_ALPHA } from "../consts/stage.const.ts";
+import { EDragKind } from "../enums/drag-kind.enum.ts";
+import { paintFrames } from "./frame-painter.helper.ts";
+
+
+
+// Where the frames of the tests show: two sprites, and a text whose lines wrap at 200, on a screen where a unit is a pixel, at twice its size.
+const DOCUMENT = createDocument({
+  name: "Untitled",
+  textdraws: [
+    createTextDraw({ id: "a", name: "A", font: EFont.SPRITE, position: { x: 10, y: 20 }, textSize: { x: 100, y: 50 } }),
+    createTextDraw({ id: "b", name: "B", font: EFont.SPRITE, position: { x: 200, y: 100 }, textSize: { x: 40, y: 40 } }),
+    createTextDraw({ id: "text", name: "Text", text: "Hello", position: { x: 100, y: 200 }, textSize: { x: 200, y: 0 }, shadow: 0 }),
+  ],
+});
+
+/**
+ * @description
+ * Paint the frames of a frame on a recording context
+ *
+ * @param change - What differs from a frame with nothing selected
+ * @returns Every call the painting made, in order
+ */
+function paint(change: Partial<IFrame>): Array<IContextCall> {
+  const { context, calls } = createRecordingContext();
+  const painted = frame({ document: DOCUMENT, ...change });
+
+  paintFrames(context, painted, painted.camera, TEST_THEME);
+
+  return calls;
+}
+
+describe("the frame painter", () => {
+  describe("the handles", () => {
+    it("should lie on the line of the frame of the one selected TextDraw, a light square with an edge", () => {
+      const calls = paint({ selection: ["a"] });
+
+      // The frame is 200 by 100 pixels from (120, 100), and a handle is 7 by 7 around the middle of its line.
+      expect(fills(calls, "on-select").map(call => call.args)).toEqual([
+        [118, 98, 5, 5],
+        [218, 98, 5, 5],
+        [317, 98, 5, 5],
+        [317, 148, 5, 5],
+        [317, 197, 5, 5],
+        [218, 197, 5, 5],
+        [118, 197, 5, 5],
+        [118, 148, 5, 5],
+      ]);
+      expect(fills(calls, "select").filter(call => call.args[2] === 7 && call.args[3] === 7)).toHaveLength(8);
+    });
+
+    it("should not be there for several TextDraws, for a locked one, for a hidden one, or for one that is only pointed at", () => {
+      expect(fills(paint({ selection: ["a", "b"] }), "on-select")).toEqual([]);
+      expect(fills(paint({ selection: ["a"], locked: new Set(["a"]) }), "on-select")).toEqual([]);
+      expect(fills(paint({ selection: ["a"], hidden: new Set(["a"]) }), "on-select")).toEqual([]);
+      expect(fills(paint({ hovered: "a" }), "on-select")).toEqual([]);
+    });
+
+    it("should be there for the only one of several that shows", () => {
+      expect(fills(paint({ selection: ["a"], hidden: new Set(["b"]) }), "on-select")).toHaveLength(8);
+    });
+
+    it("should be out of the way while a drag goes on", () => {
+      const calls = paint({ selection: ["a"], drag: { kind: EDragKind.MOVE, marquee: null, guides: null, readout: "" } });
+
+      expect(fills(calls, "on-select")).toEqual([]);
+      expect(fills(calls, "select")).toHaveLength(4);
+    });
+
+    it("should be as large on a display with more pixels", () => {
+      const calls = paint({ selection: ["a"], ratio: 2, pixels: { width: 2000, height: 1400 } });
+
+      expect(fills(calls, "on-select")[0]?.args.slice(2)).toEqual([10, 10]);
+    });
+  });
+
+  it("should frame the one selected text by the room its lines have, up to where they wrap", () => {
+    const [top] = fills(paint({ selection: ["text"] }), "select");
+
+    // From 100 to 200 units, at two pixels to the unit, 100 pixels in.
+    expect(top?.args[0]).toBe(300);
+    expect(top?.args[2]).toBe(200);
+  });
+
+  it("should have a quieter frame around all of several selected TextDraws", () => {
+    const quiet = fills(paint({ selection: ["a", "b"] }), "select").filter(call => call.state.globalAlpha === GROUP_ALPHA);
+
+    expect(quiet.map(call => call.args)).toEqual([
+      [120, 100, 460, 1],
+      [120, 339, 460, 1],
+      [120, 100, 1, 240],
+      [579, 100, 1, 240],
+    ]);
+  });
+
+  it("should frame what a marquee would select in place of what is selected, with nothing around it all", () => {
+    const calls = paint({ selection: ["text"], drag: { kind: EDragKind.MARQUEE, marquee: { rect: { x: 0, y: 0, width: 300, height: 200 }, ids: ["a", "b"] }, guides: null, readout: "" } });
+
+    expect(fills(calls, "select").map(call => call.args[0])).toEqual([120, 120, 120, 319, 500, 500, 500, 579]);
+  });
+
+  it("should not frame what the pointer is over while a drag goes on", () => {
+    expect(paint({ hovered: "b", drag: { kind: EDragKind.MARQUEE, marquee: { rect: { x: 0, y: 0, width: 3, height: 3 }, ids: [] }, guides: null, readout: "" } })).toEqual([]);
+  });
+});

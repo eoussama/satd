@@ -12,6 +12,7 @@ import { useGameStore } from "../../state/game.state.ts";
 import { useHoverStore } from "../../state/hover.state.ts";
 import { usePictureStore } from "../../state/picture.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
+import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { EViewMode } from "../enums/view-mode.enum.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
@@ -81,8 +82,8 @@ function readPixels(size: ISize, exact: TNullable<ISize>, ratio: number): ISize 
  * - The content: what surrounds the game's screen and the screen itself, and in the outline view the TextDraws in outline.
  * - The game: the TextDraws as the game draws them, painted on the graphics card. It shows in the game view alone,
  *   and is see-through around the game's screen. A browser without WebGL2 has no use for it, and the view store is told so.
- * - The overlay: the grid, the rulers, the frames of the TextDraws that are selected or pointed at, and in the game view
- *   the outlines of the TextDraws the game view has no pixels for.
+ * - The overlay: the grid, the rulers, the frames of the TextDraws that are selected or pointed at with the handles of the one
+ *   that can be resized, what a drag shows, and in the game view the outlines of the TextDraws the game view has no pixels for.
  *
  * While the game view cannot paint, because the browser took its context away or the screen is larger than the graphics
  * card holds, the document shows in outline, and is painted the way the game does again as soon as that can be.
@@ -145,7 +146,7 @@ export function createRenderer(container: HTMLElement): IRenderer {
    */
   const read = (): IFrame => {
     const { camera, screen, options, webgl, background } = useViewStore.getState();
-    const { history, hidden, selection } = useDocumentStore.getState();
+    const { history, hidden, locked, selection } = useDocumentStore.getState();
     const { game: known, revision } = useGameStore.getState();
 
     return {
@@ -158,6 +159,8 @@ export function createRenderer(container: HTMLElement): IRenderer {
       picture: usePictureStore.getState().picture,
       selection,
       hovered: useHoverStore.getState().id,
+      locked,
+      drag: useToolStore.getState().drag,
       camera,
       screen,
       options,
@@ -334,6 +337,7 @@ export function createRenderer(container: HTMLElement): IRenderer {
     useSettingsStore.subscribe(schedule),
     useCursorStore.subscribe(schedule),
     useHoverStore.subscribe(schedule),
+    useToolStore.subscribe(schedule),
     useGameStore.subscribe(schedule),
     usePictureStore.subscribe(schedule),
   ];

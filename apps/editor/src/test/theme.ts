@@ -22,5 +22,8 @@ export const TEST_THEME: IStageTheme = {
   edge: "edge",
   mark: "mark",
   select: "select",
+  onSelect: "on-select",
+  guide: "guide",
+  onGuide: "on-guide",
   font: "Inter",
 };

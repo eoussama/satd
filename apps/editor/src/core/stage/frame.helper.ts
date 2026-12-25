@@ -22,7 +22,8 @@ import { isSameSize } from "../view/screen.helper.ts";
  * - Textures of the game that arrive change the content, which is painted with them. In the game view what changes
  *   the content changes the overlay too, which outlines the TextDraws the game view has no pixels for.
  * - Another selection, or the pointer over another TextDraw, changes the overlay only, which frames them.
- *   So do other TextDraws while any is framed, since a frame follows its TextDraw.
+ *   So do other TextDraws while any is framed, since a frame follows its TextDraw, and locking the one that has handles.
+ * - A drag changes the overlay only, by what it shows: its rectangle, what it caught on, its numbers.
  * - The grid or the rulers coming or going changes the overlay only, and so does another size of grid while the grid is shown,
  *   and other units for the rulers while the rulers are shown.
  * - The pointer moving changes the overlay only, and only while the rulers are shown, which carry its marks.
@@ -55,8 +56,9 @@ export function findStale(drawn: TNullable<IFrame>, next: IFrame): IStale {
   const backdrop = !isSameBackground(drawn.background, next.background) || drawn.picture !== next.picture;
   const content = drawn.document.textdraws !== next.document.textdraws || drawn.hidden !== next.hidden || drawn.layout !== next.layout || drawn.revision !== next.revision || backdrop;
   const framed = next.selection.length > 0 || next.hovered !== null;
-  const frames = drawn.selection !== next.selection || drawn.hovered !== next.hovered || (content && framed);
+  const handles = drawn.locked !== next.locked && next.selection.length === 1;
+  const frames = drawn.selection !== next.selection || drawn.hovered !== next.hovered || handles || (content && framed);
   const outlines = content && next.mode === EViewMode.GAME;
 
-  return { content, overlay: grid || rulers || cursor || frames || outlines };
+  return { content, overlay: grid || rulers || cursor || frames || outlines || drawn.drag !== next.drag };
 }

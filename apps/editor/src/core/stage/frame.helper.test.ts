@@ -9,6 +9,7 @@ import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
 import { DEFAULT_SCREEN } from "../consts/screen.const.ts";
 import { DEFAULT_VIEW_OPTIONS } from "../consts/view.const.ts";
 import { EBackground } from "../enums/background.enum.ts";
+import { EDragKind } from "../enums/drag-kind.enum.ts";
 import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
 import { EViewMode } from "../enums/view-mode.enum.ts";
 import { findStale } from "./frame.helper.ts";
@@ -25,6 +26,8 @@ const FRAME: IFrame = {
   picture: null,
   selection: [],
   hovered: null,
+  locked: new Set<string>(),
+  drag: null,
   camera: { x: -40, y: -60, zoom: 0.5 },
   screen: DEFAULT_SCREEN,
   pixels: { width: 944, height: 834 },
@@ -68,6 +71,22 @@ describe("what of the stage needs redrawing", () => {
 
   it("should be both canvases when the target screen changes", () => {
     expect(findStale(FRAME, { ...FRAME, screen: { width: 1024, height: 768 } })).toEqual(BOTH);
+  });
+
+  it("should be the overlay alone when a drag shows something else, and when it is over", () => {
+    const drag = { kind: EDragKind.MARQUEE, marquee: { rect: { x: 0, y: 0, width: 10, height: 10 }, ids: [] }, guides: null, readout: "" };
+
+    expect(findStale(FRAME, { ...FRAME, drag })).toEqual(OVERLAY);
+    expect(findStale({ ...FRAME, drag }, { ...FRAME, drag: { ...drag } })).toEqual(OVERLAY);
+    expect(findStale({ ...FRAME, drag }, FRAME)).toEqual(OVERLAY);
+    expect(findStale({ ...FRAME, drag }, { ...FRAME, drag })).toEqual(NOTHING);
+  });
+
+  it("should be the overlay alone when the one selected TextDraw is locked, which takes its handles away", () => {
+    const one = { ...FRAME, selection: ["a"] };
+
+    expect(findStale(one, { ...one, locked: new Set(["a"]) })).toEqual(OVERLAY);
+    expect(findStale(FRAME, { ...FRAME, locked: new Set(["a"]) })).toEqual(NOTHING);
   });
 
   it("should be the content alone when the TextDraws of the document change", () => {

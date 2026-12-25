@@ -10,12 +10,12 @@ import { deviceToWorld, snapCamera, worldToDevicePixel, worldToDevicePixelRect }
 import { GRID_MAJOR_ALPHA, GRID_MINOR_ALPHA, RULER_TICK_ALPHA, RULER_TICK_LENGTH, STAGE_SMALL_TEXT } from "../consts/stage.const.ts";
 import { RULER_SIZE } from "../consts/view.const.ts";
 import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
-import { EViewMode } from "../enums/view-mode.enum.ts";
-import { getTextDrawBounds, toPaintedRect } from "../textdraw/bounds.helper.ts";
 import { getScreenRect, getUnitSize } from "../view/units.helper.ts";
+import { paintFrames } from "./frame-painter.helper.ts";
 import { getGridSteps } from "./grid.helper.ts";
 import { getLineWidth, toDevicePixels } from "./pixel.helper.ts";
 import { formatRulerValue, getRulerScale } from "./ruler.helper.ts";
+import { paintDrag } from "./tool-painter.helper.ts";
 
 
 
@@ -85,55 +85,6 @@ function paintGrid(context: CanvasRenderingContext2D, frame: IFrame, camera: ICa
   context.globalAlpha = GRID_MAJOR_ALPHA;
   pass(index => index % every === 0);
   context.globalAlpha = 1;
-}
-
-/**
- * @description
- * Draw a frame around the TextDraws that are selected, and a thicker one around the TextDraw the pointer is over.
- * A frame lies on the edges of its TextDraw's rectangle, which comes from the one place the editor takes it from,
- * getTextDrawBounds, where the layout of the frame puts it, and is sharp at any zoom. In the game view it lies around the pixels
- * the game fills for that rectangle, so that nothing of what is framed sticks out of the frame however far the view is zoomed in.
- * The frame of the one pointed at grows outward, so that it shows around the frame of a selected one.
- * A hidden TextDraw is framed only while it is pointed at, in the list of layers: that is how to see where it would be.
- *
- * @param context - The context to draw on
- * @param frame - The frame being drawn
- * @param camera - The camera the frame is drawn with
- * @param theme - The theme of the stage
- */
-function paintFrames(context: CanvasRenderingContext2D, frame: IFrame, camera: ICamera, theme: IStageTheme): void {
-  const { document, selection, hovered, hidden, layout, mode, ratio } = frame;
-
-  if (selection.length === 0 && hovered === null) {
-    return;
-  }
-
-  const selected = new Set(selection);
-  const line = getLineWidth(ratio);
-
-  context.fillStyle = theme.select;
-
-  for (const textdraw of document.textdraws) {
-    const pointed = textdraw.id === hovered;
-
-    if (!pointed && (!selected.has(textdraw.id) || hidden.has(textdraw.id))) {
-      continue;
-    }
-
-    const bounds = getTextDrawBounds(textdraw, layout);
-    const rect = worldToDevicePixelRect(camera, ratio, mode === EViewMode.GAME ? toPaintedRect(bounds) : bounds);
-    const grown = pointed ? line : 0;
-    const thick = line + grown;
-    const x = rect.x - grown;
-    const y = rect.y - grown;
-    const width = Math.max(rect.width, line) + grown * 2;
-    const height = Math.max(rect.height, line) + grown * 2;
-
-    context.fillRect(x, y, width, thick);
-    context.fillRect(x, y + height - thick, width, thick);
-    context.fillRect(x, y, thick, height);
-    context.fillRect(x + width - thick, y, thick, height);
-  }
 }
 
 /**
@@ -247,8 +198,8 @@ function paintRulers(context: CanvasRenderingContext2D, frame: IFrame, camera: I
  * @description
  * Paint the overlay of the stage, over the content and clear where it draws nothing:
  * the TextDraws the game view has no pixels for, in outline, the grid while it is shown,
- * the frames of the TextDraws that are selected or pointed at, then the rulers with the marks of the cursor
- * while they are shown, which cover what runs under them.
+ * the frames of the TextDraws that are selected or pointed at, with the handles of the one that can be resized,
+ * what a drag shows, then the rulers with the marks of the cursor while they are shown, which cover what runs under them.
  * In the game view a TextDraw is outlined here when something of it could not be painted for want of its texture:
  * a model preview, which has no picture yet, and a sprite or a text whose texture the game's files do not have,
  * or that has not arrived yet. It is drawn as the outline view draws it, so that it is seen where it is.
@@ -276,6 +227,7 @@ export function paintOverlay(context: CanvasRenderingContext2D, frame: IFrame, t
   }
 
   paintFrames(context, frame, camera, theme);
+  paintDrag(context, frame, camera, theme);
 
   if (frame.options.rulers) {
     paintRulers(context, frame, camera, theme);

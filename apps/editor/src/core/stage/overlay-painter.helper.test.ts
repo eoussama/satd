@@ -5,9 +5,8 @@ import { createDocument, createTextDraw, EFont } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { createRecordingContext } from "../../test/context.ts";
-import { layOut } from "../../test/layout.ts";
+import { fills, frame } from "../../test/frame.ts";
 import { TEST_THEME } from "../../test/theme.ts";
-import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
 import { GRID_MAJOR_ALPHA, GRID_MINOR_ALPHA, RULER_TICK_ALPHA } from "../consts/stage.const.ts";
 import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
 import { EViewMode } from "../enums/view-mode.enum.ts";
@@ -17,37 +16,6 @@ import { paintOverlay } from "./overlay-painter.helper.ts";
 
 
 const THEME = TEST_THEME;
-
-/**
- * @description
- * Make a frame that shows a game's screen of 640 by 448, where a unit is a pixel, at twice its size
- * from (100, 60) of a canvas of 1000 by 700, with neither the grid nor the rulers
- *
- * @param change - What differs from that frame
- * @returns The frame
- */
-function frame(change: Partial<IFrame> = {}): IFrame {
-  const base = {
-    document: createDocument({ name: "Untitled" }),
-    hidden: new Set<string>(),
-    mode: EViewMode.OUTLINE,
-    revision: 0,
-    background: DEFAULT_BACKGROUND,
-    picture: null,
-    selection: [],
-    hovered: null,
-    camera: { x: -50, y: -30, zoom: 2 },
-    screen: { width: 640, height: 448 },
-    pixels: { width: 1000, height: 700 },
-    ratio: 1,
-    options: { grid: false, rulers: false, snapping: true, outline: false, gridSize: 10 },
-    rulerUnit: ERulerUnit.CANVAS,
-    cursor: null,
-    ...change,
-  };
-
-  return { layout: layOut(base.document.textdraws, { screen: base.screen, hidden: base.hidden }), ...base };
-}
 
 /**
  * @description
@@ -63,18 +31,6 @@ function paint(painted: IFrame, unpainted: ReadonlySet<string> | null = null): A
   paintOverlay(context, painted, THEME, createOutlinePainter(THEME), unpainted);
 
   return calls;
-}
-
-/**
- * @description
- * Pick the rectangles a painting filled in one color
- *
- * @param calls - The calls of the painting
- * @param fillStyle - The color
- * @returns The calls that filled them
- */
-function fills(calls: ReadonlyArray<IContextCall>, fillStyle: string): Array<IContextCall> {
-  return calls.filter(call => call.method === "fillRect" && call.state.fillStyle === fillStyle);
 }
 
 const GRID = { grid: true, rulers: false, snapping: true, outline: false, gridSize: 10 };
@@ -205,7 +161,7 @@ describe("the overlay painter", () => {
       const calls = fills(paint(frame({ document, selection: ["a"] })), "select");
 
       // The rectangle starts at (10, 20) units, which is (120, 100) on the canvas, and is 200 by 100 pixels.
-      expect(calls.map(call => call.args)).toEqual([
+      expect(calls.slice(0, 4).map(call => call.args)).toEqual([
         [120, 100, 200, 1],
         [120, 199, 200, 1],
         [120, 100, 1, 100],
@@ -214,7 +170,7 @@ describe("the overlay painter", () => {
     });
 
     it("should frame every selected TextDraw, and none that is not", () => {
-      expect(fills(paint(frame({ document, selection: ["a", "b"] })), "select")).toHaveLength(8);
+      expect(fills(paint(frame({ document, selection: ["a", "b"] })), "select").filter(call => call.state.globalAlpha === 1)).toHaveLength(8);
       expect(fills(paint(frame({ document })), "select")).toHaveLength(0);
     });
 
@@ -282,7 +238,7 @@ describe("the overlay painter", () => {
       const between = createDocument({ name: "Untitled", textdraws: [createTextDraw({ id: "a", name: "A", font: EFont.PREVIEW, position: { x: 10.25, y: 20.25 }, textSize: { x: 100, y: 50 } })] });
       const calls = paint(frame({ document: between, mode: EViewMode.GAME, selection: ["a"] }), new Set(["a"]));
 
-      expect(fills(calls, "text").map(call => call.args)).toEqual(fills(calls, "select").map(call => call.args));
+      expect(fills(calls, "text").map(call => call.args)).toEqual(fills(calls, "select").slice(0, 4).map(call => call.args));
       expect(fills(calls, "text")[0]?.args).toEqual([122, 102, 200, 1]);
     });
 

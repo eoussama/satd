@@ -91,6 +91,24 @@ export interface IStageTheme {
 
   /**
    * @description
+   * The color that lies on the one of the frames: the middle of a handle, and the words that tell the numbers of a drag
+   */
+  readonly onSelect: string;
+
+  /**
+   * @description
+   * The color of the lines and the gaps that show what a drag caught on
+   */
+  readonly guide: string;
+
+  /**
+   * @description
+   * The color of the words on the color of the guides
+   */
+  readonly onGuide: string;
+
+  /**
+   * @description
    * The font family of the interface, which is what every word on the stage is set in outside the game's own fonts
    */
   readonly font: string;

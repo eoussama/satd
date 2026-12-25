@@ -28,6 +28,9 @@ export function readStageTheme(): IStageTheme {
     edge: token("--border"),
     mark: token("--primary"),
     select: token("--primary"),
+    onSelect: token("--primary-foreground"),
+    guide: token("--guide"),
+    onGuide: token("--guide-foreground"),
     font: getComputedStyle(document.body).fontFamily,
   };
 }

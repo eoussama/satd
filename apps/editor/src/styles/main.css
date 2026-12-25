@@ -35,6 +35,10 @@
   --primary: #736fee;
   --primary-foreground: #ffffff;
 
+  /* What a drag on the canvas caught on: a line and a gap that are told from the frames of what is selected at a glance */
+  --guide: #ff7ab8;
+  --guide-foreground: #1b0a13;
+
   /* Fills of what is hovered, pressed or on, each a step lighter than the panels */
   --secondary: #1e2740;
   --secondary-foreground: #e8ebf5;
