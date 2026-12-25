@@ -1,3 +1,4 @@
+import { createTextDraw, EIssueCode, isVariableName, validateTextDraw } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { isPawnName, toFreePawnName, toPawnName, toPawnNames, withPawnNames } from "../../src/helpers/name.helper.ts";
@@ -15,8 +16,13 @@ describe("isPawnName", () => {
     expect(isPawnName("gLogo")).toBe(true);
     expect(isPawnName("Textdraw0")).toBe(true);
     expect(isPawnName("_hud_2")).toBe(true);
-    expect(isPawnName("@timer")).toBe(true);
+    expect(isPawnName("_@timer")).toBe(true);
     expect(isPawnName("td@")).toBe(true);
+  });
+
+  it("should refuse an at sign in front, which makes a variable public and an array one the compiler refuses", () => {
+    expect(isPawnName("@timer")).toBe(false);
+    expect(isPawnName("@@")).toBe(false);
   });
 
   it("should refuse an empty name, a space and a character no symbol holds", () => {
@@ -52,6 +58,23 @@ describe("isPawnName", () => {
     expect(isPawnName("New")).toBe(true);
     expect(isPawnName("news")).toBe(true);
   });
+
+  it("should refuse a constant the compiler declares itself, in the case it declares it in", () => {
+    for (const name of ["true", "false", "EOS", "cellbits", "cellmax", "cellmin", "charbits", "charmax", "charmin", "ucharmax", "debug", "__Pawn", "__PawnBuild", "__line", "__file", "__date", "__time", "__compat"]) {
+      expect(isPawnName(name)).toBe(false);
+    }
+
+    expect(isPawnName("True")).toBe(true);
+    expect(isPawnName("eos")).toBe(true);
+    expect(isPawnName("Debug")).toBe(true);
+  });
+
+  it("should take and refuse what the model takes and refuses as the name of a TextDraw", () => {
+    for (const name of ["gLogo", "", "my hud", "9", "_", "__", "@", "@a", "a@", "new", "true", "a".repeat(31), "a".repeat(32), "TextDrawCreate"]) {
+      expect(isPawnName(name)).toBe(isVariableName(name));
+      expect(validateTextDraw(createTextDraw({ id: "a", name })).some(issue => issue.code === EIssueCode.INVALID_NAME)).toBe(!isPawnName(name));
+    }
+  });
 });
 
 describe("toPawnName", () => {
@@ -76,6 +99,12 @@ describe("toPawnName", () => {
     expect(toPawnName("9")).toBe("_9");
   });
 
+  it("should put an underscore in front of an at sign, and keep the at sign", () => {
+    expect(toPawnName("@hud")).toBe("_@hud");
+    expect(toPawnName("@@hud")).toBe("_@@hud");
+    expect(toPawnName(`@${LONGEST}`)).toBe(`_@${"a".repeat(29)}`);
+  });
+
   it("should cut a name down to 31 characters", () => {
     expect(toPawnName(`${LONGEST}bc`)).toBe(LONGEST);
     expect(toPawnName(`1${LONGEST}`)).toBe(`_1${"a".repeat(29)}`);
@@ -84,6 +113,13 @@ describe("toPawnName", () => {
   it("should put an underscore behind a reserved word", () => {
     expect(toPawnName("new")).toBe("new_");
     expect(toPawnName("static")).toBe("static_");
+  });
+
+  it("should put an underscore behind a constant the compiler declares itself", () => {
+    expect(toPawnName("true")).toBe("true_");
+    expect(toPawnName("debug")).toBe("debug_");
+    expect(toPawnName("__line")).toBe("__line_");
+    expect(toPawnName(" EOS ")).toBe("EOS_");
   });
 
   it("should fall back on a name of its own when nothing is left to make one of", () => {
@@ -95,7 +131,7 @@ describe("toPawnName", () => {
   });
 
   it("should always give a valid name", () => {
-    for (const name of ["", "_", "@", "9", "new", "a b", "ñ", "a".repeat(80), "1".repeat(80), " static ", "\t", "{}"]) {
+    for (const name of ["", "_", "@", "@@", "@a", "@9", "9", "new", "true", "debug", "a b", "ñ", "a".repeat(80), "1".repeat(80), `@${"a".repeat(80)}`, " static ", "\t", "{}"]) {
       expect(isPawnName(toPawnName(name))).toBe(true);
     }
   });

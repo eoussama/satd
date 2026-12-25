@@ -1,29 +1,30 @@
+import { isVariableName } from "@satd/model";
+
 import { FALLBACK_NAME, MAX_NAME_LENGTH, RESERVED_WORDS } from "../consts/index.ts";
 
 
 
 /**
  * @description
- * Check if a name is one a Pawn variable can have: letters, digits, underscores and at signs, no digit first,
- * 31 characters at most, and not a word the compiler keeps for itself.
- * An underscore alone and an at sign alone are not names: the compiler reads them as something else.
+ * Check if a name is one a Pawn variable can have, by the model's rule for the name of a TextDraw:
+ * letters, digits, underscores and at signs, a letter or an underscore first, 31 characters at most,
+ * and not a name the compiler has a use for already.
+ * An underscore alone is not a name: the compiler reads it as something else.
+ * A name that starts with an at sign is not one either. The compiler makes a variable public when its name does,
+ * and refuses an array that is public, which is what a per-player TextDraw and an array of TextDraws are declared as.
  *
  * @param name - The name to check
- * @returns True if the name is a valid Pawn symbol, false otherwise
+ * @returns True if the name is a valid Pawn symbol for a variable, false otherwise
  */
 export function isPawnName(name: string): boolean {
-  return /^[a-z_@][\w@]*$/i.test(name)
-    && name !== "_"
-    && name !== "@"
-    && name.length <= MAX_NAME_LENGTH
-    && !RESERVED_WORDS.includes(name);
+  return isVariableName(name);
 }
 
 /**
  * @description
  * Make a name one a Pawn variable can have, changing as little of it as that takes.
- * Whatever a symbol cannot hold becomes an underscore, a name that starts with a digit gets one in front,
- * a reserved word gets one behind, and a name longer than 31 characters is cut.
+ * Whatever a symbol cannot hold becomes an underscore, a name that starts with a digit or an at sign gets one
+ * in front, a name the compiler has a use for gets one behind, and a name longer than 31 characters is cut.
  * A name that is valid comes back as it is.
  *
  * @param name - The name to make valid
@@ -35,7 +36,7 @@ export function toPawnName(name: string): string {
   }
 
   const filled = name.trim().replace(/[^\w@]/g, "_");
-  const started = /^\d/.test(filled) ? `_${filled}` : filled;
+  const started = /^[\d@]/.test(filled) ? `_${filled}` : filled;
   const cut = started.slice(0, MAX_NAME_LENGTH);
 
   if (/^[_@]*$/.test(cut)) {

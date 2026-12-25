@@ -3,7 +3,7 @@ import type { ITextDraw, TTextDrawInit } from "@satd/model";
 import type { TPawnExportInit } from "../../src/types/export.type.ts";
 
 import { encodeText } from "@satd/fonts";
-import { createTextDraw, EAlignment, EFont, EScope, ESeverity } from "@satd/model";
+import { createTextDraw, EAlignment, EFont, EIssueCode, EScope, ESeverity, validateTextDraw } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { MAX_LINE_LENGTH } from "../../src/consts/export.const.ts";
@@ -502,6 +502,13 @@ describe("exportPawn", () => {
       expect(exportPawn(textdraws, { declarations: false }).code).not.toContain("new ");
     });
 
+    it("should never declare an array under a name that starts with an at sign, which the compiler refuses as a public array", () => {
+      const code = exportPawn(textdraws, { variables: EVariableShape.ARRAY, globalArray: "@hud", playerArray: "@hud" }).code;
+
+      expect(code).toContain("new Text:_@hud[2];");
+      expect(code).toContain("new PlayerText:_@hud_2[MAX_PLAYERS][2];");
+    });
+
     it("should make the names of the arrays valid and tell them apart", () => {
       const code = exportPawn(textdraws, { variables: EVariableShape.ARRAY, globalArray: "my hud", playerArray: "my_hud" }).code;
 
@@ -536,13 +543,50 @@ describe("exportPawn", () => {
     });
 
     it("should keep clear of the names the code around it uses", () => {
-      const names = ["playerid", "MAX_PLAYERS", "TextDrawCreate", "TEXT_DRAW_FONT_1", "true", "CreateGlobalHud"];
+      const names = ["playerid", "MAX_PLAYERS", "TextDrawCreate", "TEXT_DRAW_FONT_1", "CreateGlobalHud"];
       const { code, issues } = exportPawn(names.map((name, index) => createTextDraw({ id: String(index), name })), { functions: true, functionName: "Hud" });
 
-      expect(issues).toHaveLength(6);
+      expect(issues).toHaveLength(5);
 
       for (const name of names) {
         expect(code).toContain(`new Text:${name}_2;`);
+      }
+    });
+
+    it("should change a name the compiler has a use for already, a word or a constant of its own, and tell of it", () => {
+      const names = ["new", "true", "false", "debug", "cellmax", "EOS"];
+      const { code, issues } = exportPawn(names.map((name, index) => createTextDraw({ id: String(index), name })));
+
+      expect(issues.map(issue => issue.code)).toEqual(names.map(() => EPawnIssueCode.NAME_CHANGED));
+      expect(issues[3]?.message).toBe("\"debug\" is not a name a Pawn variable can have here. It is exported as debug_.");
+
+      for (const name of names) {
+        expect(code).toContain(`new Text:${name}_;`);
+        expect(code).toContain(`${name}_ = TextDrawCreate(`);
+      }
+    });
+
+    it("should change a name that starts with an at sign, which would make a public variable of it and of a per-player one an array the compiler refuses", () => {
+      const { code, issues } = exportPawn([createTextDraw({ id: "a", name: "@hud" }), createTextDraw({ id: "b", name: "@row", scope: EScope.PLAYER })]);
+
+      expect(code).toContain("new Text:_@hud;");
+      expect(code).toContain("new PlayerText:_@row[MAX_PLAYERS];");
+      expect(code).toContain("_@row[playerid] = CreatePlayerTextDraw(playerid, ");
+      expect(code).not.toMatch(/:@/);
+      expect(issues).toEqual([
+        { code: EPawnIssueCode.NAME_CHANGED, severity: ESeverity.WARNING, textdrawId: "a", range: null, message: "\"@hud\" is not a name a Pawn variable can have here. It is exported as _@hud." },
+        { code: EPawnIssueCode.NAME_CHANGED, severity: ESeverity.WARNING, textdrawId: "b", range: null, message: "\"@row\" is not a name a Pawn variable can have here. It is exported as _@row." },
+      ]);
+    });
+
+    it("should change no name the model has nothing to say about, and every name it refuses", () => {
+      const names = ["gLogo", "my hud", "_", "__", "@a", "a@", "9", "true", "a".repeat(31), "a".repeat(32), ""];
+
+      for (const name of names) {
+        const textdraw = createTextDraw({ id: "a", name });
+        const isRefused = validateTextDraw(textdraw).some(issue => issue.code === EIssueCode.INVALID_NAME);
+
+        expect(exportPawn([textdraw]).issues.some(issue => issue.code === EPawnIssueCode.NAME_CHANGED)).toBe(isRefused);
       }
     });
 
