@@ -18,6 +18,13 @@ export interface ICommandMenuItemProps {
 
   /**
    * @description
+   * What the item says in place of the command's title, where the menu already says part of it:
+   * in a menu called New, the command New box is the item Box
+   */
+  label?: string;
+
+  /**
+   * @description
    * The icon of the item, shown before the command's title
    */
   children: ReactNode;
