@@ -58,6 +58,8 @@ Every comparison was made twice: with the centers of pixels at whole coordinates
 | The four pictures of `samp-r4`           | A centered text of font 2 in a box, over a player who moves a little from picture to picture                                                             | 4.8 to 5.9                                                                             | 30                        |
 | `ui-spritesel.jpg`                       | A flat sprite under the cursor                                                                                                                           | 0                                                                                      | 8.4                       |
 
+The two rows of `wild-west` leave out 27 texts that have something behind or beside them which the scripts do not give: the world, a model or an icon. What is behind them makes them off by 3 to 35. They agree best within a tenth of a pixel of the place ours have.
+
 Where the best place is:
 
 - On `editor.png`, at 0. Moving everything by 0.005 of a pixel, on either axis, already agrees less.
