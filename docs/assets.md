@@ -282,7 +282,9 @@ For a compressed texture the pixel format names the format the data would have u
 
 ### Direct3D format
 
-On platform 9 this field decides how to read the data.
+This field alone does not say how to read the data. The game goes by the compressed flag of the header first, bit 3 at offset 87.
+
+With the flag, the data is compressed, and this field names how:
 
 | Value                      | Data                                                     |
 | -------------------------- | -------------------------------------------------------- |
@@ -290,20 +292,22 @@ On platform 9 this field decides how to read the data.
 | `DXT3`                     | DXT3 blocks                                              |
 | `DXT5`                     | DXT5 blocks                                              |
 | `DXT2`, `DXT4`             | As DXT3 and DXT5, with color already multiplied by alpha |
-| 21                         | 4 bytes per pixel: blue, green, red, alpha               |
-| 22                         | 4 bytes per pixel: blue, green, red, one unused byte     |
 
-The four characters are stored in order, so `DXT1` is the integer `0x31545844`. For any other value the raster format's pixel format says what the data is:
+The four characters are stored in order, so `DXT1` is the integer `0x31545844`. The game does not check that a flagged texture names one of these: it hands the data to the graphics card under whatever format the field names, if the card has it. No file examined names another, and a parser gives such a texture no layout.
 
-| Pixel format | Bytes per pixel | Layout                                                                                                       |
-| ------------ | --------------- | ------------------------------------------------------------------------------------------------------------ |
-| 8888         | 4               | Blue, green, red, alpha                                                                                      |
-| 888          | 4               | Blue, green, red, one unused byte                                                                            |
-| 1555         | 2               | A little-endian word: alpha in bit 15, red in bits 10 to 14, green in bits 5 to 9, blue in bits 0 to 4       |
-| 555          | 2               | As 1555, with bit 15 unused                                                                                  |
-| 565          | 2               | A little-endian word: red in bits 11 to 15, green in bits 5 to 10, blue in bits 0 to 4                       |
-| 4444         | 2               | A little-endian word: alpha in bits 12 to 15, red in bits 8 to 11, green in bits 4 to 7, blue in bits 0 to 3 |
-| Luminance 8  | 1               | One gray level, taken for red, green and blue                                                                |
+Without the flag, the raster format's pixel format says what the data is. This field then has to hold the Direct3D format that goes with that pixel format, or the game refuses the texture:
+
+| Pixel format | Direct3D format | Bytes per pixel | Layout                                                                                                       |
+| ------------ | --------------- | --------------- | ------------------------------------------------------------------------------------------------------------ |
+| 8888         | 21              | 4               | Blue, green, red, alpha                                                                                      |
+| 888          | 22              | 4               | Blue, green, red, one unused byte                                                                            |
+| 1555         | 25              | 2               | A little-endian word: alpha in bit 15, red in bits 10 to 14, green in bits 5 to 9, blue in bits 0 to 4       |
+| 555          | 24              | 2               | As 1555, with bit 15 unused                                                                                  |
+| 565          | 23              | 2               | A little-endian word: red in bits 11 to 15, green in bits 5 to 10, blue in bits 0 to 4                       |
+| 4444         | 26              | 2               | A little-endian word: alpha in bits 12 to 15, red in bits 8 to 11, green in bits 4 to 7, blue in bits 0 to 3 |
+| Luminance 8  | 50              | 1               | One gray level, taken for red, green and blue                                                                |
+
+So a texture that names `DXT1` here and does not have the flag is not read as DXT1. It is refused.
 
 A channel of fewer than 8 bits is scaled to the range 0 to 255: four bits times 17, five and six bits by repeating their high bits as in a DXT block below, one bit to 0 or 255. A format without alpha is opaque. Only the first two rows occur in the stock files examined, where both were read this way and matched another tool's pictures. The layouts of the other rows are as another library reads them and were not compared with a file; that library scales five bits by rounding, which differs from repeating the high bits by at most one level.
 
