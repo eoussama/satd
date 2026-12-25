@@ -3,6 +3,8 @@ import type { IDocument, ITextDraw, TScope } from "@satd/model";
 
 import type { IDropPlace, IStackTarget, TLayerRow } from "../types/layer.type.ts";
 
+import { LAYER_SCROLL_EDGE, LAYER_SCROLL_MOST, LAYER_SCROLL_RAMP, LAYER_SCROLL_SPEED } from "../consts/layers.const.ts";
+
 
 
 /**
@@ -129,4 +131,36 @@ export function findDropPlace(rows: ReadonlyArray<TLayerRow>, ids: ReadonlyArray
   const under = rows.slice(at, end === -1 ? rows.length : end).find(row => row.type === "textdraw" && !dragged.has(row.textdraw.id));
 
   return { target: { scope, above: under?.type === "textdraw" ? under.textdraw.id : null }, gap: at };
+}
+
+/**
+ * @description
+ * Tell how fast the list of layers scrolls under a drag, so that a row can be carried further than the list shows.
+ * It scrolls while the pointer is near its top or its bottom, whether the pointer moves or rests there:
+ * slowly where the pointer has just come near, faster the nearer it is to the edge and past it,
+ * and faster again the longer it stays, up to a most.
+ * A list too short to have a middle between its two edges does not scroll.
+ *
+ * @param pointer - Where the pointer is down the window, in CSS pixels
+ * @param top - Where the list starts down the window
+ * @param bottom - Where the list ends down the window
+ * @param held - How long the pointer has been near that edge, in milliseconds
+ * @returns How fast to scroll, in CSS pixels a second: below zero toward the top, above toward the bottom, and zero for not at all
+ */
+export function getDragScrollSpeed(pointer: number, top: number, bottom: number, held: number): number {
+  if (bottom - top <= LAYER_SCROLL_EDGE * 2) {
+    return 0;
+  }
+
+  const above = top + LAYER_SCROLL_EDGE - pointer;
+  const below = pointer - (bottom - LAYER_SCROLL_EDGE);
+  const depth = Math.max(above, below);
+
+  if (depth <= 0) {
+    return 0;
+  }
+
+  const speed = Math.min(LAYER_SCROLL_MOST, LAYER_SCROLL_SPEED * (depth / LAYER_SCROLL_EDGE) * (1 + Math.max(0, held) / LAYER_SCROLL_RAMP));
+
+  return above > below ? -speed : speed;
 }

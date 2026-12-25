@@ -6,7 +6,8 @@ import type { IStackTarget } from "../types/layer.type.ts";
 import { createDocument, createTextDraw, EScope } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
-import { bringToFront, findDropPlace, moveTextDraws, sendToBack, setScope } from "./reorder.helper.ts";
+import { LAYER_SCROLL_MOST, LAYER_SCROLL_SPEED } from "../consts/layers.const.ts";
+import { bringToFront, findDropPlace, getDragScrollSpeed, moveTextDraws, sendToBack, setScope } from "./reorder.helper.ts";
 import { toLayerRows } from "./rows.helper.ts";
 
 
@@ -190,6 +191,46 @@ describe("reordering TextDraws", () => {
 
       // The list shows d, c, b, a under two heads. Dropping a at the gap under the head of the global ones puts it on top.
       expect(lettersOf(moveTextDraws(document, ["a"], place!.target))).toBe("bcda");
+    });
+  });
+
+  // The list is 400 pixels tall, from 100 to 500 down the window, and scrolls within 24 pixels of either end.
+  describe("how fast the list scrolls under a drag", () => {
+    it("should not scroll while the pointer is in the middle of the list", () => {
+      expect(getDragScrollSpeed(300, 100, 500, 0)).toBe(0);
+      expect(getDragScrollSpeed(124, 100, 500, 0)).toBe(0);
+      expect(getDragScrollSpeed(476, 100, 500, 0)).toBe(0);
+    });
+
+    it("should scroll toward the bottom near the bottom, and toward the top near the top", () => {
+      expect(getDragScrollSpeed(488, 100, 500, 0)).toBeGreaterThan(0);
+      expect(getDragScrollSpeed(112, 100, 500, 0)).toBeLessThan(0);
+      expect(getDragScrollSpeed(112, 100, 500, 0)).toBe(-getDragScrollSpeed(488, 100, 500, 0));
+    });
+
+    it("should scroll faster the nearer the pointer is to the edge, and faster still past it", () => {
+      expect(getDragScrollSpeed(488, 100, 500, 0)).toBe(LAYER_SCROLL_SPEED / 2);
+      expect(getDragScrollSpeed(500, 100, 500, 0)).toBe(LAYER_SCROLL_SPEED);
+      expect(getDragScrollSpeed(524, 100, 500, 0)).toBe(LAYER_SCROLL_SPEED * 2);
+      expect(getDragScrollSpeed(76, 100, 500, 0)).toBe(-LAYER_SCROLL_SPEED * 2);
+    });
+
+    it("should scroll faster the longer the pointer stays near the edge", () => {
+      const first = getDragScrollSpeed(500, 100, 500, 0);
+      const later = getDragScrollSpeed(500, 100, 500, 1000);
+
+      expect(later).toBe(first * 3);
+      expect(getDragScrollSpeed(500, 100, 500, 2000)).toBeGreaterThan(later);
+    });
+
+    it("should never scroll faster than the most, either way", () => {
+      expect(getDragScrollSpeed(500, 100, 500, 60_000)).toBe(LAYER_SCROLL_MOST);
+      expect(getDragScrollSpeed(100, 100, 500, 60_000)).toBe(-LAYER_SCROLL_MOST);
+    });
+
+    it("should not scroll a list too short to have a middle between its two edges", () => {
+      expect(getDragScrollSpeed(110, 100, 148, 0)).toBe(0);
+      expect(getDragScrollSpeed(100, 100, 100, 0)).toBe(0);
     });
   });
 });
