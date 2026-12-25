@@ -51,3 +51,28 @@ export interface IModelNames {
    */
   readonly names: string;
 }
+
+/**
+ * @description
+ * What there is to say of a model preview that was rendered or could not be, for whoever does not draw its picture
+ */
+export interface IPreviewNote {
+
+  /**
+   * @description
+   * The model number it is of
+   */
+  readonly model: number;
+
+  /**
+   * @description
+   * Why there is no picture, or null when there is one
+   */
+  readonly lack: TNullable<TPreviewLack>;
+
+  /**
+   * @description
+   * What to tell the user of it, each in a sentence or two
+   */
+  readonly reasons: ReadonlyArray<string>;
+}

@@ -7,6 +7,7 @@ import type { ITextureNeeds } from "../types/game.type.ts";
 
 import { toSpriteKey } from "@satd/raster";
 import { useGameStore } from "../../state/game.state.ts";
+import { PREVIEWS, resetPreviews } from "../preview/previews.helper.ts";
 import { getGameClient } from "./client.helper.ts";
 import { noteUnreadable } from "./unreadable.helper.ts";
 
@@ -47,12 +48,12 @@ let generation = 0;
 /**
  * @description
  * The textures the page holds of the user's game, decoded, as a paint takes them: the font sheets, the textures of
- * the sprites the document has named so far, and the pictures of the buttons. They are what the graphics card is handed,
- * and what it is handed again when the browser takes its context away and brings it back.
+ * the sprites the document has named so far, the pictures of its model previews, and those of the buttons.
+ * They are what the graphics card is handed, and what it is handed again when the browser takes its context away
+ * and brings it back.
  * A texture that was never asked for is not here, and neither is one the game does not have.
- * No model preview is rendered yet, so there are none.
  */
-export const TEXTURES: ITextures = { sheets, sprites, previews: new Map(), buttons };
+export const TEXTURES: ITextures = { sheets, sprites, previews: PREVIEWS, buttons };
 
 /**
  * @description
@@ -114,7 +115,7 @@ export function requestTextures(needs: IScreenNeeds): void {
 
 /**
  * @description
- * Let go of every texture the page holds, and of what was asked: the game's files are no longer the ones they were read from.
+ * Let go of every texture the page holds, the model previews among them, and of what was asked: the game's files are no longer the ones they were read from.
  * What a screen needs is asked for again the next time it is painted.
  */
 export function resetTextures(): void {
@@ -123,4 +124,5 @@ export function resetTextures(): void {
   sprites.clear();
   buttons.clear();
   asked.clear();
+  resetPreviews();
 }

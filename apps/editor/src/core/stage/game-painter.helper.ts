@@ -7,7 +7,7 @@ import type { IScreen } from "@satd/renderer";
 import type { IContentFrame } from "../types/frame.type.ts";
 import type { IGamePainter } from "../types/painter.type.ts";
 
-import { getScreenNeeds } from "@satd/game";
+import { getScreenNeeds, listPreviews } from "@satd/game";
 import { toSpriteKey } from "@satd/raster";
 import {
   createRenderer,
@@ -16,12 +16,14 @@ import {
   disposeScreen,
   drawView,
   dropButton,
+  dropPreview,
   dropSheet,
   dropSprite,
   paintScreen,
   resizeScreen,
   restoreRenderer,
   uploadButton,
+  uploadPreview,
   uploadSheet,
   uploadSprite,
 } from "@satd/renderer";
@@ -65,6 +67,12 @@ interface IPainted {
 
 /**
  * @description
+ * What stands before the id of a TextDraw in what tells the picture of its model preview from the other textures
+ */
+const PREVIEW_PREFIX = "preview ";
+
+/**
+ * @description
  * Create the painter of the game view: what paints the document the way the game does, on the graphics card,
  * with the renderer package and the textures read from the user's own game.
  *
@@ -79,6 +87,7 @@ interface IPainted {
  * - A texture is handed to the graphics card the first time a display list needs it, and is asked of the game then
  *   if the page does not hold it yet. Until it arrives, and when the game does not have it, what needs it is left out
  *   and told of, so that it can be drawn in outline.
+ * - The picture of a model preview is rendered elsewhere, and is handed over whenever there is another one.
  * - When the browser takes the context away, nothing is painted until it brings it back. Everything is then made again:
  *   the screen, and the textures, from the ones the page holds.
  *
@@ -164,6 +173,7 @@ export function createGamePainter(canvas: HTMLCanvasElement, onChange: () => voi
     }
 
     const wanted = readNeeds(list);
+    const previews = new Set(listPreviews(list).map(command => command.textdrawId));
 
     // What the page does not hold yet is asked of the game, and arrives with another revision.
     requestTextures(wanted);
@@ -180,6 +190,11 @@ export function createGamePainter(canvas: HTMLCanvasElement, onChange: () => voi
 
     for (const button of wanted.buttons) {
       sync(`button ${button}`, TEXTURES.buttons.get(button), picture => uploadButton(renderer, button, picture), () => dropButton(renderer, button));
+    }
+
+    // The picture of a TextDraw that is gone, or that is no preview anymore, is of no use to any other.
+    for (const id of [...previews, ...Array.from(uploaded.keys()).filter(key => key.startsWith(PREVIEW_PREFIX)).map(key => key.slice(PREVIEW_PREFIX.length))]) {
+      sync(`${PREVIEW_PREFIX}${id}`, previews.has(id) ? TEXTURES.previews.get(id) : undefined, picture => uploadPreview(renderer, id, picture), () => dropPreview(renderer, id));
     }
 
     const [error, encoding] = paintScreen(renderer, target, list, color);

@@ -1,0 +1,271 @@
+import type { TNullable } from "@eoussama/core";
+import type { IPreviewCommand } from "@satd/layout";
+import type { IPicture } from "@satd/raster";
+
+import type { IPreviewAnswer } from "../types/preview.type.ts";
+import type { TWork } from "./work.helper.ts";
+
+import { listPreviews } from "@satd/game";
+import { isPreviewFont } from "@satd/model";
+import { useDocumentStore } from "../../state/document.state.ts";
+import { useGameStore } from "../../state/game.state.ts";
+import { usePreviewStore } from "../../state/preview.state.ts";
+import { getGameClient } from "../game/client.helper.ts";
+import { readScreenLayout } from "../layout/screen.helper.ts";
+import { toPreviewCommand, toPreviewKey } from "./command.helper.ts";
+import { offerWork, startWork } from "./work.helper.ts";
+
+
+
+/*
+ * How the model previews of the document come to their pictures.
+ *
+ * Each is rendered in the worker that holds the game, and comes back a moment later. While a rotation, the zoom or a color
+ * is scrubbed the document changes faster than that, so nothing is ever put in line: when the worker is free, the preview
+ * that is wanted most is asked for as it is by then. What was asked for a moment ago shows meanwhile, one step behind.
+ * The TextDraws that are selected come first, and of those the one whose picture is the oldest,
+ * so that several that are turned together keep up with each other.
+ */
+
+/**
+ * @description
+ * What a preview was last rendered as
+ */
+interface IHeld {
+
+  /**
+   * @description
+   * The key of what was rendered
+   */
+  readonly key: string;
+
+  /**
+   * @description
+   * How many previews had been rendered by then, which tells the oldest
+   */
+  readonly turn: number;
+}
+
+/**
+ * @description
+ * The pictures of the model previews the page holds, each under the id of its TextDraw, as a paint looks it up
+ */
+export const PREVIEWS = new Map<string, IPicture>();
+
+/**
+ * @description
+ * What each preview was last rendered as, the ones that came to no picture included, by the id of its TextDraw
+ */
+const held = new Map<string, IHeld>();
+
+/**
+ * @description
+ * How many previews were rendered so far
+ */
+let turns = 0;
+
+/**
+ * @description
+ * A count that goes up each time what is held is let go of. An answer that was asked of the game as it was before is dropped.
+ */
+let generation = 0;
+
+/**
+ * @description
+ * List the model previews that are to have a picture now, the ones that are wanted most first: the ones that are selected,
+ * and then the others that are on the screen. The first that is selected is among them when it is not on the screen too,
+ * hidden as it may be: its properties show its model.
+ *
+ * @returns The command that paints each, none while nothing is known of the game
+ */
+function listWanted(): ReadonlyArray<IPreviewCommand> {
+  if (useGameStore.getState().game === null) {
+    return [];
+  }
+
+  const { history, selection } = useDocumentStore.getState();
+  const picked = new Set(selection);
+  const shown = listPreviews(readScreenLayout().list);
+  const first = picked.size === 0 ? undefined : history.present.state.textdraws.find(textdraw => picked.has(textdraw.id) && isPreviewFont(textdraw.font));
+  const isOff = first !== undefined && !shown.some(command => command.textdrawId === first.id);
+
+  return [
+    ...isOff ? [toPreviewCommand(first)] : [],
+    ...shown.filter(command => picked.has(command.textdrawId)),
+    ...shown.filter(command => !picked.has(command.textdrawId)),
+  ];
+}
+
+/**
+ * @description
+ * Take the picture of a preview, or that there is none, with what there is to say of it
+ *
+ * @param command - The command that paints the preview
+ * @param answer - What rendering it came to
+ */
+function hold(command: IPreviewCommand, answer: IPreviewAnswer): void {
+  const { textdrawId: id, preview: { model } } = command;
+
+  held.set(id, { key: toPreviewKey(command), turn: ++turns });
+
+  if (answer.picture === null) {
+    PREVIEWS.delete(id);
+  }
+  else {
+    PREVIEWS.set(id, answer.picture);
+  }
+
+  usePreviewStore.getState().note(id, { model, lack: answer.lack, reasons: answer.reasons });
+}
+
+/**
+ * @description
+ * Take the picture of another TextDraw for a preview that is made of the very same, if there is one,
+ * as there is when a TextDraw is copied
+ *
+ * @param command - The command that paints the preview
+ * @returns True if there was one, false otherwise
+ */
+function takeTwin(command: IPreviewCommand): boolean {
+  const key = toPreviewKey(command);
+  const twin = Array.from(held).find(([, other]) => other.key === key)?.[0];
+  const note = twin === undefined ? undefined : usePreviewStore.getState().notes.get(twin);
+
+  if (twin === undefined || note === undefined) {
+    return false;
+  }
+
+  hold(command, { picture: PREVIEWS.get(twin) ?? null, lack: note.lack, reasons: note.reasons });
+
+  return true;
+}
+
+/**
+ * @description
+ * Let go of the previews of TextDraws the document no longer has
+ */
+function prune(): void {
+  const ids = new Set(useDocumentStore.getState().history.present.state.textdraws.map(textdraw => textdraw.id));
+  const gone = Array.from(held.keys()).filter(id => !ids.has(id));
+
+  for (const id of gone) {
+    held.delete(id);
+    PREVIEWS.delete(id);
+  }
+
+  usePreviewStore.getState().forget(gone);
+}
+
+/**
+ * @description
+ * Ask the worker for a preview and take what comes back, if it is still wanted by then. One that was only turned, zoomed
+ * or painted meanwhile is: it shows until the next one is there. One of another model, or of a TextDraw that is gone, is not.
+ *
+ * @param command - The command that paints the preview
+ * @returns A promise that settles once the preview was taken or dropped
+ */
+async function render(command: IPreviewCommand): Promise<void> {
+  const asking = generation;
+  const answer = await getGameClient().preview(command).catch((): IPreviewAnswer => ({ picture: null, lack: null, reasons: [] }));
+  const current = listWanted().find(other => other.textdrawId === command.textdrawId);
+
+  if (asking === generation && current?.preview.model === command.preview.model) {
+    hold(command, answer);
+    useGameStore.getState().bump();
+  }
+}
+
+/**
+ * @description
+ * Find the preview that is to be rendered next: of the ones whose picture is not what it should be,
+ * one that is selected before any other, and of those the one that was rendered longest ago
+ *
+ * @returns What asks the worker for it, or null when every picture is what it should be
+ */
+function takePreview(): TNullable<TWork> {
+  const picked = new Set(useDocumentStore.getState().selection);
+  let next: TNullable<{ readonly command: IPreviewCommand; readonly turn: number }> = null;
+  let copied = false;
+
+  for (const command of listWanted()) {
+    const known = held.get(command.textdrawId);
+
+    // The selected ones come first in the list, so once one of them waits none of the others is looked at.
+    if (next !== null && !picked.has(command.textdrawId) && picked.has(next.command.textdrawId)) {
+      break;
+    }
+
+    if (known?.key === toPreviewKey(command)) {
+      continue;
+    }
+
+    if (takeTwin(command)) {
+      copied = true;
+    }
+    else if (next === null || (known?.turn ?? 0) < next.turn) {
+      next = { command, turn: known?.turn ?? 0 };
+    }
+  }
+
+  if (copied) {
+    // What is painted with textures is told once this is over: whoever is told may ask for work again.
+    queueMicrotask(() => useGameStore.getState().bump());
+  }
+
+  if (next === null) {
+    prune();
+
+    return null;
+  }
+
+  const { command } = next;
+
+  return async () => render(command);
+}
+
+offerWork(0, takePreview);
+
+/**
+ * @description
+ * Keep the picture of every model preview what it should be, with no component in between: whenever the document changes,
+ * something else is selected, or something else is known of the game, whatever is no longer right is rendered again.
+ *
+ * @returns Stops the watching
+ */
+export function watchPreviews(): () => void {
+  const unsubscribes = [
+    useDocumentStore.subscribe(startWork),
+    useGameStore.subscribe(startWork),
+  ];
+
+  startWork();
+
+  return () => unsubscribes.forEach(unsubscribe => unsubscribe());
+}
+
+/**
+ * @description
+ * Let go of every preview the page holds: the game's files are no longer the ones they were rendered from.
+ * What the document needs is rendered again.
+ */
+export function resetPreviews(): void {
+  generation++;
+  PREVIEWS.clear();
+  usePreviewStore.getState().forget(Array.from(held.keys()));
+  held.clear();
+}
+
+/**
+ * @description
+ * Have the previews rendered again that something was wrong with, or that came to no picture, once more is at hand
+ * of the game than there was. Those that are as they should be stay.
+ *
+ * @param models - The numbers of models whose previews are rendered again whatever they came to, none unless given
+ */
+export function retryPreviews(models: ReadonlyArray<number> = []): void {
+  for (const [id, note] of usePreviewStore.getState().notes) {
+    if (note.lack !== null || note.reasons.length > 0 || models.includes(note.model)) {
+      held.delete(id);
+    }
+  }
+}

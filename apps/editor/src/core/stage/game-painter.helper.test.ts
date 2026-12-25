@@ -34,6 +34,7 @@ const PREVIEW = createTextDraw({ id: "p", name: "Car", font: EFont.PREVIEW, posi
 // The page's textures are read-only to what paints with them, and the test is what puts them there.
 const SHEETS = TEXTURES.sheets as Map<string, typeof SHEET>;
 const SPRITES = TEXTURES.sprites as Map<string, typeof PICTURE>;
+const PREVIEWS = TEXTURES.previews as Map<string, typeof PICTURE>;
 
 let fake: IFakeGl;
 let canvas: HTMLCanvasElement;
@@ -106,6 +107,7 @@ describe("the painter of the game view", () => {
   afterEach(() => {
     SHEETS.clear();
     SPRITES.clear();
+    PREVIEWS.clear();
     vi.mocked(requestTextures).mockClear();
   });
 
@@ -274,7 +276,7 @@ describe("the painter of the game view", () => {
       expect(count("texImage2D")).toBe(uploaded + 1);
     });
 
-    it("should tell which TextDraws were left out for want of a texture: a sprite the page does not hold, and every model preview", () => {
+    it("should tell which TextDraws were left out for want of a texture: a sprite and a model preview the page does not hold", () => {
       SPRITES.clear();
 
       expect(create().paint(frame([TEXT, SPRITE, PREVIEW]))).toEqual(new Set(["s", "p"]));
@@ -310,6 +312,32 @@ describe("the painter of the game view", () => {
       painter.paint(frame([SPRITE], { revision: 1 }));
 
       expect(count("texImage2D") + count("texSubImage2D")).toBe(uploaded + 1);
+    });
+
+    it("should paint a model preview once its picture is there, and each picture that follows", () => {
+      const painter = create();
+
+      expect(painter.paint(frame([PREVIEW]))).toEqual(new Set(["p"]));
+
+      const uploaded = count("texImage2D") + count("texSubImage2D");
+
+      PREVIEWS.set("p", PICTURE);
+      expect(painter.paint(frame([PREVIEW], { revision: 1 }))).toEqual(new Set());
+
+      PREVIEWS.set("p", { ...PICTURE });
+      expect(painter.paint(frame([PREVIEW], { revision: 2 }))).toEqual(new Set());
+      expect(count("texImage2D") + count("texSubImage2D")).toBe(uploaded + 2);
+    });
+
+    it("should take the picture of a model preview off the graphics card once its TextDraw is gone, though the page may hold it", () => {
+      const painter = create();
+
+      PREVIEWS.set("p", PICTURE);
+      painter.paint(frame([PREVIEW]));
+      painter.paint(frame([TEXT]));
+
+      expect(count("deleteTexture")).toBe(1);
+      expect(painter.paint(frame([PREVIEW]))).toEqual(new Set());
     });
 
     it("should take a texture off the graphics card once the page no longer holds it", () => {

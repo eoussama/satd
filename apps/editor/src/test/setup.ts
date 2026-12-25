@@ -12,6 +12,7 @@ import { useIssuesStore } from "../state/issues.state.ts";
 import { useLayersStore } from "../state/layers.state.ts";
 import { useNoticeStore } from "../state/notice.state.ts";
 import { usePictureStore } from "../state/picture.state.ts";
+import { usePreviewStore } from "../state/preview.state.ts";
 import { useProjectStore } from "../state/project.state.ts";
 import { useSettingsStore } from "../state/settings.state.ts";
 import { useViewStore } from "../state/view.state.ts";
@@ -25,7 +26,7 @@ installRecordingContexts();
 // Each test starts from an editor nobody has touched: nothing rendered, nothing kept in the browser, nothing known of the editor as an app,
 // an empty document with nothing to undo, the default settings, a view nobody has moved, the pointer off the stage and over no TextDraw,
 // the layers panel on its list, no issue found, the settings dialog closed, nothing asked,
-// a project the browser keeps nothing of, nothing known of the user's game, no notice sent away, no picture behind the TextDraws, and a browser without WebGL2.
+// a project the browser keeps nothing of, nothing known of the user's game and of no model preview, no notice sent away, no picture behind the TextDraws, and a browser without WebGL2.
 afterEach(() => {
   cleanup();
   localStorage.clear();
@@ -43,4 +44,5 @@ afterEach(() => {
   useGameStore.setState(useGameStore.getInitialState(), true);
   useNoticeStore.setState({ dismissed: new Set() });
   usePictureStore.setState(usePictureStore.getInitialState(), true);
+  usePreviewStore.setState(usePreviewStore.getInitialState(), true);
 });
