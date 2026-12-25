@@ -454,7 +454,7 @@ test.describe("the view", () => {
   });
 
   test.describe("what is kept", () => {
-    test("opens with the target screen and the view options it was left with, and fits the screen again", async ({ page }) => {
+    test("opens with the target screen, the view options and the camera it was left with", async ({ page }) => {
       await page.getByRole("button", { name: /^Target screen/ }).click();
       await page.getByRole("menuitemradio", { name: "2560 × 1080" }).click();
       await expect(page.getByRole("menu")).toBeHidden();
@@ -468,19 +468,17 @@ test.describe("the view", () => {
       await page.mouse.wheel(500, 300);
       await expect.poll(async () => (await readCamera(page)).x).toBeGreaterThan(0);
 
+      const camera = await readCamera(page);
+
+      // The screen and the camera are the project's, which is kept a moment after it changes.
+      await expect(page.locator("[data-slot=save-status]")).toHaveText("Saved");
       await page.reload();
       await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
 
       await expect(page.getByRole("button", { name: /^Target screen/ })).toHaveText("Target screen2560 × 108021:9");
       expect(await readScreen(page)).toEqual({ width: 2560, height: 1080 });
       expect(await readOptions(page)).toEqual({ grid: true, rulers: false, snapping: true, gridSize: 16 });
-
-      // The camera is for the session: the editor opens fitted, clear of nothing now that the rulers are hidden.
-      const stage = await readStage(page);
-      const corner = await toWindow(page, { x: 0, y: 0 });
-
-      expect(corner.x).toBeCloseTo(stage.x + PADDING, 6);
-      expect((await readCamera(page)).zoom).toBeCloseTo((stage.width - PADDING * 2) / 2560, 10);
+      expect(await readCamera(page)).toEqual(camera);
     });
   });
 });
