@@ -1,11 +1,12 @@
 import type { TOfflineStatus } from "../../enums/offline-status.enum.ts";
+import type { TPersistence } from "../../enums/persistence.enum.ts";
 
 
 
 /**
  * @description
  * The state of the editor as an app: whether the browser keeps it to open with no network, whether a new version of it waits,
- * and whether the browser offers to install it. It is for the session, and nothing of it is kept.
+ * whether the browser offers to install it, and how long it keeps what the editor stores. It is for the session, and nothing of it is kept.
  */
 export interface IAppState {
 
@@ -30,6 +31,12 @@ export interface IAppState {
 
   /**
    * @description
+   * How long the browser keeps what the editor stores in it, the projects among it
+   */
+  persistence: TPersistence;
+
+  /**
+   * @description
    * Say whether the browser keeps the editor itself
    *
    * @param status - Whether it does
@@ -49,4 +56,12 @@ export interface IAppState {
    * @param installable - Whether it does
    */
   offer: (installable: boolean) => void;
+
+  /**
+   * @description
+   * Take note of how long the browser keeps what the editor stores
+   *
+   * @param persistence - How long it does
+   */
+  persist: (persistence: TPersistence) => void;
 }

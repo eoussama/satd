@@ -105,3 +105,15 @@ export const PENDING_STORAGE_PREFIX = "satd.pending.";
  * The key the notices the user sent away are kept under in the browser's local storage, so that each is shown once
  */
 export const NOTICES_STORAGE_KEY = "satd.notices";
+
+/**
+ * @description
+ * The key it is kept under when the browser was last asked to keep the storage for good
+ */
+export const PERSISTENCE_STORAGE_KEY = "satd.persistence";
+
+/**
+ * @description
+ * How long a browser that did not agree to keep the storage for good is not asked again, in milliseconds
+ */
+export const PERSISTENCE_PAUSE = 7 * 24 * 60 * 60 * 1000;

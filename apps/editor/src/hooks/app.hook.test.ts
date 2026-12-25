@@ -56,10 +56,12 @@ describe("useApp", () => {
     unmount();
   });
 
-  it("should ask the browser to keep what the editor stores for good once it keeps a project", async () => {
+  it("should ask the browser to keep what the editor stores for good as the user goes on with a project of an earlier visit", async () => {
     const persist = vi.fn(async () => true);
 
     vi.stubGlobal("navigator", { serviceWorker: container, storage: { persisted: async () => false, persist } });
+
+    useProjectStore.getState().list([{ id: "one", name: "Speedometer", count: 1, updatedAt: 500 }]);
 
     const { unmount } = renderHook(() => useApp());
 

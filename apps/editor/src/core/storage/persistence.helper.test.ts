@@ -2,8 +2,12 @@ import type { IProjectSummary } from "../types/storage.type.ts";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useAppStore } from "../../state/app.state.ts";
+import { useGameStore } from "../../state/game.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
-import { watchPersistence } from "./persistence.helper.ts";
+import { PERSISTENCE_PAUSE, PERSISTENCE_STORAGE_KEY } from "../consts/storage.const.ts";
+import { EPersistence } from "../enums/persistence.enum.ts";
+import { askPersistence, readPersistence, watchPersistence } from "./persistence.helper.ts";
 
 
 
@@ -25,7 +29,11 @@ async function settle(): Promise<void> {
 describe("keeping what the editor stores for good", () => {
   beforeEach(() => {
     persisted = vi.fn(async () => false);
-    persist = vi.fn(async () => true);
+    persist = vi.fn(async () => {
+      persisted.mockResolvedValue(true);
+
+      return true;
+    });
     vi.stubGlobal("navigator", { storage: { persisted, persist } });
   });
 
@@ -33,23 +41,49 @@ describe("keeping what the editor stores for good", () => {
     vi.unstubAllGlobals();
   });
 
-  it("should ask nothing of the browser while it keeps no project", async () => {
+  it("should say how long the browser keeps it, without asking anything", async () => {
+    expect(await readPersistence()).toBe(EPersistence.LOOSE);
+
+    persisted.mockResolvedValue(true);
+
+    expect(await readPersistence()).toBe(EPersistence.KEPT);
+    expect(useAppStore.getState().persistence).toBe(EPersistence.KEPT);
+
+    vi.stubGlobal("navigator", {});
+
+    expect(await readPersistence()).toBe(EPersistence.UNKNOWN);
+    expect(persist).not.toHaveBeenCalled();
+  });
+
+  it("should tell whether the browser agreed", async () => {
+    expect(await askPersistence()).toBe(true);
+
+    persisted.mockResolvedValue(false);
+    persist.mockResolvedValue(false);
+
+    expect(await askPersistence()).toBe(false);
+    expect(useAppStore.getState().persistence).toBe(EPersistence.LOOSE);
+  });
+
+  it("should not be asked on a first visit, as the first project is kept", async () => {
     const stop = watchPersistence();
 
-    useProjectStore.getState().report(useProjectStore.getState().status, null);
-    useProjectStore.getState().open("two");
+    useProjectStore.getState().keep(SUMMARY, null);
     await settle();
 
-    expect(persisted).not.toHaveBeenCalled();
     expect(persist).not.toHaveBeenCalled();
 
     stop();
   });
 
-  it("should ask the browser as it comes to keep its first project, once", async () => {
+  it("should be asked once, as the user goes on with the work of an earlier visit", async () => {
+    useProjectStore.getState().list([SUMMARY]);
+
     const stop = watchPersistence();
 
-    useProjectStore.getState().keep(SUMMARY, null);
+    await settle();
+    expect(persist).not.toHaveBeenCalled();
+
     useProjectStore.getState().keep({ ...SUMMARY, updatedAt: 2000 }, null);
     useProjectStore.getState().keep({ ...SUMMARY, id: "two" }, null);
     await settle();
@@ -59,11 +93,11 @@ describe("keeping what the editor stores for good", () => {
     stop();
   });
 
-  it("should ask the browser as the editor opens when it keeps a project already", async () => {
-    useProjectStore.getState().list([SUMMARY]);
-
+  it("should be asked on a first visit too once the user gave the editor their game files", async () => {
     const stop = watchPersistence();
 
+    useGameStore.setState({ game: {} as never });
+    useProjectStore.getState().keep(SUMMARY, null);
     await settle();
 
     expect(persist).toHaveBeenCalledTimes(1);
@@ -71,37 +105,55 @@ describe("keeping what the editor stores for good", () => {
     stop();
   });
 
-  it("should ask nothing of a browser that keeps the editor's storage for good already", async () => {
+  it("should not be asked for some days after the browser did not agree, unless the editor is installed", async () => {
+    localStorage.setItem(PERSISTENCE_STORAGE_KEY, String(Date.now() - PERSISTENCE_PAUSE + 60_000));
+    useProjectStore.getState().list([SUMMARY]);
+
+    const stop = watchPersistence();
+
+    useProjectStore.getState().keep({ ...SUMMARY, updatedAt: 2000 }, null);
+    await settle();
+    expect(persist).not.toHaveBeenCalled();
+
+    window.dispatchEvent(new Event("appinstalled"));
+    await settle();
+    expect(persist).toHaveBeenCalledTimes(1);
+
+    stop();
+  });
+
+  it("should not be asked of a browser that keeps the storage already", async () => {
     persisted.mockResolvedValue(true);
     useProjectStore.getState().list([SUMMARY]);
 
     const stop = watchPersistence();
 
+    useProjectStore.getState().keep({ ...SUMMARY, updatedAt: 2000 }, null);
     await settle();
 
-    expect(persisted).toHaveBeenCalledTimes(1);
     expect(persist).not.toHaveBeenCalled();
 
     stop();
   });
 
-  it("should change nothing in a browser that cannot be asked, or that fails to answer", async () => {
+  it("should change nothing in a browser that cannot be asked", async () => {
     vi.stubGlobal("navigator", {});
     useProjectStore.getState().list([SUMMARY]);
 
-    expect(() => watchPersistence()()).not.toThrow();
+    const stop = watchPersistence();
 
-    persisted.mockRejectedValue(new Error("The operation is insecure."));
-    vi.stubGlobal("navigator", { storage: { persisted, persist } });
-    watchPersistence()();
+    useProjectStore.getState().keep({ ...SUMMARY, updatedAt: 2000 }, null);
     await settle();
 
-    expect(persist).not.toHaveBeenCalled();
+    expect(useAppStore.getState().persistence).toBe(EPersistence.UNKNOWN);
+
+    stop();
   });
 
-  it("should ask nothing once it is no longer watched", async () => {
+  it("should not be asked once it is no longer watched", async () => {
+    useProjectStore.getState().list([SUMMARY]);
     watchPersistence()();
-    useProjectStore.getState().keep(SUMMARY, null);
+    useProjectStore.getState().keep({ ...SUMMARY, updatedAt: 2000 }, null);
     await settle();
 
     expect(persist).not.toHaveBeenCalled();

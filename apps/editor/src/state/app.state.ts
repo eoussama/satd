@@ -1,8 +1,10 @@
 import type { TOfflineStatus } from "../core/enums/offline-status.enum.ts";
+import type { TPersistence } from "../core/enums/persistence.enum.ts";
 import type { IAppState } from "../core/types/state/app-state.type.ts";
 
 import { create } from "zustand";
 import { EOfflineStatus } from "../core/enums/offline-status.enum.ts";
+import { EPersistence } from "../core/enums/persistence.enum.ts";
 
 
 
@@ -31,6 +33,12 @@ export const useAppStore = create<IAppState>((set, get) => ({
    * Whether the browser offers to install the editor
    */
   installable: false,
+
+  /**
+   * @description
+   * How long the browser keeps what the editor stores in it
+   */
+  persistence: EPersistence.UNKNOWN,
 
   /**
    * @description
@@ -63,6 +71,18 @@ export const useAppStore = create<IAppState>((set, get) => ({
   offer(installable: boolean): void {
     if (installable !== get().installable) {
       set({ installable });
+    }
+  },
+
+  /**
+   * @description
+   * Take note of how long the browser keeps what the editor stores
+   *
+   * @param persistence - How long it does
+   */
+  persist(persistence: TPersistence): void {
+    if (persistence !== get().persistence) {
+      set({ persistence });
     }
   },
 }));
