@@ -1,4 +1,9 @@
-import type { IPixelSpan, ISurface, TRasterErrorCode } from "../src/index.ts";
+import type {
+  IPixelSpan,
+  ISurface,
+  TRasterErrorCode,
+  TTextureAddress,
+} from "../src/index.ts";
 
 import { describe, expect, it } from "vitest";
 
@@ -19,12 +24,17 @@ describe("the raster", () => {
     expect(Object.keys(raster).sort()).toEqual([
       "BYTES_PER_PIXEL",
       "ERasterErrorCode",
+      "ETextureAddress",
       "MAX_SURFACE_SIZE",
       "PIXEL_CENTER",
       "RasterError",
+      "TEXEL_CENTER",
+      "addressTexel",
       "checkSurface",
       "createSurface",
+      "filterTexels",
       "getPixelSpan",
+      "getTexelPosition",
     ]);
   });
 
@@ -32,5 +42,6 @@ describe("the raster", () => {
     expectType<IPixelSpan>();
     expectType<ISurface>();
     expectType<TRasterErrorCode>();
+    expectType<TTextureAddress>();
   });
 });

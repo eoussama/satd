@@ -8,3 +8,12 @@
  * See "Half a pixel" in docs/rendering/sampling.md.
  */
 export const PIXEL_CENTER = 0;
+
+/**
+ * @description
+ * Where the center of a texel lies, counted in texels from the edge the texel starts at.
+ * A texture coordinate of 0 is the edge of the first texel, not its center. With the centers of pixels
+ * at whole coordinates, that is what makes a texture drawn at its own size come out half a texel off.
+ * See "Half a pixel" in docs/rendering/sampling.md.
+ */
+export const TEXEL_CENTER = 0.5;
