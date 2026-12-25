@@ -18,7 +18,7 @@ const FAILURES: Readonly<Record<TStorageFailure, string>> = {
   [EStorageFailure.UNAVAILABLE]: "Not saved: this browser keeps nothing",
   [EStorageFailure.FULL]: "Not saved: the storage of this browser is full",
   [EStorageFailure.UNREADABLE]: "Not saved: the storage of this browser failed",
-  [EStorageFailure.ELSEWHERE]: "Not saved: this browser keeps a later version of this project",
+  [EStorageFailure.ELSEWHERE]: "Not saved: this browser keeps a later version",
   [EStorageFailure.FAILED]: "Not saved: the storage of this browser failed",
 };
 

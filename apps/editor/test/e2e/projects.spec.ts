@@ -157,7 +157,7 @@ test.describe("the projects", () => {
     await page.mouse.move(640, 400);
     await page.mouse.wheel(60, 40);
 
-    await expect(saveStatus(page)).toHaveText("Not saved: this browser keeps a later version of this project");
+    await expect(saveStatus(page)).toHaveText("Not saved: this browser keeps a later version");
     await expect(page.getByRole("status")).toHaveText(/^1 TextDraw/);
 
     await page.reload();

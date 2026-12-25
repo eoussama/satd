@@ -48,7 +48,7 @@ describe("what the status bar says of the saving", () => {
   it("should say that the browser keeps a later version of the project, and that reloading opens it", () => {
     const report = describeSaving(ESaveStatus.FAILED, EStorageFailure.ELSEWHERE, null, false);
 
-    expect(report).toMatchObject({ tone: ESaveTone.FAILED, text: "Not saved: this browser keeps a later version of this project", actionable: true });
+    expect(report).toMatchObject({ tone: ESaveTone.FAILED, text: "Not saved: this browser keeps a later version", actionable: true });
     expect(report.hint).toContain("Reload to open it as it is kept.");
     expect(describeSaving(ESaveStatus.FAILED, EStorageFailure.FULL, null, false).hint).toBe("Your work is only in this window. Save it to a file to keep it.");
   });
