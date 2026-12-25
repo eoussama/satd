@@ -95,6 +95,25 @@ async function readVersion(page: Page): Promise<string | null> {
 
 /**
  * @description
+ * Watch how the workers of the site stand, from a page that need not be the editor: a page of the editor would keep
+ * the browser from handing over to a new version
+ *
+ * @param page - The page to watch from
+ * @returns A promise that settles with how each worker stands, by its id, which is kept up to date
+ */
+async function watchWorkers(page: Page): Promise<ReadonlyMap<string, string>> {
+  const session = await page.context().newCDPSession(page);
+  const workers = new Map<string, string>();
+
+  session.on("ServiceWorker.workerVersionUpdated", ({ versions }) => versions.forEach(({ versionId, status }) => workers.set(versionId, status)));
+  await session.send("ServiceWorker.enable");
+  await expect.poll(() => workers.size).toBeGreaterThan(0);
+
+  return workers;
+}
+
+/**
+ * @description
  * List the caches the browser keeps for the address of the site
  *
  * @param page - The page the editor is on
@@ -331,19 +350,18 @@ test.describe("the editor as an app", () => {
     await reload(page);
     await expect(toast(page, "A new version of SATD is ready")).toBeVisible();
 
+    // The browser takes a moment to hand over once no window is left, and a window that opens before it has is of the old version.
+    // So an empty one waits for it, and the editor is opened there after that.
     const next = await context.newPage();
+    const workers = await watchWorkers(next);
+
+    expect([...workers.values()].toSorted()).toEqual(["activated", "installed"]);
 
     await page.close();
+    await expect.poll(() => [...workers.values()].toSorted()).toEqual(["activated", "redundant"]);
+    await open(next);
 
-    // The browser takes a moment to hand over once no window is left. One that opens before it has is of the old version,
-    // and is a window of the editor again, so it leaves for an empty page before the editor is opened anew.
-    await expect.poll(async () => {
-      await next.goto("about:blank");
-      await next.goto(site.url);
-
-      return readVersion(next);
-    }).toBe("second");
-
+    expect(await readVersion(next)).toBe("second");
     await expect(next.getByRole("status")).toHaveText("1 TextDraw");
     await expect.poll(async () => readCaches(next)).toHaveLength(1);
     await expect(toast(next, "A new version of SATD is ready")).toHaveCount(0);
