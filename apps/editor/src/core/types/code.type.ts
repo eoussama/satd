@@ -154,3 +154,34 @@ export interface ICodeMark {
    */
   readonly title: string;
 }
+
+/**
+ * @description
+ * What tells a field of code from others
+ */
+export interface ICodeFieldOptions {
+
+  /**
+   * @description
+   * What the code is called, for whoever does not see it
+   */
+  readonly label: string;
+
+  /**
+   * @description
+   * What the field says while it holds nothing, which is nothing unless given
+   */
+  readonly hint?: string;
+
+  /**
+   * @description
+   * Whether a dialog that holds the field gives it the focus as it opens
+   */
+  readonly isFirst?: boolean;
+
+  /**
+   * @description
+   * Whether what is typed in it is in the history of the document, so that undo and redo are the editor's in it
+   */
+  readonly isSettled?: boolean;
+}

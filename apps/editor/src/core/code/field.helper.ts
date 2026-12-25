@@ -1,0 +1,165 @@
+import type { Extension } from "@codemirror/state";
+import type { KeyBinding } from "@codemirror/view";
+
+import type { ICodeFieldOptions } from "../types/code.type.ts";
+
+import { closeBrackets, closeBracketsKeymap } from "@codemirror/autocomplete";
+import {
+  addCursorAbove,
+  addCursorBelow,
+  copyLineDown,
+  copyLineUp,
+  cursorMatchingBracket,
+  deleteLine,
+  indentLess,
+  indentMore,
+  insertBlankLine,
+  moveLineDown,
+  moveLineUp,
+  selectLine,
+  standardKeymap,
+  toggleBlockComment,
+  toggleComment,
+} from "@codemirror/commands";
+import { bracketMatching } from "@codemirror/language";
+import { highlightSelectionMatches, search, searchKeymap } from "@codemirror/search";
+import { EditorState } from "@codemirror/state";
+import { drawSelection, EditorView, highlightActiveLineGutter, keymap, lineNumbers, placeholder, rectangularSelection } from "@codemirror/view";
+import { CODE_LINE_HEIGHT, CODE_PADDING } from "../consts/code.const.ts";
+
+
+
+/*
+ * The one editor of code there is, for whatever code it is given: Pawn that is imported, and the text of a document.
+ * What it looks like is taken from the tokens of styles/main.css. What it knows of the code is for whoever makes one.
+ */
+
+/**
+ * @description
+ * A tint of the color of the brand, over whatever is under it
+ *
+ * @param share - How much of the color there is, in percent
+ * @returns The color, as CSS
+ */
+function tint(share: number): string {
+  return `color-mix(in srgb, var(--primary) ${share}%, transparent)`;
+}
+
+/**
+ * @description
+ * What a field of code looks like
+ */
+const LOOK: Extension = EditorView.theme({
+  "&.cm-editor": { height: "100%", backgroundColor: "var(--stage)", color: "var(--foreground)", fontSize: "12px" },
+  "&.cm-focused": { outline: "none" },
+  ".cm-scroller": { fontFamily: "var(--font-mono)", lineHeight: `${CODE_LINE_HEIGHT}px`, overscrollBehavior: "contain" },
+  ".cm-content": { padding: `${CODE_PADDING}px 0`, caretColor: "var(--foreground)", cursor: "text", userSelect: "text" },
+  ".cm-line": { padding: "0 16px 0 6px" },
+  ".cm-placeholder": { color: "var(--muted-foreground)" },
+  ".cm-cursor, .cm-dropCursor": { borderLeftColor: "var(--foreground)" },
+  ".cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground": { backgroundColor: tint(40) },
+  ".cm-selectionMatch": { backgroundColor: tint(22) },
+  "&.cm-focused .cm-matchingBracket": { backgroundColor: "var(--accent)", outline: "1px solid var(--input)" },
+  "&.cm-focused .cm-nonmatchingBracket": { backgroundColor: "transparent" },
+
+  ".cm-gutters": { backgroundColor: "var(--stage)", color: "color-mix(in srgb, var(--muted-foreground) 70%, transparent)", border: "none" },
+  ".cm-lineNumbers .cm-gutterElement": { minWidth: "32px", padding: "0 4px 0 8px", fontVariantNumeric: "tabular-nums" },
+  ".cm-activeLineGutter": { backgroundColor: "transparent", color: "var(--foreground)" },
+
+  ".cm-tooltip": { zIndex: "60", overflow: "hidden", backgroundColor: "var(--popover)", color: "var(--popover-foreground)", border: "1px solid var(--input)", borderRadius: "var(--radius)", boxShadow: "0 8px 24px rgb(0 0 0 / 45%), 0 1px 2px rgb(0 0 0 / 30%)" },
+  ".cm-tooltip.cm-tooltip-autocomplete > ul": { maxHeight: "15em", padding: "4px", fontFamily: "var(--font-mono)", fontSize: "12px" },
+  ".cm-tooltip.cm-tooltip-autocomplete > ul > li": { display: "flex", alignItems: "center", gap: "8px", minHeight: "24px", padding: "0 8px", borderRadius: "calc(var(--radius) - 2px)", lineHeight: "24px" },
+  ".cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]": { backgroundColor: "var(--accent)", color: "var(--accent-foreground)" },
+  ".cm-completionMatchedText": { textDecoration: "none", color: "color-mix(in srgb, var(--primary) 60%, white)", fontWeight: "600" },
+  ".cm-completionDetail": { marginLeft: "auto", paddingLeft: "12px", color: "var(--muted-foreground)", fontStyle: "normal" },
+  ".cm-tooltip.cm-completionInfo": { width: "max-content", maxWidth: "260px", padding: "6px 10px", fontFamily: "var(--font-sans)", fontSize: "12px", lineHeight: "16px" },
+
+  ".cm-panels": { backgroundColor: "var(--panel)", color: "var(--foreground)" },
+  ".cm-panels.cm-panels-top": { borderBottom: "1px solid var(--border)" },
+  ".cm-searchMatch": { backgroundColor: "color-mix(in srgb, var(--warning) 25%, transparent)" },
+  ".cm-searchMatch.cm-searchMatch-selected": { backgroundColor: "color-mix(in srgb, var(--warning) 50%, transparent)" },
+  ".cm-panel.cm-search": { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px", padding: "6px 28px 6px 8px", fontFamily: "var(--font-sans)" },
+  ".cm-panel.cm-search br": { flexBasis: "100%", width: "0", height: "0", content: "''" },
+  ".cm-panel.cm-search .cm-textfield": { flex: "1 1 120px", minWidth: "0", height: "24px", margin: "0", padding: "0 8px", backgroundColor: "transparent", color: "inherit", border: "1px solid var(--input)", borderRadius: "calc(var(--radius) - 2px)", fontSize: "12px", outline: "none" },
+  ".cm-panel.cm-search .cm-textfield:focus-visible": { borderColor: "var(--ring)" },
+  ".cm-panel.cm-search .cm-button": { height: "24px", margin: "0", padding: "0 8px", backgroundColor: "var(--secondary)", backgroundImage: "none", color: "inherit", border: "none", borderRadius: "calc(var(--radius) - 2px)", fontSize: "12px" },
+  ".cm-panel.cm-search .cm-button:hover": { backgroundColor: "var(--accent)" },
+  ".cm-panel.cm-search .cm-button:focus-visible, .cm-panel.cm-search [name=close]:focus-visible": { outline: "2px solid var(--ring)" },
+  ".cm-panel.cm-search label": { display: "inline-flex", alignItems: "center", gap: "4px", margin: "0 4px 0 0", color: "var(--muted-foreground)", fontSize: "12px" },
+  ".cm-panel.cm-search [type=checkbox]": { margin: "0", accentColor: "var(--primary)" },
+  ".cm-panel.cm-search [name=close]": { top: "8px", right: "8px", width: "20px", height: "20px", margin: "0", color: "var(--muted-foreground)", borderRadius: "calc(var(--radius) - 2px)", fontSize: "16px", lineHeight: "18px" },
+  ".cm-panel.cm-search [name=close]:hover": { backgroundColor: "var(--accent)", color: "var(--foreground)" },
+}, { dark: true });
+
+/**
+ * @description
+ * What the search says, in the voice of the editor
+ */
+const PHRASES = {
+  "next": "Next",
+  "previous": "Previous",
+  "all": "All",
+  "match case": "Match case",
+  "regexp": "Pattern",
+  "by word": "Whole word",
+  "replace": "Replace",
+  "replace all": "Replace all",
+  "close": "Close the search",
+};
+
+/**
+ * @description
+ * The keys an editor of code has beyond those of any field. What the editor around it has a shortcut for is not among them.
+ */
+const KEYS: ReadonlyArray<KeyBinding> = [
+  { key: "Alt-ArrowUp", run: moveLineUp, shift: copyLineUp },
+  { key: "Alt-ArrowDown", run: moveLineDown, shift: copyLineDown },
+  { key: "Mod-Alt-ArrowUp", run: addCursorAbove },
+  { key: "Mod-Alt-ArrowDown", run: addCursorBelow },
+  { key: "Mod-Enter", run: insertBlankLine },
+  { key: "Mod-l", run: selectLine, preventDefault: true },
+  { key: "Mod-[", run: indentLess, preventDefault: true },
+  { key: "Mod-]", run: indentMore, preventDefault: true },
+  { key: "Shift-Mod-k", run: deleteLine },
+  { key: "Shift-Mod-\\", run: cursorMatchingBracket },
+  { key: "Mod-/", run: toggleComment },
+  { key: "Alt-A", run: toggleBlockComment },
+];
+
+/**
+ * @description
+ * Make what every field of code has: its look, the numbers of its lines, brackets that close and match, more than one caret,
+ * a search, and the keys of an editor of code. The Tab key is left to whoever makes the field, and Escape and Tab always leave it.
+ *
+ * @param options - What tells the field from others
+ * @returns What to make the field with
+ */
+export function createCodeField(options: ICodeFieldOptions): Extension {
+  const { hint, isFirst, isSettled, label } = options;
+
+  return [
+    LOOK,
+    lineNumbers(),
+    highlightActiveLineGutter(),
+    drawSelection(),
+    rectangularSelection(),
+    EditorState.allowMultipleSelections.of(true),
+    bracketMatching(),
+    closeBrackets(),
+    highlightSelectionMatches({ minSelectionLength: 2 }),
+    search({ top: true }),
+    EditorState.phrases.of(PHRASES),
+    hint === undefined ? [] : placeholder(hint),
+    keymap.of([...KEYS, ...closeBracketsKeymap, ...searchKeymap, ...standardKeymap]),
+    EditorView.contentAttributes.of({
+      "aria-label": label,
+      "spellcheck": "false",
+      "autocorrect": "off",
+      "autocapitalize": "off",
+      ...isFirst && { "data-first-focus": "" },
+      ...isSettled && { "data-settled": "" },
+    }),
+    // A file that is dropped on the field is dropped on the window, which knows what to do with it. Here its bytes would be typed.
+    EditorView.domEventHandlers({ drop: event => (event.dataTransfer?.files.length ?? 0) > 0 }),
+  ];
+}
