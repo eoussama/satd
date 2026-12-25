@@ -470,4 +470,17 @@ describe("the shortcuts", () => {
     expect(runKeyPress(moved, other, EPlatform.OTHER)?.id).toBe(ECommand.PASTE);
     expect(moved.defaultPrevented).toBe(true);
   });
+
+  it("should keep the browser from pasting with a shortcut the user took from the command, but in a field", () => {
+    const keymap = createKeymap(COMMAND_DEFAULTS, { [ECommand.PASTE]: [shortcut({ key: "f8" })] });
+    const paste = { key: "v", code: "KeyV", ctrlKey: true };
+    const onCanvas = press(paste);
+    const inField = press(paste, mount("<input>"));
+
+    expect(runKeyPress(onCanvas, keymap, EPlatform.OTHER)).toBeNull();
+    expect(onCanvas.defaultPrevented).toBe(true);
+
+    expect(runKeyPress(inField, keymap, EPlatform.OTHER)).toBeNull();
+    expect(inField.defaultPrevented).toBe(false);
+  });
 });

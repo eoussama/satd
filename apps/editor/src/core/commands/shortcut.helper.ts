@@ -6,7 +6,7 @@ import type { ICommand } from "../types/command.type.ts";
 import { ENamedKey, readShortcut, resolveCommand, serializeShortcut } from "@satd/keymap";
 import { ECommand } from "../enums/command.enum.ts";
 import { isKeyboardWorked, isPressable } from "../utils/keyboard.ts";
-import { findCommand } from "./command.helper.ts";
+import { findCommand, isNativeShortcut } from "./command.helper.ts";
 
 
 
@@ -161,6 +161,7 @@ export function isPress(shortcut: IShortcut, target: TNullable<EventTarget>, com
  * - Enter and the space bar press the control the Tab key brought the focus to, whatever command has them.
  * - A press a field needs for itself is left to what takes keys whatever command has it, so a letter is always typed.
  * - A press the browser does the same with by itself is left to it, and nothing runs here: the browser tells of it otherwise.
+ *   Once the user took that shortcut from the command it does nothing, and not what the browser would go on doing.
  * - Any other press that stands for a command is kept from the browser, whether the command then runs or not,
  *   so mod+d never opens the browser's bookmarks.
  * - A key that is held runs only a command that repeats, and a command that is not available does not run.
@@ -181,6 +182,10 @@ export function runKeyPress(event: KeyboardEvent, keymap: TKeymap, platform: TPl
   const command = shortcut === null ? null : findCommand(resolveCommand(keymap, shortcut) ?? "");
 
   if (shortcut === null || command === null) {
+    if (shortcut !== null && isNativeShortcut(serializeShortcut(shortcut)) && !takesKeys(event.target)) {
+      event.preventDefault();
+    }
+
     return null;
   }
 

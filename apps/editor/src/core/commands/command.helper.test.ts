@@ -4,7 +4,7 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { COMMANDS } from "../consts/commands.const.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
-import { findCommand, runCommand } from "./command.helper.ts";
+import { findCommand, isNativeShortcut, runCommand } from "./command.helper.ts";
 
 
 
@@ -37,6 +37,11 @@ describe("the commands", () => {
     it("should find nothing under an id the editor does not have", () => {
       expect(findCommand("edit.nothing")).toBeNull();
       expect(findCommand("")).toBeNull();
+    });
+
+    it("should tell a shortcut the browser does what a command does with from any other", () => {
+      expect(isNativeShortcut("mod+v")).toBe(true);
+      expect(isNativeShortcut("mod+d")).toBe(false);
     });
   });
 

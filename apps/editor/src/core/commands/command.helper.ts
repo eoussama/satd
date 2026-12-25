@@ -19,6 +19,17 @@ export function findCommand(id: string): TNullable<ICommand> {
 
 /**
  * @description
+ * Check if a shortcut is one the browser does the same with by itself as a command of the editor does, such as its paste
+ *
+ * @param shortcut - The shortcut, as it is written
+ * @returns True if the browser would do what a command does, whatever shortcut the command has now, false otherwise
+ */
+export function isNativeShortcut(shortcut: string): boolean {
+  return COMMANDS.some(command => command.native === shortcut);
+}
+
+/**
+ * @description
  * Run a command of the editor, if it can run now.
  * This is what a button, a menu item and a shortcut all do, so none of them runs what the others would not.
  *
