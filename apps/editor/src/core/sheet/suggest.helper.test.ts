@@ -1,0 +1,115 @@
+import type { ISheetSuggestion } from "../types/sheet.type.ts";
+
+import { describe, expect, it } from "vitest";
+
+import { readSheet } from "./reading.helper.ts";
+import { suggest } from "./suggest.helper.ts";
+
+
+
+const KNOWLEDGE = { sprites: ["LD_BEAT:chit", "hud:fist"], models: [{ id: 411, name: "Infernus" }] };
+
+/**
+ * @description
+ * Tell what a text can go on with where a bar stands in it
+ *
+ * @param text - The text, with a bar for the caret
+ * @param isAsked - Whether the user asked for it, which only typing is unless given
+ * @returns What it can go on with, or null, and what is typed of it already
+ */
+function ask(text: string, isAsked: boolean = false): { options: ReadonlyArray<ISheetSuggestion>; labels: ReadonlyArray<string>; typed: string } | null {
+  const offset = text.indexOf("|");
+  const source = text.replace("|", "");
+  const found = suggest(readSheet(source), source, offset, isAsked, KNOWLEDGE);
+
+  return found === null ? null : { options: found.options, labels: found.options.map(option => option.label), typed: source.slice(found.from, offset) };
+}
+
+describe("what the text can go on with", () => {
+  describe("in a rule", () => {
+    it("should be the properties it does not have yet, each with its colon and the caret where the value goes", () => {
+      const found = ask("a {\n  shadow: 1;\n  col|\n}");
+
+      expect(found?.typed).toBe("col");
+      expect(found?.labels).toContain("color");
+      expect(found?.labels).not.toContain("shadow");
+      expect(found?.labels).not.toContain("origin");
+      expect(found?.options.find(option => option.label === "color")).toMatchObject({ insert: "color: ;", back: 1, detail: "#RRGGBBAA or a name" });
+      expect(found?.options.find(option => option.label === "text")).toMatchObject({ insert: "text: \"\";", back: 2 });
+    });
+
+    it("should leave the value there is when a property is typed over", () => {
+      expect(ask("a { col|: red; }")?.options.find(option => option.label === "color")?.insert).toBeUndefined();
+    });
+
+    it("should be the same in the middle of a line", () => {
+      expect(ask("a { shadow: 1; out| }")?.labels).toContain("outline");
+    });
+  });
+
+  describe("in a group and outside of every block", () => {
+    it("should be what a group can have, and another group", () => {
+      const { labels = [] } = ask("@group {\n  o|\n  a { }\n}") ?? {};
+
+      expect(labels).toContain("origin");
+      expect(labels).toContain("@group");
+      expect(labels).not.toContain("position");
+      expect(ask("@group { origin: 1 1;\n  @|\n}")?.labels).not.toContain("origin");
+    });
+
+    it("should be a group and the name of the document", () => {
+      expect(ask("@|")?.labels).toEqual(["@group", "@name"]);
+    });
+  });
+
+  describe("after a colon", () => {
+    it("should be the words the property takes, as soon as the blank after the colon is typed", () => {
+      expect(ask("a { alignment: | }")?.labels).toEqual(["left", "center", "right"]);
+      expect(ask("a { use-box: t| }")).toMatchObject({ labels: ["true", "false"], typed: "t" });
+      expect(ask("a { scope: | }")?.labels).toEqual(["global", "player"]);
+      expect(ask("a { font: | }")?.options[3]).toEqual({ label: "3", detail: "Pricedown" });
+    });
+
+    it("should be the named values that hold what it takes, and then the names of colors", () => {
+      const found = ask("$gold: #F2C14E; $row: 18; $side: left; $bad: ;\na { color: | }");
+
+      expect(found?.options.slice(0, 2)).toEqual([{ label: "$gold", detail: "#F2C14EFF", color: 0xF2C14EFF }, { label: "aliceblue", color: 0xF0F8FFFF }]);
+      expect(ask("$gold: gold; $row: 18;\na { shadow: $| }")).toMatchObject({ labels: ["$row"], typed: "$" });
+      expect(ask("$side: left;\na { alignment: | }")?.labels).toContain("$side");
+    });
+
+    it("should be the models by their names, which are written as their numbers", () => {
+      expect(ask("a { preview-model: Inf| }")?.options).toEqual([{ label: "Infernus", insert: "411", detail: "411" }]);
+    });
+
+    it("should be the colors of vehicles by their numbers when they are asked for, for each of the two", () => {
+      expect(ask("a { preview-vehicle-colors: | }")?.options[1]?.color).toBeDefined();
+      expect(ask("a { preview-vehicle-colors: 3 | }")).not.toBeNull();
+      expect(ask("a { preview-vehicle-colors: 3 1 | }")).toBeNull();
+    });
+
+    it("should be the textures of the game in the text of a sprite, and nothing in any other text", () => {
+      expect(ask("a { font: 4; text: \"LD_|\"; }")).toMatchObject({ labels: ["LD_BEAT:chit", "hud:fist"], typed: "LD_" });
+      expect(ask("a { font: 4; text: \"|\"; }")?.typed).toBe("");
+      expect(ask("a { text: \"LD_|\"; }")).toBeNull();
+    });
+
+    it("should be colors and other names for a named value, once something of it is typed", () => {
+      expect(ask("$a: 1;\n$b: g|")?.labels).toContain("gold");
+      expect(ask("$a: 1;\n$b: $|")?.labels).toContain("$a");
+      expect(ask("$b: $|")?.labels).not.toContain("$b");
+      expect(ask("$b: |")).toBeNull();
+    });
+  });
+
+  it("should be nothing where numbers and digits are typed, in a comment, and on an empty line unless it is asked for", () => {
+    expect(ask("a { position: 3| }", true)).toBeNull();
+    expect(ask("a { color: #F| }", true)).toBeNull();
+    expect(ask("a { // col|\n}", true)).toBeNull();
+    expect(ask("a {\n  |\n}")).toBeNull();
+    expect(ask("a {\n  |\n}", true)?.labels).toContain("position");
+    expect(ask("|", true)?.labels).toEqual(["@group", "@name"]);
+    expect(ask("a { colour: | }", true)).toBeNull();
+    expect(ask("a { color red| }", true)).toBeNull();
+  });
+});
