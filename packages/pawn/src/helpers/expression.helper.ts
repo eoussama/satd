@@ -5,7 +5,7 @@ import type { IPawnNumber, IPawnString, IPawnToken, TPawnConstants, TPawnResult 
 import { isDefined } from "@eoussama/core";
 
 import { PAWN_CONSTANTS } from "../consts/index.ts";
-import { EPawnValue, ETokenKind } from "../enums/index.ts";
+import { EPawnTokenKind, EPawnValue } from "../enums/index.ts";
 import { cellToFloat, floatToCell, parseCellLiteral } from "./cell.helper.ts";
 import { parseFloatLiteral } from "./float.helper.ts";
 import { parseCharacter, parseString } from "./string.helper.ts";
@@ -279,7 +279,7 @@ function expandMacros(tokens: ReadonlyArray<IPawnToken>, constants: TPawnConstan
   let isStringized = false;
 
   for (const token of tokens) {
-    const macro = token.kind === ETokenKind.IDENTIFIER && !isStringized ? constants.get(token.text) : undefined;
+    const macro = token.kind === EPawnTokenKind.IDENTIFIER && !isStringized ? constants.get(token.text) : undefined;
     const isOpen = open.includes(token.text) || open.length >= MAX_DEPTH;
     const pieces = macro?.isMacro === true ? (isOpen ? null : expandMacros(macro.tokens, constants, [...open, token.text])) : [token];
 
@@ -288,7 +288,7 @@ function expandMacros(tokens: ReadonlyArray<IPawnToken>, constants: TPawnConstan
     }
 
     expanded.push(...pieces);
-    isStringized = token.kind !== ETokenKind.STRING && (isStringized || token.text === "#");
+    isStringized = token.kind !== EPawnTokenKind.STRING && (isStringized || token.text === "#");
   }
 
   return expanded;
@@ -329,7 +329,7 @@ function readStringized(reading: IReading): TNullable<Array<number>> {
   const start = reading.position;
   const isMacro = (token: IPawnToken): boolean => reading.constants.get(token.text)?.isMacro === true;
 
-  while (reading.position < reading.tokens.length && peek(reading) !== "#" && tokenAt(reading.tokens, reading.position).kind !== ETokenKind.STRING) {
+  while (reading.position < reading.tokens.length && peek(reading) !== "#" && tokenAt(reading.tokens, reading.position).kind !== EPawnTokenKind.STRING) {
     reading.position += 1;
   }
 
@@ -356,12 +356,12 @@ function readStrings(reading: IReading): TNullable<IPawnString> {
   while (reading.position < reading.tokens.length) {
     const token = tokenAt(reading.tokens, reading.position);
 
-    if (token.kind !== ETokenKind.STRING && token.text !== "#") {
+    if (token.kind !== EPawnTokenKind.STRING && token.text !== "#") {
       break;
     }
 
     reading.position += 1;
-    parts.push(token.kind === ETokenKind.STRING ? parseString(token.text) : readStringized(reading));
+    parts.push(token.kind === EPawnTokenKind.STRING ? parseString(token.text) : readStringized(reading));
   }
 
   return parts.length === 0 || parts.includes(null) ? null : { kind: EPawnValue.STRING, bytes: parts.filter(isDefined).flat() };
@@ -445,15 +445,15 @@ function readPrimary(reading: IReading): TNullable<TPawnResult> {
     return readGroup(reading);
   }
 
-  if (kind === ETokenKind.NUMBER) {
+  if (kind === EPawnTokenKind.NUMBER) {
     return readNumber(text);
   }
 
-  if (kind === ETokenKind.CHARACTER) {
+  if (kind === EPawnTokenKind.CHARACTER) {
     return readCharacter(text);
   }
 
-  return kind === ETokenKind.IDENTIFIER ? readName(reading, text) : null;
+  return kind === EPawnTokenKind.IDENTIFIER ? readName(reading, text) : null;
 }
 
 /**
@@ -465,7 +465,7 @@ function readPrimary(reading: IReading): TNullable<TPawnResult> {
  */
 function readUnary(reading: IReading): TNullable<TPawnResult> {
   const { kind, text } = tokenAt(reading.tokens, reading.position);
-  const isTag = kind === ETokenKind.IDENTIFIER && peek(reading, 1) === ":";
+  const isTag = kind === EPawnTokenKind.IDENTIFIER && peek(reading, 1) === ":";
 
   if (reading.depth >= MAX_DEPTH) {
     return null;

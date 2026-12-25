@@ -1,9 +1,9 @@
 import type { TNullable } from "@eoussama/core";
 
-import type { TPawnIssueCode, TTokenKind } from "../enums/index.ts";
+import type { TPawnIssueCode, TPawnTokenKind } from "../enums/index.ts";
 import type { IPawnLocatedIssue, IPawnToken, IPawnTokens } from "../types/index.ts";
 
-import { EPawnIssueCode, ETokenKind } from "../enums/index.ts";
+import { EPawnIssueCode, EPawnTokenKind } from "../enums/index.ts";
 import { createLocatedIssue } from "./issue.helper.ts";
 import { skipJoinedLine } from "./string.helper.ts";
 
@@ -19,7 +19,7 @@ const OPERATORS: ReadonlyArray<string> = [">>>=", "<<=", ">>=", ">>>", "...", "=
  * @description
  * A piece that was read: its kind, where it ends, and what is wrong with it if anything is
  */
-type TPiece = readonly [kind: TTokenKind, end: number, problem: TNullable<TPawnIssueCode>];
+type TPiece = readonly [kind: TPawnTokenKind, end: number, problem: TNullable<TPawnIssueCode>];
 
 /**
  * @description
@@ -111,24 +111,24 @@ function readPiece(source: string, start: number): TPiece {
   if (prefix !== undefined) {
     const [end, isClosed] = findQuoteEnd(source, start + prefix.length - 1, prefix.includes("\\"));
 
-    return [ETokenKind.STRING, end, isClosed ? null : EPawnIssueCode.UNTERMINATED_STRING];
+    return [EPawnTokenKind.STRING, end, isClosed ? null : EPawnIssueCode.UNTERMINATED_STRING];
   }
 
   if (character === "'") {
     const [end, isClosed] = findQuoteEnd(source, start, false);
 
-    return [ETokenKind.CHARACTER, end, isClosed ? null : EPawnIssueCode.UNTERMINATED_STRING];
+    return [EPawnTokenKind.CHARACTER, end, isClosed ? null : EPawnIssueCode.UNTERMINATED_STRING];
   }
 
   if (/\d/.test(character)) {
-    return [ETokenKind.NUMBER, findEnd(source, start, /0x[\da-f_]*|0b[01_]*|\d[\d_]*(?:\.\d[\d_]*(?:e-?\d+)?)?/iy), null];
+    return [EPawnTokenKind.NUMBER, findEnd(source, start, /0x[\da-f_]*|0b[01_]*|\d[\d_]*(?:\.\d[\d_]*(?:e-?\d+)?)?/iy), null];
   }
 
   if (/[a-z_@]/i.test(character)) {
-    return [ETokenKind.IDENTIFIER, findEnd(source, start, /[\w@]+/y), null];
+    return [EPawnTokenKind.IDENTIFIER, findEnd(source, start, /[\w@]+/y), null];
   }
 
-  return [ETokenKind.PUNCTUATOR, start + (OPERATORS.find(operator => source.startsWith(operator, start))?.length ?? 1), null];
+  return [EPawnTokenKind.PUNCTUATOR, start + (OPERATORS.find(operator => source.startsWith(operator, start))?.length ?? 1), null];
 }
 
 /**

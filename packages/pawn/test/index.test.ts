@@ -34,10 +34,10 @@ import type {
   TPawnProperty,
   TPawnResult,
   TPawnTarget,
+  TPawnTokenKind,
   TPawnType,
   TPawnValue,
   TSetterPolicy,
-  TTokenKind,
   TVariableShape,
 } from "../src/index.ts";
 
@@ -90,10 +90,10 @@ describe("the pawn package", () => {
       "EPawnIssueCode",
       "EPawnProperty",
       "EPawnTarget",
+      "EPawnTokenKind",
       "EPawnType",
       "EPawnValue",
       "ESetterPolicy",
-      "ETokenKind",
       "EVariableShape",
       "EncodingError",
       "FALLBACK_NAME",
@@ -184,10 +184,10 @@ describe("the pawn package", () => {
     expectType<TPawnProperty>();
     expectType<TPawnResult>();
     expectType<TPawnTarget>();
+    expectType<TPawnTokenKind>();
     expectType<TPawnType>();
     expectType<TPawnValue>();
     expectType<TSetterPolicy>();
-    expectType<TTokenKind>();
     expectType<TVariableShape>();
   });
 

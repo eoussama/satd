@@ -2,7 +2,7 @@
  * @description
  * The kinds of the pieces Pawn code is made of, comments and blanks left out
  */
-export const ETokenKind = {
+export const EPawnTokenKind = {
   /**
    * @description
    * A name: a variable, a function, a constant, a keyword or a tag
@@ -34,4 +34,4 @@ export const ETokenKind = {
   PUNCTUATOR: "punctuator",
 } as const;
 
-export type TTokenKind = (typeof ETokenKind)[keyof typeof ETokenKind];
+export type TPawnTokenKind = (typeof EPawnTokenKind)[keyof typeof EPawnTokenKind];

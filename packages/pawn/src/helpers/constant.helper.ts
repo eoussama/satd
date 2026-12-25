@@ -1,6 +1,6 @@
 import type { IPawnConstant, IPawnToken, TPawnConstants } from "../types/index.ts";
 
-import { EPawnValue, ETokenKind } from "../enums/index.ts";
+import { EPawnTokenKind, EPawnValue } from "../enums/index.ts";
 import { evaluateExpression } from "./expression.helper.ts";
 import { findDirectives, findPartners, partnerAt, tokenAt } from "./syntax.helper.ts";
 
@@ -52,7 +52,7 @@ interface ICode {
  * @param kind - The kind of the piece
  * @returns The piece
  */
-function toToken(text: string, at: IPawnToken, kind: IPawnToken["kind"] = ETokenKind.PUNCTUATOR): IPawnToken {
+function toToken(text: string, at: IPawnToken, kind: IPawnToken["kind"] = EPawnTokenKind.PUNCTUATOR): IPawnToken {
   return { kind, text, start: at.start, end: at.end, line: at.line };
 }
 
@@ -100,7 +100,7 @@ function keep(code: ICode, name: string, tokens: ReadonlyArray<IPawnToken>, isMa
  * @returns The pieces
  */
 function toNumberTokens(value: number, at: IPawnToken): Array<IPawnToken> {
-  const digits = toToken(String(Math.abs(value)), at, ETokenKind.NUMBER);
+  const digits = toToken(String(Math.abs(value)), at, EPawnTokenKind.NUMBER);
 
   return value < 0 ? [toToken("-", at), digits] : [digits];
 }
@@ -126,7 +126,7 @@ function findExpressionEnd(code: ICode, start: number): number {
   }
 
   const next = code.tokens[index];
-  const isNew = next === undefined || next.kind === ETokenKind.IDENTIFIER || ["#", "}", ";", ","].includes(next.text);
+  const isNew = next === undefined || next.kind === EPawnTokenKind.IDENTIFIER || ["#", "}", ";", ","].includes(next.text);
 
   return isNew ? index : -1;
 }
@@ -163,7 +163,7 @@ function readDefine(code: ICode, index: number): void {
   const [first] = meaning;
   const hasParameters = first?.text === "(" && first.start === name?.end;
 
-  if (keyword?.text === "define" && name?.kind === ETokenKind.IDENTIFIER && first !== undefined && !hasParameters) {
+  if (keyword?.text === "define" && name?.kind === EPawnTokenKind.IDENTIFIER && first !== undefined && !hasParameters) {
     keep(code, name.text, meaning, true);
   }
 }
@@ -185,7 +185,7 @@ function readConst(code: ICode, index: number): void {
   const expression = code.tokens.slice(start + 2, Math.max(end, start + 2));
   const [first] = expression;
 
-  if (name?.kind === ETokenKind.IDENTIFIER && tokenAt(code.tokens, start + 1).text === "=" && first !== undefined) {
+  if (name?.kind === EPawnTokenKind.IDENTIFIER && tokenAt(code.tokens, start + 1).text === "=" && first !== undefined) {
     keep(code, name.text, hasTag ? [...code.tokens.slice(index + 1, index + 3), toToken("(", first), ...expression, toToken(")", first)] : expression, false);
   }
 }
@@ -261,7 +261,7 @@ function readEnum(code: ICode, index: number): void {
   const open = findNext(code, index, token => token.text === "{" || token.text === ";");
   const header = code.tokens.slice(index + 1, open);
   const [step, multiplier] = readCounting(code, header);
-  const owner = header.findLast((token, at) => token.kind === ETokenKind.IDENTIFIER && header[at + 1]?.text !== ":" && header.slice(0, at).every(before => before.text !== "("));
+  const owner = header.findLast((token, at) => token.kind === EPawnTokenKind.IDENTIFIER && header[at + 1]?.text !== ":" && header.slice(0, at).every(before => before.text !== "("));
   let value = 0;
 
   if (tokenAt(code.tokens, open).text !== "{" || code.partners[open] === -1 || Number.isNaN(step) || Number.isNaN(multiplier)) {
@@ -276,7 +276,7 @@ function readEnum(code: ICode, index: number): void {
 
     value = assign === -1 ? value : readCell(code, rest.slice(assign + 1));
 
-    if (name?.kind !== ETokenKind.IDENTIFIER || Number.isNaN(value) || Number.isNaN(size)) {
+    if (name?.kind !== EPawnTokenKind.IDENTIFIER || Number.isNaN(value) || Number.isNaN(size)) {
       return;
     }
 
@@ -307,7 +307,7 @@ export function readConstants(tokens: ReadonlyArray<IPawnToken>, source: string)
 
   tokens.forEach((token, index) => {
     const isDirective = directives[index] === true;
-    const isKeyword = !isDirective && depth === 0 && token.kind === ETokenKind.IDENTIFIER;
+    const isKeyword = !isDirective && depth === 0 && token.kind === EPawnTokenKind.IDENTIFIER;
 
     depth += token.text === "(" ? 1 : 0;
     depth -= token.text === ")" ? 1 : 0;

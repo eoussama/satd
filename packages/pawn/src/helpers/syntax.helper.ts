@@ -1,6 +1,6 @@
 import type { IPawnToken } from "../types/index.ts";
 
-import { ETokenKind } from "../enums/index.ts";
+import { EPawnTokenKind } from "../enums/index.ts";
 
 
 
@@ -8,7 +8,7 @@ import { ETokenKind } from "../enums/index.ts";
  * @description
  * What stands where the code has no piece: before its first one and after its last one
  */
-const NOTHING: IPawnToken = { kind: ETokenKind.PUNCTUATOR, text: "", start: 0, end: 0, line: -1 };
+const NOTHING: IPawnToken = { kind: EPawnTokenKind.PUNCTUATOR, text: "", start: 0, end: 0, line: -1 };
 
 /**
  * @description

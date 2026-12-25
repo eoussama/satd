@@ -23,7 +23,7 @@ import { ACCENTED_CHARACTERS, decodeText, FIRST_ACCENTED_BYTE, FIRST_GLYPH_BYTE,
 import { createTextDraw, EAlignment, EFont, EScope, toFloat32 } from "@satd/model";
 
 import { DEFAULT_IMPORT_OPTIONS } from "../consts/index.ts";
-import { EPawnArgument, EPawnCall, EPawnIssueCode, EPawnType, EPawnValue, ETokenKind } from "../enums/index.ts";
+import { EPawnArgument, EPawnCall, EPawnIssueCode, EPawnTokenKind, EPawnType, EPawnValue } from "../enums/index.ts";
 import { findCalls } from "./call.helper.ts";
 import { cellToFloat, floatToCell } from "./cell.helper.ts";
 import { readConstants } from "./constant.helper.ts";
@@ -247,7 +247,7 @@ function readHandle(code: ICode, written: ReadonlyArray<IPawnToken>, player: Rea
     index = partnerAt(partners, index) + 1;
   }
 
-  if (variable?.kind !== ETokenKind.IDENTIFIER || index !== rest.length) {
+  if (variable?.kind !== EPawnTokenKind.IDENTIFIER || index !== rest.length) {
     return null;
   }
 
@@ -319,7 +319,7 @@ function readArgument(code: ICode, parameter: IPawnParameter, tokens: ReadonlyAr
     return give(null, true);
   }
 
-  if (tokens.some(token => token.kind === ETokenKind.NUMBER && /^\d[\d_]*\.[\d_]+e(?:-0*[1-9]|0*[5-9]|0*[1-4]\d)/.test(token.text))) {
+  if (tokens.some(token => token.kind === EPawnTokenKind.NUMBER && /^\d[\d_]*\.[\d_]+e(?:-0*[1-9]|0*[5-9]|0*[1-4]\d)/.test(token.text))) {
     tell(EPawnIssueCode.UNRELIABLE_EXPONENT, `The value of ${argument} is written with an exponent that not every build of the compiler raises alike: ${source}. It is read as the number it stands for.`);
   }
 
@@ -489,11 +489,11 @@ function findDeclarations(code: ICode, variables: ReadonlySet<string>): Map<stri
   const declarations = new Map<string, IPawnDeclaration>();
 
   code.tokens.forEach((token, index) => {
-    if (token.kind !== ETokenKind.IDENTIFIER || !variables.has(token.text) || declarations.has(token.text) || directives[index] === true) {
+    if (token.kind !== EPawnTokenKind.IDENTIFIER || !variables.has(token.text) || declarations.has(token.text) || directives[index] === true) {
       return;
     }
 
-    const isTagged = tokenAt(code.tokens, index - 1).text === ":" && tokenAt(code.tokens, index - 2).kind === ETokenKind.IDENTIFIER;
+    const isTagged = tokenAt(code.tokens, index - 1).text === ":" && tokenAt(code.tokens, index - 2).kind === EPawnTokenKind.IDENTIFIER;
     const before = tokenAt(code.tokens, index - (isTagged ? 3 : 1)).text;
     const statement = findStatementStart(code.tokens, partners, directives, index);
     const isFirst = DECLARATORS.includes(before);

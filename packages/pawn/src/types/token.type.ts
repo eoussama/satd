@@ -1,4 +1,4 @@
-import type { TTokenKind } from "../enums/index.ts";
+import type { TPawnTokenKind } from "../enums/index.ts";
 import type { IPawnLocatedIssue, IPawnRange } from "./issue.type.ts";
 
 
@@ -13,7 +13,7 @@ export interface IPawnToken extends IPawnRange {
    * @description
    * What kind of piece it is
    */
-  readonly kind: TTokenKind;
+  readonly kind: TPawnTokenKind;
 
   /**
    * @description

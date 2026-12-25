@@ -3,7 +3,7 @@ import type { TNullable } from "@eoussama/core";
 import type { IPawnInvocation, IPawnInvocations, IPawnNative, IPawnToken } from "../types/index.ts";
 
 import { PAWN_NATIVES } from "../consts/index.ts";
-import { EPawnCall, ETokenKind } from "../enums/index.ts";
+import { EPawnCall, EPawnTokenKind } from "../enums/index.ts";
 import { findDirectives, findPartners, findStatementStart, partnerAt, tokenAt } from "./syntax.helper.ts";
 
 
@@ -180,7 +180,7 @@ function splitArguments(code: ICode, open: number): Array<Array<IPawnToken>> {
  * @returns The places of the first and of the last piece of the variable, or null if the result is not kept in one
  */
 function findTarget(code: ICode, index: number): TNullable<readonly [first: number, last: number]> {
-  const isTagged = tokenAt(code.tokens, index - 1).text === ":" && tokenAt(code.tokens, index - 2).kind === ETokenKind.IDENTIFIER;
+  const isTagged = tokenAt(code.tokens, index - 1).text === ":" && tokenAt(code.tokens, index - 2).kind === EPawnTokenKind.IDENTIFIER;
   const assign = index - (isTagged ? 3 : 1);
   let first = assign - 1;
 
@@ -188,7 +188,7 @@ function findTarget(code: ICode, index: number): TNullable<readonly [first: numb
     first = partnerAt(code.partners, first) - 1;
   }
 
-  return tokenAt(code.tokens, assign).text === "=" && tokenAt(code.tokens, first).kind === ETokenKind.IDENTIFIER ? [first, assign - 1] : null;
+  return tokenAt(code.tokens, assign).text === "=" && tokenAt(code.tokens, first).kind === EPawnTokenKind.IDENTIFIER ? [first, assign - 1] : null;
 }
 
 /**
@@ -202,7 +202,7 @@ function findTarget(code: ICode, index: number): TNullable<readonly [first: numb
  * @returns True if the name declares or defines a function, false if it calls one
  */
 function isDeclaration(code: ICode, index: number): boolean {
-  const isTagged = tokenAt(code.tokens, index - 1).text === ":" && tokenAt(code.tokens, index - 2).kind === ETokenKind.IDENTIFIER;
+  const isTagged = tokenAt(code.tokens, index - 1).text === ":" && tokenAt(code.tokens, index - 2).kind === EPawnTokenKind.IDENTIFIER;
   const before = tokenAt(code.tokens, index - (isTagged ? 3 : 1)).text;
   const close = partnerAt(code.partners, index + 1);
 
@@ -255,7 +255,7 @@ export function findCalls(tokens: ReadonlyArray<IPawnToken>): IPawnInvocations {
   const unbalanced: Array<IPawnToken> = [];
 
   tokens.forEach((token, index) => {
-    const native = token.kind === ETokenKind.IDENTIFIER && tokens[index + 1]?.text === "(" && code.directives[index] !== true ? findNative(token.text) : null;
+    const native = token.kind === EPawnTokenKind.IDENTIFIER && tokens[index + 1]?.text === "(" && code.directives[index] !== true ? findNative(token.text) : null;
     const around = surroundings[index];
 
     if (native === null || around === undefined || isDeclaration(code, index)) {

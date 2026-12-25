@@ -2,7 +2,7 @@ import { ESeverity } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { EPawnIssueCode } from "../../src/enums/issue-code.enum.ts";
-import { ETokenKind } from "../../src/enums/token-kind.enum.ts";
+import { EPawnTokenKind } from "../../src/enums/token-kind.enum.ts";
 import { tokenize } from "../../src/helpers/token.helper.ts";
 
 
@@ -33,22 +33,22 @@ describe("tokenize", () => {
   it("should take a call apart into its name, its brackets, its arguments and its commas", () => {
     expect(texts("TextDrawFont(td, 1);")).toEqual(["TextDrawFont", "(", "td", ",", "1", ")", ";"]);
     expect(kinds("TextDrawFont(td, 1);")).toEqual([
-      ETokenKind.IDENTIFIER,
-      ETokenKind.PUNCTUATOR,
-      ETokenKind.IDENTIFIER,
-      ETokenKind.PUNCTUATOR,
-      ETokenKind.NUMBER,
-      ETokenKind.PUNCTUATOR,
-      ETokenKind.PUNCTUATOR,
+      EPawnTokenKind.IDENTIFIER,
+      EPawnTokenKind.PUNCTUATOR,
+      EPawnTokenKind.IDENTIFIER,
+      EPawnTokenKind.PUNCTUATOR,
+      EPawnTokenKind.NUMBER,
+      EPawnTokenKind.PUNCTUATOR,
+      EPawnTokenKind.PUNCTUATOR,
     ]);
   });
 
   it("should tell where each piece stands", () => {
     expect(tokenize("td = 12;").tokens).toEqual([
-      { kind: ETokenKind.IDENTIFIER, text: "td", start: 0, end: 2, line: 0 },
-      { kind: ETokenKind.PUNCTUATOR, text: "=", start: 3, end: 4, line: 0 },
-      { kind: ETokenKind.NUMBER, text: "12", start: 5, end: 7, line: 0 },
-      { kind: ETokenKind.PUNCTUATOR, text: ";", start: 7, end: 8, line: 0 },
+      { kind: EPawnTokenKind.IDENTIFIER, text: "td", start: 0, end: 2, line: 0 },
+      { kind: EPawnTokenKind.PUNCTUATOR, text: "=", start: 3, end: 4, line: 0 },
+      { kind: EPawnTokenKind.NUMBER, text: "12", start: 5, end: 7, line: 0 },
+      { kind: EPawnTokenKind.PUNCTUATOR, text: ";", start: 7, end: 8, line: 0 },
     ]);
   });
 
@@ -58,7 +58,7 @@ describe("tokenize", () => {
 
   it("should read every form of number as one piece, without its sign", () => {
     expect(texts("320.0 -5.5 1_000.0 1.0e2 1.0e-7 0xFF0000FF 0xff_00 0b101 -1 42")).toEqual(["320.0", "-", "5.5", "1_000.0", "1.0e2", "1.0e-7", "0xFF0000FF", "0xff_00", "0b101", "-", "1", "42"]);
-    expect(kinds("320.0 0xFF 0b1 7").every(kind => kind === ETokenKind.NUMBER)).toBe(true);
+    expect(kinds("320.0 0xFF 0b1 7").every(kind => kind === EPawnTokenKind.NUMBER)).toBe(true);
   });
 
   it("should not take a point with no digit after it into a number", () => {
@@ -69,7 +69,7 @@ describe("tokenize", () => {
 
   it("should read names with underscores, digits and at signs", () => {
     expect(texts("g_Hud E_HUD_CLOCK Textdraw0 @cb _ @")).toEqual(["g_Hud", "E_HUD_CLOCK", "Textdraw0", "@cb", "_", "@"]);
-    expect(kinds("g_Hud _ @")).toEqual([ETokenKind.IDENTIFIER, ETokenKind.IDENTIFIER, ETokenKind.IDENTIFIER]);
+    expect(kinds("g_Hud _ @")).toEqual([EPawnTokenKind.IDENTIFIER, EPawnTokenKind.IDENTIFIER, EPawnTokenKind.IDENTIFIER]);
   });
 
   it("should split a tag from what it tags at the colon", () => {
@@ -132,7 +132,7 @@ describe("tokenize", () => {
   describe("strings", () => {
     it("should read a string as one piece, whatever it holds", () => {
       expect(texts("f(\"a, b); c\")")).toEqual(["f", "(", "\"a, b); c\"", ")"]);
-      expect(kinds("\"a\"")).toEqual([ETokenKind.STRING]);
+      expect(kinds("\"a\"")).toEqual([EPawnTokenKind.STRING]);
     });
 
     it("should not end a string at a quote behind a backslash", () => {
@@ -142,7 +142,7 @@ describe("tokenize", () => {
 
     it("should read a packed string and a raw string with what stands before their quote", () => {
       expect(texts("!\"a\" \\\"b\" !\\\"c\" \\!\"d\"")).toEqual(["!\"a\"", "\\\"b\"", "!\\\"c\"", "\\!\"d\""]);
-      expect(kinds("!\"a\" \\\"b\" !\\\"c\" \\!\"d\"").every(kind => kind === ETokenKind.STRING)).toBe(true);
+      expect(kinds("!\"a\" \\\"b\" !\\\"c\" \\!\"d\"").every(kind => kind === EPawnTokenKind.STRING)).toBe(true);
     });
 
     it("should end a raw string at its first quote, backslash or not", () => {
@@ -160,7 +160,7 @@ describe("tokenize", () => {
 
     it("should read a character constant as one piece", () => {
       expect(texts("'a' '\\'' '\"' '\\\\' x")).toEqual(["'a'", "'\\''", "'\"'", "'\\\\'", "x"]);
-      expect(kinds("'a'")).toEqual([ETokenKind.CHARACTER]);
+      expect(kinds("'a'")).toEqual([EPawnTokenKind.CHARACTER]);
     });
 
     it("should tell of a string that is not closed on its line, and go on with the next line", () => {
@@ -176,7 +176,7 @@ describe("tokenize", () => {
     it("should tell of a string the code ends in", () => {
       expect(tokenize("\"open").issues).toHaveLength(1);
       expect(tokenize("\"open\\").issues).toHaveLength(1);
-      expect(tokenize("\"open\\").tokens).toEqual([{ kind: ETokenKind.STRING, text: "\"open\\", start: 0, end: 6, line: 0 }]);
+      expect(tokenize("\"open\\").tokens).toEqual([{ kind: EPawnTokenKind.STRING, text: "\"open\\", start: 0, end: 6, line: 0 }]);
     });
   });
 
