@@ -1,13 +1,23 @@
 import type { JSX } from "react";
 
+import type { IGameService } from "../../../core/types/game.type.ts";
+
 import { undoLabel } from "@satd/history";
 import { createTextDraw, EFont } from "@satd/model";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { addTextDraw } from "../../../core/document/document.helper.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
+import { useGameStore } from "../../../state/game.state.ts";
+import { TEST_REPORT } from "../../../test/report.ts";
+import { TEST_SERVICE } from "../../../test/service.ts";
+import { TooltipProvider } from "../../ui/tooltip.tsx";
 import TextProperty from "./TextProperty.tsx";
+
+
+
+vi.mock("../../../core/game/client.helper.ts", async () => ({ getGameClient: (await import("../../../test/service.ts")).getTestService }));
 
 
 
@@ -190,6 +200,70 @@ describe("the text property", () => {
   it("should say what Enter does", () => {
     field(["a"]);
 
+    expect(screen.getByText("Enter types ~n~, a new line")).toBeDefined();
+  });
+
+  describe("the sprites of a game whose files are known", () => {
+    beforeEach(() => {
+      TEST_SERVICE.current = {
+        library: async () => ({ textures: [{ name: "radardisc", width: 64, height: 64, hasAlpha: true }, { name: "radar_centre", width: 16, height: 16, hasAlpha: true }], problems: [] }),
+        thumbnail: async () => null,
+      } as unknown as IGameService;
+
+      useGameStore.getState().take({ ...TEST_REPORT, libraries: [{ name: "hud", path: "models/hud.txd", size: 100 }] });
+    });
+
+    it("should offer a sprite the textures of the game to pick from, in place of the hint", () => {
+      render(<TooltipProvider><Selected /></TooltipProvider>);
+      act(() => useDocumentStore.getState().select(["s"]));
+
+      expect(screen.getByRole("button", { name: "Pick a sprite" })).toBeDefined();
+      expect(screen.queryByText("Enter types ~n~, a new line")).toBeNull();
+    });
+
+    it("should offer nothing to pick from to a text, or to a selection that is not all sprites", () => {
+      render(<TooltipProvider><Selected /></TooltipProvider>);
+      act(() => useDocumentStore.getState().select(["a"]));
+
+      expect(screen.queryByRole("button", { name: "Pick a sprite" })).toBeNull();
+
+      act(() => useDocumentStore.getState().select(["a", "s"]));
+
+      expect(screen.queryByRole("button", { name: "Pick a sprite" })).toBeNull();
+      expect(screen.getByText("Enter types ~n~, a new line")).toBeDefined();
+    });
+
+    it("should give the sprite the texture that is picked, as one step", async () => {
+      render(<TooltipProvider><Selected /></TooltipProvider>);
+      act(() => useDocumentStore.getState().select(["s"]));
+
+      const before = steps();
+
+      fireEvent.click(screen.getByRole("button", { name: "Pick a sprite" }));
+      fireEvent.click(await screen.findByRole("button", { name: "hud:radar_centre, 16 × 16" }));
+
+      expect(texts()[2]).toBe("hud:radar_centre");
+      expect(steps()).toBe(before + 1);
+      expect(undoLabel(useDocumentStore.getState().history)).toBe("Edit text");
+    });
+
+    it("should still take a name that is typed", () => {
+      render(<TooltipProvider><Selected /></TooltipProvider>);
+      act(() => useDocumentStore.getState().select(["s"]));
+
+      const input = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Text" });
+
+      act(() => input.focus());
+      fireEvent.change(input, { target: { value: "ld_beat:chit" } });
+
+      expect(texts()[2]).toBe("ld_beat:chit");
+    });
+  });
+
+  it("should offer a sprite nothing to pick from while nothing is known of the game", () => {
+    field(["s"]);
+
+    expect(screen.queryByRole("button", { name: "Pick a sprite" })).toBeNull();
     expect(screen.getByText("Enter types ~n~, a new line")).toBeDefined();
   });
 });

@@ -8,6 +8,8 @@ import { TEXT_FIELD } from "../../../core/consts/fields.const.ts";
 import { changeSelection, toSetEdit } from "../../../core/properties/edit.helper.ts";
 import { getShared, isMixed } from "../../../core/properties/mixed.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
+import { useGameStore } from "../../../state/game.state.ts";
+import SpritePicker from "../../sprites/sprite-picker/SpritePicker.tsx";
 import { Textarea } from "../../ui/textarea.tsx";
 
 
@@ -36,13 +38,18 @@ let stays = 0;
  * which names a texture. The count is shown as an error once it is over.
  * Texts that differ show as Mixed, and typing then gives one text to all.
  *
+ * The text of a sprite names a texture of the game. Once files of the user's game are known, sprites are offered
+ * the textures to pick from in place of the hint, and picking one is one step. Typing the name still works.
+ *
  * @param props - The text property props
  * @returns The rendered field and its count
  */
 function TextProperty(props: ITextDrawsProps): JSX.Element {
   const { textdraws } = props;
   const text = getShared(textdraws, TEXT_FIELD.read);
-  const limit = textdraws.every(textdraw => isSpriteFont(textdraw.font)) ? MAX_SPRITE_TEXT_LENGTH : MAX_TEXT_LENGTH;
+  const sprites = textdraws.every(textdraw => isSpriteFont(textdraw.font));
+  const pickable = useGameStore(state => sprites && (state.game?.libraries.length ?? 0) > 0);
+  const limit = sprites ? MAX_SPRITE_TEXT_LENGTH : MAX_TEXT_LENGTH;
   const length = isMixed(text) ? null : text.length;
   const stayRef = useRef("");
 
@@ -92,7 +99,9 @@ function TextProperty(props: ITextDrawsProps): JSX.Element {
       />
 
       <div className="flex items-center justify-between gap-2 text-[0.6875rem] leading-4 text-muted-foreground">
-        <span>Enter types ~n~, a new line</span>
+        {pickable
+          ? <SpritePicker text={text} onPick={picked => changeSelection(TEXT_FIELD.action, toSetEdit(TEXT_FIELD, picked))} />
+          : <span>Enter types ~n~, a new line</span>}
 
         <span
           aria-label={length === null ? "The texts differ" : `${length} of ${limit} bytes`}
