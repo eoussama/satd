@@ -462,6 +462,16 @@ describe("paintDisplayList", () => {
       ]);
     });
 
+    it("should read a texture of 2 by 2 that is squeezed into one pixel where the center of that pixel falls", () => {
+      const sheet = sheetOf(2, 2, [10, 100, 200, 40]);
+
+      // At a whole position the center of the pixel lies on the corner of the rectangle: only the first texel is read.
+      expect(pixelAt(paint(surfaceOf(3, 3), [glyphOf(rectangleOf(1, 1, 2, 2))], texturesOf(sheet)).surface, 1, 1)).toEqual([10, 10, 10, 10]);
+
+      // Half a pixel up and to the left, the center lies in the middle of the rectangle: the mean of the four, 87.5.
+      expect(pixelAt(paint(surfaceOf(3, 3), [glyphOf(rectangleOf(0.5, 0.5, 1.5, 1.5))], texturesOf(sheet)).surface, 1, 1)).toEqual([88, 88, 88, 88]);
+    });
+
     it("should skip texels of a texture that is squeezed, since no smaller copy of it is read", () => {
       const sheet = sheetOf(4, 4, [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160]);
       const painting = paint(surfaceOf(2, 2), [glyphOf(rectangleOf(0, 0, 2, 2))], texturesOf(sheet));
