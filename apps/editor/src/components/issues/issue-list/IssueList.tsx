@@ -1,0 +1,95 @@
+import type { IIssue } from "@satd/model";
+import type { JSX } from "react";
+
+import { useMemo } from "react";
+import { DOCUMENT_ISSUE_TITLE, ISSUE_ROW_HEIGHT } from "../../../core/consts/issue.const.ts";
+import { formatSeverity } from "../../../core/issues/issue.helper.ts";
+import { cn } from "../../../core/utils/cn.ts";
+import { useVirtualList } from "../../../hooks/virtual-list.hook.ts";
+import { useDocumentStore } from "../../../state/document.state.ts";
+import { useIssuesStore } from "../../../state/issues.state.ts";
+import IssueMark from "../../layers/issue-mark/IssueMark.tsx";
+
+
+
+/**
+ * @description
+ * The list of issues: what the game or the server would refuse, drop or distort in the document, as the model tells it.
+ * Each issue shows the mark of how much it matters, the name of the TextDraw it is with, and what is wrong in plain words,
+ * cut after three lines and whole in its tooltip. A click on one selects its TextDraw, so that its properties show
+ * where to fix it, and the issues of the selected TextDraws are lit. An issue with the document as a whole selects nothing.
+ * Only the rows in view are rendered, so a document with thousands of issues lists them at once.
+ *
+ * @returns The rendered list, or what stands in for it while the document has no issue
+ */
+function IssueList(): JSX.Element {
+  const issues = useIssuesStore(state => state.issues);
+  const textdraws = useDocumentStore(state => state.history.present.state.textdraws);
+  const selection = useDocumentStore(state => state.selection);
+  const names = useMemo(() => new Map(textdraws.map(textdraw => [textdraw.id, textdraw.name])), [textdraws]);
+  const selected = useMemo(() => new Set(selection), [selection]);
+  const { ref, window, height } = useVirtualList<HTMLUListElement>(issues.length, ISSUE_ROW_HEIGHT, 4);
+
+  /**
+   * @description
+   * Select the TextDraw an issue is with
+   *
+   * @param issue - The issue that is clicked
+   */
+  const onPick = (issue: IIssue): void => {
+    if (issue.textdrawId !== null) {
+      useDocumentStore.getState().select([issue.textdrawId]);
+    }
+  };
+
+  if (issues.length === 0) {
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-1 px-6 text-center text-xs text-muted-foreground">
+        <p className="font-medium text-foreground">No issues</p>
+        <p>The game takes the document as it is.</p>
+      </div>
+    );
+  }
+
+  return (
+    <ul ref={ref} aria-label="Issues" className="relative h-full overflow-x-hidden overflow-y-auto">
+      <li aria-hidden="true" role="presentation" style={{ height }} />
+
+      {issues.slice(window.start, window.end).map((issue, offset) => {
+        const index = window.start + offset;
+        const title = issue.textdrawId === null ? DOCUMENT_ISSUE_TITLE : names.get(issue.textdrawId) ?? DOCUMENT_ISSUE_TITLE;
+        const lit = issue.textdrawId !== null && selected.has(issue.textdrawId);
+
+        return (
+          <li key={`${issue.textdrawId ?? ""}-${issue.code}-${index}`} className="absolute inset-x-0" style={{ top: index * ISSUE_ROW_HEIGHT, height: ISSUE_ROW_HEIGHT }}>
+            <button
+              type="button"
+              title={issue.message}
+              aria-current={lit || undefined}
+              data-severity={formatSeverity(issue.severity).toLowerCase()}
+              disabled={issue.textdrawId === null}
+              className={cn(
+                "flex size-full items-start gap-2 border-b px-3 py-2 text-left text-xs outline-none not-disabled:hover:bg-muted focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-default",
+                lit && "bg-primary/25 not-disabled:hover:bg-primary/35",
+              )}
+              onClick={() => onPick(issue)}
+            >
+              <IssueMark severity={issue.severity} className="mt-px" />
+
+              <span className="flex min-w-0 flex-col gap-0.5">
+                <span className="truncate font-medium">
+                  <span className="sr-only">{`${formatSeverity(issue.severity)}: `}</span>
+                  {title}
+                </span>
+
+                <span className="line-clamp-3 text-muted-foreground">{issue.message}</span>
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+export default IssueList;

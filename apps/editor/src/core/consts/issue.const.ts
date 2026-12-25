@@ -4,3 +4,16 @@
  * It is long enough for a word to be typed without a validation between its letters, and short enough to feel at once.
  */
 export const VALIDATION_DELAY = 150;
+
+/**
+ * @description
+ * How tall a row of the list of issues is, in CSS pixels: the name of the TextDraw and three lines of what is wrong.
+ * Every row is as tall, which is what lets the list render only the ones in view.
+ */
+export const ISSUE_ROW_HEIGHT = 72;
+
+/**
+ * @description
+ * What an issue with the document as a whole is listed under, where an issue with a TextDraw has its name
+ */
+export const DOCUMENT_ISSUE_TITLE = "Document";
