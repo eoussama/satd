@@ -1,5 +1,6 @@
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
+import { pickOnPress } from "./pick.helper.ts";
 import { findStack } from "./pointer.helper.ts";
 
 
@@ -25,8 +26,9 @@ function isFromPointer(event: MouseEvent): boolean {
 
 /**
  * @description
- * Make the menu of the canvas about what is under the pointer as it opens. A TextDraw that is not selected is selected alone first,
- * and one that is keeps the others with it. On nothing nothing is selected, and the menu is about the place.
+ * Make the menu of the canvas about what is under the pointer as it opens, which is what a press there would take hold of.
+ * A TextDraw that is not selected is selected alone first, and one that is keeps the others with it.
+ * On nothing nothing is selected, and the menu is about the place.
  * A menu asked for from the keyboard is about what is selected.
  *
  * @param container - The stage
@@ -41,14 +43,10 @@ export function openCanvasMenu(container: HTMLElement, event: MouseEvent): void 
 
   const bounds = container.getBoundingClientRect();
   const place = { x: event.clientX - bounds.x, y: event.clientY - bounds.y };
-  const stack = findStack(place);
-  const [top] = stack;
+  const { reached, openMenu } = useToolStore.getState();
 
-  useToolStore.getState().openMenu(place);
-
-  if (!stack.some(id => selection.includes(id))) {
-    select(top === undefined ? [] : [top]);
-  }
+  openMenu(place);
+  select(pickOnPress(findStack(place), selection, false, reached).selection);
 }
 
 /**

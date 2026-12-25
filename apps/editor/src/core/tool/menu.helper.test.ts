@@ -46,15 +46,31 @@ describe("the menu of the canvas", () => {
     expect(useToolStore.getState().menu).toEqual({ x: 350, y: 150 });
   });
 
-  it("should be about everything that is selected when one of it is under the pointer, also under another", () => {
+  it("should be about everything that is selected when one of it is under the pointer", () => {
     useDocumentStore.getState().select(["a", "b"]);
     open(350, 150);
 
     expect(useDocumentStore.getState().selection).toEqual(["a", "b"]);
+  });
 
+  it("should be about the TextDraw on top, and not about a selected one it lies on", () => {
+    stage.click(180, 180);
     open(130, 130);
 
-    expect(useDocumentStore.getState().selection).toEqual(["a", "b"]);
+    expect(useDocumentStore.getState().selection).toEqual(["over"]);
+
+    useDocumentStore.getState().select(["a", "b"]);
+    open(130, 130);
+
+    expect(useDocumentStore.getState().selection).toEqual(["over"]);
+  });
+
+  it("should be about the one a click reached under another", () => {
+    stage.click(130, 130);
+    stage.click(130, 130);
+    open(130, 130);
+
+    expect(useDocumentStore.getState().selection).toEqual(["a"]);
   });
 
   it("should be about the place where there is no TextDraw", () => {

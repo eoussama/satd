@@ -119,6 +119,27 @@ test.describe("the tools of the canvas", () => {
       expect(await readSelection(page)).toEqual(["Icon"]);
     });
 
+    test("takes the TextDraw that lies on the one a click selected, by a drag and by a right click", async ({ page }) => {
+      await setTextDraws(page, [{ ...sprite("Panel", 100, 100), textSize: { x: 300, y: 200 } }, sprite("Button", 200, 150)]);
+      await clickCanvas(page, { x: 120, y: 280 });
+
+      expect(await readSelection(page)).toEqual(["Panel"]);
+
+      const { x, y } = await canvasToWindow(page, { x: 220, y: 170 });
+
+      await page.mouse.click(x, y, { button: "right" });
+      await expect(page.getByRole("menu")).toBeVisible();
+
+      expect(await readSelection(page)).toEqual(["Button"]);
+
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("menu")).toBeHidden();
+      await clickCanvas(page, { x: 120, y: 280 });
+      await dragCanvas(page, { x: 220, y: 170 }, { x: 250, y: 183 }, { keys: ["ControlOrMeta"] });
+
+      expect(await readPlaces(page)).toEqual(["Panel 100 100", "Button 230 163"]);
+    });
+
     test("catches on the edge of another TextDraw, and not with Control or Command held", async ({ page }) => {
       // Two units off the top of the other one, which is nearer than snapping reaches.
       await dragCanvas(page, { x: 120, y: 120 }, { x: 197, y: 221 });
