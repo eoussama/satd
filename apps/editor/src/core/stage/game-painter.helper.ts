@@ -7,7 +7,7 @@ import type { IScreen } from "@satd/renderer";
 import type { IContentFrame } from "../types/frame.type.ts";
 import type { IGamePainter } from "../types/painter.type.ts";
 
-import { getScreenNeeds, listPreviews } from "@satd/game";
+import { getScreenNeeds } from "@satd/game";
 import { toSpriteKey } from "@satd/raster";
 import {
   createRenderer,
@@ -78,7 +78,7 @@ const PREVIEW_PREFIX = "preview ";
  *
  * - The game's screen is kept on the graphics card at the resolution of the target screen, and is painted again only
  *   when what it shows is no longer what it should: another display list, another size, textures that have arrived,
- *   or another color behind the TextDraws.
+ *   or another color behind the TextDraws. The renderer paints only what of it is another then.
  * - The screen starts from the color the project shows behind its TextDraws, as the game paints over its frame.
  *   A checkerboard and a picture are no color: the screen then starts with nothing, and lets what is drawn under
  *   the canvas show through wherever the TextDraws do not hide it.
@@ -173,7 +173,7 @@ export function createGamePainter(canvas: HTMLCanvasElement, onChange: () => voi
     }
 
     const wanted = readNeeds(list);
-    const previews = new Set(listPreviews(list).map(command => command.textdrawId));
+    const previews = new Set(frame.layout.previews.map(command => command.textdrawId));
 
     // What the page does not hold yet is asked of the game, and arrives with another revision.
     requestTextures(wanted);
@@ -203,7 +203,7 @@ export function createGamePainter(canvas: HTMLCanvasElement, onChange: () => voi
       return null;
     }
 
-    return { list, revision: frame.revision, color, unpainted: new Set(encoding.skipped.map(skip => list.commands[skip.index]?.textdrawId ?? "")) };
+    return { list, revision: frame.revision, color, unpainted: encoding.unpainted };
   };
 
   /**

@@ -288,6 +288,17 @@ describe("the painter of the game view", () => {
       expect(create().paint(frame([TEXT, SPRITE, PREVIEW]))).toEqual(new Set(["s", "p"]));
     });
 
+    it("should never have a command made for each glyph of the screen, not even to tell what was left out", () => {
+      const painter = create();
+      const first = frame([TEXT, SPRITE, PREVIEW]);
+      const commands = vi.spyOn(first.layout.list, "commands", "get");
+
+      SHEETS.clear();
+
+      expect(painter.paint(first)).toEqual(new Set(["t", "p"]));
+      expect(commands).not.toHaveBeenCalled();
+    });
+
     it("should tell that a text was left out while its font sheet has not arrived", () => {
       SHEETS.clear();
 
