@@ -1,0 +1,219 @@
+import type { IFakeIndexedDb } from "../../test/indexeddb.ts";
+import type { IAskedToast } from "../../test/toasts.ts";
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { usePictureStore } from "../../state/picture.state.ts";
+import { useProjectStore } from "../../state/project.state.ts";
+import { useViewStore } from "../../state/view.state.ts";
+import { createFakeIndexedDb } from "../../test/indexeddb.ts";
+import { recordToasts } from "../../test/toasts.ts";
+import { PICTURE_MAX_BYTES } from "../consts/background.const.ts";
+import { EBackground } from "../enums/background.enum.ts";
+import { closeDatabase } from "../storage/database.helper.ts";
+import { readPicture, writePicture } from "../storage/pictures.helper.ts";
+import { choosePicture, copyPicture, loadPicture, showBackground, takePicture } from "./picture.helper.ts";
+
+
+
+const RECORD = { name: "server.png", type: "image/png", bytes: Uint8Array.from([137, 80, 78, 71]) };
+
+let fake: IFakeIndexedDb;
+let picked: File | null;
+let asked: Array<IAskedToast>;
+let stop: () => void;
+
+/**
+ * @description
+ * Make a file as the user picks one
+ *
+ * @param name - What the file is called
+ * @param bytes - What it holds
+ * @returns The file
+ */
+function file(name: string, bytes: ReadonlyArray<number> = [1, 2, 3]): File {
+  return new File([Uint8Array.from(bytes)], name, { type: "image/png" });
+}
+
+/**
+ * @description
+ * Read what the toasts said so far, and what each was for
+ *
+ * @returns What each toast says and its tone, in order
+ */
+function toasts(): ReadonlyArray<readonly [string, string]> {
+  return asked.map(toast => [toast.description, toast.type] as const);
+}
+
+vi.mock("../file/file.helper.ts", async original => ({
+  ...await original<typeof import("../file/file.helper.ts")>(),
+  pickFile: async () => picked,
+}));
+
+describe("the picture a project is laid over", () => {
+  beforeEach(() => {
+    fake = createFakeIndexedDb();
+    picked = null;
+    vi.stubGlobal("indexedDB", fake.factory);
+
+    // The browser decodes whatever starts as a PNG does, and refuses the rest.
+    vi.stubGlobal("createImageBitmap", vi.fn(async (blob: Blob) => {
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+
+      if (bytes[0] !== 137) {
+        throw new DOMException("The source image could not be decoded.", "InvalidStateError");
+      }
+
+      return { width: 640, height: 448 };
+    }));
+
+    useProjectStore.getState().open("one");
+    ({ toasts: asked, stop } = recordToasts());
+  });
+
+  afterEach(() => {
+    stop();
+    closeDatabase();
+    vi.unstubAllGlobals();
+  });
+
+  describe("read as a project is opened", () => {
+    it("should show the picture the browser keeps for the project", async () => {
+      await writePicture("one", RECORD);
+      await loadPicture("one");
+
+      expect(usePictureStore.getState().picture).toMatchObject({ name: "server.png", width: 640, height: 448 });
+    });
+
+    it("should show none for a project the browser keeps no picture for, in place of the one that showed", async () => {
+      usePictureStore.getState().show({ name: "other.png", width: 1, height: 1, image: {} as CanvasImageSource });
+      await loadPicture("one");
+
+      expect(usePictureStore.getState().picture).toBeNull();
+    });
+
+    it("should show none when what the browser keeps is no picture it reads", async () => {
+      await writePicture("one", { ...RECORD, bytes: Uint8Array.from([0, 1]) });
+      await loadPicture("one");
+
+      expect(usePictureStore.getState().picture).toBeNull();
+    });
+
+    it("should let go of a picture that arrives after another project was opened", async () => {
+      await writePicture("one", RECORD);
+
+      const loading = loadPicture("one");
+
+      useProjectStore.getState().open("two");
+      await loading;
+
+      expect(usePictureStore.getState().picture).toBeNull();
+    });
+  });
+
+  describe("chosen by the user", () => {
+    it("should show the picture behind the TextDraws, and keep it in the browser beside the project", async () => {
+      picked = file("server.png", [137, 80, 78, 71]);
+      await choosePicture();
+
+      expect(usePictureStore.getState().picture).toMatchObject({ name: "server.png", width: 640, height: 448 });
+      expect(useViewStore.getState().background.kind).toBe(EBackground.PICTURE);
+      expect((await readPicture("one"))[1]).toEqual(RECORD);
+      expect(toasts()).toEqual([]);
+    });
+
+    it("should keep the color the background has for when it shows one", async () => {
+      useViewStore.getState().setBackground({ kind: EBackground.COLOR, color: 0x112233FF });
+      picked = file("server.png", [137, 80, 78, 71]);
+      await choosePicture();
+
+      expect(useViewStore.getState().background).toEqual({ kind: EBackground.PICTURE, color: 0x112233FF });
+    });
+
+    it("should change nothing when the user gives up", async () => {
+      await choosePicture();
+
+      expect(usePictureStore.getState().picture).toBeNull();
+      expect(useViewStore.getState().background.kind).toBe(EBackground.BLACK);
+      expect(toasts()).toEqual([]);
+    });
+
+    it("should refuse a file that is no picture the browser reads, and say so", async () => {
+      picked = file("notes.txt", [104, 105]);
+      await choosePicture();
+
+      expect(usePictureStore.getState().picture).toBeNull();
+      expect(useViewStore.getState().background.kind).toBe(EBackground.BLACK);
+      expect((await readPicture("one"))[1]).toBeNull();
+      expect(toasts()).toEqual([["notes.txt is not a picture this browser reads. The source image could not be decoded.", "error"]]);
+    });
+
+    it("should refuse a file that is too large, without reading it", async () => {
+      picked = file("huge.png");
+      Object.defineProperty(picked, "size", { value: PICTURE_MAX_BYTES + 1 });
+      await choosePicture();
+
+      expect(usePictureStore.getState().picture).toBeNull();
+      expect(toasts()).toEqual([["huge.png is too large to lay the project over.", "error"]]);
+    });
+
+    it("should show the picture all the same when the browser cannot keep it, and say that it is not kept", async () => {
+      fake.full = true;
+      picked = file("server.png", [137, 80, 78, 71]);
+      await choosePicture();
+
+      expect(usePictureStore.getState().picture).not.toBeNull();
+      expect(useViewStore.getState().background.kind).toBe(EBackground.PICTURE);
+      expect(toasts()[0]?.[0]).toContain("The picture could not be kept with the project.");
+    });
+  });
+
+  describe("what the screen shows", () => {
+    it("should be set, with the color kept", () => {
+      useViewStore.getState().setBackground({ kind: EBackground.BLACK, color: 0x112233FF });
+      showBackground(EBackground.CHECKERBOARD);
+
+      expect(useViewStore.getState().background).toEqual({ kind: EBackground.CHECKERBOARD, color: 0x112233FF });
+    });
+
+    it("should read the picture the browser kept for the project when it is laid over a picture again", async () => {
+      await writePicture("one", RECORD);
+      showBackground(EBackground.PICTURE);
+
+      await vi.waitFor(() => expect(usePictureStore.getState().picture).not.toBeNull());
+    });
+
+    it("should leave the picture that shows alone", () => {
+      const picture = { name: "server.png", width: 1, height: 1, image: {} as CanvasImageSource };
+
+      usePictureStore.getState().show(picture);
+      showBackground(EBackground.PICTURE);
+
+      expect(usePictureStore.getState().picture).toBe(picture);
+    });
+  });
+
+  describe("following its project", () => {
+    it("should be copied to the copy of a project", async () => {
+      await writePicture("one", RECORD);
+      await copyPicture("one", "two");
+
+      expect((await readPicture("two"))[1]).toEqual(RECORD);
+      expect((await readPicture("one"))[1]).toEqual(RECORD);
+    });
+
+    it("should copy nothing from a project that has none", async () => {
+      await copyPicture("one", "two");
+
+      expect((await readPicture("two"))[1]).toBeNull();
+    });
+
+    it("should be taken out of the browser with its project, and handed back", async () => {
+      await writePicture("one", RECORD);
+
+      expect(await takePicture("one")).toEqual(RECORD);
+      expect((await readPicture("one"))[1]).toBeNull();
+      expect(await takePicture("one")).toBeNull();
+    });
+  });
+});

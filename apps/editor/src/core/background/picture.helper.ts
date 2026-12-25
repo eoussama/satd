@@ -1,0 +1,141 @@
+import type { TNullable, TResult } from "@eoussama/core";
+
+import type { TBackground } from "../enums/background.enum.ts";
+import type { IBackdropPicture } from "../types/background.type.ts";
+import type { IPictureRecord } from "../types/picture.type.ts";
+
+import { toError, tryCatch } from "@eoussama/core";
+import { usePictureStore } from "../../state/picture.state.ts";
+import { useProjectStore } from "../../state/project.state.ts";
+import { useViewStore } from "../../state/view.state.ts";
+import { PICTURE_MAX_BYTES } from "../consts/background.const.ts";
+import { EBackground } from "../enums/background.enum.ts";
+import { EToastTone } from "../enums/toast-tone.enum.ts";
+import { pickFile } from "../file/file.helper.ts";
+import { deletePicture, readPicture, writePicture } from "../storage/pictures.helper.ts";
+import { notify } from "../toast/toast.helper.ts";
+
+
+
+/**
+ * @description
+ * Decode a picture the way a canvas draws one
+ *
+ * @param record - The file of the picture
+ * @returns A promise that settles with the picture, or with the error that says the file is no picture the browser reads
+ */
+async function decodePicture(record: IPictureRecord): Promise<TResult<Error, IBackdropPicture>> {
+  const [error, image] = await tryCatch<Error, ImageBitmap>(async () => createImageBitmap(new Blob([record.bytes], { type: record.type })));
+
+  return error === null ? [null, { name: record.name, width: image.width, height: image.height, image }] : [error, null];
+}
+
+/**
+ * @description
+ * Read the picture the browser keeps for a project and show it, as the project is opened.
+ * A project with no picture shows none. A picture that arrives after another project was opened is of a project
+ * that is no longer the one shown, and is let go of.
+ *
+ * @param id - The id of the project that is being opened
+ * @returns A promise that settles once the picture shows, or the project is known to have none
+ */
+export async function loadPicture(id: string): Promise<void> {
+  usePictureStore.getState().show(null);
+
+  const [, record] = await readPicture(id);
+  const [, picture] = record === null ? [null, null] : await decodePicture(record);
+
+  if (useProjectStore.getState().id === id) {
+    usePictureStore.getState().show(picture);
+  }
+}
+
+/**
+ * @description
+ * Set what the game's screen shows behind the TextDraws of the project, and keep the color it has for when it shows one.
+ * A project that is laid over a picture again shows the one the browser kept for it, which is read then.
+ *
+ * @param kind - What the screen shows from now on
+ */
+export function showBackground(kind: TBackground): void {
+  useViewStore.getState().setBackground({ ...useViewStore.getState().background, kind });
+
+  if (kind === EBackground.PICTURE && usePictureStore.getState().picture === null) {
+    void loadPicture(useProjectStore.getState().id);
+  }
+}
+
+/**
+ * @description
+ * Ask the user for a picture to lay the project over, such as a screenshot of their server, and show it behind the TextDraws.
+ * The picture is kept in the browser beside the project, and stays there: it is no part of the project file.
+ * A file that is no picture the browser reads is refused, and so is one that is too large. Either way that is said.
+ * When the browser cannot keep the picture it shows all the same, until the project is left, and that is said too.
+ *
+ * @returns A promise that settles once the picture shows, was refused, or the user gave up
+ */
+export async function choosePicture(): Promise<void> {
+  const file = await pickFile("image/*");
+
+  if (file === null) {
+    return;
+  }
+
+  if (file.size > PICTURE_MAX_BYTES) {
+    notify(`${file.name} is too large to lay the project over.`, { tone: EToastTone.ERROR });
+
+    return;
+  }
+
+  const [unread, buffer] = await tryCatch<Error, ArrayBuffer>(async () => file.arrayBuffer());
+  const record: TNullable<IPictureRecord> = unread === null ? { name: file.name, type: file.type, bytes: new Uint8Array(buffer) } : null;
+  const [undecoded, picture] = record === null ? [toError(unread), null] : await decodePicture(record);
+
+  if (record === null || picture === null) {
+    notify(`${file.name} is not a picture this browser reads. ${toError(undecoded).message}`, { tone: EToastTone.ERROR });
+
+    return;
+  }
+
+  const [unkept] = await writePicture(useProjectStore.getState().id, record);
+
+  usePictureStore.getState().show(picture);
+  useViewStore.getState().setBackground({ ...useViewStore.getState().background, kind: EBackground.PICTURE });
+
+  if (unkept !== null) {
+    notify(`The picture could not be kept with the project. ${unkept.message}`, { tone: EToastTone.ERROR });
+  }
+}
+
+/**
+ * @description
+ * Copy the picture one project is laid over to another, as a project is duplicated. A project with no picture copies none.
+ *
+ * @param from - The id of the project that has the picture
+ * @param to - The id of the project that is given a copy of it
+ * @returns A promise that settles once the copy is kept, or there was nothing to copy
+ */
+export async function copyPicture(from: string, to: string): Promise<void> {
+  const [, record] = await readPicture(from);
+
+  if (record !== null) {
+    await writePicture(to, record);
+  }
+}
+
+/**
+ * @description
+ * Take the picture of a project out of the browser, as the project is deleted, and hand it back for the deletion to be undone with
+ *
+ * @param id - The id of the project
+ * @returns A promise that settles with the picture that was taken out, or with null when the project had none
+ */
+export async function takePicture(id: string): Promise<TNullable<IPictureRecord>> {
+  const [, record] = await readPicture(id);
+
+  if (record !== null) {
+    await deletePicture(id);
+  }
+
+  return record;
+}

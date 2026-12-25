@@ -76,21 +76,32 @@ export function toFileName(name: string, kind: IFileKind): string {
 
 /**
  * @description
- * Ask the user for a file through a file input, which every browser has
+ * Ask the user for one file through a file input, which every browser has
+ *
+ * @param accept - The files the input offers, as a file input is told: extensions and kinds, with commas between them
+ * @returns A promise that settles with the file, or with null if the user gave up
+ */
+export async function pickFile(accept: string): Promise<TNullable<File>> {
+  return new Promise((resolve) => {
+    const input = document.createElement("input");
+
+    input.type = "file";
+    input.accept = accept;
+    input.addEventListener("change", () => resolve(input.files?.[0] ?? null), { once: true });
+    input.addEventListener("cancel", () => resolve(null), { once: true });
+    input.click();
+  });
+}
+
+/**
+ * @description
+ * Ask the user for a file of a kind through a file input
  *
  * @param kind - The kind of file to ask for
  * @returns A promise that settles with the file, or with null if the user gave up
  */
 async function pickWithInput(kind: IFileKind): Promise<TNullable<File>> {
-  return new Promise((resolve) => {
-    const input = document.createElement("input");
-
-    input.type = "file";
-    input.accept = `${kind.extension},${FILE_MIME}`;
-    input.addEventListener("change", () => resolve(input.files?.[0] ?? null), { once: true });
-    input.addEventListener("cancel", () => resolve(null), { once: true });
-    input.click();
-  });
+  return pickFile(`${kind.extension},${FILE_MIME}`);
 }
 
 /**
