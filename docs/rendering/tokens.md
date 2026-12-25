@@ -207,6 +207,22 @@ So in outlined text the first rule is mostly off. After `~r~~h~Hello~n~World`, t
 
 When the buffer is emptied can be worked out exactly. See [Draw order](order.md).
 
+### When the rest of the text is lost
+
+The game puts the token back by writing it at the start of a buffer of its own, the one of 256 bytes below, with the byte 0 that ends a text right after it, and then appending the rest of the text. From the second time on, the text it works on is that same buffer. If the rest then starts right after the token, 3 bytes in, the byte 0 has just been written over its first byte: the rest is empty, nothing is appended, and the text ends there. In the original machine code the byte is written at `0x71A42C`, and the first byte of the rest is read after that, at `0x71A458`.
+
+A line ends 3 bytes into the buffer in one case: a button stands right after the token that was put back, and the piece after the button is too wide for a line of its own. The two tokens side by side clear `first`, the piece does not fit, the line ends with nothing but the token on it, and the cursor steps back to the button. The token is put back again, and this time the rest is lost. One more line follows, which holds the token and nothing else.
+
+```text
+~r~A ~u~BB        with a limit that BB does not fit in, even alone
+
+line 1    ~r~A
+line 2    ~r~     nothing but the token
+line 3    ~r~     the same, and the text ends here
+```
+
+The button, the piece and all the text after them are never drawn, and the box is three lines high. If the piece fits on a line of its own, nothing is lost. See [Line breaking and alignment](layout.md) for `first` and for the button that moves to the next line.
+
 ## The 256 byte hazard
 
 When a line ends and a color token has been seen, the game builds the rest of the text, with the token in front, in a buffer of 256 bytes. It does not check the length.
@@ -248,6 +264,8 @@ The documentation puts this as color codes beyond the 255th character. The rule 
 | What that glyph would show on each sheet                       | derived      | From the row above and `stock` `models/fonts.txd`, decoded. Not seen in game                  |
 | A line starts in the color the last one ended in               | source       | `gta-m` `font.cpp` (`RenderString`). Not seen in game                                         |
 | The last color token is put back                               | source       | `gta-m` `font.cpp` (`ProcessCurrentString`)                                                   |
+| The rest is lost when it starts right after that token         | source       | `gta-m` `font.cpp` (`ProcessCurrentString`) and its original machine code. Not seen in game   |
+| A button before a piece too wide for a line loses the rest     | derived      | From the row above and the loop of [Line breaking and alignment](layout.md). Not seen in game |
 | The flag that switches the first rule off                      | source       | `gta-m` `font.cpp` (`RenderString`, `RenderFontBuffer`). Not seen in game                     |
 | An outlined line of 8 bytes or more always switches it off     | derived      | From the row above and the two tests of [Draw order](order.md). Not seen in game              |
 | The 256 byte buffer and the unchecked copy                     | source       | `gta-m` `font.cpp` (`ProcessCurrentString`). `gta-r` has a checked copy, which is its own fix |
