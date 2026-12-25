@@ -18,10 +18,3 @@ export const FRAME_CAPACITY = 1024;
  * Growing by a factor keeps the number of times a buffer is replaced small, however long a list gets.
  */
 export const FRAME_GROWTH = 2;
-
-/**
- * @description
- * How many numbers a draw call takes in the list of them: the first quad it draws, how many it draws,
- * and how many textures it reads from
- */
-export const BATCH_FIELDS = 3;

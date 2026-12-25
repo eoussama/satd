@@ -4,16 +4,16 @@ import type { IDisplayList, IRectangle, TCommand } from "@satd/layout";
 import type { TColor } from "@satd/model";
 import type { IFrameState, ISkip, TSkipReason, TTextureAddress } from "@satd/raster";
 
-import type { IEncoding, IFrame, ITexture, ITextureTable } from "../types/index.ts";
+import type { IBatch, IEncoding, IFrame, ITexture, ITextureTable } from "../types/index.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
 import { ECommandKind, EFlushCause } from "@satd/layout";
 import { CHANNEL_MAX, DEFAULT_FRAME_STATE, ESkipReason, ETextureAddress, PICTURE_SHIFT, PICTURED_BUTTONS, toSpriteKey } from "@satd/raster";
 
-import { ACROSS_OFFSET, BATCH_FIELDS, DOWN_OFFSET, MODE_OFFSET, QUAD_BYTES, QUAD_FLOATS, SLANT_OFFSET, SPAN_OFFSET, TEXTURE_UNITS, TINT_OFFSET } from "../consts/index.ts";
+import { ACROSS_OFFSET, DOWN_OFFSET, MODE_OFFSET, QUAD_BYTES, QUAD_FLOATS, SLANT_OFFSET, SPAN_OFFSET, TEXTURE_UNITS, TINT_OFFSET } from "../consts/index.ts";
 import { ESampling, ESource } from "../enums/index.ts";
 import { getSpanEnd, getSpanStart, writeAxis, writeSlant } from "./axis.helper.ts";
-import { reserveBatches, reserveQuads } from "./frame.helper.ts";
+import { openBatch, reserveQuads } from "./frame.helper.ts";
 
 
 
@@ -83,15 +83,9 @@ interface IPass {
 
   /**
    * @description
-   * The first quad of the draw call that is being gathered
+   * The draw call that is being gathered
    */
-  first: number;
-
-  /**
-   * @description
-   * How many textures the draw call that is being gathered reads from
-   */
-  units: number;
+  batch: IBatch;
 }
 
 /**
@@ -102,18 +96,12 @@ interface IPass {
  * @param pass - How far the list is into them
  */
 function closeBatch(frame: IFrame, pass: IPass): void {
-  if (pass.quads > pass.first) {
-    reserveBatches(frame, pass.batches + 1);
-
-    frame.batches[pass.batches * BATCH_FIELDS] = pass.first;
-    frame.batches[pass.batches * BATCH_FIELDS + 1] = pass.quads - pass.first;
-    frame.batches[pass.batches * BATCH_FIELDS + 2] = pass.units;
-
+  if (pass.quads > pass.batch.first) {
+    pass.batch.count = pass.quads - pass.batch.first;
     pass.batches++;
   }
 
-  pass.first = pass.quads;
-  pass.units = 0;
+  pass.batch = openBatch(frame, pass.batches, pass.quads);
 }
 
 /**
@@ -129,19 +117,17 @@ function closeBatch(frame: IFrame, pass: IPass): void {
  * @returns The number of the unit
  */
 function takeUnit(frame: IFrame, pass: IPass, texture: ITexture): number {
-  for (let unit = 0; unit < pass.units; unit++) {
-    if (frame.textures[pass.batches * TEXTURE_UNITS + unit] === texture) {
-      return unit;
-    }
+  const unit = pass.batch.textures.indexOf(texture);
+
+  if (unit !== -1) {
+    return unit;
   }
 
-  if (pass.units === TEXTURE_UNITS) {
+  if (pass.batch.textures.length === TEXTURE_UNITS) {
     closeBatch(frame, pass);
   }
 
-  frame.textures[pass.batches * TEXTURE_UNITS + pass.units] = texture;
-
-  return pass.units++;
+  return pass.batch.textures.push(texture) - 1;
 }
 
 /**
@@ -318,7 +304,7 @@ function encodeCommand(frame: IFrame, pass: IPass, width: number, height: number
  */
 export function encodeDisplayList(frame: IFrame, list: IDisplayList, textures: ITextureTable, width: number, height: number, state: IFrameState = DEFAULT_FRAME_STATE): IEncoding {
   const { commands, flushes } = list;
-  const pass: IPass = { blending: state.blending, address: state.address, linear: true, quads: 0, batches: 0, first: 0, units: 0 };
+  const pass: IPass = { blending: state.blending, address: state.address, linear: true, quads: 0, batches: 0, batch: openBatch(frame, 0, 0) };
   const skipped: Array<ISkip> = [];
 
   reserveQuads(frame, commands.length);

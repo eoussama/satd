@@ -1,6 +1,8 @@
-import type { IFrame } from "../types/index.ts";
+import type { IBatch, IFrame } from "../types/index.ts";
 
-import { BATCH_FIELDS, FRAME_CAPACITY, FRAME_GROWTH, QUAD_BYTES } from "../consts/index.ts";
+import { isNil } from "@eoussama/core";
+
+import { FRAME_CAPACITY, FRAME_GROWTH, QUAD_BYTES } from "../consts/index.ts";
 
 
 
@@ -39,8 +41,7 @@ export function createFrame(): IFrame {
     floats: new Float32Array(data),
     bytes: new Uint8Array(data),
     marks: new Uint8Array(FRAME_CAPACITY),
-    batches: new Int32Array(FRAME_CAPACITY * BATCH_FIELDS),
-    textures: [],
+    batches: [],
   };
 }
 
@@ -67,19 +68,28 @@ export function reserveQuads(frame: IFrame, quads: number): void {
 
 /**
  * @description
- * Make room in the buffers of a frame for a number of draw calls, keeping the ones it holds.
- * Nothing is made when the room is there already.
+ * Start a draw call of a frame over, from a quad and with no texture.
+ * The draw call an earlier frame left at that place is taken again, and one is made only when none is there.
  *
  * @param frame - The buffers
- * @param batches - How many draw calls they have to hold
+ * @param index - The number of the draw call in the frame, which is at most one past the last that is kept
+ * @param first - The first quad it draws
+ * @returns The draw call, which draws no quad yet
  */
-export function reserveBatches(frame: IFrame, batches: number): void {
-  const capacity = growCapacity(frame.batches.length / BATCH_FIELDS, batches);
+export function openBatch(frame: IFrame, index: number, first: number): IBatch {
+  const kept = frame.batches[index];
 
-  if (capacity * BATCH_FIELDS !== frame.batches.length) {
-    const grown = new Int32Array(capacity * BATCH_FIELDS);
+  if (isNil(kept)) {
+    const batch: IBatch = { first, count: 0, textures: [] };
 
-    grown.set(frame.batches);
-    frame.batches = grown;
+    frame.batches.push(batch);
+
+    return batch;
   }
+
+  kept.first = first;
+  kept.count = 0;
+  kept.textures.length = 0;
+
+  return kept;
 }

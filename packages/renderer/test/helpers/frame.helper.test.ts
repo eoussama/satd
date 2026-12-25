@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { BATCH_FIELDS, FRAME_CAPACITY, QUAD_BYTES } from "../../src/consts/index.ts";
-import { createFrame, growCapacity, reserveBatches, reserveQuads } from "../../src/helpers/frame.helper.ts";
+import { FRAME_CAPACITY, QUAD_BYTES } from "../../src/consts/index.ts";
+import { createFrame, growCapacity, openBatch, reserveQuads } from "../../src/helpers/frame.helper.ts";
 
 
 
@@ -42,8 +42,7 @@ describe("createFrame", () => {
     expect(frame.capacity).toBe(1024);
     expect(frame.data.byteLength).toBe(1024 * QUAD_BYTES);
     expect(frame.marks).toHaveLength(1024);
-    expect(frame.batches).toHaveLength(1024 * BATCH_FIELDS);
-    expect(frame.textures).toEqual([]);
+    expect(frame.batches).toEqual([]);
   });
 
   it("should read the same bytes as floats and as bytes", () => {
@@ -104,44 +103,44 @@ describe("reserveQuads", () => {
     expect(frame.data).toBe(data);
   });
 
-  it("should leave the draw calls and their textures alone", () => {
+  it("should leave the draw calls alone", () => {
     const frame = createFrame();
-    const { batches, textures } = frame;
+    const batch = openBatch(frame, 0, 0);
 
     reserveQuads(frame, 5000);
 
-    expect(frame.batches).toBe(batches);
-    expect(frame.textures).toBe(textures);
+    expect(frame.batches).toEqual([batch]);
   });
 });
 
-describe("reserveBatches", () => {
-  it("should make nothing when the room is there", () => {
+describe("openBatch", () => {
+  it("should make a draw call that draws no quad yet and reads no texture, from the quad it is given", () => {
     const frame = createFrame();
-    const { batches } = frame;
 
-    reserveBatches(frame, 1024);
-
-    expect(frame.batches).toBe(batches);
+    expect(openBatch(frame, 0, 7)).toEqual({ first: 7, count: 0, textures: [] });
+    expect(frame.batches).toHaveLength(1);
   });
 
-  it("should make room for more draw calls, and keep the ones it holds", () => {
+  it("should make the next draw call after the ones that are kept", () => {
     const frame = createFrame();
+    const first = openBatch(frame, 0, 0);
+    const second = openBatch(frame, 1, 12);
 
-    frame.batches.set([7, 8, 9], 3);
-    reserveBatches(frame, 1025);
-
-    expect(frame.batches).toHaveLength(2048 * BATCH_FIELDS);
-    expect([...frame.batches.subarray(0, 6)]).toEqual([0, 0, 0, 7, 8, 9]);
+    expect(second).not.toBe(first);
+    expect(frame.batches).toEqual([first, second]);
   });
 
-  it("should leave the quads alone", () => {
+  it("should take the draw call an earlier frame left at a place again, and start it over", () => {
     const frame = createFrame();
-    const { data } = frame;
+    const batch = openBatch(frame, 0, 0);
+    const { textures } = batch;
 
-    reserveBatches(frame, 5000);
+    batch.count = 40;
+    textures.push({ handle: {}, width: 1, height: 1, isAlphaMap: false, hasAlpha: true });
 
-    expect(frame.data).toBe(data);
-    expect(frame.capacity).toBe(1024);
+    expect(openBatch(frame, 0, 3)).toBe(batch);
+    expect(batch).toEqual({ first: 3, count: 0, textures: [] });
+    expect(batch.textures).toBe(textures);
+    expect(frame.batches).toHaveLength(1);
   });
 });

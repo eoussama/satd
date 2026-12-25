@@ -4,6 +4,31 @@ import type { ITexture } from "./texture.type.ts";
 
 /**
  * @description
+ * One draw call: consecutive quads the graphics card draws in one go
+ */
+export interface IBatch {
+
+  /**
+   * @description
+   * The first quad it draws
+   */
+  first: number;
+
+  /**
+   * @description
+   * How many quads it draws
+   */
+  count: number;
+
+  /**
+   * @description
+   * The textures its quads read from, at most eight. Each is bound to the texture unit of its place in the list.
+   */
+  readonly textures: Array<ITexture>;
+}
+
+/**
+ * @description
  * The buffers a display list is written into before the graphics card draws it.
  * They are made once and written over each time a screen is painted, so painting a list of the same length again
  * makes nothing new. One that is too small is replaced by a larger one.
@@ -42,14 +67,8 @@ export interface IFrame {
 
   /**
    * @description
-   * The draw calls, three numbers each: the first quad it draws, how many it draws, and how many textures it reads from
+   * The draw calls, which are kept from one frame to the next and written over like the quads.
+   * A frame uses as many of them as it needs, from the first, and the list holds the most any frame needed.
    */
-  batches: Int32Array<ArrayBuffer>;
-
-  /**
-   * @description
-   * The textures each draw call reads from, eight places for each: the texture at a place is bound to the unit
-   * of that number. The places a draw call does not use hold what an earlier frame left there.
-   */
-  textures: Array<ITexture>;
+  readonly batches: Array<IBatch>;
 }

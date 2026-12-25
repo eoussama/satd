@@ -6,7 +6,7 @@ import type { ITexture } from "../../src/types/texture.type.ts";
 import { invariant, isDefined } from "@eoussama/core";
 import { addressTexel, blendChannel, BYTES_PER_PIXEL, CHANNEL_MAX, ETextureAddress, filterTexels, roundChannel, tintChannel } from "@satd/raster";
 
-import { ACROSS_OFFSET, BATCH_FIELDS, DOWN_OFFSET, MODE_OFFSET, QUAD_BYTES, SLANT_OFFSET, SPAN_OFFSET, TEXTURE_UNITS, TINT_OFFSET } from "../../src/consts/index.ts";
+import { ACROSS_OFFSET, DOWN_OFFSET, MODE_OFFSET, QUAD_BYTES, SLANT_OFFSET, SPAN_OFFSET, TINT_OFFSET } from "../../src/consts/index.ts";
 import { ESampling, ESource } from "../../src/enums/index.ts";
 
 
@@ -84,13 +84,9 @@ export function paintFrame(frame: IFrame, batches: number, surface: ISurface, so
   const pixels = new Uint8Array(surface.pixels);
   const target = new DataView(pixels.buffer);
   const view = new DataView(frame.data);
-  const calls = new DataView(frame.batches.buffer);
 
-  for (let batch = 0; batch < batches; batch++) {
-    const first = calls.getInt32(batch * BATCH_FIELDS * 4, true);
-    const count = calls.getInt32((batch * BATCH_FIELDS + 1) * 4, true);
-
-    for (let quad = first; quad < first + count; quad++) {
+  for (const batch of frame.batches.slice(0, batches)) {
+    for (let quad = batch.first; quad < batch.first + batch.count; quad++) {
       const offset = quad * QUAD_BYTES;
       const [left, top, right, bottom] = readFloats(view, offset + SPAN_OFFSET * FLOAT_BYTES);
       const across = readFloats(view, offset + ACROSS_OFFSET * FLOAT_BYTES);
@@ -101,7 +97,7 @@ export function paintFrame(frame: IFrame, batches: number, surface: ISurface, so
       const source = view.getUint8(offset + MODE_OFFSET + 1);
       const sampling = view.getUint8(offset + MODE_OFFSET + 2);
       const isSolid = view.getUint8(offset + MODE_OFFSET + 3) !== 0;
-      const texture = frame.textures[batch * TEXTURE_UNITS + unit];
+      const texture = batch.textures[unit];
       const texels = isDefined(texture) ? sources.get(texture) : undefined;
       const address = (sampling & ESampling.WRAP) !== 0 ? ETextureAddress.WRAP : ETextureAddress.CLAMP;
       const isNearest = (sampling & ESampling.NEAREST) !== 0;

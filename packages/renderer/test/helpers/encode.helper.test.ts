@@ -12,7 +12,7 @@ import { EButton, EFlushCause } from "@satd/layout";
 import { createSurface, DEFAULT_FRAME_STATE, ESkipReason, ETextureAddress, paintDisplayList } from "@satd/raster";
 import { describe, expect, it } from "vitest";
 
-import { ACROSS_OFFSET, BATCH_FIELDS, DOWN_OFFSET, MODE_OFFSET, QUAD_BYTES, QUAD_FLOATS, SLANT_OFFSET, SPAN_OFFSET, TEXTURE_UNITS, TINT_OFFSET } from "../../src/consts/index.ts";
+import { ACROSS_OFFSET, DOWN_OFFSET, MODE_OFFSET, QUAD_BYTES, QUAD_FLOATS, SLANT_OFFSET, SPAN_OFFSET, TEXTURE_UNITS, TINT_OFFSET } from "../../src/consts/index.ts";
 import { ESampling, ESource } from "../../src/enums/index.ts";
 import { encodeDisplayList } from "../../src/helpers/encode.helper.ts";
 import { createFrame } from "../../src/helpers/frame.helper.ts";
@@ -180,7 +180,7 @@ function encode(list: IDisplayList, state?: IFrameState, table: ITextureTable = 
  * @returns The first quad, the number of quads and the number of textures of each draw call
  */
 function readBatches(frame: IFrame, encoding: IEncoding): Array<Array<number>> {
-  return Array.from({ length: encoding.batches }, (_, batch) => [...frame.batches.subarray(batch * BATCH_FIELDS, (batch + 1) * BATCH_FIELDS)]);
+  return frame.batches.slice(0, encoding.batches).map(batch => [batch.first, batch.count, batch.textures.length]);
 }
 
 /**
@@ -565,7 +565,7 @@ describe("encodeDisplayList", () => {
 
       expect(readBatches(frame, encoding)).toEqual([[0, 7, 4]]);
       expect(names.map((_, index) => readQuad(frame, index).unit)).toEqual([0, 1, 0, 2, 1, 0, 3]);
-      expect(frame.textures.slice(0, 4)).toEqual([0, 1, 2, 3].map(name => table.sprites.get(`test:picture${name}`)));
+      expect(frame.batches.at(0)?.textures).toEqual([0, 1, 2, 3].map(name => table.sprites.get(`test:picture${name}`)));
     });
 
     it("should read from as many textures as there are units in one draw call", () => {
@@ -581,7 +581,7 @@ describe("encodeDisplayList", () => {
 
       expect(readBatches(frame, encoding)).toEqual([[0, 8, 8], [8, 3, 2]]);
       expect([8, 9, 10].map(index => readQuad(frame, index).unit)).toEqual([0, 1, 0]);
-      expect(frame.textures.slice(TEXTURE_UNITS, TEXTURE_UNITS + 2)).toEqual([table.sprites.get("test:picture8"), table.sprites.get("test:picture0")]);
+      expect(frame.batches.at(1)?.textures).toEqual([table.sprites.get("test:picture8"), table.sprites.get("test:picture0")]);
     });
 
     it("should keep the order of the list across draw calls, and never move a command to save one", () => {
@@ -611,14 +611,16 @@ describe("encodeDisplayList", () => {
       expect(readBatches(frame, encoding)).toEqual([[0, 5, 5]]);
     });
 
-    it("should make room for more draw calls than its buffers started with", () => {
+    it("should use only the draw calls a frame needs of those an earlier frame left", () => {
       const { table } = holdTextures(MANY);
       const frame = createFrame();
-      const commands = Array.from({ length: 1100 * 9 }, (_, index) => spriteOf(SQUARE, WHITE, `picture${index % 9}`));
-      const encoding = encodeDisplayList(frame, listOf(commands), table, 16, 16);
 
-      expect(encoding.batches).toBe(Math.ceil(1100 * 9 / 8));
-      expect(readBatches(frame, encoding).at(-1)).toEqual([9896, 4, 4]);
+      encodeDisplayList(frame, listOf(Array.from({ length: 30 }, (_, index) => spriteOf(SQUARE, WHITE, `picture${index % 12}`))), table, 16, 16);
+
+      const encoding = encodeDisplayList(frame, listOf([boxOf(SQUARE, WHITE), spriteOf(SQUARE)]), holdTextures(TEXTURES).table, 16, 16);
+
+      expect(frame.batches.length).toBeGreaterThan(1);
+      expect(readBatches(frame, encoding)).toEqual([[0, 2, 1]]);
     });
   });
 
@@ -652,13 +654,19 @@ describe("encodeDisplayList", () => {
 
       encodeDisplayList(frame, list, table, 16, 16);
 
-      const { data, floats, bytes, marks, batches } = frame;
+      const { data, floats, bytes, marks } = frame;
+      const batches = [...frame.batches];
+      const textures = frame.batches.map(batch => batch.textures);
 
       encodeDisplayList(frame, list, table, 16, 16);
 
       expect(frame.capacity).toBe(4096);
-      expect([frame.data, frame.floats, frame.bytes, frame.marks, frame.batches]).toEqual([data, floats, bytes, marks, batches]);
       expect(frame.data).toBe(data);
+      expect(frame.floats).toBe(floats);
+      expect(frame.bytes).toBe(bytes);
+      expect(frame.marks).toBe(marks);
+      expect(frame.batches).toHaveLength(batches.length);
+      expect(frame.batches.every((batch, index) => batch === batches[index] && batch.textures === textures[index])).toBe(true);
     });
 
     it("should make room for a list that is longer than any before it, and write all of it", () => {
