@@ -106,6 +106,30 @@ describe("the channel to the worker that reads the game", () => {
     expect(second.textures[0]?.name).toBe("ld_spac");
   });
 
+  it("should have the service answer one request at a time, in the order they were asked", async () => {
+    const service = createService();
+    const client = createGameClient(createWorker(service).worker);
+    const steps: Array<string> = [];
+
+    service.textures.mockImplementation(async () => {
+      steps.push("textures start");
+      await new Promise(resolve => setTimeout(resolve, 5));
+      steps.push("textures end");
+
+      return BUNDLE;
+    });
+    service.read.mockImplementation(async () => {
+      steps.push("read");
+
+      return { report: REPORT, changed: [] };
+    });
+
+    await Promise.all([client.textures({ sheets: [], sprites: [], buttons: [] }), client.read([], EGameReading.REPLACE, () => {}), client.forget()]);
+
+    expect(steps).toEqual(["textures start", "textures end", "read"]);
+    expect(service.forget).toHaveBeenCalledOnce();
+  });
+
   it("should fail the request the service fails, with what it said, and go on answering the others", async () => {
     const service = createService();
     const client = createGameClient(createWorker(service).worker);

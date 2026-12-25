@@ -12,11 +12,17 @@ import { EGameCall } from "../enums/game-call.enum.ts";
  * Each request is handed to the service, and what the service gives is sent back under the number of the request.
  * A reading says how far it is as it goes. A request that fails is answered with why, and the worker goes on.
  *
+ * The requests are answered one after another, in the order they arrive. The service builds each answer on what it has read so far:
+ * two answers built at once would each leave out what the other read, and a texture that was still being read as the user
+ * handed over another folder would bring the files of the old one back.
+ *
  * @param service - The service that reads the game
  * @param reply - Sends a message back to the page
  * @returns Takes a request of the page, and settles once it is answered
  */
 export function serveGame(service: IGameService, reply: (message: TGameReply) => void): (request: TGameRequest) => Promise<void> {
+  let answered: Promise<void> = Promise.resolve();
+
   /**
    * @description
    * Hand a request to the service
@@ -47,8 +53,12 @@ export function serveGame(service: IGameService, reply: (message: TGameReply) =>
   };
 
   return async (request: TGameRequest): Promise<void> => {
-    const [error, result] = await tryCatch<Error, unknown>(async () => answer(request));
+    answered = answered.then(async () => {
+      const [error, result] = await tryCatch<Error, unknown>(async () => answer(request));
 
-    reply(error === null ? { id: request.id, result } : { id: request.id, failure: toError(error).message });
+      reply(error === null ? { id: request.id, result } : { id: request.id, failure: toError(error).message });
+    });
+
+    return answered;
   };
 }
