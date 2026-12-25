@@ -1,10 +1,11 @@
 import type { JSX } from "react";
 
-import { ChevronDown, Copy, FilePlus, FolderOpen, PencilLine, Save, SaveAll, Trash2 } from "lucide-react";
+import { ChevronDown, Copy, FilePlus, FolderOpen, MonitorDown, PencilLine, Save, SaveAll, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { renameDocument } from "../../../core/document/document.helper.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { duplicateProject, removeProject } from "../../../core/project/session.helper.ts";
+import { useAppStore } from "../../../state/app.state.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import CommandMenuItem from "../../generic/command-menu-item/CommandMenuItem.tsx";
 import RecentMenu from "../../project/recent-menu/RecentMenu.tsx";
@@ -22,6 +23,7 @@ import DocumentName from "../document-name/DocumentName.tsx";
  * - Projects: start a new one, or open another the browser keeps.
  * - Files: open a project from a file, save the project to its file, or to a new one.
  * - The project being edited: rename it, which turns the name into a field in place, make a copy of it, or delete it.
+ * - The editor itself: install it as an app, only where the browser offers to.
  *
  * What has a command runs it, and shows its shortcut.
  *
@@ -30,6 +32,7 @@ import DocumentName from "../document-name/DocumentName.tsx";
 function DocumentMenu(): JSX.Element {
   const name = useDocumentStore(state => state.history.present.state.name);
   const change = useDocumentStore(state => state.change);
+  const installable = useAppStore(state => state.installable);
   const [renaming, setRenaming] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const refocusRef = useRef(false);
@@ -139,6 +142,16 @@ function DocumentMenu(): JSX.Element {
           <Trash2 />
           Delete
         </DropdownMenuItem>
+
+        {installable && (
+          <>
+            <DropdownMenuSeparator />
+
+            <CommandMenuItem command={ECommand.INSTALL}>
+              <MonitorDown />
+            </CommandMenuItem>
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

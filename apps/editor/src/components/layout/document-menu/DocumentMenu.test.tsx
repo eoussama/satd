@@ -2,10 +2,12 @@ import { undoLabel } from "@satd/history";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { watchInstall } from "../../../core/app/install.helper.ts";
 import { renameDocument } from "../../../core/document/document.helper.ts";
 import { EAnswer } from "../../../core/enums/answer.enum.ts";
 import { keepProject } from "../../../core/project/autosave.helper.ts";
 import { closeDatabase } from "../../../core/storage/database.helper.ts";
+import { useAppStore } from "../../../state/app.state.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useProjectStore } from "../../../state/project.state.ts";
@@ -74,6 +76,26 @@ describe("the document menu", () => {
       "Duplicate",
       "Delete",
     ]);
+  });
+
+  it("should offer to install the editor only where the browser offers to, and have the browser ask when it is picked", async () => {
+    const prompt = vi.fn(async () => ({ outcome: "accepted" }));
+    const stop = watchInstall();
+
+    render(<DocumentMenu />);
+    act(() => void window.dispatchEvent(Object.assign(new Event("beforeinstallprompt", { cancelable: true }), { prompt })));
+    open();
+
+    expect(screen.getAllByRole("menuitem").at(-1)?.textContent).toBe("Install SATD");
+
+    fireEvent.click(screen.getByRole("menuitem", { name: "Install SATD" }));
+    await vi.waitFor(() => expect(prompt).toHaveBeenCalledTimes(1));
+    open();
+
+    expect(screen.queryByRole("menuitem", { name: "Install SATD" })).toBeNull();
+    expect(useAppStore.getState().installable).toBe(false);
+
+    stop();
   });
 
   describe("the projects", () => {
