@@ -880,6 +880,13 @@ describe("exportPawn", () => {
       ]);
     });
 
+    it("should write 0.0 for a number that is too large for a float, and tell of it as it is", () => {
+      const { code, issues } = exportPawn([{ ...make("td"), position: { x: 1e39, y: 0 } }]);
+
+      expect(code).toContain("td = TextDrawCreate(0.0, 0.0, \"_\");");
+      expect(issues.map(issue => issue.message)).toEqual(["The value of position.x is 1e+39, which no float can hold. It is written as 0.0."]);
+    });
+
     it("should write a whole number for one that is not, and tell of it", () => {
       const { code, issues } = exportPawn([make("td", { shadow: 1.5, outline: Number.NaN })], { explicit: { td: [EPawnProperty.SHADOW, EPawnProperty.OUTLINE] } });
 
