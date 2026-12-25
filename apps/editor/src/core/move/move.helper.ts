@@ -59,6 +59,7 @@ function keepAxis(snapping: ISnapping, axis: TAxis): ISnapping {
  *   two edges that are said to be on one line are on one line.
  * - On any other the TextDraw the pointer took hold of lands on a multiple of the step, while positions are rounded,
  *   and where the pointer has it otherwise. The other TextDraws keep their distance from it, whatever their own positions are.
+ * - Back where the pointer took hold of it everything is where it was, on a round position or not and near something or not.
  *
  * The guides are those of the place it ends up at, so an edge that only happens to lie on a line shows one too.
  *
@@ -72,6 +73,11 @@ function keepAxis(snapping: ISnapping, axis: TAxis): ISnapping {
  */
 export function findMove(subject: IMoveSubject, delta: IPoint, isStraight: boolean, snapping: TNullable<ISnapping>, screen: ISize, step: TNullable<number>): IMove {
   const { rect, lead } = subject;
+
+  if (delta.x === 0 && delta.y === 0) {
+    return { offset: { x: 0, y: 0 }, guides: null };
+  }
+
   const unit = getUnitSize(screen);
   const main = isStraight ? getMainAxis(delta) : null;
   const moved = { ...rect, x: main === EAxis.Y ? rect.x : rect.x + delta.x, y: main === EAxis.X ? rect.y : rect.y + delta.y };

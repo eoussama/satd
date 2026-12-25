@@ -62,6 +62,12 @@ describe("where a drag takes what it moves", () => {
     expect(100 + offset.y).toBeCloseTo(92, 4);
   });
 
+  it("should be where it was once the pointer is back, also off a round position and near something", () => {
+    const lead = sprite({ position: { x: 100.4, y: 101.5 } });
+
+    expect(findMove(hold(lead), { x: 0, y: 0 }, false, snapTo([sprite({ id: "b", name: "B", position: { x: 300, y: 100 } })]), SCREEN, 1)).toEqual({ offset: { x: 0, y: 0 }, guides: null });
+  });
+
   it("should be on the step asked for", () => {
     const { offset } = findMove(hold(sprite()), { x: 31, y: -20 }, false, null, SCREEN, 5);
 

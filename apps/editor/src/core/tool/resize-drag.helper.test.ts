@@ -11,6 +11,7 @@ import { useViewStore } from "../../state/view.state.ts";
 import { addSprite } from "../../test/pointer.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
+import { editTextDraws } from "../properties/edit.helper.ts";
 import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
 import { createResizeDrag } from "./resize-drag.helper.ts";
 
@@ -84,6 +85,22 @@ describe("a drag that resizes", () => {
     drag?.move({ x: 297, y: 150 }, { ...NONE, alt: true });
 
     expect(first()).toMatchObject({ position: { x: 0, y: 100 }, textSize: { x: 300, y: 100 } });
+  });
+
+  it("should change nothing once the pointer is back, also where the size is no round number", () => {
+    useDocumentStore.getState().change("Edit", document => editTextDraws(document, ["a"], textdraw => ({ ...textdraw, textSize: { x: 97.25, y: 100 } })));
+
+    const { history } = useDocumentStore.getState();
+    const drag = createResizeDrag({ x: 197.25, y: 150 }, EHandle.RIGHT);
+
+    drag?.move({ x: 230, y: 150 }, NONE);
+    drag?.move({ x: 197.25, y: 150 }, NONE);
+
+    expect(first()?.textSize).toEqual({ x: 97.25, y: 100 });
+
+    drag?.end();
+
+    expect(useDocumentStore.getState().history.past).toHaveLength(history.past.length);
   });
 
   it("should be one step once it ends, and none when it is given up or comes back", () => {

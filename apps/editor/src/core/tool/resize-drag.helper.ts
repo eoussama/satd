@@ -149,12 +149,16 @@ export function createResizeDrag(start: IPoint, handle: THandle): TNullable<IToo
 
     move(point: IPoint, keys: IDragKeys): void {
       const { data, screen } = readScreenLayout();
-      const outer = keys.mod ? null : read();
+      const delta = { x: point.x - start.x, y: point.y - start.y };
+
+      // Back where the pointer took the handle nothing is changed, whether the numbers there are round or not.
+      const isBack = delta.x === 0 && delta.y === 0;
+      const outer = keys.mod || isBack ? null : read();
       const snapping = outer === null ? null : toInner(outer, reach);
-      const { rect, lines } = drag(frame.rect, handle, { x: point.x - start.x, y: point.y - start.y }, locksRatio(frame, keys.shift), keys.alt, snapping);
+      const { rect, lines } = drag(frame.rect, handle, delta, locksRatio(frame, keys.shift), keys.alt, snapping);
       const isOn = (axis: keyof IPoint): boolean => sides[axis] !== 0 && ((snapping?.options.grid?.size[axis] ?? 0) > 0 || lines.some(line => line.axis === axis));
       const change = { handle, rect, keepRatio: keys.shift, fromCenter: keys.alt, caught: { x: isOn(EAxis.X), y: isOn(EAxis.Y) } };
-      const resized = resizeTextDraw(textdraw, frame, change, { data, screen, step: readStep() });
+      const resized = isBack ? textdraw : resizeTextDraw(textdraw, frame, change, { data, screen, step: readStep() });
 
       useDocumentStore.getState().updateGesture(document => editTextDraws(document, [id], () => resized));
 
