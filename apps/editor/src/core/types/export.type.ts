@@ -1,0 +1,109 @@
+import type { TNullable } from "@eoussama/core";
+import type { IPawnExportOptions, TPawnArgument, TPawnProperty } from "@satd/pawn";
+
+
+
+/**
+ * @description
+ * How a project is written as Pawn code: every option the pawn package has for a whole script,
+ * and what is done with what was read of code that was imported
+ */
+export interface IPawnSettings extends Omit<IPawnExportOptions, "explicit" | "verbatim"> {
+
+  /**
+   * @description
+   * Whether an argument that was computed in imported code, such as a variable, is written back as it was read,
+   * for as long as the TextDraw has the value the import gave it in its place
+   */
+  readonly keepsArguments: boolean;
+
+  /**
+   * @description
+   * Whether the setters imported code had are all written again, in the order it had them, whatever their values
+   */
+  readonly keepsSetters: boolean;
+}
+
+/**
+ * @description
+ * An argument of imported code the TextDraw does not hold: it was computed, or was a value a TextDraw has no place for
+ */
+export interface IReadArgument {
+
+  /**
+   * @description
+   * The argument as the code had it, character for character
+   */
+  readonly source: string;
+
+  /**
+   * @description
+   * What the TextDraw was given in its place. Once the TextDraw has another value, the user has set one, and that is what is written.
+   */
+  readonly value: boolean | number | string;
+}
+
+/**
+ * @description
+ * What is remembered of the code a TextDraw was imported from, for the code it is exported to
+ */
+export interface IReadTextDraw {
+
+  /**
+   * @description
+   * The properties the code set, in the order it set them
+   */
+  readonly setters: ReadonlyArray<TPawnProperty>;
+
+  /**
+   * @description
+   * The arguments the TextDraw does not hold, each under the value of the TextDraw it was passed for
+   */
+  readonly arguments: Readonly<Partial<Record<TPawnArgument, IReadArgument>>>;
+}
+
+/**
+ * @description
+ * How a project is exported as a picture
+ */
+export interface IPictureSettings {
+
+  /**
+   * @description
+   * How many times larger than the canvas of 640 by 448 units the screen is laid out for the picture,
+   * or null for the target screen of the project
+   */
+  readonly scale: TNullable<number>;
+
+  /**
+   * @description
+   * Whether the picture has what the project shows behind the TextDraws. It is see-through there otherwise.
+   */
+  readonly background: boolean;
+}
+
+/**
+ * @description
+ * How a project is exported. It is the project's own, and is saved with it.
+ */
+export interface IExportSettings {
+
+  /**
+   * @description
+   * How it is written as Pawn code
+   */
+  readonly pawn: IPawnSettings;
+
+  /**
+   * @description
+   * How it is painted as a picture
+   */
+  readonly picture: IPictureSettings;
+
+  /**
+   * @description
+   * What is remembered of the code its TextDraws were imported from, each under the id of its TextDraw.
+   * A TextDraw that was made in the editor has nothing here.
+   */
+  readonly read: Readonly<Record<string, IReadTextDraw>>;
+}

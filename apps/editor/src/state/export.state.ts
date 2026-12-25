@@ -1,0 +1,72 @@
+import type { TNullable } from "@eoussama/core";
+
+import type { IExportSettings, IPawnSettings, IPictureSettings, IReadTextDraw } from "../core/types/export.type.ts";
+import type { IExportState } from "../core/types/state/export-state.type.ts";
+
+import { create } from "zustand";
+
+import { DEFAULT_EXPORT_SETTINGS } from "../core/consts/export.const.ts";
+
+
+
+/**
+ * @description
+ * State management store for how the project being edited is exported.
+ * It starts with a project that is exported as every new one is.
+ */
+export const useExportStore = create<IExportState>((set, get) => ({
+
+  /**
+   * @description
+   * How the project is exported
+   */
+  settings: DEFAULT_EXPORT_SETTINGS,
+
+  /**
+   * @description
+   * Take how a project that was opened is exported
+   *
+   * @param settings - How the project is exported, or null for one that says nothing of it
+   */
+  open(settings: TNullable<IExportSettings>): void {
+    set({ settings: settings ?? DEFAULT_EXPORT_SETTINGS });
+  },
+
+  /**
+   * @description
+   * Change options the project is written as Pawn code with
+   *
+   * @param change - The options to change
+   */
+  setPawn(change: Partial<IPawnSettings>): void {
+    const { settings } = get();
+
+    set({ settings: { ...settings, pawn: { ...settings.pawn, ...change } } });
+  },
+
+  /**
+   * @description
+   * Change options the project is painted as a picture with
+   *
+   * @param change - The options to change
+   */
+  setPicture(change: Partial<IPictureSettings>): void {
+    const { settings } = get();
+
+    set({ settings: { ...settings, picture: { ...settings.picture, ...change } } });
+  },
+
+  /**
+   * @description
+   * Remember what was read of the code some TextDraws were imported from
+   *
+   * @param read - What was read, each under the id of its TextDraw
+   */
+  remember(read: Readonly<Record<string, IReadTextDraw>>): void {
+    const { settings } = get();
+
+    if (Object.keys(read).length > 0) {
+      set({ settings: { ...settings, read: { ...settings.read, ...read } } });
+    }
+  },
+}));
