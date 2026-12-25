@@ -56,19 +56,22 @@ function CustomDialog(): JSX.Element {
           </DialogDescription>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto border-b px-4">
-          {customs.length === 0
-            ? <p className="py-5 text-center text-xs text-muted-foreground">This project has none.</p>
-            : (
-                <ul aria-label="Custom models" className="flex flex-col divide-y">
-                  {customs.map(custom => <CustomRow key={custom.model} entry={custom} onGive={() => setGiving(custom.model)} />)}
-                </ul>
-              )}
-        </div>
+        {/* The list scrolls by itself, and both do where the window is too low for the form and a row of it. */}
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+          <div className="min-h-15 flex-1 overflow-y-auto border-b px-4">
+            {customs.length === 0
+              ? <p className="py-5 text-center text-xs text-muted-foreground">This project has none.</p>
+              : (
+                  <ul aria-label="Custom models" className="flex flex-col divide-y">
+                    {customs.map(custom => <CustomRow key={custom.model} entry={custom} onGive={() => setGiving(custom.model)} />)}
+                  </ul>
+                )}
+          </div>
 
-        <div className="shrink-0 bg-panel p-4">
-          {/* It is made anew for another model, with what is known of that one filled in. */}
-          <CustomForm key={entry?.model ?? "new"} entry={entry} onDone={() => setGiving(null)} />
+          <div className="shrink-0 bg-panel p-4">
+            {/* It is made anew for another model, with what is known of that one filled in. */}
+            <CustomForm key={entry?.model ?? "new"} entry={entry} onDone={() => setGiving(null)} />
+          </div>
         </div>
       </DialogContent>
     </Dialog>
