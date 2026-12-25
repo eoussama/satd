@@ -1,11 +1,13 @@
 import type { Page } from "@playwright/test";
 
+import { Buffer } from "node:buffer";
 import { readFile, writeFile } from "node:fs/promises";
 
 import { expect, test } from "@playwright/test";
-import { readDocument } from "@satd/model";
+import { createDocument, createTextDraw, readDocument } from "@satd/model";
 
 import { addTextDraw, readSteps, readTextDraws } from "./helpers/document.helper.ts";
+import { buildPng } from "./helpers/game.helper.ts";
 import { nameNextFile, openEditor, openRecent, pickFromDocumentMenu, readPrivateFile, renameDocument, saveStatus, toast, waitUntilSaved, withoutFilePickers, withPrivateFiles, writePrivateFile } from "./helpers/project.helper.ts";
 import { readCamera } from "./helpers/stores.helper.ts";
 
@@ -13,21 +15,41 @@ import { readCamera } from "./helpers/stores.helper.ts";
 
 /**
  * @description
- * Tell the window of a file dragged over it or dropped on it, the way a browser does
+ * Tell the window of files dragged over it or dropped on it, the way a browser does
  *
  * @param page - The page the editor is on
  * @param type - What the drag does: it enters, moves on, leaves or is dropped
- * @param name - What the file is called
- * @param text - What the file holds
+ * @param files - What each file is called and what it holds, by which the browser tells what it is
  * @returns A promise that settles once the window was told
  */
-async function drag(page: Page, type: "dragenter" | "dragleave" | "dragover" | "drop", name: string, text: string): Promise<void> {
+async function drag(page: Page, type: "dragenter" | "dragleave" | "dragover" | "drop", ...files: ReadonlyArray<readonly [name: string, content: string | Buffer]>): Promise<void> {
+  const given = files.map(([name, content]) => [name, Buffer.from(content).toString("base64")]);
+
   await page.evaluate(`(() => {
     const transfer = new DataTransfer();
 
-    transfer.items.add(new File([${JSON.stringify(text)}], ${JSON.stringify(name)}, { type: "application/json" }));
+    for (const [name, content] of ${JSON.stringify(given)}) {
+      const type = name.endsWith(".png") ? "image/png" : name.endsWith(".json") ? "application/json" : "";
+
+      transfer.items.add(new File([Uint8Array.from(atob(content), character => character.charCodeAt(0))], name, { type }));
+    }
+
     window.dispatchEvent(new DragEvent(${JSON.stringify(type)}, { bubbles: true, cancelable: true, dataTransfer: transfer }));
   })()`);
+}
+
+/**
+ * @description
+ * Write the text of a project file with TextDraws in it
+ *
+ * @param name - What the project is called
+ * @param count - How many TextDraws it has
+ * @returns The text
+ */
+function projectText(name: string, count: number): string {
+  const textdraws = Array.from({ length: count }, (_, index) => createTextDraw({ id: `${name}${index}`, name: `${name}${index}` }));
+
+  return JSON.stringify({ version: 1, document: createDocument({ name, textdraws }), editor: {} });
 }
 
 /**
@@ -213,20 +235,57 @@ test.describe("the file of a project", () => {
     });
 
     await addTextDraw(page);
-    await drag(page, "dragenter", "dropped.satd.json", text);
-    await expect(page.locator("[data-slot=drop-overlay]")).toContainText("Drop a project file, a script or your game folder");
+    await drag(page, "dragenter", ["dropped.satd.json", text]);
+    await expect(page.locator("[data-slot=drop-overlay]")).toContainText("Drop project files, a script, a picture or your game folder");
 
-    await drag(page, "dragleave", "dropped.satd.json", text);
+    await drag(page, "dragleave", ["dropped.satd.json", text]);
     await expect(page.locator("[data-slot=drop-overlay]")).toHaveCount(0);
 
-    await drag(page, "dragenter", "dropped.satd.json", text);
-    await drag(page, "drop", "dropped.satd.json", text);
+    await drag(page, "dragenter", ["dropped.satd.json", text]);
+    await drag(page, "drop", ["dropped.satd.json", text]);
 
     await expect(page.locator("[data-slot=drop-overlay]")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Document Dropped" })).toBeVisible();
     await expect(page.getByRole("status")).toHaveText("0 TextDraws");
     await expect(page.getByRole("button", { name: /^Target screen/ })).toContainText("1280 × 720");
     await expect(saveStatus(page)).toHaveText("Saved to dropped.satd.json");
+  });
+
+  test("is opened with several others at once: the first shows, the others join the projects, and that is said", async ({ page }, testInfo) => {
+    const paths = await Promise.all((["Hud", "Menu", "Radar"] as const).map(async (name, index) => {
+      const path = testInfo.outputPath(`${name}.satd.json`);
+
+      await writeFile(path, projectText(name, index + 1));
+
+      return path;
+    }));
+
+    await page.getByRole("button", { name: /^Document/ }).click();
+
+    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("menuitem", { name: /^Open file/ }).click()]);
+
+    expect(chooser.isMultiple()).toBe(true);
+    await chooser.setFiles(paths);
+
+    await expect(page.getByRole("button", { name: "Document Hud" })).toBeVisible();
+    await expect(toast(page, "Added Menu and Radar to your projects. They are under Open recent in the document menu.")).toBeVisible();
+
+    await openRecent(page, "Radar");
+    await expect(page.getByRole("status")).toHaveText("3 TextDraws");
+    await expect(saveStatus(page)).toHaveText("Saved to Radar.satd.json");
+  });
+
+  test("can be dropped with a script, a picture and a file that is nothing, and each is taken for what it is", async ({ page }) => {
+    await drag(page, "drop", ["server.png", buildPng(4, 4, () => [255, 0, 0, 255])], ["hud.pwn", "new Text:hud;\nhud = TextDrawCreate(1.0, 2.0, \"hi\");"], ["notes.md", "# Notes"], ["Hud.satd.json", projectText("Hud", 2)]);
+
+    await expect(page.getByRole("dialog", { name: "Import from Pawn" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: "Document Hud" })).toBeVisible();
+    await expect(page.locator("[data-slot=background-picture]")).toHaveText("server.png");
+    await expect(toast(page, "notes.md was not opened.")).toBeVisible();
+
+    await toast(page, "server.png lies behind the TextDraws now").getByRole("button", { name: "Undo" }).click();
+    await expect(page.locator("[data-slot=background-picture]")).toHaveCount(0);
   });
 
   test("is asked about before a project whose file is behind is left", async ({ page }, testInfo) => {

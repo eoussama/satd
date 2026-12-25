@@ -463,7 +463,7 @@ test.describe("the editor as an app", () => {
     await expect((await openSettings(page, "About")).getByRole("button", { name: "Install SATD" })).toHaveCount(0);
   });
 
-  test("opens the project file it is launched with, and asks first when the file of the project that is open is behind", async ({ page }, testInfo) => {
+  test("opens the first of the project files it is launched with, adds the others, and asks first when the file of the project that is open is behind", async ({ page }, testInfo) => {
     const path = testInfo.outputPath("speedometer.satd.json");
 
     // The browser hands the launches of an installed app to the page through a queue. This one is the test's, to launch the editor with.
@@ -479,16 +479,27 @@ test.describe("the editor as an app", () => {
     await pickFromDocumentMenu(page, /^New project/);
     await expect(page.getByRole("button", { name: "Document Untitled" })).toBeVisible();
 
-    const launch = `window.__launch__({ files: [{ kind: "file", name: "speedometer.satd.json", getFile: async () => new File([${JSON.stringify(await readFile(path, "utf8"))}], "speedometer.satd.json") }] })`;
+    /**
+     * @description
+     * Launch the editor with files, the way a browser tells the page
+     *
+     * @param files - What each file is called and what it holds
+     * @returns A promise that settles once the page was told
+     */
+    const launch = async (...files: ReadonlyArray<readonly [name: string, text: string]>): Promise<void> => page.evaluate(`window.__launch__({
+      files: ${JSON.stringify(files)}.map(([name, text]) => ({ kind: "file", name, getFile: async () => new File([text], name) })),
+    })`);
+    const other = (name: string): string => JSON.stringify({ version: 1, document: { version: 1, name, textdraws: [] }, editor: {} });
 
-    await page.evaluate(launch);
+    await launch(["speedometer.satd.json", await readFile(path, "utf8")], ["menu.satd.json", other("Menu")]);
     await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeVisible();
     await expect(page.getByRole("status")).toHaveText("1 TextDraw");
     await expect(saveStatus(page)).toHaveText("Saved to speedometer.satd.json");
+    await expect(toast(page, "Added Menu to your projects. It is under Open recent in the document menu.")).toBeVisible();
 
     // The project now has something its file does not, and another launch would leave it.
     await addTextDraw(page, "Box");
-    await page.evaluate(launch);
+    await launch(["radar.satd.json", other("Radar")]);
 
     const question = page.getByRole("alertdialog", { name: "Save the changes to speedometer.satd.json?" });
 

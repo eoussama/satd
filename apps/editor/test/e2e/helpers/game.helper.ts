@@ -106,7 +106,7 @@ export async function dropFolder(page: Page, path: string): Promise<void> {
 
   await session.send("Input.dispatchDragEvent", { type: "dragEnter", ...drag });
   await session.send("Input.dispatchDragEvent", { type: "dragOver", ...drag });
-  await expect(page.getByText("Drop a project file, a script or your game folder")).toBeVisible();
+  await expect(page.getByText("Drop project files, a script, a picture or your game folder")).toBeVisible();
   await session.send("Input.dispatchDragEvent", { type: "drop", ...drag });
   await session.detach();
 }
