@@ -72,25 +72,23 @@ function findShortest(size: number): TDecimal {
 
 /**
  * @description
- * Write a decimal number out in full, with no exponent and no digit that says nothing:
- * no zero in front of its whole part, and none at the end of its fraction
+ * Write a decimal number out in full, with no exponent.
+ * The digits of the shortest decimal end in none that says nothing, so none is taken off here.
  *
- * @param digits - The digits of the number, as a whole number above zero
+ * @param digits - The digits of the number, as a whole number above zero that does not end in a zero
  * @param exponent - The power of ten the digits are times
  * @returns The number as digits, with a point between them when it has a fraction
  */
 function toPlainDecimal(digits: number, exponent: number): string {
   const written = String(digits);
-  const kept = written.replace(/0+$/, "");
-  const decimals = -(exponent + written.length - kept.length);
 
-  if (decimals <= 0) {
-    return `${kept}${"0".repeat(-decimals)}`;
+  if (exponent >= 0) {
+    return `${written}${"0".repeat(exponent)}`;
   }
 
-  return kept.length > decimals
-    ? `${kept.slice(0, -decimals)}.${kept.slice(-decimals)}`
-    : `0.${kept.padStart(decimals, "0")}`;
+  return written.length > -exponent
+    ? `${written.slice(0, exponent)}.${written.slice(exponent)}`
+    : `0.${written.padStart(-exponent, "0")}`;
 }
 
 /**
