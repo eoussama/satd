@@ -6,10 +6,11 @@ import type { ISurface } from "../types/index.ts";
 import { isDefined } from "@eoussama/core";
 import { toChannels } from "@satd/model";
 
-import { BYTES_PER_PIXEL, MAX_SURFACE_SIZE } from "../consts/index.ts";
+import { BYTES_PER_PIXEL, CHANNEL_MAX, MAX_SURFACE_SIZE } from "../consts/index.ts";
 import { ERasterErrorCode } from "../enums/index.ts";
 import { RasterError } from "../errors/index.ts";
 import { blendChannel } from "./blend.helper.ts";
+import { getPixelSpan } from "./span.helper.ts";
 
 
 
@@ -94,4 +95,58 @@ export function createSurface(width: number, height: number, color: TColor = 0x0
   }
 
   return [null, { width, height, pixels }];
+}
+
+/**
+ * @description
+ * Lay a surface over a larger one, enlarged a whole number of times, to export a picture of it.
+ * Nothing is filtered: each pixel of the surface becomes a clean square of that many pixels a side.
+ * Where the surface hides only a part of what lies behind it, the rest shows through.
+ * What falls off the larger surface is cut off. Neither surface is changed.
+ *
+ * @param target - The surface to lay it over
+ * @param source - The surface to enlarge
+ * @param scale - How many times larger it is laid, a whole number from 1 up
+ * @param left - The column of the larger surface its left edge goes to, a whole number. 0 if not given.
+ * @param top - The row of the larger surface its top edge goes to, a whole number. 0 if not given.
+ * @returns The larger surface with the other one laid over it, or an error if a surface is not one
+ * or the scale or the place is not a whole number
+ */
+export function compositeSurface(target: ISurface, source: ISurface, scale: number, left: number = 0, top: number = 0): TResult<RasterError, ISurface> {
+  const error = checkSurface(target) ?? checkSurface(source);
+
+  if (isDefined(error)) {
+    return [error, null];
+  }
+
+  if (!Number.isInteger(scale) || scale < 1) {
+    return [new RasterError(ERasterErrorCode.INVALID_SCALE, `A surface cannot be laid ${scale} times larger: the scale is a whole number from 1 up`), null];
+  }
+
+  if (!Number.isInteger(left) || !Number.isInteger(top)) {
+    return [new RasterError(ERasterErrorCode.INVALID_PLACE, `A surface cannot be laid at ${left}, ${top}: the column and the row are whole numbers`), null];
+  }
+
+  const pixels = new Uint8Array(target.pixels);
+  const into = new DataView(pixels.buffer);
+  const from = new DataView(source.pixels.buffer, source.pixels.byteOffset, source.pixels.byteLength);
+  const columns = getPixelSpan(left, left + source.width * scale, target.width);
+  const rows = getPixelSpan(top, top + source.height * scale, target.height);
+
+  for (let y = rows.start; y < rows.end; y++) {
+    const row = Math.floor((y - top) / scale) * source.width;
+
+    for (let x = columns.start; x < columns.end; x++) {
+      const read = (row + Math.floor((x - left) / scale)) * BYTES_PER_PIXEL;
+      const write = (y * target.width + x) * BYTES_PER_PIXEL;
+      const alpha = from.getUint8(read + 3);
+
+      // The colors of a surface are multiplied by its alpha already, so only what lies behind is weighed.
+      for (let channel = 0; channel < BYTES_PER_PIXEL; channel++) {
+        into.setUint8(write + channel, Math.min(from.getUint8(read + channel) + blendChannel(0, into.getUint8(write + channel), alpha), CHANNEL_MAX));
+      }
+    }
+  }
+
+  return [null, { width: target.width, height: target.height, pixels }];
 }

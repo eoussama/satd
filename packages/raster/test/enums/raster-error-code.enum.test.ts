@@ -9,6 +9,8 @@ describe("the raster error codes", () => {
     expect(ERasterErrorCode).toEqual({
       INVALID_SIZE: "invalid-size",
       INVALID_PIXELS: "invalid-pixels",
+      INVALID_SCALE: "invalid-scale",
+      INVALID_PLACE: "invalid-place",
     });
   });
 });

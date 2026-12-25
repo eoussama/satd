@@ -81,6 +81,7 @@ describe("the raster", () => {
       "addressTexel",
       "blendChannel",
       "checkSurface",
+      "compositeSurface",
       "createSurface",
       "filterTexels",
       "getPixelSpan",
@@ -153,6 +154,27 @@ describe("the raster", () => {
     expect([...painting?.surface.pixels.subarray((40 * 640 + 200) * 4, (40 * 640 + 200) * 4 + 4) ?? []]).toEqual([0, 0, 0, 255]);
   });
 
+  it("should enlarge what it painted for a picture", () => {
+    const list = buildDisplayList(TEXTDRAWS, APPROXIMATE_FONT_DATA, { width: 64, height: 45 });
+    const [, surface] = raster.createSurface(64, 45);
+    const [, larger] = raster.createSurface(192, 135, 0x3A506BFF);
+
+    invariant(isDefined(surface) && isDefined(larger), "the surfaces are created");
+
+    const [, painting] = raster.paintDisplayList(surface, list, raster.EMPTY_TEXTURES);
+
+    invariant(isDefined(painting), "the list is painted");
+
+    const [error, picture] = raster.compositeSurface(larger, painting.surface, 3);
+
+    invariant(isDefined(picture), `the surface is laid over the larger one: ${error?.message}`);
+
+    // At this size the box covers columns 0 to 33 and rows 0 to 9. Its pixel of column 10 and row 4 becomes
+    // a square of 3 by 3 from column 30 and row 12, and the color of the larger surface is left around it.
+    expect([...picture.pixels.subarray((12 * 192 + 30) * 4, (12 * 192 + 30) * 4 + 4)]).toEqual([0, 0, 0, 255]);
+    expect([...picture.pixels.subarray((120 * 192 + 180) * 4, (120 * 192 + 180) * 4 + 4)]).toEqual([0x3A, 0x50, 0x6B, 255]);
+  });
+
   it("should change nothing of what it is given", () => {
     const list = freeze(buildDisplayList(TEXTDRAWS, APPROXIMATE_FONT_DATA, { width: 64, height: 45 }));
     const textures = freeze<ITextures>({
@@ -171,6 +193,7 @@ describe("the raster", () => {
 
     invariant(isDefined(painting), "the list is painted");
 
+    expect(raster.compositeSurface(surface, freeze(painting.surface), 1)[0]).toBeNull();
     expect([...surface.pixels]).toEqual(before);
     expect([...painting.surface.pixels]).not.toEqual(before);
   });
