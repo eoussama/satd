@@ -93,27 +93,33 @@ export function showBackground(kind: TBackground): void {
 
 /**
  * @description
- * Ask the user for a picture to lay the project over, such as a screenshot of their server, and show it behind the TextDraws.
+ * Check if a file is a picture, by what the browser takes it for, which goes by what its name ends with
+ *
+ * @param file - The file
+ * @returns True if it is one, false otherwise
+ */
+export function isPictureFile(file: File): boolean {
+  return file.type.startsWith("image/");
+}
+
+/**
+ * @description
+ * Lay the project over a picture the user handed over, such as a screenshot of their server, and show it behind the TextDraws.
  * The picture is kept in the browser beside the project, and stays there: it is no part of the project file.
  * A file that is no picture the browser reads is refused, and so is one that is too large. Either way that is said.
  * When the browser cannot keep the picture it shows all the same, until the project is left, and that is said too.
  * A picture that is still being read as another project is opened is kept for the project it was chosen for, and not shown.
  *
- * @returns A promise that settles once the picture shows, was refused, or the user gave up
+ * @param file - The picture
+ * @returns A promise that settles with whether the picture shows
  */
-export async function choosePicture(): Promise<void> {
-  const file = await pickFile("image/*");
-
-  if (file === null) {
-    return;
-  }
-
+async function layPicture(file: File): Promise<boolean> {
   const { id } = useProjectStore.getState();
 
   if (file.size > PICTURE_MAX_BYTES) {
     notify(`${file.name} is larger than the ${PICTURE_MAX_BYTES / 1024 / 1024} MB a picture can take.`, { tone: EToastTone.ERROR });
 
-    return;
+    return false;
   }
 
   const [unread, buffer] = await tryCatch<Error, ArrayBuffer>(async () => file.arrayBuffer());
@@ -123,13 +129,13 @@ export async function choosePicture(): Promise<void> {
   if (record === null || picture === null) {
     notify(`${file.name} is not a picture this browser reads. ${toError(undecoded).message}`, { tone: EToastTone.ERROR });
 
-    return;
+    return false;
   }
 
   const [unkept] = await writePicture(id, record);
 
   if (useProjectStore.getState().id !== id) {
-    return;
+    return false;
   }
 
   usePictureStore.getState().show(picture);
@@ -138,6 +144,59 @@ export async function choosePicture(): Promise<void> {
   if (unkept !== null) {
     notify(`The picture could not be kept with the project. ${unkept.message}`, { tone: EToastTone.ERROR });
   }
+
+  return true;
+}
+
+/**
+ * @description
+ * Ask the user for a picture to lay the project over, and lay it over that
+ *
+ * @returns A promise that settles once the picture shows, was refused, or the user gave up
+ */
+export async function choosePicture(): Promise<void> {
+  const file = await pickFile("image/*");
+
+  if (file !== null) {
+    await layPicture(file);
+  }
+}
+
+/**
+ * @description
+ * Lay the project over a picture that was dropped on the window, and say so. A drop may be a slip of the hand,
+ * so the toast offers to put back what lay behind the TextDraws before, a picture that was kept included.
+ *
+ * @param file - The picture
+ * @returns A promise that settles with whether the picture shows
+ */
+export async function dropPicture(file: File): Promise<boolean> {
+  const { id } = useProjectStore.getState();
+  const { background } = useViewStore.getState();
+  const [, before] = await readPicture(id);
+
+  if (!await layPicture(file)) {
+    return false;
+  }
+
+  /**
+   * @description
+   * Put back what lay behind the TextDraws, unless the project was left meanwhile
+   *
+   * @returns A promise that settles once it is back
+   */
+  const putBack = async (): Promise<void> => {
+    await (before === null ? deletePicture(id) : writePicture(id, before));
+
+    if (useProjectStore.getState().id === id) {
+      useViewStore.getState().setBackground(background);
+      await loadPicture(id);
+    }
+  };
+
+  notify(`${file.name} lies behind the TextDraws now`, { action: { label: "Undo", run: () => void putBack() } });
+
+  return true;
 }
 
 /**

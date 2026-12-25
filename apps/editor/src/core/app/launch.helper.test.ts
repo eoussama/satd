@@ -118,15 +118,14 @@ describe("the files the installed editor is launched with", () => {
     stop();
   });
 
-  it("should open the first file of a launch that has several", async () => {
+  it("should open the first file of a launch that has several, and add the others to the projects", async () => {
     const stop = watchLaunches();
 
     queue.launch({ files: [projectFile("First"), projectFile("Second")] });
 
-    await vi.waitFor(() => expect(shown()).toBe("First"));
-    await keepProject();
+    await vi.waitFor(() => expect(useProjectStore.getState().projects.map(project => project.name)).toEqual(["Second", "First"]));
 
-    expect(useProjectStore.getState().projects.map(project => project.name)).toEqual(["First"]);
+    expect(shown()).toBe("First");
 
     stop();
   });

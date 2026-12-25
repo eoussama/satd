@@ -21,6 +21,12 @@ interface IFilePickerOptions {
    * What the picker that saves proposes to call the file
    */
   suggestedName?: string;
+
+  /**
+   * @description
+   * Whether the picker that opens gives several files
+   */
+  multiple?: boolean;
 }
 
 /**

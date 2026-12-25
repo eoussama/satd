@@ -77,29 +77,30 @@ export async function pickScript(): Promise<void> {
 
 /**
  * @description
- * Find the file of code in what was dropped on the window, by what its name ends with.
- * It has to be looked for while the drop is being told of, which is the only time the browser gives what was dropped.
+ * Check if a file is one of code, by what its name ends with
  *
- * @param transfer - What was dropped, as the drop tells of it
- * @returns The file, or null when what was dropped is no file of code
+ * @param name - What the file is called
+ * @returns True if it is, false otherwise
  */
-export function findDroppedScript(transfer: DataTransfer): File | null {
-  const file = [...transfer.items].find(item => item.kind === "file")?.getAsFile() ?? transfer.files[0] ?? null;
-
-  return file !== null && SCRIPT_EXTENSIONS.some(extension => file.name.toLowerCase().endsWith(extension)) ? file : null;
+export function isScriptFile(name: string): boolean {
+  return SCRIPT_EXTENSIONS.some(extension => name.toLowerCase().endsWith(extension));
 }
 
 /**
  * @description
- * Show the code of a file that was dropped on the window in the dialog that imports, for the user to see what is in it
+ * Show the code of a file the user handed over, as one that was dropped on the window, in the dialog that imports, for the user to see what is in it
  *
  * @param file - The file
- * @returns A promise that settles once the dialog shows the code, or the file was refused
+ * @returns A promise that settles with whether the dialog shows the code, which it does not when the file was refused
  */
-export async function openDroppedScript(file: File): Promise<void> {
-  if (await takeScriptFile(file)) {
-    useDialogStore.getState().openDialog(EDialog.IMPORT_PAWN);
+export async function openScriptFile(file: File): Promise<boolean> {
+  if (!await takeScriptFile(file)) {
+    return false;
   }
+
+  useDialogStore.getState().openDialog(EDialog.IMPORT_PAWN);
+
+  return true;
 }
 
 /**

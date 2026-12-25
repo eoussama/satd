@@ -22,9 +22,9 @@ import { closeDatabase } from "../storage/database.helper.ts";
 import { writeProject } from "../storage/projects.helper.ts";
 import { readTie } from "../storage/ties.helper.ts";
 import { hasUnkeptChanges, keepProject } from "./autosave.helper.ts";
+import { openFiles, openLaunchedFiles, openProjectFile } from "./batch.helper.ts";
 import { serializeFile } from "./content.helper.ts";
 import { saveProjectFile } from "./file.helper.ts";
-import { openDroppedProject, openLaunchedProject, openProjectFile } from "./opening.helper.ts";
 import { createProject, serializeProject } from "./project.helper.ts";
 import { restoreSession, startProject, switchProject } from "./session.helper.ts";
 import { isFileBehind } from "./snapshot.helper.ts";
@@ -238,19 +238,10 @@ describe("opening a project file", () => {
 
       const file = new File([serializeProject(RADAR)], "dropped.satd.json");
 
-      await openDroppedProject({ items: [{ kind: "file", getAsFile: () => file }], files: [file] } as unknown as DataTransfer);
+      await openFiles([{ file, handle: null }]);
 
       expect(shown()).toBe("Radar");
       expect(useProjectStore.getState().file?.name).toBe("dropped.satd.json");
-    });
-
-    it("should change nothing when what was dropped is no file", async () => {
-      await seed();
-
-      await openDroppedProject({ items: [{ kind: "string", getAsFile: () => null }], files: [] } as unknown as DataTransfer);
-
-      expect(shown()).toBe("Speedometer");
-      expect(toasts).toEqual([]);
     });
 
     it("should show the project of a file the installed editor is launched with, tied to the file and to what writes back to it", async () => {
@@ -258,7 +249,7 @@ describe("opening a project file", () => {
 
       const handle = { kind: "file", name: "launched.satd.json", getFile: async () => new File([serializeProject(RADAR)], "launched.satd.json") } as unknown as FileSystemFileHandle;
 
-      await openLaunchedProject(handle);
+      await openLaunchedFiles([handle]);
 
       expect(shown()).toBe("Radar");
       expect(useProjectStore.getState().file).toMatchObject({ name: "launched.satd.json", handle });
@@ -269,15 +260,15 @@ describe("opening a project file", () => {
     it("should refuse a file the editor is launched with that is not a project, and say why one could not be read", async () => {
       await seed();
 
-      await openLaunchedProject({ kind: "file", name: "package.json", getFile: async () => new File(["{\"name\":\"satd\"}"], "package.json") } as unknown as FileSystemHandle);
-      await openLaunchedProject({ kind: "file", name: "gone.satd.json", getFile: async () => Promise.reject(new Error("The file is gone")) } as unknown as FileSystemHandle);
-      await openLaunchedProject({ kind: "directory", name: "huds" } as unknown as FileSystemHandle);
+      await openLaunchedFiles([{ kind: "file", name: "package.json", getFile: async () => new File(["{\"name\":\"satd\"}"], "package.json") } as unknown as FileSystemHandle]);
+      await openLaunchedFiles([{ kind: "file", name: "gone.satd.json", getFile: async () => Promise.reject(new Error("The file is gone")) } as unknown as FileSystemHandle]);
+      await openLaunchedFiles([{ kind: "directory", name: "huds" } as unknown as FileSystemHandle]);
 
       expect(shown()).toBe("Speedometer");
       expect(useProjectStore.getState().projects).toHaveLength(2);
       expect(toasts.map(toast => toast.description)).toEqual([
         "package.json was not opened. The project cannot be read. version: expected 1",
-        "The file could not be read. The file is gone",
+        "gone.satd.json could not be read. The file is gone",
       ]);
     });
 
@@ -298,12 +289,12 @@ describe("opening a project file", () => {
       const file = new FakeFileHandle("radar.satd.json", serializeProject(RADAR));
 
       await seed();
-      await openLaunchedProject(file.asHandle());
+      await openLaunchedFiles([file.asHandle()]);
 
       const { id } = useProjectStore.getState();
 
       await switchProject("one");
-      await openLaunchedProject(file.asHandle());
+      await openLaunchedFiles([file.asHandle()]);
 
       expect(shown()).toBe("Radar");
       expect(useProjectStore.getState().id).toBe(id);
@@ -316,10 +307,10 @@ describe("opening a project file", () => {
       const file = new FakeFileHandle("radar.satd.json", serializeProject(RADAR));
 
       await seed();
-      await openLaunchedProject(file.asHandle());
+      await openLaunchedFiles([file.asHandle()]);
       add("x");
       useDocumentStore.getState().undo();
-      await openLaunchedProject(file.asHandle());
+      await openLaunchedFiles([file.asHandle()]);
 
       expect(useProjectStore.getState().projects).toHaveLength(3);
       expect(useDocumentStore.getState().history.future).toHaveLength(1);
@@ -330,7 +321,7 @@ describe("opening a project file", () => {
       const file = new FakeFileHandle("radar.satd.json", serializeProject(RADAR));
 
       await seed();
-      await openLaunchedProject(file.asHandle());
+      await openLaunchedFiles([file.asHandle()]);
 
       const { id } = useProjectStore.getState();
 
@@ -340,7 +331,7 @@ describe("opening a project file", () => {
       expect(isFileBehind()).toBe(false);
 
       await switchProject("one");
-      await openLaunchedProject(file.asHandle());
+      await openLaunchedFiles([file.asHandle()]);
 
       expect(useProjectStore.getState().id).toBe(id);
       expect(useProjectStore.getState().projects).toHaveLength(3);
@@ -401,10 +392,10 @@ describe("opening a project file", () => {
       const file = new FakeFileHandle("radar.satd.json", serializeProject(RADAR));
 
       await seed();
-      await openLaunchedProject(file.asHandle());
+      await openLaunchedFiles([file.asHandle()]);
       file.change(serializeProject(createProject(createDocument({ name: "Radar", textdraws: [createTextDraw({ id: "r", name: "Dot", text: "changed" }), createTextDraw({ id: "s", name: "New" })] }))));
 
-      const first = openLaunchedProject(file.asHandle());
+      const first = openLaunchedFiles([file.asHandle()]);
 
       await asked();
       expect((useDialogStore.getState().question as IVersionQuestion).message)
@@ -413,7 +404,7 @@ describe("opening a project file", () => {
       await first;
       add("x");
 
-      const second = openLaunchedProject(file.asHandle());
+      const second = openLaunchedFiles([file.asHandle()]);
 
       await asked();
       expect((useDialogStore.getState().question as IVersionQuestion).message).toContain("Both the project in this browser and radar.satd.json were changed");
@@ -425,7 +416,7 @@ describe("opening a project file", () => {
       const file = new FakeFileHandle("radar.satd.json", serializeProject(RADAR));
 
       await seed();
-      await openLaunchedProject(file.asHandle());
+      await openLaunchedFiles([file.asHandle()]);
 
       const { id } = useProjectStore.getState();
 
@@ -439,7 +430,7 @@ describe("opening a project file", () => {
 
       expect(shown()).toBe("Speedometer");
 
-      const opening = openLaunchedProject(file.asHandle());
+      const opening = openLaunchedFiles([file.asHandle()]);
 
       await asked();
       useDialogStore.getState().answer(EAnswer.FIRST);
@@ -496,13 +487,13 @@ describe("opening a project file", () => {
       const file = new FakeFileHandle("radar.satd.json", serializeProject(RADAR));
 
       await seed();
-      await openLaunchedProject(file.asHandle());
+      await openLaunchedFiles([file.asHandle()]);
 
       const { id } = useProjectStore.getState();
 
       add("x");
 
-      const opening = openLaunchedProject(file.asHandle());
+      const opening = openLaunchedFiles([file.asHandle()]);
 
       await asked();
       useDialogStore.getState().answer(EAnswer.ALTERNATIVE);
@@ -526,7 +517,7 @@ describe("opening a project file", () => {
 
       useProjectStore.getState().attach(createProjectFile({ name: "untitled.satd.json", handle: file.asHandle(), modifiedAt: file.modifiedAt }));
       expect(await saveProjectFile()).toBe(true);
-      await openLaunchedProject(file.asHandle());
+      await openLaunchedFiles([file.asHandle()]);
 
       expect(useProjectStore.getState().id).toBe("open");
       expect(toasts.at(-1)?.description).toBe("Untitled is open already, just as untitled.satd.json has it");
@@ -554,7 +545,7 @@ describe("opening a project file", () => {
     });
 
     it("should ask before a file the editor is launched with is opened over it, and open nothing when the answer is to cancel", async () => {
-      const opening = openLaunchedProject({ kind: "file", name: "launched.satd.json", getFile: async () => new File([serializeProject(RADAR)], "launched.satd.json") } as unknown as FileSystemHandle);
+      const opening = openLaunchedFiles([{ kind: "file", name: "launched.satd.json", getFile: async () => new File([serializeProject(RADAR)], "launched.satd.json") } as unknown as FileSystemHandle]);
 
       await vi.waitFor(() => expect(useDialogStore.getState().question).toMatchObject({ title: "Save the changes to speedometer.satd.json?" }));
       useDialogStore.getState().answer(EAnswer.CANCEL);

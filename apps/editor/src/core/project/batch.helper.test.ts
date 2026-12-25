@@ -1,0 +1,226 @@
+import type { IFakeIndexedDb } from "../../test/indexeddb.ts";
+import type { IAskedToast } from "../../test/toasts.ts";
+import type { IHandedFile } from "../types/file.type.ts";
+
+import { createDocument, createTextDraw } from "@satd/model";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { useDialogStore } from "../../state/dialog.state.ts";
+import { useDocumentStore } from "../../state/document.state.ts";
+import { useImportStore } from "../../state/import.state.ts";
+import { usePictureStore } from "../../state/picture.state.ts";
+import { useProjectStore } from "../../state/project.state.ts";
+import { useViewStore } from "../../state/view.state.ts";
+import { createDrop, FakeFileHandle } from "../../test/file.ts";
+import { createFakeIndexedDb } from "../../test/indexeddb.ts";
+import { recordToasts } from "../../test/toasts.ts";
+import { addTextDraw } from "../document/document.helper.ts";
+import { EAnswer } from "../enums/answer.enum.ts";
+import { EBackground } from "../enums/background.enum.ts";
+import { EDialog } from "../enums/dialog.enum.ts";
+import { EToastTone } from "../enums/toast-tone.enum.ts";
+import { closeDatabase } from "../storage/database.helper.ts";
+import { readPicture, writePicture } from "../storage/pictures.helper.ts";
+import { readTie } from "../storage/ties.helper.ts";
+import { keepProject } from "./autosave.helper.ts";
+import { openDroppedFiles, openFiles, openLaunchedFiles } from "./batch.helper.ts";
+import { serializeFile } from "./content.helper.ts";
+import { createProject } from "./project.helper.ts";
+import { restoreSession } from "./session.helper.ts";
+
+
+
+let fake: IFakeIndexedDb;
+let toasts: Array<IAskedToast> = [];
+let stop: () => void = () => {};
+
+/**
+ * @description
+ * Make the file of a project
+ *
+ * @param name - What the project is called, which is its id too
+ * @param count - How many TextDraws it has
+ * @returns The file, as it is handed over
+ */
+function project(name: string, count: number = 1): IHandedFile {
+  const textdraws = Array.from({ length: count }, (_, index) => createTextDraw({ id: `${name}${index}`, name: `${name}${index}` }));
+
+  return { file: new File([serializeFile(createProject(createDocument({ name, textdraws })), name)], `${name}.satd.json`), handle: null };
+}
+
+/**
+ * @description
+ * Make a file that is no project
+ *
+ * @param name - What it is called
+ * @param type - What the browser takes it for
+ * @returns The file, as it is handed over
+ */
+function other(name: string, type: string = ""): IHandedFile {
+  return { file: new File(["x"], name, { type }), handle: null };
+}
+
+/**
+ * @description
+ * Read what the toasts said so far
+ *
+ * @returns What each says, in order
+ */
+function said(): Array<string> {
+  return toasts.map(toast => toast.description);
+}
+
+/**
+ * @description
+ * Read the name of the document being edited
+ *
+ * @returns What the document is called
+ */
+function shown(): string {
+  return useDocumentStore.getState().history.present.state.name;
+}
+
+describe("several files at once", () => {
+  beforeEach(async () => {
+    fake = createFakeIndexedDb();
+    vi.stubGlobal("indexedDB", fake.factory);
+    vi.stubGlobal("createImageBitmap", vi.fn(async () => ({ width: 640, height: 448 })));
+    ({ toasts, stop } = recordToasts());
+    await restoreSession();
+  });
+
+  afterEach(async () => {
+    await keepProject();
+    stop();
+    closeDatabase();
+    vi.unstubAllGlobals();
+  });
+
+  it("should open the first project and add the others to the projects, tied to their files, and say so", async () => {
+    await openFiles([project("Hud"), project("Menu", 2), project("Radar", 3)]);
+
+    expect(shown()).toBe("Hud");
+    expect(useProjectStore.getState().projects.map(({ name, count }) => [name, count]).toSorted()).toEqual([["Hud", 1], ["Menu", 2], ["Radar", 3]]);
+    expect(await readTie("Menu")).toMatchObject([null, { name: "Menu.satd.json" }]);
+    expect(said()).toEqual(["Added Menu and Radar to your projects. They are under Open recent in the document menu."]);
+  });
+
+  it("should add no project twice, and say which were there already", async () => {
+    await openFiles([project("Hud"), project("Menu")]);
+    toasts.length = 0;
+    await openFiles([project("Radar"), project("Menu"), project("Hud"), project("Map")]);
+
+    expect(shown()).toBe("Radar");
+    expect(useProjectStore.getState().projects).toHaveLength(4);
+    expect(said()).toEqual(["Added Map to your projects. It is under Open recent in the document menu. Menu and Hud were among your projects already."]);
+  });
+
+  it("should leave a project alone that is not as its file has it, and say how to choose", async () => {
+    await openFiles([project("Hud"), project("Menu")]);
+    toasts.length = 0;
+    await openFiles([project("Radar"), project("Menu", 5)]);
+
+    expect(useProjectStore.getState().projects.find(({ id }) => id === "Menu")?.count).toBe(1);
+    expect(toasts).toMatchObject([{ description: "Menu.satd.json was left alone. This browser has its project already, and the two are not the same. Open the file by itself to choose which goes on.", type: EToastTone.ERROR }]);
+  });
+
+  it("should refuse the ones that are no projects, and open the first that is", async () => {
+    await openFiles([other("package.json"), project("Hud"), other("notes.md"), project("Menu")]);
+
+    expect(shown()).toBe("Hud");
+    expect(said().filter(text => text.includes("was not opened"))).toHaveLength(2);
+    expect(said().at(-1)).toContain("Added Menu to your projects.");
+  });
+
+  it("should add the others all the same when the user stays with the project that is open", async () => {
+    await openFiles([project("Hud")]);
+    useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "x", name: "X" })));
+
+    const opening = openFiles([project("Radar"), project("Menu")]);
+
+    await vi.waitFor(() => expect(useDialogStore.getState().question).not.toBeNull());
+    useDialogStore.getState().answer(EAnswer.CANCEL);
+    await opening;
+
+    expect(shown()).toBe("Hud");
+    expect(useProjectStore.getState().projects.map(({ name }) => name).toSorted()).toEqual(["Hud", "Menu"]);
+  });
+
+  it("should say that a project could not be added when the browser has no room for it", async () => {
+    await openFiles([project("Hud")]);
+    fake.full = true;
+    await openFiles([project("Radar"), project("Menu")]);
+
+    expect(said().some(text => text.startsWith("Menu could not be added to your projects."))).toBe(true);
+  });
+
+  it("should take a mix of a project, a script and a picture, each for what it is", async () => {
+    await openFiles([other("server.png", "image/png"), { file: new File(["new Text:a;"], "hud.pwn"), handle: null }, project("Hud")]);
+
+    expect(shown()).toBe("Hud");
+    expect(usePictureStore.getState().picture?.name).toBe("server.png");
+    expect((await readPicture("Hud"))[1]?.name).toBe("server.png");
+    expect(useViewStore.getState().background.kind).toBe(EBackground.PICTURE);
+    expect(useImportStore.getState().file).toBe("hud.pwn");
+    expect(useDialogStore.getState().dialog).toBe(EDialog.IMPORT_PAWN);
+  });
+
+  it("should take one picture and one script, and say which were left out", async () => {
+    await openFiles([other("a.png", "image/png"), other("b.png", "image/png"), other("a.pwn"), other("b.pwn")]);
+
+    expect(usePictureStore.getState().picture?.name).toBe("a.png");
+    expect(useImportStore.getState().file).toBe("a.pwn");
+    expect(said().at(-1)).toBe("b.png and b.pwn were left out. One picture lies behind a project, and one script is imported at a time.");
+  });
+
+  it("should put back what lay behind the TextDraws when a dropped picture is taken back", async () => {
+    await openFiles([project("Hud")]);
+    await writePicture("Hud", { name: "old.png", type: "image/png", bytes: Uint8Array.from([1]) });
+    await openFiles([other("new.png", "image/png")]);
+
+    expect(said().at(-1)).toBe("new.png lies behind the TextDraws now");
+    expect((await readPicture("Hud"))[1]?.name).toBe("new.png");
+
+    toasts.at(-1)?.actionProps?.onClick();
+    await vi.waitFor(async () => expect((await readPicture("Hud"))[1]?.name).toBe("old.png"));
+
+    expect(useViewStore.getState().background.kind).toBe(EBackground.BLACK);
+  });
+
+  it("should not lay the project that is open over a picture that came with one that was not opened", async () => {
+    await openFiles([other("server.png", "image/png"), other("broken.satd.json")]);
+
+    expect(usePictureStore.getState().picture).toBeNull();
+    expect(said().at(-1)).toContain("server.png was left out.");
+  });
+
+  it("should do nothing for no file", async () => {
+    await openFiles([]);
+    await openLaunchedFiles([]);
+
+    expect(shown()).toBe("Untitled");
+    expect(toasts).toEqual([]);
+  });
+
+  it("should open those the editor is launched with, and say which could not be read", async () => {
+    const [hud, menu, gone] = await Promise.all(["Hud", "Menu", "Gone"].map(async name => new FakeFileHandle(`${name}.satd.json`, await project(name).file.text())));
+
+    if (gone !== undefined) {
+      gone.refused = new Error("It is gone.");
+    }
+
+    await openLaunchedFiles([hud, gone, menu].flatMap(file => file === undefined ? [] : [file.asHandle()]));
+
+    expect(shown()).toBe("Hud");
+    expect(useProjectStore.getState().file?.handle).toBe(hud);
+    expect((await readTie("Menu"))[1]?.handle).toBe(menu);
+    expect(said()[0]).toBe("Gone.satd.json could not be read. It is gone.");
+  });
+
+  it("should leave out of a drop what is read elsewhere", async () => {
+    await openDroppedFiles(await createDrop([new File(["x"], "fonts.txd"), project("Hud").file]), name => name.endsWith(".txd"));
+
+    expect(shown()).toBe("Hud");
+    expect(toasts).toEqual([]);
+  });
+});

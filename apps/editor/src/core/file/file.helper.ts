@@ -1,6 +1,6 @@
 import type { TNullable, TResult } from "@eoussama/core";
 
-import type { IFileKind, IOpenedFile, ISavedFile } from "../types/file.type.ts";
+import type { IFileKind, IHandedFile, IOpenedFile, ISavedFile } from "../types/file.type.ts";
 
 import { tryCatch } from "@eoussama/core";
 import { FILE_NAME_FALLBACK } from "../consts/file.const.ts";
@@ -48,14 +48,15 @@ function toPickerOptions(kind: IFileKind, name?: string): IFilePickerOptions {
 
 /**
  * @description
- * Read a file the browser handed over, as text
+ * Read a file the user handed over, as text
  *
- * @param file - The file
- * @param handle - What the browser gave to write back to it with, or null
- * @returns A promise that settles with the file, or rejects when it cannot be read
+ * @param handed - The file, with what the browser gave to write back to it with
+ * @returns A promise that settles with the file, or with the error that kept it from being read
  */
-async function readText(file: File, handle: TNullable<FileSystemFileHandle>): Promise<IOpenedFile> {
-  return { name: file.name, text: await file.text(), modifiedAt: file.lastModified, handle };
+export async function readHandedFile(handed: IHandedFile): Promise<TResult<Error, IOpenedFile>> {
+  const { file, handle } = handed;
+
+  return tryCatch<Error, IOpenedFile>(async () => ({ name: file.name, text: await file.text(), modifiedAt: file.lastModified, handle }));
 }
 
 /**
@@ -88,100 +89,131 @@ export function toFileName(name: string, kind: IFileKind): string {
 
 /**
  * @description
- * Ask the user for one file through a file input, which every browser has
+ * Ask the user for files through a file input, which every browser has
  *
  * @param accept - The files the input offers, as a file input is told: extensions and kinds, with commas between them
- * @returns A promise that settles with the file, or with null if the user gave up
+ * @param multiple - Whether several can be picked, and one alone unless given
+ * @returns A promise that settles with the files, none if the user gave up
  */
-export async function pickFile(accept: string): Promise<TNullable<File>> {
+export async function pickFiles(accept: string, multiple: boolean = false): Promise<Array<File>> {
   return new Promise((resolve) => {
     const input = document.createElement("input");
 
     input.type = "file";
     input.accept = accept;
-    input.addEventListener("change", () => resolve(input.files?.[0] ?? null), { once: true });
-    input.addEventListener("cancel", () => resolve(null), { once: true });
+    input.multiple = multiple;
+    input.addEventListener("change", () => resolve(Array.from(input.files ?? [])), { once: true });
+    input.addEventListener("cancel", () => resolve([]), { once: true });
     input.click();
   });
 }
 
 /**
  * @description
- * Ask the user for a file of a kind through a file input
+ * Ask the user for one file through a file input
  *
- * @param kind - The kind of file to ask for
+ * @param accept - The files the input offers, as a file input is told
  * @returns A promise that settles with the file, or with null if the user gave up
  */
-async function pickWithInput(kind: IFileKind): Promise<TNullable<File>> {
-  return pickFile(`${kind.extension},${kind.mime}`);
+export async function pickFile(accept: string): Promise<TNullable<File>> {
+  const [file = null] = await pickFiles(accept);
+
+  return file;
 }
 
 /**
  * @description
- * Ask the user for a file to open, and read it as text. Where the browser has the File System Access API the file comes
- * with what writes back to it. Elsewhere it is asked for through a file input, and comes alone.
+ * Ask the user for files of a kind to open. Where the browser has the File System Access API each comes
+ * with what writes back to it. Elsewhere they are asked for through a file input, and come alone.
+ *
+ * @param kind - The kind of file to ask for
+ * @param multiple - Whether several can be picked, and one alone unless given
+ * @returns A promise that settles with the files, none if the user gave up, or with the error that kept them from being had
+ */
+export async function askForFiles(kind: IFileKind, multiple: boolean = false): Promise<TResult<Error, ReadonlyArray<IHandedFile>>> {
+  const pick = hasFilePickers() ? window.showOpenFilePicker : undefined;
+
+  if (pick === undefined) {
+    return [null, (await pickFiles(`${kind.extension},${kind.mime}`, multiple)).map(file => ({ file, handle: null }))];
+  }
+
+  const [error, picked] = await tryCatch<Error, Array<IHandedFile>>(async () => {
+    const handles = await pick({ ...toPickerOptions(kind), ...(multiple ? { multiple } : {}) });
+
+    return Promise.all(handles.map(async handle => ({ file: await handle.getFile(), handle })));
+  });
+
+  if (error !== null) {
+    return isAbort(error) ? [null, []] : [error, null];
+  }
+
+  return [null, picked];
+}
+
+/**
+ * @description
+ * Ask the user for a file to open, and read it as text
  *
  * @param kind - The kind of file to ask for
  * @returns A promise that settles with the file, with null if the user gave up, or with the error that kept it from being read
  */
 export async function openFile(kind: IFileKind): Promise<TResult<Error, TNullable<IOpenedFile>>> {
-  const pick = hasFilePickers() ? window.showOpenFilePicker : undefined;
-
-  const [error, opened] = await tryCatch<Error, TNullable<IOpenedFile>>(async () => {
-    const [handle = null] = pick === undefined ? [] : await pick(toPickerOptions(kind));
-    const file = handle === null ? await pickWithInput(kind) : await handle.getFile();
-
-    return file === null ? null : readText(file, handle);
-  });
+  const [error, files] = await askForFiles(kind);
 
   if (error !== null) {
-    return isAbort(error) ? [null, null] : [error, null];
+    return [error, null];
   }
 
-  return [null, opened];
+  const [handed] = files;
+
+  return handed === undefined ? [null, null] : readHandedFile(handed);
 }
 
 /**
  * @description
- * Read the file that was dropped on the window, as text. It has to be asked for while the drop is being told of:
+ * Take the files that were dropped on the window, without the folders. It has to be called while the drop is being told of:
  * afterward the browser has let go of what was dragged. Where the browser has the File System Access API
- * the file comes with what writes back to it.
+ * each file comes with what writes back to it.
  *
- * @param transfer - What was dragged, as the drop tells of it
- * @returns A promise that settles with the file, with null if no file was dropped, or with the error that kept it from being read
+ * @param transfer - What was dropped, as the drop tells of it
+ * @returns A promise that settles with the files
  */
-export async function readDroppedFile(transfer: DataTransfer): Promise<TResult<Error, TNullable<IOpenedFile>>> {
-  const item = [...transfer.items].find(candidate => candidate.kind === "file");
-  const file = item?.getAsFile() ?? transfer.files[0] ?? null;
-  const asked = item?.getAsFileSystemHandle?.();
+export async function takeDroppedFiles(transfer: DataTransfer): Promise<ReadonlyArray<IHandedFile>> {
+  const items = Array.from(transfer.items).filter(item => item.kind === "file");
 
-  if (file === null) {
-    return [null, null];
+  // A browser that tells of no items has only the files themselves to give.
+  if (items.length === 0) {
+    return Array.from(transfer.files, file => ({ file, handle: null }));
   }
 
-  return tryCatch<Error, TNullable<IOpenedFile>>(async () => {
+  const dropped = items
+    .filter(item => item.webkitGetAsEntry?.()?.isDirectory !== true)
+    .map(item => [item.getAsFile(), item.getAsFileSystemHandle?.()] as const);
+
+  const files = await Promise.all(dropped.map(async ([file, asked]): Promise<ReadonlyArray<IHandedFile>> => {
     // A browser that fails to give the way back to the file still gave the file.
     const [, found] = await tryCatch<Error, TNullable<FileSystemHandle>>(asked ?? Promise.resolve(null));
-    const handle = found?.kind === "file" ? found as FileSystemFileHandle : null;
 
-    return readText(file, handle);
-  });
+    return file === null ? [] : [{ file, handle: found?.kind === "file" ? found as FileSystemFileHandle : null }];
+  }));
+
+  return files.flat();
 }
 
 /**
  * @description
- * Read a file from what the browser gave of it, as text: one the installed editor was launched with, or one a project is tied to.
- * It comes with what writes back to it. What is no file, such as a folder, is nothing to read.
+ * Take a file from what the browser gave of it: one the installed editor was launched with, or one a project is tied to.
+ * It comes with what writes back to it. What is no file, such as a folder, is nothing to take.
  *
  * @param handle - What the browser gave of the file
- * @returns A promise that settles with the file, with null if it is no file, or with the error that kept it from being read
+ * @returns A promise that settles with the file, with null if it is no file, or with the error that kept it from being had
  */
-export async function readFile(handle: FileSystemHandle): Promise<TResult<Error, TNullable<IOpenedFile>>> {
+export async function takeFile(handle: FileSystemHandle): Promise<TResult<Error, TNullable<IHandedFile>>> {
   if (handle.kind !== "file") {
     return [null, null];
   }
 
-  return tryCatch<Error, TNullable<IOpenedFile>>(async () => readText(await (handle as FileSystemFileHandle).getFile(), handle as FileSystemFileHandle));
+  return tryCatch<Error, TNullable<IHandedFile>>(async () => ({ file: await (handle as FileSystemFileHandle).getFile(), handle: handle as FileSystemFileHandle }));
 }
 
 /**

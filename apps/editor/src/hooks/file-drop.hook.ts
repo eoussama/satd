@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
 
 import { takeGameDrop } from "../core/game/game.helper.ts";
-import { isGameDrop } from "../core/game/listing.helper.ts";
-import { findDroppedScript, openDroppedScript } from "../core/import/source.helper.ts";
-import { openDroppedProject } from "../core/project/opening.helper.ts";
+import { isGameDrop, isGameFile } from "../core/game/listing.helper.ts";
+import { openDroppedFiles } from "../core/project/batch.helper.ts";
 import { useDialogStore } from "../state/dialog.state.ts";
 
 
@@ -22,8 +21,9 @@ function dragsFile(event: DragEvent): boolean {
 /**
  * @description
  * Take what is dropped anywhere on the window, and tell while a file is dragged over it.
- * A project file is opened, and a Pawn script is shown in the dialog that imports. A folder is taken for the game's, and so is a file with the extension of one the editor
- * reads of the game: it is read as the game's files are, in the worker.
+ * Project files are opened, a Pawn script is shown in the dialog that imports, and a picture is laid behind the TextDraws.
+ * A folder is taken for the game's, and so is a file with the extension of one the editor reads of the game:
+ * it is read as the game's files are, in the worker. What is dropped can be some of each.
  * A file dropped on a page is otherwise opened by the browser in place of the page, which would leave the editor.
  * While the custom models of the project are open a file is dropped on their form, and nothing is taken here.
  * What is dragged and is no file is left alone: a text dragged into a field still lands in it.
@@ -79,7 +79,7 @@ export function useFileDrop(): boolean {
 
     /**
      * @description
-     * Take what was dropped, as code, for the game or as a project, and keep the browser from opening it in place of the editor
+     * Take what was dropped, each file for what it is, and keep the browser from opening it in place of the editor
      *
      * @param event - The drop
      */
@@ -93,16 +93,12 @@ export function useFileDrop(): boolean {
           return;
         }
 
-        // What was dropped is only there to be asked about while the drop is being told of.
-        const isGame = isGameDrop(event.dataTransfer);
-        const script = isGame ? null : findDroppedScript(event.dataTransfer);
-
-        if (isGame) {
+        // Both ask for what was dropped at once: it is only there while the drop is being told of.
+        if (isGameDrop(event.dataTransfer)) {
           void takeGameDrop(event.dataTransfer);
         }
-        else {
-          void (script === null ? openDroppedProject(event.dataTransfer) : openDroppedScript(script));
-        }
+
+        void openDroppedFiles(event.dataTransfer, isGameFile);
       }
     };
 

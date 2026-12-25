@@ -29,7 +29,26 @@ export interface IFileKind {
 
 /**
  * @description
- * A file the user handed the editor: picked, or dropped on the window
+ * A file the user handed the editor: picked, dropped on the window, or launched with. Nothing of it is read yet.
+ */
+export interface IHandedFile {
+
+  /**
+   * @description
+   * The file
+   */
+  readonly file: File;
+
+  /**
+   * @description
+   * What the browser gave to write back to the file with, or null where it gives nothing of the kind
+   */
+  readonly handle: TNullable<FileSystemFileHandle>;
+}
+
+/**
+ * @description
+ * A file the user handed the editor, as it was read
  */
 export interface IOpenedFile {
 

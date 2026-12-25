@@ -2,9 +2,9 @@ import type { TNullable } from "@eoussama/core";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { FakeFileHandle } from "../../test/file.ts";
+import { createDrop, FakeFileHandle } from "../../test/file.ts";
 import { PROJECT_FILE, SETTINGS_FILE } from "../consts/file.const.ts";
-import { canWriteFile, downloadFile, hasFilePickers, openFile, readDroppedFile, readFile, saveFile, toFileName } from "./file.helper.ts";
+import { askForFiles, canWriteFile, downloadFile, hasFilePickers, openFile, readHandedFile, saveFile, takeDroppedFiles, takeFile, toFileName } from "./file.helper.ts";
 
 
 
@@ -79,22 +79,6 @@ function fakeHandle(name: string, text: string = "", refuse: TNullable<Error> = 
 function stubPickers(open: Window["showOpenFilePicker"], save: Window["showSaveFilePicker"]): void {
   vi.stubGlobal("showOpenFilePicker", open);
   vi.stubGlobal("showSaveFilePicker", save);
-}
-
-/**
- * @description
- * Make what was dragged onto the window, as a drop tells of it
- *
- * @param file - The file that was dragged, or null when what was dragged is no file
- * @param handle - What the browser gives to write back to it, nothing unless given
- * @returns What was dragged
- */
-function transfer(file: TNullable<File>, handle?: () => Promise<FileSystemHandle | null>): DataTransfer {
-  const items = file === null
-    ? [{ kind: "string", getAsFile: () => null }]
-    : [{ kind: "file", getAsFile: () => file, getAsFileSystemHandle: handle }];
-
-  return { items, files: file === null ? [] : [file] } as unknown as DataTransfer;
 }
 
 describe("the files of the editor", () => {
@@ -212,50 +196,85 @@ describe("the files of the editor", () => {
     });
   });
 
-  describe("a file dropped on the window", () => {
-    it("should read the file, with what writes back to it where the browser gives it", async () => {
-      const { handle } = fakeHandle("hud.satd.json");
-      const file = new File(["{}"], "hud.satd.json");
+  describe("asking for several files", () => {
+    it("should ask the picker for them, and hand each over with what writes back to it", async () => {
+      const [first, second] = [new FakeFileHandle("a.satd.json"), new FakeFileHandle("b.satd.json")];
+      const open = vi.fn(async () => [first.asHandle(), second.asHandle()]);
 
-      expect(await readDroppedFile(transfer(file, async () => handle))).toEqual([null, { name: "hud.satd.json", text: "{}", modifiedAt: ANY_TIME, handle }]);
+      stubPickers(open, vi.fn());
+
+      const [error, files] = await askForFiles(PROJECT_FILE, true);
+
+      expect(error).toBeNull();
+      expect(files?.map(({ file, handle }) => [file.name, handle])).toEqual([["a.satd.json", first], ["b.satd.json", second]]);
+      expect(open).toHaveBeenCalledWith(expect.objectContaining({ multiple: true }));
     });
 
-    it("should read the file alone where the browser gives no way back to it", async () => {
-      const file = new File(["{}"], "hud.satd.json");
+    it("should ask a file input that takes several where there is no picker, and hand over none when the user gives up", async () => {
+      const asked: Array<boolean> = [];
 
-      expect(await readDroppedFile(transfer(file))).toEqual([null, { name: "hud.satd.json", text: "{}", modifiedAt: ANY_TIME, handle: null }]);
-      expect(await readDroppedFile(transfer(file, async () => Promise.reject(new Error("No handle"))))).toEqual([null, { name: "hud.satd.json", text: "{}", modifiedAt: ANY_TIME, handle: null }]);
-    });
+      vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(function (this: HTMLInputElement) {
+        asked.push(this.multiple);
+        this.dispatchEvent(new Event("cancel"));
+      });
 
-    it("should take no folder for a way back to a file", async () => {
-      const file = new File(["{}"], "hud.satd.json");
-      const folder = { kind: "directory", name: "huds" } as unknown as FileSystemHandle;
-
-      expect((await readDroppedFile(transfer(file, async () => folder)))[1]?.handle).toBeNull();
-    });
-
-    it("should read nothing when what was dropped is no file", async () => {
-      expect(await readDroppedFile(transfer(null))).toEqual([null, null]);
+      expect(await askForFiles(PROJECT_FILE, true)).toEqual([null, []]);
+      expect(await askForFiles(PROJECT_FILE)).toEqual([null, []]);
+      expect(asked).toEqual([true, false]);
     });
   });
 
-  describe("a file the installed editor is launched with", () => {
-    it("should read the file, with what writes back to it", async () => {
-      const { handle } = fakeHandle("hud.satd.json", "{\"version\":1}");
+  describe("files dropped on the window", () => {
+    it("should be taken all, each with what writes back to it where the browser gives it", async () => {
+      const handle = new FakeFileHandle("a.satd.json");
+      const file = new File(["{}"], "b.satd.json");
+      const taken = await takeDroppedFiles(await createDrop([handle, file]));
 
-      expect(await readFile(handle)).toEqual([null, { name: "hud.satd.json", text: "{\"version\":1}", modifiedAt: ANY_TIME, handle }]);
+      expect(taken.map(({ file: { name }, handle: given }) => [name, given])).toEqual([["a.satd.json", handle], ["b.satd.json", null]]);
+      expect(await readHandedFile({ file, handle: null })).toEqual([null, { name: "b.satd.json", text: "{}", modifiedAt: ANY_TIME, handle: null }]);
     });
 
-    it("should read nothing of what is no file", async () => {
-      expect(await readFile({ kind: "directory", name: "huds" } as unknown as FileSystemHandle)).toEqual([null, null]);
+    it("should be taken without a way back when the browser fails to give it, or gives that of a folder", async () => {
+      const file = new File(["{}"], "hud.satd.json");
+      const failing = { kind: "file", getAsFile: () => file, getAsFileSystemHandle: async () => Promise.reject(new Error("No handle")) };
+      const wrong = { kind: "file", getAsFile: () => file, getAsFileSystemHandle: async () => ({ kind: "directory", name: "huds" }) };
+
+      expect(await takeDroppedFiles({ items: [failing, wrong], files: [file, file] } as unknown as DataTransfer)).toEqual([{ file, handle: null }, { file, handle: null }]);
     });
 
-    it("should say why a file could not be read", async () => {
-      const gone = { kind: "file", name: "hud.satd.json", getFile: async () => Promise.reject(new Error("The file is gone")) } as unknown as FileSystemHandle;
-      const [error, file] = await readFile(gone);
+    it("should be taken without the folders and without what is no file", async () => {
+      const folder = { kind: "file", getAsFile: () => new File([""], "huds"), webkitGetAsEntry: () => ({ isDirectory: true }) };
+      const text = { kind: "string", getAsFile: () => null };
 
-      expect(error?.message).toBe("The file is gone");
-      expect(file).toBeNull();
+      expect(await takeDroppedFiles({ items: [folder, text], files: [] } as unknown as DataTransfer)).toEqual([]);
+    });
+
+    it("should be taken from a browser that tells of no items", async () => {
+      const file = new File(["{}"], "hud.satd.json");
+
+      expect(await takeDroppedFiles({ items: [], files: [file] } as unknown as DataTransfer)).toEqual([{ file, handle: null }]);
+    });
+  });
+
+  describe("a file the browser gave a handle of", () => {
+    it("should be taken with what writes back to it", async () => {
+      const handle = new FakeFileHandle("hud.satd.json", "{}");
+      const [, taken] = await takeFile(handle.asHandle());
+
+      expect(taken?.handle).toBe(handle);
+      expect(await taken?.file.text()).toBe("{}");
+    });
+
+    it("should be nothing when it is of a folder", async () => {
+      expect(await takeFile({ kind: "directory", name: "huds" } as unknown as FileSystemHandle)).toEqual([null, null]);
+    });
+
+    it("should be said why it could not be had", async () => {
+      const handle = new FakeFileHandle("hud.satd.json");
+
+      handle.refused = new Error("The file is gone");
+
+      expect((await takeFile(handle.asHandle()))[0]?.message).toBe("The file is gone");
     });
   });
 

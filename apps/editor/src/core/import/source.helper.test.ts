@@ -7,7 +7,7 @@ import { useImportStore } from "../../state/import.state.ts";
 import { recordToasts } from "../../test/toasts.ts";
 import { SCRIPT_ACCEPT, SCRIPT_MAX_BYTES } from "../consts/import.const.ts";
 import { EDialog } from "../enums/dialog.enum.ts";
-import { decodeScript, findDroppedScript, openDroppedScript, openScriptText, pickScript } from "./source.helper.ts";
+import { decodeScript, isScriptFile, openScriptFile, openScriptText, pickScript } from "./source.helper.ts";
 
 
 
@@ -24,17 +24,6 @@ vi.mock("../file/file.helper.ts", async original => ({
     return picked;
   },
 }));
-
-/**
- * @description
- * Make what was dropped on the window
- *
- * @param file - The file that was dropped, or null when what was dropped is no file
- * @returns What was dropped, as a drop tells of it
- */
-function transfer(file: File | null): DataTransfer {
-  return { items: file === null ? [{ kind: "string" }] : [{ kind: "file", getAsFile: () => file }], files: [] } as unknown as DataTransfer;
-}
 
 describe("the code that is to be imported", () => {
   beforeEach(() => {
@@ -95,24 +84,18 @@ describe("the code that is to be imported", () => {
     });
   });
 
-  describe("from a file dropped on the window", () => {
+  describe("from a file that is handed over", () => {
     it("should be told by what its name ends with", () => {
-      const script = new File([""], "HUD.PWN");
-
-      const text = new File([""], "hud.txt");
-
-      expect(findDroppedScript(transfer(script))).toBe(script);
-      expect(findDroppedScript(transfer(text))).toBe(text);
-      expect(findDroppedScript(transfer(new File([""], "hud.satd.json")))).toBeNull();
-      expect(findDroppedScript(transfer(null))).toBeNull();
+      expect(["HUD.PWN", "hud.inc", "hud.p", "hud.txt"].every(isScriptFile)).toBe(true);
+      expect(["hud.satd.json", "pwn", "hud.pwn.png"].some(isScriptFile)).toBe(false);
     });
 
     it("should show in the dialog that imports, and open nothing when it is refused", async () => {
-      await openDroppedScript(Object.defineProperty(new File(["x"], "big.pwn"), "size", { value: SCRIPT_MAX_BYTES + 1 }));
+      expect(await openScriptFile(Object.defineProperty(new File(["x"], "big.pwn"), "size", { value: SCRIPT_MAX_BYTES + 1 }))).toBe(false);
 
       expect(useDialogStore.getState().dialog).toBeNull();
 
-      await openDroppedScript(new File(["new Text:a;"], "hud.pwn"));
+      expect(await openScriptFile(new File(["new Text:a;"], "hud.pwn"))).toBe(true);
 
       expect(useDialogStore.getState().dialog).toBe(EDialog.IMPORT_PAWN);
       expect(useImportStore.getState().file).toBe("hud.pwn");

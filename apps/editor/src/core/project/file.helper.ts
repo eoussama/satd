@@ -3,6 +3,7 @@ import type { TNullable } from "@eoussama/core";
 import type { TAnswer } from "../enums/answer.enum.ts";
 import type { IProjectFile } from "../types/project.type.ts";
 
+import { tryCatch } from "@eoussama/core";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
@@ -10,7 +11,7 @@ import { PROJECT_FILE } from "../consts/file.const.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
 import { EConfirmation } from "../enums/confirmation.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
-import { canWriteFile, readFile, saveFile, toFileName } from "../file/file.helper.ts";
+import { canWriteFile, saveFile, toFileName } from "../file/file.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { hashText, serializeFile } from "./content.helper.ts";
 import { readProjectMark } from "./mark.helper.ts";
@@ -37,19 +38,19 @@ const GONE = "NotFoundError";
  * @returns A promise that settles with the answer: to write it when nothing was asked, or with null when the file is gone
  */
 async function lookAtFile(file: IProjectFile, handle: FileSystemFileHandle): Promise<TNullable<TAnswer>> {
-  const [error, now] = await readFile(handle);
+  const [error, now] = await tryCatch<Error, File>(async () => handle.getFile());
 
-  if (error !== null || now === null) {
-    return error?.name === GONE ? null : EAnswer.CONFIRM;
+  if (error !== null) {
+    return error.name === GONE ? null : EAnswer.CONFIRM;
   }
 
-  if (now.modifiedAt === file.modifiedAt || hashText(now.text) === file.text) {
+  if (now.lastModified === file.modifiedAt || hashText(await now.text()) === file.text) {
     return EAnswer.CONFIRM;
   }
 
   return useDialogStore.getState().ask({
     title: `Save over ${file.name}?`,
-    message: `Something else changed the file ${formatAge(now.modifiedAt, Date.now())}, after SATD last had it. Saving puts this project in place of what the file holds now, which cannot be brought back.`,
+    message: `Something else changed the file ${formatAge(now.lastModified, Date.now())}, after SATD last had it. Saving puts this project in place of what the file holds now, which cannot be brought back.`,
     confirm: "Save over it",
     destructive: true,
     alternative: "Save as a new file",
