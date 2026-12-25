@@ -4,6 +4,7 @@ import type { IPreview, TColor } from "@satd/model";
 
 import type { ELayoutKind } from "../enums/index.ts";
 import type { IBox } from "./box.type.ts";
+import type { IFontBuffer } from "./font-buffer.type.ts";
 import type { ILine } from "./line.type.ts";
 import type { IPrint } from "./print.type.ts";
 import type { IRectangle } from "./rectangle.type.ts";
@@ -61,6 +62,13 @@ export interface ITextLayout {
    * It is null when the TextDraw draws nothing.
    */
   readonly bounds: TNullable<IRectangle>;
+
+  /**
+   * @description
+   * The game's font buffer once the text is printed, which is what the next TextDraw the game prints finds.
+   * It is the buffer the text found when the game prints nothing of it.
+   */
+  readonly buffer: IFontBuffer;
 }
 
 /**

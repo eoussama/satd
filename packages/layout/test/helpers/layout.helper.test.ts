@@ -1,6 +1,7 @@
 import type { IFontData } from "@satd/fonts";
 import type { ITextDraw, TColor, TTextDrawInit } from "@satd/model";
 
+import type { IFontBuffer } from "../../src/types/font-buffer.type.ts";
 import type { IPreviewLayout, ISpriteLayout, ITextLayout } from "../../src/types/layout.type.ts";
 import type { IPrint } from "../../src/types/print.type.ts";
 import type { IScreen } from "../../src/types/screen.type.ts";
@@ -92,10 +93,11 @@ function make(init: Partial<TTextDrawInit> = {}): ITextDraw {
  * @param init - Whatever differs from a TextDraw at (100, 50) with a letter size of 1 by 1 and no shadow
  * @param data - The widths of the glyphs
  * @param screen - The screen to lay it out on
+ * @param buffer - The font buffer, as the TextDraw finds it
  * @returns The layout of its text
  */
-function layoutText(init: Partial<TTextDrawInit>, data: IFontData = DATA, screen: IScreen = CANVAS): ITextLayout {
-  const layout = layoutTextDraw(make(init), data, screen);
+function layoutText(init: Partial<TTextDrawInit>, data: IFontData = DATA, screen: IScreen = CANVAS, buffer: IFontBuffer = EMPTY_FONT_BUFFER): ITextLayout {
+  const layout = layoutTextDraw(make(init), data, screen, {}, buffer);
 
   invariant(layout?.kind === ELayoutKind.TEXT, "the TextDraw draws text");
 
@@ -180,6 +182,7 @@ describe("layoutTextDraw", () => {
         box: null,
         clickArea: null,
         bounds: { left: 100, top: 50, right: 151, bottom: 60 },
+        buffer: { used: 52, sheet: EFontSheet.FONT1, endsOnCopy: false, emptiedOnCopy: false },
       });
     });
 
@@ -261,6 +264,7 @@ describe("layoutTextDraw", () => {
         box: null,
         clickArea: null,
         bounds: null,
+        buffer: EMPTY_FONT_BUFFER,
       });
     });
 
@@ -465,6 +469,83 @@ describe("layoutTextDraw", () => {
       const layout = layoutText({ ...EXAMPLE, text: "*Hello", position: { x: 100, y: 100 }, textSize: { x: 300, y: 0 }, useBox: true }, QUOTED, FULL_HD);
 
       expect(layout).toMatchObject({ lines: [], prints: [], box: null, bounds: null });
+    });
+  });
+
+  describe("in the font buffer", () => {
+    it("should leave the buffer as the text found it when the game prints nothing of the text", () => {
+      const found: IFontBuffer = { used: 216, sheet: EFontSheet.FONT2, endsOnCopy: false, emptiedOnCopy: true };
+
+      expect(layoutText({ text: "" }, DATA, CANVAS, found).buffer).toBe(found);
+      expect(layoutText({ text: "*AB" }, DATA, CANVAS, found).buffer).toBe(found);
+      expect(layoutText({ text: "AB " }, DATA, CANVAS, found).buffer).toBe(found);
+    });
+
+    it("should print the five TextDraws of the reference's example into one buffer, which the line of the fourth empties", () => {
+      const layouts: Array<ITextLayout> = [];
+
+      for (const y of [70, 90, 110, 130, 150]) {
+        layouts.push(layoutText({ text: "A".repeat(20), position: { x: 100, y }, shadow: 2, useBox: true }, DATA, CANVAS, layouts.at(-1)?.buffer));
+      }
+
+      expect(layouts.map(layout => layout.buffer.used)).toEqual([144, 288, 432, 72, 216]);
+      expect(layouts.map(layout => layout.prints.map(print => print.emptiesBuffer))).toEqual([
+        [false, false],
+        [false, false],
+        [false, false],
+        [false, true],
+        [false, false],
+      ]);
+      expect(layouts.map(layout => layout.buffer.emptiedOnCopy)).toEqual([false, false, false, true, true]);
+    });
+
+    it("should lighten the second line of an outlined text from the color of the text, since its first line hands no color on", () => {
+      const layout = layoutText({ text: "~b~~h~~h~Line one~n~Line two", outline: 1 });
+
+      expect(textsOf(layout)).toEqual(["~b~~h~~h~Line one", "~h~Line two"]);
+      expect(layout.lines.map(line => line.color)).toEqual([GRAY, GRAY]);
+      expect(layout.prints[8]?.glyphs.map(glyph => glyph.color)).toEqual(Array.from({ length: 7 }).fill(0x7087FFFF));
+      expect(layout.prints[17]?.glyphs.map(glyph => glyph.color)).toEqual(Array.from({ length: 7 }).fill(0xFFFFFFFF));
+      expect(layout.prints.map(print => print.emptiesBuffer).flatMap((empties, index) => empties ? [index] : [])).toEqual([7, 15]);
+      expect(layout.buffer).toEqual({ used: 180, sheet: EFontSheet.FONT1, endsOnCopy: false, emptiedOnCopy: true });
+    });
+
+    it("should lighten the second line of a text with a shadow from the color its first line ended in", () => {
+      const layout = layoutText({ text: "~b~~h~~h~Line one~n~Line two", shadow: 2 });
+
+      expect(layout.lines.map(line => line.color)).toEqual([GRAY, 0x7087FFFF]);
+      expect(layout.prints[3]?.glyphs.map(glyph => glyph.color)).toEqual(Array.from({ length: 7 }).fill(0xA8CAFFFF));
+      expect(layout.buffer).toEqual({ used: 256, sheet: EFontSheet.FONT1, endsOnCopy: false, emptiedOnCopy: false });
+    });
+
+    it("should lighten every line of a wrapped text after a lighter token when it has a shadow, and none when it has an outline", () => {
+      const shadow = layoutText({ text: "~r~~h~A B C", textSize: { x: 130, y: 0 }, shadow: 1, color: 0x0A141E80 });
+      const outline = layoutText({ text: "~r~~h~AAAA BBBB CCCC", textSize: { x: 200, y: 0 }, outline: 1, color: 0x0A141E80 });
+
+      expect(shadow.prints.filter(print => print.kind === EPrintKind.LINE).map(print => print.glyphs[0]?.color)).toEqual([0xFF252B80, 0xFF374080, 0xFF526080]);
+      expect(outline.prints.filter(print => print.kind === EPrintKind.LINE).map(print => print.glyphs[0]?.color)).toEqual([0xFF252B80, 0x0F1E2D80, 0x0F1E2D80]);
+    });
+
+    it("should draw the glyph too many of an empty first line only when another text waits in the buffer", () => {
+      const alone = layoutText({ text: "~n~A", font: EFont.PRICEDOWN });
+      const second = layoutText({ text: "~n~A", font: EFont.PRICEDOWN, position: { x: 100, y: 100 } }, DATA, CANVAS, alone.buffer);
+
+      expect(alone.prints.map(print => print.glyphs.map(glyph => glyph.cell))).toEqual([[], [155]]);
+      expect(second.prints.map(print => print.glyphs.map(glyph => glyph.cell))).toEqual([[224], [155]]);
+      expect(second.buffer.used).toBe(208);
+    });
+
+    it("should empty the buffer for a text that is drawn from the other sheet", () => {
+      const first = layoutText({ text: "AB" });
+      const second = layoutText({ text: "CD", font: EFont.GOTHIC }, DATA, CANVAS, first.buffer);
+      const third = layoutText({ text: "EF", font: EFont.PRICEDOWN }, DATA, CANVAS, second.buffer);
+
+      expect([first, second, third].map(layout => layout.prints[0]?.emptiesBuffer)).toEqual([false, true, true]);
+      expect([first, second, third].map(layout => layout.buffer)).toEqual([
+        { used: 52, sheet: EFontSheet.FONT1, endsOnCopy: false, emptiedOnCopy: false },
+        { used: 52, sheet: EFontSheet.FONT2, endsOnCopy: false, emptiedOnCopy: false },
+        { used: 52, sheet: EFontSheet.FONT1, endsOnCopy: false, emptiedOnCopy: false },
+      ]);
     });
   });
 

@@ -246,6 +246,25 @@ describe("the layout", () => {
     });
   });
 
+  it("should lay the texts of a screen out one after the other, each from the font buffer the one before it left", () => {
+    const screen = { width: 640, height: 448 };
+    const title = createTextDraw({ id: "a", name: "a", text: "~y~~h~Rules of the server~n~Read them all", outline: 1 });
+    const sprite = createTextDraw({ id: "b", name: "b", text: "hud:radardisc", font: EFont.SPRITE });
+    const footer = createTextDraw({ id: "c", name: "c", text: "~n~Page 1", font: EFont.MENU, shadow: 0 });
+    const first = layout.layoutTextDraw(title, { tables: TABLES }, screen);
+    const second = layout.layoutTextDraw(sprite, { tables: TABLES }, screen);
+
+    expect(first).toMatchObject({ kind: layout.ELayoutKind.TEXT, buffer: { used: 340, sheet: "font1", emptiedOnCopy: true } });
+    expect(second).toMatchObject({ kind: layout.ELayoutKind.SPRITE });
+    expect(second).not.toHaveProperty("buffer");
+
+    const third = layout.layoutTextDraw(footer, { tables: TABLES }, screen, {}, first?.kind === layout.ELayoutKind.TEXT ? first.buffer : layout.EMPTY_FONT_BUFFER);
+    const alone = layout.layoutTextDraw(footer, { tables: TABLES }, screen);
+
+    expect(third).toMatchObject({ prints: [{ emptiesBuffer: true, glyphs: [] }, { emptiesBuffer: false }], buffer: { used: 108, sheet: "font2", emptiedOnCopy: false } });
+    expect(alone).toMatchObject({ prints: [{ emptiesBuffer: false, glyphs: [] }, { emptiesBuffer: false }], buffer: { used: 108, sheet: "font2", emptiedOnCopy: false } });
+  });
+
   it("should change nothing of what it is given", () => {
     const data = freeze({ tables: TABLES });
     const screen = freeze({ width: 1366, height: 768 });
