@@ -67,7 +67,13 @@ The formulas, and what each material makes of them, are in [The models a preview
 
 ## Where the model is put
 
-`r` is the radius of the model's collision sphere and `(cx, cy, cz)` its center. Both come from the model's collision data.
+`r` is the radius of the model's collision sphere and `(cx, cy, cz)` its center. Both come from the model's collision data, with three things to know:
+
+- A vehicle's radius is not the one in its file. When the game makes the first vehicle of a model, it grows the model's collision sphere to reach the far corners of its box and its wheels at their lowest. For model 411 the radius goes from 2.7614 to 3.1989, which puts the vehicle 13% further away.
+- All weapons share one sphere of radius 0.25 around the origin, whatever their size. A weapon at zoom 1 is 0.6625 units from the camera.
+- A model with no collision data has a radius of 0.
+
+See [The models a preview draws](../models.md#collision-bounds).
 
 | Kind    | Place                                                             |
 | ------- | ----------------------------------------------------------------- |
@@ -161,34 +167,35 @@ The numbers above are enough for the camera. The model's own data is not in this
 
 ## How this is known
 
-| Rule                                                             | Known from   | Where                                                                                                                                    |
-| ---------------------------------------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Rendered once, for each preview without a slot                   | source       | `samp-r3` `CTextDraw.cpp` (`CreatePreview`), `SimplePools.cpp`; `samp-r4` section 14.3a                                                  |
-| Freed and rendered again after a device reset                    | source       | `samp-r4` section 14.3a                                                                                                                  |
-| Nothing is sent again until the script shows it                  | source       | `omp` `Server/Components/TextDraws/textdraw.hpp`; `samp-2008`                                                                            |
-| Which model numbers render as what                               | source       | `samp-r3` `CTextDraw.cpp`; `samp-r4` section 14.3a                                                                                       |
-| Number 20000 crashed the client                                  | game         | `samp-r4` section 14.3a, measured on the original client                                                                                 |
-| The target, its format and its clear                             | source, game | `samp-r3` `Labels.cpp`, `Snapshot.cpp`; `samp-r5` `closure_preview_renderer_owner.cpp`; `libsamp` trace                                  |
-| The camera                                                       | source       | `samp-r3` `Labels.cpp`; `samp-r5` `closure_preview_renderer_owner.cpp`; `samp-r4`; `resamp`                                              |
-| The field of view                                                | derived      | From the view window                                                                                                                     |
-| The light and the render state                                   | source       | `samp-r3` `Snapshot.cpp`; `samp-r5`; `gta-r` `rwplcore.h` for the names of the states                                                    |
-| The game's own lights also light the model                       | source       | `gta-m` `nodeD3D9AtomicAllInOne.c`, `d3d9rendst.c`, `Renderer.cpp`: see [The models a preview draws](../models.md#how-it-is-drawn)       |
-| Skins and objects come out flat, vehicles do not                 | file         | The surface values of the model files measured for [The models a preview draws](../models.md#light)                                      |
-| Ped and vehicle placement                                        | source       | `samp-r3` `Snapshot.cpp`; `samp-r5` `closure_ped_preview_render.cpp`, `closure_vehicle_preview_render.cpp`; `samp-r4`                    |
-| Object placement and the replaced objects                        | source       | `samp-r3` `Snapshot.cpp`; `samp-r4` section 14.3a; `resamp` `ModelPreview.cpp`                                                           |
-| Zoom multiplies the distance                                     | source       | The same. `omp-docs` `TextDrawSetPreviewRot.md` says the same in words                                                                   |
-| Rotation order and how each turn is combined                     | source       | `samp-r3` `Snapshot.cpp`; `samp-r4` section 14.3a; `gta-r` `rwplcore.h`                                                                  |
-| The same rotation seen with fixed axes                           | derived      | From the row above                                                                                                                       |
-| The direction of a positive rotation                             | source       | `gta-m` `bamatrix.c` (`RwMatrixRotate`), in its RenderWare part                                                                          |
-| What each angle does in the picture                              | derived      | From the direction, the order and the camera. Not seen in game by this project                                                           |
-| What the camera sees with no rotation                            | derived      | From the camera and the placement. Not seen in game by this project                                                                      |
-| Vehicle colors only when both are set                            | source       | `samp-r3` `Snapshot.cpp`; `samp-r5` `closure_vehicle_preview_render.cpp`                                                                 |
-| The client's own table of 256 colors                             | source, file | `samp-dashr` `saco/game/patches.cpp`, `saco/game/vehicle.cpp`; compared with `data/carcols.dat` of the game                              |
-| The colors, the dirt and the extras the game gives a new vehicle | source       | `gta-m` `Automobile.cpp`, `Vehicle.cpp`, `VehicleModelInfo.cpp` (`ChooseVehicleColour`, `CreateInstance`)                                |
-| The animation step for peds                                      | source       | `samp-r3` `Snapshot.cpp`; `samp-r5` `closure_ped_preview_render.cpp`; `samp-r4`                                                          |
-| Which animation, and which instant of it                         | source, file | `gta-m` `Ped.cpp` (`CPed::SetModelIndex`), `AnimBlendUpdate.cpp`, `AnimBlendNode.cpp`; `data/animgrp.dat` and `anim/ped.ifp` of the game |
-| Drawn in the sprite rectangle with the text color                | game         | `samp-r4` section 14.3a, from a Direct3D call log of the original client                                                                 |
-| A vehicle's collision data is in its model file                  | source       | `gta-r` `FileLoader.cpp`, `Plugins/CollisionPlugin/CollisionPlugin.cpp`                                                                  |
-| The upside down draw on Android                                  | source       | `samp-mobile` `game/textdraw.cpp`                                                                                                        |
+| Rule                                                             | Known from   | Where                                                                                                                                                                           |
+| ---------------------------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rendered once, for each preview without a slot                   | source       | `samp-r3` `CTextDraw.cpp` (`CreatePreview`), `SimplePools.cpp`; `samp-r4` section 14.3a                                                                                         |
+| Freed and rendered again after a device reset                    | source       | `samp-r4` section 14.3a                                                                                                                                                         |
+| Nothing is sent again until the script shows it                  | source       | `omp` `Server/Components/TextDraws/textdraw.hpp`; `samp-2008`                                                                                                                   |
+| Which model numbers render as what                               | source       | `samp-r3` `CTextDraw.cpp`; `samp-r4` section 14.3a                                                                                                                              |
+| Number 20000 crashed the client                                  | game         | `samp-r4` section 14.3a, measured on the original client                                                                                                                        |
+| The target, its format and its clear                             | source, game | `samp-r3` `Labels.cpp`, `Snapshot.cpp`; `samp-r5` `closure_preview_renderer_owner.cpp`; `libsamp` trace                                                                         |
+| The camera                                                       | source       | `samp-r3` `Labels.cpp`; `samp-r5` `closure_preview_renderer_owner.cpp`; `samp-r4`; `resamp`                                                                                     |
+| The field of view                                                | derived      | From the view window                                                                                                                                                            |
+| The light and the render state                                   | source       | `samp-r3` `Snapshot.cpp`; `samp-r5`; `gta-r` `rwplcore.h` for the names of the states                                                                                           |
+| The game's own lights also light the model                       | source       | `gta-m` `nodeD3D9AtomicAllInOne.c`, `d3d9rendst.c`, `Renderer.cpp`: see [The models a preview draws](../models.md#how-it-is-drawn)                                              |
+| Skins and objects come out flat, vehicles do not                 | file         | The surface values of the model files measured for [The models a preview draws](../models.md#light)                                                                             |
+| Ped and vehicle placement                                        | source       | `samp-r3` `Snapshot.cpp`; `samp-r5` `closure_ped_preview_render.cpp`, `closure_vehicle_preview_render.cpp`; `samp-r4`                                                           |
+| A vehicle's radius is grown, and weapons share a sphere          | source, file | `gta-m` `Automobile.cpp` (`SetupSuspensionLines`), `FileLoader_overlay.cpp` (`LoadWeaponObject`), `Init_overlay.cpp`; the model file, handling line and definition of model 411 |
+| Object placement and the replaced objects                        | source       | `samp-r3` `Snapshot.cpp`; `samp-r4` section 14.3a; `resamp` `ModelPreview.cpp`                                                                                                  |
+| Zoom multiplies the distance                                     | source       | The same. `omp-docs` `TextDrawSetPreviewRot.md` says the same in words                                                                                                          |
+| Rotation order and how each turn is combined                     | source       | `samp-r3` `Snapshot.cpp`; `samp-r4` section 14.3a; `gta-r` `rwplcore.h`                                                                                                         |
+| The same rotation seen with fixed axes                           | derived      | From the row above                                                                                                                                                              |
+| The direction of a positive rotation                             | source       | `gta-m` `bamatrix.c` (`RwMatrixRotate`), in its RenderWare part                                                                                                                 |
+| What each angle does in the picture                              | derived      | From the direction, the order and the camera. Not seen in game by this project                                                                                                  |
+| What the camera sees with no rotation                            | derived      | From the camera and the placement. Not seen in game by this project                                                                                                             |
+| Vehicle colors only when both are set                            | source       | `samp-r3` `Snapshot.cpp`; `samp-r5` `closure_vehicle_preview_render.cpp`                                                                                                        |
+| The client's own table of 256 colors                             | source, file | `samp-dashr` `saco/game/patches.cpp`, `saco/game/vehicle.cpp`; compared with `data/carcols.dat` of the game                                                                     |
+| The colors, the dirt and the extras the game gives a new vehicle | source       | `gta-m` `Automobile.cpp`, `Vehicle.cpp`, `VehicleModelInfo.cpp` (`ChooseVehicleColour`, `CreateInstance`)                                                                       |
+| The animation step for peds                                      | source       | `samp-r3` `Snapshot.cpp`; `samp-r5` `closure_ped_preview_render.cpp`; `samp-r4`                                                                                                 |
+| Which animation, and which instant of it                         | source, file | `gta-m` `Ped.cpp` (`CPed::SetModelIndex`), `AnimBlendUpdate.cpp`, `AnimBlendNode.cpp`; `data/animgrp.dat` and `anim/ped.ifp` of the game                                        |
+| Drawn in the sprite rectangle with the text color                | game         | `samp-r4` section 14.3a, from a Direct3D call log of the original client                                                                                                        |
+| A vehicle's collision data is in its model file                  | source       | `gta-r` `FileLoader.cpp`, `Plugins/CollisionPlugin/CollisionPlugin.cpp`                                                                                                         |
+| The upside down draw on Android                                  | source       | `samp-mobile` `game/textdraw.cpp`                                                                                                                                               |
 
 The keys in the last column are listed in [Sources](sources.md).
