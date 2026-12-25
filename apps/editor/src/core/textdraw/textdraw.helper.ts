@@ -2,7 +2,7 @@ import type { IDocument, ITextDraw, IVector2 } from "@satd/model";
 
 import type { TTextDrawKind } from "../enums/textdraw-kind.enum.ts";
 
-import { createTextDraw, EAlignment, isTextFont } from "@satd/model";
+import { createTextDraw, DEFAULT_TEXTDRAW, EAlignment, isTextFont } from "@satd/model";
 import { roundPointToStep } from "@satd/snap";
 import { KINDS } from "../consts/kind.const.ts";
 import { getTextDrawBounds } from "./bounds.helper.ts";
@@ -16,6 +16,8 @@ import { findFreeName } from "./name.helper.ts";
  * Its position moves, and with it the x of the text size of text aligned to the left or to the right:
  * that x is a place on the canvas and not a size (docs/rendering/layout.md), where lines wrap and the box ends,
  * so text moved without it would wrap elsewhere and its box would stretch.
+ * An x that is still the one the game starts a TextDraw with stays: it is an edge nobody set, far beyond any screen,
+ * and moving it would only make a script set what it never had to.
  *
  * @param textdraw - The TextDraw to move
  * @param offset - How far to move it on each axis, in canvas units
@@ -23,7 +25,7 @@ import { findFreeName } from "./name.helper.ts";
  */
 export function moveTextDraw(textdraw: ITextDraw, offset: IVector2): ITextDraw {
   const { position, textSize, font, alignment } = textdraw;
-  const anchored = isTextFont(font) && alignment !== EAlignment.CENTER;
+  const anchored = isTextFont(font) && alignment !== EAlignment.CENTER && textSize.x !== DEFAULT_TEXTDRAW.textSize.x;
 
   return {
     ...textdraw,

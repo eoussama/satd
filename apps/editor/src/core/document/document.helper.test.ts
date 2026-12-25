@@ -152,7 +152,7 @@ describe("a document", () => {
       const [, original, copy] = document.textdraws;
 
       expect(original).toBe(before.textdraws[1]);
-      expect(copy).toEqual({ ...original, id: "copy-1", name: "B2", position: { x: 18, y: 28 }, textSize: { x: original!.textSize.x + 8, y: original!.textSize.y } });
+      expect(copy).toEqual({ ...original, id: "copy-1", name: "B2", position: { x: 18, y: 28 } });
     });
 
     it("should make the copy of a box as wide as the box, whose right edge is a place on the canvas", () => {

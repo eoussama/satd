@@ -27,6 +27,13 @@ describe("a TextDraw", () => {
       expect(moveTextDraw(right, { x: -10, y: 4 }).textSize).toEqual({ x: 100, y: 30 });
     });
 
+    it("should leave an x of the text size that is still the one the game starts with, which nobody set", () => {
+      const text = createTextDraw({ id: "a", name: "A", position: { x: 10, y: 20 } });
+
+      expect(moveTextDraw(text, { x: 5, y: -8 }).textSize).toBe(text.textSize);
+      expect(moveTextDraw({ ...text, alignment: EAlignment.RIGHT }, { x: 5, y: -8 }).textSize).toBe(text.textSize);
+    });
+
     it("should leave the text size of centered text, of a sprite and of a model preview, which is a size", () => {
       const init = { id: "a", name: "A", position: { x: 10, y: 20 }, textSize: { x: 110, y: 30 } };
 
@@ -76,12 +83,11 @@ describe("a TextDraw", () => {
     });
 
     it("should be text with the values the game starts a TextDraw with, but for a word to show", () => {
-      const { id, name, text, position, textSize, ...rest } = createNewTextDraw(EMPTY, "one", ETextDrawKind.TEXT, MIDDLE);
-      const { text: blank, position: origin, textSize: size, ...defaults } = DEFAULT_TEXTDRAW;
+      const { id, name, text, position, ...rest } = createNewTextDraw(EMPTY, "one", ETextDrawKind.TEXT, MIDDLE);
+      const { text: blank, position: origin, ...defaults } = DEFAULT_TEXTDRAW;
 
       expect(rest).toEqual(defaults);
       expect(text).toBe("TextDraw");
-      expect(textSize.y).toBe(size.y);
     });
 
     it("should be a box of one underscore with its box on, 120 units wide and 45 tall", () => {
