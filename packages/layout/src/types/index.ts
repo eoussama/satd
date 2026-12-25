@@ -7,4 +7,5 @@ export * from "./placed-glyph.type.ts";
 export * from "./print.type.ts";
 export * from "./rectangle.type.ts";
 export * from "./screen.type.ts";
+export * from "./sprite-name.type.ts";
 export * from "./token.type.ts";
