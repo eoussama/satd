@@ -88,6 +88,12 @@ export const ECommand = {
    * Fit the selected TextDraws in the view
    */
   ZOOM_SELECTION: "view.zoom-selection",
+
+  /**
+   * @description
+   * Show or hide the grid
+   */
+  TOGGLE_GRID: "view.toggle-grid",
 } as const;
 
 export type TCommand = (typeof ECommand)[keyof typeof ECommand];

@@ -6,6 +6,7 @@ import { duplicateCommand } from "../commands/duplicate.command.ts";
 import { newTextDrawCommand } from "../commands/new-textdraw.command.ts";
 import { redoCommand } from "../commands/redo.command.ts";
 import { selectAllCommand } from "../commands/select-all.command.ts";
+import { toggleGridCommand } from "../commands/toggle-grid.command.ts";
 import { toggleLayersCommand } from "../commands/toggle-layers.command.ts";
 import { togglePropertiesCommand } from "../commands/toggle-properties.command.ts";
 import { undoCommand } from "../commands/undo.command.ts";
@@ -38,4 +39,5 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   zoomActualCommand,
   zoomFitCommand,
   zoomSelectionCommand,
+  toggleGridCommand,
 ];
