@@ -1,32 +1,39 @@
-import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@satd/model";
+import type { JSX } from "react";
+
+import { EPanel } from "../../../core/enums/panel.enum.ts";
+import { useShortcuts } from "../../../hooks/shortcuts.hook.ts";
+import { TooltipProvider } from "../../ui/tooltip.tsx";
+import Panel from "../panel/Panel.tsx";
+import Stage from "../stage/Stage.tsx";
+import StatusBar from "../status-bar/StatusBar.tsx";
+import TopBar from "../top-bar/TopBar.tsx";
 
 
 
 /**
  * @description
- * The editor's shell: its header, and the stage the game's screen is laid out on
+ * The editor's frame: the top bar, the stage between the layers panel and the properties panel, and the status bar.
+ * It fills the window, and is where key presses become commands.
  *
- * @returns The rendered shell
+ * @returns The rendered editor
  */
-function App() {
-  return (
-    <div className="grid h-full grid-rows-[auto_1fr]">
-      <header className="flex h-10 items-center gap-2 border-b bg-panel px-3">
-        <img className="block size-5" src="./favicon.svg" alt="" width="20" height="20" />
-        <h1 className="text-ui font-semibold">SATD</h1>
-        <span className="text-xs text-muted-foreground tabular-nums">{`v${__APP_VERSION__}`}</span>
-      </header>
+function App(): JSX.Element {
+  useShortcuts();
 
-      <main className="grid min-h-0 place-items-center bg-stage p-8">
-        <section
-          className="grid max-h-full w-[min(100%,960px)] place-items-center border bg-black"
-          aria-label="Game screen"
-          style={{ aspectRatio: `${CANVAS_WIDTH} / ${CANVAS_HEIGHT}` }}
-        >
-          <p className="text-xs text-muted-foreground tabular-nums">{`${CANVAS_WIDTH} × ${CANVAS_HEIGHT}`}</p>
-        </section>
-      </main>
-    </div>
+  return (
+    <TooltipProvider delay={500}>
+      <div className="flex h-full flex-col">
+        <TopBar />
+
+        <div className="flex min-h-0 flex-1">
+          <Panel panel={EPanel.LAYERS} />
+          <Stage />
+          <Panel panel={EPanel.PROPERTIES} />
+        </div>
+
+        <StatusBar />
+      </div>
+    </TooltipProvider>
   );
 }
 
