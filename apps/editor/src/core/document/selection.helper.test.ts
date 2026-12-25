@@ -1,7 +1,7 @@
 import { createDocument, createTextDraw } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
-import { isSameSelection, repairSelection } from "./selection.helper.ts";
+import { getSelectionBounds, isSameSelection, repairSelection } from "./selection.helper.ts";
 
 
 
@@ -48,6 +48,30 @@ describe("a selection", () => {
       expect(isSameSelection(["a", "b"], ["b", "a"])).toBe(false);
       expect(isSameSelection(["a", "b"], ["a"])).toBe(false);
       expect(isSameSelection(["a"], ["a", "b"])).toBe(false);
+    });
+  });
+
+  describe("its bounds", () => {
+    const sprites = createDocument({
+      name: "Untitled",
+      textdraws: [
+        createTextDraw({ id: "a", name: "A", font: 4, position: { x: 10, y: 20 }, textSize: { x: 100, y: 50 } }),
+        createTextDraw({ id: "b", name: "B", font: 4, position: { x: 300, y: 5 }, textSize: { x: 40, y: 40 } }),
+        createTextDraw({ id: "c", name: "C", font: 4, position: { x: 600, y: 400 }, textSize: { x: 10, y: 10 } }),
+      ],
+    });
+
+    it("should be the bounds of the one TextDraw selected", () => {
+      expect(getSelectionBounds(["a"], sprites)).toEqual({ x: 10, y: 20, width: 100, height: 50 });
+    });
+
+    it("should hold every selected TextDraw, and none of the others", () => {
+      expect(getSelectionBounds(["b", "a"], sprites)).toEqual({ x: 10, y: 5, width: 330, height: 65 });
+    });
+
+    it("should be nothing when nothing is selected, or nothing the document has", () => {
+      expect(getSelectionBounds([], sprites)).toBeNull();
+      expect(getSelectionBounds(["z"], sprites)).toBeNull();
     });
   });
 });

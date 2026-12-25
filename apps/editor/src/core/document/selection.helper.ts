@@ -1,4 +1,9 @@
+import type { TNullable } from "@eoussama/core";
 import type { IDocument } from "@satd/model";
+import type { IRect } from "@satd/snap";
+
+import { getBounds } from "@satd/snap";
+import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
 
 
 
@@ -28,4 +33,18 @@ export function repairSelection(selection: ReadonlyArray<string>, document: IDoc
  */
 export function isSameSelection(first: ReadonlyArray<string>, second: ReadonlyArray<string>): boolean {
   return first.length === second.length && first.every((id, index) => id === second[index]);
+}
+
+/**
+ * @description
+ * Find the rectangle that holds every selected TextDraw, each as large as its bounds say
+ *
+ * @param selection - The ids of the selected TextDraws
+ * @param document - The document the ids are of
+ * @returns The rectangle around the selection, in canvas units, or null when the document has none of the TextDraws
+ */
+export function getSelectionBounds(selection: ReadonlyArray<string>, document: IDocument): TNullable<IRect> {
+  const selected = new Set(selection);
+
+  return getBounds(document.textdraws.filter(textdraw => selected.has(textdraw.id)).map(getTextDrawBounds));
 }
