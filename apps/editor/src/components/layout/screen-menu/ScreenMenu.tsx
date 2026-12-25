@@ -78,7 +78,7 @@ function ScreenMenu(): JSX.Element {
    */
   const onSize = (): void => {
     sizesRef.current = true;
-    setSizing(triggerRef.current?.offsetWidth ?? 0);
+    setSizing(triggerRef.current?.getBoundingClientRect().width ?? 0);
   };
 
   /**
