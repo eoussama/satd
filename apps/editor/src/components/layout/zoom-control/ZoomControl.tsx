@@ -55,12 +55,12 @@ function ZoomControl(): JSX.Element {
 
   /**
    * @description
-   * Select the whole percentage when the field is entered, so that typing replaces it
+   * Select the whole percentage when the field is entered, so that typing replaces it.
+   * Until something is typed the field goes on showing the zoom, and leaving it changes nothing.
    *
    * @param event - The focus the field takes
    */
   const onFocus = (event: FocusEvent<HTMLInputElement>): void => {
-    edit(event.target.value);
     event.target.select();
   };
 

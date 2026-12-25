@@ -81,6 +81,20 @@ describe("the zoom control", () => {
       expect(input.value).toBe("25%");
     });
 
+    it("should leave the zoom alone when it is entered and left with nothing typed, whatever the camera did meanwhile", () => {
+      const input = field();
+
+      act(() => input.focus());
+      act(() => useViewStore.getState().zoomTo(3));
+
+      expect(input.value).toBe("300%");
+
+      act(() => input.blur());
+
+      expect(useViewStore.getState().camera.zoom).toBe(3);
+      expect(input.value).toBe("300%");
+    });
+
     it("should give up on what was typed on Escape, and give the keys back", () => {
       const input = field();
 
