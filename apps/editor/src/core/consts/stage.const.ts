@@ -1,0 +1,73 @@
+/**
+ * @description
+ * The least distance between two lines of the grid for them to be drawn, in CSS pixels.
+ * Closer than that the lines are noise, and only the major ones are left.
+ */
+export const GRID_MINOR_SPACING = 8;
+
+/**
+ * @description
+ * The least distance between two major lines of the grid, in CSS pixels.
+ * A major line is every fifth or tenth line, then every fiftieth or hundredth, as far apart as it takes.
+ */
+export const GRID_MAJOR_SPACING = 40;
+
+/**
+ * @description
+ * How opaque the lines of the grid are, over the game's screen
+ */
+export const GRID_MINOR_ALPHA = 0.07;
+
+/**
+ * @description
+ * How opaque the major lines of the grid are, over the game's screen
+ */
+export const GRID_MAJOR_ALPHA = 0.16;
+
+/**
+ * @description
+ * The least distance between two numbered ticks of a ruler, in CSS pixels, which leaves room for the number
+ */
+export const RULER_LABEL_SPACING = 64;
+
+/**
+ * @description
+ * How long the ticks between two numbered ticks of a ruler are, in CSS pixels
+ */
+export const RULER_TICK_LENGTH = 4;
+
+/**
+ * @description
+ * How opaque the ticks of a ruler are, which are quieter than its numbers
+ */
+export const RULER_TICK_ALPHA = 0.5;
+
+/**
+ * @description
+ * How large the numbers of the rulers and the names of the TextDraws are, in CSS pixels
+ */
+export const STAGE_SMALL_TEXT = 10;
+
+/**
+ * @description
+ * How large the label of the game's screen is, in CSS pixels
+ */
+export const STAGE_LABEL_TEXT = 11;
+
+/**
+ * @description
+ * How far a label stands from what it names, in CSS pixels
+ */
+export const STAGE_LABEL_GAP = 6;
+
+/**
+ * @description
+ * The smallest a line of a TextDraw's text is drawn at in the outline view, in CSS pixels. Below it letters are specks.
+ */
+export const OUTLINE_MIN_TEXT = 4;
+
+/**
+ * @description
+ * How much of the height of its row a line of a TextDraw's text takes in the outline view
+ */
+export const OUTLINE_TEXT_FILL = 0.72;
