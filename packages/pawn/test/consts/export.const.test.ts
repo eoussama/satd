@@ -37,8 +37,8 @@ describe("the default export options", () => {
 });
 
 describe("the longest line", () => {
-  it("should be the 4095 characters the compiler reads", () => {
-    expect(MAX_LINE_LENGTH).toBe(4095);
+  it("should be the 4094 characters the compiler reads of a line, its ending among them", () => {
+    expect(MAX_LINE_LENGTH).toBe(4094);
   });
 });
 

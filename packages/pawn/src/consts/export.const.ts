@@ -32,10 +32,11 @@ export const DEFAULT_EXPORT_OPTIONS: IPawnExportOptions = {
 
 /**
  * @description
- * How many characters of a line the compiler reads, lines joined by a backslash counted together.
- * A longer line does not compile.
+ * How many characters of a line the compiler reads, the ending of the line among them and lines joined by
+ * a backslash counted together. It has 4095 places for a line and keeps the last for the mark that ends one.
+ * A line that is longer with its ending does not compile.
  */
-export const MAX_LINE_LENGTH = 4095;
+export const MAX_LINE_LENGTH = 4094;
 
 /**
  * @description

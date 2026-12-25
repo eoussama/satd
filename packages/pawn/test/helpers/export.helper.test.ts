@@ -736,17 +736,26 @@ describe("exportPawn", () => {
         severity: ESeverity.ERROR,
         textdrawId: "td",
         range: null,
-        message: `A line is 4134 characters long, and the compiler reads ${MAX_LINE_LENGTH} of a line at most. Fewer escapes in the text make it shorter.`,
+        message: "A line is 4134 characters long, and the compiler reads 4093 of a line at most. Fewer escapes in the text make it shorter.",
       }]);
       expect(exportPawn([long], { accents: EAccentStyle.RAW }).issues).toEqual([]);
       expect(exportPawn([make("td", { text: "é".repeat(799) })]).issues).toEqual([]);
     });
 
     it("should count what a line inside a function starts with", () => {
-      const fits = make("td", { text: "a".repeat(MAX_LINE_LENGTH - "td = TextDrawCreate(0.0, 0.0, \"\");".length) });
+      const fits = make("td", { text: "a".repeat(MAX_LINE_LENGTH - "td = TextDrawCreate(0.0, 0.0, \"\");\n".length) });
 
       expect(exportPawn([fits]).issues).toEqual([]);
       expect(exportPawn([fits], { functions: true }).issues).toHaveLength(1);
+    });
+
+    it("should count the ending of a line, which the compiler reads with the line", () => {
+      const fits = make("td", { text: "a".repeat(MAX_LINE_LENGTH - "td = TextDrawCreate(0.0, 0.0, \"\");\n".length) });
+      const { code } = exportPawn([fits], { declarations: false });
+
+      expect(code).toHaveLength(MAX_LINE_LENGTH);
+      expect(exportPawn([fits], { lineEnding: ELineEnding.LF }).issues).toEqual([]);
+      expect(exportPawn([fits], { lineEnding: ELineEnding.CRLF }).issues.map(issue => issue.message)).toEqual(["A line is 4093 characters long, and the compiler reads 4092 of a line at most. Fewer escapes in the text make it shorter."]);
     });
   });
 

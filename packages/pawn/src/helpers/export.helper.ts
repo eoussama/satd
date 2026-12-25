@@ -537,11 +537,13 @@ export function exportPawn(textdraws: ReadonlyArray<ITextDraw>, init: TPawnExpor
     : blocks.map(block => [...block.lines]);
   const lines = [...(options.declarations && declarations.length > 0 ? [declarations] : []), ...groups].flatMap((group, index) => index === 0 ? group : ["", ...group]);
 
+  const limit = MAX_LINE_LENGTH - options.lineEnding.length;
+
   for (const block of blocks) {
     const longest = Math.max(...block.lines.map(line => line.length)) + (options.functions ? options.indent.length : 0);
 
-    if (longest > MAX_LINE_LENGTH) {
-      issues.push(createPawnIssue(EPawnIssueCode.LINE_TOO_LONG, `A line is ${longest} characters long, and the compiler reads ${MAX_LINE_LENGTH} of a line at most. Fewer escapes in the text make it shorter.`, block.textdraw.id));
+    if (longest > limit) {
+      issues.push(createPawnIssue(EPawnIssueCode.LINE_TOO_LONG, `A line is ${longest} characters long, and the compiler reads ${limit} of a line at most. Fewer escapes in the text make it shorter.`, block.textdraw.id));
     }
   }
 

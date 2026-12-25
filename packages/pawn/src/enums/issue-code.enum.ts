@@ -34,7 +34,8 @@ export const EPawnIssueCode = {
 
   /**
    * @description
-   * A line of the exported code is longer than the 4095 characters the compiler reads.
+   * A line of the exported code is longer than the compiler reads, which is 4094 characters with its ending:
+   * 4093 before a line feed, and 4092 before a carriage return and a line feed.
    * A text of the 799 bytes the game takes fills 3995 of them when every byte is an escape, so it takes a
    * longer text, or a long handle beside a full one, to get there. The compiler's own message names no TextDraw.
    */
