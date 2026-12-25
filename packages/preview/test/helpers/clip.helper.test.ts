@@ -21,28 +21,28 @@ describe("clipTriangle", () => {
   });
 
   it("should cut off a corner that lies behind the near plane, and take each value as far along the edge as the cut is", () => {
-    const behind = { x: 0, y: 0, z: -1, w: 1, red: 0, green: 0, blue: 0, alpha: 255, u: 0, v: 0 };
-    const ahead = { x: 4, y: 2, z: 1, w: 3, red: 255, green: 100, blue: 50, alpha: 255, u: 1, v: 0.5 };
-    const beside = { x: -4, y: 2, z: 1, w: 3, red: 255, green: 100, blue: 50, alpha: 255, u: 1, v: 0.5 };
+    const behind = { x: 0, y: 0, z: -1, w: 1, red: 0, green: 0, blue: 0, alpha: 255, u: 0, v: 0, shine: 0 };
+    const ahead = { x: 4, y: 2, z: 1, w: 3, red: 255, green: 100, blue: 50, alpha: 255, u: 1, v: 0.5, shine: 60 };
+    const beside = { x: -4, y: 2, z: 1, w: 3, red: 255, green: 100, blue: 50, alpha: 255, u: 1, v: 0.5, shine: 60 };
 
     expect(clipTriangle([behind, ahead, beside])).toEqual([
-      { x: -2, y: 1, z: 0, w: 2, red: 127.5, green: 50, blue: 25, alpha: 255, u: 0.5, v: 0.25 },
-      { x: 2, y: 1, z: 0, w: 2, red: 127.5, green: 50, blue: 25, alpha: 255, u: 0.5, v: 0.25 },
+      { x: -2, y: 1, z: 0, w: 2, red: 127.5, green: 50, blue: 25, alpha: 255, u: 0.5, v: 0.25, shine: 30 },
+      { x: 2, y: 1, z: 0, w: 2, red: 127.5, green: 50, blue: 25, alpha: 255, u: 0.5, v: 0.25, shine: 30 },
       ahead,
       beside,
     ]);
   });
 
   it("should cut off what lies beyond the far plane", () => {
-    const near = { x: 0, y: 0, z: 0, w: 2, red: 0, green: 0, blue: 0, alpha: 0, u: 0, v: 0 };
-    const far = { x: 8, y: 0, z: 6, w: 4, red: 200, green: 0, blue: 0, alpha: 0, u: 1, v: 0 };
-    const side = { x: 0, y: 8, z: 0, w: 2, red: 0, green: 0, blue: 0, alpha: 0, u: 0, v: 0 };
+    const near = { x: 0, y: 0, z: 0, w: 2, red: 0, green: 0, blue: 0, alpha: 0, u: 0, v: 0, shine: 0 };
+    const far = { x: 8, y: 0, z: 6, w: 4, red: 200, green: 0, blue: 0, alpha: 0, u: 1, v: 0, shine: 0 };
+    const side = { x: 0, y: 8, z: 0, w: 2, red: 0, green: 0, blue: 0, alpha: 0, u: 0, v: 0, shine: 0 };
 
     // What is left inside the far plane goes from 2 at either near corner to -2 at the far one: an edge crosses halfway.
     expect(clipTriangle([near, far, side])).toEqual([
       near,
-      { x: 4, y: 0, z: 3, w: 3, red: 100, green: 0, blue: 0, alpha: 0, u: 0.5, v: 0 },
-      { x: 4, y: 4, z: 3, w: 3, red: 100, green: 0, blue: 0, alpha: 0, u: 0.5, v: 0 },
+      { x: 4, y: 0, z: 3, w: 3, red: 100, green: 0, blue: 0, alpha: 0, u: 0.5, v: 0, shine: 0 },
+      { x: 4, y: 4, z: 3, w: 3, red: 100, green: 0, blue: 0, alpha: 0, u: 0.5, v: 0, shine: 0 },
       side,
     ]);
   });

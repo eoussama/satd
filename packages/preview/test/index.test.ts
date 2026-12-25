@@ -21,6 +21,7 @@ import type {
   IQuaternion,
   IRenderedPreview,
   IScene,
+  ISceneHighlight,
   ISceneMaterial,
   IScenePart,
   ISceneParts,
@@ -118,7 +119,12 @@ describe("the preview", () => {
       "FIRST_VEHICLE_MODEL",
       "FIRST_WEAPON_MODEL",
       "FRONT_WHEEL_FLAG",
+      "GLOSS_SCALE",
       "HIDDEN_WHEELS",
+      "HIGHLIGHT_DIRECTION",
+      "HIGHLIGHT_LIGHT",
+      "HIGHLIGHT_POWER",
+      "HIGHLIGHT_SCALE",
       "HIGH_BOOT_FLAG",
       "IDENTITY_MATRIX",
       "KART_MODEL",
@@ -212,6 +218,7 @@ describe("the preview", () => {
       "resolvePreview",
       "sampleTexture",
       "sampleTrack",
+      "shineVertex",
       "toClipPoint",
       "toFrameKey",
       "toFrameMatrices",
@@ -258,6 +265,7 @@ describe("the preview", () => {
     expectType<IQuaternion>();
     expectType<IRenderedPreview>();
     expectType<IScene>();
+    expectType<ISceneHighlight>();
     expectType<ISceneMaterial>();
     expectType<IScenePart>();
     expectType<ISceneParts>();

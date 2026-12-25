@@ -28,7 +28,7 @@ export const OPAQUE_WHITE: IColorChannels = { red: 255, green: 255, blue: 255, a
  * @returns The material
  */
 export function buildSceneMaterial(values: Partial<ISceneMaterial> = {}): ISceneMaterial {
-  return { color: OPAQUE_WHITE, ambient: 1, diffuse: 1, texture: null, ...values };
+  return { color: OPAQUE_WHITE, ambient: 1, diffuse: 1, texture: null, highlight: null, ...values };
 }
 
 /**

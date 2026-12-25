@@ -10,7 +10,7 @@ import { EGeometryFlag } from "@satd/models";
 import { BYTES_PER_PIXEL, CHANNEL_MAX } from "@satd/raster";
 
 import { toClipPoint } from "./camera.helper.ts";
-import { lightVertex } from "./light.helper.ts";
+import { lightVertex, shineVertex } from "./light.helper.ts";
 import { invertMatrix, transformPoint, transformVector } from "./matrix.helper.ts";
 import { createTarget, toPicture } from "./target.helper.ts";
 import { drawTriangle } from "./triangle.helper.ts";
@@ -173,7 +173,7 @@ function drawPart(target: ITarget, scene: IScene, part: IScenePart): void {
   const count = Math.min(geometry.vertexCount, Math.floor(positions.length / 3));
   const points = Array.from({ length: count }, (_, index) => toClipPoint(transformPoint(readVector(positions, index), matrix)));
   const turn = toNormalTransform(matrix);
-  const isShaded = (flags & EGeometryFlag.NORMALS) !== 0 && isDefined(normals) && isDefined(scene.lights.sun);
+  const hasNormals = (flags & EGeometryFlag.NORMALS) !== 0 && isDefined(normals);
   const hasColors = (flags & EGeometryFlag.PRELIT) !== 0 && isDefined(colors);
 
   for (const mesh of geometry.meshes) {
@@ -184,6 +184,8 @@ function drawPart(target: ITarget, scene: IScene, part: IScenePart): void {
     }
 
     const state = toDrawState(scene, geometry, mesh, material);
+    const isShaded = hasNormals && (isDefined(scene.lights.sun) || isDefined(material.highlight));
+    const isShiny = (flags & EGeometryFlag.LIGHT) !== 0;
     const lit = new Map<number, TNullable<IVertex>>();
     const toVertex = (index: number): TNullable<IVertex> => {
       const point = points[index];
@@ -195,9 +197,10 @@ function drawPart(target: ITarget, scene: IScene, part: IScenePart): void {
       const color: TNullable<IColorChannels> = hasColors
         ? { red: colors[index * 4] ?? 0, green: colors[index * 4 + 1] ?? 0, blue: colors[index * 4 + 2] ?? 0, alpha: colors[index * 4 + 3] ?? 0 }
         : null;
-      const light = lightVertex(flags, material, isShaded ? turn(readVector(normals, index)) : null, color, scene.lights);
+      const normal = isShaded ? turn(readVector(normals, index)) : null;
+      const light = lightVertex(flags, material, normal, color, scene.lights);
 
-      return { ...point, ...light, u: coordinates?.[index * 2] ?? 0, v: coordinates?.[index * 2 + 1] ?? 0 };
+      return { ...point, ...light, u: coordinates?.[index * 2] ?? 0, v: coordinates?.[index * 2 + 1] ?? 0, shine: isShiny ? shineVertex(material, normal) : 0 };
     };
     const read = (index: number): TNullable<IVertex> => {
       const vertex = lit.has(index) ? lit.get(index) : toVertex(index);

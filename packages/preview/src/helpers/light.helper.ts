@@ -7,7 +7,7 @@ import { isDefined, isNil } from "@eoussama/core";
 import { EGeometryFlag, EModelKind, EVehicleKind } from "@satd/models";
 import { CHANNEL_MAX } from "@satd/raster";
 
-import { BOAT_GROUND_LIGHT, CLIENT_LIGHT, DAY_GROUND_LIGHT, LEAST_LIGHT, NIGHT_GROUND_LIGHT, SKIN_GROUND_LIGHT, SUN_DIRECTION, SUN_LEVEL } from "../consts/index.ts";
+import { BOAT_GROUND_LIGHT, CLIENT_LIGHT, DAY_GROUND_LIGHT, HIGHLIGHT_DIRECTION, HIGHLIGHT_LIGHT, LEAST_LIGHT, NIGHT_GROUND_LIGHT, SKIN_GROUND_LIGHT, SUN_DIRECTION, SUN_LEVEL } from "../consts/index.ts";
 import { EPreviewKind } from "../enums/index.ts";
 
 
@@ -47,12 +47,27 @@ function toChannel(value: number): number {
 
 /**
  * @description
+ * Find how far a surface is turned to a direction: 1 when it faces it, and 0 when it faces away or has no normal
+ *
+ * @param normal - The normal of the surface, or null when it has none
+ * @param direction - The direction
+ * @returns The cosine of the angle between the two, but no less than 0
+ */
+function toFacing(normal: TNullable<IVector3>, direction: IVector3): number {
+  return isNil(normal) ? 0 : Math.max(0, normal.x * direction.x + normal.y * direction.y + normal.z * direction.z);
+}
+
+/**
+ * @description
  * Work out the color of a vertex, the way Direct3D lights one with the material the engine hands it.
  * A geometry that is lit gives back its material's share of the ambient light, which is not held to 1 before
  * the end, and of the sun on the side turned to it. The color of the vertex adds to that, and the color
  * of a material that tints its geometry multiplies all of it. A geometry that is not lit shows its vertex colors
  * as they are, times that color, and is black when it has none. Each channel is held to all of it at the end.
- * See "Light" in docs/models.md, whose four rows these are.
+ * A material with a highlight is lit by one more light, whose ambient part adds to what the material gives back of all
+ * the ambient light. On a geometry with vertex colors that a material tints, that part is given back by the color
+ * of the vertex alone, since the engine then has Direct3D take the vertex color for the ambient color of the material.
+ * See "Light" and "Highlights" in docs/models.md.
  *
  * @param flags - The flags of the geometry, as a set of the bits of EGeometryFlag
  * @param material - The material the vertex is drawn with
@@ -72,9 +87,14 @@ export function lightVertex(flags: number, material: ISceneMaterial, normal: TNu
   }
 
   const { ambient, sun } = lights;
-  const facing = isDefined(sun) && isDefined(normal) ? Math.max(0, normal.x * sun.direction.x + normal.y * sun.direction.y + normal.z * sun.direction.z) : 0;
+  const glow = isDefined(material.highlight) ? HIGHLIGHT_LIGHT : { ambient: 0, diffuse: 0 };
+  const facing = isDefined(sun) ? toFacing(normal, sun.direction) : 0;
+  const added = glow.diffuse * toFacing(normal, SUN_DIRECTION);
+  const takesOwn = isDefined(tint) && isDefined(color);
   const light = (around: number, direct: number, own: number, paint: number): number => {
-    return toChannel((material.ambient * around + material.diffuse * facing * direct + own / CHANNEL_MAX) * share(paint));
+    const given = material.ambient * around * (takesOwn ? 1 : 1 + glow.ambient) + material.diffuse * (facing * direct + added);
+
+    return toChannel(given * share(paint) + own / CHANNEL_MAX * (share(paint) + (takesOwn ? glow.ambient : 0)));
   };
 
   return {
@@ -83,6 +103,26 @@ export function lightVertex(flags: number, material: ISceneMaterial, normal: TNu
     blue: light(ambient.blue, sun?.color.blue ?? 0, color?.blue ?? 0, tint?.blue ?? 0),
     alpha: tint?.alpha ?? CHANNEL_MAX,
   };
+}
+
+/**
+ * @description
+ * Work out how much of the highlight of its material a vertex has: the most where its normal points halfway between
+ * the sun and the viewer, and less the further it is turned from there, the sooner the sharper the highlight is.
+ * A vertex that faces away from the sun has none.
+ * See "Highlights" in docs/models.md.
+ *
+ * @param material - The material the vertex is drawn with
+ * @param normal - The normal of the vertex in the game's world, or null for a geometry without normals
+ * @returns How much is added to the red, the green and the blue of what is drawn, from 0 to 255, which is not rounded
+ */
+export function shineVertex(material: ISceneMaterial, normal: TNullable<IVector3>): number {
+  const { highlight } = material;
+  const facing = toFacing(normal, HIGHLIGHT_DIRECTION);
+
+  return isDefined(highlight) && facing > 0 && toFacing(normal, SUN_DIRECTION) > 0
+    ? toChannel(highlight.strength * HIGHLIGHT_LIGHT.specular * facing ** highlight.power)
+    : 0;
 }
 
 /**

@@ -26,6 +26,7 @@ export function toSceneMaterial(material: IMaterial, dictionaries: ReadonlyArray
     ambient: material.ambient,
     diffuse: material.diffuse,
     texture: isDefined(material.texture) ? findModelTexture(dictionaries, material.texture.name) : null,
+    highlight: null,
   };
 }
 
@@ -45,18 +46,21 @@ export function toScenePart(geometry: IGeometry, matrix: IMatrix, dictionaries: 
 /**
  * @description
  * List the textures the materials of some geometries name that none of the model's dictionaries has,
- * each once, by the name the first material gives it
+ * each once, by the name the first material gives it. The texture of a highlight counts for a vehicle alone:
+ * nothing else is drawn with one.
  *
  * @param geometries - The geometries that are drawn
  * @param dictionaries - The textures of the model's dictionaries, in the order the game looks in them
+ * @param isVehicle - Whether the geometries are those of a vehicle
  * @returns One issue for each texture that was not found
  */
-export function listMissingTextures(geometries: ReadonlyArray<IGeometry>, dictionaries: ReadonlyArray<ReadonlyArray<IModelTexture>>): ReadonlyArray<IPreviewIssue> {
+export function listMissingTextures(geometries: ReadonlyArray<IGeometry>, dictionaries: ReadonlyArray<ReadonlyArray<IModelTexture>>, isVehicle: boolean = false): ReadonlyArray<IPreviewIssue> {
   const missing = new Map<string, string>();
+  const names = geometries.flatMap(geometry => geometry.materials).flatMap(({ texture, highlight }) => {
+    return [texture?.name, isVehicle && highlight?.strength !== 0 ? highlight?.textureName : null];
+  });
 
-  for (const material of geometries.flatMap(geometry => geometry.materials)) {
-    const name = material.texture?.name;
-
+  for (const name of names) {
     if (isDefined(name) && !missing.has(toNameKey(name)) && isNil(findModelTexture(dictionaries, name))) {
       missing.set(toNameKey(name), name);
     }

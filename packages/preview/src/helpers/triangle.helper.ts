@@ -1,7 +1,7 @@
 import type { IDrawState, ITarget, IVertex } from "../types/index.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
-import { blendChannel, BYTES_PER_PIXEL, roundChannel, tintChannel } from "@satd/raster";
+import { blendChannel, BYTES_PER_PIXEL, CHANNEL_MAX, roundChannel, tintChannel } from "@satd/raster";
 
 import { DEPTH_MAX, PREVIEW_SIZE } from "../consts/index.ts";
 import { toPicturePoint } from "./camera.helper.ts";
@@ -44,10 +44,10 @@ interface IScreenVertex {
 
   /**
    * @description
-   * The red, the green, the blue and the alpha of the vertex and its two texture coordinates, in that order,
-   * each divided by the distance
+   * The red, the green, the blue and the alpha of the vertex, its two texture coordinates and how much of a highlight
+   * it has, in that order, each divided by the distance
    */
-  readonly values: readonly [number, number, number, number, number, number];
+  readonly values: readonly [number, number, number, number, number, number, number];
 }
 
 /**
@@ -80,7 +80,7 @@ function toScreenVertex(vertex: IVertex): IScreenVertex {
   const { column, row, depth } = toPicturePoint(vertex);
   const q = 1 / vertex.w;
 
-  return { x: column, y: row, z: depth, q, values: [vertex.red * q, vertex.green * q, vertex.blue * q, vertex.alpha * q, vertex.u * q, vertex.v * q] };
+  return { x: column, y: row, z: depth, q, values: [vertex.red * q, vertex.green * q, vertex.blue * q, vertex.alpha * q, vertex.u * q, vertex.v * q, vertex.shine * q] };
 }
 
 /**
@@ -139,7 +139,7 @@ function toGradient(corners: readonly [IScreenVertex, IScreenVertex, IScreenVert
  * Fill a triangle of the picture: every pixel whose center lies inside it, each with what it takes from the three
  * corners by how near it is to each. A value is found evenly across the picture for what was divided by the distance,
  * and divided back for the pixel, which is what keeps a texture straight on a face that leans away.
- * A pixel is multiplied by its texture. When the mesh is blended, a pixel whose alpha is not above the threshold
+ * A pixel is multiplied by its texture, and a highlight is added to what that gives. When the mesh is blended, a pixel whose alpha is not above the threshold
  * is dropped. A pixel that lies deeper than what the depth buffer holds is dropped too, and one at the same depth
  * is drawn: the depth of a pixel is held in the 24 bits of the buffer, as the step nearest to it.
  * What is left is blended over the picture by its alpha, all four channels alike, or replaces it,
@@ -171,9 +171,10 @@ function fillTriangle(target: ITarget, triangle: readonly [IScreenVertex, IScree
   const top = Math.max(Math.ceil(Math.min(first.y, second.y, third.y)), 0);
   const bottom = Math.min(Math.floor(Math.max(first.y, second.y, third.y)), PREVIEW_SIZE - 1);
 
-  const [r1, g1, b1, a1, u1, v1] = first.values;
-  const [r2, g2, b2, a2, u2, v2] = second.values;
-  const [r3, g3, b3, a3, u3, v3] = third.values;
+  const [r1, g1, b1, a1, u1, v1, s1] = first.values;
+  const [r2, g2, b2, a2, u2, v2, s2] = second.values;
+  const [r3, g3, b3, a3, u3, v3, s3] = third.values;
+  const isShiny = s1 > 0 || s2 > 0 || s3 > 0;
 
   for (let row = top; row <= bottom; row++) {
     for (let column = left; column <= right; column++) {
@@ -210,6 +211,14 @@ function fillTriangle(target: ITarget, triangle: readonly [IScreenVertex, IScree
         green = tintChannel(texel.green, green);
         blue = tintChannel(texel.blue, blue);
         alpha = tintChannel(texel.alpha, alpha);
+      }
+
+      if (isShiny) {
+        const shine = (toFirst * s1 + toSecond * s2 + toThird * s3) * scale;
+
+        red = Math.min(red + shine, CHANNEL_MAX);
+        green = Math.min(green + shine, CHANNEL_MAX);
+        blue = Math.min(blue + shine, CHANNEL_MAX);
       }
 
       const index = row * PREVIEW_SIZE + column;

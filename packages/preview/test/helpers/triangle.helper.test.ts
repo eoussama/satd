@@ -260,9 +260,9 @@ describe("drawTriangle", () => {
       const target = createTarget(0);
 
       drawTriangle(target, [
-        { x: 0, y: -2, z: -3, w: -1, red: 255, green: 0, blue: 0, alpha: 255, u: 0, v: 0 },
-        { x: -3, y: 0, z: 1, w: 3, red: 255, green: 0, blue: 0, alpha: 255, u: 0, v: 0 },
-        { x: 3, y: 0, z: 1, w: 3, red: 255, green: 0, blue: 0, alpha: 255, u: 0, v: 0 },
+        { x: 0, y: -2, z: -3, w: -1, red: 255, green: 0, blue: 0, alpha: 255, u: 0, v: 0, shine: 0 },
+        { x: -3, y: 0, z: 1, w: 3, red: 255, green: 0, blue: 0, alpha: 255, u: 0, v: 0, shine: 0 },
+        { x: 3, y: 0, z: 1, w: 3, red: 255, green: 0, blue: 0, alpha: 255, u: 0, v: 0, shine: 0 },
       ], buildState());
 
       // The two corners in front land on the columns 0 and 256 of row 128. The near plane cuts the two edges
@@ -341,6 +341,38 @@ describe("drawTriangle", () => {
       expect(readPixel(target, 1, 0)).toEqual(RED);
       expect(readPixel(target, 54, 0)).toEqual(GREEN);
       expect(readPixel(target, 62, 0)).toEqual(BLUE);
+    });
+  });
+
+  describe("a highlight", () => {
+    it("should be added to a pixel once it is multiplied by its texture, to all three colors alike and not to the alpha", () => {
+      const target = createTarget(0);
+      const texture = buildTexture([buildFlatImage(1, [100, 50, 0, 255])]);
+      const corner = { color: [255, 255, 255, 200], shine: 30 } as const;
+
+      drawTriangle(target, [buildVertex(10, 10, corner), buildVertex(14, 10, corner), buildVertex(10, 14, corner)], buildTexturedState(texture));
+
+      expect(readPixel(target, 11, 11)).toEqual([130, 80, 30, 200]);
+    });
+
+    it("should bring no channel above all of it", () => {
+      const target = createTarget(0);
+      const corner = { color: [250, 100, 0, 255], shine: 30 } as const;
+
+      drawTriangle(target, [buildVertex(10, 10, corner), buildVertex(14, 10, corner), buildVertex(10, 14, corner)], buildState());
+
+      expect(readPixel(target, 11, 11)).toEqual([255, 130, 30, 255]);
+    });
+
+    it("should be found evenly between the corners", () => {
+      const target = createTarget(0);
+      const color: TRgba = [0, 0, 0, 255];
+
+      drawTriangle(target, [buildVertex(0, 0, { color }), buildVertex(8, 0, { color, shine: 80 }), buildVertex(0, 8, { color })], buildState());
+
+      expect(readPixel(target, 0, 0)).toEqual([0, 0, 0, 255]);
+      expect(readPixel(target, 3, 0)).toEqual([30, 30, 30, 255]);
+      expect(readPixel(target, 3, 4)).toEqual([30, 30, 30, 255]);
     });
   });
 

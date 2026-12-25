@@ -41,6 +41,12 @@ export interface IVertexValues {
    * Its texture coordinate down its texture. 0 if not given.
    */
   readonly v?: number;
+
+  /**
+   * @description
+   * How much of a highlight it has, from 0 to 255. None if not given.
+   */
+  readonly shine?: number;
 }
 
 /**
@@ -54,10 +60,10 @@ export interface IVertexValues {
  * @returns The vertex
  */
 export function buildVertex(column: number, row: number, values: IVertexValues = {}): IVertex {
-  const { depth = 0.5, w = 1, color = [255, 255, 255, 255], u = 0, v = 0 } = values;
+  const { depth = 0.5, w = 1, color = [255, 255, 255, 255], u = 0, v = 0, shine = 0 } = values;
   const [red, green, blue, alpha] = color;
 
-  return { x: (column - 128) / 128 * w, y: (128 - row) / 128 * w, z: depth * w, w, red, green, blue, alpha, u, v };
+  return { x: (column - 128) / 128 * w, y: (128 - row) / 128 * w, z: depth * w, w, red, green, blue, alpha, u, v, shine };
 }
 
 /**

@@ -67,6 +67,13 @@ export interface IVertex extends IClipPoint {
    * The texture coordinate of the vertex down its texture
    */
   readonly v: number;
+
+  /**
+   * @description
+   * How much of a highlight the vertex has, from 0 to 255. It is added to the red, the green and the blue alike
+   * once a pixel has been multiplied by its texture.
+   */
+  readonly shine: number;
 }
 
 /**

@@ -2,13 +2,13 @@ import type { TNullable } from "@eoussama/core";
 import type { IColorChannels, IPreview } from "@satd/model";
 import type { IMaterial } from "@satd/models";
 
-import type { IModelTexture, IPreviewSource, ISceneMaterial } from "../types/index.ts";
+import type { IModelTexture, IPreviewSource, ISceneHighlight, ISceneMaterial } from "../types/index.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
 import { EAddressMode, EFilterMode } from "@satd/assets";
 import { CHANNEL_MAX } from "@satd/raster";
 
-import { LAMP_MARKERS, LAMP_TEXTURE, PAINT_MARKERS, PLATE_BACK_DESIGN, PLATE_BACK_TEXTURE, PLATE_COLOR, PLATE_TEXTURE } from "../consts/index.ts";
+import { GLOSS_SCALE, HIGHLIGHT_POWER, HIGHLIGHT_SCALE, LAMP_MARKERS, LAMP_TEXTURE, PAINT_MARKERS, PLATE_BACK_DESIGN, PLATE_BACK_TEXTURE, PLATE_COLOR, PLATE_TEXTURE } from "../consts/index.ts";
 import { toNameKey } from "./table.helper.ts";
 import { findModelTexture } from "./texture.helper.ts";
 
@@ -99,6 +99,26 @@ function toPlateTexture(texture: IModelTexture, dictionaries: ReadonlyArray<Read
 
 /**
  * @description
+ * Give the highlight of a material of a vehicle as the game draws it: as strong as its file says it is, scaled by how lit
+ * the place of the vehicle is and held to all the light gives. Its strength in the file also says how sharp it is.
+ * The material names a texture for its highlight, which the game never draws. It only has to be there.
+ * See "Highlights" in docs/models.md.
+ *
+ * @param material - The material, as the model file holds it
+ * @param dictionaries - The textures of the dictionaries of the vehicle, in the order the game looks in them
+ * @param measure - How lit the place of the vehicle is
+ * @returns The highlight, or null for a material that has none, or whose texture for it is in none of the dictionaries
+ */
+function toHighlight(material: IMaterial, dictionaries: ReadonlyArray<ReadonlyArray<IModelTexture>>, measure: number): TNullable<ISceneHighlight> {
+  const { highlight } = material;
+
+  return isDefined(highlight) && highlight.strength !== 0 && isDefined(findModelTexture(dictionaries, highlight.textureName))
+    ? { strength: Math.min(measure * GLOSS_SCALE * highlight.strength * HIGHLIGHT_SCALE, 1), power: highlight.strength * HIGHLIGHT_POWER }
+    : null;
+}
+
+/**
+ * @description
  * Give what a mesh of a vehicle is drawn with for a material of its model file, once the game has painted the vehicle.
  * A material that is drawn with the texture of the lamps is made white, whatever its color, and takes no paint:
  * the color of such a material says which lamp it is, and the lamps of a vehicle that was just made are off.
@@ -112,9 +132,10 @@ function toPlateTexture(texture: IModelTexture, dictionaries: ReadonlyArray<Read
  * @param material - The material, as the model file holds it
  * @param dictionaries - The textures of the dictionary all vehicles share and of the vehicle's own, in that order
  * @param colors - The four colors of the vehicle, each null when the table of colors has no entry for its number
+ * @param measure - How lit the place of the vehicle is, which its highlights go by
  * @returns The material as a mesh is drawn with it
  */
-export function toVehicleMaterial(material: IMaterial, dictionaries: ReadonlyArray<ReadonlyArray<IModelTexture>>, colors: ReadonlyArray<TNullable<IColorChannels>>): ISceneMaterial {
+export function toVehicleMaterial(material: IMaterial, dictionaries: ReadonlyArray<ReadonlyArray<IModelTexture>>, colors: ReadonlyArray<TNullable<IColorChannels>>, measure: number): ISceneMaterial {
   const { alpha } = material.color;
   const name = material.texture?.name;
   const key = isDefined(name) ? toNameKey(name) : null;
@@ -129,5 +150,6 @@ export function toVehicleMaterial(material: IMaterial, dictionaries: ReadonlyArr
     ambient: material.ambient,
     diffuse: material.diffuse,
     texture: isNil(texture) ? null : toPlateTexture(texture, dictionaries),
+    highlight: toHighlight(material, dictionaries, measure),
   };
 }

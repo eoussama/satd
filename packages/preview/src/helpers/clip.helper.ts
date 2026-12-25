@@ -66,6 +66,7 @@ function interpolate(from: IVertex, to: IVertex, share: number): IVertex {
     alpha: between(from.alpha, to.alpha),
     u: between(from.u, to.u),
     v: between(from.v, to.v),
+    shine: between(from.shine, to.shine),
   };
 }
 

@@ -1,15 +1,16 @@
 import type { IPreview, IVector3 } from "@satd/model";
 import type { IClump, IFrame, IGeometry, IMatrix, IVehicleDefinition, TVehicleKind } from "@satd/models";
 
-import type { IPreviewIssue, IPreviewSource, IPreviewSubject, IScenePart, ISceneParts, IVehicleLayout } from "../types/index.ts";
+import type { IGameState, IPreviewIssue, IPreviewSource, IPreviewSubject, IScenePart, ISceneParts, IVehicleLayout } from "../types/index.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
 import { EAtomicFlag, EGeometryFlag, EModelKind, EVehicleKind } from "@satd/models";
 import { CHANNEL_MAX } from "@satd/raster";
 
-import { BOOT_TOP_SHARE, CAMERA_POSITION, DOOR_TOP_SHARE, DOUBLE_REAR_WHEELS_FLAG, DOUBLE_WHEEL_OFFSET, EXTRA_FRAMES, FAR_SIDE_SHARE, FAR_SIDE_SQUARED, HIDDEN_WHEELS, HIGH_BOOT_FLAG, IDENTITY_MATRIX, LARGE_FAR_SIDE_SQUARED, LARGE_LOW_DETAIL_SQUARED, LOW_DETAIL_SQUARED, STILL_FRAMES, TURNING_FRAMES, VAN_FLAG, VEHICLE_LAYOUTS, WINDSCREEN_KEY } from "../consts/index.ts";
+import { BOOT_TOP_SHARE, CAMERA_POSITION, DEFAULT_GAME_STATE, DOOR_TOP_SHARE, DOUBLE_REAR_WHEELS_FLAG, DOUBLE_WHEEL_OFFSET, EXTRA_FRAMES, FAR_SIDE_SHARE, FAR_SIDE_SQUARED, HIDDEN_WHEELS, HIGH_BOOT_FLAG, IDENTITY_MATRIX, LARGE_FAR_SIDE_SQUARED, LARGE_LOW_DETAIL_SQUARED, LOW_DETAIL_SQUARED, STILL_FRAMES, TURNING_FRAMES, VAN_FLAG, VEHICLE_LAYOUTS, WINDSCREEN_KEY } from "../consts/index.ts";
 import { EPartFlag, EPreviewProblem, ESuspension } from "../enums/index.ts";
 import { findFrame, toFrameKey, toFrameMatrices } from "./frame.helper.ts";
+import { measureLight } from "./light.helper.ts";
 import { multiplyMatrices, toTranslationMatrix } from "./matrix.helper.ts";
 import { findPaint, listVehicleColors, toVehicleMaterial } from "./paint.helper.ts";
 import { listMissingTextures } from "./part.helper.ts";
@@ -361,9 +362,10 @@ function orderAtomics(atomics: ReadonlyArray<IVehicleAtomic>, definition: IVehic
  * @param subject - What the client draws: a vehicle
  * @param preview - What the preview shows
  * @param source - What was read for the vehicle
+ * @param state - What the preview takes from the state of the game. A clear midday if not given.
  * @returns The atomics that are drawn, with what kept them from being what the client draws
  */
-export function buildVehicleParts(subject: IPreviewSubject, preview: IPreview, source: IPreviewSource): ISceneParts {
+export function buildVehicleParts(subject: IPreviewSubject, preview: IPreview, source: IPreviewSource, state: IGameState = DEFAULT_GAME_STATE): ISceneParts {
   const { definition } = subject;
 
   if (isNil(definition) || definition.kind !== EModelKind.VEHICLE) {
@@ -381,13 +383,14 @@ export function buildVehicleParts(subject: IPreviewSubject, preview: IPreview, s
   const roadWheels = isDefined(handling) ? listRoadWheels(clump, definition, handling) : [];
   const [built, unplaced] = listAtomics(clump, layout, matrices, (modelFlags & DOUBLE_REAR_WHEELS_FLAG) !== 0, new Set(HIDDEN_WHEELS.get(definition.id)), roadWheels);
   const drawn = orderAtomics(built, definition, placement, modelFlags);
+  const measure = measureLight(subject, state);
   const numbers = listVehicleColors(preview, source);
   const colors = numbers.map(number => palette[number] ?? null);
   const parts = drawn.map(({ geometry, matrix, part }): IScenePart => {
     const isShown = (geometry.flags & EGeometryFlag.LIGHT) !== 0 || ((geometry.flags & EGeometryFlag.PRELIT) !== 0 && isDefined(geometry.colors));
     const isStill = STILL_FRAMES.has(part) && Object.hasOwn(layout.flags, part);
     const materials = geometry.materials.map((material) => {
-      return toVehicleMaterial(isStill ? { ...material, color: { ...material.color, alpha: CHANNEL_MAX } } : material, isShown ? dictionaries : [], colors);
+      return toVehicleMaterial(isStill ? { ...material, color: { ...material.color, alpha: CHANNEL_MAX } } : material, isShown ? dictionaries : [], colors, measure);
     });
 
     return { geometry: isStill ? { ...geometry, flags: geometry.flags | EGeometryFlag.MODULATE } : geometry, positions: geometry.positions, normals: geometry.normals, matrix, materials };
@@ -397,7 +400,7 @@ export function buildVehicleParts(subject: IPreviewSubject, preview: IPreview, s
     ...(unplaced > 0 ? [{ problem: EPreviewProblem.MISSING_PART, subject: definition.modelName }] : []),
     ...(isNil(handling) && layout.suspension !== ESuspension.NONE ? [{ problem: EPreviewProblem.MISSING_HANDLING, subject: definition.handlingName }] : []),
     ...numbers.flatMap((number, index) => painted.has(index) && isNil(colors[index]) ? [{ problem: EPreviewProblem.MISSING_COLOR, subject: String(number) }] : []),
-    ...listMissingTextures(drawn.map(atomic => atomic.geometry), dictionaries),
+    ...listMissingTextures(drawn.map(atomic => atomic.geometry), dictionaries, true),
   ];
 
   return { parts, issues };

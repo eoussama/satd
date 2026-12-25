@@ -14,7 +14,7 @@ describe("toSceneMaterial", () => {
   it("should keep the color and the two shares of the light of the material", () => {
     const material = buildMaterial({ color: { red: 1, green: 2, blue: 3, alpha: 4 }, ambient: 0.5, diffuse: 0.25, specular: 9 });
 
-    expect(toSceneMaterial(material, [])).toEqual({ color: { red: 1, green: 2, blue: 3, alpha: 4 }, ambient: 0.5, diffuse: 0.25, texture: null });
+    expect(toSceneMaterial(material, [])).toEqual({ color: { red: 1, green: 2, blue: 3, alpha: 4 }, ambient: 0.5, diffuse: 0.25, texture: null, highlight: null });
   });
 
   it("should find the texture the material names in the dictionaries of the model", () => {
@@ -48,6 +48,14 @@ describe("listMissingTextures", () => {
       { problem: EPreviewProblem.MISSING_TEXTURE, subject: "Stone" },
       { problem: EPreviewProblem.MISSING_TEXTURE, subject: "glass" },
     ]);
+  });
+
+  it("should ask for the texture of a highlight for a vehicle alone, and only where the highlight has some strength", () => {
+    const materials = [buildMaterial({ highlight: { strength: 0.3, textureName: "dot" } }), buildMaterial({ highlight: { strength: 0, textureName: "spot" } })];
+    const geometry = buildSquare(1, { materials });
+
+    expect(listMissingTextures([geometry], [[WOOD]], true)).toEqual([{ problem: EPreviewProblem.MISSING_TEXTURE, subject: "dot" }]);
+    expect(listMissingTextures([geometry], [[WOOD]])).toEqual([]);
   });
 
   it("should list nothing when every texture is found, or none is named", () => {

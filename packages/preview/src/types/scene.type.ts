@@ -74,6 +74,26 @@ export interface ILights {
 
 /**
  * @description
+ * The highlight the game's sun leaves on a material of a vehicle, once the game has scaled it by how lit its place is.
+ * A material that has one is lit by one more light than others.
+ */
+export interface ISceneHighlight {
+
+  /**
+   * @description
+   * How bright the highlight is, from 0 to 1 for all the light gives
+   */
+  readonly strength: number;
+
+  /**
+   * @description
+   * How sharp it is: the power its falloff is raised to
+   */
+  readonly power: number;
+}
+
+/**
+ * @description
  * A material as a mesh is drawn with it, once the game has made of the file's material what it draws
  */
 export interface ISceneMaterial {
@@ -101,6 +121,12 @@ export interface ISceneMaterial {
    * The texture the material is drawn with, or null for a material that has none or whose texture was not found
    */
   readonly texture: TNullable<IModelTexture>;
+
+  /**
+   * @description
+   * The highlight on the material, or null for a material without one. Only a vehicle is drawn with highlights.
+   */
+  readonly highlight: TNullable<ISceneHighlight>;
 }
 
 /**

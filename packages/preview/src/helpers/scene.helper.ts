@@ -48,7 +48,7 @@ export function buildScene(subject: IPreviewSubject, preview: IPreview, source: 
         return buildSkinParts(subject, preview, source);
 
       case EPreviewKind.VEHICLE:
-        return buildVehicleParts(subject, preview, source);
+        return buildVehicleParts(subject, preview, source, state);
 
       case EPreviewKind.OBJECT:
         return buildObjectParts(subject, preview, source);

@@ -135,6 +135,17 @@ describe("renderScene", () => {
       expect(readPixel(picture, 128, 128)).toEqual([64, 64, 64, 255]);
     });
 
+    it("should draw the highlight of a material on a geometry that is lit, and none on one that is not", () => {
+      const slope = [-0.5, 0.5, Math.SQRT1_2] as const;
+      const material = buildSceneMaterial({ ambient: 0.4, diffuse: 0, highlight: { strength: 0.2, power: 30 } });
+      const lit = renderScene(buildScene([buildPart(buildSquare(2, { normals: [slope, slope, slope, slope] }), [material])]), 0);
+      const unlit = renderScene(buildScene([buildPart(buildSquare(2, { flags: 0, normals: [slope, slope, slope, slope], colors: [[9, 9, 9, 255], [9, 9, 9, 255], [9, 9, 9, 255], [9, 9, 9, 255]] }), [material])]), 0);
+
+      // 0.4 of the client's light with three quarters more is 178.5, and the highlight adds 0.2 * 0.65, which is 33.15.
+      expect(readPixel(lit, 128, 128)).toEqual([212, 212, 212, 255]);
+      expect(readPixel(unlit, 128, 128)).toEqual([9, 9, 9, 255]);
+    });
+
     it("should show the vertex colors of a geometry that is not lit, found evenly between its corners", () => {
       const colors: ReadonlyArray<TRgba> = [[255, 0, 0, 255], [0, 0, 0, 255], [0, 0, 0, 255], [255, 0, 0, 255]];
       const picture = renderScene(buildScene([buildPart(buildSquare(2, { flags: 0, colors }))]), 0);

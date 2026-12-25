@@ -2,13 +2,15 @@ import type { IPreview } from "@satd/model";
 import type { IClump, IGeometry, TVehicleKind } from "@satd/models";
 
 import type { IPreviewSubject } from "../../src/types/model-table.type.ts";
-import type { IPreviewSource } from "../../src/types/source.type.ts";
+import type { IGameState, IPreviewSource } from "../../src/types/source.type.ts";
 
 import { EAtomicFlag, EGeometryFlag, EVehicleKind } from "@satd/models";
 import { describe, expect, it } from "vitest";
 
+import { DEFAULT_GAME_STATE } from "../../src/consts/state.const.ts";
 import { EPreviewKind } from "../../src/enums/preview-kind.enum.ts";
 import { EPreviewProblem } from "../../src/enums/preview-problem.enum.ts";
+import { measureLight } from "../../src/helpers/light.helper.ts";
 import { transformPoint, transformVector } from "../../src/helpers/matrix.helper.ts";
 import { buildVehicleParts } from "../../src/helpers/vehicle.helper.ts";
 import { buildAtomic, buildClump, buildFrame, buildMaterial, buildSquare, buildTexturedMaterial } from "../builders/clump.builder.ts";
@@ -654,6 +656,30 @@ describe("buildVehicleParts", () => {
       const { parts } = build({}, { palette, dictionaries: [[grime], []] }, { ...body, geometries: [prelit] });
 
       expect(parts[0]?.materials[3]?.texture).not.toBeNull();
+    });
+  });
+
+  describe("the highlights", () => {
+    const dot = buildTexture([buildImage(1, [[9, 9, 9, 255]])], { name: "vehiclespecdot64" });
+    const glossy = buildSquare(2, { materials: [buildMaterial({ highlight: { strength: 0.25, textureName: "vehiclespecdot64" } })] });
+    const body = buildClump([buildFrame("cart"), buildFrame("chassis", 0)], [glossy], [buildAtomic(1, 0)]);
+    const source = buildSource(body, { handling: HANDLING, dictionaries: [[dot], []] });
+
+    it("should go by how lit the place of the vehicle is", () => {
+      const night: IGameState = { ...DEFAULT_GAME_STATE, night: 1 };
+      const byDay = buildVehicleParts(buildSubject(), buildPreview(), source);
+      const byNight = buildVehicleParts(buildSubject(), buildPreview(), source, night);
+
+      expect(byDay.issues).toEqual([]);
+      expect(byDay.parts[0]?.materials[0]?.highlight?.strength).toBeCloseTo(measureLight(buildSubject(), DEFAULT_GAME_STATE) * 1.85 * 0.5, 12);
+      expect(byNight.parts[0]?.materials[0]?.highlight?.strength).toBeCloseTo(measureLight(buildSubject(), night) * 1.85 * 0.5, 12);
+    });
+
+    it("should be missed when no dictionary has their texture, and that is said", () => {
+      const { parts, issues } = buildVehicleParts(buildSubject(), buildPreview(), { ...source, dictionaries: [] });
+
+      expect(parts[0]?.materials[0]?.highlight).toBeNull();
+      expect(issues).toEqual([{ problem: EPreviewProblem.MISSING_TEXTURE, subject: "vehiclespecdot64" }]);
     });
   });
 });
