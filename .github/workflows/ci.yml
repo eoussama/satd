@@ -1,8 +1,8 @@
 name: Check
 
 # Every push to master and every pull request runs what `pnpm check` runs before a commit:
-# the audit, type check, lint, unit tests, build, and the end-to-end tests against the
-# built editor.
+# the audit, type check, lint, unit tests, build, and the end-to-end tests of the editor
+# and of the renderer, each against a build it makes for itself.
 on:
   push:
     branches: [master]
