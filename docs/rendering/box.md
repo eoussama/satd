@@ -112,7 +112,7 @@ The text takes 40.5 units of height on both screens. The rest is the padding: 7.
 | ------------------------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | The box is the background of the text             | source        | `gta-m` `font.cpp` (`PrintString`); `samp-r3` `CTextDraw.cpp`                                                                     |
 | No box for an empty string or a leading asterisk  | source        | `gta-m` `font.cpp` (`PrintString`)                                                                                                |
-| The four edges                                    | source, game  | `gta-m` `font.cpp` (`GetTextRect`), `font.h`; `gta-r` `Font.cpp`; the boxes of the [pictures](pictures.md)                        |
+| The four edges                                    | source, game  | `gta-m` `font.cpp` (`GetTextRect`), `font.h`; `gta-r` `Font.cpp`; the boxes of the [pictures](pictures.md), all of one line       |
 | The padding is 4 and is not scaled                | source, game  | `gta-m` `font.h`, `font.cpp`. Cross-checked with `leonardo541` and `samp-web`, and seen on three screens: [pictures](pictures.md) |
 | The line count comes from the line breaking loop  | source        | `gta-m` `font.cpp` (`GetTextRect`, `GetNumberLines`)                                                                              |
 | Solid at alpha 255, blended otherwise             | source, game  | `gta-m` `sprite2d.cpp` (`DrawRect`), and the [pictures](pictures.md)                                                              |

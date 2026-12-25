@@ -113,7 +113,9 @@ Letters come out the same with it on as with it off, because nearly every glyph 
 
 ## What the pictures cannot tell
 
-- Which of the captions of `wild-west` were broken by a wrap and which by a token, where both give the same lines. The text sizes and the widths ask for a break at every one of them.
+- How high a box of more than one line is. Every box that can be seen has one line.
+- Where a line stands that is not the last one, in right aligned text and in centered text that wraps. The centered lines that were seen were ended by `~n~`.
+- Whether a token stood where the captions of `wild-west` break. Its script was changed after the picture was taken: one price differs. As published, the wrap breaks all twelve. A `~n~` at the same place would give the same lines.
 - Anything that goes by the order in which the game empties its font buffer, beyond the one case above.
 - What the HUD had left set, beyond the read at the edge of a texture and the blending that was on.
 

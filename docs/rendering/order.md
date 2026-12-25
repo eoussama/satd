@@ -38,7 +38,7 @@ The font code does not draw a line when it is asked to. It writes the line into 
 
 A box is drawn before the text of its own TextDraw is written into the buffer, so a TextDraw's text is always above its own box.
 
-For everything else, the rule is this: text is above every box, sprite and preview that is drawn before the buffer is next emptied, including those of TextDraws with a higher id. It is below every box, sprite and preview drawn after that. A [picture of the game](pictures.md) shows the first half: a title that is wholly covered by the opaque box of the TextDraw created right after it, and is read all the same.
+For everything else, the rule is this: text is above every box, sprite and preview that is drawn before the buffer is next emptied, including those of TextDraws with a higher id. It is below every box, sprite and preview drawn after that. A [picture of the game](pictures.md) shows the first half: a title that is wholly covered by the opaque box of the TextDraw created right after it, and is read all the same. The second half was not seen. It is listed in [Still unknown](unknowns.md).
 
 ## The font buffer
 
