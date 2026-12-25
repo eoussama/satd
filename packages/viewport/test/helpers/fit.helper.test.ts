@@ -46,6 +46,23 @@ const INSETS: ReadonlyArray<TInsetsInit> = [
   { top: 0.5, bottom: 33.25, left: 12.75 },
 ];
 
+/**
+ * @description
+ * Make a source of numbers that gives the same ones on every run
+ *
+ * @param seed - Where the sequence starts
+ * @returns A function that gives the next number of the sequence, from 0 up to 1
+ */
+function createSource(seed: number): () => number {
+  let state = seed;
+
+  return () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+
+    return state / 2 ** 32;
+  };
+}
+
 describe("centerCamera", () => {
   it("should put the camera half a viewport before the point, in world units", () => {
     expect(centerCamera({ x: 320, y: 224 }, 2, { width: 1280, height: 896 })).toEqual({ x: 0, y: 0, zoom: 2 });
@@ -254,14 +271,46 @@ describe("fitCamera", () => {
       expect(camera).toEqual({ x: 10, y: 10, zoom: 2 });
     });
 
-    it("should center the rectangle at the smallest zoom, between where the insets end, when they leave it no room", () => {
+    it("should center the rectangle at the smallest zoom, where the insets of the left and the top end, when they cover the viewport whole", () => {
       const rect: IRect = { x: 0, y: 0, width: 640, height: 448 };
       const camera = fitCamera(rect, { width: 100, height: 100 }, 0, { left: 80, right: 80, top: 100 });
       const screen = worldToScreenRect(camera, rect);
 
       expect(camera.zoom).toBe(ZOOM_MIN);
-      expect(screen.x + screen.width / 2).toBeCloseTo(50, 9);
+      expect(screen.x + screen.width / 2).toBeCloseTo(80, 9);
       expect(screen.y + screen.height / 2).toBeCloseTo(100, 9);
+    });
+
+    it("should fit a viewport smaller than what covers it as one that is covered whole: nothing is left of it, and not less than nothing", () => {
+      const rect: IRect = { x: 0, y: 0, width: 640, height: 448 };
+
+      for (const viewport of [{ width: 12, height: 7.5 }, { width: 0, height: 0 }, { width: 20, height: 300 }, { width: 300, height: 19 }]) {
+        const camera = fitCamera(rect, viewport, 32, { top: 20, left: 20 });
+
+        expect(camera).toEqual(fitCamera(rect, { width: Math.max(viewport.width, 20), height: Math.max(viewport.height, 20) }, 32, { top: 20, left: 20 }));
+      }
+
+      expect(fitCamera(rect, { width: 12, height: 7.5 }, 32, { top: 20, left: 20 })).toEqual(panBy(fitCamera(rect, { width: 0, height: 0 }, 32), { x: 20, y: 20 }));
+    });
+
+    it("should be what an editor does that takes its rulers off the viewport and no more than there is, then moves the camera out from under them", () => {
+      const next = createSource(0xC0FFEE);
+
+      for (let round = 0; round < 4000; round += 1) {
+        const rect: IRect = { x: next() * 4000 - 2000, y: next() * 4000 - 2000, width: next() * 3000 - 900, height: next() * 3000 - 900 };
+        const viewport: ISize = { width: next() < 0.2 ? next() * 60 : next() * 3000, height: next() < 0.2 ? next() * 60 : next() * 2000 };
+        const ruler = next() < 0.7 ? 20 : 0;
+        const room: ISize = { width: Math.max(0, viewport.width - ruler), height: Math.max(0, viewport.height - ruler) };
+
+        expect(fitCamera(rect, viewport, 32, { left: ruler, top: ruler })).toEqual(panBy(fitCamera(rect, room, 32), { x: ruler, y: ruler }));
+      }
+    });
+
+    it("should take a viewport with a size below zero as it is given, as it does when nothing covers it", () => {
+      const rect: IRect = { x: 0, y: 0, width: 640, height: 448 };
+
+      expect(fitCamera(rect, { width: -100, height: -50 }, 0, {})).toEqual(fitCamera(rect, { width: -100, height: -50 }, 0));
+      expect(fitCamera(rect, { width: -100, height: -50 }, 0, { left: 20, top: 20 })).toEqual(panBy(fitCamera(rect, { width: -120, height: -70 }, 0), { x: 20, y: 20 }));
     });
   });
 });

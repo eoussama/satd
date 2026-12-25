@@ -21,6 +21,22 @@ function toFillingZoom(room: number, length: number): number {
 
 /**
  * @description
+ * Find what is left of a side of the viewport that is covered from both of its ends.
+ * What covers more of the side than it has leaves nothing of it, and not less than nothing.
+ *
+ * @param length - The width or the height of the viewport, in screen pixels
+ * @param near - How far the side is covered from where it starts
+ * @param far - How far the side is covered from where it ends
+ * @returns What is left of the side, in screen pixels
+ */
+function toRoom(length: number, near: number, far: number): number {
+  const room = length - near - far;
+
+  return length >= 0 && room < 0 ? 0 : room;
+}
+
+/**
+ * @description
  * Find the camera that shows a world point at the center of the viewport, at a zoom
  *
  * @param point - The world point to center on
@@ -45,6 +61,7 @@ export function centerCamera(point: IPoint, zoom: number, viewport: ISize): ICam
  * the rectangle is fitted to what is left of the viewport and centered there, with the padding kept free inside it.
  * The zoom stops at its limits: a rectangle too large to show whole is centered at the smallest zoom,
  * and so is any rectangle when the padding or the insets leave it no room.
+ * Insets that cover the viewport whole leave nothing of it: the rectangle is centered where those of the left and the top end.
  * A rectangle with no width is fitted by its height and one with no height by its width.
  * One with neither is centered at the largest zoom.
  * An inset that is not a number covers nothing.
@@ -59,8 +76,8 @@ export function fitCamera(rect: IRect, viewport: ISize, padding = 0, insets: TIn
   const left = toFinite(insets.left ?? 0);
   const top = toFinite(insets.top ?? 0);
   const room: ISize = {
-    width: viewport.width - left - toFinite(insets.right ?? 0),
-    height: viewport.height - top - toFinite(insets.bottom ?? 0),
+    width: toRoom(viewport.width, left, toFinite(insets.right ?? 0)),
+    height: toRoom(viewport.height, top, toFinite(insets.bottom ?? 0)),
   };
   const zoom = Math.min(
     toFillingZoom(room.width - padding * 2, rect.width),
