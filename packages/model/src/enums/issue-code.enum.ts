@@ -33,6 +33,14 @@ export const EIssueCode = {
 
   /**
    * @description
+   * A key token, ~k~, is not followed by the name of an action the game knows, between tildes.
+   * The game takes the token and the byte after it out of the text and leaves the rest, such as JUMP~ of ~k~~JUMP~.
+   * A tilde left without its partner makes the game read past the end of the text.
+   */
+  UNKNOWN_KEY_ACTION: "unknown-key-action",
+
+  /**
+   * @description
    * The text is empty, or is only spaces, which open.mp strips from the end of a text.
    * The game draws nothing of an empty text, the box included.
    */

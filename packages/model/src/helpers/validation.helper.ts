@@ -15,7 +15,7 @@ import {
   MAX_TEXTURES,
   MAX_TILDE_CODE_LENGTH,
 } from "../consts/index.ts";
-import { EAlignment, EIssueCode, EScope, ESeverity } from "../enums/index.ts";
+import { EAlignment, EIssueCode, EKeyAction, EScope, ESeverity } from "../enums/index.ts";
 import { isPreviewFont, isSpriteFont, isTextFont } from "./font.helper.ts";
 import { splitSpriteText } from "./sprite.helper.ts";
 
@@ -30,6 +30,7 @@ const SEVERITIES: Record<TIssueCode, TSeverity> = {
   [EIssueCode.UNMATCHED_TILDE]: ESeverity.ERROR,
   [EIssueCode.TILDE_CODE_TOO_LONG]: ESeverity.ERROR,
   [EIssueCode.KEY_TOKEN_IN_LONG_TEXT]: ESeverity.ERROR,
+  [EIssueCode.UNKNOWN_KEY_ACTION]: ESeverity.ERROR,
   [EIssueCode.EMPTY_TEXT]: ESeverity.ERROR,
   [EIssueCode.LEADING_ASTERISK]: ESeverity.ERROR,
   [EIssueCode.EMBEDDED_COLOR]: ESeverity.WARNING,
@@ -47,6 +48,25 @@ const SEVERITIES: Record<TIssueCode, TSeverity> = {
   [EIssueCode.TOO_MANY_PLAYER_TEXTDRAWS]: ESeverity.ERROR,
   [EIssueCode.TOO_MANY_TEXTURES]: ESeverity.WARNING,
 };
+
+/**
+ * @description
+ * The three characters the game looks for to put the name of a key in a text: a tilde, a small k and a tilde
+ */
+const KEY_TOKEN = "~k~";
+
+/**
+ * @description
+ * How many characters the game steps over when it finds a key token: the token's own three,
+ * and one more it takes for the tilde that opens the name of the action, without looking at it
+ */
+const KEY_TOKEN_STEP = 4;
+
+/**
+ * @description
+ * The names of the actions a key token can name
+ */
+const KEY_ACTIONS: ReadonlyArray<string> = Object.values(EKeyAction);
 
 /**
  * @description
@@ -69,6 +89,31 @@ function toIssue(textdrawId: TNullable<string>, code: TIssueCode, message: strin
 
 /**
  * @description
+ * List what stands between each pair of tildes of a text, the way the game pairs them:
+ * the first tilde opens a pair, the next closes it, and so on.
+ * What follows a tilde that nothing closes is listed last.
+ *
+ * @param text - The text
+ * @returns What each pair holds, in the order the pairs come
+ */
+function findCodes(text: string): Array<string> {
+  return text.split("~").filter((_, index) => index % 2 === 1);
+}
+
+/**
+ * @description
+ * Check if a text holds what the client takes for a key token:
+ * a pair of tildes whose first character is a k, small or capital
+ *
+ * @param text - The text
+ * @returns True if the client finds a key token in the text, false otherwise
+ */
+function hasKeyToken(text: string): boolean {
+  return findCodes(text).some(code => /^k/i.test(code));
+}
+
+/**
+ * @description
  * Check the tildes of a text the way the game reads them: the first opens a pair, the next closes it, and so on.
  * A pair left open counts as unmatched only, however long it runs.
  * A key token is looked for only when the tildes are right: the game replaces a text whose tildes are wrong
@@ -79,9 +124,8 @@ function toIssue(textdrawId: TNullable<string>, code: TIssueCode, message: strin
  * @returns The issues with the tildes of the text
  */
 function validateTildes(textdrawId: string, text: string): Array<IIssue> {
-  const parts = text.split("~");
-  const codes = parts.filter((_, index) => index % 2 === 1);
-  const isUnmatched = parts.length % 2 === 0;
+  const codes = findCodes(text);
+  const isUnmatched = text.split("~").length % 2 === 0;
   const pairs = isUnmatched ? codes.slice(0, -1) : codes;
   const issues: Array<IIssue> = [];
 
@@ -93,7 +137,7 @@ function validateTildes(textdrawId: string, text: string): Array<IIssue> {
     issues.push(toIssue(textdrawId, EIssueCode.TILDE_CODE_TOO_LONG, `A pair of tildes holds more than ${MAX_TILDE_CODE_LENGTH} characters. The game shows "Error: unmatched tilde" in place of the text.`));
   }
 
-  if (issues.length === 0 && text.length > MAX_KEY_TOKEN_TEXT_LENGTH && codes.some(code => /^k/i.test(code))) {
+  if (issues.length === 0 && text.length > MAX_KEY_TOKEN_TEXT_LENGTH && hasKeyToken(text)) {
     issues.push(toIssue(textdrawId, EIssueCode.KEY_TOKEN_IN_LONG_TEXT, `The text holds a key token and is longer than ${MAX_KEY_TOKEN_TEXT_LENGTH} bytes. The game shows "Error: can't use k-codes in long string" in its place.`));
   }
 
@@ -102,27 +146,84 @@ function validateTildes(textdrawId: string, text: string): Array<IIssue> {
 
 /**
  * @description
+ * Take the key tokens out of a text the way the game does when it puts the names of keys in their place.
+ * It looks for a tilde, a small k and a tilde wherever they stand, and steps over them and over the character
+ * that follows. If the name of an action it knows comes next, closed by a tilde, it steps over that too,
+ * and puts the name of the action's key there. If not, it leaves the rest of the text as it is.
+ * The name of a key is each player's own, and nothing stands in for it here.
+ * See "Key names" in docs/rendering/tokens.md.
+ *
+ * @param text - The text
+ * @returns The text without its key tokens, and how many of them named no action
+ */
+function removeKeyTokens(text: string): readonly [rest: string, unnamed: number] {
+  let rest = "";
+  let unnamed = 0;
+  let place = 0;
+
+  while (place < text.length) {
+    if (text.startsWith(KEY_TOKEN, place)) {
+      const start = place + KEY_TOKEN_STEP;
+      const action = KEY_ACTIONS.find(name => text.startsWith(`${name}~`, start));
+
+      unnamed += isNil(action) ? 1 : 0;
+      place = start + (isNil(action) ? 0 : action.length + 1);
+    }
+    else {
+      rest += text.charAt(place);
+      place += 1;
+    }
+  }
+
+  return [rest, unnamed];
+}
+
+/**
+ * @description
+ * Check the tokens of a text against what the game makes of them when it prints the text.
+ * The client has the game put the names of keys in a text it found a key token in. The game then takes every
+ * tilde, small k and tilde for a key token, and one that no name of an action follows is taken out with the
+ * character after it: what is left can hold a tilde without its partner, which the game reads past the text for.
+ *
+ * @param textdrawId - The id of the TextDraw the text belongs to
+ * @param text - The text to check, which the client keeps as it is
+ * @returns The issues with the tokens of the text
+ */
+function validateTokens(textdrawId: string, text: string): Array<IIssue> {
+  const [, unnamed] = hasKeyToken(text) ? removeKeyTokens(text) : [text, 0];
+
+  return unnamed > 0
+    ? [toIssue(textdrawId, EIssueCode.UNKNOWN_KEY_ACTION, "A key token is not followed by the name of an action the game knows, between tildes. The game takes the token and the byte after it out of the text, and a tilde left without its partner makes it read past the end of the text.")]
+    : [];
+}
+
+/**
+ * @description
  * Check the text of a TextDraw against what the server and the game do to a text.
  * How long it is counts for every font, its tildes for every font but the model preview, which draws no text,
- * and the rest for the fonts that draw text.
+ * and the rest for the fonts that draw text. Its tokens are checked only when the client keeps the text:
+ * it puts an error message in place of a text whose tildes are wrong, and has the game print that.
  *
  * @param textdraw - The TextDraw to check
  * @returns The issues with the text
  */
 function validateText(textdraw: ITextDraw): Array<IIssue> {
   const { font, id, text } = textdraw;
+  const tildes = isPreviewFont(font) ? [] : validateTildes(id, text);
   const issues: Array<IIssue> = [];
 
   if (text.length > MAX_TEXT_LENGTH) {
     issues.push(toIssue(id, EIssueCode.TEXT_TOO_LONG, `The text is ${text.length} bytes long, and ${MAX_TEXT_LENGTH} is the most. open.mp cuts the rest off, and the game shows nothing of a TextDraw it receives with a longer text.`));
   }
 
-  if (!isPreviewFont(font)) {
-    issues.push(...validateTildes(id, text));
-  }
+  issues.push(...tildes);
 
   if (!isTextFont(font)) {
     return issues;
+  }
+
+  if (tildes.length === 0) {
+    issues.push(...validateTokens(id, text));
   }
 
   if (/^ *$/.test(text)) {

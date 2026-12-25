@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { EAlignment } from "../../src/enums/alignment.enum.ts";
 import { EFont } from "../../src/enums/font.enum.ts";
 import { EIssueCode } from "../../src/enums/issue-code.enum.ts";
+import { EKeyAction } from "../../src/enums/key-action.enum.ts";
 import { EScope } from "../../src/enums/scope.enum.ts";
 import { ESeverity } from "../../src/enums/severity.enum.ts";
 import { createDocument } from "../../src/helpers/document.helper.ts";
@@ -183,6 +184,112 @@ describe("validateTextDraw", () => {
       const issues = validateTextDraw(make({ text: `${KEY_TOKEN}~${"a".repeat(24)}~`.padEnd(256, "a") }));
 
       expect(codesOf(issues)).toEqual([EIssueCode.TILDE_CODE_TOO_LONG]);
+    });
+  });
+
+  describe("the action a key token names", () => {
+    it("should be any of the 48 the game knows by a name of 23 characters or fewer", () => {
+      const actions = Object.values(EKeyAction).filter(action => action.length <= 23);
+
+      expect(actions).toHaveLength(48);
+
+      for (const action of actions) {
+        expect(validateTextDraw(make({ text: `Press ~k~~${action}~ now` }))).toEqual([]);
+      }
+    });
+
+    it("should be refused as a pair that is too long when its name is longer, which the game replaces the text for", () => {
+      const actions = Object.values(EKeyAction).filter(action => action.length > 23);
+
+      expect(actions).toEqual([
+        EKeyAction.PED_CENTER_CAMERA_BEHIND_PLAYER,
+        EKeyAction.PED_1RST_PERSON_LOOK_LEFT,
+        EKeyAction.PED_1RST_PERSON_LOOK_RIGHT,
+        EKeyAction.PED_1RST_PERSON_LOOK_DOWN,
+        EKeyAction.VEHICLE_RADIO_STATION_UP,
+        EKeyAction.VEHICLE_RADIO_STATION_DOWN,
+        EKeyAction.SHOW_MOUSE_POINTER_TOGGLE,
+        EKeyAction.CAMERA_CHANGE_VIEW_ALL_SITUATIONS,
+      ]);
+
+      for (const action of actions) {
+        expect(codesOf(validateTextDraw(make({ text: `Press ~k~~${action}~ now` })))).toEqual([EIssueCode.TILDE_CODE_TOO_LONG]);
+      }
+    });
+
+    it("should be refused when the game does not know it", () => {
+      for (const text of ["~k~~JUMP~", "Press ~k~~PED_WALK~ to walk", "~k~~~", "~k~~ ~"]) {
+        expect(codesOf(validateTextDraw(make({ text })))).toEqual([EIssueCode.UNKNOWN_KEY_ACTION]);
+      }
+    });
+
+    it("should be an error that tells what the game does with the token", () => {
+      const [issue] = validateTextDraw(make({ id: "hint", text: "~k~~JUMP~" }));
+
+      expect(issue).toEqual({
+        code: EIssueCode.UNKNOWN_KEY_ACTION,
+        severity: ESeverity.ERROR,
+        textdrawId: "hint",
+        message: "A key token is not followed by the name of an action the game knows, between tildes. The game takes the token and the byte after it out of the text, and a tilde left without its partner makes it read past the end of the text.",
+      });
+    });
+
+    it("should be read in capitals only", () => {
+      for (const text of ["~k~~ped_sprint~", "~k~~Ped_Sprint~", "~k~~PED_SPRINt~"]) {
+        expect(codesOf(validateTextDraw(make({ text })))).toEqual([EIssueCode.UNKNOWN_KEY_ACTION]);
+      }
+    });
+
+    it("should be closed by a tilde right after its last letter", () => {
+      expect(validateTextDraw(make({ text: "~k~~PED_FIREWEAPON~" }))).toEqual([]);
+      expect(validateTextDraw(make({ text: "~k~~PED_FIREWEAPON_ALT~" }))).toEqual([]);
+
+      for (const text of ["~k~~PED_FIREWEAPON_AL~", "~k~~PED_FIREWEAPON_ALTS~", "~k~~PED_FIREWEAPON ~", "~k~~ PED_FIREWEAPON~", "~k~~PED_~"]) {
+        expect(codesOf(validateTextDraw(make({ text })))).toEqual([EIssueCode.UNKNOWN_KEY_ACTION]);
+      }
+    });
+
+    it("should be missed by a key token that nothing follows, or that no tilde follows", () => {
+      for (const text of ["Press ~k~", "~k~ to jump", "~k~PED_SPRINT"]) {
+        expect(codesOf(validateTextDraw(make({ text })))).toEqual([EIssueCode.UNKNOWN_KEY_ACTION]);
+      }
+    });
+
+    it("should be told once, however many key tokens name none", () => {
+      expect(codesOf(validateTextDraw(make({ text: "~k~~JUMP~ ~k~~PED_SPRINT~ ~k~~RUN~" })))).toEqual([EIssueCode.UNKNOWN_KEY_ACTION]);
+    });
+
+    it("should be looked for after every key token of a text", () => {
+      expect(validateTextDraw(make({ text: "~k~~GO_LEFT~~k~~GO_RIGHT~ ~k~~GO_FORWARD~" }))).toEqual([]);
+      expect(codesOf(validateTextDraw(make({ text: "~k~~GO_LEFT~~k~~GO_RIGHT~ ~k~~GO_UP~" })))).toEqual([EIssueCode.UNKNOWN_KEY_ACTION]);
+    });
+
+    it("should not be looked for after a key token written with a capital, which the game does not replace", () => {
+      expect(validateTextDraw(make({ text: "~K~~JUMP~" }))).toEqual([]);
+    });
+
+    it("should not be looked for after a k that stands between two tokens, when the client finds no key token", () => {
+      expect(validateTextDraw(make({ text: "~r~k~w~ite" }))).toEqual([]);
+    });
+
+    it("should be looked for after a k that stands between two tokens, once the client finds a key token", () => {
+      expect(codesOf(validateTextDraw(make({ text: "~k~~PED_SPRINT~ ~r~k~w~ite" })))).toEqual([EIssueCode.UNKNOWN_KEY_ACTION]);
+      expect(codesOf(validateTextDraw(make({ text: "~K~ ~r~k~w~ite" })))).toEqual([EIssueCode.UNKNOWN_KEY_ACTION]);
+    });
+
+    it("should not be told of in a text the game replaces first", () => {
+      expect(codesOf(validateTextDraw(make({ text: "~k~~JUMP~~" })))).toEqual([EIssueCode.UNMATCHED_TILDE]);
+      expect(codesOf(validateTextDraw(make({ text: `~k~~JUMP~~${"a".repeat(24)}~` })))).toEqual([EIssueCode.TILDE_CODE_TOO_LONG]);
+      expect(codesOf(validateTextDraw(make({ text: "~k~~JUMP~".padEnd(256, "a") })))).toEqual([EIssueCode.KEY_TOKEN_IN_LONG_TEXT]);
+    });
+
+    it("should be told of in a text of 255 bytes, which the game keeps", () => {
+      expect(codesOf(validateTextDraw(make({ text: "~k~~JUMP~".padEnd(255, "a") })))).toEqual([EIssueCode.UNKNOWN_KEY_ACTION]);
+    });
+
+    it("should not be looked for in a sprite or a model preview, whose text the game does not print", () => {
+      expect(validateTextDraw(make({ font: EFont.SPRITE, text: "hud:~k~~JUMP~" }))).toEqual([]);
+      expect(validateTextDraw(make({ font: EFont.PREVIEW, text: "~k~~JUMP~" }))).toEqual([]);
     });
   });
 
