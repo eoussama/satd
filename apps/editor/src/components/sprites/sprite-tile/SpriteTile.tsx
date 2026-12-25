@@ -1,0 +1,49 @@
+import type { JSX } from "react";
+
+import type { ISpriteTileProps } from "../../../core/types/props/sprite-tile.props.type.ts";
+
+import { ImageOff } from "lucide-react";
+import { toSpriteText } from "../../../core/sprite/sprite.helper.ts";
+import { useThumbnail } from "../../../hooks/thumbnail.hook.ts";
+
+
+
+/**
+ * @description
+ * A texture of a sprite library, as the sprite picker offers it: its picture, small, over the squares that show
+ * where it is see-through, with its name and its size in pixels under it. It is a button that picks the texture,
+ * and is marked while the texture is the one the sprite names.
+ * The picture is asked for when the tile comes near what shows of the list. A texture the game turns out
+ * to have no picture for says so with a mark in its place.
+ *
+ * @param props - The sprite tile props
+ * @returns The rendered tile
+ */
+function SpriteTile(props: ISpriteTileProps): JSX.Element {
+  const { library, texture, selected, onPick } = props;
+  const [ref, missing] = useThumbnail(library, texture.name);
+  const size = `${texture.width} × ${texture.height}`;
+
+  return (
+    <button
+      type="button"
+      data-slot="sprite-tile"
+      aria-pressed={selected}
+      aria-label={`${toSpriteText(library, texture.name)}, ${size}`}
+      title={toSpriteText(library, texture.name)}
+      className="flex min-w-0 flex-col gap-1 rounded-md border border-transparent p-1.5 text-left transition-colors outline-none hover:bg-accent focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 aria-pressed:border-primary aria-pressed:bg-accent"
+      onClick={onPick}
+    >
+      <span className="flex aspect-square w-full items-center justify-center overflow-hidden rounded-sm bg-checker p-1">
+        {missing
+          ? <ImageOff aria-hidden className="size-4 text-muted-foreground" />
+          : <canvas ref={ref} aria-hidden width={1} height={1} className="max-h-full max-w-full object-contain" />}
+      </span>
+
+      <span className="w-full truncate text-xs">{texture.name}</span>
+      <span className="text-[0.6875rem] leading-3 text-muted-foreground tabular-nums">{size}</span>
+    </button>
+  );
+}
+
+export default SpriteTile;
