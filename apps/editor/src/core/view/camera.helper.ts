@@ -3,7 +3,7 @@ import type { ICamera, IPoint, IRect, ISize } from "@satd/viewport";
 import type { IViewOptions } from "../types/view.type.ts";
 
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@satd/model";
-import { fitCamera, panBy, screenToWorld } from "@satd/viewport";
+import { fitCamera, screenToWorld } from "@satd/viewport";
 import { FIT_PADDING, RULER_SIZE } from "../consts/view.const.ts";
 import { worldToCanvas } from "./units.helper.ts";
 
@@ -58,7 +58,8 @@ export function getCanvasCenter(camera: ICamera, stage: ISize, screen: ISize, op
 /**
  * @description
  * Find the camera that shows a rectangle of the world whole and as large as it goes,
- * in the middle of what the rulers leave of the stage, with some room around it
+ * in the middle of what the rulers leave of the stage, with some room around it.
+ * The rulers are what covers the stage from its left and from its top, which the fit of the viewport takes as insets.
  *
  * @param rect - The rectangle to show, in world units
  * @param stage - The size of the stage, in CSS pixels
@@ -67,10 +68,8 @@ export function getCanvasCenter(camera: ICamera, stage: ISize, screen: ISize, op
  */
 export function fitView(rect: IRect, stage: ISize, options: IViewOptions): ICamera {
   const insets = getRulerInsets(options);
-  const room = { width: Math.max(0, stage.width - insets.x), height: Math.max(0, stage.height - insets.y) };
 
-  // The rectangle is fitted to the room beside the rulers, then moved out from under them.
-  return panBy(fitCamera(rect, room, FIT_PADDING), insets);
+  return fitCamera(rect, stage, FIT_PADDING, { left: insets.x, top: insets.y });
 }
 
 /**
