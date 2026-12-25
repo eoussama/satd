@@ -61,7 +61,7 @@ describe("what is read of Pawn code", () => {
 
     expect(textdraws[0]?.textdraw.preview.rotation).toEqual({ x: 0, y: expect.closeTo(0) as number, z: 25 });
     expect(textdraws[0]?.read.arguments).toEqual({ "preview.rotation.x": { source: "-6", value: 0 } });
-    expect(unread.map(note => note.message)).toEqual([expect.stringMatching(/make NaN\. No TextDraw holds that, so it is kept as written\.$/)]);
+    expect(unread.map(note => note.message)).toEqual([expect.stringMatching(/^The value of preview\.rotation\.x is given as -6.*kept as written\.$/)]);
     expect(guessed.map(note => note.message)).toEqual([expect.stringContaining("preview.rotation.y")]);
 
     const document = createDocument({ name: "HUD", textdraws: textdraws.map(found => found.textdraw) });
