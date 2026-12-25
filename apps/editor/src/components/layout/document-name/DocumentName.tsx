@@ -1,0 +1,91 @@
+import type { ChangeEvent, FocusEvent, JSX, KeyboardEvent } from "react";
+
+import type { IDocumentNameProps } from "../../../core/types/props/document-name.props.type.ts";
+
+import { useRef, useState } from "react";
+import { Input } from "../../ui/input.tsx";
+
+
+
+/**
+ * @description
+ * The field the document is renamed in, where its name stands in the top bar.
+ * It opens with the whole name selected, so that typing replaces it. Enter and leaving the field keep what was typed,
+ * and Escape gives up on it.
+ *
+ * @param props - The document name props
+ * @returns The rendered field
+ */
+function DocumentName(props: IDocumentNameProps): JSX.Element {
+  const { name, onCommit, onCancel } = props;
+  const [value, setValue] = useState(name);
+  const doneRef = useRef(false);
+
+  /**
+   * @description
+   * Tell the answer once: the field loses the focus as it goes away, which would otherwise answer a second time
+   *
+   * @param answer - What to call with the answer
+   */
+  const finish = (answer: () => void): void => {
+    if (!doneRef.current) {
+      doneRef.current = true;
+      answer();
+    }
+  };
+
+  /**
+   * @description
+   * Keep what is typed
+   *
+   * @param event - The change of the field
+   */
+  const onChange = (event: ChangeEvent<HTMLInputElement>): void => {
+    setValue(event.target.value);
+  };
+
+  /**
+   * @description
+   * Select the whole name when the field opens
+   *
+   * @param event - The focus the field takes
+   */
+  const onFocus = (event: FocusEvent<HTMLInputElement>): void => {
+    event.target.select();
+  };
+
+  /**
+   * @description
+   * Keep the name on Enter, and give up on it on Escape.
+   * Either key ends here: Enter would otherwise go on to click whatever takes the focus once the field is gone.
+   *
+   * @param event - The key press
+   */
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      finish(() => onCommit(value));
+    }
+    else if (event.key === "Escape") {
+      event.preventDefault();
+      finish(onCancel);
+    }
+  };
+
+  return (
+    <Input
+      autoFocus
+      aria-label="Document name"
+      spellCheck={false}
+      autoComplete="off"
+      value={value}
+      className="w-48"
+      onChange={onChange}
+      onFocus={onFocus}
+      onKeyDown={onKeyDown}
+      onBlur={() => finish(() => onCommit(value))}
+    />
+  );
+}
+
+export default DocumentName;
