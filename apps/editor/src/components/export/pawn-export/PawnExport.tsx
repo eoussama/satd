@@ -17,6 +17,7 @@ import { downloadFile, toFileName } from "../../../core/file/file.helper.ts";
 import { formatCount } from "../../../core/project/time.helper.ts";
 import { useSelectedTextDraws } from "../../../hooks/selected-textdraws.hook.ts";
 import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
+import { useDocumentStore } from "../../../state/document.state.ts";
 import { useExportStore } from "../../../state/export.state.ts";
 import CodeView from "../../generic/code-view/CodeView.tsx";
 import NoteList from "../../generic/note-list/NoteList.tsx";
@@ -78,6 +79,7 @@ interface IPicked {
 function PawnExport(): JSX.Element {
   const document = useSettledDocument(state => state.history.present.state);
   const selected = useSelectedTextDraws();
+  const hidden = useDocumentStore(state => state.hidden);
   const settings = useExportStore(state => state.settings);
   const { setPawn } = useExportStore.getState();
   const [reach, setReach] = useState<TReach>("all");
@@ -110,8 +112,10 @@ function PawnExport(): JSX.Element {
   }, [picked, script]);
   const name = toFileName(document.name, PAWN_FILE);
   const isEmpty = textdraws.length === 0;
+  // Hiding is the editor's alone, so what is hidden is written too, and that is said.
+  const unseen = textdraws.filter(textdraw => hidden.has(textdraw.id)).length;
   const reaches: ReadonlyArray<IChoice<TReach>> = [
-    { value: "all", label: `All ${document.textdraws.length}`, hint: "Every TextDraw of the document, the ones hidden in the editor too." },
+    { value: "all", label: `All ${document.textdraws.length}`, hint: "Every TextDraw of the document." },
     { value: "selected", label: `Selected ${selected.length}`, hint: "Only what is selected, in the order of the document." },
   ];
 
@@ -169,7 +173,7 @@ function PawnExport(): JSX.Element {
 
       <DialogFooter className="items-center border-t px-4 py-3">
         <p className="mr-auto min-w-0 truncate text-xs text-muted-foreground tabular-nums">
-          {isEmpty ? "" : `${name}, ${formatCount(textdraws.length)}, ${formatLines(script.code.starts.length)}`}
+          {isEmpty ? "" : `${name}, ${formatCount(textdraws.length)}${unseen === 0 ? "" : `, ${unseen} of them hidden here`}, ${formatLines(script.code.starts.length)}`}
         </p>
 
         <Button variant="outline" disabled={isEmpty} onClick={() => downloadFile(PAWN_FILE, name, toScriptContent(readSource(), settings.pawn.accents))}>

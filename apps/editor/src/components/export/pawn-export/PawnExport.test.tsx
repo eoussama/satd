@@ -56,6 +56,14 @@ describe("the export to Pawn", () => {
     expect(screen.getByText(/^Speedometer\.pwn, 2 TextDraws, \d+ lines$/)).toBeDefined();
   });
 
+  it("should write what is hidden in the editor too, and say so", () => {
+    mount();
+    act(() => useDocumentStore.getState().setHidden(["a"], true));
+
+    expect(shown()).toBe(exportPawn(TEXTDRAWS).code);
+    expect(screen.getByText(/2 TextDraws, 1 of them hidden here, \d+ lines$/)).toBeDefined();
+  });
+
   it("should write the code again as an option changes, and keep the option with the project", () => {
     mount();
     fireEvent.click(screen.getByRole("switch", { name: "Functions" }));
