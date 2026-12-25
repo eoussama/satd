@@ -85,6 +85,11 @@
   --color-ring: var(--ring);
 }
 
+/* What shows through a color that is not solid: the squares of two shades a transparent picture is laid on */
+@utility bg-checker {
+  background: repeating-conic-gradient(var(--input) 0 25%, var(--stage) 0 50%) 0 0 / 8px 8px;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

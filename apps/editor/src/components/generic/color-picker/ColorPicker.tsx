@@ -1,0 +1,187 @@
+import type { JSX, KeyboardEvent } from "react";
+
+import type { IHsvColor } from "../../../core/types/color.type.ts";
+import type { IColorPickerProps } from "../../../core/types/props/color-picker.props.type.ts";
+import type { ITrackPoint } from "../../../core/types/track.type.ts";
+
+import { formatHexColor, withAlpha } from "@satd/model";
+import { useState } from "react";
+import { fromHsv, toCssColor, toHsv } from "../../../core/color/color.helper.ts";
+import { SWATCHES } from "../../../core/consts/color.const.ts";
+import { cn } from "../../../core/utils/cn.ts";
+import { useTrackDrag } from "../../../hooks/track-drag.hook.ts";
+
+
+
+/**
+ * @description
+ * What a track of the picker is styled with when the keyboard is on it
+ */
+const FOCUS_CLASS = "outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+/**
+ * @description
+ * What the handle of a track is styled with: a ring in two shades, which shows on any color
+ */
+const THUMB_CLASS = "pointer-events-none absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_0_0_1px_rgb(0_0_0/0.6)]";
+
+/**
+ * @description
+ * The steps the arrow keys take along a track: left and down take away, right and up add
+ */
+const KEY_STEPS: Readonly<Record<string, ITrackPoint>> = {
+  ArrowLeft: { x: -1, y: 0 },
+  ArrowRight: { x: 1, y: 0 },
+  ArrowUp: { x: 0, y: 1 },
+  ArrowDown: { x: 0, y: -1 },
+};
+
+/**
+ * @description
+ * A color picker with an alpha, as the game's colors have one. It has an area for how saturated and how bright the color is,
+ * a slider for its hue and one for how opaque it is, and under them the game's own colors to pick at a click:
+ * the ones a TextDraw starts with, and the ones its tokens color text with.
+ *
+ * A drag over the area or a slider is told as one gesture, so that one undo takes it back.
+ * The arrow keys move a track by one step, ten with Shift, and each is told as a color picked in one go, as a click on a color is.
+ * The hue and the saturation the user chose are kept through black and through the grays, which have neither.
+ *
+ * @param props - The color picker props
+ * @returns The rendered picker
+ */
+function ColorPicker(props: IColorPickerProps): JSX.Element {
+  const { color, onStart, onChange, onEnd, onPick } = props;
+  const [kept, setKept] = useState({ hue: 0, saturation: 0 });
+  const read = toHsv(color);
+  const hsv: IHsvColor = {
+    ...read,
+    hue: read.saturation === 0 ? kept.hue : read.hue,
+    saturation: read.value === 0 ? kept.saturation : read.saturation,
+  };
+  const pure = toCssColor(fromHsv({ hue: hsv.hue, saturation: 1, value: 1, alpha: 255 }));
+  const solid = toCssColor(withAlpha(color, 255));
+
+  /**
+   * @description
+   * Take a color the user made, and tell of it the way it was made
+   *
+   * @param next - The color, as the picker shows it
+   * @param tell - Tells of the color: as a step of a drag, or as a color picked in one go
+   */
+  const apply = (next: IHsvColor, tell: (color: number) => void): void => {
+    setKept({ hue: next.hue, saturation: next.saturation });
+    tell(fromHsv(next));
+  };
+
+  /**
+   * @description
+   * Step a track with an arrow key, by a hundredth of it or a tenth with Shift
+   *
+   * @param event - The key press
+   * @param step - Makes the color a step along each axis away: x to the right, y up
+   */
+  const onKey = (event: KeyboardEvent<HTMLDivElement>, step: (x: number, y: number) => IHsvColor): void => {
+    const direction = KEY_STEPS[event.key];
+
+    if (direction !== undefined) {
+      const scale = event.shiftKey ? 0.1 : 0.01;
+
+      event.preventDefault();
+      apply(step(direction.x * scale, direction.y * scale), onPick);
+    }
+  };
+
+  const area = useTrackDrag<HTMLDivElement>({
+    onStart,
+    onMove: point => apply({ ...hsv, saturation: point.x, value: 1 - point.y }, onChange),
+    onEnd,
+  });
+  const hue = useTrackDrag<HTMLDivElement>({
+    onStart,
+    onMove: point => apply({ ...hsv, hue: point.x * 360 }, onChange),
+    onEnd,
+  });
+  const alpha = useTrackDrag<HTMLDivElement>({
+    onStart,
+    onMove: point => apply({ ...hsv, alpha: Math.round(point.x * 255) }, onChange),
+    onEnd,
+  });
+
+  /**
+   * @description
+   * Keep a fraction between 0 and 1
+   *
+   * @param value - The fraction
+   * @returns The fraction, no lower than 0 and no higher than 1
+   */
+  const clamp = (value: number): number => Math.min(1, Math.max(0, value));
+
+  return (
+    <div className="flex w-52 flex-col gap-2" data-slot="color-picker">
+      <div
+        role="slider"
+        tabIndex={0}
+        aria-label="Saturation and brightness"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(hsv.saturation * 100)}
+        aria-valuetext={`Saturation ${Math.round(hsv.saturation * 100)}%, brightness ${Math.round(hsv.value * 100)}%`}
+        className={cn("relative h-28 cursor-crosshair touch-none rounded-sm", FOCUS_CLASS)}
+        style={{ backgroundColor: pure, backgroundImage: "linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent)" }}
+        onKeyDown={event => onKey(event, (x, y) => ({ ...hsv, saturation: clamp(hsv.saturation + x), value: clamp(hsv.value + y) }))}
+        {...area}
+      >
+        <span className={THUMB_CLASS} style={{ left: `${hsv.saturation * 100}%`, top: `${(1 - hsv.value) * 100}%`, backgroundColor: solid }} />
+      </div>
+
+      <div
+        role="slider"
+        tabIndex={0}
+        aria-label="Hue"
+        aria-valuemin={0}
+        aria-valuemax={360}
+        aria-valuenow={Math.round(hsv.hue)}
+        className={cn("relative h-3 cursor-ew-resize touch-none rounded-full", FOCUS_CLASS)}
+        style={{ backgroundImage: "linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00)" }}
+        onKeyDown={event => onKey(event, (x, y) => ({ ...hsv, hue: Math.min(360, Math.max(0, hsv.hue + (x + y) * 360)) }))}
+        {...hue}
+      >
+        <span className={cn(THUMB_CLASS, "top-1/2")} style={{ left: `${hsv.hue / 360 * 100}%`, backgroundColor: pure }} />
+      </div>
+
+      <div
+        role="slider"
+        tabIndex={0}
+        aria-label="Alpha"
+        aria-valuemin={0}
+        aria-valuemax={255}
+        aria-valuenow={hsv.alpha}
+        className={cn("relative h-3 cursor-ew-resize touch-none rounded-full bg-checker", FOCUS_CLASS)}
+        onKeyDown={event => onKey(event, (x, y) => ({ ...hsv, alpha: Math.min(255, Math.max(0, Math.round(hsv.alpha + (x + y) * 100))) }))}
+        {...alpha}
+      >
+        <span className="absolute inset-0 rounded-full" style={{ backgroundImage: `linear-gradient(to right, transparent, ${solid})` }} />
+        <span className={cn(THUMB_CLASS, "top-1/2")} style={{ left: `${hsv.alpha / 255 * 100}%`, backgroundColor: solid }} />
+      </div>
+
+      <ul aria-label="Game colors" className="flex justify-between">
+        {SWATCHES.map(swatch => (
+          <li key={swatch.title} className="flex">
+            <button
+              type="button"
+              title={`${swatch.title}, ${formatHexColor(swatch.color)}`}
+              aria-label={`${swatch.title}, ${formatHexColor(swatch.color)}`}
+              aria-pressed={swatch.color === color}
+              className="relative size-5 overflow-hidden rounded-sm border border-input bg-checker outline-none hover:border-muted-foreground focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-foreground"
+              onClick={() => onPick(swatch.color)}
+            >
+              <span className="absolute inset-0" style={{ backgroundColor: toCssColor(swatch.color) }} />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export default ColorPicker;
