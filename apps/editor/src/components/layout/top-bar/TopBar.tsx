@@ -20,6 +20,8 @@ import ZoomControl from "../zoom-control/ZoomControl.tsx";
  * and the menu that adds a TextDraw of each kind.
  * At its end is what controls the view, the view menu, the target screen and the zoom, and the buttons that toggle the panels.
  * The middle stays in the middle of the window for as long as the two ends leave it room.
+ * In a window narrower than 1024 pixels, as one zoomed to twice its size is, the bar keeps to its icons and its numbers:
+ * the editor's name, the word of the New menu and the shape of the target screen are left out, so that nothing overlaps.
  *
  * @returns The rendered top bar
  */
@@ -29,7 +31,7 @@ function TopBar(): JSX.Element {
       <div className="flex min-w-0 items-center gap-1">
         <div className="flex items-center gap-2 pr-2 pl-1.5">
           <img className="block size-5" src="./favicon.svg" alt="" width="20" height="20" draggable={false} />
-          <h1 className="text-sm font-semibold tracking-wide">SATD</h1>
+          <h1 className="text-sm font-semibold tracking-wide max-lg:sr-only">SATD</h1>
         </div>
 
         <Separator orientation="vertical" className="mx-1 data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center" />

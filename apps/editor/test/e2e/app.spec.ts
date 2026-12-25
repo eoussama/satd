@@ -54,6 +54,29 @@ test.describe("the editor", () => {
     expect(await screen.boundingBox()).toEqual(await stage.boundingBox());
   });
 
+  test("keeps every control of the top bar apart in a window zoomed to twice its size, and each under its name", async ({ page }) => {
+    await page.setViewportSize({ width: 720, height: 450 });
+
+    const banner = page.getByRole("banner");
+    const controls = banner.getByRole("button").or(banner.getByRole("textbox"));
+    const boxes = await controls.evaluateAll(elements => elements.map((element) => {
+      const { left, right } = element.getBoundingClientRect();
+
+      return { left, right };
+    }));
+
+    expect(boxes.length).toBeGreaterThan(8);
+
+    // The zoom field and the button of its menu share the one border between them, a pixel wide.
+    for (const [index, box] of boxes.entries()) {
+      expect(box.left).toBeGreaterThanOrEqual(index === 0 ? 0 : boxes[index - 1]!.right - 1);
+      expect(box.right).toBeLessThanOrEqual(720);
+    }
+
+    await expect(banner.getByRole("button", { name: "New", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("SATD");
+  });
+
   test("names each button in a tooltip, with its shortcut", async ({ page }) => {
     await page.getByRole("button", { name: "Undo" }).hover();
 

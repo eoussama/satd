@@ -15,6 +15,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
  * @description
  * The New menu of the top bar, which adds a TextDraw of each kind to the document: text, a box, a sprite and a model preview.
  * Each is put in the middle of what the camera shows and selected, as one step.
+ * In a narrow window the button keeps its plus and leaves its word out, which its name and its tooltip still say.
  *
  * @returns The rendered button and its menu
  */
@@ -30,7 +31,7 @@ function NewMenu(): JSX.Element {
           )}
         >
           <Plus className="text-muted-foreground" />
-          New
+          <span className="max-lg:sr-only">New</span>
           <ChevronDown className="size-3.5 text-muted-foreground" />
         </TooltipTrigger>
 

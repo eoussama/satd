@@ -33,7 +33,8 @@ const SCREENS: ReadonlyArray<ISize> = SCREEN_GROUPS.flatMap(group => group.scree
 /**
  * @description
  * The target screen in the top bar: the resolution the game's screen is laid out at and its shape,
- * which open the menu of the screens to pick from, grouped by shape. The last item asks for a screen of any size,
+ * which open the menu of the screens to pick from, grouped by shape. A narrow window leaves the shape out of the button.
+ * The last item asks for a screen of any size,
  * in two fields that take the place of the button and are as wide as it was, so that nothing beside them moves
  * and a click on what is beside them lands where it was aimed.
  *
@@ -124,7 +125,7 @@ function ScreenMenu(): JSX.Element {
           <Monitor />
           <span className="sr-only">Target screen</span>
           <span className="text-foreground">{formatScreen(screen)}</span>
-          <span>{getScreenShape(screen)}</span>
+          <span className="max-lg:hidden">{getScreenShape(screen)}</span>
           <ChevronDown className="size-3.5" />
         </TooltipTrigger>
 
