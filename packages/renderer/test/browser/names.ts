@@ -28,6 +28,8 @@ export const TEXTURED_SCENES = [
   "short-glyphs",
   "sprite-blending",
   "faded-text",
+  "faded-again",
+  "slotless-text",
   "far-parts",
   "previews-and-buttons",
   "skips",

@@ -1,11 +1,12 @@
 import type { IGlyphQuad } from "@satd/fonts";
 import type { IDisplayList, IFlush, IRectangle, TButton, TCommand } from "@satd/layout";
-import type { TColor } from "@satd/model";
+import type { ITextDraw, TColor, TTextDrawInit } from "@satd/model";
 import type { IFrameState, ISpritePicture, ITextures } from "@satd/raster";
 
 import { invariant, isDefined } from "@eoussama/core";
-import { EFontSheet } from "@satd/fonts";
-import { EButton, EFlushCause } from "@satd/layout";
+import { APPROXIMATE_FONT_DATA, EFontSheet } from "@satd/fonts";
+import { buildDisplayList, EButton, EFlushCause } from "@satd/layout";
+import { createTextDraw, EFont } from "@satd/model";
 import { DEFAULT_FRAME_STATE, ETextureAddress, toSpriteKey } from "@satd/raster";
 
 import { boxOf, buttonOf, flushOf, glyphOf, listOf, previewOf, rectangleOf, spriteOf } from "./command.builder.ts";
@@ -282,4 +283,76 @@ export function sceneOf(width: number, height: number, list: IDisplayList, textu
     textures: { sheets: new Map(), sprites: new Map(), previews: new Map(), buttons: new Map(), ...textures },
     list,
   };
+}
+
+/**
+ * @description
+ * Which of the plain sprites of a screen of TextDraws without a texture slot are painted solid, from the first
+ * to the last. The others are blended over what lies behind them.
+ */
+export const SLOTLESS_SOLID: ReadonlyArray<boolean> = [false, true, false, false, false, true, true, false, true, false, true];
+
+/**
+ * @description
+ * Make a screen on which the client is left without a texture slot for every model preview and for one sprite,
+ * and prints their texts: 200 sprites take the slots. Between them stand boxes, a text with a button,
+ * and eleven plain sprites of the texture test:plain, named probe0 to probe10 and tinted half see-through,
+ * each of which shows whether the game blends by the alpha of a color when it is drawn.
+ * A box switches that off, the box of a TextDraw without a slot included, and each time the font buffer is emptied
+ * switches it back on: for the text of a TextDraw without a slot, of that text for the text after it,
+ * between the eight copies of an outlined one, and not at all for one whose text ends in a space.
+ * The last of them leaves a button in the buffer for the end of the frame.
+ *
+ * @param width - How many pixels wide the screen is
+ * @param height - How many pixels tall the screen is
+ * @param textures - The textures its commands name: the sprite test:plain, the sheet font1 and the up and down buttons
+ * @param clear - The color the screen starts from
+ * @returns The scene
+ */
+export function slotlessScene(width: number, height: number, textures: Partial<ITextures>, clear: TColor): IScene {
+  const probes = [[8, 8], [150, 8], [220, 8], [360, 8], [500, 8], [80, 60], [220, 60], [360, 60], [500, 60], [80, 112], [220, 112]] as const;
+  const shared: Partial<TTextDrawInit> = { letterSize: { x: 0.5, y: 2 }, shadow: 0 };
+  const probe = (index: number): ITextDraw => {
+    const [x, y] = probes[index] ?? [0, 0];
+
+    return createTextDraw({ id: `probe${index}`, name: `probe${index}`, font: EFont.SPRITE, text: "test:plain", position: { x, y }, textSize: { x: 56, y: 36 }, color: 0xFFFFFF80 });
+  };
+  const boxed = (id: string, x: number, y: number): ITextDraw => {
+    return createTextDraw({ ...shared, id, name: id, text: "_", useBox: true, boxColor: 0x00FF0040, position: { x, y }, textSize: { x: x + 48, y: 0 } });
+  };
+  const unslotted = (id: string, x: number, y: number, init: Partial<TTextDrawInit>): ITextDraw => {
+    return createTextDraw({ ...shared, id, name: id, font: EFont.PREVIEW, boxColor: 0xFF00FF60, position: { x, y }, textSize: { x: x + 48, y: 0 }, ...init });
+  };
+  const fillers = Array.from({ length: 200 - probes.length }, (_, index) => {
+    return createTextDraw({ id: `filler${index}`, name: `filler${index}`, font: EFont.SPRITE, text: "test:plain", position: { x: 8 + (index % 63) * 10, y: 300 + Math.floor(index / 63) * 10 }, textSize: { x: 8, y: 8 }, color: 0xFFFFFFC0 });
+  });
+  const list = buildDisplayList([
+    probe(0),
+    boxed("box1", 80, 8),
+    probe(1),
+    unslotted("late1", 150, 60, { text: "AB" }),
+    probe(2),
+    boxed("box2", 290, 8),
+    probe(3),
+    unslotted("late2", 430, 8, { text: "CD", useBox: true }),
+    probe(4),
+    unslotted("late3", 8, 60, { text: "EF", useBox: true }),
+    probe(5),
+    unslotted("late4", 150, 60, { text: "GH ", useBox: true }),
+    probe(6),
+    createTextDraw({ ...shared, id: "text", name: "text", text: "~u~X", position: { x: 290, y: 60 } }),
+    probe(7),
+    boxed("box3", 430, 60),
+    probe(8),
+    unslotted("late5", 8, 112, { text: "IJ" }),
+    unslotted("late6", 8, 112, { text: "hud:radardisc", useBox: true, outline: 1 }),
+    probe(9),
+    unslotted("late7", 150, 112, { text: "KL", useBox: true }),
+    probe(10),
+    unslotted("late8", 290, 112, { text: "~d~" }),
+    ...fillers,
+    createTextDraw({ ...shared, id: "late9", name: "late9", font: EFont.SPRITE, text: "~u~M", position: { x: 360, y: 112 } }),
+  ], APPROXIMATE_FONT_DATA, { width, height });
+
+  return sceneOf(width, height, list, textures, DEFAULT_FRAME_STATE, clear);
 }

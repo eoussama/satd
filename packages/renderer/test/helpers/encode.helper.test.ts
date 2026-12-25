@@ -17,7 +17,7 @@ import { ESampling, ESource } from "../../src/enums/index.ts";
 import { encodeDisplayList } from "../../src/helpers/encode.helper.ts";
 import { createFrame } from "../../src/helpers/frame.helper.ts";
 import { boxOf, buttonOf, flushOf, glyphOf, listOf, previewOf, rectangleOf, spriteOf, WHITE } from "../builders/command.builder.ts";
-import { randomScene, sceneOf } from "../builders/scene.builder.ts";
+import { randomScene, sceneOf, SLOTLESS_SOLID, slotlessScene } from "../builders/scene.builder.ts";
 import { holdTextures, pictureOf, sheetOf } from "../builders/texture.builder.ts";
 import { paintFrame } from "../doubles/shader.double.ts";
 
@@ -820,6 +820,40 @@ describe("encodeDisplayList", () => {
           expect(compare(software, encoded)).toEqual({ differing: 0, most: 0 });
         }
       }
+    });
+
+    it("should give the same pixels for a part of a sheet that is painted before the screen fade and after it, on a frame that reads around", () => {
+      // A sheet with alpha in its third row and in its last one, and a part that lies below its bottom edge:
+      // read around, the part shows the third row, and held at the edge it shows the last one.
+      const sheet = sheetOf(8, 8, [0, 0, 200, 0, 0, 0, 0, 255].flatMap(alpha => Array.from<number>({ length: 8 }).fill(alpha)));
+      const below = { left: 0, right: 1, top: 1.2, bottomLeft: 1.6, bottomRight: 1.6 };
+      const list = listOf([glyphOf(rectangleOf(0, 0, 8, 8), below), glyphOf(rectangleOf(8, 0, 16, 8), below)], [flushOf(EFlushCause.FULL, 0, 1), flushOf(EFlushCause.END, 1, 2)]);
+      const { software, encoded } = paintBoth(sceneOf(16, 16, list, { sheets: new Map([[EFontSheet.FONT1, sheet]]) }, { blending: true, address: ETextureAddress.WRAP }));
+
+      expect(compare(software, encoded)).toEqual({ differing: 0, most: 0 });
+      expect([...encoded.pixels.subarray(0, 4)]).toEqual([20, 20, 20, 20]);
+      expect([...encoded.pixels.subarray(8 * 4, 9 * 4)]).toEqual([255, 255, 255, 255]);
+    });
+
+    it("should give the same pixels for a screen of TextDraws without a texture slot, and blend each plain sprite as their boxes and their text leave it", () => {
+      const scene = slotlessScene(160, 112, {
+        sheets: new Map([[EFontSheet.FONT1, SHEET]]),
+        sprites: new Map([["test:plain", pictureOf(1, 1, [255, 0, 0, 255], false)]]),
+        buttons: new Map([[EButton.UP, PICTURE], [EButton.DOWN, PICTURE]]),
+      }, 0x0000FFFF);
+      const { software, encoded, skipped, reported } = paintBoth(scene);
+      const probes = scene.list.commands.filter(command => command.textdrawId.startsWith("probe")).map(({ rectangle }) => {
+        const offset = (Math.floor((rectangle.top + rectangle.bottom) / 2) * scene.width + Math.floor((rectangle.left + rectangle.right) / 2)) * 4;
+
+        return [...encoded.pixels.subarray(offset, offset + 4)];
+      });
+
+      expect(skipped).toEqual([]);
+      expect(reported).toEqual([]);
+      expect(compare(software, encoded)).toEqual({ differing: 0, most: 0 });
+
+      // Solid, a plain sprite is red. Blended by half over the blue of the screen, it is as much blue as red.
+      expect(probes).toEqual(SLOTLESS_SOLID.map(isSolid => isSolid ? [255, 0, 0, 255] : [128, 0, 127, 255]));
     });
 
     it("should give the same pixels and skip the same commands for lists made at random, to within a level where a blend lands on a half", () => {

@@ -12,7 +12,7 @@ import { createTextDraw, EAlignment, EFont } from "@satd/model";
 import { DEFAULT_FRAME_STATE, ETextureAddress, toSpriteKey } from "@satd/raster";
 
 import { boxOf, buttonOf, flushOf, glyphOf, listOf, previewOf, rectangleOf, spriteOf, WHITE, WHOLE } from "../builders/command.builder.ts";
-import { createRandom, pick, randomAlpha, randomColor, randomPart, randomPicture, randomRectangle, randomScene, sceneOf } from "../builders/scene.builder.ts";
+import { createRandom, pick, randomAlpha, randomColor, randomPart, randomPicture, randomRectangle, randomScene, sceneOf, slotlessScene } from "../builders/scene.builder.ts";
 import { pictureOf, sheetOf } from "../builders/texture.builder.ts";
 
 
@@ -453,6 +453,27 @@ export const SCENES: Record<TSceneName, () => IScene> = {
     ...SMALL,
     buttons: new Map([[EButton.UP, pictureOf(3, 3, [10, 20, 30, 255, 200, 100, 50, 128, 0, 0, 0, 0, 255, 255, 255, 64, 90, 180, 255, 200, 30, 60, 90, 255, 1, 2, 3, 4, 250, 240, 230, 220, 128, 128, 128, 128])], [EButton.DOWN, pictureOf(2, 2, [255, 0, 0, 255, 0, 255, 0, 0, 0, 0, 255, 255, 255, 255, 255, 128])]]),
   }, { blending: true, address: ETextureAddress.WRAP }, 0x182028FF),
+
+  "faded-again": () => {
+    // The same part of a sheet in the text the game empties while it draws the TextDraws and in the text that is left
+    // at the end. The part lies below the bottom edge of the sheet: read around, it shows the third row of the sheet,
+    // and held at the edge, as it is for the text that is left, it shows the last one.
+    const below = { left: 0, right: 1, top: 1.2, bottomLeft: 1.6, bottomRight: 1.6 };
+    const rows = [0, 0, 200, 0, 0, 0, 0, 255];
+
+    return sceneOf(64, 40, listOf([
+      glyphOf(rectangleOf(1.5, 1.5, 30.5, 38.5), below),
+      glyphOf(rectangleOf(33.5, 1.5, 62.5, 38.5), below, 0xFFFF00FF),
+    ], [flushOf(EFlushCause.FULL, 0, 1), flushOf(EFlushCause.END, 1, 2)]), {
+      sheets: new Map([[EFontSheet.FONT1, sheetOf(8, 8, rows.flatMap(alpha => Array.from<number>({ length: 8 }).fill(alpha)))]]),
+    }, { blending: true, address: ETextureAddress.WRAP }, 0x182028FF);
+  },
+
+  "slotless-text": () => slotlessScene(640, 448, {
+    sheets: makeSheets(),
+    sprites: new Map([["test:plain", pictureOf(2, 2, [255, 0, 0, 255, 0, 255, 0, 128, 0, 0, 255, 64, 255, 255, 255, 0], false)]]),
+    buttons: new Map([[EButton.UP, pictureOf(3, 3, [10, 20, 30, 255, 200, 100, 50, 128, 0, 0, 0, 0, 255, 255, 255, 64, 90, 180, 255, 200, 30, 60, 90, 255, 1, 2, 3, 4, 250, 240, 230, 220, 128, 128, 128, 128])], [EButton.DOWN, pictureOf(2, 2, [255, 0, 0, 255, 0, 255, 0, 0, 0, 0, 255, 255, 255, 255, 255, 128])]]),
+  }, 0x2B4A3BFF),
 
   "far-parts": () => {
     const random = createRandom(123);
