@@ -3,6 +3,7 @@ import type { TRgba } from "../builders/texture.builder.ts";
 import { EFilterMode } from "@satd/assets";
 import { describe, expect, it } from "vitest";
 
+import { EReflection } from "../../src/enums/reflection.enum.ts";
 import { createTarget } from "../../src/helpers/target.helper.ts";
 import { drawTriangle } from "../../src/helpers/triangle.helper.ts";
 import { buildState, buildTexturedState, buildVertex, listDrawn, readPixel } from "../builders/target.builder.ts";
@@ -260,9 +261,9 @@ describe("drawTriangle", () => {
       const target = createTarget(0);
 
       drawTriangle(target, [
-        { x: 0, y: -2, z: -3, w: -1, red: 255, green: 0, blue: 0, alpha: 255, u: 0, v: 0, shine: 0 },
-        { x: -3, y: 0, z: 1, w: 3, red: 255, green: 0, blue: 0, alpha: 255, u: 0, v: 0, shine: 0 },
-        { x: 3, y: 0, z: 1, w: 3, red: 255, green: 0, blue: 0, alpha: 255, u: 0, v: 0, shine: 0 },
+        { x: 0, y: -2, z: -3, w: -1, red: 255, green: 0, blue: 0, alpha: 255, u: 0, v: 0, shine: 0, reflectionU: 0, reflectionV: 0, reflectionW: 0 },
+        { x: -3, y: 0, z: 1, w: 3, red: 255, green: 0, blue: 0, alpha: 255, u: 0, v: 0, shine: 0, reflectionU: 0, reflectionV: 0, reflectionW: 0 },
+        { x: 3, y: 0, z: 1, w: 3, red: 255, green: 0, blue: 0, alpha: 255, u: 0, v: 0, shine: 0, reflectionU: 0, reflectionV: 0, reflectionW: 0 },
       ], buildState());
 
       // The two corners in front land on the columns 0 and 256 of row 128. The near plane cuts the two edges
@@ -341,6 +342,61 @@ describe("drawTriangle", () => {
       expect(readPixel(target, 1, 0)).toEqual(RED);
       expect(readPixel(target, 54, 0)).toEqual(GREEN);
       expect(readPixel(target, 62, 0)).toEqual(BLUE);
+    });
+  });
+
+  describe("a reflection", () => {
+    const picture = buildTexture([buildFlatImage(1, [200, 100, 50, 255])]);
+    const corner = { color: [100, 60, 250, 200], reflected: [0, 0, 1] } as const;
+    const triangle = [buildVertex(10, 10, corner), buildVertex(14, 10, corner), buildVertex(10, 14, corner)] as const;
+
+    it("should be added to what is drawn by its strength, and change no alpha", () => {
+      const target = createTarget(0);
+
+      drawTriangle(target, triangle, buildState({ reflection: { kind: EReflection.ADDED, texture: picture, strength: 0.5, scale: [1, 1], slide: [0, 0] } }));
+
+      // The blue has no room for all of what is added.
+      expect(readPixel(target, 11, 11)).toEqual([200, 110, 255, 200]);
+    });
+
+    it("should be blended over what is drawn by its strength, and change no alpha", () => {
+      const target = createTarget(0);
+
+      drawTriangle(target, triangle, buildState({ reflection: { kind: EReflection.BLENDED, texture: picture, strength: 0.25, scale: [1, 1], slide: [0, 0] } }));
+
+      expect(readPixel(target, 11, 11)).toEqual([125, 70, 200, 200]);
+    });
+
+    it("should be laid over what the texture leaves, and lie below a highlight", () => {
+      const target = createTarget(0);
+      const shiny = { ...corner, color: [255, 255, 255, 255], shine: 20 } as const;
+      const dark = buildTexture([buildFlatImage(1, [10, 20, 30, 255])]);
+
+      drawTriangle(target, [buildVertex(10, 10, shiny), buildVertex(14, 10, shiny), buildVertex(10, 14, shiny)], buildState({ texture: dark, reflection: { kind: EReflection.ADDED, texture: picture, strength: 0.5, scale: [1, 1], slide: [0, 0] } }));
+
+      expect(readPixel(target, 11, 11)).toEqual([130, 90, 75, 255]);
+    });
+
+    it("should read its picture where the pixel is once the two numbers are divided by the third", () => {
+      const target = createTarget(0);
+      const color: TRgba = [0, 0, 0, 255];
+      const stripes = buildTexture([buildImage(2, [RED, GREEN])], { filterMode: EFilterMode.LINEAR_MIP_NEAREST });
+
+      // Along the top edge the first number runs from 0 to 1 and the third from 1 to 3: column c reads the picture at c / 8
+      // over 1 + c / 4, which never leaves its left half. The first number alone would leave it at column 4.
+      drawTriangle(target, [buildVertex(0, 0, { color, reflected: [0, 0, 1] }), buildVertex(8, 0, { color, reflected: [1, 0, 3] }), buildVertex(0, 8, { color, reflected: [0, 0, 1] })], buildState({ reflection: { kind: EReflection.ADDED, texture: stripes, strength: 1, scale: [1, 1], slide: [0, 0] } }));
+
+      expect(readPixel(target, 1, 0)).toEqual(RED);
+      expect(readPixel(target, 6, 0)).toEqual(RED);
+    });
+
+    it("should be left out where the third number is 0", () => {
+      const target = createTarget(0);
+      const edgewise = { ...corner, reflected: [1, 1, 0] } as const;
+
+      drawTriangle(target, [buildVertex(10, 10, edgewise), buildVertex(14, 10, edgewise), buildVertex(10, 14, edgewise)], buildState({ reflection: { kind: EReflection.ADDED, texture: picture, strength: 0.5, scale: [1, 1], slide: [0, 0] } }));
+
+      expect(readPixel(target, 11, 11)).toEqual([100, 60, 250, 200]);
     });
   });
 

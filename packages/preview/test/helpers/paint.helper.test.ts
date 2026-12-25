@@ -80,7 +80,7 @@ describe("toVehicleMaterial", () => {
     const first = buildMaterial({ color: { red: 60, green: 255, blue: 0, alpha: 128 }, ambient: 0.5, diffuse: 0.25 });
     const second = buildMaterial({ color: { red: 255, green: 0, blue: 175, alpha: 255 } });
 
-    expect(toVehicleMaterial(first, [], colors, 0.3)).toEqual({ color: { red: 200, green: 10, blue: 20, alpha: 128 }, ambient: 0.5, diffuse: 0.25, texture: null, highlight: null });
+    expect(toVehicleMaterial(first, [], colors, 0.3)).toEqual({ color: { red: 200, green: 10, blue: 20, alpha: 128 }, ambient: 0.5, diffuse: 0.25, texture: null, highlight: null, reflection: null });
     expect(toVehicleMaterial(second, [], colors, 0.3).color).toEqual(BLUE);
   });
 
@@ -91,7 +91,7 @@ describe("toVehicleMaterial", () => {
   it("should make a lamp white", () => {
     const lamp = buildTexturedMaterial("VehicleLights128", { color: { red: 255, green: 175, blue: 0, alpha: 255 } });
 
-    expect(toVehicleMaterial(lamp, [[lights]], colors, 0.3)).toEqual({ color: { red: 255, green: 255, blue: 255, alpha: 255 }, ambient: 1, diffuse: 1, texture: lights, highlight: null });
+    expect(toVehicleMaterial(lamp, [[lights]], colors, 0.3)).toEqual({ color: { red: 255, green: 255, blue: 255, alpha: 255 }, ambient: 1, diffuse: 1, texture: lights, highlight: null, reflection: null });
   });
 
   it("should make white whatever is drawn with the texture of the lamps, also when its color marks no lamp, and keep its alpha", () => {
@@ -122,7 +122,7 @@ describe("toVehicleMaterial", () => {
     const body = buildTexture([buildImage(1, [[3, 3, 3, 255]])], { name: "body" });
     const material = buildTexturedMaterial("body", { color: { red: 9, green: 8, blue: 7, alpha: 6 }, ambient: 0.3, diffuse: 0.7 });
 
-    expect(toVehicleMaterial(material, [[lights], [body]], colors, 0.3)).toEqual({ color: { red: 9, green: 8, blue: 7, alpha: 6 }, ambient: 0.3, diffuse: 0.7, texture: body, highlight: null });
+    expect(toVehicleMaterial(material, [[lights], [body]], colors, 0.3)).toEqual({ color: { red: 9, green: 8, blue: 7, alpha: 6 }, ambient: 0.3, diffuse: 0.7, texture: body, highlight: null, reflection: null });
     expect(toVehicleMaterial(buildTexturedMaterial("missing"), [[lights]], colors, 0.3).texture).toBeNull();
   });
 

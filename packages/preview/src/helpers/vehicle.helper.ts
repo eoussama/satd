@@ -7,7 +7,7 @@ import { isDefined, isNil } from "@eoussama/core";
 import { EAtomicFlag, EGeometryFlag, EModelKind, EVehicleKind } from "@satd/models";
 import { CHANNEL_MAX } from "@satd/raster";
 
-import { BOOT_TOP_SHARE, CAMERA_POSITION, DEFAULT_GAME_STATE, DOOR_TOP_SHARE, DOUBLE_REAR_WHEELS_FLAG, DOUBLE_WHEEL_OFFSET, EXTRA_FRAMES, FAR_SIDE_SHARE, FAR_SIDE_SQUARED, HIDDEN_WHEELS, HIGH_BOOT_FLAG, IDENTITY_MATRIX, LARGE_FAR_SIDE_SQUARED, LARGE_LOW_DETAIL_SQUARED, LOW_DETAIL_SQUARED, STILL_FRAMES, TURNING_FRAMES, VAN_FLAG, VEHICLE_LAYOUTS, WINDSCREEN_KEY } from "../consts/index.ts";
+import { BOOT_TOP_SHARE, CAMERA_POSITION, DEFAULT_GAME_STATE, DOOR_TOP_SHARE, DOUBLE_REAR_WHEELS_FLAG, DOUBLE_WHEEL_OFFSET, EXTRA_FRAMES, FAR_SIDE_SHARE, FAR_SIDE_SQUARED, HIDDEN_WHEELS, HIGH_BOOT_FLAG, IDENTITY_MATRIX, LARGE_FAR_SIDE_SQUARED, LARGE_LOW_DETAIL_SQUARED, LOW_DETAIL_SQUARED, REFLECTION_LIMIT_SQUARED, STILL_FRAMES, TURNING_FRAMES, VAN_FLAG, VEHICLE_LAYOUTS, WINDSCREEN_KEY } from "../consts/index.ts";
 import { EPartFlag, EPreviewProblem, ESuspension } from "../enums/index.ts";
 import { findFrame, toFrameKey, toFrameMatrices } from "./frame.helper.ts";
 import { measureLight } from "./light.helper.ts";
@@ -15,6 +15,7 @@ import { multiplyMatrices, toTranslationMatrix } from "./matrix.helper.ts";
 import { findPaint, listVehicleColors, toVehicleMaterial } from "./paint.helper.ts";
 import { listMissingTextures } from "./part.helper.ts";
 import { placeVehicle, toPlacement } from "./place.helper.ts";
+import { toReflection } from "./reflection.helper.ts";
 import { findStance } from "./stance.helper.ts";
 import { findVehicleRadius, listRoadWheels } from "./wheel.helper.ts";
 
@@ -144,6 +145,19 @@ function findFirstAtomic(clump: IClump, frame: number): number {
   }
 
   return -1;
+}
+
+/**
+ * @description
+ * Find how far from the camera a vehicle stands, as the square of the distance of its origin, which the game goes by
+ *
+ * @param placement - Where the vehicle stands
+ * @returns The square of the distance
+ */
+function squareDistance(placement: IMatrix): number {
+  const { x, y, z } = placement.position;
+
+  return (x - CAMERA_POSITION.x) ** 2 + (y - CAMERA_POSITION.y) ** 2 + (z - CAMERA_POSITION.z) ** 2;
 }
 
 /**
@@ -305,8 +319,7 @@ function listAtomics(clump: IClump, layout: IVehicleLayout, matrices: ReadonlyAr
  */
 function orderAtomics(atomics: ReadonlyArray<IVehicleAtomic>, definition: IVehicleDefinition, placement: IMatrix, modelFlags: number): ReadonlyArray<IVehicleAtomic> {
   const { vehicleKind } = definition;
-  const away = { x: placement.position.x - CAMERA_POSITION.x, y: placement.position.y - CAMERA_POSITION.y, z: placement.position.z - CAMERA_POSITION.z };
-  const square = away.x * away.x + away.y * away.y + away.z * away.z;
+  const square = squareDistance(placement);
   const isFar = square >= (LARGE_KINDS.has(vehicleKind) ? LARGE_LOW_DETAIL_SQUARED : LOW_DETAIL_SQUARED);
   const isBoat = vehicleKind === EVehicleKind.BOAT;
   const isPlane = PLANE_KINDS.has(vehicleKind);
@@ -386,11 +399,16 @@ export function buildVehicleParts(subject: IPreviewSubject, preview: IPreview, s
   const measure = measureLight(subject, state);
   const numbers = listVehicleColors(preview, source);
   const colors = numbers.map(number => palette[number] ?? null);
-  const parts = drawn.map(({ geometry, matrix, part }): IScenePart => {
+  const isNear = squareDistance(placement) < REFLECTION_LIMIT_SQUARED;
+  const parts = drawn.map(({ geometry, matrix, part, isWheel }, index): IScenePart => {
+    const isFirst = drawn.findIndex(atomic => atomic.geometry === geometry) === index;
     const isShown = (geometry.flags & EGeometryFlag.LIGHT) !== 0 || ((geometry.flags & EGeometryFlag.PRELIT) !== 0 && isDefined(geometry.colors));
     const isStill = STILL_FRAMES.has(part) && Object.hasOwn(layout.flags, part);
     const materials = geometry.materials.map((material) => {
-      return toVehicleMaterial(isStill ? { ...material, color: { ...material.color, alpha: CHANNEL_MAX } } : material, isShown ? dictionaries : [], colors, measure);
+      return {
+        ...toVehicleMaterial(isStill ? { ...material, color: { ...material.color, alpha: CHANNEL_MAX } } : material, isShown ? dictionaries : [], colors, measure),
+        reflection: isNear || isWheel ? toReflection(material, dictionaries, measure, placement, isFirst) : null,
+      };
     });
 
     return { geometry: isStill ? { ...geometry, flags: geometry.flags | EGeometryFlag.MODULATE } : geometry, positions: geometry.positions, normals: geometry.normals, matrix, materials };

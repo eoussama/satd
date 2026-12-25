@@ -1,4 +1,4 @@
-import type { ILights } from "../../src/types/scene.type.ts";
+import type { ILights, ISceneReflection } from "../../src/types/scene.type.ts";
 import type { TRgba } from "../builders/texture.builder.ts";
 
 import { EFilterMode } from "@satd/assets";
@@ -6,6 +6,7 @@ import { EGeometryFlag } from "@satd/models";
 import { describe, expect, it } from "vitest";
 
 import { EAxis } from "../../src/enums/axis.enum.ts";
+import { EReflection } from "../../src/enums/reflection.enum.ts";
 import { multiplyMatrices, toRotationMatrix, toScaleMatrix } from "../../src/helpers/matrix.helper.ts";
 import { renderScene } from "../../src/helpers/render.helper.ts";
 import { buildGeometry, buildMesh, buildSquare } from "../builders/clump.builder.ts";
@@ -144,6 +145,32 @@ describe("renderScene", () => {
       // 0.4 of the client's light with three quarters more is 178.5, and the highlight adds 0.2 * 0.65, which is 33.15.
       expect(readPixel(lit, 128, 128)).toEqual([212, 212, 212, 255]);
       expect(readPixel(unlit, 128, 128)).toEqual([9, 9, 9, 255]);
+    });
+
+    it("should lay the reflection of a material over it, read by the normals or by the second set of texture coordinates", () => {
+      const halves = buildTexture([buildImage(2, [[200, 0, 0, 255], [0, 200, 0, 255]])], { filterMode: EFilterMode.LINEAR_MIP_NEAREST });
+      const added: ISceneReflection = { kind: EReflection.ADDED, texture: halves, strength: 0.5, scale: [1, 1], slide: [0.75, 0] };
+      const blended: ISceneReflection = { ...added, kind: EReflection.BLENDED, slide: [0, 0] };
+      const draw = (reflection: ISceneReflection, geometry = buildSquare(2, { normals: FACING, coordinates: WHOLE, secondCoordinates: WHOLE })): ReadonlyArray<ReadonlyArray<number>> => {
+        const picture = renderScene(buildScene([buildPart(geometry, [buildSceneMaterial({ ambient: 0.2, reflection })])]), 0);
+
+        return [readPixel(picture, 126, 128), readPixel(picture, 129, 128)];
+      };
+
+      // A face that looks at the viewer reads what is added to it at the slide alone: in the right half throughout.
+      expect(draw(added)).toEqual([[51, 151, 51, 255], [51, 151, 51, 255]]);
+      expect(draw(blended)).toEqual([[126, 26, 26, 255], [26, 126, 26, 255]]);
+
+      // Without normals, or without a second set, there is nothing to read the picture by.
+      expect(draw(added, buildSquare(2))).toEqual([[51, 51, 51, 255], [51, 51, 51, 255]]);
+      expect(draw(blended, buildSquare(2, { coordinates: WHOLE }))).toEqual([[51, 51, 51, 255], [51, 51, 51, 255]]);
+    });
+
+    it("should lay a reflection over a geometry with nothing to light it, which is black below it", () => {
+      const reflection: ISceneReflection = { kind: EReflection.ADDED, texture: buildTexture([buildFlatImage(1, [200, 100, 50, 255])]), strength: 0.5, scale: [1, 1], slide: [0, 0] };
+      const picture = renderScene(buildScene([buildPart(buildSquare(2, { flags: 0, normals: FACING }), [buildSceneMaterial({ reflection })])]), 0);
+
+      expect(readPixel(picture, 128, 128)).toEqual([100, 50, 25, 255]);
     });
 
     it("should show the vertex colors of a geometry that is not lit, found evenly between its corners", () => {

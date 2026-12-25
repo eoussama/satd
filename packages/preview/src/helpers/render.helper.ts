@@ -12,6 +12,7 @@ import { BYTES_PER_PIXEL, CHANNEL_MAX } from "@satd/raster";
 import { toClipPoint } from "./camera.helper.ts";
 import { lightVertex, shineVertex } from "./light.helper.ts";
 import { invertMatrix, transformPoint, transformVector } from "./matrix.helper.ts";
+import { reflectVertex } from "./reflection.helper.ts";
 import { createTarget, toPicture } from "./target.helper.ts";
 import { drawTriangle } from "./triangle.helper.ts";
 
@@ -23,6 +24,12 @@ import { drawTriangle } from "./triangle.helper.ts";
  * bring the normals back to a length of 1
  */
 const UNSCALED: readonly [number, number] = [0.9, 1.1];
+
+/**
+ * @description
+ * Where a vertex that reflects nothing reads a reflection: nowhere, since a pixel that would divide by 0 has none
+ */
+const NOT_REFLECTED = [0, 0, 0] as const;
 
 /**
  * @description
@@ -106,8 +113,8 @@ function hasVertexAlpha(mesh: IMesh, colors: Uint8Array): boolean {
  * A mesh reads its material's texture when the geometry has texture coordinates. It is blended when its material
  * is not opaque, when one of its vertex colors is not, or when its texture is one the game takes to have alpha.
  * A geometry with nothing to light it, neither lights nor vertex colors, is drawn black: its texture then counts
- * for its alpha alone, and only when it has some.
- * See "Light" and "Alpha" in docs/models.md.
+ * for its alpha alone, and only when it has some. A reflection is laid over either.
+ * See "Light", "Alpha" and "Reflections" in docs/models.md.
  *
  * @param scene - What is drawn
  * @param geometry - The geometry of the mesh
@@ -118,18 +125,19 @@ function hasVertexAlpha(mesh: IMesh, colors: Uint8Array): boolean {
 function toDrawState(scene: IScene, geometry: IGeometry, mesh: IMesh, material: ISceneMaterial): IDrawState {
   const { alphaReference, cullsBackFaces } = scene;
   const { flags, colors } = geometry;
+  const { reflection } = material;
   const texture = (flags & (EGeometryFlag.TEXTURED | EGeometryFlag.TEXTURED2)) !== 0 ? material.texture : null;
   const hasColors = (flags & EGeometryFlag.PRELIT) !== 0 && isDefined(colors);
 
   if ((flags & EGeometryFlag.LIGHT) === 0 && !hasColors) {
     return texture?.hasAlpha === true
-      ? { texture, isBlended: true, alphaReference, cullsBackFaces }
-      : { texture: null, isBlended: false, alphaReference, cullsBackFaces };
+      ? { texture, reflection, isBlended: true, alphaReference, cullsBackFaces }
+      : { texture: null, reflection, isBlended: false, alphaReference, cullsBackFaces };
   }
 
   const isBlended = material.color.alpha !== CHANNEL_MAX || (hasColors && hasVertexAlpha(mesh, colors)) || texture?.hasAlpha === true;
 
-  return { texture, isBlended, alphaReference, cullsBackFaces };
+  return { texture, reflection, isBlended, alphaReference, cullsBackFaces };
 }
 
 /**
@@ -159,7 +167,8 @@ function listTriangles(indices: Uint16Array, isStrip: boolean): ReadonlyArray<re
  * @description
  * Draw one atomic: each of its meshes in the order of the geometry, each triangle of a mesh in the order of its indices.
  * A vertex is placed by the matrix of the atomic, lit once for each mesh that uses it, since the light a vertex gives back
- * depends on the material, and handed to the graphics card with the first set of texture coordinates.
+ * depends on the material, and handed to the graphics card with the first set of texture coordinates and with where it reads
+ * what it reflects.
  * A mesh that names a material the geometry does not have is left out, and so is a triangle that names a vertex
  * the geometry does not have.
  *
@@ -169,7 +178,7 @@ function listTriangles(indices: Uint16Array, isStrip: boolean): ReadonlyArray<re
  */
 function drawPart(target: ITarget, scene: IScene, part: IScenePart): void {
   const { geometry, positions, normals, matrix, materials } = part;
-  const { flags, colors, textureCoordinates: [coordinates], isStrip } = geometry;
+  const { flags, colors, textureCoordinates: [coordinates, others], isStrip } = geometry;
   const count = Math.min(geometry.vertexCount, Math.floor(positions.length / 3));
   const points = Array.from({ length: count }, (_, index) => toClipPoint(transformPoint(readVector(positions, index), matrix)));
   const turn = toNormalTransform(matrix);
@@ -184,7 +193,8 @@ function drawPart(target: ITarget, scene: IScene, part: IScenePart): void {
     }
 
     const state = toDrawState(scene, geometry, mesh, material);
-    const isShaded = hasNormals && (isDefined(scene.lights.sun) || isDefined(material.highlight));
+    const { reflection } = material;
+    const isShaded = hasNormals && (isDefined(scene.lights.sun) || isDefined(material.highlight) || isDefined(reflection));
     const isShiny = (flags & EGeometryFlag.LIGHT) !== 0;
     const lit = new Map<number, TNullable<IVertex>>();
     const toVertex = (index: number): TNullable<IVertex> => {
@@ -199,8 +209,19 @@ function drawPart(target: ITarget, scene: IScene, part: IScenePart): void {
         : null;
       const normal = isShaded ? turn(readVector(normals, index)) : null;
       const light = lightVertex(flags, material, normal, color, scene.lights);
+      const second = isDefined(others) ? [others[index * 2] ?? 0, others[index * 2 + 1] ?? 0] as const : null;
+      const [reflectionU, reflectionV, reflectionW] = (isDefined(reflection) ? reflectVertex(reflection, normal, second) : null) ?? NOT_REFLECTED;
 
-      return { ...point, ...light, u: coordinates?.[index * 2] ?? 0, v: coordinates?.[index * 2 + 1] ?? 0, shine: isShiny ? shineVertex(material, normal) : 0 };
+      return {
+        ...point,
+        ...light,
+        u: coordinates?.[index * 2] ?? 0,
+        v: coordinates?.[index * 2 + 1] ?? 0,
+        shine: isShiny ? shineVertex(material, normal) : 0,
+        reflectionU,
+        reflectionV,
+        reflectionW,
+      };
     };
     const read = (index: number): TNullable<IVertex> => {
       const vertex = lit.has(index) ? lit.get(index) : toVertex(index);

@@ -1,6 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 
 import type { IClipPoint } from "./point.type.ts";
+import type { ISceneReflection } from "./scene.type.ts";
 import type { IModelTexture } from "./texture.type.ts";
 
 
@@ -74,6 +75,24 @@ export interface IVertex extends IClipPoint {
    * once a pixel has been multiplied by its texture.
    */
   readonly shine: number;
+
+  /**
+   * @description
+   * Where the vertex reads the picture its surface reflects, across it, times the third of these three
+   */
+  readonly reflectionU: number;
+
+  /**
+   * @description
+   * Where the vertex reads that picture, down it, times the third of these three
+   */
+  readonly reflectionV: number;
+
+  /**
+   * @description
+   * What the other two are divided by at each pixel. It is 1 for a picture that is read by texture coordinates.
+   */
+  readonly reflectionW: number;
 }
 
 /**
@@ -87,6 +106,12 @@ export interface IDrawState {
    * The texture every pixel is multiplied by, alpha included, or null to draw the color of the vertices alone
    */
   readonly texture: TNullable<IModelTexture>;
+
+  /**
+   * @description
+   * The reflection that is laid over what the texture leaves, or null for none
+   */
+  readonly reflection: TNullable<ISceneReflection>;
 
   /**
    * @description

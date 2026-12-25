@@ -25,6 +25,7 @@ import type {
   ISceneMaterial,
   IScenePart,
   ISceneParts,
+  ISceneReflection,
   ISun,
   ITarget,
   ITurnedPart,
@@ -36,6 +37,7 @@ import type {
   TPartFlag,
   TPreviewKind,
   TPreviewProblem,
+  TReflection,
   TSuspension,
 } from "../src/index.ts";
 
@@ -85,10 +87,13 @@ function freeze<T>(value: T): T {
 describe("the preview", () => {
   it("should export its constants, enums and helpers, and nothing else", () => {
     expect(Object.keys(preview).sort()).toEqual([
+      "ADDED_REFLECTION_LEVEL",
       "ANIMATION_STEP",
       "AXLE_PARTS_BY_KIND",
       "AXLE_PARTS_BY_MODEL",
       "BAGGAGE_TRAILER_MODELS",
+      "BLENDED_REFLECTION_LEVEL",
+      "BLENDED_REFLECTION_PREFIX",
       "BOAT_GROUND_LIGHT",
       "BOAT_MARGIN",
       "BOAT_RADIUS_SCALE",
@@ -110,6 +115,7 @@ describe("the preview", () => {
       "EPartFlag",
       "EPreviewKind",
       "EPreviewProblem",
+      "EReflection",
       "ESuspension",
       "EXTRA_FRAMES",
       "FAR_PLANE",
@@ -158,6 +164,9 @@ describe("the preview", () => {
       "RC_BANDIT_MODEL",
       "RC_BANDIT_RADIUS",
       "REAR_WHEEL_FLAG",
+      "REFLECTION_LEAN",
+      "REFLECTION_LIMIT_SQUARED",
+      "REFLECTION_SPAN",
       "REPLACED_OBJECT_MODELS",
       "REPLACED_VEHICLE_MODELS",
       "RHINO_MODEL",
@@ -213,6 +222,7 @@ describe("the preview", () => {
       "placeVehicle",
       "poseSkin",
       "readVehicleBounds",
+      "reflectVertex",
       "renderPreview",
       "renderScene",
       "resolvePreview",
@@ -231,6 +241,7 @@ describe("the preview", () => {
       "toPicturePoint",
       "toPlacement",
       "toQuaternionMatrix",
+      "toReflection",
       "toRotationMatrix",
       "toScaleMatrix",
       "toSceneMaterial",
@@ -269,6 +280,7 @@ describe("the preview", () => {
     expectType<ISceneMaterial>();
     expectType<IScenePart>();
     expectType<ISceneParts>();
+    expectType<ISceneReflection>();
     expectType<ISun>();
     expectType<ITarget>();
     expectType<ITurnedPart>();
@@ -280,6 +292,7 @@ describe("the preview", () => {
     expectType<TPartFlag>();
     expectType<TPreviewKind>();
     expectType<TPreviewProblem>();
+    expectType<TReflection>();
     expectType<TSuspension>();
   });
 

@@ -2,6 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { IColorChannels, IVector3 } from "@satd/model";
 import type { IGeometry, IMatrix } from "@satd/models";
 
+import type { TReflection } from "../enums/index.ts";
 import type { IPreviewIssue } from "./source.type.ts";
 import type { IModelTexture } from "./texture.type.ts";
 
@@ -94,6 +95,43 @@ export interface ISceneHighlight {
 
 /**
  * @description
+ * The reflection on a material of a vehicle, once the game has scaled it by how lit its place is
+ */
+export interface ISceneReflection {
+
+  /**
+   * @description
+   * How the picture is laid over what is drawn
+   */
+  readonly kind: TReflection;
+
+  /**
+   * @description
+   * The picture the surface reflects
+   */
+  readonly texture: IModelTexture;
+
+  /**
+   * @description
+   * How much of the picture shows, from 0 to 1
+   */
+  readonly strength: number;
+
+  /**
+   * @description
+   * How many times the picture fits the way a surface faces, across it and down it. It counts for a picture that is added alone.
+   */
+  readonly scale: readonly [number, number];
+
+  /**
+   * @description
+   * How far the picture is moved from where it would be read, across it and down it
+   */
+  readonly slide: readonly [number, number];
+}
+
+/**
+ * @description
  * A material as a mesh is drawn with it, once the game has made of the file's material what it draws
  */
 export interface ISceneMaterial {
@@ -127,6 +165,12 @@ export interface ISceneMaterial {
    * The highlight on the material, or null for a material without one. Only a vehicle is drawn with highlights.
    */
   readonly highlight: TNullable<ISceneHighlight>;
+
+  /**
+   * @description
+   * The reflection on the material, or null for a material without one. Only a vehicle is drawn with reflections.
+   */
+  readonly reflection: TNullable<ISceneReflection>;
 }
 
 /**

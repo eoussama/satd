@@ -151,5 +151,6 @@ export function toVehicleMaterial(material: IMaterial, dictionaries: ReadonlyArr
     diffuse: material.diffuse,
     texture: isNil(texture) ? null : toPlateTexture(texture, dictionaries),
     highlight: toHighlight(material, dictionaries, measure),
+    reflection: null,
   };
 }

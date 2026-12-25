@@ -35,3 +35,40 @@ export const HIGHLIGHT_POWER = 100;
  * and the one to the viewer, which is north for the camera of a preview, the same for every point of the picture
  */
 export const HIGHLIGHT_DIRECTION: IVector3 = { x: -0.5, y: 0.5, z: Math.SQRT1_2 };
+
+/**
+ * @description
+ * What the shininess of a material is multiplied by, beside the gloss, for how much of a reflection is added to it, out of 255
+ */
+export const ADDED_REFLECTION_LEVEL = 254;
+
+/**
+ * @description
+ * How much of a reflection that is blended over a material shows, beside the gloss, out of 255. No material has a say in it.
+ */
+export const BLENDED_REFLECTION_LEVEL = 24;
+
+/**
+ * @description
+ * How the name of a picture starts that is blended over a surface and not added to it
+ */
+export const BLENDED_REFLECTION_PREFIX = "x";
+
+/**
+ * @description
+ * How many units a vehicle moves for the picture it reflects to slide by its whole length, for a slide of 1
+ */
+export const REFLECTION_SPAN = 50;
+
+/**
+ * @description
+ * The most a picture that is blended over a surface slides down it as the vehicle leans
+ */
+export const REFLECTION_LEAN = 0.1;
+
+/**
+ * @description
+ * The square of the distance from which the game draws the parts of a vehicle without reflections: 63.6 units.
+ * Its wheels keep theirs.
+ */
+export const REFLECTION_LIMIT_SQUARED = 2 * 45 * 45;

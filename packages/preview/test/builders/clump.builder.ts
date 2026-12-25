@@ -59,6 +59,12 @@ export interface IGeometryValues {
 
   /**
    * @description
+   * The second texture coordinates of each vertex, for a geometry that has the first
+   */
+  readonly secondCoordinates?: ReadonlyArray<readonly [number, number]>;
+
+  /**
+   * @description
    * Whether its meshes are strips
    */
   readonly isStrip?: boolean;
@@ -120,12 +126,12 @@ export function buildMesh(material: number, indices: ReadonlyArray<number>): IMe
  * @returns The geometry
  */
 export function buildGeometry(values: IGeometryValues): IGeometry {
-  const { positions, triangles = [], normals, colors, coordinates, materials = [buildMaterial()] } = values;
+  const { positions, triangles = [], normals, colors, coordinates, secondCoordinates, materials = [buildMaterial()] } = values;
   const flags = EGeometryFlag.POSITIONS
     | (values.flags ?? EGeometryFlag.LIGHT)
     | (normals ? EGeometryFlag.NORMALS : 0)
     | (colors ? EGeometryFlag.PRELIT : 0)
-    | (coordinates ? EGeometryFlag.TEXTURED : 0);
+    | (coordinates ? secondCoordinates ? EGeometryFlag.TEXTURED2 : EGeometryFlag.TEXTURED : 0);
 
   return {
     flags,
@@ -134,7 +140,7 @@ export function buildGeometry(values: IGeometryValues): IGeometry {
     normals: normals ? new Float32Array(normals.flat()) : null,
     colors: colors ? new Uint8Array(colors.flat()) : null,
     nightColors: null,
-    textureCoordinates: coordinates ? [new Float32Array(coordinates.flat())] : [],
+    textureCoordinates: [coordinates, secondCoordinates].flatMap(set => set ? [new Float32Array(set.flat())] : []),
     isStrip: values.isStrip ?? false,
     meshes: values.meshes ?? [buildMesh(0, triangles.flat())],
     materials,

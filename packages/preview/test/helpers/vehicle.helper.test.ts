@@ -682,4 +682,50 @@ describe("buildVehicleParts", () => {
       expect(issues).toEqual([{ problem: EPreviewProblem.MISSING_TEXTURE, subject: "vehiclespecdot64" }]);
     });
   });
+
+  describe("the reflections", () => {
+    const band = buildTexture([buildImage(1, [[9, 9, 9, 255]])], { name: "xvehicleenv128" });
+    const materials = [buildMaterial({ environmentMap: { strength: 1, usesFrameBufferAlpha: false, texture: { name: "xvehicleenv128", maskName: "" } } })];
+    const car = buildCar();
+    const glossy = { ...car, geometries: car.geometries.map(geometry => ({ ...geometry, materials })) };
+    const source = buildSource(glossy, { handling: HANDLING, dictionaries: [[band], []] });
+
+    it("should go by how lit the place of the vehicle is", () => {
+      const { parts, issues } = buildVehicleParts(buildSubject(), buildPreview(), source);
+      const strength = Math.trunc(measureLight(buildSubject(), DEFAULT_GAME_STATE) * 1.85 * 24) / 255;
+
+      expect(issues).toEqual([]);
+      expect(parts.map(part => part.materials[0]?.reflection?.strength)).toEqual(parts.map(() => strength));
+    });
+
+    it("should slide on the first atomic of each geometry alone", () => {
+      const { parts } = buildVehicleParts(buildSubject(), buildPreview(), source);
+      const wheels = parts.filter(part => part.geometry === glossy.geometries[0]).map(part => part.materials[0]?.reflection?.slide[0]);
+      const others = parts.filter(part => part.geometry !== glossy.geometries[0]).map(part => part.materials[0]?.reflection?.slide[0]);
+
+      expect(wheels.slice(1)).toEqual([0, 0, 0]);
+      expect(wheels[0]).toBeGreaterThan(0);
+      expect(others).toEqual(others.map(() => wheels[0]));
+    });
+
+    it("should be left out from 63.6 units on, but for the wheels", () => {
+      const count = (zoom: number): readonly [number, number] => {
+        const { parts } = buildVehicleParts(buildSubject(), buildPreview({ zoom }), source);
+
+        return [parts.length, parts.filter(part => part.materials[0]?.reflection).length];
+      };
+      const reach = 0 - (buildVehicleParts(buildSubject(), buildPreview(), source).parts[1]?.matrix.position.y ?? 0);
+
+      // Beyond 20 units the door is left out, which faces away. Of the seven atomics that are left four are wheels.
+      expect(count(63.5 / reach)).toEqual([7, 7]);
+      expect(count(63.7 / reach)).toEqual([7, 4]);
+    });
+
+    it("should be missed when no dictionary has their picture, and that is said", () => {
+      const { parts, issues } = buildVehicleParts(buildSubject(), buildPreview(), { ...source, dictionaries: [] });
+
+      expect(parts.every(part => part.materials[0]?.reflection === null)).toBe(true);
+      expect(issues).toEqual([{ problem: EPreviewProblem.MISSING_TEXTURE, subject: "xvehicleenv128" }]);
+    });
+  });
 });

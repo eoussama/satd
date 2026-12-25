@@ -14,7 +14,7 @@ describe("toSceneMaterial", () => {
   it("should keep the color and the two shares of the light of the material", () => {
     const material = buildMaterial({ color: { red: 1, green: 2, blue: 3, alpha: 4 }, ambient: 0.5, diffuse: 0.25, specular: 9 });
 
-    expect(toSceneMaterial(material, [])).toEqual({ color: { red: 1, green: 2, blue: 3, alpha: 4 }, ambient: 0.5, diffuse: 0.25, texture: null, highlight: null });
+    expect(toSceneMaterial(material, [])).toEqual({ color: { red: 1, green: 2, blue: 3, alpha: 4 }, ambient: 0.5, diffuse: 0.25, texture: null, highlight: null, reflection: null });
   });
 
   it("should find the texture the material names in the dictionaries of the model", () => {
@@ -50,11 +50,19 @@ describe("listMissingTextures", () => {
     ]);
   });
 
-  it("should ask for the texture of a highlight for a vehicle alone, and only where the highlight has some strength", () => {
-    const materials = [buildMaterial({ highlight: { strength: 0.3, textureName: "dot" } }), buildMaterial({ highlight: { strength: 0, textureName: "spot" } })];
+  it("should ask for the textures of a highlight and of a reflection for a vehicle alone, and for a highlight only where it has some strength", () => {
+    const materials = [
+      buildMaterial({ highlight: { strength: 0.3, textureName: "dot" } }),
+      buildMaterial({ highlight: { strength: 0, textureName: "spot" } }),
+      buildMaterial({ environmentMap: { strength: 1, usesFrameBufferAlpha: false, texture: { name: "sky", maskName: "" } } }),
+      buildMaterial({ environmentMap: { strength: 1, usesFrameBufferAlpha: false, texture: null } }),
+    ];
     const geometry = buildSquare(1, { materials });
 
-    expect(listMissingTextures([geometry], [[WOOD]], true)).toEqual([{ problem: EPreviewProblem.MISSING_TEXTURE, subject: "dot" }]);
+    expect(listMissingTextures([geometry], [[WOOD]], true)).toEqual([
+      { problem: EPreviewProblem.MISSING_TEXTURE, subject: "dot" },
+      { problem: EPreviewProblem.MISSING_TEXTURE, subject: "sky" },
+    ]);
     expect(listMissingTextures([geometry], [[WOOD]])).toEqual([]);
   });
 

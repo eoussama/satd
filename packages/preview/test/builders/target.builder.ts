@@ -47,6 +47,12 @@ export interface IVertexValues {
    * How much of a highlight it has, from 0 to 255. None if not given.
    */
   readonly shine?: number;
+
+  /**
+   * @description
+   * Where it reads the picture it reflects, with what the two are divided by. Nowhere if not given.
+   */
+  readonly reflected?: readonly [number, number, number];
 }
 
 /**
@@ -60,10 +66,10 @@ export interface IVertexValues {
  * @returns The vertex
  */
 export function buildVertex(column: number, row: number, values: IVertexValues = {}): IVertex {
-  const { depth = 0.5, w = 1, color = [255, 255, 255, 255], u = 0, v = 0, shine = 0 } = values;
+  const { depth = 0.5, w = 1, color = [255, 255, 255, 255], u = 0, v = 0, shine = 0, reflected: [reflectionU, reflectionV, reflectionW] = [0, 0, 0] } = values;
   const [red, green, blue, alpha] = color;
 
-  return { x: (column - 128) / 128 * w, y: (128 - row) / 128 * w, z: depth * w, w, red, green, blue, alpha, u, v, shine };
+  return { x: (column - 128) / 128 * w, y: (128 - row) / 128 * w, z: depth * w, w, red, green, blue, alpha, u, v, shine, reflectionU, reflectionV, reflectionW };
 }
 
 /**
@@ -74,7 +80,7 @@ export function buildVertex(column: number, row: number, values: IVertexValues =
  * @returns The state
  */
 export function buildState(values: Partial<IDrawState> = {}): IDrawState {
-  return { texture: null, isBlended: false, alphaReference: 0, cullsBackFaces: false, ...values };
+  return { texture: null, reflection: null, isBlended: false, alphaReference: 0, cullsBackFaces: false, ...values };
 }
 
 /**

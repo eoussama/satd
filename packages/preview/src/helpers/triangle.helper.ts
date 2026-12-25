@@ -1,9 +1,12 @@
-import type { IDrawState, ITarget, IVertex } from "../types/index.ts";
+import type { IColorChannels } from "@satd/model";
+
+import type { IDrawState, ISceneReflection, ITarget, IVertex } from "../types/index.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
 import { blendChannel, BYTES_PER_PIXEL, CHANNEL_MAX, roundChannel, tintChannel } from "@satd/raster";
 
 import { DEPTH_MAX, PREVIEW_SIZE } from "../consts/index.ts";
+import { EReflection } from "../enums/index.ts";
 import { toPicturePoint } from "./camera.helper.ts";
 import { clipTriangle } from "./clip.helper.ts";
 import { sampleTexture, usesTextureLevels } from "./texture.helper.ts";
@@ -44,10 +47,10 @@ interface IScreenVertex {
 
   /**
    * @description
-   * The red, the green, the blue and the alpha of the vertex, its two texture coordinates and how much of a highlight
-   * it has, in that order, each divided by the distance
+   * The red, the green, the blue and the alpha of the vertex, its two texture coordinates, how much of a highlight
+   * it has and the three numbers it reads its reflection by, in that order, each divided by the distance
    */
-  readonly values: readonly [number, number, number, number, number, number, number];
+  readonly values: readonly [number, number, number, number, number, number, number, number, number, number];
 }
 
 /**
@@ -80,7 +83,24 @@ function toScreenVertex(vertex: IVertex): IScreenVertex {
   const { column, row, depth } = toPicturePoint(vertex);
   const q = 1 / vertex.w;
 
-  return { x: column, y: row, z: depth, q, values: [vertex.red * q, vertex.green * q, vertex.blue * q, vertex.alpha * q, vertex.u * q, vertex.v * q, vertex.shine * q] };
+  return {
+    x: column,
+    y: row,
+    z: depth,
+    q,
+    values: [
+      vertex.red * q,
+      vertex.green * q,
+      vertex.blue * q,
+      vertex.alpha * q,
+      vertex.u * q,
+      vertex.v * q,
+      vertex.shine * q,
+      vertex.reflectionU * q,
+      vertex.reflectionV * q,
+      vertex.reflectionW * q,
+    ],
+  };
 }
 
 /**
@@ -136,10 +156,27 @@ function toGradient(corners: readonly [IScreenVertex, IScreenVertex, IScreenVert
 
 /**
  * @description
+ * Lay a channel of a reflection over the same channel of what is drawn: added to it, and held to all of it,
+ * or blended over it
+ *
+ * @param reflection - The reflection
+ * @param channel - The channel of what is drawn, from 0 to 255
+ * @param texel - The channel of the picture that is reflected, from 0 to 255
+ * @returns The channel with the reflection over it, which is not rounded
+ */
+function reflectChannel(reflection: ISceneReflection, channel: number, texel: number): number {
+  const { kind, strength } = reflection;
+
+  return kind === EReflection.ADDED ? Math.min(channel + texel * strength, CHANNEL_MAX) : channel + (texel - channel) * strength;
+}
+
+/**
+ * @description
  * Fill a triangle of the picture: every pixel whose center lies inside it, each with what it takes from the three
  * corners by how near it is to each. A value is found evenly across the picture for what was divided by the distance,
  * and divided back for the pixel, which is what keeps a texture straight on a face that leans away.
- * A pixel is multiplied by its texture, and a highlight is added to what that gives. When the mesh is blended, a pixel whose alpha is not above the threshold
+ * A pixel is multiplied by its texture, a reflection is laid over what that gives, and a highlight is added last.
+ * None of the two changes the alpha. When the mesh is blended, a pixel whose alpha is not above the threshold
  * is dropped. A pixel that lies deeper than what the depth buffer holds is dropped too, and one at the same depth
  * is drawn: the depth of a pixel is held in the 24 bits of the buffer, as the step nearest to it.
  * What is left is blended over the picture by its alpha, all four channels alike, or replaces it,
@@ -161,7 +198,7 @@ function fillTriangle(target: ITarget, triangle: readonly [IScreenVertex, IScree
   const corners: readonly [IScreenVertex, IScreenVertex, IScreenVertex] = turn > 0 ? triangle : [triangle[0], triangle[2], triangle[1]];
   const [first, second, third] = corners;
   const area = Math.abs(turn);
-  const { texture } = state;
+  const { texture, reflection } = state;
   const levels = isDefined(texture) && usesTextureLevels(texture) ? texture.levels[0] : undefined;
   const alongU = toGradient(corners, [first.values[4], second.values[4], third.values[4]], area);
   const alongV = toGradient(corners, [first.values[5], second.values[5], third.values[5]], area);
@@ -171,9 +208,9 @@ function fillTriangle(target: ITarget, triangle: readonly [IScreenVertex, IScree
   const top = Math.max(Math.ceil(Math.min(first.y, second.y, third.y)), 0);
   const bottom = Math.min(Math.floor(Math.max(first.y, second.y, third.y)), PREVIEW_SIZE - 1);
 
-  const [r1, g1, b1, a1, u1, v1, s1] = first.values;
-  const [r2, g2, b2, a2, u2, v2, s2] = second.values;
-  const [r3, g3, b3, a3, u3, v3, s3] = third.values;
+  const [r1, g1, b1, a1, u1, v1, s1, i1, j1, k1] = first.values;
+  const [r2, g2, b2, a2, u2, v2, s2, i2, j2, k2] = second.values;
+  const [r3, g3, b3, a3, u3, v3, s3, i3, j3, k3] = third.values;
   const isShiny = s1 > 0 || s2 > 0 || s3 > 0;
 
   for (let row = top; row <= bottom; row++) {
@@ -211,6 +248,19 @@ function fillTriangle(target: ITarget, triangle: readonly [IScreenVertex, IScree
         green = tintChannel(texel.green, green);
         blue = tintChannel(texel.blue, blue);
         alpha = tintChannel(texel.alpha, alpha);
+      }
+
+      if (isDefined(reflection)) {
+        const divisor = toFirst * k1 + toSecond * k2 + toThird * k3;
+
+        // A face that is seen from its very edge has nowhere to read its reflection.
+        if (divisor !== 0) {
+          const texel: IColorChannels = sampleTexture(reflection.texture, (toFirst * i1 + toSecond * i2 + toThird * i3) / divisor, (toFirst * j1 + toSecond * j2 + toThird * j3) / divisor, 1);
+
+          red = reflectChannel(reflection, red, texel.red);
+          green = reflectChannel(reflection, green, texel.green);
+          blue = reflectChannel(reflection, blue, texel.blue);
+        }
       }
 
       if (isShiny) {

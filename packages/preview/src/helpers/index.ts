@@ -9,6 +9,7 @@ export * from "./part.helper.ts";
 export * from "./place.helper.ts";
 export * from "./pose.helper.ts";
 export * from "./preview.helper.ts";
+export * from "./reflection.helper.ts";
 export * from "./render.helper.ts";
 export * from "./scene.helper.ts";
 export * from "./skin.helper.ts";
