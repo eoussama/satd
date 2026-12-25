@@ -268,7 +268,7 @@ describe("the renderer of the stage", () => {
       observer().measure(944, 834);
       forget();
 
-      useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "a", name: "A" })));
+      useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "a", name: "A", text: "San Andreas" })));
       runFrames();
 
       expect(drawn("content").some(call => call.method === "fillText" && call.args[0] === "A")).toBe(true);

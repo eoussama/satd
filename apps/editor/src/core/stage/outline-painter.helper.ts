@@ -8,7 +8,7 @@ import type { IStageTheme } from "../types/theme.type.ts";
 
 import { invariant } from "@eoussama/core";
 import { EAlignment, isTextFont } from "@satd/model";
-import { OUTLINE_MIN_TEXT, OUTLINE_TEXT_FILL, STAGE_LABEL_GAP, STAGE_LABEL_TEXT, STAGE_SMALL_TEXT } from "../consts/stage.const.ts";
+import { OUTLINE_MIN_NAME_ROOM, OUTLINE_MIN_TEXT, OUTLINE_TEXT_FILL, STAGE_LABEL_GAP, STAGE_LABEL_TEXT, STAGE_SMALL_TEXT } from "../consts/stage.const.ts";
 import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
 import { formatScreen, getScreenShape } from "../view/screen.helper.ts";
 import { canvasToWorldRect, getScreenRect } from "../view/units.helper.ts";
@@ -107,7 +107,7 @@ function paintCross(context: CanvasRenderingContext2D, rect: IRect, theme: IStag
 /**
  * @description
  * Draw one TextDraw in outline: its rectangle, its name over the corner of it, and what tells its kind inside.
- * One that is nowhere on the canvas is not drawn.
+ * One that is nowhere on the canvas is not drawn, and one too narrow for its name to say anything is not named.
  *
  * @param context - The context to draw on
  * @param textdraw - The TextDraw to draw
@@ -133,6 +133,10 @@ function paintTextDraw(context: CanvasRenderingContext2D, textdraw: ITextDraw, f
   }
   else {
     paintCross(context, rect, theme, line);
+  }
+
+  if (rect.width < OUTLINE_MIN_NAME_ROOM * ratio) {
+    return;
   }
 
   // The name is cut where the rectangle ends, so that the names of neighbors never run into each other.

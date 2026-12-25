@@ -148,6 +148,14 @@ describe("the outline painter", () => {
       expect(clip?.args).toEqual([170, 135, 96, 16]);
     });
 
+    it("should not be named once its rectangle is too narrow for the name to say anything", () => {
+      const calls = paint(frame([SPRITE], { camera: { x: -40, y: -60, zoom: 0.1 } }));
+
+      // 64 units are 19 pixels at this zoom: the rectangle is drawn, and no letter or two over it.
+      expect(fills(calls, "outline")).toHaveLength(4);
+      expect(texts(calls).map(call => call.args[0])).toEqual(["1920 × 1080 · 16:9"]);
+    });
+
     it("should show the text of a text TextDraw inside its rectangle, in the interface font", () => {
       const textdraw = createTextDraw({ id: "a", name: "Title", text: "Hello", position: { x: 100, y: 100 }, letterSize: { x: 1, y: 4 } });
       const calls = paint(frame([textdraw]));
@@ -178,7 +186,7 @@ describe("the outline painter", () => {
     });
 
     it("should leave the text out once its letters would be specks, and keep the rectangle and the name", () => {
-      const textdraw = createTextDraw({ id: "a", name: "Title", text: "Hello", position: { x: 100, y: 100 } });
+      const textdraw = createTextDraw({ id: "a", name: "Title", text: "Hello, San Andreas", position: { x: 100, y: 100 } });
       const calls = paint(frame([textdraw], { camera: { x: -40, y: -60, zoom: 0.1 } }));
 
       expect(texts(calls).map(call => call.args[0])).toEqual(["1920 × 1080 · 16:9", "Title"]);

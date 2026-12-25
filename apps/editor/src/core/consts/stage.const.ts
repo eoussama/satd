@@ -71,3 +71,10 @@ export const OUTLINE_MIN_TEXT = 4;
  * How much of the height of its row a line of a TextDraw's text takes in the outline view
  */
 export const OUTLINE_TEXT_FILL = 0.72;
+
+/**
+ * @description
+ * The narrowest a TextDraw is named at in the outline view, in CSS pixels. A name is cut where its rectangle ends,
+ * and in less room than this what is left of it is a letter or two that say nothing.
+ */
+export const OUTLINE_MIN_NAME_ROOM = 24;
