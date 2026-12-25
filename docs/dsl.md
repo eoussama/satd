@@ -649,6 +649,7 @@ A field is written into the rule of its own TextDraw, and nowhere else.
 
 - A value is written as the printer writes it. A color that replaces a `0x` color stays a `0x` color.
 - A rule on one line gets its new declaration on that line: `debt { text: "Debt"; }` becomes `debt { text: "Debt"; color: #EF476FFF; }`.
+- A new declaration is written where it is read, whatever else its rule holds. It goes right behind the last declaration when something else follows that one on its line. In a rule on one line whose only line could not be read, a semicolon ends that line first: `a { text "x" }` becomes `a { text "x"; shadow: 1; }`.
 - A line the user wrote is never removed for a TextDraw that still exists. A field set back to its default says the default.
 - In a group, a place is written counted from the group, as the shortest decimal that lands on the float32 that was asked for. Under an offset of 200.5, the float32 nearest to 210.3 is written `9.8`.
 - When the alignment or the font of a rule in a group changes what its `text-size` means, the x is rewritten so that the TextDraw keeps the text size it has, and that is listed as `adjusted`.
@@ -658,6 +659,8 @@ A field is written into the rule of its own TextDraw, and nowhere else.
 `editSheet` takes a third thing when the editor has it: the text as the user last typed it. A declaration that the rule of a TextDraw has, and that the rule of the TextDraw of the same id does not have in the typed text, is one that an earlier edit added. When an edit sets its field, it is removed again if the TextDraw has the value without it, which is when the value is back to the default or to what its group shares.
 
 So turning a box on and then off on the canvas leaves the text as it was typed, while a `use-box: false;` that the user wrote stays. Without the typed text, nothing is ever removed.
+
+One thing stays behind in a rule on one line: the semicolon its last declaration was given, or the blank between the braces of a rule that was empty. `a { shadow: 1 }` comes back as `a { shadow: 1; }`, and `a {}` as `a { }`.
 
 ### Adding, removing, renaming and moving
 
@@ -676,7 +679,7 @@ So turning a box on and then off on the canvas leaves the text as it was typed, 
 
 If the text that was written does not parse to the document that was asked for, the whole sheet is printed in canonical form, as one change, and `reprinted` says so. That keeps the first promise at the cost of the second.
 
-It is there for text that is too broken to be edited in place, and for one corner: a group whose origin is so far from a member, some 2^53 times, that no number counted from it reaches the member's place.
+It is there for text that is too broken to be edited in place, and for one corner: a place that is some 2^30 times nearer to zero than the offset of its group is, a billion times, such as 0.0000001 under an origin of 320. The sum is taken in double precision, which then has no number that lands on the place.
 
 ### Shown on a sheet
 

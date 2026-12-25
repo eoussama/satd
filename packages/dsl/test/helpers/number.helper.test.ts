@@ -102,4 +102,10 @@ describe("toLocalNumber", () => {
   it("should give nothing when no number added to the offset reaches the place", () => {
     expect(toLocalNumber(1e30, 5)).toBeNull();
   });
+
+  it("should reach a place that is a million times nearer to zero than the offset, and not the one of the reference, which is a billion times nearer", () => {
+    expect(toLocalNumber(320, toFloat32(0.0001))).toBe("-319.9999");
+    expect(toLocalNumber(320, toFloat32(0.0000001))).toBeNull();
+    expect(toLocalNumber(0.0000001, 320)).toBe("320");
+  });
 });
