@@ -1,12 +1,14 @@
 import type { TNullable } from "@eoussama/core";
 
 import { validateDocument } from "@satd/model";
+import { useCustomStore } from "../../state/custom.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useIssuesStore } from "../../state/issues.state.ts";
 import { usePreviewStore } from "../../state/preview.state.ts";
 import { subscribeToSettledDocument } from "../../state/stores.helper.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { VALIDATION_DELAY } from "../consts/issue.const.ts";
+import { findLostCustoms } from "../custom/entry.helper.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { findLayoutIssues } from "./layout.helper.ts";
 import { findPreviewIssues } from "./preview.helper.ts";
@@ -42,7 +44,7 @@ export function watchIssues(delay: number = VALIDATION_DELAY): () => void {
     useIssuesStore.getState().report([
       ...validateDocument(document),
       ...findLayoutIssues(readScreenLayout(), document.textdraws.map(textdraw => textdraw.id)),
-      ...findPreviewIssues(document.textdraws, usePreviewStore.getState().notes),
+      ...findPreviewIssues(document.textdraws, usePreviewStore.getState().notes, findLostCustoms(useCustomStore.getState().statuses)),
     ]);
   };
 

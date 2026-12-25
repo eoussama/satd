@@ -6,6 +6,7 @@ import type { ICustomFormProps } from "../../../core/types/props/custom-form.pro
 import { CUSTOM_OBJECT_MODELS, CUSTOM_SKIN_MODELS } from "@satd/game";
 import { FileCheck, FileUp } from "lucide-react";
 import { useId, useRef, useState } from "react";
+import { CUSTOM_ACCEPT } from "../../../core/consts/file.const.ts";
 import { BASE_SHELVES, FIRST_BASES } from "../../../core/consts/shelf.const.ts";
 import { addCustom } from "../../../core/custom/custom.helper.ts";
 import { proposeNumber } from "../../../core/custom/entry.helper.ts";
@@ -223,7 +224,7 @@ function CustomForm(props: ICustomFormProps): JSX.Element {
           ref={inputRef}
           type="file"
           multiple
-          accept=".dff,.txd"
+          accept={CUSTOM_ACCEPT}
           aria-label="The model file and the texture dictionary"
           className="sr-only"
           tabIndex={-1}

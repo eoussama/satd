@@ -1,7 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 import type { ICatalogModel } from "@satd/catalog";
 
-import type { ICustomEntry, ICustomFile } from "../types/custom.type.ts";
+import type { ICustomEntry, ICustomFile, ICustomStatus } from "../types/custom.type.ts";
 
 import { isObject } from "@eoussama/core";
 import { EModelGroup } from "@satd/catalog";
@@ -65,6 +65,17 @@ export function readCustomEntries(value: unknown): Array<ICustomEntry> {
  */
 export function getCustomName(entry: ICustomEntry): string {
   return entry.shape.name.replace(/\.[^.]*$/, "");
+}
+
+/**
+ * @description
+ * List the custom models whose files this browser does not have
+ *
+ * @param statuses - How each stands, by its number
+ * @returns Their numbers
+ */
+export function findLostCustoms(statuses: ReadonlyMap<number, ICustomStatus>): ReadonlySet<number> {
+  return new Set(Array.from(statuses.values()).filter(status => status.isMissing).map(status => status.model));
 }
 
 /**

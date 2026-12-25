@@ -34,6 +34,12 @@ export interface IDialogState {
 
   /**
    * @description
+   * The number of the custom model whose files that dialog asks for, or null when it asks for another model
+   */
+  giving: TNullable<number>;
+
+  /**
+   * @description
    * Which of the dialogs that export and import is open, or null while none is
    */
   dialog: TNullable<TDialog>;
@@ -69,8 +75,10 @@ export interface IDialogState {
   /**
    * @description
    * Open the dialog of the custom models of the project, in place of any other dialog
+   *
+   * @param giving - The number of the model whose files it asks for, or null for another model, which it is unless given
    */
-  openCustoms: () => void;
+  openCustoms: (giving?: TNullable<number>) => void;
 
   /**
    * @description

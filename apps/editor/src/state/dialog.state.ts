@@ -43,6 +43,12 @@ export const useDialogStore = create<IDialogState>((set, get) => {
 
     /**
      * @description
+     * The number of the custom model whose files that dialog asks for
+     */
+    giving: null,
+
+    /**
+     * @description
      * Which of the dialogs that export and import is open
      */
     dialog: null,
@@ -84,9 +90,11 @@ export const useDialogStore = create<IDialogState>((set, get) => {
     /**
      * @description
      * Open the dialog of the custom models of the project
+     *
+     * @param giving - The number of the model whose files it asks for, or null for another model
      */
-    openCustoms(): void {
-      set({ customs: true, settings: false, dialog: null });
+    openCustoms(giving: TNullable<number> = null): void {
+      set({ customs: true, giving, settings: false, dialog: null });
     },
 
     /**

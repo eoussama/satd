@@ -1,7 +1,6 @@
-import type { TNullable } from "@eoussama/core";
 import type { JSX } from "react";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { requestModelNames } from "../../../core/model/name.helper.ts";
 import { useCustomStore } from "../../../state/custom.state.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
@@ -15,24 +14,22 @@ import CustomRow from "../custom-row/CustomRow.tsx";
  * @description
  * The dialog of the custom models of the project: the ones a server with open.mp or SA-MP 0.3.DL hands its players,
  * which a script declares with AddCharModel and AddSimpleModel. It lists those the project knows, with what is missing
- * or wrong with any, and has the form that adds one or gives one its files.
+ * or wrong with any, and has the form that adds one or gives one its files, as whoever opens the dialog asks for.
  *
  * @returns The rendered dialog, or nothing while it is closed
  */
 function CustomDialog(): JSX.Element {
   const open = useDialogStore(state => state.customs);
   const customs = useCustomStore(state => state.customs);
-  const [giving, setGiving] = useState<TNullable<number>>(null);
+  const { openCustoms, closeCustoms } = useDialogStore.getState();
+  const giving = useDialogStore(state => state.giving);
   const entry = customs.find(custom => custom.model === giving) ?? null;
 
   // What a model is based on is called by its name, which only the user's game has for most objects.
-  // The dialog opens on adding a model, whatever closed it the last time.
   useEffect(() => {
     if (open) {
       requestModelNames();
     }
-
-    return () => setGiving(null);
   }, [open]);
 
   /**
@@ -43,7 +40,7 @@ function CustomDialog(): JSX.Element {
    */
   const onOpenChange = (next: boolean): void => {
     if (!next) {
-      useDialogStore.getState().closeCustoms();
+      closeCustoms();
     }
   };
 
@@ -65,14 +62,14 @@ function CustomDialog(): JSX.Element {
               ? <p className="py-5 text-center text-xs text-muted-foreground">This project has none.</p>
               : (
                   <ul aria-label="Custom models" className="flex flex-col divide-y">
-                    {customs.map(custom => <CustomRow key={custom.model} entry={custom} onGive={() => setGiving(custom.model)} />)}
+                    {customs.map(custom => <CustomRow key={custom.model} entry={custom} onGive={() => openCustoms(custom.model)} />)}
                   </ul>
                 )}
           </div>
 
           <div className="shrink-0 bg-panel p-4">
             {/* It is made anew for another model, with what is known of that one filled in. */}
-            <CustomForm key={entry?.model ?? "new"} entry={entry} onDone={() => setGiving(null)} />
+            <CustomForm key={entry?.model ?? "new"} entry={entry} onDone={() => openCustoms()} />
           </div>
         </div>
       </DialogContent>

@@ -6,6 +6,7 @@ import { useMemo } from "react";
 import { DOCUMENT_ISSUE_TITLE, ISSUE_ROW_HEIGHT } from "../../../core/consts/issue.const.ts";
 import { EPreviewIssue } from "../../../core/enums/preview-issue.enum.ts";
 import { formatSeverity } from "../../../core/issues/issue.helper.ts";
+import { toModelNumber } from "../../../core/preview/command.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
 import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
 import { useVirtualList } from "../../../hooks/virtual-list.hook.ts";
@@ -13,6 +14,7 @@ import { useDocumentStore } from "../../../state/document.state.ts";
 import { useIssuesStore } from "../../../state/issues.state.ts";
 import IssueMark from "../../layers/issue-mark/IssueMark.tsx";
 import FolderButton from "../../models/folder-button/FolderButton.tsx";
+import GiveButton from "../../models/give-button/GiveButton.tsx";
 
 
 
@@ -22,7 +24,8 @@ import FolderButton from "../../models/folder-button/FolderButton.tsx";
  * Each issue shows the mark of how much it matters, the name of the TextDraw it is with, and what is wrong in plain words,
  * cut after three lines and whole in its tooltip. A click on one selects its TextDraw, so that its properties show
  * where to fix it, and the issues of the selected TextDraws are lit. An issue with the document as a whole selects nothing.
- * One that goes away once the user's game folder is back within reach has the button that brings it back.
+ * One that goes away once the user's game folder is back within reach has the button that brings it back,
+ * and one with a custom model whose files this browser does not have the one that asks for them.
  * Only the rows in view are rendered, so a document with thousands of issues lists them at once.
  *
  * @returns The rendered list, or what stands in for it while the document has no issue
@@ -32,6 +35,7 @@ function IssueList(): JSX.Element {
   const textdraws = useSettledDocument(state => state.history.present.state.textdraws);
   const selection = useSettledDocument(state => state.selection);
   const names = useMemo(() => new Map(textdraws.map(textdraw => [textdraw.id, textdraw.name])), [textdraws]);
+  const models = useMemo(() => new Map(textdraws.map(({ id, preview }) => [id, toModelNumber(preview.model)])), [textdraws]);
   const selected = useMemo(() => new Set(selection), [selection]);
   const { ref, window, height } = useVirtualList<HTMLUListElement>(issues.length, ISSUE_ROW_HEIGHT, 4);
 
@@ -65,6 +69,7 @@ function IssueList(): JSX.Element {
         const title = issue.textdrawId === null ? DOCUMENT_ISSUE_TITLE : names.get(issue.textdrawId) ?? DOCUMENT_ISSUE_TITLE;
         const lit = issue.textdrawId !== null && selected.has(issue.textdrawId);
         const needsFolder = issue.code === EPreviewIssue.AWAY;
+        const lost = issue.code === EPreviewIssue.LOST && issue.textdrawId !== null ? models.get(issue.textdrawId) : undefined;
 
         return (
           <li key={`${issue.textdrawId ?? ""}-${issue.code}-${index}`} className="absolute inset-x-0" style={{ top: index * ISSUE_ROW_HEIGHT, height: ISSUE_ROW_HEIGHT }}>
@@ -88,11 +93,12 @@ function IssueList(): JSX.Element {
                   {title}
                 </span>
 
-                <span className={cn("text-muted-foreground", needsFolder ? "line-clamp-2" : "line-clamp-3")}>{issue.message}</span>
+                <span className={cn("text-muted-foreground", needsFolder || lost !== undefined ? "line-clamp-2" : "line-clamp-3")}>{issue.message}</span>
               </span>
             </button>
 
             {needsFolder && <FolderButton className="absolute bottom-1.5 left-8.5 h-5" />}
+            {lost !== undefined && <GiveButton model={lost} className="absolute bottom-1.5 left-8.5 h-5" />}
           </li>
         );
       })}

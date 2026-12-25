@@ -12,7 +12,7 @@ import { createCustom } from "../../test/custom.ts";
 import { TEST_REPORT } from "../../test/report.ts";
 import { TEST_SERVICE } from "../../test/service.ts";
 import { recordToasts } from "../../test/toasts.ts";
-import { addCustom, openCustoms, removeCustom, settleCustoms } from "./custom.helper.ts";
+import { addCustom, askForCustomFiles, openCustoms, removeCustom, settleCustoms } from "./custom.helper.ts";
 
 
 
@@ -75,7 +75,8 @@ describe("the custom models of a project", () => {
       expect(toasts.map(toast => toast.description)).toEqual(["This browser does not have the files of 2 custom models of the project: -2000, 20001."]);
 
       toasts[0]?.actionProps?.onClick();
-      expect(useDialogStore.getState().customs).toBe(true);
+      expect(toasts[0]?.actionProps?.children).toBe("Give their files");
+      expect(useDialogStore.getState()).toMatchObject({ customs: true, giving: -2000 });
     });
 
     it("should ask nothing of the worker for a project without any, but once those of the project before are to go", async () => {
@@ -168,6 +169,63 @@ describe("the custom models of a project", () => {
       toasts.at(-1)?.actionProps?.onClick();
 
       expect(models()).toEqual([]);
+    });
+  });
+
+  describe("whose files are asked for", () => {
+    /**
+     * @description
+     * Have the file input answer with files, as the user picking them would
+     *
+     * @param files - The files, none when the user gives up
+     */
+    function pick(...files: ReadonlyArray<File>): void {
+      vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(function (this: HTMLInputElement) {
+        Object.defineProperty(this, "files", { value: files });
+        this.dispatchEvent(new Event(files.length === 0 ? "cancel" : "change"));
+      });
+    }
+
+    beforeEach(async () => {
+      missing.add(-2000);
+      await openCustoms([CHAIR]);
+      toasts.length = 0;
+    });
+
+    afterEach(() => vi.restoreAllMocks());
+
+    it("should be taken in once both files are given", async () => {
+      takeCustom.mockResolvedValue({ entry: CHAIR, problems: [] });
+      pick(TEXTURES, SHAPE);
+      await askForCustomFiles(CHAIR);
+
+      expect(takeCustom).toHaveBeenCalledWith({ model: -2000, base: CHAIR.base }, { name: "chair.dff", file: SHAPE }, { name: "chair.txd", file: TEXTURES });
+      expect(useCustomStore.getState().statuses.get(-2000)?.isMissing).toBe(false);
+      expect(useDialogStore.getState().customs).toBe(false);
+    });
+
+    it("should be asked for in the dialog when one of the two is not given, or the game would refuse them, and that be said", async () => {
+      pick(SHAPE);
+      await askForCustomFiles(CHAIR);
+
+      expect(toasts.at(-1)?.description).toBe("model-2000 needs two files, chosen together: its model file (.dff) and its texture dictionary (.txd).");
+      expect(useDialogStore.getState()).toMatchObject({ customs: true, giving: -2000 });
+
+      useDialogStore.getState().closeCustoms();
+      takeCustom.mockResolvedValue({ entry: null, problems: ["The model file is not one the game reads."] });
+      pick(SHAPE, TEXTURES);
+      await askForCustomFiles(CHAIR);
+
+      expect(toasts.at(-1)?.description).toBe("The model file is not one the game reads.");
+      expect(useDialogStore.getState().customs).toBe(true);
+    });
+
+    it("should be left alone when the user gives up", async () => {
+      pick();
+      await askForCustomFiles(CHAIR);
+
+      expect(toasts).toEqual([]);
+      expect(useDialogStore.getState().customs).toBe(false);
     });
   });
 });

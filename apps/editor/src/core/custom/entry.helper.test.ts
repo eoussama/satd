@@ -2,7 +2,7 @@ import { EModelGroup } from "@satd/catalog";
 import { describe, expect, it } from "vitest";
 
 import { createCustom } from "../../test/custom.ts";
-import { getCustomName, proposeNumber, readCustomEntries, toCustomLibrary, toCustomModels } from "./entry.helper.ts";
+import { findLostCustoms, getCustomName, proposeNumber, readCustomEntries, toCustomLibrary, toCustomModels } from "./entry.helper.ts";
 
 
 
@@ -26,6 +26,12 @@ describe("the custom models a project names", () => {
   it("should be called by their model files", () => {
     expect(getCustomName(createCustom(-2000))).toBe("model-2000");
     expect(getCustomName({ ...createCustom(-2000), shape: { ...FILE, name: "old.chair.dff" } })).toBe("old.chair");
+  });
+
+  it("should be told from those whose files are not in this browser", () => {
+    const statuses = [{ model: -2000, isMissing: true, problem: null }, { model: 20001, isMissing: false, problem: "It has no model." }];
+
+    expect([...findLostCustoms(new Map(statuses.map(status => [status.model, status])))]).toEqual([-2000]);
   });
 
   it("should be a library under their numbers, and models for the picker", () => {

@@ -42,4 +42,12 @@ describe("the dialog of the custom models", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.getByRole("heading", { name: "Add a model" })).toBeTruthy();
   });
+
+  it("should ask for the files of the model it is opened for", () => {
+    useCustomStore.getState().open([createCustom(-2000)]);
+    useDialogStore.getState().openCustoms(-2000);
+    render(<TooltipProvider><CustomDialog /></TooltipProvider>);
+
+    expect(screen.getByRole("heading", { name: "Give the files of model -2000" })).toBeTruthy();
+  });
 });

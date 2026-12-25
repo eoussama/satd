@@ -31,3 +31,9 @@ export const PAWN_FILE: IFileKind = { description: "Pawn script", extension: ".p
  * The files pictures of the game's screen are exported as
  */
 export const PNG_FILE: IFileKind = { description: "PNG picture", extension: ".png", mime: "image/png" };
+
+/**
+ * @description
+ * What a file input is told of the two files of a custom model: a model file and a texture dictionary
+ */
+export const CUSTOM_ACCEPT = ".dff,.txd";

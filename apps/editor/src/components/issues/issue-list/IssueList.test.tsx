@@ -6,8 +6,10 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { addTextDraw } from "../../../core/document/document.helper.ts";
 import { EPreviewIssue } from "../../../core/enums/preview-issue.enum.ts";
+import { useCustomStore } from "../../../state/custom.state.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useIssuesStore } from "../../../state/issues.state.ts";
+import { createCustom } from "../../../test/custom.ts";
 import IssueList from "./IssueList.tsx";
 
 
@@ -108,6 +110,21 @@ describe("the issue list", () => {
 
     expect(rows.length).toBeLessThan(20);
     expect((rows[1]?.parentElement as HTMLElement).style.top).toBe("84px");
+  });
+
+  it("should offer to give the files of a custom model on the issue that says they are missing, and on no other", () => {
+    useDocumentStore.getState().change("Model", document => ({ ...document, textdraws: document.textdraws.map(textdraw => ({ ...textdraw, preview: { ...textdraw.preview, model: -2000 } })) }));
+    useCustomStore.getState().open([createCustom(-2000)]);
+    useCustomStore.getState().settle([{ model: -2000, isMissing: true, problem: null }]);
+    list([
+      { code: EPreviewIssue.LOST, severity: ESeverity.WARNING, textdrawId: "a", message: "The files of custom model -2000 are not in this browser." },
+      { code: EPreviewIssue.NOTED, severity: ESeverity.WARNING, textdrawId: "a", message: "Too near." },
+    ]);
+
+    const rows = screen.getAllByRole("listitem");
+
+    expect(within(rows[0]!).getByRole("button", { name: "Give its files" })).toBeTruthy();
+    expect(within(rows[1]!).queryByRole("button", { name: "Give its files" })).toBeNull();
   });
 
   it("should offer to bring the game folder back on an issue that needs it, and on no other", () => {

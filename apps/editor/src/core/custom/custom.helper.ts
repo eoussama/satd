@@ -9,6 +9,9 @@ import { useGameStore } from "../../state/game.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { holdUntilGone, pauseCleaning } from "../cleaning/clean.helper.ts";
 import { listUses } from "../cleaning/uses.helper.ts";
+import { CUSTOM_ACCEPT } from "../consts/file.const.ts";
+import { EToastTone } from "../enums/toast-tone.enum.ts";
+import { pickFiles } from "../file/file.helper.ts";
 import { getGameClient } from "../game/client.helper.ts";
 import { forgetLibrary } from "../game/libraries.helper.ts";
 import { retryTextures } from "../game/textures.helper.ts";
@@ -16,6 +19,7 @@ import { forgetPortrait } from "../model/portrait.helper.ts";
 import { retryPreviews } from "../preview/previews.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { getCustomName, toCustomLibrary } from "./entry.helper.ts";
+import { NO_FILES, sortFiles } from "./given.helper.ts";
 
 
 
@@ -104,7 +108,7 @@ export async function openCustoms(customs: ReadonlyArray<ICustomEntry>): Promise
 
   if (missing.length > 0) {
     notify(`This browser does not have the files of ${missing.length === 1 ? "a custom model" : `${missing.length} custom models`} of the project: ${missing.join(", ")}.`, {
-      action: { label: "Custom models", run: () => useDialogStore.getState().openCustoms() },
+      action: { label: missing.length === 1 ? "Give its files" : "Give their files", run: () => useDialogStore.getState().openCustoms(missing[0]) },
     });
   }
 }
@@ -150,6 +154,35 @@ export async function addCustom(custom: ICustomModel, shape: File, textures: Fil
   refresh([custom.model]);
 
   return [true, taking.problems];
+}
+
+/**
+ * @description
+ * Ask the user for the two files of a custom model this browser does not have them of, and take them in.
+ * The dialog of the custom models goes on asking, and says what is wrong, when they are not the two, or not files the game reads.
+ *
+ * @param entry - The custom model, as the project names it
+ * @returns A promise that settles once the files are taken in, the dialog asks for them, or the user gave up
+ */
+export async function askForCustomFiles(entry: ICustomEntry): Promise<void> {
+  const files = await pickFiles(CUSTOM_ACCEPT, true);
+  const [{ shape, textures }] = sortFiles(NO_FILES, files);
+
+  if (files.length === 0) {
+    return;
+  }
+
+  const [isTaken, problems] = shape === null || textures === null
+    ? [false, [`${getCustomName(entry)} needs two files, chosen together: its model file (.dff) and its texture dictionary (.txd).`]]
+    : await addCustom({ model: entry.model, base: entry.base }, shape, textures);
+
+  if (problems.length > 0) {
+    notify(problems.join(" "), { tone: EToastTone.ERROR });
+  }
+
+  if (!isTaken) {
+    useDialogStore.getState().openCustoms(entry.model);
+  }
 }
 
 /**

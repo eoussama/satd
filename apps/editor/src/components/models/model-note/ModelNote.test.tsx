@@ -1,9 +1,9 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { askForCustomFiles } from "../../../core/custom/custom.helper.ts";
 import { EPreviewLack } from "../../../core/enums/preview-lack.enum.ts";
 import { useCustomStore } from "../../../state/custom.state.ts";
-import { useDialogStore } from "../../../state/dialog.state.ts";
 import { usePreviewStore } from "../../../state/preview.state.ts";
 import { createCustom } from "../../../test/custom.ts";
 import ModelNote from "./ModelNote.tsx";
@@ -11,6 +11,7 @@ import ModelNote from "./ModelNote.tsx";
 
 
 vi.mock("../../../core/game/game.helper.ts", () => ({ bringFolderBack: vi.fn(async () => {}) }));
+vi.mock("../../../core/custom/custom.helper.ts", () => ({ askForCustomFiles: vi.fn(async () => {}) }));
 
 describe("what is said of the picture of a model", () => {
   it("should be nothing while the picture is on its way, and when it is the model as the game shows it", () => {
@@ -40,14 +41,14 @@ describe("what is said of the picture of a model", () => {
     expect(screen.getByRole("button", { name: "Bring the folder back" })).toBeTruthy();
   });
 
-  it("should lead to the custom models when this browser does not have the files of the one it is of", () => {
+  it("should ask for the files of a custom model this browser does not have them of, right there", () => {
     useCustomStore.getState().open([createCustom(-2000)]);
     render(<ModelNote id="a" model={-2000} />);
     act(() => usePreviewStore.getState().note("a", { model: -2000, lack: null, reasons: ["Its files are not in this browser."] }));
     expect(screen.queryByRole("button")).toBeNull();
 
     act(() => useCustomStore.getState().settle([{ model: -2000, isMissing: true, problem: null }]));
-    fireEvent.click(screen.getByRole("button", { name: "Custom models" }));
-    expect(useDialogStore.getState().customs).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Give its files" }));
+    expect(askForCustomFiles).toHaveBeenCalledExactlyOnceWith(createCustom(-2000));
   });
 });

@@ -13,6 +13,12 @@ export const EPreviewIssue = {
 
   /**
    * @description
+   * The model is a custom one of the project, and shows once its files are given
+   */
+  LOST: "preview-lost",
+
+  /**
+   * @description
    * There is no picture of the model, or something about it is not as the user may expect
    */
   NOTED: "preview-noted",
