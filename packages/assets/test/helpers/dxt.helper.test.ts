@@ -200,6 +200,18 @@ describe("decodeDxt1", () => {
     expect(pixels).toEqual(flatten([...FOUR_COLORS_PIXELS, ...THREE_COLORS_PIXELS]));
   });
 
+  it("should take the blocks of a level several blocks wide and several tall row by row from the top left", () => {
+    // Six blocks of one color each, which a level of 12 by 8 holds 3 across and 2 down.
+    const words = [[0x00, 0xF8], [0xE0, 0x07], [0x1F, 0x00], [0xFF, 0xFF], [0x00, 0x00], [0xE0, 0xFF]];
+    const colors: ReadonlyArray<TPixel> = [RED, [0, 255, 0, 255], BLUE, [255, 255, 255, 255], [0, 0, 0, 255], [255, 255, 0, 255]];
+    const data = Uint8Array.from(words.flatMap(word => [...word, ...word, 0x00, 0x00, 0x00, 0x00]));
+    const [error, pixels] = decodeDxt1(data, 12, 8);
+    const expected = Array.from({ length: 12 * 8 }, (_, index) => colors[Math.floor(index / 48) * 3 + Math.floor((index % 12) / 4)] ?? CLEAR);
+
+    expect(error).toBeNull();
+    expect(pixels).toEqual(flatten(expected));
+  });
+
   it("should drop the pixels of the last blocks that fall outside the level", () => {
     const [error, pixels] = decodeDxt1(Uint8Array.from([...FOUR_COLORS, ...THREE_COLORS]), 5, 3);
 
