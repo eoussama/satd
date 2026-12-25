@@ -187,6 +187,72 @@ export const ECommand = {
 
   /**
    * @description
+   * Align the selected TextDraws by their left sides
+   */
+  ALIGN_LEFT: "arrange.align-left",
+
+  /**
+   * @description
+   * Align the selected TextDraws by their middles, across
+   */
+  ALIGN_CENTER: "arrange.align-center",
+
+  /**
+   * @description
+   * Align the selected TextDraws by their right sides
+   */
+  ALIGN_RIGHT: "arrange.align-right",
+
+  /**
+   * @description
+   * Align the selected TextDraws by their tops
+   */
+  ALIGN_TOP: "arrange.align-top",
+
+  /**
+   * @description
+   * Align the selected TextDraws by their middles, down
+   */
+  ALIGN_MIDDLE: "arrange.align-middle",
+
+  /**
+   * @description
+   * Align the selected TextDraws by their bottoms
+   */
+  ALIGN_BOTTOM: "arrange.align-bottom",
+
+  /**
+   * @description
+   * Spread the selected TextDraws evenly from left to right
+   */
+  DISTRIBUTE_HORIZONTALLY: "arrange.distribute-horizontally",
+
+  /**
+   * @description
+   * Spread the selected TextDraws evenly from top to bottom
+   */
+  DISTRIBUTE_VERTICALLY: "arrange.distribute-vertically",
+
+  /**
+   * @description
+   * Align and spread against the screen, or against the selection
+   */
+  TOGGLE_ALIGN_TARGET: "arrange.toggle-align-target",
+
+  /**
+   * @description
+   * Mirror the selected pictures, left for right
+   */
+  FLIP_HORIZONTALLY: "arrange.flip-horizontally",
+
+  /**
+   * @description
+   * Mirror the selected pictures, top for bottom
+   */
+  FLIP_VERTICALLY: "arrange.flip-vertically",
+
+  /**
+   * @description
    * Give the selected TextDraws the other scope: a player's own when they are all global, and global otherwise
    */
   TOGGLE_SCOPE: "edit.toggle-scope",

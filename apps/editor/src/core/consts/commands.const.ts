@@ -1,11 +1,14 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { ALIGN_COMMANDS } from "../commands/align.command.ts";
 import { bringForwardCommand } from "../commands/bring-forward.command.ts";
 import { bringToFrontCommand } from "../commands/bring-to-front.command.ts";
 import { deleteCommand } from "../commands/delete.command.ts";
 import { deselectCommand } from "../commands/deselect.command.ts";
+import { DISTRIBUTE_COMMANDS } from "../commands/distribute.command.ts";
 import { duplicateCommand } from "../commands/duplicate.command.ts";
 import { editTextCommand } from "../commands/edit-text.command.ts";
+import { FLIP_COMMANDS } from "../commands/flip.command.ts";
 import { handToolCommand } from "../commands/hand-tool.command.ts";
 import { installCommand } from "../commands/install.command.ts";
 import { newBoxCommand } from "../commands/new-box.command.ts";
@@ -23,6 +26,7 @@ import { selectAllCommand } from "../commands/select-all.command.ts";
 import { sendBackwardCommand } from "../commands/send-backward.command.ts";
 import { sendToBackCommand } from "../commands/send-to-back.command.ts";
 import { settingsCommand } from "../commands/settings.command.ts";
+import { toggleAlignTargetCommand } from "../commands/toggle-align-target.command.ts";
 import { toggleGridCommand } from "../commands/toggle-grid.command.ts";
 import { toggleHiddenCommand } from "../commands/toggle-hidden.command.ts";
 import { toggleLayersCommand } from "../commands/toggle-layers.command.ts";
@@ -73,6 +77,10 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   sendBackwardCommand,
   bringToFrontCommand,
   sendToBackCommand,
+  ...ALIGN_COMMANDS,
+  ...DISTRIBUTE_COMMANDS,
+  toggleAlignTargetCommand,
+  ...FLIP_COMMANDS,
   ...NUDGE_COMMANDS,
   toggleLayersCommand,
   togglePropertiesCommand,
