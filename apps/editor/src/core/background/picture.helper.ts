@@ -71,6 +71,7 @@ export function showBackground(kind: TBackground): void {
  * The picture is kept in the browser beside the project, and stays there: it is no part of the project file.
  * A file that is no picture the browser reads is refused, and so is one that is too large. Either way that is said.
  * When the browser cannot keep the picture it shows all the same, until the project is left, and that is said too.
+ * A picture that is still being read as another project is opened is kept for the project it was chosen for, and not shown.
  *
  * @returns A promise that settles once the picture shows, was refused, or the user gave up
  */
@@ -81,8 +82,10 @@ export async function choosePicture(): Promise<void> {
     return;
   }
 
+  const { id } = useProjectStore.getState();
+
   if (file.size > PICTURE_MAX_BYTES) {
-    notify(`${file.name} is too large to lay the project over.`, { tone: EToastTone.ERROR });
+    notify(`${file.name} is larger than the ${PICTURE_MAX_BYTES / 1024 / 1024} MB a picture can take.`, { tone: EToastTone.ERROR });
 
     return;
   }
@@ -97,7 +100,11 @@ export async function choosePicture(): Promise<void> {
     return;
   }
 
-  const [unkept] = await writePicture(useProjectStore.getState().id, record);
+  const [unkept] = await writePicture(id, record);
+
+  if (useProjectStore.getState().id !== id) {
+    return;
+  }
 
   usePictureStore.getState().show(picture);
   useViewStore.getState().setBackground({ ...useViewStore.getState().background, kind: EBackground.PICTURE });

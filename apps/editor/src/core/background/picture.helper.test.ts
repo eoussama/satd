@@ -154,7 +154,25 @@ describe("the picture a project is laid over", () => {
       await choosePicture();
 
       expect(usePictureStore.getState().picture).toBeNull();
-      expect(toasts()).toEqual([["huge.png is too large to lay the project over.", "error"]]);
+      expect(toasts()).toEqual([["huge.png is larger than the 32 MB a picture can take.", "error"]]);
+    });
+
+    it("should keep the picture for the project it was chosen for when another is opened meanwhile, and not show it there", async () => {
+      picked = file("server.png", [137, 80, 78, 71]);
+
+      // The other project is opened as the browser decodes the picture.
+      vi.mocked(createImageBitmap).mockImplementationOnce(async () => {
+        useProjectStore.getState().open("two");
+
+        return { width: 640, height: 448, close: () => {} };
+      });
+
+      await choosePicture();
+
+      expect(usePictureStore.getState().picture).toBeNull();
+      expect(useViewStore.getState().background.kind).toBe(EBackground.BLACK);
+      expect((await readPicture("one"))[1]).toEqual(RECORD);
+      expect((await readPicture("two"))[1]).toBeNull();
     });
 
     it("should show the picture all the same when the browser cannot keep it, and say that it is not kept", async () => {
