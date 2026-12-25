@@ -6,13 +6,21 @@ import { findStack } from "./pointer.helper.ts";
 
 /**
  * @description
- * Check if a menu was asked for from the keyboard, with the key a keyboard has for it, and not with a press on a place
+ * The button of the mouse that asks for a menu, as the browser numbers them
+ */
+const RIGHT_BUTTON = 2;
+
+/**
+ * @description
+ * Check if a menu was asked for with a press on a place: with the right button, a click with Control held on Apple's systems,
+ * or a finger or a pen held down. A keyboard has a key that asks for one too, for which browsers tell of a pointer
+ * that pressed no button in the middle of what has the focus.
  *
  * @param event - What asked for the menu
- * @returns True if no pointer had a part in it, false otherwise
+ * @returns True if a pointer pressed the place, false when it was asked for from the keyboard
  */
-function isFromKeyboard(event: MouseEvent): boolean {
-  return event instanceof PointerEvent && event.pointerId === -1;
+function isFromPointer(event: MouseEvent): boolean {
+  return event.button === RIGHT_BUTTON || event.ctrlKey || (event instanceof PointerEvent && (event.pointerType === "touch" || event.pointerType === "pen"));
 }
 
 /**
@@ -27,7 +35,7 @@ function isFromKeyboard(event: MouseEvent): boolean {
 export function openCanvasMenu(container: HTMLElement, event: MouseEvent): void {
   const { selection, select } = useDocumentStore.getState();
 
-  if (isFromKeyboard(event)) {
+  if (!isFromPointer(event)) {
     return;
   }
 

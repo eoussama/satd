@@ -17,10 +17,10 @@ let stage: ITestStage;
  *
  * @param x - Where, across the stage
  * @param y - Where, down the stage
- * @param pointerId - Which pointer asks for it, the mouse unless given
+ * @param init - What asks for it, the right button of the mouse unless given
  */
-function open(x: number, y: number, pointerId: number = 1): void {
-  const event = new PointerEvent("contextmenu", { pointerId });
+function open(x: number, y: number, init: PointerEventInit = { button: 2, pointerType: "mouse" }): void {
+  const event = new PointerEvent("contextmenu", init);
 
   Object.defineProperties(event, { clientX: { value: x }, clientY: { value: y } });
   openCanvasMenu(stage.container, event);
@@ -66,9 +66,20 @@ describe("the menu of the canvas", () => {
 
   it("should be about what is selected when it is asked for from the keyboard", () => {
     useDocumentStore.getState().select(["a"]);
-    open(0, 0, -1);
+    open(350, 150, { button: -1, pointerType: "mouse" });
+    open(350, 150, { button: 0, pointerType: "" });
 
     expect(useDocumentStore.getState().selection).toEqual(["a"]);
     expect(useToolStore.getState().menu).toBeNull();
+  });
+
+  it("should be about what a finger is held on, or what is clicked with Control held", () => {
+    open(350, 150, { button: 0, pointerType: "touch" });
+
+    expect(useDocumentStore.getState().selection).toEqual(["b"]);
+
+    open(105, 105, { button: 0, ctrlKey: true, pointerType: "mouse" });
+
+    expect(useDocumentStore.getState().selection).toEqual(["a"]);
   });
 });

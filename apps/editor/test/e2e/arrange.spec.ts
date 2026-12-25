@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { EFont } from "@satd/model";
 
-import { canvasToWindow, layer, readSelection, readSteps, setTextDraws } from "./helpers/document.helper.ts";
+import { canvasToWindow, layer, property, readSelection, readSteps, setTextDraws } from "./helpers/document.helper.ts";
 import { closeSettings, openSettings, recordShortcut } from "./helpers/project.helper.ts";
 import { clickCanvas, readPlaces, readTextDraw } from "./helpers/tool.helper.ts";
 
@@ -112,6 +112,21 @@ test.describe("arranging", () => {
     await page.getByRole("menuitem", { name: /^Duplicate/ }).click();
 
     expect(await readPlaces(page)).toContain("A3 116 116");
+  });
+
+  test("opens the menu of the canvas from the keyboard for what is selected, and leaves the focus to the field it opens", async ({ page }) => {
+    await setTextDraws(page, [sprite("A", 100, 100), { name: "Title", text: "Hello", position: { x: 300, y: 300 } }]);
+    await layer(page, "Title").click();
+    await page.getByRole("main", { name: "Canvas" }).focus();
+    await page.keyboard.press("Shift+F10");
+
+    await expect(page.getByRole("menuitem", { name: /^Edit text/ })).toBeVisible();
+    expect(await readSelection(page)).toEqual(["Title"]);
+
+    await page.getByRole("menuitem", { name: /^Edit text/ }).click();
+
+    await expect(page.getByRole("menu")).toBeHidden();
+    await expect(property(page, "Text")).toBeFocused();
   });
 
   test("adds a TextDraw where the canvas is right clicked, and in the middle of the view otherwise, never one on another", async ({ page }) => {
