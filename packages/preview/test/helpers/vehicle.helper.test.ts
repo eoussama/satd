@@ -348,20 +348,34 @@ describe("buildVehicleParts", () => {
       expect(held.map(part => part.geometry)).toEqual([glass, glass, windscreen]);
     });
 
-    it("should draw none of the held atomics of a boat", () => {
-      const hull = buildSquare(3);
+    it("should draw none of the held atomics of a boat, and never hold its hull", () => {
+      const hull = toGlass(buildSquare(3));
+      const rail = buildSquare(1);
       const boat = buildClump(
-        [buildFrame("boat"), buildFrame("boat_hi", 0), buildFrame("windscreen_hi_ok", 0), buildFrame("static_prop", 0)],
-        [hull, windscreen, toGlass(doorOk)],
-        [buildAtomic(1, 0), buildAtomic(2, 1), buildAtomic(3, 2)],
+        [buildFrame("boat"), buildFrame("boat_hi", 0), buildFrame("windscreen_hi_ok", 0), buildFrame("static_prop", 0), buildFrame("boat_vlo", 0)],
+        [hull, windscreen, toGlass(doorOk), rail],
+        [buildAtomic(1, 0), buildAtomic(2, 1), buildAtomic(3, 2), buildAtomic(4, 3)],
         { collision: buildCollisionBytes({ radius: 2 }) },
       );
       const { parts } = buildVehicleParts(buildSubject(EVehicleKind.BOAT, 446), buildPreview({ zoom: 3 }), buildSource(boat), DEFAULT_GAME_STATE);
 
-      expect(parts.map(part => part.geometry)).toEqual([hull]);
+      // The hull is drawn though a material of it is not opaque, and so is the windscreen, whose materials are:
+      // a boat goes by the materials alone. The propeller, which has one that is not, goes to the list a preview never draws.
+      expect(parts.map(part => part.geometry)).toEqual([hull, windscreen]);
 
       // A boat stands five and a half units and two and a half radii away, whatever the zoom.
       expect(toList(transformPoint(ORIGIN, parts[0]?.matrix ?? moveTo(0, 0, 0)))).toEqual([0, -10.5, 50]);
+    });
+
+    it("should hold back the atomics of a plane and of a train by their materials alone", () => {
+      const glass = toGlass(doorOk);
+      const plane = buildClump([buildFrame("plane"), buildFrame("windscreen_ok", 0), buildFrame("chassis", 0), buildFrame("canopy", 0)], [windscreen, chassis, glass], [buildAtomic(3, 2), buildAtomic(1, 0), buildAtomic(2, 1)]);
+
+      for (const kind of [EVehicleKind.PLANE, EVehicleKind.FAKE_PLANE, EVehicleKind.TRAIN]) {
+        const { parts } = buildVehicleParts(buildSubject(kind, 500), buildPreview(), buildSource(plane, { handling: HANDLING }), DEFAULT_GAME_STATE);
+
+        expect(parts.map(part => part.geometry)).toEqual([windscreen, chassis, glass]);
+      }
     });
 
     it("should not draw a rotor or a propeller that turns", () => {

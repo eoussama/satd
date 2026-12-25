@@ -1,6 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 import type { IPreview, IVector3 } from "@satd/model";
-import type { IClump, IGeometry, IMatrix, IVehicleDefinition } from "@satd/models";
+import type { IClump, IGeometry, IMatrix, IVehicleDefinition, TVehicleKind } from "@satd/models";
 
 import type { IGameState, IPreviewIssue, IPreviewSource, IPreviewSubject, IScenePart, ISceneParts, IVehicleLayout } from "../types/index.ts";
 
@@ -43,6 +43,25 @@ const WINDSCREEN_PREFIX = "windscreen";
  * The frame of the windscreen of a car
  */
 const WINDSCREEN_PART = "windscreen_dummy";
+
+/**
+ * @description
+ * The frame of the hull of a boat, whose atomic the game never holds back
+ */
+const BOAT_HULL = "boat_hi";
+
+/**
+ * @description
+ * The kinds of vehicle the game draws its parts of out to 212 units: a plane and a train
+ */
+const LARGE_KINDS: ReadonlySet<TVehicleKind> = new Set([EVehicleKind.PLANE, EVehicleKind.FAKE_PLANE, EVehicleKind.TRAIN]);
+
+/**
+ * @description
+ * The kinds of vehicle whose atomics the game goes by the name of the frame for, beside their materials,
+ * when it decides which to hold back: all but a plane, a train and a boat
+ */
+const NAMED_GLASS_KINDS: ReadonlySet<TVehicleKind> = new Set([EVehicleKind.CAR, EVehicleKind.MONSTER_TRUCK, EVehicleKind.QUAD, EVehicleKind.HELICOPTER, EVehicleKind.FAKE_HELICOPTER, EVehicleKind.BIKE, EVehicleKind.BMX, EVehicleKind.TRAILER]);
 
 /**
  * @description
@@ -284,10 +303,11 @@ function listAtomics(clump: IClump, layout: IVehicleLayout, matrices: ReadonlyAr
  * Up to 99 units the parts are drawn and the low detail body is not, and from there on it is the other way round,
  * with the wheels drawn at any distance. For a plane and a train that distance is 212 units.
  * Beyond 20 units the game leaves out the parts of a car that face away from the camera.
- * An atomic with a material that is not opaque, and any on a frame whose name starts with windscreen, is held back
- * while the others are drawn, and the held ones are drawn afterwards from the greatest key to the least:
- * the square of the distance plus the number of the part, as a 32-bit float. A boat's held atomics go to a list
- * that only the game's own scene draws, so a preview has none of them.
+ * An atomic with a material that is not opaque is held back while the others are drawn, and so is any on a frame
+ * whose name starts with windscreen, but for a plane, a train and a boat, which go by the materials alone.
+ * The held ones are drawn afterwards from the greatest key to the least: the square of the distance plus the number
+ * of the part, as a 32-bit float. A boat's held atomics go to a list that only the game's own scene draws,
+ * so a preview has none of them, and the hull of a boat is never held.
  * See "Far and near" and "Alpha" in docs/models.md.
  *
  * @param atomics - The atomics of the vehicle, in the order of the clump's list
@@ -300,7 +320,7 @@ function orderAtomics(atomics: ReadonlyArray<IVehicleAtomic>, definition: IVehic
   const { vehicleKind } = definition;
   const away = { x: placement.position.x - CAMERA_POSITION.x, y: placement.position.y - CAMERA_POSITION.y, z: placement.position.z - CAMERA_POSITION.z };
   const square = away.x * away.x + away.y * away.y + away.z * away.z;
-  const limit = vehicleKind === EVehicleKind.PLANE || vehicleKind === EVehicleKind.TRAIN ? LARGE_LOW_DETAIL_SQUARED : LOW_DETAIL_SQUARED;
+  const limit = LARGE_KINDS.has(vehicleKind) ? LARGE_LOW_DETAIL_SQUARED : LOW_DETAIL_SQUARED;
   const isFar = square >= limit;
   const solid: Array<IVehicleAtomic> = [];
   const held: Array<readonly [number, IVehicleAtomic]> = [];
@@ -310,7 +330,8 @@ function orderAtomics(atomics: ReadonlyArray<IVehicleAtomic>, definition: IVehic
     const toPart = { x: x - CAMERA_POSITION.x, y: y - CAMERA_POSITION.y, z: z - CAMERA_POSITION.z };
     const [facing, isDoor] = vehicleKind === EVehicleKind.CAR ? toFacing(atomic.part, toPart, placement, modelFlags) : [0, false];
     const isHidden = !isFar && square > FAR_SIDE_SQUARED && facing > 0 && (isDoor || facing * facing > FAR_SIDE_SHARE * square);
-    const isGlass = atomic.name.startsWith(WINDSCREEN_PREFIX) || atomic.geometry.materials.some(material => material.color.alpha < CHANNEL_MAX);
+    const isClear = atomic.geometry.materials.some(material => material.color.alpha < CHANNEL_MAX);
+    const isGlass = atomic.name === BOAT_HULL ? false : isClear || (NAMED_GLASS_KINDS.has(vehicleKind) && atomic.name.startsWith(WINDSCREEN_PREFIX));
 
     if (atomic.isWheel) {
       solid.push(atomic);
