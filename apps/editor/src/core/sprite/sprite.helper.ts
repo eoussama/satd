@@ -1,5 +1,5 @@
 import type { TNullable } from "@eoussama/core";
-import type { ILibraryFile } from "@satd/game";
+import type { ILibraryFile, ILibraryTexture } from "@satd/game";
 
 import type { ILibraryListing } from "../types/game.type.ts";
 
@@ -85,4 +85,25 @@ export function findSpriteLibrary(text: string, libraries: ReadonlyArray<ILibrar
  */
 export function isSpriteText(text: string, library: string, texture: string): boolean {
   return text.toLowerCase() === toSpriteText(library, texture).toLowerCase();
+}
+
+/**
+ * @description
+ * Tell the textures of a library apart, for a list that shows them. A library can hold two textures of one name,
+ * which the game tells apart by their order alone: the first of a name goes by the name, and each next one
+ * by the name and which one of that name it is.
+ *
+ * @param textures - The textures, in the order the library holds them
+ * @returns Each texture after what tells it from the others
+ */
+export function keyTextures(textures: ReadonlyArray<ILibraryTexture>): Array<readonly [key: string, texture: ILibraryTexture]> {
+  const seen = new Map<string, number>();
+
+  return textures.map((texture) => {
+    const earlier = seen.get(texture.name) ?? 0;
+
+    seen.set(texture.name, earlier + 1);
+
+    return [earlier === 0 ? texture.name : `${texture.name}:${earlier}`, texture] as const;
+  });
 }

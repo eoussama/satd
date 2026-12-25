@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { findSpriteLibrary, isSpriteText, matchesLibrary, matchesSprite, toSpriteQuery, toSpriteText } from "./sprite.helper.ts";
+import { findSpriteLibrary, isSpriteText, keyTextures, matchesLibrary, matchesSprite, toSpriteQuery, toSpriteText } from "./sprite.helper.ts";
 
 
 
@@ -65,5 +65,13 @@ describe("the text of a sprite", () => {
   it("should name a texture whatever its letter case, and no other", () => {
     expect(isSpriteText("ld_beat:CHIT", "LD_BEAT", "chit")).toBe(true);
     expect(isSpriteText("ld_beat:cring", "LD_BEAT", "chit")).toBe(false);
+  });
+
+  it("should tell two textures of one name in a library apart by which one of that name each is", () => {
+    const [chit, cring] = LISTING.textures;
+    const keyed = keyTextures([chit!, cring!, chit!, chit!]);
+
+    expect(keyed.map(([key]) => key)).toEqual(["chit", "cring", "chit:1", "chit:2"]);
+    expect(keyed.map(([, texture]) => texture)).toEqual([chit, cring, chit, chit]);
   });
 });
