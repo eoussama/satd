@@ -6,14 +6,17 @@ import type {
   IEnvironmentMap,
   IExtension,
   IFrame,
+  IGeometry,
   IHighlight,
   IMaterial,
   IMatrix,
+  IMesh,
   IReflection,
   ISkin,
   ITextureName,
   TArchiveEntryKind,
   TBoneFlag,
+  TGeometryFlag,
   TModelChunkType,
   TModelExtensionType,
   TModelFileErrorCode,
@@ -44,6 +47,7 @@ describe("the models", () => {
       "ARCHIVE_TAG",
       "EArchiveEntryKind",
       "EBoneFlag",
+      "EGeometryFlag",
       "EModelChunkType",
       "EModelExtensionType",
       "EModelFileErrorCode",
@@ -60,6 +64,7 @@ describe("the models", () => {
       "readExtension",
       "readFloats",
       "readFrames",
+      "readGeometry",
       "readMaterials",
       "readModelChunk",
       "readSkin",
@@ -76,14 +81,17 @@ describe("the models", () => {
     expectType<IEnvironmentMap>();
     expectType<IExtension>();
     expectType<IFrame>();
+    expectType<IGeometry>();
     expectType<IHighlight>();
     expectType<IMaterial>();
     expectType<IMatrix>();
+    expectType<IMesh>();
     expectType<IReflection>();
     expectType<ISkin>();
     expectType<ITextureName>();
     expectType<TArchiveEntryKind>();
     expectType<TBoneFlag>();
+    expectType<TGeometryFlag>();
     expectType<TModelChunkType>();
     expectType<TModelExtensionType>();
     expectType<TModelFileErrorCode>();

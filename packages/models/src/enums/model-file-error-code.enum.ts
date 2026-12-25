@@ -33,15 +33,23 @@ export const EModelFileErrorCode = {
   /**
    * @description
    * A count is one the engine refuses whatever follows it, such as a clump with no frame
+   * or a geometry of 65,536 vertices
    */
   INVALID_COUNT: "invalid-count",
 
   /**
    * @description
    * A number that names one thing of a list names none of it, or one it may not name:
-   * a parent that does not come before its child, as the game needs it to
+   * a vertex or a material a geometry does not have, or a parent that does not come before its child
    */
   INVALID_INDEX: "invalid-index",
+
+  /**
+   * @description
+   * A geometry is in a form a preview does not draw: its vertices are kept as one graphics card takes them,
+   * or its meshes are neither triangle lists nor triangle strips
+   */
+  UNSUPPORTED_GEOMETRY: "unsupported-geometry",
 
   /**
    * @description

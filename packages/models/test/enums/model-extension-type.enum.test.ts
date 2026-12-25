@@ -10,7 +10,9 @@ describe("the additions of a model file", () => {
       SKIN: 0x00000116,
       BONES: 0x0000011E,
       MATERIAL_EFFECTS: 0x00000120,
+      MESHES: 0x0000050E,
       HIGHLIGHT: 0x0253F2F6,
+      NIGHT_COLORS: 0x0253F2F9,
       REFLECTION: 0x0253F2FC,
       FRAME_NAME: 0x0253F2FE,
     });

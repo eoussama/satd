@@ -14,6 +14,7 @@ describe("the codes of what can be wrong with a file of models", () => {
       UNSUPPORTED_VERSION: "unsupported-version",
       INVALID_COUNT: "invalid-count",
       INVALID_INDEX: "invalid-index",
+      UNSUPPORTED_GEOMETRY: "unsupported-geometry",
       NOT_AN_ARCHIVE: "not-an-archive",
       READ_FAILED: "read-failed",
     });

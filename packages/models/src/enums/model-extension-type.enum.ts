@@ -25,9 +25,21 @@ export const EModelExtensionType = {
 
   /**
    * @description
+   * In a geometry: the meshes, which are the triangles again, grouped by material
+   */
+  MESHES: 0x0000050E,
+
+  /**
+   * @description
    * In a material: a specular highlight
    */
   HIGHLIGHT: 0x0253F2F6,
+
+  /**
+   * @description
+   * In a geometry: a second set of vertex colors, for the night
+   */
+  NIGHT_COLORS: 0x0253F2F9,
 
   /**
    * @description
