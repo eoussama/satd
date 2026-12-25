@@ -8,12 +8,12 @@ import { useEffect, useRef, useState } from "react";
 import { NUMBER_FIELDS } from "../../../core/consts/fields.const.ts";
 import { DEGREES_PER_PIXEL, SCROLL_REST, TURN_STEPS, VIEW_OPTIONS } from "../../../core/consts/model-view.const.ts";
 import { ESettingsSection } from "../../../core/enums/settings-section.enum.ts";
-import { getModelName } from "../../../core/model/name.helper.ts";
 import { formatModel } from "../../../core/model/number.helper.ts";
 import { isView, toTurnEdit, toViewEdit, toZoomEdit } from "../../../core/model/turn.helper.ts";
 import { changeSelection, updateSelectionGesture } from "../../../core/properties/edit.helper.ts";
 import { formatNumber } from "../../../core/properties/number.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
+import { useModelName } from "../../../hooks/model-name.hook.ts";
 import { usePreviewPicture } from "../../../hooks/preview-picture.hook.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
@@ -105,6 +105,7 @@ let runs = 0;
 function ModelView(props: IModelViewProps): JSX.Element {
   const { textdraw } = props;
   const { model, rotation, zoom } = textdraw.preview;
+  const known = useModelName(model);
   const { action } = NUMBER_FIELDS.rotationX;
   const [canvasRef, shown] = usePreviewPicture(textdraw.id);
   const [dragging, setDragging] = useState(false);
@@ -308,7 +309,7 @@ function ModelView(props: IModelViewProps): JSX.Element {
     }
   };
 
-  const name = formatModel(model, getModelName(model));
+  const name = formatModel(model, known);
 
   return (
     <div data-slot="model-view" className="grid grid-cols-[minmax(0,1fr)_3.25rem] gap-1.5">

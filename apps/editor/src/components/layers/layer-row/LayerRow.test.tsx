@@ -11,6 +11,7 @@ import { ELayersTab } from "../../../core/enums/layers-tab.enum.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useHoverStore } from "../../../state/hover.state.ts";
 import { useLayersStore } from "../../../state/layers.state.ts";
+import { useModelStore } from "../../../state/model.state.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import LayerRow from "./LayerRow.tsx";
 
@@ -66,6 +67,14 @@ describe("the layer row", () => {
 
     expect(option.textContent).toContain("Score");
     expect(option.textContent).toContain("~y~Score: 100");
+  });
+
+  it("should show the name of the model of a preview once the game's names are known", () => {
+    const option = row(createTextDraw({ id: "p", name: "Bin", font: EFont.PREVIEW, preview: { model: 1337, rotation: { x: 0, y: 0, z: 0 }, zoom: 1, vehicleColors: [-1, -1] } }));
+
+    expect(option.textContent).toContain("Model 1337");
+    act(() => useModelStore.getState().take(new Map([[1337, "BinNt07_LA"]])));
+    expect(option.textContent).toContain("BinNt07_LA (1337)");
   });
 
   it("should say its name and its text whole in their tooltips, since what is too long for the row is cut", () => {

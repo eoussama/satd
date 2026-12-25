@@ -6,13 +6,12 @@ import { Box, FileUp, Trash2 } from "lucide-react";
 import { removeCustom } from "../../../core/custom/custom.helper.ts";
 import { getCustomName, toCustomLibrary } from "../../../core/custom/entry.helper.ts";
 import { formatBytes } from "../../../core/game/format.helper.ts";
-import { getModelName } from "../../../core/model/name.helper.ts";
 import { formatModel, isCustomSkinNumber } from "../../../core/model/number.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
+import { useModelName } from "../../../hooks/model-name.hook.ts";
 import { usePortrait } from "../../../hooks/portrait.hook.ts";
 import { useCustomStore } from "../../../state/custom.state.ts";
 import { useGameStore } from "../../../state/game.state.ts";
-import { useModelStore } from "../../../state/model.state.ts";
 import { Button } from "../../ui/button.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 
@@ -50,10 +49,7 @@ function CustomRow(props: ICustomRowProps): JSX.Element {
   const { model, base, shape, textures } = entry;
   const status = useCustomStore(state => state.statuses.get(model));
   const isKnown = useGameStore(state => state.game !== null);
-
-  // The name of what it is based on may only be known once the game was asked for it.
-  useModelStore(state => state.names);
-
+  const baseName = useModelName(base);
   const isMissing = status?.isMissing === true;
   const problem = isMissing ? "This browser does not have its files." : status?.problem ?? null;
   const name = getCustomName(entry);
@@ -72,7 +68,7 @@ function CustomRow(props: ICustomRowProps): JSX.Element {
         </p>
 
         <p className="truncate text-muted-foreground" title={`${shape.name}, ${textures.name}. A sprite takes a texture of it as ${toCustomLibrary(model)}:name.`}>
-          {`${isCustomSkinNumber(model) ? "Skin" : "Object"} based on ${formatModel(base, getModelName(base))}, ${formatBytes(shape.size + textures.size)}`}
+          {`${isCustomSkinNumber(model) ? "Skin" : "Object"} based on ${formatModel(base, baseName)}, ${formatBytes(shape.size + textures.size)}`}
         </p>
 
         {problem !== null && <p className="text-pretty text-warning">{problem}</p>}

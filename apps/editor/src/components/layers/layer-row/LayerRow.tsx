@@ -10,6 +10,7 @@ import { getLayerPreview } from "../../../core/layers/preview.helper.ts";
 import { toLayerRowId } from "../../../core/layers/rows.helper.ts";
 import { getTextDrawKind } from "../../../core/textdraw/kind.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
+import { useModelName } from "../../../hooks/model-name.hook.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useHoverStore } from "../../../state/hover.state.ts";
 import { useLayersStore } from "../../../state/layers.state.ts";
@@ -48,6 +49,10 @@ function LayerRow(props: ILayerRowProps): JSX.Element {
   const hidden = useDocumentStore(state => state.hidden.has(id));
   const locked = useDocumentStore(state => state.locked.has(id));
   const hovered = useHoverStore(state => state.id === id);
+
+  // The name of a model can be known only after the row shows.
+  useModelName(textdraw.preview.model);
+
   const preview = getLayerPreview(textdraw);
 
   /**
