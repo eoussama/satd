@@ -7,6 +7,7 @@ import type { IStageTheme } from "../types/theme.type.ts";
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@satd/model";
 import { GRID_MAJOR_ALPHA, GRID_MINOR_ALPHA, RULER_TICK_ALPHA, RULER_TICK_LENGTH, STAGE_SMALL_TEXT } from "../consts/stage.const.ts";
 import { RULER_SIZE } from "../consts/view.const.ts";
+import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
 import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
 import { canvasToWorldRect, getScreenRect, getUnitSize } from "../view/units.helper.ts";
 import { getGridSteps } from "./grid.helper.ts";
@@ -130,12 +131,12 @@ function paintFrames(context: CanvasRenderingContext2D, frame: IFrame, projectio
 
 /**
  * @description
- * Draw the ticks and the numbers of one ruler, in canvas units along its axis
+ * Draw the ticks and the numbers of one ruler, in the units it counts in along its axis
  *
- * @param pixelsPerUnit - How many CSS pixels a canvas unit takes along the ruler
- * @param start - The canvas units at the start of the ruler, where its corner ends
- * @param end - The canvas units at the end of the ruler
- * @param draw - Draws the tick that is so many canvas units along the axis, with its number when it has one, or null
+ * @param pixelsPerUnit - How many CSS pixels a unit of the ruler takes along it
+ * @param start - The units at the start of the ruler, where its corner ends
+ * @param end - The units at the end of the ruler
+ * @param draw - Draws the tick that is so many units along the axis, with its number when it has one, or null
  */
 function paintTicks(pixelsPerUnit: number, start: number, end: number, draw: (units: number, label: TNullable<string>) => void): void {
   const { step, divisions, decimals } = getRulerScale(pixelsPerUnit);
@@ -151,7 +152,8 @@ function paintTicks(pixelsPerUnit: number, start: number, end: number, draw: (un
 
 /**
  * @description
- * Draw the rulers along the top and the left of the stage, in canvas units, with the marks of the cursor.
+ * Draw the rulers along the top and the left of the stage, with the marks of the cursor.
+ * They count in canvas units, or in the pixels of the target screen, which a unit of the world is one of.
  * A numbered tick crosses the ruler and has its number after it, the ticks between are short, and all are sharp.
  * The numbers of the left ruler are turned to read from the bottom up.
  *
@@ -161,8 +163,8 @@ function paintTicks(pixelsPerUnit: number, start: number, end: number, draw: (un
  * @param theme - The theme of the stage
  */
 function paintRulers(context: CanvasRenderingContext2D, frame: IFrame, projection: IProjection, theme: IStageTheme): void {
-  const { camera, screen, pixels, ratio, cursor } = frame;
-  const unit = getUnitSize(screen);
+  const { camera, screen, pixels, ratio, cursor, rulerUnit } = frame;
+  const unit = rulerUnit === ERulerUnit.PIXELS ? { x: 1, y: 1 } : getUnitSize(screen);
   const size = toDevicePixels(RULER_SIZE, ratio);
   const line = getLineWidth(ratio);
   const short = toDevicePixels(RULER_TICK_LENGTH, ratio);

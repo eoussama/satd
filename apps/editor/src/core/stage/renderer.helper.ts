@@ -8,6 +8,7 @@ import { invariant } from "@eoussama/core";
 import { useCursorStore } from "../../state/cursor.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useHoverStore } from "../../state/hover.state.ts";
+import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { findStale } from "./frame.helper.ts";
 import { createOutlinePainter } from "./outline-painter.helper.ts";
@@ -122,6 +123,7 @@ export function createRenderer(container: HTMLElement): IRenderer {
       camera,
       screen,
       options,
+      rulerUnit: useSettingsStore.getState().settings.canvas.rulerUnit,
       cursor: useCursorStore.getState().position,
       pixels,
       ratio,
@@ -265,6 +267,7 @@ export function createRenderer(container: HTMLElement): IRenderer {
   const unsubscribes = [
     useDocumentStore.subscribe(schedule),
     useViewStore.subscribe(schedule),
+    useSettingsStore.subscribe(schedule),
     useCursorStore.subscribe(schedule),
     useHoverStore.subscribe(schedule),
   ];

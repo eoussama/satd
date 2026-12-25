@@ -9,9 +9,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useCursorStore } from "../../state/cursor.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useHoverStore } from "../../state/hover.state.ts";
+import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { getRecording } from "../../test/context.ts";
 import { addTextDraw, renameDocument } from "../document/document.helper.ts";
+import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
 import { EViewOption } from "../enums/view-option.enum.ts";
 import { createRenderer } from "./renderer.helper.ts";
 
@@ -380,6 +382,23 @@ describe("the renderer of the stage", () => {
 
       expect(drawn("overlay").length).toBeGreaterThan(0);
       expect(drawn("content")).toHaveLength(0);
+    });
+
+    it("should draw the overlay alone when the settings have the rulers count in other units, and nothing for another setting", () => {
+      observer().measure(944, 834);
+      forget();
+
+      useSettingsStore.getState().setCanvas({ rulerUnit: ERulerUnit.PIXELS });
+      runFrames();
+
+      expect(drawn("overlay").length).toBeGreaterThan(0);
+      expect(drawn("content")).toHaveLength(0);
+
+      forget();
+      useSettingsStore.getState().setCanvas({ nudge: 4 });
+      runFrames();
+
+      expect(drawn("overlay")).toHaveLength(0);
     });
 
     it("should draw the overlay alone when a TextDraw is selected, or pointed at", () => {

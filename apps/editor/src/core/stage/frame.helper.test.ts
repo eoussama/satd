@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { DEFAULT_SCREEN } from "../consts/screen.const.ts";
 import { DEFAULT_VIEW_OPTIONS } from "../consts/view.const.ts";
+import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
 import { findStale } from "./frame.helper.ts";
 
 
@@ -19,6 +20,7 @@ const FRAME: IFrame = {
   pixels: { width: 944, height: 834 },
   ratio: 1,
   options: { grid: true, rulers: true, snapping: true, gridSize: 10 },
+  rulerUnit: ERulerUnit.CANVAS,
   cursor: { x: 300, y: 200 },
 };
 
@@ -82,6 +84,13 @@ describe("what of the stage needs redrawing", () => {
 
   it("should be nothing when snapping is turned on or off, which draws nothing", () => {
     expect(findStale(FRAME, { ...FRAME, options: { ...FRAME.options, snapping: false } })).toEqual(NOTHING);
+  });
+
+  it("should be the overlay alone when the rulers count in other units, and nothing while they are hidden", () => {
+    const hidden = { ...FRAME, options: { ...FRAME.options, rulers: false } };
+
+    expect(findStale(FRAME, { ...FRAME, rulerUnit: ERulerUnit.PIXELS })).toEqual(OVERLAY);
+    expect(findStale(hidden, { ...hidden, rulerUnit: ERulerUnit.PIXELS })).toEqual(NOTHING);
   });
 
   it("should be the overlay alone when the pointer moves, comes or leaves while the rulers are shown", () => {

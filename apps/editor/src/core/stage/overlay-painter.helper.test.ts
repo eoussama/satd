@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 
 import { createRecordingContext } from "../../test/context.ts";
 import { GRID_MAJOR_ALPHA, GRID_MINOR_ALPHA, RULER_TICK_ALPHA } from "../consts/stage.const.ts";
+import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
 import { paintOverlay } from "./overlay-painter.helper.ts";
 
 
@@ -45,6 +46,7 @@ function frame(change: Partial<IFrame> = {}): IFrame {
     pixels: { width: 1000, height: 700 },
     ratio: 1,
     options: { grid: false, rulers: false, snapping: true, gridSize: 10 },
+    rulerUnit: ERulerUnit.CANVAS,
     cursor: null,
     ...change,
   };
@@ -145,6 +147,37 @@ describe("the overlay painter", () => {
       const ruler = fills(calls, "ruler")[0];
 
       expect(ruler?.state.globalAlpha).toBe(1);
+    });
+  });
+
+  describe("the units of the rulers", () => {
+    /**
+     * @description
+     * Read the numbers of the top ruler of a frame, each with the x of the canvas it is written at
+     *
+     * @param painted - The frame to paint
+     * @returns The numbers and where they are, from the left
+     */
+    function numbers(painted: IFrame): Array<[string, number]> {
+      return paint(painted)
+        .filter(call => call.method === "fillText" && call.state.textAlign === "left")
+        .map(call => [String(call.args[0]), Number(call.args[1])]);
+    }
+
+    const shown = { options: { grid: false, rulers: true, snapping: true, gridSize: 10 }, screen: { width: 1920, height: 1080 }, camera: { x: 0, y: 0, zoom: 1 } };
+
+    it("should count in canvas units, of which a screen of 1920 pixels has 640 across", () => {
+      const labels = numbers(frame({ ...shown, pixels: { width: 1920, height: 400 } }));
+
+      expect(labels.find(([label]) => label === "50")?.[1]).toBeCloseTo(150 + 3, 6);
+      expect(labels.map(([label]) => Number(label)).filter(value => value >= 0).at(-1)).toBeLessThanOrEqual(640);
+    });
+
+    it("should count in the pixels of the target screen when the settings ask for them", () => {
+      const labels = numbers(frame({ ...shown, rulerUnit: ERulerUnit.PIXELS, pixels: { width: 1920, height: 400 } }));
+
+      expect(labels.find(([label]) => label === "100")?.[1]).toBeCloseTo(100 + 3, 6);
+      expect(labels.some(([label]) => label === "1900")).toBe(true);
     });
   });
 

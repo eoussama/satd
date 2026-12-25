@@ -2,6 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { IDocument } from "@satd/model";
 import type { ICamera, IPoint, ISize } from "@satd/viewport";
 
+import type { TRulerUnit } from "../enums/ruler-unit.enum.ts";
 import type { IViewOptions } from "./view.type.ts";
 
 
@@ -61,6 +62,12 @@ export interface IFrame extends IContentFrame {
    * The view options, which say whether the grid and the rulers are drawn and how large the grid is
    */
   readonly options: IViewOptions;
+
+  /**
+   * @description
+   * The units the rulers count in, as the settings have them
+   */
+  readonly rulerUnit: TRulerUnit;
 
   /**
    * @description
