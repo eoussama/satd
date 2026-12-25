@@ -350,6 +350,111 @@ export interface IMeasurement {
 
 /**
  * @description
+ * What the renderer answers while its context is lost and once the context is back, in the order it was asked
+ */
+export interface ILossOutcome {
+
+  /**
+   * @description
+   * The code of the error each thing it was asked while the context was lost came back with:
+   * to paint a screen, to read it, to upload a texture, to create a screen and to draw a view
+   */
+  readonly whileLost: ReadonlyArray<string>;
+
+  /**
+   * @description
+   * The code of the error painting came back with once the browser had brought the context back,
+   * before the renderer was restored
+   */
+  readonly beforeRestore: string;
+
+  /**
+   * @description
+   * What restoring the renderer came back with: nothing, or what went wrong
+   */
+  readonly restored: string;
+
+  /**
+   * @description
+   * How many commands of the scene were skipped when it was painted right after the renderer was restored,
+   * before any texture was uploaded again
+   */
+  readonly skippedWithoutTextures: number;
+
+  /**
+   * @description
+   * How many pixels of the screen held anything right after the renderer was restored, before it was painted again
+   */
+  readonly keptPixels: number;
+
+  /**
+   * @description
+   * How the screen compares with what it held before the context was lost, once its textures were uploaded again
+   * and it was painted again
+   */
+  readonly afterwards: IComparison;
+
+  /**
+   * @description
+   * How the canvas compares with what it showed before the context was lost, once the view was drawn again
+   */
+  readonly shownAfterwards: IComparison;
+}
+
+/**
+ * @description
+ * What the renderer answers at the limits of its context, and once it is disposed of
+ */
+export interface ILimitOutcome {
+
+  /**
+   * @description
+   * The longest side of a texture the context holds
+   */
+  readonly textureSize: number;
+
+  /**
+   * @description
+   * The widest screen the context draws to
+   */
+  readonly screenWidth: number;
+
+  /**
+   * @description
+   * The code of the error uploading a texture one texel wider than the context holds came back with
+   */
+  readonly wideTexture: string;
+
+  /**
+   * @description
+   * The code of the error creating a screen one pixel wider than the context draws to came back with
+   */
+  readonly wideScreen: string;
+
+  /**
+   * @description
+   * What creating, painting and reading a screen as wide as the context draws to came back with:
+   * nothing, or what went wrong
+   */
+  readonly widestScreen: string;
+
+  /**
+   * @description
+   * The width of the drawing buffer the browser gave a canvas that was asked to be wider than the context draws to,
+   * and what drawing a view on it came back with: nothing, or what went wrong
+   */
+  readonly wideCanvas: readonly [number, string];
+
+  /**
+   * @description
+   * The code of the error each thing the renderer was asked once it was disposed of came back with:
+   * to paint a screen, to upload a texture, to create a screen, to draw a view and to be restored
+   */
+  readonly onceDisposed: ReadonlyArray<string>;
+}
+
+/**
+ * @description
  * What the page of the harness offers the tests that drive it
  */
 export interface IHarness {
@@ -380,6 +485,22 @@ export interface IHarness {
    * @returns How long each part takes
    */
   readonly measure: (commands: number) => IMeasurement;
+
+  /**
+   * @description
+   * Take the context of the renderer away and bring it back, and see what the renderer answers on the way
+   *
+   * @returns What it answered, and how what it draws afterwards compares with what it drew before
+   */
+  readonly lose: () => Promise<ILossOutcome>;
+
+  /**
+   * @description
+   * Ask the renderer for more than its context can do, then dispose of it. Nothing can be drawn on the page after that.
+   *
+   * @returns What it answered
+   */
+  readonly exhaust: () => ILimitOutcome;
 }
 
 declare global {
