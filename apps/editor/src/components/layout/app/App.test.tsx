@@ -45,10 +45,11 @@ describe("the app", () => {
   it("should put the layers panel before the stage and the properties panel after it", () => {
     render(<App />);
 
-    const stage = screen.getByRole("main");
+    // The stage stands with what it has to say over it, between the two panels.
+    const stage = screen.getByRole("main").parentElement;
 
-    expect(stage.previousElementSibling).toBe(screen.getByRole("complementary", { name: "Layers" }));
-    expect(stage.nextElementSibling).toBe(screen.getByRole("complementary", { name: "Properties" }));
+    expect(stage?.previousElementSibling).toBe(screen.getByRole("complementary", { name: "Layers" }));
+    expect(stage?.nextElementSibling).toBe(screen.getByRole("complementary", { name: "Properties" }));
   });
 
   it("should show the game's screen on the stage", () => {
@@ -63,7 +64,7 @@ describe("the app", () => {
     fireEvent.click(screen.getByRole("banner").querySelector("[aria-label='Toggle layers panel']")!);
 
     expect(screen.queryByRole("complementary", { name: "Layers" })).toBeNull();
-    expect(screen.getByRole("main").previousElementSibling).toBeNull();
+    expect(screen.getByRole("main").parentElement?.previousElementSibling).toBeNull();
 
     fireEvent.click(screen.getByRole("banner").querySelector("[aria-label='Toggle layers panel']")!);
     fireEvent.click(screen.getByRole("complementary", { name: "Properties" }).querySelector("[aria-label='Toggle properties panel']")!);

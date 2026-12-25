@@ -1,0 +1,61 @@
+import type { JSX } from "react";
+
+import { X } from "lucide-react";
+import { useSyncExternalStore } from "react";
+import { EOutlineReason } from "../../../core/enums/outline-reason.enum.ts";
+import { ESettingsSection } from "../../../core/enums/settings-section.enum.ts";
+import { readOutlineReason } from "../../../core/view/mode.helper.ts";
+import { useDialogStore } from "../../../state/dialog.state.ts";
+import { useNoticeStore } from "../../../state/notice.state.ts";
+import { subscribeToStores } from "../../../state/stores.helper.ts";
+import { Button } from "../../ui/button.tsx";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
+
+
+
+/**
+ * @description
+ * What the stage says of each reason it is in outline that the user did not choose
+ */
+const TEXTS = {
+  [EOutlineReason.NO_GAME]: "This is the outline view. SATD ships nothing of the game's: give it your game folder, and it draws TextDraws the way the game does.",
+  [EOutlineReason.NO_WEBGL]: "This is the outline view. This browser gives no WebGL2, which the game view is painted with.",
+} as const;
+
+/**
+ * @description
+ * What the stage says, once, when it shows the document in outline and the user did not choose that:
+ * why, and for want of the game's files the way to hand them over. It lies over the bottom of the stage.
+ * Sent away, it does not come back, on this visit or the next: the status bar goes on saying which view shows.
+ * It says nothing when the user chose the outline view, and nothing in the game view.
+ *
+ * @returns The rendered notice, or nothing when there is nothing to say or it was said
+ */
+function StageNotice(): JSX.Element | null {
+  const reason = useSyncExternalStore(subscribeToStores, readOutlineReason);
+  const dismissed = useNoticeStore(state => state.dismissed);
+
+  if (reason === null || reason === EOutlineReason.CHOSEN || dismissed.has(reason)) {
+    return null;
+  }
+
+  return (
+    <div data-slot="stage-notice" role="note" aria-label="Outline view" className="absolute bottom-3 left-1/2 z-10 flex w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-2 rounded-md border border-input bg-popover py-1.5 pr-1.5 pl-3 text-xs shadow-md">
+      <p className="max-w-104 text-pretty">{TEXTS[reason]}</p>
+
+      {reason === EOutlineReason.NO_GAME && (
+        <Button size="sm" onClick={() => useDialogStore.getState().openSettings(ESettingsSection.GAME)}>Game files</Button>
+      )}
+
+      <Tooltip>
+        <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Dismiss" onClick={() => useNoticeStore.getState().dismiss(reason)} />}>
+          <X className="size-3.5" />
+        </TooltipTrigger>
+
+        <TooltipContent side="top">Dismiss</TooltipContent>
+      </Tooltip>
+    </div>
+  );
+}
+
+export default StageNotice;

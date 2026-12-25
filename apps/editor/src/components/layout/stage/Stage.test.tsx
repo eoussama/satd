@@ -2,36 +2,46 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { useViewStore } from "../../../state/view.state.ts";
+import { TooltipProvider } from "../../ui/tooltip.tsx";
 import Stage from "./Stage.tsx";
 
 
 
 describe("the stage", () => {
   it("should be the main part of the editor", () => {
-    render(<Stage />);
+    render(<TooltipProvider><Stage /></TooltipProvider>);
 
     expect(screen.getByRole("main")).toBeDefined();
   });
 
-  it("should hold the game's screen on a canvas, under the canvas of the overlay", () => {
-    render(<Stage />);
+  it("should hold the game's screen on a canvas, under the canvas of the game view and the canvas of the overlay", () => {
+    render(<TooltipProvider><Stage /></TooltipProvider>);
 
     const game = screen.getByRole("img", { name: "Game screen" });
 
     expect(game.tagName).toBe("CANVAS");
     expect(screen.getByRole("main").firstElementChild).toBe(game);
-    expect(screen.getByRole("main").querySelectorAll("canvas")).toHaveLength(2);
+    expect(Array.from(screen.getByRole("main").querySelectorAll("canvas"), canvas => canvas.dataset.layer)).toEqual(["content", "game", "overlay"]);
+  });
+
+  it("should say once, beside the canvases and not on them, that it shows the document in outline", () => {
+    render(<TooltipProvider><Stage /></TooltipProvider>);
+
+    const notice = screen.getByRole("note", { name: "Outline view" });
+
+    expect(screen.getByRole("main").contains(notice)).toBe(false);
+    expect(screen.getByRole("main").parentElement?.contains(notice)).toBe(true);
   });
 
   it("should keep what it shows within itself, and every gesture of a finger for itself", () => {
-    render(<Stage />);
+    render(<TooltipProvider><Stage /></TooltipProvider>);
 
     expect(screen.getByRole("main").className).toContain("overflow-hidden");
     expect(screen.getByRole("main").className).toContain("touch-none");
   });
 
   it("should be panned by the wheel", () => {
-    render(<Stage />);
+    render(<TooltipProvider><Stage /></TooltipProvider>);
 
     screen.getByRole("main").dispatchEvent(new WheelEvent("wheel", { deltaY: 60, bubbles: true, cancelable: true }));
 
@@ -39,7 +49,7 @@ describe("the stage", () => {
   });
 
   it("should not render again when the view changes, which is drawn without it", () => {
-    render(<Stage />);
+    render(<TooltipProvider><Stage /></TooltipProvider>);
 
     const main = screen.getByRole("main");
     const game = screen.getByRole("img", { name: "Game screen" });
