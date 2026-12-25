@@ -529,10 +529,14 @@ The text of a TextDraw is a sequence of bytes, and the game's fonts give each by
 | 128 to 150 | À Á Â Ä Æ Ç È É Ê Ë Ì Í Î Ï Ò Ó Ô Ö Ù Ú Û Ü ß             |
 | 151 to 172 | à á â ä æ ç è é ê ë ì í î ï ò ó ô ö ù ú û ü               |
 | 173 to 175 | Ñ ñ ¿                                                     |
-| 94         | ¡, in the place of `^`                                    |
-| 64         | In the place of `@`: ¡ in font 0, a solid block in font 1 |
+| 94         | ¡, in the place of `^`, in every font                     |
+| 64         | ¡ also, in the place of `@`, in the look of fonts 2 and 3 |
 
-So to show `ñ` a script must contain byte 174, which in the Windows character set cp1252 is the sign `®`. Scripts either contain such stand-ins or pass their texts through a conversion table; the TypeScript runtime Infernus ships one, and it agrees with the table above for every letter it covers. Not every font has every glyph: in the stock atlas the cell for ¿ is empty in font 0, and byte 64 is ¡ in font 0 only, which is the byte Infernus writes for it. For the accented letters the table is the game's own conversion table, and the atlas agrees with it wherever it was looked at. The comments in `fonts.dat` do not: read as cp1252 they name Ã and ã at bytes 131 and 154, where the game's table and the atlas have Ä and ä. Which glyphs each font has is the renderer's subject; the exporter needs the mapping from the characters the user typed to these bytes, and the importer needs its inverse.
+So to show `ñ` a script must contain byte 174, which in the Windows character set cp1252 is the sign `®`. Scripts either contain such stand-ins or pass their texts through a conversion table; the TypeScript runtime Infernus ships one, and it agrees with the table above for every letter it covers. It writes ¡ as byte 64, which draws the mark in every font, but as fonts 2 and 3 have it: in font 1 that is the heavy mark of font 3, which reads as a solid block among its letters. Not every font has every glyph: in the stock atlas the cell for ¿ is empty in font 0. For the accented letters the table is the game's own conversion table, and the atlas agrees with it wherever it was looked at. The comments in `fonts.dat` do not: read as cp1252 they name Ã and ã at bytes 131 and 154, where the game's table and the atlas have Ä and ä.
+
+The game's table has three more entries, and there the atlas does not agree with it. It sends ¡ to byte 176, ´ to byte 177 and º to byte 95. In the stock fonts byte 176 draws a digit, byte 177 a digit, a grave accent or nothing, depending on the font, and byte 95 is the underscore, a blank. So ¡ is written as byte 94, which draws it in every font in that font's own look, and ´ and º have no byte: such a character is left out of the exported text, and reported.
+
+Which glyphs each font has is the renderer's subject, and [Text](rendering/text.md#the-character-set) has the whole set, cell by cell. The exporter needs the mapping from the characters the user typed to these bytes, and the importer needs its inverse. Both take it from `@satd/fonts`, where the layout takes it too, so that the bytes that are written are the bytes that are drawn.
 
 How a byte gets from the source file into the compiled script depends on the file's encoding, and the compiler decides the encoding by itself. It reads the whole file first; if every byte sequence in it is valid UTF-8, it treats the file as UTF-8 and turns each character of a string into its Unicode number. Otherwise it takes each byte as it is. The server then keeps the low 8 bits of each cell of the string.
 
@@ -870,9 +874,9 @@ The servers and their scripting interface:
 The client and the game:
 
 - [ts03-coder/samp-re](https://github.com/ts03-coder/samp-re/tree/4035427d3ee9135ed158388d721ca60fc23ce328) at `4035427`, a rebuild of the 0.3.7 client: `samp-re/src/game/CTextDraw.cpp` (text checks, sprite names), `samp-re/src/game/util/ScriptAndTasks.cpp` (200 texture slots), `samp-re/src/net/rpc/ScriptRPCObjects.cpp` (what the two text messages do with a long text), `samp-re/src/gui/CObjectSelection.cpp` (the click sent when selection is canceled).
-- [Almamu/gtasa-windows-matching](https://github.com/Almamu/gtasa-windows-matching/tree/ea41f44e753c5fc22fce41bf5ec6ef0f038582de) at `ea41f44`, a byte-matching decompilation of the game: `src/Game/Renderer/font.cpp` (the accent table, the rule for empty text and `*`).
+- [Almamu/gtasa-windows-matching](https://github.com/Almamu/gtasa-windows-matching/tree/ea41f44e753c5fc22fce41bf5ec6ef0f038582de) at `ea41f44`, a byte-matching decompilation of the game: `src/Game/Renderer/font.cpp` (the accent table and its three other entries, the rule for empty text and `*`).
 - [dockfries/infernus](https://github.com/dockfries/infernus/tree/a539f39399f312ac16d344da2cb8a871d9324f1e) at `a539f39`: `packages/core/src/utils/i18n.ts` (a second table of the game's bytes).
-- The stock `models/fonts.txd` of the game (SHA-256 starting `5ca77cdd`), looked at cell by cell for the glyphs at bytes 64, 94 and 173 to 175.
+- The stock `models/fonts.txd` of the game (SHA-256 starting `5ca77cdd`), looked at cell by cell for the glyphs at bytes 64, 94, 173 to 175, 176 and 177.
 
 The editors:
 
