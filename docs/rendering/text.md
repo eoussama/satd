@@ -326,9 +326,9 @@ The block from `[FONT_ID]` on comes twice, once for each table. A line that star
 | 0     | 0 and 2 | `font2` | 27          | 10                | 12, 13, 13, 28, 28, 28, 28, 8 |
 | 1     | 1 and 3 | `font1` | 20          | 10                | 15, 9, 17, 27, 20, 34, 23, 12 |
 
-This reference does not repeat the 416 widths. They are constants in the code: the package that ports this part keeps them in its `consts` folder and exports them, like any other constant in the workspace.
+This reference does not repeat the 416 widths, and the code does not hold them either. They are Rockstar's, and the project ships nothing of Rockstar's, the width tables of `fonts.dat` included: that is the policy of [The game files the editor reads](../assets.md#policy). The widths come from the user's own `data/fonts.dat`, which `@satd/fonts` reads with `parseFontData`. The same reference has the format as the game reads it, under [data/fonts.dat](../assets.md#datafontsdat).
 
-They are kept the way the game keeps them in memory, one record of 210 bytes per table:
+The game keeps each table in memory as one record of 210 bytes:
 
 | Bytes    | Holds                        |
 | -------- | ---------------------------- |
@@ -336,10 +336,20 @@ They are kept the way the game keeps them in memory, one record of 210 bytes per
 | 208      | The width of slot 208        |
 | 209      | The fixed width              |
 
-The two records one after the other are 420 bytes. They are checked by hash in two steps.
+The two records lie one after the other, 420 bytes in all.
 
-1. The package's tests hash those 420 bytes and compare the result with the value below. A mistyped width fails the test.
-2. The value below was computed by parsing a stock `fonts.dat`, the one whose own hash is in [Sources](sources.md). Anyone with the game can parse their file and get the same 420 bytes.
+### Telling the stock tables
+
+The package tells the stock tables without holding them, by a fingerprint of each: what its 208 widths add up to, and a hash of its record, byte after byte. The hash is FNV-1a in 32 bits. `isStockFontData` takes the fingerprints of the two tables it is given and compares them with these, which the package keeps as `STOCK_FONT_FINGERPRINTS`:
+
+| Table | Sum of the 208 widths | FNV-1a of the record |
+| ----- | --------------------- | -------------------- |
+| 0     | 4479                  | `0x7D9C6F6F`         |
+| 1     | 3906                  | `0xCC16BC99`         |
+
+A fingerprint tells a table that was changed, by hand or by a tool, from the stock one. It is no proof against a table made on purpose to have the fingerprint of another. The tests of the package have no stock widths, so they cannot work the two hashes out. They hold them to the numbers above, and test the fingerprint itself on tables they make up.
+
+Anyone with the game can check their own file more strictly. Parsed, laid out as the two records and hashed, a stock `fonts.dat` gives the values below. They were computed from the file whose own hash is in [Sources](sources.md), and so were the fingerprints.
 
 | What                    | SHA-256                                                            |
 | ----------------------- | ------------------------------------------------------------------ |
@@ -347,7 +357,13 @@ The two records one after the other are 420 bytes. They are checked by hash in t
 | Record of table 1       | `f38fcb2d6441217931f41c0d80ccd6926c4edf92ea44343f7633f58e29ecdbfc` |
 | Both records, 420 bytes | `81be5057d6055217af34f96a624874daea0214d18acef2132fa3874134904caf` |
 
-As a quick check, the 208 widths of table 0 add up to 4479 and those of table 1 to 3906.
+Font data that is not the stock one is not refused. Text laid out with it is laid out as its owner's game does, and not as other players' games do. See [Differences and targets](targets.md).
+
+### Before the file is given
+
+Until the user has given their `fonts.dat`, text is laid out with a stand-in, `APPROXIMATE_FONT_DATA`. It gives every glyph of every font one width, 16, which is half a cell, with proportional on or off. The 16 is a round number chosen for this project. It is not a measure of the game's tables.
+
+The game gives the same text other widths and breaks its lines elsewhere. Whatever is shown with the stand-in has to be marked as approximate.
 
 Do not take the tables from another tool without checking them. One editor has the two fixed widths swapped, and modified copies of `fonts.dat` circulate, one of them with the same table for both fonts.
 
@@ -395,7 +411,7 @@ About 31.5 by 37.8 texels are spread over 46.08 by 27 pixels. The glyph is stret
 | Empty strings and a leading asterisk                        | source       | `gta-m` `font.cpp` (`PrintString`); `samp-r3` `CTextDraw.cpp`. Not seen in game                                                                                       |
 | An underscore shows as a blank                              | source, game | `gta-m` `font.cpp`; `libsamp` trace of the original client                                                                                                            |
 | Layout of `fonts.dat` and of the record in memory           | source, file | `gta-m` `font.cpp` (`LoadFontValues`), `font.h`; `stock` `data/fonts.dat`                                                                                             |
-| The widths and their hashes                                 | file         | `stock` `data/fonts.dat`, parsed for this reference                                                                                                                   |
+| The sums, fingerprints and hashes of the stock tables       | file         | `stock` `data/fonts.dat`, parsed for this reference                                                                                                                   |
 | Another editor has the fixed widths swapped                 | source       | `leonardo541` `assets/js/ui/drawableui/fontui.js`                                                                                                                     |
 
 The keys in the last column are listed in [Sources](sources.md).
