@@ -228,7 +228,11 @@ Texture dictionary
   Extension
 ```
 
-The device id is 2 in every stock file examined. A parser must walk the chunks by their sizes and skip any type it does not know, not assume this exact sequence: an extension may have content, and a file made by a tool may hold chunks the game's files do not.
+The device id is 2 in every stock file examined. Nothing in the game asks for that: it reads the field and does nothing with it, so a dictionary with another number there loads all the same.
+
+The game reads as many texture natives as the count says, one after the other, and nothing after them. When it cannot read one of them it gives up the whole dictionary, and no texture of the file is to be had. So a parser reads a file whole or refuses it whole.
+
+A parser must walk the chunks by their sizes and skip any type it does not know, not assume this exact sequence: an extension may have content, and a file made by a tool may hold chunks the game's files do not.
 
 ### The texture header
 
