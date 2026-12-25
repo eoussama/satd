@@ -154,6 +154,15 @@ describe("what is scaled together", () => {
       }
     });
 
+    it("should have a word that was a hair too wide for the end of a line stay out of it", () => {
+      const before = text({ text: "One two three four five", textSize: { x: 277.995, y: 1280 } });
+      const after = scale(before, { ...GROUP, width: 1150 });
+
+      expect(lines(before)).toEqual([8, 11, 4]);
+      expect(lines(after)).toEqual(lines(before));
+      expect(after.letterSize.x).toBeCloseTo(0.46, 2);
+    });
+
     it("should have the right side of the box of a text aligned to the right where the scale takes it, and start where the screen does", () => {
       const box = text({ alignment: EAlignment.RIGHT, useBox: true, position: { x: 300, y: 120 } });
       const to = { ...GROUP, width: 800 };

@@ -37,7 +37,7 @@ import { toHeld } from "./resize.helper.ts";
  *   where letters reach the furthest, so that the frame is where the pointer has it.
  *   A box cannot come out thinner than those pixels around a letter, and stops there.
  * - Lines break where they did. The room in a box grows a little more than its letters, or shrinks a little more, for those 4 pixels:
- *   where a line would break elsewhere for it, the letters go with the room, and a hair is taken off them where rounding alone does it.
+ *   where a line would break elsewhere for it, the letters go with the room, and are made a hair smaller or larger where rounding alone does it.
  * - The box of a text aligned to the right starts at the left of the screen, wherever its text is. Its right side follows,
  *   and its left one cannot. Its letters never grow by more than its room does, since they would break into more lines.
  * - Letters aligned to the right with no box wrap where they reach the left of the screen. They stop growing there,
@@ -61,9 +61,10 @@ const LETTER_DECIMALS = 4;
 
 /**
  * @description
- * How many of its last decimal the letter size of a text gives up, in turn, for the lines of the text to break where they did
+ * How many of its last decimal the letter size of a text gives up, in turn, for the lines of the text to break where they did.
+ * Below zero it takes them on instead: a word that was a hair too wide for the end of a line may have come to fit there.
  */
-const HAIRS: ReadonlyArray<number> = [0, 1, 2, 3, 5, 8, 13, 21];
+const HAIRS: ReadonlyArray<number> = [0, 1, -1, 2, -2, 3, -3, 5, -5, 8, -8, 13, -13, 21, -21];
 
 /**
  * @description
@@ -375,7 +376,8 @@ function hasLines(textdraw: ITextDraw, lines: ReadonlyArray<number>, context: IR
 /**
  * @description
  * Have the lines of a scaled text break where they did. Its letters and its room are each rounded by themselves,
- * and a line that filled the room can come out a hair wider than it: the letters are made a hair smaller then.
+ * so a line that filled the room can come out a hair wider than it, and a word that did not fit can come to: the letters are made
+ * a hair smaller then, or larger.
  *
  * @param textdraw - The text, with its room and its letters scaled
  * @param lines - Where its lines broke
