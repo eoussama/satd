@@ -116,6 +116,14 @@ export const EPawnIssueCode = {
 
   /**
    * @description
+   * A float is given by bits that make no number, or an infinite one. Every whole number from -8388607 to -1 does,
+   * so a script that passes -6 in the place of -6.0 passes no number at all.
+   * No TextDraw can hold that. It is left its default, and the argument is to be written back as it is.
+   */
+  NOT_FINITE: "not-finite",
+
+  /**
+   * @description
    * A float is written with an exponent that builds of the compiler do not raise alike:
    * a negative one, or one above 4. The TextDraw is given the value the number has in arithmetic.
    */

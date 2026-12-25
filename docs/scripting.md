@@ -662,6 +662,11 @@ An argument is computed when its value cannot be worked out from the file. The i
 
 One statement can be partly computed. `TextDrawLetterSize(td, 0.3, scale * 1.2)` has an editable width and a locked height.
 
+A value that is in the file but that a TextDraw has no place for is locked the same way, and written back as it was:
+
+- A font that is none of 0 to 5, and an alignment that is none of 0 to 3.
+- A whole number passed for a float whose bits make no number, or an infinite one. Every whole number from -8388607 to -1 is of that kind, and -8388608 is minus infinity. `TextDrawSetPreviewRot(td, -6, 5, 25, 1.0)`, which stands in a real gamemode, passes no number for the first rotation. The other two are numbers next to zero.
+
 ### What it must keep verbatim
 
 Everything it will have to write again and the user did not change:

@@ -10,7 +10,9 @@ import { EPawnArgument } from "../../src/enums/argument.enum.ts";
 import { EPawnCall } from "../../src/enums/call.enum.ts";
 import { EPawnIssueCode } from "../../src/enums/issue-code.enum.ts";
 import { EPawnProperty } from "../../src/enums/property.enum.ts";
+import { getArgumentValue } from "../../src/helpers/argument.helper.ts";
 import { cellToFloat, floatToCell } from "../../src/helpers/cell.helper.ts";
+import { exportPawn } from "../../src/helpers/export.helper.ts";
 import { importPawn } from "../../src/helpers/import.helper.ts";
 
 
@@ -612,6 +614,61 @@ describe("importPawn", () => {
         [EPawnIssueCode.UNSUPPORTED_FONT, ESeverity.ERROR, "The font is 6, and the game has the fonts 0 to 5. It is kept as written."],
       ]);
       expect(codes("td = TextDrawCreate(1.0, 2.0, \"A\");\nTextDrawFont(td, -1);")).toEqual([EPawnIssueCode.UNSUPPORTED_FONT]);
+    });
+
+    it("should lock a float whose bits make no number or an infinite one, leave the TextDraw its default and tell of it", () => {
+      const source = "td = TextDrawCreate(-1, 0x7F800000, \"A\");\nTextDrawSetPreviewRot(td, -6, 5, 25, 1.0);";
+      const imported = first(source);
+
+      expect(imported.textdraw.position).toEqual(DEFAULT_TEXTDRAW.position);
+      expect(imported.textdraw.preview.rotation).toEqual({ x: 0, y: cellToFloat(5), z: cellToFloat(25) });
+      expect(imported.verbatim).toEqual({ [EPawnArgument.X]: "-1", [EPawnArgument.Y]: "0x7F800000", [EPawnArgument.PREVIEW_ROTATION_X]: "-6" });
+      expect(imported.create.arguments.map(argument => argument.isLocked)).toEqual([true, true, false]);
+      expect(importPawn(source).issues.filter(issue => issue.code !== EPawnIssueCode.TAG_MISMATCH)).toEqual([
+        {
+          code: EPawnIssueCode.NOT_FINITE,
+          severity: ESeverity.ERROR,
+          textdrawId: "textdraw-1",
+          range: { start: 20, end: 22 },
+          message: "The value of position.x is given as -1, whose bits make no number where a float is taken. No TextDraw holds that, so it is kept as written.",
+        },
+        {
+          code: EPawnIssueCode.NOT_FINITE,
+          severity: ESeverity.ERROR,
+          textdrawId: "textdraw-1",
+          range: { start: 24, end: 34 },
+          message: "The value of position.y is given as 0x7F800000, whose bits make an infinite number where a float is taken. No TextDraw holds that, so it is kept as written.",
+        },
+        {
+          code: EPawnIssueCode.NOT_FINITE,
+          severity: ESeverity.ERROR,
+          textdrawId: "textdraw-1",
+          range: { start: 68, end: 70 },
+          message: "The value of preview.rotation.x is given as -6, whose bits make no number where a float is taken. No TextDraw holds that, so it is kept as written.",
+        },
+      ]);
+    });
+
+    it("should tell once of such a float, also when a tag calls it one, and nothing of one another setter takes the place of", () => {
+      expect(pointed("td = TextDrawCreate(Float:-1, 2.0, \"A\");")).toEqual([[EPawnIssueCode.NOT_FINITE, "Float:-1"]]);
+      expect(codes("td = TextDrawCreate(1.0, 2.0, \"A\");\nTextDrawLetterSize(td, -1, -1);\nTextDrawLetterSize(td, 0.3, 1.2);")).toEqual([]);
+    });
+
+    it("should give every TextDraw floats a document can hold, whatever whole numbers a script passes for them", () => {
+      for (const cell of ["-1", "-8388608", "-8388607", "0x7F7FFFFF", "0x7F800000", "0x7FFFFFFF", "0x80000000", "0xFFFFFFFF", "2139095040", "cellmin", "cellmax"]) {
+        const textdraw = read(`td = TextDrawCreate(${cell}, ${cell}, "A");\nTextDrawLetterSize(td, ${cell}, ${cell});\nTextDrawTextSize(td, ${cell}, ${cell});\nTextDrawSetPreviewRot(td, ${cell}, ${cell}, ${cell}, ${cell});`);
+        const numbers = Object.values(EPawnArgument).map(argument => getArgumentValue(textdraw, argument)).filter(value => typeof value === "number");
+
+        expect(numbers.filter(value => !Number.isFinite(value)), cell).toEqual([]);
+      }
+    });
+
+    it("should write such a float back as it was, with the rest of its setter", () => {
+      const { textdraw, explicit, verbatim } = first("td = TextDrawCreate(1.0, 2.0, \"A\");\nTextDrawSetPreviewRot(td, -6, 0.0, 25.0, 1.0);");
+      const { code, issues } = exportPawn([textdraw], { explicit: { [textdraw.id]: explicit }, verbatim: { [textdraw.id]: verbatim } });
+
+      expect(code).toContain("TextDrawSetPreviewRot(td, -6, 0.0, 25.0, 1.0);");
+      expect(issues).toEqual([]);
     });
 
     it("should name a TextDraw after its handle, as a valid symbol of its own", () => {

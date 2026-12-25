@@ -330,6 +330,12 @@ function readArgument(code: ICode, parameter: IPawnParameter, tokens: ReadonlyAr
 
   const [value, isMismatched] = toNumber(result, parameter);
 
+  if (!Number.isFinite(value)) {
+    tell(EPawnIssueCode.NOT_FINITE, `The value of ${argument} is given as ${source}, whose bits make ${Number.isNaN(value) ? "no number" : "an infinite number"} where a float is taken. No TextDraw holds that, so it is kept as written.`);
+
+    return give(null, true);
+  }
+
   if (isMismatched) {
     tell(EPawnIssueCode.TAG_MISMATCH, `The value of ${argument} is ${type === EPawnType.FLOAT ? "a whole number where a float is taken" : "a float where a whole number is taken"}: ${source}. The compiler passes its bits unchanged, which make ${value}.`);
   }

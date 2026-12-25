@@ -31,6 +31,7 @@ const SEVERITIES: Record<TPawnIssueCode, TSeverity> = {
   [EPawnIssueCode.UNSUPPORTED_ALIGNMENT]: ESeverity.ERROR,
   [EPawnIssueCode.UNSUPPORTED_FONT]: ESeverity.ERROR,
   [EPawnIssueCode.TAG_MISMATCH]: ESeverity.WARNING,
+  [EPawnIssueCode.NOT_FINITE]: ESeverity.ERROR,
   [EPawnIssueCode.UNRELIABLE_EXPONENT]: ESeverity.WARNING,
   [EPawnIssueCode.MISSING_ARGUMENT]: ESeverity.ERROR,
   [EPawnIssueCode.UNEXPECTED_ARGUMENT]: ESeverity.WARNING,

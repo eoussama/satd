@@ -37,6 +37,7 @@ describe("createPawnIssue", () => {
       EPawnIssueCode.ESCAPE_CHARACTER_CHANGED,
       EPawnIssueCode.UNSUPPORTED_ALIGNMENT,
       EPawnIssueCode.UNSUPPORTED_FONT,
+      EPawnIssueCode.NOT_FINITE,
       EPawnIssueCode.MISSING_ARGUMENT,
     ]);
   });
