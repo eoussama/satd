@@ -7,9 +7,8 @@ import type { TColor } from "@satd/model";
 import type { ISheetFault, ISheetListeners, ISheetReading, ISheetView } from "../types/sheet.type.ts";
 
 import { foldedRanges, unfoldEffect } from "@codemirror/language";
-import { Annotation, EditorSelection, EditorState } from "@codemirror/state";
+import { Annotation, EditorSelection, EditorState, Transaction } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { getIndentUnit } from "@satd/dsl";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useSheetStore } from "../../state/sheet.state.ts";
 import { subscribeToSettledDocument } from "../../state/stores.helper.ts";
@@ -22,6 +21,7 @@ import { findChanges } from "./diff.helper.ts";
 import { readingField, setFaults, setPicked, setReading } from "./field-state.helper.ts";
 import { createSheetField } from "./field.helper.ts";
 import { findRuleAt } from "./hint.helper.ts";
+import { readIndentUnit } from "./indent.helper.ts";
 import { readKnowledge } from "./knowledge.helper.ts";
 import { pickFromSheet, settleSheet, typeSheet } from "./sync.helper.ts";
 
@@ -44,6 +44,19 @@ const painted = Annotation.define<string>();
  * The changes to the browser's own history of typing, which the field has none of, by the command that does the same for the document
  */
 const HISTORY_COMMANDS: Readonly<Record<string, typeof ECommand.UNDO | typeof ECommand.REDO>> = { historyUndo: ECommand.UNDO, historyRedo: ECommand.REDO };
+
+/**
+ * @description
+ * What a change that is part of typing is marked with: letters, a new line, what is taken from the list, and what is taken back.
+ * Such changes are one step of the history while they follow each other. What is pasted, moved or cut is a step of its own.
+ */
+const TYPED = /^(?:input(?:\.type.*|\.complete)?|delete\.(?:backward|forward))$/;
+
+/**
+ * @description
+ * How far from the bottom of the field the line that is typed is kept as the field gets lower, in CSS pixels
+ */
+const KEPT_MARGIN = 24;
 
 /**
  * @description
@@ -83,6 +96,7 @@ export function attachSheet(parent: HTMLElement, listeners: ISheetListeners): IS
   let spot: TNullable<ISheetRange> = null;
   let telling: TNullable<ReturnType<typeof setTimeout>> = null;
   let revealing: TNullable<number> = null;
+  let lowest = 0;
 
   /**
    * @description
@@ -118,6 +132,28 @@ export function attachSheet(parent: HTMLElement, listeners: ISheetListeners): IS
 
   /**
    * @description
+   * Keep the line that is typed in view as the field gets lower: a problem in it opens the list under it, over the line itself
+   */
+  const keepInView = (): void => {
+    view.requestMeasure({
+      key: "keep-in-view",
+      read: () => {
+        const { bottom } = view.scrollDOM.getBoundingClientRect();
+        const caret = view.coordsAtPos(view.state.selection.main.head);
+        const isCovered = caret !== null && caret.bottom > bottom && caret.bottom <= lowest;
+
+        lowest = bottom;
+
+        return isCovered ? caret.bottom - bottom + KEPT_MARGIN : 0;
+      },
+      write: (distance) => {
+        view.scrollDOM.scrollTop += distance;
+      },
+    });
+  };
+
+  /**
+   * @description
    * Take what was typed in the field, or that the caret went elsewhere in it
    *
    * @param update - What became of the field
@@ -125,6 +161,10 @@ export function attachSheet(parent: HTMLElement, listeners: ISheetListeners): IS
   const onUpdate = (update: ViewUpdate): void => {
     const isElsewhere = update.transactions.some(transaction => transaction.annotation(elsewhere) === true);
     const { from, to } = update.state.selection.main;
+
+    if (update.geometryChanged && view.hasFocus) {
+      keepInView();
+    }
 
     if (update.docChanged && spot !== null) {
       spot = { start: update.changes.mapPos(spot.start, 1), end: update.changes.mapPos(spot.end, -1) };
@@ -151,7 +191,7 @@ export function attachSheet(parent: HTMLElement, listeners: ISheetListeners): IS
     shown = source;
     act(() => typeSheet(source, { start, end, text: source.slice(start, last) }, {
       key: changed.map(transaction => transaction.annotation(painted)).find(key => key !== undefined) ?? null,
-      joins: changed.every(transaction => ["input.type", "delete.backward", "delete.forward"].some(event => transaction.isUserEvent(event))),
+      joins: changed.every(transaction => TYPED.test(transaction.annotation(Transaction.userEvent) ?? "")),
       from,
       to,
     }));
@@ -168,7 +208,7 @@ export function attachSheet(parent: HTMLElement, listeners: ISheetListeners): IS
     doc: source,
     extensions: [
       createSheetField({
-        unit: getIndentUnit(source),
+        unit: readIndentUnit(source),
         readKnowledge,
         readLast: () => readShown()[1] ?? useSheetStore.getState().said?.reading ?? null,
         onPick: (_, { color, start, end }, element) => {
@@ -186,7 +226,7 @@ export function attachSheet(parent: HTMLElement, listeners: ISheetListeners): IS
           });
         },
       }),
-      createCodeField({ label: "Text of the document", isSettled: true }),
+      createCodeField({ label: "Text of the document", description: "Tab indents a line. Escape and then Tab leaves the text.", isSettled: true }),
       EditorView.updateListener.of(onUpdate),
       EditorView.domEventHandlers({
         beforeinput: (event) => {

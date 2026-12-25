@@ -169,6 +169,12 @@ export interface ICodeFieldOptions {
 
   /**
    * @description
+   * What there is to know of the field for whoever does not see it, which is nothing unless given
+   */
+  readonly description?: string;
+
+  /**
+   * @description
    * What the field says while it holds nothing, which is nothing unless given
    */
   readonly hint?: string;

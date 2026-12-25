@@ -17,7 +17,6 @@ import {
   formatSheetName,
   formatSheetText,
   getIndent,
-  getIndentUnit,
   getSlotIndent,
   insertSheetDeclarations,
   insertSheetRule,
@@ -30,6 +29,7 @@ import {
 } from "@satd/dsl";
 import { isSaid } from "./document.helper.ts";
 import { createFragment } from "./fragment.helper.ts";
+import { readIndentUnit } from "./indent.helper.ts";
 import { followSheet, patchSheet, readSheet, toPart } from "./reading.helper.ts";
 import { isAlike, isSameTextDraw } from "./same.helper.ts";
 
@@ -715,7 +715,7 @@ export function* writeSteps(reading: ISheetReading, before: IDocument, after: ID
     return old !== undefined && !unnamed.has(index) && isSameTextDraw(old, textdraw);
   };
 
-  const work: IWork = { isSettled, reading, textdraws, pairs, staying: findStaying(pairs, new Set(textdraws.flatMap(({ id }, index) => touched.has(id) ? [index] : []))), wanted, unit: getIndentUnit(source), changes: [], detached: [] };
+  const work: IWork = { isSettled, reading, textdraws, pairs, staying: findStaying(pairs, new Set(textdraws.flatMap(({ id }, index) => touched.has(id) ? [index] : []))), wanted, unit: readIndentUnit(source), changes: [], detached: [] };
   const isNamed = reading.title === null || after.name === before.name;
   const isInPlace = textdraws.length === rules.length && work.staying.size === textdraws.length;
 

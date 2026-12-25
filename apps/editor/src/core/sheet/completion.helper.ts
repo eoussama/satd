@@ -4,7 +4,7 @@ import type { TNullable } from "@eoussama/core";
 
 import type { ISheetKnowledge, ISheetReading, ISheetSuggestion } from "../types/sheet.type.ts";
 
-import { autocompletion } from "@codemirror/autocomplete";
+import { autocompletion, pickedCompletion } from "@codemirror/autocomplete";
 import { toCssColor } from "../color/color.helper.ts";
 import { readingField } from "./field-state.helper.ts";
 import { suggest } from "./suggest.helper.ts";
@@ -32,6 +32,7 @@ function toCompletion(suggestion: ISheetSuggestion, index: number): Completion &
       view.dispatch({
         changes: { from, to, insert },
         selection: { anchor: from + insert.length - back },
+        annotations: pickedCompletion.of(completion),
         scrollIntoView: true,
         userEvent: "input.complete",
       });
@@ -94,7 +95,7 @@ export function createCompletion(readKnowledge: () => ISheetKnowledge, readLast:
   return autocompletion({
     override: [createSource(readKnowledge, readLast)],
     icons: false,
-    activateOnCompletion: completion => completion.info !== undefined,
+    activateOnCompletion: ({ info }) => info !== undefined,
     addToOptions: [{ position: 20, render: renderSwatch }],
   });
 }

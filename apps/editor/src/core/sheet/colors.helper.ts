@@ -8,6 +8,7 @@ import type { ISheetColorSpot } from "../types/sheet.type.ts";
 import { Decoration, EditorView, ViewPlugin, WidgetType } from "@codemirror/view";
 import { toCssColor } from "../color/color.helper.ts";
 import { CODE_COLORS } from "../consts/code.const.ts";
+import { ECodeTone } from "../enums/code-tone.enum.ts";
 import { commentsField, pickedField, readingField } from "./field-state.helper.ts";
 import { highlightSheet } from "./highlight.helper.ts";
 import { findFrom } from "./reading.helper.ts";
@@ -98,9 +99,16 @@ const PICKED_LINE = Decoration.line({ class: "cm-picked" });
 
 /**
  * @description
+ * The pieces of the text that a line that goes on under itself can be broken in. A name such as text-size stays whole.
+ */
+const BREAKING: ReadonlySet<string> = new Set([ECodeTone.COMMENT, ECodeTone.STRING]);
+
+/**
+ * @description
  * The look of each kind of piece of the text
  */
-const TONES = Object.fromEntries(Object.entries(CODE_COLORS).map(([tone, name]) => [tone, Decoration.mark({ class: name })])) as Readonly<Record<TCodeTone, Decoration>>;
+const TONES = Object.fromEntries(Object.entries(CODE_COLORS)
+  .map(([tone, name]) => [tone, Decoration.mark({ class: BREAKING.has(tone) ? name : `${name} whitespace-nowrap` })])) as Readonly<Record<TCodeTone, Decoration>>;
 
 /**
  * @description

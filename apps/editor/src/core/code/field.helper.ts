@@ -135,7 +135,7 @@ const KEYS: ReadonlyArray<KeyBinding> = [
  * @returns What to make the field with
  */
 export function createCodeField(options: ICodeFieldOptions): Extension {
-  const { hint, isFirst, isSettled, label } = options;
+  const { description, hint, isFirst, isSettled, label } = options;
 
   return [
     LOOK,
@@ -156,6 +156,7 @@ export function createCodeField(options: ICodeFieldOptions): Extension {
       "spellcheck": "false",
       "autocorrect": "off",
       "autocapitalize": "off",
+      ...description !== undefined && { "aria-description": description },
       ...isFirst && { "data-first-focus": "" },
       ...isSettled && { "data-settled": "" },
     }),
