@@ -67,7 +67,7 @@ The picture of a button that a token draws in a text has the same texture coordi
 
 ## The alpha of the screen
 
-The screen the game draws on has an alpha channel of its own. When the screen mode is one of 32 bits, the engine asks for a back buffer with 8 bits of alpha beside the 8 of each color, and takes one without it only if the graphics card has no other. In a 16-bit mode the back buffer has no alpha.
+The screen the game draws on has an alpha channel of its own. In a screen mode of 32 bits with 8 for each color, which is the usual one, the engine asks for a back buffer with 8 bits of alpha beside them, and takes one without it only if the graphics card has no other. The engine also lists a mode of 32 bits with 10 for each color, which has 2 bits of alpha where a card offers it. In a 16-bit mode the back buffer has no alpha.
 
 Nothing sets a blend of its own for that channel, so Direct3D blends it with the factors it blends the colors with:
 
@@ -133,7 +133,7 @@ The engine sets the flag when it reads a texture from its dictionary, and not al
 | Compressed     | The file: bit 0 of the flags in the texture's header                                                                  |
 | Not compressed | The pixel format the texture is created with. 8888, 4444 and 1555 have alpha. 888, 565, 555 and luminance 8 have none |
 
-So the bit in the header counts for a compressed texture only. A texture stored as 8888 is flagged whatever its header says, and one stored as 888 is not. With a palette, the pixel format is that of the palette's colors, 8888 or 888. A texture whose header names no pixel format is created from its Direct3D format, and flagged by that. The header and its fields are in [The game files the editor reads](../assets.md#the-texture-header).
+So the bit in the header counts for a compressed texture, and for a cube map, which is flagged by it too. For any other it does not: a texture stored as 8888 is flagged whatever its header says, and one stored as 888 is not. In the stock files examined the header and the format agree for every texture that is not compressed, so the two can only come apart in a texture a server hands its players. With a palette, the pixel format is that of the palette's colors, 8888 or 888. A texture whose header names no pixel format is created from its Direct3D format, and flagged by that. The header and its fields are in [The game files the editor reads](../assets.md#the-texture-header).
 
 `LD_SPAC:white`, the usual texture for a flat rectangle, is not flagged: it is compressed, as DXT1, and the bit in its header is off. A half transparent rectangle made from it should come out solid when a TextDraw with a box and a lower id is on the screen and no text was emptied from the buffer between the two. A model preview is drawn from a texture that the client creates with alpha.
 
@@ -242,6 +242,7 @@ The same goes the other way. Text drawn from an outline font, or smoothed by the
 | The text of a sprite with no slot switches it back on too   | derived    | From the row above and `gta-m` `font.cpp` (`SetFontStyle`, `RenderString`). Not seen in game                                    |
 | The driver blends for the state or for a texture's alpha    | source     | `gta-m` `d3d9rendst.c`, in its RenderWare part                                                                                  |
 | Where the flag of a texture comes from when it is read      | source     | `gta-m` `d3d9texdic.c` (`_rwD3D9NativeTextureRead`), `d3d9raster.c` (the table of pixel formats)                                |
+| The header and the format agree in the stock files          | file       | `stock` `models/fonts.txd`, `models/hud.txd`, `models/particle.txd` and `models/txd`, parsed for this reference                 |
 | `LD_SPAC:white` is compressed, with the bit off             | file       | `stock` `models/txd/LD_SPAC.txd`, parsed for this reference                                                                     |
 | A sprite with no alpha is solid after a box                 | derived    | From the rows above on blending and on the flag. Not seen in game                                                               |
 | What the graphics card settles by itself                    | derived    | General knowledge of graphics cards, not read in these sources. Not seen in game                                                |

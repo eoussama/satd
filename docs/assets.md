@@ -401,6 +401,8 @@ Length check before decoding: a level of DXT1 has `blocks * 8` bytes and a level
 
 For each texture: its name, its size, the pixels of level 0 as 8-bit red, green, blue and alpha, and the alpha flag from the header, which says whether the texture is meant to have transparency.
 
+The game does not always go by that flag. It takes it for a compressed texture and for a cube map. Any other texture it flags by the pixel format it is stored in, whatever the header says: 8888, 4444 and 1555 have alpha, and the others have none. What the flag decides when a sprite is drawn is in [Sampling](rendering/sampling.md#blending-of-a-sprite-that-follows-a-box). In the 504 stock textures examined the two agree: the 20 stored as 8888 are flagged in their header, and the 16 stored as 888 are not. A texture a server hands its players can have them apart.
+
 ## models/fonts.txd
 
 What the stock file contains, read from the file itself.
