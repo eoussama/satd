@@ -2,6 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { IColorChannels, IVector3 } from "@satd/model";
 import type { IGeometry, IMatrix } from "@satd/models";
 
+import type { IPreviewIssue } from "./source.type.ts";
 import type { IModelTexture } from "./texture.type.ts";
 
 
@@ -170,4 +171,10 @@ export interface IScene {
    * Whether a triangle that faces away from the camera is dropped
    */
   readonly cullsBackFaces: boolean;
+
+  /**
+   * @description
+   * What kept it from being what the client draws, each with the result it has. None when nothing did.
+   */
+  readonly issues: ReadonlyArray<IPreviewIssue>;
 }

@@ -61,5 +61,5 @@ export function buildPart(geometry: IGeometry, materials: ReadonlyArray<ISceneMa
  * @returns The scene
  */
 export function buildScene(parts: ReadonlyArray<IScenePart>, values: Partial<Omit<IScene, "parts">> = {}): IScene {
-  return { parts, lights: CLIENT_LIGHT, alphaReference: 0, cullsBackFaces: false, ...values };
+  return { parts, lights: CLIENT_LIGHT, alphaReference: 0, cullsBackFaces: false, issues: [], ...values };
 }
