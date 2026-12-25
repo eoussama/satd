@@ -1,3 +1,4 @@
+import type { TNullable } from "@eoussama/core";
 import type { JSX, KeyboardEvent } from "react";
 
 import type { IHsvColor } from "../../../core/types/color.type.ts";
@@ -44,20 +45,24 @@ const KEY_STEPS: Readonly<Record<string, ITrackPoint>> = {
  *
  * A drag over the area or a slider is told as one gesture, so that one undo takes it back.
  * The arrow keys move a track by one step, ten with Shift, and each is told as a color picked in one go, as a click on a color is.
- * The hue and the saturation the user chose are kept through black and through the grays, which have neither.
+ * What the user chose is kept for as long as the color is the one it makes: a color holds less than a track tells,
+ * so a handle read back from the color would not stay under the pointer, and the hue would jump from one end of its
+ * slider to the other, which are the same red. The hue and the saturation are kept through black and the grays too, which have neither.
  *
  * @param props - The color picker props
  * @returns The rendered picker
  */
 function ColorPicker(props: IColorPickerProps): JSX.Element {
   const { color, onStart, onChange, onEnd, onPick } = props;
-  const [kept, setKept] = useState({ hue: 0, saturation: 0 });
+  const [kept, setKept] = useState<TNullable<IHsvColor>>(null);
   const read = toHsv(color);
-  const hsv: IHsvColor = {
-    ...read,
-    hue: read.saturation === 0 ? kept.hue : read.hue,
-    saturation: read.value === 0 ? kept.saturation : read.saturation,
-  };
+  const hsv: IHsvColor = kept !== null && fromHsv(kept) === color
+    ? kept
+    : {
+        ...read,
+        hue: read.saturation === 0 ? kept?.hue ?? 0 : read.hue,
+        saturation: read.value === 0 ? kept?.saturation ?? 0 : read.saturation,
+      };
   const pure = toCssColor(fromHsv({ hue: hsv.hue, saturation: 1, value: 1, alpha: 255 }));
   const solid = toCssColor(withAlpha(color, 255));
 
@@ -69,7 +74,7 @@ function ColorPicker(props: IColorPickerProps): JSX.Element {
    * @param tell - Tells of the color: as a step of a drag, or as a color picked in one go
    */
   const apply = (next: IHsvColor, tell: (color: number) => void): void => {
-    setKept({ hue: next.hue, saturation: next.saturation });
+    setKept(next);
     tell(fromHsv(next));
   };
 

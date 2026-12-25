@@ -130,6 +130,46 @@ describe("the color picker", () => {
 
       expect(hue.getAttribute("aria-valuenow")).toBe("180");
     });
+
+    it("should leave the handle of the hue at the end it is dragged to, though both ends are the same red", () => {
+      const { rerender } = render(<ColorPicker color={0x00FF00FF} onStart={onStart} onChange={onChange} onEnd={onEnd} onPick={onPick} />);
+      const hue = track("Hue");
+
+      hue.getBoundingClientRect = () => new DOMRect(0, 0, 200, 100);
+      fireEvent.pointerDown(hue, { button: 0, pointerId: 1, clientX: 200, clientY: 5 });
+
+      expect(onChange).toHaveBeenCalledExactlyOnceWith(0xFF0000FF);
+
+      rerender(<ColorPicker color={0xFF0000FF} onStart={onStart} onChange={onChange} onEnd={onEnd} onPick={onPick} />);
+
+      expect(hue.getAttribute("aria-valuenow")).toBe("360");
+    });
+
+    it("should leave a handle where it was put, though the color it makes holds less than the track tells", () => {
+      const { rerender } = render(<ColorPicker color={0x101010FF} onStart={onStart} onChange={onChange} onEnd={onEnd} onPick={onPick} />);
+      const area = track("Saturation and brightness");
+
+      area.getBoundingClientRect = () => new DOMRect(0, 0, 200, 100);
+      fireEvent.pointerDown(area, { button: 0, pointerId: 1, clientX: 101, clientY: 97 });
+
+      const [made] = onChange.mock.calls[0] ?? [];
+
+      rerender(<ColorPicker color={made ?? 0} onStart={onStart} onChange={onChange} onEnd={onEnd} onPick={onPick} />);
+
+      expect((area.firstElementChild as HTMLElement).style.left).toBe("50.5%");
+      expect((area.firstElementChild as HTMLElement).style.top).toBe("97%");
+    });
+
+    it("should read the handles from the color again once the color is set elsewhere", () => {
+      const { rerender } = render(<ColorPicker color={0x00FF00FF} onStart={onStart} onChange={onChange} onEnd={onEnd} onPick={onPick} />);
+      const hue = track("Hue");
+
+      hue.getBoundingClientRect = () => new DOMRect(0, 0, 200, 100);
+      fireEvent.pointerDown(hue, { button: 0, pointerId: 1, clientX: 200, clientY: 5 });
+      rerender(<ColorPicker color={0x0000FFFF} onStart={onStart} onChange={onChange} onEnd={onEnd} onPick={onPick} />);
+
+      expect(hue.getAttribute("aria-valuenow")).toBe("240");
+    });
   });
 
   describe("the keyboard", () => {
