@@ -115,7 +115,7 @@ The table at the end of each part names the file behind each rule. This is the s
 | [Model previews](previews.md)                                | `gta-r`, `samp-r3`, `samp-r4`, `samp-r5`, `resamp`, `samp-2008`, `libsamp`, `samp-mobile`, `omp`, `omp-docs`                                   |
 | [Draw order](order.md)                                       | `gta-m`, `gta-r`, `samp-r3`, `samp-r4`, `samp-2008`, `libsamp`, `omp`, `omp-sdk`                                                               |
 | [Sampling](sampling.md)                                      | `gta-m`, `gta-r`, `samp-r3`, `samp-r5`, `stock`                                                                                                |
-| [The click area](selection.md)                               | `samp-r3`, `samp-r4`, `samp-r5`, `omp-docs`                                                                                                    |
+| [The click area](selection.md)                               | `samp-r3`, `samp-r4`, `samp-r5`, `resamp`, `omp-docs`                                                                                          |
 | [Validation and limits](limits.md)                           | `gta-m`, `samp-r3`, `samp-r4`, `samp-r5`, `resamp`, `samp-2008`, `omp`, `omp-sdk`, `omp-stdlib`, `omp-docs`                                    |
 | [Differences and targets](targets.md)                        | `gta-m`, `gta-android`, `samp-r3`, `samp-r4`, `samp-r5`, `resamp`, `samp-2008`, `libsamp`, `samp-mobile`, `omp`, `omp-stdlib`, `sa-map-studio` |
 | [What the documentation and folklore get wrong](folklore.md) | `gta-r`, `omp-docs`, `leonardo541`, `progress2`, `pawn-playground`                                                                             |

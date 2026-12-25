@@ -61,7 +61,8 @@ The client tests every TextDraw from id 0 to id 2303 and keeps the last one that
 
 - Only TextDraws that are selectable and have been drawn at least once are tested.
 - The highest id under the cursor wins the click. A player's own TextDraw wins over a global one.
-- A TextDraw with an empty text is never drawn, so it stores no rectangle and cannot be clicked. One whose text starts with an asterisk draws nothing but still stores its rectangle.
+- A TextDraw that is drawn as text and has an empty text is never drawn, so it stores no rectangle and cannot be clicked. One whose text starts with an asterisk draws nothing but still stores its rectangle.
+- A sprite or a preview that holds a texture slot is not drawn as text, and the client does not look at its text when it draws it. It stores its rectangle also when its text is empty or names no texture.
 
 ## Hover and click
 
@@ -85,21 +86,22 @@ The first one is 60 pixels high, which is 24.9 units, for a `sizeY` of 20.
 
 ## How this is known
 
-| Rule                                                 | Known from | Where                                                                                                |
-| ---------------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------------- |
-| The four rectangles and their truncation             | source     | `samp-r3` `CTextDraw.cpp`; `samp-r5` `closure_textdraw_render_text.cpp`; `samp-r4` section 22        |
-| The order of the sums in the left and right edges    | source     | `samp-r3` `CTextDraw.cpp`; `resamp` `GUI/TextDraw/TextDraw.cpp`                                      |
-| The edge that differs from the plain sum by a pixel  | derived    | Computed from the row above and the rounding of [The canvas](canvas.md). Not seen in game            |
-| Stored on every draw, whatever the box               | source     | `samp-r3` `CTextDraw.cpp`; `samp-r4` section 22                                                      |
-| The hit test and its edges                           | source     | `samp-r3` `CObjectSelection.cpp`, which uses the Windows `PtInRect` test                             |
-| All ids are tested and the last hit wins             | source     | `samp-r3` `CObjectSelection.cpp`; `samp-r4` section 14.4                                             |
-| Only selectable TextDraws that were drawn are tested | source     | `samp-r3` `CObjectSelection.cpp`                                                                     |
-| The hover color replaces the text color              | source     | `samp-r3` `CTextDraw.cpp`; `samp-r5`; `omp-docs` `SelectTextDraw.md` says the box is not highlighted |
-| Every hit TextDraw gets the hover color              | source     | `samp-r3` `CObjectSelection.cpp`. Not seen in game                                                   |
-| Click on button release, Escape reports 65535        | source     | `samp-r3` `CObjectSelection.cpp`; `samp-r4` section 14.4                                             |
-| A zero or negative text size cannot be clicked       | derived    | From the hit test. `omp-docs` says the same of the click callback                                    |
-| The height in units on each screen shape             | derived    | From `cs` being scaled by `sx`                                                                       |
-| The example                                          | derived    | Computed from the rules                                                                              |
+| Rule                                                 | Known from | Where                                                                                                   |
+| ---------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------- |
+| The four rectangles and their truncation             | source     | `samp-r3` `CTextDraw.cpp`; `samp-r5` `closure_textdraw_render_text.cpp`; `samp-r4` section 22           |
+| The order of the sums in the left and right edges    | source     | `samp-r3` `CTextDraw.cpp`; `resamp` `GUI/TextDraw/TextDraw.cpp`                                         |
+| The edge that differs from the plain sum by a pixel  | derived    | Computed from the row above and the rounding of [The canvas](canvas.md). Not seen in game               |
+| Stored on every draw, whatever the box               | source     | `samp-r3` `CTextDraw.cpp`; `samp-r4` section 22                                                         |
+| The hit test and its edges                           | source     | `samp-r3` `CObjectSelection.cpp`, which uses the Windows `PtInRect` test                                |
+| All ids are tested and the last hit wins             | source     | `samp-r3` `CObjectSelection.cpp`; `samp-r4` section 14.4                                                |
+| Only selectable TextDraws that were drawn are tested | source     | `samp-r3` `CObjectSelection.cpp`                                                                        |
+| An empty text stores no rectangle on the text path   | source     | `samp-r3` `CTextDraw.cpp` (`Draw`, `DrawSpriteBox`, `RenderText`); `resamp` `GUI/TextDraw/TextDraw.cpp` |
+| The hover color replaces the text color              | source     | `samp-r3` `CTextDraw.cpp`; `samp-r5`; `omp-docs` `SelectTextDraw.md` says the box is not highlighted    |
+| Every hit TextDraw gets the hover color              | source     | `samp-r3` `CObjectSelection.cpp`. Not seen in game                                                      |
+| Click on button release, Escape reports 65535        | source     | `samp-r3` `CObjectSelection.cpp`; `samp-r4` section 14.4                                                |
+| A zero or negative text size cannot be clicked       | derived    | From the hit test. `omp-docs` says the same of the click callback                                       |
+| The height in units on each screen shape             | derived    | From `cs` being scaled by `sx`                                                                          |
+| The example                                          | derived    | Computed from the rules                                                                                 |
 
 None of this was measured in the game. The hit rectangles can be measured by sweeping the cursor with a hover color set, which is listed in [Still unknown](unknowns.md).
 
