@@ -537,6 +537,33 @@ describe("buildDisplayList", () => {
     });
   });
 
+  describe("for the color a line hands on to the line after it", () => {
+    // Red made lighter once is 255, 37, 43. A line that starts in it and makes it lighter again draws 255, 55, 64.
+    // A line that starts in the gray of the text and makes that lighter draws white.
+    const TWO_LINES = "~r~~h~A~n~B";
+
+    it("should start the second line in the color the first one ended in, while the buffer holds no TextDraw before it", () => {
+      const list = build([make("a", { text: TWO_LINES })]);
+
+      expect(list.commands.map(command => command.color)).toEqual([0xFF252BFF, 0xFF3740FF]);
+    });
+
+    it("should start it in the color of the text once the buffer was emptied on the shadow of a TextDraw drawn before", () => {
+      // The shadow of the fourth TextDraw is the seventh print. The buffer is emptied on it, before its line is written.
+      const list = build([...many(4, "t", { text: TWENTY, shadow: 2 }), make("a", { text: TWO_LINES })]);
+
+      expect(list.flushes).toEqual([{ cause: EFlushCause.FULL, start: 0, end: 140 }, { cause: EFlushCause.END, start: 140, end: 162 }]);
+      expect(list.commands.slice(160).map(command => command.color)).toEqual([0xFF252BFF, 0xFFFFFFFF]);
+    });
+
+    it("should hand the color on again once the buffer was emptied on a line, by a TextDraw of the other sheet", () => {
+      const list = build([...many(4, "t", { text: TWENTY, shadow: 2 }), make("g", { text: "_", font: EFont.GOTHIC }), make("a", { text: TWO_LINES })]);
+
+      expect(list.flushes.map(flush => flush.cause)).toEqual([EFlushCause.FULL, EFlushCause.SHEET, EFlushCause.SHEET, EFlushCause.END]);
+      expect(list.commands.slice(160).map(command => command.color)).toEqual([0xFF252BFF, 0xFF3740FF]);
+    });
+  });
+
   describe("against a plain walk of the game's buffer rule", () => {
     it("should empty the buffer at the same prints, on screens of texts of every length, font, shadow and outline", () => {
       const fonts = [EFont.GOTHIC, EFont.SUBTITLES, EFont.MENU, EFont.PRICEDOWN];
@@ -643,6 +670,21 @@ describe("buildDisplayList", () => {
       const list = build([...many(4, "t", { text: TWENTY }), ...sprites, late, ...many(7, "u", { text: TWENTY })]);
 
       expect(list.flushes).toEqual([{ cause: EFlushCause.SHEET, start: 200, end: 280 }, { cause: EFlushCause.END, start: 280, end: 420 }]);
+    });
+
+    it("should have the text after a TextDraw without a slot find the buffer last emptied on a line", () => {
+      const sprites = many(200, "s", { font: EFont.SPRITE, text: "hud:radardisc" });
+      const late = make("late", { font: EFont.SPRITE, text: "hud:radardisc" });
+      const shadowed = many(4, "t", { text: TWENTY, shadow: 2 });
+      const text = make("a", { text: "~r~~h~A~n~B" });
+      const served = build([...shadowed, ...sprites, text]);
+      const unserved = build([...shadowed, ...sprites, late, text]);
+
+      // The buffer was emptied on the shadow of the fourth TextDraw, so the second line starts in the gray of the text.
+      expect(served.commands.slice(-2).map(command => command.color)).toEqual([0xFF252BFF, 0xFFFFFFFF]);
+
+      // The text of the sprite without a slot is emptied from the buffer in its turn, and its last print is a line.
+      expect(unserved.commands.slice(-2).map(command => command.color)).toEqual([0xFF252BFF, 0xFF3740FF]);
     });
 
     it("should empty nothing for a TextDraw without a slot when the font buffer holds nothing", () => {
