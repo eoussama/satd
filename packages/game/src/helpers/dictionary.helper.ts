@@ -18,10 +18,10 @@ import { toPathKey } from "./path.helper.ts";
  * Find the texture of a dictionary that keeps the game from reading it, if one does.
  * The game makes a texture that is not flagged as compressed from its raster format, and refuses one whose
  * raster format it makes no texture of, or whose Direct3D format is not the one that goes with it.
- * Such a texture is read here with no layout, as a tool can write one: compressed data whose flag was left out.
+ * The parser names no layout for such a texture. Tools do write them: compressed data in a header that lacks the flag.
  * A compressed texture with no layout is another matter. The game hands its data to the graphics card
  * under the format its header names, and reads the dictionary when the card has that format.
- * See "Direct3D format" in docs/assets.md.
+ * See "Chunks" and "Direct3D format" in docs/assets.md.
  *
  * @param dictionary - The dictionary to look in
  * @returns The first texture the game refuses, or null if it refuses none
