@@ -93,9 +93,18 @@ Seen from the outside, with axes that do not move, that is the same as: turn the
 
 The placeholder model 18631 is turned 180 degrees about `z` and the rotation of the TextDraw is not used for it.
 
-Which way a positive angle turns is decided by the engine's own rotation routine. It was not checked.
+A positive angle turns by the right hand rule, counterclockwise for a viewer the axis points at. That is how the engine's rotation routine builds its matrix.
 
-With no rotation, the camera sees the side of the model that points to `+y`. The game's models face `+y`, so a preview with no rotation shows a ped or a vehicle from the front.
+With no rotation, the camera sees the side of the model that points to `+y`. The game's models face `+y`, so a preview with no rotation shows a ped or a vehicle from the front, with the model's own right on the left of the picture.
+
+| Angle        | In the picture                               |
+| ------------ | -------------------------------------------- |
+| `z` positive | The front swings to the right                |
+| `x` positive | The model leans back and shows its underside |
+| `x` negative | The model shows its top                      |
+| `y` positive | The model rolls counterclockwise             |
+
+The matrices are in [The models a preview draws](../models.md#rotation).
 
 ### Vehicle colors
 
@@ -135,7 +144,7 @@ One reimplementation of the client for Android draws the texture upside down, to
 | Where objects are put, and the four replaced objects            | Read in two PC sources. The matched one has not reached this routine yet                    |
 | Drawn in the sprite rectangle with the text color               | Seen in a Direct3D call log of the original client                                          |
 | The upside down draw                                            | Known only from an Android reimplementation                                                 |
-| The direction of a positive rotation                            | Not known                                                                                   |
+| The direction of a positive rotation                            | Read in the engine's rotation routine. Not seen                                             |
 | The pose of a ped                                               | Not known                                                                                   |
 | The colors of a vehicle with no preview colors                  | Not known                                                                                   |
 | Any shading beyond the ambient light, such as reflections       | Read in the game's code: the game's own lights and, for vehicles, its reflections. Not seen |
@@ -166,6 +175,8 @@ The numbers above are enough for the camera. The model's own data is not in this
 | Zoom multiplies the distance                      | source       | The same. `omp-docs` `TextDrawSetPreviewRot.md` says the same in words                                                             |
 | Rotation order and how each turn is combined      | source       | `samp-r3` `Snapshot.cpp`; `samp-r4` section 14.3a; `gta-r` `rwplcore.h`                                                            |
 | The same rotation seen with fixed axes            | derived      | From the row above                                                                                                                 |
+| The direction of a positive rotation              | source       | `gta-m` `bamatrix.c` (`RwMatrixRotate`), in its RenderWare part                                                                    |
+| What each angle does in the picture               | derived      | From the direction, the order and the camera. Not seen in game by this project                                                     |
 | What the camera sees with no rotation             | derived      | From the camera and the placement. Not seen in game by this project                                                                |
 | Vehicle colors only when both are set             | source       | `samp-r3` `Snapshot.cpp`; `samp-r5` `closure_vehicle_preview_render.cpp`                                                           |
 | The animation step for peds                       | source       | `samp-r3` `Snapshot.cpp`; `samp-r5` `closure_ped_preview_render.cpp`; `samp-r4`                                                    |
