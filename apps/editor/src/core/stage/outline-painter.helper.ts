@@ -146,6 +146,8 @@ const ALIGNS: Record<TAlignment, CanvasTextAlign> = {
  * each in the order of the document, so that the canvas is told its color and its font once for all of a kind.
  * The letters are measured once each, and the painter keeps them: one made before the interface font arrived
  * has measured another font, and is to be made anew.
+ * So is one whose TextDraws would be given other rectangles than it kept: today getTextDrawBounds answers
+ * from the TextDraw alone, and what takes its place may answer from what is loaded besides.
  *
  * @param canvas - The canvas to paint on, which no other painter draws on
  * @param theme - The theme of the stage
