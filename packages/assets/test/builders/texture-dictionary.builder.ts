@@ -89,7 +89,7 @@ export interface ITextureInit {
 
   /**
    * @description
-   * What follows the levels in the struct, which a reader has to ignore
+   * What follows the levels in the struct, which the game takes for chunks as it looks for the next texture
    */
   readonly tail?: ArrayLike<number>;
 }
