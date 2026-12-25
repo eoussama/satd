@@ -9,4 +9,5 @@ export * from "./highlight.type.ts";
 export * from "./material.type.ts";
 export * from "./matrix.type.ts";
 export * from "./reflection.type.ts";
+export * from "./skin.type.ts";
 export * from "./texture-name.type.ts";

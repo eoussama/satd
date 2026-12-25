@@ -7,6 +7,12 @@
 export const EModelExtensionType = {
   /**
    * @description
+   * In a geometry: the skin, which is the bones and the weights of each vertex
+   */
+  SKIN: 0x00000116,
+
+  /**
+   * @description
    * In a frame: the frame's bone number, and on one frame of a skin the list of all its bones
    */
   BONES: 0x0000011E,

@@ -10,6 +10,7 @@ import type {
   IMaterial,
   IMatrix,
   IReflection,
+  ISkin,
   ITextureName,
   TArchiveEntryKind,
   TBoneFlag,
@@ -57,9 +58,11 @@ describe("the models", () => {
       "readArchive",
       "readArchiveEntry",
       "readExtension",
+      "readFloats",
       "readFrames",
       "readMaterials",
       "readModelChunk",
+      "readSkin",
       "readString",
       "readVector",
     ]);
@@ -77,6 +80,7 @@ describe("the models", () => {
     expectType<IMaterial>();
     expectType<IMatrix>();
     expectType<IReflection>();
+    expectType<ISkin>();
     expectType<ITextureName>();
     expectType<TArchiveEntryKind>();
     expectType<TBoneFlag>();

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { readString, readVector } from "../../src/helpers/bytes.helper.ts";
+import { readFloats, readString, readVector } from "../../src/helpers/bytes.helper.ts";
 import { join, toFloats, toText } from "../builders/bytes.builder.ts";
 
 
@@ -50,5 +50,29 @@ describe("readString", () => {
 
     expect(text.length).toBe(300000);
     expect(text.startsWith("aaaa")).toBe(true);
+  });
+});
+
+describe("readFloats", () => {
+  it("should read a run of little-endian floats into an array", () => {
+    const bytes = join(toFloats(1.5, -2.25, 1024, 0));
+
+    expect(readFloats(new DataView(bytes.buffer), 0, 4)).toEqual(Float32Array.from([1.5, -2.25, 1024, 0]));
+  });
+
+  it("should read as many floats as it is asked for, from the place it is given", () => {
+    const bytes = join([7], toFloats(1, 2, 3, 4), [7, 7]);
+
+    expect(readFloats(new DataView(bytes.buffer), 5, 2)).toEqual(Float32Array.from([2, 3]));
+    expect(readFloats(new DataView(bytes.buffer), 1, 0)).toEqual(new Float32Array(0));
+  });
+
+  it("should give an array of its own, which does not show the bytes it was read from", () => {
+    const bytes = join(toFloats(0.5, 0.25));
+    const floats = readFloats(new DataView(bytes.buffer), 0, 2);
+
+    bytes.fill(0);
+
+    expect(floats).toEqual(Float32Array.from([0.5, 0.25]));
   });
 });

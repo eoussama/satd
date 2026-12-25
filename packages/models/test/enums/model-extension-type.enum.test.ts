@@ -7,6 +7,7 @@ import { EModelExtensionType } from "../../src/enums/model-extension-type.enum.t
 describe("the additions of a model file", () => {
   it("should number each addition as the code that made it does", () => {
     expect(EModelExtensionType).toEqual({
+      SKIN: 0x00000116,
       BONES: 0x0000011E,
       MATERIAL_EFFECTS: 0x00000120,
       HIGHLIGHT: 0x0253F2F6,

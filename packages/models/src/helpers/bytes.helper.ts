@@ -40,3 +40,23 @@ export function readString(bytes: Uint8Array, start: number, end: number): strin
 
   return text;
 }
+
+/**
+ * @description
+ * Read a run of little-endian floats of 32 bits into an array of its own,
+ * wherever the run starts: the floats of a model file are not on boundaries of 4 bytes
+ *
+ * @param view - The bytes to read from
+ * @param offset - Where the first float starts
+ * @param count - How many floats to read
+ * @returns The floats, in order
+ */
+export function readFloats(view: DataView, offset: number, count: number): Float32Array {
+  const values = new Float32Array(count);
+
+  for (let index = 0; index < count; index++) {
+    values[index] = view.getFloat32(offset + index * 4, true);
+  }
+
+  return values;
+}
