@@ -1,4 +1,4 @@
-import { createTextDraw, EIssueCode } from "@satd/model";
+import { createTextDraw, EFont, EIssueCode, MAX_TEXTURES } from "@satd/model";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -92,14 +92,13 @@ describe("watching the document for issues", () => {
     expect(codes()).toEqual([]);
   });
 
-  it("should not validate for what is not the document: the selection, and what is hidden or locked", () => {
+  it("should not validate for what changes neither the document nor what the game is shown: the selection, and what is locked", () => {
     add("a", "Score");
     stop = watchIssues(150);
 
     const report = vi.spyOn(useIssuesStore.getState(), "report");
 
     useDocumentStore.getState().select(["a"]);
-    useDocumentStore.getState().setHidden(["a"], true);
     useDocumentStore.getState().setLocked(["a"], true);
     vi.advanceTimersByTime(1000);
 
@@ -113,5 +112,50 @@ describe("watching the document for issues", () => {
     vi.advanceTimersByTime(1000);
 
     expect(codes()).toEqual([]);
+  });
+
+  describe("what only the layout knows", () => {
+    /**
+     * @description
+     * Fill the document with more sprites than the game has texture slots
+     *
+     * @param extra - How many more
+     */
+    function fill(extra: number): void {
+      const textdraws = Array.from({ length: MAX_TEXTURES + extra }, (_, index) => createTextDraw({ id: `s${index}`, name: `s${index}`, font: EFont.SPRITE, text: "hud:radardisc" }));
+
+      useDocumentStore.getState().change("Fill", document => ({ ...document, textdraws }));
+    }
+
+    it("should tell, after what the model says, which pictures the game has no texture slot left for", () => {
+      fill(2);
+      stop = watchIssues(150);
+
+      const { issues } = useIssuesStore.getState();
+
+      expect(issues.map(issue => [issue.code, issue.textdrawId === null])).toEqual([
+        [EIssueCode.TOO_MANY_TEXTURES, true],
+        [EIssueCode.TOO_MANY_TEXTURES, false],
+        [EIssueCode.TOO_MANY_TEXTURES, false],
+      ]);
+      expect(issues.at(-1)?.message).toContain("draws it as text");
+    });
+
+    it("should validate again when a TextDraw is hidden or shown again, which changes what the game has slots for", () => {
+      fill(1);
+      stop = watchIssues(150);
+
+      expect(codes()).toHaveLength(2);
+
+      useDocumentStore.getState().setHidden(["s0"], true);
+      vi.advanceTimersByTime(150);
+
+      expect(useIssuesStore.getState().issues.filter(issue => issue.textdrawId !== null)).toEqual([]);
+
+      useDocumentStore.getState().setHidden(["s0"], false);
+      vi.advanceTimersByTime(150);
+
+      expect(useIssuesStore.getState().issues.filter(issue => issue.textdrawId !== null)).toHaveLength(1);
+    });
   });
 });

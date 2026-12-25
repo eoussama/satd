@@ -4,6 +4,8 @@ import { validateDocument } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useIssuesStore } from "../../state/issues.state.ts";
 import { VALIDATION_DELAY } from "../consts/issue.const.ts";
+import { readScreenLayout } from "../layout/screen.helper.ts";
+import { findLayoutIssues } from "./layout.helper.ts";
 
 
 
@@ -12,6 +14,8 @@ import { VALIDATION_DELAY } from "../consts/issue.const.ts";
  * Keep the issues store told of what is wrong with the document, with no component in between.
  * The document is validated by the model a moment after it last changed, and not as it changes:
  * a letter typed or a step of a drag only starts the wait anew, so nothing is validated in the middle of either.
+ * After what the model says comes what only the layout of the document knows: which pictures the game has no texture
+ * slot left for. That depends on which TextDraws are shown, so hiding one or showing it again validates as a change does.
  * The document as it is when the watching starts is validated at once.
  *
  * @param delay - How long the document has to stay as it is before it is validated, in milliseconds
@@ -26,11 +30,14 @@ export function watchIssues(delay: number = VALIDATION_DELAY): () => void {
    */
   const validate = (): void => {
     timer = null;
-    useIssuesStore.getState().report(validateDocument(useDocumentStore.getState().history.present.state));
+
+    const document = useDocumentStore.getState().history.present.state;
+
+    useIssuesStore.getState().report([...validateDocument(document), ...findLayoutIssues(readScreenLayout(), document.textdraws.map(textdraw => textdraw.id))]);
   };
 
   const unsubscribe = useDocumentStore.subscribe((state, previous) => {
-    if (state.history.present.state === previous.history.present.state) {
+    if (state.history.present.state === previous.history.present.state && state.hidden === previous.hidden) {
       return;
     }
 
