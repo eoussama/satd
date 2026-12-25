@@ -178,7 +178,8 @@ function layoutPreview(textdraw: ITextDraw, screen: IScreen, clickArea: TNullabl
  * The game holds text back in a buffer that the TextDraws it prints share, and what a TextDraw finds there
  * decides the color some of its lines start in. The buffer is taken to be empty, as the first TextDraw of a frame finds it.
  * To lay out the TextDraws of a screen as the game prints them, from the lowest id up, give each one the buffer
- * the layout of the text before it left. What the game draws over what is not worked out here.
+ * the layout of the text before it left. What the game draws over what is not worked out here:
+ * the display list of a screen does both.
  * A sprite and a model preview are taken to have the texture slot the client draws them from. They leave the buffer alone.
  * See docs/rendering.md for the rules, part by part.
  *

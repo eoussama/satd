@@ -3,21 +3,35 @@ import type { TTextDrawInit } from "@satd/model";
 
 import type {
   IBox,
+  IButtonCommand,
   ICheckedText,
+  IDisplayList,
+  IDisplaySummary,
+  IDrawnTextDraw,
+  IFlush,
   IFontBuffer,
   IFontState,
+  IGlyphCommand,
+  IHeldPrint,
   ILine,
   IPlacedButton,
   IPlacedGlyph,
+  IPreviewCommand,
   IPreviewLayout,
   IPrint,
   IRectangle,
+  IRectangleCommand,
   IScreen,
+  ISpriteCommand,
   ISpriteLayout,
   ISpriteName,
+  ITextDrawQuads,
   ITextLayout,
   IToken,
   TButton,
+  TCommand,
+  TCommandKind,
+  TFlushCause,
   TKeyAction,
   TKeyNames,
   TLayout,
@@ -29,7 +43,7 @@ import type {
 
 import { isObject } from "@eoussama/core";
 import { APPROXIMATE_FONT_DATA, APPROXIMATE_WIDTH, parseFontData } from "@satd/fonts";
-import { createTextDraw, DEFAULT_TEXTDRAW, EAlignment, EFont } from "@satd/model";
+import { createDocument, createTextDraw, DEFAULT_TEXTDRAW, EAlignment, EFont, EScope, parseDocument, serializeDocument } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import * as layout from "../src/index.ts";
@@ -201,21 +215,35 @@ describe("the layout", () => {
 
   it("should export its types", () => {
     expectType<IBox>();
+    expectType<IButtonCommand>();
     expectType<ICheckedText>();
+    expectType<IDisplayList>();
+    expectType<IDisplaySummary>();
+    expectType<IDrawnTextDraw>();
+    expectType<IFlush>();
     expectType<IFontBuffer>();
     expectType<IFontState>();
+    expectType<IGlyphCommand>();
+    expectType<IHeldPrint>();
     expectType<ILine>();
     expectType<IPlacedButton>();
     expectType<IPlacedGlyph>();
+    expectType<IPreviewCommand>();
     expectType<IPreviewLayout>();
     expectType<IPrint>();
     expectType<IRectangle>();
+    expectType<IRectangleCommand>();
     expectType<IScreen>();
+    expectType<ISpriteCommand>();
     expectType<ISpriteLayout>();
     expectType<ISpriteName>();
+    expectType<ITextDrawQuads>();
     expectType<ITextLayout>();
     expectType<IToken>();
     expectType<TButton>();
+    expectType<TCommand>();
+    expectType<TCommandKind>();
+    expectType<TFlushCause>();
     expectType<TKeyAction>();
     expectType<TKeyNames>();
     expectType<TLayout>();
@@ -277,6 +305,60 @@ describe("the layout", () => {
 
     expect(third).toMatchObject({ prints: [{ emptiesBuffer: true, glyphs: [] }, { emptiesBuffer: false }], buffer: { used: 108, sheet: "font2", emptiedOnCopy: false } });
     expect(alone).toMatchObject({ prints: [{ emptiesBuffer: false, glyphs: [] }, { emptiesBuffer: false }], buffer: { used: 108, sheet: "font2", emptiedOnCopy: false } });
+  });
+
+  it("should list what the game paints for the TextDraws of a document, and tell what is on top and what a click lands on", () => {
+    const screen = { width: 640, height: 448 };
+    const document = createDocument({
+      name: "Menu",
+      textdraws: [
+        createTextDraw({ id: "hint", name: "hint", scope: EScope.PLAYER, text: "Press ~k~~PED_SPRINT~", position: { x: 20, y: 300 }, shadow: 0 }),
+        createTextDraw({ id: "title", name: "title", text: "Menu", position: { x: 20, y: 20 }, letterSize: { x: 1, y: 2 }, shadow: 0, selectable: true, textSize: { x: 200, y: 30 } }),
+        createTextDraw({ id: "panel", name: "panel", text: "_", position: { x: 10, y: 10 }, letterSize: { x: 1, y: 10 }, useBox: true, textSize: { x: 300, y: 0 } }),
+        createTextDraw({ id: "icon", name: "icon", font: EFont.SPRITE, text: "hud:radardisc", position: { x: 250, y: 20 }, textSize: { x: 40, y: 40 }, selectable: true }),
+      ],
+    });
+    const list = layout.buildDisplayList(document.textdraws, APPROXIMATE_FONT_DATA, screen, { PED_SPRINT: "SPACE" });
+
+    expect(list.textdraws.map(textdraw => textdraw.id)).toEqual(["title", "panel", "icon", "hint"]);
+    expect(list.commands.map(command => `${command.textdrawId} ${command.kind}`)).toEqual([
+      `panel ${layout.ECommandKind.RECTANGLE}`,
+      `icon ${layout.ECommandKind.SPRITE}`,
+      ...Array.from({ length: 4 }).fill(`title ${layout.ECommandKind.GLYPH}`),
+      ...Array.from({ length: 10 }).fill(`hint ${layout.ECommandKind.GLYPH}`),
+    ]);
+    expect(list.flushes).toEqual([{ cause: layout.EFlushCause.END, start: 2, end: 16 }]);
+    expect(layout.findTopTextDraw(list, { x: 30, y: 30 })).toBe("title");
+    expect(layout.findTopTextDraw(list, { x: 200, y: 80 })).toBe("panel");
+    expect(layout.findTopTextDraw(list, { x: 260, y: 30 })).toBe("icon");
+    expect(layout.findClickedTextDraw(list, { x: 30, y: 30 })).toBe("title");
+    expect(layout.findClickedTextDraw(list, { x: 260, y: 30 })).toBe("icon");
+    expect(layout.findClickedTextDraw(list, { x: 200, y: 80 })).toBeNull();
+    expect(layout.summarizeDisplayList(list)).toEqual({
+      quads: 16,
+      flushes: 1,
+      textdraws: [{ id: "title", quads: 4 }, { id: "panel", quads: 1 }, { id: "icon", quads: 1 }, { id: "hint", quads: 10 }],
+    });
+  });
+
+  it("should list the same for a document that was saved and opened again", () => {
+    const screen = { width: 1366, height: 768 };
+    const document = createDocument({ name: "Screen", textdraws: TEXTDRAWS.map((init, index) => createTextDraw({ id: `t${index}`, name: `t${index}`, selectable: true, ...init })) });
+    const [error, opened] = parseDocument(serializeDocument(document));
+
+    expect(error).toBeNull();
+    expect(layout.buildDisplayList(opened!.textdraws, { tables: TABLES }, screen)).toEqual(layout.buildDisplayList(document.textdraws, { tables: TABLES }, screen));
+  });
+
+  it("should paint every place of a display list in 32-bit floats, as the game does", () => {
+    const textdraws = TEXTDRAWS.map((init, index) => createTextDraw({ id: `t${index}`, name: `t${index}`, ...init }));
+
+    for (const screen of [{ width: 640, height: 480 }, { width: 1366, height: 768 }, { width: 1920, height: 1080 }, { width: 2560, height: 1080 }]) {
+      const places = layout.buildDisplayList(textdraws, { tables: TABLES }, screen).commands.flatMap(command => Object.values(command.rectangle));
+
+      expect(places.length).toBeGreaterThan(0);
+      expect(places.filter(place => Math.fround(place) !== place)).toEqual([]);
+    }
   });
 
   it("should change nothing of what it is given", () => {

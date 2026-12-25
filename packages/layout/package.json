@@ -3,7 +3,7 @@
   "type": "module",
   "version": "0.1.0",
   "private": true,
-  "description": "Where the game puts a TextDraw on a screen: its lines, its glyphs, its box and its click area, by the game's own rules",
+  "description": "Where the game puts a TextDraw on a screen, and in what order it paints a screen of them: lines, glyphs, boxes, click areas and the display list, by the game's own rules",
   "license": "MIT",
   "sideEffects": false,
   "exports": {
