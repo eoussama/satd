@@ -308,17 +308,20 @@ function reconcileRule(source: string, sheet: ISheet, index: number, rule: IShee
     };
 
     const now = components.map(component => read(findSheetValue(sheet.outline, index, name, component), component));
-    const without = components.map(component => read(findSheetValue(sheet.outline, index, name, component, true), component));
     const isUsers = isNil(typed) || (typed.get(wanted.id)?.has(name) ?? false);
-
+    const isGiven = (component: number) => read(findSheetValue(sheet.outline, index, name, component, true), component) === fields[name][component];
     const changed = components.filter(component => now[component] !== fields[name][component]);
-    const spelled = components.map((component) => {
-      const value = fields[name][component] ?? 0;
 
-      return isMoved(component) ? toLocalNumber(component === 0 ? rule.offset.x : rule.offset.y, Number(value)) : formatSheetValue(kind, value);
-    });
+    // Most properties of most rules are what they should be already: only one that changed is spelled out.
+    const spelled = changed.length === 0
+      ? []
+      : components.map((component) => {
+          const value = fields[name][component] ?? 0;
 
-    if (isDefined(last) && !isUsers && isNamed(index, name) && components.every(component => without[component] === fields[name][component])) {
+          return isMoved(component) ? toLocalNumber(component === 0 ? rule.offset.x : rule.offset.y, Number(value)) : formatSheetValue(kind, value);
+        });
+
+    if (isDefined(last) && !isUsers && isNamed(index, name) && components.every(isGiven)) {
       // One at a time: a rule can write a property more often than a call takes arguments.
       for (const declaration of own) {
         changes.push(removeSheetDeclaration(source, declaration));
@@ -422,6 +425,11 @@ function reconcile(source: string, sheet: ISheet, target: IDocument, isNamed: TN
  * @returns What to replace in the text, which is nothing for an edit that leaves the rules where they are
  */
 function reshape(source: string, sheet: ISheet, edit: TSheetEdit): Array<ISheetChange> {
+  // A set and a rename leave every rule where it is, and the sheet is not gone through for its comments.
+  if (edit.kind === ESheetEditKind.SET || edit.kind === ESheetEditKind.RENAME) {
+    return [];
+  }
+
   const { rules } = sheet.outline;
   const ending = getLineEnding(source);
   const comments = tokenizeSheet(source).tokens.filter(token => token.kind === ESheetTokenKind.COMMENT);
@@ -436,7 +444,7 @@ function reshape(source: string, sheet: ISheet, edit: TSheetEdit): Array<ISheetC
   const from = rules.findIndex(rule => rule.id === edit.id);
   const rule = rules[from];
 
-  if (isNil(rule) || edit.kind === ESheetEditKind.SET || edit.kind === ESheetEditKind.RENAME || (edit.kind === ESheetEditKind.MOVE && edit.index === from)) {
+  if (isNil(rule) || (edit.kind === ESheetEditKind.MOVE && edit.index === from)) {
     return [];
   }
 
