@@ -1,4 +1,4 @@
-import type { IColorChannels, IDocument, IIssue, IParseProblem, IPreview, ITextDraw, IVector2, IVector3, TAlignment, TColor, TDocumentInit, TFont, TIssueCode, TScope, TSeverity, TTextDrawInit } from "../src/index.ts";
+import type { IColorChannels, IDocument, IIssue, IParseProblem, IPreview, ITextDraw, IVector2, IVector3, TAlignment, TColor, TDocumentInit, TFont, TIssueCode, TPreviewFont, TScope, TSeverity, TSpriteFont, TTextDrawInit, TTextFont } from "../src/index.ts";
 
 import { isObject } from "@eoussama/core";
 import { describe, expect, it } from "vitest";
@@ -83,9 +83,12 @@ describe("the model", () => {
     expectType<TDocumentInit>();
     expectType<TFont>();
     expectType<TIssueCode>();
+    expectType<TPreviewFont>();
     expectType<TScope>();
     expectType<TSeverity>();
+    expectType<TSpriteFont>();
     expectType<TTextDrawInit>();
+    expectType<TTextFont>();
   });
 
   it("should check a document it creates, saves and reads back without finding anything wrong", () => {
