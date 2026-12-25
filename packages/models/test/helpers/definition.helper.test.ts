@@ -267,6 +267,22 @@ describe("parseDefinitionFile", () => {
     ]);
   });
 
+  it("should stop reading a vehicle at a frequency that is not a whole number, as the game does", () => {
+    const file = read(
+      "cars",
+      "700, a, d, car, H, G, null, normal, often, 0, 2ff0, -1, 0.5, 0.75, 0",
+      "701, a, d, car, H, G, null, normal, 10.5, 0, 2ff0, -1, 0.5, 0.75, 0",
+      "702, a, d, car, H, G, null, normal, 10, 0, 2ff0, -1, 0.5, 0.75, 0",
+      "end",
+    );
+
+    expect(file.models).toMatchObject([{ id: 702, componentRules: 0x2FF0, wheels: { model: -1, frontSize: 0.5, rearSize: 0.75 } }]);
+    expect(file.problems).toEqual([
+      { line: 2, message: "A line of the section cars holds 11 values at the least, and this one holds fewer" },
+      { line: 3, message: "A line of the section cars holds 11 values at the least, and this one holds fewer" },
+    ]);
+  });
+
   it("should give no model for a line that holds fewer values than its kind needs", () => {
     const file = read(
       "weap",

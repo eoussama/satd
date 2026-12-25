@@ -149,17 +149,18 @@ function readObject(text: string, kind: IObjectDefinition["kind"]): IReadLine {
 
 /**
  * @description
- * Read the line of a vehicle: number, model name, dictionary name, kind, handling name, four values a preview
- * has no use for, flags, component rules in hexadecimal, then the wheel model and the two wheel sizes.
- * The game takes whatever the line gives. Here a line has to give its values up to the component rules,
- * and a kind the game knows. The wheels are for a line that goes on to them.
+ * Read the line of a vehicle: number, model name, dictionary name, kind, handling name, three names a preview
+ * has no use for, a frequency and flags as whole numbers, component rules in hexadecimal, then the wheel model
+ * and the two wheel sizes. The game takes whatever the line gives, and stops at the first value that is not
+ * what it reads there. Here a line has to give its values up to the component rules, and a kind the game knows.
+ * The wheels are for a line that goes on to them.
  *
  * @param text - The line, as the game looks at it
  * @returns The vehicle, or what is wrong with the line
  */
 function readVehicle(text: string): IReadLine {
-  const values = scanLine(text, "dssssssssdx");
-  const wheels = scanLine(text, "dssssssssdxdff");
+  const values = scanLine(text, "dsssssssddx");
+  const wheels = scanLine(text, "dsssssssddxdff");
 
   if (isNil(values)) {
     return reject(EModelKind.VEHICLE, 11);
