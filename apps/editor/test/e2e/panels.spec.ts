@@ -70,6 +70,28 @@ test.describe("the panels", () => {
     await expect(toggle).toHaveAttribute("aria-pressed", "true");
   });
 
+  test("hand the focus to the button of the top bar when they collapse with it, so the keyboard keeps its place", async ({ page }) => {
+    const layers = page.getByRole("complementary", { name: "Layers" });
+    const toggle = page.getByRole("banner").getByRole("button", { name: "Toggle layers panel" });
+
+    await layers.getByRole("button", { name: "Toggle layers panel" }).focus();
+    await page.keyboard.press("Enter");
+
+    await expect(layers).toBeHidden();
+    await expect(toggle).toBeFocused();
+
+    await page.keyboard.press("Enter");
+
+    await expect(layers).toBeVisible();
+    await expect(toggle).toBeFocused();
+
+    await layers.getByRole("separator").focus();
+    await page.keyboard.press("ControlOrMeta+Shift+1");
+
+    await expect(layers).toBeHidden();
+    await expect(toggle).toBeFocused();
+  });
+
   test("collapse and open again with their shortcuts", async ({ page }) => {
     await page.keyboard.press("ControlOrMeta+Shift+1");
 

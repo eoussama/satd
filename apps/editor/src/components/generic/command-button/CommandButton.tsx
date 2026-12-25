@@ -15,6 +15,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
  * A button that runs a command: an icon, with the command's title as its name
  * and a tooltip that says the title, what the command would act on and its shortcut.
  * It is disabled while the command is not available, and shows as pressed while what the command toggles is on.
+ * It carries the id of its command, by which the buttons of one command are found.
  *
  * @param props - The command button props
  * @returns The rendered button
@@ -32,6 +33,7 @@ function CommandButton(props: ICommandButtonProps): JSX.Element {
             size={small ? "icon-sm" : "icon"}
             aria-label={title}
             aria-pressed={active ?? undefined}
+            data-command={command}
             disabled={!available}
             focusableWhenDisabled
             onClick={run}

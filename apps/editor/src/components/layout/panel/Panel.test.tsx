@@ -1,9 +1,12 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { PanelLeft } from "lucide-react";
 import { describe, expect, it } from "vitest";
 
 import { PANEL_DEFAULT_WIDTH } from "../../../core/consts/panel.const.ts";
+import { ECommand } from "../../../core/enums/command.enum.ts";
 import { EPanel } from "../../../core/enums/panel.enum.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
+import CommandButton from "../../generic/command-button/CommandButton.tsx";
 import Panel from "./Panel.tsx";
 
 
@@ -75,6 +78,60 @@ describe("the panel", () => {
     expect(useSettingsStore.getState().settings.panels.layers.collapsed).toBe(true);
     expect(screen.queryByRole("complementary", { name: "Layers" })).toBeNull();
     expect(screen.getByRole("complementary", { name: "Properties" })).toBeDefined();
+  });
+
+  it("should hand the focus in it to the other button that toggles it when it collapses", () => {
+    render(
+      <>
+        <CommandButton command={ECommand.TOGGLE_LAYERS}><PanelLeft /></CommandButton>
+        <Panel panel={EPanel.LAYERS} />
+      </>,
+    );
+
+    const [outside, inside] = screen.getAllByRole("button", { name: "Toggle layers panel" });
+
+    inside?.focus();
+    fireEvent.click(inside!);
+
+    expect(screen.queryByRole("complementary", { name: "Layers" })).toBeNull();
+    expect(document.activeElement).toBe(outside);
+  });
+
+  it("should hand the focus on from anywhere in it, however it collapses", () => {
+    render(
+      <>
+        <CommandButton command={ECommand.TOGGLE_LAYERS}><PanelLeft /></CommandButton>
+        <Panel panel={EPanel.LAYERS} />
+      </>,
+    );
+
+    screen.getByRole("separator", { name: "Resize layers panel" }).focus();
+    act(() => useSettingsStore.getState().togglePanel(EPanel.LAYERS));
+
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Toggle layers panel" }));
+  });
+
+  it("should leave the focus where it is when it collapses without it, or when another panel does", () => {
+    render(
+      <>
+        <CommandButton command={ECommand.TOGGLE_LAYERS}><PanelLeft /></CommandButton>
+        <Panel panel={EPanel.LAYERS} />
+        <Panel panel={EPanel.PROPERTIES} />
+      </>,
+    );
+
+    const edge = screen.getByRole("separator", { name: "Resize properties panel" });
+
+    edge.focus();
+    act(() => useSettingsStore.getState().togglePanel(EPanel.LAYERS));
+
+    expect(document.activeElement).toBe(edge);
+
+    act(() => useSettingsStore.getState().togglePanel(EPanel.LAYERS));
+    screen.getByRole("separator", { name: "Resize layers panel" }).focus();
+    act(() => useSettingsStore.getState().togglePanel(EPanel.PROPERTIES));
+
+    expect(document.activeElement).toBe(screen.getByRole("separator", { name: "Resize layers panel" }));
   });
 
   it("should not be rendered while it is collapsed, and come back at the width it had", () => {

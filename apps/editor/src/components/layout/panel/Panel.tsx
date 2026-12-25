@@ -4,6 +4,7 @@ import type { JSX } from "react";
 import type { IPanelProps } from "../../../core/types/props/panel.props.type.ts";
 
 import { PanelLeftClose, PanelRightClose } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { PANELS } from "../../../core/consts/panel.const.ts";
 import { ESide } from "../../../core/enums/side.enum.ts";
 import { cn } from "../../../core/utils/cn.ts";
@@ -18,6 +19,7 @@ import PanelResizer from "../panel-resizer/PanelResizer.tsx";
  * A panel at a side of the stage: a header with its title and the button that collapses it,
  * what it holds in a part that scrolls by itself, and the edge that resizes it.
  * It is as wide as the settings say, and is not rendered at all while it is collapsed.
+ * When it collapses with the focus in it, the focus goes to the other button that toggles it, which opens it again.
  *
  * @param props - The panel props
  * @returns The rendered panel, or null while it is collapsed
@@ -27,6 +29,19 @@ function Panel(props: IPanelProps): TNullable<JSX.Element> {
   const { title, side, command } = PANELS[panel];
   const width = useSettingsStore(state => state.settings.panels[panel].width);
   const collapsed = useSettingsStore(state => state.settings.panels[panel].collapsed);
+  const ref = useRef<HTMLElement>(null);
+
+  // The store tells of the collapse before the panel is taken away, while what has the focus is still in it.
+  // Left alone, the focus would go with the panel, and the keyboard would start over from the top of the window.
+  useEffect(() => useSettingsStore.subscribe((state, previous) => {
+    const collapses = state.settings.panels[panel].collapsed && !previous.settings.panels[panel].collapsed;
+
+    if (collapses && ref.current?.contains(document.activeElement)) {
+      const toggles = document.querySelectorAll<HTMLElement>(`[data-command="${command}"]`);
+
+      Array.from(toggles).find(toggle => !ref.current?.contains(toggle))?.focus();
+    }
+  }), [panel, command]);
 
   if (collapsed) {
     return null;
@@ -34,6 +49,7 @@ function Panel(props: IPanelProps): TNullable<JSX.Element> {
 
   return (
     <aside
+      ref={ref}
       aria-label={title}
       className={cn("relative flex min-w-0 shrink-0 flex-col bg-panel", side === ESide.LEFT ? "border-r" : "border-l")}
       style={{ width }}

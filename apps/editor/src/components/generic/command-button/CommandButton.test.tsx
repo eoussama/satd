@@ -24,6 +24,12 @@ describe("the command button", () => {
     expect(button.contains(screen.getByTestId("icon"))).toBe(true);
   });
 
+  it("should carry the id of its command", () => {
+    render(<CommandButton command={ECommand.UNDO}><Undo2 /></CommandButton>);
+
+    expect(screen.getByRole("button", { name: "Undo" }).dataset.command).toBe(ECommand.UNDO);
+  });
+
   it("should be disabled while its command is not available, and still take the focus", () => {
     render(<CommandButton command={ECommand.UNDO}><Undo2 /></CommandButton>);
 
