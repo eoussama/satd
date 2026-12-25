@@ -6,6 +6,7 @@
  * as a frame of the game, and as much as the TextDraws cover where it started empty.
  * So the colors of a surface are multiplied by its alpha. One that started empty holds the TextDraws as they look
  * over black, and is laid over any picture by adding to each pixel what it does not hide of the picture.
+ * That rounds each pixel a second time. The exact pixels of the game over a frame come from painting on that frame.
  */
 export interface ISurface {
 
