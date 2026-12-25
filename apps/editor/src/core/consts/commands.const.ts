@@ -9,6 +9,7 @@ import { selectAllCommand } from "../commands/select-all.command.ts";
 import { toggleLayersCommand } from "../commands/toggle-layers.command.ts";
 import { togglePropertiesCommand } from "../commands/toggle-properties.command.ts";
 import { undoCommand } from "../commands/undo.command.ts";
+import { zoomInCommand } from "../commands/zoom-in.command.ts";
 
 
 
@@ -28,4 +29,5 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   deleteCommand,
   toggleLayersCommand,
   togglePropertiesCommand,
+  zoomInCommand,
 ];

@@ -58,6 +58,12 @@ export const ECommand = {
    * Collapse or open the properties panel
    */
   TOGGLE_PROPERTIES: "view.toggle-properties",
+
+  /**
+   * @description
+   * Step the zoom in to the next stop
+   */
+  ZOOM_IN: "view.zoom-in",
 } as const;
 
 export type TCommand = (typeof ECommand)[keyof typeof ECommand];
