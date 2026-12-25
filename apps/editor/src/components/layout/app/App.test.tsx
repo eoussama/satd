@@ -1,10 +1,11 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { notify } from "../../../core/toast/toast.helper.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
+import { FakeContainer } from "../../../test/workers.ts";
 import App from "./App.tsx";
 
 
@@ -19,6 +20,11 @@ function addTextDraw(): void {
 }
 
 describe("the app", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
   it("should name the editor and say which version it is", () => {
     render(<App />);
 
@@ -160,6 +166,21 @@ describe("the app", () => {
     render(<App />);
 
     expect(document.querySelector("[data-slot=save-status]")?.textContent).toBe("Saved");
+  });
+
+  it("should have the browser keep the editor, which is only said the first time", async () => {
+    const container = new FakeContainer();
+
+    vi.stubEnv("PROD", true);
+    vi.stubGlobal("navigator", { serviceWorker: container, platform: "Win32" });
+    render(<App />);
+
+    // The browser answers the registration later, and the first worker serves the page later still.
+    await act(async () => new Promise(resolve => setTimeout(resolve)));
+    await act(async () => container.serve());
+
+    expect(await screen.findByText("SATD now works with no network")).toBeDefined();
+    expect(container.registered).toEqual(["./sw.js"]);
   });
 
   it("should leave the keys to the field while the document is renamed", () => {
