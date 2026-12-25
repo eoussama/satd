@@ -12,6 +12,7 @@ import { getSharedIgnoredReason } from "../../../core/properties/ignored.helper.
 import NumberProperty from "../../properties/number-property/NumberProperty.tsx";
 import PropertyRow from "../../properties/property-row/PropertyRow.tsx";
 import PropertySection from "../../properties/property-section/PropertySection.tsx";
+import ModelView from "../model-view/ModelView.tsx";
 import VehicleColorProperty from "../vehicle-color-property/VehicleColorProperty.tsx";
 
 
@@ -19,7 +20,7 @@ import VehicleColorProperty from "../vehicle-color-property/VehicleColorProperty
 /**
  * @description
  * The section of the properties that says what the selected TextDraws show as model previews: the model, how it is turned,
- * how far the camera stands, and the two colors of a vehicle.
+ * how far the camera stands, and the two colors of a vehicle. On top is a small view of the first of them, to turn it by hand.
  *
  * Only a vehicle has colors, so their fields show while one of the models is a vehicle, and while a TextDraw has a color set
  * that nothing uses, which is then marked. The game wants both: with only one of them set, or none, it is said what it does.
@@ -30,6 +31,7 @@ import VehicleColorProperty from "../vehicle-color-property/VehicleColorProperty
  */
 function ModelProperties(props: ITextDrawsProps): JSX.Element {
   const { textdraws } = props;
+  const shown = textdraws.find(textdraw => isPreviewFont(textdraw.font));
   const ignored = getSharedIgnoredReason(EProperty.PREVIEW, textdraws);
   const vehicles = textdraws.filter(({ font, preview }) => isPreviewFont(font) && isVehicleNumber(toModelNumber(preview.model)));
   const hasColors = vehicles.length > 0 || textdraws.some(({ preview }) => preview.vehicleColors.some(color => color !== NO_VEHICLE_COLOR));
@@ -38,6 +40,8 @@ function ModelProperties(props: ITextDrawsProps): JSX.Element {
 
   return (
     <PropertySection title="Model preview" ignored={ignored}>
+      {shown !== undefined && <ModelView textdraw={shown} />}
+
       <PropertyRow label="Model">
         <NumberProperty textdraws={textdraws} field={NUMBER_FIELDS.model} />
       </PropertyRow>

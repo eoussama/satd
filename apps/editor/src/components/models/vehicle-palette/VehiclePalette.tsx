@@ -86,7 +86,7 @@ function VehiclePalette(props: IVehiclePaletteProps): JSX.Element {
             tabIndex={number === focused ? 0 : -1}
             className={cn(
               "relative h-5 w-6 rounded-xs text-[0.5625rem] leading-5 tabular-nums outline-none hover:z-10 hover:ring-2 hover:ring-foreground/70 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-foreground",
-              isLightColor(shown) ? "text-black/75" : "text-white/75",
+              isLightColor(shown) ? "text-black/80" : "text-white/90",
               number === set && "z-10 ring-2 ring-primary ring-offset-1 ring-offset-popover",
             )}
             style={{ backgroundColor: toCssColor(shown) }}
