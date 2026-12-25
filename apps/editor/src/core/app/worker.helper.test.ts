@@ -1,13 +1,29 @@
-import type { IToastRecording } from "../../test/toasts.ts";
+import type { MockInstance } from "vitest";
 
+import type { IFakeIndexedDb } from "../../test/indexeddb.ts";
+import type { IToastRecording } from "../../test/toasts.ts";
+import type { FakeWorker } from "../../test/workers.ts";
+
+import { createTextDraw } from "@satd/model";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useAppStore } from "../../state/app.state.ts";
+import { useDialogStore } from "../../state/dialog.state.ts";
+import { useDocumentStore } from "../../state/document.state.ts";
+import { useProjectStore } from "../../state/project.state.ts";
+import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { recordToasts } from "../../test/toasts.ts";
 import { FakeContainer } from "../../test/workers.ts";
-import { UPDATE_LOOK_INTERVAL } from "../consts/worker.const.ts";
+import { HELD_MESSAGE, TAKE_OVER_MESSAGE, UPDATE_LOOK_INTERVAL } from "../consts/worker.const.ts";
+import { addTextDraw } from "../document/document.helper.ts";
+import { EAnswer } from "../enums/answer.enum.ts";
 import { EOfflineStatus } from "../enums/offline-status.enum.ts";
-import { watchWorker } from "./worker.helper.ts";
+import { ESaveStatus } from "../enums/save-status.enum.ts";
+import { isLeavingUnsafe, keepProject } from "../project/autosave.helper.ts";
+import { readProjectMark } from "../project/mark.helper.ts";
+import { startProject } from "../project/session.helper.ts";
+import { closeDatabase } from "../storage/database.helper.ts";
+import { reloadIntoUpdate, watchWorker } from "./worker.helper.ts";
 
 
 
@@ -232,6 +248,212 @@ describe("the service worker of the editor", () => {
       show("visible");
 
       expect(container.registration.updates).toBe(1);
+    });
+  });
+
+  describe("reloading into a new version", () => {
+    let reload: MockInstance;
+    let fake: IFakeIndexedDb;
+
+    /**
+     * @description
+     * Open the editor on a visit after the first, and have a new version come to wait behind the worker that serves the page
+     *
+     * @returns The worker that waits
+     */
+    const wait = async (): Promise<FakeWorker> => {
+      container.serve();
+      stop = watchWorker();
+      await settle();
+      container.registration.begin();
+      container.registration.finish();
+
+      return container.registration.waiting as FakeWorker;
+    };
+
+    /**
+     * @description
+     * Tie the project to a file, and edit the project so that the file is behind
+     */
+    const leaveFileBehind = (): void => {
+      useProjectStore.getState().attach({ name: "hud.satd.json", handle: null, mark: readProjectMark() });
+      useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "a", name: "A" })));
+    };
+
+    beforeEach(() => {
+      reload = vi.spyOn(window.location, "reload").mockImplementation(() => {});
+      fake = createFakeIndexedDb();
+      vi.stubGlobal("indexedDB", fake.factory);
+      startProject("one");
+    });
+
+    afterEach(async () => {
+      await keepProject();
+      closeDatabase();
+      vi.restoreAllMocks();
+    });
+
+    it("should be offered once, in a toast, however many versions come to wait", async () => {
+      await wait();
+      container.registration.begin();
+      container.registration.finish();
+
+      expect(recording.toasts.map(toast => [toast.description, toast.type, toast.actionProps?.children])).toEqual([["A new version of SATD is ready", "info", "Reload"]]);
+    });
+
+    it("should be offered as the editor opens when the new version waits from an earlier visit", async () => {
+      container.serve();
+      container.registration.begin();
+      container.registration.finish();
+      stop = watchWorker();
+      await settle();
+
+      expect(recording.toasts.map(toast => toast.description)).toEqual(["A new version of SATD is ready"]);
+    });
+
+    it("should ask the worker that waits to take over, and reload the page only once it has", async () => {
+      const waiting = await wait();
+
+      recording.toasts[0]?.actionProps?.onClick();
+      await settle();
+
+      expect(waiting.messages).toEqual([TAKE_OVER_MESSAGE]);
+      expect(reload).not.toHaveBeenCalled();
+
+      container.registration.activate();
+
+      expect(reload).toHaveBeenCalledTimes(1);
+    });
+
+    it("should not reload the page when the first worker comes to serve it", async () => {
+      stop = watchWorker();
+      await settle();
+      container.registration.begin();
+      container.registration.finish();
+      container.registration.activate();
+      await settle();
+
+      expect(reload).not.toHaveBeenCalled();
+    });
+
+    it("should not reload the page when a new version takes over and nobody asked for it here", async () => {
+      await wait();
+      container.registration.activate();
+      await settle();
+
+      expect(reload).not.toHaveBeenCalled();
+    });
+
+    it("should stay as it is when the worker says another window is open, and say why", async () => {
+      const waiting = await wait();
+
+      await reloadIntoUpdate();
+      container.tell(HELD_MESSAGE);
+
+      expect(waiting.messages).toEqual([TAKE_OVER_MESSAGE]);
+      expect(recording.toasts.at(-1)).toMatchObject({ description: "SATD was not reloaded. Close its other windows first: the new version takes over once this is the only one.", type: "error" });
+
+      // The window that was open is closed later, and the new version takes over by itself: nothing asks for a reload anymore.
+      container.registration.activate();
+
+      expect(reload).not.toHaveBeenCalled();
+    });
+
+    it("should do nothing about any other message of the worker", async () => {
+      await wait();
+      container.tell("satd:anything");
+
+      expect(recording.toasts).toHaveLength(1);
+    });
+
+    it("should reload the page as it is when no worker waits", async () => {
+      container.serve();
+      stop = watchWorker();
+      await settle();
+      await reloadIntoUpdate();
+
+      expect(reload).toHaveBeenCalledTimes(1);
+    });
+
+    it("should settle the file of the project first, and stay when the user stops there", async () => {
+      const waiting = await wait();
+
+      leaveFileBehind();
+
+      const reloading = reloadIntoUpdate();
+
+      expect(useDialogStore.getState().question?.title).toBe("Save the changes to hud.satd.json?");
+
+      useDialogStore.getState().answer(EAnswer.CANCEL);
+      await reloading;
+      container.registration.activate();
+
+      expect(waiting.messages).toEqual([]);
+      expect(reload).not.toHaveBeenCalled();
+      expect(useProjectStore.getState().file?.name).toBe("hud.satd.json");
+    });
+
+    it("should keep what the browser has yet to keep of the project before the worker is asked", async () => {
+      const waiting = await wait();
+
+      useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "a", name: "A" })));
+      await reloadIntoUpdate();
+
+      expect(fake.writes).toBe(1);
+      expect(waiting.messages).toEqual([TAKE_OVER_MESSAGE]);
+    });
+
+    it("should let go of a file the user chose to leave behind as the page reloads, so that the browser does not ask again", async () => {
+      await wait();
+      leaveFileBehind();
+
+      const reloading = reloadIntoUpdate();
+
+      useDialogStore.getState().answer(EAnswer.ALTERNATIVE);
+      await reloading;
+
+      expect(useProjectStore.getState().file?.name).toBe("hud.satd.json");
+      expect(isLeavingUnsafe()).toBe(true);
+
+      container.registration.activate();
+
+      expect(reload).toHaveBeenCalledTimes(1);
+      expect(useProjectStore.getState().file).toBeNull();
+      expect(isLeavingUnsafe()).toBe(false);
+    });
+
+    it("should not reload over a project the browser could not keep and no file has, and say so", async () => {
+      const waiting = await wait();
+
+      fake.full = true;
+      useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "a", name: "A" })));
+      await reloadIntoUpdate();
+      container.registration.activate();
+
+      expect(useProjectStore.getState().status).toBe(ESaveStatus.FAILED);
+      expect(waiting.messages).toEqual([]);
+      expect(reload).not.toHaveBeenCalled();
+      expect(recording.toasts.at(-1)).toMatchObject({ description: "SATD was not reloaded. This browser could not keep the project: save it to a file first.", type: "error" });
+    });
+
+    it("should reload over a project the browser could not keep once a file has it as it is", async () => {
+      const waiting = await wait();
+
+      fake.full = true;
+      useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "a", name: "A" })));
+      useProjectStore.getState().attach({ name: "hud.satd.json", handle: null, mark: readProjectMark() });
+      await reloadIntoUpdate();
+
+      expect(waiting.messages).toEqual([TAKE_OVER_MESSAGE]);
+    });
+
+    it("should not reload once the worker is no longer watched", async () => {
+      await wait();
+      await reloadIntoUpdate();
+      stop();
+      container.registration.activate();
+
+      expect(reload).not.toHaveBeenCalled();
     });
   });
 

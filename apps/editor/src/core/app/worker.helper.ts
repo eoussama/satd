@@ -2,11 +2,77 @@ import type { TNullable } from "@eoussama/core";
 
 import { isNil, tryCatch } from "@eoussama/core";
 import { useAppStore } from "../../state/app.state.ts";
-import { UPDATE_LOOK_INTERVAL, WORKER_FILE } from "../consts/worker.const.ts";
+import { useProjectStore } from "../../state/project.state.ts";
+import { HELD_MESSAGE, TAKE_OVER_MESSAGE, UPDATE_LOOK_INTERVAL, WORKER_FILE } from "../consts/worker.const.ts";
 import { EOfflineStatus } from "../enums/offline-status.enum.ts";
+import { ESaveStatus } from "../enums/save-status.enum.ts";
+import { EToastTone } from "../enums/toast-tone.enum.ts";
+import { hasUnkeptEdits } from "../project/autosave.helper.ts";
+import { leaveProject } from "../project/session.helper.ts";
+import { isFileBehind } from "../project/snapshot.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 
 
+
+/**
+ * @description
+ * The registration of the editor's worker while it is watched, or null before the browser took it and where it took none
+ */
+let registration: TNullable<ServiceWorkerRegistration> = null;
+
+/**
+ * @description
+ * Whether the user asked for the editor to be reloaded into the new version, and the worker that waits was asked to take over.
+ * Only then is the page reloaded as a worker takes over: nothing reloads by itself.
+ */
+let reloading = false;
+
+/**
+ * @description
+ * Reload the page. The file the project is tied to was settled before this is called, and the tie does not outlive a reload:
+ * it is let go of first, so that the browser does not ask about the file again as the page leaves.
+ */
+function reload(): void {
+  useProjectStore.getState().attach(null);
+  window.location.reload();
+}
+
+/**
+ * @description
+ * Reload the editor into the new version that waits, which is the one way a new version takes over while the editor is open.
+ *
+ * - The project is settled first, as before any leaving: its file, which the user may stop at, and what the browser
+ *   has yet to keep of it. A project the browser could not keep and no file has would be lost: the editor is not reloaded over it.
+ * - The worker that waits is then asked to take over, and the page is reloaded once it has.
+ *   It refuses while another window of the editor is open, whose files would go with the old version: that is said, and nothing changes.
+ * - With no worker waiting, the page is reloaded as it is.
+ *
+ * @returns A promise that settles once the worker was asked, the page is being reloaded, or the editor stays as it is
+ */
+export async function reloadIntoUpdate(): Promise<void> {
+  if (!await leaveProject()) {
+    return;
+  }
+
+  const { status, file } = useProjectStore.getState();
+
+  if (status === ESaveStatus.FAILED && hasUnkeptEdits() && (file === null || isFileBehind())) {
+    notify("SATD was not reloaded. This browser could not keep the project: save it to a file first.", { tone: EToastTone.ERROR });
+
+    return;
+  }
+
+  const waiting = registration?.waiting ?? null;
+
+  if (waiting === null) {
+    reload();
+
+    return;
+  }
+
+  reloading = true;
+  waiting.postMessage(TAKE_OVER_MESSAGE);
+}
 
 /**
  * @description
@@ -16,8 +82,9 @@ import { notify } from "../toast/toast.helper.ts";
  *   the development server serves files that change with every edit.
  * - Once a worker serves the page the browser keeps the editor, which the first time is said in a toast, quietly.
  * - A new version is looked for in the background as the editor opens, and again when its window comes back
- *   after a long time. One that is found is kept beside the one that shows, and the app store is told that it waits.
- *   With no network there is nothing to find, and nothing is said.
+ *   after a long time. One that is found is kept beside the one that shows, and waits: that is said once,
+ *   in the app store and in a toast that offers to reload. With no network there is nothing to find, and nothing is said.
+ * - The page is reloaded when a worker takes over because the user asked for it here, and never otherwise.
  * - A browser that has no service workers, refuses this one, hands back nothing or fails to install the first one
  *   keeps nothing. Only the app store is told: the editor works as a page all the same.
  *
@@ -43,13 +110,24 @@ export function watchWorker(): () => void {
 
   /**
    * @description
+   * Say that a new version of the editor waits, once: in the app store, and in a toast that offers to reload into it
+   */
+  const announce = (): void => {
+    if (!useAppStore.getState().update) {
+      useAppStore.getState().announce();
+      notify("A new version of SATD is ready", { action: { label: "Reload", run: () => void reloadIntoUpdate() } });
+    }
+  };
+
+  /**
+   * @description
    * Look for a new version of the editor, in the background. The browser tells the registration of one it finds.
    *
-   * @param registration - The registration of the worker
+   * @param found - The registration of the worker
    */
-  const look = (registration: ServiceWorkerRegistration): void => {
+  const look = (found: ServiceWorkerRegistration): void => {
     looked = Date.now();
-    void tryCatch<Error, unknown>(async () => registration.update());
+    void tryCatch<Error, unknown>(async () => found.update());
   };
 
   /**
@@ -59,15 +137,15 @@ export function watchWorker(): () => void {
    * One that fails with none before it leaves the browser with nothing of the editor.
    *
    * @param worker - The worker that is being installed
-   * @param registration - The registration the worker is part of
+   * @param found - The registration the worker is part of
    */
-  const follow = (worker: ServiceWorker, registration: ServiceWorkerRegistration): void => {
+  const follow = (worker: ServiceWorker, found: ServiceWorkerRegistration): void => {
     listen(worker, "statechange", () => {
-      if (worker.state === "installed" && registration.active !== null) {
-        useAppStore.getState().announce();
+      if (worker.state === "installed" && found.active !== null) {
+        announce();
       }
 
-      if (worker.state === "redundant" && registration.active === null) {
+      if (worker.state === "redundant" && found.active === null) {
         useAppStore.getState().report(EOfflineStatus.FAILED);
       }
     });
@@ -80,33 +158,35 @@ export function watchWorker(): () => void {
    * @returns A promise that settles once a worker serves the page, or the worker could not be registered
    */
   const register = async (): Promise<void> => {
-    const [error, registration] = await tryCatch<Error, TNullable<ServiceWorkerRegistration>>(async () => navigator.serviceWorker.register(`./${WORKER_FILE}`));
+    const [error, found] = await tryCatch<Error, TNullable<ServiceWorkerRegistration>>(async () => navigator.serviceWorker.register(`./${WORKER_FILE}`));
 
     if (!watched) {
       return;
     }
 
-    if (error !== null || isNil(registration)) {
+    if (error !== null || isNil(found)) {
       useAppStore.getState().report(EOfflineStatus.FAILED);
 
       return;
     }
 
-    const first = registration.active === null;
+    const first = found.active === null;
 
-    listen(registration, "updatefound", () => {
-      if (registration.installing !== null) {
-        follow(registration.installing, registration);
+    registration = found;
+
+    listen(found, "updatefound", () => {
+      if (found.installing !== null) {
+        follow(found.installing, found);
       }
     });
 
-    if (registration.installing !== null) {
-      follow(registration.installing, registration);
+    if (found.installing !== null) {
+      follow(found.installing, found);
     }
 
     // A worker that waits behind another as the editor opens is a new version that was found on an earlier visit.
-    if (registration.waiting !== null && !first) {
-      useAppStore.getState().announce();
+    if (found.waiting !== null && !first) {
+      announce();
     }
 
     // The first worker was fetched this very moment, and there is nothing newer to look for yet.
@@ -114,12 +194,26 @@ export function watchWorker(): () => void {
       looked = Date.now();
     }
     else {
-      look(registration);
+      look(found);
     }
 
     listen(document, "visibilitychange", () => {
       if (document.visibilityState === "visible" && Date.now() - looked >= UPDATE_LOOK_INTERVAL) {
-        look(registration);
+        look(found);
+      }
+    });
+
+    // A worker also takes over the first time the editor opens, and when another window had it do so: neither reloads this one.
+    listen(navigator.serviceWorker, "controllerchange", () => {
+      if (reloading) {
+        reload();
+      }
+    });
+
+    listen(navigator.serviceWorker, "message", (event) => {
+      if ((event as MessageEvent).data === HELD_MESSAGE) {
+        reloading = false;
+        notify("SATD was not reloaded. Close its other windows first: the new version takes over once this is the only one.", { tone: EToastTone.ERROR });
       }
     });
 
@@ -140,6 +234,8 @@ export function watchWorker(): () => void {
 
   return () => {
     watched = false;
+    registration = null;
+    reloading = false;
     stops.forEach(stop => stop());
   };
 }

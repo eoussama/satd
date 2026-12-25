@@ -73,7 +73,7 @@ export function hasUnkeptChanges(): boolean {
  *
  * @returns True if an edit is yet to be kept, false otherwise
  */
-function hasUnkeptEdits(): boolean {
+export function hasUnkeptEdits(): boolean {
   const { kept } = useProjectStore.getState();
 
   return kept !== null && !isSameContent(readProjectMark(), kept);

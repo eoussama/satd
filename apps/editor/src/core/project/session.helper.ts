@@ -184,7 +184,7 @@ export async function restoreSession(): Promise<void> {
  *
  * @returns A promise that settles with whether the project can be left
  */
-async function leaveProject(): Promise<boolean> {
+export async function leaveProject(): Promise<boolean> {
   if (!await settleFile()) {
     return false;
   }
