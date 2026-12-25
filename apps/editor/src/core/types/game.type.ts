@@ -1,0 +1,384 @@
+import type { TNullable } from "@eoussama/core";
+import type { TFontDictionaryKind } from "@satd/assets";
+import type { IFontData, TFontSheet } from "@satd/fonts";
+import type { IGamePart, IGameProblem, ILibraryFile, ILibraryTexture } from "@satd/game";
+import type { ISpriteName, TButton } from "@satd/layout";
+import type { IPicture, ISheet, ISpritePicture } from "@satd/raster";
+
+import type { TGameReading } from "../enums/game-reading.enum.ts";
+
+
+
+/**
+ * @description
+ * A file as the browser hands it over, under the path it has in what the user picked.
+ * Nothing of it is read until it is asked for, so a listing of a whole folder costs nothing.
+ */
+export interface IListedFile {
+
+  /**
+   * @description
+   * The path of the file from what the user picked, the name of a picked folder included, or its name alone
+   */
+  readonly path: string;
+
+  /**
+   * @description
+   * The file itself, which the browser reads from the user's disk when its bytes are asked for
+   */
+  readonly file: Blob;
+}
+
+/**
+ * @description
+ * What tells a file that is kept of the game from any other, without its bytes
+ */
+export interface IKeptFile {
+
+  /**
+   * @description
+   * Its place in the game's folder: its path from the folder in small letters, with a slash between its names
+   */
+  readonly path: string;
+
+  /**
+   * @description
+   * How long it is, in bytes
+   */
+  readonly size: number;
+
+  /**
+   * @description
+   * The SHA-256 of its bytes, as 64 hexadecimal digits in small letters
+   */
+  readonly hash: string;
+}
+
+/**
+ * @description
+ * What the browser keeps of the game beside its files: which files it keeps, and what was told of them as they were read.
+ * It is what a later visit starts from, without reading a file it does not need yet.
+ */
+export interface IGameIndex {
+
+  /**
+   * @description
+   * The version of the format the index is in
+   */
+  readonly version: 1;
+
+  /**
+   * @description
+   * What the game's folder was called in what the user picked: the path to it there, which is empty when the user
+   * picked the folder itself and the browser did not say its name, or null when the files were handed over on their own
+   */
+  readonly root: TNullable<string>;
+
+  /**
+   * @description
+   * When the files were read from the user's disk, in milliseconds since the first of January 1970
+   */
+  readonly readAt: number;
+
+  /**
+   * @description
+   * The files that are kept, each by its place in the game's folder
+   */
+  readonly files: ReadonlyArray<IKeptFile>;
+
+  /**
+   * @description
+   * What was wrong with the sprite libraries as they were read, which is told again on a later visit without reading them again
+   */
+  readonly problems: ReadonlyArray<IGameProblem>;
+}
+
+/**
+ * @description
+ * What the editor knows of the user's game once files of it were read: what it has of each thing the editor reads,
+ * what is wrong with any of it, and what text is laid out with from now on.
+ * It is plain data, which crosses from the worker that reads the files to the page as it is.
+ */
+export interface IGameReport {
+
+  /**
+   * @description
+   * What the game's folder was called in what the user picked, as the index has it
+   */
+  readonly root: TNullable<string>;
+
+  /**
+   * @description
+   * When the files were read from the user's disk, in milliseconds since the first of January 1970
+   */
+  readonly readAt: number;
+
+  /**
+   * @description
+   * Each thing the editor reads of a game folder, in the order it needs them, with the files that were found of it,
+   * the files that are missing and what the editor does without them. The archives of the models are left out:
+   * the editor does not read them yet.
+   */
+  readonly parts: ReadonlyArray<IGamePart>;
+
+  /**
+   * @description
+   * What is wrong or odd with the files that were read, each with the file it is about
+   */
+  readonly problems: ReadonlyArray<IGameProblem>;
+
+  /**
+   * @description
+   * The widths of the glyphs as the user's own data/fonts.dat gives them, or null when the file is missing
+   * or is not one the game could use
+   */
+  readonly data: TNullable<IFontData>;
+
+  /**
+   * @description
+   * Whether the widths are the stock ones, those of an unmodified game
+   */
+  readonly isStock: boolean;
+
+  /**
+   * @description
+   * What the user's models/fonts.txd is next to the stock one, or null when it is missing or cannot be read
+   */
+  readonly sheets: TNullable<TFontDictionaryKind>;
+
+  /**
+   * @description
+   * The sprite libraries the folder has, each under the name a sprite reaches it by, in the order of their names
+   */
+  readonly libraries: ReadonlyArray<ILibraryFile>;
+
+  /**
+   * @description
+   * How many files are known of the game
+   */
+  readonly files: number;
+
+  /**
+   * @description
+   * How many bytes they are together
+   */
+  readonly bytes: number;
+
+  /**
+   * @description
+   * Why the browser does not keep the files, in words to show a user, or null when it keeps them.
+   * Files it does not keep are known until the window is closed, and are asked for again after that.
+   */
+  readonly unkept: TNullable<string>;
+}
+
+/**
+ * @description
+ * How far the reading of a game folder is
+ */
+export interface IGameProgress {
+
+  /**
+   * @description
+   * How many files were read so far
+   */
+  readonly done: number;
+
+  /**
+   * @description
+   * How many files there are to read
+   */
+  readonly total: number;
+
+  /**
+   * @description
+   * The place of the file being read, or null while none is: before the first, and while what was read is being kept
+   */
+  readonly path: TNullable<string>;
+}
+
+/**
+ * @description
+ * What reading a listing of files gives
+ */
+export interface IGameRead {
+
+  /**
+   * @description
+   * What is known of the game now, or null when the listing held nothing the editor reads, which leaves what was known as it was
+   */
+  readonly report: TNullable<IGameReport>;
+
+  /**
+   * @description
+   * The files that were kept and that the folder now holds with other bytes, each by its place in the game's folder.
+   * It is empty unless the folder was read again over what was kept.
+   */
+  readonly changed: ReadonlyArray<string>;
+}
+
+/**
+ * @description
+ * The textures a screen needs that are asked of the game: each thing once
+ */
+export interface ITextureNeeds {
+
+  /**
+   * @description
+   * The font sheets
+   */
+  readonly sheets: ReadonlyArray<TFontSheet>;
+
+  /**
+   * @description
+   * The textures of sprites, each with its library
+   */
+  readonly sprites: ReadonlyArray<ISpriteName>;
+
+  /**
+   * @description
+   * The buttons the game has a picture of
+   */
+  readonly buttons: ReadonlyArray<TButton>;
+}
+
+/**
+ * @description
+ * The textures that were read of the game for what was asked, as plain lists that cross from the worker to the page.
+ * What could not be read is not among them, and comes back as a problem.
+ */
+export interface ITextureBundle {
+
+  /**
+   * @description
+   * The font sheets, each under its name
+   */
+  readonly sheets: ReadonlyArray<readonly [name: TFontSheet, sheet: ISheet]>;
+
+  /**
+   * @description
+   * The textures of sprites, each under the key a paint looks it up by
+   */
+  readonly sprites: ReadonlyArray<readonly [key: string, picture: ISpritePicture]>;
+
+  /**
+   * @description
+   * The pictures of buttons, each under its button
+   */
+  readonly buttons: ReadonlyArray<readonly [button: TButton, picture: IPicture]>;
+
+  /**
+   * @description
+   * What could not be read, and why
+   */
+  readonly problems: ReadonlyArray<IGameProblem>;
+}
+
+/**
+ * @description
+ * What a sprite library holds, for a user to pick a texture from
+ */
+export interface ILibraryListing {
+
+  /**
+   * @description
+   * The textures a sprite can take from the library, in the order its file holds them. It is empty if the library could not be read.
+   */
+  readonly textures: ReadonlyArray<ILibraryTexture>;
+
+  /**
+   * @description
+   * What kept the library from being read, if anything did
+   */
+  readonly problems: ReadonlyArray<IGameProblem>;
+}
+
+/**
+ * @description
+ * A small version of a texture, for a list of textures to show
+ */
+export interface IThumbnail {
+
+  /**
+   * @description
+   * How many pixels wide the small version is
+   */
+  readonly width: number;
+
+  /**
+   * @description
+   * How many pixels tall the small version is
+   */
+  readonly height: number;
+
+  /**
+   * @description
+   * Its pixels row by row from the top left, 4 bytes each: red, green, blue and alpha, the color not multiplied by the alpha
+   */
+  readonly pixels: Uint8ClampedArray<ArrayBuffer>;
+}
+
+/**
+ * @description
+ * What reads the user's game and answers for it: the one place its files, and what is made of them, are held.
+ * It runs in a worker, so that nothing it reads or decodes holds the page up.
+ */
+export interface IGameService {
+
+  /**
+   * @description
+   * Read a listing of files the user handed over, and keep what the editor reads of it in the browser.
+   * A listing that holds nothing the editor reads changes nothing.
+   *
+   * @param files - The files of the listing
+   * @param reading - Whether they take the place of what was kept, or are held against it
+   * @param onProgress - Told how far the reading is, as it goes
+   * @returns A promise that settles with what is known of the game now, and what had changed
+   */
+  readonly read: (files: ReadonlyArray<IListedFile>, reading: TGameReading, onProgress: (progress: IGameProgress) => void) => Promise<IGameRead>;
+
+  /**
+   * @description
+   * Start from what the browser kept of the game on an earlier visit, with no folder. Only what is needed at once is read.
+   *
+   * @returns A promise that settles with what is known of the game, or with null when the browser keeps nothing of it
+   */
+  readonly restore: () => Promise<TNullable<IGameReport>>;
+
+  /**
+   * @description
+   * Forget the game: take its files out of the browser, and let go of everything that was made of them
+   *
+   * @returns A promise that settles once nothing is known of the game
+   */
+  readonly forget: () => Promise<void>;
+
+  /**
+   * @description
+   * Read textures a screen needs. A file is read once and a texture is decoded when it is asked for.
+   *
+   * @param needs - The sheets, the sprites and the buttons to read
+   * @returns A promise that settles with the ones that could be read, and why the others could not
+   */
+  readonly textures: (needs: ITextureNeeds) => Promise<ITextureBundle>;
+
+  /**
+   * @description
+   * Read what a sprite library holds, with nothing decoded
+   *
+   * @param library - The library, which is what a sprite writes before its colon
+   * @returns A promise that settles with its textures, each by its name and its size
+   */
+  readonly library: (library: string) => Promise<ILibraryListing>;
+
+  /**
+   * @description
+   * Make a small version of a texture of a sprite library
+   *
+   * @param library - The library, which is what a sprite writes before its colon
+   * @param texture - The texture, which is what a sprite writes after its colon
+   * @param size - The longest side the small version may have, in pixels
+   * @returns A promise that settles with the small version, or with null if the texture could not be read
+   */
+  readonly thumbnail: (library: string, texture: string, size: number) => Promise<TNullable<IThumbnail>>;
+}
