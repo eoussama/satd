@@ -220,6 +220,30 @@ describe("the round trip", () => {
     });
   });
 
+  describe.each(CASES.filter(({ tool }) => !tool.startsWith("a gamemode")))("of code in the shape of $tool, with every argument given back as written", ({ options, source }) => {
+    const imported = importPawn(source);
+    const sources = imported.textdraws.map(({ calls: others, create, textdraw }) => [textdraw.id, Object.fromEntries([create, ...others.filter(call => call.isApplied)].flatMap(call => call.arguments.map(argument => [argument.argument, argument.source])))]);
+    const exported = exportPawn(imported.textdraws.map(({ textdraw }) => textdraw), {
+      ...options,
+      floatStyle: EFloatStyle.SHORTEST,
+      colorStyle: EColorStyle.HEX,
+      explicit: Object.fromEntries(imported.textdraws.map(({ explicit, textdraw }) => [textdraw.id, explicit])),
+      verbatim: Object.fromEntries(sources),
+    });
+
+    it("should write the calls that give the TextDraws their values back character for character, whatever the style asked for", () => {
+      const applied = new Set(imported.textdraws.flatMap(({ calls: others, create }) => [create, ...others.filter(call => call.isApplied)]).map(call => source.slice(call.range.start, call.range.end)));
+      const written = calls(exported.code).map(call => call.replace(/;$/, "").replace(/^[^=(]+ = /, ""));
+
+      expect(written).toHaveLength(applied.size);
+      expect(written.filter(call => !applied.has(call))).toEqual([]);
+    });
+
+    it("should tell of no float a style does not hold, since none is written from its value", () => {
+      expect(exported.issues).toEqual([]);
+    });
+  });
+
   it("should read from the shape of each editor what that editor's project held", () => {
     const [welcome, box, rules] = importPawn(ZAMAROHT).textdraws.map(({ textdraw }) => textdraw);
 
