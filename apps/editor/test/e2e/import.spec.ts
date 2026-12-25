@@ -149,6 +149,25 @@ test.describe("the import from Pawn", () => {
     await expect(page.getByText("gLogo = TextDrawCreate", { exact: false }).last()).toBeInViewport();
   });
 
+  test("keeps the lists off the buttons in a window as low as a zoomed browser leaves, and scrolls to all of them", async ({ page }) => {
+    await page.setViewportSize({ width: 720, height: 450 });
+    await page.keyboard.press("ControlOrMeta+i");
+    await page.getByRole("textbox", { name: "Pawn code" }).fill(Array.from({ length: 5 }, (_, index) => `t${index} = TextDrawCreate(X, 1.0, "x");\nTextDrawAlignment(t${index}, 0);\n`).join(""));
+
+    const found = page.getByRole("list", { name: "TextDraws that were found" });
+    const guessed = page.getByRole("list", { name: "Guessed" });
+
+    await expect(found.getByRole("button").first()).toBeInViewport();
+    await guessed.getByRole("button").first().click();
+    await expect(guessed.getByRole("button").first()).toBeInViewport();
+
+    const [list, button] = await Promise.all([page.locator("[data-slot=import-reading]").boundingBox(), page.getByRole("button", { name: "Add to the document" }).boundingBox()]);
+
+    expect((list?.y ?? 0) + (list?.height ?? 0)).toBeLessThanOrEqual(button?.y ?? 0);
+    await page.getByRole("button", { name: "Add to the document" }).click();
+    await expect(toast(page, "Imported 5 TextDraws")).toBeVisible();
+  });
+
   test("keeps what is typed right over its colors, at the end of a long script too", async ({ page }) => {
     const field = page.getByRole("textbox", { name: "Pawn code" });
     const view = page.getByRole("region", { name: "Pawn code, line by line" });

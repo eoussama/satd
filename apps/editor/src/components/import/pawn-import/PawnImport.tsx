@@ -114,13 +114,14 @@ function PawnImport(): JSX.Element {
           />
         </div>
 
-        <div className="flex w-80 shrink-0 flex-col border-l">
+        {/* In a window too low for the lists they are scrolled together, and never lie over the buttons. */}
+        <div data-slot="import-reading" className="flex w-80 shrink-0 flex-col overflow-y-auto border-l">
           <h3 className="flex h-8 shrink-0 items-center gap-2 border-b px-3 text-xs font-semibold">
             TextDraws
             <span className="font-normal text-muted-foreground tabular-nums">{textdraws.length > 0 && textdraws.length}</span>
           </h3>
 
-          <div className="min-h-0 flex-1">
+          <div className="min-h-21 flex-1">
             {textdraws.length > 0
               ? <FoundList textdraws={textdraws} picked={shown?.key ?? null} onPick={found => onPick(found.textdraw.id, found.range)} />
               : (
