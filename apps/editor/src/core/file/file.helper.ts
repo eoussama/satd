@@ -3,7 +3,7 @@ import type { TNullable, TResult } from "@eoussama/core";
 import type { IFileKind, IOpenedFile, ISavedFile } from "../types/file.type.ts";
 
 import { tryCatch } from "@eoussama/core";
-import { FILE_MIME, FILE_NAME_FALLBACK } from "../consts/file.const.ts";
+import { FILE_NAME_FALLBACK } from "../consts/file.const.ts";
 
 
 
@@ -43,7 +43,7 @@ function isAbort(error: Error): boolean {
 function toPickerOptions(kind: IFileKind, name?: string): IFilePickerOptions {
   const extension = kind.extension.slice(kind.extension.lastIndexOf("."));
 
-  return { types: [{ description: kind.description, accept: { [FILE_MIME]: [extension] } }], suggestedName: name };
+  return { types: [{ description: kind.description, accept: { [kind.mime]: [extension] } }], suggestedName: name };
 }
 
 /**
@@ -101,7 +101,7 @@ export async function pickFile(accept: string): Promise<TNullable<File>> {
  * @returns A promise that settles with the file, or with null if the user gave up
  */
 async function pickWithInput(kind: IFileKind): Promise<TNullable<File>> {
-  return pickFile(`${kind.extension},${FILE_MIME}`);
+  return pickFile(`${kind.extension},${kind.mime}`);
 }
 
 /**
@@ -178,13 +178,14 @@ export async function readLaunchedFile(handle: FileSystemHandle): Promise<TResul
 
 /**
  * @description
- * Hand a text to the user as a file the browser downloads, which every browser can do
+ * Hand a text, or bytes, to the user as a file the browser downloads, which every browser can do
  *
+ * @param kind - The kind of file
  * @param name - What the file is called
- * @param text - What the file holds
+ * @param content - What the file holds
  */
-export function downloadFile(name: string, text: string): void {
-  const url = URL.createObjectURL(new Blob([text], { type: FILE_MIME }));
+export function downloadFile(kind: IFileKind, name: string, content: BlobPart): void {
+  const url = URL.createObjectURL(new Blob([content], { type: kind.mime }));
   const link = document.createElement("a");
 
   link.href = url;
@@ -209,7 +210,7 @@ export async function saveFile(kind: IFileKind, name: string, text: string, hand
   const pick = hasFilePickers() ? window.showSaveFilePicker : undefined;
 
   if (handle === null && pick === undefined) {
-    const [error] = await tryCatch<Error, void>(() => downloadFile(name, text));
+    const [error] = await tryCatch<Error, void>(() => downloadFile(kind, name, text));
 
     return error === null ? [null, { name, handle: null }] : [error, null];
   }

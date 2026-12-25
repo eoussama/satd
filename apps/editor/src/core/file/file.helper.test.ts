@@ -301,20 +301,25 @@ describe("the files of the editor", () => {
   });
 
   describe("downloading a file", () => {
-    it("should hand the text to the browser as a file of the name, and let go of it a while later", () => {
+    it("should hand what the file holds to the browser under its name and as its kind, and let go of it a while later", async () => {
       vi.useFakeTimers();
 
       const links: Array<HTMLAnchorElement> = [];
       const revoke = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
 
-      vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:satd");
+      const create = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:satd");
+
       vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
         links.push(this);
       });
 
-      downloadFile("satd-settings.json", "{}");
+      downloadFile(SETTINGS_FILE, "satd-settings.json", "{}");
+
+      const [blob] = create.mock.calls[0] ?? [];
 
       expect(links.map(link => [link.download, link.href])).toEqual([["satd-settings.json", "blob:satd"]]);
+      expect((blob as Blob).type).toBe("application/json");
+      expect(await (blob as Blob).text()).toBe("{}");
       expect(revoke).not.toHaveBeenCalled();
 
       vi.advanceTimersByTime(60_000);

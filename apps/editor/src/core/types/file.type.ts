@@ -19,6 +19,12 @@ export interface IFileKind {
    * What the name of a file of the kind ends with, from its first dot, such as ".satd.json"
    */
   readonly extension: string;
+
+  /**
+   * @description
+   * What files of the kind are to a browser, such as "application/json"
+   */
+  readonly mime: string;
 }
 
 /**
