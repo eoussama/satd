@@ -1,0 +1,351 @@
+import type { IFakeIndexedDb } from "../../test/indexeddb.ts";
+import type { IProjectRecord } from "../types/storage.type.ts";
+
+import { createTextDraw } from "@satd/model";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { useDocumentStore } from "../../state/document.state.ts";
+import { useProjectStore } from "../../state/project.state.ts";
+import { useSettingsStore } from "../../state/settings.state.ts";
+import { useViewStore } from "../../state/view.state.ts";
+import { createFakeIndexedDb } from "../../test/indexeddb.ts";
+import { DEFAULT_EDITOR_SETTINGS } from "../consts/settings.const.ts";
+import { DATABASE_NAME, PROJECTS_STORE } from "../consts/storage.const.ts";
+import { addTextDraw } from "../document/document.helper.ts";
+import { EConfirmation } from "../enums/confirmation.enum.ts";
+import { ESaveStatus } from "../enums/save-status.enum.ts";
+import { EStorageFailure } from "../enums/storage-failure.enum.ts";
+import { closeDatabase } from "../storage/database.helper.ts";
+import { hasUnkeptChanges, isLeavingUnsafe, keepProject, watchProject } from "./autosave.helper.ts";
+import { readProjectMark } from "./mark.helper.ts";
+import { parseProject } from "./project.helper.ts";
+import { startProject } from "./session.helper.ts";
+
+
+
+const DELAY = 300;
+
+let fake: IFakeIndexedDb;
+let stop: () => void = () => {};
+
+/**
+ * @description
+ * Add a TextDraw to the store's document, as one step
+ *
+ * @param id - The id of the TextDraw
+ */
+function add(id: string): void {
+  useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id, name: id.toUpperCase() })));
+}
+
+/**
+ * @description
+ * Read what the browser keeps of a project
+ *
+ * @param id - The id of the project
+ * @returns The record of the project, or nothing when the browser keeps none
+ */
+function kept(id: string = "one"): IProjectRecord | undefined {
+  return fake.databases.get(DATABASE_NAME)?.get(PROJECTS_STORE)?.get(id) as IProjectRecord | undefined;
+}
+
+/**
+ * @description
+ * Let the time of the wait pass, and what it starts run to its end
+ *
+ * @param time - How long to let pass, in milliseconds
+ * @returns A promise that settles once everything that was due has run
+ */
+async function pass(time: number = DELAY): Promise<void> {
+  await vi.advanceTimersByTimeAsync(time);
+  await keepProject();
+}
+
+describe("keeping the project in the browser", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(5000);
+    fake = createFakeIndexedDb();
+    vi.stubGlobal("indexedDB", fake.factory);
+    startProject("one");
+    stop = watchProject(DELAY);
+  });
+
+  afterEach(async () => {
+    stop();
+    await keepProject();
+    closeDatabase();
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  describe("a new project", () => {
+    it("should keep nothing of a project nobody changed", async () => {
+      await pass();
+
+      expect(kept()).toBeUndefined();
+      expect(fake.writes).toBe(0);
+      expect(useProjectStore.getState().status).toBe(ESaveStatus.SAVED);
+    });
+
+    it("should keep nothing of a project that was only panned and zoomed", async () => {
+      useViewStore.getState().panBy({ x: 40, y: 10 });
+      useViewStore.getState().zoomBy(2, { x: 0, y: 0 });
+
+      expect(hasUnkeptChanges()).toBe(false);
+
+      await pass();
+
+      expect(kept()).toBeUndefined();
+    });
+
+    it("should keep the project a moment after its first change, and list it", async () => {
+      add("a");
+
+      expect(hasUnkeptChanges()).toBe(true);
+      expect(useProjectStore.getState().status).toBe(ESaveStatus.SAVING);
+      expect(kept()).toBeUndefined();
+
+      await pass();
+
+      expect(kept()).toMatchObject({ id: "one", name: "Untitled", count: 1, updatedAt: 5000 + DELAY });
+      expect(parseProject(kept()?.project ?? "")[1]?.document).toEqual(useDocumentStore.getState().history.present.state);
+      expect(useProjectStore.getState().projects).toEqual([{ id: "one", name: "Untitled", count: 1, updatedAt: 5000 + DELAY }]);
+      expect(useProjectStore.getState().status).toBe(ESaveStatus.SAVED);
+      expect(hasUnkeptChanges()).toBe(false);
+    });
+
+    it("should keep a project whose screen changed, or in which something was hidden", async () => {
+      useViewStore.getState().setScreen({ width: 1280, height: 720 });
+      await pass();
+
+      expect(parseProject(kept()?.project ?? "")[1]?.editor.screen).toEqual({ width: 1280, height: 720 });
+    });
+  });
+
+  describe("a project the browser keeps", () => {
+    beforeEach(async () => {
+      add("a");
+      await pass();
+    });
+
+    it("should not write before the wait is over, and write once for every change made meanwhile", async () => {
+      add("b");
+      await vi.advanceTimersByTimeAsync(DELAY - 1);
+      add("c");
+
+      expect(fake.writes).toBe(1);
+
+      await pass(1);
+
+      expect(fake.writes).toBe(2);
+      expect(kept()?.count).toBe(3);
+    });
+
+    it("should keep what is hidden and locked, the screen and the camera beside the document", async () => {
+      useDocumentStore.getState().setHidden(["a"], true);
+      useDocumentStore.getState().setLocked(["a"], true);
+      useViewStore.getState().panBy({ x: -25, y: 40 });
+      await pass();
+
+      expect(parseProject(kept()?.project ?? "")[1]?.editor).toEqual({
+        hidden: ["a"],
+        locked: ["a"],
+        screen: useViewStore.getState().screen,
+        camera: useViewStore.getState().camera,
+      });
+    });
+
+    it("should list the project as edited when it was, and not when it was only looked at from elsewhere", async () => {
+      vi.setSystemTime(9000);
+      useViewStore.getState().panBy({ x: 40, y: 10 });
+      await pass();
+
+      expect(fake.writes).toBe(2);
+      expect(kept()?.updatedAt).toBe(5000 + DELAY);
+
+      add("b");
+      await pass();
+
+      expect(kept()?.updatedAt).toBeGreaterThanOrEqual(9000);
+      expect(useProjectStore.getState().projects[0]?.updatedAt).toBe(kept()?.updatedAt);
+    });
+
+    it("should say the project is kept again when a change is undone before it was written, and write nothing", async () => {
+      add("b");
+      useDocumentStore.getState().undo();
+
+      expect(useProjectStore.getState().status).toBe(ESaveStatus.SAVED);
+
+      await pass();
+
+      expect(fake.writes).toBe(1);
+    });
+
+    it("should write nothing for what changes nothing of the project", async () => {
+      useViewStore.getState().toggleHand();
+      useDocumentStore.getState().select(["a"]);
+      await pass();
+
+      expect(fake.writes).toBe(1);
+    });
+
+    it("should keep the project at once when it is asked to, without waiting", async () => {
+      add("b");
+      await keepProject();
+
+      expect(kept()?.count).toBe(2);
+      expect(useProjectStore.getState().status).toBe(ESaveStatus.SAVED);
+    });
+
+    it("should keep the project at once when the page is hidden, and when it is left", async () => {
+      add("b");
+      vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+      document.dispatchEvent(new Event("visibilitychange"));
+      await keepProject();
+
+      expect(kept()?.count).toBe(2);
+
+      add("c");
+      window.dispatchEvent(new Event("pagehide"));
+      await keepProject();
+
+      expect(kept()?.count).toBe(3);
+      vi.restoreAllMocks();
+    });
+
+    it("should keep what changed while the browser was writing, in a writing of its own", async () => {
+      add("b");
+      await vi.advanceTimersByTimeAsync(DELAY);
+      add("c");
+      await pass();
+
+      expect(kept()?.count).toBe(3);
+      expect(useProjectStore.getState().status).toBe(ESaveStatus.SAVED);
+    });
+  });
+
+  describe("a browser that does not keep", () => {
+    it("should say that there is no room left, and keep working", async () => {
+      fake.full = true;
+      add("a");
+      await pass();
+
+      expect(useProjectStore.getState()).toMatchObject({ status: ESaveStatus.FAILED, failure: EStorageFailure.FULL });
+      expect(useDocumentStore.getState().history.present.state.textdraws).toHaveLength(1);
+      expect(hasUnkeptChanges()).toBe(true);
+    });
+
+    it("should say that the browser keeps nothing", async () => {
+      fake.refused = new DOMException("The operation is insecure.", "SecurityError");
+      add("a");
+      await pass();
+
+      expect(useProjectStore.getState()).toMatchObject({ status: ESaveStatus.FAILED, failure: EStorageFailure.UNAVAILABLE });
+    });
+
+    it("should try again at the next change, and say the project is kept once it is", async () => {
+      fake.full = true;
+      add("a");
+      await pass();
+      fake.full = false;
+      add("b");
+
+      expect(useProjectStore.getState().status).toBe(ESaveStatus.SAVING);
+
+      await pass();
+
+      expect(useProjectStore.getState()).toMatchObject({ status: ESaveStatus.SAVED, failure: null });
+      expect(kept()?.count).toBe(2);
+    });
+  });
+
+  describe("a project that is being opened", () => {
+    it("should keep nothing while the project is being opened, and nothing of what opening it changed", async () => {
+      add("a");
+      await pass();
+      startProject("two");
+      await pass();
+
+      expect(kept("two")).toBeUndefined();
+      expect(kept("one")?.count).toBe(1);
+      expect(useProjectStore.getState().status).toBe(ESaveStatus.SAVED);
+    });
+
+    it("should have nothing to keep while there is nothing to compare with", () => {
+      useProjectStore.getState().open("two");
+      add("a");
+
+      expect(hasUnkeptChanges()).toBe(false);
+    });
+  });
+
+  describe("closing the window", () => {
+    /**
+     * @description
+     * Tell the window it is about to close
+     *
+     * @returns Whether the editor had the browser ask first
+     */
+    function close(): boolean {
+      const event = new Event("beforeunload", { cancelable: true });
+
+      window.dispatchEvent(event);
+
+      return event.defaultPrevented;
+    }
+
+    it("should let the window close when the browser keeps the project", async () => {
+      add("a");
+      await pass();
+
+      expect(isLeavingUnsafe()).toBe(false);
+      expect(close()).toBe(false);
+    });
+
+    it("should have the browser ask when the project could not be kept and has changes", async () => {
+      fake.full = true;
+      add("a");
+      await pass();
+
+      expect(isLeavingUnsafe()).toBe(true);
+      expect(close()).toBe(true);
+    });
+
+    it("should have the browser ask when the file of the project is behind", async () => {
+      useProjectStore.getState().attach({ name: "hud.satd.json", handle: null, mark: readProjectMark() });
+      add("a");
+      await pass();
+
+      expect(close()).toBe(true);
+    });
+
+    it("should let the window close over a file that is behind when the settings have the editor not ask", async () => {
+      useSettingsStore.getState().setEditor({ confirmations: { ...DEFAULT_EDITOR_SETTINGS.confirmations, [EConfirmation.LEAVE_FILE]: false } });
+      useProjectStore.getState().attach({ name: "hud.satd.json", handle: null, mark: readProjectMark() });
+      add("a");
+      await pass();
+
+      expect(close()).toBe(false);
+    });
+  });
+
+  describe("stopping", () => {
+    it("should keep nothing once the watching has stopped, and no longer hold the window", async () => {
+      stop();
+      add("a");
+      await vi.advanceTimersByTimeAsync(DELAY * 2);
+
+      expect(kept()).toBeUndefined();
+      expect(useProjectStore.getState().status).toBe(ESaveStatus.SAVED);
+    });
+
+    it("should give up on a writing that was waiting", async () => {
+      add("a");
+      stop();
+      await vi.advanceTimersByTimeAsync(DELAY * 2);
+
+      expect(kept()).toBeUndefined();
+    });
+  });
+});

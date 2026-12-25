@@ -1,0 +1,216 @@
+import type { TNullable } from "@eoussama/core";
+
+import { useDocumentStore } from "../../state/document.state.ts";
+import { useProjectStore } from "../../state/project.state.ts";
+import { useSettingsStore } from "../../state/settings.state.ts";
+import { useViewStore } from "../../state/view.state.ts";
+import { AUTOSAVE_DELAY } from "../consts/project.const.ts";
+import { EConfirmation } from "../enums/confirmation.enum.ts";
+import { ESaveStatus } from "../enums/save-status.enum.ts";
+import { writeProject } from "../storage/projects.helper.ts";
+import { isSameContent, isSameMark, readProjectMark } from "./mark.helper.ts";
+import { isFileBehind, isProjectKept, snapshotProject } from "./snapshot.helper.ts";
+
+
+
+/**
+ * @description
+ * The wait that ends in the project being kept, while one is under way
+ */
+let timer: TNullable<ReturnType<typeof setTimeout>> = null;
+
+/**
+ * @description
+ * The writings asked for so far, one after the other: the browser is never asked to keep a project
+ * while it is still keeping it, so what it keeps last is what was asked last
+ */
+let writings: Promise<void> = Promise.resolve();
+
+/**
+ * @description
+ * How long after a change the project is kept, in milliseconds, as whoever started the watching had it
+ */
+let wait = AUTOSAVE_DELAY;
+
+/**
+ * @description
+ * Check if the project being edited has something the browser does not keep.
+ * A project the browser keeps has, as soon as anything of it differs from what was kept, where it is looked at from included.
+ * One that was never kept has only once something else than that differs: a new project that was only panned across
+ * is not worth a place among the projects. While a project is being opened nothing is compared, and nothing is to keep.
+ *
+ * @returns True if there is something to keep, false otherwise
+ */
+export function hasUnkeptChanges(): boolean {
+  const { kept } = useProjectStore.getState();
+
+  if (kept === null) {
+    return false;
+  }
+
+  return isProjectKept() ? !isSameMark(readProjectMark(), kept) : !isSameContent(readProjectMark(), kept);
+}
+
+/**
+ * @description
+ * Keep the project in the browser as it is now, if it has something the browser does not keep, and say how it went.
+ * The time it is listed as edited at is now, unless nothing but where it is looked at from changed:
+ * looking at a project is not editing it.
+ *
+ * @returns A promise that settles once the browser has kept the project, or has failed to
+ */
+async function write(): Promise<void> {
+  if (!hasUnkeptChanges()) {
+    return;
+  }
+
+  const { id, kept, projects } = useProjectStore.getState();
+  const mark = readProjectMark();
+  const listed = projects.find(project => project.id === id);
+  const edited = listed === undefined || kept === null || !isSameContent(mark, kept);
+  const [error, summary] = await writeProject(id, snapshotProject(), edited ? Date.now() : listed.updatedAt);
+  const { id: current, keep, report } = useProjectStore.getState();
+
+  if (error !== null) {
+    if (current === id) {
+      report(ESaveStatus.FAILED, error.failure);
+    }
+
+    return;
+  }
+
+  keep(summary, mark);
+
+  if (current === id) {
+    report(hasUnkeptChanges() ? ESaveStatus.SAVING : ESaveStatus.SAVED);
+    follow();
+  }
+}
+
+/**
+ * @description
+ * Keep the project in the browser now, without waiting, after whatever is being kept already.
+ * It is what is done before a project is left for another, so that nothing of it is left behind.
+ *
+ * @returns A promise that settles once the browser has kept the project as it is now, or has failed to
+ */
+export async function keepProject(): Promise<void> {
+  if (timer !== null) {
+    clearTimeout(timer);
+    timer = null;
+  }
+
+  writings = writings.then(write);
+
+  return writings;
+}
+
+/**
+ * @description
+ * Look at the project after a change: when it has something the browser does not keep, say that it is being kept
+ * and have it kept in a moment, unless that is under way already. When it has nothing, say that it is kept,
+ * which takes back a change that was undone before it was kept.
+ */
+function follow(): void {
+  const { status, report } = useProjectStore.getState();
+
+  if (!hasUnkeptChanges()) {
+    if (status === ESaveStatus.SAVING) {
+      report(ESaveStatus.SAVED);
+    }
+
+    return;
+  }
+
+  report(ESaveStatus.SAVING);
+
+  timer ??= setTimeout(() => {
+    timer = null;
+    void keepProject();
+  }, wait);
+}
+
+/**
+ * @description
+ * Check if closing the window now would lose something: the project could not be kept in the browser and has changes,
+ * or its file is behind and the settings have the editor ask before leaving it
+ *
+ * @returns True if the user is to be asked before the window closes, false otherwise
+ */
+export function isLeavingUnsafe(): boolean {
+  const { status } = useProjectStore.getState();
+  const { confirmations } = useSettingsStore.getState().settings.editor;
+
+  return (status === ESaveStatus.FAILED && hasUnkeptChanges()) || (confirmations[EConfirmation.LEAVE_FILE] && isFileBehind());
+}
+
+/**
+ * @description
+ * Keep the project in the browser as it is edited, with no component in between.
+ * A moment after a change the project is written, with every change made meanwhile, and the project store is told how it went.
+ * It is written at once when the window is hidden or left, which is the last a page hears before it may be gone.
+ * And the browser is asked to hold the window when closing it would lose something.
+ *
+ * @param delay - How long after a change the project is kept, in milliseconds
+ * @returns Stops the watching, and gives up on a writing that was waiting
+ */
+export function watchProject(delay: number = AUTOSAVE_DELAY): () => void {
+  wait = delay;
+
+  /**
+   * @description
+   * Keep the project at once when the page is hidden
+   */
+  const onHide = (): void => {
+    if (document.visibilityState === "hidden") {
+      void keepProject();
+    }
+  };
+
+  /**
+   * @description
+   * Keep the project at once when the page is left
+   */
+  const onLeave = (): void => {
+    void keepProject();
+  };
+
+  /**
+   * @description
+   * Have the browser ask before the window closes, when closing it would lose something
+   *
+   * @param event - The window about to close
+   */
+  const onClose = (event: BeforeUnloadEvent): void => {
+    if (isLeavingUnsafe()) {
+      event.preventDefault();
+    }
+  };
+
+  const unsubscribes = [
+    useDocumentStore.subscribe(follow),
+    useViewStore.subscribe(follow),
+    useProjectStore.subscribe((state, previous) => {
+      if (state.kept !== previous.kept) {
+        follow();
+      }
+    }),
+  ];
+
+  document.addEventListener("visibilitychange", onHide);
+  window.addEventListener("pagehide", onLeave);
+  window.addEventListener("beforeunload", onClose);
+  follow();
+
+  return () => {
+    unsubscribes.forEach(unsubscribe => unsubscribe());
+    document.removeEventListener("visibilitychange", onHide);
+    window.removeEventListener("pagehide", onLeave);
+    window.removeEventListener("beforeunload", onClose);
+
+    if (timer !== null) {
+      clearTimeout(timer);
+      timer = null;
+    }
+  };
+}
