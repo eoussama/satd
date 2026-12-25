@@ -24,7 +24,7 @@ import type {
 import { isDefined, isNil } from "@eoussama/core";
 import { createDocument, DEFAULT_TEXTDRAW, EAlignment, EFont, toFloat32 } from "@satd/model";
 
-import { COLOR_NAMES, SHEET_KEYWORDS, SHEET_PROPERTIES } from "../consts/index.ts";
+import { COLOR_NAMES, MAX_SUGGESTION_SEARCHES, SHEET_KEYWORDS, SHEET_PROPERTIES } from "../consts/index.ts";
 import { ESheetProblemCode, ESheetProperty, ESheetPropertyKind, ESheetStatementKind, ESheetValueKind } from "../enums/index.ts";
 import { evaluateSheetArithmetic } from "./arithmetic.helper.ts";
 import { findColorName } from "./color.helper.ts";
@@ -134,6 +134,13 @@ interface IState {
 
   /**
    * @description
+   * The name that was most likely meant by each variable that nothing defines, or null when none is near,
+   * so that a name that is written many times is looked for once
+   */
+  readonly meant: Map<string, TNullable<string>>;
+
+  /**
+   * @description
    * The TextDraws made so far
    */
   readonly textdraws: Array<ITextDraw>;
@@ -161,6 +168,12 @@ interface IState {
    * Where the search for the id of each name last stopped
    */
   readonly cursors: Map<string, number>;
+
+  /**
+   * @description
+   * How many variables that nothing defines were looked for among the names of the sheet so far
+   */
+  searches: number;
 }
 
 /**
@@ -237,6 +250,36 @@ function suggest(name: string, known: ReadonlyArray<string>, quote: string = "")
 
 /**
  * @description
+ * Add "did you mean" to a message when a variable that nothing defines is near one that is defined.
+ * The dollar sign is no letter of a name: $w is not near $x because both start with one.
+ * A definition knows only the names above it, which differ from one definition to the next. Everywhere else
+ * the names are those of the whole sheet, and what was found for a name is kept for the next time it is written.
+ * A sheet looks for no more names than MAX_SUGGESTION_SEARCHES: each is measured against every name it defines.
+ *
+ * @param state - The reading
+ * @param name - The variable as written, dollar sign included
+ * @param isDefinition - Whether it stands in a definition
+ * @returns The addition, with a blank in front, or an empty text when no name is near
+ */
+function suggestVariable(state: IState, name: string, isDefinition: boolean): string {
+  const isKept = !isDefinition && state.meant.has(name);
+  const isSearched = !isKept && state.searches < MAX_SUGGESTION_SEARCHES;
+  const found = isSearched ? findNearestName(name.slice(1), Array.from(state.variables.keys(), known => known.slice(1))) : null;
+  const nearest = isKept ? state.meant.get(name) : found;
+
+  if (isSearched) {
+    state.searches++;
+  }
+
+  if (isSearched && !isDefinition) {
+    state.meant.set(name, found);
+  }
+
+  return isNil(nearest) ? "" : ` Did you mean $${nearest}?`;
+}
+
+/**
+ * @description
  * Take what a named value holds
  *
  * @param state - The reading
@@ -249,7 +292,7 @@ function resolveVariable(state: IState, token: ISheetToken, isDefinition: boolea
   const held = state.variables.get(name);
 
   if (held === undefined) {
-    return report(state, ESheetProblemCode.UNKNOWN_VARIABLE, `Nothing ${isDefinition ? "above " : ""}defines ${name}.${suggest(name, [...state.variables.keys()])}`, token);
+    return report(state, ESheetProblemCode.UNKNOWN_VARIABLE, `Nothing ${isDefinition ? "above " : ""}defines ${name}.${suggestVariable(state, name, isDefinition)}`, token);
   }
 
   return held ?? report(state, ESheetProblemCode.UNKNOWN_VARIABLE, `${name} has no value: what defines it could not be read.`, token);
@@ -694,7 +737,7 @@ function readBlocks(state: IState, statements: ReadonlyArray<TSheetStatement | I
 export function parseSheet(source: string): ISheet {
   const { problems: lexical, tokens } = tokenizeSheet(source);
   const { problems: structural, statements } = readSheetStatements(source, tokens);
-  const state: IState = { source, problems: [...lexical, ...structural], variables: new Map(), textdraws: [], rules: [], groups: [], taken: new Set(), cursors: new Map() };
+  const state: IState = { source, problems: [...lexical, ...structural], variables: new Map(), meant: new Map(), textdraws: [], rules: [], groups: [], taken: new Set(), cursors: new Map(), searches: 0 };
   const [name, definitions, title] = readDefinitions(state, statements);
 
   readBlocks(state, statements, []);

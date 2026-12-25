@@ -25,6 +25,14 @@ export const MAX_SUGGESTION_DISTANCE = 2;
 
 /**
  * @description
+ * How many variables that nothing defines a sheet looks up the name that was meant for.
+ * Each is measured against every name the sheet defines, so past this count a variable is told with no suggestion,
+ * and a sheet full of them is still read in a time that grows with its length.
+ */
+export const MAX_SUGGESTION_SEARCHES = 100;
+
+/**
+ * @description
  * What parts a name from the number that makes its id one no TextDraw above has, as in row#2
  */
 export const ID_SEPARATOR = "#";

@@ -70,7 +70,10 @@ export function getEditDistance(first: string, second: string): number {
  */
 export function findNearestName(name: string, known: ReadonlyArray<string>): TNullable<string> {
   const limit = Math.min(MAX_SUGGESTION_DISTANCE, name.length - 1);
+
+  // A name that is longer or shorter by more than the limit is further away than the limit, and is not measured.
   const [nearest] = known
+    .filter(candidate => Math.abs(candidate.length - name.length) <= limit)
     .map(candidate => [candidate, getEditDistance(name, candidate)] as const)
     .filter(([, distance]) => distance <= limit)
     .toSorted(([, first], [, second]) => first - second);

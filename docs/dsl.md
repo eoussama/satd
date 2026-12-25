@@ -476,7 +476,7 @@ A name that is not known gets the name that was meant, when one is near. Three t
 | `1`, `2`, `3` for an alignment                                             | `left`, `center`, `right`                                           |
 | A word for a font                                                          | Its number                                                          |
 
-Any other unknown property, word, color name or variable that is within two changed letters of a known one gets "Did you mean".
+Any other unknown property, word, color name or variable that is within two changed letters of a known one gets "Did you mean". The `$` of a variable is no letter of its name: `$w` is not taken for `$x`. A sheet looks for the name that was meant for the first hundred variables that nothing defines, each measured against every name it defines, and tells the ones after them plainly.
 
 ### How it recovers
 

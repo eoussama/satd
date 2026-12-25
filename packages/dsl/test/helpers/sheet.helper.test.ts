@@ -7,6 +7,7 @@ import { createTextDraw, DEFAULT_TEXTDRAW, EAlignment, EFont, EScope, ESeverity,
 import { describe, expect, it } from "vitest";
 
 import { COLOR_NAMES } from "../../src/consts/color.const.ts";
+import { MAX_SUGGESTION_SEARCHES } from "../../src/consts/sheet.const.ts";
 import { parseSheet } from "../../src/helpers/sheet.helper.ts";
 
 
@@ -462,6 +463,36 @@ describe("parseSheet", () => {
       expect(message("$gap: 12;\na { shadow: $gapp; }")).toBe("Nothing defines $gapp. Did you mean $gap?");
       expect(message("a { shadow: $x; }")).toBe("Nothing defines $x.");
       expect(draw("$gap: 12;\na { shadow: $gapp; }").shadow).toBe(DEFAULT_TEXTDRAW.shadow);
+    });
+
+    it("should not take the dollar sign for a letter that two names share", () => {
+      expect(message("$x: 1;\n$y: 2;\na { shadow: $w; }")).toBe("Nothing defines $w.");
+      expect(message("$ab: 1;\na { shadow: $ac; }")).toBe("Nothing defines $ac. Did you mean $ab?");
+      expect(message("$x: 1;\n$y: $w;")).toBe("Nothing above defines $w.");
+    });
+
+    it("should say the same of a name that nothing defines each time it is written, and look for it once", () => {
+      const definitions = Array.from({ length: 3000 }, (_, index) => `$v${index}: 1;`).join("\n");
+      const { problems: found } = parseSheet(`${definitions}\na {\n${"shadow: $vv;\n".repeat(30000)}}`);
+
+      expect(found.filter(problem => problem.code === "unknown-variable")).toHaveLength(30000);
+      expect(new Set(found.map(problem => problem.message))).toEqual(new Set(["Nothing defines $vv. Did you mean $v0?", "shadow is written twice in this block. The later one counts."]));
+    });
+
+    it("should look for the name that was meant for the first hundred names that nothing defines, and tell the others plainly", () => {
+      const names = Array.from({ length: 150 }, (_, index) => `$gap${String.fromCharCode(97 + index % 26)}${String.fromCharCode(97 + Math.floor(index / 26))}`);
+      const { problems: found } = parseSheet(`$gap: 1;\n${names.map(name => `a { shadow: ${name}; }`).join("\n")}`);
+
+      expect(found).toHaveLength(150);
+      expect(found.slice(0, MAX_SUGGESTION_SEARCHES).every(problem => problem.message.endsWith(". Did you mean $gap?"))).toBe(true);
+      expect(found.slice(MAX_SUGGESTION_SEARCHES).map(problem => problem.message)).toEqual(names.slice(MAX_SUGGESTION_SEARCHES).map(name => `Nothing defines ${name}.`));
+    });
+
+    it("should read 20,000 definitions that each use a name nothing defines, without measuring each against all the others", () => {
+      const { problems: found } = parseSheet(Array.from({ length: 20000 }, (_, index) => `$v${index}: $w${index};`).join("\n"));
+
+      expect(found).toHaveLength(20000);
+      expect(found[1]?.message).toBe("Nothing above defines $w1.");
     });
 
     it("should let the later definition of a name count, and warn", () => {

@@ -101,6 +101,7 @@ describe("the sheet language", () => {
       "ID_SEPARATOR",
       "MAX_SHEET_DEPTH",
       "MAX_SUGGESTION_DISTANCE",
+      "MAX_SUGGESTION_SEARCHES",
       "PREVIEW_FIELD_PROPERTIES",
       "PROPERTY_ALIASES",
       "PROPERTY_HINTS",

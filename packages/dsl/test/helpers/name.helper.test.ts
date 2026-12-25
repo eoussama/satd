@@ -87,6 +87,11 @@ describe("findNearestName", () => {
   it("should find nothing among no names", () => {
     expect(findNearestName("color", [])).toBeNull();
   });
+
+  it("should not measure a name against one that is longer or shorter by more than two letters", () => {
+    expect(findNearestName("a".repeat(2000000), ["position", "alignment", "color"])).toBeNull();
+    expect(findNearestName("col", Array.from({ length: 200000 }, () => "a".repeat(2000)))).toBeNull();
+  });
 });
 
 describe("toPropertyName", () => {
