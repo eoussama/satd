@@ -11,6 +11,7 @@ import { useProject } from "../../../hooks/project.hook.ts";
 import { useShortcuts } from "../../../hooks/shortcuts.hook.ts";
 import { useToasts } from "../../../hooks/toasts.hook.ts";
 import PawnDialog from "../../export/pawn-dialog/PawnDialog.tsx";
+import PictureDialog from "../../export/picture-dialog/PictureDialog.tsx";
 import ImportDialog from "../../import/import-dialog/ImportDialog.tsx";
 import CustomDialog from "../../models/custom-dialog/CustomDialog.tsx";
 import DropOverlay from "../../project/drop-overlay/DropOverlay.tsx";
@@ -70,6 +71,7 @@ function App(): JSX.Element {
         <CustomDialog />
         <ImportDialog />
         <PawnDialog />
+        <PictureDialog />
         <QuestionDialog />
         <Toaster />
         <DropOverlay dragging={dragging} />

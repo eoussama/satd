@@ -1,6 +1,6 @@
 import type { JSX } from "react";
 
-import { ChevronDown, Copy, FileInput, FileOutput, FilePlus, FolderOpen, MonitorDown, PencilLine, Save, SaveAll, Trash2 } from "lucide-react";
+import { ChevronDown, Copy, FileInput, FileOutput, FilePlus, FolderOpen, ImageDown, MonitorDown, PencilLine, Save, SaveAll, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { renameDocument } from "../../../core/document/document.helper.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
@@ -24,7 +24,7 @@ import SupportMenu from "../support-menu/SupportMenu.tsx";
  *
  * - Projects: start a new one, or open another the browser keeps.
  * - Files: open a project from a file, save the project to its file, or to a new one.
- * - Its work, into the editor and out of it: from Pawn code, and as Pawn code.
+ * - Its work, into the editor and out of it: from Pawn code, as Pawn code, and as a picture.
  * - The project being edited: rename it, which turns the name into a field in place, make a copy of it, or delete it.
  * - The editor itself: install it as an app, only where the browser offers to, and support its author.
  *
@@ -137,6 +137,10 @@ function DocumentMenu(): JSX.Element {
 
         <CommandMenuItem command={ECommand.EXPORT_PAWN} label="Export to Pawn…">
           <FileOutput />
+        </CommandMenuItem>
+
+        <CommandMenuItem command={ECommand.EXPORT_PICTURE} label="Export as a picture…">
+          <ImageDown />
         </CommandMenuItem>
 
         <DropdownMenuSeparator />

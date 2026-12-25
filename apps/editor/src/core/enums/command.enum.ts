@@ -43,6 +43,12 @@ export const ECommand = {
 
   /**
    * @description
+   * Open the dialog that exports the game's screen as a picture, or close it
+   */
+  EXPORT_PICTURE: "file.export-picture",
+
+  /**
+   * @description
    * Open the settings dialog, or close it
    */
   SETTINGS: "file.settings",

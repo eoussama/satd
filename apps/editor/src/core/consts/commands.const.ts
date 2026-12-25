@@ -11,6 +11,7 @@ import { DISTRIBUTE_COMMANDS } from "../commands/distribute.command.ts";
 import { duplicateCommand } from "../commands/duplicate.command.ts";
 import { editTextCommand } from "../commands/edit-text.command.ts";
 import { exportPawnCommand } from "../commands/export-pawn.command.ts";
+import { exportPictureCommand } from "../commands/export-picture.command.ts";
 import { FLIP_COMMANDS } from "../commands/flip.command.ts";
 import { handToolCommand } from "../commands/hand-tool.command.ts";
 import { importPawnCommand } from "../commands/import-pawn.command.ts";
@@ -63,6 +64,7 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   saveFileAsCommand,
   importPawnCommand,
   exportPawnCommand,
+  exportPictureCommand,
   settingsCommand,
   installCommand,
   newTextDrawCommand,
