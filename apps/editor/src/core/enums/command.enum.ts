@@ -70,6 +70,12 @@ export const ECommand = {
    * Step the zoom out to the previous stop
    */
   ZOOM_OUT: "view.zoom-out",
+
+  /**
+   * @description
+   * Set the zoom to 100%, where a pixel of the target screen is a pixel of the display
+   */
+  ZOOM_ACTUAL: "view.zoom-actual",
 } as const;
 
 export type TCommand = (typeof ECommand)[keyof typeof ECommand];
