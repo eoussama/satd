@@ -57,6 +57,41 @@ async function pixelAt(page: Page, layerName: "content" | "overlay", x: number, 
   return readPixels(page, layerName, { x: Math.round(place.x - stage.x), y: Math.round(place.y - stage.y), width: 1, height: 1 });
 }
 
+/**
+ * @description
+ * Fill the document with as many TextDraws as a server holds, 2048 global ones and 256 of a player's own,
+ * named T0 to T2303 in the order a script creates them
+ *
+ * @param page - The page the editor is on
+ * @returns A promise that settles once the document holds them
+ */
+async function fill(page: Page): Promise<void> {
+  await page.evaluate(`(() => {
+    const textdraws = Array.from({ length: 2304 }, (_, index) => ({
+      id: "t" + index,
+      name: "T" + index,
+      scope: index < 2048 ? 0 : 1,
+      text: "Row " + index,
+      position: { x: index % 640, y: index % 448 },
+      letterSize: { x: 0.48, y: 1.12 },
+      textSize: { x: 1280, y: 1280 },
+      alignment: 1,
+      color: 0xE1E1E1FF,
+      useBox: false,
+      boxColor: 0x80808080,
+      shadow: 2,
+      outline: 0,
+      backgroundColor: 0x000000FF,
+      font: 1,
+      proportional: true,
+      selectable: false,
+      preview: { model: 0, rotation: { x: 0, y: 0, z: 0 }, zoom: 1, vehicleColors: [-1, -1] },
+    }));
+
+    window.__SATD__.document.getState().change("Fill", document => ({ ...document, textdraws }));
+  })()`);
+}
+
 test.describe("the layers", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/");
@@ -373,31 +408,40 @@ test.describe("the layers", () => {
     await expect(layer(page, "TextDraw1")).toHaveAttribute("data-hovered", "true");
   });
 
-  test("stay instant with as many TextDraws as a server holds, of which only the rows in view are rendered", async ({ page }) => {
-    await page.evaluate(`(() => {
-      const textdraws = Array.from({ length: 2304 }, (_, index) => ({
-        id: "t" + index,
-        name: "T" + index,
-        scope: index < 2048 ? 0 : 1,
-        text: "Row " + index,
-        position: { x: index % 640, y: index % 448 },
-        letterSize: { x: 0.48, y: 1.12 },
-        textSize: { x: 1280, y: 1280 },
-        alignment: 1,
-        color: 0xE1E1E1FF,
-        useBox: false,
-        boxColor: 0x80808080,
-        shadow: 2,
-        outline: 0,
-        backgroundColor: 0x000000FF,
-        font: 1,
-        proportional: true,
-        selectable: false,
-        preview: { model: 0, rotation: { x: 0, y: 0, z: 0 }, zoom: 1, vehicleColors: [-1, -1] },
-      }));
+  test("scroll under a row that is held near the bottom of the list, and move it to where it is dropped", async ({ page }) => {
+    await fill(page);
 
-      window.__SATD__.document.getState().change("Fill", document => ({ ...document, textdraws }));
-    })()`);
+    const list = page.getByRole("listbox", { name: "Layers" });
+    const box = (await list.boundingBox())!;
+    const row = (await layer(page, "T2303").boundingBox())!;
+
+    await page.mouse.move(row.x + 60, row.y + row.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(row.x + 60, box.y + box.height - 6, { steps: 8 });
+
+    // The pointer rests there, and the list goes on scrolling under it.
+    await expect.poll(() => list.evaluate(element => element.scrollTop)).toBeGreaterThan(1400);
+
+    await page.mouse.move(row.x + 60, box.y + box.height / 2, { steps: 4 });
+
+    const rested = await list.evaluate(element => element.scrollTop);
+
+    await waitForDrawing(page);
+
+    expect(await list.evaluate(element => element.scrollTop)).toBe(rested);
+    await expect(list.locator("[data-drop-line]")).toBeVisible();
+
+    await page.mouse.up();
+
+    const moved = (await readTextDraws(page)).findIndex(textdraw => textdraw.name === "T2303");
+
+    expect(moved).toBeLessThan(2303 - 50);
+    expect(moved).toBeGreaterThanOrEqual(2048);
+    expect(await readSteps(page)).toBe(2);
+  });
+
+  test("stay instant with as many TextDraws as a server holds, of which only the rows in view are rendered", async ({ page }) => {
+    await fill(page);
 
     const list = page.getByRole("listbox", { name: "Layers" });
 

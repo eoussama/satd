@@ -3,10 +3,10 @@ import type { JSX, KeyboardEvent, MouseEvent, PointerEvent } from "react";
 
 import type { IDropPlace, IPickMode } from "../../../core/types/layer.type.ts";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { LAYER_DRAG_SLOP, LAYER_ROW_HEIGHT, LAYER_SCROLL_EDGE } from "../../../core/consts/layers.const.ts";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { LAYER_DRAG_SLOP, LAYER_ROW_HEIGHT } from "../../../core/consts/layers.const.ts";
 import { SCOPE_TITLES } from "../../../core/consts/scope.const.ts";
-import { findDropPlace, moveTextDraws } from "../../../core/layers/reorder.helper.ts";
+import { findDropPlace, getDragScrollSpeed, moveTextDraws } from "../../../core/layers/reorder.helper.ts";
 import { toLayerOrder, toLayerRowId, toLayerRows } from "../../../core/layers/rows.helper.ts";
 import { pickInList, settleSelection, stepInList } from "../../../core/layers/selection.helper.ts";
 import { useVirtualList } from "../../../hooks/virtual-list.hook.ts";
@@ -121,6 +121,7 @@ function findRow(target: EventTarget): TNullable<string> {
  * - A double click on a row renames its TextDraw, as F2 does, and a right click opens the menu of what can be done with the selection.
  * - A drag moves the rows it carries, all the selected ones when it starts on one of them, to where the line shows,
  *   as one step. Dropped in the other scope they take that scope, which the line says before the drop. Escape gives the drag up.
+ *   The list scrolls under a drag that is held near its top or its bottom, faster the longer it is held there.
  * - The row the pointer is over is told to the canvas, which frames its TextDraw.
  *
  * Only the rows in view are rendered, so a document as full as a server holds is as quick as one of ten TextDraws.
@@ -142,12 +143,14 @@ function LayerList(): JSX.Element {
   const [drag, setDrag] = useState<TNullable<IDrag>>(null);
   const pressRef = useRef<TNullable<IPress>>(null);
   const dragRef = useRef<TNullable<IDrag>>(null);
+  const pointerRef = useRef<TNullable<number>>(null);
   const revealedRef = useRef<TNullable<string>>(null);
   const settled = settleSelection(order, { selection, anchor, active });
   const current = settled.active;
   const currentIndex = current === null ? -1 : rows.findIndex(row => row.type === "textdraw" && row.textdraw.id === current);
   const globalHead = rows.findIndex((row, index) => index > 0 && row.type === "group");
   const dragged = useMemo(() => new Set(drag?.ids), [drag]);
+  const dragging = drag !== null;
   const crossing = drag?.place != null && textdraws.some(textdraw => dragged.has(textdraw.id) && textdraw.scope !== drag.place?.target.scope);
 
   // The row the keyboard is on is brought into view when it becomes another: after an arrow key, or when what is selected
@@ -194,7 +197,7 @@ function LayerList(): JSX.Element {
    *
    * @param next - The drag as it is now, or null once it is over
    */
-  const track = (next: TNullable<IDrag>): void => {
+  const track = useCallback((next: TNullable<IDrag>): void => {
     const previous = dragRef.current;
     const same = previous?.place?.gap === next?.place?.gap && previous?.place?.target.scope === next?.place?.target.scope && previous?.place?.target.above === next?.place?.target.above;
 
@@ -203,7 +206,58 @@ function LayerList(): JSX.Element {
     if (previous === null || next === null || !same) {
       setDrag(next);
     }
-  };
+  }, []);
+
+  // While rows are dragged, the list scrolls under a pointer that is near its top or its bottom, on every frame,
+  // whether the pointer moves or rests there, and the place the rows would drop at follows what scrolls under it.
+  useEffect(() => {
+    if (!dragging) {
+      return;
+    }
+
+    let frame = 0;
+    let last: TNullable<number> = null;
+    let since: TNullable<number> = null;
+    let carried = 0;
+
+    /**
+     * @description
+     * Scroll the list by as much as the time since the last frame asks for, and find the drop place again
+     *
+     * @param now - When the frame began, in milliseconds
+     */
+    const step = (now: number): void => {
+      const scroller = ref.current;
+      const press = pressRef.current;
+      const pointer = pointerRef.current;
+
+      if (scroller !== null && press !== null && pointer !== null) {
+        const bounds = scroller.getBoundingClientRect();
+        const speed = getDragScrollSpeed(pointer, bounds.top, bounds.bottom, since === null ? 0 : now - since);
+
+        // The pixels of a frame are whole: what is left of them is carried to the next, so that a slow scroll still moves.
+        carried = speed === 0 ? 0 : carried + speed * (now - (last ?? now)) / 1000;
+        since = speed === 0 ? null : since ?? now;
+
+        const pixels = Math.trunc(carried);
+        const before = scroller.scrollTop;
+
+        carried -= pixels;
+        scroller.scrollTop = before + pixels;
+
+        if (scroller.scrollTop !== before) {
+          track({ ids: press.ids, place: findDropPlace(rows, press.ids, (pointer - bounds.top + scroller.scrollTop) / LAYER_ROW_HEIGHT) });
+        }
+      }
+
+      last = now;
+      frame = requestAnimationFrame(step);
+    };
+
+    frame = requestAnimationFrame(step);
+
+    return () => cancelAnimationFrame(frame);
+  }, [dragging, rows, ref, track]);
 
   /**
    * @description
@@ -258,8 +312,8 @@ function LayerList(): JSX.Element {
 
   /**
    * @description
-   * Follow the pointer: tell which row it is over, and move the drag on once the press has become one.
-   * The list scrolls under a drag that comes near its top or its bottom.
+   * Follow the pointer: move the drag on once the press has become one, and remember where the pointer is,
+   * for the list to scroll under it while it stays near the top or the bottom
    *
    * @param event - The pointer moving
    */
@@ -281,16 +335,7 @@ function LayerList(): JSX.Element {
       scroller.setPointerCapture?.(event.pointerId);
     }
 
-    // A list too short to have a middle between its two edges is not scrolled.
-    if (bounds.height > LAYER_SCROLL_EDGE * 2) {
-      if (event.clientY < bounds.top + LAYER_SCROLL_EDGE) {
-        scroller.scrollTop -= LAYER_ROW_HEIGHT / 2;
-      }
-      else if (event.clientY > bounds.bottom - LAYER_SCROLL_EDGE) {
-        scroller.scrollTop += LAYER_ROW_HEIGHT / 2;
-      }
-    }
-
+    pointerRef.current = event.clientY;
     track({ ids: press.ids, place: findDropPlace(rows, press.ids, (event.clientY - bounds.top + scroller.scrollTop) / LAYER_ROW_HEIGHT) });
   };
 
@@ -310,6 +355,7 @@ function LayerList(): JSX.Element {
     }
 
     pressRef.current = null;
+    pointerRef.current = null;
     track(null);
 
     if (dropped === null) {
@@ -335,6 +381,7 @@ function LayerList(): JSX.Element {
    */
   const onPointerCancel = (): void => {
     pressRef.current = null;
+    pointerRef.current = null;
     track(null);
   };
 

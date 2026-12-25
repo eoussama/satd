@@ -2,7 +2,7 @@ import type { TScope } from "@satd/model";
 
 import { undoLabel } from "@satd/history";
 import { createTextDraw, EIssueCode, EScope, ESeverity } from "@satd/model";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { addTextDraw } from "../../../core/document/document.helper.ts";
@@ -579,6 +579,37 @@ describe("the layer list", () => {
       fireEvent.pointerUp(row("a"), { pointerId: 1 });
 
       expect(useDocumentStore.getState().history).toBe(history);
+    });
+
+    it("should scroll under a drag that is held near its bottom, without the pointer moving, and stop once the row is dropped", async () => {
+      const listbox = list();
+
+      // The list is 100 pixels tall from the top of the window, which is less than its rows take.
+      listbox.getBoundingClientRect = () => new DOMRect(0, 0, 200, 100);
+      fireEvent.pointerDown(row("q"), { button: 0, pointerId: 1, clientX: 50, clientY: 30 });
+      fireEvent.pointerMove(row("q"), { pointerId: 1, clientX: 50, clientY: 98 });
+
+      await waitFor(() => expect(listbox.scrollTop).toBeGreaterThan(0));
+
+      fireEvent.pointerUp(row("q"), { pointerId: 1 });
+
+      const left = listbox.scrollTop;
+
+      await new Promise(resolve => setTimeout(resolve, 60));
+
+      expect(listbox.scrollTop).toBe(left);
+    });
+
+    it("should not scroll under a drag that is held in the middle of the list", async () => {
+      const listbox = list();
+
+      listbox.getBoundingClientRect = () => new DOMRect(0, 0, 200, 100);
+      fireEvent.pointerDown(row("q"), { button: 0, pointerId: 1, clientX: 50, clientY: 30 });
+      fireEvent.pointerMove(row("q"), { pointerId: 1, clientX: 50, clientY: 50 });
+
+      await new Promise(resolve => setTimeout(resolve, 60));
+
+      expect(listbox.scrollTop).toBe(0);
     });
 
     it("should give the drag up when the pointer is taken away", () => {
