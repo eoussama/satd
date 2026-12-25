@@ -1,6 +1,7 @@
 import type { IGameService, ITextureBundle } from "../types/game.type.ts";
 
 import { EFontSheet } from "@satd/fonts";
+import { EGameProblemCode } from "@satd/game";
 import { EButton, ESpriteSource } from "@satd/layout";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -89,6 +90,16 @@ describe("the textures the page holds of the game", () => {
 
     expect(textures).toHaveBeenCalledOnce();
     expect(TEXTURES.sprites.has("LD_SPAC:white")).toBe(false);
+  });
+
+  it("should have a file the browser no longer has whole listed with what is wrong with the game", async () => {
+    const problem = { code: EGameProblemCode.UNREADABLE_FILE, path: "models/txd/LD_TEST.txd", message: "models/txd/LD_TEST.txd could not be read. This browser no longer keeps it." };
+
+    textures.mockResolvedValueOnce({ sheets: [], sprites: [], buttons: [], problems: [problem] });
+    requestTextures({ sheets: [], libraries: [], sprites: [WHITE], buttons: [] });
+    await settle();
+
+    expect(useGameStore.getState().game?.problems).toEqual([problem]);
   });
 
   it("should ask nothing while nothing is known of the game", async () => {

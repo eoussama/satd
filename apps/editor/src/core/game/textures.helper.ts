@@ -8,6 +8,7 @@ import type { ITextureNeeds } from "../types/game.type.ts";
 import { toSpriteKey } from "@satd/raster";
 import { useGameStore } from "../../state/game.state.ts";
 import { getGameClient } from "./client.helper.ts";
+import { noteUnreadable } from "./unreadable.helper.ts";
 
 
 
@@ -74,6 +75,7 @@ function isNew(key: string): boolean {
  * @description
  * Ask the game for the textures a screen needs that were not asked for before. They are read and decoded in the worker,
  * and arrive a moment later: the game store is then told, and what paints with textures paints again.
+ * A file the browser no longer has whole gives none of its textures, which is said.
  * Nothing is asked while nothing is known of the game.
  *
  * @param needs - The sheets, the sprites and the buttons the display list of the screen reads
@@ -104,6 +106,7 @@ export function requestTextures(needs: IScreenNeeds): void {
     bundle.sprites.forEach(([key, picture]) => sprites.set(key, picture));
     bundle.buttons.forEach(([button, picture]) => buttons.set(button, picture));
     useGameStore.getState().bump();
+    noteUnreadable(bundle.problems);
   }, () => {
     // A worker that broke down gives nothing: what was asked for stays missing, and is drawn in outline.
   });

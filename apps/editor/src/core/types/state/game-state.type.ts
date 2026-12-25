@@ -1,5 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 import type { IFontData } from "@satd/fonts";
+import type { IGameProblem } from "@satd/game";
 
 import type { TGameReading } from "../../enums/game-reading.enum.ts";
 import type { IGameProgress, IGameReport } from "../game.type.ts";
@@ -90,6 +91,14 @@ export interface IGameState {
    * @param message - Why, in words to show a user
    */
   fail: (message: string) => void;
+
+  /**
+   * @description
+   * Take what turned out to be wrong with files of the game after they were read, beside what is known to be wrong already
+   *
+   * @param problems - What is wrong with each
+   */
+  complain: (problems: ReadonlyArray<IGameProblem>) => void;
 
   /**
    * @description

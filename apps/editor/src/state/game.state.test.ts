@@ -1,4 +1,5 @@
 import { APPROXIMATE_FONT_DATA } from "@satd/fonts";
+import { EGameProblemCode } from "@satd/game";
 import { describe, expect, it, vi } from "vitest";
 
 import { EGameReading } from "../core/enums/game-reading.enum.ts";
@@ -84,6 +85,26 @@ describe("the game store", () => {
 
       expect(useGameStore.getState().game).toBeNull();
       expect(useGameStore.getState().data).toBe(APPROXIMATE_FONT_DATA);
+    });
+  });
+
+  describe("what turns out to be wrong with a file later", () => {
+    const problem = { code: EGameProblemCode.UNREADABLE_FILE, path: "models/hud.txd", message: "models/hud.txd could not be read." } as const;
+
+    it("should be known beside what was wrong already, with nothing else of the game changed", () => {
+      const known = { ...problem, code: EGameProblemCode.INVALID_DICTIONARY, path: "models/txd/LD_TEST.txd" } as const;
+
+      useGameStore.getState().take({ ...TEST_REPORT, problems: [known] });
+      useGameStore.getState().complain([problem]);
+
+      expect(useGameStore.getState().game).toEqual({ ...TEST_REPORT, problems: [known, problem] });
+      expect(useGameStore.getState().revision).toBe(1);
+    });
+
+    it("should be nothing while nothing is known of the game", () => {
+      useGameStore.getState().complain([problem]);
+
+      expect(useGameStore.getState().game).toBeNull();
     });
   });
 

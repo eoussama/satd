@@ -117,6 +117,44 @@ test.describe("the game's files", () => {
       await expect(dialog.getByRole("button", { name: "Forget the files" })).toBeVisible();
     });
 
+    test("is told of when the browser let go of it while the editor was open, and is had back by giving it again", async ({ page }) => {
+      await playGame(page, game);
+      await page.reload();
+      await expect(viewStatus(page)).toHaveText("Game · modified fonts");
+
+      // A browser that runs short of room deletes what a site keeps, and tells nobody.
+      await page.evaluate(`new Promise((resolve, reject) => {
+        const opening = indexedDB.open("satd");
+
+        opening.onerror = () => reject(opening.error);
+        opening.onsuccess = () => {
+          const deleting = opening.result.transaction("game", "readwrite");
+
+          deleting.objectStore("game").clear();
+          deleting.oncomplete = () => resolve(opening.result.close());
+        };
+      })`);
+      await addTextDraw(page, "Sprite");
+
+      const said = toast(page, "models/hud.txd could not be read. This browser no longer keeps it. Read your game folder again to have it back.");
+
+      await expect(said).toBeVisible();
+      await said.getByText("Game files", { exact: true }).click();
+
+      const dialog = page.getByRole("dialog", { name: "Settings" });
+      const problem = dialog.locator("[data-slot=game-part]", { hasText: "Sprite libraries" }).getByText("models/hud.txd could not be read. This browser no longer keeps it.");
+
+      await expect(problem).toHaveCount(1);
+
+      await dialog.getByRole("button", { name: "Read again" }).click();
+      await dialog.getByLabel("Game folder", { exact: true }).setInputFiles(game);
+
+      await expect(toast(page, /^The game's files were read again\./)).toBeVisible();
+      await expect(problem).toHaveCount(0);
+      await page.reload();
+      await expect(viewStatus(page)).toHaveText("Game · modified fonts");
+    });
+
     test("is read again when asked, and the editor says that nothing had changed", async ({ page }) => {
       const dialog = await giveFolder(page, game);
 

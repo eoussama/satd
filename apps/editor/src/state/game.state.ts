@@ -1,5 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 import type { IFontData } from "@satd/fonts";
+import type { IGameProblem } from "@satd/game";
 
 import type { TGameReading } from "../core/enums/game-reading.enum.ts";
 import type { IGameProgress, IGameReport } from "../core/types/game.type.ts";
@@ -117,6 +118,20 @@ export const useGameStore = create<IGameState>((set, get) => ({
    */
   fail(message: string): void {
     set({ reading: null, failure: message });
+  },
+
+  /**
+   * @description
+   * Take what turned out to be wrong with files of the game after they were read
+   *
+   * @param problems - What is wrong with each
+   */
+  complain(problems: ReadonlyArray<IGameProblem>): void {
+    const { game } = get();
+
+    if (game !== null) {
+      set({ game: { ...game, problems: [...game.problems, ...problems] } });
+    }
   },
 
   /**

@@ -14,10 +14,12 @@ import { toListing } from "../../test/listing.ts";
 import { TEST_SERVICE } from "../../test/service.ts";
 import { recordToasts } from "../../test/toasts.ts";
 import { NOTHING_FOUND } from "../consts/game-message.const.ts";
+import { GAME_FILE_PREFIX } from "../consts/game.const.ts";
+import { GAME_STORE } from "../consts/storage.const.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
 import { EGameReading } from "../enums/game-reading.enum.ts";
 import { ESettingsSection } from "../enums/settings-section.enum.ts";
-import { closeDatabase } from "../storage/database.helper.ts";
+import { closeDatabase, transact } from "../storage/database.helper.ts";
 import { readGameFolder, readGameIndex, writeGameFolder } from "../storage/game.helper.ts";
 import { forgetGame, pickGameFolder, readGame, readGameAgain, restoreGame, takeGameDrop, takeGameInput } from "./game.helper.ts";
 import { createGameService } from "./service.helper.ts";
@@ -192,6 +194,18 @@ describe("the user's game", () => {
       await restoreGame();
 
       expect(useGameStore.getState().hasFolder).toBe(true);
+    });
+
+    it("should say that a font file the browser kept is gone, and start with the rest", async () => {
+      await readGame(toListing(FILES), EGameReading.REPLACE);
+      await transact(GAME_STORE, "readwrite", store => store.delete(`${GAME_FILE_PREFIX}data/fonts.dat`));
+      useGameStore.setState(useGameStore.getInitialState(), true);
+      TEST_SERVICE.current = createGameService(() => 2000);
+
+      await restoreGame();
+
+      expect(useGameStore.getState().game?.data).toBeNull();
+      expect(toasts.at(-1)).toMatchObject({ description: "data/fonts.dat could not be read. This browser no longer keeps it. Read your game folder again to have it back.", type: "error" });
     });
 
     it("should know nothing of the game while the browser keeps nothing of it", async () => {

@@ -15,6 +15,7 @@ import { getGameClient } from "./client.helper.ts";
 import { formatFiles } from "./format.helper.ts";
 import { listDrop, listFolder, listInput, pickFolder } from "./listing.helper.ts";
 import { resetTextures } from "./textures.helper.ts";
+import { announceUnreadable } from "./unreadable.helper.ts";
 
 
 
@@ -77,6 +78,7 @@ function report(read: IGameRead, reading: TGameReading): void {
  * Start from what the browser kept of the user's game on an earlier visit, before the editor shows:
  * what is known of the game is taken, with its widths in force, and whether a handle of its folder is kept.
  * Nothing is checked that cannot be: there is no folder to hold the files against, only what the browser kept.
+ * A font file it kept and no longer has whole is said, as every text needs both.
  * A browser that kept nothing, or a worker that does not answer, leaves the editor knowing nothing of the game.
  *
  * @returns A promise that settles once what the browser kept is known
@@ -92,6 +94,7 @@ export async function restoreGame(): Promise<void> {
 
   useGameStore.getState().take(kept);
   useGameStore.getState().keepFolder(folder !== null);
+  announceUnreadable(kept);
 }
 
 /**
