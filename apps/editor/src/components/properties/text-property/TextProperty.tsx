@@ -3,12 +3,15 @@ import type { ChangeEvent, JSX, KeyboardEvent } from "react";
 import type { ITextDrawsProps } from "../../../core/types/props/textdraws.props.type.ts";
 
 import { isSpriteFont, MAX_SPRITE_TEXT_LENGTH, MAX_TEXT_LENGTH } from "@satd/model";
-import { useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { TEXT_FIELD } from "../../../core/consts/fields.const.ts";
+import { KINDS } from "../../../core/consts/kind.const.ts";
+import { ETextDrawKind } from "../../../core/enums/textdraw-kind.enum.ts";
 import { changeSelection, toSetEdit } from "../../../core/properties/edit.helper.ts";
 import { getShared, isMixed } from "../../../core/properties/mixed.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
 import { useSpriteShelves } from "../../../hooks/sprite-shelves.hook.ts";
+import { usePropertiesStore } from "../../../state/properties.state.ts";
 import SpritePicker from "../../sprites/sprite-picker/SpritePicker.tsx";
 import { Textarea } from "../../ui/textarea.tsx";
 
@@ -38,6 +41,10 @@ let stays = 0;
  * which names a texture. The count is shown as an error once it is over.
  * Texts that differ show as Mixed, and typing then gives one text to all.
  *
+ * The field takes the caret when it is asked to from elsewhere, as a double click on a text of the canvas does: at the end
+ * of the text, or around the whole of one that still says what a new text says, for what is typed to take its place.
+ * Escape leaves the field, and the keys are the canvas's again.
+ *
  * The text of a sprite names a texture of the game. Once files of the user's game are known, sprites are offered
  * the textures to pick from in place of the hint, and picking one is one step. Typing the name still works.
  *
@@ -52,6 +59,21 @@ function TextProperty(props: ITextDrawsProps): JSX.Element {
   const limit = sprites ? MAX_SPRITE_TEXT_LENGTH : MAX_TEXT_LENGTH;
   const length = isMixed(text) ? null : text.length;
   const stayRef = useRef("");
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const asked = usePropertiesStore(state => state.typing);
+
+  // The field shows the text of what is selected by now, so the caret lands in the text it was asked for.
+  useLayoutEffect(() => {
+    const field = ref.current;
+
+    if (asked && field !== null) {
+      const isNew = field.value === KINDS[ETextDrawKind.TEXT].init.text;
+
+      field.focus();
+      field.setSelectionRange(isNew ? 0 : field.value.length, field.value.length);
+      usePropertiesStore.getState().answer();
+    }
+  }, [asked]);
 
   /**
    * @description
@@ -65,16 +87,26 @@ function TextProperty(props: ITextDrawsProps): JSX.Element {
 
   /**
    * @description
-   * Type the token of a line break on Enter, where the caret is, in place of what is selected
+   * Type the token of a line break on Enter, where the caret is, in place of what is selected, and leave the field on Escape
    *
    * @param event - The key press
    */
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
-    if (event.key !== "Enter" || event.nativeEvent.isComposing || event.keyCode === 229) {
+    const field = event.currentTarget;
+
+    // A press that only composes a character is the composition's.
+    if (event.nativeEvent.isComposing || event.keyCode === 229) {
       return;
     }
 
-    const field = event.currentTarget;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      field.blur();
+    }
+
+    if (event.key !== "Enter") {
+      return;
+    }
 
     event.preventDefault();
     field.setRangeText(LINE_BREAK, field.selectionStart, field.selectionEnd, "end");
@@ -84,6 +116,7 @@ function TextProperty(props: ITextDrawsProps): JSX.Element {
   return (
     <div className="flex flex-col gap-1">
       <Textarea
+        ref={ref}
         aria-label="Text"
         spellCheck={false}
         autoComplete="off"

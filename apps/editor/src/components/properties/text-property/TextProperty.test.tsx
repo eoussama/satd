@@ -4,12 +4,13 @@ import type { IGameService } from "../../../core/types/game.type.ts";
 
 import { undoLabel } from "@satd/history";
 import { createTextDraw, EFont } from "@satd/model";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { addTextDraw } from "../../../core/document/document.helper.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useGameStore } from "../../../state/game.state.ts";
+import { usePropertiesStore } from "../../../state/properties.state.ts";
 import { TEST_REPORT } from "../../../test/report.ts";
 import { TEST_SERVICE } from "../../../test/service.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
@@ -73,6 +74,44 @@ describe("the text property", () => {
     useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "a", name: "a", text: "~r~Wasted" })));
     useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "b", name: "b", text: "Busted" })));
     useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "s", name: "s", text: "hud:radardisc", font: EFont.SPRITE })));
+  });
+
+  it("should take the caret at the end of the text when it is asked to, also before it shows", () => {
+    const input = field(["a"]);
+
+    act(() => usePropertiesStore.getState().askText());
+
+    expect(document.activeElement).toBe(input);
+    expect([input.selectionStart, input.selectionEnd]).toEqual([9, 9]);
+    expect(usePropertiesStore.getState().typing).toBe(false);
+
+    cleanup();
+    usePropertiesStore.getState().askText();
+
+    const next = field(["b"]);
+
+    expect(document.activeElement).toBe(next);
+  });
+
+  it("should take the whole of a text that still says what a new text says, for what is typed to take its place", () => {
+    useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "new", name: "new", text: "TextDraw" })));
+
+    const input = field(["new"]);
+
+    act(() => usePropertiesStore.getState().askText());
+
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, 8]);
+  });
+
+  it("should be left on Escape, with the text as it was typed", () => {
+    const input = field(["a"]);
+
+    act(() => input.focus());
+    fireEvent.change(input, { target: { value: "Mission passed" } });
+    fireEvent.keyDown(input, { key: "Escape" });
+
+    expect(document.activeElement).not.toBe(input);
+    expect(texts()[0]).toBe("Mission passed");
   });
 
   it("should show the text as a script passes it, tokens included, in a field of several lines", () => {

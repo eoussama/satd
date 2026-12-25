@@ -85,6 +85,12 @@ export const ECommand = {
 
   /**
    * @description
+   * Type the text of the selected TextDraw
+   */
+  EDIT_TEXT: "edit.text",
+
+  /**
+   * @description
    * Move the selected TextDraws over all the others of their scope
    */
   BRING_TO_FRONT: "edit.bring-to-front",

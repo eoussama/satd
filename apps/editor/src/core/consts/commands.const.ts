@@ -4,6 +4,7 @@ import { bringToFrontCommand } from "../commands/bring-to-front.command.ts";
 import { deleteCommand } from "../commands/delete.command.ts";
 import { deselectCommand } from "../commands/deselect.command.ts";
 import { duplicateCommand } from "../commands/duplicate.command.ts";
+import { editTextCommand } from "../commands/edit-text.command.ts";
 import { handToolCommand } from "../commands/hand-tool.command.ts";
 import { installCommand } from "../commands/install.command.ts";
 import { newBoxCommand } from "../commands/new-box.command.ts";
@@ -60,6 +61,7 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   deselectCommand,
   duplicateCommand,
   deleteCommand,
+  editTextCommand,
   renameCommand,
   bringToFrontCommand,
   sendToBackCommand,
