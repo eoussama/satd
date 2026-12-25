@@ -3,7 +3,7 @@ import type { JSX } from "react";
 import type { TCommandIcon } from "../../../core/consts/arrange.const.ts";
 
 import { EScope } from "@satd/model";
-import { AlignStartVertical, ClipboardPaste, Copy, CopyPlus, Eye, EyeOff, FlipHorizontal2, Globe, Layers, Lock, LockOpen, PencilLine, Scissors, TextCursor, Trash2, User } from "lucide-react";
+import { AlignStartVertical, CaretsToAxisDashedVertical, ClipboardPaste, Copy, CopyPlus, Eye, EyeOff, Globe, Layers, Lock, LockOpen, PencilLine, Scissors, TextCursor, Trash2, User } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { getNextScope } from "../../../core/commands/toggle-scope.command.ts";
 import { ALIGN_ICONS, DISTRIBUTE_ICONS, FLIP_ICONS, ORDER_ICONS } from "../../../core/consts/arrange.const.ts";
@@ -114,7 +114,7 @@ function EditItems(): JSX.Element {
 
       <DropdownMenuSub>
         <DropdownMenuSubTrigger>
-          <FlipHorizontal2 />
+          <CaretsToAxisDashedVertical />
           Flip
         </DropdownMenuSubTrigger>
 

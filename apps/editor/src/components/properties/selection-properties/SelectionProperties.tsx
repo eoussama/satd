@@ -25,6 +25,7 @@ import CommandButton from "../../generic/command-button/CommandButton.tsx";
 import KindIcon from "../../generic/kind-icon/KindIcon.tsx";
 import ModelProperties from "../../models/model-properties/ModelProperties.tsx";
 import AlignmentProperty from "../alignment-property/AlignmentProperty.tsx";
+import ArrangeBar from "../arrange-bar/ArrangeBar.tsx";
 import ColorProperty from "../color-property/ColorProperty.tsx";
 import NameProperty from "../name-property/NameProperty.tsx";
 import NumberProperty from "../number-property/NumberProperty.tsx";
@@ -42,6 +43,7 @@ import ToggleProperty from "../toggle-property/ToggleProperty.tsx";
  *
  * - On top, what is selected, its kind when the selection has one, and the buttons that duplicate and delete it.
  *   A name too long for the panel is cut, and whole in its tooltip, and the kind stays beside it.
+ * - Under it, while several are selected, the bar that arranges them.
  * - Identity: the name, the scope, and the font, which is also the kind.
  * - Text: the text as a script passes it.
  * - Layout: the position, the letter size and the alignment.
@@ -114,6 +116,8 @@ function SelectionProperties(props: ITextDrawsProps): JSX.Element {
           <Trash2 />
         </CommandButton>
       </div>
+
+      {textdraws.length > 1 && <ArrangeBar />}
 
       <PropertySection title="Identity">
         <PropertyRow label="Name">

@@ -14,8 +14,8 @@ import {
   ArrowDown,
   ArrowUp,
   BringToFront,
-  FlipHorizontal2,
-  FlipVertical2,
+  CaretsToAxisDashedHorizontal,
+  CaretsToAxisDashedVertical,
   SendToBack,
 } from "lucide-react";
 import { ECommand } from "../enums/command.enum.ts";
@@ -63,9 +63,9 @@ export const DISTRIBUTE_ICONS: ReadonlyArray<TCommandIcon> = [
 
 /**
  * @description
- * The commands that mirror the selected pictures
+ * The commands that mirror the selected pictures. The icons are named for the axis a picture is mirrored over.
  */
 export const FLIP_ICONS: ReadonlyArray<TCommandIcon> = [
-  [ECommand.FLIP_HORIZONTALLY, FlipHorizontal2],
-  [ECommand.FLIP_VERTICALLY, FlipVertical2],
+  [ECommand.FLIP_HORIZONTALLY, CaretsToAxisDashedVertical],
+  [ECommand.FLIP_VERTICALLY, CaretsToAxisDashedHorizontal],
 ];
