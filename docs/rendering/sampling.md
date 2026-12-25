@@ -87,6 +87,22 @@ The game's engine does not correct for this. Its 2D layer copies the corners it 
 
 No screenshot has confirmed this. The editor's renderer keeps the offset in one place, so that one screenshot can.
 
+#### The left edge of a glyph
+
+The rule shows at the left edge of a glyph. The part of the sheet a glyph samples is cut short at its top, its bottom and its right, but not at its left: it starts right on the line between the glyph's cell and the cell before it. See [Text](text.md). A pixel whose center lies less than half a texel from the left edge of the rectangle is filtered from both sides of that line. Right on the edge it is half the last column of texels of the cell to the left and half the first column of the glyph's own.
+
+With pixel centers at whole coordinates, a glyph whose pen is on a whole pixel has its first column of pixels right on that edge.
+
+Most cells end in empty texels, so nothing shows. On the stock sheets three cells have ink in their last column:
+
+| Sheet   | The cell, and how much of its last column has ink | The glyph to its right, which shows it |
+| ------- | ------------------------------------------------- | -------------------------------------- |
+| `font2` | Slot 55, the `W` of font 0: 23 texels             | Slot 56, the `X` of font 0             |
+| `font2` | Slot 100, the `Æ` of font 0: 5 texels             | Slot 101, the `Ç` of font 0            |
+| `font2` | Slot 177, the `W` of font 2: 1 texel              | Slot 178, the `X` of font 2            |
+
+`font1` has none. So an `X` of font 0 should have a faint line down its left side: the right edge of the `W`, at half its alpha where the pen is on a whole pixel, and fainter at other places. If the game counted pixel centers at halves, an `X` drawn one texel to a pixel with its pen on a whole pixel would have no such line. That makes it the cheapest picture to settle the half pixel with, and it is listed in [Still unknown](unknowns.md).
+
 ### Edges
 
 A box or a sprite ends where its fractional edge falls. Without antialiasing a pixel is either inside or outside. With multisampling switched on, the edge is smoothed. Which of the two a player sees depends on their settings. No measurement was made.
@@ -202,6 +218,9 @@ The same goes the other way. Text drawn from an outline font, or smoothed by the
 | Texture coordinates start at 1/1024                         | source     | `gta-m` `sprite2d.cpp` (`SetVertices`)                                                                                          |
 | Where Direct3D 9 puts a pixel's center                      | derived    | General knowledge of Direct3D 9, not read in these sources                                                                      |
 | The engine hands rectangles on unchanged                    | source     | `gta-m` `d3d92drend.c` in its RenderWare part, `handy.cpp`, `sprite2d.cpp`                                                      |
+| A glyph is sampled from the left edge of its cell           | source     | `gta-m` `font.cpp` (`PrintChar`)                                                                                                |
+| The cells whose last column of texels has ink               | file       | `stock` `models/fonts.txd`, decoded for this reference                                                                          |
+| The line left of an `X` of font 0                           | derived    | From the two rows above, where Direct3D 9 puts a pixel's center, and the linear filter. Not seen in game                        |
 | What sets the read past a texture's edge                    | source     | `gta-m` `hud.cpp` (`Draw`, `DrawAfterFade`), `handy.cpp` (`DefinedState`)                                                       |
 | What the pass after the fade sets                           | source     | `gta-m` `hud.cpp` (`DrawAfterFade`), `Main.cpp` (`Render2dStuffAfterFade`)                                                      |
 | What the text left at the end is drawn under                | derived    | From the row above and `gta-m` `font.cpp` (`RenderFontBuffer`), `sprite2d.cpp` (`RenderVertexBuffer`, `Draw`). Not seen in game |
