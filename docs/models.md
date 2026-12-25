@@ -4,7 +4,7 @@ This is the reference for the code that turns a model number into the picture of
 
 Where the picture goes once it exists is a separate subject, covered in [Model previews](rendering/previews.md): the rectangle, the tint and the moment of rendering are not repeated here. Texture dictionaries, which hold a model's textures, are in [The game files the editor reads](assets.md).
 
-Every statement was read in the source named in the table that ends its section, and every layout was run against real files. The keys in those tables are listed in [Sources](#sources), and the marks are those of the [rendering reference](rendering.md#how-each-rule-is-marked): source, file, game and derived. Almost nothing here was seen in the running game, and the points that only a screenshot can settle are listed in What is not known.
+Every statement was read in the source named in the table that ends its section, and every layout was run against real files. The keys in those tables are listed in [Sources](#sources), and the marks are those of the [rendering reference](rendering.md#how-each-rule-is-marked): source, file, game and derived. Almost nothing here was seen in the running game, and the points that only a screenshot can settle are listed in [What is not known](#what-is-not-known).
 
 ## Contents
 
@@ -16,6 +16,7 @@ Every statement was read in the source named in the table that ends its section,
 - [What the client builds](#what-the-client-builds)
 - [Where the model is put](#where-the-model-is-put)
 - [How it is drawn](#how-it-is-drawn)
+- [What is not known](#what-is-not-known)
 - [Sources](#sources)
 
 ## From a number to a picture
@@ -654,7 +655,7 @@ The client changes the game's lists before the game reads them: it serves its ow
 | Objects            | `SAMP\samp.IDE` declares the client's own objects. The file was not on disk. Another tool lists 1,435 of them: 11682 to 11753 and 18631 to 19999 |
 | Room               | The game's table of objects is enlarged from 14,000 to 20,000 entries, and its table of skins to 319                                             |
 
-The client's `peds.ide` declares no skin for 74 and none above 299. The documentation lists skins up to 311 and says that 300 to 311 came with 0.3.7; where those are declared was not seen. Skin 0 is declared with the model name `null` and the dictionary `generic`: it has no model file of its own, and the game puts it together from body parts and clothes kept in `models/player.img`. That case is not covered here: see What is not known.
+The client's `peds.ide` declares no skin for 74 and none above 299. The documentation lists skins up to 311 and says that 300 to 311 came with 0.3.7; where those are declared was not seen. Skin 0 is declared with the model name `null` and the dictionary `generic`: it has no model file of its own, and the game puts it together from body parts and clothes kept in `models/player.img`. That case is not covered here: see [What is not known](#what-is-not-known).
 
 ### The placeholder
 
@@ -861,11 +862,11 @@ matrix = scale(sx, sz, sz) * turn * move(x, y, h)
 
 A wheel does not steer, spin or lean in a preview: the vehicle was made an instant ago and has not moved.
 
-These rules are those of cars, and of the kinds built on them: monster trucks, quad bikes, helicopters, planes and trailers. Bikes and boats have their own, which were read in less detail: see What is not known.
+These rules are those of cars, and of the kinds built on them: monster trucks, quad bikes, helicopters, planes and trailers. Bikes and boats have their own, which were read in less detail: see [What is not known](#what-is-not-known).
 
 #### Extras
 
-A vehicle's extras are small parts a copy of the vehicle may or may not have: a roof rack, a spoiler, a sign. The game chooses up to two of them when it makes the vehicle, by the component rules of the definition line and by chance. Two previews of one model can differ in them. 18 of the stock vehicle files measured have at least one.
+A vehicle's extras are small parts a copy of the vehicle may or may not have: a roof rack, a spoiler, a sign. The game chooses up to two of them when it makes the vehicle, by the component rules of the definition line and by chance. Two previews of one model can differ in them. 19 of the 97 stock vehicle files looked at closer have at least one.
 
 #### Colors
 
@@ -985,7 +986,7 @@ The lengths were read from the stock `ped.ifp`, where a key's time is a whole nu
 
 A pose needs the animation file, so the editor reads `anim/ped.ifp` for it. The format of that file is not part of this reference.
 
-Skin 0 and custom skins follow the same steps once they have a clump, with one difference for skin 0 that is under What is not known.
+Skin 0 and custom skins follow the same steps once they have a clump, with one difference for skin 0 that is under [What is not known](#what-is-not-known).
 
 ### How this is known
 
@@ -1180,7 +1181,7 @@ What the game's two lights hold while a preview is drawn depends on the kind:
 - A skin and a vehicle are drawn by the game's own routine for one thing of the world. It first sets the two lights to the time cycle's colors for peds and vehicles, scaled by how lit the place of the thing is, switches the sun on, draws, and puts the ambient light back and the sun off.
 - An object is drawn directly. The lights are as the game left them: the sun switched off, if the last thing the game drew was a ped or a vehicle.
 
-The numbers come from `data/timecyc.dat`, by the hour and the weather, and were not worked out: see What is not known.
+The numbers come from `data/timecyc.dat`, by the hour and the weather, and were not worked out: see [What is not known](#what-is-not-known).
 
 ### Vertex colors
 
@@ -1269,6 +1270,69 @@ A pixel that passes is blended by its alpha and writes its depth. Depth is writt
 | When a mesh is blended, and the alpha test with it              | source     | `gta-m` `driver/d3d9/D3D9pipe.c` (`_rxD3D9DefaultRenderCallback`), `driver/d3d9/d3d9rendst.c` (`_rwD3D9RenderStateVertexAlphaEnable`, `RwD3D9SetTexture`)                                                                   |
 | The thresholds                                                  | source     | `samp-r3` `gui/Snapshot.cpp`; `gta-m` `Vehicles/Automobile.cpp` (`CAutomobile::Render`), `Peds/Ped.cpp` (`CPed::Render`)                                                                                                    |
 | A vehicle's glass is held back and sorted                       | source     | `gta-m` `ModelInfo/VehicleModelInfo.cpp` (`SetAtomicRendererCB`), `RwStuff/VisibilityPlugins.cpp` (`RenderVehicleHiDetailAlphaCB`, `RenderAlphaAtomics`)                                                                    |
+
+## What is not known
+
+Everything above was read in code and in files. None of it was seen on a screen. This section lists what a picture of the running game would settle, in the shape of [Still unknown](rendering/unknowns.md), whose rules for a screenshot that counts apply here too, and then what was left out.
+
+Each preview below is a TextDraw with font 5, a text size of (128, 128), a text color of `0xFFFFFFFF` and a background color of `0x00000000`, unless the row says otherwise.
+
+### Where the model stands
+
+| Open point                      | What to script                                                                                                     | What the code predicts                                                                                                                                                              | What to look at                                                  |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| The sense of each rotation      | Model 411 with rotations of (0, 0, 30), (0, 0, -30), (-16, 0, 0) and (0, 20, 0)                                    | The front swings to the right, then to the left; the roof shows; the car rolls counterclockwise                                                                                     | Which way the front points, and whether the roof shows           |
+| Whether the picture is mirrored | Model 411 with a rotation of (-30, 0, 0)                                                                           | Not mirrored: the steering wheel, on the car's left, is on the right of the picture                                                                                                 | On which side the steering wheel is                              |
+| The distance of a vehicle       | Model 411 at zoom 1 with a rotation of (0, 0, 90), colors 1 and 1                                                  | The car fits: its near side is 6.21 units away, where its length of 5.55 covers nine tenths of the picture's width. With the radius its file holds it would be cut off at both ends | Whether the whole car shows, and how much of the width it covers |
+| A boat and the zoom             | Model 473 at zoom 1 and at zoom 3                                                                                  | The same picture twice                                                                                                                                                              | Whether the two differ                                           |
+| The distance of a weapon        | Model 356 at zoom 1 with a rotation of (0, 0, 90)                                                                  | The picture is 0.66 units wide at the weapon, so the rifle is cut off at both sides                                                                                                 | Whether the whole rifle shows                                    |
+| Where an object is put          | The row of [Still unknown](rendering/unknowns.md#sprites-and-previews) on an object whose sphere is off its origin | As given there                                                                                                                                                                      | As given there                                                   |
+| The placeholder                 | Model 18631, and a number with no definition such as 18000, with a rotation of (0, 0, 45)                          | The same picture twice, turned 180 degrees about `z` and not by 45                                                                                                                  | Whether the two are alike, and what they show                    |
+
+### What is built
+
+| Open point                        | What to script                                             | What the code predicts                                                                                        | What to look at                                         |
+| --------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| The pose of a skin                | Skin 7 and skin 9, each shown twice a minute apart         | Skin 7 at 1.0 seconds of `idle_stance`, skin 9 at 4.0 seconds of `woman_idlestance`. Each the same both times | The stance against the editor's, and whether it changes |
+| The colors of a vehicle with none | Model 411 with no colors set, hidden and shown five times  | The pairs of its line in `carcols.dat` one after the other, around and around                                 | The two colors each time                                |
+| A color number above 126          | Model 411 with colors 130 and 255                          | Two colors of the client's own table                                                                          | Whether the car is painted, and in what                 |
+| Extras and dirt                   | Model 535 with colors 1 and 1, hidden and shown five times | The extras come and go, and the white paint is cleaner or dirtier                                             | Which parts the car has, and how clean it is            |
+| Lamps                             | Model 411 with a rotation of (0, 0, 0) at 23:00            | The lamps are off                                                                                             | Whether the headlights are lit                          |
+| Far-side parts at a high zoom     | Model 411 at zoom 4 with a rotation of (0, 0, 60)          | At 29.6 units, the door that faces away is not drawn                                                          | Whether the far door shows through the windows          |
+| The low detail body               | Model 411 at zoom 14                                       | At 103.6 units the low detail body is drawn in the place of the parts                                         | Whether the car has wheels and windows                  |
+
+### How it is drawn
+
+| Open point                       | What to script                                                                  | What the code predicts                                                                                  | What to look at                                              |
+| -------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| A vehicle and the time of day    | Model 411 with colors 1 and 1, at 12:00 and at 0:00 in the same weather         | Two different pictures: the paint is dimmer than white in both, dimmer at night, and shaded on one side | The brightest pixel of a white panel in each                 |
+| A skin and the time of day       | Skin 7 at 12:00 and at 0:00                                                     | The same picture twice, as bright as its textures                                                       | Whether the two differ                                       |
+| Reflections                      | Model 411 with colors 0 and 0                                                   | The black paint is not black: a reflection lies on it                                                   | Whether the body is plain black                              |
+| The cull mode of an object       | An object that is one flat face, with rotations of (0, 0, 0) and (0, 0, 180)    | Drawn both times                                                                                        | Whether one of the two is empty                              |
+| The cull mode of a skin          | Skin 7 with a rotation of (0, 0, 180), where hair or clothes are single faces   | Not settled                                                                                             | Whether such faces show from behind                          |
+| The alpha threshold of an object | A fence or a tree with a cut out texture, on a background color of `0xFF0000FF` | Its edges are soft: every texel above an alpha of 0 is blended in                                       | Whether the edges are hard or soft                           |
+| An object without its texture    | A custom object whose dictionary lacks one of its textures                      | That part is white                                                                                      | The color of the part                                        |
+| The cull mode 0                  | Any of the above for an object                                                  | The client hands Direct3D a cull mode it does not have                                                  | Whether the client draws at all on the graphics card at hand |
+
+### What was left out
+
+| Left out                             | Why                                                                                                                                                                                         |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The numbers of the game's two lights | They come from `data/timecyc.dat` by the hour and the weather, through code that was read only as far as its names. The formulas of [Light](#light) hold whatever they are                  |
+| How lit a place is                   | The measure that scales a vehicle's lights and reflections comes from the lamps and the ground near the model, at (0, y, 50) of the game's map. Not worked out                              |
+| Skin 0                               | It has no model file. The game builds it from the body parts and clothes of `models/player.img`, each a file of three clumps. That code was not read                                        |
+| Bikes, boats, planes and helicopters | Their parts follow the rules of [A vehicle](#a-vehicle). What each kind moves before it draws, such as a bike's fork or a rotor, was not read                                               |
+| Trains                               | The client makes a train on the game's rails for 537, 538 and 449. What the preview shows of it was not worked out                                                                          |
+| Tuning parts and paint jobs          | A preview has no way to ask for either                                                                                                                                                      |
+| The client's own archive             | `SAMP/SAMP.img`, `SAMP/samp.ide` and the 129 colors the client adds were not on disk as files. The colors are in the client's code                                                          |
+| The collision files of the archives  | None was on disk. Their header was run against collision chunks of model files only                                                                                                         |
+| A model archive                      | None was on disk. The layout was run against three small archives of other content                                                                                                          |
+| The animation file                   | `anim/ped.ifp` was read for the lengths above with a reader that is not described here                                                                                                      |
+| Which pixels a triangle covers       | Direct3D 9's rule for the edges of a triangle, and how a graphics card picks a mip level, differ in detail from WebGL's. A port is exact in what it draws, not in the last pixel of an edge |
+
+### How this is known
+
+Every row of the three tables is a rule of a section above and has the mark it has there. The values of the vehicle rows are those of [The collision sphere of a vehicle](#the-collision-sphere-of-a-vehicle): at zoom 1 model 411 stands 7.3978 units away, and its box is 5.5505 units long.
 
 ## Sources
 
