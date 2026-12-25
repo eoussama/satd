@@ -41,6 +41,11 @@ describe("toLibraryVersion", () => {
     expect(toLibraryVersion(0x0FFFFFFF)).toBe(0x33F3F);
   });
 
+  it("should take an id for a packed one as soon as its high half holds anything", () => {
+    expect(toLibraryVersion(0x0003FFFF)).toBe(0x30003);
+    expect(toLibraryVersion(0x0000FFFF)).toBe(0xFFFF00);
+  });
+
   it("should read an id that holds a version alone, as the oldest files have it", () => {
     expect(toLibraryVersion(0x00000310)).toBe(0x31000);
     expect(toLibraryVersion(0x00000304)).toBe(0x30400);

@@ -245,6 +245,14 @@ describe("parseTextureDictionary", () => {
     expect(texture?.addressV).toBe(0);
   });
 
+  it("should read the filter mode from the low byte, and each address mode from the 4 bits that follow", () => {
+    const [texture] = parse(buildDictionary([buildTexture({ ...DXT1, sampling: 0xFFFFA5C3 })])).textures;
+
+    expect(texture?.filterMode).toBe(0xC3);
+    expect(texture?.addressU).toBe(0x5);
+    expect(texture?.addressV).toBe(0xA);
+  });
+
   it("should read a texture whose header gives a depth that does not go with its format", () => {
     const [texture] = parse(buildDictionary([buildTexture({ ...DXT1, depth: 4 })])).textures;
 
@@ -263,6 +271,13 @@ describe("parseTextureDictionary", () => {
     const [texture] = parse(buildDictionary([buildTexture({ ...DXT1, width: 5, height: 3, levels: [[0], [0], [0]] })])).textures;
 
     expect(texture?.levels.map(level => [level.width, level.height])).toEqual([[5, 3], [2, 1], [1, 1]]);
+  });
+
+  it("should read each level right after the one before it", () => {
+    const levels = [Array.from({ length: 64 }, (_, index) => index), Array.from({ length: 16 }, (_, index) => 100 + index), [200, 201, 202, 203]];
+    const [texture] = parse(buildDictionary([buildTexture({ ...PLAIN, width: 4, height: 4, levels })])).textures;
+
+    expect(texture?.levels.map(level => Array.from(level.data))).toEqual(levels);
   });
 
   it("should read a level that is empty, as the smallest levels of a compressed texture can be", () => {
