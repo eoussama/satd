@@ -4,8 +4,8 @@ import type { IPlacedGlyph, IPrint, IRectangle } from "@satd/layout";
 import type { TFont } from "@satd/model";
 import type { IRect } from "@satd/viewport";
 
-import { BLANK_SLOT, CELL_WIDTH, getFontSource, getGlyphWidth, REPLACEMENT_SPACE_SLOT } from "@satd/fonts";
-import { normalizeRectangle } from "@satd/layout";
+import { getFontSource } from "@satd/fonts";
+import { getGlyphShare, normalizeRectangle } from "@satd/layout";
 
 
 
@@ -32,25 +32,6 @@ export function unite(rectangles: Iterable<IRectangle>): TNullable<IRect> {
 
 /**
  * @description
- * Tell how much of the width of its cell a glyph takes, where 1 is all of it, as it is for a glyph the widths say nothing of
- *
- * @param cell - The cell of the sheet the glyph is drawn from
- * @param font - The font of the text
- * @param data - The widths of the glyphs
- * @returns The part that is the glyph's
- */
-export function getGlyphShare(cell: number, font: TFont, data: IFontData): number {
-  const source = getFontSource(font);
-
-  // The one glyph drawn from the first cell is the exclamation mark of font 3, whose width is kept past the others.
-  const slot = cell === BLANK_SLOT ? REPLACEMENT_SPACE_SLOT : cell;
-  const width = source === null ? null : getGlyphWidth(data, source, { slot, cell }, true);
-
-  return Math.min(1, (width ?? CELL_WIDTH) / CELL_WIDTH);
-}
-
-/**
- * @description
  * Tell the part of its rectangle a glyph takes: as wide as the glyph itself is.
  *
  * The game stretches a whole cell of the sheet over the rectangle of every glyph, 32 texels wide whatever the glyph,
@@ -67,8 +48,9 @@ export function getGlyphShare(cell: number, font: TFont, data: IFontData): numbe
  */
 export function trimGlyph(glyph: IPlacedGlyph, font: TFont, data: IFontData): IRectangle {
   const { cell, rectangle } = glyph;
+  const source = getFontSource(font);
 
-  return { ...rectangle, right: rectangle.left + (rectangle.right - rectangle.left) * getGlyphShare(cell, font, data) };
+  return source === null ? rectangle : { ...rectangle, right: rectangle.left + (rectangle.right - rectangle.left) * getGlyphShare(cell, source, data) };
 }
 
 /**

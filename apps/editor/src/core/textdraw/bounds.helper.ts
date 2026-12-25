@@ -1,5 +1,4 @@
 import type { TNullable } from "@eoussama/core";
-import type { IFontData } from "@satd/fonts";
 import type { IRectangle, TLayout } from "@satd/layout";
 import type { ITextDraw } from "@satd/model";
 import type { IRect, ISize } from "@satd/viewport";
@@ -65,11 +64,10 @@ export function toPaintedRect(rect: IRect): IRect {
  * @param textdraw - The TextDraw
  * @param layout - Where the game puts it on the screen, or null if the client creates nothing for it
  * @param screen - The screen it is laid out on, in pixels
- * @param data - The widths of the glyphs it is laid out with
  * @returns Its rectangle, in world units, which are the pixels of the screen
  */
-export function getLayoutBounds(textdraw: ITextDraw, layout: TNullable<TLayout>, screen: ISize, data: IFontData): IRect {
-  const bounds = layout?.kind === ELayoutKind.TEXT ? getTextExtent(layout, textdraw.font, data).bounds : layout === null ? null : toRect(layout.bounds);
+export function getLayoutBounds(textdraw: ITextDraw, layout: TNullable<TLayout>, screen: ISize): IRect {
+  const bounds = layout?.kind === ELayoutKind.TEXT ? getTextExtent(layout).bounds : layout === null ? null : toRect(layout.bounds);
 
   if (bounds !== null) {
     return bounds;
@@ -100,5 +98,5 @@ export function getLayoutBounds(textdraw: ITextDraw, layout: TNullable<TLayout>,
 export function getTextDrawBounds(textdraw: ITextDraw, layout: IScreenLayout): IRect {
   const known = layout.layouts.get(textdraw.id);
 
-  return getLayoutBounds(textdraw, known === undefined ? layoutTextDraw(textdraw, layout.data, layout.screen) : known, layout.screen, layout.data);
+  return getLayoutBounds(textdraw, known === undefined ? layoutTextDraw(textdraw, layout.data, layout.screen) : known, layout.screen);
 }

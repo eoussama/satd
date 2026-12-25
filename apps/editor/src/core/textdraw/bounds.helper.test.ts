@@ -176,7 +176,7 @@ describe("the bounds of a TextDraw", () => {
       const long = createTextDraw({ id: "a", name: "A", text: "x".repeat(900), position: { x: 100, y: 50 } });
       const pen = toTextPosition(long.position, SCREEN);
 
-      expect(getLayoutBounds(long, null, SCREEN, TEST_FONT_DATA)).toEqual({ x: pen.x, y: pen.y, width: 0, height: 0 });
+      expect(getLayoutBounds(long, null, SCREEN)).toEqual({ x: pen.x, y: pen.y, width: 0, height: 0 });
       expect(getTextDrawBounds(long, layOut([long]))).toEqual({ x: pen.x, y: pen.y, width: 0, height: 0 });
     });
   });

@@ -1,7 +1,6 @@
 import type { TNullable } from "@eoussama/core";
-import type { IFontData } from "@satd/fonts";
 import type { TLayout } from "@satd/layout";
-import type { ITextDraw, TAlignment, TFont } from "@satd/model";
+import type { ITextDraw, TAlignment } from "@satd/model";
 import type { IRect } from "@satd/viewport";
 
 import type { IContentFrame } from "../types/frame.type.ts";
@@ -273,18 +272,16 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
    *
    * @param context - The context to measure on
    * @param layout - The layout of the TextDraw
-   * @param font - The font of the TextDraw
-   * @param data - The widths of the glyphs it is laid out with
    * @returns The lines, from the top one down
    */
-  const readLines = (context: CanvasRenderingContext2D, layout: TNullable<TLayout>, font: TFont, data: IFontData): Array<ILineOutline> => {
+  const readLines = (context: CanvasRenderingContext2D, layout: TNullable<TLayout>): Array<ILineOutline> => {
     if (layout?.kind !== ELayoutKind.TEXT) {
       return [];
     }
 
     const lines: Array<ILineOutline> = [];
 
-    for (const [index, rect] of getTextExtent(layout, font, data).lines.entries()) {
+    for (const [index, rect] of getTextExtent(layout).lines.entries()) {
       // Letters with no width show nothing beside the box they come with.
       if (rect !== null && (rect.width > 0 || layout.box === null)) {
         const text = decodeText(layout.lines[index]?.bytes ?? []).replace(TOKEN, "").trim();
@@ -314,9 +311,9 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
       return kept;
     }
 
-    const bounds = getLayoutBounds(textdraw, layout, frame.layout.screen, frame.layout.data);
+    const bounds = getLayoutBounds(textdraw, layout, frame.layout.screen);
     const isPicture = layout !== null && layout.kind !== ELayoutKind.TEXT;
-    const lines = readLines(context, layout, textdraw.font, frame.layout.data);
+    const lines = readLines(context, layout);
     const box = layout?.kind === ELayoutKind.TEXT && layout.box !== null ? toRect(layout.box.rectangle) : null;
     const caption = !isPicture || isTextFont(textdraw.font) ? "" : isPreviewFont(textdraw.font) ? title : textdraw.text;
     const shortCaption = isPicture && isPreviewFont(textdraw.font) ? formatModel(textdraw.preview.model, null) : caption;
