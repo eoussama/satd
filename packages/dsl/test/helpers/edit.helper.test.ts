@@ -16,6 +16,14 @@ import { parseSheet } from "../../src/helpers/sheet.helper.ts";
 
 /**
  * @description
+ * How long an edit of a very large sheet may take, in milliseconds.
+ * It takes two seconds, and several more on a busy machine. It took longer than this
+ * when every change of an edit went through all the others.
+ */
+const LARGE_SHEET_TIMEOUT = 30000;
+
+/**
+ * @description
  * Write edits into a sheet, and check what always holds of the result: the changes give the new text
  * from the old one, none of them touches another, and the sheet that is handed back is the new text parsed
  *
@@ -425,7 +433,7 @@ describe("editSheet", () => {
 
       expect(edited?.source).toBe("a {\n}\n");
       expect(edited?.reprinted).toBe(false);
-    });
+    }, LARGE_SHEET_TIMEOUT);
   });
 
   describe("adding", () => {
@@ -533,15 +541,15 @@ describe("editSheet", () => {
       expect(edited.effects).toEqual([{ kind: "adjusted", id: "row#2", property: "id" }, { kind: "adjusted", id: "row#3", property: "id" }]);
     });
 
-    it("should keep the ids of 10,000 rules below, in a time that grows with their number", () => {
-      const [, edited] = editSheet("row { }\n".repeat(10001), [{ kind: ESheetEditKind.REMOVE, id: "row" }]);
+    it("should keep the ids of 20,000 rules below, in a time that grows with their number", () => {
+      const [, edited] = editSheet("row { }\n".repeat(20001), [{ kind: ESheetEditKind.REMOVE, id: "row" }]);
 
       expect(edited?.reprinted).toBe(false);
-      expect(edited?.changes).toHaveLength(10001);
-      expect(edited?.effects).toHaveLength(10000);
+      expect(edited?.changes).toHaveLength(20001);
+      expect(edited?.effects).toHaveLength(20000);
       expect(edited?.source.startsWith("row { id: \"row#2\"; }\nrow { id: \"row#3\"; }\n")).toBe(true);
-      expect(edited?.sheet.document.textdraws.at(-1)?.id).toBe("row#10001");
-    });
+      expect(edited?.sheet.document.textdraws.at(-1)?.id).toBe("row#20001");
+    }, LARGE_SHEET_TIMEOUT);
 
     it("should write anew an id that was taken and is not any longer, so that its TextDraw keeps the id it has", () => {
       const edited = edit("a { id: \"x\"; }\nb { id: \"x\"; }\n", [{ kind: ESheetEditKind.REMOVE, id: "x" }]);
