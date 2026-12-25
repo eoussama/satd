@@ -337,10 +337,11 @@ function readMeshes(bytes: Uint8Array, chunk: IChunk, vertexCount: number, mater
     return [new ModelFileError(EModelFileErrorCode.UNSUPPORTED_GEOMETRY, `The meshes have the flags 0x${flags.toString(16)}, and only triangle lists and triangle strips are read`, chunk.start), null];
   }
 
+  const meshCount = view.getUint32(chunk.start + 4, true) & 0xFFFF;
   const meshes: Array<IMesh> = [];
   let position = chunk.start + MESHES_HEADER_SIZE;
 
-  for (let index = 0; index < (view.getUint32(chunk.start + 4, true) & 0xFFFF); index++) {
+  for (let index = 0; index < meshCount; index++) {
     const meshError = checkChunkSize({ ...chunk, start: position }, MESH_HEADER_SIZE, "The start of a mesh");
 
     if (meshError !== null) {

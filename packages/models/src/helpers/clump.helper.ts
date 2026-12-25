@@ -206,10 +206,11 @@ function readClump(bytes: Uint8Array, chunk: IChunk): TResult<ModelFileError, IC
   }
 
   const hasGeometryList = geometries.length > 0;
+  const atomicCount = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getInt32(struct.start, true);
   const atomics: Array<IAtomic> = [];
   let position = geometryList.end;
 
-  for (let index = 0; index < new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getInt32(struct.start, true); index++) {
+  for (let index = 0; index < atomicCount; index++) {
     const [chunkError, atomicChunk] = findModelChunk(bytes, position, chunk.end, EModelChunkType.ATOMIC);
 
     if (chunkError !== null) {
