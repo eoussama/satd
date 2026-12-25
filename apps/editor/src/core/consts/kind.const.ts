@@ -2,7 +2,9 @@ import type { TTextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import type { IKindInfo } from "../types/kind.type.ts";
 
 import { EFont } from "@satd/model";
+import { EModelView } from "../enums/model-view.enum.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
+import { VIEWS } from "./model-view.const.ts";
 
 
 
@@ -22,7 +24,8 @@ const UNTINTED = 0xFFFFFFFF;
  *   It is 120 units wide, from its x to the x of its text size, and 45 tall, one line at a letter size of 5.
  *   Its letters have no width, as scripts write it, and the y of its text size is the height a click would have.
  * - A sprite needs a text that names a texture as library:texture. It starts with one of the HUD's, which the game always has loaded.
- * - A model preview is font 5 with a size. It shows model 0, the first skin, from the front.
+ * - A model preview is font 5 with a size. It shows a car from three quarters, in two colors: model 0, which the game starts one
+ *   with, is the player, whom the game puts together from clothes and the editor cannot show.
  */
 export const KINDS: Readonly<Record<TTextDrawKind, IKindInfo>> = {
   [ETextDrawKind.TEXT]: {
@@ -39,6 +42,6 @@ export const KINDS: Readonly<Record<TTextDrawKind, IKindInfo>> = {
   },
   [ETextDrawKind.PREVIEW]: {
     title: "Model preview",
-    init: { font: EFont.PREVIEW, textSize: { x: 64, y: 64 }, color: UNTINTED },
+    init: { font: EFont.PREVIEW, textSize: { x: 64, y: 64 }, color: UNTINTED, preview: { model: 411, rotation: VIEWS[EModelView.QUARTER], vehicleColors: [3, 1] } },
   },
 };
