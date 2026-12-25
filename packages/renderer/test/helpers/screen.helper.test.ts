@@ -118,16 +118,30 @@ describe("createScreen", () => {
 });
 
 describe("resizeScreen", () => {
-  it("should give the texture of the screen room for the new size, and the screen that size", () => {
+  it("should make what the screen is painted into anew at the new size, and let the old one go", () => {
     const { double, renderer, screen } = setUp();
     const { gl } = double;
     const { target } = screen;
 
     expect(resizeScreen(renderer, screen, 1920, 1080)).toBeNull();
     expect(screen).toMatchObject({ width: 1920, height: 1080 });
-    expect(screen.target).toBe(target);
-    expect(callsOf(double, "bindTexture")).toEqual([[gl.TEXTURE_2D, target?.texture]]);
+    expect(screen.target).not.toBe(target);
     expect(callsOf(double, "texImage2D")).toEqual([[gl.TEXTURE_2D, 0, gl.RGBA8, 1920, 1080, 0, gl.RGBA, gl.UNSIGNED_BYTE, null]]);
+    expect(callsOf(double, "deleteFramebuffer")).toEqual([[target?.framebuffer]]);
+    expect(callsOf(double, "deleteTexture")).toEqual([[target?.texture]]);
+    expect(renderer.screens.has(screen)).toBe(true);
+  });
+
+  it("should keep the screen as it was when the context cannot draw to the new size", () => {
+    const { double, renderer, screen } = setUp();
+    const { target } = screen;
+
+    double.failures.add("framebuffer");
+
+    expect(resizeScreen(renderer, screen, 1920, 1080)?.code).toBe(ERendererErrorCode.RESOURCE_FAILED);
+    expect(screen).toMatchObject({ width: 640, height: 448 });
+    expect(screen.target).toBe(target);
+    expect(double.live.has(target?.framebuffer ?? {})).toBe(true);
   });
 
   it("should leave a screen that has the size already as it is, pixels included", () => {

@@ -14,7 +14,7 @@ import { RendererError } from "../errors/index.ts";
 import { encodeDisplayList } from "./encode.helper.ts";
 import { checkScreenSize } from "./limit.helper.ts";
 import { takeResources } from "./renderer.helper.ts";
-import { createTarget, deleteTarget, sizeTarget } from "./target.helper.ts";
+import { createTarget, deleteTarget } from "./target.helper.ts";
 
 
 
@@ -90,7 +90,8 @@ export function createScreen(renderer: IRenderer, width: number, height: number)
  * @description
  * Give a screen another resolution. It holds nothing after that, and is to be painted again
  * with a display list laid out at the new size. A screen that has the size already is left as it is, pixels included.
- * When the new size is refused the screen keeps its size and its pixels.
+ * What the screen is painted into is made anew at the new size before the old one is let go,
+ * so when the new size is refused, or the context cannot draw to it, the screen keeps its size and its pixels.
  *
  * @param renderer - The renderer
  * @param screen - The screen
@@ -100,7 +101,6 @@ export function createScreen(renderer: IRenderer, width: number, height: number)
  * of its own, or the size is not one a screen can have or is larger than the context draws to
  */
 export function resizeScreen(renderer: IRenderer, screen: IScreen, width: number, height: number): TNullable<RendererError> {
-  const { gl } = renderer;
   const [error, taken] = takeScreen(renderer, screen);
 
   if (error !== null) {
@@ -114,10 +114,15 @@ export function resizeScreen(renderer: IRenderer, screen: IScreen, width: number
   }
 
   if (screen.width !== width || screen.height !== height) {
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, taken[1].texture);
-    sizeTarget(gl, width, height);
+    const [targetError, target] = createTarget(renderer.gl, width, height);
 
+    if (targetError !== null) {
+      return targetError;
+    }
+
+    deleteTarget(renderer.gl, taken[1]);
+
+    screen.target = target;
     screen.width = width;
     screen.height = height;
   }

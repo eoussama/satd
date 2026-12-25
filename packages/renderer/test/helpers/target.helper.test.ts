@@ -1,21 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { ERendererErrorCode } from "../../src/enums/renderer-error-code.enum.ts";
-import { createTarget, deleteTarget, sizeTarget } from "../../src/helpers/target.helper.ts";
+import { createTarget, deleteTarget } from "../../src/helpers/target.helper.ts";
 import { callsOf, createContextDouble } from "../doubles/context.double.ts";
 
 
-
-describe("sizeTarget", () => {
-  it("should give the bound texture room for 4 bytes a pixel, and hand it none", () => {
-    const double = createContextDouble();
-    const { gl } = double;
-
-    sizeTarget(gl, 1920, 1080);
-
-    expect(callsOf(double, "texImage2D")).toEqual([[gl.TEXTURE_2D, 0, gl.RGBA8, 1920, 1080, 0, gl.RGBA, gl.UNSIGNED_BYTE, null]]);
-  });
-});
 
 describe("createTarget", () => {
   it("should make a texture of exactly the size of the screen, and a framebuffer that draws to it", () => {
@@ -25,7 +14,7 @@ describe("createTarget", () => {
 
     expect(error).toBeNull();
     expect(new Set([target?.framebuffer, target?.texture])).toEqual(double.live);
-    expect(callsOf(double, "texImage2D").at(0)?.slice(3, 5)).toEqual([640, 448]);
+    expect(callsOf(double, "texImage2D")).toEqual([[gl.TEXTURE_2D, 0, gl.RGBA8, 640, 448, 0, gl.RGBA, gl.UNSIGNED_BYTE, null]]);
     expect(callsOf(double, "framebufferTexture2D")).toEqual([[gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, target?.texture, 0]]);
   });
 

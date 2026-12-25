@@ -151,7 +151,6 @@ describe("the renderer", () => {
       "reserveQuads",
       "resizeScreen",
       "restoreRenderer",
-      "sizeTarget",
       "takeResources",
       "toCanvasColor",
       "toCoarse",

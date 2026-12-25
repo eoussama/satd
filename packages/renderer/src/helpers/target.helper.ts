@@ -10,20 +10,8 @@ import { prepareTexture } from "./resources.helper.ts";
 
 /**
  * @description
- * Give the texture that is bound room for a screen of a size, 4 bytes a pixel. It holds nothing after that.
- *
- * @param gl - The context
- * @param width - How many pixels wide the screen is
- * @param height - How many pixels tall the screen is
- */
-export function sizeTarget(gl: WebGL2RenderingContext, width: number, height: number): void {
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-}
-
-/**
- * @description
- * Make what a screen is painted into: a texture of exactly its size, and the framebuffer that draws to it.
- * It holds nothing at first. Nothing is left on the graphics card when it fails.
+ * Make what a screen is painted into: a texture of exactly its size, 4 bytes a pixel, and the framebuffer
+ * that draws to it. It holds nothing at first. Nothing is left on the graphics card when it fails.
  *
  * @param gl - The context
  * @param width - How many pixels wide the screen is
@@ -36,7 +24,7 @@ export function createTarget(gl: WebGL2RenderingContext, width: number, height: 
 
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D, texture);
-  sizeTarget(gl, width, height);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
   prepareTexture(gl);
 
   gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
