@@ -12,7 +12,7 @@ import { OUTLINE_MIN_NAME_ROOM, OUTLINE_MIN_TEXT, OUTLINE_TEXT_FILL, STAGE_LABEL
 import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
 import { formatScreen, getScreenShape } from "../view/screen.helper.ts";
 import { canvasToWorldRect, getScreenRect } from "../view/units.helper.ts";
-import { getProjection, projectRect, toDevicePixels } from "./projection.helper.ts";
+import { getLineWidth, getProjection, projectRect, toDevicePixels } from "./projection.helper.ts";
 
 
 
@@ -118,7 +118,7 @@ function paintCross(context: CanvasRenderingContext2D, rect: IRect, theme: IStag
 function paintTextDraw(context: CanvasRenderingContext2D, textdraw: ITextDraw, frame: IContentFrame, projection: IProjection, theme: IStageTheme): void {
   const { pixels, ratio, screen } = frame;
   const rect = projectRect(projection, canvasToWorldRect(getTextDrawBounds(textdraw), screen));
-  const line = toDevicePixels(1, ratio);
+  const line = getLineWidth(ratio);
   const label = toDevicePixels(STAGE_SMALL_TEXT + STAGE_LABEL_GAP, ratio);
 
   if (rect.x >= pixels.width || rect.x + Math.max(rect.width, line) <= 0 || rect.y - label >= pixels.height || rect.y + Math.max(rect.height, line) <= 0) {
@@ -168,7 +168,7 @@ export function paintOutline(context: CanvasRenderingContext2D, frame: IContentF
   const { pixels, ratio, screen, document } = frame;
   const projection = getProjection(frame);
   const board = projectRect(projection, getScreenRect(screen));
-  const line = toDevicePixels(1, ratio);
+  const line = getLineWidth(ratio);
 
   context.globalAlpha = 1;
   context.fillStyle = theme.surround;

@@ -9,7 +9,7 @@ import { GRID_MAJOR_ALPHA, GRID_MINOR_ALPHA, RULER_TICK_ALPHA, RULER_TICK_LENGTH
 import { RULER_SIZE } from "../consts/view.const.ts";
 import { getScreenRect, getUnitSize } from "../view/units.helper.ts";
 import { getGridSteps } from "./grid.helper.ts";
-import { getProjection, projectRect, projectX, projectY, toDevicePixels } from "./projection.helper.ts";
+import { getLineWidth, getProjection, projectRect, projectX, projectY, toDevicePixels } from "./projection.helper.ts";
 import { formatRulerValue, getRulerScale } from "./ruler.helper.ts";
 
 
@@ -52,7 +52,7 @@ function paintGrid(context: CanvasRenderingContext2D, frame: IFrame, projection:
   const { camera, screen, options, ratio } = frame;
   const unit = getUnitSize(screen);
   const board = projectRect(projection, getScreenRect(screen));
-  const line = toDevicePixels(1, ratio);
+  const line = getLineWidth(ratio);
   const { minor, major } = getGridSteps(options.gridSize, Math.min(unit.x, unit.y) * camera.zoom);
   const step = minor ?? major;
   const every = Math.round(major / step);
@@ -116,7 +116,7 @@ function paintRulers(context: CanvasRenderingContext2D, frame: IFrame, projectio
   const { camera, screen, pixels, ratio, cursor } = frame;
   const unit = getUnitSize(screen);
   const size = toDevicePixels(RULER_SIZE, ratio);
-  const line = toDevicePixels(1, ratio);
+  const line = getLineWidth(ratio);
   const short = toDevicePixels(RULER_TICK_LENGTH, ratio);
   const gap = toDevicePixels(RULER_NUMBER_GAP, ratio);
   const baseline = toDevicePixels(STAGE_SMALL_TEXT, ratio);

@@ -228,5 +228,14 @@ describe("the overlay painter", () => {
       expect(fills(calls, "mark")[0]?.args).toEqual([600, 0, 2, 40]);
       expect(calls.find(call => call.method === "fillText")?.state.font).toBe("20px Inter");
     });
+
+    it("should keep lines one device pixel thick where a pixel takes one and a half, as the borders of the interface are", () => {
+      const calls = paint(frame({ options: { ...RULERS, grid: true }, pixels: { width: 1500, height: 1050 }, ratio: 1.5, cursor: { x: 300, y: 200 } }));
+
+      expect(fills(calls, "ruler")[0]?.args).toEqual([0, 0, 1500, 30]);
+      expect(fills(calls, "edge")[0]?.args).toEqual([0, 29, 1500, 1]);
+      expect(fills(calls, "mark")[0]?.args).toEqual([450, 0, 1, 30]);
+      expect(fills(calls, "grid")[0]?.args[2]).toBe(1);
+    });
   });
 });

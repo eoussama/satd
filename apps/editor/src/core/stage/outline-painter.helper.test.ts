@@ -251,6 +251,14 @@ describe("the outline painter", () => {
       expect(fills(calls, "outline")[0]).toEqual([340, 301, 192, 2]);
       expect(texts(calls)[0]?.state.font).toBe("500 22px Inter");
     });
+
+    it("should keep lines one device pixel thick where a pixel takes one and a half, as the borders of the interface are", () => {
+      const calls = paint(frame([SPRITE], { pixels: { width: 1500, height: 1050 }, ratio: 1.5 }));
+
+      expect(fills(calls, "screen")).toEqual([[30, 45, 1440, 810]]);
+      expect(fills(calls, "frame")).toEqual([[29, 44, 1442, 812]]);
+      expect(fills(calls, "outline")[0]?.[3]).toBe(1);
+    });
   });
 
   describe("the painter", () => {
