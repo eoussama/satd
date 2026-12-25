@@ -106,3 +106,40 @@ export function filterShortcutGroups(groups: ReadonlyArray<IShortcutGroup>, quer
     .map(group => ({ ...group, rows: group.rows.filter(row => matches(row, group.title, query)) }))
     .filter(group => group.rows.length > 0);
 }
+
+/**
+ * @description
+ * Check if two shortcuts are listed the same way: the same shortcut, written the same, with the same warnings
+ *
+ * @param first - A shortcut as the settings list it
+ * @param second - Another, or nothing where a command has fewer shortcuts
+ * @returns True if nothing of what they show differs, false otherwise
+ */
+function isSameKey(first: IShortcutKey, second: IShortcutKey | undefined): boolean {
+  return second !== undefined
+    && first.id === second.id
+    && first.label === second.label
+    && first.reserved === second.reserved
+    && first.conflict?.runner === second.conflict?.runner
+    && first.conflict?.rivals.join("\n") === second.conflict?.rivals.join("\n");
+}
+
+/**
+ * @description
+ * Check if a command is listed the same way twice: under the same name, with the same shortcuts in the same order,
+ * each with the same warnings. The list is made anew whenever a shortcut changes, so a command the change left alone
+ * is told by what it shows, and need not be shown again.
+ *
+ * @param first - A command as the settings list it
+ * @param second - The command as they list it at another moment
+ * @returns True if nothing of what they show differs, false otherwise
+ */
+export function isSameShortcutRow(first: IShortcutRow, second: IShortcutRow): boolean {
+  return first === second || (
+    first.command === second.command
+    && first.title === second.title
+    && first.changed === second.changed
+    && first.keys.length === second.keys.length
+    && first.keys.every((key, index) => isSameKey(key, second.keys[index]))
+  );
+}

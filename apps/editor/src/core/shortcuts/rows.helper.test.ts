@@ -10,7 +10,7 @@ import { COMMANDS } from "../consts/commands.const.ts";
 import { KEYMAP } from "../consts/keymap.const.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
-import { filterShortcutGroups, toShortcutGroups } from "./rows.helper.ts";
+import { filterShortcutGroups, isSameShortcutRow, toShortcutGroups } from "./rows.helper.ts";
 
 
 
@@ -148,6 +148,71 @@ describe("the list of shortcuts", () => {
     it("should look for both the name and the shortcut when it is given both", () => {
       expect(find("redo", { mod: true, alt: false, shift: false, key: "y" })).toEqual(["Redo"]);
       expect(find("undo", { mod: true, alt: false, shift: false, key: "y" })).toEqual([]);
+    });
+  });
+
+  describe("telling a command that is listed the same way twice", () => {
+    /**
+     * @description
+     * List the commands with the user's own shortcuts, and find one of them in the list
+     *
+     * @param overrides - The user's own shortcuts
+     * @param title - What the command is called
+     * @returns The command as it is listed
+     */
+    const list = (overrides: Record<string, ReadonlyArray<IShortcut>>, title: string) => {
+      const row = toShortcutGroups(LISTED, createKeymap(DEFAULTS, overrides), overrides, EPlatform.OTHER).flatMap(group => group.rows).find(item => item.title === title);
+
+      expect(row).toBeDefined();
+
+      return row!;
+    };
+
+    it("should be the same when the list is made anew from the same shortcuts", () => {
+      expect(list({}, "Redo")).not.toBe(list({}, "Redo"));
+      expect(isSameShortcutRow(list({}, "Redo"), list({}, "Redo"))).toBe(true);
+    });
+
+    it("should be the same for a command another command's change left alone", () => {
+      expect(isSameShortcutRow(list({}, "Redo"), list({ [ECommand.ZOOM_IN]: [MOD_T] }, "Redo"))).toBe(true);
+    });
+
+    it("should differ once the command has another shortcut, one more, one fewer, or the same ones in another order", () => {
+      const redo = list({}, "Redo");
+      const [first, second] = redo.keys.map(key => key.shortcut);
+
+      expect(isSameShortcutRow(redo, list({ [ECommand.REDO]: [first!, MOD_T] }, "Redo"))).toBe(false);
+      expect(isSameShortcutRow(redo, list({ [ECommand.REDO]: [first!, second!, MOD_T] }, "Redo"))).toBe(false);
+      expect(isSameShortcutRow(redo, list({ [ECommand.REDO]: [first!] }, "Redo"))).toBe(false);
+      expect(isSameShortcutRow(redo, list({ [ECommand.REDO]: [second!, first!] }, "Redo"))).toBe(false);
+    });
+
+    it("should differ once the command is one the user changed, though it shows the shortcuts it started with", () => {
+      const undo = list({}, "Undo");
+
+      expect(isSameShortcutRow(undo, { ...undo, changed: true })).toBe(false);
+    });
+
+    it("should differ once another command takes one of its shortcuts, and once what that shortcut runs changes", () => {
+      const alone = list({}, "Duplicate");
+      const shared = list({ [ECommand.UNDO]: [MOD_D] }, "Duplicate");
+      const [key] = shared.keys;
+
+      expect(isSameShortcutRow(alone, shared)).toBe(false);
+      expect(isSameShortcutRow(shared, list({ [ECommand.UNDO]: [MOD_D] }, "Duplicate"))).toBe(true);
+      expect(isSameShortcutRow(shared, list({ [ECommand.UNDO]: [MOD_D], [ECommand.REDO]: [MOD_D] }, "Duplicate"))).toBe(false);
+      expect(isSameShortcutRow(shared, { ...shared, keys: [{ ...key!, conflict: { rivals: ["Undo"], runner: "Duplicate" } }] })).toBe(false);
+    });
+
+    it("should differ once the browser is found to keep one of its shortcuts", () => {
+      const undo = list({}, "Undo");
+      const [key] = undo.keys;
+
+      expect(isSameShortcutRow(undo, { ...undo, keys: [{ ...key!, reserved: "Browsers close the tab." }] })).toBe(false);
+    });
+
+    it("should differ for another command", () => {
+      expect(isSameShortcutRow(list({}, "Undo"), list({}, "Duplicate"))).toBe(false);
     });
   });
 });

@@ -6,8 +6,10 @@ import type { IShortcutKey } from "../../../core/types/shortcut.type.ts";
 
 import { bindShortcut, rebindShortcut, resetCommand, unbindShortcut } from "@satd/keymap";
 import { RotateCcw, TriangleAlert, X } from "lucide-react";
+import { memo } from "react";
 import { COMMAND_DEFAULTS } from "../../../core/consts/keymap.const.ts";
 import { takeOverShortcut } from "../../../core/shortcuts/edit.helper.ts";
+import { isSameShortcutRow } from "../../../core/shortcuts/rows.helper.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
 import { Button } from "../../ui/button.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
@@ -141,4 +143,5 @@ function ShortcutRow(props: IShortcutRowProps): JSX.Element {
   );
 }
 
-export default ShortcutRow;
+// The list is made anew at every change of a shortcut: a command renders again only when what it shows is no longer the same.
+export default memo(ShortcutRow, (previous, next) => isSameShortcutRow(previous.row, next.row));
