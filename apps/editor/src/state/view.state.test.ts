@@ -528,6 +528,14 @@ describe("the view store", () => {
       expect(useViewStore.getState().webgl).toBe(false);
     });
 
+    it("should be taken to paint until the stage finds out that it does not", () => {
+      expect(useViewStore.getState().painting).toBe(true);
+
+      useViewStore.getState().setPainting(false);
+
+      expect(useViewStore.getState().painting).toBe(false);
+    });
+
     it("should tell no listener what it already knew", () => {
       const listener = vi.fn();
       const unsubscribe = useViewStore.subscribe(listener);
@@ -535,9 +543,12 @@ describe("the view store", () => {
       useViewStore.getState().setWebgl(true);
       useViewStore.getState().setWebgl(false);
       useViewStore.getState().setWebgl(false);
+      useViewStore.getState().setPainting(true);
+      useViewStore.getState().setPainting(false);
+      useViewStore.getState().setPainting(false);
       unsubscribe();
 
-      expect(listener).toHaveBeenCalledOnce();
+      expect(listener).toHaveBeenCalledTimes(2);
     });
   });
 });

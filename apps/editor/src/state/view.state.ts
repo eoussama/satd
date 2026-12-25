@@ -99,6 +99,12 @@ export const useViewStore = create<IViewState>((set, get) => {
 
     /**
      * @description
+     * Whether the game view paints when it is the view to show, which it is taken to until the stage finds out otherwise
+     */
+    painting: true,
+
+    /**
+     * @description
      * Take where the stage is and how large it is, as measured
      *
      * @param stage - Where the stage is in the window and how large it is, in CSS pixels
@@ -222,6 +228,18 @@ export const useViewStore = create<IViewState>((set, get) => {
     setWebgl(works: boolean): void {
       if (works !== get().webgl) {
         set({ webgl: works });
+      }
+    },
+
+    /**
+     * @description
+     * Take whether the game view paints when it is the view to show
+     *
+     * @param paints - Whether it does
+     */
+    setPainting(paints: boolean): void {
+      if (paints !== get().painting) {
+        set({ painting: paints });
       }
     },
 

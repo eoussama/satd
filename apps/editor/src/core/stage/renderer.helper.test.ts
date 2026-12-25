@@ -666,12 +666,14 @@ describe("the renderer of the stage", () => {
 
       expect(canvas("game").style.visibility).toBe("hidden");
       expect(words("content")).toContain("Logo");
+      expect(useViewStore.getState().painting).toBe(false);
 
       fake.lost = false;
       canvas("game").dispatchEvent(new Event("webglcontextrestored"));
       runFrames();
 
       expect(canvas("game").style.visibility).toBe("visible");
+      expect(useViewStore.getState().painting).toBe(true);
     });
   });
 

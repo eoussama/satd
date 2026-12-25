@@ -48,6 +48,18 @@ describe("the view the stage shows", () => {
       expect(readOutlineReason()).toBe(EOutlineReason.NO_GAME);
     });
 
+    it("should be the outline view while the game view is the one to show and paints nothing", () => {
+      useGameStore.getState().take(TEST_REPORT);
+      useViewStore.getState().setPainting(false);
+
+      expect(readViewMode()).toBe(EViewMode.OUTLINE);
+      expect(readOutlineReason()).toBe(EOutlineReason.NOT_PAINTED);
+
+      useViewStore.getState().toggleOption(EViewOption.OUTLINE);
+
+      expect(readOutlineReason()).toBe(EOutlineReason.CHOSEN);
+    });
+
     it("should be the game view once files of the game are known", () => {
       useGameStore.getState().take(TEST_REPORT);
 

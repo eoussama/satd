@@ -39,7 +39,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
  * and whether things snap.
  * The stage has two views, Game and Outline, and the one that shows is checked. They are switched here and by the shortcut
  * of the command that does, which the Outline view is listed with. While the game view cannot be shown it is off,
- * and the menu says what it is missing: the game's files, with the way to hand them over, or WebGL2.
+ * and the menu says what it is missing: the game's files, with the way to hand them over, WebGL2,
+ * or a graphics card that paints.
  * The grid, the rulers and snapping are each toggled by their command, and the size of the grid is picked from the ones offered.
  *
  * @returns The rendered button and its menu
@@ -82,6 +83,12 @@ function ViewMenu(): JSX.Element {
         {reason === EOutlineReason.NO_WEBGL && (
           <DropdownMenuGroup>
             <DropdownMenuLabel className="pl-8">This browser gives no WebGL2</DropdownMenuLabel>
+          </DropdownMenuGroup>
+        )}
+
+        {reason === EOutlineReason.NOT_PAINTED && (
+          <DropdownMenuGroup>
+            <DropdownMenuLabel className="pl-8">The graphics card paints nothing now</DropdownMenuLabel>
           </DropdownMenuGroup>
         )}
 

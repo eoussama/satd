@@ -16,6 +16,7 @@ const OUTLINE_TEXTS: Readonly<Record<TOutlineReason, string>> = {
   [EOutlineReason.CHOSEN]: "Outline",
   [EOutlineReason.NO_GAME]: "Outline · no game files",
   [EOutlineReason.NO_WEBGL]: "Outline · no WebGL2",
+  [EOutlineReason.NOT_PAINTED]: "Outline · graphics lost",
 };
 
 /**

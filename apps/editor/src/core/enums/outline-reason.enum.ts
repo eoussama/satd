@@ -21,6 +21,12 @@ export const EOutlineReason = {
    * The browser gives no WebGL2, which the game view is painted with
    */
   NO_WEBGL: "no-webgl",
+
+  /**
+   * @description
+   * The graphics card paints nothing for now: the browser took its context away, or the screen is larger than the card holds
+   */
+  NOT_PAINTED: "not-painted",
 } as const;
 
 export type TOutlineReason = (typeof EOutlineReason)[keyof typeof EOutlineReason];

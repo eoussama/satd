@@ -86,6 +86,7 @@ function readPixels(size: ISize, exact: TNullable<ISize>, ratio: number): ISize 
  *
  * While the game view cannot paint, because the browser took its context away or the screen is larger than the graphics
  * card holds, the document shows in outline, and is painted the way the game does again as soon as that can be.
+ * The view store is told of that too, so that the editor does not say the game view shows.
  *
  * It listens to the stores by itself, with no component between them and the canvases. After a change it works out
  * which canvases no longer show what they should, and draws those on the next animation frame. A change neither canvas shows
@@ -193,6 +194,11 @@ export function createRenderer(container: HTMLElement): IRenderer {
     }
 
     drawn = next;
+
+    // The view store is told last: what it is told has it say that something changed, which the canvases show already.
+    if (stale.content) {
+      useViewStore.getState().setPainting(next.mode === EViewMode.OUTLINE || unpainted !== null);
+    }
   };
 
   /**

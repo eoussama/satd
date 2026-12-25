@@ -72,6 +72,13 @@ export interface IViewState {
 
   /**
    * @description
+   * Whether the game view paints when it is the view to show. It does not while the browser has taken its graphics context
+   * away, or while the screen is larger than the graphics card holds, and the stage shows the document in outline meanwhile.
+   */
+  painting: boolean;
+
+  /**
+   * @description
    * Take where the stage is and how large it is, as measured.
    * The first time it has a size, the camera is fitted to the game's screen, unless a project brought its own.
    * After that the world stays where it is in the window: when a panel opens or is resized,
@@ -139,6 +146,14 @@ export interface IViewState {
    * @param works - Whether the stage can paint with WebGL2
    */
   setWebgl: (works: boolean) => void;
+
+  /**
+   * @description
+   * Take whether the game view paints when it is the view to show. What it already was tells no listener.
+   *
+   * @param paints - Whether it does
+   */
+  setPainting: (paints: boolean) => void;
 
   /**
    * @description

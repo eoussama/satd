@@ -61,6 +61,14 @@ describe("the notice of the stage", () => {
     expect(screen.queryByRole("button", { name: "Game files" })).toBeNull();
   });
 
+  it("should say nothing while the graphics card paints nothing for a moment", () => {
+    useGameStore.getState().take(TEST_REPORT);
+    useViewStore.getState().setPainting(false);
+    mount();
+
+    expect(screen.queryByRole("note")).toBeNull();
+  });
+
   it("should be sent away for good from its button, and say nothing from then on", () => {
     mount();
     fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));

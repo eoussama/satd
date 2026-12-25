@@ -15,7 +15,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 
 /**
  * @description
- * What the stage says of each reason it is in outline that the user did not choose
+ * What the stage says of each reason it is in outline that lasts and that the user did not choose
  */
 const TEXTS = {
   [EOutlineReason.NO_GAME]: "This is the outline view. SATD ships nothing of the game's: give it your game folder, and it draws TextDraws the way the game does.",
@@ -28,7 +28,8 @@ const TEXTS = {
  * why, and for want of the game's files the way to hand them over. It lies over the top of the stage, under the ruler,
  * since the toasts come up at the bottom. On a stage too narrow for one row the button goes under the words.
  * Sent away, it does not come back, on this visit or the next: the status bar goes on saying which view shows.
- * It says nothing when the user chose the outline view, and nothing in the game view.
+ * It says nothing when the user chose the outline view, nothing in the game view, and nothing while the graphics card
+ * paints nothing for a moment, which the status bar says.
  *
  * @returns The rendered notice, or nothing when there is nothing to say or it was said
  */
@@ -36,7 +37,7 @@ function StageNotice(): JSX.Element | null {
   const reason = useSyncExternalStore(subscribeToStores, readOutlineReason);
   const dismissed = useNoticeStore(state => state.dismissed);
 
-  if (reason === null || reason === EOutlineReason.CHOSEN || dismissed.has(reason)) {
+  if (reason === null || reason === EOutlineReason.CHOSEN || reason === EOutlineReason.NOT_PAINTED || dismissed.has(reason)) {
     return null;
   }
 

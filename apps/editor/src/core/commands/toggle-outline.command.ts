@@ -14,7 +14,8 @@ import { readOutlineReason, readViewMode } from "../view/mode.helper.ts";
  * @description
  * Switch the stage between its two views: the outline view when it shows the document as the game draws it,
  * and the game view when it shows it in outline. There is nothing to switch to while the game view cannot be shown,
- * for want of the game's files or of WebGL2: the stage is in outline then, and the command is not available.
+ * for want of the game's files, of WebGL2 or of a graphics card that paints: the stage is in outline then,
+ * and the command is not available.
  */
 export const toggleOutlineCommand: ICommand = {
   id: ECommand.TOGGLE_OUTLINE,

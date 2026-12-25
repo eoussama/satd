@@ -145,5 +145,14 @@ describe("the view menu", () => {
       expect(screen.getByText("This browser gives no WebGL2")).toBeDefined();
       expect(screen.queryByRole("menuitem", { name: "Game files" })).toBeNull();
     });
+
+    it("should say that the graphics card paints nothing for as long as the game view cannot show for that", () => {
+      useGameStore.getState().take(TEST_REPORT);
+      useViewStore.getState().setPainting(false);
+      open();
+
+      expect(view("Game").getAttribute("aria-disabled")).toBe("true");
+      expect(screen.getByText("The graphics card paints nothing now")).toBeDefined();
+    });
   });
 });

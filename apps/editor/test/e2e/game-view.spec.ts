@@ -188,11 +188,13 @@ test.describe("the game view", () => {
     })()`);
 
     await expect(gameCanvas(page)).toBeHidden();
+    await expect(viewStatus(page)).toHaveText("Outline · graphics lost");
     await expect.poll(async () => (await readPixels(page, "content", texts)).some((value, index) => index % 4 !== 3 && value > 0)).toBe(true);
 
     await page.evaluate("window.__lose.restoreContext()");
 
     await expect(gameCanvas(page)).toBeVisible();
+    await expect(viewStatus(page)).toHaveText("Game · modified fonts");
     await expectPainted(page, clip, expected);
   });
 

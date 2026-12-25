@@ -12,6 +12,7 @@ describe("what the status bar says of the view", () => {
     expect(describeView(EOutlineReason.CHOSEN, TEST_REPORT)).toBe("Outline");
     expect(describeView(EOutlineReason.NO_GAME, null)).toBe("Outline · no game files");
     expect(describeView(EOutlineReason.NO_WEBGL, TEST_REPORT)).toBe("Outline · no WebGL2");
+    expect(describeView(EOutlineReason.NOT_PAINTED, TEST_REPORT)).toBe("Outline · graphics lost");
   });
 
   it("should say whether the game view draws with the stock fonts or with modified ones", () => {

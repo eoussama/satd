@@ -51,14 +51,15 @@ export function getViewMode(options: IViewOptions, hasGame: boolean, hasWebgl: b
 
 /**
  * @description
- * Read why the stage shows the document in outline now, from the stores
+ * Read why the stage shows the document in outline now, from the stores. The game view can be the one to show
+ * and paint nothing for now, which is a reason of its own.
  *
  * @returns Why the document is in outline, or null when it is shown as the game draws it
  */
 export function readOutlineReason(): TNullable<TOutlineReason> {
-  const { options, webgl } = useViewStore.getState();
+  const { options, webgl, painting } = useViewStore.getState();
 
-  return getOutlineReason(options, useGameStore.getState().game !== null, webgl);
+  return getOutlineReason(options, useGameStore.getState().game !== null, webgl) ?? (painting ? null : EOutlineReason.NOT_PAINTED);
 }
 
 /**
