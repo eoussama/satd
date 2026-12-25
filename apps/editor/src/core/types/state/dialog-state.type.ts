@@ -1,0 +1,73 @@
+import type { TNullable } from "@eoussama/core";
+
+import type { TAnswer } from "../../enums/answer.enum.ts";
+import type { TSettingsSection } from "../../enums/settings-section.enum.ts";
+import type { IQuestion } from "../question.type.ts";
+
+
+
+/**
+ * @description
+ * The state of what the editor shows over itself: the settings dialog, and the question it asks before doing something.
+ * It is for the session, and nothing of it is kept.
+ */
+export interface IDialogState {
+
+  /**
+   * @description
+   * Whether the settings dialog is open
+   */
+  settings: boolean;
+
+  /**
+   * @description
+   * The section the settings dialog shows, which it opens on again
+   */
+  section: TSettingsSection;
+
+  /**
+   * @description
+   * What the editor is asking now, or null while it asks nothing
+   */
+  question: TNullable<IQuestion>;
+
+  /**
+   * @description
+   * Open the settings dialog, on the section it showed last unless one is given
+   *
+   * @param section - The section to open it on
+   */
+  openSettings: (section?: TSettingsSection) => void;
+
+  /**
+   * @description
+   * Close the settings dialog
+   */
+  closeSettings: () => void;
+
+  /**
+   * @description
+   * Show a section of the settings dialog
+   *
+   * @param section - The section to show
+   */
+  showSection: (section: TSettingsSection) => void;
+
+  /**
+   * @description
+   * Ask a question, and wait for the answer. A question asked while another waits takes its place,
+   * and the one that waited is answered as cancelled.
+   *
+   * @param question - What to ask
+   * @returns A promise that settles with the answer once the user gives it
+   */
+  ask: (question: IQuestion) => Promise<TAnswer>;
+
+  /**
+   * @description
+   * Answer the question that is asked, which closes it. Without a question nothing happens.
+   *
+   * @param answer - The answer the user gave
+   */
+  answer: (answer: TAnswer) => void;
+}

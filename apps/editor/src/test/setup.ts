@@ -3,6 +3,7 @@ import { afterEach } from "vitest";
 
 import { DEFAULT_SETTINGS } from "../core/consts/settings.const.ts";
 import { useCursorStore } from "../state/cursor.state.ts";
+import { useDialogStore } from "../state/dialog.state.ts";
 import { useDocumentStore } from "../state/document.state.ts";
 import { useHoverStore } from "../state/hover.state.ts";
 import { useIssuesStore } from "../state/issues.state.ts";
@@ -18,7 +19,7 @@ installRecordingContexts();
 
 // Each test starts from an editor nobody has touched: nothing rendered, nothing kept in the browser,
 // an empty document with nothing to undo, the default settings, a view nobody has moved, the pointer off the stage and over no TextDraw,
-// the layers panel on its list, and no issue found.
+// the layers panel on its list, no issue found, the settings dialog closed and nothing asked.
 afterEach(() => {
   cleanup();
   localStorage.clear();
@@ -29,4 +30,5 @@ afterEach(() => {
   useHoverStore.setState(useHoverStore.getInitialState(), true);
   useLayersStore.setState(useLayersStore.getInitialState(), true);
   useIssuesStore.setState(useIssuesStore.getInitialState(), true);
+  useDialogStore.setState(useDialogStore.getInitialState(), true);
 });
