@@ -147,6 +147,18 @@ describe("parseFontData", () => {
       expect(parseFontData(bytes)).toEqual([null, { data: DATA, warnings: [] }]);
     });
 
+    it("should read no more numbers than a line is asked for, and ignore the numbers that follow them", () => {
+      const row = lineOf(writeRows(TABLES[0])[3]!);
+      const bytes = writeWith({
+        [lineOf("2")]: "2 5",
+        [row]: `${LINES[row - 1]}  99  98  97`,
+        [lineOf("30")]: "30 31 32",
+        [lineOf("11")]: "11,12",
+      });
+
+      expect(parseFontData(bytes)).toEqual([null, { data: DATA, warnings: [] }]);
+    });
+
     it("should take commas, tabs and bytes from 128 up for spaces", () => {
       const row = lineOf(writeRows(TABLES[1])[0]!);
       const bytes = writeWith({
