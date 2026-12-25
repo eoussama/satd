@@ -1,8 +1,14 @@
+import { createDocument } from "@satd/model";
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { EOfflineStatus } from "../core/enums/offline-status.enum.ts";
+import { keepProject } from "../core/project/autosave.helper.ts";
+import { createProject, serializeProject } from "../core/project/project.helper.ts";
+import { closeDatabase } from "../core/storage/database.helper.ts";
 import { useAppStore } from "../state/app.state.ts";
+import { useDocumentStore } from "../state/document.state.ts";
+import { createFakeIndexedDb } from "../test/indexeddb.ts";
 import { FakeContainer } from "../test/workers.ts";
 import { useApp } from "./app.hook.ts";
 
@@ -44,6 +50,21 @@ describe("useApp", () => {
     unmount();
 
     expect(useAppStore.getState().installable).toBe(false);
+  });
+
+  it("should open the project file the editor is launched with", async () => {
+    const text = serializeProject(createProject(createDocument({ name: "Speedometer" })));
+    const handle = { kind: "file", name: "speedometer.satd.json", getFile: async () => new File([text], "speedometer.satd.json") };
+
+    vi.stubGlobal("indexedDB", createFakeIndexedDb().factory);
+    vi.stubGlobal("launchQueue", { setConsumer: (consumer: (launch: ILaunchParams) => void) => consumer({ files: [handle as unknown as FileSystemHandle] }) });
+
+    const { unmount } = renderHook(() => useApp());
+
+    await vi.waitFor(() => expect(useDocumentStore.getState().history.present.state.name).toBe("Speedometer"));
+    await act(async () => keepProject());
+    closeDatabase();
+    unmount();
   });
 
   it("should stop following the worker once the editor is gone", async () => {
