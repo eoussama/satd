@@ -1,124 +1,13 @@
 import type { IFontData } from "@satd/fonts";
 import type { ITextDraw } from "@satd/model";
 
-import type { TFlushCause } from "../enums/index.ts";
-import type {
-  IDisplayList,
-  IDisplaySummary,
-  IDrawnTextDraw,
-  IFlush,
-  IFontBuffer,
-  IHeldPrint,
-  IPreviewLayout,
-  IScreen,
-  ISpriteLayout,
-  ITextLayout,
-  TCommand,
-  TKeyNames,
-} from "../types/index.ts";
+import type { IDisplayList, IDisplaySummary, IScreen, TKeyNames } from "../types/index.ts";
 
-import { isDefined, isNil } from "@eoussama/core";
-
-import { EMPTY_FONT_BUFFER } from "../consts/index.ts";
-import { ECommandKind, EFlushCause, ELayoutKind } from "../enums/index.ts";
-import { layoutTextDraw } from "./layout.helper.ts";
-import { toDrawOrder } from "./order.helper.ts";
-import { paintPrints } from "./paint.helper.ts";
-import { findSlotless } from "./slot.helper.ts";
+import { NO_KEY_NAMES } from "../consts/index.ts";
+import { countCommands, getRuns } from "./run.helper.ts";
+import { layoutScreenFrom } from "./screen-layout.helper.ts";
 
 
-
-/**
- * @description
- * How far the game is into the TextDraws of a screen: what it has painted, and what it still holds back
- */
-interface IPass {
-
-  /**
-   * @description
-   * What it has painted so far, in order
-   */
-  readonly commands: Array<TCommand>;
-
-  /**
-   * @description
-   * Each time it has emptied its font buffer so far
-   */
-  readonly flushes: Array<IFlush>;
-
-  /**
-   * @description
-   * The prints its font buffer holds, in the order it wrote them
-   */
-  held: Array<IHeldPrint>;
-
-  /**
-   * @description
-   * Its font buffer, as the next text it prints finds it
-   */
-  buffer: IFontBuffer;
-}
-
-/**
- * @description
- * Empty the font buffer: paint every print it holds, and note that it was emptied
- *
- * @param pass - How far the game is into the TextDraws of the screen
- * @param cause - What makes the game empty the buffer
- */
-function emptyFontBuffer(pass: IPass, cause: TFlushCause): void {
-  const painted = paintPrints(pass.held);
-
-  pass.flushes.push({ cause, start: pass.commands.length, end: pass.commands.length + painted.length });
-  pass.commands.push(...painted);
-  pass.held = [];
-}
-
-/**
- * @description
- * Draw a TextDraw the client draws as text: paint its box at once, then write its prints to the font buffer,
- * which is emptied first each time a print has to make room or is cut from another sheet than what the buffer holds.
- * A sprite or a model preview that holds no texture slot is drawn this way too, as text of a sheet of its own.
- *
- * @param pass - How far the game is into the TextDraws of the screen
- * @param textdrawId - The id of the TextDraw
- * @param layout - The layout of its text, from the font buffer the pass has reached
- */
-function drawText(pass: IPass, textdrawId: string, layout: ITextLayout): void {
-  if (isDefined(layout.box)) {
-    pass.commands.push({ kind: ECommandKind.RECTANGLE, textdrawId, rectangle: layout.box.rectangle, color: layout.box.color });
-  }
-
-  for (const print of layout.prints) {
-    if (print.emptiesBuffer) {
-      emptyFontBuffer(pass, pass.held.some(held => held.sheet !== layout.sheet) ? EFlushCause.SHEET : EFlushCause.FULL);
-    }
-
-    pass.held.push({ textdrawId, sheet: layout.sheet, print });
-  }
-
-  pass.buffer = layout.buffer;
-}
-
-/**
- * @description
- * Draw a sprite or a model preview that holds a texture slot: paint its picture at once.
- * A sprite whose text names no texture holds a slot with nothing in it, and nothing is painted for it.
- *
- * @param pass - How far the game is into the TextDraws of the screen
- * @param textdrawId - The id of the TextDraw
- * @param layout - The layout of the sprite or of the model preview
- */
-function drawPicture(pass: IPass, textdrawId: string, layout: ISpriteLayout | IPreviewLayout): void {
-  const { rectangle, color } = layout;
-
-  if (layout.kind === ELayoutKind.PREVIEW) {
-    pass.commands.push({ kind: ECommandKind.PREVIEW, textdrawId, rectangle, preview: layout.preview, backgroundColor: layout.backgroundColor, color });
-  }
-  else if (isDefined(layout.name)) {
-    pass.commands.push({ kind: ECommandKind.SPRITE, textdrawId, rectangle, name: layout.name, color });
-  }
-}
 
 /**
  * @description
@@ -144,37 +33,8 @@ function drawPicture(pass: IPass, textdrawId: string, layout: ISpriteLayout | IP
  * @param keyNames - The name of the key to show for each action a key token can name
  * @returns The display list of the screen
  */
-export function buildDisplayList(textdraws: ReadonlyArray<ITextDraw>, data: IFontData, screen: IScreen, keyNames: TKeyNames = {}): IDisplayList {
-  const ordered = toDrawOrder(textdraws);
-  const slotless = new Set(findSlotless(ordered));
-  const pass: IPass = { commands: [], flushes: [], held: [], buffer: EMPTY_FONT_BUFFER };
-  const drawn: Array<IDrawnTextDraw> = [];
-
-  for (const textdraw of ordered) {
-    const isSlotless = slotless.has(textdraw);
-    const layout = layoutTextDraw(textdraw, data, screen, keyNames, pass.buffer, !isSlotless);
-
-    if (isNil(layout)) {
-      // The client creates nothing for a text of 800 bytes or more.
-      drawn.push({ id: textdraw.id, clickArea: null, slotless: false });
-    }
-    else {
-      if (layout.kind === ELayoutKind.TEXT) {
-        drawText(pass, textdraw.id, layout);
-      }
-      else {
-        drawPicture(pass, textdraw.id, layout);
-      }
-
-      drawn.push({ id: textdraw.id, clickArea: layout.clickArea, slotless: isSlotless });
-    }
-  }
-
-  if (pass.held.length > 0) {
-    emptyFontBuffer(pass, EFlushCause.END);
-  }
-
-  return { commands: pass.commands, flushes: pass.flushes, textdraws: drawn };
+export function buildDisplayList(textdraws: ReadonlyArray<ITextDraw>, data: IFontData, screen: IScreen, keyNames: TKeyNames = NO_KEY_NAMES): IDisplayList {
+  return layoutScreenFrom(null, textdraws, data, screen, keyNames).list;
 }
 
 /**
@@ -190,12 +50,17 @@ export function buildDisplayList(textdraws: ReadonlyArray<ITextDraw>, data: IFon
 export function summarizeDisplayList(list: IDisplayList): IDisplaySummary {
   const quads = new Map<string, number>();
 
-  for (const command of list.commands) {
-    quads.set(command.textdrawId, (quads.get(command.textdrawId) ?? 0) + 1);
+  let total = 0;
+
+  for (const run of getRuns(list)) {
+    const count = countCommands(run);
+
+    quads.set(run.textdrawId, (quads.get(run.textdrawId) ?? 0) + count);
+    total += count;
   }
 
   return {
-    quads: list.commands.length,
+    quads: total,
     flushes: list.flushes.length,
     textdraws: list.textdraws.map(textdraw => ({ id: textdraw.id, quads: quads.get(textdraw.id) ?? 0 })),
   };

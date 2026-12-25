@@ -1,7 +1,7 @@
 import type { ITextDraw } from "@satd/model";
 
 import { encodeText } from "@satd/fonts";
-import { isPreviewFont, isSpriteFont, MAX_TEXT_LENGTH, MAX_TEXTURES } from "@satd/model";
+import { isPreviewFont, isSpriteFont, isTextFont, MAX_TEXT_LENGTH, MAX_TEXTURES } from "@satd/model";
 
 
 
@@ -34,7 +34,7 @@ function isCreated(textdraw: ITextDraw): boolean {
  * @returns The sprites and the model previews that are left without a slot, in the same order
  */
 export function findSlotless(textdraws: ReadonlyArray<ITextDraw>): Array<ITextDraw> {
-  const created = textdraws.filter(isCreated);
+  const created = textdraws.filter(textdraw => !isTextFont(textdraw.font) && isCreated(textdraw));
   const sprites = created.filter(textdraw => isSpriteFont(textdraw.font));
   const previews = created.filter(textdraw => isPreviewFont(textdraw.font));
   const unserved = new Set([...sprites, ...previews].slice(MAX_TEXTURES));

@@ -27,6 +27,7 @@ import type {
   IRectangle,
   IRectangleCommand,
   IScreen,
+  IScreenLayout,
   ISpan,
   ISpriteCommand,
   ISpriteLayout,
@@ -218,6 +219,7 @@ describe("the layout", () => {
       "isOnScreen",
       "isPointInRectangle",
       "isTextPrinted",
+      "layoutScreenFrom",
       "layoutTextDraw",
       "layoutTextDrawFrom",
       "layoutWhole",
@@ -225,6 +227,7 @@ describe("the layout", () => {
       "measurePiece",
       "normalizeRectangle",
       "paintPrints",
+      "paintTextDraws",
       "parseSpriteName",
       "parseToken",
       "placeGlyphs",
@@ -276,6 +279,7 @@ describe("the layout", () => {
     expectType<IRectangle>();
     expectType<IRectangleCommand>();
     expectType<IScreen>();
+    expectType<IScreenLayout>();
     expectType<ISpan>();
     expectType<ISpriteCommand>();
     expectType<ISpriteLayout>();
