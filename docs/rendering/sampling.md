@@ -63,6 +63,8 @@ The texture coordinates are not 0 to 1. The game shifts every picture by 1/1024 
 
 A model preview is a texture of 256 by 256, so it is read a quarter of a texel off.
 
+The picture of a button that a token draws in a text has the same texture coordinates. No filter is set for it. See [Inline tokens](tokens.md).
+
 ## The alpha of the screen
 
 The screen the game draws on has an alpha channel of its own. When the screen mode is one of 32 bits, the engine asks for a back buffer with 8 bits of alpha beside the 8 of each color, and takes one without it only if the graphics card has no other. In a 16-bit mode the back buffer has no alpha.
