@@ -275,6 +275,81 @@ export interface IViewOutcome extends IComparison {
 
 /**
  * @description
+ * How long showing a screen takes at one zoom
+ */
+export interface IViewTime {
+
+  /**
+   * @description
+   * The zoom of the camera
+   */
+  readonly zoom: number;
+
+  /**
+   * @description
+   * How long the view took to draw and to finish drawing, in milliseconds: the middle one of several
+   */
+  readonly time: number;
+}
+
+/**
+ * @description
+ * How long the renderer takes to paint a screen of 1920 by 1080 from a long display list, and to show it.
+ * Each time is the middle one of several, in milliseconds.
+ */
+export interface IMeasurement {
+
+  /**
+   * @description
+   * How many commands the display list holds
+   */
+  readonly commands: number;
+
+  /**
+   * @description
+   * How many quads the renderer drew
+   */
+  readonly quads: number;
+
+  /**
+   * @description
+   * How many draw calls it took
+   */
+  readonly drawCalls: number;
+
+  /**
+   * @description
+   * How long writing the list into the buffers of a frame takes, which is the part a graphics card has no hand in
+   */
+  readonly encodeTime: number;
+
+  /**
+   * @description
+   * How long painting the screen takes until the graphics card has every command it needs
+   */
+  readonly paintTime: number;
+
+  /**
+   * @description
+   * How long painting the screen takes until the graphics card has drawn all of it
+   */
+  readonly finishTime: number;
+
+  /**
+   * @description
+   * How long the software paint takes for the same list, painted once
+   */
+  readonly softwareTime: number;
+
+  /**
+   * @description
+   * How long showing the painted screen takes, at a few zooms
+   */
+  readonly views: ReadonlyArray<IViewTime>;
+}
+
+/**
+ * @description
  * What the page of the harness offers the tests that drive it
  */
 export interface IHarness {
@@ -296,6 +371,15 @@ export interface IHarness {
    * @returns How the two compare
    */
   readonly view: (view: IViewCase) => IViewOutcome;
+
+  /**
+   * @description
+   * Time the renderer on a screen of 1920 by 1080 with a display list of a length
+   *
+   * @param commands - How many commands the list holds
+   * @returns How long each part takes
+   */
+  readonly measure: (commands: number) => IMeasurement;
 }
 
 declare global {

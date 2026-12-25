@@ -1,6 +1,7 @@
 import { invariant, isDefined } from "@eoussama/core";
 
 import { createRenderer } from "../../src/index.ts";
+import { measure } from "./measure.ts";
 import { paintScene } from "./paint.ts";
 import { showView } from "./view.ts";
 
@@ -17,4 +18,5 @@ invariant(isDefined(renderer), `the renderer is created: ${error?.message}`);
 window.harness = {
   paint: name => paintScene(renderer, name),
   view: view => showView(renderer, canvas, view),
+  measure: commands => measure(renderer, canvas, commands),
 };
