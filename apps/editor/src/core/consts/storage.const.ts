@@ -80,3 +80,9 @@ export const PROJECT_STORAGE_KEY = "satd.project";
  * and the local storage keeps what it is given at once. What is put here is moved to the database when the editor next opens.
  */
 export const PENDING_STORAGE_KEY = "satd.pending";
+
+/**
+ * @description
+ * The key the notices the user sent away are kept under in the browser's local storage, so that each is shown once
+ */
+export const NOTICES_STORAGE_KEY = "satd.notices";
