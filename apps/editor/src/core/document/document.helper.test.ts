@@ -21,22 +21,6 @@ function documentOf(...names: Array<string>): IDocument {
   });
 }
 
-/**
- * @description
- * Make ids that count up from 1, as copy-1, copy-2 and so on
- *
- * @returns The function that makes the next id
- */
-function counter(): () => string {
-  let count = 0;
-
-  return () => {
-    count += 1;
-
-    return `copy-${count}`;
-  };
-}
-
 describe("a document", () => {
   describe("renaming", () => {
     it("should take the new name", () => {
@@ -86,15 +70,22 @@ describe("a document", () => {
   });
 
   describe("adding TextDraws from elsewhere", () => {
-    it("should put them after the ones the document has, each with an id of its own, and tell the ids in their order", () => {
-      const [document, ids] = insertTextDraws(documentOf("A"), documentOf("C", "B").textdraws, counter());
+    it("should put them after the ones the document has, each with the id its name gives, and tell the ids in their order", () => {
+      const [document, ids] = insertTextDraws(documentOf("A"), documentOf("C", "B").textdraws);
 
-      expect(document.textdraws.map(textdraw => [textdraw.id, textdraw.name])).toEqual([["a", "A"], ["copy-1", "C"], ["copy-2", "B"]]);
-      expect(ids).toEqual(["copy-1", "copy-2"]);
+      expect(document.textdraws.map(textdraw => [textdraw.id, textdraw.name])).toEqual([["a", "A"], ["C", "C"], ["B", "B"]]);
+      expect(ids).toEqual(["C", "B"]);
+    });
+
+    it("should give an id that is taken to nothing else, though the name is free", () => {
+      const [document, ids] = insertTextDraws(documentOf("A"), [createTextDraw({ id: "z", name: "a" })]);
+
+      expect(document.textdraws.map(textdraw => textdraw.name)).toEqual(["A", "a"]);
+      expect(ids).toEqual(["a#2"]);
     });
 
     it("should keep each name but one the document has, or one that came before it", () => {
-      const [document] = insertTextDraws(documentOf("Speed1", "Unit"), documentOf("Speed1", "Unit", "Unit", "Needle").textdraws, counter());
+      const [document] = insertTextDraws(documentOf("Speed1", "Unit"), documentOf("Speed1", "Unit", "Unit", "Needle").textdraws);
 
       expect(document.textdraws.map(textdraw => textdraw.name)).toEqual(["Speed1", "Unit", "Speed2", "Unit2", "Unit3", "Needle"]);
     });
@@ -125,14 +116,14 @@ describe("a document", () => {
 
   describe("duplicating TextDraws", () => {
     it("should put each copy right after the TextDraw it is a copy of", () => {
-      const { document, copies } = duplicateTextDraws(documentOf("A", "B", "C"), ["c", "a"], counter());
+      const { document, copies } = duplicateTextDraws(documentOf("A", "B", "C"), ["c", "a"]);
 
-      expect(document.textdraws.map(item => item.id)).toEqual(["a", "copy-1", "b", "c", "copy-2"]);
-      expect(copies).toEqual(["copy-1", "copy-2"]);
+      expect(document.textdraws.map(item => item.id)).toEqual(["a", "A2", "b", "c", "C2"]);
+      expect(copies).toEqual(["A2", "C2"]);
     });
 
     it("should give each copy a name of its own, after the name it copies", () => {
-      const { document } = duplicateTextDraws(documentOf("Speedo", "Fuel1", "Fuel2"), ["speedo", "fuel1", "fuel2"], counter());
+      const { document } = duplicateTextDraws(documentOf("Speedo", "Fuel1", "Fuel2"), ["speedo", "fuel1", "fuel2"]);
 
       expect(document.textdraws.map(item => item.name)).toEqual(["Speedo", "Speedo2", "Fuel1", "Fuel3", "Fuel2", "Fuel4"]);
       expect(validateDocument(document)).toEqual([]);
@@ -140,9 +131,9 @@ describe("a document", () => {
 
     it("should name the copies of TextDraws numbered in a row after the last of them, in their order", () => {
       const names = Array.from({ length: 40 }, (_, index) => `TextDraw${index + 1}`);
-      const { document } = duplicateTextDraws(documentOf(...names), names.map(name => name.toLowerCase()), counter());
+      const { document, copies } = duplicateTextDraws(documentOf(...names), names.map(name => name.toLowerCase()));
 
-      expect(document.textdraws.filter(item => item.id.startsWith("copy-")).map(item => item.name)).toEqual(
+      expect(document.textdraws.filter(item => copies.includes(item.id)).map(item => item.name)).toEqual(
         Array.from({ length: 40 }, (_, index) => `TextDraw${index + 41}`),
       );
       expect(validateDocument(document)).toEqual([]);
@@ -152,7 +143,7 @@ describe("a document", () => {
       const names = Array.from({ length: MAX_GLOBAL_TEXTDRAWS + MAX_PLAYER_TEXTDRAWS }, (_, index) => `TextDraw${index + 1}`);
       const document = documentOf(...names);
       const has = vi.spyOn(Set.prototype, "has");
-      const { copies } = duplicateTextDraws(document, names.map(name => name.toLowerCase()), counter());
+      const { copies } = duplicateTextDraws(document, names.map(name => name.toLowerCase()));
       const looks = has.mock.calls.length;
 
       has.mockRestore();
@@ -163,16 +154,16 @@ describe("a document", () => {
 
     it("should put a copy a little down and to the right of what it copies, and change nothing else", () => {
       const before = documentOf("A", "B");
-      const { document } = duplicateTextDraws(before, ["b"], counter());
+      const { document } = duplicateTextDraws(before, ["b"]);
       const [, original, copy] = document.textdraws;
 
       expect(original).toBe(before.textdraws[1]);
-      expect(copy).toEqual({ ...original, id: "copy-1", name: "B2", position: { x: 18, y: 28 } });
+      expect(copy).toEqual({ ...original, id: "B2", name: "B2", position: { x: 18, y: 28 } });
     });
 
     it("should make the copy of a box as wide as the box, whose right edge is a place on the canvas", () => {
       const box = createTextDraw({ id: "a", name: "Box", text: "_", useBox: true, position: { x: 100, y: 50 }, textSize: { x: 220, y: 0 } });
-      const { document } = duplicateTextDraws(createDocument({ name: "Untitled", textdraws: [box] }), ["a"], counter());
+      const { document } = duplicateTextDraws(createDocument({ name: "Untitled", textdraws: [box] }), ["a"]);
       const [, copy] = document.textdraws;
 
       expect(copy!.textSize.x - copy!.position.x).toBe(120);
@@ -180,18 +171,16 @@ describe("a document", () => {
 
     it("should be the same document, with no copies, when it has none of the TextDraws", () => {
       const document = documentOf("A");
-      const createId = counter();
 
-      expect(duplicateTextDraws(document, [], createId)).toEqual({ document, copies: [] });
-      expect(duplicateTextDraws(document, ["z"], createId).document).toBe(document);
-      expect(createId()).toBe("copy-1");
+      expect(duplicateTextDraws(document, [])).toEqual({ document, copies: [] });
+      expect(duplicateTextDraws(document, ["z"]).document).toBe(document);
     });
 
     it("should copy a TextDraw once however many times it is named", () => {
-      const { document, copies } = duplicateTextDraws(documentOf("A"), ["a", "a"], counter());
+      const { document, copies } = duplicateTextDraws(documentOf("A"), ["a", "a"]);
 
       expect(document.textdraws).toHaveLength(2);
-      expect(copies).toEqual(["copy-1"]);
+      expect(copies).toEqual(["A2"]);
     });
   });
 });

@@ -69,4 +69,19 @@ export const useExportStore = create<IExportState>((set, get) => ({
       set({ settings: { ...settings, read: { ...settings.read, ...read } } });
     }
   },
+
+  /**
+   * @description
+   * Let go of what was read of the code some TextDraws were imported from
+   *
+   * @param ids - The ids of the TextDraws
+   */
+  forget(ids: ReadonlyArray<string>): void {
+    const { settings } = get();
+    const forgotten = new Set(ids);
+
+    if (ids.some(id => Object.hasOwn(settings.read, id))) {
+      set({ settings: { ...settings, read: Object.fromEntries(Object.entries(settings.read).filter(([id]) => !forgotten.has(id))) } });
+    }
+  },
 }));

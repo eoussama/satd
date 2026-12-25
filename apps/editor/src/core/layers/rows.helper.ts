@@ -51,11 +51,12 @@ export function toLayerOrder(rows: ReadonlyArray<TLayerRow>): Array<string> {
 
 /**
  * @description
- * Make the id the row of a TextDraw has on the page, by which the list says which of its rows the keyboard is on
+ * Make the id the row of a TextDraw has on the page, by which the list says which of its rows the keyboard is on.
+ * The id of a TextDraw comes from its name, which may hold blanks, and an id of the page may not: they are written as their numbers.
  *
  * @param id - The id of the TextDraw
  * @returns The id of its row
  */
 export function toLayerRowId(id: string): string {
-  return `layer-${id}`;
+  return `layer-${id.replace(/[\s%]/g, blank => `%${blank.charCodeAt(0).toString(16)}`)}`;
 }

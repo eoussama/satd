@@ -217,8 +217,8 @@ test.describe("the import from Pawn", () => {
 
       const after = await readTextDraws(page);
 
-      expect(after.map(textdraw => ({ ...textdraw, id: "" }))).toEqual(before.map(textdraw => ({ ...textdraw, id: "" })));
-      expect(after.map(textdraw => textdraw.id)).not.toEqual(before.map(textdraw => textdraw.id));
+      // The names are what they were, and so are the ids, which come from the names.
+      expect(after).toEqual(before);
     });
   }
 

@@ -47,6 +47,22 @@ describe("the export store", () => {
     expect(useExportStore.getState().settings.read).toEqual({ a: first, b: second });
   });
 
+  it("should let go of what was read of some TextDraws, and tell no listener when it knows nothing of them", () => {
+    const { remember, forget } = useExportStore.getState();
+    const kept = { setters: [], arguments: {} };
+
+    remember({ a: { setters: [], arguments: {} }, b: kept });
+    forget(["a", "z"]);
+
+    expect(useExportStore.getState().settings.read).toEqual({ b: kept });
+
+    const { settings } = useExportStore.getState();
+
+    forget(["a"]);
+
+    expect(useExportStore.getState().settings).toBe(settings);
+  });
+
   it("should tell no listener when there is nothing to remember", () => {
     const listener = vi.fn();
     const unsubscribe = useExportStore.subscribe(listener);

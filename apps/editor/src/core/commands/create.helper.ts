@@ -11,10 +11,10 @@ import { useViewStore } from "../../state/view.state.ts";
 import { KINDS } from "../consts/kind.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { findFreeOffset } from "../document/place.helper.ts";
+import { forgetTraces } from "../document/trace.helper.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
 import { createNewTextDraw, moveTextDraw } from "../textdraw/textdraw.helper.ts";
-import { createId } from "../utils/id.ts";
 import { getCanvasCenter } from "../view/camera.helper.ts";
 import { worldToCanvas, worldToCanvasRect } from "../view/units.helper.ts";
 
@@ -45,19 +45,16 @@ function getMiddle(textdraw: ITextDraw, layout: IScreenLayout): IVector2 {
  * @param kind - The kind of TextDraw to add
  */
 export function addNewTextDraw(kind: TTextDrawKind): void {
-  const { change } = useDocumentStore.getState();
+  const { history, change } = useDocumentStore.getState();
   const { camera, stage, screen, options } = useViewStore.getState();
   const { menu } = useToolStore.getState();
   const center = menu === null ? getCanvasCenter(camera, stage, screen, options) : worldToCanvas(screenToWorld(camera, menu), screen);
   const { scope } = useSettingsStore.getState().settings.editor;
-  const id = createId();
-
   const layout = readScreenLayout();
+  const { textdraws } = history.present.state;
+  const textdraw = createNewTextDraw(history.present.state, layout, kind, center, scope);
+  const offset = findFreeOffset(textdraws.map(other => getMiddle(other, layout)), [getMiddle(textdraw, layout)], 0);
 
-  change(`Add ${KINDS[kind].title.toLowerCase()}`, (document) => {
-    const textdraw = createNewTextDraw(document, layout, id, kind, center, scope);
-    const offset = findFreeOffset(document.textdraws.map(other => getMiddle(other, layout)), [getMiddle(textdraw, layout)], 0);
-
-    return addTextDraw(document, moveTextDraw(textdraw, offset));
-  }, null, [id]);
+  forgetTraces([textdraw.id]);
+  change(`Add ${KINDS[kind].title.toLowerCase()}`, document => addTextDraw(document, moveTextDraw(textdraw, offset)), null, [textdraw.id]);
 }

@@ -227,6 +227,9 @@ importers:
       '@satd/catalog':
         specifier: workspace:*
         version: link:../../packages/catalog
+      '@satd/dsl':
+        specifier: workspace:*
+        version: link:../../packages/dsl
       '@satd/fonts':
         specifier: workspace:*
         version: link:../../packages/fonts
@@ -248,12 +251,12 @@ importers:
       '@satd/models':
         specifier: workspace:*
         version: link:../../packages/models
-      '@satd/preview':
-        specifier: workspace:*
-        version: link:../../packages/preview
       '@satd/pawn':
         specifier: workspace:*
         version: link:../../packages/pawn
+      '@satd/preview':
+        specifier: workspace:*
+        version: link:../../packages/preview
       '@satd/raster':
         specifier: workspace:*
         version: link:../../packages/raster

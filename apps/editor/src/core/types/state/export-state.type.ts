@@ -47,4 +47,12 @@ export interface IExportState {
    * @param read - What was read, each under the id of its TextDraw
    */
   remember: (read: Readonly<Record<string, IReadTextDraw>>) => void;
+
+  /**
+   * @description
+   * Let go of what was read of the code some TextDraws were imported from, as when new ones are to have their ids
+   *
+   * @param ids - The ids of the TextDraws. One nothing is remembered of changes nothing.
+   */
+  forget: (ids: ReadonlyArray<string>) => void;
 }

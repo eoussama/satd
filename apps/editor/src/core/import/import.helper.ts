@@ -5,9 +5,9 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useExportStore } from "../../state/export.state.ts";
 import { useImportStore } from "../../state/import.state.ts";
 import { insertTextDraws } from "../document/document.helper.ts";
+import { forgetTraces } from "../document/trace.helper.ts";
 import { formatCount } from "../project/time.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
-import { createId } from "../utils/id.ts";
 
 
 
@@ -29,8 +29,9 @@ export function importTextDraws(reading: IReading, replaces: boolean): void {
     return;
   }
 
-  const [next, ids] = insertTextDraws(replaces ? { ...document, textdraws: [] } : document, reading.textdraws.map(found => found.textdraw), createId);
+  const [next, ids] = insertTextDraws(replaces ? { ...document, textdraws: [] } : document, reading.textdraws.map(found => found.textdraw));
 
+  forgetTraces(ids);
   // It is remembered first: the project is looked at, to be kept, as soon as the document changes.
   useExportStore.getState().remember(Object.fromEntries(reading.textdraws.map((found, index) => [ids[index] ?? "", found.read])));
   change("Import from Pawn", () => next, null, ids);

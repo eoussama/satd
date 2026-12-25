@@ -13,6 +13,7 @@ import { useViewStore } from "../../state/view.state.ts";
 import { insertTextDraws, removeTextDraws } from "../document/document.helper.ts";
 import { readUnlocked } from "../document/locked.helper.ts";
 import { findFreeOffset } from "../document/place.helper.ts";
+import { forgetTraces } from "../document/trace.helper.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { openScriptText } from "../import/source.helper.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
@@ -21,7 +22,6 @@ import { createProject, readDocumentValue, readProjectValue, serializeProject } 
 import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { readStep } from "../tool/subject.helper.ts";
-import { createId } from "../utils/id.ts";
 import { worldToCanvas, worldToCanvasRect } from "../view/units.helper.ts";
 
 
@@ -186,8 +186,9 @@ export function pasteText(clipboard: string, place: TNullable<IPoint>): void {
   const offset = place === null ? { x: 0, y: 0 } : toPlace(textdraws, place);
   const moved = textdraws.map(textdraw => shiftTextDraw(textdraw, offset));
   const free = findFreeOffset(document.textdraws.map(textdraw => textdraw.position), moved.map(textdraw => textdraw.position), 0);
-  const [next, ids] = insertTextDraws(document, moved.map(textdraw => shiftTextDraw(textdraw, free)), createId);
+  const [next, ids] = insertTextDraws(document, moved.map(textdraw => shiftTextDraw(textdraw, free)));
 
+  forgetTraces(ids);
   change("Paste", () => next, null, ids);
 }
 

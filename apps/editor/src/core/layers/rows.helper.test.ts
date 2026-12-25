@@ -54,6 +54,7 @@ describe("the rows of the list of layers", () => {
 describe("the id of a row of the list of layers", () => {
   it("should be made from the id of its TextDraw, and differ from one TextDraw to another", () => {
     expect(toLayerRowId("a")).toBe("layer-a");
+    expect(toLayerRowId("my row")).toBe("layer-my%20row");
     expect(toLayerRowId("b")).not.toBe(toLayerRowId("a"));
   });
 });

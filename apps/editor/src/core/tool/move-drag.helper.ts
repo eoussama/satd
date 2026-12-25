@@ -9,12 +9,12 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { duplicateTextDraws } from "../document/document.helper.ts";
+import { forgetTraces } from "../document/trace.helper.ts";
 import { EDragKind } from "../enums/drag-kind.enum.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { findMove, shiftTextDraw, shiftTextDraws } from "../move/move.helper.ts";
 import { tidyRect } from "../move/snapping.helper.ts";
 import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
-import { createId } from "../utils/id.ts";
 import { describeMove } from "./readout.helper.ts";
 import { createSnapping, readMovable, readStep } from "./subject.helper.ts";
 
@@ -77,7 +77,8 @@ export function createMoveDrag(start: IPoint, leadId: string): TNullable<IToolDr
    */
   const readCopies = (): IDuplication => {
     if (copied === null) {
-      copied = duplicateTextDraws(origin, shown.map(textdraw => textdraw.id), createId, { x: 0, y: 0 });
+      copied = duplicateTextDraws(origin, shown.map(textdraw => textdraw.id), { x: 0, y: 0 });
+      forgetTraces(copied.copies);
       copied.copies.forEach(id => copyIds.add(id));
     }
 
