@@ -49,6 +49,7 @@ The editor, under `apps/editor`, follows the same conventions, and these of its 
 
 - `src/` is split by what a file is to React. `components/` holds the components, `hooks/` the hooks, `state/` the stores, and `core/` everything else: plain TypeScript that renders nothing, the types of the props of the components included. `styles/` holds the style sheet, and `test/` what sets the unit tests up.
 - `core/` has a folder for each subject, such as `commands/`, `stage/` and `view/`, which holds the helpers of that subject. What the subjects share lies by kind: `consts/`, `enums/`, `errors/`, `types/`, and `utils/` for small tools under plain names.
+- `config/` holds the Vite plugins of the app's own. `service-worker.ts` writes the service worker of a build, `sw.js`, from the files the build holds, and `core/app/` follows that worker in the page. The worker keeps every file, so the editor opens from what the browser kept and a new build waits until the user reloads into it, under `pnpm preview` too. The development server has no worker.
 - The app has no barrels. A file is imported by its own path, with its extension, and a package by its name.
 
 A file's name says what it holds, as in a package:
