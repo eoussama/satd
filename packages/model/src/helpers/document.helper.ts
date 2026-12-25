@@ -332,6 +332,8 @@ function readTextDraw(value: unknown, path: string, problems: Array<IParseProble
  * @description
  * Read what a document holds.
  * A document in another version of the format is not read any further, since its fields may mean something else.
+ * Every place of its list of TextDraws is read, one that holds nothing included: JSON gives no such list,
+ * and a value that was not read from JSON can be one.
  *
  * @param value - The value to read
  * @param problems - The problems found so far
@@ -352,7 +354,7 @@ function readFields(value: unknown, problems: Array<IParseProblem>): IDocument {
     version: DOCUMENT_VERSION,
     name: readString(value.name, "name", problems),
     textdraws: Array.isArray(value.textdraws)
-      ? value.textdraws.map((textdraw: unknown, index) => readTextDraw(textdraw, `textdraws[${index}]`, problems, ids))
+      ? Array.from(value.textdraws, (textdraw: unknown, index) => readTextDraw(textdraw, `textdraws[${index}]`, problems, ids))
       : reject(problems, "textdraws", "a list", []),
   };
 }

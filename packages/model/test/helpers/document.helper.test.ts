@@ -707,4 +707,17 @@ describe("readDocument", () => {
       { path: "textdraws[0].outline", message: "expected a finite number" },
     ]);
   });
+
+  it("should refuse a list of TextDraws with a place that holds nothing, which JSON never gives either", () => {
+    const [first, second] = DOCUMENT.textdraws;
+    const textdraws: Array<unknown> = [first];
+
+    textdraws[2] = second;
+
+    const [error, document] = readDocument({ ...DOCUMENT, textdraws });
+
+    expect(1 in textdraws).toBe(false);
+    expect(error?.problems).toEqual([{ path: "textdraws[1]", message: "expected an object" }]);
+    expect(document).toBeNull();
+  });
 });
