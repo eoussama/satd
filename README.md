@@ -32,6 +32,7 @@ The editor is a [pnpm](https://pnpm.io) workspace. Each package tests itself and
 | [`@satd/renderer`](packages/renderer) | What the editor draws with: a display list painted on the graphics card to the pixels the game shows, and shown on the infinite canvas through a camera                   |
 | [`@satd/pawn`](packages/pawn)         | From a TextDraw to the Pawn code that makes it, for SA-MP and open.mp, and back                                                                                           |
 | [`@satd/assets`](packages/assets)     | The game's own files, read from their bytes: the texture dictionaries that hold its fonts and sprites                                                                     |
+| [`@satd/game`](packages/game)         | A player's game folder, from its files to what the editor draws with: the widths of the glyphs, the font sheets and the sprites                                           |
 | [`@satd/viewport`](packages/viewport) | The camera of the infinite canvas: what it shows of the world, and how it pans and zooms                                                                                  |
 | [`@satd/history`](packages/history)   | Undo and redo: a timeline of states, each kept as it was                                                                                                                  |
 | [`@satd/snap`](packages/snap)         | What a rectangle catches on as it is moved or resized, how a handle resizes one, and how several are aligned and spread, as pure geometry                                 |
@@ -40,7 +41,7 @@ The editor is a [pnpm](https://pnpm.io) workspace. Each package tests itself and
 
 ## Documentation
 
-The packages are built from three references, each checked against the game's own files and code. The code is held to them.
+The packages are built from four references, each checked against the game's own files and code. The code is held to them.
 
 | Reference                                             | What it covers                                                              |
 | ----------------------------------------------------- | --------------------------------------------------------------------------- |
