@@ -1477,11 +1477,14 @@ A mesh is blended over what is behind it when any of three things holds: its mat
 
 With blending comes the alpha test. A pixel is dropped when its alpha, 0 to 255, is not above a threshold:
 
-| Kind    | Threshold                                             |
-| ------- | ----------------------------------------------------- |
-| Object  | 0, which the client sets                              |
-| Vehicle | 1, which the game sets for a car while it draws it    |
-| Skin    | 1, which the game sets for a player while it draws it |
+| Kind                                              | Threshold                                                    |
+| ------------------------------------------------- | ------------------------------------------------------------ |
+| Object                                            | 0, which the client sets                                     |
+| A car, what is built on one, a bike and a bicycle | 1, which the game sets for the time it draws the vehicle     |
+| A helicopter, a plane, a boat and a train         | The one that was left: the game sets none for these          |
+| Skin                                              | 1, which the game sets for a player for the time it draws it |
+
+The game puts the threshold back to what it was as soon as it has drawn what a vehicle does not hold back. What the vehicle holds back, its glass, is drawn after that, with the threshold that was left. That one is 2 when the last thing to set it was the game's own drawing of a frame, and 0 once the client has made the preview of an object, which it does not put back.
 
 A pixel that passes is blended by its alpha and writes its depth. Depth is written for a pixel that is nearly clear too, and whatever is drawn afterwards behind it is hidden. So the order of drawing shows:
 
@@ -1527,7 +1530,9 @@ key = d * d + n
 | The filters and levels measured                                 | file       | `stock` `vehicles/vehicle.txd`, `player`; the custom dictionaries                                                                                                                                                           |
 | When a mesh is blended, and the alpha test with it              | source     | `gta-m` `driver/d3d9/D3D9pipe.c` (`_rxD3D9DefaultRenderCallback`), `driver/d3d9/d3d9rendst.c` (`_rwD3D9RenderStateVertexAlphaEnable`, `RwD3D9SetTexture`)                                                                   |
 | Which vertex colors a mesh is asked about                       | source     | `gta-m` `driver/d3d9/nodeD3D9AtomicAllInOne.c`, where the colors are handed over mesh by mesh, and `driver/d3d9/D3D9pipe.c` for the run of vertices of a mesh                                                               |
-| The thresholds                                                  | source     | `samp-r3` `gui/Snapshot.cpp`; `gta-m` `Vehicles/Automobile.cpp` (`CAutomobile::Render`), `Peds/Ped.cpp` (`CPed::Render`)                                                                                                    |
+| The thresholds                                                  | source     | `samp-r3` `gui/Snapshot.cpp`; `gta-m` `Vehicles/Automobile.cpp` (`CAutomobile::Render`), `Bike.cpp` (`CBike::Render`), `Peds/Ped.cpp` (`CPed::Render`)                                                                      |
+| The kinds that set none, and what is drawn afterwards           | source     | `gta-m` `Vehicles/Heli.cpp`, `Planes.cpp`, `boat.cpp`, `train.cpp` (`Render` of each), `Core/Renderer.cpp` (`RenderOneNonRoad`)                                                                                             |
+| The threshold that was left                                     | source     | `gta-m` `RwStuff/handy.cpp` (`DefinedState`, `DefinedState2d`); `samp-r3` `gui/Snapshot.cpp`, which sets 0 and puts nothing back                                                                                            |
 | A vehicle's glass is held back and sorted                       | source     | `gta-m` `ModelInfo/VehicleModelInfo.cpp` (`SetAtomicRenderCallbacks` and the routine of each kind), `RwStuff/VisibilityPlugins.cpp` (`RenderVehicleHiDetailAlphaCB`, `RenderAlphaAtomics`)                                  |
 | A boat's glass goes to a list of its own                        | source     | `gta-m` `RwStuff/VisibilityPlugins.cpp` (`RenderVehicleHiDetailAlphaCB_Boat`, `RenderBoatAlphaAtomics`, `RenderFadingEntities`), `ModelInfo/VehicleModelInfo.cpp` (`boatIds`), `Core/Renderer.cpp` (`RenderOneNonRoad`)     |
 | The key of a held atomic, and the order of equal keys           | source     | `gta-m` `RwStuff/VisibilityPlugins.cpp` (`RenderVehicleHiDetailAlphaCB`, `InsertAtomicIntoSortedList`, `RenderOrderedList`), `Templates/LinkList.h` (`InsertSorted`)                                                        |
