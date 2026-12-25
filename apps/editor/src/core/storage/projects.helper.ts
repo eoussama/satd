@@ -20,7 +20,7 @@ import { transact } from "./database.helper.ts";
  * @param value - What the browser kept
  * @returns The record, or null if what was kept is not one
  */
-function readRecord(value: unknown): TNullable<IProjectRecord> {
+export function parseProjectRecord(value: unknown): TNullable<IProjectRecord> {
   if (!isObject(value) || value.version !== RECORD_VERSION) {
     return null;
   }
@@ -78,7 +78,7 @@ export async function listProjects(): Promise<TResult<StorageError, ReadonlyArra
     return [error, null];
   }
 
-  const records = kept.map(readRecord).filter(record => record !== null);
+  const records = kept.map(parseProjectRecord).filter(record => record !== null);
 
   return [null, records.map(toSummary).toSorted((first, second) => second.updatedAt - first.updatedAt)];
 }
@@ -94,7 +94,7 @@ export async function listProjects(): Promise<TResult<StorageError, ReadonlyArra
 export async function readProjectRecord(id: string): Promise<TResult<StorageError, TNullable<IProjectRecord>>> {
   const [error, kept] = await transact<unknown>("readonly", store => store.get(id));
 
-  return error === null ? [null, readRecord(kept)] : [error, null];
+  return error === null ? [null, parseProjectRecord(kept)] : [error, null];
 }
 
 /**

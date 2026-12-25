@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { readStorage, writeStorage } from "./storage.helper.ts";
+import { readStorage, removeStorage, writeStorage } from "./storage.helper.ts";
 
 
 
@@ -96,6 +96,29 @@ describe("the storage", () => {
 
       expect(writeStorage("key", loop)).toBe(false);
       expect(localStorage.getItem("key")).toBeNull();
+    });
+  });
+
+  describe("taking out", () => {
+    it("should take out what the browser keeps under the key, and leave the rest", () => {
+      writeStorage("key", 1);
+      writeStorage("other", 2);
+      removeStorage("key");
+
+      expect(localStorage.getItem("key")).toBeNull();
+      expect(readStorage("other", value => value)).toBe(2);
+    });
+
+    it("should fail at nothing for a key the browser keeps nothing under, nor in a browser that refuses", () => {
+      expect(() => removeStorage("missing")).not.toThrow();
+
+      vi.stubGlobal("localStorage", {
+        removeItem: () => {
+          throw new DOMException("The operation is insecure.", "SecurityError");
+        },
+      });
+
+      expect(() => removeStorage("key")).not.toThrow();
     });
   });
 });

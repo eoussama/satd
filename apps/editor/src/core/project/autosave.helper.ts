@@ -5,9 +5,11 @@ import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { AUTOSAVE_DELAY } from "../consts/project.const.ts";
+import { PENDING_STORAGE_KEY } from "../consts/storage.const.ts";
 import { EConfirmation } from "../enums/confirmation.enum.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
-import { writeProject } from "../storage/projects.helper.ts";
+import { toProjectRecord, writeProject } from "../storage/projects.helper.ts";
+import { removeStorage, writeStorage } from "../storage/storage.helper.ts";
 import { isSameContent, isSameMark, readProjectMark } from "./mark.helper.ts";
 import { isFileBehind, isProjectKept, snapshotProject } from "./snapshot.helper.ts";
 
@@ -31,6 +33,12 @@ let writings: Promise<void> = Promise.resolve();
  * How long after a change the project is kept, in milliseconds, as whoever started the watching had it
  */
 let wait = AUTOSAVE_DELAY;
+
+/**
+ * @description
+ * The id of the project that was put aside as the window was left, until the database has it, or null when none is aside
+ */
+let aside: TNullable<string> = null;
 
 /**
  * @description
@@ -81,6 +89,12 @@ async function write(): Promise<void> {
 
   keep(summary, mark);
 
+  // What was put aside as the window was left is in the database now, and need not wait for the editor to open again.
+  if (aside === id) {
+    aside = null;
+    removeStorage(PENDING_STORAGE_KEY);
+  }
+
   if (current === id) {
     report(hasUnkeptChanges() ? ESaveStatus.SAVING : ESaveStatus.SAVED);
     follow();
@@ -103,6 +117,20 @@ export async function keepProject(): Promise<void> {
   writings = writings.then(write);
 
   return writings;
+}
+
+/**
+ * @description
+ * Put the project aside as the window is left, if it has something the database does not keep: it is written at once
+ * where the browser keeps what it is given at once, since the database answers later and the window may be gone by then.
+ * The editor moves it to the database when it next opens. A project too large for that place is only not put aside.
+ */
+function putAside(): void {
+  if (hasUnkeptChanges()) {
+    const { id } = useProjectStore.getState();
+
+    aside = writeStorage(PENDING_STORAGE_KEY, toProjectRecord(id, snapshotProject(), Date.now())) ? id : aside;
+  }
 }
 
 /**
@@ -148,7 +176,8 @@ export function isLeavingUnsafe(): boolean {
  * @description
  * Keep the project in the browser as it is edited, with no component in between.
  * A moment after a change the project is written, with every change made meanwhile, and the project store is told how it went.
- * It is written at once when the window is hidden or left, which is the last a page hears before it may be gone.
+ * It is written at once when the window is hidden or left, which is the last a page hears before it may be gone,
+ * and put aside where the browser keeps it at once, in case the window is gone before the database has answered.
  * And the browser is asked to hold the window when closing it would lose something.
  *
  * @param delay - How long after a change the project is kept, in milliseconds
@@ -159,19 +188,21 @@ export function watchProject(delay: number = AUTOSAVE_DELAY): () => void {
 
   /**
    * @description
-   * Keep the project at once when the page is hidden
+   * Put the project aside and keep it at once when the page is hidden
    */
   const onHide = (): void => {
     if (document.visibilityState === "hidden") {
+      putAside();
       void keepProject();
     }
   };
 
   /**
    * @description
-   * Keep the project at once when the page is left
+   * Put the project aside and keep it at once when the page is left
    */
   const onLeave = (): void => {
+    putAside();
     void keepProject();
   };
 

@@ -12,7 +12,7 @@ import { useViewStore } from "../../state/view.state.ts";
 import { DEFAULT_DOCUMENT_NAME } from "../consts/document.const.ts";
 import { PROJECT_FILE } from "../consts/file.const.ts";
 import { COPY_SUFFIX } from "../consts/project.const.ts";
-import { PROJECT_STORAGE_KEY } from "../consts/storage.const.ts";
+import { PENDING_STORAGE_KEY, PROJECT_STORAGE_KEY } from "../consts/storage.const.ts";
 import { askFirst } from "../dialog/question.helper.ts";
 import { renameDocument } from "../document/document.helper.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
@@ -20,8 +20,8 @@ import { EConfirmation } from "../enums/confirmation.enum.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { openFile, readDroppedFile } from "../file/file.helper.ts";
-import { deleteProject, listProjects, readProject, toProjectRecord, writeProject, writeProjectRecord } from "../storage/projects.helper.ts";
-import { readStorage, writeStorage } from "../storage/storage.helper.ts";
+import { deleteProject, listProjects, parseProjectRecord, readProject, readProjectRecord, toProjectRecord, writeProject, writeProjectRecord } from "../storage/projects.helper.ts";
+import { readStorage, removeStorage, writeStorage } from "../storage/storage.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { createId } from "../utils/id.ts";
 import { keepProject } from "./autosave.helper.ts";
@@ -111,21 +111,60 @@ async function showKept(id: string, name: string): Promise<boolean> {
 
 /**
  * @description
+ * Move the project that was put aside as the window was last left into the database, where the projects are kept.
+ * It is what the window had that the database did not have yet. It is left aside when the database does not take it,
+ * to be moved the next time, and is not moved over a record the database has that is newer.
+ *
+ * @returns A promise that settles with the record that was put aside, or with null when none was
+ */
+async function takeAside(): Promise<TNullable<IProjectRecord>> {
+  const record = readStorage(PENDING_STORAGE_KEY, parseProjectRecord);
+
+  if (record === null) {
+    return null;
+  }
+
+  const [unread, existing] = await readProjectRecord(record.id);
+
+  if (unread !== null) {
+    return record;
+  }
+
+  if (existing === null || existing.updatedAt <= record.updatedAt) {
+    const [unwritten] = await writeProjectRecord(record);
+
+    if (unwritten !== null) {
+      return record;
+    }
+  }
+
+  removeStorage(PENDING_STORAGE_KEY);
+
+  return record;
+}
+
+/**
+ * @description
  * Open the editor's session, before the editor shows: list the projects the browser keeps, and show the one that was open.
- * With none that was, or one the browser never came to keep, a new project is shown under the id that was open.
+ * What the window was last left with and the database did not have yet is moved to the database first.
+ * With no project that was open, or one the browser never came to keep, a new project is shown under the id that was open.
  * When the project that was open cannot be read, it is left where it is and said so, and a new one is shown beside it.
- * In a browser that keeps nothing the editor opens all the same, and says that nothing is kept.
+ * In a browser that keeps nothing the editor opens all the same, with what was put aside when there is any,
+ * and says that nothing is kept.
  *
  * @returns A promise that settles once a project is shown
  */
 export async function restoreSession(): Promise<void> {
   const { list, report } = useProjectStore.getState();
   const id = readStorage(PROJECT_STORAGE_KEY, readId);
+  const aside = await takeAside();
   const [error, projects] = await listProjects();
 
   if (error !== null) {
+    const [, project] = aside !== null && aside.id === id ? parseProject(aside.project) : [null, null];
+
     report(ESaveStatus.FAILED, error.failure);
-    startProject(id ?? createId());
+    showProject(id ?? createId(), project ?? createProject(createDocument({ name: DEFAULT_DOCUMENT_NAME })));
 
     return;
   }

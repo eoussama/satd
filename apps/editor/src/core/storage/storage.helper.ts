@@ -35,3 +35,13 @@ export function writeStorage(key: string, value: unknown): boolean {
 
   return error === null;
 }
+
+/**
+ * @description
+ * Take out of the browser what it keeps under a key. Nothing here throws, and taking out what is not there is no failure.
+ *
+ * @param key - The key the value is kept under
+ */
+export function removeStorage(key: string): void {
+  tryCatchSync<Error, void>(() => localStorage.removeItem(key));
+}

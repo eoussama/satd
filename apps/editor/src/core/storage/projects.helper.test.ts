@@ -8,7 +8,7 @@ import { DATABASE_NAME, PROJECTS_STORE } from "../consts/storage.const.ts";
 import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 import { createProject, serializeProject } from "../project/project.helper.ts";
 import { closeDatabase, openDatabase } from "./database.helper.ts";
-import { deleteProject, listProjects, readProject, readProjectRecord, toProjectRecord, writeProject, writeProjectRecord } from "./projects.helper.ts";
+import { deleteProject, listProjects, parseProjectRecord, readProject, readProjectRecord, toProjectRecord, writeProject, writeProjectRecord } from "./projects.helper.ts";
 
 
 
@@ -55,6 +55,31 @@ describe("the projects the browser keeps", () => {
         updatedAt: 1000,
         project: serializeProject(SPEEDOMETER),
       });
+    });
+  });
+
+  describe("a record that is not trusted", () => {
+    it("should be read as it is when it is a record this build reads", () => {
+      const record = toProjectRecord("one", SPEEDOMETER, 1000);
+
+      expect(parseProjectRecord(JSON.parse(JSON.stringify(record)))).toEqual(record);
+    });
+
+    it("should leave out what a record does not have", () => {
+      expect(parseProjectRecord({ ...toProjectRecord("one", MENU, 1000), owner: "someone" })).toEqual(toProjectRecord("one", MENU, 1000));
+    });
+
+    it("should be no record when anything of it is missing or of another type", () => {
+      const record = toProjectRecord("one", MENU, 1000);
+
+      expect(parseProjectRecord(null)).toBeNull();
+      expect(parseProjectRecord("a text")).toBeNull();
+      expect(parseProjectRecord({ ...record, version: 2 })).toBeNull();
+      expect(parseProjectRecord({ ...record, id: 7 })).toBeNull();
+      expect(parseProjectRecord({ ...record, name: null })).toBeNull();
+      expect(parseProjectRecord({ ...record, count: "1" })).toBeNull();
+      expect(parseProjectRecord({ ...record, updatedAt: Number.NaN })).toBeNull();
+      expect(parseProjectRecord({ ...record, project: { version: 1 } })).toBeNull();
     });
   });
 

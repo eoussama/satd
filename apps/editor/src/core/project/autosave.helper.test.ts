@@ -10,7 +10,7 @@ import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { DEFAULT_EDITOR_SETTINGS } from "../consts/settings.const.ts";
-import { DATABASE_NAME, PROJECTS_STORE } from "../consts/storage.const.ts";
+import { DATABASE_NAME, PENDING_STORAGE_KEY, PROJECTS_STORE } from "../consts/storage.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { EConfirmation } from "../enums/confirmation.enum.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
@@ -212,6 +212,41 @@ describe("keeping the project in the browser", () => {
 
       expect(kept()?.count).toBe(3);
       vi.restoreAllMocks();
+    });
+
+    it("should put the project aside at once as the page is left, for a window that is gone before the database answers", () => {
+      add("b");
+      window.dispatchEvent(new Event("pagehide"));
+
+      const aside = JSON.parse(localStorage.getItem(PENDING_STORAGE_KEY) ?? "null") as IProjectRecord;
+
+      expect(aside).toMatchObject({ version: 1, id: "one", count: 2 });
+      expect(parseProject(aside.project)[1]?.document).toEqual(useDocumentStore.getState().history.present.state);
+      expect(kept()?.count).toBe(1);
+    });
+
+    it("should let go of what was put aside once the database has it", async () => {
+      add("b");
+      window.dispatchEvent(new Event("pagehide"));
+      await keepProject();
+
+      expect(kept()?.count).toBe(2);
+      expect(localStorage.getItem(PENDING_STORAGE_KEY)).toBeNull();
+    });
+
+    it("should put nothing aside for a project the database has as it is", () => {
+      window.dispatchEvent(new Event("pagehide"));
+
+      expect(localStorage.getItem(PENDING_STORAGE_KEY)).toBeNull();
+    });
+
+    it("should leave aside what the database could not take", async () => {
+      add("b");
+      fake.full = true;
+      window.dispatchEvent(new Event("pagehide"));
+      await keepProject();
+
+      expect(localStorage.getItem(PENDING_STORAGE_KEY)).not.toBeNull();
     });
 
     it("should keep what changed while the browser was writing, in a writing of its own", async () => {

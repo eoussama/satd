@@ -45,3 +45,11 @@ export const DATABASE_TIMEOUT = 4000;
  * The key the id of the project that is open is kept under in the browser's local storage, for the editor to open with
  */
 export const PROJECT_STORAGE_KEY = "satd.project";
+
+/**
+ * @description
+ * The key the project is put under in the browser's local storage as the window is left with changes the database
+ * does not have yet. The database answers later, which a window that is closing may not be there for,
+ * and the local storage keeps what it is given at once. What is put here is moved to the database when the editor next opens.
+ */
+export const PENDING_STORAGE_KEY = "satd.pending";
