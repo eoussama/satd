@@ -49,7 +49,6 @@ describe("the snap package", () => {
       "getEnd",
       "getSize",
       "getStart",
-      "growRect",
       "nudge",
       "resizeRect",
       "roundPointToStep",

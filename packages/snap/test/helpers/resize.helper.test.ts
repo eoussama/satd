@@ -8,7 +8,7 @@ import { HANDLE_SIDES } from "../../src/consts/handle.const.ts";
 import { EAxis } from "../../src/enums/axis.enum.ts";
 import { EHandle } from "../../src/enums/handle.enum.ts";
 import { createSnapTargets, toFrameCandidates, toGuideCandidates, toRectCandidates } from "../../src/helpers/candidate.helper.ts";
-import { growRect, resizeRect } from "../../src/helpers/resize.helper.ts";
+import { resizeRect } from "../../src/helpers/resize.helper.ts";
 import { snapResize } from "../../src/helpers/snap.helper.ts";
 
 
@@ -76,33 +76,6 @@ function expectClose(actual: IRect, expected: IRect): void {
   expect(actual.width).toBeCloseTo(expected.width, 6);
   expect(actual.height).toBeCloseTo(expected.height, 6);
 }
-
-describe("growRect", () => {
-  it("should move the edge a rectangle ends with, and leave the one it starts with", () => {
-    expect(growRect(RECT, EAxis.X, 1, 20)).toEqual({ x: 10, y: 20, width: 120, height: 50 });
-    expect(growRect(RECT, EAxis.Y, 1, 20)).toEqual({ x: 10, y: 20, width: 100, height: 70 });
-  });
-
-  it("should move the edge a rectangle starts with, and leave the one it ends with", () => {
-    expect(growRect(RECT, EAxis.X, -1, 20)).toEqual({ x: -10, y: 20, width: 120, height: 50 });
-    expect(growRect(RECT, EAxis.Y, -1, 20)).toEqual({ x: 10, y: 0, width: 100, height: 70 });
-  });
-
-  it("should move both edges by half when neither is dragged, which leaves the center where it is", () => {
-    expect(growRect(RECT, EAxis.X, 0, 20)).toEqual({ x: 0, y: 20, width: 120, height: 50 });
-    expect(growRect(RECT, EAxis.Y, 0, 20)).toEqual({ x: 10, y: 10, width: 100, height: 70 });
-  });
-
-  it("should shrink a rectangle by a growth below zero, through itself if it is more than its size", () => {
-    expect(growRect(RECT, EAxis.X, 1, -30)).toEqual({ x: 10, y: 20, width: 70, height: 50 });
-    expect(growRect(RECT, EAxis.Y, 0, -60)).toEqual({ x: 10, y: 50, width: 100, height: -10 });
-  });
-
-  it("should leave a rectangle it grows by nothing as it is, and give a rectangle of its own", () => {
-    expect(growRect(RECT, EAxis.X, 0, 0)).toEqual(RECT);
-    expect(growRect(RECT, EAxis.X, 0, 0)).not.toBe(RECT);
-  });
-});
 
 describe("resizeRect", () => {
   it("should move the edges each handle drags by how far the pointer went, and leave the others", () => {

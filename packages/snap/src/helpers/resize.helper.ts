@@ -47,7 +47,7 @@ function dragSpan(rect: IRect, axis: TAxis, side: number, distance: number): TSp
  * @param growth - How much larger the rectangle becomes on the axis, which is negative when it shrinks
  * @returns The rectangle, grown on the axis and as it was on the other
  */
-export function growRect(rect: IRect, axis: TAxis, side: number, growth: number): IRect {
+function growRect(rect: IRect, axis: TAxis, side: number, growth: number): IRect {
   const start = getStart(rect, axis) - growth * (1 - side) / 2;
   const size = getSize(rect, axis) + growth;
 

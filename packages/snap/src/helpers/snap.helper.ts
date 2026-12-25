@@ -10,7 +10,7 @@ import { EAxis } from "../enums/index.ts";
 import { getCrossAxis } from "./axis.helper.ts";
 import { snapToGrid } from "./grid.helper.ts";
 import { getEnd, getSize, getStart, toAxisRect } from "./rect.helper.ts";
-import { growRect } from "./resize.helper.ts";
+import { resizeRect } from "./resize.helper.ts";
 
 
 
@@ -548,31 +548,35 @@ function resizeFree(rect: IRect, sides: IPoint, targets: ISnapTargets, options: 
  * @description
  * Snap a resized rectangle that keeps its ratio.
  * One edge leads and snaps, and the other axis follows it by the ratio, without snapping,
- * the way it follows when the pointer resizes the rectangle.
+ * the way it follows when the pointer resizes the rectangle: it is resizeRect that makes it follow.
  * The edges look at the candidates first, and at the grid only when neither has a candidate near.
  * A candidate is near only if the handle goes no further than the threshold on either axis to bring the edge onto it.
  * Of two edges with somewhere to go, the one that takes the handle the less far leads,
  * and the one of the x axis when they take it as far, within the tolerance.
  *
  * @param rect - The rectangle, as the pointer has resized it
- * @param sides - The edge the handle drags on each axis
+ * @param handle - The handle the rectangle is resized by
  * @param targets - What the rectangle can snap to
  * @param options - How near a candidate has to be, and the grid to fall back on
  * @returns The rectangle as it ends up
  */
-function resizeLocked(rect: IRect, sides: IPoint, targets: ISnapTargets, options: ISnapOptions): IRect {
+function resizeLocked(rect: IRect, handle: THandle, targets: ISnapTargets, options: ISnapOptions): IRect {
+  const sides = HANDLE_SIDES[handle];
   const snapped = { x: findLeadEdge(EAxis.X, rect, sides, targets, options), y: findLeadEdge(EAxis.Y, rect, sides, targets, options) };
   const edges = snapped.x === null && snapped.y === null
     ? { x: findGridEdge(EAxis.X, rect, sides.x, options), y: findGridEdge(EAxis.Y, rect, sides.y, options) }
     : snapped;
   const lead = getTravel(rect, sides, EAxis.Y, edges.y) < getTravel(rect, sides, EAxis.X, edges.x) - SNAP_TOLERANCE ? EAxis.Y : EAxis.X;
-  const follower = getCrossAxis(lead);
   const [start, size] = moveEdge(rect, lead, sides[lead], edges[lead]);
-  const grown = growRect(rect, follower, sides[follower], getSize(rect, follower) * (size - getSize(rect, lead)) / getSize(rect, lead));
+
+  // The edge that leads is where the snap put it. The other axis is the one of the rectangle a pointer makes
+  // by dragging that edge as far along its own axis and no way along the other, which leaves the edge to lead there too.
+  const travel = sides[lead] * (size - getSize(rect, lead));
+  const followed = resizeRect(rect, handle, lead === EAxis.X ? { x: travel, y: 0 } : { x: 0, y: travel }, { keepRatio: true });
 
   return lead === EAxis.X
-    ? { x: start, y: grown.y, width: size, height: grown.height }
-    : { x: grown.x, y: start, width: grown.width, height: size };
+    ? { x: start, y: followed.y, width: size, height: followed.height }
+    : { x: followed.x, y: start, width: followed.width, height: size };
 }
 
 /**
@@ -625,7 +629,7 @@ function collectEdgeLines(axis: TAxis, rect: IRect, side: number, candidates: Re
 export function snapResize(rect: IRect, handle: THandle, targets: ISnapTargets, options: ISnapResizeOptions): ISnapResult {
   const sides = HANDLE_SIDES[handle];
   const isLocked = options.keepRatio === true && rect.width !== 0 && rect.height !== 0;
-  const snapped = isLocked ? resizeLocked(rect, sides, targets, options) : resizeFree(rect, sides, targets, options);
+  const snapped = isLocked ? resizeLocked(rect, handle, targets, options) : resizeFree(rect, sides, targets, options);
   const lines: Array<ISnapLine> = [];
 
   collectEdgeLines(EAxis.X, snapped, sides.x, targets.candidates.x, lines);
