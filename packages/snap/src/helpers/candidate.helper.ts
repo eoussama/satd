@@ -66,9 +66,20 @@ export function toGuideCandidates(guides: ReadonlyArray<IGuide>): Array<ISnapCan
 
 /**
  * @description
+ * Check if every number of a candidate is finite: its position, and its ends when it has them
+ *
+ * @param candidate - The candidate to check
+ * @returns True if nothing of the candidate is a number that is not finite, false otherwise
+ */
+function isFiniteCandidate(candidate: ISnapCandidate): boolean {
+  return Number.isFinite(candidate.position) && Number.isFinite(candidate.start ?? 0) && Number.isFinite(candidate.end ?? 0);
+}
+
+/**
+ * @description
  * Lay out what a rectangle can snap to, once, before it is moved or resized.
  * The candidates are sorted by position and the neighbors by where they start, for each axis, as that axis sees them.
- * A candidate or a neighbor with a number that is not finite is left out, since nothing can be near it.
+ * A candidate or a neighbor with a number that is not finite is left out, since nothing can be near it or drawn up to it.
  *
  * @param candidates - The candidates to snap to, whatever they come from
  * @param neighbors - The other rectangles, which a moved one can be evenly spaced with
@@ -76,7 +87,7 @@ export function toGuideCandidates(guides: ReadonlyArray<IGuide>): Array<ISnapCan
  */
 export function createSnapTargets(candidates: ReadonlyArray<ISnapCandidate>, neighbors: ReadonlyArray<IRect> = []): ISnapTargets {
   const sorted = candidates
-    .filter(candidate => Number.isFinite(candidate.position))
+    .filter(isFiniteCandidate)
     .sort((one, other) => one.position - other.position);
   const finite = neighbors.filter(rect => [rect.x, rect.y, rect.width, rect.height].every(Number.isFinite));
 

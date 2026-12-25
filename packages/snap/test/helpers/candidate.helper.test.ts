@@ -147,6 +147,18 @@ describe("createSnapTargets", () => {
     expect(targets.candidates.y).toEqual([]);
   });
 
+  it("should leave out a candidate with an end that is not a finite number, and keep a guide, which has none", () => {
+    const targets = createSnapTargets([
+      ...toRectCandidates({ x: 10, y: Number.NaN, width: 30, height: 40 }, "lost"),
+      ...toRectCandidates({ x: 10, y: 20, width: Infinity, height: 40 }, "endless"),
+      ...toRectCandidates({ x: 10, y: 20, width: 30, height: 40 }, "whole"),
+      ...toGuideCandidates([{ id: "guide", axis: EAxis.X, position: 10 }]),
+    ]);
+
+    expect(targets.candidates.x.map(candidate => candidate.id)).toEqual(["endless", "whole", "guide", "whole", "whole"]);
+    expect(targets.candidates.y.map(candidate => candidate.id)).toEqual(["whole", "whole", "whole"]);
+  });
+
   it("should sort the neighbors by where they start on each axis", () => {
     const left = { x: 0, y: 50, width: 10, height: 10 };
     const middle = { x: 20, y: 0, width: 10, height: 10 };
