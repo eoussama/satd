@@ -1,12 +1,13 @@
 import type { TNullable } from "@eoussama/core";
 
-import type { ICheckedText } from "../types/index.ts";
+import type { ICheckedText, TKeyNames } from "../types/index.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
 import { encodeText, TILDE_BYTE } from "@satd/fonts";
 import { MAX_KEY_TOKEN_TEXT_LENGTH, MAX_TEXT_LENGTH, MAX_TILDE_CODE_LENGTH } from "@satd/model";
 
 import { LONG_KEY_TEXT, UNMATCHED_TILDE_TEXT } from "../consts/index.ts";
+import { insertKeyNames } from "./key.helper.ts";
 
 
 
@@ -21,6 +22,12 @@ const END_OF_TEXT = 0;
  * The two bytes that make a token a key token for the client: a small k and a capital K
  */
 const KEY_LETTERS: ReadonlyArray<number> = [107, 75];
+
+/**
+ * @description
+ * The byte of the asterisk. The game prints nothing of a text that starts with one.
+ */
+const ASTERISK_BYTE = 42;
 
 /**
  * @description
@@ -67,4 +74,33 @@ export function checkText(bytes: ReadonlyArray<number>): ICheckedText {
   }
 
   return { bytes, hasKeyToken };
+}
+
+/**
+ * @description
+ * Give the bytes the client hands the game's font code to print: what it keeps of a text once it has checked it,
+ * with the names of keys in place of the key tokens when it found one.
+ * See "What the client sets" in docs/rendering/text.md.
+ *
+ * @param bytes - The bytes of the text, as the client receives them
+ * @param keyNames - The name of the key to show for each action a key token can name
+ * @returns The bytes the font code is handed
+ */
+export function toPrintedText(bytes: ReadonlyArray<number>, keyNames: TKeyNames = {}): ReadonlyArray<number> {
+  const checked = checkText(bytes);
+
+  return checked.hasKeyToken ? insertKeyNames(checked.bytes, keyNames) : checked.bytes;
+}
+
+/**
+ * @description
+ * Check if the game's font code prints anything of a text it is handed.
+ * It prints nothing of a text that is empty or starts with an asterisk: no line and no box.
+ * See "Text that draws nothing" in docs/rendering/text.md.
+ *
+ * @param text - The bytes of the text, as they are handed to the font code
+ * @returns True if the font code goes on to break the text into lines, false if it leaves it alone
+ */
+export function isTextPrinted(text: ReadonlyArray<number>): boolean {
+  return text.length > 0 && text[0] !== ASTERISK_BYTE;
 }

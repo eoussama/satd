@@ -23,20 +23,13 @@ import { ELayoutKind } from "../enums/index.ts";
 import { getBoxRectangle } from "./box.helper.ts";
 import { getClickArea } from "./click.helper.ts";
 import { toFontState } from "./font-state.helper.ts";
-import { insertKeyNames } from "./key.helper.ts";
 import { breakLines } from "./line.helper.ts";
 import { printLine, toFontBuffer } from "./print.helper.ts";
 import { toTextPosition } from "./screen.helper.ts";
 import { parseSpriteName, toSpriteRectangle } from "./sprite.helper.ts";
-import { checkText } from "./text.helper.ts";
+import { isTextPrinted, toPrintedText } from "./text.helper.ts";
 
 
-
-/**
- * @description
- * The byte of the asterisk. The game draws nothing of a text that starts with one.
- */
-const ASTERISK_BYTE = 42;
 
 /**
  * @description
@@ -120,10 +113,9 @@ function toPreview(preview: IPreview): IPreview {
  * @returns The layout of the text
  */
 function layoutText(textdraw: ITextDraw, state: IFontState, bytes: ReadonlyArray<number>, clickArea: TNullable<IRectangle>, buffer: IFontBuffer): ITextLayout {
-  const checked = checkText(bytes);
-  const text = checked.hasKeyToken ? insertKeyNames(checked.bytes, state.keyNames) : checked.bytes;
+  const text = toPrintedText(bytes, state.keyNames);
   const position = toTextPosition(textdraw.position, state.screen);
-  const isDrawn = text.length > 0 && text[0] !== ASTERISK_BYTE;
+  const isDrawn = isTextPrinted(text);
   const lines = isDrawn ? breakLines(state, text, position, buffer) : [];
   const last = lines.at(-1);
   const prints = lines.flatMap((line, index) => printLine(state, line, index));

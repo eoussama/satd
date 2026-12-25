@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { checkText } from "../../src/helpers/text.helper.ts";
+import { checkText, isTextPrinted, toPrintedText } from "../../src/helpers/text.helper.ts";
 
 
 
@@ -100,5 +100,56 @@ describe("checkText", () => {
   it("should check the tildes before the key tokens", () => {
     expect(checkText(bytesOf(`~k~${"a".repeat(300)}~`))).toEqual({ bytes: UNMATCHED, hasKeyToken: false });
     expect(checkText(bytesOf("Hello~k"))).toEqual({ bytes: UNMATCHED, hasKeyToken: false });
+  });
+});
+
+describe("toPrintedText", () => {
+  it("should hand the font code a text that breaks none of the client's rules, as it is", () => {
+    expect(toPrintedText(bytesOf("Hello ~r~World"))).toEqual(bytesOf("Hello ~r~World"));
+  });
+
+  it("should hand it the message the client puts in place of a text it refuses", () => {
+    expect(toPrintedText(bytesOf("A~"))).toEqual(UNMATCHED);
+    expect(toPrintedText(bytesOf(`~k~~PED_SPRINT~${"_".repeat(250)}`), { PED_SPRINT: "SPACE" })).toEqual(LONG_KEY);
+  });
+
+  it("should hand it nothing of a text of 800 bytes or more", () => {
+    expect(toPrintedText(bytesOf("a".repeat(800)))).toEqual([]);
+  });
+
+  it("should put the names of keys in place of the key tokens", () => {
+    expect(toPrintedText(bytesOf("Press ~k~~PED_SPRINT~ to run"), { PED_SPRINT: "SPACE" })).toEqual(bytesOf("Press SPACE to run"));
+  });
+
+  it("should show nothing for a key that is given no name", () => {
+    expect(toPrintedText(bytesOf("A~k~~PED_SPRINT~B"))).toEqual(bytesOf("AB"));
+    expect(toPrintedText(bytesOf("~k~~PED_SPRINT~"))).toEqual([]);
+  });
+
+  it("should leave a token with a capital K alone, which the game has no key name for", () => {
+    expect(toPrintedText(bytesOf("~K~~PED_SPRINT~"), { PED_SPRINT: "SPACE" })).toEqual(bytesOf("~K~~PED_SPRINT~"));
+  });
+});
+
+describe("isTextPrinted", () => {
+  it("should print a text", () => {
+    expect(isTextPrinted(bytesOf("A"))).toBe(true);
+    expect(isTextPrinted(bytesOf("_"))).toBe(true);
+    expect(isTextPrinted(bytesOf(" "))).toBe(true);
+    expect(isTextPrinted(bytesOf("~n~"))).toBe(true);
+  });
+
+  it("should print nothing of an empty text", () => {
+    expect(isTextPrinted([])).toBe(false);
+  });
+
+  it("should print nothing of a text that starts with an asterisk", () => {
+    expect(isTextPrinted(bytesOf("*"))).toBe(false);
+    expect(isTextPrinted(bytesOf("*Hello"))).toBe(false);
+  });
+
+  it("should print a text that has an asterisk anywhere else", () => {
+    expect(isTextPrinted(bytesOf("A*"))).toBe(true);
+    expect(isTextPrinted(bytesOf(" *"))).toBe(true);
   });
 });
