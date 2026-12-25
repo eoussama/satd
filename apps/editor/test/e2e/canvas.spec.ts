@@ -472,6 +472,27 @@ test.describe("the canvas", () => {
       expect(await readCamera(page)).toEqual(before);
     });
 
+    test("is drawn anew, as sharp, when the display gives a pixel twice the device pixels and the window stays as large", async ({ page }) => {
+      const size = (): Promise<Array<number>> => page.evaluate<Array<number>>("[...document.querySelectorAll('main canvas')].flatMap(canvas => [canvas.width, canvas.height])");
+      const stage = await readStage(page);
+      const corner = await toWindow(page, { x: 0, y: 0 });
+      const session = await page.context().newCDPSession(page);
+
+      expect(await size()).toEqual([stage.width, stage.height, stage.width, stage.height]);
+
+      // The developer tools stand in for a display twice as dense, in a window of the same size, and tell the page of no change:
+      // the canvases are sized for it in the first frame they draw, which the pointer coming over the stage asks for.
+      await session.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 720, deviceScaleFactor: 2, mobile: false });
+      await page.mouse.move(640, 360);
+      await expect.poll(size).toEqual([stage.width * 2, stage.height * 2, stage.width * 2, stage.height * 2]);
+
+      // The corner of the black screen is where it was in the window, which is twice as many pixels into the canvas.
+      const drawn = await findScreen(page, { x: (corner.x - stage.x) * 2 + 200, y: (corner.y - stage.y) * 2 + 200 });
+
+      expect(Math.abs(drawn.x - (corner.x - stage.x) * 2)).toBeLessThanOrEqual(1);
+      expect(Math.abs(drawn.y - (corner.y - stage.y) * 2)).toBeLessThanOrEqual(1);
+    });
+
     test("draws the TextDraws of the document in outline, where they are placed", async ({ page }) => {
       const [stage, center] = await Promise.all([readStage(page), toWindow(page, { x: 960, y: 540 })]);
       const middle = { x: Math.round(center.x - stage.x) - 60, y: Math.round(center.y - stage.y) - 20, width: 120, height: 40 };

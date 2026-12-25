@@ -63,6 +63,41 @@ class FakeResizeObserver {
   }
 }
 
+/**
+ * @description
+ * What stands in for the answer of the browser to a media query: it changes when a test has it change
+ */
+class FakeMediaQueryList {
+  static instances: Array<FakeMediaQueryList> = [];
+
+  readonly media: string;
+  readonly listeners = new Set<() => void>();
+
+  constructor(media: string) {
+    this.media = media;
+    FakeMediaQueryList.instances.push(this);
+  }
+
+  addEventListener(_: string, listener: () => void): void {
+    this.listeners.add(listener);
+  }
+
+  removeEventListener(_: string, listener: () => void): void {
+    this.listeners.delete(listener);
+  }
+
+  /**
+   * @description
+   * Tell whoever listens that the answer changed, each of them once as they asked
+   */
+  change(): void {
+    const due = [...this.listeners];
+
+    this.listeners.clear();
+    due.forEach(listener => listener());
+  }
+}
+
 let container: HTMLElement;
 let renderer: IRenderer;
 let frames: Array<FrameRequestCallback>;
@@ -123,7 +158,9 @@ describe("the renderer of the stage", () => {
     frames = [];
     FakeResizeObserver.instances = [];
     FakeResizeObserver.refusesDevicePixels = false;
+    FakeMediaQueryList.instances = [];
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    vi.stubGlobal("matchMedia", (media: string) => new FakeMediaQueryList(media));
     vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => frames.push(callback));
     vi.stubGlobal("cancelAnimationFrame", (id: number) => void frames.splice(id - 1, 1));
     container = document.body.appendChild(document.createElement("main"));
@@ -190,6 +227,53 @@ describe("the renderer of the stage", () => {
 
       // The rulers are 20 pixels thick, which are 40 of this display's.
       expect(drawn("overlay").find(call => call.method === "fillRect")?.args).toEqual([0, 0, 1888, 40]);
+    });
+
+    it("should size and draw both canvases again when the display gives a pixel more device pixels, though the stage is as large", () => {
+      observer().measure(944, 834);
+      forget();
+
+      // The window is moved to a display twice as dense: nothing measures the stage again, which is as large as it was.
+      vi.stubGlobal("devicePixelRatio", 2);
+      FakeMediaQueryList.instances.at(-1)?.change();
+
+      expect([canvas("content").width, canvas("content").height]).toEqual([1888, 1668]);
+      expect([canvas("overlay").width, canvas("overlay").height]).toEqual([1888, 1668]);
+      expect(drawn("content").find(call => call.method === "fillRect")?.args).toEqual([0, 0, 1888, 1668]);
+      expect(drawn("overlay").find(call => call.method === "fillRect")?.args).toEqual([0, 0, 1888, 40]);
+      expect(frames).toHaveLength(0);
+    });
+
+    it("should size the canvases again in the first frame drawn after the display changed, where the browser told of no change", () => {
+      observer().measure(944, 834);
+      vi.stubGlobal("devicePixelRatio", 2);
+      forget();
+
+      // Nothing the canvases show changes with snapping, and a frame is asked for all the same: they are not sharp anymore.
+      useViewStore.getState().toggleOption(EViewOption.SNAPPING);
+
+      expect(frames).toHaveLength(1);
+
+      runFrames();
+
+      expect([canvas("content").width, canvas("overlay").width]).toEqual([1888, 1888]);
+      expect(drawn("content").find(call => call.method === "fillRect")?.args).toEqual([0, 0, 1888, 1668]);
+      expect(drawn("overlay").find(call => call.method === "fillRect")?.args).toEqual([0, 0, 1888, 40]);
+
+      // Sized for the display as it is, they ask for nothing more.
+      useViewStore.getState().toggleOption(EViewOption.SNAPPING);
+
+      expect(frames).toHaveLength(0);
+    });
+
+    it("should listen for the display to change from the density it has, and again from the next after each change", () => {
+      expect(FakeMediaQueryList.instances.map(query => query.media)).toEqual(["(resolution: 1dppx)"]);
+
+      vi.stubGlobal("devicePixelRatio", 1.5);
+      FakeMediaQueryList.instances.at(-1)?.change();
+
+      expect(FakeMediaQueryList.instances.map(query => query.media)).toEqual(["(resolution: 1dppx)", "(resolution: 1.5dppx)"]);
+      expect(FakeMediaQueryList.instances.map(query => query.listeners.size)).toEqual([0, 1]);
     });
 
     it("should tell the view store where the stage is and how large, which fits the camera the first time", () => {
@@ -391,6 +475,13 @@ describe("the renderer of the stage", () => {
 
       expect(observer().disconnected).toBe(true);
       expect(frames).toHaveLength(0);
+    });
+
+    it("should stop listening for the display to change", () => {
+      observer().measure(944, 834);
+      renderer.dispose();
+
+      expect(FakeMediaQueryList.instances.at(-1)?.listeners.size).toBe(0);
     });
 
     it("should give up the frame it had asked for", () => {

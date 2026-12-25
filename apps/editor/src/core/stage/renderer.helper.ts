@@ -48,16 +48,16 @@ function createCanvas(container: HTMLElement, layer: string): HTMLCanvasElement 
  * a size within a pixel of that one. It is not when it says anything else: a browser that stands in for another display,
  * as the device mode of the developer tools does, measures "device pixels" that are CSS pixels.
  *
- * @param entry - What the browser measured of the stage
+ * @param size - The size of the stage, in CSS pixels
+ * @param exact - The size of the stage in device pixels as the browser measured it, or null when it did not
  * @param ratio - How many device pixels a CSS pixel takes
  * @returns The size of the stage in device pixels
  */
-function readPixels(entry: ResizeObserverEntry, ratio: number): ISize {
-  const scaled = { width: Math.round(entry.contentRect.width * ratio), height: Math.round(entry.contentRect.height * ratio) };
-  const [exact] = entry.devicePixelContentBoxSize ?? [];
+function readPixels(size: ISize, exact: TNullable<ISize>, ratio: number): ISize {
+  const scaled = { width: Math.round(size.width * ratio), height: Math.round(size.height * ratio) };
 
-  if (exact !== undefined && Math.abs(exact.inlineSize - scaled.width) <= 1 && Math.abs(exact.blockSize - scaled.height) <= 1) {
-    return { width: exact.inlineSize, height: exact.blockSize };
+  if (exact !== null && Math.abs(exact.width - scaled.width) <= 1 && Math.abs(exact.height - scaled.height) <= 1) {
+    return exact;
   }
 
   return scaled;
@@ -72,6 +72,8 @@ function readPixels(entry: ResizeObserverEntry, ratio: number): ISize {
  * which canvases no longer show what they should, and draws those on the next animation frame. A change neither canvas shows
  * asks for no frame, so nothing is drawn while the editor is idle. When the stage changes size the canvases are drawn
  * at once, in the frame the browser lays them out in, so that resizing never shows an empty canvas.
+ * They are sized and drawn again as well when the display changes how many device pixels it gives a pixel,
+ * so that what was sharp on one display is sharp on the next.
  *
  * @param container - The stage: the element that holds the canvases and gives them their size
  * @returns The renderer, to dispose of when the stage goes away
@@ -86,10 +88,12 @@ export function createRenderer(container: HTMLElement): IRenderer {
   const theme = readStageTheme();
   let painter = createOutlinePainter(content, theme);
 
+  let size: ISize = { width: 0, height: 0 };
   let pixels: ISize = { width: 0, height: 0 };
-  let ratio = 1;
+  let ratio = window.devicePixelRatio;
   let drawn: TNullable<IFrame> = null;
   let request: TNullable<number> = null;
+  let unwatch: TNullable<() => void> = null;
   let disposed = false;
 
   // The game's screen is the one thing of the stage to name: the overlay only helps the eye, and takes no pointer.
@@ -122,11 +126,9 @@ export function createRenderer(container: HTMLElement): IRenderer {
    * @description
    * Draw the canvases that no longer show what they should, and remember what they show now
    */
-  const draw = (): void => {
+  const paint = (): void => {
     const next = read();
     const stale = findStale(drawn, next);
-
-    request = null;
 
     if (stale.content) {
       painter.paint(next);
@@ -141,12 +143,54 @@ export function createRenderer(container: HTMLElement): IRenderer {
 
   /**
    * @description
-   * Ask for a frame to draw in, if a canvas no longer shows what it should and none is asked for yet
+   * Give both canvases as many pixels as the stage has device pixels, and draw them at once:
+   * giving a canvas a size clears it, and the browser paints right after this
+   *
+   * @param exact - The size of the stage in device pixels as the browser measured it, or null when it did not
+   */
+  const resize = (exact: TNullable<ISize>): void => {
+    ratio = window.devicePixelRatio;
+    pixels = readPixels(size, exact, ratio);
+
+    for (const canvas of [content, overlay]) {
+      canvas.width = pixels.width;
+      canvas.height = pixels.height;
+    }
+
+    if (request !== null) {
+      cancelAnimationFrame(request);
+      request = null;
+    }
+
+    drawn = null;
+    paint();
+  };
+
+  /**
+   * @description
+   * Draw in the frame that was asked for. Canvases sized for a display that has since changed how many device pixels
+   * it gives a pixel are sized for it as it is now first, which draws them whole.
+   */
+  const draw = (): void => {
+    request = null;
+
+    if (window.devicePixelRatio !== ratio) {
+      resize(null);
+    }
+    else {
+      paint();
+    }
+  };
+
+  /**
+   * @description
+   * Ask for a frame to draw in, if a canvas no longer shows what it should and none is asked for yet.
+   * Canvases sized for another display than the stage is on now never show what they should.
    */
   const schedule = (): void => {
     const stale = findStale(drawn, read());
 
-    if (request === null && (stale.content || stale.overlay)) {
+    if (request === null && (stale.content || stale.overlay || window.devicePixelRatio !== ratio)) {
       request = requestAnimationFrame(draw);
     }
   };
@@ -165,6 +209,30 @@ export function createRenderer(container: HTMLElement): IRenderer {
     }
   };
 
+  /**
+   * @description
+   * Listen for the display to change how many device pixels it gives a pixel, which no measure of the stage tells of
+   * while the stage stays as large as it was: the window was moved to another display, or the developer tools
+   * stand in for one. The canvases would go on holding the pixels of the display they were sized on, and show blurred.
+   * A browser can only be asked about one ratio at a time, so each change is heard once, and the next is listened for anew.
+   * Where a browser tells of no change, the canvases are sized again in the first frame that is drawn after it.
+   */
+  const watch = (): void => {
+    const query = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+
+    /**
+     * @description
+     * Size the canvases for the display as it is now, and listen for its next change
+     */
+    const onChange = (): void => {
+      watch();
+      resize(null);
+    };
+
+    query.addEventListener("change", onChange, { once: true });
+    unwatch = () => query.removeEventListener("change", onChange);
+  };
+
   const observer = new ResizeObserver((entries) => {
     const entry = entries.at(-1);
 
@@ -173,24 +241,11 @@ export function createRenderer(container: HTMLElement): IRenderer {
     }
 
     const bounds = container.getBoundingClientRect();
+    const [exact] = entry.devicePixelContentBoxSize ?? [];
 
-    ratio = window.devicePixelRatio;
-    pixels = readPixels(entry, ratio);
-
-    // Giving a canvas a size clears it, so both are drawn again, and now: the browser paints right after this.
-    for (const canvas of [content, overlay]) {
-      canvas.width = pixels.width;
-      canvas.height = pixels.height;
-    }
-
-    drawn = null;
-    useViewStore.getState().resizeStage({ x: bounds.x, y: bounds.y, width: entry.contentRect.width, height: entry.contentRect.height });
-
-    if (request !== null) {
-      cancelAnimationFrame(request);
-    }
-
-    draw();
+    size = { width: entry.contentRect.width, height: entry.contentRect.height };
+    useViewStore.getState().resizeStage({ x: bounds.x, y: bounds.y, ...size });
+    resize(exact === undefined ? null : { width: exact.inlineSize, height: exact.blockSize });
   });
 
   // Not every browser measures in device pixels, and one that does not refuses to be asked.
@@ -207,12 +262,14 @@ export function createRenderer(container: HTMLElement): IRenderer {
     useCursorStore.subscribe(schedule),
   ];
 
+  watch();
   void document.fonts?.ready.then(redraw);
 
   return {
     dispose(): void {
       disposed = true;
       observer.disconnect();
+      unwatch?.();
       unsubscribes.forEach(unsubscribe => unsubscribe());
 
       if (request !== null) {
