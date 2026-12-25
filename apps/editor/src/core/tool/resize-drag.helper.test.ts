@@ -10,6 +10,7 @@ import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { addSprite } from "../../test/pointer.ts";
 import { addTextDraw } from "../document/document.helper.ts";
+import { EViewOption } from "../enums/view-option.enum.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { editTextDraws } from "../properties/edit.helper.ts";
 import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
@@ -57,6 +58,16 @@ describe("a drag that resizes", () => {
 
     expect(first()?.textSize).toEqual({ x: 197, y: 100 });
     expect(useToolStore.getState().drag?.guides).toBeNull();
+  });
+
+  it("should bring the edge of a box as it is seen to a line of the grid, with the pixels the game adds around its text", () => {
+    const text = createTextDraw({ id: "text", name: "text", text: "Hello", useBox: true, position: { x: 100, y: 320 }, textSize: { x: 200, y: 0 } });
+
+    useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, text), null, ["text"]);
+    useViewStore.getState().toggleOption(EViewOption.GRID);
+    createResizeDrag({ x: 204, y: 325 }, EHandle.RIGHT)?.move({ x: 233, y: 325 }, NONE);
+
+    expect(useDocumentStore.getState().history.present.state.textdraws.at(-1)?.textSize.x).toBe(226);
   });
 
   it("should draw what it caught on along all of a text that breaks into more lines as it is given less room", () => {
