@@ -1,3 +1,4 @@
+import type { IColorChannels } from "@satd/model";
 import type { TVehicleKind } from "@satd/models";
 
 import type { IVehicleLayout } from "../types/index.ts";
@@ -28,6 +29,33 @@ export const LAMP_MARKERS: ReadonlyArray<readonly [number, number, number]> = [[
  * The name of the texture of a vehicle's lamps, which is in the dictionary all vehicles share
  */
 export const LAMP_TEXTURE = "vehiclelights128";
+
+/**
+ * @description
+ * The name of the texture of a number plate, which the client puts a texture of its own in the place of
+ */
+export const PLATE_TEXTURE = "carplate";
+
+/**
+ * @description
+ * The color the client clears the texture of a number plate to before it writes the text of the plate on it.
+ * A vehicle that was given no text, as that of a preview, has the text XYZSR998.
+ * See "Number plates" in docs/models.md.
+ */
+export const PLATE_COLOR: IColorChannels = { red: 0xBE, green: 0xB6, blue: 0xA8, alpha: 0xFF };
+
+/**
+ * @description
+ * The name of the texture around a number plate, which the game puts one of its three designs in the place of
+ */
+export const PLATE_BACK_TEXTURE = "carpback";
+
+/**
+ * @description
+ * The name of the texture of the design the game falls back on: that of San Fierro and of the countryside.
+ * It has another for Los Santos and one for Las Venturas and its desert, and goes by where the player is.
+ */
+export const PLATE_BACK_DESIGN = "plateback1";
 
 /**
  * @description

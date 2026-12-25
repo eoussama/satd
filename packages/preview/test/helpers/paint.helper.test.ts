@@ -126,6 +126,24 @@ describe("toVehicleMaterial", () => {
     expect(toVehicleMaterial(buildTexturedMaterial("missing"), [[lights]], colors).texture).toBeNull();
   });
 
+  it("should draw a number plate in the color the client gives it, and one of the game's designs around it", () => {
+    const white = [255, 255, 255, 255] as const;
+    const shared = ["carplate", "carpback", "plateback1"].map((name, index) => buildTexture([buildImage(1, [index === 2 ? [9, 8, 7, 255] : white])], { name, addressU: 1, addressV: 1 }));
+    const plate = toVehicleMaterial(buildTexturedMaterial("CarPlate"), [shared], colors).texture;
+    const back = toVehicleMaterial(buildTexturedMaterial("carpback"), [shared], colors).texture;
+
+    expect([...(plate?.levels[0]?.pixels ?? [])]).toEqual([0xBE, 0xB6, 0xA8, 255]);
+    expect(plate?.hasAlpha).toBe(false);
+    expect(back).toEqual({ ...shared[2], addressU: 3, addressV: 3 });
+  });
+
+  it("should draw what is around a plate as its file has it when the design is not there, and no plate the dictionaries do not have", () => {
+    const back = buildTexture([buildImage(1, [[1, 2, 3, 255]])], { name: "carpback" });
+
+    expect(toVehicleMaterial(buildTexturedMaterial("carpback"), [[back]], colors).texture).toBe(back);
+    expect(toVehicleMaterial(buildTexturedMaterial("carplate"), [[back]], colors).texture).toBeNull();
+  });
+
   it("should draw the dirt texture as its dictionary has it", () => {
     expect(toVehicleMaterial(buildTexturedMaterial("VEHICLEGRUNGE256"), [[grime]], colors).texture).toBe(grime);
   });

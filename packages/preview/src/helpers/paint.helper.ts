@@ -4,10 +4,11 @@ import type { IMaterial } from "@satd/models";
 
 import type { IModelTexture, IPreviewSource, ISceneMaterial } from "../types/index.ts";
 
-import { isDefined } from "@eoussama/core";
+import { isDefined, isNil } from "@eoussama/core";
+import { EAddressMode, EFilterMode } from "@satd/assets";
 import { CHANNEL_MAX } from "@satd/raster";
 
-import { LAMP_MARKERS, LAMP_TEXTURE, PAINT_MARKERS } from "../consts/index.ts";
+import { LAMP_MARKERS, LAMP_TEXTURE, PAINT_MARKERS, PLATE_BACK_DESIGN, PLATE_BACK_TEXTURE, PLATE_COLOR, PLATE_TEXTURE } from "../consts/index.ts";
 import { toNameKey } from "./table.helper.ts";
 import { findModelTexture } from "./texture.helper.ts";
 
@@ -18,6 +19,21 @@ import { findModelTexture } from "./texture.helper.ts";
  * How many color numbers a vehicle has
  */
 const COLOR_COUNT = 4;
+
+/**
+ * @description
+ * What a number plate is drawn with: the color the client clears its texture to, without the text the client writes on it.
+ * The text is in the font the player has set for the chat, which is not to be had here, and at the size
+ * of a preview it is a smudge.
+ */
+const PLATE: IModelTexture = {
+  name: PLATE_TEXTURE,
+  filterMode: EFilterMode.LINEAR,
+  addressU: EAddressMode.WRAP,
+  addressV: EAddressMode.WRAP,
+  hasAlpha: false,
+  levels: [{ width: 1, height: 1, pixels: new Uint8Array([PLATE_COLOR.red, PLATE_COLOR.green, PLATE_COLOR.blue, PLATE_COLOR.alpha]) }],
+};
 
 /**
  * @description
@@ -62,6 +78,27 @@ export function findPaint(material: IMaterial): number {
 
 /**
  * @description
+ * Give what the game and the client draw in the place of the two textures of a number plate: the client its own texture
+ * for the plate, and the game one of its designs for what is around it, held to its edges.
+ *
+ * @param texture - The texture a material names
+ * @param dictionaries - The textures of the dictionaries of the vehicle, which hold the designs
+ * @returns The texture that is drawn. Any texture but those two is drawn as it is.
+ */
+function toPlateTexture(texture: IModelTexture, dictionaries: ReadonlyArray<ReadonlyArray<IModelTexture>>): IModelTexture {
+  const key = toNameKey(texture.name);
+
+  if (key === toNameKey(PLATE_TEXTURE)) {
+    return PLATE;
+  }
+
+  const design = key === toNameKey(PLATE_BACK_TEXTURE) ? findModelTexture(dictionaries, PLATE_BACK_DESIGN) : null;
+
+  return isDefined(design) ? { ...design, addressU: EAddressMode.CLAMP, addressV: EAddressMode.CLAMP } : texture;
+}
+
+/**
+ * @description
  * Give what a mesh of a vehicle is drawn with for a material of its model file, once the game has painted the vehicle.
  * A material that is drawn with the texture of the lamps is made white, whatever its color, and takes no paint:
  * the color of such a material says which lamp it is, and the lamps of a vehicle that was just made are off.
@@ -69,7 +106,8 @@ export function findPaint(material: IMaterial): number {
  * of the vehicle and keeps its alpha. A marking color the game has not replaced counts as black when it draws
  * a vehicle: that is what paint whose color the table does not have comes out as, and a material with the color
  * of a lamp that is drawn with another texture or with none.
- * See "Colors" and "Lights" in docs/models.md.
+ * The two textures of a number plate are placeholders, and what stands for them is drawn.
+ * See "Colors", "Lights" and "Number plates" in docs/models.md.
  *
  * @param material - The material, as the model file holds it
  * @param dictionaries - The textures of the dictionary all vehicles share and of the vehicle's own, in that order
@@ -90,6 +128,6 @@ export function toVehicleMaterial(material: IMaterial, dictionaries: ReadonlyArr
     color: isDefined(paint) ? { red: paint.red, green: paint.green, blue: paint.blue, alpha } : isLamp || isMarked ? { red: shade, green: shade, blue: shade, alpha } : material.color,
     ambient: material.ambient,
     diffuse: material.diffuse,
-    texture,
+    texture: isNil(texture) ? null : toPlateTexture(texture, dictionaries),
   };
 }
