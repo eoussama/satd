@@ -4,7 +4,7 @@ import { decodeText, encodeText } from "@satd/fonts";
 import { createTextDraw, DEFAULT_TEXTDRAW, EAlignment, EFont, EScope, validateDocument } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
-import { EAccentStyle, EColorStyle, EFloatStyle, ELineEnding, EPawnIssueCode, EPawnProperty, EPawnTarget, ESetterPolicy, EVariableShape, exportPawn, importPawn } from "../src/index.ts";
+import { EAccentStyle, EColorStyle, EFloatStyle, ELineEnding, EPawnIssueCode, EPawnTarget, ESetterPolicy, EVariableShape, exportPawn, importPawn } from "../src/index.ts";
 import { ADRI1 } from "./fixtures/adri1.fixture.ts";
 import { GAMEMODE } from "./fixtures/gamemode.fixture.ts";
 import { IPLEOMAX } from "./fixtures/ipleomax.fixture.ts";
@@ -338,7 +338,7 @@ describe("the round trip", () => {
       }
     });
 
-    it("should read back TextDraws of every kind field for field, when every setter is written", () => {
+    it("should read back TextDraws of every kind field for field when every setter is written, also what the game does not read of the kind", () => {
       const view = new DataView(new ArrayBuffer(4));
       let state = 0x5A7D;
       const next = (): number => {
@@ -372,10 +372,9 @@ describe("the round trip", () => {
         selectable: next() % 2 === 0,
         preview: { model: next() % 65536 - 32768, rotation: { x: float(), y: float(), z: float() }, zoom: float(), vehicleColors: [next() % 65536 - 32768, next() % 65536 - 32768] },
       }));
-      const explicit = Object.fromEntries(textdraws.map(textdraw => [textdraw.id, Object.values(EPawnProperty)]));
 
       for (const target of Object.values(EPawnTarget)) {
-        const { code, issues } = exportPawn(textdraws, { target, explicit });
+        const { code, issues } = exportPawn(textdraws, { target, setters: ESetterPolicy.ALL });
         const read = importPawn(code);
 
         expect(issues).toEqual([]);

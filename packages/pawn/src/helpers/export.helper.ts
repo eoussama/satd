@@ -158,8 +158,8 @@ function findOption<T>(values: Readonly<Record<string, T>>, id: string): T | und
  * @description
  * Tell which setters are written for a TextDraw, in order.
  * The ones asked for by name come first, as they were asked for. Then come, in the usual order, the ones the
- * kind of the TextDraw reads and whose value is not the engine's default, or all of the ones it reads when
- * every setter is asked for. A setter that has an argument to write back as it is, is always written.
+ * kind of the TextDraw reads and whose value is not the engine's default, or every setter there is when all are
+ * asked for. A setter that has an argument to write back as it is, is always written.
  * So is one the kind of the TextDraw reads and SA-MP's default is not known for, when the code is for SA-MP
  * and such setters are asked for: the engine's default is then open.mp's alone, and nothing to leave a setter out by.
  *
@@ -174,9 +174,9 @@ function toProperties(textdraw: ITextDraw, options: IPawnExportOptions): Array<T
   const unknown = options.unknownDefaults && options.target === EPawnTarget.SAMP ? SAMP_UNKNOWN_DEFAULTS : [];
   const others = SETTER_ORDER.filter((property) => {
     const isKept = SETTER_PARAMETERS[property].some(parameter => isDefined(verbatim[parameter.argument]));
-    const isChanged = options.setters === ESetterPolicy.ALL || unknown.includes(property) || !isDefault(textdraw, property);
+    const isNeeded = read.includes(property) && (unknown.includes(property) || !isDefault(textdraw, property));
 
-    return isKept || (read.includes(property) && isChanged);
+    return options.setters === ESetterPolicy.ALL || isKept || isNeeded;
   });
 
   return [...new Set([...explicit, ...others])];

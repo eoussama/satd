@@ -7,7 +7,7 @@ import { createTextDraw, EAlignment, EFont, EIssueCode, EScope, ESeverity, valid
 import { describe, expect, it } from "vitest";
 
 import { MAX_LINE_LENGTH } from "../../src/consts/export.const.ts";
-import { PAWN_NATIVES } from "../../src/consts/native.const.ts";
+import { PAWN_NATIVES, SETTER_NAMES, SETTER_ORDER } from "../../src/consts/native.const.ts";
 import { EAccentStyle } from "../../src/enums/accent-style.enum.ts";
 import { EPawnArgument } from "../../src/enums/argument.enum.ts";
 import { EColorStyle } from "../../src/enums/color-style.enum.ts";
@@ -341,41 +341,62 @@ describe("exportPawn", () => {
       ]);
     });
 
-    it("should write every setter a text reads when all are asked for, and none of a model preview's", () => {
-      const code = lines([make("td")], { setters: ESetterPolicy.ALL });
+    it("should write every setter there is when all are asked for, in the usual order, whatever the font and the values", () => {
+      expect(lines([make("td")], { setters: ESetterPolicy.ALL }).slice(3)).toEqual([
+        "TextDrawLetterSize(td, 0.48, 1.12);",
+        "TextDrawTextSize(td, 1280.0, 1280.0);",
+        "TextDrawAlignment(td, TEXT_DRAW_ALIGN_LEFT);",
+        "TextDrawColour(td, 0xE1E1E1FF);",
+        "TextDrawUseBox(td, false);",
+        "TextDrawBoxColour(td, 0x80808080);",
+        "TextDrawSetShadow(td, 2);",
+        "TextDrawSetOutline(td, 0);",
+        "TextDrawBackgroundColour(td, 0x000000FF);",
+        "TextDrawFont(td, TEXT_DRAW_FONT_1);",
+        "TextDrawSetProportional(td, true);",
+        "TextDrawSetSelectable(td, false);",
+        "TextDrawSetPreviewModel(td, 0);",
+        "TextDrawSetPreviewRot(td, 0.0, 0.0, 0.0, 1.0);",
+        "TextDrawSetPreviewVehicleColours(td, -1, -1);",
+      ]);
 
-      expect(code).toHaveLength(15);
-      expect(code.join("\n")).not.toContain("Preview");
-      expect(code).toContain("TextDrawAlignment(td, TEXT_DRAW_ALIGN_LEFT);");
-      expect(code).toContain("TextDrawSetSelectable(td, false);");
+      for (const font of Object.values(EFont)) {
+        for (const target of Object.values(EPawnTarget)) {
+          expect(lines([make("td", { font })], { setters: ESetterPolicy.ALL, target }).slice(3).map(line => /^TextDraw(\w+)/.exec(line)?.[1])).toEqual(SETTER_ORDER.map(property => SETTER_NAMES[target][property]));
+        }
+      }
     });
 
-    it("should write for a sprite only what the game reads of one", () => {
-      const sprite = make("td", { font: EFont.SPRITE, text: "hud:radar_impound", letterSize: { x: 1, y: 1 }, useBox: true, shadow: 0, outline: 2, alignment: EAlignment.CENTER, proportional: false, backgroundColor: 5, boxColor: 5, preview: { model: 411 } });
+    it("should write what the game does not read of a kind when all are asked for, such as the shadow of a sprite", () => {
+      const sprite = make("td", { font: EFont.SPRITE, text: "hud:radar_impound", shadow: 0, preview: { model: 411 } });
 
-      expect(lines([sprite], { setters: ESetterPolicy.ALL }).slice(2)).toEqual([
-        "td = TextDrawCreate(0.0, 0.0, \"hud:radar_impound\");",
-        "TextDrawTextSize(td, 1280.0, 1280.0);",
-        "TextDrawColour(td, 0xE1E1E1FF);",
-        "TextDrawFont(td, TEXT_DRAW_FONT_SPRITE_DRAW);",
-        "TextDrawSetSelectable(td, false);",
-      ]);
+      expect(exportPawn([sprite]).code).not.toMatch(/SetShadow|SetPreviewModel/);
+      expect(exportPawn([sprite], { setters: ESetterPolicy.ALL }).code).toContain("TextDrawSetShadow(td, 0);");
+      expect(exportPawn([sprite], { setters: ESetterPolicy.ALL }).code).toContain("TextDrawSetPreviewModel(td, 411);");
+    });
+
+    it("should write for a sprite only what the game reads of one, unless all are asked for", () => {
+      const sprite = make("td", { font: EFont.SPRITE, text: "hud:radar_impound", textSize: { x: 16, y: 16 }, color: 5, selectable: true, letterSize: { x: 1, y: 1 }, useBox: true, shadow: 0, outline: 2, alignment: EAlignment.CENTER, proportional: false, backgroundColor: 5, boxColor: 5, preview: { model: 411, zoom: 2, vehicleColors: [1, 1] } });
+
       expect(lines([sprite]).slice(2)).toEqual([
         "td = TextDrawCreate(0.0, 0.0, \"hud:radar_impound\");",
+        "TextDrawTextSize(td, 16.0, 16.0);",
+        "TextDrawColour(td, 0x00000005);",
         "TextDrawFont(td, TEXT_DRAW_FONT_SPRITE_DRAW);",
+        "TextDrawSetSelectable(td, true);",
       ]);
     });
 
     it("should write for a model preview what the game reads of one, its three own setters last", () => {
-      const preview = make("td", { font: EFont.PREVIEW, useBox: true, shadow: 0, preview: { model: 411, rotation: { x: -16, y: 0, z: -55 }, zoom: 1.5, vehicleColors: [3, 6] } });
+      const preview = make("td", { font: EFont.PREVIEW, textSize: { x: 16, y: 16 }, color: 5, backgroundColor: 5, selectable: true, useBox: true, shadow: 0, preview: { model: 411, rotation: { x: -16, y: 0, z: -55 }, zoom: 1.5, vehicleColors: [3, 6] } });
 
-      expect(lines([preview], { setters: ESetterPolicy.ALL }).slice(2)).toEqual([
+      expect(lines([preview]).slice(2)).toEqual([
         "td = TextDrawCreate(0.0, 0.0, \"_\");",
-        "TextDrawTextSize(td, 1280.0, 1280.0);",
-        "TextDrawColour(td, 0xE1E1E1FF);",
-        "TextDrawBackgroundColour(td, 0x000000FF);",
+        "TextDrawTextSize(td, 16.0, 16.0);",
+        "TextDrawColour(td, 0x00000005);",
+        "TextDrawBackgroundColour(td, 0x00000005);",
         "TextDrawFont(td, TEXT_DRAW_FONT_MODEL_PREVIEW);",
-        "TextDrawSetSelectable(td, false);",
+        "TextDrawSetSelectable(td, true);",
         "TextDrawSetPreviewModel(td, 411);",
         "TextDrawSetPreviewRot(td, -16.0, 0.0, -55.0, 1.5);",
         "TextDrawSetPreviewVehicleColours(td, 3, 6);",

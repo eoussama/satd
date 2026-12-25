@@ -275,6 +275,25 @@ Numbers are little-endian. Alignment travels as the three flag bits, not as the 
 
 These are the 20 fields this document speaks of: the flags byte holds three of them (box, alignment, proportional), the two vehicle colors count as two, and the length is not one. They are all there is. An editor property that is not one of them, or a combination of them, cannot reach the game.
 
+### Setters the game does not read
+
+The font decides whether a TextDraw is a text, a sprite or a model preview, and each of them reads a part of the fields: [One primitive, many looks](rendering/properties.md#what-each-kind-reads) says which. A setter of another field stores its value all the same, the show message carries it, and nothing on the screen comes of it.
+
+| Kind          | Font   | Setters the game does not read                                                                                                                                               |
+| ------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Text          | 0 to 3 | `...SetPreviewModel`, `...SetPreviewRot`, `...SetPreviewVehCol`                                                                                                              |
+| Sprite        | 4      | `...LetterSize`, `...Alignment`, `...UseBox`, `...BoxColor`, `...SetShadow`, `...SetOutline`, `...BackgroundColor`, `...SetProportional`, and the three a text does not read |
+| Model preview | 5      | `...LetterSize`, `...Alignment`, `...UseBox`, `...BoxColor`, `...SetShadow`, `...SetOutline`, `...SetProportional`                                                           |
+
+Writing one of them is never wrong. A setter stores what it is given whatever the font is, the compiler has nothing to say of it, and it changes nothing of how the other fields are read. There is one case in which they show: a sprite or a preview that has no [texture slot](rendering/properties.md#which-kind-it-is) is drawn as a text is, with its box, and then these are the values it is drawn by.
+
+Leaving one out loses its value, though. Code that is read again gives a TextDraw the engine's default for a setter that is not there, so a sprite whose shadow was set to 0 comes back with a shadow of 2. Nobody sees that until its font is changed to one that draws text.
+
+So the exporter has two ways, and must do what each says:
+
+- **Needed**: the setters of what the game reads of the kind, and of those only the ones whose value is not the default. It is the shortest code that draws the same, and the one scripters expect.
+- **All**: all 15 setters for every TextDraw, whatever its kind and its values. It draws the same too, and it is the code to keep when a design is to be read from it again: every field comes back as it was, given a float style that holds the floats.
+
 ### What SetString does
 
 `TextDrawSetString` and `PlayerTextDrawSetString` store the new text and send RPC 105 at once to every player the TextDraw is shown to. No show call is needed afterwards. Players it is not shown to receive the new text with the next show.
