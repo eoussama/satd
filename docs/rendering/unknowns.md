@@ -234,12 +234,12 @@ Whatever it shows, the picture is also the first look this reference gets at the
 
 ### The line left of an X
 
-Direct3D 9 counts the center of a pixel as a whole coordinate, and the code says the game does not correct for it. A glyph is sampled from the very left edge of its cell, so a glyph whose pen is on a whole pixel has its first column of pixels filtered half from the cell to its left. In font 0 the cell left of the `X` holds the `W`, which reaches the edge of its cell: the `X` should have a faint line down its left side. See [Sampling](sampling.md). It is the cheapest picture to settle where a pixel's center is, which every pixel the editor draws depends on. The letter size below draws one texel of the sheet to one pixel, and the second TextDraw is the same in font 1, where no cell reaches its edge.
+Direct3D 9 counts the center of a pixel as a whole coordinate, and the code says the game does not correct for it. A glyph is sampled from the very left edge of its cell, so a glyph whose pen is on a whole pixel has its first column of pixels filtered half from the cell to its left. In font 0 the cell left of the `X` holds the `W`, which reaches the edge of its cell: the `X` should have a faint line down its left side. See [Sampling](sampling.md). It is the cheapest picture to settle where a pixel's center is, which every pixel the editor draws depends on. The letter size below draws one texel of the sheet to one pixel across, so that a pixel whose center is half a pixel inside the glyph reads one texel and nothing of the cell beside it. The second TextDraw is the same in font 1, where no cell reaches its edge.
 
 ```pawn
 new Text:gothic = TextDrawCreate(100.0, 100.0, "X");
 TextDrawFont(gothic, 0);
-TextDrawLetterSize(gothic, 0.3333, 2.0);
+TextDrawLetterSize(gothic, 0.328, 2.0);
 TextDrawTextSize(gothic, 200.0, 0.0);
 TextDrawColor(gothic, 0xFFFFFFFF);
 TextDrawSetShadow(gothic, 0);
@@ -249,7 +249,7 @@ TextDrawShowForPlayer(playerid, gothic);
 
 new Text:plain = TextDrawCreate(300.0, 100.0, "X");
 TextDrawFont(plain, 1);
-TextDrawLetterSize(plain, 0.3333, 2.0);
+TextDrawLetterSize(plain, 0.328, 2.0);
 TextDrawTextSize(plain, 400.0, 0.0);
 TextDrawColor(plain, 0xFFFFFFFF);
 TextDrawSetShadow(plain, 0);
@@ -267,7 +267,7 @@ Each `X` is white on a black box, and starts at the fifth column of its box: col
 | Column 300 is gray and far fainter than 128                                                       | The pen is not on a whole pixel, or the filter weighs the two texels unevenly. Send the picture |
 | Column 900 is not black                                                                           | The font files are not the stock ones. The picture settles nothing                              |
 
-The strokes of the first `X` start at column 302. The picture has to be the full 1920 by 1080: on a screen of another width the pen is at another pixel, and the letter size that draws a texel to a pixel is 640 divided by the width.
+The strokes of the first `X` start at column 302. The picture has to be the full 1920 by 1080: on a screen of another width the pen is at another pixel, and the letter size that draws a texel to a pixel is 629.76 divided by the width. A glyph takes 31.488 texels of its cell across, over a rectangle of `32 * letterX` units. At any other letter size the second outcome is not black: with 0.3333, column 300 comes to 2 of 255.
 
 ### A button token written longer than three bytes
 
