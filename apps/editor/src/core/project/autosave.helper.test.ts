@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
+import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { DEFAULT_EDITOR_SETTINGS } from "../consts/settings.const.ts";
@@ -191,6 +192,21 @@ describe("keeping the project in the browser", () => {
       expect(fake.writes).toBe(2);
       expect(parseProject(kept()?.project ?? "")[1]?.editor.camera).toEqual(useViewStore.getState().camera);
       expect(useProjectStore.getState().status).toBe(ESaveStatus.SAVED);
+    });
+
+    it("should write what a drag on the canvas did once it ends, and nothing in the middle of it", async () => {
+      useToolStore.getState().hold(useDocumentStore.getState());
+      add("b");
+      await vi.advanceTimersByTimeAsync(DELAY * 3);
+
+      expect(fake.writes).toBe(1);
+
+      add("c");
+      useToolStore.getState().hold(null);
+      await vi.advanceTimersByTimeAsync(DELAY);
+
+      expect(fake.writes).toBe(2);
+      expect(kept()?.count).toBe(3);
     });
 
     it("should not have an edit wait for the camera to rest", async () => {

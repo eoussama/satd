@@ -1,9 +1,9 @@
 import type { TNullable } from "@eoussama/core";
 
 import { useCustomStore } from "../../state/custom.state.ts";
-import { useDocumentStore } from "../../state/document.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
+import { subscribeToSettledDocument } from "../../state/stores.helper.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { AUTOSAVE_DELAY } from "../consts/project.const.ts";
 import { PENDING_STORAGE_KEY } from "../consts/storage.const.ts";
@@ -263,7 +263,7 @@ export function isLeavingUnsafe(): boolean {
  * @description
  * Keep the project in the browser as it is edited, with no component in between.
  * A moment after an edit the project is written, with every change made meanwhile, and the project store is told how it went.
- * Where it is looked at from is written once the camera has rested for as long.
+ * Where it is looked at from is written once the camera has rested for as long, and what a drag on the canvas does once it ends.
  * It is written at once when the window is hidden or left, which is the last a page hears before it may be gone,
  * and put aside where the browser keeps it at once, in case the window is gone before the database has answered.
  * And the browser is asked to hold the window when closing it would lose something.
@@ -307,7 +307,7 @@ export function watchProject(delay: number = AUTOSAVE_DELAY): () => void {
   };
 
   const unsubscribes = [
-    useDocumentStore.subscribe(follow),
+    subscribeToSettledDocument(follow),
     useCustomStore.subscribe(follow),
     useViewStore.subscribe(follow),
     useProjectStore.subscribe((state, previous) => {

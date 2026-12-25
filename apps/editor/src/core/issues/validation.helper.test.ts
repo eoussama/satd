@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useIssuesStore } from "../../state/issues.state.ts";
 import { usePreviewStore } from "../../state/preview.state.ts";
+import { useToolStore } from "../../state/tool.state.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { EPreviewIssue } from "../enums/preview-issue.enum.ts";
 import { EPreviewLack } from "../enums/preview-lack.enum.ts";
@@ -63,6 +64,20 @@ describe("watching the document for issues", () => {
     expect(codes()).toEqual([]);
 
     vi.advanceTimersByTime(1);
+
+    expect(codes()).toEqual([EIssueCode.EMPTY_TEXT]);
+  });
+
+  it("should wait a drag on the canvas out, however long it rests", () => {
+    stop = watchIssues(150);
+    useToolStore.getState().hold(useDocumentStore.getState());
+    add("a", "");
+    vi.advanceTimersByTime(1000);
+
+    expect(codes()).toEqual([]);
+
+    useToolStore.getState().hold(null);
+    vi.advanceTimersByTime(150);
 
     expect(codes()).toEqual([EIssueCode.EMPTY_TEXT]);
   });
@@ -172,6 +187,21 @@ describe("watching the document for issues", () => {
     expect(codes()).toEqual([]);
 
     vi.advanceTimersByTime(150);
+    expect(codes()).toEqual([EPreviewIssue.AWAY]);
+  });
+
+  it("should take what is found out of a preview during a drag once the drag ends, though the document is what it was", () => {
+    useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "a", name: "a", font: EFont.PREVIEW, preview: { model: 411 } })));
+    stop = watchIssues(150);
+    useToolStore.getState().hold(useDocumentStore.getState());
+    usePreviewStore.getState().note("a", { model: 411, lack: EPreviewLack.AWAY, reasons: ["Out of reach."] });
+    vi.advanceTimersByTime(1000);
+
+    expect(codes()).toEqual([]);
+
+    useToolStore.getState().hold(null);
+    vi.advanceTimersByTime(150);
+
     expect(codes()).toEqual([EPreviewIssue.AWAY]);
   });
 });

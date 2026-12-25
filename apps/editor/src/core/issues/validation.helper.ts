@@ -4,6 +4,8 @@ import { validateDocument } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useIssuesStore } from "../../state/issues.state.ts";
 import { usePreviewStore } from "../../state/preview.state.ts";
+import { subscribeToSettledDocument } from "../../state/stores.helper.ts";
+import { useToolStore } from "../../state/tool.state.ts";
 import { VALIDATION_DELAY } from "../consts/issue.const.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { findLayoutIssues } from "./layout.helper.ts";
@@ -15,7 +17,7 @@ import { findPreviewIssues } from "./preview.helper.ts";
  * @description
  * Keep the issues store told of what is wrong with the document, with no component in between.
  * The document is validated by the model a moment after it last changed, and not as it changes:
- * a letter typed or a step of a drag only starts the wait anew, so nothing is validated in the middle of either.
+ * a letter typed only starts the wait anew, and a drag on the canvas is waited out, so nothing is validated in the middle of either.
  * After what the model says comes what only the layout of the document knows: which pictures the game has no texture
  * slot left for. That depends on which TextDraws are shown, so hiding one or showing it again validates as a change does.
  * Last comes what the user's own game has to say of the model previews, which is known a moment after each is rendered.
@@ -26,6 +28,7 @@ import { findPreviewIssues } from "./preview.helper.ts";
  */
 export function watchIssues(delay: number = VALIDATION_DELAY): () => void {
   let timer: TNullable<ReturnType<typeof setTimeout>> = null;
+  let known = { document: useDocumentStore.getState(), notes: usePreviewStore.getState().notes };
 
   /**
    * @description
@@ -45,9 +48,20 @@ export function watchIssues(delay: number = VALIDATION_DELAY): () => void {
 
   /**
    * @description
-   * Validate the document a moment from now, unless something else changes before that
+   * Validate a moment from now when the document, what is hidden of it or what is known of its previews is not what it was,
+   * unless something else changes before that. What a drag changes, and what is found out during one, counts once it ends.
    */
-  const wait = (): void => {
+  const follow = (): void => {
+    const document = useDocumentStore.getState();
+    const { notes } = usePreviewStore.getState();
+    const isSame = document.history.present.state === known.document.history.present.state && document.hidden === known.document.hidden && notes === known.notes;
+
+    if (isSame || useToolStore.getState().held !== null) {
+      return;
+    }
+
+    known = { document, notes };
+
     if (timer !== null) {
       clearTimeout(timer);
     }
@@ -55,18 +69,15 @@ export function watchIssues(delay: number = VALIDATION_DELAY): () => void {
     timer = setTimeout(validate, delay);
   };
 
-  const unsubscribe = useDocumentStore.subscribe((state, previous) => {
-    if (state.history.present.state !== previous.history.present.state || state.hidden !== previous.hidden) {
-      wait();
-    }
-  });
-  const forget = usePreviewStore.subscribe(wait);
+  const unsubscribes = [
+    subscribeToSettledDocument(follow),
+    usePreviewStore.subscribe(follow),
+  ];
 
   validate();
 
   return () => {
-    unsubscribe();
-    forget();
+    unsubscribes.forEach(unsubscribe => unsubscribe());
 
     if (timer !== null) {
       clearTimeout(timer);
