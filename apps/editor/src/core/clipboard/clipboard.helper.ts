@@ -1,8 +1,8 @@
-import type { TNullable } from "@eoussama/core";
+import type { TNullable, TResult } from "@eoussama/core";
 import type { IDocument, ITextDraw } from "@satd/model";
 import type { IPoint } from "@satd/viewport";
 
-import { tryCatch } from "@eoussama/core";
+import { isObject, tryCatch, tryCatchSync } from "@eoussama/core";
 import { createDocument, parseDocument } from "@satd/model";
 import { getBounds, roundToStep } from "@satd/snap";
 import { screenToWorld } from "@satd/viewport";
@@ -44,13 +44,25 @@ let isWritten = true;
  * or a document alone
  *
  * @param text - The text
- * @returns The TextDraws, none when the text is neither
+ * @returns The TextDraws, none when the text is neither, or an error that says why one that is cannot be read,
+ * as a project of another version cannot
  */
-export function readTextDraws(text: string): ReadonlyArray<ITextDraw> {
-  const [, project] = parseProject(text);
-  const [, document] = project === null ? parseDocument(text) : [null, project.document];
+export function readTextDraws(text: string): TResult<Error, ReadonlyArray<ITextDraw>> {
+  const [, value] = tryCatchSync<Error, unknown>(() => JSON.parse(text));
 
-  return document?.textdraws ?? [];
+  if (isObject(value) && "document" in value) {
+    const [error, project] = parseProject(text);
+
+    return error === null ? [null, project.document.textdraws] : [error, null];
+  }
+
+  if (isObject(value) && "textdraws" in value) {
+    const [error, document] = parseDocument(text);
+
+    return error === null ? [null, document.textdraws] : [error, null];
+  }
+
+  return [null, []];
 }
 
 /**
@@ -172,9 +184,15 @@ function insert(document: IDocument, textdraws: ReadonlyArray<ITextDraw>): reado
  * @param place - The place, in canvas units, or null for where they were copied
  */
 export function pasteText(clipboard: string, place: TNullable<IPoint>): void {
-  const textdraws = readTextDraws(isWritten ? clipboard : copied ?? clipboard);
+  const [error, textdraws] = readTextDraws(isWritten ? clipboard : copied ?? clipboard);
   const { history, change } = useDocumentStore.getState();
   const document = history.present.state;
+
+  if (error !== null) {
+    notify(`The TextDraws on the clipboard could not be pasted. ${error.message}`, { tone: EToastTone.ERROR });
+
+    return;
+  }
 
   if (textdraws.length === 0) {
     notify("There are no TextDraws on the clipboard.");

@@ -179,7 +179,23 @@ describe("the clipboard", () => {
       pasteText(serializeDocument(createDocument({ name: "One", textdraws: [createTextDraw({ id: "z", name: "z" })] })), null);
 
       expect(places().at(-1)).toBe("z 0 0");
-      expect(readTextDraws("nothing")).toEqual([]);
+      expect(readTextDraws("nothing")).toEqual([null, []]);
+    });
+
+    it("should say why a project or a document it cannot read is not pasted, such as one of another version", async () => {
+      await copySelection();
+
+      const { history } = useDocumentStore.getState();
+      const project = JSON.parse(clipboard.text) as { readonly document: object };
+
+      pasteText(JSON.stringify({ ...project, version: 2 }), null);
+      pasteText(JSON.stringify({ ...project.document, version: 2 }), null);
+
+      expect(useDocumentStore.getState().history).toBe(history);
+      expect(toasts.toasts.map(toast => toast.description)).toEqual([
+        "The TextDraws on the clipboard could not be pasted. The project cannot be read. version: expected 1",
+        "The TextDraws on the clipboard could not be pasted. The document cannot be read. version: expected 1",
+      ]);
     });
   });
 });
