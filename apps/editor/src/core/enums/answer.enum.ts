@@ -18,6 +18,18 @@ export const EAnswer = {
 
   /**
    * @description
+   * Go on with the first of the two versions the question sets side by side
+   */
+  FIRST: "first",
+
+  /**
+   * @description
+   * Go on with the second of the two versions the question sets side by side
+   */
+  SECOND: "second",
+
+  /**
+   * @description
    * Do nothing, which is also what closing the question answers
    */
   CANCEL: "cancel",

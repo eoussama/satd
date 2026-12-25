@@ -3,7 +3,7 @@ import type { TNullable } from "@eoussama/core";
 import type { TAnswer } from "../../enums/answer.enum.ts";
 import type { TDialog } from "../../enums/dialog.enum.ts";
 import type { TSettingsSection } from "../../enums/settings-section.enum.ts";
-import type { IQuestion } from "../question.type.ts";
+import type { TQuestion } from "../question.type.ts";
 
 
 
@@ -42,7 +42,7 @@ export interface IDialogState {
    * @description
    * What the editor is asking now, or null while it asks nothing
    */
-  question: TNullable<IQuestion>;
+  question: TNullable<TQuestion>;
 
   /**
    * @description
@@ -100,7 +100,7 @@ export interface IDialogState {
    * @param question - What to ask
    * @returns A promise that settles with the answer once the user gives it
    */
-  ask: (question: IQuestion) => Promise<TAnswer>;
+  ask: (question: TQuestion) => Promise<TAnswer>;
 
   /**
    * @description

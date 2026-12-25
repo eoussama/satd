@@ -1,7 +1,7 @@
 import type { TAnswer } from "../../../core/enums/answer.enum.ts";
-import type { IQuestion } from "../../../core/types/question.type.ts";
+import type { IVersionQuestion, TQuestion } from "../../../core/types/question.type.ts";
 
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { EAnswer } from "../../../core/enums/answer.enum.ts";
@@ -10,12 +10,22 @@ import QuestionDialog from "./QuestionDialog.tsx";
 
 
 
-const QUESTION: IQuestion = {
+const QUESTION: TQuestion = {
   title: "Delete Logo?",
   message: "The project is taken out of this browser.",
   confirm: "Delete",
   destructive: true,
   alternative: null,
+};
+
+const VERSIONS: IVersionQuestion = {
+  title: "Which Speedometer do you want to go on with?",
+  message: "The two are not the same.",
+  versions: [
+    { title: "In this browser", name: "Speedometer", count: 3, changedAt: 2000, outcome: "The file stays as it is.", choose: "Use this browser's" },
+    { title: "In the file", name: "Speedometer", count: 2, changedAt: 1000, outcome: "It takes the place of the other.", choose: "Use the file's" },
+  ],
+  alternative: "Open the file as another project",
 };
 
 /**
@@ -25,7 +35,7 @@ const QUESTION: IQuestion = {
  * @param question - What to ask
  * @returns The promise of the answer
  */
-function ask(question: IQuestion = QUESTION): Promise<TAnswer> {
+function ask(question: TQuestion = QUESTION): Promise<TAnswer> {
   let answer: Promise<TAnswer> = Promise.resolve(EAnswer.CANCEL);
 
   act(() => {
@@ -94,5 +104,29 @@ describe("the question dialog", () => {
     void ask({ ...QUESTION, confirm: "Save", destructive: false });
 
     expect(screen.getByRole("button", { name: "Save" }).className).not.toContain("text-destructive");
+  });
+
+  it("should set two versions side by side, with a mark on the newer and a button to go on with each", async () => {
+    render(<QuestionDialog />);
+
+    const first = ask(VERSIONS);
+
+    expect(screen.getByRole("region", { name: /^In this browser/ }).textContent).toContain("Newer");
+    expect(screen.getByRole("region", { name: /^In the file/ }).textContent).not.toContain("Newer");
+    expect(screen.getAllByRole("button").map(button => button.textContent)).toEqual(["Use this browser's", "Use the file's", "Open the file as another project", "Cancel"]);
+    await waitFor(() => expect(document.activeElement?.textContent).toBe("Cancel"));
+
+    fireEvent.click(screen.getByRole("button", { name: "Use this browser's" }));
+    await expect(first).resolves.toBe(EAnswer.FIRST);
+
+    const second = ask({ ...VERSIONS });
+
+    fireEvent.click(screen.getByRole("button", { name: "Use the file's" }));
+    await expect(second).resolves.toBe(EAnswer.SECOND);
+
+    const third = ask({ ...VERSIONS });
+
+    fireEvent.click(screen.getByRole("button", { name: "Open the file as another project" }));
+    await expect(third).resolves.toBe(EAnswer.ALTERNATIVE);
   });
 });

@@ -3,7 +3,7 @@ import type { TNullable } from "@eoussama/core";
 import type { TAnswer } from "../core/enums/answer.enum.ts";
 import type { TDialog } from "../core/enums/dialog.enum.ts";
 import type { TSettingsSection } from "../core/enums/settings-section.enum.ts";
-import type { IQuestion } from "../core/types/question.type.ts";
+import type { TQuestion } from "../core/types/question.type.ts";
 import type { IDialogState } from "../core/types/state/dialog-state.type.ts";
 
 import { create } from "zustand";
@@ -122,7 +122,7 @@ export const useDialogStore = create<IDialogState>((set, get) => {
      * @param question - What to ask
      * @returns A promise that settles with the answer once the user gives it
      */
-    async ask(question: IQuestion): Promise<TAnswer> {
+    async ask(question: TQuestion): Promise<TAnswer> {
       resolve?.(EAnswer.CANCEL);
 
       return new Promise((settle) => {

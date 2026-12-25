@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatAge, formatCount } from "./time.helper.ts";
+import { formatAge, formatCount, formatTime } from "./time.helper.ts";
 
 
 
@@ -10,6 +10,10 @@ const DAY = 24 * HOUR;
 const NOW = 1_800_000_000_000;
 
 describe("how a project is listed", () => {
+  it("should tell the day and the time it was edited at, where the user is", () => {
+    expect(formatTime(new Date(2026, 11, 25, 21, 14).getTime())).toMatch(/^Dec 25, 2026, 9:14\sPM$/);
+  });
+
   describe("how long ago it was edited", () => {
     it("should be just now for less than a minute", () => {
       expect(formatAge(NOW, NOW)).toBe("just now");

@@ -19,6 +19,24 @@ const AGES = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
 
 /**
  * @description
+ * Writes the day and the time something was at
+ */
+const TIMES = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
+
+/**
+ * @description
+ * Tell when a project was edited, by the day and the time, as in "Dec 25, 2026, 9:14 PM".
+ * It tells two times apart that were as long ago as people say it.
+ *
+ * @param time - When the project was edited, in milliseconds since the first of January 1970
+ * @returns The day and the time, where the user is
+ */
+export function formatTime(time: number): string {
+  return TIMES.format(time);
+}
+
+/**
+ * @description
  * Tell how long ago a project was edited, the way people say it: in the longest length of time it is at least one of,
  * as in "3 hours ago" or "yesterday". Less than a minute ago is just now, and so is a time that is yet to come,
  * which a clock that was set back makes of one.
