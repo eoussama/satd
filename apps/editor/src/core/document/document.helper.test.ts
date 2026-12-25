@@ -1,7 +1,7 @@
 import type { IDocument } from "@satd/model";
 
-import { createDocument, createTextDraw, validateDocument } from "@satd/model";
-import { describe, expect, it } from "vitest";
+import { createDocument, createTextDraw, MAX_GLOBAL_TEXTDRAWS, MAX_PLAYER_TEXTDRAWS, validateDocument } from "@satd/model";
+import { describe, expect, it, vi } from "vitest";
 
 import { addTextDraw, duplicateTextDraws, removeTextDraws, renameDocument } from "./document.helper.ts";
 
@@ -131,6 +131,19 @@ describe("a document", () => {
         Array.from({ length: 40 }, (_, index) => `TextDraw${index + 41}`),
       );
       expect(validateDocument(document)).toEqual([]);
+    });
+
+    it("should name the copies of as many TextDraws as a server holds in a few looks at the names for each", () => {
+      const names = Array.from({ length: MAX_GLOBAL_TEXTDRAWS + MAX_PLAYER_TEXTDRAWS }, (_, index) => `TextDraw${index + 1}`);
+      const document = documentOf(...names);
+      const has = vi.spyOn(Set.prototype, "has");
+      const { copies } = duplicateTextDraws(document, names.map(name => name.toLowerCase()), counter());
+      const looks = has.mock.calls.length;
+
+      has.mockRestore();
+
+      expect(copies).toHaveLength(names.length);
+      expect(looks).toBeLessThan(names.length * 10);
     });
 
     it("should put a copy a little down and to the right of what it copies, and change nothing else", () => {
