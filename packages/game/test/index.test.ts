@@ -1,4 +1,4 @@
-import type { IGameCache, IGameFile, IGameFolder, IGameLoad, IGamePart, IGameProblem, ILibraryFile, ILoadedFile, ILoadedFontData, ISourceFile, TGamePart, TGameProblemCode } from "../src/index.ts";
+import type { IDecodedTexture, IGameCache, IGameFile, IGameFolder, IGameLoad, IGamePart, IGameProblem, ILibraryFile, ILoadedDictionary, ILoadedFile, ILoadedFontData, ILoadedFontSheets, ISourceFile, TGamePart, TGameProblemCode } from "../src/index.ts";
 
 import { describe, expect, it } from "vitest";
 
@@ -34,12 +34,15 @@ describe("the game", () => {
       "SAMAPS_PATH",
       "SAMP_LIBRARIES",
       "VEHICLE_PREVIEW_PATH",
+      "decodeNamedTexture",
       "findGameFolder",
       "getLibraryPath",
       "hashBytes",
       "isLibraryPlace",
       "listLibraries",
+      "loadDictionary",
       "loadFontData",
+      "loadFontSheets",
       "loadGameFile",
       "splitPath",
       "toPathKey",
@@ -47,6 +50,7 @@ describe("the game", () => {
   });
 
   it("should export its types", () => {
+    expectType<IDecodedTexture<string>>();
     expectType<IGameCache>();
     expectType<IGameFile>();
     expectType<IGameFolder>();
@@ -54,8 +58,10 @@ describe("the game", () => {
     expectType<IGamePart>();
     expectType<IGameProblem>();
     expectType<ILibraryFile>();
+    expectType<ILoadedDictionary>();
     expectType<ILoadedFile>();
     expectType<ILoadedFontData>();
+    expectType<ILoadedFontSheets>();
     expectType<ISourceFile>();
     expectType<TGamePart>();
     expectType<TGameProblemCode>();

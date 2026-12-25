@@ -1,3 +1,4 @@
+export * from "./dictionary.helper.ts";
 export * from "./file.helper.ts";
 export * from "./folder.helper.ts";
 export * from "./font.helper.ts";

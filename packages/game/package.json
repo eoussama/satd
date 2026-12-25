@@ -15,7 +15,9 @@
   },
   "dependencies": {
     "@eoussama/core": "^0.1.2",
+    "@satd/assets": "workspace:*",
     "@satd/fonts": "workspace:*",
-    "@satd/model": "workspace:*"
+    "@satd/model": "workspace:*",
+    "@satd/raster": "workspace:*"
   }
 }

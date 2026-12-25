@@ -1,5 +1,7 @@
 import type { TNullable } from "@eoussama/core";
-import type { IFontData } from "@satd/fonts";
+import type { ITextureDictionary, TFontDictionaryKind } from "@satd/assets";
+import type { IFontData, TFontSheet } from "@satd/fonts";
+import type { ISheet } from "@satd/raster";
 
 import type { IGameCache } from "./game-cache.type.ts";
 import type { IGameProblem } from "./game-problem.type.ts";
@@ -59,4 +61,58 @@ export interface ILoadedFontData extends IGameLoad {
    * and other players' games lay the same text out otherwise. It is false when there are no widths.
    */
   readonly isStock: boolean;
+}
+
+/**
+ * @description
+ * What reading a texture dictionary of a game gives
+ */
+export interface ILoadedDictionary extends IGameLoad {
+
+  /**
+   * @description
+   * The dictionary, with its textures as the file stores them, or null if it could not be read
+   */
+  readonly dictionary: TNullable<ITextureDictionary>;
+}
+
+/**
+ * @description
+ * What decoding a texture of a dictionary of a game gives
+ */
+export interface IDecodedTexture<T> {
+
+  /**
+   * @description
+   * What the texture was decoded to, or null if the dictionary has no such texture or it cannot be decoded
+   */
+  readonly value: TNullable<T>;
+
+  /**
+   * @description
+   * What kept the texture from being decoded, if anything did
+   */
+  readonly problems: ReadonlyArray<IGameProblem>;
+}
+
+/**
+ * @description
+ * What reading the font sheets of a game gives
+ */
+export interface ILoadedFontSheets extends IGameLoad {
+
+  /**
+   * @description
+   * The sheets that were asked for, each under its name, as a paint reads them.
+   * One that could not be read is not among them.
+   */
+  readonly sheets: ReadonlyMap<TFontSheet, ISheet>;
+
+  /**
+   * @description
+   * What the user's models/fonts.txd is next to the stock one, going by its headers,
+   * or null if it could not be read as a texture dictionary.
+   * One that is not like the stock file is used all the same. One that lacks a sheet gives the other.
+   */
+  readonly kind: TNullable<TFontDictionaryKind>;
 }

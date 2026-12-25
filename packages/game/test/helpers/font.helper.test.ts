@@ -1,11 +1,34 @@
+import type { TFontSheet } from "@satd/fonts";
+
+import { EFontDictionaryKind } from "@satd/assets";
+import { EFontSheet } from "@satd/fonts";
 import { describe, expect, it } from "vitest";
 
+import { EMPTY_GAME_CACHE } from "../../src/consts/cache.const.ts";
 import { EGameProblemCode } from "../../src/enums/game-problem-code.enum.ts";
 import { findGameFolder } from "../../src/helpers/folder.helper.ts";
-import { loadFontData } from "../../src/helpers/font.helper.ts";
+import { loadFontData, loadFontSheets } from "../../src/helpers/font.helper.ts";
 import { hashBytes } from "../../src/helpers/hash.helper.ts";
+import { buildDictionary, buildDxt3Block, buildTexture } from "../builders/dictionary.builder.ts";
 import { buildFile } from "../builders/file.builder.ts";
 import { buildFontData, TEST_FONT_DATA } from "../builders/font-data.builder.ts";
+
+
+
+/**
+ * @description
+ * The two sheets, in the order the tests ask for them
+ */
+const SHEETS: ReadonlyArray<TFontSheet> = [EFontSheet.FONT1, EFontSheet.FONT2];
+
+/**
+ * @description
+ * A small fonts.txd: the two sheets, 4 by 4 each and white throughout, font2 first and solid, font1 fainter
+ */
+const FONTS = buildDictionary([
+  buildTexture({ name: "font2", level: buildDxt3Block(15) }),
+  buildTexture({ name: "font1", level: buildDxt3Block(13) }),
+]);
 
 
 
@@ -99,5 +122,116 @@ describe("loadFontData", () => {
 
     expect(loaded.data).toBeNull();
     expect(loaded.problems).toEqual([{ code: EGameProblemCode.UNREADABLE_FILE, path: "data/fonts.dat", message: "data/fonts.dat could not be read. Gone." }]);
+  });
+});
+
+describe("loadFontSheets", () => {
+  it("should read the two sheets from the models/fonts.txd of the game's folder, each under its name", async () => {
+    const loaded = await loadFontSheets(findGameFolder([buildFile("Game/MODELS/FONTS.TXD", FONTS)]), SHEETS);
+
+    expect(Array.from(loaded.sheets)).toEqual([
+      [EFontSheet.FONT1, { width: 4, height: 4, alpha: new Uint8Array(16).fill(221), pixels: null }],
+      [EFontSheet.FONT2, { width: 4, height: 4, alpha: new Uint8Array(16).fill(255), pixels: null }],
+    ]);
+    expect(loaded.problems).toEqual([]);
+  });
+
+  it("should tell the sheets by their names, in any case and any order", async () => {
+    const bytes = buildDictionary([buildTexture({ name: "FONT1", level: buildDxt3Block(1) }), buildTexture({ name: "other" }), buildTexture({ name: "Font2", level: buildDxt3Block(2) })]);
+    const loaded = await loadFontSheets(findGameFolder([buildFile("models/fonts.txd", bytes)]), SHEETS);
+
+    expect(loaded.sheets.get(EFontSheet.FONT1)?.alpha).toEqual(new Uint8Array(16).fill(17));
+    expect(loaded.sheets.get(EFontSheet.FONT2)?.alpha).toEqual(new Uint8Array(16).fill(34));
+  });
+
+  it("should keep the colors of a sheet that is not white throughout", async () => {
+    const bytes = buildDictionary([buildTexture({ name: "font1", level: buildDxt3Block(10, 0xF800) }), buildTexture({ name: "font2" })]);
+    const loaded = await loadFontSheets(findGameFolder([buildFile("models/fonts.txd", bytes)]), SHEETS);
+
+    expect(loaded.sheets.get(EFontSheet.FONT1)?.alpha).toEqual(new Uint8Array(16).fill(170));
+    expect(loaded.sheets.get(EFontSheet.FONT1)?.pixels?.subarray(0, 8)).toEqual(Uint8Array.from([255, 0, 0, 170, 255, 0, 0, 170]));
+    expect(loaded.sheets.get(EFontSheet.FONT2)?.pixels).toBeNull();
+  });
+
+  it("should take a sheet of any size", async () => {
+    const bytes = buildDictionary([buildTexture({ name: "font1", width: 8, height: 4, level: [...buildDxt3Block(1), ...buildDxt3Block(2)] }), buildTexture({ name: "font2" })]);
+    const sheet = (await loadFontSheets(findGameFolder([buildFile("models/fonts.txd", bytes)]), SHEETS)).sheets.get(EFontSheet.FONT1);
+
+    expect([sheet?.width, sheet?.height]).toEqual([8, 4]);
+    expect(sheet?.alpha.subarray(0, 8)).toEqual(Uint8Array.from([17, 17, 17, 17, 34, 34, 34, 34]));
+  });
+
+  it("should read the sheets that are asked for, and no other", async () => {
+    const folder = findGameFolder([buildFile("models/fonts.txd", FONTS)]);
+    const one = await loadFontSheets(folder, [EFontSheet.FONT2]);
+    const none = await loadFontSheets(folder, []);
+
+    expect(Array.from(one.sheets.keys())).toEqual([EFontSheet.FONT2]);
+    expect(Array.from(one.cache.sheets.keys())).toEqual([EFontSheet.FONT2]);
+    expect(none.sheets.size).toBe(0);
+    expect(none.cache.sheets.size).toBe(0);
+    expect(none.kind).toBe(EFontDictionaryKind.MODIFIED);
+  });
+
+  it("should say what the dictionary is next to the stock one", async () => {
+    const modified = await loadFontSheets(findGameFolder([buildFile("models/fonts.txd", FONTS)]), SHEETS);
+    const other = await loadFontSheets(findGameFolder([buildFile("models/fonts.txd", buildDictionary([buildTexture({ name: "radardisc" })]))]), []);
+
+    expect(modified.kind).toBe(EFontDictionaryKind.MODIFIED);
+    expect(other.kind).toBe(EFontDictionaryKind.NOT_FONTS);
+  });
+
+  it("should not decode again a sheet that was decoded before, nor read the file again", async () => {
+    const reads: Array<string> = [];
+    const folder = findGameFolder([buildFile("models/fonts.txd", FONTS, reads)]);
+    const first = await loadFontSheets(folder, [EFontSheet.FONT1]);
+    const second = await loadFontSheets(folder, SHEETS, first.cache);
+    const third = await loadFontSheets(null, SHEETS, second.cache);
+
+    expect(reads).toEqual(["models/fonts.txd"]);
+    expect(second.sheets.get(EFontSheet.FONT1)).toBe(first.sheets.get(EFontSheet.FONT1));
+    expect(third.sheets.get(EFontSheet.FONT1)).toBe(first.sheets.get(EFontSheet.FONT1));
+    expect(third.sheets.get(EFontSheet.FONT2)).toBe(second.sheets.get(EFontSheet.FONT2));
+    expect(third.cache).toBe(second.cache);
+    expect(first.cache.sheets.size).toBe(1);
+    expect(EMPTY_GAME_CACHE.sheets.size).toBe(0);
+  });
+
+  it("should give the sheet a dictionary has when it lacks the other, with a problem for the one it lacks", async () => {
+    const bytes = buildDictionary([buildTexture({ name: "font2" }), buildTexture({ name: "font3" })]);
+    const loaded = await loadFontSheets(findGameFolder([buildFile("models/fonts.txd", bytes)]), SHEETS);
+
+    expect(Array.from(loaded.sheets.keys())).toEqual([EFontSheet.FONT2]);
+    expect(loaded.kind).toBe(EFontDictionaryKind.NOT_FONTS);
+    expect(loaded.problems).toEqual([{ code: EGameProblemCode.MISSING_TEXTURE, path: "models/fonts.txd", message: "models/fonts.txd has no texture named font1." }]);
+  });
+
+  it("should give the sheet that can be decoded when the other cannot, with a problem for that one", async () => {
+    const bytes = buildDictionary([buildTexture({ name: "font2", level: [1, 2, 3, 4] }), buildTexture({ name: "font1" })]);
+    const loaded = await loadFontSheets(findGameFolder([buildFile("models/fonts.txd", bytes)]), SHEETS);
+
+    expect(Array.from(loaded.sheets.keys())).toEqual([EFontSheet.FONT1]);
+    expect(Array.from(loaded.cache.sheets.keys())).toEqual([EFontSheet.FONT1]);
+    expect(loaded.problems).toEqual([{
+      code: EGameProblemCode.INVALID_TEXTURE,
+      path: "models/fonts.txd",
+      message: "models/fonts.txd: Level 0 of texture \"font2\" cannot be decoded. A level of 4 by 4 takes 16 bytes, and 4 are there.",
+    }]);
+  });
+
+  it("should give no sheet and a problem when the folder has no models/fonts.txd", async () => {
+    const loaded = await loadFontSheets(findGameFolder([buildFile("data/fonts.dat")]), SHEETS);
+
+    expect(loaded.sheets.size).toBe(0);
+    expect(loaded.kind).toBeNull();
+    expect(loaded.problems).toEqual([{ code: EGameProblemCode.MISSING_FILE, path: "models/fonts.txd", message: "models/fonts.txd is not in the game folder." }]);
+  });
+
+  it("should give no sheet and a problem for a file that is no texture dictionary", async () => {
+    const loaded = await loadFontSheets(findGameFolder([buildFile("models/fonts.txd", buildFontData())]), SHEETS);
+
+    expect(loaded.sheets.size).toBe(0);
+    expect(loaded.kind).toBeNull();
+    expect(loaded.problems.map(problem => problem.code)).toEqual([EGameProblemCode.INVALID_DICTIONARY]);
   });
 });

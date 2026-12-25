@@ -26,6 +26,24 @@ export const EGameProblemCode = {
    * Something is odd about the file of glyph widths that does not keep the game from using it, so its widths are used
    */
   ODD_FONT_DATA: "odd-font-data",
+
+  /**
+   * @description
+   * A file is not a texture dictionary the game reads, so none of its textures is to be had
+   */
+  INVALID_DICTIONARY: "invalid-dictionary",
+
+  /**
+   * @description
+   * A texture dictionary has no texture of the name that was asked for
+   */
+  MISSING_TEXTURE: "missing-texture",
+
+  /**
+   * @description
+   * A texture is there and cannot be decoded
+   */
+  INVALID_TEXTURE: "invalid-texture",
 } as const;
 
 export type TGameProblemCode = (typeof EGameProblemCode)[keyof typeof EGameProblemCode];

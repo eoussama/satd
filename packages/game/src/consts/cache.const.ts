@@ -9,4 +9,5 @@ import type { IGameCache } from "../types/index.ts";
  */
 export const EMPTY_GAME_CACHE: IGameCache = {
   files: new Map(),
+  sheets: new Map(),
 };

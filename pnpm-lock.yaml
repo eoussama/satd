@@ -309,12 +309,18 @@ importers:
       '@eoussama/core':
         specifier: ^0.1.2
         version: 0.1.2
+      '@satd/assets':
+        specifier: workspace:*
+        version: link:../assets
       '@satd/fonts':
         specifier: workspace:*
         version: link:../fonts
       '@satd/model':
         specifier: workspace:*
         version: link:../model
+      '@satd/raster':
+        specifier: workspace:*
+        version: link:../raster
 
   packages/history:
     dependencies:

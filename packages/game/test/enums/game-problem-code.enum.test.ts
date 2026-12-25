@@ -11,6 +11,9 @@ describe("the codes of the problems", () => {
       UNREADABLE_FILE: "unreadable-file",
       INVALID_FONT_DATA: "invalid-font-data",
       ODD_FONT_DATA: "odd-font-data",
+      INVALID_DICTIONARY: "invalid-dictionary",
+      MISSING_TEXTURE: "missing-texture",
+      INVALID_TEXTURE: "invalid-texture",
     });
   });
 });
