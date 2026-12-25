@@ -5,7 +5,7 @@ import type { TPawnArgument, TPawnProperty } from "../enums/index.ts";
 import type { IPawnExport, IPawnExportOptions, IPawnIssue, IPawnParameter, TPawnExportInit } from "../types/index.ts";
 
 import { isDefined } from "@eoussama/core";
-import { DEFAULT_TEXTDRAW, EScope, formatDecimalColor, formatHexColor, isPreviewFont, isSpriteFont } from "@satd/model";
+import { DEFAULT_TEXTDRAW, EScope, formatDecimalColor, formatHexColor, isPreviewFont, isSpriteFont, toFloat32 } from "@satd/model";
 
 import {
   ALIGNMENT_NAMES,
@@ -129,7 +129,7 @@ function toReadProperties(font: TFont): ReadonlyArray<TPawnProperty> {
 /**
  * @description
  * Check if a TextDraw has, for a property, the value the engine gives it before any setter is called.
- * Floats are compared as the float32 values a script holds, so 0.48 is the default however it was typed.
+ * Floats are compared as the float32 values the model and a script hold, so 0.48 is the default however it was typed.
  *
  * @param textdraw - The TextDraw to check
  * @param property - The property to check
@@ -140,7 +140,7 @@ function isDefault(textdraw: ITextDraw, property: TPawnProperty): boolean {
     const value = ARGUMENT_VALUES[argument](textdraw);
     const initial = ARGUMENT_VALUES[argument](DEFAULT_TEXTDRAW);
 
-    return type === EPawnType.FLOAT ? Math.fround(Number(value)) === Math.fround(Number(initial)) : value === initial;
+    return type === EPawnType.FLOAT ? toFloat32(Number(value)) === initial : value === initial;
   });
 }
 

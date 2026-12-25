@@ -269,6 +269,23 @@ describe("importPawn", () => {
       expect(textdraw.position).toEqual({ x: Math.fround(317.8), y: Math.fround(0.479999) });
     });
 
+    it("should hold a float as the model holds the same number, whether the code writes it or leaves it out", () => {
+      const bare = read("td = TextDrawCreate(0.0, 0.0, \"_\");");
+      const written = read("td = TextDrawCreate(0.0, 0.0, \"_\");\nTextDrawLetterSize(td, 0.48, 1.12);\nTextDrawTextSize(td, 1280.0, 1280.0);");
+      const created = createTextDraw({ id: "textdraw-1", name: "td", position: { x: 317.8, y: 0.1 }, letterSize: { x: 0.3, y: 1.2 }, preview: { rotation: { x: 0.1, y: -22.3, z: 359.9 }, zoom: 0.7 } });
+
+      expect(bare).toEqual(createTextDraw({ id: "textdraw-1", name: "td" }));
+      expect(written).toEqual(bare);
+      expect(read("td = TextDrawCreate(317.8, 0.1, \"_\");\nTextDrawLetterSize(td, 0.3, 1.2);\nTextDrawSetPreviewRot(td, 0.1, -22.3, 359.9, 0.7);")).toEqual(created);
+    });
+
+    it("should hold a zero written with a sign as the zero the model holds, which has none", () => {
+      const textdraw = read("td = TextDrawCreate(-0.0, -0.0, \"_\");\nTextDrawLetterSize(td, -0.0, 1.0);\nTextDrawSetPreviewRot(td, -0.0, -0.0, -0.0, -0.0);");
+      const floats = [textdraw.position.x, textdraw.position.y, textdraw.letterSize.x, textdraw.preview.rotation.x, textdraw.preview.rotation.y, textdraw.preview.rotation.z, textdraw.preview.zoom];
+
+      expect(floats.filter(value => !Object.is(value, 0))).toEqual([]);
+    });
+
     it("should read a color in hexadecimal of either case, in decimal and with a sign, as a number that is never negative", () => {
       const color = (written: string): number => read(`td = TextDrawCreate(1.0, 2.0, "A");\nTextDrawColor(td, ${written});`).color;
 

@@ -19,7 +19,7 @@ import type {
   TPawnImportInit,
 } from "../types/index.ts";
 
-import { createTextDraw, EAlignment, EFont, EScope } from "@satd/model";
+import { createTextDraw, EAlignment, EFont, EScope, toFloat32 } from "@satd/model";
 
 import { DEFAULT_IMPORT_OPTIONS } from "../consts/index.ts";
 import { EPawnArgument, EPawnCall, EPawnIssueCode, EPawnType, EPawnValue, ETokenKind } from "../enums/index.ts";
@@ -43,16 +43,17 @@ type TValue = number | boolean | string;
 
 /**
  * @description
- * How each value a script passes is put into a TextDraw, which is not changed: a new one comes back
+ * How each value a script passes is put into a TextDraw, which is not changed: a new one comes back.
+ * A float is put in as the model holds one: the float32 the script passes, with a zero that has no sign.
  */
 const ARGUMENT_WRITERS: Readonly<Record<TPawnArgument, (textdraw: ITextDraw, value: TValue) => ITextDraw>> = {
-  [EPawnArgument.X]: (textdraw, value) => ({ ...textdraw, position: { ...textdraw.position, x: Number(value) } }),
-  [EPawnArgument.Y]: (textdraw, value) => ({ ...textdraw, position: { ...textdraw.position, y: Number(value) } }),
+  [EPawnArgument.X]: (textdraw, value) => ({ ...textdraw, position: { ...textdraw.position, x: toFloat32(Number(value)) } }),
+  [EPawnArgument.Y]: (textdraw, value) => ({ ...textdraw, position: { ...textdraw.position, y: toFloat32(Number(value)) } }),
   [EPawnArgument.TEXT]: (textdraw, value) => ({ ...textdraw, text: String(value) }),
-  [EPawnArgument.LETTER_WIDTH]: (textdraw, value) => ({ ...textdraw, letterSize: { ...textdraw.letterSize, x: Number(value) } }),
-  [EPawnArgument.LETTER_HEIGHT]: (textdraw, value) => ({ ...textdraw, letterSize: { ...textdraw.letterSize, y: Number(value) } }),
-  [EPawnArgument.TEXT_WIDTH]: (textdraw, value) => ({ ...textdraw, textSize: { ...textdraw.textSize, x: Number(value) } }),
-  [EPawnArgument.TEXT_HEIGHT]: (textdraw, value) => ({ ...textdraw, textSize: { ...textdraw.textSize, y: Number(value) } }),
+  [EPawnArgument.LETTER_WIDTH]: (textdraw, value) => ({ ...textdraw, letterSize: { ...textdraw.letterSize, x: toFloat32(Number(value)) } }),
+  [EPawnArgument.LETTER_HEIGHT]: (textdraw, value) => ({ ...textdraw, letterSize: { ...textdraw.letterSize, y: toFloat32(Number(value)) } }),
+  [EPawnArgument.TEXT_WIDTH]: (textdraw, value) => ({ ...textdraw, textSize: { ...textdraw.textSize, x: toFloat32(Number(value)) } }),
+  [EPawnArgument.TEXT_HEIGHT]: (textdraw, value) => ({ ...textdraw, textSize: { ...textdraw.textSize, y: toFloat32(Number(value)) } }),
   [EPawnArgument.ALIGNMENT]: (textdraw, value) => ({ ...textdraw, alignment: value as TAlignment }),
   [EPawnArgument.COLOR]: (textdraw, value) => ({ ...textdraw, color: Number(value) }),
   [EPawnArgument.USE_BOX]: (textdraw, value) => ({ ...textdraw, useBox: value === true }),
@@ -64,10 +65,10 @@ const ARGUMENT_WRITERS: Readonly<Record<TPawnArgument, (textdraw: ITextDraw, val
   [EPawnArgument.PROPORTIONAL]: (textdraw, value) => ({ ...textdraw, proportional: value === true }),
   [EPawnArgument.SELECTABLE]: (textdraw, value) => ({ ...textdraw, selectable: value === true }),
   [EPawnArgument.PREVIEW_MODEL]: (textdraw, value) => ({ ...textdraw, preview: { ...textdraw.preview, model: Number(value) } }),
-  [EPawnArgument.PREVIEW_ROTATION_X]: (textdraw, value) => ({ ...textdraw, preview: { ...textdraw.preview, rotation: { ...textdraw.preview.rotation, x: Number(value) } } }),
-  [EPawnArgument.PREVIEW_ROTATION_Y]: (textdraw, value) => ({ ...textdraw, preview: { ...textdraw.preview, rotation: { ...textdraw.preview.rotation, y: Number(value) } } }),
-  [EPawnArgument.PREVIEW_ROTATION_Z]: (textdraw, value) => ({ ...textdraw, preview: { ...textdraw.preview, rotation: { ...textdraw.preview.rotation, z: Number(value) } } }),
-  [EPawnArgument.PREVIEW_ZOOM]: (textdraw, value) => ({ ...textdraw, preview: { ...textdraw.preview, zoom: Number(value) } }),
+  [EPawnArgument.PREVIEW_ROTATION_X]: (textdraw, value) => ({ ...textdraw, preview: { ...textdraw.preview, rotation: { ...textdraw.preview.rotation, x: toFloat32(Number(value)) } } }),
+  [EPawnArgument.PREVIEW_ROTATION_Y]: (textdraw, value) => ({ ...textdraw, preview: { ...textdraw.preview, rotation: { ...textdraw.preview.rotation, y: toFloat32(Number(value)) } } }),
+  [EPawnArgument.PREVIEW_ROTATION_Z]: (textdraw, value) => ({ ...textdraw, preview: { ...textdraw.preview, rotation: { ...textdraw.preview.rotation, z: toFloat32(Number(value)) } } }),
+  [EPawnArgument.PREVIEW_ZOOM]: (textdraw, value) => ({ ...textdraw, preview: { ...textdraw.preview, zoom: toFloat32(Number(value)) } }),
   [EPawnArgument.VEHICLE_COLOR_1]: (textdraw, value) => ({ ...textdraw, preview: { ...textdraw.preview, vehicleColors: [Number(value), textdraw.preview.vehicleColors[1]] } }),
   [EPawnArgument.VEHICLE_COLOR_2]: (textdraw, value) => ({ ...textdraw, preview: { ...textdraw.preview, vehicleColors: [textdraw.preview.vehicleColors[0], Number(value)] } }),
 };

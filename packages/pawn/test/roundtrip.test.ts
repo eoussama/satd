@@ -3,7 +3,7 @@ import type { IPawnImport } from "../src/types/import.type.ts";
 import { createTextDraw, DEFAULT_TEXTDRAW, EAlignment, EFont, EScope, validateDocument } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
-import { EAccentStyle, EColorStyle, EFloatStyle, ELineEnding, EPawnIssueCode, EPawnTarget, ESetterPolicy, EVariableShape, exportPawn, importPawn } from "../src/index.ts";
+import { EAccentStyle, EColorStyle, EFloatStyle, ELineEnding, EPawnIssueCode, EPawnProperty, EPawnTarget, ESetterPolicy, EVariableShape, exportPawn, importPawn } from "../src/index.ts";
 import { ADRI1 } from "./fixtures/adri1.fixture.ts";
 import { GAMEMODE } from "./fixtures/gamemode.fixture.ts";
 import { IPLEOMAX } from "./fixtures/ipleomax.fixture.ts";
@@ -306,12 +306,6 @@ describe("the round trip", () => {
     const icon = createTextDraw({ id: "textdraw-3", name: "gIcon", font: EFont.SPRITE, text: "hud:radar_impound", position: { x: -8.5, y: 430.125 }, textSize: { x: 16, y: 16 }, color: 0xFFFFFFFF, selectable: true });
     const car = createTextDraw({ id: "textdraw-4", name: "pCar", scope: EScope.PLAYER, font: EFont.PREVIEW, text: "_", textSize: { x: 96.5, y: 96.5 }, backgroundColor: 0, preview: { model: 411, rotation: { x: -16, y: 0, z: -55 }, zoom: 0.85, vehicleColors: [3, 126] } });
     const design = [panel, title, icon, car];
-    const float32 = [
-      panel,
-      { ...title, position: { x: Math.fround(317.8), y: Math.fround(0.48) }, letterSize: { x: Math.fround(0.238997), y: Math.fround(1.2) } },
-      icon,
-      { ...car, preview: { ...car.preview, zoom: Math.fround(0.85) } },
-    ];
     const shapes = [EVariableShape.NAMED, EVariableShape.ARRAY].flatMap(variables => [true, false].map(functions => ({ variables, functions })));
     const styles = Object.values(EPawnTarget).flatMap(target => Object.values(EColorStyle).flatMap(colorStyle => Object.values(EAccentStyle).flatMap(accents => Object.values(ELineEnding).map(lineEnding => ({ target, colorStyle, accents, lineEnding })))));
 
@@ -319,7 +313,13 @@ describe("the round trip", () => {
       expect(validateDocument({ version: 1, name: "Design", textdraws: design })).toEqual([]);
     });
 
-    it("should read back the design from every shape and style, each float as the float32 that was written", () => {
+    it("should hold the floats of the design as the model does, which is as the code it writes passes them", () => {
+      expect(title.position).toEqual({ x: Math.fround(317.8), y: Math.fround(0.48) });
+      expect(title.letterSize).toEqual({ x: Math.fround(0.238997), y: Math.fround(1.2) });
+      expect(car.preview.zoom).toBe(Math.fround(0.85));
+    });
+
+    it("should read back the design itself from every shape and style, each float the float32 the model holds", () => {
       for (const shape of shapes) {
         for (const style of styles) {
           for (const setters of Object.values(ESetterPolicy)) {
@@ -329,9 +329,55 @@ describe("the round trip", () => {
             expect(issues).toEqual([]);
             expect(read.issues).toEqual([]);
             expect(read.unattributed).toEqual([]);
-            expect(read.textdraws.map(({ textdraw }) => ({ ...textdraw, id: "", name: "" }))).toEqual((shape.functions ? [0, 2, 1, 3] : [0, 1, 2, 3]).map(index => ({ ...float32[index], id: "", name: "" })));
+            expect(read.textdraws.map(({ textdraw }) => ({ ...textdraw, id: "", name: "" }))).toEqual((shape.functions ? [0, 2, 1, 3] : [0, 1, 2, 3]).map(index => ({ ...design[index], id: "", name: "" })));
           }
         }
+      }
+    });
+
+    it("should read back TextDraws of every kind field for field, when every setter is written", () => {
+      const view = new DataView(new ArrayBuffer(4));
+      let state = 0x5A7D;
+      const next = (): number => {
+        state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+
+        return state;
+      };
+      const float = (): number => {
+        view.setUint32(0, (next() & 0x007FFFFF) | ((118 + next() % 20) << 23) | (next() % 2 << 31));
+
+        return view.getFloat32(0);
+      };
+      const letters = " !%'()+,-./0123456789:;=?ABCXYZ[]_abcxyz~\u00C0\u00E9\u00F1\u00BF\\\"";
+      const textdraws = Array.from({ length: 400 }, (_, index) => createTextDraw({
+        id: `textdraw-${index + 1}`,
+        name: `gGenerated${index}`,
+        scope: next() % 2 === 0 ? EScope.GLOBAL : EScope.PLAYER,
+        text: Array.from({ length: 1 + next() % 12 }, () => letters.charAt(next() % letters.length)).join(""),
+        position: { x: float(), y: float() },
+        letterSize: { x: float(), y: float() },
+        textSize: { x: float(), y: float() },
+        alignment: Object.values(EAlignment)[next() % 3],
+        color: next(),
+        useBox: next() % 2 === 0,
+        boxColor: next(),
+        shadow: next() % 256 - 128,
+        outline: next() % 256 - 128,
+        backgroundColor: next(),
+        font: Object.values(EFont)[next() % 6],
+        proportional: next() % 2 === 0,
+        selectable: next() % 2 === 0,
+        preview: { model: next() % 65536 - 32768, rotation: { x: float(), y: float(), z: float() }, zoom: float(), vehicleColors: [next() % 65536 - 32768, next() % 65536 - 32768] },
+      }));
+      const explicit = Object.fromEntries(textdraws.map(textdraw => [textdraw.id, Object.values(EPawnProperty)]));
+
+      for (const target of Object.values(EPawnTarget)) {
+        const { code, issues } = exportPawn(textdraws, { target, explicit });
+        const read = importPawn(code);
+
+        expect(issues).toEqual([]);
+        expect(read.issues).toEqual([]);
+        expect(read.textdraws.map(({ textdraw }) => textdraw)).toEqual(textdraws);
       }
     });
 
@@ -362,7 +408,7 @@ describe("the round trip", () => {
 
     it("should lose a float only in the styles that are known to, and say which", () => {
       const read = (floatStyle: "shortest" | "classic" | "fixed", decimals: number = 3): Array<number> => importPawn(exportPawn(design, { floatStyle, decimals }).code).textdraws.flatMap(({ textdraw }) => [textdraw.position.x, textdraw.position.y, textdraw.letterSize.x]);
-      const exact = float32.flatMap(textdraw => [textdraw.position.x, textdraw.position.y, textdraw.letterSize.x]);
+      const exact = design.flatMap(textdraw => [textdraw.position.x, textdraw.position.y, textdraw.letterSize.x]);
 
       expect(read(EFloatStyle.SHORTEST)).toEqual(exact);
       expect(read(EFloatStyle.FIXED, 9)).toEqual(exact);
