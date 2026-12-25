@@ -162,7 +162,11 @@ async function recover(record: IProjectRecord): Promise<boolean> {
   const [, kept] = await readProject(record.id);
   const [, project] = parseProject(record.project);
 
-  if (project === null || (kept !== null && isSameProject(kept.project, project))) {
+  if (project === null) {
+    return false;
+  }
+
+  if (kept !== null && isSameProject(kept.project, project)) {
     return true;
   }
 
@@ -192,8 +196,8 @@ async function takeAsides(id: TNullable<string>): Promise<TNullable<IProjectReco
   for (const key of listStorage(PENDING_STORAGE_PREFIX)) {
     const aside = readStorage(key, parseAsideProject);
 
+    // One this build cannot read is of a newer one, which can.
     if (aside === null) {
-      removeStorage(key);
       continue;
     }
 

@@ -401,7 +401,7 @@ describe("the session of the editor", () => {
       expect(localStorage.getItem(`${PENDING_STORAGE_PREFIX}one`)).toBeNull();
     });
 
-    it("should move nothing that is not a project that was put aside", async () => {
+    it("should move nothing this build cannot read as a project that was put aside, and leave it where it is", async () => {
       localStorage.setItem(`${PENDING_STORAGE_PREFIX}one`, "{\"id\":\"one\"}");
 
       await seed("one");
@@ -412,6 +412,7 @@ describe("the session of the editor", () => {
       await restoreSession();
 
       expect(kept("one")).toMatchObject({ count: 2, updatedAt: 1000 });
+      expect(localStorage.getItem(`${PENDING_STORAGE_PREFIX}one`)).not.toBeNull();
     });
 
     it("should show what was put aside in a browser whose database keeps nothing, and leave it aside for the next time", async () => {
