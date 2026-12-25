@@ -568,6 +568,23 @@ describe("the game service", () => {
       expect((await service.library("mdl-2000")).textures).toEqual([]);
     });
 
+    it("should be drawn again once it is given back, where a placeholder was drawn for its number meanwhile", async () => {
+      const [service, { entry }] = await take();
+      const { picture } = await service.preview(createPreviewCommand(-2000));
+
+      await service.customs([]);
+      await service.preview(createPreviewCommand(-2000));
+      await service.customs([entry!]);
+
+      // A list that shows it reads it first, and holds on to nothing.
+      expect(await service.portrait(createPreviewCommand(-2000), 64)).not.toBeNull();
+
+      const answer = await service.preview(createPreviewCommand(-2000));
+
+      expect(answer.reasons).toEqual([]);
+      expect(answer.picture?.pixels).toEqual(picture?.pixels);
+    });
+
     it("should be said to be missing where the browser does not have its files", async () => {
       const [service, { entry }] = await take();
 

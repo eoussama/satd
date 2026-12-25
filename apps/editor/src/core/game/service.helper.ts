@@ -594,7 +594,8 @@ export function createGameService(now: () => number = Date.now): IGameService {
         found?.forEach(file => files.set(file.path, file));
       }
 
-      cache = listCustomModels(cache).reduce((read, custom) => removeCustomModel(custom.model, read), cache);
+      // A number that comes to be a custom model now may have been read before, as the placeholder of a number that is none.
+      cache = [...listCustomModels(cache), ...entries].reduce((read, custom) => removeCustomModel(custom.model, read), cache);
       customs = files;
       lost = missing;
       cache = { ...cache, files: new Map([...cache.files, ...files]), models: { ...cache.models, definitions: null } };
