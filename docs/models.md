@@ -961,7 +961,7 @@ The client then sets the first two from the preview's two colors, if neither of 
 
 The numbers do not index `carcols.dat`. The client replaces the game's table of 128 colors with one of 256 that it carries itself:
 
-- Entries 0 to 126 are the `col` section of the stock `carcols.dat`, value for value, with one exception. Entry 98 reads `77.93,96` in the file, a slip the game reads as a red of 77 and nothing more; the client's table has (77, 132, 149) there.
+- Entries 0 to 126 are the `col` section of the stock `carcols.dat` as the game reads it, value for value. Entry 98 reads `77.93,96` in the file, a slip. The game reads a red of 77 there and nothing more, and a value that a line does not give keeps what the line before left: the green and the blue of entry 97. So the game's own entry 98 is (77, 132, 149), and the client's table has the same.
 - Entries 127 to 255 are the client's own and are in no file of the game.
 - The client takes a color number as one byte, so -1 aside, a number and the same number plus 256 are one color.
 
@@ -1173,7 +1173,7 @@ Skin 0 and custom skins follow the same steps once they have a clump, with one d
 | The client sets colors only when both are given                             | source       | `samp-r5` `closure_vehicle_preview_render.cpp`; `samp-r3` `gui/Snapshot.cpp`; `resamp` `GUI/TextDraw/ModelPreview.cpp`                                                                                |
 | A color number is one byte                                                  | source       | `samp-dashr` `saco/game/vehicle.cpp` (`CVehicle::SetColor`)                                                                                                                                           |
 | The client's table of 256 colors                                            | source       | `samp-dashr` `saco/game/patches.cpp` (`ApplyVehicleColorPatches`); `samp-r3` `game/hooks/GtaPatches.cpp`; `samp-r4` `docs/re/subsystems/gta-patches.md`                                               |
-| Its first 127 entries against `carcols.dat`                                 | file         | `samp-dashr` `saco/game/patches.cpp` compared with `stock` `vehicles/carcols.dat`                                                                                                                     |
+| Its first 127 entries against `carcols.dat`                                 | source, file | `samp-dashr` `saco/game/patches.cpp` compared with `stock` `vehicles/carcols.dat`, read as `gta-m` `Core/FileLoader_overlay.cpp` (`LoadVehicleColours`) reads it                                      |
 | Which materials take which color, and lamps                                 | source       | `gta-m` `ModelInfo/VehicleModelInfo.cpp` (`SetEditableMaterialsCB`), `ModelInfo/VehicleModelInfo.h`, `Vehicles/Vehicle.cpp` (`SetupRender`)                                                           |
 | Dirt                                                                        | source       | `gta-m` `Pipes/CarFXRenderer.cpp` (`InitialiseDirtTexture`, `RemapDirt`), `Vehicles/Vehicle.cpp` (`CVehicle::CVehicle`, `Render`)                                                                     |
 | The sphere of a vehicle is grown                                            | source       | `gta-m` `Vehicles/Automobile.cpp` (`SetupSuspensionLines`); `Bike.cpp`, `MonsterTruck.cpp`, `Trailer.cpp` for the others                                                                              |
