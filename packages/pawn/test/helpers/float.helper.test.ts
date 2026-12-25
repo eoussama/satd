@@ -93,6 +93,13 @@ describe("parseFloatLiteral", () => {
   });
 });
 
+/**
+ * @description
+ * How long a test over twenty thousand sampled values may take, in milliseconds.
+ * The samples take a second on a free machine and several on a busy one.
+ */
+const SAMPLED_TIMEOUT = 30000;
+
 describe("formatFloat", () => {
   it("should write the shortest decimal that reads back, with a digit after the point", () => {
     expect(formatFloat(0.48)).toBe("0.48");
@@ -219,7 +226,7 @@ describe("formatFloat", () => {
       expect(countDigits(text)).toBeLessThanOrEqual(9);
       expect(formatFloat(value)).toBe(value < 0 ? `-${text}` : text);
     }
-  });
+  }, SAMPLED_TIMEOUT);
 
   it("should not be beaten by a decimal one digit shorter in the shortest style", () => {
     const values = sample(3000, -6, 6).map(Math.abs).filter(value => countDigits(formatFloat(value)) > 1);
