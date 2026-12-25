@@ -42,6 +42,12 @@ export const EGameCall = {
 
   /**
    * @description
+   * Render a small picture of a model
+   */
+  PORTRAIT: "portrait",
+
+  /**
+   * @description
    * Keep what was read for the models and the sprites the document uses
    */
   KEEP: "keep",

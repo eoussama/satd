@@ -17,6 +17,7 @@ export type TGameRequest
     | { readonly id: number; readonly call: typeof EGameCall.FORGET }
     | { readonly id: number; readonly call: typeof EGameCall.TEXTURES; readonly needs: ITextureNeeds }
     | { readonly id: number; readonly call: typeof EGameCall.PREVIEW; readonly command: IPreviewCommand }
+    | { readonly id: number; readonly call: typeof EGameCall.PORTRAIT; readonly command: IPreviewCommand; readonly size: number }
     | { readonly id: number; readonly call: typeof EGameCall.KEEP; readonly models: ReadonlyArray<number>; readonly libraries: ReadonlyArray<string> }
     | { readonly id: number; readonly call: typeof EGameCall.NAMES }
     | { readonly id: number; readonly call: typeof EGameCall.LIBRARY; readonly library: string }

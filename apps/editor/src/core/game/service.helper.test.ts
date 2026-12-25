@@ -418,6 +418,25 @@ describe("the game service", () => {
       expect((await service.preview(createPreviewCommand(1500))).lack).toBeNull();
     });
 
+    it("should give a small picture of a model that is only looked at, and have nothing of it kept", async () => {
+      const service = await createWithModels();
+      const command = createPreviewCommand(411);
+
+      await service.preview(createPreviewCommand(400));
+
+      const portrait = await service.portrait(command, 64);
+
+      expect(portrait).toMatchObject({ width: 64, height: 64 });
+      expect(await service.portrait(createPreviewCommand(613), 64)).toBeNull();
+      expect(await createGameService().portrait(command, 64)).toBeNull();
+
+      await service.keep([411, 400], []);
+
+      const { files } = fake.databases.get(DATABASE_NAME)!.get(GAME_STORE)!.get("index") as IGameIndex;
+
+      expect(files.map(file => file.path).filter(path => path.includes(".img/"))).toEqual(["models/gta3.img/landstal.dff", "models/gta3.img/landstal.txd"]);
+    });
+
     it("should have the icon of a weapon kept that a sprite names", async () => {
       const service = await createWithModels();
       const needs = { sheets: [], sprites: [sprite("colt45", "colt45icon")], buttons: [] };

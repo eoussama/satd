@@ -421,6 +421,16 @@ export interface IGameService {
 
   /**
    * @description
+   * Render a small picture of a model for a list to show, and hold on to nothing that was read for it
+   *
+   * @param command - What the picture is made of, as the command that would paint it as a preview
+   * @param size - The longest side the picture may have, in pixels
+   * @returns A promise that settles with the picture, or with null if the model cannot be shown
+   */
+  readonly portrait: (command: IPreviewCommand, size: number) => Promise<TNullable<IThumbnail>>;
+
+  /**
+   * @description
    * Keep in the browser what was read of the game for the models and the sprites the document uses, beside what is kept already,
    * and let go of what was read for any other model, as when a user looks through many to pick one
    *

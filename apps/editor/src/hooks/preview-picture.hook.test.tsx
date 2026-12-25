@@ -1,3 +1,4 @@
+import type { ITextDraw } from "@satd/model";
 import type { JSX } from "react";
 
 import { act, render } from "@testing-library/react";
@@ -18,11 +19,10 @@ const renders = vi.fn();
  * @description
  * A canvas that shows the picture of a preview, and says whether it has one
  *
- * @param props - The id of the TextDraw
- * @param props.id
+ * @param props - The TextDraw whose picture it shows
  * @returns The rendered canvas
  */
-function Shown(props: { id: string }): JSX.Element {
+function Shown(props: Pick<ITextDraw, "id">): JSX.Element {
   const [ref, shown] = usePreviewPicture(props.id);
 
   renders();

@@ -142,6 +142,27 @@ function toNeedsList(needs: ITextureNeeds): IDisplayList {
 
 /**
  * @description
+ * Let go of what was read for one model that was only looked at, as a user does who goes through many to pick one.
+ * What every model goes by stays: the directories of the archives, the definitions, the bounds and the animations.
+ *
+ * @param before - What was read of the game before
+ * @param after - What has been read of it since
+ * @returns What was read of the game, without what is of that model alone
+ */
+function forgetBrowsed(before: IGameCache, after: IGameCache): IGameCache {
+  const isOfModel = (place: string): boolean => findArchivePath(place) !== null && (place.endsWith(".dff") || place.endsWith(".txd"));
+
+  return {
+    ...after,
+    files: new Map(Array.from(after.files).filter(([place]) => before.files.has(place) || !isOfModel(place))),
+    dictionaries: new Map(Array.from(after.dictionaries).filter(([place]) => before.dictionaries.has(place) || !isOfModel(place))),
+    pictures: before.pictures,
+    models: { ...after.models, models: before.models.models, previews: before.models.previews },
+  };
+}
+
+/**
+ * @description
  * List the models and the sprite libraries a document uses as the display list the game package tells by what is to be kept
  *
  * @param models - The numbers of the models
@@ -472,6 +493,19 @@ export function createGameService(now: () => number = Date.now): IGameService {
       cache = { ...read, models: { ...read.models, previews: EMPTY_GAME_CACHE.models.previews } };
 
       return answer;
+    },
+
+    async portrait(command: IPreviewCommand, size: number): Promise<TNullable<IThumbnail>> {
+      if (folder === null || index === null) {
+        return null;
+      }
+
+      const before = cache;
+      const [{ picture }, read] = await render(folder, command, index);
+
+      cache = forgetBrowsed(before, read);
+
+      return picture === null ? null : toThumbnail(picture, size);
     },
 
     async keep(models: ReadonlyArray<number>, libraries: ReadonlyArray<string>): Promise<TNullable<string>> {

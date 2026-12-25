@@ -39,6 +39,7 @@ function createService(): { [K in keyof IGameService]: ReturnType<typeof vi.fn<I
     forget: vi.fn<IGameService["forget"]>(async () => {}),
     textures: vi.fn<IGameService["textures"]>(async () => BUNDLE),
     preview: vi.fn<IGameService["preview"]>(async () => ANSWER),
+    portrait: vi.fn<IGameService["portrait"]>(async () => null),
     keep: vi.fn<IGameService["keep"]>(async () => null),
     names: vi.fn<IGameService["names"]>(async () => NAMES),
     library: vi.fn<IGameService["library"]>(async () => ({ textures: [{ name: "white", width: 8, height: 8, hasAlpha: false }], problems: [] })),
@@ -81,6 +82,7 @@ describe("the page's side of the channel to the worker that reads the game", () 
     expect(await client.attach(files)).toEqual(REPORT);
     expect(await client.textures(needs)).toEqual(BUNDLE);
     expect(await client.preview(command)).toEqual(ANSWER);
+    expect(await client.portrait(command, 96)).toBeNull();
     expect(await client.keep([411], ["colt45"])).toBeNull();
     expect(await client.names()).toEqual(NAMES);
     expect(await client.library("hud")).toEqual({ textures: [{ name: "white", width: 8, height: 8, hasAlpha: false }], problems: [] });
@@ -90,6 +92,7 @@ describe("the page's side of the channel to the worker that reads the game", () 
     expect(service.attach).toHaveBeenCalledWith(files);
     expect(service.textures).toHaveBeenCalledWith(needs);
     expect(service.preview).toHaveBeenCalledWith(command);
+    expect(service.portrait).toHaveBeenCalledWith(command, 96);
     expect(service.keep).toHaveBeenCalledWith([411], ["colt45"]);
     expect(service.library).toHaveBeenCalledWith("hud");
     expect(service.thumbnail).toHaveBeenCalledWith("hud", "white", 48);

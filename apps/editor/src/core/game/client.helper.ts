@@ -126,6 +126,7 @@ export function createGameClient(worker: TGameWorker): IGameService {
     forget: async () => request<void>({ call: EGameCall.FORGET }),
     textures: async (needs: ITextureNeeds) => request<ITextureBundle>({ call: EGameCall.TEXTURES, needs }),
     preview: async (command: IPreviewCommand) => request<IPreviewAnswer>({ call: EGameCall.PREVIEW, command }),
+    portrait: async (command: IPreviewCommand, size: number) => request<TNullable<IThumbnail>>({ call: EGameCall.PORTRAIT, command, size }),
     keep: async (models: ReadonlyArray<number>, libraries: ReadonlyArray<string>) => request<TNullable<string>>({ call: EGameCall.KEEP, models, libraries }),
     names: async () => request<IModelNames>({ call: EGameCall.NAMES }),
     library: async (library: string) => request<ILibraryListing>({ call: EGameCall.LIBRARY, library }),
