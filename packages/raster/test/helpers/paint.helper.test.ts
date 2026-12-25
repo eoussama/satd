@@ -527,6 +527,37 @@ describe("paintDisplayList", () => {
       expect(channelOf(paint(surfaceOf(4, 1), [glyphOf(rectangleOf(0, 0, 4, 1))], texturesOf(sheet)).surface, 3)).toEqual([[0, 0, 0, 128]]);
     });
 
+    it("should not leave out the last texel a part can be read from, which only its last pixels read a little of", () => {
+      const sheet = sheetOf(4, 1, [0, 0, 0, 255]);
+      const most: IGlyphQuad = { left: 0, right: 0.75, top: 0, bottomLeft: 1, bottomRight: 1 };
+      const painting = paint(surfaceOf(8, 1), [glyphOf(rectangleOf(0, 0, 8, 1), most)], texturesOf(sheet));
+
+      // The part ends between the third texel and the last. The last pixel reads an eighth of the way to the last: 31.9.
+      expect(channelOf(painting.surface, 3)).toEqual([[0, 0, 0, 0, 0, 0, 0, 32]]);
+    });
+
+    it("should look through each part of a texture on its own, however much of its edges it shares with another", () => {
+      const last = sheetOf(4, 4, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255]);
+      const first = sheetOf(4, 4, [255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+      const textures: ITextures = { ...EMPTY_TEXTURES, sheets: new Map([[EFontSheet.FONT1, last], [EFontSheet.FONT2, first]]) };
+      const rectangle = rectangleOf(0, 0, 8, 8);
+      const parts: ReadonlyArray<readonly [IGlyphQuad, TFontSheet, number]> = [
+        [{ ...WHOLE, right: 0.5 }, EFontSheet.FONT1, 7],
+        [{ ...WHOLE, bottomLeft: 0.5, bottomRight: 0.5 }, EFontSheet.FONT1, 7],
+        [{ ...WHOLE, left: 0.5 }, EFontSheet.FONT2, 1],
+        [{ ...WHOLE, top: 0.5 }, EFontSheet.FONT2, 1],
+      ];
+
+      // Each part holds no texel with alpha and differs from the whole sheet by one edge. Painted before the whole sheet,
+      // it does not keep the sheet's one opaque texel from being found, which a pixel in the corner reads whole.
+      for (const [part, sheet, corner] of parts) {
+        const painting = paint(surfaceOf(8, 8), [glyphOf(rectangle, part, WHITE, sheet), glyphOf(rectangle, WHOLE, WHITE, sheet)], textures);
+
+        expect(pixelAt(painting.surface, corner, corner)).toEqual([255, 255, 255, 255]);
+        expect(channelOf(paint(surfaceOf(8, 8), [glyphOf(rectangle, part, WHITE, sheet)], textures).surface, 3).flat().every(alpha => alpha === 0)).toBe(true);
+      }
+    });
+
     it("should read a part that is longer than the texture itself", () => {
       const sheet = sheetOf(2, 1, [0, 200]);
       const twice: IGlyphQuad = { left: 0, right: 2, top: 0, bottomLeft: 1, bottomRight: 1 };
@@ -536,6 +567,14 @@ describe("paintDisplayList", () => {
 
       // Read around, the part shows the texture twice.
       expect(channelOf(paint(surfaceOf(4, 1), [glyphOf(rectangleOf(0, 0, 4, 1), twice)], texturesOf(sheet), WRAPPED).surface, 3)).toEqual([[100, 100, 100, 100]]);
+    });
+
+    it("should read a part that is a billion times longer than the texture without going through it that many times", () => {
+      const sheet = sheetOf(2, 1, [0, 200]);
+      const endless: IGlyphQuad = { left: 0, right: 1e9, top: 0, bottomLeft: 1, bottomRight: 1 };
+
+      // Held at the edge, every pixel but the first reads far past the last texel.
+      expect(channelOf(paint(surfaceOf(4, 1), [glyphOf(rectangleOf(0, 0, 4, 1), endless)], texturesOf(sheet)).surface, 3)).toEqual([[0, 200, 200, 200]]);
     });
   });
 
@@ -927,6 +966,12 @@ describe("paintDisplayList", () => {
       const painting = paint(surfaceOf(2, 1, 0x0000FFFF), commands, texturesOf(undefined, RED), UNBLENDED);
 
       expect(pixelAt(painting.surface, 0, 0)).toEqual([128, 0, 127, 255]);
+    });
+
+    it("should always blend a button the game has no picture of too", () => {
+      const commands = [boxOf(rectangleOf(1, 0, 2, 1), 0x000000FF), buttonOf(rectangleOf(0, 0, 1, 1), EButton.CROSS, 0xFF000080)];
+
+      expect(pixelAt(paint(surfaceOf(2, 1, 0x0000FFFF), commands, EMPTY_TEXTURES, UNBLENDED).surface, 0, 0)).toEqual([128, 0, 127, 255]);
     });
 
     it("should paint a button the game has no picture of as a plain rectangle in its color", () => {
