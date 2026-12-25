@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import { layOut } from "../../test/layout.ts";
 import { DEFAULT_CANVAS_SETTINGS } from "../consts/settings.const.ts";
 import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
-import { findMove, getMainAxis, getPixelStep, shiftTextDraw, shiftTextDraws } from "./move.helper.ts";
+import { findMove, getMainAxis, getNextPixel, shiftTextDraw, shiftTextDraws } from "./move.helper.ts";
 import { createTargets, tidyRect } from "./snapping.helper.ts";
 
 
@@ -173,23 +173,16 @@ describe("moving TextDraws", () => {
 });
 
 describe("a step of one pixel", () => {
-  it("should add up to whole units, and come home, however short the numbers are written", () => {
-    const places = [100];
-
-    for (const way of [1, 1, 1, -1, -1, -1]) {
-      const place = places.at(-1) ?? 0;
-
-      places.push(Number((place + getPixelStep(place, way, UNIT.x)).toFixed(4)));
-    }
-
-    expect(places).toEqual([100, 100.33, 100.67, 101, 100.67, 100.33, 100]);
+  it("should go to the pixel beside the one a place is all but on", () => {
+    expect(getNextPixel(100.33, 1, UNIT.x)).toBeCloseTo(100 + 2 / 3, 6);
+    expect(getNextPixel(100.33, -1, UNIT.x)).toBeCloseTo(100, 6);
   });
 
   it("should go as far from a place between two pixels", () => {
-    expect(getPixelStep(100.2, 1, 3)).toBeCloseTo(0.33, 2);
+    expect(getNextPixel(100.2, 1, UNIT.x)).toBeCloseTo(100.2 + 1 / 3, 6);
   });
 
   it("should be the size of a pixel down the screen, where a unit is less tall", () => {
-    expect(getPixelStep(0, 1, UNIT.y) * UNIT.y).toBeCloseTo(1, 1);
+    expect(getNextPixel(0, 1, UNIT.y) * UNIT.y).toBeCloseTo(1, 6);
   });
 });

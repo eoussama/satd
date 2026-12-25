@@ -1,4 +1,5 @@
-import type { IVector2 } from "@satd/model";
+import type { TNullable } from "@eoussama/core";
+import type { ITextDraw, IVector2 } from "@satd/model";
 import type { TDirection } from "@satd/snap";
 
 import type { TNudge } from "../enums/nudge.enum.ts";
@@ -7,8 +8,10 @@ import { EDirection } from "@satd/snap";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { DRAG_TOLERANCE } from "../consts/drag.const.ts";
 import { ENudge } from "../enums/nudge.enum.ts";
-import { getPixelStep, shiftTextDraws } from "../move/move.helper.ts";
+import { getNextPixel, shiftTextDraws } from "../move/move.helper.ts";
+import { toNeat } from "../textdraw/neat.helper.ts";
 import { readMovable } from "../tool/subject.helper.ts";
 import { getUnitSize } from "../view/units.helper.ts";
 
@@ -39,6 +42,14 @@ let run: { readonly selection: ReadonlyArray<string>; readonly time: number; rea
 
 /**
  * @description
+ * The first of the TextDraws that were nudged last, as the nudge left it, and where it is before its position was made to read well.
+ * The next nudge goes on from there: the little that is lost on each position would add up otherwise,
+ * and as many pixels back would not bring it home.
+ */
+let nudged: TNullable<{ readonly textdraw: ITextDraw; readonly place: IVector2 }> = null;
+
+/**
+ * @description
  * Move the selected TextDraws a little with a key: by the nudge or the big nudge of the settings, or by a pixel of the target screen.
  * Those that are locked stay, and the others keep their distance from one another.
  * Nudges that follow one another without a rest are one step, whichever way each goes: a TextDraw that is nudged into place
@@ -60,16 +71,32 @@ export function nudgeSelection(direction: TDirection, amount: TNudge): void {
     return;
   }
 
-  const toOffset = (axis: keyof IVector2): number => {
+  // What was edited, dragged or undone since is another TextDraw, and is where its position says.
+  const from = nudged?.textdraw === first ? nudged.place : first.position;
+
+  const toNext = (axis: keyof IVector2): readonly [place: number, offset: number] => {
     if (way[axis] === 0) {
-      return 0;
+      return [from[axis], 0];
     }
 
-    return amount === ENudge.PIXEL ? getPixelStep(first.position[axis], way[axis], unit[axis]) : way[axis] * (amount === ENudge.BIG ? bigNudge : nudge);
+    if (amount === ENudge.PIXEL) {
+      const place = getNextPixel(from[axis], way[axis], unit[axis]);
+
+      return [place, toNeat(place, DRAG_TOLERANCE / unit[axis]) - first.position[axis]];
+    }
+
+    const distance = way[axis] * (amount === ENudge.BIG ? bigNudge : nudge);
+
+    return [from[axis] + distance, distance];
   };
 
-  const offset = { x: toOffset("x"), y: toOffset("y") };
+  const [x, across] = toNext("x");
+  const [y, down] = toNext("y");
 
   run = { selection, time: now, count: selection === run.selection && now - run.time < NUDGE_PAUSE ? run.count : run.count + 1 };
-  change("Nudge", document => shiftTextDraws(document, movable.map(textdraw => textdraw.id), offset), `nudge-${run.count}`);
+  change("Nudge", document => shiftTextDraws(document, movable.map(textdraw => textdraw.id), { x: across, y: down }), `nudge-${run.count}`);
+
+  const moved = useDocumentStore.getState().history.present.state.textdraws.find(textdraw => textdraw.id === first.id);
+
+  nudged = moved === undefined ? null : { textdraw: moved, place: { x, y } };
 }

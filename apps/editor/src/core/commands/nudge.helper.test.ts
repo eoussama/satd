@@ -45,6 +45,35 @@ describe("a nudge", () => {
     expect(places()).toEqual([100.5, 200]);
   });
 
+  it("should come home pixel by pixel where a pixel is no round part of a unit, however far it went and however long it rested", () => {
+    const read = (): number => useDocumentStore.getState().history.present.state.textdraws[0]?.position.y ?? 0;
+
+    useViewStore.getState().setScreen({ width: 1920, height: 1080 });
+
+    for (let count = 0; count < 20; count++) {
+      nudgeSelection(EDirection.DOWN, ENudge.PIXEL);
+    }
+
+    expect((read() - 100) * 1080 / 448).toBeCloseTo(20, 1);
+
+    now += NUDGE_PAUSE;
+
+    for (let count = 0; count < 20; count++) {
+      nudgeSelection(EDirection.UP, ENudge.PIXEL);
+    }
+
+    expect(read()).toBe(100);
+  });
+
+  it("should begin where a TextDraw is once it was put elsewhere", () => {
+    useViewStore.getState().setScreen({ width: 1920, height: 1080 });
+    nudgeSelection(EDirection.RIGHT, ENudge.PIXEL);
+    useDocumentStore.getState().undo();
+    nudgeSelection(EDirection.RIGHT, ENudge.SMALL);
+
+    expect(places()).toEqual([101.5, 201]);
+  });
+
   it("should go on with the step of the one before it until the keys rest", () => {
     const { length } = useDocumentStore.getState().history.past;
 

@@ -154,19 +154,18 @@ export function shiftTextDraws(document: IDocument, ids: ReadonlyArray<string>, 
 
 /**
  * @description
- * Tell how far one pixel of the target screen is from where something is, on one axis.
- * It goes from pixel to pixel: a place that is all but on one goes to the next one, so that steps add up to whole pixels
- * and as many back come home, however short the numbers are written.
+ * Tell where something is once it has gone one pixel of the target screen, on one axis.
+ * From a place that is all but on a pixel it is the pixel beside that one, so that steps add up to whole pixels.
  *
  * @param place - Where it is on the axis, in canvas units
  * @param way - Which way it goes: 1 toward the right or the bottom, -1 the other way
  * @param unit - How many pixels a canvas unit takes on the axis
- * @returns The distance to go, in canvas units
+ * @returns The place, in canvas units, with all of its decimals
  */
-export function getPixelStep(place: number, way: number, unit: number): number {
+export function getNextPixel(place: number, way: number, unit: number): number {
   const pixel = place * unit;
   const nearest = Math.round(pixel);
   const from = Math.abs(pixel - nearest) <= DRAG_TOLERANCE * 2 ? nearest : pixel;
 
-  return toNeat((from + way) / unit, DRAG_TOLERANCE / unit) - place;
+  return (from + way) / unit;
 }
