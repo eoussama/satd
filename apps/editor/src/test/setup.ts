@@ -6,8 +6,12 @@ import { useCursorStore } from "../state/cursor.state.ts";
 import { useDocumentStore } from "../state/document.state.ts";
 import { useSettingsStore } from "../state/settings.state.ts";
 import { useViewStore } from "../state/view.state.ts";
+import { installRecordingContexts } from "./context.ts";
 
 
+
+// The test environment draws nothing: a canvas is given a context that remembers what it was asked to draw.
+installRecordingContexts();
 
 // Each test starts from an editor nobody has touched: nothing rendered, nothing kept in the browser,
 // an empty document with nothing to undo, the default settings, a view nobody has moved and the pointer off the stage.
