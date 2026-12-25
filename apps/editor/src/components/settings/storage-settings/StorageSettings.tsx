@@ -24,7 +24,8 @@ import SettingRow from "../setting-row/SettingRow.tsx";
  * which the user's folder has. What no project uses goes by itself in time, so that button is only there while something is left.
  *
  * Under it is how long the browser keeps it: until the user clears it, or only until it runs short of room,
- * with the button that asks it to keep it for good. The group is brought into view while the storage is full. A browser that does not agree says so by what is then said here.
+ * with the button that asks it to keep it for good. A browser that does not agree says so by what is then said here.
+ * While the storage is full that is said first, with what to do about it, and the group is brought into view once it shows what is kept.
  *
  * @returns The rendered group
  */
@@ -70,7 +71,13 @@ function StorageSettings(): JSX.Element {
   const total = all.reduce((sum, { bytes }) => sum + bytes, 0);
 
   return (
-    <SettingGroup title="What this browser keeps" revealed={isFull}>
+    <SettingGroup title="What this browser keeps" revealed={isFull && (survey !== null || failure !== null)}>
+      {isFull && (
+        <p data-slot="storage-full" className="py-1 text-pretty text-warning">
+          The storage is full. Let go here of what you can spare. If there is nothing, save this project to a file, then open and delete projects you no longer need.
+        </p>
+      )}
+
       {failure !== null && <p role="alert" className="py-1 text-pretty text-warning">{failure}</p>}
 
       {survey !== null && (

@@ -6,8 +6,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { letModelsGo, letUnusedGo } from "../../../core/cleaning/clean.helper.ts";
 import { surveyStorage } from "../../../core/cleaning/survey.helper.ts";
 import { EPersistence } from "../../../core/enums/persistence.enum.ts";
+import { ESaveStatus } from "../../../core/enums/save-status.enum.ts";
+import { EStorageFailure } from "../../../core/enums/storage-failure.enum.ts";
 import { askPersistence } from "../../../core/storage/persistence.helper.ts";
 import { useAppStore } from "../../../state/app.state.ts";
+import { useProjectStore } from "../../../state/project.state.ts";
 import StorageSettings from "./StorageSettings.tsx";
 
 
@@ -104,5 +107,21 @@ describe("what this browser keeps, in the settings", () => {
     await act(async () => {});
 
     expect(screen.getByRole("alert").textContent).toContain("This browser keeps nothing");
+  });
+
+  it("should say what to do while the storage is full, and come into view once it shows what is kept", async () => {
+    const scroll = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {});
+
+    useProjectStore.getState().report(ESaveStatus.FAILED, EStorageFailure.FULL);
+    vi.mocked(surveyStorage).mockResolvedValue([null, SURVEY]);
+    render(<StorageSettings />);
+
+    expect(screen.getByText(/^The storage is full\. Let go here of what you can spare\./)).toBeDefined();
+    expect(scroll).not.toHaveBeenCalled();
+
+    await act(async () => {});
+
+    expect(scroll).toHaveBeenCalledOnce();
+    scroll.mockRestore();
   });
 });
