@@ -370,3 +370,10 @@ export const VEHICLE_LAYOUTS: Readonly<Record<TVehicleKind, IVehicleLayout>> = {
  * The game makes the atomic of each clear while the vehicle stands still, as one that was just made does.
  */
 export const TURNING_FRAMES: ReadonlySet<string> = new Set(["moving_rotor", "moving_rotor2", "moving_prop", "moving_prop2"]);
+
+/**
+ * @description
+ * The frames of the rotors of a helicopter and of the propellers of a plane and of a boat that stand still.
+ * The game makes the materials of each opaque while the vehicle stands still, and has their colors count.
+ */
+export const STILL_FRAMES: ReadonlySet<string> = new Set(["static_rotor", "static_rotor2", "static_prop", "static_prop2"]);

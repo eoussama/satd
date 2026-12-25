@@ -428,7 +428,7 @@ describe("buildVehicleParts", () => {
 
       // The boat stands 25.5 units away, with its propeller at the rear.
       expect(toList(transformPoint(ORIGIN, parts[0]?.matrix ?? moveTo(0, 0, 0)))).toEqual([0, -25.5, 50]);
-      expect(parts.map(part => part.geometry)).toEqual([chassis, prop]);
+      expect(parts.map(part => part.positions)).toEqual([chassis.positions, prop.positions]);
     });
   });
 
@@ -478,7 +478,7 @@ describe("buildVehicleParts", () => {
       // The hull and the cabin are drawn in their turn though a material of each is not opaque: neither is marked as glass.
       // The windscreen whose materials are opaque is drawn too. The one with a material that is not goes to the list
       // a preview never draws.
-      expect(parts.map(part => part.geometry)).toEqual([hull, doorOk, cabin, windscreen]);
+      expect(parts.map(part => part.positions)).toEqual([hull.positions, doorOk.positions, cabin.positions, windscreen.positions]);
 
       // A boat stands five and a half units and two and a half radii away, whatever the zoom.
       expect(toList(transformPoint(ORIGIN, parts[0]?.matrix ?? moveTo(0, 0, 0)))).toEqual([0, -10.5, 50]);
@@ -488,13 +488,13 @@ describe("buildVehicleParts", () => {
       const rotor = toGlass(doorOk);
       const canopy = toGlass(bumper);
       const heli = buildClump([buildFrame("heli"), buildFrame("static_rotor", 0), buildFrame("chassis", 0), buildFrame("canopy", 0)], [rotor, chassis, canopy], [buildAtomic(1, 0), buildAtomic(2, 1), buildAtomic(3, 2)]);
-      const order = (kind: TVehicleKind): ReadonlyArray<IGeometry> => buildVehicleParts(buildSubject(kind, 500), buildPreview(), buildSource(heli, { handling: HANDLING }), DEFAULT_GAME_STATE).parts.map(part => part.geometry);
+      const order = (kind: TVehicleKind): ReadonlyArray<Float32Array> => buildVehicleParts(buildSubject(kind, 500), buildPreview(), buildSource(heli, { handling: HANDLING }), DEFAULT_GAME_STATE).parts.map(part => part.positions);
 
       // The canopy has the key of the chassis and the rotor a hair less: the rotor comes after it, though its atomic comes first.
-      expect(order(EVehicleKind.HELICOPTER)).toEqual([chassis, canopy, rotor]);
+      expect(order(EVehicleKind.HELICOPTER)).toEqual([chassis.positions, canopy.positions, rotor.positions]);
 
       // A train marks none of these frames: all three have the key of the chassis, and keep the order of the file.
-      expect(order(EVehicleKind.TRAIN)).toEqual([chassis, rotor, canopy]);
+      expect(order(EVehicleKind.TRAIN)).toEqual([chassis.positions, rotor.positions, canopy.positions]);
     });
 
     it("should draw a held part of any kind before the chassis when it faces away, and after it when it faces the camera", () => {
@@ -537,8 +537,29 @@ describe("buildVehicleParts", () => {
       );
       const { parts } = buildVehicleParts(buildSubject(EVehicleKind.HELICOPTER, 487), buildPreview(), buildSource(heli, { handling: HANDLING }), DEFAULT_GAME_STATE);
 
-      expect(parts.map(part => part.geometry)).toEqual([chassis, wheel]);
+      expect(parts.map(part => part.positions)).toEqual([chassis.positions, wheel.positions]);
       expect(toList(transformPoint(ORIGIN, parts[1]?.matrix ?? moveTo(0, 0, 0)))).toEqual([0, -1, 52]);
+    });
+
+    it("should make a rotor and a propeller that stand still opaque, in their turn among what is held back, and have their materials tint them", () => {
+      const blade = buildSquare(3, { flags: EGeometryFlag.LIGHT, materials: [buildMaterial({ color: { red: 10, green: 20, blue: 30, alpha: 100 } })] });
+      const frames = [buildFrame("craft"), buildFrame("chassis", 0), buildFrame("static_rotor", 0), buildFrame("static_rotor2", 0), buildFrame("static_prop", 0), buildFrame("static_prop2", 0)];
+      const craft = buildClump(frames, [chassis, blade], [buildAtomic(2, 1), buildAtomic(3, 1), buildAtomic(4, 1), buildAtomic(5, 1), buildAtomic(1, 0)], { collision: buildCollisionBytes({ radius: 2 }) });
+      const count = (kind: TVehicleKind): ReadonlyArray<number> => {
+        const { parts } = buildVehicleParts(buildSubject(kind, 500), buildPreview(), buildSource(craft, { handling: HANDLING }), DEFAULT_GAME_STATE);
+        const opaque = parts.filter(part => part.materials[0]?.color.red === 10 && part.materials[0]?.color.alpha === 255);
+
+        // A part that is made opaque has its materials tint it, and one that is left as it is does not.
+        expect(parts.filter(part => (part.geometry.flags & EGeometryFlag.MODULATE) !== 0)).toEqual(opaque);
+
+        return [parts.length, opaque.length];
+      };
+
+      // The chassis and the four blades are drawn, and a kind makes opaque the two blades that are its own.
+      expect(count(EVehicleKind.HELICOPTER)).toEqual([5, 2]);
+      expect(count(EVehicleKind.PLANE)).toEqual([5, 2]);
+      expect(count(EVehicleKind.BOAT)).toEqual([5, 2]);
+      expect(count(EVehicleKind.CAR)).toEqual([5, 0]);
     });
   });
 

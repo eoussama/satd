@@ -148,6 +148,7 @@ describe("the preview", () => {
       "SKIN_DISTANCE",
       "SKIN_HEIGHT",
       "SKIN_LIMIT_SQUARED",
+      "STILL_FRAMES",
       "TURNING_FRAMES",
       "VAN_FLAG",
       "VEHICLE_DICTIONARY",

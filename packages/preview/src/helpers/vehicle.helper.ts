@@ -8,7 +8,7 @@ import { isDefined, isNil } from "@eoussama/core";
 import { EAtomicFlag, EGeometryFlag, EModelKind, EVehicleKind } from "@satd/models";
 import { CHANNEL_MAX } from "@satd/raster";
 
-import { BOOT_TOP_SHARE, CAMERA_POSITION, DIRT_TEXTURE, DOOR_TOP_SHARE, DOUBLE_REAR_WHEELS_FLAG, DOUBLE_WHEEL_OFFSET, EXTRA_FRAMES, FAR_SIDE_SHARE, FAR_SIDE_SQUARED, HIDDEN_WHEELS, HIGH_BOOT_FLAG, IDENTITY_MATRIX, LARGE_FAR_SIDE_SQUARED, LARGE_LOW_DETAIL_SQUARED, LOW_DETAIL_SQUARED, TURNING_FRAMES, VAN_FLAG, VEHICLE_LAYOUTS, WINDSCREEN_KEY } from "../consts/index.ts";
+import { BOOT_TOP_SHARE, CAMERA_POSITION, DIRT_TEXTURE, DOOR_TOP_SHARE, DOUBLE_REAR_WHEELS_FLAG, DOUBLE_WHEEL_OFFSET, EXTRA_FRAMES, FAR_SIDE_SHARE, FAR_SIDE_SQUARED, HIDDEN_WHEELS, HIGH_BOOT_FLAG, IDENTITY_MATRIX, LARGE_FAR_SIDE_SQUARED, LARGE_LOW_DETAIL_SQUARED, LOW_DETAIL_SQUARED, STILL_FRAMES, TURNING_FRAMES, VAN_FLAG, VEHICLE_LAYOUTS, WINDSCREEN_KEY } from "../consts/index.ts";
 import { EPartFlag, EPreviewProblem } from "../enums/index.ts";
 import { toFrameMatrices } from "./frame.helper.ts";
 import { multiplyMatrices, toTranslationMatrix } from "./matrix.helper.ts";
@@ -354,7 +354,9 @@ function orderAtomics(atomics: ReadonlyArray<IVehicleAtomic>, definition: IVehic
  * @description
  * Build what the client draws for a vehicle, as the game makes one from its model file: the parts that are shown
  * near or far, the wheel copied onto its frames and placed by the suspension, the paint of the four colors,
- * lamps that are off and the dirt of one level, in the order the game draws them.
+ * lamps that are off and the dirt of one level, in the order the game draws them. A rotor of a helicopter
+ * and a propeller of a plane or of a boat that stand still are made opaque, whatever alpha their file gives
+ * their materials, and their materials tint them.
  * The game keeps the place of the vehicle in the root of its clump, so the matrix the file gives that frame
  * is not used. A vehicle stands by its collision sphere, grown as the game grows it, and a boat by its own rule.
  * What the game leaves to chance has one result here: no extra is drawn, and the dirt is the level that is handed in.
@@ -400,11 +402,14 @@ export function buildVehicleParts(subject: IPreviewSubject, preview: IPreview, s
   const colors = numbers.map(number => palette[number] ?? null);
   const grime = findModelTexture(dictionaries, DIRT_TEXTURE);
   const dirt = isDefined(grime) && definition.vehicleKind !== EVehicleKind.HELICOPTER ? soilTexture(grime, state.dirt) : null;
-  const parts = drawn.map(({ geometry, matrix }): IScenePart => {
+  const parts = drawn.map(({ geometry, matrix, part }): IScenePart => {
     const isShown = (geometry.flags & EGeometryFlag.LIGHT) !== 0 || ((geometry.flags & EGeometryFlag.PRELIT) !== 0 && isDefined(geometry.colors));
-    const materials = geometry.materials.map(material => toVehicleMaterial(material, isShown ? dictionaries : [], colors, dirt));
+    const isStill = STILL_FRAMES.has(part) && Object.hasOwn(layout.flags, part);
+    const materials = geometry.materials.map((material) => {
+      return toVehicleMaterial(isStill ? { ...material, color: { ...material.color, alpha: CHANNEL_MAX } } : material, isShown ? dictionaries : [], colors, dirt);
+    });
 
-    return { geometry, positions: geometry.positions, normals: geometry.normals, matrix, materials };
+    return { geometry: isStill ? { ...geometry, flags: geometry.flags | EGeometryFlag.MODULATE } : geometry, positions: geometry.positions, normals: geometry.normals, matrix, materials };
   });
   const painted = new Set(drawn.flatMap(atomic => atomic.geometry.materials.map(findPaint)));
   const issues: ReadonlyArray<IPreviewIssue> = [
