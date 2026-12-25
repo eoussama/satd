@@ -515,16 +515,44 @@ function growSpan(rect: IRect, axis: TAxis, side: number, growth: number): TSpan
 
 /**
  * @description
- * Measure how far the edge a handle drags on an axis has to go
+ * Measure how far a handle goes when the edge it drags on an axis leads and the ratio is kept.
+ * A handle on a side goes as far as that edge.
+ * A handle on a corner goes as far as the farther of its two edges, the other of which follows by the ratio.
  *
- * @param rect - The rectangle the edge is of
- * @param axis - The axis the edge is on
- * @param side - The edge the handle drags
- * @param edge - Where the edge goes, or null if it has nowhere to go
- * @returns How far the edge has to go, which is without end when it has nowhere to go
+ * @param rect - The rectangle the handle is of
+ * @param sides - The edge the handle drags on each axis
+ * @param lead - The axis of the edge that leads
+ * @param edge - Where the edge that leads goes, or null if it has nowhere to go
+ * @returns How far the handle goes, which is without end when the edge has nowhere to go
  */
-function getReach(rect: IRect, axis: TAxis, side: number, edge: TNullable<number>): number {
-  return edge === null ? Infinity : Math.abs(edge - getEdge(rect, axis, side));
+function getTravel(rect: IRect, sides: IPoint, lead: TAxis, edge: TNullable<number>): number {
+  if (edge === null) {
+    return Infinity;
+  }
+
+  const follower = getCrossAxis(lead);
+  const reach = Math.abs(edge - getEdge(rect, lead, sides[lead]));
+
+  return sides[follower] === 0 ? reach : Math.max(reach, Math.abs(reach * getSize(rect, follower) / getSize(rect, lead)));
+}
+
+/**
+ * @description
+ * Find the candidate the edge a handle drags on an axis leads to when the ratio is kept:
+ * the one it would snap to on its own, unless that takes the handle further than the threshold,
+ * as the edge that follows goes further than the one that leads in a rectangle longer on its axis.
+ *
+ * @param axis - The axis the edge is on
+ * @param rect - The rectangle, as the pointer has resized it
+ * @param sides - The edge the handle drags on each axis
+ * @param targets - What the rectangle can snap to
+ * @param options - How near a candidate has to be
+ * @returns Where the edge goes, or null if it has no candidate to lead to
+ */
+function findLeadEdge(axis: TAxis, rect: IRect, sides: IPoint, targets: ISnapTargets, options: ISnapOptions): TNullable<number> {
+  const edge = findEdge(axis, rect, sides[axis], targets, options);
+
+  return getTravel(rect, sides, axis, edge) <= options.threshold ? edge : null;
 }
 
 /**
@@ -550,7 +578,9 @@ function resizeFree(rect: IRect, sides: IPoint, targets: ISnapTargets, options: 
  * Snap a resized rectangle that keeps its ratio.
  * One edge leads and snaps, and the other axis follows it by the ratio, without snapping.
  * The edges look at the candidates first, and at the grid only when neither has a candidate near.
- * Of two edges with somewhere to go, the one with the less far to go leads, and the one of the x axis when they have as far to go.
+ * A candidate is near only if the handle goes no further than the threshold on either axis to bring the edge onto it.
+ * Of two edges with somewhere to go, the one that takes the handle the less far leads,
+ * and the one of the x axis when the tolerance cannot tell how far they take it apart.
  *
  * @param rect - The rectangle, as the pointer has resized it
  * @param sides - The edge the handle drags on each axis
@@ -559,11 +589,11 @@ function resizeFree(rect: IRect, sides: IPoint, targets: ISnapTargets, options: 
  * @returns The rectangle as it ends up
  */
 function resizeLocked(rect: IRect, sides: IPoint, targets: ISnapTargets, options: ISnapOptions): IRect {
-  const snapped = { x: findEdge(EAxis.X, rect, sides.x, targets, options), y: findEdge(EAxis.Y, rect, sides.y, targets, options) };
+  const snapped = { x: findLeadEdge(EAxis.X, rect, sides, targets, options), y: findLeadEdge(EAxis.Y, rect, sides, targets, options) };
   const edges = snapped.x === null && snapped.y === null
     ? { x: findGridEdge(EAxis.X, rect, sides.x, options), y: findGridEdge(EAxis.Y, rect, sides.y, options) }
     : snapped;
-  const lead = getReach(rect, EAxis.Y, sides.y, edges.y) < getReach(rect, EAxis.X, sides.x, edges.x) ? EAxis.Y : EAxis.X;
+  const lead = getTravel(rect, sides, EAxis.Y, edges.y) < getTravel(rect, sides, EAxis.X, edges.x) - SNAP_TOLERANCE ? EAxis.Y : EAxis.X;
   const follower = getCrossAxis(lead);
   const [start, size] = moveEdge(rect, lead, sides[lead], edges[lead]);
   const growth = getSize(rect, follower) * (size - getSize(rect, lead)) / getSize(rect, lead);
@@ -607,9 +637,10 @@ function collectEdgeLines(axis: TAxis, rect: IRect, side: number, candidates: Re
  * Candidates win over the grid: only an edge with none within the threshold goes to the grid, to its nearest line.
  *
  * With its ratio kept, a rectangle that has a width and a height snaps by one edge only, and its other axis follows by the ratio.
- * Of the two edges a corner drags, the one with the less far to go leads, a candidate before the grid, and the one of the x axis
- * when they have as far to go. The other edge the corner drags follows. For a handle on a side, both edges of the other axis
- * follow by as much, which leaves the rectangle centered on that axis.
+ * A corner goes no further than the threshold on either axis: an edge it drags does not snap where the edge that follows
+ * would have to go further than that. Of the two edges a corner drags, the one that takes the corner the less far leads,
+ * a candidate before the grid, and the one of the x axis when they take it as far. The other edge the corner drags follows.
+ * For a handle on a side, both edges of the other axis follow by as much, which leaves the rectangle centered on that axis.
  *
  * A line is given for every candidate a dragged edge lies on where it ends up, whether it had to move there or not.
  * The centers of the rectangle and the edges its handle does not drag give none.

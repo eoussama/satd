@@ -987,23 +987,42 @@ describe("snapResize", () => {
 
     it("should move the edges the corner drags, and leave the corner across from it where it is", () => {
       expect(snapResize(WIDE, EHandle.TOP_LEFT, guides(196, null), LOCKED)).toMatchObject({ rect: { x: 196, y: 198, width: 64, height: 32 }, delta: { x: -4, y: -2 } });
-      expect(snapResize(WIDE, EHandle.TOP_RIGHT, guides(null, 197), LOCKED)).toMatchObject({ rect: { x: 200, y: 197, width: 66, height: 33 }, delta: { x: 6, y: -3 } });
+      expect(snapResize(WIDE, EHandle.TOP_RIGHT, guides(null, 198), LOCKED)).toMatchObject({ rect: { x: 200, y: 198, width: 64, height: 32 }, delta: { x: 4, y: -2 } });
       expect(snapResize(WIDE, EHandle.BOTTOM_LEFT, guides(197, null), LOCKED)).toMatchObject({ rect: { x: 197, y: 200, width: 63, height: 31.5 }, delta: { x: -3, y: 1.5 } });
-      expect(snapResize(WIDE, EHandle.BOTTOM_RIGHT, guides(null, 227), LOCKED)).toMatchObject({ rect: { x: 200, y: 200, width: 54, height: 27 }, delta: { x: -6, y: -3 } });
+      expect(snapResize(WIDE, EHandle.BOTTOM_RIGHT, guides(null, 228), LOCKED)).toMatchObject({ rect: { x: 200, y: 200, width: 56, height: 28 }, delta: { x: -4, y: -2 } });
     });
 
-    it("should let, of the two edges a corner drags, the one with the less far to go lead", () => {
-      const result = snapResize(WIDE, EHandle.BOTTOM_RIGHT, guides(264, 231), LOCKED);
+    it("should let, of the two edges a corner drags, the one that takes the corner the less far lead", () => {
+      const byHeight = snapResize(WIDE, EHandle.BOTTOM_RIGHT, guides(264, 231), LOCKED);
+      const byWidth = snapResize(WIDE, EHandle.BOTTOM_RIGHT, guides(263, 232), LOCKED);
 
-      expect(result.rect).toEqual({ x: 200, y: 200, width: 62, height: 31 });
-      expect(result.lines.map(line => line.id)).toEqual(["level"]);
+      expect(byHeight.rect).toEqual({ x: 200, y: 200, width: 62, height: 31 });
+      expect(byHeight.lines.map(line => line.id)).toEqual(["level"]);
+      expect(byWidth.rect).toEqual({ x: 200, y: 200, width: 63, height: 31.5 });
+      expect(byWidth.lines.map(line => line.id)).toEqual(["upright"]);
     });
 
-    it("should let the edge of the x axis lead when the two have as far to go", () => {
-      const result = snapResize(WIDE, EHandle.BOTTOM_RIGHT, guides(262, 232), LOCKED);
+    it("should let the edge of the x axis lead when the two take the corner as far", () => {
+      const result = snapResize(WIDE, EHandle.BOTTOM_RIGHT, guides(262, 229), LOCKED);
 
       expect(result.rect).toEqual({ x: 200, y: 200, width: 62, height: 31 });
       expect(result.lines.map(line => line.id)).toEqual(["upright"]);
+    });
+
+    it("should not snap a corner where the edge that follows would go further than the threshold", () => {
+      const long = { x: 0, y: 0, width: 300, height: 20 };
+
+      expect(snapResize(WIDE, EHandle.BOTTOM_RIGHT, guides(null, 233), LOCKED)).toEqual({ rect: WIDE, delta: { x: 0, y: 0 }, lines: [], gaps: [] });
+      expect(snapResize(WIDE, EHandle.BOTTOM_RIGHT, guides(null, 233), { threshold: 6, keepRatio: true }).rect).toEqual({ x: 200, y: 200, width: 66, height: 33 });
+      expect(snapResize(long, EHandle.BOTTOM_RIGHT, guides(null, 24), LOCKED).rect).toEqual(long);
+      expect(snapResize(long, EHandle.BOTTOM_RIGHT, guides(null, 20.2), LOCKED).rect).toEqual({ x: 0, y: 0, width: 303, height: 20.2 });
+      expect(snapResize(long, EHandle.BOTTOM_RIGHT, guides(304, 24), LOCKED).rect.width).toBe(304);
+    });
+
+    it("should let a side lead as far as the threshold, however far the other axis follows", () => {
+      const tall = { x: 200, y: 200, width: 20, height: 300 };
+
+      expect(snapResize(tall, EHandle.RIGHT, guides(224, null), LOCKED).rect).toEqual({ x: 200, y: 170, width: 24, height: 360 });
     });
 
     it("should not snap the edge that follows, however near a candidate is", () => {
@@ -1060,7 +1079,7 @@ describe("snapResize", () => {
       const rect = { x: 0, y: 0, width: 30, height: 20 };
       const none = createSnapTargets([]);
 
-      expect(snapResize(rect, EHandle.BOTTOM_RIGHT, none, { threshold: 10, keepRatio: true, grid: { size: { x: 9, y: 22 }, origin: { x: 0, y: 0 } } }).rect).toEqual({ x: 0, y: 0, width: 33, height: 22 });
+      expect(snapResize(rect, EHandle.BOTTOM_RIGHT, none, { threshold: 10, keepRatio: true, grid: { size: { x: 9, y: 21 }, origin: { x: 0, y: 0 } } }).rect).toEqual({ x: 0, y: 0, width: 31.5, height: 21 });
       expect(snapResize(rect, EHandle.BOTTOM_RIGHT, none, { threshold: 10, keepRatio: true, grid: { size: { x: 9, y: 100 }, origin: { x: 0, y: 0 } } }).rect).toEqual({ x: 0, y: 0, width: 27, height: 18 });
       expect(snapResize(rect, EHandle.BOTTOM_RIGHT, guides(36, null), { threshold: 10, keepRatio: true, grid: { size: { x: 9, y: 22 }, origin: { x: 0, y: 0 } } }).rect).toEqual({ x: 0, y: 0, width: 36, height: 24 });
     });

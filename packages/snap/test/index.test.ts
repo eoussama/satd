@@ -129,7 +129,7 @@ describe("the snap package", () => {
     const options = freeze({ threshold: 4, grid, keepRatio: true });
 
     expect(freeze(snap.snapMove(rect, targets, options)).rect).toEqual({ x: 260, y: 100, width: 60, height: 20 });
-    expect(freeze(snap.snapResize(rect, snap.EHandle.TOP_LEFT, targets, options)).rect).toEqual({ x: 256, y: 100, width: 66, height: 22 });
+    expect(freeze(snap.snapResize(rect, snap.EHandle.TOP, targets, options)).rect).toEqual({ x: 259, y: 100, width: 66, height: 22 });
     expect(snap.alignRects(others, snap.ERectAlignment.RIGHT, rect)).toEqual([{ x: 262, y: 100 }, { x: 262, y: 100 }]);
     expect(snap.distributeRects([...others, rect], snap.EAxis.X, snap.EDistribution.CENTERS)).toEqual([{ x: 100, y: 100 }, { x: 181, y: 100 }, { x: 262, y: 102 }]);
     expect(snap.getBounds(others)).toEqual({ x: 100, y: 100, width: 140, height: 20 });
