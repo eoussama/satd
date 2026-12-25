@@ -12,10 +12,12 @@ import type {
   IPawnInvocation,
   IPawnInvocations,
   IPawnIssue,
+  IPawnLines,
   IPawnLocatedIssue,
   IPawnNative,
   IPawnNumber,
   IPawnParameter,
+  IPawnPlace,
   IPawnRange,
   IPawnString,
   IPawnToken,
@@ -164,10 +166,12 @@ describe("the pawn package", () => {
     expectType<IPawnInvocation>();
     expectType<IPawnInvocations>();
     expectType<IPawnIssue>();
+    expectType<IPawnLines>();
     expectType<IPawnLocatedIssue>();
     expectType<IPawnNative>();
     expectType<IPawnNumber>();
     expectType<IPawnParameter>();
+    expectType<IPawnPlace>();
     expectType<IPawnRange>();
     expectType<IPawnString>();
     expectType<IPawnToken>();

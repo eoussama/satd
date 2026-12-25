@@ -941,8 +941,8 @@ describe("exportPawn", () => {
     });
 
     it("should write no code for no TextDraw", () => {
-      expect(exportPawn([])).toEqual({ code: "", issues: [] });
-      expect(exportPawn([], { functions: true, variables: EVariableShape.ARRAY })).toEqual({ code: "", issues: [] });
+      expect(exportPawn([])).toEqual({ code: "", places: [], issues: [] });
+      expect(exportPawn([], { functions: true, variables: EVariableShape.ARRAY })).toEqual({ code: "", places: [], issues: [] });
     });
 
     it("should tell of a line longer than the compiler reads, which only a text longer than the game takes makes", () => {
@@ -974,6 +974,61 @@ describe("exportPawn", () => {
       expect(code).toHaveLength(MAX_LINE_LENGTH);
       expect(exportPawn([fits], { lineEnding: ELineEnding.LF }).issues).toEqual([]);
       expect(exportPawn([fits], { lineEnding: ELineEnding.CRLF }).issues.map(issue => issue.message)).toEqual(["A line is 4093 characters long, and the compiler reads 4092 of a line at most. Fewer escapes in the text make it shorter."]);
+    });
+  });
+
+  describe("the places", () => {
+    const textdraws = [make("clock", { scope: EScope.PLAYER, outline: 1 }), make("logo", { text: "a\nb" }), make("score", { scope: EScope.PLAYER, shadow: 0 })];
+
+    /**
+     * @description
+     * Export TextDraws and give the lines the export says are of each
+     *
+     * @param init - Whatever differs from the default options
+     * @param given - The TextDraws to export
+     * @returns The id of each TextDraw with its lines, in the order the export tells them
+     */
+    function placed(init: TPawnExportInit = {}, given: ReadonlyArray<ITextDraw> = textdraws): Array<[string, Array<string>]> {
+      const { code, places } = exportPawn(given, init);
+      const written = code.split(/\r\n|\r|\n/);
+
+      return places.map(place => [place.textdrawId, written.slice(place.lines.start, place.lines.end)]);
+    }
+
+    const CLOCK = ["clock[playerid] = CreatePlayerTextDraw(playerid, 0.0, 0.0, \"_\");", "PlayerTextDrawSetOutline(playerid, clock[playerid], 1);"];
+    const LOGO = ["logo = TextDrawCreate(0.0, 0.0, \"a\\x0A;b\");"];
+    const SCORED = ["score[playerid] = CreatePlayerTextDraw(playerid, 0.0, 0.0, \"_\");", "PlayerTextDrawSetShadow(playerid, score[playerid], 0);"];
+
+    it("should be the lines that create and set each TextDraw, in the order they are given in", () => {
+      const expected = [["clock", CLOCK], ["logo", LOGO], ["score", SCORED]];
+
+      expect(placed()).toEqual(expected);
+      expect(placed({ declarations: false })).toEqual(expected);
+      expect(placed({ lineEnding: ELineEnding.CRLF })).toEqual(expected);
+      expect(exportPawn(textdraws).places).toEqual([
+        { textdrawId: "clock", lines: { start: 4, end: 6 } },
+        { textdrawId: "logo", lines: { start: 7, end: 8 } },
+        { textdrawId: "score", lines: { start: 9, end: 11 } },
+      ]);
+    });
+
+    it("should be the lines inside the functions that create, the global TextDraws first", () => {
+      const indented = (written: ReadonlyArray<string>): Array<string> => written.map(line => `  ${line}`);
+
+      expect(placed({ functions: true, indent: "  " })).toEqual([["logo", indented(LOGO)], ["clock", indented(CLOCK)], ["score", indented(SCORED)]]);
+      expect(placed({ functions: true, indent: "  ", variables: EVariableShape.ARRAY }).map(([id, written]) => [id, written.length])).toEqual([["logo", 1], ["clock", 2], ["score", 2]]);
+    });
+
+    it("should count the lines an argument that is written as it is given runs over, whatever ends them", () => {
+      const verbatim = { clock: { [EPawnArgument.X]: "HUD_X // left\n  + 5.0", [EPawnArgument.TEXT]: "\"a\"\r\n\r\n\"b\"" }, logo: { [EPawnArgument.Y]: "1.0 /*\r*/" } };
+
+      expect(placed({ verbatim }).map(([id, written]) => [id, written.length])).toEqual([["clock", 5], ["logo", 2], ["score", 2]]);
+      expect(placed({ verbatim })[2]).toEqual(["score", SCORED]);
+      expect(placed({ verbatim, functions: true }).map(([, written]) => written[0]?.trim().split(" ")[0])).toEqual(["logo", "clock[playerid]", "score[playerid]"]);
+    });
+
+    it("should be one for each TextDraw, also when two have one id", () => {
+      expect(placed({}, [make("a"), createTextDraw({ id: "a", name: "b" })])).toEqual([["a", ["a = TextDrawCreate(0.0, 0.0, \"_\");"]], ["a", ["b = TextDrawCreate(0.0, 0.0, \"_\");"]]]);
     });
   });
 

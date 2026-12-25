@@ -141,6 +141,46 @@ export type TPawnExportInit = Partial<IPawnExportOptions>;
 
 /**
  * @description
+ * Some lines of code that follow one another, counted from 0.
+ * A line ends with a line feed, a carriage return, or one after the other.
+ */
+export interface IPawnLines {
+
+  /**
+   * @description
+   * The first of the lines
+   */
+  readonly start: number;
+
+  /**
+   * @description
+   * The line after the last one
+   */
+  readonly end: number;
+}
+
+/**
+ * @description
+ * Where a TextDraw is in the code that was written
+ */
+export interface IPawnPlace {
+
+  /**
+   * @description
+   * The id of the TextDraw
+   */
+  readonly textdrawId: string;
+
+  /**
+   * @description
+   * The lines of the call that creates it and of its setters. The declaration of its variable is not among them,
+   * nor are the calls that show and hide it.
+   */
+  readonly lines: IPawnLines;
+}
+
+/**
+ * @description
  * TextDraws written as Pawn code
  */
 export interface IPawnExport {
@@ -150,6 +190,13 @@ export interface IPawnExport {
    * The code, empty when there is no TextDraw
    */
   readonly code: string;
+
+  /**
+   * @description
+   * Where each TextDraw is in the code, in the order the code creates them: the order they were given in, or the
+   * global ones and then the per-player ones when functions wrap them
+   */
+  readonly places: ReadonlyArray<IPawnPlace>;
 
   /**
    * @description

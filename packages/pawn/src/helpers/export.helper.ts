@@ -2,7 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { ITextDraw, TFont, TScope } from "@satd/model";
 
 import type { TPawnProperty } from "../enums/index.ts";
-import type { IPawnExport, IPawnExportOptions, IPawnIssue, IPawnParameter, TPawnExportInit } from "../types/index.ts";
+import type { IPawnExport, IPawnExportOptions, IPawnIssue, IPawnParameter, IPawnPlace, TPawnExportInit } from "../types/index.ts";
 
 import { isDefined } from "@eoussama/core";
 import { encodeText } from "@satd/fonts";
@@ -79,6 +79,31 @@ interface IBlock {
    * Its create call and its setters, one call for each line
    */
   readonly lines: ReadonlyArray<string>;
+}
+
+/**
+ * @description
+ * Code on its way out, line by line
+ */
+interface IOutput {
+
+  /**
+   * @description
+   * What was written so far, an entry for each call. A call whose arguments were given as they are may run over lines.
+   */
+  readonly entries: Array<string>;
+
+  /**
+   * @description
+   * Where each TextDraw is among the lines
+   */
+  readonly places: Array<IPawnPlace>;
+
+  /**
+   * @description
+   * How many lines were written so far
+   */
+  count: number;
 }
 
 /**
@@ -488,16 +513,66 @@ function toBlocks(textdraws: ReadonlyArray<ITextDraw>, options: IPawnExportOptio
 
 /**
  * @description
- * Write a function
+ * Write lines after the ones that were written already
  *
+ * @param output - The code on its way out, which the lines are added to
+ * @param entries - The lines, which may each run over several when an argument in it does
+ * @param indent - What each of them starts with
+ */
+function append(output: IOutput, entries: ReadonlyArray<string>, indent: string = ""): void {
+  for (const entry of entries) {
+    output.entries.push(`${indent}${entry}`);
+    output.count += 1 + (entry.match(/\r\n|\r|\n/g)?.length ?? 0);
+  }
+}
+
+/**
+ * @description
+ * Write an empty line between what was written already and what comes next, if anything was
+ *
+ * @param output - The code on its way out, which the line is added to
+ */
+function appendGap(output: IOutput): void {
+  if (output.count > 0) {
+    append(output, [""]);
+  }
+}
+
+/**
+ * @description
+ * Write the lines of TextDraws, with an empty line between two of them, and keep where each of them is
+ *
+ * @param output - The code on its way out, which the lines are added to
+ * @param blocks - The TextDraws, with their lines
+ * @param indent - What each line starts with
+ */
+function appendBlocks(output: IOutput, blocks: ReadonlyArray<IBlock>, indent: string = ""): void {
+  blocks.forEach((block, index) => {
+    if (index > 0) {
+      appendGap(output);
+    }
+
+    const start = output.count;
+
+    append(output, block.lines, indent);
+    output.places.push({ textdrawId: block.textdraw.id, lines: { start, end: output.count } });
+  });
+}
+
+/**
+ * @description
+ * Write a function, with an empty line before it
+ *
+ * @param output - The code on its way out, which the function is added to
  * @param name - The name of the function
  * @param parameters - Its parameters, as they stand between its parentheses
- * @param body - The lines between its braces, an empty one between two groups of lines
- * @param indent - What a line of the body starts with
- * @returns The lines of the function
+ * @param writeBody - What writes the lines between its braces
  */
-function writeFunction(name: string, parameters: string, body: ReadonlyArray<string>, indent: string): Array<string> {
-  return [`stock ${name}(${parameters})`, "{", ...body.map(line => line === "" ? line : `${indent}${line}`), "}"];
+function appendFunction(output: IOutput, name: string, parameters: string, writeBody: () => void): void {
+  appendGap(output);
+  append(output, [`stock ${name}(${parameters})`, "{"]);
+  writeBody();
+  append(output, ["}"]);
 }
 
 /**
@@ -506,24 +581,20 @@ function writeFunction(name: string, parameters: string, body: ReadonlyArray<str
  * and one that hides them from a player. The global ones are created by a function that takes no player, so
  * that they are not created again for every player.
  *
+ * @param output - The code on its way out, which the functions are added to
  * @param blocks - The TextDraws of the scope, with their handles and lines
  * @param scope - The scope
  * @param names - The names of the three functions
  * @param indent - What a line inside a function starts with
- * @returns The functions, each a group of lines
  */
-function writeFunctions(blocks: ReadonlyArray<IBlock>, scope: TScope, names: TFunctionNames, indent: string): Array<Array<string>> {
+function appendFunctions(output: IOutput, blocks: ReadonlyArray<IBlock>, scope: TScope, names: TFunctionNames, indent: string): void {
   const [create, show, hide] = names;
   const isPlayer = scope === EScope.PLAYER;
-  const created = blocks.flatMap((block, index) => index === 0 ? block.lines : ["", ...block.lines]);
-  const shown = blocks.map(block => `${isPlayer ? "PlayerTextDrawShow" : "TextDrawShowForPlayer"}(${PLAYER}, ${block.handle});`);
-  const hidden = blocks.map(block => `${isPlayer ? "PlayerTextDrawHide" : "TextDrawHideForPlayer"}(${PLAYER}, ${block.handle});`);
+  const callEach = (name: string): Array<string> => blocks.map(block => `${name}(${PLAYER}, ${block.handle});`);
 
-  return [
-    writeFunction(create, isPlayer ? PLAYER : "", created, indent),
-    writeFunction(show, PLAYER, shown, indent),
-    writeFunction(hide, PLAYER, hidden, indent),
-  ];
+  appendFunction(output, create, isPlayer ? PLAYER : "", () => appendBlocks(output, blocks, indent));
+  appendFunction(output, show, PLAYER, () => append(output, callEach(isPlayer ? "PlayerTextDrawShow" : "TextDrawShowForPlayer"), indent));
+  appendFunction(output, hide, PLAYER, () => append(output, callEach(isPlayer ? "PlayerTextDrawHide" : "TextDrawHideForPlayer"), indent));
 }
 
 /**
@@ -557,7 +628,7 @@ function toOptions(init: TPawnExportInit): IPawnExportOptions {
  *
  * @param textdraws - The TextDraws to write, in the order a script creates them
  * @param init - Whatever differs from the default options
- * @returns The code and the issues
+ * @returns The code, where each TextDraw is in it, and the issues
  */
 export function exportPawn(textdraws: ReadonlyArray<ITextDraw>, init: TPawnExportInit = {}): IPawnExport {
   const options = toOptions(init);
@@ -565,14 +636,25 @@ export function exportPawn(textdraws: ReadonlyArray<ITextDraw>, init: TPawnExpor
   const functions = toFunctionNames(options);
   const reserved = [PLAYER, "MAX_PLAYERS", ...Object.keys(PAWN_NATIVES), ...Object.keys(PAWN_CONSTANTS), ...(options.functions ? Object.values(functions).flat() : [])];
   const [blocks, declarations] = toBlocks(textdraws, options, reserved, issues);
-  const groups = options.functions
-    ? [EScope.GLOBAL, EScope.PLAYER].flatMap((scope) => {
-        const scoped = blocks.filter(block => block.textdraw.scope === scope);
+  const output: IOutput = { entries: [], places: [], count: 0 };
 
-        return scoped.length === 0 ? [] : writeFunctions(scoped, scope, functions[scope], options.indent);
-      })
-    : blocks.map(block => [...block.lines]);
-  const lines = [...(options.declarations && declarations.length > 0 ? [declarations] : []), ...groups].flatMap((group, index) => index === 0 ? group : ["", ...group]);
+  if (options.declarations) {
+    append(output, declarations);
+  }
+
+  if (options.functions) {
+    for (const scope of [EScope.GLOBAL, EScope.PLAYER]) {
+      const scoped = blocks.filter(block => block.textdraw.scope === scope);
+
+      if (scoped.length > 0) {
+        appendFunctions(output, scoped, scope, functions[scope], options.indent);
+      }
+    }
+  }
+  else {
+    appendGap(output);
+    appendBlocks(output, blocks);
+  }
 
   const limit = MAX_LINE_LENGTH - options.lineEnding.length;
 
@@ -584,5 +666,5 @@ export function exportPawn(textdraws: ReadonlyArray<ITextDraw>, init: TPawnExpor
     }
   }
 
-  return { code: lines.map(line => `${line}${options.lineEnding}`).join(""), issues };
+  return { code: output.entries.map(entry => `${entry}${options.lineEnding}`).join(""), places: output.places, issues };
 }
