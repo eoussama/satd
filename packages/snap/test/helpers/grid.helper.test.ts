@@ -43,6 +43,13 @@ describe("snapToGrid", () => {
     expect(snapToGrid(10.2, 1, 0.3)).toBe(10.3);
   });
 
+  it("should give tidy numbers for an origin far from the value", () => {
+    expect(320.1 + -319.5).not.toBe(0.6);
+    expect(snapToGrid(0.4, 0.5, 320.1)).toBe(0.6);
+    expect(snapToGrid(-27.85, 100, 100.3)).toBe(0.3);
+    expect(snapToGrid(-0.48, 0.05, -30.22)).toBe(-0.47);
+  });
+
   it("should never give a negative zero", () => {
     expect(snapToGrid(-0.2, 1)).toBe(0);
     expect(snapToGrid(2.9, 1, 3)).toBe(3);
@@ -53,6 +60,12 @@ describe("snapToGrid", () => {
     for (const size of [0, -8, Number.NaN, Infinity, -Infinity]) {
       expect(snapToGrid(13.37, size)).toBe(13.37);
       expect(snapToGrid(13.37, size, 0.1)).toBe(13.37);
+    }
+  });
+
+  it("should snap nothing with an origin that is not a finite number", () => {
+    for (const origin of [Number.NaN, Infinity, -Infinity]) {
+      expect(snapToGrid(13.37, 8, origin)).toBe(13.37);
     }
   });
 });
@@ -77,6 +90,7 @@ describe("snapPointToGrid", () => {
     const grid: IGrid = { size: { x: 0, y: 4 }, origin: { x: 0, y: 0 } };
 
     expect(snapPointToGrid({ x: 13.37, y: 13.37 }, grid)).toEqual({ x: 13.37, y: 12 });
+    expect(snapPointToGrid({ x: 13.37, y: 13.37 }, { size: { x: 4, y: 4 }, origin: { x: 0, y: Number.NaN } })).toEqual({ x: 12, y: 13.37 });
   });
 
   it("should give a point of its own", () => {

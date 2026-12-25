@@ -369,9 +369,11 @@ describe("snapMove", () => {
 
     it("should stay where it is on an axis the grid has no lines on", () => {
       const grid = { size: { x: 0, y: 8 }, origin: { x: 0, y: 0 } };
+      const lost = { size: { x: 8, y: 8 }, origin: { x: 0, y: Number.NaN } };
       const result = snapMove({ x: 13.37, y: 27, width: 25, height: 7 }, createSnapTargets([]), { threshold: 5, grid });
 
       expect(result.rect).toEqual({ x: 13.37, y: 24, width: 25, height: 7 });
+      expect(snapMove({ x: 13.37, y: 27, width: 25, height: 7 }, createSnapTargets([]), { threshold: 5, grid: lost }).rect).toEqual({ x: 16, y: 27, width: 25, height: 7 });
     });
 
     it("should come out of a grid of tenths without the noise of floats", () => {
@@ -890,9 +892,11 @@ describe("snapResize", () => {
 
     it("should leave an edge where it is on an axis the grid has no lines on", () => {
       const grid = { size: { x: 0, y: 8 }, origin: { x: 0, y: 0 } };
+      const lost = { size: { x: 8, y: 8 }, origin: { x: Number.NaN, y: 0 } };
       const result = snapResize({ x: 203, y: 203, width: 50, height: 30 }, EHandle.BOTTOM_RIGHT, createSnapTargets([]), { threshold: 5, grid });
 
       expect(result.rect).toEqual({ x: 203, y: 203, width: 50, height: 29 });
+      expect(snapResize({ x: 203, y: 203, width: 50, height: 30 }, EHandle.BOTTOM_RIGHT, createSnapTargets([]), { threshold: 5, grid: lost }).rect).toEqual({ x: 203, y: 203, width: 50, height: 29 });
     });
   });
 

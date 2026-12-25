@@ -17,7 +17,8 @@ export interface IGrid {
 
   /**
    * @description
-   * A place one of its lines passes through on each axis, which the others are counted from
+   * A place one of its lines passes through on each axis, which the others are counted from.
+   * An axis whose origin is not a finite number has no lines.
    */
   readonly origin: IPoint;
 }
