@@ -183,18 +183,17 @@ function surveyPart(part: TGamePart, files: ReadonlyMap<string, IGameFile>): IGa
  * @returns The game's folder: where it is, its files, and what it has and lacks of each thing the editor reads
  */
 export function findGameFolder(files: ReadonlyArray<IGameFile>): IGameFolder {
-  const paths = files.map(file => splitPath(file.path));
-  const root = findRoot(paths);
+  const listed = files.map(file => ({ file, names: splitPath(file.path) }));
+  const root = findRoot(listed.map(entry => entry.names));
   const placed = new Map<string, IGameFile>();
 
-  files.forEach((file, index) => {
-    const names = paths[index] ?? [];
+  for (const { file, names } of listed) {
     const place = isNil(root) ? findLoosePlace(names) : findPlace(names, root);
 
     if (!isNil(place) && !placed.has(place)) {
       placed.set(place, file);
     }
-  });
+  }
 
   return {
     root: root?.join("/") ?? null,
