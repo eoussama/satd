@@ -66,6 +66,13 @@ export interface IFakeIndexedDb {
 
   /**
    * @description
+   * Whether there is no room left only once a transaction is to be kept: what writes is answered as if it had worked,
+   * and the transaction then keeps nothing, as a browser does that finds out when it comes to the disk
+   */
+  late: boolean;
+
+  /**
+   * @description
    * How many transactions that wrote something were kept
    */
   writes: number;
@@ -91,6 +98,7 @@ export function createFakeIndexedDb(): IFakeIndexedDb {
     refused: null,
     silent: false,
     full: false,
+    late: false,
     writes: 0,
     onWrite: null,
   };
@@ -121,6 +129,13 @@ export function createFakeIndexedDb(): IFakeIndexedDb {
         }
 
         over = true;
+
+        if (wrote && fake.late) {
+          transaction.error = new DOMException("The quota has been exceeded.", "QuotaExceededError");
+          transaction.dispatchEvent(new Event("abort"));
+
+          return;
+        }
 
         if (wrote) {
           store.clear();

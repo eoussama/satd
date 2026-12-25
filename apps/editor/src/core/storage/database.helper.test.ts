@@ -144,6 +144,20 @@ describe("the database of the editor", () => {
       expect((await transact("readonly", store => store.get("a")))[1]).toEqual({ id: "a", name: "One" });
     });
 
+    it("should count on nothing a transaction wrote until it is kept, and say so when the browser finds no room only then", async () => {
+      await transact("readwrite", store => store.put({ id: "a", name: "One" }));
+      fake.late = true;
+
+      const [error, written] = await transact("readwrite", store => store.put({ id: "a", name: "Two" }));
+
+      expect(written).toBeNull();
+      expect(error?.failure).toBe(EStorageFailure.FULL);
+
+      fake.late = false;
+
+      expect((await transact("readonly", store => store.get("a")))[1]).toEqual({ id: "a", name: "One" });
+    });
+
     it("should say that the browser keeps nothing when the database does not open", async () => {
       fake.refused = new DOMException("The operation is insecure.", "SecurityError");
 

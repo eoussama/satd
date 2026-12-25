@@ -206,6 +206,15 @@ describe("keeping the project in the browser", () => {
       expect(kept()?.count).toBe(2);
     });
 
+    it("should write one after the other: a keeping asked for while another is under way waits for it, and finds nothing left to write", async () => {
+      add("b");
+      void keepProject();
+      await keepProject();
+
+      expect(fake.writes).toBe(2);
+      expect(kept()?.count).toBe(2);
+    });
+
     it("should say the project is kept again when a change is undone before it was written, and write nothing", async () => {
       add("b");
       useDocumentStore.getState().undo();
