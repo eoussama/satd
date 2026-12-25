@@ -41,7 +41,7 @@ function CursorPosition(): TNullable<JSX.Element> {
         </span>
       </p>
 
-      <p title="Cursor position, in pixels of the target screen" className="min-w-28 text-right max-lg:hidden">
+      <p title="Cursor position, in pixels of the target screen" className="min-w-28 text-right max-xl:hidden">
         {`${pixels.x}, ${pixels.y} px`}
       </p>
     </>
