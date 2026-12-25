@@ -111,6 +111,11 @@
   --color-ring: var(--ring);
 }
 
+/* What has the focus shows a frame only while the interface is worked from the keyboard, which core/utils/keyboard.ts tells:
+   once the Tab key, or an arrow within a control, moved the focus. A browser shows one after any key, and around whatever
+   the editor gives the focus to by itself, so a nudge would frame the canvas. A field shows one whenever it is typed in. */
+@custom-variant focus-visible (&:focus-visible:is(:where(input, textarea), :where([data-keyboard] *)));
+
 /* What shows through a color that is not solid: the squares of two shades a transparent picture is laid on */
 @utility bg-checker {
   background: repeating-conic-gradient(var(--input) 0 25%, var(--stage) 0 50%) 0 0 / 8px 8px;
@@ -149,6 +154,11 @@
   [role="menuitemcheckbox"]:not([data-disabled]),
   [role="menuitemradio"]:not([data-disabled]) {
     cursor: pointer;
+  }
+
+  /* The frame a browser draws by itself goes by the same rule as the editor's own */
+  html:not([data-keyboard]) :focus-visible {
+    outline: none;
   }
 
   /* Text is selected only where it is typed, and where code is shown */

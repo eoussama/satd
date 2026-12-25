@@ -36,6 +36,49 @@ describe("working from the keyboard", () => {
     expect(isKeyboardWorked()).toBe(false);
   });
 
+  it("should begin with an arrow that moves the focus, and not with one that moves something else", () => {
+    const [first, second] = [document.createElement("button"), document.createElement("button")];
+
+    document.body.append(first, second);
+    first.focus();
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight" }));
+
+    expect(isKeyboardWorked()).toBe(false);
+
+    second.focus();
+
+    expect(isKeyboardWorked()).toBe(true);
+  });
+
+  it("should begin with an arrow that goes through a list whose rows have no focus of their own", () => {
+    document.body.innerHTML = "<div tabindex='0' aria-activedescendant='row'></div>";
+    document.querySelector<HTMLElement>("div")?.focus();
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown" }));
+
+    expect(isKeyboardWorked()).toBe(true);
+  });
+
+  it("should not begin with a focus the editor gives to something by itself, whatever key was pressed before", () => {
+    const button = document.body.appendChild(document.createElement("button"));
+
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight" }));
+    window.dispatchEvent(new KeyboardEvent("keyup", { key: "ArrowRight" }));
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete" }));
+    button.focus();
+
+    expect(isKeyboardWorked()).toBe(false);
+  });
+
+  it("should have the document say so, which the frames of what has the focus go by", () => {
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab" }));
+
+    expect(document.documentElement.hasAttribute("data-keyboard")).toBe(true);
+
+    window.dispatchEvent(new PointerEvent("pointerdown"));
+
+    expect(document.documentElement.hasAttribute("data-keyboard")).toBe(false);
+  });
+
   it("should no longer be told once the watching stops", () => {
     unwatch();
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab" }));

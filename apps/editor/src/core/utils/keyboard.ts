@@ -10,9 +10,28 @@ const PRESSED = "button, a[href], summary, [role='button'], [role='tab'], [role=
 
 /**
  * @description
- * Whether the interface is being worked from the keyboard: the Tab key moved the focus since the pointer last pressed something
+ * The keys that move the focus within a control that has several stops, such as a grid of models or a list
+ */
+const MOVES: ReadonlyArray<string> = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"];
+
+/**
+ * @description
+ * Whether the interface is being worked from the keyboard: a key moved the focus since the pointer last pressed something
  */
 let worked = false;
+
+/**
+ * @description
+ * Take whether the interface is being worked from the keyboard, and have the document say so. The style sheet goes by it:
+ * a control shows a frame for the focus only then. A browser shows one for any key that is pressed, and for a focus
+ * that was given to something by the editor itself, neither of which anybody asked for.
+ *
+ * @param next - Whether it is
+ */
+function setWorked(next: boolean): void {
+  worked = next;
+  document.documentElement.toggleAttribute("data-keyboard", next);
+}
 
 /**
  * @description
@@ -26,17 +45,43 @@ let worked = false;
  * @returns Stops the watching
  */
 export function watchKeyboard(): () => void {
+  let isMoving = false;
+
   /**
    * @description
-   * Take the Tab key as working from the keyboard.
-   * With Alt, Control or Command it goes to another window or another tab, and moves no focus in this one.
+   * Take the Tab key as working from the keyboard. With Alt, Control or Command it goes to another window or another tab,
+   * and moves no focus in this one. A key that goes through a list whose rows have no focus of their own counts as well.
    *
    * @param event - The key going down
    */
   const onKeyDown = (event: KeyboardEvent): void => {
+    isMoving = MOVES.includes(event.key);
+
     if (event.key === "Tab" && !event.altKey && !event.ctrlKey && !event.metaKey) {
-      worked = true;
+      setWorked(true);
     }
+    else if (isMoving && document.activeElement?.hasAttribute("aria-activedescendant") === true) {
+      setWorked(true);
+    }
+  };
+
+  /**
+   * @description
+   * Take the focus going elsewhere while a key that moves it is held as working from the keyboard.
+   * One that nudges a TextDraw on the canvas moves no focus, and is not.
+   */
+  const onFocus = (): void => {
+    if (isMoving) {
+      setWorked(true);
+    }
+  };
+
+  /**
+   * @description
+   * Take note that a key was let go of: what takes the focus from here on was not moved to by it
+   */
+  const onKeyUp = (): void => {
+    isMoving = false;
   };
 
   /**
@@ -44,16 +89,21 @@ export function watchKeyboard(): () => void {
    * Take a press of the pointer anywhere in the window as the end of it: the focus is where the pointer put it from here on
    */
   const onPress = (): void => {
-    worked = false;
+    isMoving = false;
+    setWorked(false);
   };
 
-  worked = false;
+  setWorked(false);
   window.addEventListener("keydown", onKeyDown, true);
+  window.addEventListener("keyup", onKeyUp, true);
+  window.addEventListener("focusin", onFocus, true);
   // Heard on the way down, before anything the pointer is pressed on can keep the press to itself.
   window.addEventListener("pointerdown", onPress, true);
 
   return () => {
     window.removeEventListener("keydown", onKeyDown, true);
+    window.removeEventListener("keyup", onKeyUp, true);
+    window.removeEventListener("focusin", onFocus, true);
     window.removeEventListener("pointerdown", onPress, true);
   };
 }
@@ -62,7 +112,7 @@ export function watchKeyboard(): () => void {
  * @description
  * Check if the interface is being worked from the keyboard
  *
- * @returns True if the Tab key moved the focus since the pointer last pressed something, false otherwise
+ * @returns True if a key moved the focus since the pointer last pressed something, false otherwise
  */
 export function isKeyboardWorked(): boolean {
   return worked;
