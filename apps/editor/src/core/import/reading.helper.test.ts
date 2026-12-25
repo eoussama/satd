@@ -1,8 +1,7 @@
 import { createDocument, createTextDraw, EAlignment, EScope, ESeverity, parseDocument, serializeDocument } from "@satd/model";
-import { EPawnIssueCode, EPawnProperty, exportPawn } from "@satd/pawn";
+import { EPawnProperty, exportPawn } from "@satd/pawn";
 import { describe, expect, it } from "vitest";
 
-import { GUESSES } from "../consts/import.const.ts";
 import { countTakenNames, readScript } from "./reading.helper.ts";
 
 
@@ -70,8 +69,6 @@ describe("what is read of Pawn code", () => {
   });
 
   it("should give everything the package says a place among the two", () => {
-    expect([...GUESSES].every(code => Object.values(EPawnIssueCode).includes(code))).toBe(true);
-
     const { unread, guessed } = readScript(`${SCRIPT}/* open`);
 
     expect(new Set([...unread, ...guessed].map(note => note.key)).size).toBe(4);

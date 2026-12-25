@@ -6,7 +6,6 @@ import type { IReading, IReadNote } from "../types/reading.type.ts";
 
 import { EPawnArgument, getArgumentValue, importPawn } from "@satd/pawn";
 import { findLineStarts, toLineRange } from "../code/code.helper.ts";
-import { GUESSES } from "../consts/import.const.ts";
 import { toSeverities } from "../issues/issue.helper.ts";
 
 
@@ -67,7 +66,7 @@ export function readScript(source: string): IReading {
     };
   };
 
-  const notes = issues.map((issue, index) => [GUESSES.has(issue.code), toNote(issue, index)] as const);
+  const notes = issues.map((issue, index) => [issue.isGuess, toNote(issue, index)] as const);
 
   return {
     source,
