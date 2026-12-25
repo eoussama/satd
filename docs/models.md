@@ -352,7 +352,7 @@ The chunk's content is the name itself, as many bytes as the chunk's size. In th
 
 A tool can write zero bytes after a name all the same. In 16 of the custom files measured, 464 names are followed by one to four of them inside their chunk. To the game a name is a text that a zero byte ends, so it reads such a name without them, and a reader cuts a name at its first zero byte.
 
-Names are how the game tells the parts of a vehicle apart and how it tells a damaged version from a whole one. It compares them as they are, with regard to case.
+Names are how the game tells the parts of a vehicle apart and how it tells a damaged version from a whole one. It looks for the frames of its own lists without regard to case, and so for the `gunflash` of a weapon. What marks a name, such as `_dam`, `_ok` and `_vlo` inside it or `windscreen` at its start, it compares with regard to case. No frame of the stock vehicles measured has a name of the lists in capitals.
 
 #### The split into meshes
 
