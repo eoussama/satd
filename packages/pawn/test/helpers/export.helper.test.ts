@@ -88,11 +88,11 @@ const WRITTEN_OUT = [
 
 describe("exportPawn", () => {
   describe("the two targets", () => {
-    const options: TPawnExportInit = { variables: EVariableShape.ARRAY, playerArray: "hud", explicit: { score: WRITTEN_OUT, other: [] } };
+    const options: TPawnExportInit = { variables: EVariableShape.ARRAY, playerArray: "hud", explicit: { score: WRITTEN_OUT, other: [] }, unknownDefaults: false };
     const textdraws = [SCORE, make("other", { scope: EScope.PLAYER })];
 
-    it("should write the reference's example for the SA-MP includes", () => {
-      expect(lines(textdraws, { ...options, target: EPawnTarget.SAMP }).slice(0, 14)).toEqual([
+    it("should write the reference's example for the SA-MP includes, and nothing after its twelve setters", () => {
+      expect(lines(textdraws, { ...options, target: EPawnTarget.SAMP }).slice(0, 15)).toEqual([
         "new PlayerText:hud[MAX_PLAYERS][2];",
         "",
         "hud[playerid][0] = CreatePlayerTextDraw(playerid, 320.0, 400.0, \"Score\");",
@@ -107,7 +107,15 @@ describe("exportPawn", () => {
         "PlayerTextDrawBackgroundColor(playerid, hud[playerid][0], 0x000000FF);",
         "PlayerTextDrawFont(playerid, hud[playerid][0], 1);",
         "PlayerTextDrawSetProportional(playerid, hud[playerid][0], 1);",
+        "",
       ]);
+    });
+
+    it("should write the example for SA-MP with one setter more when nothing else is asked, the one its default is not known for", () => {
+      const written = lines(textdraws, { ...options, target: EPawnTarget.SAMP, unknownDefaults: true });
+
+      expect(written.slice(14, 16)).toEqual(["PlayerTextDrawSetSelectable(playerid, hud[playerid][0], 0);", ""]);
+      expect(written.filter((_, index) => index !== 14).slice(0, 15)).toEqual(lines(textdraws, { ...options, target: EPawnTarget.SAMP }).slice(0, 15));
     });
 
     it("should write the reference's example for open.mp, where seven of the twelve calls differ", () => {
