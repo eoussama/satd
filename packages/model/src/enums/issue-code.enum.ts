@@ -49,6 +49,15 @@ export const EIssueCode = {
 
   /**
    * @description
+   * A button token is written longer than three bytes, such as ~up~ for ~u~.
+   * The game draws the button all the same. Where a line wraps at it, the game steps back three bytes to take
+   * the button to the next line, and lands inside the token: the tilde that closed it is left without its partner,
+   * which makes the game read past the end of the text.
+   */
+  BUTTON_TOKEN_TOO_LONG: "button-token-too-long",
+
+  /**
+   * @description
    * The text is empty, or is only spaces, which open.mp strips from the end of a text.
    * The game draws nothing of an empty text, the box included.
    */

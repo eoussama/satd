@@ -29,6 +29,12 @@ const KEY_TOKEN = "~k~~PED_SPRINT~";
 
 /**
  * @description
+ * The letters and the signs of the 14 tokens that draw a button, as they are written small
+ */
+const BUTTON_LETTERS = ["u", "d", "<", ">", "x", "o", "q", "t", "k", "m", "a", "j", "v", "c"];
+
+/**
+ * @description
  * Create a TextDraw to check, which is the default one but for what it is given
  *
  * @param init - Whatever differs from the defaults
@@ -117,7 +123,7 @@ describe("validateTextDraw", () => {
     });
 
     it("should take 23 characters between a pair", () => {
-      expect(validateTextDraw(make({ text: `~${"a".repeat(23)}~` }))).toEqual([]);
+      expect(validateTextDraw(make({ text: `~${"z".repeat(23)}~` }))).toEqual([]);
     });
 
     it("should refuse 24 characters between a pair", () => {
@@ -265,7 +271,7 @@ describe("validateTextDraw", () => {
     });
 
     it("should not be looked for after a key token written with a capital, which the game does not replace", () => {
-      expect(validateTextDraw(make({ text: "~K~~JUMP~" }))).toEqual([]);
+      expect(validateTextDraw(make({ text: "~K~~RUN~" }))).toEqual([]);
     });
 
     it("should not be looked for after a k that stands between two tokens, when the client finds no key token", () => {
@@ -321,7 +327,7 @@ describe("validateTextDraw", () => {
     });
 
     it("should be told by the character after the tilde that opens it, and by no other", () => {
-      for (const text of ["A~an~B", "A~rn~B", "A~ n~B", "A~~n~~B", "An~r~nB", "A~hnn~B"]) {
+      for (const text of ["A~en~B", "A~rn~B", "A~ n~B", "A~~n~~B", "An~r~nB", "A~hnn~B"]) {
         expect(validateTextDraw(make({ text }))).toEqual([]);
       }
     });
@@ -358,6 +364,100 @@ describe("validateTextDraw", () => {
     it("should not be looked for in a sprite or a model preview, whose text the game does not print", () => {
       expect(validateTextDraw(make({ font: EFont.SPRITE, text: "hud:~new~" }))).toEqual([]);
       expect(validateTextDraw(make({ font: EFont.PREVIEW, text: "A~new~B" }))).toEqual([]);
+    });
+  });
+
+  describe("a button token", () => {
+    it("should be taken when it is written as three bytes, for every button and in either case", () => {
+      for (const letter of BUTTON_LETTERS.filter(letter => letter !== "k")) {
+        expect(validateTextDraw(make({ text: `A~${letter}~B` }))).toEqual([]);
+        expect(validateTextDraw(make({ text: `A~${letter.toUpperCase()}~B` }))).toEqual([]);
+      }
+    });
+
+    it("should be taken as the three bytes of a capital K, where those of a small k are a key token", () => {
+      expect(validateTextDraw(make({ text: "A~K~B" }))).toEqual([]);
+      expect(codesOf(validateTextDraw(make({ text: "A~k~B" })))).toEqual([EIssueCode.UNKNOWN_KEY_ACTION]);
+    });
+
+    it("should be warned about when it is written one byte longer, for every button and in either case", () => {
+      for (const letter of BUTTON_LETTERS) {
+        for (const text of [`A~${letter}p~B`, `A~${letter.toUpperCase()}P~B`]) {
+          const issues = validateTextDraw(make({ text }));
+
+          expect(codesOf(issues)).toEqual([EIssueCode.BUTTON_TOKEN_TOO_LONG]);
+          expect(issues[0]?.severity).toBe(ESeverity.WARNING);
+        }
+      }
+    });
+
+    it("should be warned about whatever follows its first character", () => {
+      for (const text of ["A~up~B", "A~uu~B", "A~u ~B", "A~<<~B", "A~>1~B", "A~x\n~B", "A~down~B~u~C"]) {
+        expect(codesOf(validateTextDraw(make({ text })))).toEqual([EIssueCode.BUTTON_TOKEN_TOO_LONG]);
+      }
+    });
+
+    it("should tell what the game does with it", () => {
+      const [issue] = validateTextDraw(make({ id: "keys", text: "Press ~up~ to go on" }));
+
+      expect(issue).toEqual({
+        code: EIssueCode.BUTTON_TOKEN_TOO_LONG,
+        severity: ESeverity.WARNING,
+        textdrawId: "keys",
+        message: "A button token is written longer than three bytes. Where a line wraps at it, the game steps back three bytes to take the button to the next line and lands inside the token: the tilde that closed it is left without its partner, which makes the game read past the end of the text.",
+      });
+    });
+
+    it("should be told by the character after the tilde that opens it, and by no other", () => {
+      for (const text of ["A~ru~B", "A~zu~B", "A~ u~B", "A~~u~~B", "Au~r~uB", "A~hup~B", "A~Lx~B", "A~1u~B"]) {
+        expect(validateTextDraw(make({ text }))).toEqual([]);
+      }
+    });
+
+    it("should be warned about at the 23 characters a pair can hold, and left to the pair's own rule beyond", () => {
+      expect(codesOf(validateTextDraw(make({ text: `A~u${"x".repeat(22)}~B` })))).toEqual([EIssueCode.BUTTON_TOKEN_TOO_LONG]);
+      expect(codesOf(validateTextDraw(make({ text: `A~u${"x".repeat(23)}~B` })))).toEqual([EIssueCode.TILDE_CODE_TOO_LONG]);
+    });
+
+    it("should be told once, however many are written longer", () => {
+      expect(codesOf(validateTextDraw(make({ text: "A~up~B~down~C" })))).toEqual([EIssueCode.BUTTON_TOKEN_TOO_LONG]);
+    });
+
+    it("should be told after a new line token that is written longer too", () => {
+      expect(codesOf(validateTextDraw(make({ text: "A~up~B~new~C" })))).toEqual([EIssueCode.NEW_LINE_TOKEN_TOO_LONG, EIssueCode.BUTTON_TOKEN_TOO_LONG]);
+    });
+
+    it("should not be told of in a text with a tilde left over, which the game replaces first", () => {
+      expect(codesOf(validateTextDraw(make({ text: "A~up~B~" })))).toEqual([EIssueCode.UNMATCHED_TILDE]);
+    });
+
+    it("should be seen in a token that starts with a k and is not the three bytes of a key token", () => {
+      expect(codesOf(validateTextDraw(make({ text: "Fly a ~kite~" })))).toEqual([EIssueCode.BUTTON_TOKEN_TOO_LONG]);
+      expect(codesOf(validateTextDraw(make({ text: "Fly a ~Kite~" })))).toEqual([EIssueCode.BUTTON_TOKEN_TOO_LONG]);
+    });
+
+    it("should not be seen in the name of an action, which the game puts the name of a key in place of", () => {
+      for (const action of [EKeyAction.VEHICLE_HORN, EKeyAction.CONVERSATION_YES, EKeyAction.TOGGLE_DPAD, EKeyAction.TAKE_SCREEN_SHOT]) {
+        expect(validateTextDraw(make({ text: `Press ~k~~${action}~ now` }))).toEqual([]);
+      }
+    });
+
+    it("should be seen in the name of an action after a key token written with a capital, which the game does not replace", () => {
+      expect(codesOf(validateTextDraw(make({ text: "~K~~VEHICLE_HORN~" })))).toEqual([EIssueCode.BUTTON_TOKEN_TOO_LONG]);
+    });
+
+    it("should be looked for in what the key tokens leave of a text", () => {
+      expect(codesOf(validateTextDraw(make({ text: "~k~~PED_SPRINT~~up~Run" })))).toEqual([EIssueCode.BUTTON_TOKEN_TOO_LONG]);
+      expect(codesOf(validateTextDraw(make({ text: "~k~ab~up~" })))).toEqual([EIssueCode.UNKNOWN_KEY_ACTION, EIssueCode.BUTTON_TOKEN_TOO_LONG]);
+    });
+
+    it("should not be looked for in a text a key token leaves a tilde without its partner in", () => {
+      expect(codesOf(validateTextDraw(make({ text: "~k~~NOPE~~up~" })))).toEqual([EIssueCode.UNKNOWN_KEY_ACTION]);
+    });
+
+    it("should not be looked for in a sprite or a model preview, whose text the game does not print", () => {
+      expect(validateTextDraw(make({ font: EFont.SPRITE, text: "hud:~up~" }))).toEqual([]);
+      expect(validateTextDraw(make({ font: EFont.PREVIEW, text: "A~up~B" }))).toEqual([]);
     });
   });
 

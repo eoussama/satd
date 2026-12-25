@@ -32,6 +32,7 @@ const SEVERITIES: Record<TIssueCode, TSeverity> = {
   [EIssueCode.KEY_TOKEN_IN_LONG_TEXT]: ESeverity.ERROR,
   [EIssueCode.UNKNOWN_KEY_ACTION]: ESeverity.ERROR,
   [EIssueCode.NEW_LINE_TOKEN_TOO_LONG]: ESeverity.WARNING,
+  [EIssueCode.BUTTON_TOKEN_TOO_LONG]: ESeverity.WARNING,
   [EIssueCode.EMPTY_TEXT]: ESeverity.ERROR,
   [EIssueCode.LEADING_ASTERISK]: ESeverity.ERROR,
   [EIssueCode.EMBEDDED_COLOR]: ESeverity.WARNING,
@@ -68,6 +69,22 @@ const KEY_TOKEN_STEP = 4;
  * The names of the actions a key token can name
  */
 const KEY_ACTIONS: ReadonlyArray<string> = Object.values(EKeyAction);
+
+/**
+ * @description
+ * What a pair of tildes holds when it is a new line token written longer than three bytes:
+ * an n, small or capital, and at least one more character
+ */
+const LONG_NEW_LINE_CODE = /^n./is;
+
+/**
+ * @description
+ * What a pair of tildes holds when it is a button token written longer than three bytes:
+ * a letter or a sign the game draws a button for, the letters in either case, and at least one more character.
+ * The k is one of them: a token that starts with it and was not taken for a key token draws the L1 button.
+ * See "The tokens" in docs/rendering/tokens.md.
+ */
+const LONG_BUTTON_CODE = /^[<>acdjkmoqtuvx]./is;
 
 /**
  * @description
@@ -187,8 +204,11 @@ function removeKeyTokens(text: string): readonly [rest: string, unnamed: number]
  * character after it: what is left can hold a tilde without its partner, which the game reads past the text for.
  * The font code then reads each token by the character after its opening tilde alone. One that starts with n,
  * in either case, is a new line however it goes on, and the game ends the line as if the token were the three
- * bytes of ~n~. A text left with a tilde that has no partner is not read any further here.
- * See "What ~n~ does" in docs/rendering/layout.md.
+ * bytes of ~n~. One that starts with the letter or the sign of a button draws that button however it goes on,
+ * and where a line wraps at it the game steps back three bytes to take it to the next line: a longer token is cut
+ * there, and the tilde that closed it is left without its partner.
+ * A text left with a tilde that has no partner is not read any further here.
+ * See "What ~n~ does" and "A button moves to the next line" in docs/rendering/layout.md.
  *
  * @param textdrawId - The id of the TextDraw the text belongs to
  * @param text - The text to check, which the client keeps as it is
@@ -197,14 +217,19 @@ function removeKeyTokens(text: string): readonly [rest: string, unnamed: number]
 function validateTokens(textdrawId: string, text: string): Array<IIssue> {
   const [printed, unnamed] = hasKeyToken(text) ? removeKeyTokens(text) : [text, 0];
   const isPaired = printed.split("~").length % 2 === 1;
+  const codes = isPaired ? findCodes(printed) : [];
   const issues: Array<IIssue> = [];
 
   if (unnamed > 0) {
     issues.push(toIssue(textdrawId, EIssueCode.UNKNOWN_KEY_ACTION, "A key token is not followed by the name of an action the game knows, between tildes. The game takes the token and the byte after it out of the text, and a tilde left without its partner makes it read past the end of the text."));
   }
 
-  if (isPaired && findCodes(printed).some(code => /^n./is.test(code))) {
+  if (codes.some(code => LONG_NEW_LINE_CODE.test(code))) {
     issues.push(toIssue(textdrawId, EIssueCode.NEW_LINE_TOKEN_TOO_LONG, "A new line token is written longer than ~n~. The game takes it to be three bytes long where it ends the line, and cuts the line in the wrong place."));
+  }
+
+  if (codes.some(code => LONG_BUTTON_CODE.test(code))) {
+    issues.push(toIssue(textdrawId, EIssueCode.BUTTON_TOKEN_TOO_LONG, "A button token is written longer than three bytes. Where a line wraps at it, the game steps back three bytes to take the button to the next line and lands inside the token: the tilde that closed it is left without its partner, which makes the game read past the end of the text."));
   }
 
   return issues;
