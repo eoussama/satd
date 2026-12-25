@@ -7,6 +7,7 @@ import { isNil } from "@eoussama/core";
 
 import {
   CHUNK_HEADER_SIZE,
+  CUBE_MAP_FACES,
   MAX_TEXTURE_SIZE,
   PALETTE_8_SIZE,
   PIXEL_FORMAT_MASK,
@@ -135,6 +136,14 @@ function resolveFormat(rasterFormat: number, d3dFormat: number, isCompressed: bo
 
 /**
  * @description
+ * A texture as it is read, where the game stops reading its chunk, which is right behind the last level it reads,
+ * and how many bytes of its struct lie behind that place. The game looks for the next texture from there,
+ * and not from the end of the chunk.
+ */
+type TReadTexture = readonly [texture: ITexture, stop: number, unread: number];
+
+/**
+ * @description
  * Read a name from the header of a texture.
  * A name is the bytes up to the first zero byte, each taken as one character.
  * What follows that byte is not always zero, and is not part of the name.
@@ -181,9 +190,9 @@ function getLevelSide(side: number, level: number): number {
  * @param end - Where the struct of the texture ends
  * @param count - How many levels to read
  * @param texture - What an error calls the texture
- * @returns The data of each level, or an error if the bytes end before one of them does
+ * @returns The data of each level and where the last one ends, or an error if the bytes end before one of them does
  */
-function readLevels(bytes: Uint8Array, offset: number, end: number, count: number, texture: string): TResult<AssetError, Array<Uint8Array>> {
+function readLevels(bytes: Uint8Array, offset: number, end: number, count: number, texture: string): TResult<AssetError, readonly [levels: Array<Uint8Array>, stop: number]> {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const levels: Array<Uint8Array> = [];
   let position = offset;
@@ -205,7 +214,7 @@ function readLevels(bytes: Uint8Array, offset: number, end: number, count: numbe
     position = start + length;
   }
 
-  return [null, levels];
+  return [null, [levels, position]];
 }
 
 /**
@@ -215,13 +224,16 @@ function readLevels(bytes: Uint8Array, offset: number, end: number, count: numbe
  * the game makes no texture of, before it reads the palette or a level.
  * A texture whose header flags its levels as made by the graphics card holds the first level alone.
  * A texture can hold no level at all: the game takes it, and nothing is written into the texture it makes.
+ * A cube map holds the levels of six faces, one face after the other. The game reads them all,
+ * and the texture keeps those of the first.
+ * Whatever the struct holds behind the levels the game reads is left unread, as the game leaves it.
  *
  * @param bytes - The bytes of the file
  * @param chunk - The chunk of the texture
  * @param index - Which texture of the dictionary it is, from 0
- * @returns The texture, or an error that says what is wrong with it and where
+ * @returns The texture and where the reading of it stops, or an error that says what is wrong with it and where
  */
-function readTexture(bytes: Uint8Array, chunk: IChunk, index: number): TResult<AssetError, ITexture> {
+function readTexture(bytes: Uint8Array, chunk: IChunk, index: number): TResult<AssetError, TReadTexture> {
   const [error, struct] = findChunk(bytes, chunk.start, chunk.end, EChunkType.STRUCT);
 
   if (error !== null) {
@@ -268,15 +280,17 @@ function readTexture(bytes: Uint8Array, chunk: IChunk, index: number): TResult<A
   }
 
   const count = (flags & ETextureFlag.AUTO_MIPMAP) !== 0 ? 1 : view.getUint8(start + 85);
-  const [levelsError, levels] = readLevels(bytes, paletteEnd, end, count, texture);
+  const faces = (flags & ETextureFlag.CUBE_MAP) !== 0 ? CUBE_MAP_FACES : 1;
+  const [levelsError, read] = readLevels(bytes, paletteEnd, end, count * faces, texture);
 
   if (levelsError !== null) {
     return [levelsError, null];
   }
 
   const isCompressed = (flags & ETextureFlag.COMPRESSED) !== 0;
+  const [levels, stop] = read;
 
-  return [null, {
+  return [null, [{
     name,
     maskName: readName(view, start + 8 + TEXTURE_NAME_SIZE),
     filterMode: sampling & 0xFF,
@@ -291,8 +305,8 @@ function readTexture(bytes: Uint8Array, chunk: IChunk, index: number): TResult<A
     isCompressed,
     format: resolveFormat(rasterFormat, d3dFormat, isCompressed),
     palette: paletteEnd > paletteStart ? bytes.subarray(paletteStart, paletteEnd) : null,
-    levels: levels.map((data, level) => ({ width: getLevelSide(width, level), height: getLevelSide(height, level), data })),
-  }];
+    levels: levels.slice(0, count).map((data, level) => ({ width: getLevelSide(width, level), height: getLevelSide(height, level), data })),
+  }, stop, end - stop]];
 }
 
 /**
@@ -302,6 +316,11 @@ function readTexture(bytes: Uint8Array, chunk: IChunk, index: number): TResult<A
  * Like the game, it reads as many textures as the dictionary says it holds, and refuses the whole file
  * when one of them cannot be read: one that is cut short, one written for another platform, and one whose header
  * names a format the game makes no texture of. What follows the dictionary in the file is ignored.
+ * Like the game too, it looks for each texture from where the reading of the one before it stopped, which is
+ * behind the last level the game reads of that one. In a file of the game that is where the extension of the texture
+ * starts, and the search steps over it. Where a struct holds more than the game reads, such as the level of
+ * a texture whose header counts none, the game takes those bytes for chunks: it mostly comes to no texture
+ * it can read, and gives the dictionary up. After the last texture it looks for nothing, so there such bytes cost nothing.
  * One kind of texture only the graphics card can tell of: one flagged as compressed in a Direct3D format that is
  * not DXT. The game reads it when the card has that format. It is kept here, with no layout, and cannot be decoded.
  * No pixel is decoded: each texture keeps its levels as the file stores them, as views on the bytes it is given.
@@ -338,24 +357,30 @@ export function parseTextureDictionary(bytes: Uint8Array): TResult<AssetError, I
   const count = view.getUint16(struct.start, true);
   const textures: Array<ITexture> = [];
   let offset = struct.end;
+  let astray: TNullable<AssetError> = null;
 
   for (let index = 0; index < count; index++) {
     const [chunkError, chunk] = findChunk(bytes, offset, dictionary.end, EChunkType.TEXTURE_NATIVE);
 
     if (chunkError !== null) {
-      return chunkError.code === EAssetErrorCode.MISSING_CHUNK
-        ? [new AssetError(EAssetErrorCode.MISSING_CHUNK, `The dictionary says it holds ${count} textures, and ${index} are there`, offset), null]
-        : [chunkError, null];
+      const missing = new AssetError(EAssetErrorCode.MISSING_CHUNK, `The dictionary says it holds ${count} textures, and ${index} are there`, offset);
+
+      return [astray ?? (chunkError.code === EAssetErrorCode.MISSING_CHUNK ? missing : chunkError), null];
     }
 
-    const [textureError, texture] = readTexture(bytes, chunk, index);
+    const [textureError, read] = readTexture(bytes, chunk, index);
 
     if (textureError !== null) {
-      return [textureError, null];
+      return [astray ?? textureError, null];
     }
 
+    const [texture, stop, unread] = read;
+
     textures.push(texture);
-    offset = chunk.end;
+    offset = stop;
+    astray = unread === 0
+      ? null
+      : new AssetError(EAssetErrorCode.MISSING_CHUNK, `Texture ${index} ("${texture.name}") holds ${unread} bytes behind the levels the game reads of it. The game takes them for chunks as it looks for the next texture, and comes to none it can read`, stop);
   }
 
   return [null, { textures }];

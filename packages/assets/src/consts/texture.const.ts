@@ -28,6 +28,12 @@ export const MAX_TEXTURE_SIZE = 16384;
 
 /**
  * @description
+ * How many faces a cube map has. Its file holds the levels of each, one face after the other.
+ */
+export const CUBE_MAP_FACES = 6;
+
+/**
+ * @description
  * The bits of a raster format that hold its pixel format.
  * The bits above them are flags.
  */

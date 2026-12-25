@@ -130,7 +130,7 @@ export interface ITexture {
 
   /**
    * @description
-   * Its levels, from full size down.
+   * Its levels, from full size down. Those of a cube map are the levels of its first face.
    * Each is half as wide and half as tall as the one before it, and no smaller than 1 by 1.
    * A file can hold none, and the game takes such a texture: nothing is then written into the texture it makes.
    */

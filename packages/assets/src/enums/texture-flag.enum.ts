@@ -12,7 +12,7 @@ export const ETextureFlag = {
   /**
    * @description
    * The texture is a cube map, which holds the levels of six faces.
-   * Only those of the first face are read.
+   * Those of every face are read, and those of the first are kept.
    * The game refuses a cube map that is not flagged as compressed, and the dictionary with it.
    */
   CUBE_MAP: 0x02,

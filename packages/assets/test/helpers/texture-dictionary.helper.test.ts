@@ -208,10 +208,42 @@ describe("parseTextureDictionary", () => {
     expect(parse(bytes).textures.map(item => item.name)).toEqual(["cloud"]);
   });
 
-  it("should ignore what follows the levels in the struct of a texture", () => {
+  it("should ignore what follows the levels in the struct of the last texture, after which the game looks for nothing", () => {
     const [texture] = parse(buildDictionary([buildTexture({ ...PLAIN, tail: [1, 2, 3, 4, 5, 6, 7] })])).textures;
 
     expect(texture?.levels).toHaveLength(1);
+    expect(parse(buildDictionary([buildTexture(DXT1), buildTexture({ ...PLAIN, tail: [1, 2, 3, 4, 5, 6, 7] })])).textures).toHaveLength(2);
+  });
+
+  it("should look for a texture from where the reading of the one before it stopped, as the game does, and so refuse a file whose struct holds more than the game reads", () => {
+    const error = refuse(buildDictionary([buildTexture({ ...PLAIN, tail: [1, 2, 3, 4, 5, 6, 7] }), buildTexture(DXT1)]));
+
+    expect(error.code).toBe(EAssetErrorCode.MISSING_CHUNK);
+    expect(error.offset).toBe(52 + 88 + 4 + 16);
+    expect(error.message).toBe("Texture 0 (\"cloud\") holds 7 bytes behind the levels the game reads of it. The game takes them for chunks as it looks for the next texture, and comes to none it can read, at byte 160");
+  });
+
+  it("should refuse a file for the level of a texture whose header counts none, unless that texture is the last", () => {
+    const uncounted = buildTexture({ ...PLAIN, levelCount: 0 });
+    const error = refuse(buildDictionary([buildTexture(DXT1), uncounted, buildTexture(DXT3)]));
+    const { textures } = parse(buildDictionary([buildTexture(DXT1), buildTexture(DXT3), uncounted]));
+
+    expect(error.code).toBe(EAssetErrorCode.MISSING_CHUNK);
+    expect(error.message).toMatch(/^Texture 1 \("cloud"\) holds 20 bytes behind the levels the game reads of it\. /);
+    expect(textures.map(texture => texture.levels.length)).toEqual([1, 1, 0]);
+  });
+
+  it("should tell of the bytes the game does not read when it takes them for a texture it cannot read", () => {
+    const error = refuse(buildDictionary([buildTexture({ ...PLAIN, tail: buildChunk(0x15) }), buildTexture(DXT1)]));
+
+    expect(error.code).toBe(EAssetErrorCode.MISSING_CHUNK);
+    expect(error.message).toMatch(/^Texture 0 \("cloud"\) holds 12 bytes behind the levels the game reads of it\. /);
+  });
+
+  it("should read on when the bytes the game does not read are chunks it steps over", () => {
+    const { textures } = parse(buildDictionary([buildTexture({ ...PLAIN, tail: join(buildChunk(0x00), buildChunk(0x7F, [1, 2, 3])) }), buildTexture(DXT1)]));
+
+    expect(textures.map(texture => texture.name)).toEqual(["cloud", "white"]);
   });
 
   it("should end a name at its first zero byte, whatever follows it", () => {
@@ -355,11 +387,24 @@ describe("parseTextureDictionary", () => {
     }
   });
 
-  it("should read a cube map that is flagged as compressed, as the game does", () => {
-    const [texture] = parse(buildDictionary([buildTexture({ ...DXT1, flags: ETextureFlag.COMPRESSED | ETextureFlag.CUBE_MAP })])).textures;
+  it("should read a cube map that is flagged as compressed, as the game does, and keep the levels of its first face", () => {
+    const faces = Array.from({ length: 6 }, (_, face) => [new Uint8Array(16).fill(face + 1), new Uint8Array(8).fill(face + 11)]);
+    const init = { ...DXT1, rasterFormat: EPixelFormat.RGB_565 | ERasterFlag.MIPMAP, width: 8, height: 4, flags: ETextureFlag.COMPRESSED | ETextureFlag.CUBE_MAP, levels: faces.flat(), levelCount: 2 };
+    const { textures } = parse(buildDictionary([buildTexture(init), buildTexture(DXT3)]));
 
-    expect(texture?.format).toBe(ETextureFormat.DXT1);
-    expect(texture?.levels).toHaveLength(1);
+    expect(textures.map(texture => texture.name)).toEqual(["white", "font1"]);
+    expect(textures[0]?.format).toBe(ETextureFormat.DXT1);
+    expect(textures[0]?.levels).toEqual([
+      { width: 8, height: 4, data: new Uint8Array(16).fill(1) },
+      { width: 4, height: 2, data: new Uint8Array(8).fill(11) },
+    ]);
+  });
+
+  it("should refuse a cube map whose file does not hold the levels of six faces", () => {
+    const error = refuse(buildDictionary([buildTexture({ ...DXT1, flags: ETextureFlag.COMPRESSED | ETextureFlag.CUBE_MAP })]));
+
+    expect(error.code).toBe(EAssetErrorCode.TRUNCATED);
+    expect(error.message).toBe("The length of level 1 of texture 0 (\"white\") takes 4 bytes, and 0 are left, at byte 152");
   });
 
   it("should refuse a texture that is not compressed and whose Direct3D format is not that of its pixel format, as the game does", () => {
@@ -503,8 +548,8 @@ describe("parseTextureDictionary", () => {
     const error = refuse(bytes);
 
     expect(error.code).toBe(EAssetErrorCode.MISSING_CHUNK);
-    expect(error.offset).toBe(bytes.length - 12);
-    expect(error.message).toBe(`The dictionary says it holds 3 textures, and 2 are there, at byte ${bytes.length - 12}`);
+    expect(error.offset).toBe(bytes.length - 24);
+    expect(error.message).toBe(`The dictionary says it holds 3 textures, and 2 are there, at byte ${bytes.length - 24}`);
   });
 
   it("should return an error for a chunk that says it is longer than the dictionary", () => {

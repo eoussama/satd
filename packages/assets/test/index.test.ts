@@ -69,6 +69,7 @@ describe("the assets", () => {
     expect(Object.keys(assets).sort()).toEqual([
       "AssetError",
       "CHUNK_HEADER_SIZE",
+      "CUBE_MAP_FACES",
       "EAddressMode",
       "EAssetErrorCode",
       "EChunkType",

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  CUBE_MAP_FACES,
   MAX_TEXTURE_SIZE,
   PALETTE_4_SIZE,
   PALETTE_8_SIZE,
@@ -24,6 +25,10 @@ describe("the texture constants", () => {
 
   it("should let a texture be as long on a side as a graphics card takes", () => {
     expect(MAX_TEXTURE_SIZE).toBe(16384);
+  });
+
+  it("should give a cube map six faces", () => {
+    expect(CUBE_MAP_FACES).toBe(6);
   });
 
   it("should find the pixel format in the second lowest byte of a raster format", () => {
