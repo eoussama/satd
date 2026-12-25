@@ -1,0 +1,164 @@
+import type { TNullable } from "@eoussama/core";
+
+import type { TGameReply, TGameRequest, TGameWorker } from "../types/game-channel.type.ts";
+import type { IGameProgress, IGameService } from "../types/game.type.ts";
+
+import { EFontSheet } from "@satd/fonts";
+import { describe, expect, it, vi } from "vitest";
+
+import { EGameCall } from "../enums/game-call.enum.ts";
+import { EGameReading } from "../enums/game-reading.enum.ts";
+import { createGameClient } from "./client.helper.ts";
+import { serveGame } from "./server.helper.ts";
+
+
+
+const REPORT = { root: "GTA San Andreas", readAt: 1000, parts: [], problems: [], data: null, isStock: false, sheets: null, libraries: [], files: 2, bytes: 10, unkept: null };
+const BUNDLE = { sheets: [], sprites: [], buttons: [], problems: [] };
+
+/**
+ * @description
+ * Make a service that does nothing and answers with the same things every time, for a test to watch what it is asked
+ *
+ * @returns The service, each of whose functions is watched
+ */
+function createService(): { [K in keyof IGameService]: ReturnType<typeof vi.fn<IGameService[K]>> } {
+  return {
+    read: vi.fn<IGameService["read"]>(async (_files, _reading, onProgress) => {
+      onProgress({ done: 0, total: 2, path: "data/fonts.dat" });
+      onProgress({ done: 2, total: 2, path: null });
+
+      return { report: REPORT, changed: ["data/fonts.dat"] };
+    }),
+    restore: vi.fn<IGameService["restore"]>(async () => REPORT),
+    forget: vi.fn<IGameService["forget"]>(async () => {}),
+    textures: vi.fn<IGameService["textures"]>(async () => BUNDLE),
+    library: vi.fn<IGameService["library"]>(async () => ({ textures: [{ name: "white", width: 8, height: 8, hasAlpha: false }], problems: [] })),
+    thumbnail: vi.fn<IGameService["thumbnail"]>(async () => ({ width: 1, height: 1, pixels: new Uint8ClampedArray(4) })),
+  };
+}
+
+/**
+ * @description
+ * Make a worker that stands in the same thread as the page: what the page sends it is served by a service a moment later,
+ * and what the service sends back reaches the page a moment after that
+ *
+ * @param service - The service that serves it
+ * @returns The worker as the page knows it, what it was sent, and a way to have it break down
+ */
+function createWorker(service: IGameService): { worker: TGameWorker; sent: Array<TGameRequest>; fail: (message: string) => void } {
+  const target = new EventTarget();
+  const sent: Array<TGameRequest> = [];
+  const serve = serveGame(service, (reply: TGameReply) => queueMicrotask(() => target.dispatchEvent(new MessageEvent("message", { data: reply }))));
+  const worker = {
+    postMessage: (request: TGameRequest) => {
+      sent.push(request);
+      queueMicrotask(() => void serve(request));
+    },
+    addEventListener: target.addEventListener.bind(target),
+  } as unknown as TGameWorker;
+
+  return { worker, sent, fail: message => target.dispatchEvent(Object.assign(new Event("error"), { message })) };
+}
+
+describe("the channel to the worker that reads the game", () => {
+  it("should hand each thing the page asks to the service, with what it was asked with, and settle with what the service gives", async () => {
+    const service = createService();
+    const client = createGameClient(createWorker(service).worker);
+    const needs = { sheets: [EFontSheet.FONT1], sprites: [], buttons: [] };
+
+    expect(await client.restore()).toEqual(REPORT);
+    expect(await client.textures(needs)).toEqual(BUNDLE);
+    expect(await client.library("hud")).toEqual({ textures: [{ name: "white", width: 8, height: 8, hasAlpha: false }], problems: [] });
+    expect(await client.thumbnail("hud", "white", 48)).toMatchObject({ width: 1, height: 1 });
+    expect(await client.forget()).toBeUndefined();
+
+    expect(service.textures).toHaveBeenCalledWith(needs);
+    expect(service.library).toHaveBeenCalledWith("hud");
+    expect(service.thumbnail).toHaveBeenCalledWith("hud", "white", 48);
+    expect(service.forget).toHaveBeenCalledOnce();
+  });
+
+  it("should hand a listing over to be read, and tell how far the reading is as it goes", async () => {
+    const service = createService();
+    const client = createGameClient(createWorker(service).worker);
+    const files = [{ path: "fonts.dat", file: new Blob(["x"]) }];
+    const progress: Array<IGameProgress> = [];
+    const read = await client.read(files, EGameReading.REFRESH, step => progress.push(step));
+
+    expect(read).toEqual({ report: REPORT, changed: ["data/fonts.dat"] });
+    expect(progress).toEqual([{ done: 0, total: 2, path: "data/fonts.dat" }, { done: 2, total: 2, path: null }]);
+    expect(service.read.mock.calls[0]?.slice(0, 2)).toEqual([files, EGameReading.REFRESH]);
+  });
+
+  it("should send each request under a number of its own, and give each answer to the one who asked", async () => {
+    const service = createService();
+    const { worker, sent } = createWorker(service);
+    const client = createGameClient(worker);
+
+    service.library.mockImplementation(async library => ({ textures: [{ name: library, width: 1, height: 1, hasAlpha: false }], problems: [] }));
+
+    const [first, second] = await Promise.all([client.library("hud"), client.library("ld_spac")]);
+
+    expect(sent.map(request => request.id)).toEqual([1, 2]);
+    expect(sent.every(request => request.call === EGameCall.LIBRARY)).toBe(true);
+    expect(first.textures[0]?.name).toBe("hud");
+    expect(second.textures[0]?.name).toBe("ld_spac");
+  });
+
+  it("should fail the request the service fails, with what it said, and go on answering the others", async () => {
+    const service = createService();
+    const client = createGameClient(createWorker(service).worker);
+
+    service.restore.mockRejectedValueOnce(new Error("The storage of this browser failed."));
+
+    await expect(client.restore()).rejects.toThrow("The storage of this browser failed.");
+    expect(await client.restore()).toEqual(REPORT);
+  });
+
+  it("should fail every request that waits when the worker breaks down, and none after", async () => {
+    const service = createService();
+    const { worker, fail } = createWorker(service);
+    const client = createGameClient(worker);
+    let release: TNullable<() => void> = null;
+
+    service.restore.mockImplementationOnce(async () => new Promise((resolve) => {
+      release = () => resolve(REPORT);
+    }));
+
+    const waiting = client.restore();
+
+    await Promise.resolve();
+    fail("Script error.");
+
+    await expect(waiting).rejects.toThrow("Script error.");
+
+    (release as TNullable<() => void>)?.();
+
+    expect(await client.restore()).toEqual(REPORT);
+  });
+
+  it("should say that the worker stopped when it breaks down without a word", async () => {
+    const service = createService();
+    const { worker, fail } = createWorker(service);
+    const client = createGameClient(worker);
+
+    service.forget.mockImplementationOnce(async () => new Promise(() => {}));
+
+    const waiting = client.forget();
+
+    await Promise.resolve();
+    fail("");
+
+    await expect(waiting).rejects.toThrow("The worker that reads the game's files stopped.");
+  });
+
+  it("should leave alone an answer nobody waits for", async () => {
+    const target = new EventTarget();
+    const client = createGameClient({ postMessage: () => {}, addEventListener: target.addEventListener.bind(target) } as unknown as TGameWorker);
+
+    target.dispatchEvent(new MessageEvent("message", { data: { id: 99, result: null } }));
+
+    expect(client).toBeDefined();
+  });
+});
