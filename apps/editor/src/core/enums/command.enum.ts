@@ -35,6 +35,11 @@ export const ECommand = {
    * Duplicate the selected TextDraws
    */
   DUPLICATE: "edit.duplicate",
+  /**
+   * @description
+   * Add a text TextDraw to the document
+   */
+  NEW_TEXTDRAW: "document.new-textdraw",
 } as const;
 
 export type TCommand = (typeof ECommand)[keyof typeof ECommand];
