@@ -1,5 +1,8 @@
 import type { useCursorStore } from "../../state/cursor.state.ts";
 import type { useDocumentStore } from "../../state/document.state.ts";
+import type { useHoverStore } from "../../state/hover.state.ts";
+import type { useIssuesStore } from "../../state/issues.state.ts";
+import type { useLayersStore } from "../../state/layers.state.ts";
 import type { useSettingsStore } from "../../state/settings.state.ts";
 import type { useViewStore } from "../../state/view.state.ts";
 
@@ -29,6 +32,24 @@ export interface IE2eHook {
    * The store of where the pointer is over the stage
    */
   readonly cursor: typeof useCursorStore;
+
+  /**
+   * @description
+   * The store of the TextDraw the pointer is over
+   */
+  readonly hover: typeof useHoverStore;
+
+  /**
+   * @description
+   * The store of what is wrong with the document
+   */
+  readonly issues: typeof useIssuesStore;
+
+  /**
+   * @description
+   * The store of the layers panel
+   */
+  readonly layers: typeof useLayersStore;
 
   /**
    * @description

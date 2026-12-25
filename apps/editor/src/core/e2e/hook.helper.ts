@@ -1,5 +1,8 @@
 import { useCursorStore } from "../../state/cursor.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useHoverStore } from "../../state/hover.state.ts";
+import { useIssuesStore } from "../../state/issues.state.ts";
+import { useLayersStore } from "../../state/layers.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 
@@ -18,6 +21,9 @@ export function exposeStores(): void {
     document: useDocumentStore,
     view: useViewStore,
     cursor: useCursorStore,
+    hover: useHoverStore,
+    issues: useIssuesStore,
+    layers: useLayersStore,
     settings: useSettingsStore,
   };
 }

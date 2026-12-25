@@ -2,6 +2,9 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { useCursorStore } from "../../state/cursor.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useHoverStore } from "../../state/hover.state.ts";
+import { useIssuesStore } from "../../state/issues.state.ts";
+import { useLayersStore } from "../../state/layers.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { exposeStores } from "./hook.helper.ts";
@@ -24,5 +27,8 @@ describe("the hook of the end-to-end tests", () => {
     expect(window.__SATD__?.view).toBe(useViewStore);
     expect(window.__SATD__?.cursor).toBe(useCursorStore);
     expect(window.__SATD__?.settings).toBe(useSettingsStore);
+    expect(window.__SATD__?.hover).toBe(useHoverStore);
+    expect(window.__SATD__?.issues).toBe(useIssuesStore);
+    expect(window.__SATD__?.layers).toBe(useLayersStore);
   });
 });
