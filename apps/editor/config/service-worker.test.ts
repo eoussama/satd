@@ -700,4 +700,12 @@ describe("the files of a build", () => {
     expect(plugin.apply).toBe("build");
     expect(await readFile(join(root, "out", WORKER_FILE), "utf8")).toContain(JSON.stringify(["./"]));
   });
+
+  it("should be left alone by the plugin when the build failed, so that what is told is what failed", async () => {
+    const plugin = serviceWorker();
+
+    (plugin.configResolved as (config: unknown) => void)({ root, build: { outDir: "out" } });
+
+    await expect((plugin.closeBundle as (error: Error) => Promise<void>)(new Error("Build failed"))).resolves.toBeUndefined();
+  });
 });

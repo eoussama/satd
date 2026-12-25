@@ -175,6 +175,7 @@ export async function writeServiceWorker(root: string): Promise<string> {
  * @description
  * A Vite plugin that writes the service worker of the editor into a build, once everything else of the build is written.
  * The development server has none: it serves files that change with every edit.
+ * A build that failed is left as it is: it may have no files to list, and what is told then has to be what failed.
  *
  * @returns The plugin
  */
@@ -187,8 +188,10 @@ export function serviceWorker(): Plugin {
     configResolved(config) {
       root = resolve(config.root, config.build.outDir);
     },
-    async closeBundle() {
-      await writeServiceWorker(root);
+    async closeBundle(error?: Error) {
+      if (error === undefined) {
+        await writeServiceWorker(root);
+      }
     },
   };
 }
