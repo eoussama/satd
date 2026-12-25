@@ -1,11 +1,14 @@
 import type { TNullable } from "@eoussama/core";
 
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { runInNewContext } from "node:vm";
 
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { HELD_MESSAGE, TAKE_OVER_MESSAGE } from "../src/core/consts/worker.const.ts";
-import { createServiceWorker } from "./service-worker.ts";
+import { HELD_MESSAGE, TAKE_OVER_MESSAGE, WORKER_FILE } from "../src/core/consts/worker.const.ts";
+import { createServiceWorker, hashFiles, listFiles, writeServiceWorker } from "./service-worker.ts";
 
 
 
@@ -560,5 +563,74 @@ describe("the service worker of a build", () => {
       expect((await nested.request(`${ORIGIN}/`)).answered).toBe(false);
       expect((await nested.request(`${ORIGIN}/favicon.svg`)).answered).toBe(false);
     });
+  });
+});
+
+describe("the files of a build", () => {
+  let root: string;
+
+  beforeEach(async () => {
+    root = await mkdtemp(join(tmpdir(), "satd-build-"));
+    await mkdir(join(root, "assets"));
+    await writeFile(join(root, "index.html"), "<!doctype html>");
+    await writeFile(join(root, "favicon.svg"), "<svg />");
+    await writeFile(join(root, "assets", "index-abc.js"), "export {};");
+  });
+
+  afterEach(async () => {
+    await rm(root, { recursive: true });
+  });
+
+  it("should be listed from the root of the build with forward slashes, in the same order every time", async () => {
+    expect(await listFiles(root)).toEqual(["assets/index-abc.js", "favicon.svg", "index.html"]);
+  });
+
+  it("should not list the worker itself", async () => {
+    await writeFile(join(root, WORKER_FILE), "// the worker");
+
+    expect(await listFiles(root)).toEqual(["assets/index-abc.js", "favicon.svg", "index.html"]);
+  });
+
+  it("should make the same version twice", async () => {
+    const files = await listFiles(root);
+
+    expect(await hashFiles(root, files)).toMatch(/^[0-9a-f]{12}$/);
+    expect(await hashFiles(root, files)).toBe(await hashFiles(root, files));
+  });
+
+  it("should make another version when a file holds something else", async () => {
+    const files = await listFiles(root);
+    const before = await hashFiles(root, files);
+
+    await writeFile(join(root, "favicon.svg"), "<svg></svg>");
+
+    expect(await hashFiles(root, files)).not.toBe(before);
+  });
+
+  it("should make another version when a file is called something else", async () => {
+    const before = await hashFiles(root, await listFiles(root));
+
+    await rm(join(root, "assets", "index-abc.js"));
+    await writeFile(join(root, "assets", "index-xyz.js"), "export {};");
+
+    expect(await hashFiles(root, await listFiles(root))).not.toBe(before);
+  });
+
+  it("should have their worker written at the root, for the version they make", async () => {
+    const version = await writeServiceWorker(root);
+    const source = await readFile(join(root, WORKER_FILE), "utf8");
+
+    expect(version).toBe(await hashFiles(root, await listFiles(root)));
+    expect(source).toBe(createServiceWorker(["assets/index-abc.js", "favicon.svg", "index.html"], version));
+  });
+
+  it("should have the same worker written over the one that is there, and another once a file changed", async () => {
+    const first = await writeServiceWorker(root);
+    const second = await writeServiceWorker(root);
+
+    await writeFile(join(root, "index.html"), "<!doctype html><title>SATD</title>");
+
+    expect(second).toBe(first);
+    expect(await writeServiceWorker(root)).not.toBe(first);
   });
 });

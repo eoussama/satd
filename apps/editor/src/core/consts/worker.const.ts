@@ -1,5 +1,11 @@
 /**
  * @description
+ * What the file of the service worker is called. The build writes it at its root, and the editor registers it from there.
+ */
+export const WORKER_FILE = "sw.js";
+
+/**
+ * @description
  * What the name of each cache of the worker starts with, before the version of the build the cache keeps.
  * It tells the caches of the editor from any other cache of the same address.
  */

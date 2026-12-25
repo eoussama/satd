@@ -1,4 +1,8 @@
-import { CACHE_PREFIX, HELD_MESSAGE, TAKE_OVER_MESSAGE } from "../src/core/consts/worker.const.ts";
+import { createHash } from "node:crypto";
+import { readdir, readFile, writeFile } from "node:fs/promises";
+import { join, relative, sep } from "node:path";
+
+import { CACHE_PREFIX, HELD_MESSAGE, TAKE_OVER_MESSAGE, WORKER_FILE } from "../src/core/consts/worker.const.ts";
 
 
 
@@ -7,6 +11,12 @@ import { CACHE_PREFIX, HELD_MESSAGE, TAKE_OVER_MESSAGE } from "../src/core/const
  * The page of a build. The worker keeps it under the address of the folder it is in, which is where the editor opens.
  */
 const PAGE_FILE = "index.html";
+
+/**
+ * @description
+ * How many characters of the hash of a build make its version: enough that no two builds share one
+ */
+const VERSION_LENGTH = 12;
 
 /**
  * @description
@@ -90,4 +100,56 @@ self.addEventListener("fetch", (event) => {
     .then(response => response ?? fetch(event.request)));
 });
 `;
+}
+
+/**
+ * @description
+ * List the files of a build the worker keeps: every file under its root, but the worker itself
+ *
+ * @param root - The folder of the build
+ * @returns The files, each relative to the root with forward slashes, in an order that is the same every time
+ */
+export async function listFiles(root: string): Promise<Array<string>> {
+  const entries = await readdir(root, { recursive: true, withFileTypes: true });
+
+  return entries
+    .filter(entry => entry.isFile())
+    .map(entry => relative(root, join(entry.parentPath, entry.name)).split(sep).join("/"))
+    .filter(file => file !== WORKER_FILE)
+    .sort();
+}
+
+/**
+ * @description
+ * Make the version of a build from its files: what each is called and what it holds.
+ * Two builds of the same files have the same version, and a build with one byte changed has another.
+ *
+ * @param root - The folder of the build
+ * @param files - The files of the build, each relative to the root
+ * @returns The version
+ */
+export async function hashFiles(root: string, files: ReadonlyArray<string>): Promise<string> {
+  const hash = createHash("sha256");
+
+  for (const file of files) {
+    hash.update(file).update(await readFile(join(root, file)));
+  }
+
+  return hash.digest("hex").slice(0, VERSION_LENGTH);
+}
+
+/**
+ * @description
+ * Write the service worker of a build at its root, in place of the one that is there, from the files the build holds now
+ *
+ * @param root - The folder of the build
+ * @returns A promise that settles with the version of the build once the worker is written
+ */
+export async function writeServiceWorker(root: string): Promise<string> {
+  const files = await listFiles(root);
+  const version = await hashFiles(root, files);
+
+  await writeFile(join(root, WORKER_FILE), createServiceWorker(files, version));
+
+  return version;
 }
