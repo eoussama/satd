@@ -86,13 +86,10 @@ export function createSurface(width: number, height: number, color: TColor = 0x0
 
   const pixels = new Uint8Array(width * height * BYTES_PER_PIXEL);
   const { red, green, blue, alpha } = toChannels(color);
+  const pixel = Uint8Array.of(blendChannel(red, 0, alpha), blendChannel(green, 0, alpha), blendChannel(blue, 0, alpha), alpha);
 
-  for (let offset = 0; offset < pixels.length; offset += BYTES_PER_PIXEL) {
-    pixels[offset] = blendChannel(red, 0, alpha);
-    pixels[offset + 1] = blendChannel(green, 0, alpha);
-    pixels[offset + 2] = blendChannel(blue, 0, alpha);
-    pixels[offset + 3] = alpha;
-  }
+  // Every pixel is the same four bytes, so they are written as one number, in the order this computer keeps its bytes.
+  new Uint32Array(pixels.buffer).fill(new Uint32Array(pixel.buffer)[0] ?? 0);
 
   return [null, { width, height, pixels }];
 }

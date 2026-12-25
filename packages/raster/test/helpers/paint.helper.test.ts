@@ -287,10 +287,13 @@ function coverOf(init: Partial<TTextDrawInit>, width: number, height: number): R
 
   invariant(isDefined(painting), `the list is painted: ${error?.message}`);
 
-  const covered = Array.from({ length: width * height }, (_, index) => index).filter(index => painting.surface.pixels.at(index * 4 + 3) !== 0);
-  const row = covered.filter(index => Math.floor(index / width) === Math.floor((covered.at(0) ?? 0) / width));
+  // The alphas of the screen, one for each pixel. It has two million of them at 1920 by 1080.
+  const alphas = painting.surface.pixels.filter((_, index) => index % 4 === 3);
+  const first = alphas.findIndex(alpha => alpha !== 0);
+  const last = alphas.findLastIndex(alpha => alpha !== 0);
+  const top = Math.floor(first / width);
 
-  return [(row.at(0) ?? 0) % width, (row.at(-1) ?? 0) % width, Math.floor((covered.at(0) ?? 0) / width), Math.floor((covered.at(-1) ?? 0) / width)];
+  return [first % width, alphas.subarray(top * width, (top + 1) * width).findLastIndex(alpha => alpha !== 0), top, Math.floor(last / width)];
 }
 
 describe("paintDisplayList", () => {
