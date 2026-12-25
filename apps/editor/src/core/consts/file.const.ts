@@ -25,3 +25,9 @@ export const FILE_NAME_FALLBACK = "Untitled";
  * The files code is exported as
  */
 export const PAWN_FILE: IFileKind = { description: "Pawn script", extension: ".pwn", mime: "text/plain" };
+
+/**
+ * @description
+ * The files pictures of the game's screen are exported as
+ */
+export const PNG_FILE: IFileKind = { description: "PNG picture", extension: ".png", mime: "image/png" };
