@@ -102,16 +102,16 @@ function findRoot(paths: ReadonlyArray<ReadonlyArray<string>>): TNullable<Readon
 
 /**
  * @description
- * Find the place of a file that was handed over with no folder, by its name alone: where the game keeps a file
+ * Find the place of a file by its name alone, whatever folder it lies in: where the game keeps a file
  * of that name, or the folder of sprite libraries for any other texture dictionary
  *
  * @param names - The names of the path of the file, as the listing writes them
- * @returns The place of the file, or null if it has none: it lies in a folder, or has a name the editor does not know
+ * @returns The place of the file, or null if it has none: its path names nothing, or its name is none the editor knows
  */
 function findLoosePlace(names: ReadonlyArray<string>): TNullable<string> {
-  const [name, ...others] = names.map(part => part.toLowerCase());
+  const name = names.at(-1)?.toLowerCase();
 
-  if (isNil(name) || others.length > 0) {
+  if (isNil(name)) {
     return null;
   }
 
@@ -171,9 +171,11 @@ function surveyPart(part: TGamePart, files: ReadonlyMap<string, IGameFile>): IGa
  * The user may have picked the game's folder, a folder above it, or a models or a data folder on its own:
  * the game's folder is the one most files lie under where the game keeps a file the editor knows,
  * whatever the case of the letters. Files outside it are left alone.
- * When no folder of the listing is the game's, the files that were handed over with no folder are taken by their
- * names: each is put where the game keeps a file of that name, and any other texture dictionary in its folder
- * of sprite libraries, under the name it has. That is also how a dictionary of the user's own is given a place.
+ * When no folder of the listing is the game's, its files are taken by their names alone, whatever folder each lies in:
+ * each is put where the game keeps a file of that name, and any other texture dictionary in its folder
+ * of sprite libraries, under the name it has. That is how the two font files are found when they are handed over
+ * on their own or in a folder of any name, the sprite libraries when their folder is picked without the one above it,
+ * and a dictionary of the user's own.
  * No file is read. A file is known by its name here, and by what it holds once it is read.
  * See "Which file is for what" and "With no files" in docs/assets.md.
  *

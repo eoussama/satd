@@ -186,11 +186,33 @@ describe("findGameFolder", () => {
     expect(find(["Game/models/effectsPC.txd"]).root).toBe("Game");
   });
 
-  it("should leave alone a file in a folder that is not the game's when no folder is", () => {
-    const folder = find(["stuff/fonts.dat", "txd/ld_spac.txd", "fonts.txd", ""]);
+  it("should take the sprite libraries from their folder when it was handed over without the one above it", () => {
+    const folder = find(["txd/LD_SPAC.txd", "txd/ld_beat.txd", "txd/readme.txt"]);
 
     expect(folder.root).toBeNull();
-    expect(Array.from(folder.files.keys())).toEqual(["models/fonts.txd"]);
+    expect(Array.from(folder.files.keys())).toEqual(["models/txd/ld_spac.txd", "models/txd/ld_beat.txd"]);
+    expect(partOf(folder, EGamePart.SPRITES)).toEqual({
+      part: EGamePart.SPRITES,
+      found: ["txd/LD_SPAC.txd", "txd/ld_beat.txd"],
+      missing: ["models/hud.txd", "models/particle.txd"],
+      message: "models/hud.txd and models/particle.txd were not found. A sprite whose library is missing is drawn as its rectangle with its name, at its own place and size.",
+    });
+  });
+
+  it("should take a file by its name whatever folder it lies in, when no folder of the listing is the game's", () => {
+    const folder = find(["My TextDraws\\Fonts\\FONTS.DAT", "My TextDraws/Fonts/fonts.txd", "My TextDraws/logos.txd", "generic/vehicle.txd", "My TextDraws/notes.txt", ""]);
+
+    expect(folder.root).toBeNull();
+    expect(Array.from(folder.files.keys())).toEqual(["data/fonts.dat", "models/fonts.txd", "models/txd/logos.txd", "models/generic/vehicle.txd"]);
+    expect(partOf(folder, EGamePart.FONT_DATA).found).toEqual(["My TextDraws\\Fonts\\FONTS.DAT"]);
+  });
+
+  it("should keep the first of two files of one name when no folder of the listing is the game's", () => {
+    const first = buildFile("one/fonts.txd", [1]);
+    const second = buildFile("two/FONTS.TXD", [2, 2]);
+
+    expect(findGameFolder([first, second]).files.get("models/fonts.txd")).toBe(first);
+    expect(findGameFolder([second, first]).files.get("models/fonts.txd")).toBe(second);
   });
 
   it("should not take a file by its name alone once a folder of the listing is the game's", () => {
