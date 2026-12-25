@@ -1032,6 +1032,19 @@ trunc(c * i / 16) + trunc((16 - i) * 255 / 16)
 
 and its alpha as it was. Version 0 is white, and each next one lets more of the texture through. The game gives a new vehicle a dirt level from 0 to 14 by chance, so two previews of one model differ in this too. It keeps a list of at most 16 such materials for a model, after it has merged the materials of the model that are alike.
 
+A helicopter is the exception. The game draws one without this step, so its materials keep the texture as `vehicle.txd` has it, whatever its dirt level.
+
+#### Rotors and propellers
+
+A helicopter has its two rotors, and a plane and a boat up to two propellers, in two versions each, on frames of their own: `static_rotor` and `moving_rotor`, `static_rotor2` and `moving_rotor2`, `static_prop` and `moving_prop`, `static_prop2` and `moving_prop2`. Each time it draws the vehicle, the game writes an alpha into every material of both versions, and has the geometry of each tinted by its materials:
+
+| Version                   | Alpha                                                                     |
+| ------------------------- | ------------------------------------------------------------------------- |
+| The one that stands still | 255 on a helicopter and on a plane, and on a boat while its engine stands |
+| The one that turns        | 0 on a helicopter and on a plane, and on a boat while its engine stands   |
+
+So a vehicle made for a preview shows the version that stands still, opaque whatever alpha its file gives its materials, and nothing of the one that turns: an alpha of 0 does not pass [the alpha test](#alpha). Of the 20 such atomics that stand still in the stock files measured, 5 have a material with an alpha below 255, from 230 to 247.
+
 #### The collision sphere of a vehicle
 
 The radius the camera goes by is not the one in the file. When the game makes the first vehicle of a model, it grows the model's collision box and sphere to hold the wheels at their lowest:
@@ -1227,6 +1240,8 @@ Skin 0 and custom skins follow the same steps once they have a clump, with one d
 | Its first 127 entries against `carcols.dat`                                 | source, file | `samp-dashr` `saco/game/patches.cpp` compared with `stock` `vehicles/carcols.dat`, read as `gta-m` `Core/FileLoader_overlay.cpp` (`LoadVehicleColours`) reads it                                      |
 | Which materials take which color, and lamps                                 | source       | `gta-m` `ModelInfo/VehicleModelInfo.cpp` (`SetEditableMaterialsCB`), `ModelInfo/VehicleModelInfo.h`, `Vehicles/Vehicle.cpp` (`SetupRender`)                                                           |
 | Dirt                                                                        | source       | `gta-m` `Pipes/CarFXRenderer.cpp` (`InitialiseDirtTexture`, `RemapDirt`), `Vehicles/Vehicle.cpp` (`CVehicle::CVehicle`, `Render`)                                                                     |
+| A helicopter is drawn without the dirt of its level                         | source       | `gta-m` `Vehicles/Heli.cpp` (`CHeli::Render`), which does not go through `CVehicle::Render`                                                                                                           |
+| The alpha of rotors and propellers                                          | source, file | `gta-m` `Vehicles/Heli.cpp` (`CHeli::Render`), `Planes.cpp` (`CPlane::PreRender`), `boat.cpp` (`CBoat::PreRender`), `Vehicle.cpp` (`SetComponentAtomicAlpha`); the stock vehicle files measured       |
 | The sphere of a vehicle is grown                                            | source       | `gta-m` `Vehicles/Automobile.cpp` (`SetupSuspensionLines`), `Bike.cpp`, `MonsterTruck.cpp`, `Trailer.cpp`, `QuadBike.cpp`; `ModelInfo/VehicleModelInfo.cpp` (`GetWheelPosn`)                          |
 | How far the sphere of a bike and of a monster truck grows                   | file         | `stock` `vehicles/handling.cfg`, `vehicles/vehicles.ide`, and the 14 stock model files of those kinds measured                                                                                        |
 | The worked example, and 63 of 64                                            | file         | `stock` `vehicles/handling.cfg`, `vehicles/vehicles.ide`, and the stock vehicle files measured                                                                                                        |
