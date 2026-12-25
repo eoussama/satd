@@ -73,6 +73,17 @@ async function waitForWorker(page: Page): Promise<void> {
 
 /**
  * @description
+ * Have the browser look for a new version of the editor
+ *
+ * @param page - The page the editor is on
+ * @returns A promise that settles once the server answered
+ */
+async function look(page: Page): Promise<void> {
+  await page.evaluate("navigator.serviceWorker.getRegistration().then(found => found.update()).then(() => undefined)");
+}
+
+/**
+ * @description
  * Read the note of the version the page is of, which a version published by a test holds in a comment
  *
  * @param page - The page the editor is on
@@ -298,8 +309,11 @@ test.describe("the editor as an app", () => {
     await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
     await waitForWorker(page);
 
+    // The editor looks for a new version as it opens, and a browser takes a look asked for meanwhile for the same one:
+    // it would be told of the version that was served before. So the first look is waited for, and then the version is published.
+    await look(page);
     await site.publish("second");
-    await page.evaluate("navigator.serviceWorker.getRegistration().then(found => found.update()).then(() => undefined)");
+    await look(page);
     await expect(toast(page, "A new version of SATD is ready")).toBeVisible();
 
     // The files of the version that shows are still there, for what the window has yet to load.
