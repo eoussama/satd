@@ -16,7 +16,10 @@ import { addCustom, openCustoms, removeCustom, settleCustoms } from "./custom.he
 
 
 
+const retried = vi.hoisted(() => vi.fn<(models: ReadonlyArray<number>) => void>());
+
 vi.mock("../game/client.helper.ts", async () => ({ getGameClient: (await import("../../test/service.ts")).getTestService }));
+vi.mock("../preview/previews.helper.ts", async load => ({ ...await load<typeof import("../preview/previews.helper.ts")>(), retryPreviews: retried }));
 
 const SHAPE = new File(["x"], "chair.dff");
 const TEXTURES = new File(["y"], "chair.txd");
@@ -145,6 +148,17 @@ describe("the custom models of a project", () => {
       toasts.at(-1)?.actionProps?.onClick();
       expect(models()).toEqual([-2000]);
       expect(customs).toHaveBeenLastCalledWith([CHAIR]);
+    });
+
+    it("should be let go of by what shows them when several go before the worker answers", async () => {
+      const both = [CHAIR, createCustom(-2001)];
+
+      await openCustoms(both);
+      retried.mockClear();
+      both.forEach(removeCustom);
+      await vi.waitFor(() => expect(retried).toHaveBeenCalled());
+
+      expect(retried.mock.calls.flatMap(([gone]) => gone).toSorted()).toEqual([-2000, -2001]);
     });
 
     it("should not come back to another project", async () => {

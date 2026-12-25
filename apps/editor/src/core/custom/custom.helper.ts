@@ -25,6 +25,13 @@ let handed: ReadonlyArray<number> = [];
 
 /**
  * @description
+ * The numbers of the custom models that came or went and whose pictures and textures were not made anew yet.
+ * An answer of the worker that another change overtook leaves them to the next.
+ */
+const touched = new Set<number>();
+
+/**
+ * @description
  * Have everything made anew that shows some custom models: their previews, the sprites that name their dictionaries,
  * and what the pickers show of both
  *
@@ -55,23 +62,27 @@ function refresh(models: ReadonlyArray<number>): void {
  */
 export async function settleCustoms(): Promise<ReadonlyArray<ICustomStatus>> {
   const { customs } = useCustomStore.getState();
-  const before = handed;
 
-  if (customs.length === 0 && before.length === 0) {
+  if (customs.length === 0 && handed.length === 0) {
     return [];
   }
 
-  handed = customs.map(custom => custom.model);
+  const before = handed;
 
-  const touched = Array.from(new Set([...before, ...handed]));
+  handed = customs.map(custom => custom.model);
+  [...before, ...handed].forEach(model => touched.add(model));
+
   const [error, statuses] = await tryCatch(async () => getGameClient().customs(customs));
 
   if (error !== null || useCustomStore.getState().customs !== customs) {
     return [];
   }
 
+  const models = Array.from(touched);
+
+  touched.clear();
   useCustomStore.getState().settle(statuses);
-  refresh(touched);
+  refresh(models);
 
   return statuses;
 }
