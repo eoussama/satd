@@ -258,7 +258,6 @@ function skipBlockComment(reading: IReading): void {
   const { source, index: start } = reading;
   const close = source.indexOf("*/", start + 2);
   const end = close === -1 ? source.length : close + 2;
-
   const lines = source.slice(start, end).split(/\r\n|\r|\n/).length - 1;
 
   reading.comments.push({ start, end });
