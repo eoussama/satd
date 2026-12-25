@@ -1,0 +1,18 @@
+import { invariant, isDefined } from "@eoussama/core";
+
+import { createRenderer } from "../../src/index.ts";
+import { paintScene } from "./paint.ts";
+
+
+
+const canvas = document.querySelector("canvas");
+
+invariant(isDefined(canvas), "the page has a canvas");
+
+const [error, renderer] = createRenderer(canvas.getContext("webgl2", { antialias: false, preserveDrawingBuffer: true }));
+
+invariant(isDefined(renderer), `the renderer is created: ${error?.message}`);
+
+window.harness = {
+  paint: name => paintScene(renderer, name),
+};
