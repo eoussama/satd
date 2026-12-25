@@ -21,7 +21,7 @@ import { getCanvasCenter } from "../view/camera.helper.ts";
  * @param kind - The kind of TextDraw to add
  */
 export function addNewTextDraw(kind: TTextDrawKind): void {
-  const { change, select } = useDocumentStore.getState();
+  const { change } = useDocumentStore.getState();
   const { camera, stage, screen, options } = useViewStore.getState();
   const center = getCanvasCenter(camera, stage, screen, options);
   const { scope } = useSettingsStore.getState().settings.editor;
@@ -29,6 +29,5 @@ export function addNewTextDraw(kind: TTextDrawKind): void {
 
   const layout = readScreenLayout();
 
-  change(`Add ${KINDS[kind].title.toLowerCase()}`, document => addTextDraw(document, createNewTextDraw(document, layout, id, kind, center, scope)));
-  select([id]);
+  change(`Add ${KINDS[kind].title.toLowerCase()}`, document => addTextDraw(document, createNewTextDraw(document, layout, id, kind, center, scope)), null, [id]);
 }

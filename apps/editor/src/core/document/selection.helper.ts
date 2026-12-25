@@ -20,7 +20,7 @@ import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
  */
 export function repairSelection(selection: ReadonlyArray<string>, document: IDocument): ReadonlyArray<string> {
   const existing = new Set(document.textdraws.map(textdraw => textdraw.id));
-  const kept = selection.filter((id, index) => existing.has(id) && selection.indexOf(id) === index);
+  const kept = [...new Set(selection)].filter(id => existing.has(id));
 
   return kept.length === selection.length ? selection : kept;
 }

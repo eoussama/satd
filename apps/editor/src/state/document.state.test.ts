@@ -230,7 +230,8 @@ describe("the document store", () => {
       expect(useDocumentStore.getState().history).toBe(before);
     });
 
-    it("should leave out of the selection what canceling it takes back", () => {
+    it("should select again what was selected when it began once it is canceled", () => {
+      useDocumentStore.getState().select(["a"]);
       useDocumentStore.getState().beginGesture("Draw");
       useDocumentStore.getState().updateGesture(document => addTextDraw(document, createTextDraw({ id: "b", name: "B" })));
       useDocumentStore.getState().select(["a", "b"]);
@@ -266,39 +267,120 @@ describe("the document store", () => {
       expect(listener).not.toHaveBeenCalled();
     });
 
-    it("should leave out of the selection a TextDraw an undo takes away", () => {
+    it("should select again what was selected when the step was made, whatever was selected since", () => {
       add("a");
       add("b");
-      useDocumentStore.getState().select(["b", "a"]);
+      useDocumentStore.getState().select(["a"]);
+      useDocumentStore.getState().change("Move", moveBy("a", 5));
+      useDocumentStore.getState().select(["b"]);
       useDocumentStore.getState().undo();
 
       expect(useDocumentStore.getState().selection).toEqual(["a"]);
     });
 
-    it("should not select again what a redo brings back", () => {
+    it("should bring a deleted TextDraw back selected", () => {
       add("a");
-      useDocumentStore.getState().select(["a"]);
-      useDocumentStore.getState().undo();
-      useDocumentStore.getState().redo();
-
-      expect(present().textdraws).toHaveLength(1);
-      expect(useDocumentStore.getState().selection).toEqual([]);
-    });
-
-    it("should leave out of the selection a TextDraw a redo takes away", () => {
-      add("a");
-      useDocumentStore.getState().change("Delete", document => removeTextDraws(document, ["a"]));
-      useDocumentStore.getState().undo();
-      useDocumentStore.getState().select(["a"]);
-      useDocumentStore.getState().redo();
+      add("b");
+      useDocumentStore.getState().select(["b", "a"]);
+      useDocumentStore.getState().change("Delete", document => removeTextDraws(document, ["a", "b"]));
 
       expect(useDocumentStore.getState().selection).toEqual([]);
+
+      useDocumentStore.getState().undo();
+
+      expect(useDocumentStore.getState().selection).toEqual(["b", "a"]);
     });
 
-    it("should keep the very same selection when everything selected is still there", () => {
+    it("should leave everything as it was after an undo and a redo, what was selected included", () => {
       add("a");
       add("b");
       useDocumentStore.getState().select(["a"]);
+      useDocumentStore.getState().change("Move", moveBy("a", 5));
+      useDocumentStore.getState().select(["b"]);
+      useDocumentStore.getState().undo();
+      useDocumentStore.getState().redo();
+
+      expect(useDocumentStore.getState().selection).toEqual(["b"]);
+    });
+
+    it("should select again what a step selected when it is redone", () => {
+      add("a");
+      useDocumentStore.getState().select(["a"]);
+      useDocumentStore.getState().change("Duplicate", document => addTextDraw(document, createTextDraw({ id: "b", name: "B" })), null, ["b"]);
+
+      expect(useDocumentStore.getState().selection).toEqual(["b"]);
+
+      useDocumentStore.getState().undo();
+
+      expect(useDocumentStore.getState().selection).toEqual(["a"]);
+
+      useDocumentStore.getState().redo();
+
+      expect(useDocumentStore.getState().selection).toEqual(["b"]);
+    });
+
+    it("should tell a change and what it selects as one, so that nothing shows one without the other", () => {
+      const listener = vi.fn();
+      const unsubscribe = useDocumentStore.subscribe(listener);
+
+      useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "b", name: "B" })), null, ["b"]);
+      unsubscribe();
+
+      expect(listener).toHaveBeenCalledOnce();
+    });
+
+    it("should go back to what was selected when the first of the merged changes was made", () => {
+      add("a");
+      add("b");
+      useDocumentStore.getState().select(["a"]);
+      useDocumentStore.getState().change("Move", moveBy("a", 1), "nudge");
+      useDocumentStore.getState().select(["b"]);
+      useDocumentStore.getState().change("Move", moveBy("b", 1), "nudge");
+      useDocumentStore.getState().undo();
+
+      expect(useDocumentStore.getState().selection).toEqual(["a"]);
+
+      useDocumentStore.getState().redo();
+
+      expect(useDocumentStore.getState().selection).toEqual(["b"]);
+    });
+
+    it("should bring back what was selected around a gesture", () => {
+      add("a");
+      useDocumentStore.getState().select(["a"]);
+      useDocumentStore.getState().beginGesture("Duplicate");
+      useDocumentStore.getState().updateGesture(document => addTextDraw(document, createTextDraw({ id: "b", name: "B" })), ["b"]);
+      useDocumentStore.getState().commitGesture();
+
+      expect(useDocumentStore.getState().selection).toEqual(["b"]);
+
+      useDocumentStore.getState().undo();
+
+      expect(useDocumentStore.getState().selection).toEqual(["a"]);
+
+      useDocumentStore.getState().redo();
+
+      expect(useDocumentStore.getState().selection).toEqual(["b"]);
+    });
+
+    it("should go back to what was selected before a gesture, not to what was in the middle of it", () => {
+      add("a");
+      add("b");
+      useDocumentStore.getState().select(["a"]);
+      useDocumentStore.getState().beginGesture("Move");
+      useDocumentStore.getState().updateGesture(moveBy("a", 5));
+      useDocumentStore.getState().select(["b"]);
+      useDocumentStore.getState().updateGesture(moveBy("a", 6));
+      useDocumentStore.getState().commitGesture();
+      useDocumentStore.getState().undo();
+
+      expect(useDocumentStore.getState().selection).toEqual(["a"]);
+    });
+
+    it("should keep the very same selection when it is the one to go back to", () => {
+      add("a");
+      useDocumentStore.getState().select(["a"]);
+      add("b");
 
       const { selection } = useDocumentStore.getState();
 

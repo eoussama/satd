@@ -85,7 +85,7 @@ describe("the app", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Redo" }));
 
-    expect(screen.getByRole("status").textContent).toBe("1 TextDraw");
+    expect(screen.getByRole("status").textContent).toBe("1 TextDraw, 1 selected");
   });
 
   it("should run the commands of the shortcuts pressed anywhere in it", () => {

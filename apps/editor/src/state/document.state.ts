@@ -19,19 +19,47 @@ import { withMembers } from "../core/utils/set.ts";
  * It starts with an empty document under the default name, with nothing to undo and nothing selected.
  */
 export const useDocumentStore = create<IDocumentState>((set, get) => {
+  // What was selected in each document of the timeline when it was left: by a step, by an undo or by a redo.
+  // An entry goes when its document does, once no history has it anymore.
+  const left = new WeakMap<IDocument, ReadonlyArray<string>>();
+
   /**
    * @description
-   * Take a history as the current one, and leave out of the selection what its document does not have.
+   * Take a history as the current one, with what is to be selected in it, and leave out of that what its document does not have.
    * Every change of the document goes through here, so nothing that is gone is ever selected.
    *
    * @param history - The history after a change, which is the same history when nothing changed
+   * @param selection - The ids to select, those that are selected unless given
    */
-  const apply = (history: IHistory<IDocument>): void => {
+  const apply = (history: IHistory<IDocument>, selection: ReadonlyArray<string> = get().selection): void => {
     const state = get();
 
     if (history !== state.history) {
-      set({ history, selection: repairSelection(state.selection, history.present.state) });
+      const repaired = repairSelection(selection, history.present.state);
+
+      set({ history, selection: isSameSelection(repaired, state.selection) ? state.selection : repaired });
     }
+  };
+
+  /**
+   * @description
+   * Remember what is selected in the document as it is now, which is about to be left for another
+   */
+  const leave = (): void => {
+    const { history, selection } = get();
+
+    left.set(history.present.state, selection);
+  };
+
+  /**
+   * @description
+   * Go along the timeline to another of its documents, and select what was selected there when it was left
+   *
+   * @param history - The history at that document, which is the same history when there is nowhere to go
+   */
+  const travel = (history: IHistory<IDocument>): void => {
+    leave();
+    apply(history, left.get(history.present.state));
   };
 
   return {
@@ -79,11 +107,14 @@ export const useDocumentStore = create<IDocumentState>((set, get) => {
      * @param label - What the step is called
      * @param updater - Makes the changed document out of the document as it is now
      * @param mergeKey - What tells the changes that belong together, none unless given
+     * @param selected - The ids to select with the change, those that are selected unless given
      */
-    change(label: string, updater: TDocumentUpdater, mergeKey: TNullable<string> = null): void {
+    change(label: string, updater: TDocumentUpdater, mergeKey: TNullable<string> = null, selected?: ReadonlyArray<string>): void {
       const { history } = get();
+      const next = record(history, updater(history.present.state), { label, mergeKey });
 
-      apply(record(history, updater(history.present.state), { label, mergeKey }));
+      leave();
+      apply(next, selected);
     },
 
     /**
@@ -93,7 +124,12 @@ export const useDocumentStore = create<IDocumentState>((set, get) => {
      * @param label - What the step the gesture makes is called
      */
     beginGesture(label: string): void {
-      apply(beginGesture(get().history, label));
+      const { history } = get();
+
+      if (history.gesture === null) {
+        leave();
+        apply(beginGesture(history, label));
+      }
     },
 
     /**
@@ -101,12 +137,13 @@ export const useDocumentStore = create<IDocumentState>((set, get) => {
      * Move the open gesture on, without adding a step
      *
      * @param updater - Makes the document the gesture is at out of the document it began at
+     * @param selected - The ids to select with it, those that are selected unless given
      */
-    updateGesture(updater: TDocumentUpdater): void {
+    updateGesture(updater: TDocumentUpdater, selected?: ReadonlyArray<string>): void {
       const { history } = get();
 
       if (history.gesture !== null) {
-        apply(updateGesture(history, updater(history.gesture.origin.present.state)));
+        apply(updateGesture(history, updater(history.gesture.origin.present.state)), selected);
       }
     },
 
@@ -120,26 +157,28 @@ export const useDocumentStore = create<IDocumentState>((set, get) => {
 
     /**
      * @description
-     * End the open gesture and take back what it changed
+     * End the open gesture and take back what it changed, and select again what was selected when it began
      */
     cancelGesture(): void {
-      apply(cancelGesture(get().history));
+      const history = cancelGesture(get().history);
+
+      apply(history, left.get(history.present.state));
     },
 
     /**
      * @description
-     * Undo the last step
+     * Undo the last step, and select again what was selected when it was made
      */
     undo(): void {
-      apply(undo(get().history));
+      travel(undo(get().history));
     },
 
     /**
      * @description
-     * Redo the step that was undone last
+     * Redo the step that was undone last, and select again what was selected when it was undone
      */
     redo(): void {
-      apply(redo(get().history));
+      travel(redo(get().history));
     },
 
     /**

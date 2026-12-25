@@ -21,10 +21,9 @@ export const duplicateCommand: ICommand = {
   repeats: false,
   isAvailable: () => useDocumentStore.getState().selection.length > 0,
   run: () => {
-    const { history, selection, change, select } = useDocumentStore.getState();
+    const { history, selection, change } = useDocumentStore.getState();
     const { document, copies } = duplicateTextDraws(history.present.state, selection, createId);
 
-    change("Duplicate", () => document);
-    select(copies);
+    change("Duplicate", () => document, null, copies);
   },
 };

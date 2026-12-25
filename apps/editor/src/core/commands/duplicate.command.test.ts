@@ -63,7 +63,7 @@ describe("the duplicate command", () => {
     expect(useDocumentStore.getState().selection).toEqual(copies);
   });
 
-  it("should be one step, which one undo takes back along with the selection of the copies", () => {
+  it("should be one step, which one undo takes back, with the original selected again", () => {
     add("a");
     useDocumentStore.getState().select(["a"]);
 
@@ -74,7 +74,7 @@ describe("the duplicate command", () => {
     useDocumentStore.getState().undo();
 
     expect(textdraws().map(textdraw => textdraw.id)).toEqual(["a"]);
-    expect(useDocumentStore.getState().selection).toEqual([]);
+    expect(useDocumentStore.getState().selection).toEqual(["a"]);
   });
 
   it("should not duplicate again while its shortcut is held", () => {

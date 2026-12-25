@@ -69,8 +69,9 @@ export interface IDocumentState {
    * @param updater - Makes the changed document out of the document as it is now
    * @param mergeKey - What tells the changes that belong together, such as the letters typed in one field:
    * a change under the key of the change right before it becomes part of its step
+   * @param selection - The ids to select with the change, such as those of what it adds. What is selected stays so unless given.
    */
-  change: (label: string, updater: TDocumentUpdater, mergeKey?: TNullable<string>) => void;
+  change: (label: string, updater: TDocumentUpdater, mergeKey?: TNullable<string>, selection?: ReadonlyArray<string>) => void;
 
   /**
    * @description
@@ -89,8 +90,9 @@ export interface IDocumentState {
    * Without an open gesture nothing happens, and the updater is not called.
    *
    * @param updater - Makes the document the gesture is at out of the document it began at
+   * @param selection - The ids to select with it, such as those of the copies a drag makes. What is selected stays so unless given.
    */
-  updateGesture: (updater: TDocumentUpdater) => void;
+  updateGesture: (updater: TDocumentUpdater, selection?: ReadonlyArray<string>) => void;
 
   /**
    * @description
@@ -100,19 +102,21 @@ export interface IDocumentState {
 
   /**
    * @description
-   * End the open gesture and take back what it changed, as if it had never begun
+   * End the open gesture and take back what it changed, as if it had never begun. What was selected when it began is selected again.
    */
   cancelGesture: () => void;
 
   /**
    * @description
-   * Undo the last step. What is selected and is no longer in the document is left out of the selection.
+   * Undo the last step, and select again what was selected when it was made.
+   * So whatever was selected since, what the step changed is what is selected as it is taken back.
    */
   undo: () => void;
 
   /**
    * @description
-   * Redo the step that was undone last. What is selected and is no longer in the document is left out of the selection.
+   * Redo the step that was undone last, and select again what was selected when it was undone.
+   * So an undo and a redo leave everything as it was.
    */
   redo: () => void;
 
