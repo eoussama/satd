@@ -40,6 +40,11 @@ export const ECommand = {
    * Add a text TextDraw to the document
    */
   NEW_TEXTDRAW: "document.new-textdraw",
+  /**
+   * @description
+   * Collapse or open the layers panel
+   */
+  TOGGLE_LAYERS: "view.toggle-layers",
 } as const;
 
 export type TCommand = (typeof ECommand)[keyof typeof ECommand];
