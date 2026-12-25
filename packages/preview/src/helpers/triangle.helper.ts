@@ -163,13 +163,17 @@ function fillTriangle(target: ITarget, triangle: readonly [IScreenVertex, IScree
   const area = Math.abs(turn);
   const { texture } = state;
   const levels = isDefined(texture) && usesTextureLevels(texture) ? texture.levels[0] : undefined;
-  const slopes = [4, 5].map(index => toGradient(corners, [first.values[index] ?? 0, second.values[index] ?? 0, third.values[index] ?? 0], area));
-  const [alongU = { across: 0, down: 0 }, alongV = { across: 0, down: 0 }] = slopes;
+  const alongU = toGradient(corners, [first.values[4] ?? 0, second.values[4] ?? 0, third.values[4] ?? 0], area);
+  const alongV = toGradient(corners, [first.values[5] ?? 0, second.values[5] ?? 0, third.values[5] ?? 0], area);
   const alongQ = toGradient(corners, [first.q, second.q, third.q], area);
   const left = Math.max(Math.ceil(Math.min(first.x, second.x, third.x)), 0);
   const right = Math.min(Math.floor(Math.max(first.x, second.x, third.x)), PREVIEW_SIZE - 1);
   const top = Math.max(Math.ceil(Math.min(first.y, second.y, third.y)), 0);
   const bottom = Math.min(Math.floor(Math.max(first.y, second.y, third.y)), PREVIEW_SIZE - 1);
+
+  const [r1 = 0, g1 = 0, b1 = 0, a1 = 0, u1 = 0, v1 = 0] = first.values;
+  const [r2 = 0, g2 = 0, b2 = 0, a2 = 0, u2 = 0, v2 = 0] = second.values;
+  const [r3 = 0, g3 = 0, b3 = 0, a3 = 0, u3 = 0, v3 = 0] = third.values;
 
   for (let row = top; row <= bottom; row++) {
     for (let column = left; column <= right; column++) {
@@ -181,13 +185,17 @@ function fillTriangle(target: ITarget, triangle: readonly [IScreenVertex, IScree
         continue;
       }
 
-      const q = (toFirst * first.q + toSecond * second.q + toThird * third.q) / area;
-      const read = (index: number): number => (toFirst * (first.values[index] ?? 0) + toSecond * (second.values[index] ?? 0) + toThird * (third.values[index] ?? 0)) / area / q;
-      let [red, green, blue, alpha] = [read(0), read(1), read(2), read(3)];
+      // What was divided by the distance is found evenly across the picture, and divided back by one over the distance.
+      const scale = 1 / (toFirst * first.q + toSecond * second.q + toThird * third.q);
+      const q = 1 / (scale * area);
+      let red = (toFirst * r1 + toSecond * r2 + toThird * r3) * scale;
+      let green = (toFirst * g1 + toSecond * g2 + toThird * g3) * scale;
+      let blue = (toFirst * b1 + toSecond * b2 + toThird * b3) * scale;
+      let alpha = (toFirst * a1 + toSecond * a2 + toThird * a3) * scale;
 
       if (isDefined(texture)) {
-        const u = read(4);
-        const v = read(5);
+        const u = (toFirst * u1 + toSecond * u2 + toThird * u3) * scale;
+        const v = (toFirst * v1 + toSecond * v2 + toThird * v3) * scale;
 
         // How many texels of the full size the pixel covers, along the longer of its two sides.
         const footprint = isNil(levels)
@@ -212,11 +220,21 @@ function fillTriangle(target: ITarget, triangle: readonly [IScreenVertex, IScree
       }
 
       const offset = index * BYTES_PER_PIXEL;
-      const colors = [red, green, blue, alpha];
+      const { pixels } = target;
 
-      colors.forEach((channel, place) => {
-        target.pixels[offset + place] = state.isBlended ? blendChannel(channel, target.pixels[offset + place] ?? 0, alpha) : roundChannel(channel);
-      });
+      if (state.isBlended) {
+        pixels[offset] = blendChannel(red, pixels[offset] ?? 0, alpha);
+        pixels[offset + 1] = blendChannel(green, pixels[offset + 1] ?? 0, alpha);
+        pixels[offset + 2] = blendChannel(blue, pixels[offset + 2] ?? 0, alpha);
+        pixels[offset + 3] = blendChannel(alpha, pixels[offset + 3] ?? 0, alpha);
+      }
+      else {
+        pixels[offset] = roundChannel(red);
+        pixels[offset + 1] = roundChannel(green);
+        pixels[offset + 2] = roundChannel(blue);
+        pixels[offset + 3] = roundChannel(alpha);
+      }
+
       target.depth[index] = depth;
     }
   }
