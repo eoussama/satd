@@ -155,10 +155,10 @@ interface IWorld {
 
   /**
    * @description
-   * What the worker did so far beside answering: whether there is a network, whether it asked to stop waiting,
-   * and whether it took the open windows for its own
+   * Whether there is a network and whether the browser can read its caches, which a test changes, and what the worker did
+   * so far beside answering: whether it asked to stop waiting, and whether it took the open windows for its own
    */
-  readonly state: { online: boolean; skipped: boolean; claimed: boolean };
+  readonly state: { online: boolean; readable: boolean; skipped: boolean; claimed: boolean };
 
   /**
    * @description
@@ -216,7 +216,7 @@ function runWorker(source: string, location: string = "https://satd.test/sw.js")
   const asked: Array<IRequest> = [];
   const windows: Array<IWindow> = [];
   const registration = { installing: null, waiting: null };
-  const state = { online: true, skipped: false, claimed: false };
+  const state = { online: true, readable: true, skipped: false, claimed: false };
 
   /**
    * @description
@@ -242,9 +242,13 @@ function runWorker(source: string, location: string = "https://satd.test/sw.js")
    * Open a cache by its name, which makes it when there is none
    *
    * @param name - The name of the cache
-   * @returns A promise that settles with what the worker uses of a cache
+   * @returns A promise that settles with what the worker uses of a cache, or rejects when the browser cannot read its caches
    */
   const open = async (name: string): Promise<object> => {
+    if (!state.readable) {
+      throw new Error("Unexpected internal error.");
+    }
+
     const entries = stores.get(name) ?? new Map<string, IResponse>();
 
     stores.set(name, entries);
@@ -565,6 +569,13 @@ describe("the service worker of a build", () => {
       expect((await world.request(`${ORIGIN}/favicon.svg`)).response?.body).toBe("favicon.svg of one");
       expect(world.asked).toEqual([{ url: `${ORIGIN}/favicon.svg`, method: "GET" }]);
       expect(world.caches.get("satd-one")?.has(`${ORIGIN}/favicon.svg?one`)).toBe(false);
+    });
+
+    it("should ask the network for a file of the build when the browser cannot read its caches", async () => {
+      world.state.readable = false;
+
+      expect((await world.request(`${ORIGIN}/`)).response?.body).toBe("page of one");
+      expect(world.asked).toEqual([{ url: `${ORIGIN}/`, method: "GET" }]);
     });
 
     it("should answer from the cache of its own version while another version has one", async () => {

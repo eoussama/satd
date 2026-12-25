@@ -33,6 +33,7 @@ const VERSION_LENGTH = 12;
  *   Only then do the caches of the other versions go, so that no window loses the files it has yet to load.
  * - It answers a GET for a file of the build with what it kept, whether there is a network or not, the page included.
  *   Every other request is left alone, and nothing is added to the cache after the worker is installed.
+ *   A file the browser lost, or cannot read back, is asked of the server as if there were no worker.
  *
  * @param files - The files of the build, each relative to its root, with forward slashes
  * @param version - What tells the build from every other, which its cache is named after
@@ -88,6 +89,7 @@ self.addEventListener("activate", (event) => {
 // A GET for a file of the build is answered with what was kept of it, whether there is a network or not.
 // The page is the same page whatever follows its address after a question mark.
 // Anything else is left alone: another method, another address, a file the build does not have.
+// What the browser lost, or cannot read back, is asked of the server.
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
 
@@ -102,6 +104,7 @@ self.addEventListener("fetch", (event) => {
 
   event.respondWith(caches.open(CACHE)
     .then(cache => cache.match(kept + VERSION, { ignoreVary: true }))
+    .catch(() => undefined)
     .then(response => response ?? fetch(event.request)));
 });
 `;
