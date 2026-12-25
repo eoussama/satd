@@ -16,6 +16,7 @@ describe("the codes of what can be wrong with a file of models", () => {
       INVALID_INDEX: "invalid-index",
       UNSUPPORTED_GEOMETRY: "unsupported-geometry",
       NOT_AN_ARCHIVE: "not-an-archive",
+      NOT_ANIMATIONS: "not-animations",
       READ_FAILED: "read-failed",
     });
   });

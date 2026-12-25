@@ -1,7 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 import type { IVector3 } from "@satd/model";
-
-import type { IQuaternion } from "./quaternion.type.ts";
+import type { IQuaternion } from "@satd/models";
 
 
 

@@ -1,58 +1,12 @@
 import type { TNullable } from "@eoussama/core";
-import type { IColorChannels, IVector3 } from "@satd/model";
-import type { IClump, ICollisionBounds, IVehicleHandling } from "@satd/models";
+import type { IColorChannels } from "@satd/model";
+import type { IAnimationTrack, IClump, ICollisionBounds, IVehicleHandling } from "@satd/models";
 
 import type { TPreviewProblem } from "../enums/index.ts";
-import type { IQuaternion } from "./quaternion.type.ts";
 import type { ILightColor } from "./scene.type.ts";
 import type { IModelTexture } from "./texture.type.ts";
 
 
-
-/**
- * @description
- * A key of a track of an animation: where a bone is at one moment
- */
-export interface IAnimationKey {
-
-  /**
-   * @description
-   * The moment of the key, in seconds from the start of the animation
-   */
-  readonly time: number;
-
-  /**
-   * @description
-   * The rotation of the bone at that moment, as the file stores it
-   */
-  readonly rotation: IQuaternion;
-
-  /**
-   * @description
-   * The position of the bone at that moment, or null for a key that holds a rotation alone
-   */
-  readonly position: TNullable<IVector3>;
-}
-
-/**
- * @description
- * A track of an animation: the keys of one bone, in the order of their moments
- */
-export interface IAnimationTrack {
-
-  /**
-   * @description
-   * The number of the bone the track moves, which is the one the list of the bones of a skin has.
-   * A track the file gives no number moves no bone here.
-   */
-  readonly boneId: number;
-
-  /**
-   * @description
-   * The keys of the track
-   */
-  readonly keys: ReadonlyArray<IAnimationKey>;
-}
 
 /**
  * @description

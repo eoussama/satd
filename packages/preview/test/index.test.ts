@@ -1,8 +1,6 @@
 import type { ITextures } from "@satd/raster";
 
 import type {
-  IAnimationKey,
-  IAnimationTrack,
   IBonePose,
   IClipPoint,
   IDrawState,
@@ -17,7 +15,6 @@ import type {
   IPreviewIssue,
   IPreviewSource,
   IPreviewSubject,
-  IQuaternion,
   IRenderedPreview,
   IScene,
   ISceneHighlight,
@@ -234,8 +231,6 @@ describe("the preview", () => {
   });
 
   it("should export its types", () => {
-    expectType<IAnimationKey>();
-    expectType<IAnimationTrack>();
     expectType<IBonePose>();
     expectType<IClipPoint>();
     expectType<IDrawState>();
@@ -250,7 +245,6 @@ describe("the preview", () => {
     expectType<IPreviewIssue>();
     expectType<IPreviewSource>();
     expectType<IPreviewSubject>();
-    expectType<IQuaternion>();
     expectType<IRenderedPreview>();
     expectType<IScene>();
     expectType<ISceneHighlight>();

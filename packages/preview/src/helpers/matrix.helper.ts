@@ -1,9 +1,8 @@
 import type { TNullable } from "@eoussama/core";
 import type { IVector3 } from "@satd/model";
-import type { IMatrix } from "@satd/models";
+import type { IMatrix, IQuaternion } from "@satd/models";
 
 import type { TAxis } from "../enums/index.ts";
-import type { IQuaternion } from "../types/index.ts";
 
 import { IDENTITY_MATRIX } from "../consts/index.ts";
 import { EAxis } from "../enums/index.ts";

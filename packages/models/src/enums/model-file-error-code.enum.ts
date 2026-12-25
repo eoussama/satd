@@ -33,7 +33,7 @@ export const EModelFileErrorCode = {
   /**
    * @description
    * A count is one the engine refuses whatever follows it, such as a clump with no frame
-   * or a geometry of 65,536 vertices
+   * or a geometry of 65,536 vertices, or one that is below 0
    */
   INVALID_COUNT: "invalid-count",
 
@@ -57,6 +57,12 @@ export const EModelFileErrorCode = {
    * The file does not start as an archive does
    */
   NOT_AN_ARCHIVE: "not-an-archive",
+
+  /**
+   * @description
+   * The file does not start as an animation file of San Andreas does
+   */
+  NOT_ANIMATIONS: "not-animations",
 
   /**
    * @description

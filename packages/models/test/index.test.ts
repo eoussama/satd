@@ -1,7 +1,10 @@
 import type {
   IAnimatedClumpDefinition,
+  IAnimationEntry,
   IAnimationGroup,
   IAnimationGroups,
+  IAnimationKey,
+  IAnimationTrack,
   IArchive,
   IArchiveEntry,
   IAtomic,
@@ -26,6 +29,7 @@ import type {
   IMatrix,
   IMesh,
   IObjectDefinition,
+  IQuaternion,
   IReflection,
   ISkin,
   ISkinDefinition,
@@ -36,6 +40,7 @@ import type {
   IVehicleHandling,
   IVehicleWheels,
   IWeaponDefinition,
+  TAnimationKeyKind,
   TArchiveEntryKind,
   TAtomicFlag,
   TAtomicPipeline,
@@ -99,6 +104,7 @@ describe("the models", () => {
       "ARCHIVE_NAME_SIZE",
       "ARCHIVE_SECTOR_SIZE",
       "ARCHIVE_TAG",
+      "EAnimationKeyKind",
       "EArchiveEntryKind",
       "EAtomicFlag",
       "EAtomicPipeline",
@@ -118,11 +124,13 @@ describe("the models", () => {
       "PLAYER_ANIMATION_GROUP",
       "checkChunkSize",
       "cleanLine",
+      "findAnimation",
       "findAnimationGroup",
       "findArchiveEntry",
       "findHandling",
       "findModelChunk",
       "findStruct",
+      "listAnimations",
       "locate",
       "measureArchiveDirectory",
       "parseAnimationGroups",
@@ -133,6 +141,7 @@ describe("the models", () => {
       "parseFileList",
       "parseHandlingFile",
       "parseVehicleColors",
+      "readAnimation",
       "readArchive",
       "readArchiveEntry",
       "readExtension",
@@ -152,8 +161,11 @@ describe("the models", () => {
 
   it("should export its types", () => {
     expectType<IAnimatedClumpDefinition>();
+    expectType<IAnimationEntry>();
     expectType<IAnimationGroup>();
     expectType<IAnimationGroups>();
+    expectType<IAnimationKey>();
+    expectType<IAnimationTrack>();
     expectType<IArchive>();
     expectType<IArchiveEntry>();
     expectType<IAtomic>();
@@ -178,6 +190,7 @@ describe("the models", () => {
     expectType<IMatrix>();
     expectType<IMesh>();
     expectType<IObjectDefinition>();
+    expectType<IQuaternion>();
     expectType<IReflection>();
     expectType<ISkin>();
     expectType<ISkinDefinition>();
@@ -188,6 +201,7 @@ describe("the models", () => {
     expectType<IVehicleHandling>();
     expectType<IVehicleWheels>();
     expectType<IWeaponDefinition>();
+    expectType<TAnimationKeyKind>();
     expectType<TArchiveEntryKind>();
     expectType<TAtomicFlag>();
     expectType<TAtomicPipeline>();

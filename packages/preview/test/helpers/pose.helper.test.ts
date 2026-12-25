@@ -1,4 +1,4 @@
-import type { IAnimationKey } from "../../src/types/source.type.ts";
+import type { IAnimationKey } from "@satd/models";
 
 import { EBoneFlag } from "@satd/models";
 import { describe, expect, it } from "vitest";

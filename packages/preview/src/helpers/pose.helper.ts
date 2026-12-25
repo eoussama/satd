@@ -1,8 +1,8 @@
 import type { TNullable } from "@eoussama/core";
 import type { IVector3 } from "@satd/model";
-import type { IBone, IClump, IGeometry, IMatrix, ISkin } from "@satd/models";
+import type { IAnimationTrack, IBone, IClump, IGeometry, IMatrix, IQuaternion, ISkin } from "@satd/models";
 
-import type { IAnimationTrack, IBonePose, IPosedSkin, IQuaternion } from "../types/index.ts";
+import type { IBonePose, IPosedSkin } from "../types/index.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
 import { EBoneFlag } from "@satd/models";

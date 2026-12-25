@@ -1,6 +1,4 @@
-import type { IBone, IClump, IGeometry, IMatrix, ISkin } from "@satd/models";
-
-import type { IAnimationKey, IAnimationTrack } from "../../src/types/source.type.ts";
+import type { IAnimationKey, IAnimationTrack, IBone, IClump, IGeometry, IMatrix, ISkin } from "@satd/models";
 
 import { EBoneFlag } from "@satd/models";
 
