@@ -1,3 +1,7 @@
+import type { TNullable } from "@eoussama/core";
+import type { IDocument } from "@satd/model";
+
+import { createDocument, EIssueCode, validateDocument } from "@satd/model";
 import { TEXTDRAW_NAME_STEM } from "../consts/document.const.ts";
 
 
@@ -35,4 +39,54 @@ export function findFreeName(taken: ReadonlySet<string>, like?: string, skips: M
   met.forEach(name => skips.set(name, number));
 
   return `${base}${number}`;
+}
+
+/**
+ * @description
+ * Tell what keeps a TextDraw from taking a name, if anything does. Spaces around the name do not count.
+ * A name is the Pawn variable a TextDraw is exported as, so it cannot be empty, and it cannot be the name of another TextDraw:
+ * that is the model's rule, and the model is asked. It is shown the TextDraw under its new name after one that has the name
+ * already, which is all its rule looks at, so the answer costs the same in a document of two TextDraws and of two thousand.
+ *
+ * @param document - The document the TextDraw is in
+ * @param id - The id of the TextDraw to name
+ * @param name - The name it would take
+ * @returns What is wrong with the name, in plain words, or null when the TextDraw can take it
+ */
+export function checkName(document: IDocument, id: string, name: string): TNullable<string> {
+  const trimmed = name.trim();
+  const renamed = document.textdraws.find(textdraw => textdraw.id === id);
+  const other = document.textdraws.find(textdraw => textdraw.id !== id && textdraw.name === trimmed);
+
+  if (trimmed === "") {
+    return "A TextDraw needs a name.";
+  }
+
+  if (renamed === undefined || other === undefined) {
+    return null;
+  }
+
+  const issues = validateDocument(createDocument({ name: document.name, textdraws: [other, { ...renamed, name: trimmed }] }));
+
+  return issues.some(issue => issue.code === EIssueCode.DUPLICATE_NAME) ? `Another TextDraw is named ${trimmed}.` : null;
+}
+
+/**
+ * @description
+ * Give a TextDraw of a document another name, without the spaces around it
+ *
+ * @param document - The document the TextDraw is in
+ * @param id - The id of the TextDraw to rename
+ * @param name - The new name
+ * @returns The document with the TextDraw renamed, or the same document when the TextDraw cannot take the name or has it already
+ */
+export function renameTextDraw(document: IDocument, id: string, name: string): IDocument {
+  const trimmed = name.trim();
+  const current = document.textdraws.find(textdraw => textdraw.id === id);
+
+  if (current === undefined || current.name === trimmed || checkName(document, id, trimmed) !== null) {
+    return document;
+  }
+
+  return { ...document, textdraws: document.textdraws.map(textdraw => textdraw === current ? { ...textdraw, name: trimmed } : textdraw) };
 }

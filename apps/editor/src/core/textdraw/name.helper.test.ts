@@ -1,6 +1,7 @@
+import { createDocument, createTextDraw } from "@satd/model";
 import { describe, expect, it, vi } from "vitest";
 
-import { findFreeName } from "./name.helper.ts";
+import { checkName, findFreeName, renameTextDraw } from "./name.helper.ts";
 
 
 
@@ -77,5 +78,63 @@ describe("a free name", () => {
       expect(taken.size).toBe(2000);
       expect(has.mock.calls.length).toBeLessThan(10_000);
     });
+  });
+});
+
+const DOCUMENT = createDocument({
+  name: "Untitled",
+  textdraws: [
+    createTextDraw({ id: "a", name: "Frame" }),
+    createTextDraw({ id: "b", name: "Needle" }),
+    createTextDraw({ id: "c", name: "Speed" }),
+  ],
+});
+
+describe("the name a TextDraw would take", () => {
+  it("should be fine when no other TextDraw has it", () => {
+    expect(checkName(DOCUMENT, "a", "Dial")).toBeNull();
+  });
+
+  it("should be fine when it is the name the TextDraw already has", () => {
+    expect(checkName(DOCUMENT, "b", "Needle")).toBeNull();
+  });
+
+  it("should be refused when another TextDraw has it, whichever of the two comes first in the document", () => {
+    expect(checkName(DOCUMENT, "a", "Speed")).toBe("Another TextDraw is named Speed.");
+    expect(checkName(DOCUMENT, "c", "Frame")).toBe("Another TextDraw is named Frame.");
+  });
+
+  it("should be told apart by case, as Pawn tells its variables", () => {
+    expect(checkName(DOCUMENT, "a", "speed")).toBeNull();
+  });
+
+  it("should not count the spaces around it", () => {
+    expect(checkName(DOCUMENT, "a", "  Dial ")).toBeNull();
+    expect(checkName(DOCUMENT, "a", " Speed  ")).toBe("Another TextDraw is named Speed.");
+  });
+
+  it("should be refused when it is empty, or only spaces", () => {
+    expect(checkName(DOCUMENT, "a", "")).toBe("A TextDraw needs a name.");
+    expect(checkName(DOCUMENT, "a", "   ")).toBe("A TextDraw needs a name.");
+  });
+});
+
+describe("renaming a TextDraw", () => {
+  it("should give it the name, without the spaces around it, and leave the others as they are", () => {
+    const renamed = renameTextDraw(DOCUMENT, "b", " Hand ");
+
+    expect(renamed.textdraws.map(textdraw => textdraw.name)).toEqual(["Frame", "Hand", "Speed"]);
+    expect(renamed.textdraws[0]).toBe(DOCUMENT.textdraws[0]);
+    expect(renamed.textdraws[2]).toBe(DOCUMENT.textdraws[2]);
+  });
+
+  it("should be the same document when the name is refused", () => {
+    expect(renameTextDraw(DOCUMENT, "b", "Speed")).toBe(DOCUMENT);
+    expect(renameTextDraw(DOCUMENT, "b", " ")).toBe(DOCUMENT);
+  });
+
+  it("should be the same document when the TextDraw has the name already, or is not in the document", () => {
+    expect(renameTextDraw(DOCUMENT, "b", "Needle")).toBe(DOCUMENT);
+    expect(renameTextDraw(DOCUMENT, "z", "Dial")).toBe(DOCUMENT);
   });
 });
