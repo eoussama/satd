@@ -33,7 +33,7 @@ The editor is a [pnpm](https://pnpm.io) workspace. Each package tests itself and
 | [`@satd/assets`](packages/assets)     | The game's own files, read from their bytes: the texture dictionaries that hold its fonts and sprites                                                                     |
 | [`@satd/viewport`](packages/viewport) | The camera of the infinite canvas: what it shows of the world, and how it pans and zooms                                                                                  |
 | [`@satd/history`](packages/history)   | Undo and redo: a timeline of states, each kept as it was                                                                                                                  |
-| [`@satd/snap`](packages/snap)         | What a rectangle catches on as it is moved or resized, and how several are aligned and spread, as pure geometry                                                           |
+| [`@satd/snap`](packages/snap)         | What a rectangle catches on as it is moved or resized, how a handle resizes one, and how several are aligned and spread, as pure geometry                                 |
 | [`@satd/keymap`](packages/keymap)     | Keyboard shortcuts the user can change: what one is, how a key press makes one, and which command it runs                                                                 |
 | [`@satd/editor`](apps/editor)         | The editor itself, where the packages come together                                                                                                                       |
 

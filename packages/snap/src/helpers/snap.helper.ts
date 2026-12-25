@@ -10,6 +10,7 @@ import { EAxis } from "../enums/index.ts";
 import { getCrossAxis } from "./axis.helper.ts";
 import { snapToGrid } from "./grid.helper.ts";
 import { getEnd, getSize, getStart, toAxisRect } from "./rect.helper.ts";
+import { growRect } from "./resize.helper.ts";
 
 
 
@@ -485,22 +486,6 @@ function moveEdge(rect: IRect, axis: TAxis, side: number, edge: TNullable<number
 
 /**
  * @description
- * Grow a rectangle on an axis, to follow the other axis when the ratio is kept.
- * The edge the handle drags moves by all of the growth. When the handle drags none on the axis,
- * both edges move by half of it, which leaves the center where it is.
- *
- * @param rect - The rectangle to grow
- * @param axis - The axis to grow it on
- * @param side - The edge the handle drags, or 0 if it drags none on the axis
- * @param growth - How much larger the rectangle becomes on the axis, which is negative when it shrinks
- * @returns Where the rectangle starts on the axis and its size, once grown
- */
-function growSpan(rect: IRect, axis: TAxis, side: number, growth: number): TSpan {
-  return [getStart(rect, axis) - growth * (1 - side) / 2, getSize(rect, axis) + growth];
-}
-
-/**
- * @description
  * Measure how far a handle goes when the edge it drags on an axis leads and the ratio is kept.
  * A handle on a side goes as far as that edge.
  * A handle on a corner goes as far as the farther of its two edges, the other of which follows by the ratio.
@@ -562,7 +547,8 @@ function resizeFree(rect: IRect, sides: IPoint, targets: ISnapTargets, options: 
 /**
  * @description
  * Snap a resized rectangle that keeps its ratio.
- * One edge leads and snaps, and the other axis follows it by the ratio, without snapping.
+ * One edge leads and snaps, and the other axis follows it by the ratio, without snapping,
+ * the way it follows when the pointer resizes the rectangle.
  * The edges look at the candidates first, and at the grid only when neither has a candidate near.
  * A candidate is near only if the handle goes no further than the threshold on either axis to bring the edge onto it.
  * Of two edges with somewhere to go, the one that takes the handle the less far leads,
@@ -582,12 +568,11 @@ function resizeLocked(rect: IRect, sides: IPoint, targets: ISnapTargets, options
   const lead = getTravel(rect, sides, EAxis.Y, edges.y) < getTravel(rect, sides, EAxis.X, edges.x) - SNAP_TOLERANCE ? EAxis.Y : EAxis.X;
   const follower = getCrossAxis(lead);
   const [start, size] = moveEdge(rect, lead, sides[lead], edges[lead]);
-  const growth = getSize(rect, follower) * (size - getSize(rect, lead)) / getSize(rect, lead);
-  const [crossStart, crossSize] = growSpan(rect, follower, sides[follower], growth);
+  const grown = growRect(rect, follower, sides[follower], getSize(rect, follower) * (size - getSize(rect, lead)) / getSize(rect, lead));
 
   return lead === EAxis.X
-    ? { x: start, y: crossStart, width: size, height: crossSize }
-    : { x: crossStart, y: start, width: crossSize, height: size };
+    ? { x: start, y: grown.y, width: size, height: grown.height }
+    : { x: grown.x, y: start, width: grown.width, height: size };
 }
 
 /**

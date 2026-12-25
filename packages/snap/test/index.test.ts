@@ -1,4 +1,4 @@
-import type { IAxisRect, IGrid, IGuide, IPoint, IRect, ISnapCandidate, ISnapGap, ISnapLine, ISnapOptions, ISnapResizeOptions, ISnapResult, ISnapTargets, TAxis, TDirection, TDistribution, THandle, TRectAlignment, TSnapSource } from "../src/index.ts";
+import type { IAxisRect, IGrid, IGuide, IPoint, IRect, IResizeOptions, ISnapCandidate, ISnapGap, ISnapLine, ISnapOptions, ISnapResizeOptions, ISnapResult, ISnapTargets, TAxis, TDirection, TDistribution, THandle, TRectAlignment, TSnapSource } from "../src/index.ts";
 
 import { isObject } from "@eoussama/core";
 import { describe, expect, it } from "vitest";
@@ -49,7 +49,9 @@ describe("the snap package", () => {
       "getEnd",
       "getSize",
       "getStart",
+      "growRect",
       "nudge",
+      "resizeRect",
       "roundPointToStep",
       "roundToStep",
       "snapMove",
@@ -70,6 +72,7 @@ describe("the snap package", () => {
     expectType<IGuide>();
     expectType<IPoint>();
     expectType<IRect>();
+    expectType<IResizeOptions>();
     expectType<ISnapCandidate>();
     expectType<ISnapGap>();
     expectType<ISnapLine>();

@@ -3,6 +3,7 @@ import type { ISnapCandidate } from "./candidate.type.ts";
 import type { IGrid } from "./grid.type.ts";
 import type { IPoint } from "./point.type.ts";
 import type { IRect } from "./rect.type.ts";
+import type { IResizeOptions } from "./resize.type.ts";
 
 
 
@@ -83,17 +84,10 @@ export interface ISnapOptions {
 
 /**
  * @description
- * How a rectangle snaps as it is resized
+ * How a rectangle snaps as it is resized: how it snaps, and whether it keeps its ratio as it does,
+ * the way a rectangle resized by a handle keeps it
  */
-export interface ISnapResizeOptions extends ISnapOptions {
-
-  /**
-   * @description
-   * Whether the rectangle keeps the ratio of its width to its height as it snaps.
-   * A rectangle without a width or a height has no ratio to keep.
-   */
-  readonly keepRatio?: boolean;
-}
+export interface ISnapResizeOptions extends ISnapOptions, IResizeOptions {}
 
 /**
  * @description

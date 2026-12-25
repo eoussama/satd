@@ -3,7 +3,7 @@
   "type": "module",
   "version": "0.1.0",
   "private": true,
-  "description": "What a rectangle catches on as it is moved or resized, and how several are aligned and spread, as pure geometry",
+  "description": "What a rectangle catches on as it is moved or resized, how a handle resizes one, and how several are aligned and spread, as pure geometry",
   "license": "MIT",
   "sideEffects": false,
   "exports": {
