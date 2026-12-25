@@ -221,15 +221,30 @@ importers:
       '@fontsource-variable/inter':
         specifier: ^5.3.2
         version: 5.3.2
+      '@satd/fonts':
+        specifier: workspace:*
+        version: link:../../packages/fonts
+      '@satd/game':
+        specifier: workspace:*
+        version: link:../../packages/game
       '@satd/history':
         specifier: workspace:*
         version: link:../../packages/history
       '@satd/keymap':
         specifier: workspace:*
         version: link:../../packages/keymap
+      '@satd/layout':
+        specifier: workspace:*
+        version: link:../../packages/layout
       '@satd/model':
         specifier: workspace:*
         version: link:../../packages/model
+      '@satd/raster':
+        specifier: workspace:*
+        version: link:../../packages/raster
+      '@satd/renderer':
+        specifier: workspace:*
+        version: link:../../packages/renderer
       '@satd/snap':
         specifier: workspace:*
         version: link:../../packages/snap
