@@ -57,6 +57,8 @@ Before an entry is written, the font code makes two tests, in this order.
 
 Then the entry is written.
 
+For one kind of line the two counts differ. A line that was cut inside a token written longer than three bytes is tested with the bytes up to the cut, and written with the whole token, which is 3 bytes more. See [Line breaking and alignment](layout.md).
+
 Emptying the buffer draws its entries in the order they were written, and leaves it empty. One thing is drawn out of that order: a button token is drawn the moment its entry is reached, while the glyphs are drawn together at the end, so a button lies under every glyph of the same emptying. See [Inline tokens](tokens.md).
 
 The buffer is empty when the TextDraws start, because the game's own 2D pass ends by emptying it.
@@ -147,6 +149,7 @@ The buffer was emptied between the shadow of 4 and its line. That is the case in
 | The box is drawn at once, the text is written to a buffer | source       | `gta-m` `font.cpp` (`PrintString`, `RenderString`)                                                                                 |
 | Sprites and previews are drawn at once                    | source       | `samp-r3` `CTextDraw.cpp`, `ScriptAndTasks.cpp`                                                                                    |
 | Buffer size, entry size, the two tests                    | source       | `gta-m` `font.cpp` (`RenderString`), `font.h`, and the original machine code of `RenderString`                                     |
+| A line cut inside a token is tested with 3 bytes fewer    | source       | `gta-m` `font.cpp` (`RenderString`, `ProcessCurrentString`), and the original machine code of `RenderString`                       |
 | The buffer is empty when the TextDraws start              | source       | `gta-r` `app_game.cpp` (`Render2dStuff`)                                                                                           |
 | The numbers of entries that fit                           | derived      | Computed from the two tests                                                                                                        |
 | A line of more than 463 bytes overruns the buffer         | derived      | From `gta-m` `font.cpp` and the addresses of the buffer and the width tables. Not seen in game                                     |
