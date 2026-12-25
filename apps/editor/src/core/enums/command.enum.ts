@@ -15,6 +15,11 @@ export const ECommand = {
    * Redo the step that was undone last
    */
   REDO: "edit.redo",
+  /**
+   * @description
+   * Select every TextDraw of the document
+   */
+  SELECT_ALL: "edit.select-all",
 } as const;
 
 export type TCommand = (typeof ECommand)[keyof typeof ECommand];
