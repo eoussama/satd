@@ -109,7 +109,7 @@ function PawnOptions(props: IPawnOptionsProps): JSX.Element {
           ? (
               <OptionSwitch
                 label="Unknown defaults"
-                hint="Writes whether a TextDraw can be clicked, and what a preview shows, even when it is open.mp's default. SA-MP's own are not known."
+                hint="Also writes what SA-MP's own defaults are not known for: clicks and model previews."
                 checked={settings.unknownDefaults}
                 onChange={unknownDefaults => onChange({ unknownDefaults })}
               />
@@ -117,7 +117,7 @@ function PawnOptions(props: IPawnOptionsProps): JSX.Element {
           : (
               <OptionSwitch
                 label="Long names"
-                hint="Writes SetPreviewVehicleColours. Without it SetPreviewVehCol is written, for a compiler that keeps 31 characters of a name."
+                hint="Writes SetPreviewVehicleColours, and not the short name that every compiler takes."
                 checked={settings.longNames}
                 onChange={longNames => onChange({ longNames })}
               />
