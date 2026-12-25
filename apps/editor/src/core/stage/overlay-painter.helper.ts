@@ -2,6 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { ICamera } from "@satd/viewport";
 
 import type { IFrame } from "../types/frame.type.ts";
+import type { IOutlinePainter } from "../types/painter.type.ts";
 import type { IStageTheme } from "../types/theme.type.ts";
 
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@satd/model";
@@ -240,20 +241,30 @@ function paintRulers(context: CanvasRenderingContext2D, frame: IFrame, camera: I
 /**
  * @description
  * Paint the overlay of the stage, over the content and clear where it draws nothing:
- * the grid while it is shown, the frames of the TextDraws that are selected or pointed at,
- * then the rulers with the marks of the cursor while they are shown, which cover what runs under them.
+ * the TextDraws the game view has no pixels for, in outline, the grid while it is shown,
+ * the frames of the TextDraws that are selected or pointed at, then the rulers with the marks of the cursor
+ * while they are shown, which cover what runs under them.
+ * In the game view a TextDraw is outlined here when something of it could not be painted for want of its texture:
+ * a model preview, which has no picture yet, and a sprite or a text whose texture the game's files do not have,
+ * or that has not arrived yet. It is drawn as the outline view draws it, so that it is seen where it is.
  * It is drawn with the camera moved by half a device pixel at most, so that the corner of the game's screen lands
  * on the corner of a pixel and every line is sharp. The camera that pans and zooms stays as it is.
  *
  * @param context - The context to draw on
  * @param frame - The document, the camera, the target screen, the view options, the cursor, what is selected and pointed at, and the size of the canvas
  * @param theme - The theme of the stage
+ * @param outlines - What draws a TextDraw in outline
+ * @param unpainted - The ids of the TextDraws the game view has no pixels for, or null when none is to be outlined here
  */
-export function paintOverlay(context: CanvasRenderingContext2D, frame: IFrame, theme: IStageTheme): void {
+export function paintOverlay(context: CanvasRenderingContext2D, frame: IFrame, theme: IStageTheme, outlines: IOutlinePainter, unpainted: TNullable<ReadonlySet<string>>): void {
   const camera = snapCamera(frame.camera, frame.ratio);
 
   context.globalAlpha = 1;
   context.clearRect(0, 0, frame.pixels.width, frame.pixels.height);
+
+  if (unpainted !== null && unpainted.size > 0) {
+    outlines.paint(context, frame, id => unpainted.has(id));
+  }
 
   if (frame.options.grid) {
     paintGrid(context, frame, camera, theme);

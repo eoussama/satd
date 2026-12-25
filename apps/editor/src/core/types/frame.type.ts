@@ -3,6 +3,7 @@ import type { IDocument } from "@satd/model";
 import type { ICamera, IPoint, ISize } from "@satd/viewport";
 
 import type { TRulerUnit } from "../enums/ruler-unit.enum.ts";
+import type { TViewMode } from "../enums/view-mode.enum.ts";
 import type { IScreenLayout } from "./layout.type.ts";
 import type { IViewOptions } from "./view.type.ts";
 
@@ -33,6 +34,19 @@ export interface IContentFrame {
    * It is another layout whenever the TextDraws, what is hidden, the widths of the glyphs or the target screen change.
    */
   readonly layout: IScreenLayout;
+
+  /**
+   * @description
+   * The view the TextDraws are shown in: as the game draws them, or in outline
+   */
+  readonly mode: TViewMode;
+
+  /**
+   * @description
+   * The revision the textures of the game are at, which goes up as textures arrive or are let go of.
+   * What was painted with the textures of another revision is painted again.
+   */
+  readonly revision: number;
 
   /**
    * @description

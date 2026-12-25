@@ -1,3 +1,5 @@
+import type { TNullable } from "@eoussama/core";
+
 import type { IContentFrame } from "./frame.type.ts";
 
 
@@ -33,4 +35,27 @@ export interface IOutlinePainter {
    * @param isOutlined - Tells whether a TextDraw is drawn, by its id. Every one that is shown is, unless given.
    */
   readonly paint: (context: CanvasRenderingContext2D, frame: IContentFrame, isOutlined?: (id: string) => boolean) => void;
+}
+
+/**
+ * @description
+ * What paints the document the way the game does, on a canvas of its own that lies over the content
+ */
+export interface IGamePainter {
+
+  /**
+   * @description
+   * Paint the game's screen for a frame, and show it through the camera of the frame
+   *
+   * @param frame - The document, its layout, the camera, the target screen and the size of the canvas
+   * @returns The ids of the TextDraws something of which could not be painted for want of its texture,
+   * or null if nothing could be painted at all: the screen is larger than the graphics card holds, or its context is lost
+   */
+  readonly paint: (frame: IContentFrame) => TNullable<ReadonlySet<string>>;
+
+  /**
+   * @description
+   * Take everything the painter keeps off the graphics card, and stop listening to the canvas
+   */
+  readonly dispose: () => void;
 }

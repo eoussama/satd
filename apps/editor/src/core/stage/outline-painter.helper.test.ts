@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import { createRecordingContext } from "../../test/context.ts";
 import { layOut } from "../../test/layout.ts";
 import { TEST_THEME } from "../../test/theme.ts";
+import { EViewMode } from "../enums/view-mode.enum.ts";
 import { createOutlinePainter } from "./outline-painter.helper.ts";
 
 
@@ -29,6 +30,8 @@ function frame(textdraws: ReadonlyArray<ITextDraw> = [], change: Partial<IConten
   const base = {
     document: createDocument({ name: "Untitled", textdraws }),
     hidden: new Set<string>(),
+    mode: EViewMode.OUTLINE,
+    revision: 0,
     camera: { x: 0, y: 0, zoom: 1 },
     screen: SCREEN,
     pixels: { width: 1000, height: 700 },

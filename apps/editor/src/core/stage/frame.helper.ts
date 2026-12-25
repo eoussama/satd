@@ -2,6 +2,7 @@ import type { TNullable } from "@eoussama/core";
 
 import type { IFrame, IStale } from "../types/frame.type.ts";
 
+import { EViewMode } from "../enums/view-mode.enum.ts";
 import { isSameCamera } from "../view/camera.helper.ts";
 import { isSameSize } from "../view/screen.helper.ts";
 
@@ -13,9 +14,11 @@ import { isSameSize } from "../view/screen.helper.ts";
  * This is all that decides whether anything is drawn: a change that neither canvas shows draws nothing.
  *
  * - A canvas with no pixels shows nothing, and is never drawn.
- * - Nothing drawn yet, another size of canvas, another camera or another target screen changes both canvases.
+ * - Nothing drawn yet, another size of canvas, another camera, another target screen or another view changes both canvases.
  * - Other TextDraws change the content, and so does hiding one or showing it again, and whatever else gives the document
  *   another layout, as other widths of the glyphs do. The name of the document is not drawn, so it changes nothing.
+ * - Textures of the game that arrive change the content, which is painted with them. In the game view what changes
+ *   the content changes the overlay too, which outlines the TextDraws the game view has no pixels for.
  * - Another selection, or the pointer over another TextDraw, changes the overlay only, which frames them.
  *   So do other TextDraws while any is framed, since a frame follows its TextDraw.
  * - The grid or the rulers coming or going changes the overlay only, and so does another size of grid while the grid is shown,
@@ -36,7 +39,8 @@ export function findStale(drawn: TNullable<IFrame>, next: IFrame): IStale {
     || !isSameSize(drawn.pixels, next.pixels)
     || drawn.ratio !== next.ratio
     || !isSameCamera(drawn.camera, next.camera)
-    || !isSameSize(drawn.screen, next.screen);
+    || !isSameSize(drawn.screen, next.screen)
+    || drawn.mode !== next.mode;
 
   if (both) {
     return { content: true, overlay: true };
@@ -46,9 +50,10 @@ export function findStale(drawn: TNullable<IFrame>, next: IFrame): IStale {
   const rulers = drawn.options.rulers !== next.options.rulers || (next.options.rulers && drawn.rulerUnit !== next.rulerUnit);
   const cursor = next.options.rulers && (drawn.cursor?.x !== next.cursor?.x || drawn.cursor?.y !== next.cursor?.y);
 
-  const content = drawn.document.textdraws !== next.document.textdraws || drawn.hidden !== next.hidden || drawn.layout !== next.layout;
+  const content = drawn.document.textdraws !== next.document.textdraws || drawn.hidden !== next.hidden || drawn.layout !== next.layout || drawn.revision !== next.revision;
   const framed = next.selection.length > 0 || next.hovered !== null;
   const frames = drawn.selection !== next.selection || drawn.hovered !== next.hovered || (content && framed);
+  const outlines = content && next.mode === EViewMode.GAME;
 
-  return { content, overlay: grid || rulers || cursor || frames };
+  return { content, overlay: grid || rulers || cursor || frames || outlines };
 }

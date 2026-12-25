@@ -9,6 +9,8 @@ import { createRecordingContext } from "../../test/context.ts";
 import { layOut } from "../../test/layout.ts";
 import { GRID_MAJOR_ALPHA, GRID_MINOR_ALPHA, RULER_TICK_ALPHA } from "../consts/stage.const.ts";
 import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
+import { EViewMode } from "../enums/view-mode.enum.ts";
+import { createOutlinePainter } from "./outline-painter.helper.ts";
 import { paintOverlay } from "./overlay-painter.helper.ts";
 
 
@@ -40,6 +42,8 @@ function frame(change: Partial<IFrame> = {}): IFrame {
   const base = {
     document: createDocument({ name: "Untitled" }),
     hidden: new Set<string>(),
+    mode: EViewMode.OUTLINE,
+    revision: 0,
     selection: [],
     hovered: null,
     camera: { x: -50, y: -30, zoom: 2 },
@@ -60,12 +64,13 @@ function frame(change: Partial<IFrame> = {}): IFrame {
  * Paint the overlay of a frame on a recording context
  *
  * @param painted - The frame to paint
+ * @param unpainted - The ids of the TextDraws the game view has no pixels for, or null when none is to be outlined
  * @returns Every call the painting made, in order
  */
-function paint(painted: IFrame): Array<IContextCall> {
+function paint(painted: IFrame, unpainted: ReadonlySet<string> | null = null): Array<IContextCall> {
   const { context, calls } = createRecordingContext();
 
-  paintOverlay(context, painted, THEME);
+  paintOverlay(context, painted, THEME, createOutlinePainter(THEME), unpainted);
 
   return calls;
 }
@@ -242,6 +247,40 @@ describe("the overlay painter", () => {
 
       expect(framed).toBeGreaterThan(-1);
       expect(ruled).toBeGreaterThan(framed);
+    });
+  });
+
+  describe("what the game view has no pixels for", () => {
+    const document = createDocument({
+      name: "Untitled",
+      textdraws: [
+        createTextDraw({ id: "a", name: "A", font: EFont.PREVIEW, position: { x: 10, y: 20 }, textSize: { x: 100, y: 50 } }),
+        createTextDraw({ id: "b", name: "B", font: EFont.SPRITE, text: "hud:radardisc", position: { x: 200, y: 100 }, textSize: { x: 40, y: 40 } }),
+      ],
+    });
+
+    it("should be drawn in outline, where it is, and nothing else of the document", () => {
+      const calls = paint(frame({ document, mode: EViewMode.GAME }), new Set(["a"]));
+
+      expect(fills(calls, "outline").map(call => call.args)[0]).toEqual([120, 100, 200, 1]);
+      expect(fills(calls, "outline")).toHaveLength(4);
+      expect(calls.filter(call => call.method === "fillText").map(call => call.args[0])).toEqual(["Model 0", "A"]);
+    });
+
+    it("should be nothing when the game view painted everything, or is not the view that shows", () => {
+      expect(fills(paint(frame({ document, mode: EViewMode.GAME }), new Set()), "outline")).toEqual([]);
+      expect(fills(paint(frame({ document })), "outline")).toEqual([]);
+    });
+
+    it("should lie under the frames of what is selected, and under the rulers", () => {
+      const calls = paint(frame({ document, mode: EViewMode.GAME, selection: ["a"], options: RULERS }), new Set(["a"]));
+      const outlined = calls.findIndex(call => call.state.fillStyle === "outline");
+      const framed = calls.findIndex(call => call.state.fillStyle === "select");
+      const cleared = calls.findIndex(call => call.method === "clearRect");
+
+      expect(outlined).toBeGreaterThan(cleared);
+      expect(framed).toBeGreaterThan(outlined);
+      expect(calls.findIndex(call => call.state.fillStyle === "ruler")).toBeGreaterThan(framed);
     });
   });
 

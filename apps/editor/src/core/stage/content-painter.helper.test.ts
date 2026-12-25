@@ -9,7 +9,9 @@ import { describe, expect, it } from "vitest";
 import { getRecording } from "../../test/context.ts";
 import { layOut } from "../../test/layout.ts";
 import { TEST_THEME } from "../../test/theme.ts";
+import { EViewMode } from "../enums/view-mode.enum.ts";
 import { createContentPainter } from "./content-painter.helper.ts";
+import { createOutlinePainter } from "./outline-painter.helper.ts";
 
 
 
@@ -25,6 +27,8 @@ function frame(textdraws: ReadonlyArray<ITextDraw> = [], change: Partial<IConten
   const base = {
     document: createDocument({ name: "Untitled", textdraws }),
     hidden: new Set<string>(),
+    mode: EViewMode.OUTLINE,
+    revision: 0,
     camera: { x: -40, y: -60, zoom: 0.5 },
     screen: { width: 1920, height: 1080 },
     pixels: { width: 1000, height: 700 },
@@ -45,7 +49,7 @@ function frame(textdraws: ReadonlyArray<ITextDraw> = [], change: Partial<IConten
 function paint(painted: IContentFrame): Array<IContextCall> {
   const canvas = document.createElement("canvas");
 
-  createContentPainter(canvas, TEST_THEME).paint(painted);
+  createContentPainter(canvas, TEST_THEME, createOutlinePainter(TEST_THEME)).paint(painted);
 
   return getRecording(canvas).calls;
 }
@@ -137,12 +141,20 @@ describe("the content painter", () => {
     it("should draw nothing over the screen for a document with no TextDraw", () => {
       expect(fills(paint(frame()), "outline")).toEqual([]);
     });
+
+    it("should leave the TextDraws to the game view when it is the one shown, and paint the stage alone", () => {
+      const calls = paint(frame([sprite], { mode: EViewMode.GAME }));
+
+      expect(fills(calls, "outline")).toEqual([]);
+      expect(fills(calls, "screen")).toEqual([[20, 30, 960, 540]]);
+      expect(texts(calls).map(call => call.args[0])).toEqual(["1920 × 1080 · 16:9"]);
+    });
   });
 
   describe("the painter", () => {
     it("should paint on the canvas it was created for, which needs no transparency of its own", () => {
       const canvas = document.createElement("canvas");
-      const painter = createContentPainter(canvas, TEST_THEME);
+      const painter = createContentPainter(canvas, TEST_THEME, createOutlinePainter(TEST_THEME));
 
       painter.paint(frame());
 

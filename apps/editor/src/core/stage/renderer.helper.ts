@@ -2,6 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { ISize } from "@satd/viewport";
 
 import type { IFrame } from "../types/frame.type.ts";
+import type { IGamePainter } from "../types/painter.type.ts";
 import type { IRenderer } from "../types/renderer.type.ts";
 
 import { invariant } from "@eoussama/core";
@@ -11,9 +12,13 @@ import { useGameStore } from "../../state/game.state.ts";
 import { useHoverStore } from "../../state/hover.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { EViewMode } from "../enums/view-mode.enum.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
+import { getViewMode } from "../view/mode.helper.ts";
 import { createContentPainter } from "./content-painter.helper.ts";
 import { findStale } from "./frame.helper.ts";
+import { createGamePainter } from "./game-painter.helper.ts";
+import { createOutlinePainter } from "./outline-painter.helper.ts";
 import { paintOverlay } from "./overlay-painter.helper.ts";
 import { readStageTheme } from "./theme.helper.ts";
 
@@ -69,9 +74,17 @@ function readPixels(size: ISize, exact: TNullable<ISize>, ratio: number): ISize 
 
 /**
  * @description
- * Create the renderer of the stage. It puts two canvases in the stage, one over the other and each as large as the stage
- * in device pixels: one for the content, the game's screen and the document, and one for the overlay, the grid, the rulers
- * and the frames of the TextDraws that are selected or pointed at.
+ * Create the renderer of the stage. It puts three canvases in the stage, one over the other and each as large as the stage
+ * in device pixels:
+ *
+ * - The content: what surrounds the game's screen and the screen itself, and in the outline view the TextDraws in outline.
+ * - The game: the TextDraws as the game draws them, painted on the graphics card. It shows in the game view alone,
+ *   and is see-through around the game's screen. A browser without WebGL2 has no use for it, and the view store is told so.
+ * - The overlay: the grid, the rulers, the frames of the TextDraws that are selected or pointed at, and in the game view
+ *   the outlines of the TextDraws the game view has no pixels for.
+ *
+ * While the game view cannot paint, because the browser took its context away or the screen is larger than the graphics
+ * card holds, the document shows in outline, and is painted the way the game does again as soon as that can be.
  *
  * It listens to the stores by itself, with no component between them and the canvases. After a change it works out
  * which canvases no longer show what they should, and draws those on the next animation frame. A change neither canvas shows
@@ -85,27 +98,38 @@ function readPixels(size: ISize, exact: TNullable<ISize>, ratio: number): ISize 
  */
 export function createRenderer(container: HTMLElement): IRenderer {
   const content = createCanvas(container, "content");
+  const game = createCanvas(container, "game");
   const overlay = createCanvas(container, "overlay");
   const context = overlay.getContext("2d");
 
   invariant(context, "The browser gave the stage no 2D context to draw the overlay on");
 
   const theme = readStageTheme();
-  let painter = createContentPainter(content, theme);
+  let outlines = createOutlinePainter(theme);
+  let painter = createContentPainter(content, theme, outlines);
 
   let size: ISize = { width: 0, height: 0 };
   let pixels: ISize = { width: 0, height: 0 };
   let ratio = window.devicePixelRatio;
   let drawn: TNullable<IFrame> = null;
+  let unpainted: TNullable<ReadonlySet<string>> = null;
   let request: TNullable<number> = null;
   let unwatch: TNullable<() => void> = null;
   let disposed = false;
 
-  // The game's screen is the one thing of the stage to name: the overlay only helps the eye, and takes no pointer.
+  // The game's screen is the one thing of the stage to name: what lies over it only helps the eye, and takes no pointer.
   content.setAttribute("role", "img");
   content.setAttribute("aria-label", "Game screen");
-  overlay.setAttribute("aria-hidden", "true");
-  overlay.classList.add("pointer-events-none");
+
+  for (const canvas of [game, overlay]) {
+    canvas.setAttribute("aria-hidden", "true");
+    canvas.classList.add("pointer-events-none");
+  }
+
+  // The game view shows only while it is the view and has painted. It is made further down, once what it calls is there.
+  let graphics: TNullable<IGamePainter> = null;
+
+  game.style.visibility = "hidden";
 
   /**
    * @description
@@ -114,13 +138,16 @@ export function createRenderer(container: HTMLElement): IRenderer {
    * @returns The frame the canvases should show now
    */
   const read = (): IFrame => {
-    const { camera, screen, options } = useViewStore.getState();
+    const { camera, screen, options, webgl } = useViewStore.getState();
     const { history, hidden, selection } = useDocumentStore.getState();
+    const { game: known, revision } = useGameStore.getState();
 
     return {
       document: history.present.state,
       hidden,
       layout: readScreenLayout(),
+      mode: getViewMode(options, known !== null, webgl),
+      revision,
       selection,
       hovered: useHoverStore.getState().id,
       camera,
@@ -135,18 +162,22 @@ export function createRenderer(container: HTMLElement): IRenderer {
 
   /**
    * @description
-   * Draw the canvases that no longer show what they should, and remember what they show now
+   * Draw the canvases that no longer show what they should, and remember what they show now.
+   * In the game view the TextDraws are painted the way the game does first. When that cannot be,
+   * the frame is drawn in outline in its place.
    */
   const paint = (): void => {
     const next = read();
     const stale = findStale(drawn, next);
 
     if (stale.content) {
-      painter.paint(next);
+      unpainted = next.mode === EViewMode.GAME ? graphics?.paint(next) ?? null : null;
+      game.style.visibility = unpainted === null ? "hidden" : "visible";
+      painter.paint(unpainted === null ? { ...next, mode: EViewMode.OUTLINE } : next);
     }
 
     if (stale.overlay) {
-      paintOverlay(context, next, theme);
+      paintOverlay(context, next, theme, outlines, unpainted);
     }
 
     drawn = next;
@@ -163,7 +194,7 @@ export function createRenderer(container: HTMLElement): IRenderer {
     ratio = window.devicePixelRatio;
     pixels = readPixels(size, exact, ratio);
 
-    for (const canvas of [content, overlay]) {
+    for (const canvas of [content, game, overlay]) {
       canvas.width = pixels.width;
       canvas.height = pixels.height;
     }
@@ -208,15 +239,27 @@ export function createRenderer(container: HTMLElement): IRenderer {
 
   /**
    * @description
+   * Draw everything again on the next frame, whatever the canvases show: what the game view showed is lost,
+   * or can be painted again
+   */
+  const repaint = (): void => {
+    if (!disposed) {
+      drawn = null;
+      schedule();
+    }
+  };
+
+  /**
+   * @description
    * Draw everything again on the next frame, whatever the canvases show, once the interface font has arrived:
-   * words drawn before it were drawn in another font. The painter had measured that other font too,
+   * words drawn before it were drawn in another font. What draws the outlines had measured that other font too,
    * so it gives way to one that has measured nothing.
    */
   const redraw = (): void => {
     if (!disposed) {
-      painter = createContentPainter(content, theme);
-      drawn = null;
-      schedule();
+      outlines = createOutlinePainter(theme);
+      painter = createContentPainter(content, theme, outlines);
+      repaint();
     }
   };
 
@@ -276,6 +319,10 @@ export function createRenderer(container: HTMLElement): IRenderer {
     useGameStore.subscribe(schedule),
   ];
 
+  // A browser without WebGL2 gives the game view nothing to paint with, and the view store is told so.
+  graphics = createGamePainter(game, repaint);
+  useViewStore.getState().setWebgl(graphics !== null);
+
   watch();
   void document.fonts?.ready.then(redraw);
 
@@ -290,7 +337,9 @@ export function createRenderer(container: HTMLElement): IRenderer {
         cancelAnimationFrame(request);
       }
 
+      graphics?.dispose();
       content.remove();
+      game.remove();
       overlay.remove();
     },
   };

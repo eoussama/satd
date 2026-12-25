@@ -8,6 +8,7 @@ import { layOut } from "../../test/layout.ts";
 import { DEFAULT_SCREEN } from "../consts/screen.const.ts";
 import { DEFAULT_VIEW_OPTIONS } from "../consts/view.const.ts";
 import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
+import { EViewMode } from "../enums/view-mode.enum.ts";
 import { findStale } from "./frame.helper.ts";
 
 
@@ -16,6 +17,8 @@ const FRAME: IFrame = {
   document: createDocument({ name: "Untitled" }),
   hidden: new Set<string>(),
   layout: layOut(),
+  mode: EViewMode.OUTLINE,
+  revision: 0,
   selection: [],
   hovered: null,
   camera: { x: -40, y: -60, zoom: 0.5 },
@@ -71,6 +74,23 @@ describe("what of the stage needs redrawing", () => {
 
   it("should be the content alone when the document is laid out anew, as it is for other widths of the glyphs", () => {
     expect(findStale(FRAME, { ...FRAME, layout: layOut([], { data: TEST_FONT_DATA }) })).toEqual(CONTENT);
+  });
+
+  it("should be both canvases when the view changes, from outline to the way the game draws and back", () => {
+    expect(findStale(FRAME, { ...FRAME, mode: EViewMode.GAME })).toEqual(BOTH);
+    expect(findStale({ ...FRAME, mode: EViewMode.GAME }, FRAME)).toEqual(BOTH);
+  });
+
+  it("should be the content alone when textures of the game arrive in the outline view, which draws none of them", () => {
+    expect(findStale(FRAME, { ...FRAME, revision: 1 })).toEqual(CONTENT);
+  });
+
+  it("should be both canvases when the content changes in the game view, where the overlay outlines what could not be painted", () => {
+    const shown = { ...FRAME, mode: EViewMode.GAME };
+
+    expect(findStale(shown, { ...shown, revision: 1 })).toEqual(BOTH);
+    expect(findStale(shown, { ...shown, layout: layOut([], { data: TEST_FONT_DATA }) })).toEqual(BOTH);
+    expect(findStale(shown, shown)).toEqual(NOTHING);
   });
 
   it("should be nothing when the document is only renamed, since its name is not drawn", () => {

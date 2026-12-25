@@ -1,21 +1,33 @@
 import type { TNullable } from "@eoussama/core";
 
 import type { IContextCall } from "../../test/context.ts";
+import type { IFakeGl } from "../../test/webgl.ts";
 import type { IRenderer } from "../types/renderer.type.ts";
 
-import { createTextDraw } from "@satd/model";
+import { createTextDraw, EFont } from "@satd/model";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useCursorStore } from "../../state/cursor.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useGameStore } from "../../state/game.state.ts";
 import { useHoverStore } from "../../state/hover.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
-import { getRecording } from "../../test/context.ts";
+import { getRecording, giveWebgl } from "../../test/context.ts";
+import { TEST_REPORT } from "../../test/report.ts";
+import { createFakeGl } from "../../test/webgl.ts";
 import { addTextDraw, renameDocument } from "../document/document.helper.ts";
 import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
 import { EViewOption } from "../enums/view-option.enum.ts";
 import { createRenderer } from "./renderer.helper.ts";
+
+
+
+// The textures the page holds are none, and nothing is asked of a worker: what the game view paints is not looked at here.
+vi.mock("../game/textures.helper.ts", () => ({
+  TEXTURES: { sheets: new Map(), sprites: new Map([["hud:radardisc", { width: 2, height: 2, pixels: new Uint8Array(16), hasAlpha: true }]]), previews: new Map(), buttons: new Map() },
+  requestTextures: vi.fn(),
+}));
 
 
 
@@ -122,7 +134,7 @@ function observer(): FakeResizeObserver {
  * @param layer - What the canvas is for
  * @returns The canvas
  */
-function canvas(layer: "content" | "overlay"): HTMLCanvasElement {
+function canvas(layer: "content" | "game" | "overlay"): HTMLCanvasElement {
   return container.querySelector<HTMLCanvasElement>(`canvas[data-layer="${layer}"]`)!;
 }
 
@@ -156,6 +168,17 @@ function forget(): void {
   drawn("overlay").length = 0;
 }
 
+/**
+ * @description
+ * Read the words that were drawn on a canvas of the stage so far, such as the names of the TextDraws that are outlined there
+ *
+ * @param layer - What the canvas is for
+ * @returns What each text that was drawn says
+ */
+function words(layer: "content" | "overlay"): Array<unknown> {
+  return drawn(layer).filter(call => call.method === "fillText").map(call => call.args[0]);
+}
+
 describe("the renderer of the stage", () => {
   beforeEach(() => {
     frames = [];
@@ -178,25 +201,29 @@ describe("the renderer of the stage", () => {
   });
 
   describe("its canvases", () => {
-    it("should put two canvases in the stage, the overlay over the content", () => {
-      expect([...container.children]).toEqual([canvas("content"), canvas("overlay")]);
+    it("should put three canvases in the stage: the game view over the content, and the overlay over both", () => {
+      expect([...container.children]).toEqual([canvas("content"), canvas("game"), canvas("overlay")]);
     });
 
-    it("should name the content the game's screen, and keep the overlay from readers and from the pointer", () => {
+    it("should name the content the game's screen, and keep what lies over it from readers and from the pointer", () => {
       expect(canvas("content").getAttribute("role")).toBe("img");
       expect(canvas("content").getAttribute("aria-label")).toBe("Game screen");
-      expect(canvas("overlay").getAttribute("aria-hidden")).toBe("true");
-      expect(canvas("overlay").classList.contains("pointer-events-none")).toBe(true);
+
+      for (const layer of ["game", "overlay"] as const) {
+        expect(canvas(layer).getAttribute("aria-hidden")).toBe("true");
+        expect(canvas(layer).classList.contains("pointer-events-none")).toBe(true);
+      }
     });
 
-    it("should size both canvases to the device pixels of the stage, as the browser measured them", () => {
+    it("should size every canvas to the device pixels of the stage, as the browser measured them", () => {
       vi.stubGlobal("devicePixelRatio", 1.5);
 
       // 943.5 pixels are 1415.25 of the display's: the browser knows whether the stage covers 1415 or 1416 of them.
       observer().measure(943.5, 834, [1416, 1251]);
 
-      expect([canvas("content").width, canvas("content").height]).toEqual([1416, 1251]);
-      expect([canvas("overlay").width, canvas("overlay").height]).toEqual([1416, 1251]);
+      for (const layer of ["content", "game", "overlay"] as const) {
+        expect([canvas(layer).width, canvas(layer).height]).toEqual([1416, 1251]);
+      }
     });
 
     it("should ask the browser to measure the stage in device pixels", () => {
@@ -508,6 +535,139 @@ describe("the renderer of the stage", () => {
       expect(drawn("content").length).toBeGreaterThan(0);
       expect(drawn("overlay").length).toBeGreaterThan(0);
       expect(frames).toHaveLength(0);
+    });
+  });
+
+  describe("the game view", () => {
+    const sprite = createTextDraw({ id: "s", name: "Logo", font: EFont.SPRITE, text: "hud:radardisc", position: { x: 10, y: 10 }, textSize: { x: 20, y: 20 } });
+    const preview = createTextDraw({ id: "p", name: "Car", font: EFont.PREVIEW, position: { x: 50, y: 50 }, textSize: { x: 20, y: 20 } });
+    let fake: IFakeGl;
+
+    /**
+     * @description
+     * Make the stage anew in a browser that paints with WebGL2, with files of the game known
+     */
+    function recreate(): void {
+      renderer.dispose();
+      fake = createFakeGl();
+      giveWebgl(fake.gl);
+      useGameStore.getState().take(TEST_REPORT);
+      renderer = createRenderer(container);
+      observer().measure(944, 834);
+      forget();
+      fake.calls.length = 0;
+    }
+
+    /**
+     * @description
+     * Count the calls of one function made on the graphics card so far
+     *
+     * @param name - The function
+     * @returns How many times it was called
+     */
+    function count(name: string): number {
+      return fake.calls.filter(call => call.name === name).length;
+    }
+
+    it("should tell the view store that there is no WebGL2 in a browser that gives none, and show the document in outline", () => {
+      useGameStore.getState().take(TEST_REPORT);
+      useDocumentStore.getState().change("Add", document => addTextDraw(document, sprite));
+      observer().measure(944, 834);
+
+      expect(useViewStore.getState().webgl).toBe(false);
+      expect(canvas("game").style.visibility).toBe("hidden");
+      expect(words("content")).toContain("Logo");
+    });
+
+    it("should stay in outline while nothing is known of the game, though the browser paints with WebGL2", () => {
+      renderer.dispose();
+      giveWebgl(createFakeGl().gl);
+      renderer = createRenderer(container);
+      observer().measure(944, 834);
+
+      expect(useViewStore.getState().webgl).toBe(true);
+      expect(canvas("game").style.visibility).toBe("hidden");
+    });
+
+    it("should show the game view once files of the game are known, and leave the TextDraws to it", () => {
+      recreate();
+      useDocumentStore.getState().change("Add", document => addTextDraw(document, sprite));
+      runFrames();
+
+      expect(canvas("game").style.visibility).toBe("visible");
+      expect(count("drawArraysInstanced")).toBeGreaterThan(0);
+      expect(words("content")).not.toContain("Logo");
+    });
+
+    it("should only show the game's screen again when the camera moves, and paint no TextDraw", () => {
+      recreate();
+      useDocumentStore.getState().change("Add", document => addTextDraw(document, sprite));
+      runFrames();
+
+      const painted = count("drawArraysInstanced");
+      const shown = count("drawArrays");
+
+      useViewStore.getState().panBy({ x: 40, y: 0 });
+      runFrames();
+
+      expect(count("drawArraysInstanced")).toBe(painted);
+      expect(count("drawArrays")).toBe(shown + 1);
+    });
+
+    it("should outline on the overlay the TextDraws the game view has no pixels for", () => {
+      recreate();
+      useDocumentStore.getState().change("Add", document => addTextDraw(addTextDraw(document, sprite), preview));
+      runFrames();
+
+      expect(words("overlay")).toContain("Car");
+      expect(words("overlay")).not.toContain("Logo");
+    });
+
+    it("should paint again once textures of the game arrive", () => {
+      recreate();
+      useDocumentStore.getState().change("Add", document => addTextDraw(document, sprite));
+      runFrames();
+
+      const painted = count("drawArraysInstanced");
+
+      useGameStore.getState().bump();
+      runFrames();
+
+      expect(count("drawArraysInstanced")).toBeGreaterThan(painted);
+    });
+
+    it("should switch to the outline view and back as the user chooses", () => {
+      recreate();
+      useDocumentStore.getState().change("Add", document => addTextDraw(document, sprite));
+      runFrames();
+      useViewStore.getState().toggleOption(EViewOption.OUTLINE);
+      runFrames();
+
+      expect(canvas("game").style.visibility).toBe("hidden");
+      expect(words("content")).toContain("Logo");
+
+      useViewStore.getState().toggleOption(EViewOption.OUTLINE);
+      runFrames();
+
+      expect(canvas("game").style.visibility).toBe("visible");
+    });
+
+    it("should show the document in outline while the browser has taken the context away, and the game view again once it is back", () => {
+      recreate();
+      useDocumentStore.getState().change("Add", document => addTextDraw(document, sprite));
+      runFrames();
+      fake.lost = true;
+      canvas("game").dispatchEvent(new Event("webglcontextlost", { cancelable: true }));
+      runFrames();
+
+      expect(canvas("game").style.visibility).toBe("hidden");
+      expect(words("content")).toContain("Logo");
+
+      fake.lost = false;
+      canvas("game").dispatchEvent(new Event("webglcontextrestored"));
+      runFrames();
+
+      expect(canvas("game").style.visibility).toBe("visible");
     });
   });
 
