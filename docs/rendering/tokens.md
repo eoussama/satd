@@ -125,7 +125,7 @@ That routine sets the texture and nothing else. No filter is set for a button, s
 
 A button is drawn the moment the font code reaches it. Glyphs are collected and drawn together: each time 384 of them have been collected, and once more when the whole buffer has been gone through. So the glyphs that are emptied from the buffer together with a button, and their shadow and outline copies, are drawn over the button where they overlap it. The exception is a button that the font code reaches after 384 glyphs or more of the same emptying: the glyphs that were already drawn lie under it. See [Draw order](order.md).
 
-On PC the game loads the pictures of only four buttons: up, down, left and right. The other ten have no picture. The game draws a rectangle with no texture as a plain rectangle in its color, so those ten should come out as white squares. That is read from the code and was not seen.
+On PC the game loads the pictures of only four buttons: up, down, left and right. They are the textures `up`, `down`, `left` and `right` of `models\pcbtns.txd`, which the font code loads beside its two sheets. That file was not among the ones examined for this reference, so the size of the pictures and what they hold are not given here. The other ten have no picture. The game draws a rectangle with no texture as a plain rectangle in its color, so those ten should come out as white squares. That is read from the code and was not seen.
 
 ## Tokens that do nothing
 
@@ -269,6 +269,7 @@ The documentation puts this as color codes beyond the 255th character. The rule 
 | The filter a button is read with on each kind of frame         | derived      | From the row above and `gta-m` `Main.cpp` (`Render2dStuff`). Not seen in game                 |
 | A button is drawn at once, glyphs 384 at a time and at the end | source       | `gta-m` `font.cpp` (`PrintChar`), `sprite2d.cpp` (`Draw`, `AddToBuffer`), `Sprite.h`          |
 | Only four button pictures are loaded on PC                     | source       | `gta-m` `font.cpp` (`Shutdown`); `gta-r` `Font.cpp` (`Initialise`)                            |
+| The file the four pictures come from, and their names          | source       | `gta-r` `Font.cpp` (`Initialise`). The file itself was not examined                           |
 | The other buttons are white squares                            | derived      | From `gta-m` `sprite2d.cpp`. Not seen in game                                                 |
 | Unknown tokens are skipped, a tilde cannot be shown            | source       | `gta-m` `font.cpp` (`ParseToken`)                                                             |
 | Numbers are never filled in                                    | source       | `samp-dashr` `saco/game/font.cpp`; `samp-r3` `FontMenuPad.cpp`                                |
