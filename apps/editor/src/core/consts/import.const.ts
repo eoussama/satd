@@ -41,3 +41,9 @@ export const GUESSES: ReadonlySet<TPawnIssueCode> = new Set<TPawnIssueCode>([
   EPawnIssueCode.CREATE_IN_LOOP,
   EPawnIssueCode.CONDITIONAL_CREATE,
 ]);
+
+/**
+ * @description
+ * How tall a row of the list of the TextDraws that were found is, in CSS pixels
+ */
+export const FOUND_ROW_HEIGHT = 28;
