@@ -1,0 +1,38 @@
+import type { useCursorStore } from "../../state/cursor.state.ts";
+import type { useDocumentStore } from "../../state/document.state.ts";
+import type { useSettingsStore } from "../../state/settings.state.ts";
+import type { useViewStore } from "../../state/view.state.ts";
+
+
+
+/**
+ * @description
+ * What the build made for the end-to-end tests hands them: the stores of the editor, to read and to change.
+ * A test drives the editor like a user and then reads what no pixel tells exactly, such as where the camera is.
+ */
+export interface IE2eHook {
+
+  /**
+   * @description
+   * The store of the document being edited
+   */
+  readonly document: typeof useDocumentStore;
+
+  /**
+   * @description
+   * The store of the view
+   */
+  readonly view: typeof useViewStore;
+
+  /**
+   * @description
+   * The store of where the pointer is over the stage
+   */
+  readonly cursor: typeof useCursorStore;
+
+  /**
+   * @description
+   * The store of the user's settings
+   */
+  readonly settings: typeof useSettingsStore;
+}

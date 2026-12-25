@@ -1,0 +1,23 @@
+import { useCursorStore } from "../../state/cursor.state.ts";
+import { useDocumentStore } from "../../state/document.state.ts";
+import { useSettingsStore } from "../../state/settings.state.ts";
+import { useViewStore } from "../../state/view.state.ts";
+
+
+
+/**
+ * @description
+ * Hand the stores of the editor to the end-to-end tests, as `window.__SATD__`.
+ *
+ * It is called only in the build made for those tests, which main.tsx tells by its mode.
+ * The mode is written into the bundle when it is built, so in any other build the call can never run
+ * and the bundler leaves it out, with this file: the editor people use holds no way in.
+ */
+export function exposeStores(): void {
+  window.__SATD__ = {
+    document: useDocumentStore,
+    view: useViewStore,
+    cursor: useCursorStore,
+    settings: useSettingsStore,
+  };
+}

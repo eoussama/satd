@@ -1,0 +1,82 @@
+import type { TNullable } from "@eoussama/core";
+import type { Page } from "@playwright/test";
+import type { ICamera, IPoint, IRect, ISize } from "@satd/viewport";
+
+
+
+/*
+ * What the end-to-end tests read from the stores of the editor, through the hook the build made for them holds.
+ * Each expression is evaluated in the page, where `window.__SATD__` is the stores (src/core/e2e/hook.helper.ts).
+ */
+
+/**
+ * @description
+ * Read the camera the document is looked at from
+ *
+ * @param page - The page the editor is on
+ * @returns The camera of the view store
+ */
+export async function readCamera(page: Page): Promise<ICamera> {
+  return page.evaluate<ICamera>("window.__SATD__.view.getState().camera");
+}
+
+/**
+ * @description
+ * Read where the stage is in the window and how large it is
+ *
+ * @param page - The page the editor is on
+ * @returns The stage of the view store, in CSS pixels
+ */
+export async function readStage(page: Page): Promise<IRect> {
+  return page.evaluate<IRect>("window.__SATD__.view.getState().stage");
+}
+
+/**
+ * @description
+ * Read the target screen
+ *
+ * @param page - The page the editor is on
+ * @returns The screen of the view store, in pixels
+ */
+export async function readScreen(page: Page): Promise<ISize> {
+  return page.evaluate<ISize>("window.__SATD__.view.getState().screen");
+}
+
+/**
+ * @description
+ * Read where the pointer is over the stage
+ *
+ * @param page - The page the editor is on
+ * @returns The position of the cursor store, in CSS pixels from the stage's corner, or null while the pointer is off it
+ */
+export async function readCursor(page: Page): Promise<TNullable<IPoint>> {
+  return page.evaluate<TNullable<IPoint>>("window.__SATD__.cursor.getState().position");
+}
+
+/**
+ * @description
+ * Find the place of the stage a world point shows at, with the camera as it is
+ *
+ * @param page - The page the editor is on
+ * @param point - The world point, in pixels of the target screen
+ * @returns Its place in the window, in CSS pixels
+ */
+export async function toWindow(page: Page, point: IPoint): Promise<IPoint> {
+  const [camera, stage] = await Promise.all([readCamera(page), readStage(page)]);
+
+  return { x: stage.x + (point.x - camera.x) * camera.zoom, y: stage.y + (point.y - camera.y) * camera.zoom };
+}
+
+/**
+ * @description
+ * Find the world point a place of the window shows, with the camera as it is
+ *
+ * @param page - The page the editor is on
+ * @param point - The place in the window, in CSS pixels
+ * @returns The world point under it, in pixels of the target screen
+ */
+export async function toWorld(page: Page, point: IPoint): Promise<IPoint> {
+  const [camera, stage] = await Promise.all([readCamera(page), readStage(page)]);
+
+  return { x: camera.x + (point.x - stage.x) / camera.zoom, y: camera.y + (point.y - stage.y) / camera.zoom };
+}

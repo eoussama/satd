@@ -5,13 +5,17 @@ import { defineConfig, devices } from "@playwright/test";
 
 
 /*
- * The end-to-end tests (test/e2e) drive the built editor, served as it is published.
- * They run against `vite preview` of dist/, so the editor has to be built first:
- * `pnpm check` builds before it runs them, and on its own, `pnpm build && pnpm test:e2e`.
+ * The end-to-end tests (test/e2e) drive the built editor, served the way it is published.
+ *
+ * They run against a build of their own, made in the "e2e" mode into test/e2e/dist and served by `vite preview`.
+ * That mode is the editor as it is published plus one thing: `window.__SATD__`, which hands a test the stores
+ * (src/core/e2e/hook.helper.ts), so that it can drive the mouse, the wheel and the keyboard like a user and then read
+ * what no pixel tells exactly, such as where the camera is. The build people use is made in another mode and holds no such thing.
  * The preview is served on port 4173, or on the one E2E_PORT names, for when something else has that one.
  */
 
 const PORT = Number(process.env.E2E_PORT) || 4173;
+const OUT_DIR = "test/e2e/dist";
 
 export default defineConfig({
   testDir: "test/e2e",
@@ -28,7 +32,7 @@ export default defineConfig({
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
   ],
   webServer: {
-    command: `pnpm exec vite preview --port ${PORT} --strictPort`,
+    command: `pnpm exec vite build --mode e2e --outDir ${OUT_DIR} && pnpm exec vite preview --outDir ${OUT_DIR} --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}/`,
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
