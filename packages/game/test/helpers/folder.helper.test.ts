@@ -77,6 +77,14 @@ describe("findGameFolder", () => {
     expect(folder.files.has("readme.txt")).toBe(false);
   });
 
+  it("should find the game however deep its folder lies, by the end of each path alone", () => {
+    const above = Array.from({ length: 60 }, (_, depth) => `d${depth}`).join("/");
+    const folder = find([`${above}/models/generic/vehicle.txd`, `${above}/models/txd/ld_spac.txd`, `${above}/data/fonts.dat`, `${above}/models/models/txd/coach.txd`, `${above}/a/b/c/d/e.txt`]);
+
+    expect(folder.root).toBe(above);
+    expect(Array.from(folder.files.keys())).toEqual(["models/generic/vehicle.txd", "models/txd/ld_spac.txd", "data/fonts.dat", "models/models/txd/coach.txd", "a/b/c/d/e.txt"]);
+  });
+
   it("should find the game whatever the case of the letters and whichever way the slashes lean", () => {
     const folder = find(GAME.map((path, index) => `Gta\\${index % 2 === 0 ? path.toUpperCase() : path.toLowerCase()}`.replaceAll("/", "\\")));
 

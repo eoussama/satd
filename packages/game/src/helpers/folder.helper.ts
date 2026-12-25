@@ -40,6 +40,13 @@ const LOOSE_PLACES: ReadonlyMap<string, string> = new Map(Array.from(KNOWN_PLACE
 
 /**
  * @description
+ * How many names the longest place has that the editor knows a file by, a sprite library included.
+ * A file speaks for a folder by that many names at the end of its path at most, however deep it lies.
+ */
+const LONGEST_PLACE = Math.max(splitPath(LIBRARY_FOLDER).length + 1, ...Array.from(KNOWN_PLACES, place => splitPath(place).length));
+
+/**
+ * @description
  * A folder of a listing that may be the game's, and how many files speak for it
  */
 interface ICandidate {
@@ -62,22 +69,21 @@ interface ICandidate {
  * Find the folder of a listing that is the game's: the one most files lie under where the game keeps a file
  * the editor knows. Of two folders with as many files, the one nearer the top of the listing is taken,
  * and of two that are as near, the one the listing has first.
+ * Only the end of each path is looked at, so a listing of a whole disk costs no more for the depth of its folders.
  *
- * @param files - The files of the listing
+ * @param paths - The path of each file of the listing, as the names it is made of
  * @returns The names of the path of the folder, none for the top of the listing, or null if no folder is the game's
  */
-function findRoot(files: ReadonlyArray<IGameFile>): TNullable<ReadonlyArray<string>> {
+function findRoot(paths: ReadonlyArray<ReadonlyArray<string>>): TNullable<ReadonlyArray<string>> {
   const candidates = new Map<string, ICandidate>();
 
-  for (const file of files) {
-    const names = splitPath(file.path);
-
-    for (let depth = 0; depth < names.length; depth++) {
-      const place = toPathKey(names.slice(depth).join("/"));
+  for (const names of paths) {
+    for (let depth = Math.max(names.length - LONGEST_PLACE, 0); depth < names.length; depth++) {
+      const place = names.slice(depth).join("/").toLowerCase();
 
       if (KNOWN_PLACES.has(place) || isLibraryPlace(place)) {
         const root = names.slice(0, depth);
-        const key = toPathKey(root.join("/"));
+        const key = root.join("/").toLowerCase();
         const candidate = candidates.get(key) ?? { names: root, votes: 0 };
 
         candidates.set(key, { names: candidate.names, votes: candidate.votes + 1 });
@@ -123,7 +129,7 @@ function findLoosePlace(names: ReadonlyArray<string>): TNullable<string> {
 function findPlace(names: ReadonlyArray<string>, root: ReadonlyArray<string>): TNullable<string> {
   const isUnder = names.length > root.length && root.every((part, index) => part.toLowerCase() === names[index]?.toLowerCase());
 
-  return isUnder ? toPathKey(names.slice(root.length).join("/")) : null;
+  return isUnder ? names.slice(root.length).join("/").toLowerCase() : null;
 }
 
 /**
@@ -175,17 +181,18 @@ function surveyPart(part: TGamePart, files: ReadonlyMap<string, IGameFile>): IGa
  * @returns The game's folder: where it is, its files, and what it has and lacks of each thing the editor reads
  */
 export function findGameFolder(files: ReadonlyArray<IGameFile>): IGameFolder {
-  const root = findRoot(files);
+  const paths = files.map(file => splitPath(file.path));
+  const root = findRoot(paths);
   const placed = new Map<string, IGameFile>();
 
-  for (const file of files) {
-    const names = splitPath(file.path);
+  files.forEach((file, index) => {
+    const names = paths[index] ?? [];
     const place = isNil(root) ? findLoosePlace(names) : findPlace(names, root);
 
     if (!isNil(place) && !placed.has(place)) {
       placed.set(place, file);
     }
-  }
+  });
 
   return {
     root: root?.join("/") ?? null,
