@@ -1,7 +1,7 @@
 import type { JSX } from "react";
 
 import { FolderSync, RefreshCw, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { EGameReading } from "../../../core/enums/game-reading.enum.ts";
 import { formatBytes, formatFiles } from "../../../core/game/format.helper.ts";
 import { forgetGame, readGameAgain } from "../../../core/game/game.helper.ts";
@@ -53,6 +53,10 @@ function GameSettings(): JSX.Element {
   // The time it is when the section shows, which what is known of the game is as old as it is by.
   const [now] = useState(() => Date.now());
 
+  // A folder is asked for only while the asking shows. Left open behind closed settings, it would have a folder that is
+  // dropped on the window later take the place of every file that is kept.
+  useEffect(() => () => useGameStore.getState().ask(null), []);
+
   /**
    * @description
    * Read the folder again: through the handle the browser keeps, or by asking for the folder when it keeps none
@@ -91,6 +95,7 @@ function GameSettings(): JSX.Element {
           {game.unkept !== null && <p role="alert" className="pb-1.5 text-xs text-pretty text-warning">{`This browser does not keep the files. ${game.unkept}`}</p>}
 
           {isReading && asking === null && <GameProgress progress={reading} />}
+          {failure !== null && asking === null && <p role="alert" className="pb-1.5 text-xs text-pretty text-destructive">{failure}</p>}
 
           <div className="flex flex-wrap gap-1.5 pt-1.5 pb-1">
             <Button variant="outline" disabled={isReading} onClick={() => void readAgain()}>

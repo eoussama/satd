@@ -127,6 +127,25 @@ describe("the game files section of the settings", () => {
       expect(screen.getByRole("heading", { name: "What was found" })).toBeDefined();
     });
 
+    it("should give the asking up as the section closes, so that a folder dropped later replaces nothing", () => {
+      useGameStore.getState().take(TEST_REPORT);
+
+      const { unmount } = render(<GameSettings />);
+
+      fireEvent.click(screen.getByRole("button", { name: "Use another folder" }));
+      unmount();
+
+      expect(useGameStore.getState().asking).toBeNull();
+    });
+
+    it("should say why a folder that was dropped on the window gave nothing", () => {
+      useGameStore.getState().take(TEST_REPORT);
+      useGameStore.getState().fail("Nothing the editor reads was found there.");
+      render(<GameSettings />);
+
+      expect(screen.getAllByRole("alert").map(alert => alert.textContent)).toEqual(["Nothing the editor reads was found there."]);
+    });
+
     it("should give the asking up from Cancel", () => {
       useGameStore.getState().take(TEST_REPORT);
       useGameStore.getState().ask(EGameReading.REPLACE);
