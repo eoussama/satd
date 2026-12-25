@@ -1,0 +1,29 @@
+import type { IStageTheme } from "../types/theme.type.ts";
+
+
+
+/**
+ * @description
+ * Read the colors and the font the stage is drawn with from the design tokens of the interface.
+ * The tokens are the custom properties set on the root of the page, in styles/main.css.
+ *
+ * @returns The theme of the stage
+ */
+export function readStageTheme(): IStageTheme {
+  const root = getComputedStyle(document.documentElement);
+  const token = (name: string): string => root.getPropertyValue(name).trim();
+
+  return {
+    surround: token("--stage"),
+    screen: token("--screen"),
+    frame: token("--input"),
+    label: token("--muted-foreground"),
+    outline: token("--muted-foreground"),
+    text: token("--foreground"),
+    grid: token("--foreground"),
+    ruler: token("--panel"),
+    edge: token("--border"),
+    mark: token("--primary"),
+    font: getComputedStyle(document.body).fontFamily,
+  };
+}
