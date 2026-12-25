@@ -32,7 +32,7 @@ describe("what the layout knows to be wrong", () => {
     expect(issues).toHaveLength(2);
     expect(issues.map(issue => issue.textdrawId).toSorted()).toEqual([...layout.slotless].toSorted());
     expect(issues[0]).toMatchObject({ code: EIssueCode.TOO_MANY_TEXTURES, severity: ESeverity.WARNING });
-    expect(issues[0]?.message).toBe("The game holds 200 textures at once and has no slot left for this one while the others are shown, so it draws it as text.");
+    expect(issues[0]?.message).toBe("The game has no texture slot left for it while the others are shown, and draws it as text.");
   });
 
   it("should tell them in the order of the document", () => {

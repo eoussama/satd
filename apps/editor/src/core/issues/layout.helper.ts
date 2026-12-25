@@ -2,7 +2,7 @@ import type { IIssue } from "@satd/model";
 
 import type { IScreenLayout } from "../types/layout.type.ts";
 
-import { EIssueCode, ESeverity, MAX_TEXTURES } from "@satd/model";
+import { EIssueCode, ESeverity } from "@satd/model";
 
 
 
@@ -22,6 +22,6 @@ export function findLayoutIssues(layout: IScreenLayout, ids: ReadonlyArray<strin
     code: EIssueCode.TOO_MANY_TEXTURES,
     severity: ESeverity.WARNING,
     textdrawId: id,
-    message: `The game holds ${MAX_TEXTURES} textures at once and has no slot left for this one while the others are shown, so it draws it as text.`,
+    message: "The game has no texture slot left for it while the others are shown, and draws it as text.",
   }));
 }
