@@ -364,6 +364,33 @@ describe("a sheet as a person writes one", () => {
       }
     }
   });
+
+  it("should make as many TextDraws, in the same order and under the same ids, when the values of a declaration cannot be read", () => {
+    const random = createRandom(14);
+    const typos = ["!!", "12px", "#12", "1e5", "8 - 4", "(1 +", "1)", "$nope", "banana", "rgb(1, 2, 3)", "", ",", "1 2 3 4 5", "50%", "= 5", "::", "@x", "--x"];
+    let tried = 0;
+
+    for (let round = 0; round < 400; round++) {
+      const source = randomSheet(random);
+      const { document, outline } = parseSheet(source);
+      const index = random.below(outline.rules.length);
+      const declarations = (outline.rules[index]?.declarations ?? []).filter(declaration => declaration.property !== ESheetProperty.ID);
+      const values = declarations[random.below(declarations.length)]?.values ?? [];
+      const [first] = values;
+      const last = values.at(-1);
+
+      if (first !== undefined && last !== undefined) {
+        const broken = parseSheet(`${source.slice(0, first.start)}${random.pick(typos)}${source.slice(last.end)}`).document;
+
+        tried++;
+
+        expect(broken.textdraws.map(textdraw => [textdraw.id, textdraw.name]), source).toEqual(document.textdraws.map(textdraw => [textdraw.id, textdraw.name]));
+        expect(broken.textdraws.filter((_, at) => at !== index), source).toEqual(document.textdraws.filter((_, at) => at !== index));
+      }
+    }
+
+    expect(tried).toBeGreaterThan(200);
+  });
 });
 
 describe("a write-back", () => {

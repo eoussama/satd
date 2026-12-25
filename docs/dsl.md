@@ -75,7 +75,7 @@ Offsets and lengths count code units, offsets from 0. Lines and columns count fr
 | `// ...`    | To the end of its line                                       |
 | `/* ... */` | To the next `*/`, over any number of lines. It does not nest |
 
-A comment is a blank. A `/*` that nothing closes runs to the end of its own line and no further, so a comment that is being typed hides one line and not the rest of the sheet.
+A comment is a blank. A `/*` that nothing closes runs to the end of its own line and no further, so a comment that is being typed hides one line and not the rest of the sheet. When a `*/` stands further down, the comment runs to it and hides what lies between, as in every language that has such comments.
 
 ### Tokens
 
@@ -483,7 +483,7 @@ Any other unknown property, word, color name or variable that is within two chan
 1. The lexer never stops. A text ends with its line, a comment that nothing closes ends with its line, and characters that start nothing are skipped.
 2. A value that cannot be read sets nothing, and the other values of its line are used.
 3. A declaration ends with its line, so a typo never reaches the next line.
-4. A rule always makes its TextDraw, even when every line in it has a problem and even when its name cannot be read. So a typo never changes how many TextDraws there are, their order or their ids.
+4. A rule always makes its TextDraw, even when every line in it has a problem and even when its name cannot be read. So a value that cannot be read never changes how many TextDraws there are, their order or their ids. What can change them is what moves the end of a block, of a text or of a comment: a brace, a quote, a `/*`.
 5. Rules do not nest. Inside a rule, the start of another block can only mean a missing `}`: the rule is closed there and reported once.
 6. The end of the text closes whatever is open. A `}` too many is skipped.
 7. A group that is still open at the end of the text is read a second time with indentation as a witness: it ends before the first rule or group that starts no further right than its own `@group`. So while the `}` of a group is being typed, the rules below it do not move and do not take its look. Text whose groups are all closed is never read by indentation, and a `}` that is there closes the innermost block that is open, wherever it stands.
