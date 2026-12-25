@@ -85,13 +85,16 @@ function press(input: HTMLInputElement, key: string, extra: { shiftKey?: boolean
  * @param extra - What else the turn of the wheel says: the keys held with it, and when it happened
  * @param extra.shiftKey - Whether Shift is held
  * @param extra.altKey - Whether Alt is held
+ * @param extra.ctrlKey - Whether Control is held, as a browser says of a pinch
+ * @param extra.deltaX - How far the wheel is turned sideways
+ * @param extra.deltaMode - The unit it is told in: 0 for pixels, 1 for lines
  * @param extra.timeStamp - When the wheel was turned, in milliseconds
  * @returns False when the turn was kept from scrolling the panel, true otherwise
  */
-function wheel(input: HTMLInputElement, deltaY: number, extra: { shiftKey?: boolean; altKey?: boolean; timeStamp?: number } = {}): boolean {
+function wheel(input: HTMLInputElement, deltaY: number, extra: { shiftKey?: boolean; altKey?: boolean; ctrlKey?: boolean; deltaX?: number; deltaMode?: number; timeStamp?: number } = {}): boolean {
   const event = new WheelEvent("wheel", { deltaY, bubbles: true, cancelable: true });
 
-  for (const [name, value] of Object.entries({ shiftKey: false, altKey: false, ...extra })) {
+  for (const [name, value] of Object.entries({ shiftKey: false, altKey: false, ctrlKey: false, ...extra })) {
     Object.defineProperty(event, name, { value });
   }
 
@@ -443,6 +446,54 @@ describe("the number field", () => {
       expect(second).toBe(first);
       expect(third).toBe(first);
       expect(fourth).not.toBe(first);
+    });
+
+    it("should follow how far the wheel turned, however many turns a trackpad tells it in", () => {
+      const input = field();
+
+      act(() => input.focus());
+
+      for (let index = 0; index < 70; index++) {
+        expect(wheel(input, -5, { timeStamp: 1000 + index * 16 })).toBe(false);
+      }
+
+      expect(onStep.mock.calls.map(([delta]) => delta)).toEqual([1, 1, 1]);
+
+      // What is left of a turn is forgotten once the wheel rests.
+      wheel(input, -60, { timeStamp: 9000 });
+      expect(onStep).toHaveBeenCalledTimes(3);
+
+      wheel(input, -60, { timeStamp: 9100 });
+      expect(onStep).toHaveBeenCalledTimes(4);
+    });
+
+    it("should step once for a notch, whatever a browser tells it in", () => {
+      const input = field();
+
+      act(() => input.focus());
+      wheel(input, 3, { deltaMode: 1, timeStamp: 1000 });
+      wheel(input, 120, { timeStamp: 3000 });
+      wheel(input, 400, { timeStamp: 5000 });
+
+      expect(onStep.mock.calls.map(([delta]) => delta)).toEqual([-1, -1, -1]);
+    });
+
+    it("should take a wheel that Shift turns sideways for what it is", () => {
+      const input = field();
+
+      act(() => input.focus());
+
+      expect(wheel(input, 0, { deltaX: -100, shiftKey: true })).toBe(false);
+      expect(onStep.mock.calls.map(([delta]) => delta)).toEqual([10]);
+    });
+
+    it("should leave the number alone for a pinch", () => {
+      const input = field();
+
+      act(() => input.focus());
+      wheel(input, -100, { ctrlKey: true });
+
+      expect(onStep).not.toHaveBeenCalled();
     });
 
     it("should do nothing for a turn sideways", () => {

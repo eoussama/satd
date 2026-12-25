@@ -8,7 +8,8 @@ import type { IWheelTurn } from "../types/wheel.type.ts";
 import { formatFloat32, isPreviewFont, toFloat32 } from "@satd/model";
 import { tidy } from "@satd/snap";
 import { PINCH_ZOOM_RATE, toWheelPixels, WHEEL_ZOOM_RATE } from "@satd/viewport";
-import { VIEWS, WHEEL_NOTCH, ZOOM_REACH, ZOOM_STEP } from "../consts/model-view.const.ts";
+import { VIEWS, ZOOM_REACH, ZOOM_STEP } from "../consts/model-view.const.ts";
+import { countNotches } from "../stage/wheel.helper.ts";
 
 
 
@@ -141,11 +142,7 @@ export function stepZoom(zoom: number, steps: number): number {
  * @returns The steps, below zero to come closer, and how far the wheel has turned since the last of them
  */
 export function countZoomSteps(rest: number, turn: IWheelTurn): readonly [steps: number, rest: number] {
-  const pixels = toWheelPixels(turn.deltaY, turn.deltaMode as TWheelMode) * (turn.ctrlKey ? PINCH_ZOOM_RATE / WHEEL_ZOOM_RATE : 1);
-  const turned = rest + Math.min(WHEEL_NOTCH, Math.max(-WHEEL_NOTCH, pixels));
-  const steps = Math.trunc(turned / WHEEL_NOTCH);
-
-  return [steps, turned - steps * WHEEL_NOTCH];
+  return countNotches(rest, toWheelPixels(turn.deltaY, turn.deltaMode as TWheelMode) * (turn.ctrlKey ? PINCH_ZOOM_RATE / WHEEL_ZOOM_RATE : 1));
 }
 
 /**

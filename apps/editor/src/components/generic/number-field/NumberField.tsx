@@ -7,8 +7,10 @@ import type { INumberFieldProps } from "../../../core/types/props/number-field.p
 import { tidy } from "@satd/snap";
 import { useEffect, useId, useRef, useState } from "react";
 import { readTyped } from "../../../core/commands/shortcut.helper.ts";
+import { WHEEL_REST } from "../../../core/consts/wheel.const.ts";
 import { isMixed } from "../../../core/properties/mixed.helper.ts";
 import { clampNumber, formatNumber, getStepScale, parseNumber } from "../../../core/properties/number.helper.ts";
+import { countNotches, toStepPixels } from "../../../core/stage/wheel.helper.ts";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 
 
@@ -127,6 +129,7 @@ function NumberField(props: INumberFieldProps): JSX.Element {
   const inputRef = useRef<HTMLInputElement>(null);
   const scrubRef = useRef<TNullable<IScrub>>(null);
   const burstRef = useRef({ time: -Infinity, name: "" });
+  const wheelRef = useRef({ time: -Infinity, rest: 0 });
   const id = useId();
   const shown = toShown(value);
   const typed = draft !== null && Object.is(draft.over, value) ? draft.text : null;
@@ -230,18 +233,30 @@ function NumberField(props: INumberFieldProps): JSX.Element {
 
     /**
      * @description
-     * Step the number with the wheel while the field has the focus, and keep the panel from scrolling
+     * Step the number with the wheel while the field has the focus, and keep the panel from scrolling.
+     * It goes by how far the wheel turned, a step for each notch of a mouse wheel: a trackpad tells of one in many small turns.
      *
      * @param event - The turn of the wheel
      */
     const onWheel = (event: WheelEvent): void => {
-      if (document.activeElement !== input || event.deltaY === 0) {
+      const pixels = toStepPixels(event);
+      const wheel = wheelRef.current;
+
+      if (document.activeElement !== input || pixels === 0 || event.ctrlKey) {
         return;
       }
 
       event.preventDefault();
-      commit();
-      onStep(-Math.sign(event.deltaY) * tidy(step * getStepScale(event, limits)), toBurst(event.timeStamp, false));
+
+      // What was left of a turn a while ago is no part of this one.
+      const [notches, rest] = countNotches(event.timeStamp - wheel.time > WHEEL_REST ? 0 : wheel.rest, pixels);
+
+      wheelRef.current = { time: event.timeStamp, rest };
+
+      if (notches !== 0) {
+        commit();
+        onStep(-notches * tidy(step * getStepScale(event, limits)), toBurst(event.timeStamp, false));
+      }
     };
 
     input?.addEventListener("wheel", onWheel, { passive: false });

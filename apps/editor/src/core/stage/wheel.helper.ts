@@ -4,6 +4,7 @@ import type { TWheelAction } from "../enums/wheel-action.enum.ts";
 import type { IWheelMove, IWheelTurn } from "../types/wheel.type.ts";
 
 import { toWheelPixels, toZoomFactor } from "@satd/viewport";
+import { WHEEL_NOTCH } from "../consts/wheel.const.ts";
 import { EWheelAction } from "../enums/wheel-action.enum.ts";
 
 
@@ -56,4 +57,32 @@ export function readWheel(turn: IWheelTurn, action: TWheelAction): IWheelMove {
   }
 
   return { zoom: toZoomFactor(turn.deltaY, mode, false), pan: STILL };
+}
+
+/**
+ * @description
+ * Count the notches the wheel has turned by. A trackpad tells of a turn in many small ones, which add up to as much as they are long,
+ * and no single turn is more than a notch, however far a browser says that a notch of the mouse at hand goes.
+ *
+ * @param rest - How far the wheel had turned since the last notch, in pixels
+ * @param pixels - How far it turns now
+ * @returns The notches, below zero for a turn away from the user, and how far the wheel has turned since the last of them
+ */
+export function countNotches(rest: number, pixels: number): readonly [notches: number, rest: number] {
+  const turned = rest + Math.min(WHEEL_NOTCH, Math.max(-WHEEL_NOTCH, pixels));
+  const notches = Math.trunc(turned / WHEEL_NOTCH);
+
+  return [notches, turned - notches * WHEEL_NOTCH];
+}
+
+/**
+ * @description
+ * Tell how far a turn of the wheel steps a number up or down. A browser takes a wheel that is turned with Shift held
+ * for one that turns sideways, on most systems, and there it is the same turn.
+ *
+ * @param turn - The turn of the wheel
+ * @returns How far it goes, in pixels, below zero away from the user, and 0 for a turn that is sideways
+ */
+export function toStepPixels(turn: IWheelTurn): number {
+  return toWheelPixels(turn.deltaY === 0 && turn.shiftKey ? turn.deltaX : turn.deltaY, turn.deltaMode as TWheelMode);
 }
