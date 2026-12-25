@@ -418,7 +418,7 @@ Zamaroht, Nickk and the web tools each have an order of their own. New code shou
 
 ### Numbers
 
-Every coordinate and size is a float32 from the script to the screen: a Pawn `Float:` cell is a float32, the server stores one, the message carries one. The editor's model should hold float32 values, not doubles, so that what it shows is what the code will produce.
+Every coordinate and size is a float32 from the script to the screen: a Pawn `Float:` cell is a float32, the server stores one, the message carries one. The editor's model holds float32 values too, not doubles, so that what it shows is what the code will produce. A TextDraw that is created, read from a saved document or read from code has each of these numbers as the float32 nearest to what was given, which `toFloat32` of `@satd/model` makes of it. `formatFloat32` writes one as the shortest decimal that reads back as it, so that a letter size of `0.48`, which the model holds as 0.47999998927, still shows and saves as `0.48`.
 
 The in-game editors write floats with the server's `%f`, which gives six decimals. On open.mp that formatter does not round: it writes the digits of the value one after another and stops. So `0.48`, which as a float32 is 0.47999998927, is written `0.479999`, and `317.8` is written `317.799987`. The SA-MP server's formatter is not public, but code exported on it carries the same cut numbers.
 
