@@ -1,0 +1,90 @@
+import type { JSX, ReactNode } from "react";
+
+import { Toast } from "@base-ui/react/toast";
+import { act, renderHook } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { TOAST_ACTION_DURATION, TOAST_DURATION } from "../consts/toast.const.ts";
+import { EToastTone } from "../enums/toast-tone.enum.ts";
+import { dismissToast, notify, toastManager } from "./toast.helper.ts";
+
+
+
+/**
+ * @description
+ * Stand what reads the toasts under the toast manager of the editor
+ *
+ * @param props - What it wraps
+ * @param props.children - What reads the toasts
+ * @returns The provider around it
+ */
+function Provider(props: { children: ReactNode }): JSX.Element {
+  return <Toast.Provider toastManager={toastManager}>{props.children}</Toast.Provider>;
+}
+
+/**
+ * @description
+ * Read the toasts the manager holds, as what shows them does
+ *
+ * @returns The toasts as they are now
+ */
+function read(): () => ReturnType<typeof Toast.useToastManager>["toasts"] {
+  const { result } = renderHook(() => Toast.useToastManager(), { wrapper: Provider });
+
+  return () => result.current.toasts.filter(toast => toast.transitionStatus !== "ending");
+}
+
+describe("the toasts of the editor", () => {
+  afterEach(() => {
+    act(() => toastManager.close());
+  });
+
+  it("should say that something was done, quietly and for a moment", () => {
+    const toasts = read();
+
+    act(() => void notify("Settings imported"));
+
+    expect(toasts()).toHaveLength(1);
+    expect(toasts()[0]).toMatchObject({ description: "Settings imported", type: EToastTone.INFO, priority: "low", timeout: TOAST_DURATION });
+    expect(toasts()[0]?.actionProps).toBeUndefined();
+  });
+
+  it("should say that something went wrong at once, and until it is dismissed", () => {
+    const toasts = read();
+
+    act(() => void notify("The file cannot be read", { tone: EToastTone.ERROR }));
+
+    expect(toasts()[0]).toMatchObject({ type: EToastTone.ERROR, priority: "high", timeout: 0 });
+  });
+
+  it("should offer to do something for longer, and go as it is taken up on it", () => {
+    const toasts = read();
+    const run = vi.fn();
+
+    act(() => void notify("Deleted Logo", { action: { label: "Undo", run } }));
+
+    expect(toasts()[0]).toMatchObject({ timeout: TOAST_ACTION_DURATION, actionProps: { children: "Undo" } });
+
+    act(() => toasts()[0]?.actionProps?.onClick?.({} as never));
+
+    expect(run).toHaveBeenCalledOnce();
+    expect(toasts()).toEqual([]);
+  });
+
+  it("should give each toast an id of its own, by which it is taken away", () => {
+    const toasts = read();
+    let first = "";
+    let second = "";
+
+    act(() => {
+      first = notify("One");
+      second = notify("Two");
+    });
+
+    expect(first).not.toBe(second);
+
+    act(() => dismissToast(first));
+
+    expect(toasts().map(toast => toast.id)).toEqual([second]);
+  });
+});
