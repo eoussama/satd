@@ -351,7 +351,7 @@ function solveHeight(textdraw: ITextDraw, edges: IEdges, context: IResizeContext
  * @param context - The screen and the widths
  * @returns The letter size, turned the way the one of the text is
  */
-export function findLetterWidth(textdraw: ITextDraw, width: number, context: IResizeContext): number {
+function findLetterWidth(textdraw: ITextDraw, width: number, context: IResizeContext): number {
   const { data, screen } = context;
   const size = textdraw.letterSize.x === 0 ? 1 : textdraw.letterSize.x;
   const measure = (x: number): ReturnType<typeof measureLetters> => measureLetters({ ...textdraw, letterSize: { x, y: textdraw.letterSize.y } }, data, screen);

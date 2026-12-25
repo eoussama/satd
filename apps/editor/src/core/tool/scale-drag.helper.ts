@@ -72,7 +72,7 @@ export function createScaleDrag(start: IPoint, handle: THandle): TNullable<ITool
       const { rect, lines } = dragRect(group, handle, delta, keys.shift, keys.alt, snapping);
       const isOn = (axis: keyof IPoint): boolean => sides[axis] !== 0 && ((snapping?.options.grid?.size[axis] ?? 0) > 0 || lines.some(line => line.axis === axis));
       const change = { handle, rect, keepRatio: keys.shift, fromCenter: keys.alt, caught: { x: isOn(EAxis.X), y: isOn(EAxis.Y) } };
-      const scale = toScale(group, settleGroup(group, change, margin, context));
+      const scale = toScale(shown, group, settleGroup(group, change, margin, context));
 
       useDocumentStore.getState().updateGesture(document => editTextDraws(document, ids, (textdraw) => {
         const before = scaled.get(textdraw.id);

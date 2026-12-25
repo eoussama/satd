@@ -12,6 +12,7 @@ import { TEST_FONT_DATA } from "../../test/fonts.ts";
 import { layOut } from "../../test/layout.ts";
 import { createRandom } from "../../test/random.ts";
 import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
+import { getFrameRect, getResizeFrame } from "./frame.helper.ts";
 import { getGroupMargin, readScaled, scaleTextDraw, settleGroup, toScale } from "./scale.helper.ts";
 
 
@@ -36,6 +37,17 @@ function seen(textdraw: ITextDraw): IRect {
 
 /**
  * @description
+ * Tell the rectangle of a picture or of a box, which letters can stick out of
+ *
+ * @param textdraw - The picture or the box
+ * @returns The rectangle, in world units
+ */
+function boxOf(textdraw: ITextDraw): IRect {
+  return getFrameRect(getResizeFrame(textdraw, layOut([textdraw], { data: TEST_FONT_DATA }))!);
+}
+
+/**
+ * @description
  * Scale a TextDraw for a rectangle to become another
  *
  * @param textdraw - The TextDraw
@@ -44,7 +56,10 @@ function seen(textdraw: ITextDraw): IRect {
  * @returns The scaled TextDraw
  */
 function scale(textdraw: ITextDraw, to: IRect, from: IRect = GROUP): ITextDraw {
-  return scaleTextDraw(readScaled(textdraw, layOut([textdraw], { data: TEST_FONT_DATA })), toScale(from, to), CONTEXT);
+  const scaled = readScaled(textdraw, layOut([textdraw], { data: TEST_FONT_DATA }));
+
+  // Beside others, unless the rectangle is its own.
+  return scaleTextDraw(scaled, toScale(from === GROUP ? [] : [scaled], from, to), CONTEXT);
 }
 
 /**
@@ -59,6 +74,20 @@ function carried(rect: IRect, to: IRect): IRect {
   const [across, down] = [to.width / GROUP.width, to.height / GROUP.height];
 
   return { x: to.x + (rect.x - GROUP.x) * across, y: to.y + (rect.y - GROUP.y) * down, width: rect.width * across, height: rect.height * down };
+}
+
+/**
+ * @description
+ * Check that a rectangle is the one that was asked for, up to what the rounding of the numbers behind it comes to
+ *
+ * @param is - The rectangle
+ * @param wanted - The one that was asked for
+ * @param most - How far off an edge may be, in pixels
+ */
+function expectNear(is: IRect, wanted: IRect, most: number): void {
+  for (const key of ["x", "y", "width", "height"] as const) {
+    expect(Math.abs(is[key] - wanted[key])).toBeLessThan(most);
+  }
 }
 
 /**
@@ -78,7 +107,7 @@ const text = (init: Partial<ITextDraw> = {}): ITextDraw => createTextDraw({ id: 
 
 describe("what is scaled together", () => {
   describe("what is seen of one", () => {
-    it("should have its edges where the scale takes them, whatever it is made of", () => {
+    it("should have its edges where the scale takes them, and its lines as they were", () => {
       const random = createRandom(3);
       const pick = <T>(items: ReadonlyArray<T>): T => items[Math.floor(random() * items.length)] as T;
       const long = "A longer line of plain text that wraps once or twice";
@@ -90,24 +119,38 @@ describe("what is scaled together", () => {
         const room = alignment === EAlignment.CENTER ? { x: 1280, y: width } : { x: x + width, y: 1280 };
         const base = { alignment, position: { x, y: Math.round(100 + random() * 60) }, outline: pick([0, 1, 2]), shadow: pick([0, 1]), letterSize: { x: 0.2 + Math.round(random() * 20) / 100, y: 1 + Math.round(random() * 10) / 10 } };
 
-        const textdraw = pick([
-          text({ ...base }),
-          text({ ...base, text: long, textSize: room }),
+        const boxes = [
           text({ ...base, text: "_", useBox: true, textSize: room }),
           text({ ...base, text: "Text", letterSize: { x: 0, y: 3 }, useBox: true, textSize: room }),
+          text({ ...base, text: "Text", useBox: true, textSize: room }),
           text({ ...base, font: EFont.SPRITE, text: "hud:radardisc", textSize: { x: width, y: 40 } }),
           text({ ...base, font: EFont.PREVIEW, position: { x: x + width, y: 140 }, textSize: { x: -width, y: -40 } }),
-        ]);
-
+        ];
+        const letters = [text({ ...base }), text({ ...base, text: long, textSize: room })];
         const to = { x: 300 + random() * 100, y: 200 + random() * 100, width: 700 + random() * 700, height: 500 + random() * 300 };
-        const [is, wanted] = [seen(scale(textdraw, to)), carried(seen(textdraw), to)];
 
-        // An eighth of a pixel is what the rounding of the numbers comes to at most.
-        for (const key of ["x", "y", "width", "height"] as const) {
-          expect(Math.abs(is[key] - wanted[key])).toBeLessThan(0.125);
-        }
+        // What has edges of its own goes where they do, wherever it is in the frame.
+        const boxed = pick(boxes);
 
-        expect(lines(scale(textdraw, to))).toEqual(lines(textdraw));
+        expectNear(boxOf(scale(boxed, to)), carried(boxOf(boxed), to), 0.125);
+
+        // Letters are where the frame around them is. The last decimal of their size comes to most of a pixel over a long line.
+        const written = pick(letters);
+        const wanted = carried(seen(written), to);
+        const scaled = scale(written, wanted, seen(written));
+
+        expectNear(seen(scaled), wanted, 0.75);
+        expect(lines(scaled)).toEqual(lines(written));
+      }
+    });
+
+    it("should have lines that wrap in a box break where they did, though the pixels around the box do not grow", () => {
+      const random = createRandom(5);
+
+      for (let round = 0; round < 60; round++) {
+        const textdraw = text({ text: "A longer line of plain text that wraps once or twice in its box", useBox: true, textSize: { x: 260 + random() * 100, y: 0 }, letterSize: { x: 0.2 + random() * 0.3, y: 1.2 } });
+
+        expect(lines(scale(textdraw, { ...GROUP, width: 500 + random() * 1200, height: 700 }))).toEqual(lines(textdraw));
       }
     });
 
@@ -152,6 +195,14 @@ describe("what is scaled together", () => {
       const textdraw = text();
 
       expect(scale(textdraw, GROUP)).toBe(textdraw);
+    });
+
+    it("should be alike for texts that had one letter size, whatever each says and whether it has a box", () => {
+      const to = { ...GROUP, width: 1547, height: 911 };
+      const sizes = [text(), text({ text: "Another one, longer" }), text({ alignment: EAlignment.RIGHT, position: { x: 400, y: 120 } }), text({ useBox: true, textSize: { x: 400, y: 0 } })].map(textdraw => scale(textdraw, to).letterSize.x);
+
+      expect(new Set(sizes).size).toBe(1);
+      expect(sizes[0]).toBeCloseTo(0.4 * 1.547, 4);
     });
 
     it("should read well", () => {
@@ -224,7 +275,7 @@ describe("what is scaled together", () => {
       const odd = { x: 100.3, y: 100.7, width: 200.1, height: 99.9 };
 
       expect(settleGroup(odd, { handle: EHandle.BOTTOM_RIGHT, rect: { ...odd, width: 250 }, keepRatio: false, fromCenter: false, caught }, nowhere, step)).toMatchObject({ y: 100.7, height: 99.9 });
-      expect(toScale(odd, { ...odd, width: 250 }).y).toBeNull();
+      expect(toScale([], odd, { ...odd, width: 250 }).y).toBeNull();
     });
 
     it("should not be turned around", () => {
@@ -238,6 +289,15 @@ describe("what is scaled together", () => {
 
       expect(settleGroup(group, change, nowhere, step)).toEqual({ x: 100, y: 75, width: 300, height: 150 });
       expect(settleGroup(group, { ...change, fromCenter: true }, nowhere, step)).toEqual({ x: 50, y: 75, width: 300, height: 150 });
+    });
+
+    it("should leave the outline of the letters at an edge out of what is scaled", () => {
+      const outlined = text({ outline: 2 });
+      const scaled = readScaled(outlined, layOut([outlined], { data: TEST_FONT_DATA }));
+      const own = seen(outlined);
+
+      // Two units on each side.
+      expect(toScale([scaled], own, { ...own, width: own.width * 2 }).x?.factor).toBeCloseTo((own.width * 2 - 4 * UNIT.x) / (own.width - 4 * UNIT.x), 4);
     });
 
     it("should tell how far what is seen at an edge is from the number behind it", () => {

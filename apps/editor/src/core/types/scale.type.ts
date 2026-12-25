@@ -51,7 +51,7 @@ export interface IScaled {
 
   /**
    * @description
-   * What its rectangle is made of: letters alone for every text without a box, also for one with a room of its own
+   * What its rectangle is made of: letters alone for every text with no box, also for one with a room of its own
    */
   readonly form: TResizeForm;
 
@@ -79,12 +79,6 @@ export interface IScaled {
    * It is told of letters aligned to the right alone, whose room ends at the left of the screen, and is 0 for anything else.
    */
   readonly widest: number;
-
-  /**
-   * @description
-   * Whether it has a button, which is as wide as the letters are high
-   */
-  readonly hasButtons: boolean;
 }
 
 /**

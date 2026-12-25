@@ -4,7 +4,6 @@ import type { ITextDraw } from "@satd/model";
 import type { TAxis } from "@satd/snap";
 import type { IInsets, IPoint, IRect } from "@satd/viewport";
 
-import type { TResizeForm } from "../enums/resize-form.enum.ts";
 import type { IScreenLayout } from "../types/layout.type.ts";
 import type { IResizeChange, IResizeContext } from "../types/resize.type.ts";
 import type { IAxisScale, IScale, IScaled, IScaledSpan } from "../types/scale.type.ts";
@@ -19,31 +18,33 @@ import { holdNeat, toNeat } from "../textdraw/neat.helper.ts";
 import { getUnitSize } from "../view/units.helper.ts";
 import { getResizeFrame, getRoom, hasRoom } from "./frame.helper.ts";
 import { getCopyMargin, layoutLetters, measureLetters } from "./letters.helper.ts";
-import { findLetterWidth, toHeld } from "./resize.helper.ts";
+import { toHeld } from "./resize.helper.ts";
 
 
 
 /*
- * Several TextDraws scaled together, as if they were one picture that is made larger or smaller.
+ * Several TextDraws scaled together, as if they were one picture that is made larger or smaller, on each axis by itself.
  *
- * What is seen of each has its edges scaled about one place, so that the frame around them all is what the pointer has it.
- * From where the edges are to be, the numbers of each follow: a place and a size for a picture, a place, a limit and a letter size
- * for a box, a place and a letter size for letters. Letters grow with whatever they are in, on each axis by itself.
+ * - The edges that are seen of a picture and of a box go where a picture of them all would have them, so that two that lie
+ *   side by side still do. From there the numbers follow: a place and a size, or a place, a limit and a height for a box.
+ * - Letters with no box have their place, their size and the room of their lines scaled alike. Texts that had one letter size
+ *   still have one, whatever each says, and so have the letters in a box, across the screen.
  *
  * What the game cannot scale, and what is done about it:
  *
  * - The 4 pixels it adds around a box stay 4 pixels, and an outline or a shadow, which is a whole number, stays what it is.
- *   They are taken off the edges before the numbers are worked out, and so the edges that are seen are where they are to be.
+ *   They are taken off the edges of a box before its numbers are worked out, and off the edge of the frame around everything
+ *   where letters reach the furthest, so that the frame is where the pointer has it.
  *   A box cannot come out thinner than those pixels around a letter, and stops there.
- * - Lines break where they did, since the letters and their room grow by as much. Where rounding alone would break a line,
- *   the letters are made a hair smaller.
+ * - Lines break where they did. The room in a box grows a little more than its letters, or shrinks a little more, for those 4 pixels:
+ *   where a line would break elsewhere for it, the letters go with the room, and a hair is taken off them where rounding alone does it.
  * - The box of a text aligned to the right starts at the left of the screen, wherever its text is. Its right side follows,
  *   and its left one cannot. Its letters never grow by more than its room does, since they would break into more lines.
  * - Letters aligned to the right with no box wrap where they reach the left of the screen. They stop growing there,
  *   and those that wrapped there already have another room once they are elsewhere, and may break into other lines.
- * - A button is as wide as the letters are high. The letters beside it make up for it, unless only their height is scaled.
+ * - A button in a text is as wide as the letters are high, so a text with one is a little off where the two axes are not scaled alike.
  * - A box of no lines is as high as the pixels around it, whatever its letters are. Its place follows, and its height cannot.
- * - A picture is not turned around, and neither is anything else: letters cannot be.
+ * - Nothing is turned around: a picture could be, and letters could not.
  */
 
 /**
@@ -51,6 +52,12 @@ import { findLetterWidth, toHeld } from "./resize.helper.ts";
  * The byte of a space
  */
 const SPACE_BYTE = 32;
+
+/**
+ * @description
+ * How many decimals a scaled letter size is written with. They are the same for every text, so that two that were alike still are.
+ */
+const LETTER_DECIMALS = 4;
 
 /**
  * @description
@@ -116,7 +123,6 @@ export function readScaled(textdraw: ITextDraw, layout: IScreenLayout): IScaled 
       y: toSpan(position.y * unit.y, (position.y + textSize.y) * unit.y, 0, 0),
       lines: [],
       widest: 0,
-      hasButtons: false,
     };
   }
 
@@ -135,7 +141,6 @@ export function readScaled(textdraw: ITextDraw, layout: IScreenLayout): IScaled 
       y: toSpan(top, top + rectangle.bottom - rectangle.top - BOX_PADDING * 2, BOX_PADDING, BOX_PADDING),
       lines,
       widest: 0,
-      hasButtons: false,
     };
   }
 
@@ -151,8 +156,34 @@ export function readScaled(textdraw: ITextDraw, layout: IScreenLayout): IScaled 
     y: toSpan(anchor.y + rect.y, anchor.y + rect.y + rect.height, margin.top, margin.bottom),
     lines,
     widest: textdraw.alignment === EAlignment.RIGHT ? getWidest(textdraw, text, layout) : 0,
-    hasButtons: extent?.hasButtons ?? false,
   };
+}
+
+/**
+ * @description
+ * Find what of a group reaches the furthest one way
+ *
+ * @param group - The TextDraws that are scaled together
+ * @param axis - The axis
+ * @param side - The way: -1 for the start of the axis, 1 for its end
+ * @returns The TextDraw that does, and how far what is seen of its edge there is from the number that gives it, toward the end of the axis
+ */
+function findFurthest(group: ReadonlyArray<IScaled>, axis: TAxis, side: number): readonly [scaled: TNullable<IScaled>, margin: number] {
+  let found: readonly [TNullable<IScaled>, number] = [null, 0];
+  let furthest = -Infinity;
+
+  for (const scaled of group) {
+    const { near, far, nearMargin, farMargin } = scaled[axis];
+
+    for (const [edge, margin] of [[near, nearMargin], [far, farMargin]] as const) {
+      if ((edge + margin) * side > furthest) {
+        furthest = (edge + margin) * side;
+        found = [scaled, margin];
+      }
+    }
+  }
+
+  return found;
 }
 
 /**
@@ -166,19 +197,7 @@ export function readScaled(textdraw: ITextDraw, layout: IScreenLayout): IScaled 
  * @returns The distance, toward the end of the axis, in world units
  */
 export function getGroupMargin(group: ReadonlyArray<IScaled>, axis: TAxis, side: number): number {
-  let furthest = -Infinity;
-  let margin = 0;
-
-  for (const { near, far, nearMargin, farMargin } of group.map(scaled => scaled[axis])) {
-    for (const [edge, reach] of [[near, nearMargin], [far, farMargin]] as const) {
-      if ((edge + reach) * side > furthest) {
-        furthest = (edge + reach) * side;
-        margin = reach;
-      }
-    }
-  }
-
-  return margin;
+  return findFurthest(group, axis, side)[1];
 }
 
 /**
@@ -235,19 +254,32 @@ export function settleGroup(from: IRect, change: IResizeChange, margin: IPoint, 
 
 /**
  * @description
- * Tell how places are scaled for a rectangle to become another. An axis it is the same on is not scaled.
+ * Tell how places are scaled for the rectangle around a group to become another. An axis it is the same on is not scaled.
+ * Where letters reach the furthest, the outline that reaches past them is left out of what is scaled: it stays as thick as it is.
  *
- * @param from - The rectangle, as it was
+ * @param group - The TextDraws that are scaled together
+ * @param from - The rectangle around them, as it was
  * @param to - What it becomes, the right way around
  * @returns The scale
  */
-export function toScale(from: IRect, to: IRect): IScale {
-  const isSame = (first: number, second: number): boolean => Math.abs(first - second) < DRAG_TOLERANCE / 10;
+export function toScale(group: ReadonlyArray<IScaled>, from: IRect, to: IRect): IScale {
+  const solve = (axis: TAxis, before: number, after: number): TNullable<IAxisScale> => {
+    const [start, end] = [-1, 1].map((side) => {
+      const [scaled, margin] = findFurthest(group, axis, side);
 
-  return {
-    x: isSame(from.x, to.x) && isSame(from.width, to.width) ? null : { from: from.x, to: to.x, factor: from.width > 0 ? to.width / from.width : 1 },
-    y: isSame(from.y, to.y) && isSame(from.height, to.height) ? null : { from: from.y, to: to.y, factor: from.height > 0 ? to.height / from.height : 1 },
+      return scaled?.form === EResizeForm.LETTERS ? margin : 0;
+    }) as [number, number];
+
+    if (Math.abs(from[axis] - to[axis]) < DRAG_TOLERANCE / 10 && Math.abs(before - after) < DRAG_TOLERANCE / 10) {
+      return null;
+    }
+
+    const [size, next] = [before + start - end, after + start - end];
+
+    return { from: from[axis] - start, to: to[axis] - start, factor: size > 0 ? Math.max(0, next) / size : 1 };
   };
+
+  return { x: solve(EAxis.X, from.width, to.width), y: solve(EAxis.Y, from.height, to.height) };
 }
 
 /**
@@ -288,19 +320,17 @@ function carrySpan(scale: IAxisScale, span: IScaledSpan, least: TNullable<number
 
 /**
  * @description
- * Bring a letter size to one that reads well
+ * Scale a letter size
  *
  * @param size - The letter size it was, on an axis
  * @param factor - How many times larger it becomes
- * @param room - How large what it makes is, in pixels, which says how much of it shows
  * @returns The new letter size, the way around it was, and not so small that nothing is left to grab
  */
-function scaleSize(size: number, factor: number, room: number): number {
-  const next = size * factor;
+function scaleSize(size: number, factor: number): number {
+  const next = Number((size * factor).toFixed(LETTER_DECIMALS));
   const least = Math.min(LETTER_SIZE_MIN, Math.abs(size));
-  const neat = toNeat(next, DRAG_TOLERANCE * Math.abs(size) / Math.max(RESIZE_MIN, Math.abs(room)));
 
-  return Math.abs(neat) < least ? Math.sign(size) * least : neat;
+  return Math.abs(next) < least ? Math.sign(size) * least : next;
 }
 
 /**
@@ -329,6 +359,21 @@ function toBreaks(text: TNullable<ITextLayout>): ReadonlyArray<number> {
 
 /**
  * @description
+ * Check if the lines of a text break where they did
+ *
+ * @param textdraw - The text, scaled
+ * @param lines - Where its lines broke before
+ * @param context - The screen and the widths
+ * @returns True if every line has as many bytes as it had, false otherwise
+ */
+function hasLines(textdraw: ITextDraw, lines: ReadonlyArray<number>, context: IResizeContext): boolean {
+  const breaks = toBreaks(layoutLetters(textdraw, context.data, context.screen));
+
+  return breaks.length === lines.length && breaks.every((bytes, index) => bytes === lines[index]);
+}
+
+/**
+ * @description
  * Have the lines of a scaled text break where they did. Its letters and its room are each rounded by themselves,
  * and a line that filled the room can come out a hair wider than it: the letters are made a hair smaller then.
  *
@@ -338,14 +383,16 @@ function toBreaks(text: TNullable<ITextLayout>): ReadonlyArray<number> {
  * @returns The text with its lines as they were, or as it was given where a hair does not do that
  */
 function settleLines(textdraw: ITextDraw, lines: ReadonlyArray<number>, context: IResizeContext): ITextDraw {
-  const { data, screen } = context;
   const { x, y } = textdraw.letterSize;
+
+  if (hasNothingToRead(textdraw)) {
+    return textdraw;
+  }
 
   for (const hairs of HAIRS) {
     const kept = hairs === 0 ? textdraw : { ...textdraw, letterSize: { x: tidy(x - Math.sign(x) * hairs * LETTER_SIZE_HAIR), y } };
-    const breaks = toBreaks(layoutLetters(kept, data, screen));
 
-    if (breaks.length === lines.length && breaks.every((bytes, index) => bytes === lines[index])) {
+    if (hasLines(kept, lines, context)) {
       return kept;
     }
   }
@@ -397,34 +444,35 @@ function scalePicture(scaled: IScaled, scale: IScale, context: IResizeContext): 
  * @param scaled - The text or the box, as it was
  * @param along - The scale across the screen
  * @param context - The screen and the widths
- * @returns The text, scaled across the screen
+ * @param tall - The text, scaled down the screen already
+ * @returns The text, scaled on both axes
  */
-function scaleRoom(scaled: IScaled, along: IAxisScale, context: IResizeContext): ITextDraw {
-  const { textdraw, x: span } = scaled;
-  const { alignment, position, textSize, letterSize } = textdraw;
+function scaleRoom(scaled: IScaled, along: IAxisScale, context: IResizeContext, tall: ITextDraw): ITextDraw {
+  const { x: span, lines, textdraw: { alignment, position, textSize, letterSize } } = scaled;
   const unit = getUnitSize(context.screen).x;
   const tolerance = DRAG_TOLERANCE / unit;
 
   // How wide the letters are matters where there are some to read.
-  const isBlank = hasNothingToRead(textdraw);
-  const toLetters = (factor: number, width: number): ITextDraw["letterSize"] => isBlank ? letterSize : { x: scaleSize(letterSize.x, factor, width), y: letterSize.y };
+  const isBlank = hasNothingToRead(tall);
   const [near, far] = carrySpan(along, span, isBlank ? null : RESIZE_MIN).map(edge => edge / unit) as [number, number];
-
-  if (alignment === EAlignment.RIGHT) {
-    const x = holdNeat(Math.max(far, tolerance), position.x, tolerance);
-    const grown = Math.min(along.factor, position.x > 0 ? x / position.x : along.factor);
-    const edge = textSize.x === DEFAULT_TEXTDRAW.textSize.x ? textSize.x : toNeat(x + (textSize.x - position.x) * grown, tolerance);
-
-    return { ...textdraw, position: { x, y: position.y }, textSize: { x: edge, y: textSize.y }, letterSize: toLetters(grown, span.far) };
-  }
-
   const [start, end] = [span.near / unit, span.far / unit];
   const [left, right] = [holdNeat(near, start, tolerance), holdNeat(far, end, tolerance)];
-  const letters = toLetters(start === end ? along.factor : (right - left) / (end - start), span.far - span.near);
+  const withLetters = (textdraw: ITextDraw, factor: number): ITextDraw => isBlank ? textdraw : { ...textdraw, letterSize: { x: scaleSize(letterSize.x, factor), y: textdraw.letterSize.y } };
 
-  return alignment === EAlignment.CENTER
-    ? { ...textdraw, position: { x: holdNeat((left + right) / 2, position.x, tolerance / 2), y: position.y }, textSize: { x: textSize.x, y: tidy(right - left) }, letterSize: letters }
-    : { ...textdraw, position: { x: left, y: position.y }, textSize: { x: right, y: textSize.y }, letterSize: letters };
+  if (alignment === EAlignment.RIGHT) {
+    const x = Math.max(right, tolerance);
+    const grown = Math.min(along.factor, end > 0 ? x / end : along.factor);
+    const edge = textSize.x === DEFAULT_TEXTDRAW.textSize.x ? textSize.x : toNeat(x + (textSize.x - position.x) * grown, tolerance);
+
+    return settleLines(withLetters({ ...tall, position: { x, y: tall.position.y }, textSize: { x: edge, y: tall.textSize.y } }, grown), lines, context);
+  }
+
+  const roomy = alignment === EAlignment.CENTER
+    ? { ...tall, position: { x: holdNeat((left + right) / 2, position.x, tolerance / 2), y: tall.position.y }, textSize: { x: tall.textSize.x, y: tidy(right - left) } }
+    : { ...tall, position: { x: left, y: tall.position.y }, textSize: { x: right, y: tall.textSize.y } };
+  const alike = withLetters(roomy, along.factor);
+
+  return isBlank || start === end || hasLines(alike, lines, context) ? alike : settleLines(withLetters(roomy, (right - left) / (end - start)), lines, context);
 }
 
 /**
@@ -438,38 +486,22 @@ function scaleRoom(scaled: IScaled, along: IAxisScale, context: IResizeContext):
  * @returns The text, scaled on both axes
  */
 function scaleLetters(scaled: IScaled, along: IAxisScale, context: IResizeContext, tall: ITextDraw): ITextDraw {
-  const { textdraw, x: span, widest, hasButtons } = scaled;
-  const { alignment, position, textSize, letterSize } = textdraw;
+  const { widest, lines, textdraw: { alignment, position, textSize, letterSize } } = scaled;
   const unit = getUnitSize(context.screen).x;
   const tolerance = DRAG_TOLERANCE / unit;
-  const width = span.far - span.near;
-  const [near, far] = carrySpan(along, span, RESIZE_MIN);
-
-  // How far past its position the text ends goes with the size of its letters, and so does how far before it the text starts.
-  const anchor = position.x * unit;
-  const past = span.far - anchor;
+  const x = holdNeat(carry(along, position.x * unit, 0) / unit, position.x, tolerance);
 
   // Aligned to the right their room ends at the left of the screen, and they stop growing where a line fills it.
-  const most = widest > 0 && widest <= anchor && widest + past > 0 ? Math.max(RESIZE_MIN, width * far / (widest + past)) : Infinity;
-  const wanted = Math.min(far - near, most);
-  const size = width === 0
-    ? scaleSize(letterSize.x, along.factor, 1)
-    : hasButtons
-      ? toNeat(findLetterWidth(tall, wanted, context), DRAG_TOLERANCE * Math.abs(letterSize.x) / width)
-      : scaleSize(letterSize.x, wanted / width, width);
-  const grown = letterSize.x === 0 ? along.factor : size / letterSize.x;
-
-  // The game does not count a button when it centers a line, so a text with one is held by where it starts.
-  const held = hasButtons || alignment === EAlignment.LEFT
-    ? near - (span.near - anchor) * grown
-    : alignment === EAlignment.RIGHT ? far - past * grown : (near + far) / 2 - ((span.near + span.far) / 2 - anchor) * grown;
-  const x = holdNeat(held / unit, position.x, tolerance);
+  const most = widest > 0 && widest <= position.x * unit ? Math.max(LETTER_SIZE_MIN, x * unit / widest) : Infinity;
+  const grown = Math.min(along.factor, most);
 
   const room = alignment === EAlignment.CENTER
-    ? { x: textSize.x, y: scaleUnseen(textSize.y, DEFAULT_TEXTDRAW.textSize.y, grown) }
-    : { x: textSize.x === DEFAULT_TEXTDRAW.textSize.x ? textSize.x : toNeat(x + (textSize.x - position.x) * grown, tolerance), y: textSize.y };
+    ? { x: tall.textSize.x, y: scaleUnseen(textSize.y, DEFAULT_TEXTDRAW.textSize.y, grown) }
+    : { x: textSize.x === DEFAULT_TEXTDRAW.textSize.x ? textSize.x : toNeat(x + (textSize.x - position.x) * grown, tolerance), y: tall.textSize.y };
+  const wide = { ...tall, position: { x, y: tall.position.y }, letterSize: { x: scaleSize(letterSize.x, grown), y: tall.letterSize.y }, textSize: room };
 
-  return { ...tall, position: { x, y: tall.position.y }, letterSize: { x: size, y: tall.letterSize.y }, textSize: room };
+  // Lines that have all the room there is have nowhere to break.
+  return alignment === EAlignment.RIGHT || hasRoom(scaled.textdraw) ? settleLines(wide, lines, context) : wide;
 }
 
 /**
@@ -483,46 +515,33 @@ function scaleLetters(scaled: IScaled, along: IAxisScale, context: IResizeContex
  */
 function scaleHeight(scaled: IScaled, down: IAxisScale, context: IResizeContext): ITextDraw {
   const { textdraw, form, y: span, lines } = scaled;
-  const isBlank = form !== EResizeForm.LETTERS && hasNothingToRead(textdraw);
   const { position, letterSize, textSize, alignment, selectable } = textdraw;
   const unit = getUnitSize(context.screen).y;
   const height = span.far - span.near;
-  const [near, far] = carrySpan(down, span, isBlank ? null : RESIZE_MIN);
-  const isFlat = height === 0 || (form !== EResizeForm.LETTERS && lines.length % BOX_LINE_COUNTS === 0);
-  const factor = isFlat ? down.factor : (far - near) / height;
 
-  // Nothing is left to read in a box that is thinner than the pixels around it, and its letters may be turned around.
-  const size = isBlank && !isFlat ? toNeat(letterSize.y * factor, DRAG_TOLERANCE * Math.abs(letterSize.y / height)) : scaleSize(letterSize.y, factor, height);
-  const grown = letterSize.y === 0 ? factor : size / letterSize.y;
-  const place = near - (span.near - position.y * unit) * grown;
+  // A box is as high as its lines, and its edges say how high its letters are. Where there is nothing to read they may be turned around,
+  // in a box that is thinner than the pixels around it.
+  const isBoxed = form !== EResizeForm.LETTERS && height !== 0 && lines.length % BOX_LINE_COUNTS !== 0;
+  const [near, far] = carrySpan(down, span, hasNothingToRead(textdraw) ? null : RESIZE_MIN);
+  const size = isBoxed && hasNothingToRead(textdraw)
+    ? toNeat(letterSize.y * (far - near) / height, DRAG_TOLERANCE * Math.abs(letterSize.y / height))
+    : scaleSize(letterSize.y, isBoxed ? (far - near) / height : down.factor);
+  const place = form === EResizeForm.LETTERS ? carry(down, position.y * unit, 0) : near;
 
   // A click lands as far down as the text size says, by the number its alignment has no other use for.
-  const deep = selectable
-    ? alignment === EAlignment.CENTER
-      ? { x: scaleUnseen(textSize.x, DEFAULT_TEXTDRAW.textSize.x, factor), y: textSize.y }
-      : { x: textSize.x, y: scaleUnseen(textSize.y, DEFAULT_TEXTDRAW.textSize.y, factor) }
-    : textSize;
+  const deep = !selectable
+    ? textSize
+    : alignment === EAlignment.CENTER
+      ? { x: scaleUnseen(textSize.x, DEFAULT_TEXTDRAW.textSize.x, down.factor), y: textSize.y }
+      : { x: textSize.x, y: scaleUnseen(textSize.y, DEFAULT_TEXTDRAW.textSize.y, down.factor) };
 
   return { ...textdraw, position: { x: position.x, y: holdNeat(place / unit, position.y, DRAG_TOLERANCE / unit) }, letterSize: { x: letterSize.x, y: size }, textSize: deep };
 }
 
 /**
  * @description
- * Check if the lines of a text can break elsewhere once it is scaled: not where there is nothing to read,
- * and not where its lines have all the room there is
- *
- * @param textdraw - The text
- * @param form - What its rectangle is made of
- * @returns True if its lines have to be counted, false otherwise
- */
-function canBreak(textdraw: ITextDraw, form: TResizeForm): boolean {
-  return !hasNothingToRead(textdraw) && (form !== EResizeForm.LETTERS || textdraw.alignment === EAlignment.RIGHT || hasRoom(textdraw));
-}
-
-/**
- * @description
- * Scale a TextDraw with others: its place, its letters and its text size, so that what is seen of it has its edges
- * where the scale takes them. On an axis nothing is scaled on, none of its numbers changes.
+ * Scale a TextDraw with others: its place, its letters and its text size.
+ * On an axis nothing is scaled on, none of its numbers changes.
  *
  * @param scaled - The TextDraw, as it was when the drag began
  * @param scale - How everything is scaled
@@ -530,19 +549,18 @@ function canBreak(textdraw: ITextDraw, form: TResizeForm): boolean {
  * @returns The scaled TextDraw, or the very TextDraw it was when nothing of it changes
  */
 export function scaleTextDraw(scaled: IScaled, scale: IScale, context: IResizeContext): ITextDraw {
-  const { textdraw, form, lines } = scaled;
+  const { textdraw, form } = scaled;
+
+  if (scale.x === null && scale.y === null) {
+    return textdraw;
+  }
 
   if (form === EResizeForm.PICTURE) {
     return toHeld(textdraw, scalePicture(scaled, scale, context));
   }
 
   const tall = scale.y === null ? textdraw : scaleHeight(scaled, scale.y, context);
+  const wide = scale.x === null ? tall : (form === EResizeForm.LETTERS ? scaleLetters : scaleRoom)(scaled, scale.x, context, tall);
 
-  if (scale.x === null) {
-    return toHeld(textdraw, tall);
-  }
-
-  const wide = form === EResizeForm.LETTERS ? scaleLetters(scaled, scale.x, context, tall) : scaleRoom({ ...scaled, textdraw: tall }, scale.x, context);
-
-  return toHeld(textdraw, canBreak(textdraw, form) ? settleLines(wide, lines, context) : wide);
+  return toHeld(textdraw, wide);
 }
