@@ -150,7 +150,7 @@ export const NUMBER_FIELDS = {
     write: (textdraw, z) => withPreview(textdraw, { rotation: { ...textdraw.preview.rotation, z } }),
   },
   zoom: {
-    label: "Z",
+    label: "×",
     title: "Zoom",
     action: "Zoom model",
     step: 0.05,
