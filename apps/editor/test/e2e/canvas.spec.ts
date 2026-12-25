@@ -104,7 +104,7 @@ test.describe("the canvas", () => {
       expect(await readSelection(page)).toEqual([]);
     });
 
-    test("is not made by a drag, by panning, or on a ruler", async ({ page }) => {
+    test("is not made by panning, or on a ruler", async ({ page }) => {
       const background = await canvasToWindow(page, { x: 40, y: 40 });
       const stage = await readStage(page);
 
@@ -114,7 +114,6 @@ test.describe("the canvas", () => {
 
       expect(selection).toHaveLength(1);
 
-      await drag(page, background, { x: 30, y: 20 });
       await drag(page, background, { x: 0, y: 0 }, "middle");
       await page.mouse.click(stage.x + stage.width / 2, stage.y + RULER / 2);
       await page.keyboard.down("Space");

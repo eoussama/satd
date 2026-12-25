@@ -2,6 +2,7 @@ import type { CDPSession, Page } from "@playwright/test";
 
 import { expect, test } from "@playwright/test";
 
+import { addTextDraw, canvasToWindow, property, readSelection, readTextDraws } from "./helpers/document.helper.ts";
 import { readCamera, toWorld } from "./helpers/stores.helper.ts";
 
 
@@ -134,5 +135,23 @@ test.describe("the canvas under fingers", () => {
     await slide(page, session, [{ x: 600, y: 300, id: 0 }, { x: 700, y: 300, id: 1 }], [{ x: 400, y: 100, id: 0 }, { x: 900, y: 500, id: 1 }]);
 
     expect(await page.evaluate("[window.scrollX, window.scrollY, window.visualViewport.scale]")).toEqual([0, 0, 1]);
+  });
+
+  test("selects the TextDraw a finger taps, and shows what is behind the TextDraws for a tap on the background", async ({ page }) => {
+    await addTextDraw(page, "Text");
+
+    const [textdraw] = await readTextDraws(page);
+    const place = await canvasToWindow(page, { x: textdraw!.position.x + 4, y: textdraw!.position.y + 6 });
+    const background = await canvasToWindow(page, { x: 40, y: 40 });
+
+    await page.touchscreen.tap(background.x, background.y);
+
+    expect(await readSelection(page)).toEqual([]);
+    await expect(page.getByRole("complementary", { name: "Properties" }).getByText("Background", { exact: true })).toBeVisible();
+
+    await page.touchscreen.tap(place.x, place.y);
+
+    expect(await readSelection(page)).toEqual([textdraw!.name]);
+    await expect(property(page, "Position X")).toBeVisible();
   });
 });
