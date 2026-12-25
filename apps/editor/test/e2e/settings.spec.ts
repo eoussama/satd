@@ -175,6 +175,30 @@ test.describe("the settings", () => {
     await expect.poll(async () => (await readCamera(page)).zoom).toBeGreaterThan(before.zoom);
   });
 
+  test("give up on what is typed in a field with Escape, and stay open until the next one", async ({ page }) => {
+    const dialog = await openSettings(page);
+    const search = dialog.getByRole("textbox", { name: "Search commands" });
+
+    await search.fill("zoom");
+    await page.keyboard.press("Escape");
+
+    await expect(search).toHaveValue("");
+    await expect(dialog).toBeVisible();
+
+    await dialog.getByRole("tab", { name: "Canvas" }).click();
+
+    const nudge = dialog.getByRole("textbox", { name: "Nudge", exact: true });
+
+    await nudge.fill("77");
+    await page.keyboard.press("Escape");
+
+    await expect(nudge).toHaveValue("1");
+    await expect(dialog).toBeVisible();
+
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+  });
+
   test("show a conflict as it arises, with the other command, and settle it by taking the shortcut over", async ({ page }) => {
     await addTextDraw(page);
 

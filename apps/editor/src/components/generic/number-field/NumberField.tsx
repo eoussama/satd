@@ -172,7 +172,7 @@ function NumberField(props: INumberFieldProps): JSX.Element {
   /**
    * @description
    * Set what was typed on Enter and keep the field, give up on it on Escape and leave the field,
-   * and step the number with the arrow keys
+   * and step the number with the arrow keys. An Escape that gives up on something typed goes no further.
    *
    * @param event - The key press
    */
@@ -187,6 +187,11 @@ function NumberField(props: INumberFieldProps): JSX.Element {
       event.currentTarget.select();
     }
     else if (event.key === "Escape") {
+      // Giving up on what was typed is all the key does then: a dialog the field is in stays open.
+      if (draftRef.current !== null) {
+        event.stopPropagation();
+      }
+
       event.preventDefault();
       edit(null);
       event.currentTarget.blur();

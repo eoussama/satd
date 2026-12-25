@@ -19,7 +19,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
  * The field the list of shortcuts is searched from, two ways. As it comes, what is typed in it is looked for
  * in what the commands are called. With the button at its end pressed, it takes a shortcut in place of letters:
  * the next one pressed in the field is shown in it, and the commands that have it are looked for.
- * Escape clears a shortcut that was pressed, and goes back to typing when there is none.
+ * Escape clears what is searched for, a name that was typed or a shortcut that was pressed,
+ * and goes back to typing when no shortcut is.
  * A button clears whatever is searched for. Going from one way to the other starts the search anew.
  *
  * @param props - The shortcut search props
@@ -43,12 +44,20 @@ function ShortcutSearch(props: IShortcutSearchProps): JSX.Element {
 
   /**
    * @description
-   * Take the shortcut pressed in the field as what is searched for, while shortcuts are pressed in it
+   * Take the shortcut pressed in the field as what is searched for, while shortcuts are pressed in it,
+   * and clear a name that was typed on Escape
    *
    * @param event - The key press
    */
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
     if (!pressing) {
+      // Escape clears a name that was typed, and goes no further: the dialog the field is in stays open.
+      if (event.key === "Escape" && query.text !== "") {
+        event.preventDefault();
+        event.stopPropagation();
+        onChange({ text: "", shortcut: null });
+      }
+
       return;
     }
 

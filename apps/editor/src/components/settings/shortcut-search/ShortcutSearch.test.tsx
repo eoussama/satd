@@ -57,6 +57,33 @@ describe("the search of the list of shortcuts", () => {
     expect(searched.shortcut).toBeNull();
   });
 
+  it("should clear a name that was typed on Escape and keep the key to itself, and leave the next Escape to what it is in", () => {
+    const heard: Array<string> = [];
+
+    /**
+     * @description
+     * Take note of a key the field let through
+     *
+     * @param event - The key press
+     */
+    const onKeyDown = (event: KeyboardEvent): void => {
+      heard.push(event.key);
+    };
+
+    document.addEventListener("keydown", onKeyDown);
+    render(<Subject />);
+    fireEvent.change(field(), { target: { value: "zoom" } });
+
+    expect(fireEvent.keyDown(field(), { key: "Escape", code: "Escape" })).toBe(false);
+    expect(searched).toEqual({ text: "", shortcut: null });
+    expect(heard).toEqual([]);
+
+    expect(fireEvent.keyDown(field(), { key: "Escape", code: "Escape" })).toBe(true);
+    expect(heard).toEqual(["Escape"]);
+
+    document.removeEventListener("keydown", onKeyDown);
+  });
+
   it("should take a shortcut once its button is pressed, and show the one that is pressed", () => {
     render(<Subject />);
     fireEvent.click(screen.getByRole("button", { name: "Search by pressing a shortcut" }));

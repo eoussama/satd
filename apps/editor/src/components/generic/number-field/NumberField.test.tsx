@@ -187,6 +187,22 @@ describe("the number field", () => {
       expect(document.activeElement).not.toBe(input);
     });
 
+    it("should keep an Escape that gives up on something typed to itself, and let one through when nothing was typed", () => {
+      const input = field();
+      const heard = vi.fn();
+
+      document.addEventListener("keydown", heard);
+      type(input, "999");
+      fireEvent.keyDown(input, { key: "Escape" });
+
+      expect(heard).not.toHaveBeenCalled();
+
+      fireEvent.keyDown(input, { key: "Escape" });
+      document.removeEventListener("keydown", heard);
+
+      expect(heard).toHaveBeenCalledOnce();
+    });
+
     it("should change nothing for what is not a number, and show the number again", () => {
       const input = field();
 
