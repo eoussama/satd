@@ -186,7 +186,7 @@ On open.mp the text parameter of `TextDrawCreate`, `CreatePlayerTextDraw`, `Text
 
 A width or a precision may also be `*`, which takes its number from the next argument. A `%` followed by a letter that is not in the list is dropped and the letter is kept, so `"50%~n~"` with an argument after it loses its percent sign.
 
-So the same text needs `%` written once in a call without arguments and twice in a call with them. SA-MP 0.3.7 declares these natives with exactly one text parameter: a call with more arguments does not compile there, and scripts build the text first with `format`.
+So the same text needs `%` written once in a call without arguments and twice in a call with them. SA-MP 0.3.7 declares these natives with exactly one text parameter, and scripts build the text first with `format`. The compiler answers a call with more arguments with warning 202, that their number does not match the definition, and compiles it all the same, so the call gets as far as a server that has no use for them. What the closed server does with such a call was not seen. An exporter that is given such a text to write back for SA-MP has to say so.
 
 ### Tag and spelling modes of the open.mp standard library
 

@@ -1,6 +1,7 @@
 import type { ITextDraw, TTextDrawInit } from "@satd/model";
 
 import type { TPawnExportInit } from "../../src/types/export.type.ts";
+import type { IPawnIssue } from "../../src/types/issue.type.ts";
 
 import { encodeText } from "@satd/fonts";
 import { createTextDraw, EAlignment, EFont, EIssueCode, EScope, ESeverity, validateTextDraw } from "@satd/model";
@@ -19,6 +20,7 @@ import { ESetterPolicy } from "../../src/enums/setter-policy.enum.ts";
 import { EPawnTarget } from "../../src/enums/target.enum.ts";
 import { EVariableShape } from "../../src/enums/variable-shape.enum.ts";
 import { exportPawn } from "../../src/helpers/export.helper.ts";
+import { importPawn } from "../../src/helpers/import.helper.ts";
 import { isPawnName } from "../../src/helpers/name.helper.ts";
 import { parseString } from "../../src/helpers/string.helper.ts";
 import { findPartners } from "../../src/helpers/syntax.helper.ts";
@@ -463,6 +465,41 @@ describe("exportPawn", () => {
       const textdraw = make("td", { text: "日本", position: { x: Number.NaN, y: 0 }, shadow: 1.5 });
 
       expect(exportPawn([textdraw], { verbatim }).issues).toEqual([]);
+    });
+  });
+
+  describe("a text with format arguments after it", () => {
+    const issuesOf = (text: string, target: "open.mp" | "samp"): ReadonlyArray<IPawnIssue> => exportPawn([make("td")], { target, verbatim: { td: { [EPawnArgument.TEXT]: text } } }).issues;
+
+    it("should be written as it is given for SA-MP, which takes none, and told of", () => {
+      const { code, issues } = exportPawn([make("td", { scope: EScope.PLAYER })], { target: EPawnTarget.SAMP, verbatim: { td: { [EPawnArgument.TEXT]: "\"Score: %d\", GetScore(playerid)" } } });
+
+      expect(code).toContain("td[playerid] = CreatePlayerTextDraw(playerid, 0.0, 0.0, \"Score: %d\", GetScore(playerid));");
+      expect(issues).toEqual([{
+        code: EPawnIssueCode.FORMAT_ARGUMENTS,
+        severity: ESeverity.ERROR,
+        textdrawId: "td",
+        range: null,
+        message: "The text is written as it is given, with format arguments after it: \"Score: %d\", GetScore(playerid). Only open.mp takes those. A script for SA-MP fills the text in with format first, and passes what comes of it.",
+      }]);
+    });
+
+    it("should not be told of for open.mp, which fills the text in", () => {
+      expect(issuesOf("\"Score: %d\", score", EPawnTarget.OPEN_MP)).toEqual([]);
+    });
+
+    it("should not be seen in a text that is one argument, whatever commas it holds", () => {
+      for (const text of ["\"one, two\"", "GetTitle(playerid, 3)", "titles[id][E_TITLE, 0]", "\"a\" /* b, c */ \"d\"", "title"]) {
+        expect(issuesOf(text, EPawnTarget.SAMP), text).toEqual([]);
+      }
+    });
+
+    it("should come from code that was read, which keeps the arguments with the text", () => {
+      const [read] = importPawn("td = TextDrawCreate(1.0, 2.0, \"%d of %d\", current, GetTotal(1, 2));").textdraws;
+      const verbatim = { td: read?.verbatim ?? {} };
+
+      expect(exportPawn([make("td")], { target: EPawnTarget.SAMP, verbatim }).issues.map(issue => issue.code)).toEqual([EPawnIssueCode.FORMAT_ARGUMENTS]);
+      expect(exportPawn([make("td")], { target: EPawnTarget.OPEN_MP, verbatim }).issues).toEqual([]);
     });
   });
 

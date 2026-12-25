@@ -34,6 +34,7 @@ describe("createPawnIssue", () => {
       EPawnIssueCode.UNENCODABLE_CHARACTER,
       EPawnIssueCode.INVALID_NUMBER,
       EPawnIssueCode.LINE_TOO_LONG,
+      EPawnIssueCode.FORMAT_ARGUMENTS,
       EPawnIssueCode.ESCAPE_CHARACTER_CHANGED,
       EPawnIssueCode.UNSUPPORTED_ALIGNMENT,
       EPawnIssueCode.UNSUPPORTED_FONT,

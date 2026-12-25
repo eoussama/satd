@@ -32,6 +32,8 @@ import { formatFloat, parseFloatLiteral } from "./float.helper.ts";
 import { createPawnIssue } from "./issue.helper.ts";
 import { toFreePawnName, toPawnName, withPawnNames } from "./name.helper.ts";
 import { formatString } from "./string.helper.ts";
+import { findPartners, splitAtCommas } from "./syntax.helper.ts";
+import { tokenize } from "./token.helper.ts";
 
 
 
@@ -329,6 +331,19 @@ function writeText(value: string, textdraw: ITextDraw, options: IPawnExportOptio
 
 /**
  * @description
+ * Check if what is given for a text has more arguments after it, which open.mp formats the text with
+ *
+ * @param text - What is given, as Pawn code
+ * @returns True if a comma that is not inside brackets or a string follows the text, false otherwise
+ */
+function hasFormatArguments(text: string): boolean {
+  const { tokens } = tokenize(text);
+
+  return splitAtCommas(tokens, findPartners(tokens), 0, tokens.length).length > 1;
+}
+
+/**
+ * @description
  * Write one argument of a call: the text given for it if there is one, and its value in the TextDraw otherwise,
  * the way the target and the options have a value of its type written
  *
@@ -345,6 +360,10 @@ function writeArgument(textdraw: ITextDraw, parameter: IPawnParameter, options: 
   const isOpenMp = options.target === EPawnTarget.OPEN_MP;
 
   if (isDefined(verbatim)) {
+    if (type === EPawnType.STRING && !isOpenMp && hasFormatArguments(verbatim)) {
+      issues.push(createPawnIssue(EPawnIssueCode.FORMAT_ARGUMENTS, `The text is written as it is given, with format arguments after it: ${verbatim}. Only open.mp takes those. A script for SA-MP fills the text in with format first, and passes what comes of it.`, textdraw.id));
+    }
+
     return verbatim;
   }
 
@@ -624,7 +643,8 @@ function toOptions(init: TPawnExportInit): IPawnExportOptions {
  * Each TextDraw gets the call that creates it and, after it, the setters its kind needs, in the order scripts
  * write them. A setter is left out only when its value is the engine's default, never because it is 0 or false.
  * Nothing is written that the model does not hold, and whatever could not be written as the model has it is
- * told in the issues: the code always compiles, and an issue says where it is not the TextDraws exactly.
+ * told in the issues: an issue says where the code is not the TextDraws exactly. The code always compiles, as far
+ * as what it is given to write as it is does.
  *
  * @param textdraws - The TextDraws to write, in the order a script creates them
  * @param init - Whatever differs from the default options

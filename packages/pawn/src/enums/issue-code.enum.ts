@@ -44,6 +44,14 @@ export const EPawnIssueCode = {
 
   /**
    * @description
+   * A text that is written as it is given has format arguments after it, and the code is for SA-MP.
+   * Only open.mp fills a text in. The functions of SA-MP take the text alone: the compiler warns that the number of
+   * arguments is not theirs, and no player sees the text filled in.
+   */
+  FORMAT_ARGUMENTS: "format-arguments",
+
+  /**
+   * @description
    * The code changes the compiler's escape character with #pragma ctrlchar.
    * Its strings cannot be told from the rest without guessing, so nothing of it is read.
    */
