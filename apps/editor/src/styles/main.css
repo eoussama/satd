@@ -16,6 +16,11 @@
   /* Surfaces, from the darkest: the game's screen, what surrounds it, the bars and panels, what floats over them */
   --screen: #000000;
   --stage: #0e131f;
+
+  /* The two shades of the checkerboard a screen can show behind the TextDraws, between which light and dark text both show */
+  --checker-light: #626b82;
+  --checker-dark: #4a5268;
+
   --background: #161d2e;
   --foreground: #e8ebf5;
   --panel: #161d2e;

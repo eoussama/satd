@@ -10,6 +10,8 @@ import type { IStageTheme } from "../core/types/theme.type.ts";
 export const TEST_THEME: IStageTheme = {
   surround: "surround",
   screen: "screen",
+  checkerLight: "checker-light",
+  checkerDark: "checker-dark",
   frame: "frame",
   label: "label",
   outline: "outline",

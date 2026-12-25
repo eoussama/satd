@@ -9,6 +9,8 @@ import { describe, expect, it } from "vitest";
 import { getRecording } from "../../test/context.ts";
 import { layOut } from "../../test/layout.ts";
 import { TEST_THEME } from "../../test/theme.ts";
+import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
+import { EBackground } from "../enums/background.enum.ts";
 import { EViewMode } from "../enums/view-mode.enum.ts";
 import { createContentPainter } from "./content-painter.helper.ts";
 import { createOutlinePainter } from "./outline-painter.helper.ts";
@@ -29,6 +31,8 @@ function frame(textdraws: ReadonlyArray<ITextDraw> = [], change: Partial<IConten
     hidden: new Set<string>(),
     mode: EViewMode.OUTLINE,
     revision: 0,
+    background: DEFAULT_BACKGROUND,
+    picture: null,
     camera: { x: -40, y: -60, zoom: 0.5 },
     screen: { width: 1920, height: 1080 },
     pixels: { width: 1000, height: 700 },
@@ -87,6 +91,21 @@ describe("the content painter", () => {
 
     it("should draw the game's screen where the camera shows it, as large as the target screen at that zoom", () => {
       expect(fills(paint(frame()), "screen")).toEqual([[20, 30, 960, 540]]);
+    });
+
+    it("should draw what the project shows behind its TextDraws on the screen", () => {
+      const calls = paint(frame([], { background: { kind: EBackground.COLOR, color: 0x736FEEFF } }));
+
+      expect(fills(calls, "screen")).toEqual([]);
+      expect(fills(calls, "rgb(115 111 238 / 1)")).toEqual([[20, 30, 960, 540]]);
+      expect(fills(paint(frame([], { background: { kind: EBackground.CHECKERBOARD, color: 0 } })), "checker-dark")).toEqual([[20, 30, 960, 540]]);
+    });
+
+    it("should draw the picture the project is laid over, stretched over the screen", () => {
+      const picture = { name: "server.png", width: 800, height: 600, image: {} as CanvasImageSource };
+      const calls = paint(frame([], { background: { kind: EBackground.PICTURE, color: 0 }, picture }));
+
+      expect(calls.find(call => call.method === "drawImage")?.args).toEqual([picture.image, 20, 30, 960, 540]);
     });
 
     it("should draw a frame of one pixel around the screen, which covers none of it", () => {

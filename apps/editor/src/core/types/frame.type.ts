@@ -4,6 +4,7 @@ import type { ICamera, IPoint, ISize } from "@satd/viewport";
 
 import type { TRulerUnit } from "../enums/ruler-unit.enum.ts";
 import type { TViewMode } from "../enums/view-mode.enum.ts";
+import type { IBackdropPicture, IBackground } from "./background.type.ts";
 import type { IScreenLayout } from "./layout.type.ts";
 import type { IViewOptions } from "./view.type.ts";
 
@@ -47,6 +48,18 @@ export interface IContentFrame {
    * What was painted with the textures of another revision is painted again.
    */
   readonly revision: number;
+
+  /**
+   * @description
+   * What the game's screen shows behind the TextDraws
+   */
+  readonly background: IBackground;
+
+  /**
+   * @description
+   * The picture the project is laid over, or null when it has none. It shows while the background is a picture.
+   */
+  readonly picture: TNullable<IBackdropPicture>;
 
   /**
    * @description

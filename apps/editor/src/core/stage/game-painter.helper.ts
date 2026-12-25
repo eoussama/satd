@@ -1,6 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 import type { IScreenNeeds } from "@satd/game";
 import type { IDisplayList } from "@satd/layout";
+import type { TColor } from "@satd/model";
 import type { IScreen } from "@satd/renderer";
 
 import type { IContentFrame } from "../types/frame.type.ts";
@@ -26,15 +27,10 @@ import {
 } from "@satd/renderer";
 import { snapCamera } from "@satd/viewport";
 import { requestTextures, TEXTURES } from "../game/textures.helper.ts";
+import { getScreenColor } from "../view/background.helper.ts";
 import { getScreenRect } from "../view/units.helper.ts";
 
 
-
-/**
- * @description
- * The color the game's screen starts from before the TextDraws are painted on it: black, which hides all of what lies behind it
- */
-const SCREEN_COLOR = 0x000000FF;
 
 /**
  * @description
@@ -56,6 +52,12 @@ interface IPainted {
 
   /**
    * @description
+   * The color the screen started from, with an alpha of nothing when what is behind the TextDraws is drawn under the screen
+   */
+  readonly color: TColor;
+
+  /**
+   * @description
    * The ids of the TextDraws something of which was not painted, for want of its texture
    */
   readonly unpainted: ReadonlySet<string>;
@@ -67,7 +69,11 @@ interface IPainted {
  * with the renderer package and the textures read from the user's own game.
  *
  * - The game's screen is kept on the graphics card at the resolution of the target screen, and is painted again only
- *   when what it shows is no longer what it should: another display list, another size, or textures that have arrived.
+ *   when what it shows is no longer what it should: another display list, another size, textures that have arrived,
+ *   or another color behind the TextDraws.
+ * - The screen starts from the color the project shows behind its TextDraws, as the game paints over its frame.
+ *   A checkerboard and a picture are no color: the screen then starts with nothing, and lets what is drawn under
+ *   the canvas show through wherever the TextDraws do not hide it.
  * - Each frame, the screen is shown on the canvas through the camera, which is one draw call however many TextDraws there are.
  *   So a pan or a zoom never paints a TextDraw.
  * - A texture is handed to the graphics card the first time a display list needs it, and is asked of the game then
@@ -151,7 +157,9 @@ export function createGamePainter(canvas: HTMLCanvasElement, onChange: () => voi
   const paintGame = (frame: IContentFrame, target: IScreen): TNullable<IPainted> => {
     const { list } = frame.layout;
 
-    if (painted !== null && painted.list === list && painted.revision === frame.revision) {
+    const color = getScreenColor(frame.background);
+
+    if (painted !== null && painted.list === list && painted.revision === frame.revision && painted.color === color) {
       return painted;
     }
 
@@ -174,13 +182,13 @@ export function createGamePainter(canvas: HTMLCanvasElement, onChange: () => voi
       sync(`button ${button}`, TEXTURES.buttons.get(button), picture => uploadButton(renderer, button, picture), () => dropButton(renderer, button));
     }
 
-    const [error, encoding] = paintScreen(renderer, target, list, SCREEN_COLOR);
+    const [error, encoding] = paintScreen(renderer, target, list, color);
 
     if (error !== null) {
       return null;
     }
 
-    return { list, revision: frame.revision, unpainted: new Set(encoding.skipped.map(skip => list.commands[skip.index]?.textdrawId ?? "")) };
+    return { list, revision: frame.revision, color, unpainted: new Set(encoding.skipped.map(skip => list.commands[skip.index]?.textdrawId ?? "")) };
   };
 
   /**

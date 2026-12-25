@@ -1,12 +1,13 @@
 import type { IContextCall } from "../../test/context.ts";
 import type { IFrame } from "../types/frame.type.ts";
-import type { IStageTheme } from "../types/theme.type.ts";
 
 import { createDocument, createTextDraw, EFont } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { createRecordingContext } from "../../test/context.ts";
 import { layOut } from "../../test/layout.ts";
+import { TEST_THEME } from "../../test/theme.ts";
+import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
 import { GRID_MAJOR_ALPHA, GRID_MINOR_ALPHA, RULER_TICK_ALPHA } from "../consts/stage.const.ts";
 import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
 import { EViewMode } from "../enums/view-mode.enum.ts";
@@ -15,20 +16,7 @@ import { paintOverlay } from "./overlay-painter.helper.ts";
 
 
 
-const THEME: IStageTheme = {
-  surround: "surround",
-  screen: "screen",
-  frame: "frame",
-  label: "label",
-  outline: "outline",
-  text: "text",
-  grid: "grid",
-  ruler: "ruler",
-  edge: "edge",
-  mark: "mark",
-  select: "select",
-  font: "Inter",
-};
+const THEME = TEST_THEME;
 
 /**
  * @description
@@ -44,6 +32,8 @@ function frame(change: Partial<IFrame> = {}): IFrame {
     hidden: new Set<string>(),
     mode: EViewMode.OUTLINE,
     revision: 0,
+    background: DEFAULT_BACKGROUND,
+    picture: null,
     selection: [],
     hovered: null,
     camera: { x: -50, y: -30, zoom: 2 },

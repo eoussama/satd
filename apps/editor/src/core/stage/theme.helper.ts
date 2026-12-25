@@ -16,6 +16,8 @@ export function readStageTheme(): IStageTheme {
   return {
     surround: token("--stage"),
     screen: token("--screen"),
+    checkerLight: token("--checker-light"),
+    checkerDark: token("--checker-dark"),
     frame: token("--input"),
     label: token("--muted-foreground"),
     outline: token("--muted-foreground"),

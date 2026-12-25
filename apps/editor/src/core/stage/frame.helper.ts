@@ -3,6 +3,7 @@ import type { TNullable } from "@eoussama/core";
 import type { IFrame, IStale } from "../types/frame.type.ts";
 
 import { EViewMode } from "../enums/view-mode.enum.ts";
+import { isSameBackground } from "../view/background.helper.ts";
 import { isSameCamera } from "../view/camera.helper.ts";
 import { isSameSize } from "../view/screen.helper.ts";
 
@@ -17,6 +18,7 @@ import { isSameSize } from "../view/screen.helper.ts";
  * - Nothing drawn yet, another size of canvas, another camera, another target screen or another view changes both canvases.
  * - Other TextDraws change the content, and so does hiding one or showing it again, and whatever else gives the document
  *   another layout, as other widths of the glyphs do. The name of the document is not drawn, so it changes nothing.
+ * - Something else behind the TextDraws changes the content: another background, or another picture.
  * - Textures of the game that arrive change the content, which is painted with them. In the game view what changes
  *   the content changes the overlay too, which outlines the TextDraws the game view has no pixels for.
  * - Another selection, or the pointer over another TextDraw, changes the overlay only, which frames them.
@@ -50,7 +52,8 @@ export function findStale(drawn: TNullable<IFrame>, next: IFrame): IStale {
   const rulers = drawn.options.rulers !== next.options.rulers || (next.options.rulers && drawn.rulerUnit !== next.rulerUnit);
   const cursor = next.options.rulers && (drawn.cursor?.x !== next.cursor?.x || drawn.cursor?.y !== next.cursor?.y);
 
-  const content = drawn.document.textdraws !== next.document.textdraws || drawn.hidden !== next.hidden || drawn.layout !== next.layout || drawn.revision !== next.revision;
+  const backdrop = !isSameBackground(drawn.background, next.background) || drawn.picture !== next.picture;
+  const content = drawn.document.textdraws !== next.document.textdraws || drawn.hidden !== next.hidden || drawn.layout !== next.layout || drawn.revision !== next.revision || backdrop;
   const framed = next.selection.length > 0 || next.hovered !== null;
   const frames = drawn.selection !== next.selection || drawn.hovered !== next.hovered || (content && framed);
   const outlines = content && next.mode === EViewMode.GAME;

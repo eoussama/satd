@@ -19,6 +19,18 @@ export interface IStageTheme {
 
   /**
    * @description
+   * The color of the lighter squares of the checkerboard the game's screen can show behind the TextDraws
+   */
+  readonly checkerLight: string;
+
+  /**
+   * @description
+   * The color of the darker squares of the checkerboard
+   */
+  readonly checkerDark: string;
+
+  /**
+   * @description
    * The color of the frame around the game's screen
    */
   readonly frame: string;

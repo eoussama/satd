@@ -5,8 +5,10 @@ import { describe, expect, it } from "vitest";
 
 import { TEST_FONT_DATA } from "../../test/fonts.ts";
 import { layOut } from "../../test/layout.ts";
+import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
 import { DEFAULT_SCREEN } from "../consts/screen.const.ts";
 import { DEFAULT_VIEW_OPTIONS } from "../consts/view.const.ts";
+import { EBackground } from "../enums/background.enum.ts";
 import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
 import { EViewMode } from "../enums/view-mode.enum.ts";
 import { findStale } from "./frame.helper.ts";
@@ -19,6 +21,8 @@ const FRAME: IFrame = {
   layout: layOut(),
   mode: EViewMode.OUTLINE,
   revision: 0,
+  background: DEFAULT_BACKGROUND,
+  picture: null,
   selection: [],
   hovered: null,
   camera: { x: -40, y: -60, zoom: 0.5 },
@@ -91,6 +95,13 @@ describe("what of the stage needs redrawing", () => {
     expect(findStale(shown, { ...shown, revision: 1 })).toEqual(BOTH);
     expect(findStale(shown, { ...shown, layout: layOut([], { data: TEST_FONT_DATA }) })).toEqual(BOTH);
     expect(findStale(shown, shown)).toEqual(NOTHING);
+  });
+
+  it("should be the content alone when the screen shows something else behind the TextDraws, or another picture", () => {
+    expect(findStale(FRAME, { ...FRAME, background: { ...FRAME.background, kind: EBackground.CHECKERBOARD } })).toEqual({ content: true, overlay: false });
+    expect(findStale(FRAME, { ...FRAME, background: { ...FRAME.background, color: 0x010203FF } })).toEqual({ content: true, overlay: false });
+    expect(findStale(FRAME, { ...FRAME, picture: { name: "server.png", width: 1, height: 1, image: {} as CanvasImageSource } })).toEqual({ content: true, overlay: false });
+    expect(findStale(FRAME, { ...FRAME, background: { ...FRAME.background } })).toEqual(NOTHING);
   });
 
   it("should be nothing when the document is only renamed, since its name is not drawn", () => {

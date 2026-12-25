@@ -8,6 +8,7 @@ import { STAGE_LABEL_GAP, STAGE_LABEL_TEXT } from "../consts/stage.const.ts";
 import { EViewMode } from "../enums/view-mode.enum.ts";
 import { formatScreen, getScreenShape } from "../view/screen.helper.ts";
 import { getScreenRect } from "../view/units.helper.ts";
+import { paintBackdrop } from "./backdrop.helper.ts";
 import { getLineWidth, toDevicePixels } from "./pixel.helper.ts";
 
 
@@ -15,7 +16,7 @@ import { getLineWidth, toDevicePixels } from "./pixel.helper.ts";
 /**
  * @description
  * Create the painter of the content of the stage. It paints what surrounds the game's screen, the screen itself
- * as the black rectangle it is, with a thin frame and a label that says its resolution and its shape.
+ * with what the project shows behind its TextDraws, a thin frame and a label that says its resolution and its shape.
  * In the outline view it paints every TextDraw of the document over the screen, in outline.
  * In the game view it paints none: the TextDraws are painted the way the game does on a canvas of their own, over this one.
  * It is drawn with the camera moved by half a device pixel at most, so that the corner of the game's screen lands
@@ -45,8 +46,7 @@ export function createContentPainter(canvas: HTMLCanvasElement, theme: IStageThe
       // The frame lies around the screen and covers none of its pixels.
       context.fillStyle = theme.frame;
       context.fillRect(board.x - line, board.y - line, board.width + line * 2, board.height + line * 2);
-      context.fillStyle = theme.screen;
-      context.fillRect(board.x, board.y, board.width, board.height);
+      paintBackdrop(context, board, pixels, ratio, frame.background, frame.picture, theme);
 
       context.font = `500 ${STAGE_LABEL_TEXT * ratio}px ${theme.font}`;
       context.textAlign = "left";

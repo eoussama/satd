@@ -11,6 +11,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { giveWebgl } from "../../test/context.ts";
 import { layOut } from "../../test/layout.ts";
 import { createFakeGl } from "../../test/webgl.ts";
+import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
+import { EBackground } from "../enums/background.enum.ts";
 import { EViewMode } from "../enums/view-mode.enum.ts";
 import { requestTextures, TEXTURES } from "../game/textures.helper.ts";
 import { createGamePainter } from "./game-painter.helper.ts";
@@ -51,6 +53,8 @@ function frame(textdraws: ReadonlyArray<ITextDraw> = [], change: Partial<IConten
     hidden: new Set<string>(),
     mode: EViewMode.GAME,
     revision: 0,
+    background: DEFAULT_BACKGROUND,
+    picture: null,
     camera: { x: 0, y: 0, zoom: 1 },
     screen: { width: 640, height: 448 },
     pixels: { width: 1000, height: 700 },
@@ -152,6 +156,50 @@ describe("the painter of the game view", () => {
 
       expect(count("drawArraysInstanced")).toBe(painted);
       expect(count("drawArrays")).toBe(3);
+    });
+
+    it("should start the screen from black, which hides all of what lies behind it", () => {
+      const painter = create();
+
+      fake.calls.length = 0;
+      painter.paint(frame([TEXT]));
+
+      expect(fake.calls.find(call => call.name === "clearColor")?.args).toEqual([0, 0, 0, 1]);
+    });
+
+    it("should start the screen from the color the project shows behind its TextDraws", () => {
+      const painter = create();
+
+      fake.calls.length = 0;
+      painter.paint(frame([TEXT], { background: { kind: EBackground.COLOR, color: 0xFF0000FF } }));
+
+      expect(fake.calls.find(call => call.name === "clearColor")?.args).toEqual([1, 0, 0, 1]);
+    });
+
+    it("should start the screen with nothing over a checkerboard or a picture, which show through from under the canvas", () => {
+      const painter = create();
+
+      fake.calls.length = 0;
+      painter.paint(frame([TEXT], { background: { kind: EBackground.CHECKERBOARD, color: 0xFF0000FF } }));
+
+      expect(fake.calls.find(call => call.name === "clearColor")?.args).toEqual([0, 0, 0, 0]);
+    });
+
+    it("should paint the screen again when it starts from another color, and not for a color that is only kept", () => {
+      const painter = create();
+      const first = frame([TEXT]);
+
+      painter.paint(first);
+
+      const painted = count("drawArraysInstanced");
+
+      painter.paint({ ...first, background: { kind: EBackground.BLACK, color: 0x112233FF } });
+
+      expect(count("drawArraysInstanced")).toBe(painted);
+
+      painter.paint({ ...first, background: { kind: EBackground.COLOR, color: 0x112233FF } });
+
+      expect(count("drawArraysInstanced")).toBeGreaterThan(painted);
     });
 
     it("should paint the screen again for another display list", () => {

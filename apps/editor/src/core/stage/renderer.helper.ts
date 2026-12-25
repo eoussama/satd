@@ -10,6 +10,7 @@ import { useCursorStore } from "../../state/cursor.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
 import { useHoverStore } from "../../state/hover.state.ts";
+import { usePictureStore } from "../../state/picture.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { EViewMode } from "../enums/view-mode.enum.ts";
@@ -138,7 +139,7 @@ export function createRenderer(container: HTMLElement): IRenderer {
    * @returns The frame the canvases should show now
    */
   const read = (): IFrame => {
-    const { camera, screen, options, webgl } = useViewStore.getState();
+    const { camera, screen, options, webgl, background } = useViewStore.getState();
     const { history, hidden, selection } = useDocumentStore.getState();
     const { game: known, revision } = useGameStore.getState();
 
@@ -148,6 +149,8 @@ export function createRenderer(container: HTMLElement): IRenderer {
       layout: readScreenLayout(),
       mode: getViewMode(options, known !== null, webgl),
       revision,
+      background,
+      picture: usePictureStore.getState().picture,
       selection,
       hovered: useHoverStore.getState().id,
       camera,
@@ -317,6 +320,7 @@ export function createRenderer(container: HTMLElement): IRenderer {
     useCursorStore.subscribe(schedule),
     useHoverStore.subscribe(schedule),
     useGameStore.subscribe(schedule),
+    usePictureStore.subscribe(schedule),
   ];
 
   // A browser without WebGL2 gives the game view nothing to paint with, and the view store is told so.
