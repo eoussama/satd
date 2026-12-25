@@ -1,7 +1,7 @@
 import type { IDocument } from "@satd/model";
 
 import { canRedo, canUndo, redoLabel, undoLabel } from "@satd/history";
-import { createTextDraw } from "@satd/model";
+import { createDocument, createTextDraw } from "@satd/model";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { addTextDraw, removeTextDraws, renameDocument } from "../core/document/document.helper.ts";
@@ -427,6 +427,53 @@ describe("the document store", () => {
 
       expect(present().textdraws.map(textdraw => textdraw.id)).toEqual(["a", "b"]);
       expect(useDocumentStore.getState().hidden.has("a")).toBe(true);
+    });
+  });
+
+  describe("opening another document", () => {
+    const opened = createDocument({ name: "Speedometer", textdraws: [createTextDraw({ id: "x", name: "X" }), createTextDraw({ id: "y", name: "Y" })] });
+
+    it("should take the document as the one being edited, with nothing to undo or to redo", () => {
+      add("a");
+      add("b");
+      useDocumentStore.getState().undo();
+      useDocumentStore.getState().open(opened);
+
+      expect(present()).toBe(opened);
+      expect(canUndo(useDocumentStore.getState().history)).toBe(false);
+      expect(canRedo(useDocumentStore.getState().history)).toBe(false);
+    });
+
+    it("should select nothing of it", () => {
+      add("a");
+      useDocumentStore.getState().select(["a"]);
+      useDocumentStore.getState().open(opened);
+
+      expect(useDocumentStore.getState().selection).toEqual([]);
+    });
+
+    it("should hide and lock what it is told, and nothing of what was", () => {
+      useDocumentStore.getState().setHidden(["old"], true);
+      useDocumentStore.getState().setLocked(["old"], true);
+      useDocumentStore.getState().open(opened, ["x"], ["y"]);
+
+      expect([...useDocumentStore.getState().hidden]).toEqual(["x"]);
+      expect([...useDocumentStore.getState().locked]).toEqual(["y"]);
+
+      useDocumentStore.getState().open(opened);
+
+      expect(useDocumentStore.getState().hidden.size).toBe(0);
+      expect(useDocumentStore.getState().locked.size).toBe(0);
+    });
+
+    it("should give up on a gesture that was open on the document before", () => {
+      add("a");
+      useDocumentStore.getState().beginGesture("Move");
+      useDocumentStore.getState().open(opened);
+      useDocumentStore.getState().commitGesture();
+
+      expect(present()).toBe(opened);
+      expect(useDocumentStore.getState().history.gesture).toBeNull();
     });
   });
 });

@@ -51,6 +51,17 @@ export interface IDocumentState {
 
   /**
    * @description
+   * Take another document as the one being edited, as when a project is opened: its history starts anew,
+   * with nothing to undo, and nothing of it is selected. What was edited before is let go of, steps and all.
+   *
+   * @param document - The document to edit
+   * @param hidden - The ids of its TextDraws that are hidden in the editor, none unless given
+   * @param locked - The ids of its TextDraws that are locked in the editor, none unless given
+   */
+  open: (document: IDocument, hidden?: Iterable<string>, locked?: Iterable<string>) => void;
+
+  /**
+   * @description
    * Change the document, as one step that one undo takes back. This is the one way to change it outside a gesture.
    * A change that returns the document it was given records nothing.
    *

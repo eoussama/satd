@@ -62,6 +62,18 @@ export const useDocumentStore = create<IDocumentState>((set, get) => {
 
     /**
      * @description
+     * Take another document as the one being edited
+     *
+     * @param document - The document to edit
+     * @param hidden - The ids of its TextDraws that are hidden in the editor
+     * @param locked - The ids of its TextDraws that are locked in the editor
+     */
+    open(document: IDocument, hidden: Iterable<string> = [], locked: Iterable<string> = []): void {
+      set({ history: createHistory(document), selection: [], hidden: new Set(hidden), locked: new Set(locked) });
+    },
+
+    /**
+     * @description
      * Change the document, as one step that one undo takes back
      *
      * @param label - What the step is called
