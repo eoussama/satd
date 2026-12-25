@@ -1,16 +1,18 @@
 import type { TNullable } from "@eoussama/core";
 import type { IVector2, TColor } from "@satd/model";
 
-import type { IFontState, ILine, IToken } from "../types/index.ts";
+import type { IFontBuffer, IFontState, ILine, IToken } from "../types/index.ts";
 
 import { isDefined } from "@eoussama/core";
 import { FIRST_GLYPH_BYTE, SHORT_CELL_HEIGHT, TILDE_BYTE } from "@satd/fonts";
 import { EAlignment } from "@satd/model";
 
-import { LINE_GAP, MAX_MEASURED_LENGTH, RIGHT_JUSTIFY_WRAP, TOKEN_LENGTH } from "../consts/index.ts";
+import { EMPTY_FONT_BUFFER, LINE_GAP, MAX_MEASURED_LENGTH, RIGHT_JUSTIFY_WRAP, TOKEN_LENGTH } from "../consts/index.ts";
 import { ETokenKind } from "../enums/index.ts";
+import { isFontBufferEmptied } from "./buffer.helper.ts";
 import { getAdvance } from "./font-state.helper.ts";
 import { insertKeyNames } from "./key.helper.ts";
+import { toFontBuffer } from "./print.helper.ts";
 import { applyToken, parseToken } from "./token.helper.ts";
 
 
@@ -130,8 +132,10 @@ function toLineStart(state: IFontState, x: number, width: number): number {
 /**
  * @description
  * Tell the color a line hands on to the next one: its own, after each of its tokens in turn.
- * The game works it out as it writes the line down. When the line ended on a button that goes to the next line,
- * and has neither a shadow nor an outline, the game takes its first token for that button and skips it here.
+ * The game works it out as it writes the line to its font buffer. When the line ended on a button that goes
+ * to the next line, the game still holds that button, and takes the first token of the line for it: that token is skipped.
+ * A copy of the line that has a token lets go of the button before the line is written, and so does emptying the buffer.
+ * Emptying a buffer that holds one print with no byte in it and nothing else would not, which is not followed here.
  *
  * @param color - The color the line starts in
  * @param tokens - The tokens of the line
@@ -188,17 +192,19 @@ export function measurePiece(state: IFontState, bytes: ReadonlyArray<number>, st
  * A text that ends in a space loses its last line, since a line is drawn only when a piece runs to the end of the text.
  * When a line ends and a color token was seen, the game puts that token back in front of the rest of the text,
  * which it rebuilds in a buffer of 256 bytes without checking that it fits. Here the rest is kept whatever its length.
- * The color a line hands on is the one it has when the game's flag for the last thing drawn is off, which is the usual case:
- * that flag belongs to the buffer text is held back in, and is not followed here.
+ * A line hands the color it ends in on to the next line, unless the game's font buffer last ended on a copy
+ * when it was emptied: the next line then starts in the color this one started in. An outlined line of 8 bytes
+ * or more always empties the buffer between two of its own prints, so it never hands its color on.
  * See "The loop" and "Where each line is drawn" in docs/rendering/layout.md,
- * and "Colors across lines" in docs/rendering/tokens.md.
+ * "Colors across lines" in docs/rendering/tokens.md and "The font buffer" in docs/rendering/order.md.
  *
  * @param state - The state of the font code
  * @param text - The bytes of the text, as they are handed to the font code
  * @param position - Where the text is anchored, in pixels
+ * @param buffer - The game's font buffer, as the text finds it
  * @returns The lines of the text, from the top one down
  */
-export function breakLines(state: IFontState, text: ReadonlyArray<number>, position: IVector2): Array<ILine> {
+export function breakLines(state: IFontState, text: ReadonlyArray<number>, position: IVector2, buffer: IFontBuffer = EMPTY_FONT_BUFFER): Array<ILine> {
   const lines: Array<ILine> = [];
   const origin = toStartWidth(state, position.x);
   const limit = toLimit(state, position.x);
@@ -214,6 +220,7 @@ export function breakLines(state: IFontState, text: ReadonlyArray<number>, posit
   let width = origin;
   let top = position.y;
   let color = state.color;
+  let found = buffer;
 
   while (cursor < bytes.length) {
     const opening = cursor;
@@ -237,14 +244,25 @@ export function breakLines(state: IFontState, text: ReadonlyArray<number>, posit
 
       // The line holds the bytes up to the cursor, or up to just before the token for a new line.
       // A token that opens before that place and closes after it is written whole.
-      const tokens = findTokens(bytes, start, isNewLine ? back : cursor);
-      const end = Math.max(isNewLine ? back : cursor, tokens.at(-1)?.end ?? start);
+      const cut = isNewLine ? back : cursor;
+      const tokens = findTokens(bytes, start, cut);
+      const end = Math.max(cut, tokens.at(-1)?.end ?? start);
 
       // "A space is counted with the word before it" in docs/rendering/layout.md:
       // text aligned to the right gives back the space it counted with its last word, also when it counted none.
       width = state.alignment === EAlignment.RIGHT ? Math.fround(width - space) : width;
-      lines.push({ bytes: bytes.slice(start, end), x: toLineStart(state, position.x, width), y: top, width, color });
-      color = toCarriedColor(color, tokens, isButton && !hasCopies);
+
+      const line: ILine = { bytes: bytes.slice(start, end), x: toLineStart(state, position.x, width), y: top, width, color, size: cut - start, buffer: found };
+
+      // A line that ended on a button and has no copy keeps the game holding that button while it is written,
+      // unless the font buffer is emptied for it.
+      const holdsButton = isButton && !hasCopies && !isFontBufferEmptied(found, state.source.sheet, line.size);
+
+      // "When the first rule is switched off" in docs/rendering/tokens.md: the line is written to the font buffer
+      // after its copies, and hands no color on while the buffer last ended on a copy when it was emptied.
+      lines.push(line);
+      found = toFontBuffer(state, line);
+      color = found.emptiedOnCopy ? color : toCarriedColor(color, tokens, holdsButton);
 
       if (isDefined(carried)) {
         // "Colors across lines" in docs/rendering/tokens.md: the last color token is written again in front of the rest.
@@ -271,7 +289,7 @@ export function breakLines(state: IFontState, text: ReadonlyArray<number>, posit
       // "A string that ends in a space loses its last line" in docs/rendering/layout.md:
       // the last line is drawn only when a piece runs to the end of the text, not when a space does.
       if (cursor === bytes.length) {
-        lines.push({ bytes: bytes.slice(start), x: toLineStart(state, position.x, width), y: top, width, color });
+        lines.push({ bytes: bytes.slice(start), x: toLineStart(state, position.x, width), y: top, width, color, size: cursor - start, buffer: found });
       }
       else {
         const isSpace = bytes[cursor] === SPACE_BYTE;

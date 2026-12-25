@@ -10,6 +10,7 @@ import { EFontSheet } from "@satd/fonts";
 import { createTextDraw, EAlignment, EFont } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
+import { EMPTY_FONT_BUFFER } from "../../src/consts/buffer.const.ts";
 import { EButton } from "../../src/enums/button.enum.ts";
 import { ELayoutKind } from "../../src/enums/layout-kind.enum.ts";
 import { EPrintKind } from "../../src/enums/print-kind.enum.ts";
@@ -161,7 +162,7 @@ describe("layoutTextDraw", () => {
       expect(layoutTextDraw(make({ text: "AB" }), DATA, CANVAS)).toEqual({
         kind: ELayoutKind.TEXT,
         sheet: EFontSheet.FONT1,
-        lines: [{ bytes: [65, 66], x: 100, y: 50, width: 143, color: GRAY }],
+        lines: [{ bytes: [65, 66], x: 100, y: 50, width: 143, color: GRAY, size: 2, buffer: EMPTY_FONT_BUFFER }],
         prints: [
           {
             kind: EPrintKind.LINE,
@@ -173,6 +174,7 @@ describe("layoutTextDraw", () => {
               expect.objectContaining({ cell: 34, rectangle: { left: 119, top: 50, right: 151, bottom: 60 }, color: GRAY }),
             ],
             buttons: [],
+            emptiesBuffer: false,
           },
         ],
         box: null,

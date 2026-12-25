@@ -47,4 +47,11 @@ export interface IPrint {
    * The game draws a button the moment it reaches it, and the glyphs later, all together.
    */
   readonly buttons: ReadonlyArray<IPlacedButton>;
+
+  /**
+   * @description
+   * Whether the game empties its font buffer right before it writes this print there.
+   * Every print written before it, of this TextDraw and of the ones before it, is drawn at that moment.
+   */
+  readonly emptiesBuffer: boolean;
 }

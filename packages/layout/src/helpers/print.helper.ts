@@ -2,7 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { IVector2, TColor } from "@satd/model";
 
 import type { TButton, TPrintKind } from "../enums/index.ts";
-import type { IFontState, ILine, IPlacedButton, IPlacedGlyph, IPrint, IScreen } from "../types/index.ts";
+import type { IFontBuffer, IFontState, ILine, IPlacedButton, IPlacedGlyph, IPrint, IScreen } from "../types/index.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
 import { CELL_WIDTH, getCellHeight, getGlyph, getGlyphQuad, TILDE_BYTE } from "@satd/fonts";
@@ -10,6 +10,7 @@ import { toChannels, withAlpha } from "@satd/model";
 
 import { BUTTON_BOTTOM, BUTTON_TOP, BUTTON_WIDTH, OUTLINE_DIRECTIONS, SHADOW_DIRECTIONS } from "../consts/index.ts";
 import { EPrintKind } from "../enums/index.ts";
+import { isFontBufferEmptied, writeFontBuffer } from "./buffer.helper.ts";
 import { getAdvance } from "./font-state.helper.ts";
 import { getPixelsPerUnit } from "./screen.helper.ts";
 import { applyToken, parseToken } from "./token.helper.ts";
@@ -100,11 +101,40 @@ function placeButton(button: TButton, x: number, y: number, scale: IVector2, col
 
 /**
  * @description
+ * List the prints of a line in the order the game writes them, each with where its pen starts:
+ * the shifted copies first, then the line itself. A shadow is one copy, to the right and down by its size in units.
+ * An outline is eight copies, around the line by its size in units, and there is no shadow then.
+ * See "The copies" in docs/rendering/outline-shadow.md.
+ *
+ * @param state - The state of the font code
+ * @param line - The line
+ * @returns The kind of each print, with where its pen starts across and down
+ */
+function toOrigins(state: IFontState, line: ILine): Array<readonly [kind: TPrintKind, x: number, y: number]> {
+  const unit = getPixelsPerUnit(state.screen);
+  const size = state.shadow === 0 ? state.outline : state.shadow;
+  const kind = state.shadow === 0 ? EPrintKind.OUTLINE : EPrintKind.SHADOW;
+  const directions = state.shadow === 0 ? OUTLINE_DIRECTIONS : SHADOW_DIRECTIONS;
+  const across = Math.fround(unit.x * size);
+  const down = Math.fround(unit.y * size);
+
+  return [
+    ...(size === 0 ? [] : directions).map(([right, below]) => {
+      return [kind, Math.fround(line.x + right * across), Math.fround(line.y + below * down)] as const;
+    }),
+    [EPrintKind.LINE, line.x, line.y],
+  ];
+}
+
+/**
+ * @description
  * Print the bytes of a line once, from a place of the pen, the way the game goes through an entry of its buffer.
  * A token changes the color of the line itself and never that of a copy. A button is drawn by the line itself only,
  * and moves the pen in a copy all the same, by its width and the outline taken as pixels.
  * When a token is the last thing of the line, the game reads the byte that ends the line as one more character:
  * fonts 0 and 1 take it for a blank, and fonts 2 and 3 draw a rectangle for it, from below the sheet.
+ * It does the same for a print that holds nothing, unless that print is the first of the buffer when it is drawn:
+ * only there does the game look for the end of a print before it reads its first byte.
  *
  * @param state - The state of the font code
  * @param line - The line to print
@@ -112,18 +142,22 @@ function placeButton(button: TButton, x: number, y: number, scale: IVector2, col
  * @param kind - Whether the line itself is printed, or one of its copies
  * @param x - Where the pen starts
  * @param y - Where the top of the print is
+ * @param buffer - The font buffer, as the print finds it
  * @returns The print, with the glyphs and the buttons it draws
  */
-function print(state: IFontState, line: ILine, index: number, kind: TPrintKind, x: number, y: number): IPrint {
+function print(state: IFontState, line: ILine, index: number, kind: TPrintKind, x: number, y: number, buffer: IFontBuffer): IPrint {
   const { bytes } = line;
   const isCopy = kind !== EPrintKind.LINE;
+  const emptiesBuffer = isFontBufferEmptied(buffer, state.source.sheet, line.size);
+  const isFirst = emptiesBuffer || buffer.used === 0;
   const glyphs: Array<IPlacedGlyph> = [];
   const buttons: Array<IPlacedButton> = [];
   let color = isCopy ? state.backgroundColor : line.color;
   let pen = x;
   let place = 0;
+  let isDone = bytes.length === 0 && isFirst;
 
-  do {
+  while (!isDone) {
     let button: TNullable<TButton> = null;
 
     while (bytes[place] === TILDE_BYTE && isNil(button)) {
@@ -152,21 +186,23 @@ function print(state: IFontState, line: ILine, index: number, kind: TPrintKind, 
       pen = Math.fround(pen + getAdvance(state, byte));
       place += place < bytes.length ? 1 : 0;
     }
-  } while (place < bytes.length);
 
-  return { kind, line: index, x, y, glyphs, buttons };
+    isDone = place >= bytes.length;
+  }
+
+  return { kind, line: index, x, y, glyphs, buttons, emptiesBuffer };
 }
 
 /**
  * @description
  * Print a line the way the game does: its shifted copies first, then the line itself on top of them.
- * A shadow is one copy, to the right and down by its size in units. An outline is eight copies, around the line
- * by its size in units, and there is no shadow then. The copies are in the background color from the first glyph
- * to the last, and each copy tests its own glyphs against the edges of the screen.
- * The game prints one glyph too many for a line that ends in a token, and for a line that holds nothing,
- * unless that empty line is the first thing in the buffer text is held back in, which is not followed here.
- * Only fonts 2 and 3 draw something for it.
- * See "The copies" in docs/rendering/outline-shadow.md and "A line that ends in a token" in docs/rendering/tokens.md.
+ * The copies are in the background color from the first glyph to the last, and each copy tests its own glyphs
+ * against the edges of the screen. Each print is written to the game's font buffer in its turn,
+ * from the buffer the line found, which the game empties first when it has to.
+ * The game prints one glyph too many for a line that ends in a token, and for a print that holds nothing
+ * and is not the first of the buffer. Only fonts 2 and 3 draw something for it.
+ * See "The copies" in docs/rendering/outline-shadow.md, "A line that ends in a token" in docs/rendering/tokens.md
+ * and "The font buffer" in docs/rendering/order.md.
  *
  * @param state - The state of the font code
  * @param line - The line to print
@@ -174,17 +210,29 @@ function print(state: IFontState, line: ILine, index: number, kind: TPrintKind, 
  * @returns The prints of the line, in the order the game writes them: the copies, then the line itself
  */
 export function printLine(state: IFontState, line: ILine, index: number): Array<IPrint> {
-  const unit = getPixelsPerUnit(state.screen);
-  const size = state.shadow === 0 ? state.outline : state.shadow;
-  const kind = state.shadow === 0 ? EPrintKind.OUTLINE : EPrintKind.SHADOW;
-  const directions = state.shadow === 0 ? OUTLINE_DIRECTIONS : SHADOW_DIRECTIONS;
-  const across = Math.fround(unit.x * size);
-  const down = Math.fround(unit.y * size);
+  let buffer = line.buffer;
 
-  return [
-    ...(size === 0 ? [] : directions).map(([right, below]) => {
-      return print(state, line, index, kind, Math.fround(line.x + right * across), Math.fround(line.y + below * down));
-    }),
-    print(state, line, index, EPrintKind.LINE, line.x, line.y),
-  ];
+  return toOrigins(state, line).map(([kind, x, y]) => {
+    const found = buffer;
+
+    buffer = writeFontBuffer(found, state.source.sheet, line.size, line.bytes.length, kind !== EPrintKind.LINE);
+
+    return print(state, line, index, kind, x, y, found);
+  });
+}
+
+/**
+ * @description
+ * Tell what the game's font buffer holds once a line is printed:
+ * the buffer the line found, with each of its copies and the line itself written to it in turn.
+ * See "The font buffer" in docs/rendering/order.md.
+ *
+ * @param state - The state of the font code
+ * @param line - The line
+ * @returns The font buffer, as what the game prints next finds it
+ */
+export function toFontBuffer(state: IFontState, line: ILine): IFontBuffer {
+  return toOrigins(state, line).reduce((buffer, [kind]) => {
+    return writeFontBuffer(buffer, state.source.sheet, line.size, line.bytes.length, kind !== EPrintKind.LINE);
+  }, line.buffer);
 }

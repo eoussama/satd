@@ -1,6 +1,7 @@
 import type { IFontData } from "@satd/fonts";
 import type { TColor, TTextDrawInit } from "@satd/model";
 
+import type { IFontBuffer } from "../../src/types/font-buffer.type.ts";
 import type { IFontState } from "../../src/types/font-state.type.ts";
 import type { ILine } from "../../src/types/line.type.ts";
 import type { IPrint } from "../../src/types/print.type.ts";
@@ -8,14 +9,15 @@ import type { IRectangle } from "../../src/types/rectangle.type.ts";
 import type { IScreen } from "../../src/types/screen.type.ts";
 
 import { invariant, isDefined } from "@eoussama/core";
-import { getGlyphQuad, toTexels } from "@satd/fonts";
+import { EFontSheet, getGlyphQuad, toTexels } from "@satd/fonts";
 import { createTextDraw, EFont } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
+import { EMPTY_FONT_BUFFER } from "../../src/consts/buffer.const.ts";
 import { EButton } from "../../src/enums/button.enum.ts";
 import { EPrintKind } from "../../src/enums/print-kind.enum.ts";
 import { toFontState } from "../../src/helpers/font-state.helper.ts";
-import { printLine } from "../../src/helpers/print.helper.ts";
+import { printLine, toFontBuffer } from "../../src/helpers/print.helper.ts";
 
 
 
@@ -74,16 +76,31 @@ function stateOf(init: Partial<TTextDrawInit> = {}, screen: IScreen = CANVAS): I
 
 /**
  * @description
- * Make a line of a text, at (100, 50) and in gray unless told otherwise
+ * Make a line of a text, at (100, 50), in gray and with nothing in the font buffer before it unless told otherwise
  *
  * @param text - The text of the line, of the ASCII range
  * @param x - Where its pen starts
  * @param y - Where its top is
  * @param color - The color it starts in
+ * @param buffer - The font buffer, as the line finds it
  * @returns The line
  */
-function lineOf(text: string, x: number = 100, y: number = 50, color: TColor = GRAY): ILine {
-  return { bytes: Array.from(text, character => character.charCodeAt(0)), x, y, width: 0, color };
+function lineOf(text: string, x: number = 100, y: number = 50, color: TColor = GRAY, buffer: IFontBuffer = EMPTY_FONT_BUFFER): ILine {
+  const bytes = Array.from(text, character => character.charCodeAt(0));
+
+  return { bytes, x, y, width: 0, color, size: bytes.length, buffer };
+}
+
+/**
+ * @description
+ * Make a font buffer that holds lines of the sheet fonts 1 and 3 are drawn from
+ *
+ * @param used - How many of its bytes are in use
+ * @param init - Whatever else differs from a buffer that never ended on a copy
+ * @returns The font buffer
+ */
+function bufferOf(used: number, init: Partial<IFontBuffer> = {}): IFontBuffer {
+  return { used, sheet: EFontSheet.FONT1, endsOnCopy: false, emptiedOnCopy: false, ...init };
 }
 
 /**
@@ -140,6 +157,7 @@ describe("printLine", () => {
             { rectangle: rect(119, 50, 151, 60), cell: 34, texture: getGlyphQuad(34), color: GRAY },
           ],
           buttons: [],
+          emptiesBuffer: false,
         },
       ]);
     });
@@ -245,11 +263,35 @@ describe("printLine", () => {
       expect(extra?.texture.left).toBe(0);
     });
 
-    it("should print the glyph too many for a line that holds nothing, in fonts 2 and 3 only", () => {
-      expect(only(printLine(stateOf({ font: EFont.SUBTITLES }), lineOf(""), 0)).glyphs).toEqual([]);
-      expect(only(printLine(stateOf({ font: EFont.GOTHIC }), lineOf(""), 0)).glyphs).toEqual([]);
-      expect(cellsOf(only(printLine(stateOf({ font: EFont.MENU }), lineOf(""), 0)))).toEqual([[224, 100]]);
-      expect(cellsOf(only(printLine(stateOf({ font: EFont.PRICEDOWN }), lineOf(""), 0)))).toEqual([[224, 100]]);
+    it("should print the glyph too many for a line that holds nothing and is not the first of the buffer, in fonts 2 and 3 only", () => {
+      const after = (sheet: IFontBuffer["sheet"]): ILine => lineOf("", 100, 50, GRAY, bufferOf(52, { sheet }));
+
+      expect(only(printLine(stateOf({ font: EFont.SUBTITLES }), after(EFontSheet.FONT1), 0)).glyphs).toEqual([]);
+      expect(only(printLine(stateOf({ font: EFont.GOTHIC }), after(EFontSheet.FONT2), 0)).glyphs).toEqual([]);
+      expect(cellsOf(only(printLine(stateOf({ font: EFont.MENU }), after(EFontSheet.FONT2), 0)))).toEqual([[224, 100]]);
+      expect(cellsOf(only(printLine(stateOf({ font: EFont.PRICEDOWN }), after(EFontSheet.FONT1), 0)))).toEqual([[224, 100]]);
+    });
+
+    it("should print nothing for a line that holds nothing and is the first of the buffer", () => {
+      expect(only(printLine(stateOf({ font: EFont.PRICEDOWN }), lineOf(""), 0)).glyphs).toEqual([]);
+      expect(only(printLine(stateOf({ font: EFont.MENU }), lineOf(""), 0)).glyphs).toEqual([]);
+    });
+
+    it("should take a line that holds nothing for the first of the buffer when the buffer is emptied for it", () => {
+      const full = only(printLine(stateOf({ font: EFont.PRICEDOWN }), lineOf("", 100, 50, GRAY, bufferOf(460)), 0));
+      const other = only(printLine(stateOf({ font: EFont.PRICEDOWN }), lineOf("", 100, 50, GRAY, bufferOf(52, { sheet: EFontSheet.FONT2 })), 0));
+
+      expect(full).toMatchObject({ glyphs: [], emptiesBuffer: true });
+      expect(other).toMatchObject({ glyphs: [], emptiesBuffer: true });
+    });
+
+    it("should print the glyph too many in every print of an empty line but the first of the buffer", () => {
+      const [shadow, line] = printLine(stateOf({ font: EFont.PRICEDOWN, shadow: 1 }), lineOf(""), 0);
+      const outline = printLine(stateOf({ font: EFont.MENU, outline: 1 }), lineOf(""), 0);
+
+      expect(shadow?.glyphs).toEqual([]);
+      expect(line?.glyphs.map(glyph => [glyph.cell, glyph.rectangle.left, glyph.color])).toEqual([[224, 100, GRAY]]);
+      expect(outline.map(print => print.glyphs.length)).toEqual([0, 1, 1, 1, 1, 1, 1, 1, 1]);
     });
 
     it("should not print it after a glyph that ends the line", () => {
@@ -507,5 +549,73 @@ describe("printLine", () => {
       expect(print.buttons).toEqual([]);
       expect(cellsOf(print)).toEqual([[33, 7.5]]);
     });
+  });
+
+  describe("in the font buffer", () => {
+    it("should empty the buffer for no print of a line that fits with its copies", () => {
+      expect(printLine(stateOf({ shadow: 2 }), lineOf("A".repeat(20)), 0).map(print => print.emptiesBuffer)).toEqual([false, false]);
+      expect(printLine(stateOf({ outline: 1 }), lineOf("A".repeat(7)), 0).map(print => print.emptiesBuffer)).toEqual(Array.from({ length: 9 }).fill(false));
+    });
+
+    it("should empty the buffer between the prints of an outlined line of 8 bytes or more", () => {
+      const short = printLine(stateOf({ outline: 1 }), lineOf("A".repeat(8)), 0).map(print => print.emptiesBuffer);
+      const long = printLine(stateOf({ outline: 1 }), lineOf("A".repeat(20)), 0).map(print => print.emptiesBuffer);
+
+      expect(short).toEqual([false, false, false, false, false, false, false, false, true]);
+      expect(long).toEqual([false, false, false, false, false, false, false, true, false]);
+    });
+
+    it("should empty the buffer for the first print of a line when it holds text of the other sheet", () => {
+      const line = lineOf("A", 100, 50, GRAY, bufferOf(72, { sheet: EFontSheet.FONT2 }));
+
+      expect(printLine(stateOf({ shadow: 2 }), line, 0).map(print => print.emptiesBuffer)).toEqual([true, false]);
+      expect(printLine(stateOf({ shadow: 2, font: EFont.GOTHIC }), line, 0).map(print => print.emptiesBuffer)).toEqual([false, false]);
+    });
+
+    it("should empty the buffer by the bytes the game takes the line to have, not by those it writes", () => {
+      const line = lineOf("A~up~", 100, 50, GRAY, bufferOf(456));
+
+      expect(only(printLine(stateOf(), { ...line, size: 5 }, 0)).emptiesBuffer).toBe(true);
+      expect(only(printLine(stateOf(), { ...line, size: 2 }, 0)).emptiesBuffer).toBe(false);
+    });
+  });
+});
+
+describe("toFontBuffer", () => {
+  it("should add the line to what the buffer holds when the line has no copy", () => {
+    expect(toFontBuffer(stateOf(), lineOf("A".repeat(20)))).toEqual(bufferOf(72));
+    expect(toFontBuffer(stateOf(), lineOf("A".repeat(20), 100, 50, GRAY, bufferOf(144)))).toEqual(bufferOf(216));
+  });
+
+  it("should add the copy of a shadow and the eight copies of an outline before the line", () => {
+    expect(toFontBuffer(stateOf({ shadow: 2 }), lineOf("A".repeat(20)))).toEqual(bufferOf(144));
+    expect(toFontBuffer(stateOf({ outline: 1 }), lineOf("A".repeat(7)))).toEqual(bufferOf(504));
+  });
+
+  it("should end on the line itself, whatever copies it has", () => {
+    expect(toFontBuffer(stateOf({ outline: 1 }), lineOf("A")).endsOnCopy).toBe(false);
+    expect(toFontBuffer(stateOf({ shadow: 1 }), lineOf("A", 100, 50, GRAY, bufferOf(52, { endsOnCopy: true }))).endsOnCopy).toBe(false);
+  });
+
+  it("should tell that the buffer was emptied on a copy, for an outlined line of 8 bytes or more", () => {
+    expect(toFontBuffer(stateOf({ outline: 1 }), lineOf("A".repeat(8)))).toEqual(bufferOf(60, { emptiedOnCopy: true }));
+    expect(toFontBuffer(stateOf({ outline: 1 }), lineOf("A".repeat(20)))).toEqual(bufferOf(144, { emptiedOnCopy: true }));
+  });
+
+  it("should tell that the buffer was emptied on a line, when the first print of the line emptied it", () => {
+    const line = lineOf("A", 100, 50, GRAY, bufferOf(460, { emptiedOnCopy: true }));
+
+    expect(toFontBuffer(stateOf({ shadow: 1 }), line)).toEqual(bufferOf(104));
+  });
+
+  it("should take the sheet of the font", () => {
+    expect(toFontBuffer(stateOf({ font: EFont.MENU }), lineOf("A")).sheet).toBe(EFontSheet.FONT2);
+    expect(toFontBuffer(stateOf({ font: EFont.PRICEDOWN }), lineOf("A")).sheet).toBe(EFontSheet.FONT1);
+  });
+
+  it("should count every byte the game writes, also past the place it cut the line at", () => {
+    const line = lineOf("A~up~");
+
+    expect(toFontBuffer(stateOf(), { ...line, size: 2 }).used).toBe(56);
   });
 });

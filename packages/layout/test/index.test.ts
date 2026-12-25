@@ -175,6 +175,7 @@ describe("the layout", () => {
       "parseSpriteName",
       "parseToken",
       "printLine",
+      "toFontBuffer",
       "toFontState",
       "toGlyphScale",
       "toSpriteRectangle",

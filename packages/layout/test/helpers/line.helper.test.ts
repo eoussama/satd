@@ -1,14 +1,17 @@
 import type { IFontData } from "@satd/fonts";
 import type { TColor, TTextDrawInit } from "@satd/model";
 
+import type { IFontBuffer } from "../../src/types/font-buffer.type.ts";
 import type { IFontState } from "../../src/types/font-state.type.ts";
 import type { TKeyNames } from "../../src/types/key-names.type.ts";
 import type { IScreen } from "../../src/types/screen.type.ts";
 
 import { invariant, isDefined } from "@eoussama/core";
+import { EFontSheet } from "@satd/fonts";
 import { createTextDraw, EAlignment, EFont } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
+import { EMPTY_FONT_BUFFER } from "../../src/consts/buffer.const.ts";
 import { toFontState } from "../../src/helpers/font-state.helper.ts";
 import { breakLines, getLinePitch, measurePiece } from "../../src/helpers/line.helper.ts";
 import { toTextPosition } from "../../src/helpers/screen.helper.ts";
@@ -120,6 +123,18 @@ function bytesOf(text: string): Array<number> {
 
 /**
  * @description
+ * Make a font buffer that holds lines of the sheet font 1 is drawn from
+ *
+ * @param used - How many of its bytes are in use
+ * @param init - Whatever else differs from a buffer that never ended on a copy
+ * @returns The font buffer
+ */
+function bufferOf(used: number, init: Partial<IFontBuffer> = {}): IFontBuffer {
+  return { used, sheet: EFontSheet.FONT1, endsOnCopy: false, emptiedOnCopy: false, ...init };
+}
+
+/**
+ * @description
  * Set the font state for a TextDraw at (100, 50) with a letter size of 1 by 1 and no shadow, unless told otherwise
  *
  * @param init - Whatever differs from that
@@ -145,12 +160,13 @@ function stateOf(init: Partial<TTextDrawInit> = {}, data: IFontData = DATA, scre
  * @param init - Whatever differs from that
  * @param data - The widths of the glyphs
  * @param screen - The screen the text is printed on
+ * @param buffer - The font buffer, as the text finds it
  * @returns The lines, with their bytes read back as a text
  */
-function breakText(text: string, init: Partial<TTextDrawInit> = {}, data: IFontData = DATA, screen: IScreen = CANVAS): Array<IBrokenLine> {
+function breakText(text: string, init: Partial<TTextDrawInit> = {}, data: IFontData = DATA, screen: IScreen = CANVAS, buffer: IFontBuffer = EMPTY_FONT_BUFFER): Array<IBrokenLine> {
   const position = toTextPosition(init.position ?? { x: 100, y: 50 }, screen);
 
-  return breakLines(stateOf(init, data, screen), bytesOf(text), position).map(line => ({
+  return breakLines(stateOf(init, data, screen), bytesOf(text), position, buffer).map(line => ({
     text: String.fromCharCode(...line.bytes),
     x: line.x,
     y: line.y,
@@ -568,7 +584,76 @@ describe("breakLines", () => {
     it("should not hand on the first token of a line that ended on a button, when the text has no shadow and no outline", () => {
       expect(breakText("~h~A ~u~BB C", { textSize: { x: 160, y: 0 }, color: 0x646464FF }).map(line => line.color)).toEqual([0x646464FF, 0x646464FF, 0x969696FF]);
       expect(breakText("~h~A ~u~BB C", { textSize: { x: 160, y: 0 }, color: 0x646464FF, shadow: 1 }).map(line => line.color)).toEqual([0x646464FF, 0x969696FF, 0xE1E1E1FF]);
-      expect(breakText("~h~A ~u~BB C", { textSize: { x: 160, y: 0 }, color: 0x646464FF, outline: 1 }).map(line => line.color)).toEqual([0x646464FF, 0x969696FF, 0xE1E1E1FF]);
+      expect(breakText("~h~A ~u~BB", { textSize: { x: 160, y: 0 }, color: 0x646464FF, outline: 1 }).map(line => line.color)).toEqual([0x646464FF, 0x969696FF]);
+    });
+
+    it("should hand on the first token of a line that ended on a button, when the buffer is emptied for the line", () => {
+      const colors = breakText("~h~A ~u~BB C", { textSize: { x: 160, y: 0 }, color: 0x646464FF }, DATA, CANVAS, bufferOf(456)).map(line => line.color);
+
+      expect(colors).toEqual([0x646464FF, 0x969696FF, 0xE1E1E1FF]);
+    });
+  });
+
+  describe("in the font buffer", () => {
+    it("should give each line the buffer the line before it left, and the bytes the game takes it to have", () => {
+      const lines = breakLines(stateOf({ shadow: 2 }), bytesOf("AB~n~C D~n~E"), { x: 100, y: 50 });
+
+      expect(lines.map(line => [line.size, line.buffer])).toEqual([
+        [2, EMPTY_FONT_BUFFER],
+        [3, bufferOf(104)],
+        [1, bufferOf(208)],
+      ]);
+    });
+
+    it("should start from the buffer it is given", () => {
+      const [line] = breakLines(stateOf(), bytesOf("A"), { x: 100, y: 50 }, bufferOf(216, { emptiedOnCopy: true }));
+
+      expect(line?.buffer).toEqual(bufferOf(216, { emptiedOnCopy: true }));
+    });
+
+    it("should count 3 bytes less than it writes for a line cut inside a token", () => {
+      const [button] = breakLines(stateOf({ textSize: { x: 160, y: 0 } }), bytesOf("AB ~up~CD"), { x: 100, y: 50 });
+      const [newLine] = breakLines(stateOf(), bytesOf("A~new~B"), { x: 100, y: 50 });
+
+      expect([button?.bytes.length, button?.size]).toEqual([7, 4]);
+      expect([newLine?.bytes.length, newLine?.size]).toEqual([6, 3]);
+    });
+
+    it("should not hand the color of an outlined line of 8 bytes or more on, since the buffer is emptied on one of its copies", () => {
+      expect(breakText("~r~ABCDE~n~F", { outline: 1 }).map(line => [line.text, line.color])).toEqual([
+        ["~r~ABCDE", GRAY],
+        ["~r~F", GRAY],
+      ]);
+      expect(breakText("~r~~h~ABC~n~D~n~E", { outline: 1 }).map(line => [line.text, line.color])).toEqual([
+        ["~r~~h~ABC", GRAY],
+        ["~h~D", GRAY],
+        ["~h~E", GRAY],
+      ]);
+    });
+
+    it("should hand the color of an outlined line of fewer than 8 bytes on", () => {
+      expect(breakText("~r~ABCD~n~F", { outline: 1 }).map(line => [line.text, line.color])).toEqual([
+        ["~r~ABCD", GRAY],
+        ["~r~F", 0xB4191DFF],
+      ]);
+    });
+
+    it("should not hand a color on while the buffer it is given was last emptied on a copy", () => {
+      const lines = breakText("~r~A~n~B~n~C", {}, DATA, CANVAS, bufferOf(52, { emptiedOnCopy: true }));
+
+      expect(lines.map(line => line.color)).toEqual([GRAY, GRAY, GRAY]);
+    });
+
+    it("should hand a color on again once the buffer was emptied on a line", () => {
+      const lines = breakText("~r~A~n~B~n~C", {}, DATA, CANVAS, bufferOf(460, { emptiedOnCopy: true }));
+
+      expect(lines.map(line => line.color)).toEqual([GRAY, 0xB4191DFF, 0xB4191DFF]);
+    });
+
+    it("should not hand a color on after a shadow that the buffer was emptied on", () => {
+      const lines = breakText("~r~A~n~B", { shadow: 2 }, DATA, CANVAS, bufferOf(404));
+
+      expect(lines.map(line => line.color)).toEqual([GRAY, GRAY]);
     });
   });
 

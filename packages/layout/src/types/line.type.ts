@@ -1,5 +1,7 @@
 import type { TColor } from "@satd/model";
 
+import type { IFontBuffer } from "./font-buffer.type.ts";
+
 
 
 /**
@@ -38,7 +40,22 @@ export interface ILine {
   /**
    * @description
    * The color the line starts in: the color of the text for the first line,
-   * and for each line after it the color the line before ended in
+   * and for each line after it the color the line before handed on.
+   * That is the color the line before ended in, or the one it started in when the game's font buffer
+   * had last been emptied on a copy.
    */
   readonly color: TColor;
+
+  /**
+   * @description
+   * How many bytes the game takes the line to have when it makes room for it in its font buffer.
+   * It is the number of its bytes, or 3 less for a line the game cut inside a token, which it writes whole all the same.
+   */
+  readonly size: number;
+
+  /**
+   * @description
+   * The game's font buffer as the line finds it, before its copies and the line itself are written there
+   */
+  readonly buffer: IFontBuffer;
 }
