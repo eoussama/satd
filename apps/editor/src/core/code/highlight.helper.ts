@@ -18,9 +18,13 @@ const CAPITALS = /^[A-Z][A-Z\d_]+$/;
 
 /**
  * @description
- * The words the compiler keeps for itself
+ * What the names that are the same in all code are: the words the compiler keeps for itself, and the constants of both servers.
+ * true and false are among both, and are read as the numbers they stand for.
  */
-const KEYWORDS: ReadonlySet<string> = new Set(RESERVED_WORDS);
+const KNOWN_NAMES: ReadonlyMap<string, TCodeTone> = new Map([
+  ...RESERVED_WORDS.map(word => [word, ECodeTone.KEYWORD] as const),
+  ...Object.keys(PAWN_CONSTANTS).map(name => [name, ECodeTone.CONSTANT] as const),
+]);
 
 /**
  * @description
@@ -37,15 +41,17 @@ const BEFORE_LABEL: ReadonlyArray<string | undefined> = ["case", "?"];
  * @returns What the name is, or null for a variable, which has no color of its own
  */
 function toNameTone(tokens: ReadonlyArray<IPawnToken>, index: number): TNullable<TCodeTone> {
-  const [token, next, before] = [tokens[index], tokens[index + 1], tokens[index - 1]];
+  const token = tokens[index];
+  const next = tokens[index + 1];
+  const before = tokens[index - 1];
   const name = token?.text ?? "";
+  const known = KNOWN_NAMES.get(name);
 
-  // true and false are words the compiler keeps for itself, and are read as the numbers they stand for.
-  if (Object.hasOwn(PAWN_CONSTANTS, name)) {
-    return ECodeTone.CONSTANT;
+  if (known !== undefined) {
+    return known;
   }
 
-  if (KEYWORDS.has(name) || (before?.text === "#" && before.line === token?.line)) {
+  if (before?.text === "#" && before.line === token?.line) {
     return ECodeTone.KEYWORD;
   }
 
@@ -102,13 +108,13 @@ function toTone(tokens: ReadonlyArray<IPawnToken>, index: number): TNullable<TCo
 export function highlightPawn({ tokens, comments }: Pick<IPawnTokens, "comments" | "tokens">): Array<ICodeSpan> {
   const spans: Array<ICodeSpan> = comments.map(({ start, end }) => ({ start, end, tone: ECodeTone.COMMENT }));
 
-  for (const [index, { start, end }] of tokens.entries()) {
+  tokens.forEach(({ start, end }, index) => {
     const tone = toTone(tokens, index);
 
     if (tone !== null) {
       spans.push({ start, end, tone });
     }
-  }
+  });
 
   return spans.sort((left, right) => left.start - right.start);
 }
