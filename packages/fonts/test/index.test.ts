@@ -1,3 +1,5 @@
+import type { TNullable } from "@eoussama/core";
+
 import type {
   IEncodedText,
   IFontData,
@@ -88,7 +90,7 @@ function writeFile(tables: readonly [IFontTable, IFontTable]): Uint8Array {
  * @param text - The text to measure
  * @returns The width of each byte of the text, null where the game reads past the tables
  */
-function measure(data: IFontData, source: IFontSource, text: string): Array<number | null> {
+function measure(data: IFontData, source: IFontSource, text: string): Array<TNullable<number>> {
   return fonts.encodeText(text).bytes.map(byte => fonts.getGlyphWidth(data, source, fonts.getGlyph(source, byte), true));
 }
 

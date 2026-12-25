@@ -1,3 +1,5 @@
+import type { TNullable } from "@eoussama/core";
+
 import type { IFontData, IFontTable } from "../../src/types/font-data.type.ts";
 
 import { describe, expect, it } from "vitest";
@@ -113,7 +115,7 @@ function writeWith(changes: Record<number, string> = {}): Uint8Array {
  * @param bytes - The bytes of the file
  * @returns The problems of the file, each as its line and its message
  */
-function problemsOf(bytes: Uint8Array): Array<[number | null, string]> {
+function problemsOf(bytes: Uint8Array): Array<[TNullable<number>, string]> {
   const [error, parsed] = parseFontData(bytes);
 
   expect(parsed).toBeNull();
