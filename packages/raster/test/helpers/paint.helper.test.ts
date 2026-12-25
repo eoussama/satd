@@ -1,5 +1,5 @@
 import type { IGlyphQuad, TFontSheet } from "@satd/fonts";
-import type { IButtonCommand, IFlush, IGlyphCommand, IPreviewCommand, IRectangle, IRectangleCommand, ISpriteCommand, TButton, TCommand } from "@satd/layout";
+import type { IButtonCommand, IFlush, IGlyphCommand, IPreviewCommand, IRectangle, IRectangleCommand, ISpriteCommand, TButton, TCommand, TFlushCause } from "@satd/layout";
 import type { TColor } from "@satd/model";
 
 import type { IFrameState } from "../../src/types/frame-state.type.ts";
@@ -201,6 +201,27 @@ function texturesOf(sheet?: ISheet, picture?: IPicture, hasAlpha: boolean = fals
  */
 function paint(surface: ISurface, commands: ReadonlyArray<TCommand>, textures: ITextures = EMPTY_TEXTURES, state?: IFrameState, flushes: ReadonlyArray<number> = []): IPainting {
   const list = { commands, flushes: flushes.map((start): IFlush => ({ cause: EFlushCause.FULL, start, end: start })), textdraws: [] };
+  const [error, painting] = paintDisplayList(surface, list, textures, state);
+
+  invariant(isDefined(painting), `the list is painted: ${error?.message}`);
+
+  return painting;
+}
+
+/**
+ * @description
+ * Paint commands on a surface, the last of which the game paints in one go when it empties its font buffer
+ *
+ * @param surface - The surface to paint on
+ * @param commands - The commands, in order
+ * @param textures - The textures they name
+ * @param flushes - Each time the game empties its font buffer: what makes it, and the place in the list of the first command it then paints
+ * @param state - What the game's own drawing leaves set, which is a frame that shows the HUD if not given
+ * @returns What the paint gives
+ */
+function paintEmptied(surface: ISurface, commands: ReadonlyArray<TCommand>, textures: ITextures, flushes: ReadonlyArray<readonly [TFlushCause, number]>, state?: IFrameState): IPainting {
+  const starts = [...flushes.map(([, start]) => start), commands.length];
+  const list = { commands, flushes: flushes.map(([cause, start], index): IFlush => ({ cause, start, end: starts.at(index + 1) ?? start })), textdraws: [] };
   const [error, painting] = paintDisplayList(surface, list, textures, state);
 
   invariant(isDefined(painting), `the list is painted: ${error?.message}`);
@@ -1005,6 +1026,74 @@ describe("paintDisplayList", () => {
       const commands = shades.map(([button], index) => buttonOf(rectangleOf(index, 0, index + 1, 1), button));
 
       expect(channelOf(paint(surfaceOf(4, 1), commands, { ...EMPTY_TEXTURES, buttons: new Map(shades) }).surface, 0)).toEqual([[50, 100, 150, 200]]);
+    });
+  });
+
+  describe("for the text that is left when the last TextDraw is drawn", () => {
+    /**
+     * @description
+     * A sheet of 2 by 2 texels with four different alphas
+     */
+    const FOUR = sheetOf(2, 2, [0, 100, 200, 40]);
+
+    /**
+     * @description
+     * The alphas of that sheet over 4 by 4 pixels when the read is held at its edge
+     */
+    const HELD = [
+      [0, 0, 50, 100],
+      [0, 0, 50, 100],
+      [100, 100, 85, 70],
+      [200, 200, 120, 40],
+    ];
+
+    /**
+     * @description
+     * The alphas of that sheet over 4 by 4 pixels when the read goes around to its other side
+     */
+    const AROUND = [
+      [85, 100, 85, 70],
+      [50, 0, 50, 100],
+      [85, 100, 85, 70],
+      [120, 200, 120, 40],
+    ];
+
+    it("should hold the read of a texture at its edge for that text, also on a frame that leaves it going around", () => {
+      const painting = paintEmptied(surfaceOf(4, 4), [glyphOf(rectangleOf(0, 0, 4, 4))], texturesOf(FOUR), [[EFlushCause.END, 0]], WRAPPED);
+
+      // The game empties that text after its screen fade, and the pass it runs right after the fade holds the read.
+      expect(channelOf(painting.surface, 3)).toEqual(HELD);
+    });
+
+    it("should still read around for the text the game empties while it draws the TextDraws", () => {
+      for (const cause of [EFlushCause.SHEET, EFlushCause.FULL]) {
+        const painting = paintEmptied(surfaceOf(4, 4), [glyphOf(rectangleOf(0, 0, 4, 4))], texturesOf(FOUR), [[cause, 0]], WRAPPED);
+
+        expect(channelOf(painting.surface, 3)).toEqual(AROUND);
+      }
+    });
+
+    it("should read around up to that text, and hold the read from its first command on", () => {
+      const commands = [glyphOf(rectangleOf(0, 0, 4, 4)), glyphOf(rectangleOf(4, 0, 8, 4))];
+      const painting = paintEmptied(surfaceOf(8, 4), commands, texturesOf(FOUR), [[EFlushCause.FULL, 0], [EFlushCause.END, 1]], WRAPPED);
+
+      expect(channelOf(painting.surface, 3)).toEqual(AROUND.map((row, index) => [...row, ...HELD.at(index) ?? []]));
+    });
+
+    it("should leave a sprite that is painted before that text read around", () => {
+      const stripes = pictureOf(4, 1, [0, 0, 0, 255, 200, 0, 0, 255, 0, 0, 0, 255, 200, 0, 0, 255]);
+      const commands = [spriteOf(rectangleOf(0, 0, 4, 1)), glyphOf(rectangleOf(0, 1, 4, 5))];
+      const painting = paintEmptied(surfaceOf(4, 5), commands, texturesOf(FOUR, stripes), [[EFlushCause.END, 1]], WRAPPED);
+
+      // The first pixel of the sprite lies between the last texel and the first: 200 * 0.49609375 = 99.2.
+      expect(channelOf(painting.surface, 0).at(0)).toEqual([99, 101, 99, 101]);
+      expect(channelOf(painting.surface, 3).slice(1)).toEqual(HELD);
+    });
+
+    it("should change nothing on a frame that holds the read already", () => {
+      const glyph = glyphOf(rectangleOf(0, 0, 4, 4));
+
+      expect(paintEmptied(surfaceOf(4, 4), [glyph], texturesOf(FOUR), [[EFlushCause.END, 0]]).surface).toEqual(paint(surfaceOf(4, 4), [glyph], texturesOf(FOUR)).surface);
     });
   });
 

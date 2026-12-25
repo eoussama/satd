@@ -8,11 +8,11 @@ import type { RasterError } from "../errors/index.ts";
 import type { IFrameState, IPainting, IPicture, ISheet, ISkip, ISurface, ITextures } from "../types/index.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
-import { ECommandKind } from "@satd/layout";
+import { ECommandKind, EFlushCause } from "@satd/layout";
 import { toChannels } from "@satd/model";
 
 import { BYTES_PER_PIXEL, CHANNEL_MAX, DEFAULT_FRAME_STATE, PICTURE_SHIFT, PICTURED_BUTTONS, PIXEL_CENTER } from "../consts/index.ts";
-import { ESkipReason } from "../enums/index.ts";
+import { ESkipReason, ETextureAddress } from "../enums/index.ts";
 import { blendChannel, roundChannel, tintChannel } from "./blend.helper.ts";
 import { getPixelSpan } from "./span.helper.ts";
 import { checkSurface } from "./surface.helper.ts";
@@ -225,9 +225,10 @@ interface IPass {
 
   /**
    * @description
-   * How it reads a texture past the texture's own edge
+   * How it reads a texture past the texture's own edge, as the frame leaves it set
+   * until the game sets it again after its screen fade
    */
-  readonly address: TTextureAddress;
+  address: TTextureAddress;
 
   /**
    * @description
@@ -678,6 +679,9 @@ function paintCommand(pass: IPass, command: TCommand): TNullable<TSkipReason> {
  * by its alpha. The alpha of a sprite whose texture is not flagged as having alpha counts only while the game
  * blends by the alpha of a color: a box switches that off, and emptying the font buffer of text switches it
  * back on, also when that text draws nothing. In between, such a sprite is painted solid.
+ * The text that is left in the font buffer when the last TextDraw is drawn reaches the screen after the game's
+ * screen fade. The pass the game runs right after that fade holds the read of a texture at its edge,
+ * so that text is read so whatever the frame started with.
  * A model preview is painted from the render that is handed in for it. Rendering the model is not done here.
  * A command whose texture is not handed in, or cannot be read, is skipped and reported, and the rest is painted.
  * The surface that is given is left as it was.
@@ -700,12 +704,18 @@ export function paintDisplayList(surface: ISurface, list: IDisplayList, textures
   const pixels = new Uint8Array(surface.pixels);
   const pass: IPass = { target: { width, height, pixels, view: new DataView(pixels.buffer) }, textures, read: new Map(), address: state.address, blending: state.blending };
   const emptied = new Set(list.flushes.map(flush => flush.start));
+  const faded = new Set(list.flushes.filter(flush => flush.cause === EFlushCause.END).map(flush => flush.start));
   const skipped: Array<ISkip> = [];
 
   list.commands.forEach((command, index) => {
     // The font code switches the blending by the alpha of a color on each time it empties a buffer that holds text.
     if (emptied.has(index)) {
       pass.blending = true;
+    }
+
+    // The text that is left at the end is emptied after the screen fade, once CHud::DrawAfterFade has run.
+    if (faded.has(index)) {
+      pass.address = ETextureAddress.CLAMP;
     }
 
     const reason = paintCommand(pass, command);
