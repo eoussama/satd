@@ -24,6 +24,13 @@ export const EStorageFailure = {
 
   /**
    * @description
+   * The browser keeps the project as it was left somewhere else, later than this window has it: another window
+   * changed it, or the browser did not answer as this one opened. Writing over it would lose what was done there.
+   */
+  ELSEWHERE: "elsewhere",
+
+  /**
+   * @description
    * The browser failed for a reason of its own, which its message says
    */
   FAILED: "failed",

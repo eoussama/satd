@@ -81,6 +81,19 @@ function hasUnkeptEdits(): boolean {
 
 /**
  * @description
+ * Tell when the browser last kept the project being edited, as far as this window knows: when it last read or wrote it.
+ * A version the browser keeps later than that is another window's.
+ *
+ * @returns The time it was kept, in milliseconds since the first of January 1970, or 0 for a project this window never knew the browser to keep
+ */
+function readKeptTime(): number {
+  const { id, projects } = useProjectStore.getState();
+
+  return projects.find(project => project.id === id)?.updatedAt ?? 0;
+}
+
+/**
+ * @description
  * Give up on the wait that is under way, if there is one
  */
 function stopWaiting(): void {
@@ -113,6 +126,8 @@ function startWaiting(rest: boolean): void {
  * Keep the project in the browser as it is now, if it has something the browser does not keep, and say how it went.
  * The time it is listed as edited at is now, unless nothing but where it is looked at from changed:
  * looking at a project is not editing it.
+ * It is not written over a version the browser kept later than this window knows of, which another window made:
+ * that is said, and what this window has stays in it.
  *
  * @returns A promise that settles once the browser has kept the project, or has failed to
  */
@@ -125,7 +140,7 @@ async function write(): Promise<void> {
   const mark = readProjectMark();
   const listed = projects.find(project => project.id === id);
   const edited = listed === undefined || kept === null || !isSameContent(mark, kept);
-  const [error, summary] = await writeProject(id, snapshotProject(), edited ? Date.now() : listed.updatedAt);
+  const [error, summary] = await writeProject(id, snapshotProject(), edited ? Date.now() : listed.updatedAt, readKeptTime());
   const { id: current, keep, report } = useProjectStore.getState();
 
   if (error !== null) {
@@ -169,13 +184,15 @@ export async function keepProject(): Promise<void> {
  * @description
  * Put the project aside as the window is left, if it has something the database does not keep: it is written at once
  * where the browser keeps what it is given at once, since the database answers later and the window may be gone by then.
- * The editor moves it to the database when it next opens. A project too large for that place is only not put aside.
+ * The editor moves it to the database when it next opens, unless another window kept the project later than this one knew:
+ * it is put aside with when this window last knew the browser to keep it.
+ * A project too large for that place is only not put aside.
  */
 function putAside(): void {
   if (hasUnkeptChanges()) {
     const { id } = useProjectStore.getState();
 
-    aside = writeStorage(PENDING_STORAGE_KEY, toProjectRecord(id, snapshotProject(), Date.now())) ? id : aside;
+    aside = writeStorage(PENDING_STORAGE_KEY, { record: toProjectRecord(id, snapshotProject(), Date.now()), since: readKeptTime() }) ? id : aside;
   }
 }
 

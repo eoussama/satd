@@ -1,7 +1,7 @@
 import type { TNullable, TResult } from "@eoussama/core";
 
 import type { IProject } from "../types/project.type.ts";
-import type { IProjectRecord, IProjectSummary } from "../types/storage.type.ts";
+import type { IAsideProject, IKeptProject, IProjectRecord, IProjectSummary } from "../types/storage.type.ts";
 
 import { isObject } from "@eoussama/core";
 import { RECORD_VERSION } from "../consts/storage.const.ts";
@@ -32,6 +32,24 @@ export function parseProjectRecord(value: unknown): TNullable<IProjectRecord> {
     && typeof updatedAt === "number" && Number.isFinite(updatedAt)
     ? { version: RECORD_VERSION, id, name, count, updatedAt, project }
     : null;
+}
+
+/**
+ * @description
+ * Read a project that was put aside from what the browser kept, which is not trusted: it has to hold the record of a project
+ * and when the window that put it aside last knew the browser to keep it
+ *
+ * @param value - What the browser kept
+ * @returns The project that was put aside, or null if what was kept is not one
+ */
+export function parseAsideProject(value: unknown): TNullable<IAsideProject> {
+  if (!isObject(value) || typeof value.since !== "number" || !Number.isFinite(value.since)) {
+    return null;
+  }
+
+  const record = parseProjectRecord(value.record);
+
+  return record === null ? null : { record, since: value.since };
 }
 
 /**
@@ -103,9 +121,9 @@ export async function readProjectRecord(id: string): Promise<TResult<StorageErro
  * whose document the model reads. A record that does not pass is not opened, and is left where it is.
  *
  * @param id - The id of the project
- * @returns A promise that settles with the project, with null if the browser keeps none under the id, or with the error that says why it cannot be read
+ * @returns A promise that settles with the project and what the lists show of it as it is kept, with null if the browser keeps none under the id, or with the error that says why it cannot be read
  */
-export async function readProject(id: string): Promise<TResult<StorageError, TNullable<IProject>>> {
+export async function readProject(id: string): Promise<TResult<StorageError, TNullable<IKeptProject>>> {
   const [error, record] = await readProjectRecord(id);
 
   if (error !== null) {
@@ -118,21 +136,51 @@ export async function readProject(id: string): Promise<TResult<StorageError, TNu
 
   const [problem, project] = parseProject(record.project);
 
-  return problem === null ? [null, project] : [new StorageError(EStorageFailure.UNREADABLE, problem.message), null];
+  return problem === null ? [null, { project, summary: toSummary(record) }] : [new StorageError(EStorageFailure.UNREADABLE, problem.message), null];
 }
 
 /**
  * @description
  * Keep a record in the browser, in place of the one of the same project. It is written whole or not at all:
  * when the writing fails, what the browser kept of the project is what it kept before.
+ * A window that knows when the browser last kept the project says so, and the record is then not written over one
+ * the browser kept later: another window changed the project since, and writing over it would lose what was done there.
+ * The looking and the writing are one transaction, so nothing comes between them.
  *
  * @param record - The record of the project
+ * @param since - When the browser last kept the project as far as this window knows, or null to write whatever it keeps
  * @returns A promise that settles with what the lists show of the project as it is kept now, or with the error that says why it is not
  */
-export async function writeProjectRecord(record: IProjectRecord): Promise<TResult<StorageError, IProjectSummary>> {
-  const [error] = await transact("readwrite", store => store.put(record));
+export async function writeProjectRecord(record: IProjectRecord, since: TNullable<number> = null): Promise<TResult<StorageError, IProjectSummary>> {
+  if (since === null) {
+    const [error] = await transact("readwrite", store => store.put(record));
 
-  return error === null ? [null, toSummary(record)] : [error, null];
+    return error === null ? [null, toSummary(record)] : [error, null];
+  }
+
+  let elsewhere = false;
+
+  const [error] = await transact<unknown>("readwrite", (store) => {
+    const kept: IDBRequest<unknown> = store.get(record.id);
+
+    kept.addEventListener("success", () => {
+      const existing = parseProjectRecord(kept.result);
+
+      elsewhere = existing !== null && existing.updatedAt > since;
+
+      if (!elsewhere) {
+        store.put(record);
+      }
+    }, { once: true });
+
+    return kept;
+  });
+
+  if (error !== null) {
+    return [error, null];
+  }
+
+  return elsewhere ? [new StorageError(EStorageFailure.ELSEWHERE), null] : [null, toSummary(record)];
 }
 
 /**
@@ -142,10 +190,11 @@ export async function writeProjectRecord(record: IProjectRecord): Promise<TResul
  * @param id - The id of the project
  * @param project - The project as it is now
  * @param time - When it is kept, in milliseconds since the first of January 1970
+ * @param since - When the browser last kept the project as far as this window knows, or null to write whatever it keeps
  * @returns A promise that settles with what the lists show of the project as it is kept now, or with the error that says why it is not
  */
-export async function writeProject(id: string, project: IProject, time: number): Promise<TResult<StorageError, IProjectSummary>> {
-  return writeProjectRecord(toProjectRecord(id, project, time));
+export async function writeProject(id: string, project: IProject, time: number, since: TNullable<number> = null): Promise<TResult<StorageError, IProjectSummary>> {
+  return writeProjectRecord(toProjectRecord(id, project, time), since);
 }
 
 /**

@@ -13,6 +13,7 @@ const MESSAGES: Readonly<Record<TStorageFailure, string>> = {
   [EStorageFailure.UNAVAILABLE]: "This browser keeps nothing: its storage is turned off, or does not answer.",
   [EStorageFailure.FULL]: "The storage of this browser is full.",
   [EStorageFailure.UNREADABLE]: "What this browser kept cannot be read.",
+  [EStorageFailure.ELSEWHERE]: "This browser keeps a later version of the project than this window has.",
   [EStorageFailure.FAILED]: "The storage of this browser failed.",
 };
 

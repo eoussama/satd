@@ -18,8 +18,21 @@ const FAILURES: Readonly<Record<TStorageFailure, string>> = {
   [EStorageFailure.UNAVAILABLE]: "Not saved: this browser keeps nothing",
   [EStorageFailure.FULL]: "Not saved: the storage of this browser is full",
   [EStorageFailure.UNREADABLE]: "Not saved: the storage of this browser failed",
+  [EStorageFailure.ELSEWHERE]: "Not saved: this browser keeps a later version of this project",
   [EStorageFailure.FAILED]: "Not saved: the storage of this browser failed",
 };
+
+/**
+ * @description
+ * What a project the browser did not keep means for the work, and what there is to do about it
+ */
+const LOST_HINT = "Your work is only in this window. Save it to a file to keep it.";
+
+/**
+ * @description
+ * What it means that the browser keeps a later version of the project, and what there is to do about it
+ */
+const ELSEWHERE_HINT = "The project was changed in another window, or kept before this one opened. Reload to open it as it is kept. What this window has is only here: save it to a file to keep it.";
 
 /**
  * @description
@@ -43,7 +56,7 @@ export function describeSaving(status: TSaveStatus, failure: TNullable<TStorageF
     return {
       tone: ESaveTone.FAILED,
       text: FAILURES[failure ?? EStorageFailure.FAILED],
-      hint: "Your work is only in this window. Save it to a file to keep it.",
+      hint: failure === EStorageFailure.ELSEWHERE ? ELSEWHERE_HINT : LOST_HINT,
       actionable: true,
     };
   }

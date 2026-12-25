@@ -45,6 +45,14 @@ describe("what the status bar says of the saving", () => {
     expect(describeSaving(ESaveStatus.FAILED, null, null, false).text).toBe("Not saved: the storage of this browser failed");
   });
 
+  it("should say that the browser keeps a later version of the project, and that reloading opens it", () => {
+    const report = describeSaving(ESaveStatus.FAILED, EStorageFailure.ELSEWHERE, null, false);
+
+    expect(report).toMatchObject({ tone: ESaveTone.FAILED, text: "Not saved: this browser keeps a later version of this project", actionable: true });
+    expect(report.hint).toContain("Reload to open it as it is kept.");
+    expect(describeSaving(ESaveStatus.FAILED, EStorageFailure.FULL, null, false).hint).toBe("Your work is only in this window. Save it to a file to keep it.");
+  });
+
   it("should say that the project is not kept before that its file is behind", () => {
     expect(describeSaving(ESaveStatus.FAILED, EStorageFailure.FULL, "hud.satd.json", true)).toMatchObject({
       tone: ESaveTone.FAILED,

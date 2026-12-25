@@ -140,6 +140,33 @@ test.describe("the projects", () => {
     await expect(page.getByRole("menuitem", { name: /TextDraws? · / })).toHaveCount(2);
   });
 
+  test("are not written over from a window that shows them as they were before another window changed them", async ({ page, context }) => {
+    await addTextDraw(page);
+    await waitUntilSaved(page);
+
+    const other = await context.newPage();
+
+    await openEditor(other);
+    await expect(other.getByRole("status")).toHaveText("1 TextDraw");
+    await addTextDraw(other, "Box");
+    await addTextDraw(other, "Sprite");
+    await waitUntilSaved(other);
+
+    // The first window still shows one TextDraw. Looking around in it is enough for it to have something to keep.
+    await page.bringToFront();
+    await page.mouse.move(640, 400);
+    await page.mouse.wheel(60, 40);
+
+    await expect(saveStatus(page)).toHaveText("Not saved: this browser keeps a later version of this project");
+    await expect(page.getByRole("status")).toHaveText(/^1 TextDraw/);
+
+    await page.reload();
+
+    await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
+    await expect(page.getByRole("status")).toHaveText("3 TextDraws");
+    await expect(saveStatus(page)).toHaveText("Saved");
+  });
+
   test("keep nothing of a new project that was only looked at", async ({ page }) => {
     await page.mouse.move(640, 400);
     await page.mouse.wheel(200, 100);

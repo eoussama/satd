@@ -8,7 +8,7 @@ import { DATABASE_NAME, PROJECTS_STORE } from "../consts/storage.const.ts";
 import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 import { createProject, serializeProject } from "../project/project.helper.ts";
 import { closeDatabase, openDatabase } from "./database.helper.ts";
-import { deleteProject, listProjects, parseProjectRecord, readProject, readProjectRecord, toProjectRecord, writeProject, writeProjectRecord } from "./projects.helper.ts";
+import { deleteProject, listProjects, parseAsideProject, parseProjectRecord, readProject, readProjectRecord, toProjectRecord, writeProject, writeProjectRecord } from "./projects.helper.ts";
 
 
 
@@ -108,21 +108,100 @@ describe("the projects the browser keeps", () => {
 
       fake.full = false;
 
-      expect((await readProject("one"))[1]).toEqual(SPEEDOMETER);
+      expect((await readProject("one"))[1]?.project).toEqual(SPEEDOMETER);
     });
 
     it("should say that the browser keeps nothing when it does", async () => {
       fake.refused = new DOMException("The operation is insecure.", "SecurityError");
 
       expect((await writeProject("one", SPEEDOMETER, 1000))[0]?.failure).toBe(EStorageFailure.UNAVAILABLE);
+      expect((await writeProject("one", SPEEDOMETER, 1000, 0))[0]?.failure).toBe(EStorageFailure.UNAVAILABLE);
+    });
+  });
+
+  describe("a project that was put aside", () => {
+    it("should be read with its record and when the window last knew the browser to keep it", () => {
+      const record = toProjectRecord("one", SPEEDOMETER, 2000);
+
+      expect(parseAsideProject({ record, since: 1000 })).toEqual({ record, since: 1000 });
+      expect(parseAsideProject({ record: { ...record, extra: true }, since: 0, more: 1 })).toEqual({ record, since: 0 });
+    });
+
+    it("should not be what lacks either, nor what is something else", () => {
+      const record = toProjectRecord("one", SPEEDOMETER, 2000);
+
+      expect(parseAsideProject(record)).toBeNull();
+      expect(parseAsideProject({ record })).toBeNull();
+      expect(parseAsideProject({ record, since: "1000" })).toBeNull();
+      expect(parseAsideProject({ record, since: Number.NaN })).toBeNull();
+      expect(parseAsideProject({ record: { ...record, version: 2 }, since: 1000 })).toBeNull();
+      expect(parseAsideProject({ since: 1000 })).toBeNull();
+      expect(parseAsideProject("a text")).toBeNull();
+      expect(parseAsideProject(null)).toBeNull();
+    });
+  });
+
+  describe("keeping a project a window knows the last keeping of", () => {
+    it("should write it when the browser keeps none, or keeps it as the window knows it", async () => {
+      expect(await writeProject("one", SPEEDOMETER, 1000, 0)).toEqual([null, { id: "one", name: "Speedometer", count: 2, updatedAt: 1000 }]);
+      expect(await writeProject("one", MENU, 2000, 1000)).toEqual([null, { id: "one", name: "Menu", count: 0, updatedAt: 2000 }]);
+      expect((await readProject("one"))[1]?.project).toEqual(MENU);
+      expect(fake.writes).toBe(2);
+    });
+
+    it("should write it again at the time it was kept, as when only where it is looked at from changed", async () => {
+      await writeProject("one", SPEEDOMETER, 1000);
+
+      expect((await writeProject("one", MENU, 1000, 1000))[1]?.updatedAt).toBe(1000);
+      expect((await readProject("one"))[1]?.project).toEqual(MENU);
+    });
+
+    it("should not write over a version the browser kept later, say so, and leave that one as it is", async () => {
+      await writeProject("one", SPEEDOMETER, 3000);
+
+      const [error, summary] = await writeProject("one", MENU, 4000, 1000);
+
+      expect(summary).toBeNull();
+      expect(error?.failure).toBe(EStorageFailure.ELSEWHERE);
+      expect(error?.message).toBe("This browser keeps a later version of the project than this window has.");
+      expect((await readProjectRecord("one"))[1]).toEqual(toProjectRecord("one", SPEEDOMETER, 3000));
+      expect(fake.writes).toBe(1);
+    });
+
+    it("should not write over a project the window never knew the browser to keep", async () => {
+      await writeProject("one", SPEEDOMETER, 3000);
+
+      expect((await writeProject("one", MENU, 4000, 0))[0]?.failure).toBe(EStorageFailure.ELSEWHERE);
+      expect((await readProject("one"))[1]?.project).toEqual(SPEEDOMETER);
+    });
+
+    it("should write over what is kept under the id and is no record this build reads", async () => {
+      await plant("one", { id: "one", name: "No version" });
+
+      expect((await writeProject("one", MENU, 4000, 0))[0]).toBeNull();
+      expect((await readProject("one"))[1]?.project).toEqual(MENU);
+    });
+
+    it("should say that there is no room left when the writing fails, and not that the project is kept elsewhere", async () => {
+      await writeProject("one", SPEEDOMETER, 1000);
+      fake.full = true;
+
+      expect((await writeProject("one", MENU, 2000, 1000))[0]?.failure).toBe(EStorageFailure.FULL);
+    });
+
+    it("should write whatever the browser keeps when the window does not say what it knows", async () => {
+      await writeProject("one", SPEEDOMETER, 3000);
+
+      expect((await writeProject("one", MENU, 1000))[0]).toBeNull();
+      expect((await readProject("one"))[1]?.project).toEqual(MENU);
     });
   });
 
   describe("reading a project", () => {
-    it("should read the project back as it was kept", async () => {
+    it("should read the project back as it was kept, with what the lists show of it and when it was kept", async () => {
       await writeProject("one", SPEEDOMETER, 1000);
 
-      expect(await readProject("one")).toEqual([null, SPEEDOMETER]);
+      expect(await readProject("one")).toEqual([null, { project: SPEEDOMETER, summary: { id: "one", name: "Speedometer", count: 2, updatedAt: 1000 } }]);
     });
 
     it("should read nothing for an id the browser keeps no project under", async () => {
@@ -226,7 +305,7 @@ describe("the projects the browser keeps", () => {
       await deleteProject("one");
 
       expect(await writeProjectRecord(record!)).toEqual([null, { id: "one", name: "Speedometer", count: 2, updatedAt: 1000 }]);
-      expect((await readProject("one"))[1]).toEqual(SPEEDOMETER);
+      expect((await readProject("one"))[1]?.project).toEqual(SPEEDOMETER);
     });
 
     it("should say why a project could not be deleted", async () => {

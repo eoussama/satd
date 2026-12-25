@@ -238,6 +238,25 @@ describe("the session of the editor", () => {
       expect(useProjectStore.getState()).toMatchObject({ status: ESaveStatus.FAILED, failure: EStorageFailure.UNAVAILABLE });
     });
 
+    it("should not write the empty project it opened with over the one that was open, once a browser that did not answer does", async () => {
+      await writeProject("one", SPEEDOMETER, 1000);
+      localStorage.setItem(PROJECT_STORAGE_KEY, JSON.stringify("one"));
+      closeDatabase();
+      fake.refused = new DOMException("The operation is insecure.", "SecurityError");
+
+      await restoreSession();
+
+      expect(shown()).toBe("Untitled");
+      expect(useProjectStore.getState().id).toBe("one");
+
+      fake.refused = null;
+      add("z");
+      await keepProject();
+
+      expect(kept("one")).toEqual(toProjectRecord("one", SPEEDOMETER, 1000));
+      expect(useProjectStore.getState()).toMatchObject({ status: ESaveStatus.FAILED, failure: EStorageFailure.ELSEWHERE });
+    });
+
     it("should take what the browser kept in place of an id for no project", async () => {
       localStorage.setItem(PROJECT_STORAGE_KEY, "{\"id\":7}");
 
@@ -251,7 +270,7 @@ describe("the session of the editor", () => {
     const LEFT = createProject(createDocument({ name: "Speedometer", textdraws: [createTextDraw({ id: "a", name: "Frame" }), createTextDraw({ id: "b", name: "Needle" }), createTextDraw({ id: "c", name: "Speed" })] }));
 
     it("should move what was put aside into the database, show it, and let go of it", async () => {
-      localStorage.setItem(PENDING_STORAGE_KEY, JSON.stringify(toProjectRecord("one", LEFT, 5000)));
+      localStorage.setItem(PENDING_STORAGE_KEY, JSON.stringify({ record: toProjectRecord("one", LEFT, 5000), since: 1000 }));
 
       await seed("one");
 
@@ -262,7 +281,7 @@ describe("the session of the editor", () => {
     });
 
     it("should move aside a project the database never had", async () => {
-      localStorage.setItem(PENDING_STORAGE_KEY, JSON.stringify(toProjectRecord("three", LEFT, 5000)));
+      localStorage.setItem(PENDING_STORAGE_KEY, JSON.stringify({ record: toProjectRecord("three", LEFT, 5000), since: 0 }));
 
       await seed("three");
 
@@ -271,8 +290,18 @@ describe("the session of the editor", () => {
       expect(useProjectStore.getState().projects).toHaveLength(3);
     });
 
-    it("should not move what was put aside over a record the database has that is newer", async () => {
-      localStorage.setItem(PENDING_STORAGE_KEY, JSON.stringify(toProjectRecord("one", LEFT, 500)));
+    it("should not move what was put aside over a version the database keeps later than the window that put it aside knew of", async () => {
+      localStorage.setItem(PENDING_STORAGE_KEY, JSON.stringify({ record: toProjectRecord("one", LEFT, 5000), since: 500 }));
+
+      await seed("one");
+
+      expect(kept("one")).toMatchObject({ count: 2, updatedAt: 1000 });
+      expect(useDocumentStore.getState().history.present.state.textdraws).toHaveLength(2);
+      expect(localStorage.getItem(PENDING_STORAGE_KEY)).toBeNull();
+    });
+
+    it("should not move aside a project the window never knew the browser to keep over one the database keeps", async () => {
+      localStorage.setItem(PENDING_STORAGE_KEY, JSON.stringify({ record: toProjectRecord("one", LEFT, 5000), since: 0 }));
 
       await seed("one");
 
@@ -280,18 +309,23 @@ describe("the session of the editor", () => {
       expect(localStorage.getItem(PENDING_STORAGE_KEY)).toBeNull();
     });
 
-    it("should let go of nothing that is not the record of a project", async () => {
+    it("should move nothing that is not a project that was put aside", async () => {
       localStorage.setItem(PENDING_STORAGE_KEY, "{\"id\":\"one\"}");
 
       await seed("one");
 
       expect(useDocumentStore.getState().history.present.state.textdraws).toHaveLength(2);
+
+      localStorage.setItem(PENDING_STORAGE_KEY, JSON.stringify(toProjectRecord("one", LEFT, 5000)));
+      await restoreSession();
+
+      expect(kept("one")).toMatchObject({ count: 2, updatedAt: 1000 });
     });
 
     it("should show what was put aside in a browser whose database keeps nothing, and leave it aside for the next time", async () => {
       fake.refused = new DOMException("The operation is insecure.", "SecurityError");
       localStorage.setItem(PROJECT_STORAGE_KEY, "\"one\"");
-      localStorage.setItem(PENDING_STORAGE_KEY, JSON.stringify(toProjectRecord("one", LEFT, 5000)));
+      localStorage.setItem(PENDING_STORAGE_KEY, JSON.stringify({ record: toProjectRecord("one", LEFT, 5000), since: 1000 }));
 
       await restoreSession();
 
@@ -304,7 +338,7 @@ describe("the session of the editor", () => {
     it("should leave aside what the database could not take, and open on what it has", async () => {
       await writeProject("one", SPEEDOMETER, 1000);
       localStorage.setItem(PROJECT_STORAGE_KEY, "\"one\"");
-      localStorage.setItem(PENDING_STORAGE_KEY, JSON.stringify(toProjectRecord("one", LEFT, 5000)));
+      localStorage.setItem(PENDING_STORAGE_KEY, JSON.stringify({ record: toProjectRecord("one", LEFT, 5000), since: 1000 }));
       fake.full = true;
 
       await restoreSession();
@@ -353,6 +387,22 @@ describe("the session of the editor", () => {
       await switchProject("two");
 
       expect(useDocumentStore.getState().history.present.state.textdraws.map(textdraw => textdraw.id)).toEqual(["m", "x"]);
+    });
+
+    it("should show the other as another window kept it since it was listed, and go on keeping it from there", async () => {
+      await seed("one");
+      await writeProject("two", createProject(createDocument({ name: "Menu", textdraws: [createTextDraw({ id: "m", name: "Title" }), createTextDraw({ id: "n", name: "Footer" })] })), 7000);
+
+      await switchProject("two");
+
+      expect(useDocumentStore.getState().history.present.state.textdraws.map(textdraw => textdraw.id)).toEqual(["m", "n"]);
+      expect(useProjectStore.getState().projects.find(project => project.id === "two")).toMatchObject({ count: 2, updatedAt: 7000 });
+
+      add("x");
+      await keepProject();
+
+      expect(kept("two")?.count).toBe(3);
+      expect(useProjectStore.getState()).toMatchObject({ status: ESaveStatus.SAVED, failure: null });
     });
 
     it("should do nothing for the project that is open, and for one the browser does not list", async () => {

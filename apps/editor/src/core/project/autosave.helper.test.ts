@@ -1,7 +1,7 @@
 import type { IFakeIndexedDb } from "../../test/indexeddb.ts";
 import type { IProjectRecord } from "../types/storage.type.ts";
 
-import { createTextDraw } from "@satd/model";
+import { createDocument, createTextDraw } from "@satd/model";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -15,10 +15,11 @@ import { addTextDraw } from "../document/document.helper.ts";
 import { EConfirmation } from "../enums/confirmation.enum.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { EStorageFailure } from "../enums/storage-failure.enum.ts";
-import { closeDatabase } from "../storage/database.helper.ts";
+import { closeDatabase, openDatabase } from "../storage/database.helper.ts";
+import { parseAsideProject, toProjectRecord } from "../storage/projects.helper.ts";
 import { hasUnkeptChanges, isLeavingUnsafe, keepProject, watchProject } from "./autosave.helper.ts";
 import { readProjectMark } from "./mark.helper.ts";
-import { parseProject } from "./project.helper.ts";
+import { createProject, parseProject } from "./project.helper.ts";
 import { startProject } from "./session.helper.ts";
 
 
@@ -262,10 +263,11 @@ describe("keeping the project in the browser", () => {
       add("b");
       window.dispatchEvent(new Event("pagehide"));
 
-      const aside = JSON.parse(localStorage.getItem(PENDING_STORAGE_KEY) ?? "null") as IProjectRecord;
+      const aside = parseAsideProject(JSON.parse(localStorage.getItem(PENDING_STORAGE_KEY) ?? "null"));
 
-      expect(aside).toMatchObject({ version: 1, id: "one", count: 2 });
-      expect(parseProject(aside.project)[1]?.document).toEqual(useDocumentStore.getState().history.present.state);
+      expect(aside?.record).toMatchObject({ version: 1, id: "one", count: 2 });
+      expect(aside?.since).toBe(kept()?.updatedAt);
+      expect(parseProject(aside?.record.project ?? "")[1]?.document).toEqual(useDocumentStore.getState().history.present.state);
       expect(kept()?.count).toBe(1);
     });
 
@@ -350,6 +352,77 @@ describe("keeping the project in the browser", () => {
 
       expect(fake.writes).toBe(0);
       expect(useProjectStore.getState()).toMatchObject({ status: ESaveStatus.FAILED, failure: EStorageFailure.FULL });
+    });
+  });
+
+  describe("a project another window kept later", () => {
+    /**
+     * @description
+     * Have another window keep the project with one TextDraw more, later than this window knows of
+     *
+     * @returns A promise that settles with the record the other window kept
+     */
+    const keepElsewhere = async (): Promise<IProjectRecord> => {
+      const record = toProjectRecord("one", createProject(createDocument({ name: "Elsewhere", textdraws: [createTextDraw({ id: "x", name: "X" })] })), Date.now() + 1000);
+
+      await openDatabase();
+      fake.databases.get(DATABASE_NAME)?.get(PROJECTS_STORE)?.set("one", record);
+
+      return record;
+    };
+
+    it("should not write over it after an edit, say that the browser keeps a later version, and hold the window", async () => {
+      add("a");
+      await pass();
+
+      const elsewhere = await keepElsewhere();
+
+      add("b");
+      await pass();
+
+      expect(kept()).toEqual(elsewhere);
+      expect(useProjectStore.getState()).toMatchObject({ status: ESaveStatus.FAILED, failure: EStorageFailure.ELSEWHERE });
+      expect(useDocumentStore.getState().history.present.state.textdraws).toHaveLength(2);
+      expect(isLeavingUnsafe()).toBe(true);
+    });
+
+    it("should not write over it when the project is only looked at from elsewhere, and say so", async () => {
+      add("a");
+      await pass();
+
+      const elsewhere = await keepElsewhere();
+
+      useViewStore.getState().panBy({ x: 40, y: 10 });
+      await pass();
+
+      expect(kept()).toEqual(elsewhere);
+      expect(useProjectStore.getState()).toMatchObject({ status: ESaveStatus.FAILED, failure: EStorageFailure.ELSEWHERE });
+      expect(isLeavingUnsafe()).toBe(false);
+    });
+
+    it("should not write a project it never knew the browser to keep over one the browser keeps under its id", async () => {
+      const elsewhere = await keepElsewhere();
+
+      add("a");
+      await pass();
+
+      expect(kept()).toEqual(elsewhere);
+      expect(useProjectStore.getState()).toMatchObject({ status: ESaveStatus.FAILED, failure: EStorageFailure.ELSEWHERE });
+    });
+
+    it("should go on keeping the project it kept last itself", async () => {
+      add("a");
+      await pass();
+      vi.setSystemTime(9000);
+      add("b");
+      await pass();
+      useViewStore.getState().panBy({ x: 40, y: 10 });
+      await pass();
+      add("c");
+      await pass();
+
+      expect(kept()?.count).toBe(3);
+      expect(useProjectStore.getState()).toMatchObject({ status: ESaveStatus.SAVED, failure: null });
     });
   });
 

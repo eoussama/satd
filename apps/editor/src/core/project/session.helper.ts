@@ -18,9 +18,10 @@ import { renameDocument } from "../document/document.helper.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
 import { EConfirmation } from "../enums/confirmation.enum.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
+import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { openFile, readDroppedFile } from "../file/file.helper.ts";
-import { deleteProject, listProjects, parseProjectRecord, readProject, readProjectRecord, toProjectRecord, writeProject, writeProjectRecord } from "../storage/projects.helper.ts";
+import { deleteProject, listProjects, parseAsideProject, readProject, toProjectRecord, writeProject, writeProjectRecord } from "../storage/projects.helper.ts";
 import { readStorage, removeStorage, writeStorage } from "../storage/storage.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { createId } from "../utils/id.ts";
@@ -89,7 +90,7 @@ export function startProject(id: string = createId()): void {
  * @returns A promise that settles with whether the project is shown
  */
 async function showKept(id: string, name: string): Promise<boolean> {
-  const [error, project] = await readProject(id);
+  const [error, kept] = await readProject(id);
 
   if (error !== null) {
     notify(`${name} could not be opened. ${error.message}`, { tone: EToastTone.ERROR });
@@ -97,14 +98,16 @@ async function showKept(id: string, name: string): Promise<boolean> {
     return false;
   }
 
-  if (project === null) {
+  if (kept === null) {
     useProjectStore.getState().forget(id);
     notify(`${name} could not be opened. This browser no longer keeps it.`, { tone: EToastTone.ERROR });
 
     return false;
   }
 
-  showProject(id, project);
+  // The project may have been kept by another window since it was listed: what the lists show of it is what was just read.
+  useProjectStore.getState().keep(kept.summary, null);
+  showProject(id, kept.project);
 
   return true;
 }
@@ -113,34 +116,25 @@ async function showKept(id: string, name: string): Promise<boolean> {
  * @description
  * Move the project that was put aside as the window was last left into the database, where the projects are kept.
  * It is what the window had that the database did not have yet. It is left aside when the database does not take it,
- * to be moved the next time, and is not moved over a record the database has that is newer.
+ * to be moved the next time. It is not moved over a version the database keeps later than the window knew of,
+ * which another window kept: that one is the project now, and what was put aside is let go of.
  *
  * @returns A promise that settles with the record that was put aside, or with null when none was
  */
 async function takeAside(): Promise<TNullable<IProjectRecord>> {
-  const record = readStorage(PENDING_STORAGE_KEY, parseProjectRecord);
+  const aside = readStorage(PENDING_STORAGE_KEY, parseAsideProject);
 
-  if (record === null) {
+  if (aside === null) {
     return null;
   }
 
-  const [unread, existing] = await readProjectRecord(record.id);
+  const [error] = await writeProjectRecord(aside.record, aside.since);
 
-  if (unread !== null) {
-    return record;
+  if (error === null || error.failure === EStorageFailure.ELSEWHERE) {
+    removeStorage(PENDING_STORAGE_KEY);
   }
 
-  if (existing === null || existing.updatedAt <= record.updatedAt) {
-    const [unwritten] = await writeProjectRecord(record);
-
-    if (unwritten !== null) {
-      return record;
-    }
-  }
-
-  removeStorage(PENDING_STORAGE_KEY);
-
-  return record;
+  return aside.record;
 }
 
 /**

@@ -1,3 +1,7 @@
+import type { IProject } from "./project.type.ts";
+
+
+
 /**
  * @description
  * What the lists of projects show of a project, without reading the project itself
@@ -48,4 +52,44 @@ export interface IProjectRecord extends IProjectSummary {
    * The project, as the JSON text the editor saves
    */
   readonly project: string;
+}
+
+/**
+ * @description
+ * A project as it was read from the browser, with what the lists show of it as it is kept
+ */
+export interface IKeptProject {
+
+  /**
+   * @description
+   * The project
+   */
+  readonly project: IProject;
+
+  /**
+   * @description
+   * What the lists show of the project, with when the browser last kept it
+   */
+  readonly summary: IProjectSummary;
+}
+
+/**
+ * @description
+ * A project as it is put aside while the window is left, for the database to take when the editor next opens
+ */
+export interface IAsideProject {
+
+  /**
+   * @description
+   * The record of the project as the window had it
+   */
+  readonly record: IProjectRecord;
+
+  /**
+   * @description
+   * When the browser last kept the project as far as the window knew, in milliseconds since the first of January 1970,
+   * or 0 when it never knew the browser to keep it. A version the database keeps later than that is another window's,
+   * and what was put aside is not written over it.
+   */
+  readonly since: number;
 }
