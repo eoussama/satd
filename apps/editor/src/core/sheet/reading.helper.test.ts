@@ -1,4 +1,4 @@
-import { ESheetProblemCode } from "@satd/dsl";
+import { applySheetChanges, ESheetProblemCode } from "@satd/dsl";
 import { describe, expect, it } from "vitest";
 
 import { applyChange, createDraw, drawChange, WRITTEN_SHEET } from "../../test/sheet.ts";
@@ -89,13 +89,24 @@ describe("reading the text of a document", () => {
 
     it("should tell a rule that is written, one that is taken out and one that is renamed, with the ids of the others", () => {
       const reading = readSheet("row { }\n\nother { }\n\nrow { }\n");
-      const added = followSheet(reading, "row { }\n\nrow { }\n\nother { }\n\nrow { }\n", { start: 9, end: 9, text: "row { }\n\n" });
-      const removed = followSheet(reading, "other { }\n\nrow { }\n", { start: 0, end: 9, text: "" });
-      const renamed = followSheet(reading, "roe { }\n\nother { }\n\nrow { }\n", { start: 2, end: 3, text: "e" });
+      const added = followSheet(reading, "row { }\n\nrow { }\n\nother { }\n\nrow { }\n", [{ start: 9, end: 9, text: "row { }\n\n" }]);
+      const removed = followSheet(reading, "other { }\n\nrow { }\n", [{ start: 0, end: 9, text: "" }]);
+      const renamed = followSheet(reading, "roe { }\n\nother { }\n\nrow { }\n", [{ start: 2, end: 3, text: "e" }]);
 
       expect(added.textdraws.map(textdraw => textdraw.id)).toEqual(["row", "row#2", "other", "row#3"]);
       expect(removed.textdraws.map(textdraw => textdraw.id)).toEqual(["other", "row"]);
       expect(renamed.textdraws.map(textdraw => textdraw.id)).toEqual(["roe", "other", "row"]);
+    });
+
+    it("should follow several changes at once, in a text of any length", () => {
+      const source = `${WRITTEN_SHEET}${"// Nothing is said here.\n".repeat(3000)}`;
+
+      for (const text of [WRITTEN_SHEET, source]) {
+        const changes = [{ start: text.indexOf("577"), end: text.indexOf("577") + 3, text: "9" }, { start: text.indexOf("text: \"First"), end: text.indexOf("text: \"First"), text: "shadow: 4; " }];
+        const next = applySheetChanges(text, changes);
+
+        expect(followSheet(readSheet(text), next, changes)).toEqual(readSheet(next));
+      }
     });
 
     it("should leave to all of the text what only that tells", () => {

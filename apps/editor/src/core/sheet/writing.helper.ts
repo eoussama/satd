@@ -30,7 +30,7 @@ import {
 } from "@satd/dsl";
 import { isSaid } from "./document.helper.ts";
 import { createFragment } from "./fragment.helper.ts";
-import { patchSheet, readSheet, rereadSheet, toPart } from "./reading.helper.ts";
+import { followSheet, patchSheet, readSheet, toPart } from "./reading.helper.ts";
 import { isAlike, isSameTextDraw } from "./same.helper.ts";
 
 
@@ -45,18 +45,6 @@ import { isAlike, isSameTextDraw } from "./same.helper.ts";
  *
  * It is written step by step, a rule in each, so that whoever has thousands to write can let the browser breathe in between.
  */
-
-/**
- * @description
- * How long a text can be to be read whole after a change of its order, in characters. Up to there that takes a few milliseconds.
- */
-const SHORT = 60_000;
-
-/**
- * @description
- * How many changes of a long text are read one after the other. Beyond them reading all of the text is sooner done.
- */
-const FEW = 24;
 
 /**
  * @description
@@ -452,30 +440,6 @@ function indentRule(text: string, own: string, indent: string): string {
 
 /**
  * @description
- * Read a text after changes of it, one after the other where they are few, or all of it
- *
- * @param reading - What the text said before
- * @param source - The text now
- * @param changes - What was replaced in it, none over another
- * @returns What it says now
- */
-function follow(reading: ISheetReading, source: string, changes: ReadonlyArray<ISheetChange>): ISheetReading {
-  if (source.length <= SHORT || changes.length > FEW) {
-    return readSheet(source);
-  }
-
-  let current: TNullable<ISheetReading> = reading;
-
-  // From the last to the first, so that each stands where it is told to.
-  for (const change of changes.toReversed()) {
-    current = current === null ? null : rereadSheet(current, applySheetChanges(current.source, [change]), change);
-  }
-
-  return current ?? readSheet(source);
-}
-
-/**
- * @description
  * Have what the user typed last go by the ids its TextDraws have now, so that what the user wrote for one is still told from what was not
  *
  * @param typed - What the text the user typed last says
@@ -766,7 +730,7 @@ export function* writeSteps(reading: ISheetReading, before: IDocument, after: ID
   if (isWritten) {
     const written = applySheetChanges(source, work.changes);
     const changes = composeSheetChanges(source, work.changes, []);
-    const next = isInPlace && isNamed && patches.length > 0 ? patchSheet(reading, written, patches) : follow(reading, written, changes);
+    const next = isInPlace && isNamed && patches.length > 0 ? patchSheet(reading, written, patches) : followSheet(reading, written, changes);
 
     if (isSaid(next, after)) {
       // What the text says of a TextDraw is that TextDraw, for whoever tells the two apart by which they are.

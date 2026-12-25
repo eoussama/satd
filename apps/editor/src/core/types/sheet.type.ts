@@ -1,6 +1,9 @@
+import type { EditorView } from "@codemirror/view";
 import type { TNullable } from "@eoussama/core";
 import type { ISheetChange, ISheetRange, TSheetProblemCode, TSheetProperty, TSheetScalar, TSheetValueKind } from "@satd/dsl";
-import type { IDocument, ITextDraw, TSeverity } from "@satd/model";
+import type { IDocument, ITextDraw, TColor, TSeverity } from "@satd/model";
+
+import type { ICodeSpan } from "./code.type.ts";
 
 
 
@@ -401,4 +404,357 @@ export interface ISheetWritten {
    * Whether the whole text was printed anew, because the change could not be written in place
    */
   readonly reprinted: boolean;
+}
+
+/**
+ * @description
+ * A text the user typed that the document does not say yet
+ */
+export interface ISheetDraft {
+
+  /**
+   * @description
+   * The text
+   */
+  readonly source: string;
+
+  /**
+   * @description
+   * What it says, or null when it is yet to be read
+   */
+  readonly reading: TNullable<ISheetReading>;
+}
+
+/**
+ * @description
+ * How something was typed in the text
+ */
+export interface ISheetTyping {
+
+  /**
+   * @description
+   * What tells what belongs together and is one step of the history, such as the colors a drag over the picker goes through,
+   * or null for what is typed
+   */
+  readonly key: TNullable<string>;
+
+  /**
+   * @description
+   * Whether it goes on with what was typed right before it, as a letter does and a paste does not
+   */
+  readonly joins: boolean;
+
+  /**
+   * @description
+   * Where what is selected in the text starts after it, which is where the caret is when nothing is
+   */
+  readonly from: number;
+
+  /**
+   * @description
+   * Where what is selected in the text ends
+   */
+  readonly to: number;
+}
+
+/**
+ * @description
+ * A color where it is written in the text
+ */
+export interface ISheetColorSpot extends ISheetRange {
+
+  /**
+   * @description
+   * The color
+   */
+  readonly color: TColor;
+}
+
+/**
+ * @description
+ * What a part of the text looks like: which of it has a color of its own, and the colors that are written there
+ */
+export interface ISheetLook {
+
+  /**
+   * @description
+   * The stretches that have a color, in the order they stand in the text
+   */
+  readonly spans: ReadonlyArray<ICodeSpan>;
+
+  /**
+   * @description
+   * The colors that are written there, in the same order
+   */
+  readonly colors: ReadonlyArray<ISheetColorSpot>;
+}
+
+/**
+ * @description
+ * What is said of a word of the text
+ */
+export interface ISheetHint {
+
+  /**
+   * @description
+   * What is written after it
+   */
+  readonly takes: string;
+
+  /**
+   * @description
+   * What it means, in a line
+   */
+  readonly means: string;
+}
+
+/**
+ * @description
+ * Something the text can go on with where the caret is
+ */
+export interface ISheetSuggestion {
+
+  /**
+   * @description
+   * What is listed, and looked for in what is typed
+   */
+  readonly label: string;
+
+  /**
+   * @description
+   * What is typed in the place of what stands there, which is the label unless given
+   */
+  readonly insert?: string;
+
+  /**
+   * @description
+   * How many characters before the end of that the caret goes, none unless given
+   */
+  readonly back?: number;
+
+  /**
+   * @description
+   * What stands beside it in the list, such as what a named value holds
+   */
+  readonly detail?: string;
+
+  /**
+   * @description
+   * What it means, in a line
+   */
+  readonly info?: string;
+
+  /**
+   * @description
+   * The color it is, for one that is a color
+   */
+  readonly color?: TColor;
+}
+
+/**
+ * @description
+ * What the text can go on with where the caret is, and what of it is typed already
+ */
+export interface ISheetSuggestions {
+
+  /**
+   * @description
+   * Where what is typed already starts
+   */
+  readonly from: number;
+
+  /**
+   * @description
+   * What it can go on with, what is most likely first
+   */
+  readonly options: ReadonlyArray<ISheetSuggestion>;
+}
+
+/**
+ * @description
+ * What there is to pick from beyond the text, as far as the editor knows it
+ */
+export interface ISheetKnowledge {
+
+  /**
+   * @description
+   * The textures a sprite can name, each as library:texture
+   */
+  readonly sprites: ReadonlyArray<string>;
+
+  /**
+   * @description
+   * The models a preview can show, each with its number and its name
+   */
+  readonly models: ReadonlyArray<ISheetModel>;
+}
+
+/**
+ * @description
+ * A model a preview can show
+ */
+export interface ISheetModel {
+
+  /**
+   * @description
+   * Its number
+   */
+  readonly id: number;
+
+  /**
+   * @description
+   * What people call it
+   */
+  readonly name: string;
+}
+
+/**
+ * @description
+ * What there is to say of a word of the text, and where it stands
+ */
+export interface ISheetTip extends ISheetRange {
+
+  /**
+   * @description
+   * The word, with what it takes
+   */
+  readonly title: string;
+
+  /**
+   * @description
+   * What it means
+   */
+  readonly text: string;
+}
+
+/**
+ * @description
+ * What the field is asked for by whoever makes it
+ */
+export interface ISheetFieldOptions {
+
+  /**
+   * @description
+   * What the text indents by
+   */
+  readonly unit: string;
+
+  /**
+   * @description
+   * Opens the picker of colors for a color of the text
+   *
+   * @param view - The field
+   * @param spot - The color, and where it stands
+   * @param element - The square before it
+   */
+  readonly onPick: (view: EditorView, spot: ISheetColorSpot, element: HTMLElement) => void;
+
+  /**
+   * @description
+   * Tells what there is to pick from beyond the text
+   */
+  readonly readKnowledge: () => ISheetKnowledge;
+
+  /**
+   * @description
+   * Tells what the text said when it was read last
+   */
+  readonly readLast: () => TNullable<ISheetReading>;
+}
+
+/**
+ * @description
+ * Something wrong with the text, as it is listed under it
+ */
+export interface ISheetProblemLine extends ISheetFault {
+
+  /**
+   * @description
+   * The line it starts on, counted from 1
+   */
+  readonly line: number;
+
+  /**
+   * @description
+   * The name of the TextDraw whose rule it is in, or null outside of every rule
+   */
+  readonly name: TNullable<string>;
+}
+
+/**
+ * @description
+ * A color of the text that is being picked anew, and where the picker goes
+ */
+export interface ISheetPickedColor {
+
+  /**
+   * @description
+   * The color as it is written now
+   */
+  readonly color: TColor;
+
+  /**
+   * @description
+   * Tells where the color shows in the window, for the picker to stand beside
+   */
+  readonly place: () => DOMRect;
+}
+
+/**
+ * @description
+ * What a field of the text tells whoever shows it
+ */
+export interface ISheetListeners {
+
+  /**
+   * @description
+   * Called with what is wrong with the text, each time that changes. What is wrong on the line that is being typed is told once the typing rests.
+   *
+   * @param problems - What is wrong, in the order of the text
+   */
+  readonly onProblems: (problems: ReadonlyArray<ISheetProblemLine>) => void;
+
+  /**
+   * @description
+   * Called when a color of the text is to be picked anew
+   *
+   * @param picked - The color
+   */
+  readonly onColor: (picked: ISheetPickedColor) => void;
+}
+
+/**
+ * @description
+ * A field that shows the text of the document, and in which it is typed
+ */
+export interface ISheetView {
+
+  /**
+   * @description
+   * Bring something of the text into view with the caret on it, and give the field the focus
+   *
+   * @param range - Where it stands
+   */
+  readonly goTo: (range: ISheetRange) => void;
+
+  /**
+   * @description
+   * Write another color in the place of the one that is being picked
+   *
+   * @param color - The color
+   * @param key - What tells the colors that are one step of the history from others
+   */
+  readonly paint: (color: TColor, key: string) => void;
+
+  /**
+   * @description
+   * End the picking of a color, and give the field the focus back
+   */
+  readonly endColor: () => void;
+
+  /**
+   * @description
+   * Take the field away
+   */
+  readonly dispose: () => void;
 }

@@ -5,7 +5,8 @@ import type { ITextDraw } from "@satd/model";
 import type { ISheetCluster, ISheetFault, ISheetFragment, ISheetHeld, ISheetPart, ISheetPatch, ISheetPlace, ISheetReading } from "../types/sheet.type.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
-import { ESheetProblemCode, ESheetProperty, findLineEnd, findLineStart, isBlank, parseSheet, SHEET_PROPERTY_SPECS, toDerivedId } from "@satd/dsl";
+import { applySheetChanges, ESheetProblemCode, ESheetProperty, findLineEnd, findLineStart, isBlank, parseSheet, SHEET_PROPERTY_SPECS, toDerivedId } from "@satd/dsl";
+import { SHEET_LONG } from "../consts/sheet.const.ts";
 import { createFragment } from "./fragment.helper.ts";
 import { isSameTextDraw } from "./same.helper.ts";
 
@@ -35,6 +36,12 @@ const FAR_REACHING: ReadonlySet<TSheetProblemCode> = new Set([
   ESheetProblemCode.DUPLICATE_ID,
   ESheetProblemCode.DUPLICATE_DEFINITION,
 ]);
+
+/**
+ * @description
+ * How many changes of a long text are read one after the other. Beyond them reading all of the text is sooner done.
+ */
+const FEW = 24;
 
 /**
  * @description
@@ -476,15 +483,27 @@ export function rereadSheet(reading: ISheetReading, source: string, change: IShe
 
 /**
  * @description
- * Read a text that was changed: with as little of it as tells what the change means, or whole when that is what it takes
+ * Read a text after changes of it: one after the other where they are few and a part of it tells what each means, or whole.
+ * A text that is not long is read whole anyway, which takes no longer than to look for the parts of several changes.
  *
- * @param reading - What the text said before the change
- * @param source - The text after the change
- * @param change - What was replaced, told against the text before, and what stands there now
- * @returns What the text says now
+ * @param reading - What the text said before
+ * @param source - The text now
+ * @param changes - What was replaced in it, in the order of the text before, none over another
+ * @returns What it says now
  */
-export function followSheet(reading: ISheetReading, source: string, change: ISheetChange): ISheetReading {
-  return rereadSheet(reading, source, change) ?? readSheet(source);
+export function followSheet(reading: ISheetReading, source: string, changes: ReadonlyArray<ISheetChange>): ISheetReading {
+  if (changes.length > FEW || (changes.length > 1 && source.length <= SHEET_LONG)) {
+    return readSheet(source);
+  }
+
+  let current: TNullable<ISheetReading> = reading;
+
+  // From the last to the first, so that each stands where it is told to.
+  for (const change of changes.toReversed()) {
+    current = current === null ? null : rereadSheet(current, applySheetChanges(current.source, [change]), change);
+  }
+
+  return current ?? readSheet(source);
 }
 
 /**
