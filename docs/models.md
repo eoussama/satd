@@ -518,7 +518,7 @@ It refuses a file whose clump the game would refuse, and says why: a version out
 
 ### Measured
 
-Every `.dff` on disk was read with a parser written from this section: 7,378 files, of which 2,826 differ in content, 244,837,271 bytes together. All of them parse to the last byte of their clump. 170 are the game's own or come with tools: 98 vehicles, 35 skins and body parts, and 37 weapons and objects. 2,656 are the custom models of three gamemodes: 469 skins and 2,187 objects.
+Every `.dff` on disk was read with a parser written from this section: 7,378 files, of which 2,826 differ in content, 244,837,271 bytes together. All of them parse to the last byte of their clump. Four are files a reader refuses all the same: the 2 of version 3.2.0.0, and 2 with a frame out of order. 170 are the game's own or come with tools: 98 vehicles, 35 skins and body parts, and 37 weapons and objects. 2,656 are the custom models of three gamemodes: 469 skins and 2,187 objects.
 
 | Point                       | Measured                                                                                           |
 | --------------------------- | -------------------------------------------------------------------------------------------------- |
@@ -536,9 +536,12 @@ Every `.dff` on disk was read with a parser written from this section: 7,378 fil
 | Atomic struct               | 16 bytes in all 4,326                                                                              |
 | Skins                       | 524: 32 bones in 493, 37 in 24, 61 in 6, 2 in 1. At most 4 weights in 467, 3 in 51, 2 in 4, 1 in 1 |
 | Frames                      | 23,595. One root in every clump. A single frame in 2,169 clumps, 33 in 495, 66 at most             |
+| Frames out of order         | A parent that comes after its child in 2 files, a custom object and a test file                    |
 | Vehicle files               | 2 to 26 atomics and 6 to 66 frames                                                                 |
 
 Four geometries, all in the animal models of one gamemode, name a material their list does not have. The parser reports them, and the game would read past the list.
+
+The custom object with a frame out of order is `apple_red.dff` of one gamemode: its frame 0 names frame 1 as its parent. The game attaches a frame to its parent as it reads it, so here it would attach frame 0 to whatever its memory held in the place of a frame not read yet.
 
 Another reader parsed the 15,347 model files of a whole install and found the same picture: no native geometry, no geometry inside an atomic, 2,203 lights and no camera, and the versions 3.6.0.3, 3.5.0.0 in 1,122 chunks and 3.4.0.3 in 6.
 
