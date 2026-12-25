@@ -1,0 +1,210 @@
+import type { TNullable } from "@eoussama/core";
+import type { ISize } from "@satd/viewport";
+import type { ChangeEvent, FocusEvent, JSX, KeyboardEvent } from "react";
+
+import { EScope, isTextFont, MAX_TEXTURES } from "@satd/model";
+import { useRef, useState } from "react";
+import { SCOPE_LIMITS, SCOPE_TITLES } from "../../../core/consts/scope.const.ts";
+import { SCREEN_MAX, SCREEN_MIN } from "../../../core/consts/screen.const.ts";
+import { GRID_SIZE_MAX, GRID_SIZE_MIN } from "../../../core/consts/view.const.ts";
+import { renameDocument } from "../../../core/document/document.helper.ts";
+import { EViewOption } from "../../../core/enums/view-option.enum.ts";
+import { cn } from "../../../core/utils/cn.ts";
+import { getScreenShape } from "../../../core/view/screen.helper.ts";
+import { useDocumentStore } from "../../../state/document.state.ts";
+import { useViewStore } from "../../../state/view.state.ts";
+import NumberField from "../../generic/number-field/NumberField.tsx";
+import { Input } from "../../ui/input.tsx";
+import { Switch } from "../../ui/switch.tsx";
+import PropertyRow from "../property-row/PropertyRow.tsx";
+import PropertySection from "../property-section/PropertySection.tsx";
+
+
+
+/**
+ * @description
+ * What the properties panel shows while nothing is selected: the settings of the document and of the screen it is laid out on.
+ *
+ * - Document: its name, which is typed in place, and how many TextDraws of each scope and how many pictures it has,
+ *   of how many a server and the game hold. A count over its limit is shown as an error.
+ * - Screen: the resolution the game's screen is laid out at, in pixels, and its shape. The view fits the screen again when it changes.
+ * - View: the grid and how large it is, the rulers, and snapping.
+ *
+ * The screen and the view are settings of the editor, kept with it and not with the document, so changing them is no step of the history.
+ *
+ * @returns The rendered settings
+ */
+function DocumentProperties(): JSX.Element {
+  const name = useDocumentStore(state => state.history.present.state.name);
+  const textdraws = useDocumentStore(state => state.history.present.state.textdraws);
+  const screen = useViewStore(state => state.screen);
+  const options = useViewStore(state => state.options);
+  const [draft, setDraft] = useState<TNullable<string>>(null);
+  const draftRef = useRef<TNullable<string>>(null);
+  const originRef = useRef<ISize>(screen);
+  const players = textdraws.filter(textdraw => textdraw.scope === EScope.PLAYER).length;
+  const counts = [
+    [SCOPE_TITLES[EScope.GLOBAL], textdraws.length - players, SCOPE_LIMITS[EScope.GLOBAL]],
+    [SCOPE_TITLES[EScope.PLAYER], players, SCOPE_LIMITS[EScope.PLAYER]],
+    ["Pictures", textdraws.filter(textdraw => !isTextFont(textdraw.font)).length, MAX_TEXTURES],
+  ] as const;
+
+  /**
+   * @description
+   * Take what is typed as the name, or that nothing is being typed anymore
+   *
+   * @param text - What the field holds while it is typed in, or null once it is not
+   */
+  const edit = (text: TNullable<string>): void => {
+    draftRef.current = text;
+    setDraft(text);
+  };
+
+  /**
+   * @description
+   * Rename the document to what was typed, as one step
+   */
+  const commit = (): void => {
+    const typed = draftRef.current;
+
+    edit(null);
+
+    if (typed !== null) {
+      useDocumentStore.getState().change("Rename document", document => renameDocument(document, typed));
+    }
+  };
+
+  /**
+   * @description
+   * Rename the document on Enter and keep the field, and give up on what was typed on Escape and leave the field
+   *
+   * @param event - The key press
+   */
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
+    if (event.nativeEvent.isComposing || event.keyCode === 229) {
+      return;
+    }
+
+    if (event.key === "Enter") {
+      event.preventDefault();
+      commit();
+      event.currentTarget.select();
+    }
+    else if (event.key === "Escape") {
+      event.preventDefault();
+      edit(null);
+      event.currentTarget.blur();
+    }
+  };
+
+  /**
+   * @description
+   * Set one side of the target screen, and keep the other
+   *
+   * @param side - The side to set
+   * @param from - The screen the side is counted from
+   * @param value - How many pixels the side is to have
+   */
+  const resize = (side: keyof ISize, from: ISize, value: number): void => {
+    useViewStore.getState().setScreen({ ...from, [side]: value });
+  };
+
+  return (
+    <div className="flex flex-col">
+      <PropertySection title="Document">
+        <PropertyRow label="Name">
+          <Input
+            aria-label="Name"
+            spellCheck={false}
+            autoComplete="off"
+            value={draft ?? name}
+            className="h-6 px-2 text-xs"
+            onChange={(event: ChangeEvent<HTMLInputElement>) => edit(event.target.value)}
+            onFocus={(event: FocusEvent<HTMLInputElement>) => event.target.select()}
+            onKeyDown={onKeyDown}
+            onBlur={commit}
+          />
+        </PropertyRow>
+
+        {counts.map(([title, count, limit]) => (
+          <PropertyRow key={title} label={title}>
+            <span className={cn("text-xs tabular-nums", count > limit && "text-destructive")}>{`${count} / ${limit}`}</span>
+          </PropertyRow>
+        ))}
+      </PropertySection>
+
+      <PropertySection title="Screen">
+        <PropertyRow label="Resolution">
+          {(["width", "height"] as const).map(side => (
+            <NumberField
+              key={side}
+              label={side === "width" ? "W" : "H"}
+              title={side === "width" ? "Screen width" : "Screen height"}
+              hint="The resolution the game's screen is laid out at, in pixels."
+              value={screen[side]}
+              step={1}
+              min={SCREEN_MIN[side]}
+              max={SCREEN_MAX[side]}
+              integer
+              onSet={value => resize(side, screen, value)}
+              onStep={delta => resize(side, screen, screen[side] + delta)}
+              onScrubStart={() => {
+                originRef.current = screen;
+              }}
+              onScrub={delta => resize(side, originRef.current, originRef.current[side] + delta)}
+              onScrubEnd={(keep) => {
+                if (!keep) {
+                  useViewStore.getState().setScreen(originRef.current);
+                }
+              }}
+            />
+          ))}
+        </PropertyRow>
+
+        <PropertyRow label="Shape">
+          <span className="text-xs tabular-nums">{getScreenShape(screen)}</span>
+        </PropertyRow>
+      </PropertySection>
+
+      <PropertySection title="View">
+        <PropertyRow label="Grid">
+          <Switch aria-label="Grid" checked={options.grid} onCheckedChange={() => useViewStore.getState().toggleOption(EViewOption.GRID)} />
+        </PropertyRow>
+
+        <PropertyRow label="Grid size">
+          <NumberField
+            label="U"
+            title="Grid size"
+            hint="How far apart the lines of the grid are, in canvas units."
+            value={options.gridSize}
+            step={1}
+            min={GRID_SIZE_MIN}
+            max={GRID_SIZE_MAX}
+            integer
+            onSet={value => useViewStore.getState().setGridSize(value)}
+            onStep={delta => useViewStore.getState().setGridSize(options.gridSize + delta)}
+            onScrubStart={() => {
+              originRef.current = { width: options.gridSize, height: 0 };
+            }}
+            onScrub={delta => useViewStore.getState().setGridSize(originRef.current.width + delta)}
+            onScrubEnd={(keep) => {
+              if (!keep) {
+                useViewStore.getState().setGridSize(originRef.current.width);
+              }
+            }}
+          />
+        </PropertyRow>
+
+        <PropertyRow label="Rulers">
+          <Switch aria-label="Rulers" checked={options.rulers} onCheckedChange={() => useViewStore.getState().toggleOption(EViewOption.RULERS)} />
+        </PropertyRow>
+
+        <PropertyRow label="Snapping">
+          <Switch aria-label="Snapping" checked={options.snapping} onCheckedChange={() => useViewStore.getState().toggleOption(EViewOption.SNAPPING)} />
+        </PropertyRow>
+      </PropertySection>
+    </div>
+  );
+}
+
+export default DocumentProperties;
