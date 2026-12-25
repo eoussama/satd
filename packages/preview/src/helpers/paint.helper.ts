@@ -89,10 +89,12 @@ export function soilTexture(texture: IModelTexture, level: number): IModelTextur
 /**
  * @description
  * Give what a mesh of a vehicle is drawn with for a material of its model file, once the game has painted the vehicle.
- * A material with one of the four colors that mark paint takes the red, the green and the blue of that color
- * of the vehicle and keeps its alpha. A material that uses the texture of the lamps and has a color that marks a lamp
- * is made white: the lamps of a vehicle that was just made are off. A marking color the game has not replaced
- * counts as black when it draws a vehicle, which is what paint whose color the table does not have comes out as.
+ * A material that is drawn with the texture of the lamps is made white, whatever its color, and takes no paint:
+ * the color of such a material says which lamp it is, and the lamps of a vehicle that was just made are off.
+ * Any other material with one of the four colors that mark paint takes the red, the green and the blue of that color
+ * of the vehicle and keeps its alpha. A marking color the game has not replaced counts as black when it draws
+ * a vehicle: that is what paint whose color the table does not have comes out as, and a material with the color
+ * of a lamp that is drawn with another texture or with none.
  * A material that uses the dirt texture gets the version of it for how dirty the vehicle is.
  * See "Colors", "Lights" and "Dirt" in docs/models.md.
  *
@@ -106,14 +108,14 @@ export function toVehicleMaterial(material: IMaterial, dictionaries: ReadonlyArr
   const { alpha } = material.color;
   const name = material.texture?.name;
   const key = isDefined(name) ? toNameKey(name) : null;
-  const paint = colors[findPaint(material)];
-  const isMarked = findPaint(material) >= 0 || findMarker(material.color, LAMP_MARKERS) >= 0;
-  const isLamp = key === toNameKey(LAMP_TEXTURE) && findMarker(material.color, LAMP_MARKERS) >= 0;
-  const shade = isLamp ? CHANNEL_MAX : 0;
   const texture = isDefined(name) ? findModelTexture(dictionaries, name) : null;
+  const isLamp = isDefined(texture) && key === toNameKey(LAMP_TEXTURE);
+  const paint = isLamp ? null : colors[findPaint(material)];
+  const isMarked = findPaint(material) >= 0 || findMarker(material.color, LAMP_MARKERS) >= 0;
+  const shade = isLamp ? CHANNEL_MAX : 0;
 
   return {
-    color: isDefined(paint) ? { red: paint.red, green: paint.green, blue: paint.blue, alpha } : isMarked ? { red: shade, green: shade, blue: shade, alpha } : material.color,
+    color: isDefined(paint) ? { red: paint.red, green: paint.green, blue: paint.blue, alpha } : isLamp || isMarked ? { red: shade, green: shade, blue: shade, alpha } : material.color,
     ambient: material.ambient,
     diffuse: material.diffuse,
     texture: key === toNameKey(DIRT_TEXTURE) && isDefined(texture) ? dirt ?? texture : texture,

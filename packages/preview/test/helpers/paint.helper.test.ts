@@ -127,14 +127,28 @@ describe("toVehicleMaterial", () => {
     expect(toVehicleMaterial(lamp, [[lights]], colors, null)).toEqual({ color: { red: 255, green: 255, blue: 255, alpha: 255 }, ambient: 1, diffuse: 1, texture: lights });
   });
 
+  it("should make white whatever is drawn with the texture of the lamps, also when its color marks no lamp, and keep its alpha", () => {
+    const plain = buildTexturedMaterial("vehiclelights128", { color: { red: 9, green: 8, blue: 7, alpha: 77 } });
+
+    expect(toVehicleMaterial(plain, [[lights]], colors, null).color).toEqual({ red: 255, green: 255, blue: 255, alpha: 77 });
+  });
+
+  it("should not paint a material that is drawn with the texture of the lamps", () => {
+    const painted = buildTexturedMaterial("vehiclelights128", { color: { red: 60, green: 255, blue: 0, alpha: 255 } });
+
+    expect(toVehicleMaterial(painted, [[lights]], colors, null).color).toEqual({ red: 255, green: 255, blue: 255, alpha: 255 });
+  });
+
   it("should make a material black that has the color of a lamp and another texture, as the game draws a marking color", () => {
     expect(toVehicleMaterial(buildMaterial({ color: { red: 255, green: 60, blue: 0, alpha: 90 } }), [], colors, null).color).toEqual({ red: 0, green: 0, blue: 0, alpha: 90 });
   });
 
-  it("should leave the color of a material that uses the texture of the lamps and marks no lamp", () => {
-    const material = buildTexturedMaterial("vehiclelights128", { color: { red: 9, green: 8, blue: 7, alpha: 255 } });
+  it("should take a material that names the texture of the lamps for no lamp when no dictionary has the texture", () => {
+    const lamp = buildTexturedMaterial("vehiclelights128", { color: { red: 255, green: 175, blue: 0, alpha: 255 } });
+    const painted = buildTexturedMaterial("vehiclelights128", { color: { red: 60, green: 255, blue: 0, alpha: 255 } });
 
-    expect(toVehicleMaterial(material, [[lights]], colors, null).color).toEqual({ red: 9, green: 8, blue: 7, alpha: 255 });
+    expect(toVehicleMaterial(lamp, [], colors, null).color).toEqual({ red: 0, green: 0, blue: 0, alpha: 255 });
+    expect(toVehicleMaterial(painted, [], colors, null).color).toEqual(RED);
   });
 
   it("should leave any other material as its file has it, with the texture it names", () => {
