@@ -41,6 +41,26 @@ type TNamed = (index: number, property: TSheetProperty) => boolean;
 
 /**
  * @description
+ * How the text of a sheet is laid out, which what is written into it follows.
+ * It is looked up once for a sheet, and not once for each rule that is written into.
+ */
+interface ILayout {
+
+  /**
+   * @description
+   * What ends a line
+   */
+  readonly ending: string;
+
+  /**
+   * @description
+   * What the sheet indents by
+   */
+  readonly unit: string;
+}
+
+/**
+ * @description
  * What was worked out to bring a text to a document: what to replace in it, and what that changes beyond
  * what was asked for
  */
@@ -249,9 +269,10 @@ function isWhole(values: ReadonlyArray<ISheetValue>, count: number): boolean {
  * @param derived - The id its name gives it there
  * @param isNamed - Tells whether the edit names a property of a TextDraw
  * @param typed - The properties the user wrote for each TextDraw, or null when everything in the text is the user's
+ * @param layout - What ends a line of the sheet, and what it indents by
  * @returns What to replace and what that changes beyond what was asked for, or null if a place cannot be written
  */
-function reconcileRule(source: string, sheet: ISheet, index: number, rule: ISheetRule, wanted: ITextDraw, taken: ReadonlySet<string>, derived: string, isNamed: TNamed, typed: TNullable<TTyped>): TNullable<IReconciled> {
+function reconcileRule(source: string, sheet: ISheet, index: number, rule: ISheetRule, wanted: ITextDraw, taken: ReadonlySet<string>, derived: string, isNamed: TNamed, typed: TNullable<TTyped>, layout: ILayout): TNullable<IReconciled> {
   const changes: Array<ISheetChange> = [];
   const effects: Array<ISheetEffect> = [];
   const added: Array<string> = [];
@@ -298,7 +319,10 @@ function reconcileRule(source: string, sheet: ISheet, index: number, rule: IShee
     });
 
     if (isDefined(last) && !isUsers && isNamed(index, name) && components.every(component => without[component] === fields[name][component])) {
-      changes.push(...own.map(declaration => removeSheetDeclaration(source, declaration)));
+      // One at a time: a rule can write a property more often than a call takes arguments.
+      for (const declaration of own) {
+        changes.push(removeSheetDeclaration(source, declaration));
+      }
     }
     else if (changed.length > 0 && spelled.some(isNil)) {
       return null;
@@ -337,7 +361,7 @@ function reconcileRule(source: string, sheet: ISheet, index: number, rule: IShee
   }
 
   if (added.length > 0) {
-    changes.push(insertSheetDeclarations(source, rule, added, getLineEnding(source), getIndentUnit(source)));
+    changes.push(insertSheetDeclarations(source, rule, added, layout.ending, layout.unit));
   }
 
   return { changes, effects };
@@ -361,17 +385,25 @@ function reconcile(source: string, sheet: ISheet, target: IDocument, isNamed: TN
   const effects: Array<ISheetEffect> = [];
   const taken = new Set<string>();
   const cursors = new Map<string, number>();
+  const layout = { ending: getLineEnding(source), unit: getIndentUnit(source) };
 
   for (const [index, wanted] of target.textdraws.entries()) {
     const rule = sheet.outline.rules[index];
-    const reconciled = isNil(rule) ? null : reconcileRule(source, sheet, index, rule, wanted, taken, toDerivedId(wanted.name, taken, cursors), isNamed, typed);
+    const reconciled = isNil(rule) ? null : reconcileRule(source, sheet, index, rule, wanted, taken, toDerivedId(wanted.name, taken, cursors), isNamed, typed, layout);
 
     if (isNil(reconciled)) {
       return null;
     }
 
-    changes.push(...reconciled.changes);
-    effects.push(...reconciled.effects);
+    // One at a time: a rule can have more to replace than a call takes arguments.
+    for (const change of reconciled.changes) {
+      changes.push(change);
+    }
+
+    for (const effect of reconciled.effects) {
+      effects.push(effect);
+    }
+
     taken.add(wanted.id);
   }
 
@@ -477,6 +509,7 @@ function writeEdit(source: string, sheet: ISheet, edit: TSheetEdit, target: IDoc
 export function editSheet(source: string, edits: ReadonlyArray<TSheetEdit>, typed?: string): TResult<SheetEditError, ISheetEdited> {
   const users = isNil(typed) ? null : new Map(parseSheet(typed).outline.rules.map(rule => [rule.id, new Set(rule.declarations.map(declaration => declaration.property))]));
   const effects: Array<ISheetEffect> = [];
+  const told = new Set<string>();
   let step: IStep = { source, sheet: parseSheet(source), changes: [], effects, reprinted: false };
 
   for (const [index, edit] of edits.entries()) {
@@ -488,7 +521,17 @@ export function editSheet(source: string, edits: ReadonlyArray<TSheetEdit>, type
 
     const next = writeEdit(step.source, step.sheet, edit, target, users);
 
-    effects.push(...next.effects.filter(effect => !effects.some(other => other.kind === effect.kind && other.id === effect.id && other.property === effect.property)));
+    // An effect is told once, however many edits have it. Neither a kind nor a property holds a blank,
+    // so the three are told apart whatever the id is.
+    for (const effect of next.effects) {
+      const key = `${effect.kind} ${effect.property} ${effect.id}`;
+
+      if (!told.has(key)) {
+        told.add(key);
+        effects.push(effect);
+      }
+    }
+
     step = { ...next, changes: composeSheetChanges(source, step.changes, next.changes), reprinted: step.reprinted || next.reprinted };
   }
 

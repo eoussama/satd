@@ -233,6 +233,25 @@ describe("editSheet", () => {
       expect(edited.source).toBe("a {\n  colour: red;\n  shadow: 0;\n}\n");
       expect(edited.sheet.problems.map(problem => problem.code)).toEqual(["unknown-property"]);
     });
+
+    it("should write into a rule on one line that holds nothing but a line that could not be read, and not print the sheet anew", () => {
+      const edited = edit("// stays\na { text \"x\" }\n", [set("a", { shadow: 1 })]);
+
+      expect(edited.source).toBe("// stays\na { text \"x\"; shadow: 1; }\n");
+      expect(edited.reprinted).toBe(false);
+      expect(edited.sheet.problems.map(problem => problem.code)).toEqual(["expected-colon"]);
+    });
+
+    it("should write into a rule that is not closed before the block that follows it on its line", () => {
+      const edited = edit("// stays\na { shadow: 1; b { }\n", [set("a", { outline: 1 })]);
+
+      expect(edited.source).toBe("// stays\na { shadow: 1; outline: 1; b { }\n");
+      expect(edited.reprinted).toBe(false);
+    });
+
+    it("should leave the comment that ends the line of the brace of a rule that is not closed where it is", () => {
+      expect(write("a {   // soon\n\nb { }\n", "a", { outline: 1 })).toBe("a {   // soon\n  outline: 1;\n\nb { }\n");
+    });
   });
 
   describe("named values and arithmetic", () => {
@@ -383,6 +402,21 @@ describe("editSheet", () => {
 
       expect(write(source, "a", { outline: 0 }, typed)).toBe("a {\n  shadow: 2;\n}\n");
     });
+
+    it("should give the typed text back when the rule is not closed and the text ends with no line end", () => {
+      const typed = "a { shadow: 1";
+      const on = write(typed, "a", { useBox: true }, typed);
+
+      expect(on).toBe("a { shadow: 1\n  use-box: true;");
+      expect(write(on, "a", { useBox: false }, typed)).toBe(typed);
+    });
+
+    it("should remove 150,000 lines of one property, which are more than a call takes arguments", () => {
+      const [, edited] = editSheet(`a {\n${"shadow: 1;\n".repeat(150000)}}\n`, [set("a", { shadow: 2 })], "a {\n}\n");
+
+      expect(edited?.source).toBe("a {\n}\n");
+      expect(edited?.reprinted).toBe(false);
+    });
   });
 
   describe("adding", () => {
@@ -488,6 +522,16 @@ describe("editSheet", () => {
       expect(edited.source).toBe("row { id: \"row#2\"; }\nrow { text: \"x\"; id: \"row#3\"; }\n");
       expect(edited.sheet.document.textdraws.map(textdraw => textdraw.id)).toEqual(["row#2", "row#3"]);
       expect(edited.effects).toEqual([{ kind: "adjusted", id: "row#2", property: "id" }, { kind: "adjusted", id: "row#3", property: "id" }]);
+    });
+
+    it("should keep the ids of 10,000 rules below, in a time that grows with their number", () => {
+      const [, edited] = editSheet("row { }\n".repeat(10001), [{ kind: ESheetEditKind.REMOVE, id: "row" }]);
+
+      expect(edited?.reprinted).toBe(false);
+      expect(edited?.changes).toHaveLength(10001);
+      expect(edited?.effects).toHaveLength(10000);
+      expect(edited?.source.startsWith("row { id: \"row#2\"; }\nrow { id: \"row#3\"; }\n")).toBe(true);
+      expect(edited?.sheet.document.textdraws.at(-1)?.id).toBe("row#10001");
     });
 
     it("should write anew an id that was taken and is not any longer, so that its TextDraw keeps the id it has", () => {
