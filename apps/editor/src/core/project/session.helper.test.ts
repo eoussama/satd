@@ -405,6 +405,20 @@ describe("the session of the editor", () => {
       expect(useProjectStore.getState()).toMatchObject({ status: ESaveStatus.SAVED, failure: null });
     });
 
+    it("should no longer say of the other what was said of the saving of the project that was left", async () => {
+      await seed("one");
+      fake.full = true;
+      add("c");
+      await keepProject();
+
+      expect(useProjectStore.getState().status).toBe(ESaveStatus.FAILED);
+
+      await switchProject("two");
+
+      expect(shown()).toBe("Menu");
+      expect(useProjectStore.getState()).toMatchObject({ status: ESaveStatus.SAVED, failure: null });
+    });
+
     it("should do nothing for the project that is open, and for one the browser does not list", async () => {
       await seed("one");
       add("c");

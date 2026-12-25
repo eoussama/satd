@@ -50,16 +50,18 @@ function readId(value: unknown): TNullable<string> {
  * what it has hidden and locked, its target screen and its camera. A project that says no screen is laid out at the one
  * the settings start a project with, and one that says no camera is shown whole.
  * The browser is told which project is open, so that the editor opens with it the next time.
+ * Whatever was said of the saving of the project that was there is no longer said: it is not this one's.
  *
  * @param id - The id of the project
  * @param project - The project
  * @param file - The file it was read from, or null when it was not read from one
  */
 export function showProject(id: string, project: IProject, file: TNullable<IOpenedFile> = null): void {
-  const { open, settle } = useProjectStore.getState();
+  const { open, settle, report } = useProjectStore.getState();
   const { document, editor } = project;
 
   open(id);
+  report(ESaveStatus.SAVED);
   useDocumentStore.getState().open(document, editor.hidden, editor.locked);
   useViewStore.getState().restore(editor.screen ?? useSettingsStore.getState().settings.editor.screen, editor.camera);
 
@@ -157,8 +159,8 @@ export async function restoreSession(): Promise<void> {
   if (error !== null) {
     const [, project] = aside !== null && aside.id === id ? parseProject(aside.project) : [null, null];
 
-    report(ESaveStatus.FAILED, error.failure);
     showProject(id ?? createId(), project ?? createProject(createDocument({ name: DEFAULT_DOCUMENT_NAME })));
+    report(ESaveStatus.FAILED, error.failure);
 
     return;
   }
