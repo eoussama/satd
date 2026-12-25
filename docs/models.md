@@ -951,7 +951,7 @@ The file's own comments give each value a letter, and call these five `a`, `d`, 
 
 #### Extras
 
-A vehicle's extras are small parts a copy of the vehicle may or may not have: a roof rack, a spoiler, a sign. The game chooses up to two of them when it makes the vehicle, by the component rules of the definition line and by chance. Two previews of one model can differ in them. 19 of the 97 stock vehicle files looked at closer have at least one.
+A vehicle's extras are small parts a copy of the vehicle may or may not have: a roof rack, a spoiler, a sign. The game chooses up to two of them when it makes the vehicle, by the component rules of the definition line and by chance. Two previews of one model can differ in them. An extra that is chosen is hung on a new frame that has the matrix its own frame had in the file. In a car that frame is put below the frame `chassis`, whatever the extra's frame was below in the file, and below the root when the model has no `chassis`. 19 of the 97 stock vehicle files looked at closer have at least one.
 
 #### Colors
 
@@ -1165,7 +1165,7 @@ Skin 0 and custom skins follow the same steps once they have a clump, with one d
 | The flags of a handling line                                                | source       | `gta-m` `Vehicles/handlingMgr.h`                                                                                                                                                                      |
 | The Kart and the Combine Harvester                                          | source       | `gta-m` `Vehicles/Automobile.cpp` (`UpdateWheelMatrix`)                                                                                                                                               |
 | How many stock cars have each flag                                          | file         | `stock` `vehicles/handling.cfg`, `vehicles/vehicles.ide`                                                                                                                                              |
-| Extras are chosen when the vehicle is made                                  | source       | `gta-m` `ModelInfo/VehicleModelInfo.cpp` (`CreateInstance`, `ChooseComponent`)                                                                                                                        |
+| Extras are chosen when the vehicle is made, and where one is hung           | source       | `gta-m` `ModelInfo/VehicleModelInfo.cpp` (`CreateInstance`, `ChooseComponent`)                                                                                                                        |
 | The game picks the next pair of the model's list                            | source       | `gta-m` `Vehicles/Automobile.cpp` (`CAutomobile::CAutomobile`), `ModelInfo/VehicleModelInfo.cpp` (`ChooseVehicleColour`), `Core/FileLoader_overlay.cpp` (`LoadVehicleColours`)                        |
 | The client sets colors only when both are given                             | source       | `samp-r5` `closure_vehicle_preview_render.cpp`; `samp-r3` `gui/Snapshot.cpp`; `resamp` `GUI/TextDraw/ModelPreview.cpp`                                                                                |
 | A color number is one byte                                                  | source       | `samp-dashr` `saco/game/vehicle.cpp` (`CVehicle::SetColor`)                                                                                                                                           |
