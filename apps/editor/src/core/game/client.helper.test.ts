@@ -6,6 +6,7 @@ import type { IGameProgress, IGameService } from "../types/game.type.ts";
 import { EFontSheet } from "@satd/fonts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { createPreviewCommand } from "../../test/preview.ts";
 import { EArchiveReach } from "../enums/archive-reach.enum.ts";
 import { EGameCall } from "../enums/game-call.enum.ts";
 import { EGameReading } from "../enums/game-reading.enum.ts";
@@ -15,6 +16,8 @@ import { serveGame } from "./server.helper.ts";
 
 
 const REPORT = { root: "GTA San Andreas", readAt: 1000, parts: [], problems: [], data: null, isStock: false, sheets: null, libraries: [], archives: EArchiveReach.NONE, files: 2, bytes: 10, unkept: null };
+const ANSWER = { picture: null, lack: null, reasons: ["Nothing shows."] };
+const NAMES = { ids: Int32Array.from([1500, 1501]), names: "crate\nbush" };
 const BUNDLE = { sheets: [], sprites: [], buttons: [], problems: [] };
 
 /**
@@ -35,6 +38,8 @@ function createService(): { [K in keyof IGameService]: ReturnType<typeof vi.fn<I
     restore: vi.fn<IGameService["restore"]>(async () => REPORT),
     forget: vi.fn<IGameService["forget"]>(async () => {}),
     textures: vi.fn<IGameService["textures"]>(async () => BUNDLE),
+    preview: vi.fn<IGameService["preview"]>(async () => ANSWER),
+    names: vi.fn<IGameService["names"]>(async () => NAMES),
     library: vi.fn<IGameService["library"]>(async () => ({ textures: [{ name: "white", width: 8, height: 8, hasAlpha: false }], problems: [] })),
     thumbnail: vi.fn<IGameService["thumbnail"]>(async () => ({ width: 1, height: 1, pixels: new Uint8ClampedArray(4) })),
   };
@@ -69,16 +74,20 @@ describe("the page's side of the channel to the worker that reads the game", () 
     const client = createGameClient(createWorker(service).worker);
     const needs = { sheets: [EFontSheet.FONT1], sprites: [], buttons: [] };
     const files = [{ path: "models/gta3.img", file: new Blob(["x"]) }];
+    const command = createPreviewCommand(411);
 
     expect(await client.restore()).toEqual(REPORT);
     expect(await client.attach(files)).toEqual(REPORT);
     expect(await client.textures(needs)).toEqual(BUNDLE);
+    expect(await client.preview(command)).toEqual(ANSWER);
+    expect(await client.names()).toEqual(NAMES);
     expect(await client.library("hud")).toEqual({ textures: [{ name: "white", width: 8, height: 8, hasAlpha: false }], problems: [] });
     expect(await client.thumbnail("hud", "white", 48)).toMatchObject({ width: 1, height: 1 });
     expect(await client.forget()).toBeUndefined();
 
     expect(service.attach).toHaveBeenCalledWith(files);
     expect(service.textures).toHaveBeenCalledWith(needs);
+    expect(service.preview).toHaveBeenCalledWith(command);
     expect(service.library).toHaveBeenCalledWith("hud");
     expect(service.thumbnail).toHaveBeenCalledWith("hud", "white", 48);
     expect(service.forget).toHaveBeenCalledOnce();

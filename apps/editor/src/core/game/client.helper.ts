@@ -1,8 +1,10 @@
 import type { TNullable } from "@eoussama/core";
+import type { IPreviewCommand } from "@satd/layout";
 
 import type { TGameReading } from "../enums/game-reading.enum.ts";
 import type { TGameReply, TGameRequest, TGameWorker } from "../types/game-channel.type.ts";
 import type { IGameProgress, IGameRead, IGameReport, IGameService, ILibraryListing, IListedFile, ITextureBundle, ITextureNeeds, IThumbnail } from "../types/game.type.ts";
+import type { IModelNames, IPreviewAnswer } from "../types/preview.type.ts";
 
 import { EGameCall } from "../enums/game-call.enum.ts";
 
@@ -123,6 +125,8 @@ export function createGameClient(worker: TGameWorker): IGameService {
     restore: async () => request<TNullable<IGameReport>>({ call: EGameCall.RESTORE }),
     forget: async () => request<void>({ call: EGameCall.FORGET }),
     textures: async (needs: ITextureNeeds) => request<ITextureBundle>({ call: EGameCall.TEXTURES, needs }),
+    preview: async (command: IPreviewCommand) => request<IPreviewAnswer>({ call: EGameCall.PREVIEW, command }),
+    names: async () => request<IModelNames>({ call: EGameCall.NAMES }),
     library: async (library: string) => request<ILibraryListing>({ call: EGameCall.LIBRARY, library }),
     thumbnail: async (library: string, texture: string, size: number) => request<TNullable<IThumbnail>>({ call: EGameCall.THUMBNAIL, library, texture, size }),
   };

@@ -4,7 +4,7 @@ import type { IGameIndex, IGameProgress, IGameReport, IGameService } from "../ty
 
 import { EFontDictionaryKind } from "@satd/assets";
 import { EFontSheet } from "@satd/fonts";
-import { EGamePart, EGameProblemCode } from "@satd/game";
+import { EGamePart, EGameProblemCode, findGameFolder, loadPreview } from "@satd/game";
 import { EButton, ESpriteSource } from "@satd/layout";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -12,12 +12,15 @@ import { TEST_FONT_DATA } from "../../test/fonts.ts";
 import { buildDictionary, buildGameFiles, buildSprite } from "../../test/game.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { toListing } from "../../test/listing.ts";
-import { buildModelFiles } from "../../test/models.ts";
+import { buildArchive, buildModelFiles } from "../../test/models.ts";
+import { createPreviewCommand } from "../../test/preview.ts";
 import { MODELS_UNREAD } from "../consts/game-message.const.ts";
 import { DATABASE_NAME, GAME_STORE } from "../consts/storage.const.ts";
 import { EArchiveReach } from "../enums/archive-reach.enum.ts";
 import { EGameReading } from "../enums/game-reading.enum.ts";
+import { EPreviewLack } from "../enums/preview-lack.enum.ts";
 import { closeDatabase } from "../storage/database.helper.ts";
+import { toGameFile } from "./folder.helper.ts";
 import { createGameService } from "./service.helper.ts";
 
 
@@ -300,6 +303,98 @@ describe("the game service", () => {
       await service.restore();
 
       expect(await service.attach(toListing(FILES))).toBeNull();
+    });
+  });
+
+  describe("a model preview", () => {
+    /**
+     * @description
+     * Create a service that has read the folder of the tests with its models
+     *
+     * @returns A promise that settles with the service
+     */
+    async function createWithModels(): Promise<IGameService> {
+      const service = createGameService(() => 1000);
+
+      await service.read(toListing(MODEL_FILES), EGameReading.REPLACE, quiet);
+
+      return service;
+    }
+
+    it("should be the picture the packages render of the folder, for every kind of model", async () => {
+      const service = await createWithModels();
+      const folder = findGameFolder(toListing(MODEL_FILES).map(toGameFile));
+
+      for (const model of [7, 346, 411, 1500, 18632]) {
+        const command = createPreviewCommand(model, { rotation: { x: -20, y: 0, z: -45 }, vehicleColors: [3, 1] });
+        const answer = await service.preview(command);
+
+        expect(answer).toMatchObject({ lack: null, reasons: [] });
+        expect(answer.picture?.pixels).toEqual((await loadPreview(folder, command)).picture?.pixels);
+      }
+    });
+
+    it("should be another picture for another rotation, zoom, color and background, with nothing said of any", async () => {
+      const service = await createWithModels();
+      const looks = [{}, { rotation: { x: 0, y: 0, z: 30 } }, { zoom: 2 }, { vehicleColors: [3, 1] as const }];
+      const answers = [];
+
+      for (const look of looks) {
+        answers.push(await service.preview(createPreviewCommand(411, look)));
+      }
+
+      answers.push(await service.preview(createPreviewCommand(411, {}, "a", 0xFF0000FF)));
+
+      expect(answers.flatMap(answer => answer.reasons)).toEqual([]);
+      expect(new Set(answers.map(answer => answer.picture?.pixels.join())).size).toBe(5);
+    });
+
+    it("should say that the folder has to be brought back for a model that was never shown, and show it once it was", async () => {
+      await createWithModels();
+
+      const service = createGameService();
+
+      await service.restore();
+
+      const away = await service.preview(createPreviewCommand(411));
+
+      await service.attach(toListing(MODEL_FILES));
+
+      const back = await service.preview(createPreviewCommand(411));
+
+      expect(away).toMatchObject({ picture: null, lack: EPreviewLack.AWAY });
+      expect(back).toMatchObject({ lack: null, reasons: [] });
+      expect(back.picture).not.toBeNull();
+    });
+
+    it("should say what an archive does not have", async () => {
+      const service = createGameService();
+      const files = new Map(MODEL_FILES).set("models/gta3.img", buildArchive({ "readme.dff": Uint8Array.from([1]) }));
+
+      await service.read(toListing(files), EGameReading.REPLACE, quiet);
+
+      expect(await service.preview(createPreviewCommand(411))).toEqual({ picture: null, lack: EPreviewLack.MISSING, reasons: ["infernus.dff is in none of the archives of the game folder."] });
+    });
+
+    it("should be nothing while nothing is known of the game", async () => {
+      expect(await createGameService().preview(createPreviewCommand(411))).toEqual({ picture: null, lack: null, reasons: [] });
+    });
+
+    it("should give the names the definition files have for the models, with or without the folder", async () => {
+      await createWithModels();
+
+      const service = createGameService();
+      const none = await service.names();
+
+      await service.restore();
+
+      const { ids, names } = await service.names();
+      const known = new Map(names.split("\n").map((name, index) => [ids[index], name]));
+
+      expect(none.ids).toHaveLength(0);
+      expect(known.get(1500)).toBe("test_crate");
+      expect(known.get(411)).toBe("infernus");
+      expect(known.size).toBe(ids.length);
     });
   });
 

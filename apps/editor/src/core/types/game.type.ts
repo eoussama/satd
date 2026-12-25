@@ -2,11 +2,12 @@ import type { TNullable } from "@eoussama/core";
 import type { TFontDictionaryKind } from "@satd/assets";
 import type { IFontData, TFontSheet } from "@satd/fonts";
 import type { IGamePart, IGameProblem, ILibraryFile, ILibraryTexture } from "@satd/game";
-import type { ISpriteName, TButton } from "@satd/layout";
+import type { IPreviewCommand, ISpriteName, TButton } from "@satd/layout";
 import type { IPicture, ISheet, ISpritePicture } from "@satd/raster";
 
 import type { TArchiveReach } from "../enums/archive-reach.enum.ts";
 import type { TGameReading } from "../enums/game-reading.enum.ts";
+import type { IModelNames, IPreviewAnswer } from "./preview.type.ts";
 
 
 
@@ -408,6 +409,23 @@ export interface IGameService {
    * @returns A promise that settles with the ones that could be read, and why the others could not
    */
   readonly textures: (needs: ITextureNeeds) => Promise<ITextureBundle>;
+
+  /**
+   * @description
+   * Render the model preview of a TextDraw. What its model is made from is read the first time a preview shows the model.
+   *
+   * @param command - The command of the display list that paints the preview
+   * @returns A promise that settles with the picture, or why there is none
+   */
+  readonly preview: (command: IPreviewCommand) => Promise<IPreviewAnswer>;
+
+  /**
+   * @description
+   * Read what the definition files of the game call its models
+   *
+   * @returns A promise that settles with the numbers and the names, none when nothing is known of the game
+   */
+  readonly names: () => Promise<IModelNames>;
 
   /**
    * @description

@@ -1,10 +1,11 @@
 import type { TNullable } from "@eoussama/core";
 import type { IGameCache, IGameFolder, IGamePart, IGameProblem, ISourceFile } from "@satd/game";
-import type { IDisplayList, IRectangle } from "@satd/layout";
+import type { IDisplayList, IPreviewCommand, IRectangle } from "@satd/layout";
 
 import type { TArchiveReach } from "../enums/archive-reach.enum.ts";
 import type { TGameReading } from "../enums/game-reading.enum.ts";
 import type { IGameIndex, IGameProgress, IGameRead, IGameReport, IGameService, IKeptFile, ILibraryListing, IListedFile, ITextureBundle, ITextureNeeds, IThumbnail } from "../types/game.type.ts";
+import type { IModelNames, IPreviewAnswer } from "../types/preview.type.ts";
 import type { IPlacedFile } from "./folder.helper.ts";
 
 import { CLIENT_DEFINITIONS } from "@satd/catalog";
@@ -31,6 +32,8 @@ import {
   loadFontSheets,
   loadGameFile,
   loadLibrary,
+  loadModel,
+  loadPreview,
   loadSprite,
   loadTextures,
   MAP_LIST_PATH,
@@ -45,6 +48,7 @@ import { GAME_INDEX_VERSION } from "../consts/game.const.ts";
 import { EArchiveReach } from "../enums/archive-reach.enum.ts";
 import { EGameReading } from "../enums/game-reading.enum.ts";
 import { clearGame, readGameIndex, writeGameFiles } from "../storage/game.helper.ts";
+import { describePreview } from "./answer.helper.ts";
 import { isArchivePlace, placeFiles, toFolder, toGameFile, toKeptFiles } from "./folder.helper.ts";
 import { toThumbnail } from "./thumbnail.helper.ts";
 
@@ -221,6 +225,26 @@ export function createGameService(now: () => number = Date.now): IGameService {
       bytes: about.files.reduce((bytes, file) => bytes + file.size, 0),
       unkept,
     };
+  };
+
+  /**
+   * @description
+   * Render a model preview from what is at hand of the game
+   *
+   * @param from - The game's folder
+   * @param command - The command of the display list that paints the preview
+   * @param about - The index of what was read of the game
+   * @returns A promise that settles with the picture or why there is none, and with what has been read of the game
+   */
+  const render = async (from: IGameFolder, command: IPreviewCommand, about: IGameIndex): Promise<readonly [answer: IPreviewAnswer, read: IGameCache]> => {
+    const { model, cache: read } = await loadModel(from, command.preview.model, cache);
+    const rendered = await loadPreview(from, command, read);
+    const isDefined = !(rendered.cache.models.definitions?.problems ?? []).some(problem => problem.code === EGameProblemCode.MISSING_FILE);
+
+    // The definition files are told with the folder. Here only what the one model lacks counts.
+    const problems = [...model.problems, ...command.preview.vehicleColors.includes(-1) ? model.paintProblems : []];
+
+    return [describePreview({ number: command.preview.model, model, rendered: { ...rendered, problems }, isDefined, reach: toReach(about) }), rendered.cache];
   };
 
   return {
@@ -404,6 +428,32 @@ export function createGameService(now: () => number = Date.now): IGameService {
         buttons: Array.from(loaded.textures.buttons),
         problems: loaded.problems,
       };
+    },
+
+    async preview(command: IPreviewCommand): Promise<IPreviewAnswer> {
+      if (folder === null || index === null) {
+        return { picture: null, lack: null, reasons: [] };
+      }
+
+      const [answer, read] = await render(folder, command, index);
+
+      // The picture is handed over, and is not held here as well. A preview that is turned back is rendered again.
+      cache = { ...read, models: { ...read.models, previews: EMPTY_GAME_CACHE.models.previews } };
+
+      return answer;
+    },
+
+    async names(): Promise<IModelNames> {
+      if (folder === null) {
+        return { ids: new Int32Array(0), names: "" };
+      }
+
+      const { table, cache: read } = await loadDefinitions(folder, cache);
+      const definitions = Array.from(table.models.values());
+
+      cache = read;
+
+      return { ids: Int32Array.from(definitions, definition => definition.id), names: definitions.map(definition => definition.modelName).join("\n") };
     },
 
     async library(library: string): Promise<ILibraryListing> {

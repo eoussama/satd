@@ -1,0 +1,53 @@
+import type { TNullable } from "@eoussama/core";
+import type { IPicture } from "@satd/raster";
+
+import type { TPreviewLack } from "../enums/preview-lack.enum.ts";
+
+
+
+/**
+ * @description
+ * What rendering the model preview of a TextDraw came to: its picture, or why there is none,
+ * and what of it is not as it would be with every file at hand
+ */
+export interface IPreviewAnswer {
+
+  /**
+   * @description
+   * The picture as the game's client renders it, 256 pixels wide and tall, or null when there is none
+   */
+  readonly picture: TNullable<IPicture>;
+
+  /**
+   * @description
+   * Why there is no picture, or null when there is one
+   */
+  readonly lack: TNullable<TPreviewLack>;
+
+  /**
+   * @description
+   * What to tell the user of it, each in a sentence or two: why there is no picture, or what of the picture
+   * is not what the user may expect. It is empty when the picture is the model as the game shows it.
+   */
+  readonly reasons: ReadonlyArray<string>;
+}
+
+/**
+ * @description
+ * What the definition files of the user's game call its models, in a form that crosses from the worker to the page quickly:
+ * there are close to fifteen thousand
+ */
+export interface IModelNames {
+
+  /**
+   * @description
+   * The numbers of the models
+   */
+  readonly ids: Int32Array;
+
+  /**
+   * @description
+   * The name of each model as its definition gives it, in the order of the numbers, with a line break after each but the last
+   */
+  readonly names: string;
+}

@@ -47,6 +47,12 @@ export function serveGame(service: IGameService, reply: (message: TGameReply) =>
       case EGameCall.TEXTURES:
         return service.textures(request.needs);
 
+      case EGameCall.PREVIEW:
+        return service.preview(request.command);
+
+      case EGameCall.NAMES:
+        return service.names();
+
       case EGameCall.LIBRARY:
         return service.library(request.library);
 

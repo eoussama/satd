@@ -36,6 +36,18 @@ export const EGameCall = {
 
   /**
    * @description
+   * Render a model preview
+   */
+  PREVIEW: "preview",
+
+  /**
+   * @description
+   * Read what the game calls its models
+   */
+  NAMES: "names",
+
+  /**
+   * @description
    * Read what a sprite library holds
    */
   LIBRARY: "library",
