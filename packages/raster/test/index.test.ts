@@ -1,6 +1,10 @@
 import type {
+  IPicture,
   IPixelSpan,
+  ISheet,
+  ISpritePicture,
   ISurface,
+  ITextures,
   TRasterErrorCode,
   TTextureAddress,
 } from "../src/index.ts";
@@ -24,6 +28,7 @@ describe("the raster", () => {
     expect(Object.keys(raster).sort()).toEqual([
       "BYTES_PER_PIXEL",
       "CHANNEL_MAX",
+      "EMPTY_TEXTURES",
       "ERasterErrorCode",
       "ETextureAddress",
       "MAX_SURFACE_SIZE",
@@ -39,12 +44,17 @@ describe("the raster", () => {
       "getTexelPosition",
       "roundChannel",
       "tintChannel",
+      "toSpriteKey",
     ]);
   });
 
   it("should export its types", () => {
+    expectType<IPicture>();
     expectType<IPixelSpan>();
+    expectType<ISheet>();
+    expectType<ISpritePicture>();
     expectType<ISurface>();
+    expectType<ITextures>();
     expectType<TRasterErrorCode>();
     expectType<TTextureAddress>();
   });

@@ -345,6 +345,12 @@ importers:
       '@eoussama/core':
         specifier: ^0.1.2
         version: 0.1.2
+      '@satd/fonts':
+        specifier: workspace:*
+        version: link:../fonts
+      '@satd/layout':
+        specifier: workspace:*
+        version: link:../layout
       '@satd/model':
         specifier: workspace:*
         version: link:../model

@@ -2,3 +2,4 @@ export * from "./blend.helper.ts";
 export * from "./span.helper.ts";
 export * from "./surface.helper.ts";
 export * from "./texel.helper.ts";
+export * from "./texture.helper.ts";
