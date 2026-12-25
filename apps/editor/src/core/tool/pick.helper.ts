@@ -74,7 +74,8 @@ export function isSamePlace(first: IPoint, second: IPoint): boolean {
  * when a key adds to it. A press on nothing selects nothing, unless a key is held.
  *
  * A TextDraw a click reached under others stays the one a press takes hold of, for as long as it is what is selected:
- * it was reached to be moved, and the one that hides it is not what is meant.
+ * it was reached to be moved, and the one that hides it is not what is meant. One that was selected any other way is not held on to:
+ * a button that lies on a selected panel is what a press on it takes.
  *
  * @param stack - The ids of the TextDraws under the pointer, from the one on top down
  * @param selection - What is selected

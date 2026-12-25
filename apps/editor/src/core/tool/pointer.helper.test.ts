@@ -278,6 +278,15 @@ describe("the pointer on the canvas", () => {
       expect(position("over")).toEqual({ x: 350, y: 260 });
     });
 
+    it("should move the one on top of what is selected, also when a click on that one is what selected it", () => {
+      stage.click(320, 230);
+      stage.drag([370, 280], [380, 280]);
+
+      expect(position("b")).toEqual({ x: 300, y: 210 });
+      expect(position("over")).toEqual({ x: 360, y: 260 });
+      expect(selected()).toEqual(["over"]);
+    });
+
     it("should keep to one axis while Shift is held, from the moment it is", () => {
       stage.pointer("pointerdown", 150, 150);
       stage.pointer("pointermove", 190, 170);

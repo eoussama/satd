@@ -38,6 +38,16 @@ describe("the tool store", () => {
     expect(useToolStore.getState().drag).toBeNull();
   });
 
+  it("should take what a click reached under another TextDraw, and that the next one reached none", () => {
+    useToolStore.getState().reach("a");
+
+    expect(useToolStore.getState().reached).toBe("a");
+
+    useToolStore.getState().reach(null);
+
+    expect(useToolStore.getState().reached).toBeNull();
+  });
+
   it("should take where the menu of the canvas was opened, and that it is closed", () => {
     useToolStore.getState().openMenu({ x: 10, y: 20 });
 

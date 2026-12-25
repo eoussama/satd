@@ -43,6 +43,12 @@ export const useToolStore = create<IToolState>((set, get) => ({
 
   /**
    * @description
+   * The id of the TextDraw the last click reached under another one, or null when it reached none
+   */
+  reached: null,
+
+  /**
+   * @description
    * Where the menu of the canvas was opened, or null while it is closed
    */
   menu: null,
@@ -86,6 +92,18 @@ export const useToolStore = create<IToolState>((set, get) => ({
    */
   hold(held: TNullable<IDocumentState>): void {
     set({ held });
+  },
+
+  /**
+   * @description
+   * Take what the last click reached under another TextDraw
+   *
+   * @param reached - The id of the TextDraw it reached, or null when it reached none
+   */
+  reach(reached: TNullable<string>): void {
+    if (reached !== get().reached) {
+      set({ reached });
+    }
   },
 
   /**

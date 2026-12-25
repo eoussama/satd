@@ -42,6 +42,13 @@ export interface IToolState {
 
   /**
    * @description
+   * The id of the TextDraw the last click reached under another one, or null when what it selected lies under none there.
+   * For as long as it alone is selected, a press or a menu over it is about it and not about what hides it.
+   */
+  reached: TNullable<string>;
+
+  /**
+   * @description
    * Where the menu of the canvas was opened, in CSS pixels from the corner of the stage, or null while it is closed.
    * It is where what the menu pastes goes.
    */
@@ -78,6 +85,14 @@ export interface IToolState {
    * @param held - The document and what is selected in it, or null once the drag is over
    */
   hold: (held: TNullable<IDocumentState>) => void;
+
+  /**
+   * @description
+   * Take what the last click reached under another TextDraw
+   *
+   * @param reached - The id of the TextDraw it reached, or null when it reached none
+   */
+  reach: (reached: TNullable<string>) => void;
 
   /**
    * @description

@@ -298,7 +298,7 @@ export function attachPointer(container: HTMLElement): () => void {
     const handle = findHandle(place, isTouch ? HANDLE_TOUCH_REACH : HANDLE_REACH);
     const adds = keys.shift || keys.mod;
     const stack = handle === null ? findStack(place) : [];
-    const pick = handle === null ? pickOnPress(stack, selection, adds, picked?.id ?? null) : { found: null, wasSelected: true, selection };
+    const pick = handle === null ? pickOnPress(stack, selection, adds, useToolStore.getState().reached) : { found: null, wasSelected: true, selection };
 
     press = { pointer: event.pointerId, place, point: screenToWorld(useViewStore.getState().camera, place), handle, pick, stack, adds, previous: selection };
     clicked = null;
@@ -409,6 +409,8 @@ export function attachPointer(container: HTMLElement): () => void {
     }
 
     const { history, select } = useDocumentStore.getState();
+    const { reach } = useToolStore.getState();
+    const [top] = from.stack;
     const isAgain = picked !== null && isSamePlace(picked.place, from.place) && from.previous.length === 1 && from.previous[0] === picked.id;
     const isDouble = event.detail === 2 && isAgain && !from.adds;
     const meant = isDouble ? picked?.from ?? picked?.id ?? null : null;
@@ -416,6 +418,7 @@ export function attachPointer(container: HTMLElement): () => void {
 
     if (textdraw !== undefined && isTextFont(textdraw.font)) {
       select([textdraw.id]);
+      reach(textdraw.id === top ? null : textdraw.id);
       picked = { place: from.place, id: textdraw.id, from: null };
       runCommand(ECommand.EDIT_TEXT);
 
@@ -429,6 +432,7 @@ export function attachPointer(container: HTMLElement): () => void {
     picked = selection.length === 1 && id !== undefined && from.pick.found !== null
       ? { place: from.place, id, from: isAgain && id !== from.previous[0] ? from.previous[0] ?? null : null }
       : null;
+    reach(picked === null || picked.id === top ? null : picked.id);
     refresh();
   };
 
