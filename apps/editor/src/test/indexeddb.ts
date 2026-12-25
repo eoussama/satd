@@ -1,0 +1,261 @@
+import type { TNullable } from "@eoussama/core";
+
+
+
+/**
+ * @description
+ * What a store of the fake database holds: its records, by their key
+ */
+type TFakeStore = Map<IDBValidKey, unknown>;
+
+/**
+ * @description
+ * A request of the fake database: what a real one tells of itself, as far as the editor listens
+ */
+class FakeRequest extends EventTarget {
+  /**
+   * @description
+   * What the request came to, once it succeeded
+   */
+  result: unknown = undefined;
+
+  /**
+   * @description
+   * Why the request failed, once it did
+   */
+  error: TNullable<Error> = null;
+}
+
+/**
+ * @description
+ * A stand-in for the browser's IndexedDB, which the test environment does not have. It keeps what it is given in memory,
+ * and does what the editor counts on a real one to do: it answers later and never at once, hands back copies of what it keeps,
+ * and writes all of a transaction or none of it. A test can make it refuse to open, never answer, or have no room left.
+ */
+export interface IFakeIndexedDb {
+
+  /**
+   * @description
+   * What stands in for `indexedDB`
+   */
+  readonly factory: IDBFactory;
+
+  /**
+   * @description
+   * What each database keeps, by its name: its stores by their names, each with its records by their keys
+   */
+  readonly databases: Map<string, Map<string, TFakeStore>>;
+
+  /**
+   * @description
+   * The error opening a database fails with, or null while it opens
+   */
+  refused: TNullable<Error>;
+
+  /**
+   * @description
+   * Whether opening a database never answers, as a browser that is stuck does
+   */
+  silent: boolean;
+
+  /**
+   * @description
+   * Whether there is no room left, so that whatever writes fails and its transaction keeps nothing
+   */
+  full: boolean;
+
+  /**
+   * @description
+   * How many transactions that wrote something were kept
+   */
+  writes: number;
+}
+
+/**
+ * @description
+ * Create a stand-in for the browser's IndexedDB that keeps nothing yet
+ *
+ * @returns The stand-in, with what a test reads of it and makes it do
+ */
+export function createFakeIndexedDb(): IFakeIndexedDb {
+  const keyPaths = new Map<TFakeStore, string>();
+  const fake: IFakeIndexedDb = {
+    factory: { open } as unknown as IDBFactory,
+    databases: new Map(),
+    refused: null,
+    silent: false,
+    full: false,
+    writes: 0,
+  };
+
+  /**
+   * @description
+   * Begin a transaction on one store: its requests are answered one after the other, each a moment after it is made,
+   * and what they wrote is kept when the last one has been answered, or dropped when one of them failed
+   *
+   * @param store - The store the transaction is on
+   * @returns The transaction
+   */
+  function transact(store: TFakeStore): EventTarget {
+    const transaction: EventTarget & { error: TNullable<Error> } = Object.assign(new EventTarget(), { error: null });
+    const staged = new Map(store);
+    let waiting = 0;
+    let wrote = false;
+    let over = false;
+
+    /**
+     * @description
+     * Keep what the transaction wrote, a moment later, once no request is waiting for its answer
+     */
+    const settle = (): void => {
+      queueMicrotask(() => {
+        if (over || waiting > 0) {
+          return;
+        }
+
+        over = true;
+
+        if (wrote) {
+          store.clear();
+          staged.forEach((value, key) => store.set(key, value));
+          fake.writes++;
+        }
+
+        transaction.dispatchEvent(new Event("complete"));
+      });
+    };
+
+    /**
+     * @description
+     * Make a request that is answered a moment later with what the work comes to, or fails with what it throws
+     *
+     * @param work - What the request does to the records of the transaction
+     * @returns The request
+     */
+    const ask = (work: () => unknown): FakeRequest => {
+      const request = new FakeRequest();
+
+      waiting++;
+      queueMicrotask(() => {
+        waiting--;
+
+        if (over) {
+          return;
+        }
+
+        try {
+          request.result = work();
+          request.dispatchEvent(new Event("success"));
+          settle();
+        }
+        catch (error) {
+          over = true;
+          request.error = error as Error;
+          transaction.error = error as Error;
+          request.dispatchEvent(new Event("error"));
+          transaction.dispatchEvent(new Event("abort"));
+        }
+      });
+
+      return request;
+    };
+
+    /**
+     * @description
+     * Write to the records of the transaction, unless there is no room left
+     *
+     * @param write - What to write
+     * @returns What the writing comes to
+     */
+    const write = <T>(write: () => T): T => {
+      if (fake.full) {
+        throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
+      }
+
+      wrote = true;
+
+      return write();
+    };
+
+    Object.assign(transaction, {
+      objectStore: () => ({
+        get: (key: IDBValidKey) => ask(() => structuredClone(staged.get(key))),
+        getAll: () => ask(() => [...staged.values()].map(value => structuredClone(value))),
+        put: (value: Record<string, IDBValidKey>) => ask(() => write(() => {
+          const key = value[keyPaths.get(store) ?? ""];
+
+          if (key === undefined) {
+            throw new DOMException("The record has no key.", "DataError");
+          }
+
+          staged.set(key, structuredClone(value));
+
+          return key;
+        })),
+        delete: (key: IDBValidKey) => ask(() => write(() => void staged.delete(key))),
+      }),
+    });
+
+    settle();
+
+    return transaction;
+  }
+
+  /**
+   * @description
+   * Open a database, which is created with nothing in it the first time and asks then to be given its stores
+   *
+   * @param name - What the database is called
+   * @returns The request, which is answered a moment later, fails, or is never answered, as the test has it
+   */
+  function open(name: string): FakeRequest {
+    const request = new FakeRequest();
+
+    queueMicrotask(() => {
+      if (fake.silent) {
+        return;
+      }
+
+      if (fake.refused !== null) {
+        request.error = fake.refused;
+        request.dispatchEvent(new Event("error"));
+
+        return;
+      }
+
+      const created = !fake.databases.has(name);
+      const stores = fake.databases.get(name) ?? new Map<string, TFakeStore>();
+
+      fake.databases.set(name, stores);
+      request.result = Object.assign(new EventTarget(), {
+        objectStoreNames: { contains: (store: string) => stores.has(store) },
+        createObjectStore: (store: string, options: { keyPath: string }) => {
+          const records: TFakeStore = new Map();
+
+          stores.set(store, records);
+          keyPaths.set(records, options.keyPath);
+        },
+        transaction: (store: string) => {
+          const records = stores.get(store);
+
+          if (records === undefined) {
+            throw new DOMException("The database has no such store.", "NotFoundError");
+          }
+
+          return transact(records);
+        },
+        close: () => {},
+      });
+
+      if (created) {
+        request.dispatchEvent(new Event("upgradeneeded"));
+      }
+
+      request.dispatchEvent(new Event("success"));
+    });
+
+    return request;
+  }
+
+  return fake;
+}
