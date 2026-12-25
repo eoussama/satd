@@ -1,0 +1,496 @@
+import type { TNullable, TResult } from "@eoussama/core";
+import type { IDocument, ITextDraw } from "@satd/model";
+
+import type { TSheetEditErrorCode, TSheetEffectKind, TSheetProperty } from "../enums/index.ts";
+import type { ISheet, ISheetChange, ISheetEdited, ISheetEffect, ISheetRule, ISheetValue, TSheetEdit, TSheetScalar } from "../types/index.ts";
+
+import { isDefined, isNil } from "@eoussama/core";
+import { createDocument, createTextDraw } from "@satd/model";
+
+import { DEFAULT_SHEET_FIELDS, FIELD_PROPERTIES, PREVIEW_FIELD_PROPERTIES, SHEET_PROPERTIES } from "../consts/index.ts";
+import { ESheetEditErrorCode, ESheetEditKind, ESheetEffectKind, ESheetProperty, ESheetPropertyKind, ESheetTokenKind, ESheetValueKind } from "../enums/index.ts";
+import { SheetEditError } from "../errors/index.ts";
+import { findSheetSlot, getSlotIndent, insertSheetDeclarations, insertSheetRule, removeSheetDeclaration, removeSheetRule } from "./block.helper.ts";
+import { applySheetChanges, composeSheetChanges } from "./change.helper.ts";
+import { getSheetFields, toSheetField } from "./field.helper.ts";
+import { formatSheetValue } from "./format.helper.ts";
+import { toDerivedId } from "./id.helper.ts";
+import { getIndent, getIndentUnit, getLineEnding, isBlank } from "./line.helper.ts";
+import { formatSheetName } from "./name.helper.ts";
+import { toLocalNumber } from "./number.helper.ts";
+import { findSheetValue } from "./outline.helper.ts";
+import { isPlaceTextSize } from "./place.helper.ts";
+import { printSheet } from "./print.helper.ts";
+import { parseSheet } from "./sheet.helper.ts";
+import { readSheetText } from "./text.helper.ts";
+import { tokenizeSheet } from "./token.helper.ts";
+
+
+
+/**
+ * @description
+ * The properties the user wrote for each TextDraw, by its id: what a write-back never removes
+ */
+type TTyped = ReadonlyMap<string, ReadonlySet<TNullable<TSheetProperty>>>;
+
+/**
+ * @description
+ * Tells whether an edit names a property of a TextDraw, by the place of the TextDraw in the document
+ */
+type TNamed = (index: number, property: TSheetProperty) => boolean;
+
+/**
+ * @description
+ * What was worked out to bring a text to a document: what to replace in it, and what that changes beyond
+ * what was asked for
+ */
+interface IReconciled {
+
+  /**
+   * @description
+   * What to replace in the text
+   */
+  readonly changes: Array<ISheetChange>;
+
+  /**
+   * @description
+   * What that changes beyond what the edit names
+   */
+  readonly effects: Array<ISheetEffect>;
+}
+
+/**
+ * @description
+ * A sheet after one edit was written into it
+ */
+interface IStep extends IReconciled {
+
+  /**
+   * @description
+   * The new text
+   */
+  readonly source: string;
+
+  /**
+   * @description
+   * The new text as it parses
+   */
+  readonly sheet: ISheet;
+
+  /**
+   * @description
+   * Whether the whole sheet was printed anew
+   */
+  readonly reprinted: boolean;
+}
+
+/**
+ * @description
+ * Check if two TextDraws are the same, field for field.
+ * A zero with a sign and one without are the same number, as they are to the model.
+ *
+ * @param first - A TextDraw
+ * @param second - Another TextDraw
+ * @returns True if they have the same name and the same value in every field, false otherwise
+ */
+function isSameTextDraw(first: ITextDraw, second: ITextDraw): boolean {
+  const fields = getSheetFields(first);
+  const others = getSheetFields(second);
+
+  return first.name === second.name && SHEET_PROPERTIES.every(spec => fields[spec.name].every((value, component) => value === others[spec.name][component]));
+}
+
+/**
+ * @description
+ * Check if two documents are the same: the same name, and the same TextDraws in the same order
+ *
+ * @param first - A document
+ * @param second - Another document
+ * @returns True if they are the same, false otherwise
+ */
+function isSameDocument(first: IDocument, second: IDocument): boolean {
+  return first.name === second.name
+    && first.textdraws.length === second.textdraws.length
+    && first.textdraws.every((textdraw, index) => isSameTextDraw(textdraw, second.textdraws[index] ?? textdraw));
+}
+
+/**
+ * @description
+ * Check if a sheet can hold a TextDraw: printing it and reading the print gives it back.
+ * It cannot when a number of it is not finite, a color no whole number of 32 bits, or a font, an alignment
+ * or a scope none there is.
+ *
+ * @param textdraw - The TextDraw
+ * @returns True if a sheet can hold it, false otherwise
+ */
+function isHoldable(textdraw: ITextDraw): boolean {
+  const [read] = parseSheet(printSheet(createDocument({ name: "", textdraws: [textdraw] }))).document.textdraws;
+
+  return isDefined(read) && isSameTextDraw(read, textdraw);
+}
+
+/**
+ * @description
+ * Work out the document an edit asks for
+ *
+ * @param document - The document the sheet describes now
+ * @param edit - The edit
+ * @param place - The place of the edit among the edits that were given
+ * @returns The document with the edit, and nothing else changed, or an error that tells what is wrong with the edit
+ */
+function applyEdit(document: IDocument, edit: TSheetEdit, place: number): TResult<SheetEditError, IDocument> {
+  const { textdraws } = document;
+  const id = edit.kind === ESheetEditKind.ADD ? edit.textdraw.id : edit.id;
+  const index = textdraws.findIndex(textdraw => textdraw.id === id);
+  const current = textdraws[index];
+  const isInOrder = (at: number, last: number) => Number.isInteger(at) && at >= 0 && at <= last;
+  const fail = (code: TSheetEditErrorCode, message: string): TResult<SheetEditError, IDocument> => [new SheetEditError(code, place, message), null];
+
+  if (edit.kind === ESheetEditKind.ADD) {
+    const textdraw = createTextDraw(edit.textdraw);
+
+    if (isDefined(current)) {
+      return fail(ESheetEditErrorCode.DUPLICATE_ID, `The sheet already has a TextDraw with the id "${id}".`);
+    }
+
+    if (!isInOrder(edit.index, textdraws.length)) {
+      return fail(ESheetEditErrorCode.INDEX_OUT_OF_RANGE, `A TextDraw cannot be added at place ${edit.index} of ${textdraws.length} TextDraws.`);
+    }
+
+    return isHoldable(textdraw)
+      ? [null, { ...document, textdraws: textdraws.toSpliced(edit.index, 0, textdraw) }]
+      : fail(ESheetEditErrorCode.INVALID_VALUE, `The TextDraw "${id}" holds a value a sheet cannot hold.`);
+  }
+
+  if (isNil(current)) {
+    return fail(ESheetEditErrorCode.UNKNOWN_TEXTDRAW, `The sheet has no TextDraw with the id "${id}".`);
+  }
+
+  switch (edit.kind) {
+    case ESheetEditKind.SET: {
+      const textdraw = createTextDraw({ ...current, ...edit.fields, preview: { ...current.preview, ...edit.fields.preview } });
+
+      return isHoldable(textdraw)
+        ? [null, { ...document, textdraws: textdraws.with(index, textdraw) }]
+        : fail(ESheetEditErrorCode.INVALID_VALUE, `The fields to set for "${id}" hold a value a sheet cannot hold.`);
+    }
+
+    case ESheetEditKind.REMOVE: {
+      return [null, { ...document, textdraws: textdraws.toSpliced(index, 1) }];
+    }
+
+    case ESheetEditKind.RENAME: {
+      return [null, { ...document, textdraws: textdraws.with(index, { ...current, name: edit.name }) }];
+    }
+
+    default: {
+      return isInOrder(edit.index, textdraws.length - 1)
+        ? [null, { ...document, textdraws: textdraws.toSpliced(index, 1).toSpliced(edit.index, 0, current) }]
+        : fail(ESheetEditErrorCode.INDEX_OUT_OF_RANGE, `A TextDraw cannot be moved to place ${edit.index} of ${textdraws.length} TextDraws.`);
+    }
+  }
+}
+
+/**
+ * @description
+ * Tell which properties an edit names, and of which TextDraw.
+ * A set names the properties of the fields it gives, and an add every property of the TextDraw it adds.
+ * What a write-back changes beyond those is told as an effect.
+ *
+ * @param edit - The edit
+ * @param target - The document the edit asks for
+ * @returns What tells whether the edit names a property of a TextDraw
+ */
+function toNamed(edit: TSheetEdit, target: IDocument): TNamed {
+  if (edit.kind === ESheetEditKind.ADD) {
+    return index => index === edit.index;
+  }
+
+  if (edit.kind !== ESheetEditKind.SET) {
+    return () => false;
+  }
+
+  const at = target.textdraws.findIndex(textdraw => textdraw.id === edit.id);
+  const names = [
+    ...Object.keys(edit.fields).map(field => FIELD_PROPERTIES[field]),
+    ...Object.keys(edit.fields.preview ?? {}).map(field => PREVIEW_FIELD_PROPERTIES[field]),
+  ];
+
+  return (index, property) => index === at && names.includes(property);
+}
+
+/**
+ * @description
+ * Check if a declaration was read whole: it has as many values as its property takes, and each of them set something
+ *
+ * @param values - The values of the declaration
+ * @param count - How many values its property takes
+ * @returns True if nothing of the declaration is to be mended, false otherwise
+ */
+function isWhole(values: ReadonlyArray<ISheetValue>, count: number): boolean {
+  return values.length === count && values.every(value => isDefined(value.value));
+}
+
+/**
+ * @description
+ * Work out what to replace in the rule of a TextDraw so that it gives the TextDraw that is asked for.
+ * A property that already gives the right value is left as it is written. One that does not has the values
+ * that changed replaced in its last declaration, or all of them when that declaration could not be read whole,
+ * and gets a declaration of its own when it has none. A declaration the user did not write is removed
+ * when the TextDraw has the value without it.
+ * See "Setting a field" in docs/dsl.md.
+ *
+ * @param source - The text of the sheet
+ * @param sheet - The text as it parses
+ * @param index - The place of the TextDraw in the document
+ * @param rule - Its rule
+ * @param wanted - The TextDraw that is asked for
+ * @param taken - The ids of the TextDraws above it in the document that is asked for
+ * @param derived - The id its name gives it there
+ * @param isNamed - Tells whether the edit names a property of a TextDraw
+ * @param typed - The properties the user wrote for each TextDraw, or null when everything in the text is the user's
+ * @returns What to replace and what that changes beyond what was asked for, or null if a place cannot be written
+ */
+function reconcileRule(source: string, sheet: ISheet, index: number, rule: ISheetRule, wanted: ITextDraw, taken: ReadonlySet<string>, derived: string, isNamed: TNamed, typed: TNullable<TTyped>): TNullable<IReconciled> {
+  const changes: Array<ISheetChange> = [];
+  const effects: Array<ISheetEffect> = [];
+  const added: Array<string> = [];
+  const fields = getSheetFields(wanted);
+  const isPlace = isPlaceTextSize(wanted.font, wanted.alignment);
+  const note = (kind: TSheetEffectKind, property: TSheetProperty) => effects.push({ kind, id: wanted.id, property });
+
+  if (rule.name !== wanted.name) {
+    changes.push({ ...rule.head, text: `${formatSheetName(wanted.name)}${rule.head.end === rule.head.start ? " " : ""}` });
+  }
+
+  for (const spec of SHEET_PROPERTIES.filter(candidate => candidate.rule)) {
+    const { count, kind, name } = spec;
+    const own = rule.declarations.filter(declaration => declaration.property === name);
+    const last = own.at(-1);
+    const components = Array.from({ length: count }, (_, component) => component);
+    const isMoved = (component: number) => name === ESheetProperty.POSITION || (name === ESheetProperty.TEXT_SIZE && component === 0 && isPlace);
+
+    // What a written value comes to in the TextDraw that is asked for, and what the TextDraw has when none is written.
+    const read = (value: TNullable<ISheetValue>, component: number): TSheetScalar => {
+      if (name === ESheetProperty.ID) {
+        // An id that is written and was refused, because a TextDraw above had it, counts once none above has it.
+        const [refused] = last?.values ?? [];
+        const claimed = refused?.kind === ESheetValueKind.TEXT ? readSheetText(source, refused.start).value : derived;
+
+        return value?.value ?? (taken.has(claimed) ? derived : claimed);
+      }
+
+      const unwritten = name === ESheetProperty.POSITION ? 0 : null;
+      const written = value?.value ?? unwritten;
+
+      return isNil(written) ? DEFAULT_SHEET_FIELDS[name][component] ?? 0 : toSheetField(name, component, written, rule.offset, isPlace);
+    };
+
+    const now = components.map(component => read(findSheetValue(sheet.outline, index, name, component), component));
+    const without = components.map(component => read(findSheetValue(sheet.outline, index, name, component, true), component));
+    const isUsers = isNil(typed) || (typed.get(wanted.id)?.has(name) ?? false);
+
+    const changed = components.filter(component => now[component] !== fields[name][component]);
+    const spelled = components.map((component) => {
+      const value = fields[name][component] ?? 0;
+
+      return isMoved(component) ? toLocalNumber(component === 0 ? rule.offset.x : rule.offset.y, Number(value)) : formatSheetValue(kind, value);
+    });
+
+    if (isDefined(last) && !isUsers && isNamed(index, name) && components.every(component => without[component] === fields[name][component])) {
+      changes.push(...own.map(declaration => removeSheetDeclaration(source, declaration)));
+    }
+    else if (changed.length > 0 && spelled.some(isNil)) {
+      return null;
+    }
+    else if (changed.length > 0 && isNil(last)) {
+      added.push(`${name}: ${spelled.join(" ")};`);
+
+      if (!isNamed(index, name)) {
+        note(ESheetEffectKind.ADJUSTED, name);
+      }
+    }
+    else if (changed.length > 0 && isDefined(last)) {
+      // A declaration that was read whole has the values that changed replaced, each where it stands, and a color
+      // that replaces one written after 0x stays one written after 0x. One that could not be read whole is mended:
+      // everything after its colon gives way to the values.
+      const replaced = isWhole(last.values, count) ? changed.map(component => last.values[component]).filter(isDefined) : last.values;
+      const written = isWhole(last.values, count)
+        ? changed.map(component => ({
+            start: last.values[component]?.start ?? last.end,
+            end: last.values[component]?.end ?? last.end,
+            text: kind === ESheetPropertyKind.COLOR && source.startsWith("0x", last.values[component]?.start) ? `${spelled[component]}`.replace("#", "0x") : `${spelled[component]}`,
+          }))
+        : [{ start: source.indexOf(":", last.name.end) + 1, end: last.end - (source.charAt(last.end - 1) === ";" ? 1 : 0), text: ` ${spelled.join(" ")}` }];
+      const differing = written.filter(change => source.slice(change.start, change.end) !== change.text);
+
+      changes.push(...differing);
+
+      if (differing.length > 0 && !isNamed(index, name)) {
+        note(ESheetEffectKind.ADJUSTED, name);
+      }
+
+      if (differing.length > 0 && replaced.some(value => value.kind === ESheetValueKind.VARIABLE || value.kind === ESheetValueKind.ARITHMETIC)) {
+        note(ESheetEffectKind.DETACHED, name);
+      }
+    }
+  }
+
+  if (added.length > 0) {
+    changes.push(insertSheetDeclarations(source, rule, added, getLineEnding(source), getIndentUnit(source)));
+  }
+
+  return { changes, effects };
+}
+
+/**
+ * @description
+ * Work out what to replace in a sheet so that it gives a document, TextDraw by TextDraw.
+ * The sheet is expected to have a rule for each TextDraw of the document already, in the same order.
+ *
+ * @param source - The text of the sheet
+ * @param sheet - The text as it parses
+ * @param target - The document that is asked for
+ * @param isNamed - Tells whether the edit names a property of a TextDraw
+ * @param typed - The properties the user wrote for each TextDraw, or null when everything in the text is the user's
+ * @returns What to replace and what that changes beyond what was asked for, or null if a place cannot be written
+ * or a TextDraw has no rule
+ */
+function reconcile(source: string, sheet: ISheet, target: IDocument, isNamed: TNamed, typed: TNullable<TTyped>): TNullable<IReconciled> {
+  const changes: Array<ISheetChange> = [];
+  const effects: Array<ISheetEffect> = [];
+  const taken = new Set<string>();
+  const cursors = new Map<string, number>();
+
+  for (const [index, wanted] of target.textdraws.entries()) {
+    const rule = sheet.outline.rules[index];
+    const reconciled = isNil(rule) ? null : reconcileRule(source, sheet, index, rule, wanted, taken, toDerivedId(wanted.name, taken, cursors), isNamed, typed);
+
+    if (isNil(reconciled)) {
+      return null;
+    }
+
+    changes.push(...reconciled.changes);
+    effects.push(...reconciled.effects);
+    taken.add(wanted.id);
+  }
+
+  return { changes, effects };
+}
+
+/**
+ * @description
+ * Work out what to replace in a sheet to add a rule, to remove one or to move one, before its declarations
+ * are looked at. A rule that is added is written empty, and one that is moved as it was written.
+ * See "Adding, removing, renaming and moving" in docs/dsl.md.
+ *
+ * @param source - The text of the sheet
+ * @param sheet - The text as it parses
+ * @param edit - The edit
+ * @returns What to replace in the text, which is nothing for an edit that leaves the rules where they are
+ */
+function reshape(source: string, sheet: ISheet, edit: TSheetEdit): Array<ISheetChange> {
+  const { rules } = sheet.outline;
+  const ending = getLineEnding(source);
+  const comments = tokenizeSheet(source).tokens.filter(token => token.kind === ESheetTokenKind.COMMENT);
+
+  if (edit.kind === ESheetEditKind.ADD) {
+    const slot = findSheetSlot(sheet.outline, rules, edit.index);
+    const indent = getSlotIndent(source, slot);
+
+    return [insertSheetRule(source, comments, slot, `${indent}${formatSheetName(edit.textdraw.name)} {${ending}${indent}}`, ending)];
+  }
+
+  const from = rules.findIndex(rule => rule.id === edit.id);
+  const rule = rules[from];
+
+  if (isNil(rule) || edit.kind === ESheetEditKind.SET || edit.kind === ESheetEditKind.RENAME || (edit.kind === ESheetEditKind.MOVE && edit.index === from)) {
+    return [];
+  }
+
+  const removal = removeSheetRule(source, comments, rule);
+
+  if (edit.kind === ESheetEditKind.REMOVE) {
+    return [removal.change];
+  }
+
+  // The rule is put back among the others, as it was written, indented as its new place is.
+  const others = rules.toSpliced(from, 1);
+  const slot = findSheetSlot(sheet.outline, others, edit.index);
+  const indent = getSlotIndent(source, slot);
+  const own = getIndent(source, rule.start);
+  const lines = removal.text.split(/\r\n|[\r\n]/).map(line => line.startsWith(own) && !isBlank(line) ? `${indent}${line.slice(own.length)}` : line);
+  const block = lines.join(ending);
+
+  return [removal.change, insertSheetRule(source, comments, slot, block, ending)];
+}
+
+/**
+ * @description
+ * Write one edit into a sheet.
+ * The rules are first put where the edit wants them, and each rule is then brought to the TextDraw that is asked
+ * for, by its own declarations. What was written is read back and compared with the document that is asked for:
+ * if the two differ, the whole sheet is printed anew in canonical form.
+ *
+ * @param source - The text of the sheet
+ * @param sheet - The text as it parses
+ * @param edit - The edit
+ * @param target - The document the edit asks for
+ * @param typed - The properties the user wrote for each TextDraw, or null when everything in the text is the user's
+ * @returns The new text, what was replaced in the old one, and the new text as it parses
+ */
+function writeEdit(source: string, sheet: ISheet, edit: TSheetEdit, target: IDocument, typed: TNullable<TTyped>): IStep {
+  const shape = reshape(source, sheet, edit);
+  const shaped = applySheetChanges(source, shape);
+  const read = shape.length === 0 ? sheet : parseSheet(shaped);
+  const reconciled = reconcile(shaped, read, target, toNamed(edit, target), typed);
+  const written = isNil(reconciled) ? shaped : applySheetChanges(shaped, reconciled.changes);
+  const parsed = written === source ? sheet : parseSheet(written);
+
+  if (isDefined(reconciled) && isSameDocument(parsed.document, target)) {
+    return { source: written, sheet: parsed, changes: composeSheetChanges(source, shape, reconciled.changes), effects: reconciled.effects, reprinted: false };
+  }
+
+  const printed = printSheet(target);
+
+  return { source: printed, sheet: parseSheet(printed), changes: [{ start: 0, end: source.length, text: printed }], effects: [], reprinted: true };
+}
+
+/**
+ * @description
+ * Write what was done on the canvas back into the text of a sheet, touching only what changed.
+ * Parsing the new text gives the document the old text describes with exactly the edits, and nothing else changed
+ * in it: that is checked here, by parsing what was written. Whatever the changes do not cover is the old text,
+ * byte for byte: comments, order, spacing, names, named values and groups. What is changed beyond what the edits
+ * name is told as effects. Should an edit not be writable in place, the whole sheet is printed anew, and that is told.
+ * An origin, a shared declaration and a definition are never rewritten: an edit changes the rule of its TextDraw.
+ * A line the user wrote is never removed for a TextDraw that stays. A line that an earlier write-back added is,
+ * when its TextDraw has the value without it, and the text as the user typed it is what tells the two apart.
+ * See "Writing a change back" in docs/dsl.md.
+ *
+ * @param source - The text of the sheet as it stands
+ * @param edits - What was done, in the order it was done
+ * @param typed - The text as the user last typed it. Everything in the sheet is taken for the user's if not given.
+ * @returns The new text with what was replaced, or an error if an edit names a TextDraw the sheet does not have,
+ * an id that is taken or a place out of the order, or holds a value a sheet cannot hold
+ */
+export function editSheet(source: string, edits: ReadonlyArray<TSheetEdit>, typed?: string): TResult<SheetEditError, ISheetEdited> {
+  const users = isNil(typed) ? null : new Map(parseSheet(typed).outline.rules.map(rule => [rule.id, new Set(rule.declarations.map(declaration => declaration.property))]));
+  const effects: Array<ISheetEffect> = [];
+  let step: IStep = { source, sheet: parseSheet(source), changes: [], effects, reprinted: false };
+
+  for (const [index, edit] of edits.entries()) {
+    const [error, target] = applyEdit(step.sheet.document, edit, index);
+
+    if (error !== null) {
+      return [error, null];
+    }
+
+    const next = writeEdit(step.source, step.sheet, edit, target, users);
+
+    effects.push(...next.effects.filter(effect => !effects.some(other => other.kind === effect.kind && other.id === effect.id && other.property === effect.property)));
+    step = { ...next, changes: composeSheetChanges(source, step.changes, next.changes), reprinted: step.reprinted || next.reprinted };
+  }
+
+  return [null, { source: step.source, changes: step.changes, sheet: step.sheet, effects, reprinted: step.reprinted }];
+}

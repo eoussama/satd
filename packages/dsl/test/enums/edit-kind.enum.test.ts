@@ -1,0 +1,11 @@
+import { describe, expect, it } from "vitest";
+
+import { ESheetEditKind } from "../../src/enums/edit-kind.enum.ts";
+
+
+
+describe("the edit kinds", () => {
+  it("should be the five things that can be done to a TextDraw on the canvas", () => {
+    expect(ESheetEditKind).toEqual({ SET: "set", ADD: "add", REMOVE: "remove", RENAME: "rename", MOVE: "move" });
+  });
+});

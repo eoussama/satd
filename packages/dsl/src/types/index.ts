@@ -1,3 +1,4 @@
+export * from "./edit.type.ts";
 export * from "./outline.type.ts";
 export * from "./problem.type.ts";
 export * from "./property.type.ts";

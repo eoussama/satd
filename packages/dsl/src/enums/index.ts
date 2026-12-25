@@ -1,4 +1,7 @@
 export * from "./at-word.enum.ts";
+export * from "./edit-error-code.enum.ts";
+export * from "./edit-kind.enum.ts";
+export * from "./effect-kind.enum.ts";
 export * from "./problem-code.enum.ts";
 export * from "./property-kind.enum.ts";
 export * from "./property.enum.ts";
