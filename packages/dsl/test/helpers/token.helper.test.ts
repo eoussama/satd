@@ -92,6 +92,11 @@ describe("tokenizeSheet", () => {
       expect(kindsOf("@group @name @font-face")).toEqual(["at-word:@group", "at-word:@name", "at-word:@font-face"]);
     });
 
+    it("should read an at-word whose word starts with an underscore, as a word can", () => {
+      expect(kindsOf("@_group { }")).toEqual(["at-word:@_group", "punctuation:{", "punctuation:}"]);
+      expect(problemsOf("@_group { }")).toEqual([]);
+    });
+
     it("should tell a dollar or an at sign that starts no name", () => {
       expect(problemsOf("$ @ $1 @2")).toEqual(["unexpected-character:$", "unexpected-character:@", "unexpected-character:$", "unexpected-character:@"]);
     });

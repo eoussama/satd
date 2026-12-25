@@ -111,7 +111,7 @@ function isPieceStart(source: string, start: number): boolean {
   }
 
   if (character === "@") {
-    return /[a-z]/i.test(next);
+    return /[a-z_]/i.test(next);
   }
 
   if (character === ".") {
