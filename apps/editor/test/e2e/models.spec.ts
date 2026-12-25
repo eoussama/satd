@@ -335,6 +335,18 @@ test.describe("the models of the game", () => {
     await expect(modelNote(page)).toHaveCount(0);
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expectDocument(page, clip);
+
+    // A picker that is open on a later visit shows what it lacked once the folder is back.
+    await waitUntilSaved(page);
+    await page.reload();
+    await expect(viewStatus(page)).toHaveText(/^Game/);
+    await layer(page, "Car").click();
+
+    const models = await openPicker(page);
+
+    await models.getByRole("searchbox").fill("landst");
+    await models.getByRole("button", { name: "Bring the folder back" }).click();
+    await expect(models.locator("[data-slot=model-tile][aria-label='Landstalker (400)'] canvas")).toBeVisible();
   });
 
   test("are drawn in outline with their names from a folder without archives, which is said", async ({ page }) => {
@@ -399,6 +411,18 @@ test.describe("the models of the game", () => {
     await expect(dialog.locator("[data-slot=custom-row]")).toContainText("Object based on test_crate (1500)");
     await dialog.getByRole("button", { name: "Close" }).click();
     await expect(dialog).toBeHidden();
+    await page.evaluate("window.__SATD__.document.getState().select([])");
+    await expectPainted(page, clip, expected);
+
+    // Taken out and brought back, it is drawn again in the place of the placeholder.
+    await page.getByRole("button", { name: "Manage custom models" }).click();
+    await dialog.getByRole("button", { name: "Remove chair" }).click();
+    await expect(dialog.locator("[data-slot=custom-row]")).toHaveCount(0);
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await layer(page, "Chair").click();
+    await expect(modelNote(page)).toHaveText(/^The project has no custom model -2000\./);
+    await toast(page, "Removed chair").getByText("Undo", { exact: true }).click();
+    await expect(modelNote(page)).toHaveCount(0);
     await page.evaluate("window.__SATD__.document.getState().select([])");
     await expectPainted(page, clip, expected);
 
