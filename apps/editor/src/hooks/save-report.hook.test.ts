@@ -3,6 +3,7 @@ import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { addTextDraw } from "../core/document/document.helper.ts";
+import { EBackground } from "../core/enums/background.enum.ts";
 import { ESaveStatus } from "../core/enums/save-status.enum.ts";
 import { ESaveTone } from "../core/enums/save-tone.enum.ts";
 import { EStorageFailure } from "../core/enums/storage-failure.enum.ts";
@@ -69,6 +70,15 @@ describe("useSaveReport", () => {
 
     act(() => useProjectStore.getState().attach({ name: "hud.satd.json", handle: null, mark: readProjectMark() }));
     act(() => useDocumentStore.getState().setHidden(["a"], true));
+
+    expect(result.current.tone).toBe(ESaveTone.BEHIND);
+  });
+
+  it("should call the file behind once what is behind the TextDraws changes", () => {
+    const { result } = renderHook(() => useSaveReport());
+
+    act(() => useProjectStore.getState().attach({ name: "hud.satd.json", handle: null, mark: readProjectMark() }));
+    act(() => useViewStore.getState().setBackground({ kind: EBackground.CHECKERBOARD, color: 0 }));
 
     expect(result.current.tone).toBe(ESaveTone.BEHIND);
   });
