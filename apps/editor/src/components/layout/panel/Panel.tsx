@@ -1,0 +1,58 @@
+import type { TNullable } from "@eoussama/core";
+import type { JSX } from "react";
+
+import type { IPanelProps } from "../../../core/types/props/panel.props.type.ts";
+
+import { PanelLeftClose, PanelRightClose } from "lucide-react";
+import { PANELS } from "../../../core/consts/panel.const.ts";
+import { ESide } from "../../../core/enums/side.enum.ts";
+import { cn } from "../../../core/utils/cn.ts";
+import { useSettingsStore } from "../../../state/settings.state.ts";
+import CommandButton from "../../generic/command-button/CommandButton.tsx";
+import PanelResizer from "../panel-resizer/PanelResizer.tsx";
+
+
+
+/**
+ * @description
+ * A panel at a side of the stage: a header with its title and the button that collapses it,
+ * what it holds in a part that scrolls by itself, and the edge that resizes it.
+ * It is as wide as the settings say, and is not rendered at all while it is collapsed.
+ *
+ * @param props - The panel props
+ * @returns The rendered panel, or null while it is collapsed
+ */
+function Panel(props: IPanelProps): TNullable<JSX.Element> {
+  const { panel, children } = props;
+  const { title, side, command } = PANELS[panel];
+  const width = useSettingsStore(state => state.settings.panels[panel].width);
+  const collapsed = useSettingsStore(state => state.settings.panels[panel].collapsed);
+
+  if (collapsed) {
+    return null;
+  }
+
+  return (
+    <aside
+      aria-label={title}
+      className={cn("relative flex min-w-0 shrink-0 flex-col bg-panel", side === ESide.LEFT ? "border-r" : "border-l")}
+      style={{ width }}
+    >
+      <div className="flex h-8 shrink-0 items-center justify-between border-b pr-1 pl-3">
+        <h2 className="text-xs font-semibold">{title}</h2>
+
+        <CommandButton command={command} small align={side}>
+          {side === ESide.LEFT ? <PanelLeftClose /> : <PanelRightClose />}
+        </CommandButton>
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {children}
+      </div>
+
+      <PanelResizer panel={panel} />
+    </aside>
+  );
+}
+
+export default Panel;
