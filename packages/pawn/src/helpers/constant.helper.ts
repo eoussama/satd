@@ -218,9 +218,20 @@ function readCounting(code: ICode, header: ReadonlyArray<IPawnToken>): readonly 
   const group = header.findIndex(token => token.text === "(");
   const [operator, ...amount] = group === -1 ? [] : header.slice(group + 1, -1);
   const count = operator === undefined ? 1 : readCell(code, amount);
-  const countings: Readonly<Record<string, readonly [number, number]>> = { "+=": [count, 1], "*=": [1, count], "<<=": [1, 2 ** count] };
 
-  return countings[operator?.text ?? "+="] ?? [Number.NaN, Number.NaN];
+  switch (operator?.text ?? "+=") {
+    case "+=":
+      return [count, 1];
+
+    case "*=":
+      return [1, count];
+
+    case "<<=":
+      return [1, 2 ** count];
+
+    default:
+      return [Number.NaN, Number.NaN];
+  }
 }
 
 /**

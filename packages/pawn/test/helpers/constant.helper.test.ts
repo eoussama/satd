@@ -173,6 +173,12 @@ describe("readConstants", () => {
       expect(read("enum (+= 2) { A, B[5], C }")).toEqual({ A: 0, B: 2, C: 7 });
     });
 
+    it("should name nothing of an enum that counts by no operator, whatever stands in the place of one", () => {
+      for (const counting of ["2", "-= 1", "STEP", "constructor", "toString 5", "__proto__ 1"]) {
+        expect(read(`enum E (${counting}) { A, B }`)).toEqual({});
+      }
+    });
+
     it("should multiply for an enum that says so", () => {
       expect(read("enum (<<= 1) { A = 1, B, C, D }")).toEqual({ A: 1, B: 2, C: 4, D: 8 });
       expect(read("enum E_FLAGS (*= 3) { A = 1, B, C }")).toEqual({ A: 1, B: 3, C: 9, E_FLAGS: 27 });
