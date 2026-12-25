@@ -1,7 +1,7 @@
 import { getNearestTexel, getPixelSpan, getTexelPosition } from "@satd/raster";
 import { describe, expect, it } from "vitest";
 
-import { getSpanEnd, getSpanStart, toCoarse, writeAxis, writeSlant } from "../../src/helpers/axis.helper.ts";
+import { getSpanEnd, getSpanStart, toCoarse, writeAxis, writePlace, writeSlant } from "../../src/helpers/axis.helper.ts";
 
 
 
@@ -101,6 +101,40 @@ describe("toCoarse", () => {
         expect(Math.fround(coarse * count)).toBe(coarse * count);
       }
     }
+  });
+});
+
+describe("writePlace", () => {
+  it("should write a place as a whole number and what is left of it, and a step as a coarse part and a fine part", () => {
+    const floats = new Float32Array(6).fill(9);
+
+    writePlace(floats, 1, 81.5752, 0.683_333_333);
+
+    expect(floats[0]).toBe(9);
+    expect(floats[1]).toBe(81);
+    expect(floats[2]).toBe(Math.fround(81.5752 - 81));
+    expect(floats[3]).toBe(toCoarse(0.683_333_333));
+    expect(floats[4]).toBe(Math.fround(0.683_333_333 - toCoarse(0.683_333_333)));
+    expect(floats[5]).toBe(9);
+  });
+
+  it("should count what is left of a place below zero from the whole number below it", () => {
+    const floats = new Float32Array(4);
+
+    writePlace(floats, 0, -0.25, -0.5);
+
+    expect([...floats]).toEqual([-1, 0.75, -0.5, 0]);
+  });
+
+  it("should keep what is left of a place below 1 as a float of 32 bits, so that its whole part stays the one it has", () => {
+    const floats = new Float32Array(4);
+
+    // A hair below zero: a float of 32 bits would round what is left of it up to 1, which is the next whole number.
+    writePlace(floats, 0, -3e-14, 0);
+
+    expect(floats[0]).toBe(-1);
+    expect(floats[1]).toBeLessThan(1);
+    expect(floats[1]).toBe(1 - 2 ** -24);
   });
 });
 

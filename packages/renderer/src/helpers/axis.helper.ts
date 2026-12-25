@@ -15,6 +15,12 @@ const SPLITTER = 2 ** (53 - COARSE_BITS) + 1;
 
 /**
  * @description
+ * The largest number below 1 a float of 32 bits holds
+ */
+const BELOW_ONE = 1 - 2 ** -24;
+
+/**
+ * @description
  * Find the first pixel whose center lies at an edge or past it, held to the pixels a screen has
  *
  * @param edge - Where the edge is, in pixels
@@ -74,13 +80,35 @@ export function toCoarse(step: number): number {
 
 /**
  * @description
+ * Write a place and the step from it to the next, each in the two parts a shader adds them up from:
+ * the place as a whole number and what is left of it, and the step as a coarse part, whose products
+ * with a count of pixels are exact in floats of 32 bits, and a fine part, whose products are small.
+ * A graphics card computes in floats of 32 bits, where a place of some hundred keeps too few bits of its fraction.
+ * In two parts the fraction keeps them all, as far along as a screen goes.
+ * What is left of the place stays below 1 as a float of 32 bits too, so that its whole part is the one it has here.
+ *
+ * @param floats - The buffer to write to
+ * @param offset - Where to write the four numbers
+ * @param place - The place of the first pixel
+ * @param step - How far the place of each pixel lies from that of the one before it
+ */
+export function writePlace(floats: Float32Array, offset: number, place: number, step: number): void {
+  const whole = Math.floor(place);
+  const coarse = toCoarse(step);
+
+  floats[offset] = whole;
+  floats[offset + 1] = Math.min(place - whole, BELOW_ONE);
+  floats[offset + 2] = coarse;
+  floats[offset + 3] = step - coarse;
+}
+
+/**
+ * @description
  * Write how the pixels of a quad read a texture along one axis, as four numbers the shader works the texel out from.
  * The place a pixel reads lies as far along the part of the texture as the center of the pixel lies along
- * the rectangle, which makes it a place for the first pixel and a step from each pixel to the next.
- * A graphics card computes in floats of 32 bits, where a place of some hundred texels keeps too few bits
- * of its fraction, and the fraction is what the linear filter weighs texels by. So each is written in two parts:
- * the place as a whole number of texels and what is left of it, and the step as a coarse part, whose products
- * with a count of pixels are exact, and a fine part, whose products are small.
+ * the rectangle, which makes it a place for the first pixel and a step from each pixel to the next,
+ * each written in two parts. The whole part of a place is a texel, and what is left is how far the place lies
+ * toward the next one, which is what the linear filter weighs texels by.
  * The place is counted from the center of the first texel for the linear filter, and from the edge
  * of the texture for the nearest one, so that its whole part is the texel that is read.
  * The texture coordinates are taken to be finite numbers, as a display list gives them.
@@ -100,17 +128,9 @@ export function toCoarse(step: number): number {
 export function writeAxis(floats: Float32Array, offset: number, first: number, count: number, from: number, to: number, textureFrom: number, textureTo: number, size: number, linear: boolean): void {
   const share = (first + PIXEL_CENTER - from) / (to - from);
   const coordinate = textureFrom + share * (textureTo - textureFrom);
-  const place = coordinate * size - (linear ? TEXEL_CENTER : 0);
-  const whole = Math.floor(place);
 
   // A quad of one pixel takes no step: the edges of a rectangle that thin may lie too close for one to mean anything.
-  const step = count > 1 ? (textureTo - textureFrom) * size / (to - from) : 0;
-  const coarse = toCoarse(step);
-
-  floats[offset] = whole;
-  floats[offset + 1] = place - whole;
-  floats[offset + 2] = coarse;
-  floats[offset + 3] = step - coarse;
+  writePlace(floats, offset, coordinate * size - (linear ? TEXEL_CENTER : 0), count > 1 ? (textureTo - textureFrom) * size / (to - from) : 0);
 }
 
 /**
