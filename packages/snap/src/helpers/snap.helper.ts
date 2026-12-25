@@ -98,7 +98,7 @@ function findIndex(candidates: ReadonlyArray<ISnapCandidate>, position: number):
  * Only a candidate within the threshold counts, and only one after the floor and before the ceiling,
  * which keep a dragged edge on its side of the edge across from it. A candidate the line is on already always counts.
  * Of a candidate before the line and one after it, as near as each other, the one before wins.
- * The two are as near as each other when the tolerance cannot tell how far they are, as when only the noise of floats does.
+ * Two are as near as each other when how far they are differs by no more than the tolerance, so that the noise of floats picks neither.
  *
  * @param candidates - The candidates of one axis, sorted by position
  * @param start - Where the rectangle starts on the axis
@@ -127,7 +127,7 @@ function findNearest(candidates: ReadonlyArray<ISnapCandidate>, start: number, o
  * @description
  * Pick, of two places a rectangle could start at, the one nearer to where it starts now.
  * Of two as near as each other, the one toward the start of the axis wins.
- * The two are as near as each other when the tolerance cannot tell how far they are, as when only the noise of floats does.
+ * Two are as near as each other when how far they are differs by no more than the tolerance, so that the noise of floats picks neither.
  *
  * @param start - Where the rectangle starts now
  * @param one - A place it could start at, or null if there is none
@@ -581,7 +581,7 @@ function resizeFree(rect: IRect, sides: IPoint, targets: ISnapTargets, options: 
  * The edges look at the candidates first, and at the grid only when neither has a candidate near.
  * A candidate is near only if the handle goes no further than the threshold on either axis to bring the edge onto it.
  * Of two edges with somewhere to go, the one that takes the handle the less far leads,
- * and the one of the x axis when the tolerance cannot tell how far they take it apart.
+ * and the one of the x axis when they take it as far, within the tolerance.
  *
  * @param rect - The rectangle, as the pointer has resized it
  * @param sides - The edge the handle drags on each axis
