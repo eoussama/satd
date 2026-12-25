@@ -127,8 +127,8 @@ function drawPicture(pass: IPass, textdrawId: string, layout: ISpriteLayout | IP
  * Draw a sprite or a model preview that holds no texture slot, the way the client does: as text.
  * The game prints its text in a font that has neither a sheet nor widths, and what that draws cannot be told,
  * so nothing is painted. The text is taken to break into a line at least, as every text does that does not end
- * in a space. The game then finds text of another sheet in its font buffer and empties it first.
- * The text it writes there is emptied in its turn before the next text of a real font is written,
+ * in a space. Whatever the font buffer holds is text of another sheet to the game, which empties it first.
+ * The text the game then writes there is emptied in its turn before the next text of a real font is written,
  * which so finds the buffer empty, and last emptied on a line.
  * See "Which kind it is" in docs/rendering/properties.md.
  *

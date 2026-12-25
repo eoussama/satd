@@ -28,10 +28,11 @@ export interface IDrawnTextDraw {
    * @description
    * Whether it is a sprite or a model preview the client has no texture slot left for.
    * The client then draws no picture. It hands the text of the TextDraw to the game's font code, as text to print
-   * in a font that has no sheet and no widths: the game reads both in the memory next to those of its own fonts,
-   * and what it draws cannot be told. Nothing is painted for such a TextDraw here, and what can be told is kept:
-   * the font buffer is emptied before its text is written, as it is for text of another sheet,
-   * and its click area is the one the client stores for text.
+   * in a font that has no sheet and no widths: the game reads both in the memory next to those of its own fonts.
+   * What it draws cannot be told, neither its glyphs nor how high the lines make its box if it uses one,
+   * and nothing is painted for such a TextDraw here. What can be told is kept: the font buffer is emptied
+   * before its text is written, as it is for text of another sheet, and its click area is the one the client
+   * stores for text.
    */
   readonly slotless: boolean;
 }
@@ -51,8 +52,10 @@ export interface IDisplayList {
 
   /**
    * @description
-   * Each time the game empties its font buffer, in order, with the commands it paints then.
+   * Each time the game empties its font buffer of text the list paints, in order, with the commands it paints then.
    * The commands in none of them are the boxes, the sprites and the model previews, which are painted at once.
+   * The text of a TextDraw that holds no texture slot is not laid out, and the times the buffer is emptied of it
+   * are not counted.
    */
   readonly flushes: ReadonlyArray<IFlush>;
 
