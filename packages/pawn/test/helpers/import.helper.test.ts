@@ -558,6 +558,17 @@ describe("importPawn", () => {
       ]);
       expect(read("td = TextDrawCreate(1.0e-3, 1.5e5, \"A\");").position).toEqual({ x: Math.fround(0.001), y: 150000 });
     });
+
+    it("should tell of an exponent by the number it is, however many zeros it is written with", () => {
+      expect(codes("td = TextDrawCreate(1.0e0, 2.5e4, \"A\");\nTextDrawTextSize(td, 1.0e04, 1.0e000);\nTextDrawLetterSize(td, 1.0e-0, 1.0e-00);")).toEqual([]);
+      expect(pointed("td = TextDrawCreate(1.0e05, 1.0e010, \"A\");\nTextDrawTextSize(td, 1.0e-01, 1.0e30);")).toEqual([
+        [EPawnIssueCode.UNRELIABLE_EXPONENT, "1.0e05"],
+        [EPawnIssueCode.UNRELIABLE_EXPONENT, "1.0e010"],
+        [EPawnIssueCode.UNRELIABLE_EXPONENT, "1.0e-01"],
+        [EPawnIssueCode.UNRELIABLE_EXPONENT, "1.0e30"],
+      ]);
+      expect(read("td = TextDrawCreate(1.0e04, 1.0e-0, \"A\");").position).toEqual({ x: 10000, y: 1 });
+    });
   });
 
   describe("what the model cannot hold", () => {

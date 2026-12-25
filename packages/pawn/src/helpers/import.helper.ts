@@ -319,7 +319,7 @@ function readArgument(code: ICode, parameter: IPawnParameter, tokens: ReadonlyAr
     return give(null, true);
   }
 
-  if (tokens.some(token => token.kind === ETokenKind.NUMBER && /^\d[\d_]*\.[\d_]+e(?:-|\d{2}|[5-9])/.test(token.text))) {
+  if (tokens.some(token => token.kind === ETokenKind.NUMBER && /^\d[\d_]*\.[\d_]+e(?:-0*[1-9]|0*[5-9]|0*[1-4]\d)/.test(token.text))) {
     tell(EPawnIssueCode.UNRELIABLE_EXPONENT, `The value of ${argument} is written with an exponent that not every build of the compiler raises alike: ${source}. It is read as the number it stands for.`);
   }
 
