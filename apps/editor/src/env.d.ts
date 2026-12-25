@@ -25,6 +25,32 @@ interface IFilePickerOptions {
 
 /**
  * @description
+ * What the installed editor is launched with, where a browser hands a launch to the page
+ */
+interface ILaunchParams {
+
+  /**
+   * @description
+   * The files the editor was launched for, as when a file is opened with it from the system, each with what reads it
+   */
+  readonly files?: ReadonlyArray<FileSystemHandle>;
+}
+
+/**
+ * @description
+ * What hands the page each launch of the installed editor, where a browser has the Launch Handler API
+ */
+interface ILaunchQueue {
+
+  /**
+   * @description
+   * Set what is told of each launch: of the ones that came before it was set, and of every one from then on
+   */
+  setConsumer: (consumer: (launch: ILaunchParams) => void) => void;
+}
+
+/**
+ * @description
  * What an item dragged onto the page holds beside what every browser gives of it
  */
 interface DataTransferItem {
@@ -53,6 +79,12 @@ interface Window {
    * Ask the user where to save a file, where a browser has the File System Access API
    */
   showSaveFilePicker?: (options?: IFilePickerOptions) => Promise<FileSystemFileHandle>;
+
+  /**
+   * @description
+   * The launches of the installed editor, where a browser has the Launch Handler API
+   */
+  launchQueue?: ILaunchQueue;
 
   /**
    * @description

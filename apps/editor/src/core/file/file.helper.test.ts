@@ -3,7 +3,7 @@ import type { TNullable } from "@eoussama/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PROJECT_FILE, SETTINGS_FILE } from "../consts/file.const.ts";
-import { downloadFile, hasFilePickers, openFile, readDroppedFile, saveFile, toFileName } from "./file.helper.ts";
+import { downloadFile, hasFilePickers, openFile, readDroppedFile, readLaunchedFile, saveFile, toFileName } from "./file.helper.ts";
 
 
 
@@ -229,6 +229,26 @@ describe("the files of the editor", () => {
 
     it("should read nothing when what was dropped is no file", async () => {
       expect(await readDroppedFile(transfer(null))).toEqual([null, null]);
+    });
+  });
+
+  describe("a file the installed editor is launched with", () => {
+    it("should read the file, with what writes back to it", async () => {
+      const { handle } = fakeHandle("hud.satd.json", "{\"version\":1}");
+
+      expect(await readLaunchedFile(handle)).toEqual([null, { name: "hud.satd.json", text: "{\"version\":1}", handle }]);
+    });
+
+    it("should read nothing of what is no file", async () => {
+      expect(await readLaunchedFile({ kind: "directory", name: "huds" } as unknown as FileSystemHandle)).toEqual([null, null]);
+    });
+
+    it("should say why a file could not be read", async () => {
+      const gone = { kind: "file", name: "hud.satd.json", getFile: async () => Promise.reject(new Error("The file is gone")) } as unknown as FileSystemHandle;
+      const [error, file] = await readLaunchedFile(gone);
+
+      expect(error?.message).toBe("The file is gone");
+      expect(file).toBeNull();
     });
   });
 

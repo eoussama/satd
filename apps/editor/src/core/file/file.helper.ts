@@ -147,6 +147,26 @@ export async function readDroppedFile(transfer: DataTransfer): Promise<TResult<E
 
 /**
  * @description
+ * Read a file the installed editor was launched with, as text. It comes with what writes back to it.
+ * What the editor is launched with and is no file, such as a folder, is nothing to read.
+ *
+ * @param handle - What the browser gave of the file
+ * @returns A promise that settles with the file, with null if it is no file, or with the error that kept it from being read
+ */
+export async function readLaunchedFile(handle: FileSystemHandle): Promise<TResult<Error, TNullable<IOpenedFile>>> {
+  if (handle.kind !== "file") {
+    return [null, null];
+  }
+
+  return tryCatch<Error, TNullable<IOpenedFile>>(async () => {
+    const file = await (handle as FileSystemFileHandle).getFile();
+
+    return { name: file.name, text: await file.text(), handle: handle as FileSystemFileHandle };
+  });
+}
+
+/**
+ * @description
  * Hand a text to the user as a file the browser downloads, which every browser can do
  *
  * @param name - What the file is called

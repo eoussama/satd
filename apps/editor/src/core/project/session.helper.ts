@@ -20,7 +20,7 @@ import { EConfirmation } from "../enums/confirmation.enum.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
-import { openFile, readDroppedFile } from "../file/file.helper.ts";
+import { openFile, readDroppedFile, readLaunchedFile } from "../file/file.helper.ts";
 import { deleteProject, listProjects, parseAsideProject, readProject, toProjectRecord, writeProject, writeProjectRecord } from "../storage/projects.helper.ts";
 import { readStorage, removeStorage, writeStorage } from "../storage/storage.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
@@ -270,6 +270,25 @@ async function showFile(file: IOpenedFile): Promise<void> {
  */
 export async function openProjectFile(): Promise<void> {
   const [error, file] = await openFile(PROJECT_FILE);
+
+  if (error !== null) {
+    notify(`The file could not be read. ${error.message}`, { tone: EToastTone.ERROR });
+  }
+  else if (file !== null) {
+    await showFile(file);
+  }
+}
+
+/**
+ * @description
+ * Show the project of a file the installed editor was launched with, as when a project file is opened with it from the system.
+ * It goes the way of a file that is picked: one that is not a project is refused, and the project being edited is settled and kept first.
+ *
+ * @param handle - What the browser gave of the file
+ * @returns A promise that settles once the project is shown, the file was refused, or the user chose to stay
+ */
+export async function openLaunchedProject(handle: FileSystemHandle): Promise<void> {
+  const [error, file] = await readLaunchedFile(handle);
 
   if (error !== null) {
     notify(`The file could not be read. ${error.message}`, { tone: EToastTone.ERROR });
