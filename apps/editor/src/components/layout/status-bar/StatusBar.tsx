@@ -17,7 +17,7 @@ function StatusBar(): JSX.Element {
   const textdraws = `${count} ${count === 1 ? "TextDraw" : "TextDraws"}`;
 
   return (
-    <footer className="flex h-6 shrink-0 items-center justify-between border-t bg-panel px-3 text-xs text-muted-foreground tabular-nums">
+    <footer className="box-content flex h-6 shrink-0 items-center justify-between border-t bg-panel px-3 text-xs text-muted-foreground tabular-nums">
       <p role="status">{selected > 0 ? `${textdraws}, ${selected} selected` : textdraws}</p>
 
       <span>{`v${__APP_VERSION__}`}</span>

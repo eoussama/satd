@@ -38,7 +38,7 @@ function Panel(props: IPanelProps): TNullable<JSX.Element> {
       className={cn("relative flex min-w-0 shrink-0 flex-col bg-panel", side === ESide.LEFT ? "border-r" : "border-l")}
       style={{ width }}
     >
-      <div className="flex h-8 shrink-0 items-center justify-between border-b pr-1 pl-3">
+      <div className="box-content flex h-8 shrink-0 items-center justify-between border-b pr-2 pl-3">
         <h2 className="text-xs font-semibold">{title}</h2>
 
         <CommandButton command={command} small align={side}>
