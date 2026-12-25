@@ -9,6 +9,7 @@ import { useIssues } from "../../../hooks/issues.hook.ts";
 import { usePreviews } from "../../../hooks/previews.hook.ts";
 import { useProject } from "../../../hooks/project.hook.ts";
 import { useShortcuts } from "../../../hooks/shortcuts.hook.ts";
+import { useText } from "../../../hooks/text.hook.ts";
 import { useToasts } from "../../../hooks/toasts.hook.ts";
 import { useWindows } from "../../../hooks/windows.hook.ts";
 import PawnDialog from "../../export/pawn-dialog/PawnDialog.tsx";
@@ -18,6 +19,7 @@ import CustomDialog from "../../models/custom-dialog/CustomDialog.tsx";
 import AwayDialog from "../../project/away-dialog/AwayDialog.tsx";
 import DropOverlay from "../../project/drop-overlay/DropOverlay.tsx";
 import SettingsDialog from "../../settings/settings-dialog/SettingsDialog.tsx";
+import SheetPanel from "../../sheet/sheet-panel/SheetPanel.tsx";
 import { ToastProvider } from "../../ui/toast.tsx";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import LayersPanel from "../layers-panel/LayersPanel.tsx";
@@ -32,10 +34,11 @@ import TopBar from "../top-bar/TopBar.tsx";
 
 /**
  * @description
- * The editor's frame: the top bar, the stage between the layers panel and the properties panel, and the status bar.
+ * The editor's frame: the top bar, the stage between the layers panel, the panel of the text and the properties panel, and the status bar.
  * It fills the window, and is where key presses become commands and what is pasted is taken,
  * where the document is validated and its model previews are rendered,
- * where the project is kept in the browser as it changes, and where a project file dropped on the window is opened.
+ * where the document and the text it is written as are kept one, where the project is kept in the browser as it changes,
+ * and where a project file dropped on the window is opened.
  * Beside other windows of the editor it edits a project by itself, or leaves it to them.
  * It is also where the editor is run as an app, which the browser keeps to open with no network.
  * Over the frame stand what the editor shows over itself: the settings dialog, the custom models of the project,
@@ -49,6 +52,7 @@ function App(): JSX.Element {
   useClipboard();
   useIssues();
   usePreviews();
+  useText();
   useProject();
   useWindows();
   useApp();
@@ -64,6 +68,7 @@ function App(): JSX.Element {
 
           <div className="flex min-h-0 flex-1">
             <LayersPanel />
+            <SheetPanel />
             <Stage />
             <PropertiesPanel />
           </div>

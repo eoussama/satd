@@ -148,6 +148,7 @@ describe("the top bar", () => {
       "Zoom",
       "Zoom menu",
       "Toggle layers panel",
+      "Toggle text panel",
       "Toggle properties panel",
       "Settings",
     ]);

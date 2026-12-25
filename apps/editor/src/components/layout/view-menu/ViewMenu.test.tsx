@@ -30,13 +30,14 @@ describe("the view menu", () => {
     expect(screen.queryByRole("menu")).toBeNull();
   });
 
-  it("should list the grid, the rulers and snapping, each checked while it is on", () => {
+  it("should list the panel of the text, the grid, the rulers and snapping, each checked while it is on", () => {
     open();
 
     const items = screen.getAllByRole("menuitemcheckbox");
 
-    expect(items.map(item => item.textContent?.replace(/(Ctrl|Shift|⌘|⇧).*$/, ""))).toEqual(["Grid", "Rulers", "Snapping"]);
+    expect(items.map(item => item.textContent?.replace(/(Ctrl|Shift|⌘|⇧).*$/, ""))).toEqual(["Text panel", "Grid", "Rulers", "Snapping"]);
     expect(items.map(item => item.getAttribute("aria-checked"))).toEqual([
+      "false",
       String(DEFAULT_VIEW_OPTIONS.grid),
       String(DEFAULT_VIEW_OPTIONS.rulers),
       String(DEFAULT_VIEW_OPTIONS.snapping),

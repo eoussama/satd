@@ -1,6 +1,6 @@
 import type { JSX } from "react";
 
-import { Hand, PanelLeft, PanelRight, Redo2, Settings, Undo2 } from "lucide-react";
+import { Braces, Hand, PanelLeft, PanelRight, Redo2, Settings, Undo2 } from "lucide-react";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { ESide } from "../../../core/enums/side.enum.ts";
 import CommandButton from "../../generic/command-button/CommandButton.tsx";
@@ -73,6 +73,10 @@ function TopBar(): JSX.Element {
 
         <CommandButton command={ECommand.TOGGLE_LAYERS} align={ESide.RIGHT}>
           <PanelLeft />
+        </CommandButton>
+
+        <CommandButton command={ECommand.TOGGLE_SHEET} align={ESide.RIGHT}>
+          <Braces />
         </CommandButton>
 
         <CommandButton command={ECommand.TOGGLE_PROPERTIES} align={ESide.RIGHT}>
