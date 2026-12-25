@@ -1,0 +1,226 @@
+import type { TColor } from "@satd/model";
+
+import type { IColorFieldProps } from "../../../core/types/props/color-field.props.type.ts";
+
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { MIXED } from "../../../core/properties/mixed.helper.ts";
+import { TooltipProvider } from "../../ui/tooltip.tsx";
+import ColorField from "./ColorField.tsx";
+
+
+
+const onSet = vi.fn<(color: TColor) => void>();
+const onDragStart = vi.fn<() => void>();
+const onDrag = vi.fn<(color: TColor) => void>();
+const onDragEnd = vi.fn<(keep: boolean) => void>();
+
+/**
+ * @description
+ * Render a field for the color of a text, which is the one a TextDraw starts with
+ *
+ * @param change - What differs from that field
+ * @returns The field the color is typed in
+ */
+function field(change: Partial<IColorFieldProps> = {}): HTMLInputElement {
+  render(
+    <TooltipProvider delay={0}>
+      <ColorField title="Color" value={0xE1E1E1FF} onSet={onSet} onDragStart={onDragStart} onDrag={onDrag} onDragEnd={onDragEnd} {...change} />
+    </TooltipProvider>,
+  );
+
+  return screen.getByRole<HTMLInputElement>("textbox", { name: "Color" });
+}
+
+/**
+ * @description
+ * Enter a field and type in it, in place of what it held
+ *
+ * @param input - The field
+ * @param text - What to type
+ */
+function type(input: HTMLInputElement, text: string): void {
+  act(() => input.focus());
+  fireEvent.change(input, { target: { value: text } });
+}
+
+describe("the color field", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  describe("showing", () => {
+    it("should write the color as Pawn writes it, with every digit", () => {
+      expect(field().value).toBe("0xE1E1E1FF");
+
+      field({ title: "Box color", value: 0x80 });
+
+      expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Box color" }).value).toBe("0x00000080");
+    });
+
+    it("should show the color on its swatch, alpha included", () => {
+      field({ value: 0xFF000080 });
+
+      const swatch = screen.getByRole("button", { name: "Pick the color" }).querySelector("span");
+
+      expect(swatch?.style.backgroundColor).toBe("rgb(255 0 0 / 0.502)");
+    });
+
+    it("should be empty and say Mixed for colors that differ, with a swatch that shows no color", () => {
+      const input = field({ value: MIXED });
+      const swatch = screen.getByRole("button", { name: "Pick the color" }).querySelector("span");
+
+      expect(input.value).toBe("");
+      expect(input.placeholder).toBe("Mixed");
+      expect(swatch?.hasAttribute("data-mixed")).toBe(true);
+      expect(swatch?.style.backgroundColor).toBe("");
+    });
+  });
+
+  describe("typing", () => {
+    it("should select the whole color when it is entered, so that typing replaces it", () => {
+      const input = field();
+
+      act(() => input.focus());
+
+      expect(input.selectionStart).toBe(0);
+      expect(input.selectionEnd).toBe(10);
+    });
+
+    it("should set a color typed as Pawn writes it on Enter, and keep the field", () => {
+      const input = field();
+
+      type(input, "0xff000080");
+
+      expect(fireEvent.keyDown(input, { key: "Enter" })).toBe(false);
+      expect(onSet).toHaveBeenCalledExactlyOnceWith(0xFF000080);
+      expect(document.activeElement).toBe(input);
+    });
+
+    it("should take a color typed without its alpha as solid", () => {
+      const input = field();
+
+      type(input, "#36682C");
+      fireEvent.keyDown(input, { key: "Enter" });
+      type(input, "0xB4191D");
+      fireEvent.keyDown(input, { key: "Enter" });
+
+      expect(onSet.mock.calls).toEqual([[0x36682CFF], [0xB4191DFF]]);
+    });
+
+    it("should read a signed decimal number, as older editors wrote a color", () => {
+      const input = field();
+
+      type(input, "-16776961");
+      fireEvent.keyDown(input, { key: "Enter" });
+
+      expect(onSet).toHaveBeenCalledExactlyOnceWith(0xFF0000FF);
+    });
+
+    it("should set what was typed when the field is left", () => {
+      const input = field();
+
+      type(input, "0x000000FF");
+      act(() => input.blur());
+
+      expect(onSet).toHaveBeenCalledExactlyOnceWith(0x000000FF);
+    });
+
+    it("should say that what is not a color is wrong on Enter, and keep it to be fixed", () => {
+      const input = field();
+
+      type(input, "red");
+      fireEvent.keyDown(input, { key: "Enter" });
+
+      expect(onSet).not.toHaveBeenCalled();
+      expect(input.getAttribute("aria-invalid")).toBe("true");
+      expect(input.value).toBe("red");
+
+      fireEvent.change(input, { target: { value: "0xFF0000FF" } });
+
+      expect(input.getAttribute("aria-invalid")).toBeNull();
+    });
+
+    it("should give up on what is not a color when the field is left", () => {
+      const input = field();
+
+      type(input, "red");
+      act(() => input.blur());
+
+      expect(onSet).not.toHaveBeenCalled();
+      expect(input.value).toBe("0xE1E1E1FF");
+    });
+
+    it("should give up on what was typed on Escape, and leave the field", () => {
+      const input = field();
+
+      type(input, "0x00000000");
+
+      expect(fireEvent.keyDown(input, { key: "Escape" })).toBe(false);
+      expect(onSet).not.toHaveBeenCalled();
+      expect(input.value).toBe("0xE1E1E1FF");
+      expect(document.activeElement).not.toBe(input);
+    });
+
+    it("should set nothing when the field is entered and left with nothing typed", () => {
+      const input = field();
+
+      act(() => input.focus());
+      act(() => input.blur());
+
+      expect(onSet).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("the picker", () => {
+    it("should be closed until the swatch is clicked", () => {
+      field();
+
+      expect(screen.queryByRole("slider")).toBeNull();
+
+      fireEvent.click(screen.getByRole("button", { name: "Pick the color" }));
+
+      expect(screen.getByRole("slider", { name: "Alpha" }).getAttribute("aria-valuenow")).toBe("255");
+    });
+
+    it("should set a color picked in one go, such as one of the game's", () => {
+      field();
+      fireEvent.click(screen.getByRole("button", { name: "Pick the color" }));
+      fireEvent.click(screen.getByRole("button", { name: /Box color of a new TextDraw/ }));
+
+      expect(onSet).toHaveBeenCalledExactlyOnceWith(0x80808080);
+    });
+
+    it("should tell of a drag over it as one gesture", () => {
+      field();
+      fireEvent.click(screen.getByRole("button", { name: "Pick the color" }));
+
+      const alpha = screen.getByRole("slider", { name: "Alpha" });
+
+      alpha.getBoundingClientRect = () => new DOMRect(0, 0, 200, 12);
+      fireEvent.pointerDown(alpha, { button: 0, pointerId: 1, clientX: 100, clientY: 5 });
+      fireEvent.pointerUp(alpha, { pointerId: 1 });
+
+      expect(onDragStart).toHaveBeenCalledOnce();
+      expect(onDrag).toHaveBeenCalledExactlyOnceWith(0xE1E1E180);
+      expect(onDragEnd).toHaveBeenCalledExactlyOnceWith(true);
+      expect(onSet).not.toHaveBeenCalled();
+    });
+
+    it("should start from white for colors that differ", () => {
+      field({ value: MIXED });
+      fireEvent.click(screen.getByRole("button", { name: "Pick the color" }));
+
+      expect(screen.getByRole("slider", { name: "Saturation and brightness" }).getAttribute("aria-valuetext")).toBe("Saturation 0%, brightness 100%");
+    });
+
+    it("should name its swatch after the color it picks", async () => {
+      field();
+      field({ title: "Box color" });
+      fireEvent.focus(screen.getByRole("button", { name: "Pick the box color" }));
+
+      expect(await screen.findByText("Pick the box color")).toBeDefined();
+    });
+  });
+});
