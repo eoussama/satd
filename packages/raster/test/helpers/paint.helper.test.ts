@@ -1080,6 +1080,21 @@ describe("paintDisplayList", () => {
       expect(channelOf(painting.surface, 3)).toEqual(AROUND.map((row, index) => [...row, ...HELD.at(index) ?? []]));
     });
 
+    it("should look a part through again for that text, which reads other texels of it than the text before did", () => {
+      // A sheet of 8 by 8 with alpha in its third row and in its last one, and a part that lies below its bottom edge:
+      // read around, the part shows the third row, and held at the edge it shows the last one.
+      const eight = (alpha: number): Array<number> => Array.from<number>({ length: 8 }).fill(alpha);
+      const sheet = sheetOf(8, 8, [0, 0, 200, 0, 0, 0, 0, 255].flatMap(eight));
+      const below: IGlyphQuad = { left: 0, right: 1, top: 1.2, bottomLeft: 1.6, bottomRight: 1.6 };
+      const commands = [glyphOf(rectangleOf(0, 0, 8, 8), below), glyphOf(rectangleOf(12, 0, 20, 8), below)];
+      const painting = paintEmptied(surfaceOf(24, 8), commands, texturesOf(sheet), [[EFlushCause.FULL, 0], [EFlushCause.END, 1]], WRAPPED);
+      const alone = paintEmptied(surfaceOf(24, 8), commands.slice(1), texturesOf(sheet), [[EFlushCause.END, 0]], WRAPPED);
+
+      // Read around, the first glyph takes a tenth of the third row, then half of it, and so on down past it.
+      expect(channelOf(painting.surface, 3)).toEqual([20, 100, 180, 140, 60, 0, 0, 0].map(alpha => [...eight(alpha), 0, 0, 0, 0, ...eight(255), 0, 0, 0, 0]));
+      expect(channelOf(painting.surface, 3).map(row => row.slice(12))).toEqual(channelOf(alone.surface, 3).map(row => row.slice(12)));
+    });
+
     it("should leave a sprite that is painted before that text read around", () => {
       const stripes = pictureOf(4, 1, [0, 0, 0, 255, 200, 0, 0, 255, 0, 0, 0, 255, 200, 0, 0, 255]);
       const commands = [spriteOf(rectangleOf(0, 0, 4, 1)), glyphOf(rectangleOf(0, 1, 4, 5))];

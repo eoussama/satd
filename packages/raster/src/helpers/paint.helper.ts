@@ -99,8 +99,10 @@ interface ITexels {
 
   /**
    * @description
-   * The texels with any alpha of each part of the texture that was painted so far, by the part.
-   * A screen draws the same few glyphs many times, and each is looked through once.
+   * The texels with any alpha of each part of the texture that was painted so far, by the part and by how the texture
+   * is read past its edge. A screen draws the same few glyphs many times, and each is looked through once.
+   * A part that reaches past an edge reads other texels when the read is held there than when it goes around,
+   * so what is found for the one is not kept for the other.
    */
   readonly inks: Map<string, IInk>;
 }
@@ -461,7 +463,9 @@ function scanInk(texels: ITexels, quad: IGlyphQuad, address: TTextureAddress): I
 /**
  * @description
  * Find the texels with any alpha among those a part of a texture can be read from.
- * A part is looked through the first time it is painted, and what is found is kept for the next time.
+ * A part is looked through the first time it is painted, and what is found is kept for the next time
+ * it is painted with the texture read the same way past its edge. The game sets that way anew after its screen fade,
+ * so the text it empties then can read a part otherwise than the text before it did.
  *
  * @param texels - The texels of the texture
  * @param quad - The part of the texture, as fractions of its width and its height
@@ -469,7 +473,7 @@ function scanInk(texels: ITexels, quad: IGlyphQuad, address: TTextureAddress): I
  * @returns The range that holds those texels along each axis
  */
 function findInk(texels: ITexels, quad: IGlyphQuad, address: TTextureAddress): IInk {
-  const key = `${quad.left} ${quad.right} ${quad.top} ${quad.bottomRight}`;
+  const key = `${address} ${quad.left} ${quad.right} ${quad.top} ${quad.bottomRight}`;
   const ink = texels.inks.get(key) ?? scanInk(texels, quad, address);
 
   texels.inks.set(key, ink);
