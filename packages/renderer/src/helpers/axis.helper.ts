@@ -111,7 +111,10 @@ export function writePlace(floats: Float32Array, offset: number, place: number, 
  * toward the next one, which is what the linear filter weighs texels by.
  * The place is counted from the center of the first texel for the linear filter, and from the edge
  * of the texture for the nearest one, so that its whole part is the texel that is read.
- * The texture coordinates are taken to be finite numbers, as a display list gives them.
+ * The texture coordinates are taken to be finite numbers, as a display list gives them, and every place a quad reads
+ * to lie within 2^24 texels of its texture, which are the whole numbers a float of 32 bits counts one by one.
+ * A part hundreds of times as long as its texture stays well within that. Past it the shader no longer reads
+ * the texel the software paint reads.
  * See getTexelPosition and getNearestTexel of @satd/raster, which this follows.
  *
  * @param floats - The buffer to write to
