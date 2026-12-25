@@ -48,4 +48,11 @@ describe("the notice store", () => {
 
     expect(fresh.getState().dismissed.size).toBe(0);
   });
+
+  it("should be sent away here too once another window kept that it was", () => {
+    localStorage.setItem(NOTICES_STORAGE_KEY, JSON.stringify([EOutlineReason.NO_WEBGL]));
+    useNoticeStore.getState().follow();
+
+    expect([...useNoticeStore.getState().dismissed]).toEqual([EOutlineReason.NO_WEBGL]);
+  });
 });

@@ -81,4 +81,10 @@ export interface ISettingsState {
    * Put every setting back to its default
    */
   reset: () => void;
+
+  /**
+   * @description
+   * Take the settings as another window of the editor has just kept them
+   */
+  follow: () => void;
 }

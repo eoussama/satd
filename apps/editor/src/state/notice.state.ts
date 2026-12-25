@@ -51,4 +51,12 @@ export const useNoticeStore = create<INoticeState>((set, get) => ({
     set({ dismissed });
     writeStorage(NOTICES_STORAGE_KEY, Array.from(dismissed));
   },
+
+  /**
+   * @description
+   * Take what another window of the editor has just kept of the notices that were sent away
+   */
+  follow(): void {
+    set({ dismissed: readStorage(NOTICES_STORAGE_KEY, readDismissed) });
+  },
 }));

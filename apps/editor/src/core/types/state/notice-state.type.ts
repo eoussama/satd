@@ -22,4 +22,10 @@ export interface INoticeState {
    * @param reason - The reason the notice tells of
    */
   dismiss: (reason: TOutlineReason) => void;
+
+  /**
+   * @description
+   * Take what another window of the editor has just kept of the notices that were sent away
+   */
+  follow: () => void;
 }

@@ -119,5 +119,13 @@ export const useSettingsStore = create<ISettingsState>((set, get) => {
     reset(): void {
       apply(DEFAULT_SETTINGS);
     },
+
+    /**
+     * @description
+     * Take the settings as another window of the editor has just kept them
+     */
+    follow(): void {
+      set({ settings: readStorage(SETTINGS_STORAGE_KEY, readSettings) });
+    },
   };
 });
