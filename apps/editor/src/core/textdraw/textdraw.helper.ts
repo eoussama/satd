@@ -3,7 +3,7 @@ import type { IDocument, ITextDraw, IVector2, TScope } from "@satd/model";
 import type { TTextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import type { IScreenLayout } from "../types/layout.type.ts";
 
-import { createTextDraw, DEFAULT_TEXTDRAW, EAlignment, isTextFont, toFloat32 } from "@satd/model";
+import { CANVAS_HEIGHT, CANVAS_WIDTH, createTextDraw, DEFAULT_TEXTDRAW, EAlignment, isTextFont, toFloat32 } from "@satd/model";
 import { roundPointToStep } from "@satd/snap";
 import { KINDS } from "../consts/kind.const.ts";
 import { worldToCanvasRect } from "../view/units.helper.ts";
@@ -54,7 +54,11 @@ export function moveTextDraw(textdraw: ITextDraw, offset: IVector2): ITextDraw {
  */
 export function createNewTextDraw(document: IDocument, layout: IScreenLayout, id: string, kind: TTextDrawKind, center: IVector2, scope: TScope = DEFAULT_TEXTDRAW.scope): ITextDraw {
   const names = new Set(document.textdraws.map(textdraw => textdraw.name));
-  const textdraw = createTextDraw({ id, name: findFreeName(names), scope, ...KINDS[kind].init });
+  const created = createTextDraw({ id, name: findFreeName(names), scope, ...KINDS[kind].init });
+
+  // It is measured in the middle of the canvas, where all of it shows. The game draws no glyph that starts off the screen,
+  // and at the corner a TextDraw starts at, one can by a hair's breadth on a screen that is no whole number of canvases.
+  const textdraw = moveTextDraw(created, { x: CANVAS_WIDTH / 2 - created.position.x, y: CANVAS_HEIGHT / 2 - created.position.y });
   const bounds = worldToCanvasRect(getTextDrawBounds(textdraw, layout), layout.screen);
   const moved = { x: center.x - bounds.width / 2 - bounds.x, y: center.y - bounds.height / 2 - bounds.y };
   const position = roundPointToStep({ x: textdraw.position.x + moved.x, y: textdraw.position.y + moved.y }, 1);

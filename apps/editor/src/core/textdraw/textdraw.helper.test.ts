@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { layOut } from "../../test/layout.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
+import { worldToCanvasRect } from "../view/units.helper.ts";
 import { getTextDrawBounds } from "./bounds.helper.ts";
 import { getTextDrawKind } from "./kind.helper.ts";
 import { createNewTextDraw, moveTextDraw } from "./textdraw.helper.ts";
@@ -133,6 +134,19 @@ describe("a TextDraw", () => {
       expect(preview.font).toBe(EFont.PREVIEW);
       expect(preview.textSize).toEqual({ x: 64, y: 64 });
       expect(preview.color).toBe(0xFFFFFFFF);
+    });
+
+    it("should have its middle at the place asked for on any screen, to the half unit its position is rounded by", () => {
+      for (const screen of [{ width: 1024, height: 768 }, { width: 1366, height: 768 }, { width: 1920, height: 1080 }, { width: 3440, height: 1440 }]) {
+        const layout = layOut([], { screen });
+
+        for (const kind of Object.values(ETextDrawKind)) {
+          const bounds = worldToCanvasRect(getTextDrawBounds(createNewTextDraw(EMPTY, layout, "one", kind, MIDDLE), layout), screen);
+
+          expect(Math.abs(bounds.x + bounds.width / 2 - MIDDLE.x)).toBeLessThan(0.51);
+          expect(Math.abs(bounds.y + bounds.height / 2 - MIDDLE.y)).toBeLessThan(0.51);
+        }
+      }
     });
 
     it("should have its middle at the place asked for, at a position in whole units, whatever the kind", () => {
