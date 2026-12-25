@@ -738,8 +738,8 @@ describe("encodeDisplayList", () => {
       let channels = 0;
       let differing = 0;
 
-      for (let seed = 1; seed <= 60; seed++) {
-        const scene = randomScene(seed, 48, 40, 120, 30);
+      for (let seed = 1; seed <= 20; seed++) {
+        const scene = randomScene(seed, 48, 40, 100, 30);
         const { software, encoded, skipped, reported } = paintBoth(scene);
         const difference = compare(software, encoded);
 

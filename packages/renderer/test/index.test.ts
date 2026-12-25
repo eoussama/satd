@@ -230,7 +230,10 @@ describe("the renderer", () => {
     const frame = renderer.createFrame();
     const encoding = renderer.encodeDisplayList(frame, scene.list, held.table, scene.width, scene.height);
 
-    expect([...paintFrame(frame, encoding.batches, surface, held.sources).pixels]).toEqual([...painting?.surface.pixels ?? []]);
+    const painted = paintFrame(frame, encoding.batches, surface, held.sources).pixels;
+
+    expect(painted.some(value => value !== 0)).toBe(true);
+    expect(painted.every((value, offset) => value === painting?.surface.pixels.at(offset))).toBe(true);
   });
 
   it("should report what it holds no texture for, and paint the rest", () => {
