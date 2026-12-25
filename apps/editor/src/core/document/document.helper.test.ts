@@ -1,0 +1,151 @@
+import type { IDocument } from "@satd/model";
+
+import { createDocument, createTextDraw, validateDocument } from "@satd/model";
+import { describe, expect, it } from "vitest";
+
+import { addTextDraw, duplicateTextDraws, removeTextDraws, renameDocument } from "./document.helper.ts";
+
+
+
+/**
+ * @description
+ * Create a document with one TextDraw for each name, whose id is its name in lower case
+ *
+ * @param names - The names of the TextDraws
+ * @returns The document
+ */
+function documentOf(...names: Array<string>): IDocument {
+  return createDocument({
+    name: "Untitled",
+    textdraws: names.map((name, index) => createTextDraw({ id: name.toLowerCase(), name, text: name, position: { x: index * 10, y: index * 20 } })),
+  });
+}
+
+/**
+ * @description
+ * Make ids that count up from 1, as copy-1, copy-2 and so on
+ *
+ * @returns The function that makes the next id
+ */
+function counter(): () => string {
+  let count = 0;
+
+  return () => {
+    count += 1;
+
+    return `copy-${count}`;
+  };
+}
+
+describe("a document", () => {
+  describe("renaming", () => {
+    it("should take the new name", () => {
+      const document = documentOf("A");
+      const renamed = renameDocument(document, "Speedometer");
+
+      expect(renamed.name).toBe("Speedometer");
+      expect(renamed.textdraws).toBe(document.textdraws);
+    });
+
+    it("should drop the spaces around the name", () => {
+      expect(renameDocument(documentOf(), "  My HUD \n").name).toBe("My HUD");
+    });
+
+    it("should keep its name when the new one is empty or only spaces", () => {
+      const document = documentOf();
+
+      expect(renameDocument(document, "")).toBe(document);
+      expect(renameDocument(document, "   ")).toBe(document);
+    });
+
+    it("should be the same document when the name does not change", () => {
+      const document = documentOf();
+
+      expect(renameDocument(document, "Untitled")).toBe(document);
+      expect(renameDocument(document, " Untitled ")).toBe(document);
+    });
+  });
+
+  describe("adding a TextDraw", () => {
+    it("should put it after the ones the document has", () => {
+      const document = documentOf("A", "B");
+      const textdraw = createTextDraw({ id: "c", name: "C" });
+      const added = addTextDraw(document, textdraw);
+
+      expect(added.textdraws.map(item => item.id)).toEqual(["a", "b", "c"]);
+      expect(added.textdraws[2]).toBe(textdraw);
+    });
+
+    it("should leave the document it is given alone", () => {
+      const document = documentOf("A");
+
+      addTextDraw(document, createTextDraw({ id: "b", name: "B" }));
+
+      expect(document.textdraws).toHaveLength(1);
+    });
+  });
+
+  describe("removing TextDraws", () => {
+    it("should remove the ones named and keep the others in their order", () => {
+      const removed = removeTextDraws(documentOf("A", "B", "C", "D"), ["c", "a"]);
+
+      expect(removed.textdraws.map(item => item.id)).toEqual(["b", "d"]);
+    });
+
+    it("should be the same document when it has none of them", () => {
+      const document = documentOf("A", "B");
+
+      expect(removeTextDraws(document, [])).toBe(document);
+      expect(removeTextDraws(document, ["z"])).toBe(document);
+    });
+
+    it("should leave the document it is given alone", () => {
+      const document = documentOf("A", "B");
+
+      removeTextDraws(document, ["a"]);
+
+      expect(document.textdraws).toHaveLength(2);
+    });
+  });
+
+  describe("duplicating TextDraws", () => {
+    it("should put each copy right after the TextDraw it is a copy of", () => {
+      const { document, copies } = duplicateTextDraws(documentOf("A", "B", "C"), ["c", "a"], counter());
+
+      expect(document.textdraws.map(item => item.id)).toEqual(["a", "copy-1", "b", "c", "copy-2"]);
+      expect(copies).toEqual(["copy-1", "copy-2"]);
+    });
+
+    it("should give each copy a name of its own, after the name it copies", () => {
+      const { document } = duplicateTextDraws(documentOf("Speedo", "Fuel1", "Fuel2"), ["speedo", "fuel1", "fuel2"], counter());
+
+      expect(document.textdraws.map(item => item.name)).toEqual(["Speedo", "Speedo2", "Fuel1", "Fuel3", "Fuel2", "Fuel4"]);
+      expect(validateDocument(document)).toEqual([]);
+    });
+
+    it("should put a copy a little down and to the right of what it copies, and change nothing else", () => {
+      const before = documentOf("A", "B");
+      const { document } = duplicateTextDraws(before, ["b"], counter());
+      const [, original, copy] = document.textdraws;
+
+      expect(original).toBe(before.textdraws[1]);
+      expect(copy).toEqual({ ...original, id: "copy-1", name: "B2", position: { x: 18, y: 28 } });
+    });
+
+    it("should be the same document, with no copies, when it has none of the TextDraws", () => {
+      const document = documentOf("A");
+      const createId = counter();
+
+      expect(duplicateTextDraws(document, [], createId)).toEqual({ document, copies: [] });
+      expect(duplicateTextDraws(document, ["z"], createId).document).toBe(document);
+      expect(createId()).toBe("copy-1");
+    });
+
+    it("should copy a TextDraw once however many times it is named", () => {
+      const { document, copies } = duplicateTextDraws(documentOf("A"), ["a", "a"], counter());
+
+      expect(document.textdraws).toHaveLength(2);
+      expect(copies).toEqual(["copy-1"]);
+    });
+  });
+});

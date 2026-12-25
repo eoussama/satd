@@ -1,0 +1,83 @@
+import type { IDocument, ITextDraw } from "@satd/model";
+
+import type { IDuplication } from "../types/duplication.type.ts";
+
+import { DUPLICATE_OFFSET } from "../consts/document.const.ts";
+import { findFreeName } from "../textdraw/name.helper.ts";
+import { moveTextDraw } from "../textdraw/textdraw.helper.ts";
+
+
+
+/**
+ * @description
+ * Give a document another name. Spaces around the name are dropped, and a name with nothing else in it is no name:
+ * the document keeps the one it has.
+ *
+ * @param document - The document to rename
+ * @param name - The new name
+ * @returns The renamed document, or the same document when its name does not change
+ */
+export function renameDocument(document: IDocument, name: string): IDocument {
+  const trimmed = name.trim();
+
+  return trimmed === "" || trimmed === document.name ? document : { ...document, name: trimmed };
+}
+
+/**
+ * @description
+ * Add a TextDraw to a document, after the ones it has, so that it is the last a script creates
+ * and the game draws it over the others of its scope
+ *
+ * @param document - The document to add to
+ * @param textdraw - The TextDraw to add, with an id and a name no TextDraw of the document has
+ * @returns The document with the TextDraw at its end
+ */
+export function addTextDraw(document: IDocument, textdraw: ITextDraw): IDocument {
+  return { ...document, textdraws: [...document.textdraws, textdraw] };
+}
+
+/**
+ * @description
+ * Remove TextDraws from a document, keeping the others in their order
+ *
+ * @param document - The document to remove from
+ * @param ids - The ids of the TextDraws to remove
+ * @returns The document without them, or the same document when it has none of them
+ */
+export function removeTextDraws(document: IDocument, ids: ReadonlyArray<string>): IDocument {
+  const removed = new Set(ids);
+  const textdraws = document.textdraws.filter(textdraw => !removed.has(textdraw.id));
+
+  return textdraws.length === document.textdraws.length ? document : { ...document, textdraws };
+}
+
+/**
+ * @description
+ * Duplicate TextDraws of a document. Each copy comes right after the TextDraw it is a copy of, so it is drawn just over it,
+ * a little down and to the right so that it does not hide it, under a name of its own.
+ *
+ * @param document - The document to duplicate in
+ * @param ids - The ids of the TextDraws to duplicate
+ * @param createId - Makes the id of each copy
+ * @returns The document with the copies and their ids, or the same document and no id when it has none of the TextDraws
+ */
+export function duplicateTextDraws(document: IDocument, ids: ReadonlyArray<string>, createId: () => string): IDuplication {
+  const duplicated = new Set(ids);
+  const names = new Set(document.textdraws.map(textdraw => textdraw.name));
+  const copies: Array<string> = [];
+
+  const textdraws = document.textdraws.flatMap((textdraw) => {
+    if (!duplicated.has(textdraw.id)) {
+      return [textdraw];
+    }
+
+    const copy = { ...moveTextDraw(textdraw, DUPLICATE_OFFSET), id: createId(), name: findFreeName(names, textdraw.name) };
+
+    names.add(copy.name);
+    copies.push(copy.id);
+
+    return [textdraw, copy];
+  });
+
+  return copies.length === 0 ? { document, copies } : { document: { ...document, textdraws }, copies };
+}
