@@ -1,7 +1,10 @@
+import type { TVehicleKind } from "@satd/models";
+
 import { EVehicleKind } from "@satd/models";
 import { describe, expect, it } from "vitest";
 
-import { COMBINE_MODEL, COMBINE_WHEEL_LIFT, COMBINE_WHEEL_SIZE, DIRT_LEVELS, DIRT_TEXTURE, DOUBLE_REAR_WHEELS_FLAG, DOUBLE_WHEEL_OFFSET, EXTRA_FRAMES, FAR_SIDE_SHARE, FAR_SIDE_SQUARED, FRONT_WHEEL_FLAG, HIGH_BOOT_FLAG, KART_MODEL, KART_WHEEL_WIDTH, LAMP_MARKERS, LAMP_TEXTURE, LARGE_LOW_DETAIL_SQUARED, LOW_DETAIL_SQUARED, MODELED_WHEEL_SIZE, PAINT_MARKERS, RC_BANDIT_MODEL, RC_BANDIT_RADIUS, REAR_WHEEL_FLAG, TURNING_FRAMES, VAN_FLAG, VEHICLE_LAYOUTS, WHEEL_WIDTHS, WINDSCREEN_KEY } from "../../src/consts/vehicle.const.ts";
+import { BOOT_TOP_SHARE, COMBINE_MODEL, COMBINE_WHEEL_LIFT, COMBINE_WHEEL_SIZE, DIRT_LEVELS, DIRT_TEXTURE, DOOR_TOP_SHARE, DOUBLE_REAR_WHEELS_FLAG, DOUBLE_WHEEL_OFFSET, EXTRA_FRAMES, FAR_SIDE_SHARE, FAR_SIDE_SQUARED, FRONT_WHEEL_FLAG, HIGH_BOOT_FLAG, KART_MODEL, KART_WHEEL_WIDTH, LAMP_MARKERS, LAMP_TEXTURE, LARGE_FAR_SIDE_SQUARED, LARGE_LOW_DETAIL_SQUARED, LOW_DETAIL_SQUARED, MODELED_WHEEL_SIZE, PAINT_MARKERS, RC_BANDIT_MODEL, RC_BANDIT_RADIUS, REAR_WHEEL_FLAG, TURNING_FRAMES, VAN_FLAG, VEHICLE_LAYOUTS, WHEEL_WIDTHS, WINDSCREEN_KEY } from "../../src/consts/vehicle.const.ts";
+import { EPartFlag } from "../../src/enums/part-flag.enum.ts";
 
 
 
@@ -29,9 +32,12 @@ describe("the constants of a vehicle", () => {
     expect(Math.sqrt(LARGE_LOW_DETAIL_SQUARED)).toBeCloseTo(212.13, 2);
   });
 
-  it("should leave far side parts out beyond 20 units, by a tenth of the square of the distance", () => {
+  it("should leave far side parts out beyond 20 units, and beyond 50 for a plane, by a tenth of the square of the distance", () => {
     expect(FAR_SIDE_SQUARED).toBe(400);
+    expect(LARGE_FAR_SIDE_SQUARED).toBe(2500);
     expect(FAR_SIDE_SHARE).toBe(0.1);
+    expect(DOOR_TOP_SHARE).toBe(0.25);
+    expect(BOOT_TOP_SHARE).toBe(2.5);
   });
 
   it("should put the windscreen just after the chassis", () => {
@@ -97,7 +103,9 @@ describe("the constants of a vehicle", () => {
   });
 
   it("should mark as glass the frames the game marks for each kind", () => {
-    expect(Object.fromEntries(Object.values(EVehicleKind).map(kind => [kind, VEHICLE_LAYOUTS[kind].glass]))).toEqual({
+    const glass = (kind: TVehicleKind): ReadonlyArray<string> => Object.entries(VEHICLE_LAYOUTS[kind].flags).filter(([, flags]) => (flags & EPartFlag.GLASS) !== 0).map(([name]) => name);
+
+    expect(Object.fromEntries(Object.values(EVehicleKind).map(kind => [kind, glass(kind)]))).toEqual({
       car: ["windscreen_dummy"],
       mtruck: ["windscreen_dummy"],
       quad: [],
@@ -111,6 +119,86 @@ describe("the constants of a vehicle", () => {
       bmx: [],
       trailer: ["windscreen_dummy"],
     });
+  });
+
+  it("should give the doors of a car their side, their end and a share of the top, and call them flat", () => {
+    const { flags } = VEHICLE_LAYOUTS[EVehicleKind.CAR];
+
+    expect(flags).toEqual({
+      door_rf_dummy: EPartFlag.RIGHT | EPartFlag.FLAT | EPartFlag.FRONT_DOOR | EPartFlag.TOP,
+      door_rr_dummy: EPartFlag.RIGHT | EPartFlag.REAR | EPartFlag.FLAT | EPartFlag.REAR_DOOR | EPartFlag.TOP,
+      door_lf_dummy: EPartFlag.LEFT | EPartFlag.FLAT | EPartFlag.FRONT_DOOR | EPartFlag.TOP,
+      door_lr_dummy: EPartFlag.LEFT | EPartFlag.REAR | EPartFlag.FLAT | EPartFlag.REAR_DOOR | EPartFlag.TOP,
+      bump_front_dummy: EPartFlag.FRONT,
+      bump_rear_dummy: EPartFlag.REAR,
+      boot_dummy: EPartFlag.REAR | EPartFlag.TOP,
+      windscreen_dummy: EPartFlag.FRONT | EPartFlag.GLASS,
+      exhaust_ok: EPartFlag.REAR,
+    });
+  });
+
+  it("should give what is built on a car the sides of a car without the share of the top", () => {
+    const doors = {
+      door_rf_dummy: EPartFlag.RIGHT | EPartFlag.FLAT | EPartFlag.FRONT_DOOR,
+      door_rr_dummy: EPartFlag.RIGHT | EPartFlag.REAR | EPartFlag.FLAT | EPartFlag.REAR_DOOR,
+      door_lf_dummy: EPartFlag.LEFT | EPartFlag.FLAT | EPartFlag.FRONT_DOOR,
+      door_lr_dummy: EPartFlag.LEFT | EPartFlag.REAR | EPartFlag.FLAT | EPartFlag.REAR_DOOR,
+    };
+    const body = { bump_front_dummy: EPartFlag.FRONT, bump_rear_dummy: EPartFlag.REAR, boot_dummy: EPartFlag.REAR, windscreen_dummy: EPartFlag.FRONT | EPartFlag.GLASS };
+
+    expect(VEHICLE_LAYOUTS[EVehicleKind.MONSTER_TRUCK].flags).toEqual({ ...doors, ...body });
+    expect(VEHICLE_LAYOUTS[EVehicleKind.TRAILER].flags).toEqual({ ...doors, ...body, exhaust_ok: EPartFlag.REAR });
+    expect(VEHICLE_LAYOUTS[EVehicleKind.QUAD].flags).toEqual({
+      ...doors,
+      body_front_dummy: EPartFlag.FRONT,
+      body_rear_dummy: EPartFlag.REAR,
+      suspension_rf: EPartFlag.FRONT,
+      suspension_lf: EPartFlag.FRONT,
+      rear_axle: EPartFlag.REAR,
+      handlebars: EPartFlag.FRONT,
+    });
+  });
+
+  it("should give the kinds that fly and float the sides the game gives them, and keep the doors of those that fly", () => {
+    const kept = EPartFlag.KEPT;
+
+    expect(VEHICLE_LAYOUTS[EVehicleKind.HELICOPTER].flags).toEqual({
+      door_rf_dummy: EPartFlag.RIGHT | EPartFlag.FRONT_DOOR | kept,
+      door_rr_dummy: EPartFlag.RIGHT | EPartFlag.REAR | EPartFlag.REAR_DOOR | kept,
+      door_lf_dummy: EPartFlag.LEFT | EPartFlag.FRONT_DOOR | kept,
+      door_lr_dummy: EPartFlag.LEFT | EPartFlag.REAR | EPartFlag.REAR_DOOR | kept,
+      static_rotor: EPartFlag.GLASS,
+      moving_rotor: EPartFlag.GLASS,
+      static_rotor2: EPartFlag.RIGHT,
+      moving_rotor2: EPartFlag.RIGHT | EPartFlag.GLASS,
+      rudder: EPartFlag.REAR,
+      elevators: EPartFlag.REAR,
+    });
+    expect(VEHICLE_LAYOUTS[EVehicleKind.PLANE].flags).toEqual({
+      door_rf_dummy: EPartFlag.GLASS | kept,
+      door_rr_dummy: EPartFlag.GLASS | kept,
+      door_lf_dummy: EPartFlag.GLASS | kept,
+      door_lr_dummy: EPartFlag.GLASS | kept,
+      static_prop: EPartFlag.FRONT | EPartFlag.GLASS,
+      moving_prop: EPartFlag.FRONT | EPartFlag.GLASS,
+      static_prop2: EPartFlag.FRONT | EPartFlag.GLASS,
+      moving_prop2: EPartFlag.FRONT | EPartFlag.GLASS,
+      rudder: EPartFlag.REAR,
+      elevator_l: EPartFlag.REAR,
+      elevator_r: EPartFlag.REAR,
+    });
+    expect(VEHICLE_LAYOUTS[EVehicleKind.BOAT].flags).toEqual({
+      static_prop: EPartFlag.REAR,
+      moving_prop: EPartFlag.REAR | EPartFlag.GLASS,
+      static_prop2: EPartFlag.REAR,
+      moving_prop2: EPartFlag.REAR | EPartFlag.GLASS,
+      windscreen_hi_ok: EPartFlag.GLASS,
+    });
+    expect(VEHICLE_LAYOUTS[EVehicleKind.TRAIN].flags).toEqual({ door_lf_dummy: EPartFlag.LEFT, door_rf_dummy: EPartFlag.RIGHT });
+    expect(VEHICLE_LAYOUTS[EVehicleKind.FAKE_HELICOPTER].flags).toEqual({ toprotor: EPartFlag.GLASS, backrotor: EPartFlag.GLASS });
+    expect(VEHICLE_LAYOUTS[EVehicleKind.FAKE_PLANE].flags).toEqual({ propeller: EPartFlag.FRONT | EPartFlag.GLASS });
+    expect(VEHICLE_LAYOUTS[EVehicleKind.BIKE].flags).toEqual({});
+    expect(VEHICLE_LAYOUTS[EVehicleKind.BMX].flags).toEqual({});
   });
 
   it("should name the rotors and the propellers that turn", () => {

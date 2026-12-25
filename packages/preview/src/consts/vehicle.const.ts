@@ -4,6 +4,8 @@ import type { IVehicleLayout } from "../types/index.ts";
 
 import { EVehicleKind } from "@satd/models";
 
+import { EPartFlag } from "../enums/index.ts";
+
 
 
 /**
@@ -63,14 +65,32 @@ export const LARGE_LOW_DETAIL_SQUARED = 2 * 150 * 150;
 
 /**
  * @description
- * The square of the distance beyond which the game leaves out some of the parts of a car that face away
+ * The square of the distance beyond which the game leaves out some of the parts of a vehicle that face away
  * from the camera: 20 units
  */
 export const FAR_SIDE_SQUARED = 20 * 20;
 
 /**
  * @description
- * What a part that faces away is left out by, beside a door, which is always left out: the square of its number
+ * The same for a plane: 50 units
+ */
+export const LARGE_FAR_SIDE_SQUARED = 50 * 50;
+
+/**
+ * @description
+ * What the top of a vehicle counts for in the number of a door
+ */
+export const DOOR_TOP_SHARE = 0.25;
+
+/**
+ * @description
+ * What the top of a vehicle counts for in the number of a boot that opens high
+ */
+export const BOOT_TOP_SHARE = 2.5;
+
+/**
+ * @description
+ * What a part that faces away is left out by, beside a flat one, which is always left out: the square of its number
  * is above this share of the square of the distance
  */
 export const FAR_SIDE_SHARE = 0.1;
@@ -193,15 +213,32 @@ const PANELS = ["bump_front_dummy", "bump_rear_dummy", "wing_rf_dummy", "wing_lf
 
 /**
  * @description
- * The frame of the windscreen of what is built on a car, whose atomics the game marks as glass
+ * The flags of the four doors of what is built on a car: each on its side, the rear ones at the rear as well,
+ * and all of them flat, so that one that faces away is left out however little it does
  */
-const WINDSCREEN = "windscreen_dummy";
+const DOOR_FLAGS: Readonly<Record<string, number>> = {
+  door_rf_dummy: EPartFlag.RIGHT | EPartFlag.FLAT | EPartFlag.FRONT_DOOR,
+  door_rr_dummy: EPartFlag.RIGHT | EPartFlag.REAR | EPartFlag.FLAT | EPartFlag.REAR_DOOR,
+  door_lf_dummy: EPartFlag.LEFT | EPartFlag.FLAT | EPartFlag.FRONT_DOOR,
+  door_lr_dummy: EPartFlag.LEFT | EPartFlag.REAR | EPartFlag.FLAT | EPartFlag.REAR_DOOR,
+};
+
+/**
+ * @description
+ * The flags of the body of what is built on a car, beside its doors
+ */
+const BODY_FLAGS: Readonly<Record<string, number>> = {
+  bump_front_dummy: EPartFlag.FRONT,
+  bump_rear_dummy: EPartFlag.REAR,
+  boot_dummy: EPartFlag.REAR,
+  windscreen_dummy: EPartFlag.FRONT | EPartFlag.GLASS,
+};
 
 /**
  * @description
  * What a kind of vehicle that has no wheels of a car and no part that can be damaged is built by: nothing
  */
-const PLAIN: IVehicleLayout = { parts: [], glass: [], wheel: null, wheels: [], placesWheels: false, hasCarSuspension: false, copy: null };
+const PLAIN: IVehicleLayout = { parts: [], flags: {}, wheel: null, wheels: [], placesWheels: false, hasCarSuspension: false, copy: null };
 
 /**
  * @description
@@ -211,35 +248,79 @@ const ON_WHEELS: IVehicleLayout = { ...PLAIN, wheel: "wheel_rf_dummy", wheels: C
 
 /**
  * @description
- * What the game does with the frames of each kind of vehicle, from the list of frame names it keeps for the kind
+ * What the game does with the frames of each kind of vehicle, from the list of frame names it keeps for the kind.
+ * The wheel frames have a side in those lists too, which nothing reads: a wheel is drawn whichever way it faces.
  */
 export const VEHICLE_LAYOUTS: Readonly<Record<TVehicleKind, IVehicleLayout>> = {
-  [EVehicleKind.CAR]: { ...ON_WHEELS, parts: [...DOORS, ...PANELS, "exhaust_ok"], glass: [WINDSCREEN] },
-  [EVehicleKind.MONSTER_TRUCK]: { ...ON_WHEELS, parts: [...DOORS, ...PANELS, "loadbay", "misc_a"], glass: [WINDSCREEN], hasCarSuspension: false },
-  [EVehicleKind.QUAD]: { ...ON_WHEELS, parts: [...DOORS, "body_front_dummy", "body_rear_dummy", "suspension_rf", "suspension_lf", "rear_axle", "handlebars", "misc_a", "misc_b"] },
+  [EVehicleKind.CAR]: {
+    ...ON_WHEELS,
+    parts: [...DOORS, ...PANELS, "exhaust_ok"],
+    flags: {
+      ...BODY_FLAGS,
+      door_rf_dummy: EPartFlag.RIGHT | EPartFlag.FLAT | EPartFlag.FRONT_DOOR | EPartFlag.TOP,
+      door_rr_dummy: EPartFlag.RIGHT | EPartFlag.REAR | EPartFlag.FLAT | EPartFlag.REAR_DOOR | EPartFlag.TOP,
+      door_lf_dummy: EPartFlag.LEFT | EPartFlag.FLAT | EPartFlag.FRONT_DOOR | EPartFlag.TOP,
+      door_lr_dummy: EPartFlag.LEFT | EPartFlag.REAR | EPartFlag.FLAT | EPartFlag.REAR_DOOR | EPartFlag.TOP,
+      boot_dummy: EPartFlag.REAR | EPartFlag.TOP,
+      exhaust_ok: EPartFlag.REAR,
+    },
+  },
+  [EVehicleKind.MONSTER_TRUCK]: { ...ON_WHEELS, parts: [...DOORS, ...PANELS, "loadbay", "misc_a"], flags: { ...DOOR_FLAGS, ...BODY_FLAGS }, hasCarSuspension: false },
+  [EVehicleKind.QUAD]: {
+    ...ON_WHEELS,
+    parts: [...DOORS, "body_front_dummy", "body_rear_dummy", "suspension_rf", "suspension_lf", "rear_axle", "handlebars", "misc_a", "misc_b"],
+    flags: { ...DOOR_FLAGS, body_front_dummy: EPartFlag.FRONT, body_rear_dummy: EPartFlag.REAR, suspension_rf: EPartFlag.FRONT, suspension_lf: EPartFlag.FRONT, rear_axle: EPartFlag.REAR, handlebars: EPartFlag.FRONT },
+  },
   [EVehicleKind.HELICOPTER]: {
     ...ON_WHEELS,
     parts: [...DOORS, "static_rotor", "moving_rotor", "static_rotor2", "moving_rotor2", "rudder", "elevators", "misc_a", "misc_b", "misc_c", "misc_d"],
-    glass: ["static_rotor", "moving_rotor", "moving_rotor2"],
+    flags: {
+      door_rf_dummy: EPartFlag.RIGHT | EPartFlag.FRONT_DOOR | EPartFlag.KEPT,
+      door_rr_dummy: EPartFlag.RIGHT | EPartFlag.REAR | EPartFlag.REAR_DOOR | EPartFlag.KEPT,
+      door_lf_dummy: EPartFlag.LEFT | EPartFlag.FRONT_DOOR | EPartFlag.KEPT,
+      door_lr_dummy: EPartFlag.LEFT | EPartFlag.REAR | EPartFlag.REAR_DOOR | EPartFlag.KEPT,
+      static_rotor: EPartFlag.GLASS,
+      moving_rotor: EPartFlag.GLASS,
+      static_rotor2: EPartFlag.RIGHT,
+      moving_rotor2: EPartFlag.RIGHT | EPartFlag.GLASS,
+      rudder: EPartFlag.REAR,
+      elevators: EPartFlag.REAR,
+    },
   },
   [EVehicleKind.PLANE]: {
     ...ON_WHEELS,
     parts: [...DOORS, "static_prop", "moving_prop", "static_prop2", "moving_prop2", "rudder", "elevator_l", "elevator_r", "aileron_l", "aileron_r"],
-    glass: [...DOORS, "static_prop", "moving_prop", "static_prop2", "moving_prop2"],
+    flags: {
+      door_rf_dummy: EPartFlag.GLASS | EPartFlag.KEPT,
+      door_rr_dummy: EPartFlag.GLASS | EPartFlag.KEPT,
+      door_lf_dummy: EPartFlag.GLASS | EPartFlag.KEPT,
+      door_lr_dummy: EPartFlag.GLASS | EPartFlag.KEPT,
+      static_prop: EPartFlag.FRONT | EPartFlag.GLASS,
+      moving_prop: EPartFlag.FRONT | EPartFlag.GLASS,
+      static_prop2: EPartFlag.FRONT | EPartFlag.GLASS,
+      moving_prop2: EPartFlag.FRONT | EPartFlag.GLASS,
+      rudder: EPartFlag.REAR,
+      elevator_l: EPartFlag.REAR,
+      elevator_r: EPartFlag.REAR,
+    },
   },
-  [EVehicleKind.BOAT]: { ...PLAIN, glass: ["moving_prop", "moving_prop2", "windscreen_hi_ok"] },
+  [EVehicleKind.BOAT]: {
+    ...PLAIN,
+    flags: { static_prop: EPartFlag.REAR, moving_prop: EPartFlag.REAR | EPartFlag.GLASS, static_prop2: EPartFlag.REAR, moving_prop2: EPartFlag.REAR | EPartFlag.GLASS, windscreen_hi_ok: EPartFlag.GLASS },
+  },
   [EVehicleKind.TRAIN]: {
     ...PLAIN,
     parts: ["door_lf_dummy", "door_rf_dummy"],
+    flags: { door_lf_dummy: EPartFlag.LEFT, door_rf_dummy: EPartFlag.RIGHT },
     wheel: "wheel_rf1_dummy",
     wheels: ["wheel_rf2_dummy", "wheel_rf3_dummy", "wheel_rb1_dummy", "wheel_rb2_dummy", "wheel_rb3_dummy", "wheel_lf1_dummy", "wheel_lf2_dummy", "wheel_lf3_dummy", "wheel_lb1_dummy", "wheel_lb2_dummy", "wheel_lb3_dummy"],
     copy: ["bogie_front", "bogie_rear"],
   },
-  [EVehicleKind.FAKE_HELICOPTER]: { ...PLAIN, parts: ["chassis_dummy"], glass: ["toprotor", "backrotor"] },
-  [EVehicleKind.FAKE_PLANE]: { ...PLAIN, glass: ["propeller"] },
+  [EVehicleKind.FAKE_HELICOPTER]: { ...PLAIN, parts: ["chassis_dummy"], flags: { toprotor: EPartFlag.GLASS, backrotor: EPartFlag.GLASS } },
+  [EVehicleKind.FAKE_PLANE]: { ...PLAIN, flags: { propeller: EPartFlag.FRONT | EPartFlag.GLASS } },
   [EVehicleKind.BIKE]: PLAIN,
   [EVehicleKind.BMX]: PLAIN,
-  [EVehicleKind.TRAILER]: { ...ON_WHEELS, parts: [...DOORS, ...PANELS, "exhaust_ok", "misc_a", "misc_b", "misc_c"], glass: [WINDSCREEN], hasCarSuspension: false },
+  [EVehicleKind.TRAILER]: { ...ON_WHEELS, parts: [...DOORS, ...PANELS, "exhaust_ok", "misc_a", "misc_b", "misc_c"], flags: { ...DOOR_FLAGS, ...BODY_FLAGS, exhaust_ok: EPartFlag.REAR }, hasCarSuspension: false },
 };
 
 /**

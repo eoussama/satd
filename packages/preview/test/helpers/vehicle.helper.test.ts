@@ -329,10 +329,58 @@ describe("buildVehicleParts", () => {
       expect(count(0x1, -90)).toBe(1);
     });
 
-    it("should leave no part of a vehicle that is no car out for facing away", () => {
-      const parts = buildVehicleParts(buildSubject(EVehicleKind.TRAILER, 435), buildPreview({ zoom: 5, rotation: { x: 0, y: 0, z: 90 } }), buildSource(buildCar(), { handling: HANDLING }), DEFAULT_GAME_STATE).parts;
+    it("should leave out the parts of another kind by the sides the game gives the frames of that kind", () => {
+      const parts = (kind: TVehicleKind, z: number): ReadonlyArray<IGeometry> => buildVehicleParts(buildSubject(kind, 500), buildPreview({ zoom: 5, rotation: { x: 0, y: 0, z } }), buildSource(buildCar(), { handling: HANDLING }), DEFAULT_GAME_STATE).parts.map(part => part.geometry);
 
-      expect(parts.map(part => part.geometry)).toContain(doorOk);
+      // A trailer has the doors and the bumpers of a car.
+      expect(parts(EVehicleKind.TRAILER, 90)).not.toContain(doorOk);
+      expect(parts(EVehicleKind.TRAILER, -90)).toContain(doorOk);
+      expect(parts(EVehicleKind.TRAILER, 180)).not.toContain(bumper);
+
+      // The doors of a helicopter are never left out, and it has no bumper to leave out.
+      expect(parts(EVehicleKind.HELICOPTER, 90)).toContain(doorOk);
+      expect(parts(EVehicleKind.HELICOPTER, 180)).toContain(bumper);
+
+      // The game gives no frame of a bike a side.
+      expect(parts(EVehicleKind.BIKE, 90)).toContain(doorOk);
+      expect(parts(EVehicleKind.BIKE, 180)).toContain(bumper);
+    });
+
+    it("should leave out what faces away on a plane only beyond 50 units, and then all of it that is not held back", () => {
+      const rudder = buildSquare(0.9);
+      const count = (zoom: number, z: number, geometry: IGeometry): number => {
+        const plane = buildClump([buildFrame("plane"), buildFrame("chassis", 0), buildFrame("rudder", 0, moveTo(0, -2, 0))], [chassis, geometry], [buildAtomic(1, 0), buildAtomic(2, 1)], { collision: buildCollisionBytes({ radius: 2 }) });
+
+        return buildVehicleParts(buildSubject(EVehicleKind.PLANE, 593), buildPreview({ zoom, rotation: { x: 0, y: 0, z } }), buildSource(plane, { handling: HANDLING }), DEFAULT_GAME_STATE).parts.length;
+      };
+
+      // Seen from the front at 45 units, the rudder at the rear faces away, and it is drawn.
+      expect(count(9, 0, rudder)).toBe(2);
+
+      // At 55 units it is not.
+      expect(count(11, 0, rudder)).toBe(1);
+
+      // Turned so that the rudder faces away by a little, less than a tenth of the square of the distance,
+      // it is still left out, where a held one is left out only when it faces away by more than that.
+      expect(count(11, 80, rudder)).toBe(1);
+      expect(count(11, 80, toGlass(rudder))).toBe(2);
+      expect(count(11, 0, toGlass(rudder))).toBe(1);
+
+      // A car leaves out a part that is not flat only by that tenth, held back or not.
+      const bumped = (z: number): ReadonlyArray<IGeometry> => build({ zoom: 5, rotation: { x: 0, y: 0, z } }).parts.map(part => part.geometry);
+
+      expect(bumped(100)).toContain(bumper);
+      expect(bumped(180)).not.toContain(bumper);
+    });
+
+    it("should leave nothing of a boat out, however far it is", () => {
+      const prop = buildSquare(0.9);
+      const boat = buildClump([buildFrame("boat"), buildFrame("boat_hi", 0), buildFrame("static_prop", 0, moveTo(0, -2, 0))], [chassis, prop], [buildAtomic(1, 0), buildAtomic(2, 1)], { collision: buildCollisionBytes({ radius: 8 }) });
+      const { parts } = buildVehicleParts(buildSubject(EVehicleKind.BOAT, 446), buildPreview(), buildSource(boat), DEFAULT_GAME_STATE);
+
+      // The boat stands 25.5 units away, with its propeller at the rear.
+      expect(toList(transformPoint(ORIGIN, parts[0]?.matrix ?? moveTo(0, 0, 0)))).toEqual([0, -25.5, 50]);
+      expect(parts.map(part => part.geometry)).toEqual([chassis, prop]);
     });
   });
 
@@ -397,8 +445,29 @@ describe("buildVehicleParts", () => {
       // The canopy has the key of the chassis and the rotor a hair less: the rotor comes after it, though its atomic comes first.
       expect(order(EVehicleKind.HELICOPTER)).toEqual([chassis, canopy, rotor]);
 
-      // A train gives what it marks the key of the chassis itself, and marks none of these frames anyway.
+      // A train marks none of these frames: all three have the key of the chassis, and keep the order of the file.
       expect(order(EVehicleKind.TRAIN)).toEqual([chassis, rotor, canopy]);
+    });
+
+    it("should draw a held part of any kind before the chassis when it faces away, and after it when it faces the camera", () => {
+      const car = buildCar();
+      const clump = { ...car, geometries: car.geometries.map(geometry => geometry === doorOk ? toGlass(doorOk) : geometry === chassis ? toGlass(chassis) : geometry) };
+      const order = (kind: TVehicleKind, z: number): ReadonlyArray<number> => {
+        const { parts } = buildVehicleParts(buildSubject(kind, 500), buildPreview({ rotation: { x: 0, y: 0, z } }), buildSource(clump, { handling: HANDLING }), DEFAULT_GAME_STATE);
+
+        return parts.filter(part => part.geometry.materials[0]?.color.alpha === 100).map(part => part.geometry.positions[0] ?? 0);
+      };
+
+      // The left door of a helicopter is on the far side when the front swings to the right.
+      expect(order(EVehicleKind.HELICOPTER, 90)).toEqual([0.5, 2]);
+      expect(order(EVehicleKind.HELICOPTER, -90)).toEqual([2, 0.5]);
+
+      // A plane marks its doors as glass: they come just after the chassis, whichever way they face.
+      expect(order(EVehicleKind.PLANE, 90)).toEqual([2, 0.5]);
+      expect(order(EVehicleKind.PLANE, -90)).toEqual([2, 0.5]);
+
+      // The game gives no frame of a bike a side: the two keep the order of the file.
+      expect(order(EVehicleKind.BIKE, 90)).toEqual([2, 0.5]);
     });
 
     it("should hold back the atomics of a plane and of a train by their materials alone", () => {

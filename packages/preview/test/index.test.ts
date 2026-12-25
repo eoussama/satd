@@ -29,6 +29,7 @@ import type {
   IVehicleLayout,
   IVertex,
   TAxis,
+  TPartFlag,
   TPreviewKind,
   TPreviewProblem,
 } from "../src/index.ts";
@@ -82,6 +83,7 @@ describe("the preview", () => {
       "ANIMATION_STEP",
       "BOAT_MARGIN",
       "BOAT_RADIUS_SCALE",
+      "BOOT_TOP_SHARE",
       "CAMERA_POSITION",
       "CLIENT_LIGHT",
       "CLUMP_RADIUS",
@@ -92,10 +94,12 @@ describe("the preview", () => {
       "DEPTH_MAX",
       "DIRT_LEVELS",
       "DIRT_TEXTURE",
+      "DOOR_TOP_SHARE",
       "DOUBLE_REAR_WHEELS_FLAG",
       "DOUBLE_WHEEL_OFFSET",
       "EAxis",
       "ENTITY_ALPHA_REFERENCE",
+      "EPartFlag",
       "EPreviewKind",
       "EPreviewProblem",
       "EXTRA_FRAMES",
@@ -112,6 +116,7 @@ describe("the preview", () => {
       "KART_WHEEL_WIDTH",
       "LAMP_MARKERS",
       "LAMP_TEXTURE",
+      "LARGE_FAR_SIDE_SQUARED",
       "LARGE_LOW_DETAIL_SQUARED",
       "LAST_VEHICLE_MODEL",
       "LAST_WEAPON_MODEL",
@@ -227,6 +232,7 @@ describe("the preview", () => {
     expectType<IVehicleLayout>();
     expectType<IVertex>();
     expectType<TAxis>();
+    expectType<TPartFlag>();
     expectType<TPreviewKind>();
     expectType<TPreviewProblem>();
   });

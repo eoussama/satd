@@ -19,10 +19,10 @@ export interface IVehicleLayout {
 
   /**
    * @description
-   * The frames whose atomics the game marks as glass. When such an atomic is held back, it is drawn just after
-   * the chassis, whichever way it faces. On a boat it goes to a list a preview never draws.
+   * The flags of the frames the game knows more of than the name, by the name of the frame: a sum of EPartFlag.
+   * They hold for the atomics that hang on the frame itself once the game has built the vehicle.
    */
-  readonly glass: ReadonlyArray<string>;
+  readonly flags: Readonly<Record<string, number>>;
 
   /**
    * @description

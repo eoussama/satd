@@ -8,8 +8,8 @@ import { isDefined, isNil } from "@eoussama/core";
 import { EAtomicFlag, EGeometryFlag, EModelKind, EVehicleKind } from "@satd/models";
 import { CHANNEL_MAX } from "@satd/raster";
 
-import { CAMERA_POSITION, DIRT_TEXTURE, DOUBLE_REAR_WHEELS_FLAG, DOUBLE_WHEEL_OFFSET, EXTRA_FRAMES, FAR_SIDE_SHARE, FAR_SIDE_SQUARED, HIGH_BOOT_FLAG, IDENTITY_MATRIX, LARGE_LOW_DETAIL_SQUARED, LOW_DETAIL_SQUARED, TURNING_FRAMES, VAN_FLAG, VEHICLE_LAYOUTS, WINDSCREEN_KEY } from "../consts/index.ts";
-import { EPreviewProblem } from "../enums/index.ts";
+import { BOOT_TOP_SHARE, CAMERA_POSITION, DIRT_TEXTURE, DOOR_TOP_SHARE, DOUBLE_REAR_WHEELS_FLAG, DOUBLE_WHEEL_OFFSET, EXTRA_FRAMES, FAR_SIDE_SHARE, FAR_SIDE_SQUARED, HIGH_BOOT_FLAG, IDENTITY_MATRIX, LARGE_FAR_SIDE_SQUARED, LARGE_LOW_DETAIL_SQUARED, LOW_DETAIL_SQUARED, TURNING_FRAMES, VAN_FLAG, VEHICLE_LAYOUTS, WINDSCREEN_KEY } from "../consts/index.ts";
+import { EPartFlag, EPreviewProblem } from "../enums/index.ts";
 import { toFrameMatrices } from "./frame.helper.ts";
 import { multiplyMatrices, toTranslationMatrix } from "./matrix.helper.ts";
 import { findPaint, listVehicleColors, soilTexture, toVehicleMaterial } from "./paint.helper.ts";
@@ -40,21 +40,15 @@ const WINDSCREEN_PREFIX = "windscreen";
 
 /**
  * @description
- * The frame of the windscreen of a car
- */
-const WINDSCREEN_PART = "windscreen_dummy";
-
-/**
- * @description
- * The frame of the hull of a boat, whose atomic the game never holds back
- */
-const BOAT_HULL = "boat_hi";
-
-/**
- * @description
  * The kinds of vehicle the game draws its parts of out to 212 units: a plane and a train
  */
 const LARGE_KINDS: ReadonlySet<TVehicleKind> = new Set([EVehicleKind.PLANE, EVehicleKind.FAKE_PLANE, EVehicleKind.TRAIN]);
+
+/**
+ * @description
+ * The kinds of vehicle the game draws by its routines for a plane, which leave out what faces away from further off
+ */
+const PLANE_KINDS: ReadonlySet<TVehicleKind> = new Set([EVehicleKind.PLANE, EVehicleKind.FAKE_PLANE]);
 
 /**
  * @description
@@ -68,30 +62,6 @@ const NAMED_GLASS_KINDS: ReadonlySet<TVehicleKind> = new Set([EVehicleKind.CAR, 
  * The name of the frame of the front left wheel, which gets no second wheel on a vehicle with double rear wheels
  */
 const FRONT_LEFT_WHEEL = "wheel_lf_dummy";
-
-/**
- * @description
- * The frames of the four doors of a car
- */
-const DOOR_PARTS: ReadonlySet<string> = new Set(["door_rf_dummy", "door_rr_dummy", "door_lf_dummy", "door_lr_dummy"]);
-
-/**
- * @description
- * The frames of the parts at the front of a car
- */
-const FRONT_PARTS: ReadonlySet<string> = new Set(["bump_front_dummy", WINDSCREEN_PART]);
-
-/**
- * @description
- * The frames of the parts at the rear of a car, beside its boot
- */
-const REAR_PARTS: ReadonlySet<string> = new Set(["bump_rear_dummy", "exhaust_ok"]);
-
-/**
- * @description
- * The frame of the boot of a car
- */
-const BOOT_PART = "boot_dummy";
 
 /**
  * @description
@@ -190,41 +160,48 @@ function findFirstAtomic(clump: IClump, frame: number): number {
 
 /**
  * @description
- * Work out the number the game gives an atomic of a car for the part it belongs to: how far the part faces away
- * from the camera. A part that faces away is drawn before the chassis when it is held back, and left out
- * beyond 20 units.
+ * Work out the number the game gives an atomic of a vehicle for the part it belongs to: how far the part faces away
+ * from the camera. A part at the front or the rear goes by the front of the vehicle and one on a side by its right,
+ * and a rear door of a van counts as the rear. A door, and a boot that opens high, add a share of the top.
+ * A door has a second number, by the front, which is added when both point the same way.
+ * A part that faces away is drawn before the chassis when it is held back, and left out beyond 20 units.
  * See "Far and near" in docs/models.md.
  *
- * @param part - The name of the frame the atomic hangs on
+ * @param flags - The flags of the frame the atomic hangs on, a sum of EPartFlag
  * @param toPart - The vector from the camera to the origin of that frame
  * @param placement - Where the vehicle stands, whose three axes are its right, its front and its top
  * @param modelFlags - The model flags of the handling line
- * @returns The number, which is 0 for a part the game has no rule for, and whether the part is a door
+ * @returns The number, which is 0 for a part the game has no side for
  */
-function toFacing(part: string, toPart: IVector3, placement: IMatrix, modelFlags: number): readonly [number, boolean] {
+function toFacing(flags: number, toPart: IVector3, placement: IMatrix, modelFlags: number): number {
+  const has = (flag: number): boolean => (flags & flag) !== 0;
   const along = (axis: IVector3): number => toPart.x * axis.x + toPart.y * axis.y + toPart.z * axis.z;
-  const right = along(placement.right);
   const front = along(placement.up);
-  const top = along(placement.at);
+  const isDoor = has(EPartFlag.FRONT_DOOR | EPartFlag.REAR_DOOR);
+  const isRear = has(EPartFlag.REAR) && ((modelFlags & VAN_FLAG) !== 0 || !has(EPartFlag.LEFT | EPartFlag.RIGHT));
+  let facing = 0;
 
-  if (DOOR_PARTS.has(part)) {
-    const isRear = part.endsWith("r_dummy");
-    const side = isRear && (modelFlags & VAN_FLAG) !== 0 ? -front : part.startsWith("door_l") ? -right : right;
-    const first = side + 0.25 * top;
-    const second = isRear ? -front : front;
-
-    return [(first > 0 && second > 0) || (first < 0 && second < 0) ? first + second : first, true];
+  if (has(EPartFlag.FRONT)) {
+    facing = front;
+  }
+  else if (isRear) {
+    facing = 0 - front;
+  }
+  else if (has(EPartFlag.LEFT | EPartFlag.RIGHT)) {
+    facing = has(EPartFlag.LEFT) ? 0 - along(placement.right) : along(placement.right);
   }
 
-  if (FRONT_PARTS.has(part)) {
-    return [front, false];
+  if (has(EPartFlag.TOP) && (isDoor || (modelFlags & HIGH_BOOT_FLAG) !== 0)) {
+    facing += (isDoor ? DOOR_TOP_SHARE : BOOT_TOP_SHARE) * along(placement.at);
   }
 
-  if (REAR_PARTS.has(part)) {
-    return [-front, false];
+  if (isDoor) {
+    const second = has(EPartFlag.REAR_DOOR) ? 0 - front : front;
+
+    facing += (facing > 0 && second > 0) || (facing < 0 && second < 0) ? second : 0;
   }
 
-  return [part === BOOT_PART ? -front + ((modelFlags & HIGH_BOOT_FLAG) !== 0 ? 2.5 * top : 0) : 0, false];
+  return facing;
 }
 
 /**
@@ -304,7 +281,11 @@ function listAtomics(clump: IClump, layout: IVehicleLayout, matrices: ReadonlyAr
  * Choose the atomics the game draws of a vehicle at its distance, and put them in the order it draws them in.
  * Up to 99 units the parts are drawn and the low detail body is not, and from there on it is the other way round,
  * with the wheels drawn at any distance. For a plane and a train that distance is 212 units.
- * Beyond 20 units the game leaves out the parts of a car that face away from the camera.
+ * Beyond 20 units the game leaves out parts that face away from the camera: one whose number is above 0,
+ * when it is flat or the square of the number is above a tenth of the square of the distance. A plane does so
+ * beyond 50 units, and leaves out every part that is not held back and faces away at all. A boat leaves out nothing.
+ * The game also asks that the camera be less than 0.2 radians above the origin of the vehicle, which a preview
+ * puts at the height of the camera.
  * An atomic with a material that is not opaque is held back while the others are drawn, and so is any on a frame
  * whose name starts with windscreen, but for a plane, a train and a boat, which go by the materials alone.
  * The held ones are drawn afterwards from the greatest key to the least: the square of the distance plus the number
@@ -323,22 +304,22 @@ function orderAtomics(atomics: ReadonlyArray<IVehicleAtomic>, definition: IVehic
   const { vehicleKind } = definition;
   const away = { x: placement.position.x - CAMERA_POSITION.x, y: placement.position.y - CAMERA_POSITION.y, z: placement.position.z - CAMERA_POSITION.z };
   const square = away.x * away.x + away.y * away.y + away.z * away.z;
-  const limit = LARGE_KINDS.has(vehicleKind) ? LARGE_LOW_DETAIL_SQUARED : LOW_DETAIL_SQUARED;
-  const isFar = square >= limit;
+  const isFar = square >= (LARGE_KINDS.has(vehicleKind) ? LARGE_LOW_DETAIL_SQUARED : LOW_DETAIL_SQUARED);
   const isBoat = vehicleKind === EVehicleKind.BOAT;
-  const glass = new Set(VEHICLE_LAYOUTS[vehicleKind].glass);
-  const mark = vehicleKind === EVehicleKind.TRAIN ? 0 : WINDSCREEN_KEY;
+  const isPlane = PLANE_KINDS.has(vehicleKind);
+  const leavesOut = !isBoat && square > (isPlane ? LARGE_FAR_SIDE_SQUARED : FAR_SIDE_SQUARED);
   const solid: Array<IVehicleAtomic> = [];
   const held: Array<readonly [number, IVehicleAtomic]> = [];
 
   for (const atomic of atomics) {
     const { x, y, z } = atomic.matrix.position;
-    const toPart = { x: x - CAMERA_POSITION.x, y: y - CAMERA_POSITION.y, z: z - CAMERA_POSITION.z };
-    const [facing, isDoor] = vehicleKind === EVehicleKind.CAR ? toFacing(atomic.part, toPart, placement, modelFlags) : [0, false];
-    const isHidden = !isFar && square > FAR_SIDE_SQUARED && facing > 0 && (isDoor || facing * facing > FAR_SIDE_SHARE * square);
+    const flags = VEHICLE_LAYOUTS[vehicleKind].flags[atomic.part] ?? 0;
+    const facing = toFacing(flags, { x: x - CAMERA_POSITION.x, y: y - CAMERA_POSITION.y, z: z - CAMERA_POSITION.z }, placement, modelFlags);
     const isClear = atomic.geometry.materials.some(material => material.color.alpha !== CHANNEL_MAX);
-    const isMarked = glass.has(atomic.part);
-    const isHeld = isBoat ? isClear && atomic.name !== BOAT_HULL : isClear || (NAMED_GLASS_KINDS.has(vehicleKind) && atomic.name.startsWith(WINDSCREEN_PREFIX));
+    const isMarked = (flags & EPartFlag.GLASS) !== 0;
+    const isHeld = isBoat ? isClear && isMarked : isClear || (NAMED_GLASS_KINDS.has(vehicleKind) && atomic.name.startsWith(WINDSCREEN_PREFIX));
+    const isWide = (flags & EPartFlag.FLAT) !== 0 || facing * facing > FAR_SIDE_SHARE * square;
+    const isHidden = leavesOut && (flags & EPartFlag.KEPT) === 0 && facing > 0 && (isWide || (isPlane && !isHeld));
 
     if (atomic.isWheel) {
       solid.push(atomic);
@@ -346,11 +327,11 @@ function orderAtomics(atomics: ReadonlyArray<IVehicleAtomic>, definition: IVehic
     else if (atomic.name.includes(LOW_DETAIL_MARK) !== isFar || isHidden) {
       continue;
     }
-    else if (!isHeld || (isBoat && !isMarked)) {
+    else if (!isHeld) {
       solid.push(atomic);
     }
     else if (!isBoat) {
-      held.push([Math.fround(square + (isMarked ? mark : facing)), atomic]);
+      held.push([Math.fround(square + (isMarked ? WINDSCREEN_KEY : facing)), atomic]);
     }
   }
 
