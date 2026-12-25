@@ -58,6 +58,12 @@ describe("the status bar", () => {
     expect(screen.getByRole("status").textContent).toBe("2 TextDraws");
   });
 
+  it("should count the issues of the document, in a button that shows them", () => {
+    render(<StatusBar />);
+
+    expect(screen.getByRole("button", { name: "No issues" })).toBeDefined();
+  });
+
   it("should say which version the editor is", () => {
     render(<StatusBar />);
 
