@@ -59,6 +59,12 @@ describe("getFontFingerprint", () => {
     expect(getFontFingerprint(zeros).hash).toBe(Number(expected));
   });
 
+  it("should give a table whose bytes spell foobar the hash FNV-1a is published to give that word", () => {
+    const table: IFontTable = { widths: [0x66, 0x6F, 0x6F, 0x62], replacementSpace: 0x61, unproportional: 0x72 };
+
+    expect(getFontFingerprint(table).hash).toBe(0xBF9CF968);
+  });
+
   it("should give two tables with the same values the same fingerprint", () => {
     expect(getFontFingerprint({ ...TABLE, widths: [...TABLE.widths] })).toEqual(getFontFingerprint(TABLE));
   });

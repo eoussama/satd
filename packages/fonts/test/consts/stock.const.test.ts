@@ -14,6 +14,11 @@ describe("the stock fingerprints", () => {
     expect(STOCK_FONT_FINGERPRINTS[1].sum).toBe(3906);
   });
 
+  it("should hold the hashes the stock file gives, which no test can work out without its widths", () => {
+    expect(STOCK_FONT_FINGERPRINTS[0].hash).toBe(0x7D9C6F6F);
+    expect(STOCK_FONT_FINGERPRINTS[1].hash).toBe(0xCC16BC99);
+  });
+
   it("should hold hashes that are unsigned 32-bit numbers", () => {
     for (const { hash } of STOCK_FONT_FINGERPRINTS) {
       expect(Number.isInteger(hash)).toBe(true);
