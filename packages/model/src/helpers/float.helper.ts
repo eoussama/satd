@@ -73,7 +73,7 @@ function findShortest(size: number): TDecimal {
 /**
  * @description
  * Write a decimal number out in full, with no exponent.
- * The digits of the shortest decimal end in none that says nothing, so none is taken off here.
+ * The shortest decimal ends in no zero, so its digits are written as they are.
  *
  * @param digits - The digits of the number, as a whole number above zero that does not end in a zero
  * @param exponent - The power of ten the digits are times
