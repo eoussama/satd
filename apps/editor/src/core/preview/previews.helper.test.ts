@@ -13,11 +13,13 @@ import { usePreviewStore } from "../../state/preview.state.ts";
 import { TEST_REPORT } from "../../test/report.ts";
 import { TEST_SERVICE } from "../../test/service.ts";
 import { EPreviewLack } from "../enums/preview-lack.enum.ts";
+import { keepSoon } from "./keep.helper.ts";
 import { PREVIEWS, resetPreviews, retryPreviews, watchPreviews } from "./previews.helper.ts";
 
 
 
 vi.mock("../game/client.helper.ts", async () => ({ getGameClient: (await import("../../test/service.ts")).getTestService }));
+vi.mock("./keep.helper.ts", () => ({ keepSoon: vi.fn() }));
 
 /**
  * @description
@@ -91,6 +93,7 @@ function list(): Array<string> {
 describe("the pictures of the model previews", () => {
   beforeEach(() => {
     asked.length = 0;
+    vi.mocked(keepSoon).mockClear();
     resetPreviews();
     TEST_SERVICE.current = {
       preview: async (command: IPreviewCommand) => new Promise<IPreviewAnswer>((resolve) => {
@@ -177,6 +180,16 @@ describe("the pictures of the model previews", () => {
 
     expect(PREVIEWS.has("a")).toBe(false);
     expect(list()).toEqual(["a 411 0", "a 400 0"]);
+  });
+
+  it("should have what was read for one kept once it shows, and nothing of one that was dropped", async () => {
+    put(create("a"));
+    put(create("a", { model: 400 }));
+    await asked[0]!.answer();
+    expect(keepSoon).not.toHaveBeenCalled();
+
+    await asked[1]!.answer();
+    expect(keepSoon).toHaveBeenCalledOnce();
   });
 
   it("should drop the picture of a TextDraw that is gone, and let go of the ones that were there", async () => {
