@@ -15,7 +15,7 @@ describe("the drop overlay", () => {
   it("should say what can be dropped, and what dropping each does", () => {
     render(<DropOverlay dragging />);
 
-    expect(screen.getByRole("status").textContent).toContain("Drop a project file or your game folder");
+    expect(screen.getByRole("status").textContent).toContain("Drop a project file, a script or your game folder");
     expect(screen.getByRole("status").textContent).toContain("the one you are editing stays in this browser.");
     expect(screen.getByRole("status").textContent).toContain("A game folder is read here, and nothing of it leaves this computer.");
   });

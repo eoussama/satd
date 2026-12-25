@@ -24,8 +24,8 @@ function DropOverlay(props: IDropOverlayProps): JSX.Element | null {
       <div className="flex size-full items-center justify-center rounded-lg border-2 border-dashed border-primary">
         <div className="flex max-w-sm flex-col items-center gap-1 rounded-md border border-input bg-popover px-5 py-4 text-center shadow-md">
           <FileDown className="mb-1 size-6 text-primary" />
-          <p className="text-sm font-semibold">Drop a project file or your game folder</p>
-          <p className="text-xs text-pretty text-muted-foreground">A project file opens as a project of its own, and the one you are editing stays in this browser. A game folder is read here, and nothing of it leaves this computer.</p>
+          <p className="text-sm font-semibold">Drop a project file, a script or your game folder</p>
+          <p className="text-xs text-pretty text-muted-foreground">A project file opens as a project of its own, and the one you are editing stays in this browser. A Pawn script shows what can be imported of it. A game folder is read here, and nothing of it leaves this computer.</p>
         </div>
       </div>
     </div>

@@ -2,10 +2,12 @@ import { createDocument } from "@satd/model";
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { EDialog } from "../core/enums/dialog.enum.ts";
 import { takeGameDrop } from "../core/game/game.helper.ts";
 import { createProject, serializeProject } from "../core/project/project.helper.ts";
 import { useDialogStore } from "../state/dialog.state.ts";
 import { useDocumentStore } from "../state/document.state.ts";
+import { useImportStore } from "../state/import.state.ts";
 import { createDrop } from "../test/folder.ts";
 import { useFileDrop } from "./file-drop.hook.ts";
 
@@ -71,6 +73,16 @@ describe("useFileDrop", () => {
     expect(drag("dragover", [])).toBe(false);
     expect(drag("drop", [])).toBe(false);
     expect(result.current).toBe(false);
+  });
+
+  it("should show the code of a script that is dropped in the dialog that imports", async () => {
+    renderHook(() => useFileDrop());
+
+    expect(drag("drop", [new File(["new Text:a;"], "hud.pwn")])).toBe(true);
+
+    await vi.waitFor(() => expect(useDialogStore.getState().dialog).toBe(EDialog.IMPORT_PAWN));
+
+    expect(useImportStore.getState()).toMatchObject({ source: "new Text:a;", file: "hud.pwn" });
   });
 
   it("should open the project of the file that is dropped, and keep the browser from opening the file", async () => {
