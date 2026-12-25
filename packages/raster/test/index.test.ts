@@ -89,6 +89,7 @@ describe("the raster", () => {
       "paintDisplayList",
       "roundChannel",
       "tintChannel",
+      "toPlainPixels",
       "toSpriteKey",
     ]);
   });
@@ -154,7 +155,7 @@ describe("the raster", () => {
     expect([...painting?.surface.pixels.subarray((40 * 640 + 200) * 4, (40 * 640 + 200) * 4 + 4) ?? []]).toEqual([0, 0, 0, 255]);
   });
 
-  it("should enlarge what it painted for a picture", () => {
+  it("should enlarge what it painted for a picture, and give its pixels with plain colors", () => {
     const list = buildDisplayList(TEXTDRAWS, APPROXIMATE_FONT_DATA, { width: 64, height: 45 });
     const [, surface] = raster.createSurface(64, 45);
     const [, larger] = raster.createSurface(192, 135, 0x3A506BFF);
@@ -173,6 +174,7 @@ describe("the raster", () => {
     // a square of 3 by 3 from column 30 and row 12, and the color of the larger surface is left around it.
     expect([...picture.pixels.subarray((12 * 192 + 30) * 4, (12 * 192 + 30) * 4 + 4)]).toEqual([0, 0, 0, 255]);
     expect([...picture.pixels.subarray((120 * 192 + 180) * 4, (120 * 192 + 180) * 4 + 4)]).toEqual([0x3A, 0x50, 0x6B, 255]);
+    expect(raster.toPlainPixels(picture)).toEqual([null, picture.pixels]);
   });
 
   it("should change nothing of what it is given", () => {
@@ -194,6 +196,7 @@ describe("the raster", () => {
     invariant(isDefined(painting), "the list is painted");
 
     expect(raster.compositeSurface(surface, freeze(painting.surface), 1)[0]).toBeNull();
+    expect(raster.toPlainPixels(surface)[0]).toBeNull();
     expect([...surface.pixels]).toEqual(before);
     expect([...painting.surface.pixels]).not.toEqual(before);
   });

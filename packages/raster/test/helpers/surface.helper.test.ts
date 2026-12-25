@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { ERasterErrorCode } from "../../src/enums/raster-error-code.enum.ts";
 import { RasterError } from "../../src/errors/raster.error.ts";
-import { checkSurface, compositeSurface, createSurface } from "../../src/helpers/surface.helper.ts";
+import { checkSurface, compositeSurface, createSurface, toPlainPixels } from "../../src/helpers/surface.helper.ts";
 
 
 
@@ -255,5 +255,49 @@ describe("compositeSurface", () => {
     expect(compositeSurface(PAIR, broken, 1)[0]?.code).toBe(ERasterErrorCode.INVALID_PIXELS);
     expect(compositeSurface(sizeless, PAIR, 1)[0]?.code).toBe(ERasterErrorCode.INVALID_SIZE);
     expect(compositeSurface(PAIR, sizeless, 1)[0]?.code).toBe(ERasterErrorCode.INVALID_SIZE);
+  });
+});
+
+describe("toPlainPixels", () => {
+  it("should leave an opaque pixel as it is", () => {
+    expect(toPlainPixels(surfaceOf(1, 1, [58, 80, 107, 255]))).toEqual([null, Uint8Array.from([58, 80, 107, 255])]);
+  });
+
+  it("should divide a color by its alpha", () => {
+    // 64 * 255 / 128 = 127.5, 32 * 255 / 128 = 63.75, and 128 * 255 / 128 = 255
+    expect(toPlainPixels(surfaceOf(1, 1, [64, 32, 128, 128]))[1]).toEqual(Uint8Array.from([128, 64, 255, 128]));
+  });
+
+  it("should give four zeros for a pixel that hides nothing, whatever color it holds", () => {
+    expect(toPlainPixels(surfaceOf(2, 1, [0, 0, 0, 0, 9, 9, 9, 0]))[1]).toEqual(new Uint8Array(8));
+  });
+
+  it("should stop a channel at 255 when a surface made elsewhere holds more color than alpha", () => {
+    expect(toPlainPixels(surfaceOf(1, 1, [200, 100, 0, 100]))[1]).toEqual(Uint8Array.from([255, 255, 0, 100]));
+  });
+
+  it("should give back the plain color a surface was created from", () => {
+    const [, surface] = createSurface(1, 1, 0xFF8040C0);
+
+    invariant(isDefined(surface), "the surface is created");
+
+    // Multiplied by an alpha of 192 the color is kept as 192, 96 and 48, which divide back to 255, 127.5 and 63.75.
+    expect([...surface.pixels]).toEqual([192, 96, 48, 192]);
+    expect(toPlainPixels(surface)[1]).toEqual(Uint8Array.from([255, 128, 64, 192]));
+  });
+
+  it("should not change the surface", () => {
+    const surface = surfaceOf(1, 1, [64, 32, 128, 128]);
+    const [, pixels] = toPlainPixels(surface);
+
+    expect([...surface.pixels]).toEqual([64, 32, 128, 128]);
+    expect(pixels).not.toBe(surface.pixels);
+  });
+
+  it("should refuse a surface that is not one", () => {
+    const [error, pixels] = toPlainPixels({ width: 1, height: 1, pixels: new Uint8Array(3) });
+
+    expect(error?.code).toBe(ERasterErrorCode.INVALID_PIXELS);
+    expect(pixels).toBeNull();
   });
 });

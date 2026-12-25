@@ -9,7 +9,7 @@ import { toChannels } from "@satd/model";
 import { BYTES_PER_PIXEL, CHANNEL_MAX, MAX_SURFACE_SIZE } from "../consts/index.ts";
 import { ERasterErrorCode } from "../enums/index.ts";
 import { RasterError } from "../errors/index.ts";
-import { blendChannel } from "./blend.helper.ts";
+import { blendChannel, roundChannel } from "./blend.helper.ts";
 import { getPixelSpan } from "./span.helper.ts";
 
 
@@ -149,4 +149,34 @@ export function compositeSurface(target: ISurface, source: ISurface, scale: numb
   }
 
   return [null, { width: target.width, height: target.height, pixels }];
+}
+
+/**
+ * @description
+ * Give the pixels of a surface with their colors plain, not multiplied by the alpha,
+ * which is how an image file and a canvas keep them. A pixel that hides nothing comes out as four zeros.
+ *
+ * @param surface - The surface to read
+ * @returns Its pixels row by row from the top left, 4 bytes each: red, green, blue and alpha.
+ * An error if the surface is not one.
+ */
+export function toPlainPixels(surface: ISurface): TResult<RasterError, Uint8Array<ArrayBuffer>> {
+  const error = checkSurface(surface);
+
+  if (isDefined(error)) {
+    return [error, null];
+  }
+
+  const pixels = new Uint8Array(surface.pixels);
+  const view = new DataView(pixels.buffer);
+
+  for (let offset = 0; offset < pixels.length; offset += BYTES_PER_PIXEL) {
+    const alpha = view.getUint8(offset + 3);
+
+    for (let channel = 0; channel < 3; channel++) {
+      view.setUint8(offset + channel, alpha === 0 ? 0 : Math.min(roundChannel(view.getUint8(offset + channel) * CHANNEL_MAX / alpha), CHANNEL_MAX));
+    }
+  }
+
+  return [null, pixels];
 }
