@@ -6,12 +6,14 @@ import { canUndo } from "@satd/history";
 import { createDocument, createTextDraw } from "@satd/model";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useCustomStore } from "../../state/custom.state.ts";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { usePictureStore } from "../../state/picture.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { createCustom } from "../../test/custom.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { recordToasts } from "../../test/toasts.ts";
 import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
@@ -186,6 +188,14 @@ describe("the session of the editor", () => {
       showProject("two", MENU);
 
       expect(useViewStore.getState().background).toBe(DEFAULT_BACKGROUND);
+    });
+
+    it("should have the custom models of the project, and none of those of the project before", () => {
+      showProject("one", createProject(SPEEDOMETER.document, { customs: [createCustom(-2000)] }));
+      expect(useCustomStore.getState().customs.map(custom => custom.model)).toEqual([-2000]);
+
+      showProject("two", MENU);
+      expect(useCustomStore.getState().customs).toEqual([]);
     });
 
     it("should show the picture the browser keeps for a project that is laid over one", async () => {
