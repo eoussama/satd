@@ -1056,6 +1056,8 @@ t = 100 mod length
 
 with `length` the time of the last key of that bone's track. A track with one key stays on it. Between the two keys around `t` the rotation is interpolated along the shortest arc and the position in a straight line.
 
+A bone starts on the first key of its track, whatever the time of that key, and the way round from the last key to the first takes that time. So for a track whose first key is not at 0 the instant is `(first + 100) mod length`. No track of the idle animations below is such; 45 of the 7,607 tracks of the animation file are.
+
 | Animation          | Length in seconds | `t`              |
 | ------------------ | ----------------- | ---------------- |
 | `idle_stance`      | 1.5               | 1.0              |
