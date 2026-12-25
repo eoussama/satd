@@ -22,3 +22,15 @@ export const CODE_PADDING = 8;
  * How far beyond the view a block of code is given its colors, as a margin around what scrolls: a block is colored before it shows
  */
 export const CODE_MARGIN = "900px 0px";
+
+/**
+ * @description
+ * How tall a line of a note beside code is, in CSS pixels
+ */
+export const NOTE_LINE_HEIGHT = 16;
+
+/**
+ * @description
+ * How much of a row of notes is not lines: what is left over them and under them, and the line between two rows, in CSS pixels
+ */
+export const NOTE_ROW_PADDING = 13;
