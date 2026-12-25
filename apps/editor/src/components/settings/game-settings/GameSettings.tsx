@@ -1,6 +1,6 @@
 import type { JSX } from "react";
 
-import { RefreshCw, Replace, Trash2 } from "lucide-react";
+import { FolderSync, RefreshCw, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { EGameReading } from "../../../core/enums/game-reading.enum.ts";
 import { formatBytes, formatFiles } from "../../../core/game/format.helper.ts";
@@ -33,9 +33,10 @@ const ASKING_TITLES = {
  *   in the browser, and nothing leaves it.
  * - While nothing is known of the game, every way the browser has of handing the folder over.
  * - While a folder is read, how far the reading is.
- * - Once files are known: what was found of each thing the editor reads and what is missing, in the words
- *   of the game package, where the files came from and that the browser keeps them, and the three things to do
- *   with them: read the folder again, use another folder, or forget the files.
+ * - Once files are known: where the files came from and that the browser keeps them, with the three things to do
+ *   with them, which are to read the folder again, use another folder, or forget the files. A folder that is asked for
+ *   then is asked for right under them. Last comes what was found of each thing the editor reads and what is missing,
+ *   in the words of the game package: it is the longest, and nothing has to be reached past it.
  *
  * Reading again goes straight to the folder when the browser kept a handle of it, and asks for the folder otherwise.
  *
@@ -80,12 +81,8 @@ function GameSettings(): JSX.Element {
       </SettingGroup>
 
       {game !== null && (
-        <SettingGroup title="What was found">
-          <ul className="flex flex-col">
-            {game.parts.map(part => <GamePart key={part.part} part={part} game={game} />)}
-          </ul>
-
-          <p data-slot="game-summary" className="py-1.5 text-xs text-pretty text-muted-foreground">
+        <SettingGroup title="The files in use">
+          <p data-slot="game-summary" className="py-1 text-pretty">
             {game.root === null || game.root === "" ? "Read " : `Read from ${game.root} `}
             {`${formatAge(game.readAt, now)}. ${formatFiles(game.files)}, ${formatBytes(game.bytes)}, `}
             {game.unkept === null ? "kept in this browser." : "known until this window is closed."}
@@ -102,7 +99,7 @@ function GameSettings(): JSX.Element {
             </Button>
 
             <Button variant="outline" disabled={isReading} onClick={() => ask(EGameReading.REPLACE)}>
-              <Replace className="size-3.5" />
+              <FolderSync className="size-3.5" />
               Use another folder
             </Button>
 
@@ -130,6 +127,14 @@ function GameSettings(): JSX.Element {
               <Button variant="ghost" disabled={isReading} onClick={() => ask(null)}>Cancel</Button>
             </div>
           )}
+        </SettingGroup>
+      )}
+
+      {game !== null && (
+        <SettingGroup title="What was found">
+          <ul className="flex flex-col">
+            {game.parts.map(part => <GamePart key={part.part} part={part} game={game} />)}
+          </ul>
         </SettingGroup>
       )}
     </div>

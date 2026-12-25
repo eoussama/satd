@@ -145,7 +145,22 @@ describe("the game files section of the settings", () => {
       expect(forgetGame).toHaveBeenCalledOnce();
     });
 
-    it("should say how far a reading is under what was found, and turn its buttons off meanwhile", () => {
+    it("should say the files in use and what to do with them before the list of what was found, so that neither is past it", () => {
+      useGameStore.getState().take(TEST_REPORT);
+      render(<GameSettings />);
+
+      expect(screen.getAllByRole("heading").map(heading => heading.textContent)).toEqual(["Your own copy of the game", "The files in use", "What was found"]);
+    });
+
+    it("should ask for a folder right under the files in use, before the list of what was found", () => {
+      useGameStore.getState().take(TEST_REPORT);
+      render(<GameSettings />);
+      fireEvent.click(screen.getByRole("button", { name: "Use another folder" }));
+
+      expect(screen.getAllByRole("heading").map(heading => heading.textContent)).toEqual(["Your own copy of the game", "The files in use", "Use another folder", "What was found"]);
+    });
+
+    it("should say how far a reading is with the files in use, and turn its buttons off meanwhile", () => {
       useGameStore.getState().take(TEST_REPORT);
       render(<GameSettings />);
       act(() => useGameStore.getState().advance({ done: 1, total: 4, path: "models/fonts.txd" }));
