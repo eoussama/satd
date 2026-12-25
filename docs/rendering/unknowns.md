@@ -302,6 +302,43 @@ The second shows a black box two lines high, from column 896 to column 1083 and 
 | First: `Hello` and the button on one line, `World` alone on the next                                                  | The line is cut inside the token, but the next line starts after it                  |
 | Second: anything but the two lines above                                                                              | The widths or the wrap are not the stock ones. The first tells nothing               |
 
+### The box of a sprite that got no texture
+
+The client holds 200 textures for sprites and model previews together, and a sprite takes one when it is shown. The code says that a sprite shown when all 200 are taken is drawn as text, in font 4, which the font code has no sheet and no width table for. It reads what lies behind its own in memory: the picture of the down button for a sheet, and the game's panes of falling glass for widths, which are all 0 until glass has broken. So nothing of the text shows, and its box does. See [One primitive, many looks](properties.md). `LD_SPAC:white` is a texture every copy of the game has. The loop below shows 200 sprites of it, and the 201st has a box.
+
+```pawn
+new Text:square[200];
+for (new i = 0; i < 200; i++)
+{
+    square[i] = TextDrawCreate(20.0 + 22.0 * float(i % 20), 120.0 + 14.0 * float(i / 20), "LD_SPAC:white");
+    TextDrawFont(square[i], 4);
+    TextDrawTextSize(square[i], 16.0, 8.0);
+    TextDrawColor(square[i], 0xFFFFFFFF);
+    TextDrawShowForPlayer(playerid, square[i]);
+}
+
+new Text:last = TextDrawCreate(200.0, 300.0, "LD_SPAC:white");
+TextDrawFont(last, 4);
+TextDrawTextSize(last, 400.0, 60.0);
+TextDrawColor(last, 0xFFFFFFFF);
+TextDrawUseBox(last, true);
+TextDrawBoxColor(last, 0xFF0000FF);
+TextDrawShowForPlayer(playerid, last);
+```
+
+As a sprite the last one would be 400 wide and 60 high. As text, a TextDraw aligned to the left takes only its right edge from the text size, so its box ends at 400 and is one line high.
+
+Take the picture right after joining, before any glass has broken in the session. The 200 squares are white, 48 pixels wide and 19 or 20 high, 20 to a row in 10 rows: the first from column 60 to column 107 and from row 290 to row 308, the last from column 1314 to column 1361 and from row 594 to row 612. Look at what is below them.
+
+| What the picture shows                                                                   | What it means                                                                                          |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| A red box from column 596 to column 1203 and from row 720 to row 751, with nothing in it | As the code says: the 201st sprite is drawn as text, with its box, and every glyph is 0 wide           |
+| A white rectangle from column 600 to column 1799 and from row 724 to row 867             | The 201st sprite got a texture. The client holds more than 200, or one was free                        |
+| Nothing below the squares                                                                | A sprite with no texture is not drawn as text, or not with its box. The rule of the text path is wrong |
+| A red box with marks in it                                                               | The widths font 4 reads are not 0 on a fresh session. The marks are pieces of the picture it reads     |
+| A red box of another size                                                                | The text of a sprite with no texture is not broken into lines as the code says                         |
+| Fewer than 200 squares                                                                   | A sprite before the last one got no texture either. The count tells how many the client holds          |
+
 ## Other clients
 
 Nothing is predicted for these. The same pictures as above, taken on each, would show whether the client draws like the PC 0.3.7 client.
@@ -318,4 +355,4 @@ Nothing is predicted for these. The same pictures as above, taken on each, would
 
 Every row is a rule from another part, and the mark it has there. This page adds no rule. A row whose prediction reads "not settled" has nothing in the sources to predict from.
 
-The numbers the written out entries give were worked out with the editor's own layout and its reference rasterizer, on the stock font files. The screenshot key, the file it saves, what the picture is taken of and the key that hides the chat are read in `samp-r3` `gui/PlayerTags.cpp` and `gui/WndProc.cpp`. The keys are listed in [Sources](sources.md).
+The numbers the written out entries give were worked out with the editor's own layout and its reference rasterizer, on the stock font files. The entry on the box of a sprite that got no texture was worked out with the stock `models/txd/ld_spac.txd` as well, whose `white` is 8 by 8, white throughout and not flagged as having alpha. The screenshot key, the file it saves, what the picture is taken of and the key that hides the chat are read in `samp-r3` `gui/PlayerTags.cpp` and `gui/WndProc.cpp`. The keys are listed in [Sources](sources.md).
