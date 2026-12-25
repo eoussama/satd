@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isPawnName, toPawnName, toPawnNames } from "../../src/helpers/name.helper.ts";
+import { isPawnName, toFreePawnName, toPawnName, toPawnNames, withPawnNames } from "../../src/helpers/name.helper.ts";
 
 
 
@@ -149,5 +149,37 @@ describe("toPawnNames", () => {
 
   it("should give nothing for nothing", () => {
     expect(toPawnNames([])).toEqual([]);
+  });
+});
+
+describe("toFreePawnName", () => {
+  it("should give a name nothing has back as it is", () => {
+    expect(toFreePawnName("hud", new Set())).toBe("hud");
+    expect(toFreePawnName("hud", new Set(["Hud", "hud_2"]))).toBe("hud");
+  });
+
+  it("should number a name that is taken, with the first number that is free", () => {
+    expect(toFreePawnName("hud", new Set(["hud"]))).toBe("hud_2");
+    expect(toFreePawnName("hud", new Set(["hud", "hud_2", "hud_3"]))).toBe("hud_4");
+  });
+
+  it("should cut a name to make room for its number", () => {
+    expect(toFreePawnName(LONGEST, new Set([LONGEST]))).toBe(`${"a".repeat(29)}_2`);
+  });
+});
+
+describe("withPawnNames", () => {
+  it("should give each thing a valid name of its own, made from the name it has", () => {
+    const items = [{ label: "my hud" }, { label: "my_hud" }, { label: "my_hud" }];
+
+    expect(withPawnNames(items, item => item.label)).toEqual([[items[0], "my_hud_2"], [items[1], "my_hud"], [items[2], "my_hud_3"]]);
+  });
+
+  it("should keep clear of the names that are reserved", () => {
+    expect(withPawnNames(["playerid"], name => name, ["playerid"])).toEqual([["playerid", "playerid_2"]]);
+  });
+
+  it("should give nothing for nothing", () => {
+    expect(withPawnNames([], () => "a")).toEqual([]);
   });
 });

@@ -1,10 +1,10 @@
 import type { TNullable } from "@eoussama/core";
 
 import type { TPawnIssueCode, TTokenKind } from "../enums/index.ts";
-import type { IPawnIssue, IPawnToken, IPawnTokens } from "../types/index.ts";
+import type { IPawnLocatedIssue, IPawnToken, IPawnTokens } from "../types/index.ts";
 
 import { EPawnIssueCode, ETokenKind } from "../enums/index.ts";
-import { createPawnIssue } from "./issue.helper.ts";
+import { createLocatedIssue } from "./issue.helper.ts";
 import { skipJoinedLine } from "./string.helper.ts";
 
 
@@ -204,7 +204,7 @@ function isMessage(tokens: ReadonlyArray<IPawnToken>): boolean {
  */
 export function tokenize(source: string): IPawnTokens {
   const tokens: Array<IPawnToken> = [];
-  const issues: Array<IPawnIssue> = [];
+  const issues: Array<IPawnLocatedIssue> = [];
   let line = 0;
   let index = 0;
 
@@ -215,7 +215,7 @@ export function tokenize(source: string): IPawnTokens {
     index = start;
 
     if (open !== null) {
-      issues.push(createPawnIssue(EPawnIssueCode.UNTERMINATED_COMMENT, "A comment that starts with /* is never closed, so nothing after it is read.", null, { start: open, end: source.length }));
+      issues.push(createLocatedIssue(EPawnIssueCode.UNTERMINATED_COMMENT, "A comment that starts with /* is never closed, so nothing after it is read.", { start: open, end: source.length }));
     }
 
     if (start < source.length) {
@@ -225,7 +225,7 @@ export function tokenize(source: string): IPawnTokens {
       index = isMessage(tokens) ? findLineEnd(source, end) : end;
 
       if (problem !== null) {
-        issues.push(createPawnIssue(problem, "A text between quotes is not closed on its line.", null, { start, end }));
+        issues.push(createLocatedIssue(problem, "A text between quotes is not closed on its line.", { start, end }));
       }
     }
   }

@@ -2,7 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { TSeverity } from "@satd/model";
 
 import type { TPawnIssueCode } from "../enums/index.ts";
-import type { IPawnIssue, IPawnRange } from "../types/index.ts";
+import type { IPawnIssue, IPawnLocatedIssue, IPawnRange } from "../types/index.ts";
 
 import { ESeverity } from "@satd/model";
 
@@ -45,9 +45,22 @@ const SEVERITIES: Record<TPawnIssueCode, TSeverity> = {
  * @param code - What went wrong
  * @param message - What went wrong and what was done about it
  * @param textdrawId - The id of the TextDraw the issue is with, if it is with one
- * @param range - Where the issue is in the code that was read, if code was read
+ * @returns The issue, which has no place in any code
+ */
+export function createPawnIssue(code: TPawnIssueCode, message: string, textdrawId: TNullable<string> = null): IPawnIssue {
+  return { code, severity: SEVERITIES[code], textdrawId, range: null, message };
+}
+
+/**
+ * @description
+ * Make an issue with code that was read
+ *
+ * @param code - What went wrong
+ * @param message - What went wrong and what was done about it
+ * @param range - Where the issue is in the code
+ * @param textdrawId - The id of the TextDraw the issue is with, if it is with one
  * @returns The issue
  */
-export function createPawnIssue(code: TPawnIssueCode, message: string, textdrawId: TNullable<string> = null, range: TNullable<IPawnRange> = null): IPawnIssue {
-  return { code, severity: SEVERITIES[code], textdrawId, range, message };
+export function createLocatedIssue(code: TPawnIssueCode, message: string, range: IPawnRange, textdrawId: TNullable<string> = null): IPawnLocatedIssue {
+  return { ...createPawnIssue(code, message, textdrawId), range };
 }

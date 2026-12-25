@@ -1,9 +1,44 @@
 import { describe, expect, it } from "vitest";
 
-import { findDirectives, findPartners, findStatementStart } from "../../src/helpers/syntax.helper.ts";
+import { findDirectives, findPartners, findStatementStart, partnerAt, tokenAt } from "../../src/helpers/syntax.helper.ts";
 import { tokenize } from "../../src/helpers/token.helper.ts";
 
 
+
+describe("tokenAt", () => {
+  it("should give the piece that stands at a place", () => {
+    const { tokens } = tokenize("a = 1");
+
+    expect(tokenAt(tokens, 0)).toBe(tokens[0]);
+    expect(tokenAt(tokens, 2).text).toBe("1");
+  });
+
+  it("should give an empty piece on no line where the code has none", () => {
+    const { tokens } = tokenize("a = 1");
+    const nothing = { kind: "punctuator", text: "", start: 0, end: 0, line: -1 };
+
+    expect(tokenAt(tokens, -1)).toEqual(nothing);
+    expect(tokenAt(tokens, 3)).toEqual(nothing);
+    expect(tokenAt([], 0)).toEqual(nothing);
+  });
+});
+
+describe("partnerAt", () => {
+  it("should give the place of the partner of a bracket", () => {
+    const partners = findPartners(tokenize("f(a)").tokens);
+
+    expect(partnerAt(partners, 1)).toBe(3);
+    expect(partnerAt(partners, 3)).toBe(1);
+  });
+
+  it("should give -1 for a piece that has no partner, and where the code has no piece", () => {
+    const partners = findPartners(tokenize("f(a)").tokens);
+
+    expect(partnerAt(partners, 0)).toBe(-1);
+    expect(partnerAt(partners, -1)).toBe(-1);
+    expect(partnerAt(partners, 4)).toBe(-1);
+  });
+});
 
 describe("findPartners", () => {
   it("should pair each bracket with the one that closes it", () => {

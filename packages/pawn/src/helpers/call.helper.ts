@@ -4,7 +4,7 @@ import type { IPawnInvocation, IPawnInvocations, IPawnNative, IPawnToken } from 
 
 import { PAWN_NATIVES } from "../consts/index.ts";
 import { EPawnCall, ETokenKind } from "../enums/index.ts";
-import { findDirectives, findPartners, findStatementStart } from "./syntax.helper.ts";
+import { findDirectives, findPartners, findStatementStart, partnerAt, tokenAt } from "./syntax.helper.ts";
 
 
 
@@ -104,9 +104,9 @@ export function findNative(name: string): TNullable<IPawnNative> {
  * @returns The word that makes the block a loop or a condition, or an empty text for any other block
  */
 function findBlockKeyword(code: ICode, index: number): string {
-  const before = code.tokens[index - 1]?.text ?? "";
-  const header = code.partners[index - 1] ?? -1;
-  const keyword = before === ")" && header > 0 ? code.tokens[header - 1]?.text ?? "" : before;
+  const before = tokenAt(code.tokens, index - 1).text;
+  const header = partnerAt(code.partners, index - 1);
+  const keyword = before === ")" ? tokenAt(code.tokens, header - 1).text : before;
 
   return LOOPS.includes(keyword) || CONDITIONS.includes(keyword) ? keyword : "";
 }
@@ -150,12 +150,12 @@ function findSurroundings(code: ICode): Array<ISurroundings> {
  * @returns The pieces of each argument, none for a call that passes nothing
  */
 function splitArguments(code: ICode, open: number): Array<Array<IPawnToken>> {
-  const close = code.partners[open] ?? -1;
+  const close = partnerAt(code.partners, open);
   const parts: Array<Array<IPawnToken>> = [];
   let start = open + 1;
 
-  for (let index = start; index <= close; index = Math.max(code.partners[index] ?? -1, index) + 1) {
-    if (index === close || code.tokens[index]?.text === ",") {
+  for (let index = start; index <= close; index = Math.max(partnerAt(code.partners, index), index) + 1) {
+    if (index === close || tokenAt(code.tokens, index).text === ",") {
       parts.push(code.tokens.slice(start, index));
       start = index + 1;
     }
@@ -174,15 +174,15 @@ function splitArguments(code: ICode, open: number): Array<Array<IPawnToken>> {
  * @returns The places of the first and of the last piece of the variable, or null if the result is not kept in one
  */
 function findTarget(code: ICode, index: number): TNullable<readonly [first: number, last: number]> {
-  const isTagged = code.tokens[index - 1]?.text === ":" && code.tokens[index - 2]?.kind === ETokenKind.IDENTIFIER;
+  const isTagged = tokenAt(code.tokens, index - 1).text === ":" && tokenAt(code.tokens, index - 2).kind === ETokenKind.IDENTIFIER;
   const assign = index - (isTagged ? 3 : 1);
   let first = assign - 1;
 
-  while (code.tokens[first]?.text === "]" && (code.partners[first] ?? -1) > 0) {
-    first = (code.partners[first] ?? 0) - 1;
+  while (tokenAt(code.tokens, first).text === "]" && partnerAt(code.partners, first) > 0) {
+    first = partnerAt(code.partners, first) - 1;
   }
 
-  return code.tokens[assign]?.text === "=" && code.tokens[first]?.kind === ETokenKind.IDENTIFIER ? [first, assign - 1] : null;
+  return tokenAt(code.tokens, assign).text === "=" && tokenAt(code.tokens, first).kind === ETokenKind.IDENTIFIER ? [first, assign - 1] : null;
 }
 
 /**
@@ -196,11 +196,11 @@ function findTarget(code: ICode, index: number): TNullable<readonly [first: numb
  * @returns True if the name declares or defines a function, false if it calls one
  */
 function isDeclaration(code: ICode, index: number): boolean {
-  const isTagged = code.tokens[index - 1]?.text === ":" && code.tokens[index - 2]?.kind === ETokenKind.IDENTIFIER;
-  const before = code.tokens[index - (isTagged ? 3 : 1)]?.text ?? "";
-  const close = code.partners[index + 1] ?? -1;
+  const isTagged = tokenAt(code.tokens, index - 1).text === ":" && tokenAt(code.tokens, index - 2).kind === ETokenKind.IDENTIFIER;
+  const before = tokenAt(code.tokens, index - (isTagged ? 3 : 1)).text;
+  const close = partnerAt(code.partners, index + 1);
 
-  return DECLARATORS.includes(before) || code.tokens[close + 1]?.text === "{";
+  return DECLARATORS.includes(before) || tokenAt(code.tokens, close + 1).text === "{";
 }
 
 /**
@@ -214,16 +214,16 @@ function isDeclaration(code: ICode, index: number): boolean {
  * @returns The call
  */
 function readInvocation(code: ICode, index: number, native: IPawnNative, surroundings: ISurroundings): IPawnInvocation {
-  const name = code.tokens[index];
-  const close = code.tokens[code.partners[index + 1] ?? -1];
+  const name = tokenAt(code.tokens, index);
+  const close = tokenAt(code.tokens, partnerAt(code.partners, index + 1));
   const target = native.call === EPawnCall.CREATE ? findTarget(code, index) : null;
   const start = findStatementStart(code.tokens, code.partners, code.directives, target === null ? index : target[0]);
   const prefix = code.tokens.slice(start, index).map(token => token.text);
 
   return {
-    name: name?.text ?? "",
+    name: name.text,
     native,
-    range: { start: name?.start ?? 0, end: close?.end ?? 0 },
+    range: { start: name.start, end: close.end },
     arguments: splitArguments(code, index + 1),
     target: target === null ? [] : code.tokens.slice(target[0], target[1] + 1),
     block: surroundings.block,

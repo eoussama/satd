@@ -60,3 +60,16 @@ export interface IPawnIssue {
    */
   readonly message: string;
 }
+
+/**
+ * @description
+ * An issue with code that was read, which always has a place in that code
+ */
+export interface IPawnLocatedIssue extends IPawnIssue {
+
+  /**
+   * @description
+   * Where the issue is in the code that was read
+   */
+  readonly range: IPawnRange;
+}

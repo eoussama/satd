@@ -2,7 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { ITextDraw } from "@satd/model";
 
 import type { TPawnArgument, TPawnCall, TPawnProperty } from "../enums/index.ts";
-import type { IPawnIssue, IPawnRange } from "./issue.type.ts";
+import type { IPawnLocatedIssue, IPawnRange } from "./issue.type.ts";
 
 
 
@@ -231,5 +231,5 @@ export interface IPawnImport {
    * @description
    * Everything that was not read as plainly as it is written, with where it is
    */
-  readonly issues: ReadonlyArray<IPawnIssue>;
+  readonly issues: ReadonlyArray<IPawnLocatedIssue>;
 }

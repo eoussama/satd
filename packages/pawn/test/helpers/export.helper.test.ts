@@ -375,8 +375,8 @@ describe("exportPawn", () => {
     it("should make the names of the arrays valid and tell them apart", () => {
       const code = exportPawn(textdraws, { variables: EVariableShape.ARRAY, globalArray: "my hud", playerArray: "my_hud" }).code;
 
-      expect(code).toContain("new Text:my_hud_2[2];");
-      expect(code).toContain("new PlayerText:my_hud[MAX_PLAYERS][2];");
+      expect(code).toContain("new Text:my_hud[2];");
+      expect(code).toContain("new PlayerText:my_hud_2[MAX_PLAYERS][2];");
     });
   });
 

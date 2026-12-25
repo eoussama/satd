@@ -14,6 +14,7 @@ import type {
   IPawnInvocation,
   IPawnInvocations,
   IPawnIssue,
+  IPawnLocatedIssue,
   IPawnNative,
   IPawnNumber,
   IPawnParameter,
@@ -117,6 +118,7 @@ describe("the pawn package", () => {
       "SPRITE_PROPERTIES",
       "TEXT_PROPERTIES",
       "cellToFloat",
+      "createLocatedIssue",
       "createPawnIssue",
       "decodeText",
       "encodeCp1252",
@@ -137,16 +139,20 @@ describe("the pawn package", () => {
       "parseCharacter",
       "parseFloatLiteral",
       "parseString",
+      "partnerAt",
       "readConstants",
       "skipJoinedLine",
       "toCell",
       "toCp1252Byte",
       "toCp1252Character",
+      "toFreePawnName",
       "toGameByte",
       "toGameCharacter",
       "toPawnName",
       "toPawnNames",
+      "tokenAt",
       "tokenize",
+      "withPawnNames",
     ]);
   });
 
@@ -166,6 +172,7 @@ describe("the pawn package", () => {
     expectType<IPawnInvocation>();
     expectType<IPawnInvocations>();
     expectType<IPawnIssue>();
+    expectType<IPawnLocatedIssue>();
     expectType<IPawnNative>();
     expectType<IPawnNumber>();
     expectType<IPawnParameter>();

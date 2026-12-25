@@ -54,7 +54,7 @@ export function toPawnName(name: string): string {
  * @param taken - The names that are taken
  * @returns The base, or the base with the first number that makes it a name of its own
  */
-function toFreeName(base: string, taken: ReadonlySet<string>): string {
+export function toFreePawnName(base: string, taken: ReadonlySet<string>): string {
   let name = base;
 
   for (let count = 2; taken.has(name); count++) {
@@ -93,10 +93,26 @@ export function toPawnNames(names: ReadonlyArray<string>, reserved: ReadonlyArra
       return name;
     }
 
-    const free = toFreeName(toPawnName(name), taken);
+    const free = toFreePawnName(toPawnName(name), taken);
 
     taken.add(free);
 
     return free;
   });
+}
+
+/**
+ * @description
+ * Give each thing of a list a valid Pawn symbol of its own, made from the name it has.
+ * The names are made as a list of names is: one that is valid and that nothing before it has is kept.
+ *
+ * @param items - The things to name, in order
+ * @param toName - How the name of a thing is read
+ * @param reserved - Names that none of them may take
+ * @returns Each thing with its name, in the same order
+ */
+export function withPawnNames<T>(items: ReadonlyArray<T>, toName: (item: T) => string, reserved: ReadonlyArray<string> = []): Array<readonly [item: T, name: string]> {
+  const names = toPawnNames(items.map(toName), reserved);
+
+  return items.flatMap((item, index) => names.slice(index, index + 1).map((name): readonly [T, string] => [item, name]));
 }

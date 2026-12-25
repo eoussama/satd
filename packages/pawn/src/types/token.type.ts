@@ -1,5 +1,5 @@
 import type { TTokenKind } from "../enums/index.ts";
-import type { IPawnIssue, IPawnRange } from "./issue.type.ts";
+import type { IPawnLocatedIssue, IPawnRange } from "./issue.type.ts";
 
 
 
@@ -45,5 +45,5 @@ export interface IPawnTokens {
    * @description
    * What is wrong with the code as far as its pieces tell: a comment or a string that is never closed
    */
-  readonly issues: ReadonlyArray<IPawnIssue>;
+  readonly issues: ReadonlyArray<IPawnLocatedIssue>;
 }

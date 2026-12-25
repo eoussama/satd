@@ -1,12 +1,44 @@
 import type { IPawnToken } from "../types/index.ts";
 
+import { ETokenKind } from "../enums/index.ts";
 
+
+
+/**
+ * @description
+ * What stands where the code has no piece: before its first one and after its last one
+ */
+const NOTHING: IPawnToken = { kind: ETokenKind.PUNCTUATOR, text: "", start: 0, end: 0, line: -1 };
 
 /**
  * @description
  * The bracket that closes each bracket that opens
  */
 const CLOSERS: Readonly<Record<string, string>> = { "(": ")", "[": "]", "{": "}" };
+
+/**
+ * @description
+ * Take the piece that stands at a place
+ *
+ * @param tokens - The pieces of the code
+ * @param index - The place, which may be before the first piece or after the last
+ * @returns The piece, or an empty one on line -1 when no piece stands there
+ */
+export function tokenAt(tokens: ReadonlyArray<IPawnToken>, index: number): IPawnToken {
+  return tokens[index] ?? NOTHING;
+}
+
+/**
+ * @description
+ * Tell where the partner of the bracket at a place is
+ *
+ * @param partners - Where the partner of each bracket is
+ * @param index - The place, which may be before the first piece or after the last
+ * @returns The place of the partner, or -1 when the piece there has none
+ */
+export function partnerAt(partners: ReadonlyArray<number>, index: number): number {
+  return partners[index] ?? -1;
+}
 
 /**
  * @description
@@ -22,7 +54,7 @@ export function findPartners(tokens: ReadonlyArray<IPawnToken>): Array<number> {
   const open: Array<number> = [];
 
   tokens.forEach((token, index) => {
-    const opener = open.findLast(candidate => CLOSERS[tokens[candidate]?.text ?? ""] === token.text);
+    const opener = open.findLast(candidate => CLOSERS[tokenAt(tokens, candidate).text] === token.text);
 
     if (Object.hasOwn(CLOSERS, token.text)) {
       open.push(index);
@@ -75,8 +107,8 @@ export function findStatementStart(tokens: ReadonlyArray<IPawnToken>, partners: 
   let start = index;
 
   while (start > 0) {
-    const before = tokens[start - 1]?.text ?? "";
-    const partner = partners[start - 1] ?? -1;
+    const before = tokenAt(tokens, start - 1).text;
+    const partner = partnerAt(partners, start - 1);
 
     if ([";", "{", "}", "(", "["].includes(before) || directives[start - 1] === true) {
       break;

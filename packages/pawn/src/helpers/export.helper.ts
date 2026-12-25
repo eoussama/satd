@@ -28,7 +28,7 @@ import { toCell } from "./cell.helper.ts";
 import { encodeText } from "./charset.helper.ts";
 import { formatFloat } from "./float.helper.ts";
 import { createPawnIssue } from "./issue.helper.ts";
-import { toPawnName, toPawnNames } from "./name.helper.ts";
+import { toFreePawnName, toPawnName, withPawnNames } from "./name.helper.ts";
 import { formatString } from "./string.helper.ts";
 
 
@@ -354,7 +354,7 @@ function writeLines(textdraw: ITextDraw, handle: string, options: IPawnExportOpt
 function toFunctionNames(options: IPawnExportOptions): Record<TScope, TFunctionNames> {
   const [longest] = FUNCTION_PREFIXES[EScope.GLOBAL];
   const base = toPawnName(options.functionName).slice(0, MAX_NAME_LENGTH - longest.length);
-  const free = (prefix: string): string => toPawnNames([`${prefix}${base}`], Object.keys(PAWN_NATIVES))[0] ?? prefix;
+  const free = (prefix: string): string => toFreePawnName(`${prefix}${base}`, new Set(Object.keys(PAWN_NATIVES)));
   const name = ([create, show, hide]: TFunctionNames): TFunctionNames => [free(create), free(show), free(hide)];
 
   return {
@@ -393,13 +393,12 @@ function toHandle(variable: string, scope: TScope, index: TNullable<number>): st
 function toBlocks(textdraws: ReadonlyArray<ITextDraw>, options: IPawnExportOptions, reserved: ReadonlyArray<string>, issues: Array<IPawnIssue>): [blocks: Array<IBlock>, declarations: Array<string>] {
   const counts = { [EScope.GLOBAL]: 0, [EScope.PLAYER]: 0 };
   const isArray = options.variables === EVariableShape.ARRAY;
-  const [globalArray = options.globalArray, playerArray = options.playerArray] = toPawnNames([options.globalArray, options.playerArray], reserved);
+  const globalArray = toFreePawnName(toPawnName(options.globalArray), new Set(reserved));
+  const playerArray = toFreePawnName(toPawnName(options.playerArray), new Set([...reserved, globalArray]));
   const arrays = { [EScope.GLOBAL]: globalArray, [EScope.PLAYER]: playerArray };
-  const names = toPawnNames(textdraws.map(textdraw => textdraw.name), reserved);
   const declarations: Array<string> = [];
-  const blocks = textdraws.map((textdraw, index): IBlock => {
+  const blocks = withPawnNames(textdraws, textdraw => textdraw.name, reserved).map(([textdraw, name]): IBlock => {
     const { id, scope } = textdraw;
-    const name = names[index] ?? textdraw.name;
     const handle = isArray ? toHandle(arrays[scope], scope, counts[scope]) : toHandle(name, scope, null);
 
     counts[scope] += 1;

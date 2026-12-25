@@ -2,7 +2,7 @@ import type { IPawnConstant, IPawnToken, TPawnConstants } from "../types/index.t
 
 import { EPawnValue, ETokenKind } from "../enums/index.ts";
 import { evaluateExpression } from "./expression.helper.ts";
-import { findDirectives, findPartners } from "./syntax.helper.ts";
+import { findDirectives, findPartners, partnerAt, tokenAt } from "./syntax.helper.ts";
 
 
 
@@ -92,11 +92,11 @@ function toNumberTokens(value: number, at: IPawnToken): Array<IPawnToken> {
  */
 function findExpressionEnd(code: ICode, start: number): number {
   let index = start;
-  let line = code.tokens[start]?.line;
+  let line = tokenAt(code.tokens, start).line;
 
-  while (index < code.tokens.length && code.tokens[index]?.line === line && code.tokens[index]?.text !== ";" && code.tokens[index]?.text !== ",") {
-    index = Math.max(code.partners[index] ?? -1, index) + 1;
-    line = code.tokens[index - 1]?.line;
+  while (index < code.tokens.length && tokenAt(code.tokens, index).line === line && tokenAt(code.tokens, index).text !== ";" && tokenAt(code.tokens, index).text !== ",") {
+    index = Math.max(partnerAt(code.partners, index), index) + 1;
+    line = tokenAt(code.tokens, index - 1).line;
   }
 
   const next = code.tokens[index];
@@ -133,7 +133,7 @@ function findNext(code: ICode, index: number, test: (token: IPawnToken) => boole
  * @param index - Where the number sign of the line is
  */
 function readDefine(code: ICode, index: number): void {
-  const [keyword, name, ...meaning] = code.tokens.slice(index + 1, findNext(code, index, token => token.line !== code.tokens[index]?.line));
+  const [keyword, name, ...meaning] = code.tokens.slice(index + 1, findNext(code, index, token => token.line !== tokenAt(code.tokens, index).line));
   const [first] = meaning;
   const hasParameters = first?.text === "(" && first.start === name?.end;
 
@@ -152,14 +152,14 @@ function readDefine(code: ICode, index: number): void {
  * @param index - Where the const keyword is
  */
 function readConst(code: ICode, index: number): void {
-  const hasTag = code.tokens[index + 2]?.text === ":";
+  const hasTag = tokenAt(code.tokens, index + 2).text === ":";
   const start = index + (hasTag ? 3 : 1);
   const name = code.tokens[start];
   const end = findExpressionEnd(code, start + 2);
   const expression = code.tokens.slice(start + 2, Math.max(end, start + 2));
   const [first] = expression;
 
-  if (name?.kind === ETokenKind.IDENTIFIER && code.tokens[start + 1]?.text === "=" && first !== undefined) {
+  if (name?.kind === ETokenKind.IDENTIFIER && tokenAt(code.tokens, start + 1).text === "=" && first !== undefined) {
     keep(code, name.text, hasTag ? [...code.tokens.slice(index + 1, index + 3), toToken("(", first), ...expression, toToken(")", first)] : expression, false);
   }
 }
@@ -187,12 +187,12 @@ function readCell(code: ICode, tokens: ReadonlyArray<IPawnToken>): number {
  * @returns The pieces of each member, in order
  */
 function splitMembers(code: ICode, open: number): Array<Array<IPawnToken>> {
-  const close = code.partners[open] ?? -1;
+  const close = partnerAt(code.partners, open);
   const members: Array<Array<IPawnToken>> = [];
   let start = open + 1;
 
-  for (let index = start; index <= close; index = Math.max(code.partners[index] ?? -1, index) + 1) {
-    if (index === close || code.tokens[index]?.text === ",") {
+  for (let index = start; index <= close; index = Math.max(partnerAt(code.partners, index), index) + 1) {
+    if (index === close || tokenAt(code.tokens, index).text === ",") {
       members.push(code.tokens.slice(start, index));
       start = index + 1;
     }
@@ -238,7 +238,7 @@ function readEnum(code: ICode, index: number): void {
   const owner = header.findLast((token, at) => token.kind === ETokenKind.IDENTIFIER && header[at + 1]?.text !== ":" && header.slice(0, at).every(before => before.text !== "("));
   let value = 0;
 
-  if (code.tokens[open]?.text !== "{" || code.partners[open] === -1 || Number.isNaN(step) || Number.isNaN(multiplier)) {
+  if (tokenAt(code.tokens, open).text !== "{" || code.partners[open] === -1 || Number.isNaN(step) || Number.isNaN(multiplier)) {
     return;
   }
 

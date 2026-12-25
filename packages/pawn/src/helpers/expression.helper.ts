@@ -2,11 +2,14 @@ import type { TNullable } from "@eoussama/core";
 
 import type { IPawnNumber, IPawnString, IPawnToken, TPawnConstants, TPawnResult } from "../types/index.ts";
 
+import { isDefined } from "@eoussama/core";
+
 import { PAWN_CONSTANTS } from "../consts/index.ts";
 import { EPawnValue, ETokenKind } from "../enums/index.ts";
 import { cellToFloat, floatToCell, parseCellLiteral } from "./cell.helper.ts";
 import { parseFloatLiteral } from "./float.helper.ts";
 import { parseCharacter, parseString } from "./string.helper.ts";
+import { tokenAt } from "./syntax.helper.ts";
 
 
 
@@ -87,7 +90,7 @@ function toFloatValue(value: number): TNullable<IPawnNumber> {
  * @returns The text of the piece, or an empty text if there is none
  */
 function peek(reading: IReading, offset: number = 0): string {
-  return reading.tokens[reading.position + offset]?.text ?? "";
+  return tokenAt(reading.tokens, reading.position + offset).text;
 }
 
 /**
@@ -269,58 +272,16 @@ function readStringized(reading: IReading): TNullable<Array<number>> {
   const start = reading.position;
   const isMacro = (token: IPawnToken): boolean => reading.constants.get(token.text)?.isMacro === true;
 
-  while (reading.position < reading.tokens.length && peek(reading) !== "#" && reading.tokens[reading.position]?.kind !== ETokenKind.STRING) {
+  while (reading.position < reading.tokens.length && peek(reading) !== "#" && tokenAt(reading.tokens, reading.position).kind !== ETokenKind.STRING) {
     reading.position += 1;
   }
 
   const written = reading.tokens.slice(start, reading.position);
-  const [first] = written;
-  const pieces = written.length === 1 && first !== undefined && isMacro(first) ? reading.constants.get(first.text)?.tokens ?? [] : written;
-  const text = reading.source.slice(pieces[0]?.start ?? 0, pieces.at(-1)?.end ?? 0);
+  const macro = written.length === 1 ? reading.constants.get(tokenAt(written, 0).text) : undefined;
+  const pieces = macro?.isMacro === true ? macro.tokens : written;
+  const text = reading.source.slice(tokenAt(pieces, 0).start, tokenAt(pieces, pieces.length - 1).end);
 
   return pieces.some(isMacro) || !/^[\x20\x21\x23-\x5B\x5D-\x7E]*$/.test(text) ? null : Array.from(text, character => character.charCodeAt(0));
-}
-
-/**
- * @description
- * Check if the piece that is read next is part of a string: a string between quotes, a number sign,
- * or a name that stands for a string
- *
- * @param reading - The expression being read
- * @returns True if a string starts or goes on there, false otherwise
- */
-function isString(reading: IReading): boolean {
-  const token = reading.tokens[reading.position];
-
-  return token?.kind === ETokenKind.STRING
-    || token?.text === "#"
-    || (token?.kind === ETokenKind.IDENTIFIER && readName(reading, token.text)?.kind === EPawnValue.STRING);
-}
-
-/**
- * @description
- * Read one part of a string
- *
- * @param reading - The expression being read, at a piece that is part of a string
- * @returns The bytes of the part, or null if it cannot be read
- */
-function readStringPart(reading: IReading): TNullable<ReadonlyArray<number>> {
-  const token = reading.tokens[reading.position];
-  const text = token?.text ?? "";
-
-  reading.position += 1;
-
-  if (token?.kind === ETokenKind.STRING) {
-    return parseString(text);
-  }
-
-  if (text === "#") {
-    return readStringized(reading);
-  }
-
-  const named = readName(reading, text);
-
-  return named?.kind === EPawnValue.STRING ? named.bytes : null;
 }
 
 /**
@@ -328,23 +289,31 @@ function readStringPart(reading: IReading): TNullable<ReadonlyArray<number>> {
  * Read strings that stand side by side as one, which is how the compiler joins them:
  * strings between quotes, texts behind a number sign, and names that stand for a string
  *
- * @param reading - The expression being read, at the first of the strings
- * @returns The string, or null if a part of it cannot be read
+ * @param reading - The expression being read
+ * @returns The string, or null if no string stands there or a part of it cannot be read
  */
 function readStrings(reading: IReading): TNullable<IPawnString> {
-  const bytes: Array<number> = [];
+  const parts: Array<TNullable<ReadonlyArray<number>>> = [];
 
-  while (isString(reading)) {
-    const part = readStringPart(reading);
+  while (reading.position < reading.tokens.length) {
+    const token = tokenAt(reading.tokens, reading.position);
+    const named = token.kind === ETokenKind.IDENTIFIER ? readName(reading, token.text) : null;
 
-    if (part === null) {
-      return null;
+    if (token.kind !== ETokenKind.STRING && token.text !== "#" && named?.kind !== EPawnValue.STRING) {
+      break;
     }
 
-    bytes.push(...part);
+    reading.position += 1;
+
+    if (token.kind === ETokenKind.STRING) {
+      parts.push(parseString(token.text));
+    }
+    else {
+      parts.push(named?.kind === EPawnValue.STRING ? named.bytes : readStringized(reading));
+    }
   }
 
-  return { kind: EPawnValue.STRING, bytes };
+  return parts.length === 0 || parts.includes(null) ? null : { kind: EPawnValue.STRING, bytes: parts.filter(isDefined).flat() };
 }
 
 /**
@@ -403,11 +372,12 @@ function readCharacter(text: string): TNullable<TPawnResult> {
  * @returns The value, or null if it cannot be read from the code alone
  */
 function readPrimary(reading: IReading): TNullable<TPawnResult> {
-  const token = reading.tokens[reading.position];
-  const text = token?.text ?? "";
+  const start = reading.position;
+  const { kind, text } = tokenAt(reading.tokens, start);
+  const strings = readStrings(reading);
 
-  if (isString(reading)) {
-    return readStrings(reading);
+  if (reading.position !== start) {
+    return strings;
   }
 
   reading.position += 1;
@@ -424,15 +394,15 @@ function readPrimary(reading: IReading): TNullable<TPawnResult> {
     return readGroup(reading);
   }
 
-  if (token?.kind === ETokenKind.NUMBER) {
+  if (kind === ETokenKind.NUMBER) {
     return readNumber(text);
   }
 
-  if (token?.kind === ETokenKind.CHARACTER) {
+  if (kind === ETokenKind.CHARACTER) {
     return readCharacter(text);
   }
 
-  return token?.kind === ETokenKind.IDENTIFIER ? readName(reading, text) : null;
+  return kind === ETokenKind.IDENTIFIER ? readName(reading, text) : null;
 }
 
 /**
@@ -443,9 +413,8 @@ function readPrimary(reading: IReading): TNullable<TPawnResult> {
  * @returns The value, or null if it cannot be read from the code alone
  */
 function readUnary(reading: IReading): TNullable<TPawnResult> {
-  const token = reading.tokens[reading.position];
-  const text = token?.text ?? "";
-  const isTag = token?.kind === ETokenKind.IDENTIFIER && peek(reading, 1) === ":";
+  const { kind, text } = tokenAt(reading.tokens, reading.position);
+  const isTag = kind === ETokenKind.IDENTIFIER && peek(reading, 1) === ":";
 
   if (!isTag && !["-", "!", "~"].includes(text)) {
     return readPrimary(reading);

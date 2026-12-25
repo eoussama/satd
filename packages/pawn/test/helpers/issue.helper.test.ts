@@ -2,12 +2,12 @@ import { ESeverity } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { EPawnIssueCode } from "../../src/enums/issue-code.enum.ts";
-import { createPawnIssue } from "../../src/helpers/issue.helper.ts";
+import { createLocatedIssue, createPawnIssue } from "../../src/helpers/issue.helper.ts";
 
 
 
 describe("createPawnIssue", () => {
-  it("should make an issue with no TextDraw and no place unless they are given", () => {
+  it("should make an issue with no place in any code, and with no TextDraw unless one is given", () => {
     expect(createPawnIssue(EPawnIssueCode.UNTERMINATED_COMMENT, "A comment is never closed.")).toEqual({
       code: EPawnIssueCode.UNTERMINATED_COMMENT,
       severity: ESeverity.WARNING,
@@ -17,13 +17,13 @@ describe("createPawnIssue", () => {
     });
   });
 
-  it("should keep the TextDraw and the place it is given", () => {
-    expect(createPawnIssue(EPawnIssueCode.UNSUPPORTED_FONT, "Font 7.", "a", { start: 3, end: 9 })).toEqual({
-      code: EPawnIssueCode.UNSUPPORTED_FONT,
+  it("should keep the TextDraw it is given", () => {
+    expect(createPawnIssue(EPawnIssueCode.INVALID_NUMBER, "Not a number.", "a")).toEqual({
+      code: EPawnIssueCode.INVALID_NUMBER,
       severity: ESeverity.ERROR,
       textdrawId: "a",
-      range: { start: 3, end: 9 },
-      message: "Font 7.",
+      range: null,
+      message: "Not a number.",
     });
   });
 
@@ -45,5 +45,27 @@ describe("createPawnIssue", () => {
     for (const code of Object.values(EPawnIssueCode)) {
       expect([ESeverity.WARNING, ESeverity.ERROR]).toContain(createPawnIssue(code, "").severity);
     }
+  });
+});
+
+describe("createLocatedIssue", () => {
+  it("should make an issue at a place in the code, with no TextDraw unless one is given", () => {
+    expect(createLocatedIssue(EPawnIssueCode.UNTERMINATED_STRING, "A string is not closed.", { start: 3, end: 9 })).toEqual({
+      code: EPawnIssueCode.UNTERMINATED_STRING,
+      severity: ESeverity.WARNING,
+      textdrawId: null,
+      range: { start: 3, end: 9 },
+      message: "A string is not closed.",
+    });
+  });
+
+  it("should keep the TextDraw it is given", () => {
+    expect(createLocatedIssue(EPawnIssueCode.UNSUPPORTED_FONT, "Font 7.", { start: 3, end: 9 }, "a")).toEqual({
+      code: EPawnIssueCode.UNSUPPORTED_FONT,
+      severity: ESeverity.ERROR,
+      textdrawId: "a",
+      range: { start: 3, end: 9 },
+      message: "Font 7.",
+    });
   });
 });

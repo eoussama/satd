@@ -10,7 +10,7 @@ import type {
   IPawnImport,
   IPawnImported,
   IPawnInvocation,
-  IPawnIssue,
+  IPawnLocatedIssue,
   IPawnNumber,
   IPawnParameter,
   IPawnRange,
@@ -28,9 +28,9 @@ import { cellToFloat, floatToCell } from "./cell.helper.ts";
 import { decodeText } from "./charset.helper.ts";
 import { readConstants } from "./constant.helper.ts";
 import { evaluateExpression } from "./expression.helper.ts";
-import { createPawnIssue } from "./issue.helper.ts";
-import { toPawnNames } from "./name.helper.ts";
-import { findDirectives, findPartners, findStatementStart } from "./syntax.helper.ts";
+import { createLocatedIssue } from "./issue.helper.ts";
+import { withPawnNames } from "./name.helper.ts";
+import { findDirectives, findPartners, findStatementStart, partnerAt, tokenAt } from "./syntax.helper.ts";
 import { tokenize } from "./token.helper.ts";
 
 
@@ -195,7 +195,7 @@ interface IDraft {
  * @returns Where the first one starts and the last one ends
  */
 function toRange(tokens: ReadonlyArray<IPawnToken>): IPawnRange {
-  return { start: tokens[0]?.start ?? 0, end: tokens.at(-1)?.end ?? 0 };
+  return { start: tokenAt(tokens, 0).start, end: tokenAt(tokens, tokens.length - 1).end };
 }
 
 /**
@@ -220,15 +220,15 @@ function toKey(tokens: ReadonlyArray<IPawnToken>): string {
  * @returns The handle, or null if the pieces are not a variable with indexes
  */
 function readHandle(code: ICode, written: ReadonlyArray<IPawnToken>, player: ReadonlyArray<IPawnToken>): TNullable<IHandle> {
-  const tokens = written[1]?.text === ":" ? written.slice(2) : written;
+  const tokens = tokenAt(written, 1).text === ":" ? written.slice(2) : written;
   const [variable, ...rest] = tokens;
   const partners = findPartners(rest);
   const indexes: Array<ReadonlyArray<IPawnToken>> = [];
   let index = 0;
 
-  while (rest[index]?.text === "[" && (partners[index] ?? -1) !== -1) {
-    indexes.push(rest.slice(index + 1, partners[index]));
-    index = (partners[index] ?? index) + 1;
+  while (tokenAt(rest, index).text === "[" && partnerAt(partners, index) !== -1) {
+    indexes.push(rest.slice(index + 1, partnerAt(partners, index)));
+    index = partnerAt(partners, index) + 1;
   }
 
   if (variable?.kind !== ETokenKind.IDENTIFIER || index !== rest.length) {
@@ -252,7 +252,7 @@ function readHandle(code: ICode, written: ReadonlyArray<IPawnToken>, player: Rea
  * @returns The pieces of the player, none for a call to a global function
  */
 function toPlayer(invocation: IPawnInvocation): ReadonlyArray<IPawnToken> {
-  return invocation.native.scope === EScope.PLAYER ? invocation.arguments[0] ?? [] : [];
+  return invocation.native.scope === EScope.PLAYER ? invocation.arguments.slice(0, 1).flat() : [];
 }
 
 /**
@@ -287,12 +287,12 @@ function toNumber(result: IPawnNumber, parameter: IPawnParameter): readonly [val
  * @param issues - The issues found so far, which new ones are added to
  * @returns What the argument gives the TextDraw
  */
-function readArgument(code: ICode, parameter: IPawnParameter, tokens: ReadonlyArray<IPawnToken>, textdrawId: TNullable<string>, issues: Array<IPawnIssue>): IAssignment {
+function readArgument(code: ICode, parameter: IPawnParameter, tokens: ReadonlyArray<IPawnToken>, textdrawId: TNullable<string>, issues: Array<IPawnLocatedIssue>): IAssignment {
   const { argument, type } = parameter;
   const range = toRange(tokens);
   const source = code.source.slice(range.start, range.end);
   const result = evaluateExpression(tokens, code.source, code.constants);
-  const tell = (issue: TPawnIssueCode, message: string): number => issues.push(createPawnIssue(issue, message, textdrawId, range));
+  const tell = (issue: TPawnIssueCode, message: string): number => issues.push(createLocatedIssue(issue, message, range, textdrawId));
   const give = (value: TNullable<TValue>, isLocked: boolean = false): IAssignment => ({ argument, value, written: { argument, source, range, isLocked } });
 
   if (result === null || (result.kind === EPawnValue.STRING) !== (type === EPawnType.STRING)) {
@@ -370,13 +370,13 @@ function readArgument(code: ICode, parameter: IPawnParameter, tokens: ReadonlyAr
  * @param issues - The issues found so far, which a new one is added to
  * @returns What the text gives the TextDraw
  */
-function readFormat(code: ICode, parameter: IPawnParameter, passed: ReadonlyArray<ReadonlyArray<IPawnToken>>, textdrawId: TNullable<string>, issues: Array<IPawnIssue>): IAssignment {
+function readFormat(code: ICode, parameter: IPawnParameter, passed: ReadonlyArray<ReadonlyArray<IPawnToken>>, textdrawId: TNullable<string>, issues: Array<IPawnLocatedIssue>): IAssignment {
   const range = toRange(passed.flat());
   const source = code.source.slice(range.start, range.end);
-  const result = evaluateExpression(passed[0] ?? [], code.source, code.constants);
+  const result = evaluateExpression(passed.slice(0, 1).flat(), code.source, code.constants);
   const shown = result?.kind === EPawnValue.STRING ? decodeText(result.bytes).text : null;
 
-  issues.push(createPawnIssue(EPawnIssueCode.COMPUTED_ARGUMENT, `The text is followed by format arguments, which the server fills in while it runs: ${source}. It is kept as written.`, textdrawId, range));
+  issues.push(createLocatedIssue(EPawnIssueCode.COMPUTED_ARGUMENT, `The text is followed by format arguments, which the server fills in while it runs: ${source}. It is kept as written.`, range, textdrawId));
 
   return { argument: parameter.argument, value: shown, written: { argument: parameter.argument, source, range, isLocked: true } };
 }
@@ -393,30 +393,30 @@ function readFormat(code: ICode, parameter: IPawnParameter, passed: ReadonlyArra
  * @param issues - The issues found so far, which new ones are added to
  * @returns What each parameter gives the TextDraw, in the order of the parameters
  */
-function readAssignments(code: ICode, invocation: IPawnInvocation, textdrawId: TNullable<string>, issues: Array<IPawnIssue>): Array<IAssignment> {
+function readAssignments(code: ICode, invocation: IPawnInvocation, textdrawId: TNullable<string>, issues: Array<IPawnLocatedIssue>): Array<IAssignment> {
   const { native, range } = invocation;
   const { extras, parameters } = native;
   const passed = invocation.arguments.slice(native.first);
-  const isNamed = (tokens: ReadonlyArray<IPawnToken>): boolean => tokens[0]?.text === "." && tokens[2]?.text === "=";
+  const isNamed = (tokens: ReadonlyArray<IPawnToken>): boolean => tokenAt(tokens, 0).text === "." && tokenAt(tokens, 2).text === "=";
   const firstNamed = passed.findIndex(isNamed);
   const placed = firstNamed === -1 ? passed : passed.slice(0, firstNamed);
-  const named = new Map(passed.filter(isNamed).map(tokens => [tokens[1]?.text ?? "", tokens.slice(3)]));
+  const named = new Map(passed.filter(isNamed).map(tokens => [tokenAt(tokens, 1).text, tokens.slice(3)]));
   const isFormatted = parameters.at(-1)?.type === EPawnType.STRING && extras === 0 && named.size === 0 && placed.length > parameters.length;
   const known = parameters.flatMap(parameter => parameter.names);
   const unknown = [...named.keys()].filter(name => !known.includes(name));
 
   if (unknown.length > 0) {
-    issues.push(createPawnIssue(EPawnIssueCode.UNEXPECTED_ARGUMENT, `The function has no parameter named ${unknown.join(", ")}. What is passed under that name is not read.`, textdrawId, range));
+    issues.push(createLocatedIssue(EPawnIssueCode.UNEXPECTED_ARGUMENT, `The function has no parameter named ${unknown.join(", ")}. What is passed under that name is not read.`, range, textdrawId));
   }
 
   if (!isFormatted && placed.length > parameters.length + extras) {
-    issues.push(createPawnIssue(EPawnIssueCode.UNEXPECTED_ARGUMENT, `The call passes ${placed.length} arguments where the function takes ${parameters.length + extras}. The ones beyond are not read.`, textdrawId, range));
+    issues.push(createLocatedIssue(EPawnIssueCode.UNEXPECTED_ARGUMENT, `The call passes ${placed.length} arguments where the function takes ${parameters.length + extras}. The ones beyond are not read.`, range, textdrawId));
   }
 
   return parameters.flatMap((parameter, index): Array<IAssignment> => {
     const name = parameter.names.find(candidate => named.has(candidate)) ?? "";
     const tokens = named.get(name) ?? placed[index] ?? [];
-    const isLeftOut = tokens.length === 0 || (tokens.length === 1 && tokens[0]?.text === "_");
+    const isLeftOut = tokens.length === 0 || (tokens.length === 1 && tokenAt(tokens, 0).text === "_");
 
     if (isFormatted && index === parameters.length - 1) {
       return [readFormat(code, parameter, placed.slice(index), textdrawId, issues)];
@@ -427,7 +427,7 @@ function readAssignments(code: ICode, invocation: IPawnInvocation, textdrawId: T
     }
 
     if (parameter.fallback === null) {
-      issues.push(createPawnIssue(EPawnIssueCode.MISSING_ARGUMENT, `The call passes nothing for ${parameter.argument}, which the function has no value of its own for. It does not compile.`, textdrawId, range));
+      issues.push(createLocatedIssue(EPawnIssueCode.MISSING_ARGUMENT, `The call passes nothing for ${parameter.argument}, which the function has no value of its own for. It does not compile.`, range, textdrawId));
 
       return [];
     }
@@ -475,21 +475,21 @@ function findDeclarations(code: ICode, variables: ReadonlySet<string>): Map<stri
       return;
     }
 
-    const isTagged = code.tokens[index - 1]?.text === ":" && code.tokens[index - 2]?.kind === ETokenKind.IDENTIFIER;
-    const before = code.tokens[index - (isTagged ? 3 : 1)]?.text ?? "";
+    const isTagged = tokenAt(code.tokens, index - 1).text === ":" && tokenAt(code.tokens, index - 2).kind === ETokenKind.IDENTIFIER;
+    const before = tokenAt(code.tokens, index - (isTagged ? 3 : 1)).text;
     const statement = findStatementStart(code.tokens, partners, directives, index);
     const isFirst = DECLARATORS.includes(before);
-    const isNext = before === "," && DECLARATORS.includes(code.tokens[statement]?.text ?? "");
+    const isNext = before === "," && DECLARATORS.includes(tokenAt(code.tokens, statement).text);
     let last = index;
 
-    while (code.tokens[last + 1]?.text === "[" && (partners[last + 1] ?? -1) !== -1) {
-      last = partners[last + 1] ?? last;
+    while (tokenAt(code.tokens, last + 1).text === "[" && partnerAt(partners, last + 1) !== -1) {
+      last = partnerAt(partners, last + 1);
     }
 
     if (isFirst || isNext) {
       const range = toRange(code.tokens.slice(isFirst ? statement : index - (isTagged ? 2 : 0), last + 1));
 
-      declarations.set(token.text, { text: code.source.slice(range.start, range.end), tag: isTagged ? code.tokens[index - 2]?.text ?? null : null, range });
+      declarations.set(token.text, { text: code.source.slice(range.start, range.end), tag: isTagged ? tokenAt(code.tokens, index - 2).text : null, range });
     }
   });
 
@@ -549,7 +549,7 @@ function findApplied(draft: IDraft): Set<IPawnInvocation> {
  * @param issues - The issues found so far, which new ones are added to
  * @returns The TextDraw, with where everything about it stands in the code
  */
-function readTextDraw(code: ICode, draft: IDraft, name: string, declaration: TNullable<IPawnDeclaration>, issues: Array<IPawnIssue>): IPawnImported {
+function readTextDraw(code: ICode, draft: IDraft, name: string, declaration: TNullable<IPawnDeclaration>, issues: Array<IPawnLocatedIssue>): IPawnImported {
   const { handle, id, invocation } = draft;
   const applied = findApplied(draft);
   const written = new Map<TPawnArgument, IPawnArgument>();
@@ -572,11 +572,11 @@ function readTextDraw(code: ICode, draft: IDraft, name: string, declaration: TNu
   apply(created);
 
   if (invocation.isLooped) {
-    issues.push(createPawnIssue(EPawnIssueCode.CREATE_IN_LOOP, `${handle.text} is created in a loop, so the one statement makes several TextDraws. It is read as one.`, id, invocation.range));
+    issues.push(createLocatedIssue(EPawnIssueCode.CREATE_IN_LOOP, `${handle.text} is created in a loop, so the one statement makes several TextDraws. It is read as one.`, invocation.range, id));
   }
 
   if (invocation.isConditional) {
-    issues.push(createPawnIssue(EPawnIssueCode.CONDITIONAL_CREATE, `${handle.text} is created under a condition the script decides while it runs, so it is not always made.`, id, invocation.range));
+    issues.push(createLocatedIssue(EPawnIssueCode.CONDITIONAL_CREATE, `${handle.text} is created under a condition the script decides while it runs, so it is not always made.`, invocation.range, id));
   }
 
   const calls = draft.calls.map(([other]) => {
@@ -614,7 +614,7 @@ function readTextDraw(code: ICode, draft: IDraft, name: string, declaration: TNu
  */
 function findEscapeChange(tokens: ReadonlyArray<IPawnToken>): TNullable<IPawnRange> {
   const directives = findDirectives(tokens);
-  const index = tokens.findIndex((token, at) => directives[at] === true && token.text === "ctrlchar" && tokens[at - 1]?.text === "pragma" && tokens[at - 2]?.text === "#");
+  const index = tokens.findIndex((token, at) => directives[at] === true && token.text === "ctrlchar" && tokenAt(tokens, at - 1).text === "pragma" && tokenAt(tokens, at - 2).text === "#");
 
   return index === -1 ? null : toRange(tokens.slice(index - 2, index + 1));
 }
@@ -639,11 +639,11 @@ export function importPawn(source: string, init: TPawnImportInit = {}): IPawnImp
   const { idPrefix } = { ...DEFAULT_IMPORT_OPTIONS, ...init };
   const tokenized = tokenize(source);
   const { tokens } = tokenized;
-  const issues: Array<IPawnIssue> = [...tokenized.issues];
+  const issues: Array<IPawnLocatedIssue> = [...tokenized.issues];
   const escape = findEscapeChange(tokens);
 
   if (escape !== null) {
-    return { textdraws: [], unattributed: [], issues: [createPawnIssue(EPawnIssueCode.ESCAPE_CHARACTER_CHANGED, "The code changes the compiler's escape character with #pragma ctrlchar, so its strings cannot be told apart without guessing. Nothing of it is read.", null, escape)] };
+    return { textdraws: [], unattributed: [], issues: [createLocatedIssue(EPawnIssueCode.ESCAPE_CHARACTER_CHANGED, "The code changes the compiler's escape character with #pragma ctrlchar, so its strings cannot be told apart without guessing. Nothing of it is read.", escape)] };
   }
 
   const code: ICode = { source, tokens, constants: readConstants(tokens, source) };
@@ -653,11 +653,11 @@ export function importPawn(source: string, init: TPawnImportInit = {}): IPawnImp
   const unattributed: Array<IPawnCall> = [];
   const leave = (invocation: IPawnInvocation, message: string): void => {
     unattributed.push(toCall(invocation, readAssignments(code, invocation, null, []), false));
-    issues.push(createPawnIssue(EPawnIssueCode.UNATTRIBUTED_CALL, message, null, invocation.range));
+    issues.push(createLocatedIssue(EPawnIssueCode.UNATTRIBUTED_CALL, message, invocation.range));
   };
 
   for (const token of unbalanced) {
-    issues.push(createPawnIssue(EPawnIssueCode.UNBALANCED_CALL, `The parenthesis that ${token.text} opens is never closed, so the call is not read.`, null, { start: token.start, end: token.end }));
+    issues.push(createLocatedIssue(EPawnIssueCode.UNBALANCED_CALL, `The parenthesis that ${token.text} opens is never closed, so the call is not read.`, { start: token.start, end: token.end }));
   }
 
   invocations.forEach((invocation, order) => {
@@ -672,28 +672,27 @@ export function importPawn(source: string, init: TPawnImportInit = {}): IPawnImp
   });
 
   invocations.forEach((invocation, order) => {
-    const isCreate = invocation.native.call === EPawnCall.CREATE;
-    const handle = readHandle(code, isCreate ? invocation.target : invocation.arguments[invocation.native.handle ?? 0] ?? [], toPlayer(invocation));
+    const at = invocation.native.handle;
+    const handle = readHandle(code, at === null ? invocation.target : invocation.arguments.slice(at, at + 1).flat(), toPlayer(invocation));
     const owners = byKey.get(handle?.key ?? "") ?? [];
     const owner = owners.findLast(draft => draft.invocation.block === invocation.block && draft.order < order) ?? owners.at(-1);
 
-    if (isCreate && handle === null) {
+    if (at === null && handle === null) {
       leave(invocation, `${invocation.name} creates a TextDraw and keeps its handle in no variable the code shows, so no call can be told to be for it.`);
     }
-    else if (!isCreate && handle === null) {
+    else if (handle === null) {
       leave(invocation, `${invocation.name} is not given a variable for a handle, so the TextDraw it is for cannot be told.`);
     }
-    else if (!isCreate && handle !== null && owner === undefined) {
+    else if (at !== null && owner === undefined) {
       leave(invocation, `${invocation.name} is for ${handle.text}, which the code does not create.`);
     }
-    else if (!isCreate) {
+    else if (at !== null) {
       owner?.calls.push([invocation, order]);
     }
   });
 
-  const names = toPawnNames(drafts.map(toName));
   const declarations = findDeclarations(code, new Set(drafts.map(draft => draft.handle.variable)));
-  const textdraws = drafts.map((draft, index) => readTextDraw(code, draft, names[index] ?? draft.handle.variable, declarations.get(draft.handle.variable) ?? null, issues));
+  const textdraws = withPawnNames(drafts, toName).map(([draft, name]) => readTextDraw(code, draft, name, declarations.get(draft.handle.variable) ?? null, issues));
 
-  return { textdraws, unattributed, issues: issues.toSorted((left, right) => (left.range?.start ?? 0) - (right.range?.start ?? 0)) };
+  return { textdraws, unattributed, issues: issues.toSorted((left, right) => left.range.start - right.range.start) };
 }
