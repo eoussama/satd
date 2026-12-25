@@ -1,9 +1,9 @@
 import type { TRgba } from "../builders/texture.builder.ts";
 
-import { EAddressMode, EFilterMode, EPixelFormat, ETextureFormat } from "@satd/assets";
+import { EAddressMode, EFilterMode, EPixelFormat } from "@satd/assets";
 import { describe, expect, it } from "vitest";
 
-import { findModelTexture, hasTextureAlpha, sampleTexture, toModelTexture, toModelTextures, usesTextureLevels } from "../../src/helpers/texture.helper.ts";
+import { findModelTexture, sampleTexture, toModelTexture, toModelTextures, usesTextureLevels } from "../../src/helpers/texture.helper.ts";
 import { buildFlatImage, buildImage, buildStoredTexture, buildTexture } from "../builders/texture.builder.ts";
 
 
@@ -26,21 +26,6 @@ const QUAD = buildImage(2, [BLACK, RED, GREEN, BLUE]);
  */
 const LEVELS = [buildFlatImage(4, RED), buildFlatImage(2, GREEN), buildFlatImage(1, BLUE)];
 
-describe("hasTextureAlpha", () => {
-  it("should go by the flag of the header for a compressed texture", () => {
-    expect(hasTextureAlpha(buildStoredTexture(1, [WHITE], { isCompressed: true, hasAlpha: true, rasterFormat: EPixelFormat.RGB_565 }))).toBe(true);
-    expect(hasTextureAlpha(buildStoredTexture(1, [WHITE], { isCompressed: true, hasAlpha: false, rasterFormat: EPixelFormat.RGBA_1555 }))).toBe(false);
-  });
-
-  it("should go by the pixel format for a texture that is not compressed", () => {
-    expect(hasTextureAlpha(buildStoredTexture(1, [WHITE], { hasAlpha: false, rasterFormat: EPixelFormat.RGBA_8888 }))).toBe(true);
-    expect(hasTextureAlpha(buildStoredTexture(1, [WHITE], { hasAlpha: false, rasterFormat: EPixelFormat.RGBA_1555 }))).toBe(true);
-    expect(hasTextureAlpha(buildStoredTexture(1, [WHITE], { hasAlpha: false, rasterFormat: EPixelFormat.RGBA_4444 | 0x8000 }))).toBe(true);
-    expect(hasTextureAlpha(buildStoredTexture(1, [WHITE], { hasAlpha: true, rasterFormat: EPixelFormat.RGB_888 }))).toBe(false);
-    expect(hasTextureAlpha(buildStoredTexture(1, [WHITE], { hasAlpha: true, rasterFormat: EPixelFormat.RGB_565 }))).toBe(false);
-  });
-});
-
 describe("toModelTexture", () => {
   it("should decode the texture and keep what its header says of how it is read", () => {
     expect(toModelTexture(buildStoredTexture(2, [RED, [1, 2, 3, 4]]))).toEqual([null, {
@@ -62,9 +47,15 @@ describe("toModelTexture", () => {
 
   it("should end the levels at one that cannot be decoded", () => {
     const stored = buildStoredTexture(2, [RED, RED, RED, RED]);
-    const [, texture] = toModelTexture({ ...stored, levels: [...stored.levels, { width: 1, height: 1, data: new Uint8Array(1) }, { width: 1, height: 1, data: new Uint8Array(4) }] });
+    const [, texture] = toModelTexture({ ...stored, levels: [...stored.levels, { width: 0, height: 1, data: new Uint8Array(4) }, { width: 1, height: 1, data: new Uint8Array(4) }] });
 
     expect(texture?.levels).toEqual([buildFlatImage(2, RED)]);
+  });
+
+  it("should take the alpha the game takes the texture to have, and not what its header says", () => {
+    const [, texture] = toModelTexture(buildStoredTexture(1, [WHITE], { hasAlpha: true, rasterFormat: EPixelFormat.RGB_888 }));
+
+    expect(texture?.hasAlpha).toBe(false);
   });
 
   it("should give the error of a texture whose full size cannot be decoded", () => {
@@ -74,11 +65,12 @@ describe("toModelTexture", () => {
     expect(error?.message).toContain("stored");
   });
 
-  it("should give an error for a texture with no level", () => {
-    const [error, texture] = toModelTexture(buildStoredTexture(1, [RED], { levels: [] }));
+  it("should leave empty what the file lacks of a texture, which the game shows all the same", () => {
+    const [, bare] = toModelTexture(buildStoredTexture(1, [RED], { levels: [] }));
+    const [, short] = toModelTexture(buildStoredTexture(1, [RED, RED], { levels: [{ width: 1, height: 2, data: new Uint8Array([0, 0, 255, 255]) }] }));
 
-    expect(texture).toBeNull();
-    expect(error).not.toBeNull();
+    expect(bare?.levels).toEqual([buildImage(1, [[0, 0, 0, 0]])]);
+    expect(short?.levels).toEqual([buildImage(1, [RED, [0, 0, 0, 0]])]);
   });
 });
 
@@ -90,7 +82,7 @@ describe("toModelTextures", () => {
   });
 
   it("should leave out a texture that cannot be decoded", () => {
-    const textures = toModelTextures({ textures: [buildStoredTexture(1, [RED], { name: "first", format: ETextureFormat.DXT1 }), buildStoredTexture(1, [BLUE], { name: "second" })] });
+    const textures = toModelTextures({ textures: [buildStoredTexture(1, [RED], { name: "first", format: null }), buildStoredTexture(1, [BLUE], { name: "second" })] });
 
     expect(textures.map(texture => texture.name)).toEqual(["second"]);
   });

@@ -5,18 +5,12 @@ import type { IColorChannels } from "@satd/model";
 import type { IModelTexture } from "../types/index.ts";
 
 import { isNil } from "@eoussama/core";
-import { decodeTexture, EAddressMode, EFilterMode, EPixelFormat, PIXEL_FORMAT_MASK } from "@satd/assets";
+import { decodeTexture, EAddressMode, EFilterMode, isAlphaTexture } from "@satd/assets";
 import { BYTES_PER_PIXEL, CHANNEL_MAX, filterTexels, getNearestTexel, getTexelPosition } from "@satd/raster";
 
 import { toNameKey } from "./table.helper.ts";
 
 
-
-/**
- * @description
- * The pixel formats that hold alpha. The game takes a texture that is not compressed to have alpha when it is in one of them.
- */
-const ALPHA_FORMATS: ReadonlySet<number> = new Set([EPixelFormat.RGBA_1555, EPixelFormat.RGBA_4444, EPixelFormat.RGBA_8888]);
 
 /**
  * @description
@@ -73,21 +67,9 @@ const WHITE: IColorChannels = { red: CHANNEL_MAX, green: CHANNEL_MAX, blue: CHAN
 
 /**
  * @description
- * Tell whether the game takes a texture to have alpha, which it decides as it loads the texture:
- * by the flag in its header when it is compressed, and by its pixel format otherwise.
- * See "Blending of a sprite that follows a box" in docs/rendering/sampling.md.
- *
- * @param texture - The texture, as its dictionary holds it
- * @returns True if the game blends what is drawn with the texture, false otherwise
- */
-export function hasTextureAlpha(texture: ITexture): boolean {
-  return texture.isCompressed ? texture.hasAlpha : ALPHA_FORMATS.has(texture.rasterFormat & PIXEL_FORMAT_MASK);
-}
-
-/**
- * @description
  * Decode a texture of a dictionary for a model: every level it holds, with what its header says of how it is read.
- * A level that cannot be decoded ends the list, as long as the full size was decoded.
+ * A texture that holds no level, or less of one than its layout takes, is one the game shows, with nothing in the texels
+ * the file lacks. A level that cannot be decoded ends the list, as long as the full size was decoded.
  *
  * @param texture - The texture, as its dictionary holds it
  * @returns The texture as a model is drawn with it, or the error that says why its full size cannot be decoded
@@ -111,7 +93,7 @@ export function toModelTexture(texture: ITexture): TResult<AssetError, IModelTex
     levels.push(image);
   }
 
-  return [null, { name: texture.name, filterMode: texture.filterMode, addressU: texture.addressU, addressV: texture.addressV, hasAlpha: hasTextureAlpha(texture), levels }];
+  return [null, { name: texture.name, filterMode: texture.filterMode, addressU: texture.addressU, addressV: texture.addressV, hasAlpha: isAlphaTexture(texture), levels }];
 }
 
 /**

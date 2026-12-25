@@ -189,7 +189,6 @@ describe("the preview", () => {
       "findPaint",
       "findVehicleRadius",
       "findWheelHeight",
-      "hasTextureAlpha",
       "invertMatrix",
       "lightVertex",
       "listMissingTextures",
