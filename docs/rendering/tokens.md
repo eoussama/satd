@@ -165,6 +165,14 @@ A button token is not one of these: the font code prints nothing more after a bu
 
 The shadow and outline copies of the line print the same extra glyph, in the background color.
 
+### A line that holds nothing
+
+A `~n~` at the very start of a text, or right after another `~n~`, makes a line with no bytes at all, as long as no color token was seen before it. With one, the line holds the token that was put back, and ends in a token. A line with no bytes is still written to the font buffer, as one entry for the line and one for each of its copies, each with nothing in it but the byte 0 that ends it.
+
+Such an entry gets the extra glyph too, with one exception. When the font code goes through its buffer, it looks for the end of an entry at the top of its loop, which is where it starts on the first entry. From the end of one entry it goes straight into the next without that look, so the first byte of every later entry is read as a character, also when it is the 0 of an empty one. An empty entry that is the first in the buffer when the buffer is emptied prints nothing. Any other prints `id` 224. In the original machine code the look is at `0x7198D2`, and the next entry is entered at `0x71993F`.
+
+So the empty first line of `~n~Hello` prints `id` 224 at the start of that line when text of an earlier TextDraw waits in the buffer, and also when it has a shadow or an outline of its own: the first of its entries prints nothing, and the others do. In fonts 2 and 3 that is the rectangle from below the sheet.
+
 Both decompilations of the game have this code. What it shows was not seen, and it is listed in [Still unknown](unknowns.md).
 
 ## Colors across lines
@@ -236,6 +244,7 @@ The documentation puts this as color codes beyond the 255th character. The rule 
 | Numbers are never filled in                                    | source       | `samp-dashr` `saco/game/font.cpp`; `samp-r3` `FontMenuPad.cpp`                                |
 | Braces are not parsed                                          | source       | `gta-m` `font.cpp`; `samp-r3` `CTextDraw.cpp` (`SetText`)                                     |
 | One more glyph after a token that ends a line                  | source       | `gta-m` `font.cpp` (`RenderFontBuffer`, `PrintChar`); `gta-r` `Font.cpp` has the same         |
+| An entry with no bytes prints it too, unless it is the first   | source       | `gta-m` `font.cpp` (`RenderFontBuffer`) and its original machine code. Not seen in game       |
 | What that glyph would show on each sheet                       | derived      | From the row above and `stock` `models/fonts.txd`, decoded. Not seen in game                  |
 | A line starts in the color the last one ended in               | source       | `gta-m` `font.cpp` (`RenderString`). Not seen in game                                         |
 | The last color token is put back                               | source       | `gta-m` `font.cpp` (`ProcessCurrentString`)                                                   |
