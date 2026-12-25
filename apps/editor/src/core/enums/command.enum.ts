@@ -10,6 +10,11 @@ export const ECommand = {
    * Undo the last step of the document
    */
   UNDO: "edit.undo",
+  /**
+   * @description
+   * Redo the step that was undone last
+   */
+  REDO: "edit.redo",
 } as const;
 
 export type TCommand = (typeof ECommand)[keyof typeof ECommand];
