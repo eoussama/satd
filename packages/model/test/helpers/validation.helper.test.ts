@@ -361,6 +361,48 @@ describe("validateTextDraw", () => {
       expect(codesOf(validateTextDraw(make({ text: "~k~~JUMP~new~r~" })))).toEqual([EIssueCode.UNKNOWN_KEY_ACTION]);
     });
 
+    it("should be warned about when the name of a key lands in it, in a text the client finds a key token in", () => {
+      for (const text of ["~K~ Go~n~k~~GO_LEFT~~on", "~k~~PED_SPRINT~ Go~n~k~~GO_LEFT~~on", "Go~N~k~~GO_LEFT~~on ~k~~PED_SPRINT~"]) {
+        const issues = validateTextDraw(make({ text }));
+
+        expect(codesOf(issues)).toEqual([EIssueCode.NEW_LINE_TOKEN_TOO_LONG]);
+        expect(issues[0]?.severity).toBe(ESeverity.WARNING);
+      }
+    });
+
+    it("should tell that it is the name of a key that makes it longer", () => {
+      const [issue] = validateTextDraw(make({ id: "hint", text: "~K~ Go~n~k~~GO_LEFT~~on" }));
+
+      expect(issue).toEqual({
+        code: EIssueCode.NEW_LINE_TOKEN_TOO_LONG,
+        severity: ESeverity.WARNING,
+        textdrawId: "hint",
+        message: "The game puts the name of a key in a new line token, which is longer than ~n~ for it. The game takes it to be three bytes long where it ends the line, and cuts the line in the wrong place.",
+      });
+    });
+
+    it("should tell that it is written longer when it is so without the name of a key too", () => {
+      const [issue] = validateTextDraw(make({ text: "~K~ Go~nn~k~~GO_LEFT~~on" }));
+
+      expect(issue?.message).toBe("A new line token is written longer than ~n~. The game takes it to be three bytes long where it ends the line, and cuts the line in the wrong place.");
+    });
+
+    it("should be taken where the client finds no key token, so that the game puts no name in the text", () => {
+      expect(validateTextDraw(make({ text: "Go~n~k~~GO_LEFT~~on" }))).toEqual([]);
+    });
+
+    it("should be taken when the name of a key comes right before it or right after it", () => {
+      expect(validateTextDraw(make({ text: "~k~~GO_LEFT~~n~~k~~GO_RIGHT~" }))).toEqual([]);
+    });
+
+    it("should not be judged when the name of a key comes first in the token, which that name then decides", () => {
+      expect(validateTextDraw(make({ text: "~K~Go~~k~~GO_LEFT~n~on" }))).toEqual([]);
+    });
+
+    it("should not be looked for where a key token that names no action leaves a tilde without its partner", () => {
+      expect(codesOf(validateTextDraw(make({ text: "~K~ Go~n~k~~NOPE~~on" })))).toEqual([EIssueCode.UNKNOWN_KEY_ACTION]);
+    });
+
     it("should not be looked for in a sprite or a model preview, whose text the game does not print", () => {
       expect(validateTextDraw(make({ font: EFont.SPRITE, text: "hud:~new~" }))).toEqual([]);
       expect(validateTextDraw(make({ font: EFont.PREVIEW, text: "A~new~B" }))).toEqual([]);
@@ -453,6 +495,48 @@ describe("validateTextDraw", () => {
 
     it("should not be looked for in a text a key token leaves a tilde without its partner in", () => {
       expect(codesOf(validateTextDraw(make({ text: "~k~~NOPE~~up~" })))).toEqual([EIssueCode.UNKNOWN_KEY_ACTION]);
+    });
+
+    it("should be warned about when the name of a key lands in it, in a text the client finds a key token in", () => {
+      for (const text of ["~K~ Go~u~k~~GO_LEFT~~on", "~k~~PED_SPRINT~ Go~<~k~~GO_LEFT~~on", "Go~X~k~~GO_LEFT~~on ~k~~PED_SPRINT~"]) {
+        const issues = validateTextDraw(make({ text }));
+
+        expect(codesOf(issues)).toEqual([EIssueCode.BUTTON_TOKEN_TOO_LONG]);
+        expect(issues[0]?.severity).toBe(ESeverity.WARNING);
+      }
+    });
+
+    it("should tell that it is the name of a key that makes it longer", () => {
+      const [issue] = validateTextDraw(make({ id: "hint", text: "~K~ Go~u~k~~GO_LEFT~~on" }));
+
+      expect(issue).toEqual({
+        code: EIssueCode.BUTTON_TOKEN_TOO_LONG,
+        severity: ESeverity.WARNING,
+        textdrawId: "hint",
+        message: "The game puts the name of a key in a button token, which is longer than three bytes for it. Where a line wraps at it, the game steps back three bytes to take the button to the next line and lands inside the token: the tilde that closed it is left without its partner, which makes the game read past the end of the text.",
+      });
+    });
+
+    it("should tell that it is written longer when it is so without the name of a key too", () => {
+      const [issue] = validateTextDraw(make({ text: "~K~ Go~up~k~~GO_LEFT~~on" }));
+
+      expect(issue?.message).toMatch(/^A button token is written longer than three bytes\. /);
+    });
+
+    it("should be taken where the client finds no key token, so that the game puts no name in the text", () => {
+      expect(validateTextDraw(make({ text: "Go~u~k~~GO_LEFT~~on" }))).toEqual([]);
+    });
+
+    it("should be taken when the name of a key comes right before it or right after it", () => {
+      expect(validateTextDraw(make({ text: "~k~~GO_LEFT~~u~~k~~GO_RIGHT~" }))).toEqual([]);
+    });
+
+    it("should not be judged when the name of a key comes first in the token, which that name then decides", () => {
+      expect(validateTextDraw(make({ text: "~K~Go~~k~~GO_LEFT~u~on" }))).toEqual([]);
+    });
+
+    it("should be told with a new line token the name of a key lands in too", () => {
+      expect(codesOf(validateTextDraw(make({ text: "~K~~n~k~~GO_LEFT~~~u~k~~GO_RIGHT~~" })))).toEqual([EIssueCode.NEW_LINE_TOKEN_TOO_LONG, EIssueCode.BUTTON_TOKEN_TOO_LONG]);
     });
 
     it("should not be looked for in a sprite or a model preview, whose text the game does not print", () => {

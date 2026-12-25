@@ -72,6 +72,13 @@ const KEY_ACTIONS: ReadonlyArray<string> = Object.values(EKeyAction);
 
 /**
  * @description
+ * What stands in for the name of a key, which is each player's own:
+ * one character that is no tilde and that the game tells no token by
+ */
+const KEY_NAME = "?";
+
+/**
+ * @description
  * What a pair of tildes holds when it is a new line token written longer than three bytes:
  * an n, small or capital, and at least one more character
  */
@@ -164,36 +171,60 @@ function validateTildes(textdrawId: string, text: string): Array<IIssue> {
 
 /**
  * @description
- * Take the key tokens out of a text the way the game does when it puts the names of keys in their place.
+ * Put a name in place of each key token of a text, the way the game does with the names of keys.
  * It looks for a tilde, a small k and a tilde wherever they stand, and steps over them and over the character
  * that follows. If the name of an action it knows comes next, closed by a tilde, it steps over that too,
  * and puts the name of the action's key there. If not, it leaves the rest of the text as it is.
- * The name of a key is each player's own, and nothing stands in for it here.
+ * The name of a key is each player's own, so the one to put there is given.
  * See "Key names" in docs/rendering/tokens.md.
  *
  * @param text - The text
- * @returns The text without its key tokens, and how many of them named no action
+ * @param name - What to put where the name of a key goes
+ * @returns The text with the name in place of its key tokens, and how many of them named no action
  */
-function removeKeyTokens(text: string): readonly [rest: string, unnamed: number] {
-  let rest = "";
+function replaceKeyTokens(text: string, name: string): readonly [printed: string, unnamed: number] {
+  let printed = "";
   let unnamed = 0;
   let place = 0;
 
   while (place < text.length) {
     if (text.startsWith(KEY_TOKEN, place)) {
       const start = place + KEY_TOKEN_STEP;
-      const action = KEY_ACTIONS.find(name => text.startsWith(`${name}~`, start));
+      const action = KEY_ACTIONS.find(known => text.startsWith(`${known}~`, start));
 
       unnamed += isNil(action) ? 1 : 0;
+      printed += isNil(action) ? "" : name;
       place = start + (isNil(action) ? 0 : action.length + 1);
     }
     else {
-      rest += text.charAt(place);
+      printed += text.charAt(place);
       place += 1;
     }
   }
 
-  return [rest, unnamed];
+  return [printed, unnamed];
+}
+
+/**
+ * @description
+ * Tell how a text comes to hold a token that is longer than three bytes, if it holds one:
+ * it is written so, or it is the name of a key the game puts in it that makes it so
+ *
+ * @param kind - What a pair of tildes holds when it is such a token
+ * @param written - What each pair of tildes of the text holds, with nothing where the name of a key goes
+ * @param printed - What each pair holds with the name of a key in place
+ * @param token - What a message calls the token
+ * @param length - What a message calls the length the token should have
+ * @returns The sentence that says how, or null if the text holds no such token
+ */
+function describeLongToken(kind: RegExp, written: ReadonlyArray<string>, printed: ReadonlyArray<string>, token: string, length: string): TNullable<string> {
+  if (written.some(code => kind.test(code))) {
+    return `A ${token} token is written longer than ${length}.`;
+  }
+
+  return printed.some(code => kind.test(code))
+    ? `The game puts the name of a key in a ${token} token, which is longer than ${length} for it.`
+    : null;
 }
 
 /**
@@ -207,29 +238,38 @@ function removeKeyTokens(text: string): readonly [rest: string, unnamed: number]
  * bytes of ~n~. One that starts with the letter or the sign of a button draws that button however it goes on,
  * and where a line wraps at it the game steps back three bytes to take it to the next line: a longer token is cut
  * there, and the tilde that closed it is left without its partner.
+ * A token is longer too when the name of a key lands in it, which happens where the tilde that closes it is
+ * the first of the three bytes the game takes for a key token. A token the name of a key comes first in is not
+ * judged: what it does depends on the first character of that name.
  * A text left with a tilde that has no partner is not read any further here.
- * See "What ~n~ does" and "A button moves to the next line" in docs/rendering/layout.md.
+ * See "What ~n~ does" and "A button moves to the next line" in docs/rendering/layout.md,
+ * and "Key names" in docs/rendering/tokens.md.
  *
  * @param textdrawId - The id of the TextDraw the text belongs to
  * @param text - The text to check, which the client keeps as it is
  * @returns The issues with the tokens of the text
  */
 function validateTokens(textdrawId: string, text: string): Array<IIssue> {
-  const [printed, unnamed] = hasKeyToken(text) ? removeKeyTokens(text) : [text, 0];
-  const isPaired = printed.split("~").length % 2 === 1;
-  const codes = isPaired ? findCodes(printed) : [];
+  const hasKeys = hasKeyToken(text);
+  const [bare, unnamed] = hasKeys ? replaceKeyTokens(text, "") : [text, 0];
+  const [named] = hasKeys ? replaceKeyTokens(text, KEY_NAME) : [text];
+  const isPaired = bare.split("~").length % 2 === 1;
+  const written = isPaired ? findCodes(bare) : [];
+  const printed = isPaired ? findCodes(named) : [];
+  const newLine = describeLongToken(LONG_NEW_LINE_CODE, written, printed, "new line", "~n~");
+  const button = describeLongToken(LONG_BUTTON_CODE, written, printed, "button", "three bytes");
   const issues: Array<IIssue> = [];
 
   if (unnamed > 0) {
     issues.push(toIssue(textdrawId, EIssueCode.UNKNOWN_KEY_ACTION, "A key token is not followed by the name of an action the game knows, between tildes. The game takes the token and the byte after it out of the text, and a tilde left without its partner makes it read past the end of the text."));
   }
 
-  if (codes.some(code => LONG_NEW_LINE_CODE.test(code))) {
-    issues.push(toIssue(textdrawId, EIssueCode.NEW_LINE_TOKEN_TOO_LONG, "A new line token is written longer than ~n~. The game takes it to be three bytes long where it ends the line, and cuts the line in the wrong place."));
+  if (isDefined(newLine)) {
+    issues.push(toIssue(textdrawId, EIssueCode.NEW_LINE_TOKEN_TOO_LONG, `${newLine} The game takes it to be three bytes long where it ends the line, and cuts the line in the wrong place.`));
   }
 
-  if (codes.some(code => LONG_BUTTON_CODE.test(code))) {
-    issues.push(toIssue(textdrawId, EIssueCode.BUTTON_TOKEN_TOO_LONG, "A button token is written longer than three bytes. Where a line wraps at it, the game steps back three bytes to take the button to the next line and lands inside the token: the tilde that closed it is left without its partner, which makes the game read past the end of the text."));
+  if (isDefined(button)) {
+    issues.push(toIssue(textdrawId, EIssueCode.BUTTON_TOKEN_TOO_LONG, `${button} Where a line wraps at it, the game steps back three bytes to take the button to the next line and lands inside the token: the tilde that closed it is left without its partner, which makes the game read past the end of the text.`));
   }
 
   return issues;

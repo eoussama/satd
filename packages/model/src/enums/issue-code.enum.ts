@@ -41,7 +41,7 @@ export const EIssueCode = {
 
   /**
    * @description
-   * A new line token is written longer than ~n~, such as ~new~.
+   * A new line token is longer than ~n~: it is written so, such as ~new~, or the game puts the name of a key in it.
    * The game reads it as a new line all the same, and takes it to be three bytes long where it ends the line:
    * the line is cut in the wrong place.
    */
@@ -49,7 +49,8 @@ export const EIssueCode = {
 
   /**
    * @description
-   * A button token is written longer than three bytes, such as ~up~ for ~u~.
+   * A button token is longer than three bytes: it is written so, such as ~up~ for ~u~,
+   * or the game puts the name of a key in it.
    * The game draws the button all the same. Where a line wraps at it, the game steps back three bytes to take
    * the button to the next line, and lands inside the token: the tilde that closed it is left without its partner,
    * which makes the game read past the end of the text.
