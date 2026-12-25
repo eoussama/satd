@@ -1,3 +1,7 @@
+import type { TNullable } from "@eoussama/core";
+
+
+
 /**
  * @description
  * One call made on a canvas context, with the state the context was in when it was made
@@ -107,11 +111,28 @@ export function getRecording(canvas: HTMLCanvasElement): IRecordingContext {
 
 /**
  * @description
- * Give every canvas a recording context for its 2D context, in place of the nothing the test environment gives it
+ * The WebGL2 context every canvas gives, or null while a canvas gives none, as in a browser without WebGL2
+ */
+let webgl: TNullable<WebGL2RenderingContext> = null;
+
+/**
+ * @description
+ * Have every canvas give a WebGL2 context from now on, or none
+ *
+ * @param context - The context to give, which stands in for a real one, or null for a browser without WebGL2
+ */
+export function giveWebgl(context: TNullable<WebGL2RenderingContext>): void {
+  webgl = context;
+}
+
+/**
+ * @description
+ * Give every canvas a recording context for its 2D context, in place of the nothing the test environment gives it.
+ * A canvas gives no WebGL2 context unless a test has it give one.
  */
 export function installRecordingContexts(): void {
-  const getContext = function (this: HTMLCanvasElement): CanvasRenderingContext2D {
-    return getRecording(this).context;
+  const getContext = function (this: HTMLCanvasElement, type: string): unknown {
+    return type === "2d" ? getRecording(this).context : type === "webgl2" ? webgl : null;
   };
 
   HTMLCanvasElement.prototype.getContext = getContext as unknown as typeof HTMLCanvasElement.prototype.getContext;

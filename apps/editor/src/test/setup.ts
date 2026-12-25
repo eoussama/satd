@@ -13,7 +13,7 @@ import { useLayersStore } from "../state/layers.state.ts";
 import { useProjectStore } from "../state/project.state.ts";
 import { useSettingsStore } from "../state/settings.state.ts";
 import { useViewStore } from "../state/view.state.ts";
-import { installRecordingContexts } from "./context.ts";
+import { giveWebgl, installRecordingContexts } from "./context.ts";
 
 
 
@@ -23,10 +23,11 @@ installRecordingContexts();
 // Each test starts from an editor nobody has touched: nothing rendered, nothing kept in the browser, nothing known of the editor as an app,
 // an empty document with nothing to undo, the default settings, a view nobody has moved, the pointer off the stage and over no TextDraw,
 // the layers panel on its list, no issue found, the settings dialog closed, nothing asked,
-// a project the browser keeps nothing of, and nothing known of the user's game.
+// a project the browser keeps nothing of, nothing known of the user's game, and a browser without WebGL2.
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  giveWebgl(null);
   useDocumentStore.setState(useDocumentStore.getInitialState(), true);
   useSettingsStore.setState({ settings: DEFAULT_SETTINGS });
   useViewStore.setState(useViewStore.getInitialState(), true);
