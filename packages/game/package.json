@@ -17,6 +17,7 @@
     "@eoussama/core": "^0.1.2",
     "@satd/assets": "workspace:*",
     "@satd/fonts": "workspace:*",
+    "@satd/layout": "workspace:*",
     "@satd/model": "workspace:*",
     "@satd/raster": "workspace:*"
   }

@@ -1,9 +1,15 @@
-import type { IDecodedTexture, IGameCache, IGameFile, IGameFolder, IGameLoad, IGamePart, IGameProblem, ILibraryFile, ILibraryTexture, ILoadedDictionary, ILoadedFile, ILoadedFontData, ILoadedFontSheets, ILoadedLibrary, ILoadedPicture, ISourceFile, TGamePart, TGameProblemCode } from "../src/index.ts";
+import type { IDecodedTexture, IGameCache, IGameFile, IGameFolder, IGameLoad, IGamePart, IGameProblem, ILibraryFile, ILibraryTexture, ILoadedDictionary, ILoadedFile, ILoadedFontData, ILoadedFontSheets, ILoadedLibrary, ILoadedPicture, ILoadedTextures, IScreenNeeds, ISourceFile, TGamePart, TGameProblemCode } from "../src/index.ts";
 
+import { APPROXIMATE_FONT_DATA } from "@satd/fonts";
+import { buildDisplayList } from "@satd/layout";
+import { createTextDraw, EFont } from "@satd/model";
+import { createSurface, paintDisplayList } from "@satd/raster";
 import { describe, expect, it } from "vitest";
 
 import * as game from "../src/index.ts";
+import { buildDictionary, buildDxt3Block, buildTexture } from "./builders/dictionary.builder.ts";
 import { buildFile } from "./builders/file.builder.ts";
+import { buildFontData, TEST_FONT_DATA } from "./builders/font-data.builder.ts";
 
 
 
@@ -19,6 +25,7 @@ describe("the game", () => {
   it("should export its constants, enums and helpers, and nothing else", () => {
     expect(Object.keys(game).sort()).toEqual([
       "BUTTONS_PATH",
+      "BUTTON_TEXTURES",
       "EGamePart",
       "EGameProblemCode",
       "EMPTY_GAME_CACHE",
@@ -37,6 +44,7 @@ describe("the game", () => {
       "decodeNamedTexture",
       "findGameFolder",
       "getLibraryPath",
+      "getScreenNeeds",
       "hashBytes",
       "isLibraryPlace",
       "listLibraries",
@@ -47,6 +55,7 @@ describe("the game", () => {
       "loadLibrary",
       "loadPicture",
       "loadSprite",
+      "loadTextures",
       "splitPath",
       "toPathKey",
     ]);
@@ -68,6 +77,8 @@ describe("the game", () => {
     expectType<ILoadedFontSheets>();
     expectType<ILoadedLibrary>();
     expectType<ILoadedPicture>();
+    expectType<ILoadedTextures>();
+    expectType<IScreenNeeds>();
     expectType<ISourceFile>();
     expectType<TGamePart>();
     expectType<TGameProblemCode>();
@@ -80,6 +91,32 @@ describe("the game", () => {
     expect(folder.files.has(game.toPathKey(game.FONT_DATA_PATH))).toBe(true);
     expect(folder.files.has(game.toPathKey(game.FONT_SHEETS_PATH))).toBe(true);
     expect(folder.parts.filter(part => part.message === null).map(part => part.part)).toEqual([game.EGamePart.FONT_DATA, game.EGamePart.FONT_SHEETS]);
+  });
+
+  it("should take a screen of TextDraws from a listing of files to the pixels a player sees", async () => {
+    const folder = game.findGameFolder([
+      buildFile("GTA San Andreas/data/fonts.dat", buildFontData()),
+      buildFile("GTA San Andreas/models/fonts.txd", buildDictionary([buildTexture({ name: "font1" }), buildTexture({ name: "font2" })])),
+      buildFile("GTA San Andreas/models/pcbtns.txd", buildDictionary([buildTexture({ name: "up", level: buildDxt3Block(15, 0x001F) })])),
+      buildFile("GTA San Andreas/models/txd/LD_SPAC.txd", buildDictionary([buildTexture({ name: "white", level: buildDxt3Block(15, 0xF800) })])),
+    ]);
+    const fonts = await game.loadFontData(folder);
+    const list = buildDisplayList([
+      createTextDraw({ id: "text", name: "text", text: "Ag ~u~", font: EFont.SUBTITLES, position: { x: 20, y: 20 } }),
+      createTextDraw({ id: "menu", name: "menu", text: "Ag", font: EFont.GOTHIC, position: { x: 20, y: 60 } }),
+      createTextDraw({ id: "sprite", name: "sprite", text: "LD_SPAC:white", font: EFont.SPRITE, position: { x: 320, y: 224 }, textSize: { x: 8, y: 8 }, color: 0xFFFFFFFF }),
+    ], fonts.data ?? APPROXIMATE_FONT_DATA, { width: 640, height: 448 });
+    const loaded = await game.loadTextures(folder, list, fonts.cache);
+    const [, surface] = createSurface(640, 448);
+    const [error, painting] = paintDisplayList(surface ?? { width: 0, height: 0, pixels: new Uint8Array(0) }, list, loaded.textures);
+
+    expect(fonts.data).toEqual(TEST_FONT_DATA);
+    expect(loaded.problems).toEqual([]);
+    expect(game.getScreenNeeds(list).libraries).toEqual(["LD_SPAC"]);
+    expect(error).toBeNull();
+    expect(painting?.skipped).toEqual([]);
+    expect(painting?.surface.pixels.subarray((226 * 640 + 322) * 4, (226 * 640 + 322) * 4 + 4)).toEqual(Uint8Array.from([255, 0, 0, 255]));
+    expect(Array.from(loaded.cache.files.keys())).toEqual(["data/fonts.dat", "models/fonts.txd", "models/txd/ld_spac.txd", "models/pcbtns.txd"]);
   });
 
   it("should list the libraries of a game and find the file of each the way the client does", () => {

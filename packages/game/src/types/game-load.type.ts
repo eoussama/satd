@@ -1,7 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 import type { ITextureDictionary, TFontDictionaryKind } from "@satd/assets";
 import type { IFontData, TFontSheet } from "@satd/fonts";
-import type { ISheet, ISpritePicture } from "@satd/raster";
+import type { ISheet, ISpritePicture, ITextures } from "@satd/raster";
 
 import type { IGameCache } from "./game-cache.type.ts";
 import type { IGameProblem } from "./game-problem.type.ts";
@@ -149,4 +149,18 @@ export interface ILoadedLibrary extends IGameLoad {
    * It is empty if the library could not be read.
    */
   readonly textures: ReadonlyArray<ILibraryTexture>;
+}
+
+/**
+ * @description
+ * What reading the textures of a screen of TextDraws gives
+ */
+export interface ILoadedTextures extends IGameLoad {
+
+  /**
+   * @description
+   * The textures the display list of the screen reads, as a paint takes them.
+   * One that could not be read is not among them, and what needs it is skipped by the paint.
+   */
+  readonly textures: ITextures;
 }
