@@ -348,6 +348,15 @@ describe("readSheetStatements", () => {
       expect(read(source).problems.map(problem => [problem.code, problem.message])).toEqual([["unknown-at-rule", "There is no @gruop. Did you mean @group? Its block was read as a group."]]);
     });
 
+    it("should read the block of the at-word that names the document as a group, and say that it takes none", () => {
+      const source = "@name \"Bank\" {\n  a { }\n}";
+
+      expect(outlines(source)).toEqual(["@group \"Bank\" [ \"a\" {  } ]"]);
+      expect(read(source).problems.map(problem => [problem.code, problem.offset, problem.length, problem.message])).toEqual([
+        ["unknown-at-rule", 0, 5, "@name names the document, and takes a text and no block. Its block was read as a group."],
+      ]);
+    });
+
     it("should skip the line of an at-word that is none a sheet has and has no block", () => {
       expect(outlines("@import \"other.tds\";\na { }")).toEqual(["\"a\" {  }"]);
       expect(read("@import \"other.tds\";").problems.map(problem => [problem.code, problem.offset, problem.length, problem.message])).toEqual([

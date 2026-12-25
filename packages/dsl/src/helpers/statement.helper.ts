@@ -589,7 +589,8 @@ function closeUnclosed(reader: IReader, count: number, brace: number, isWitness:
  * Open the block whose head starts at the piece the reading has got to.
  * A rule holds no block, so one that is open ends there, with its closing brace missing.
  * A rule is made whatever stands before its brace, named by what stands there, so that a typo in a name
- * never changes how many TextDraws a sheet has. An at-word that is none a sheet has opens a group all the same.
+ * never changes how many TextDraws a sheet has. An at-word that is none a sheet has opens a group all the same,
+ * and so does the one that names the document, which takes no block.
  *
  * @param reader - The reading, which is moved past the opening brace
  * @param brace - The place of the opening brace among the pieces
@@ -614,7 +615,10 @@ function openBlock(reader: IReader, brace: number): void {
     const isDeep = reader.stack.length >= MAX_SHEET_DEPTH;
     const name = second.kind === ESheetTokenKind.TEXT ? String(second.value) : textOf(reader, second);
 
-    if (textOf(reader, first) !== ESheetAtWord.GROUP) {
+    if (textOf(reader, first) === ESheetAtWord.NAME) {
+      report(reader, ESheetProblemCode.UNKNOWN_AT_RULE, `${ESheetAtWord.NAME} names the document, and takes a text and no block. Its block was read as a group.`, first);
+    }
+    else if (textOf(reader, first) !== ESheetAtWord.GROUP) {
       report(reader, ESheetProblemCode.UNKNOWN_AT_RULE, `${describeUnknownAtWord(textOf(reader, first))} Its block was read as a group.`, first);
     }
 

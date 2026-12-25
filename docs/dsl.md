@@ -431,7 +431,7 @@ The language reports the text and nothing else. A shadow of 300, a text of 900 b
 | `unclosed-block`                 | Error    | A `}` is missing                                                                                            | Closes the block where the next one starts                                            |
 | `unexpected-close`               | Error    | A `}` that closes nothing                                                                                   | Skips it                                                                              |
 | `missing-semicolon`              | Warning  | A second declaration starts on the same line with no `;` before it                                          | Reads both                                                                            |
-| `unknown-at-rule`                | Error    | `@media`, `@import`, `@gruop`                                                                               | Reads one with a block as a group, and skips any other                                |
+| `unknown-at-rule`                | Error    | `@media`, `@import`, `@gruop`, an `@name` with a block                                                      | Reads one with a block as a group, and skips any other                                |
 | `misplaced-statement`            | Error    | A declaration outside every block. A definition or `@name` inside one                                       | Skips the line                                                                        |
 | `too-deep`                       | Error    | Groups or parentheses more than 32 deep                                                                     | Reads the group as one that gives nothing, or no value                                |
 | `unknown-property`               | Error    | `colour`, `width`, `letterSize`                                                                             | The declaration sets nothing                                                          |
@@ -488,7 +488,7 @@ Any other unknown property, word, color name or variable that is within two chan
 6. The end of the text closes whatever is open. A `}` too many is skipped.
 7. A group that is still open at the end of the text is read a second time with indentation as a witness: it ends before the first rule or group that starts no further right than its own `@group`. So while the `}` of a group is being typed, the rules below it do not move and do not take its look. Text whose groups are all closed is never read by indentation, and a `}` that is there closes the innermost block that is open, wherever it stands.
 8. A named value whose definition has a problem is reported there, and again at each place that uses it.
-9. An at-word that is none of the two and has a block is read as a group, so that a mistyped `@group` does not lose its rules.
+9. An at-word that is none of the two and has a block is read as a group, so that a mistyped `@group` does not lose its rules. So is an `@name` that is given a block, which it does not take.
 
 ### Three broken sheets
 

@@ -97,7 +97,8 @@ export const ESheetProblemCode = {
 
   /**
    * @description
-   * An at-word is none a sheet has. One with a block is read as a group, and any other is skipped.
+   * An at-word is none a sheet has, or the one that names the document is given a block.
+   * One with a block is read as a group, and any other is skipped.
    */
   UNKNOWN_AT_RULE: "unknown-at-rule",
 
