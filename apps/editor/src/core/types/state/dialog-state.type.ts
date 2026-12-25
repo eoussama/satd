@@ -27,6 +27,12 @@ export interface IDialogState {
 
   /**
    * @description
+   * Whether the dialog of the custom models of the project is open
+   */
+  customs: boolean;
+
+  /**
+   * @description
    * What the editor is asking now, or null while it asks nothing
    */
   question: TNullable<IQuestion>;
@@ -52,6 +58,18 @@ export interface IDialogState {
    * @param section - The section to show
    */
   showSection: (section: TSettingsSection) => void;
+
+  /**
+   * @description
+   * Open the dialog of the custom models of the project
+   */
+  openCustoms: () => void;
+
+  /**
+   * @description
+   * Close the dialog of the custom models of the project
+   */
+  closeCustoms: () => void;
 
   /**
    * @description

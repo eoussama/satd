@@ -80,4 +80,14 @@ describe("the dialog store", () => {
       await expect(answer).resolves.toBe(EAnswer.CANCEL);
     });
   });
+
+  it("should open the custom models of the project, and close them", () => {
+    expect(useDialogStore.getState().customs).toBe(false);
+
+    useDialogStore.getState().openCustoms();
+    expect(useDialogStore.getState().customs).toBe(true);
+
+    useDialogStore.getState().closeCustoms();
+    expect(useDialogStore.getState().customs).toBe(false);
+  });
 });

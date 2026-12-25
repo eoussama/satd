@@ -1,0 +1,164 @@
+import type { ICustomModel } from "@satd/game";
+
+import type { ICustomEntry, ICustomStatus } from "../types/custom.type.ts";
+
+import { toError, tryCatch } from "@eoussama/core";
+import { useCustomStore } from "../../state/custom.state.ts";
+import { useDialogStore } from "../../state/dialog.state.ts";
+import { useGameStore } from "../../state/game.state.ts";
+import { useProjectStore } from "../../state/project.state.ts";
+import { getGameClient } from "../game/client.helper.ts";
+import { forgetLibrary } from "../game/libraries.helper.ts";
+import { retryTextures } from "../game/textures.helper.ts";
+import { forgetPortrait } from "../model/portrait.helper.ts";
+import { retryPreviews } from "../preview/previews.helper.ts";
+import { notify } from "../toast/toast.helper.ts";
+import { getCustomName, toCustomLibrary } from "./entry.helper.ts";
+
+
+
+/**
+ * @description
+ * The numbers of the custom models the worker was handed last, whose pictures and textures change when they go
+ */
+let handed: ReadonlyArray<number> = [];
+
+/**
+ * @description
+ * Have everything made anew that shows some custom models: their previews, the sprites that name their dictionaries,
+ * and what the pickers show of both
+ *
+ * @param models - The numbers of the models
+ */
+function refresh(models: ReadonlyArray<number>): void {
+  if (models.length === 0) {
+    return;
+  }
+
+  retryPreviews(models);
+
+  for (const model of models) {
+    retryTextures(toCustomLibrary(model));
+    forgetLibrary(toCustomLibrary(model));
+    forgetPortrait(model);
+  }
+
+  useGameStore.getState().bump();
+}
+
+/**
+ * @description
+ * Hand the custom models of the project to the worker, in place of those it had, and take how each stands in this browser.
+ * What shows any of them, or one that is gone, is made anew. A project without any that follows one without any asks for nothing.
+ *
+ * @returns A promise that settles with how each stands, or with none when the project was left meanwhile
+ */
+export async function settleCustoms(): Promise<ReadonlyArray<ICustomStatus>> {
+  const { customs } = useCustomStore.getState();
+  const before = handed;
+
+  if (customs.length === 0 && before.length === 0) {
+    return [];
+  }
+
+  handed = customs.map(custom => custom.model);
+
+  const touched = Array.from(new Set([...before, ...handed]));
+  const [error, statuses] = await tryCatch(async () => getGameClient().customs(customs));
+
+  if (error !== null || useCustomStore.getState().customs !== customs) {
+    return [];
+  }
+
+  useCustomStore.getState().settle(statuses);
+  refresh(touched);
+
+  return statuses;
+}
+
+/**
+ * @description
+ * Take the custom models of a project that is being opened, and say which of them this browser does not have the files of,
+ * as when the project comes from another one. The toast leads to where the files are given again.
+ *
+ * @param customs - The custom models the project names
+ * @returns A promise that settles once how they stand is known
+ */
+export async function openCustoms(customs: ReadonlyArray<ICustomEntry>): Promise<void> {
+  useCustomStore.getState().open(customs);
+
+  const missing = (await settleCustoms()).filter(status => status.isMissing).map(status => status.model);
+
+  if (missing.length > 0) {
+    notify(`This browser does not have the files of ${missing.length === 1 ? "a custom model" : `${missing.length} custom models`} of the project: ${missing.join(", ")}.`, {
+      action: { label: "Custom models", run: () => useDialogStore.getState().openCustoms() },
+    });
+  }
+}
+
+/**
+ * @description
+ * Take a custom model in for the project being edited, in place of the one it has under the same number if there is one.
+ * The worker checks the two files the way the game reads them, and keeps them in the browser.
+ *
+ * @param custom - The number of the model, and that of the model it is based on
+ * @param shape - Its model file
+ * @param textures - Its texture dictionary
+ * @returns A promise that settles with whether it was taken in, and with what is wrong or worth knowing
+ */
+export async function addCustom(custom: ICustomModel, shape: File, textures: File): Promise<readonly [taken: boolean, problems: ReadonlyArray<string>]> {
+  const { id } = useProjectStore.getState();
+  const [error, taking] = await tryCatch(async () => getGameClient().takeCustom(custom, { name: shape.name, file: shape }, { name: textures.name, file: textures }));
+
+  if (error !== null) {
+    return [false, [`The files could not be read. ${toError(error).message}`]];
+  }
+
+  if (taking.entry === null) {
+    return [false, taking.problems];
+  }
+
+  // The project was left meanwhile. The worker has a model that is none of the one that is open.
+  if (useProjectStore.getState().id !== id) {
+    handed = [...handed, custom.model];
+    await settleCustoms();
+
+    return [false, []];
+  }
+
+  const { put, statuses, settle } = useCustomStore.getState();
+
+  put(taking.entry);
+  settle([...Array.from(statuses.values()).filter(status => status.model !== custom.model), { model: custom.model, isMissing: false, problem: null }]);
+  handed = useCustomStore.getState().customs.map(other => other.model);
+  refresh([custom.model]);
+
+  return [true, taking.problems];
+}
+
+/**
+ * @description
+ * Take a custom model out of the project being edited, with a toast that offers to bring it back:
+ * its files stay in the browser. A preview of it shows what the game shows for a number no model has.
+ *
+ * @param entry - The custom model
+ */
+export function removeCustom(entry: ICustomEntry): void {
+  const { id } = useProjectStore.getState();
+
+  useCustomStore.getState().remove(entry.model);
+  void settleCustoms();
+
+  notify(`Removed ${getCustomName(entry)}`, {
+    action: {
+      label: "Undo",
+      run: () => {
+        // The toast may outlast the project it is of.
+        if (useProjectStore.getState().id === id) {
+          useCustomStore.getState().put(entry);
+          void settleCustoms();
+        }
+      },
+    },
+  });
+}

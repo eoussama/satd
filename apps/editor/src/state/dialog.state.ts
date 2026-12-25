@@ -14,7 +14,7 @@ import { ESettingsSection } from "../core/enums/settings-section.enum.ts";
 /**
  * @description
  * State management store for what the editor shows over itself.
- * It starts with the settings dialog closed, on its first section, and with nothing asked.
+ * It starts with the settings dialog closed, on its first section, with the custom models closed and nothing asked.
  */
 export const useDialogStore = create<IDialogState>((set, get) => {
   // What tells whoever asked the question the answer. It is no state: nothing shows it, and it is called once.
@@ -33,6 +33,12 @@ export const useDialogStore = create<IDialogState>((set, get) => {
      * The section the settings dialog shows
      */
     section: ESettingsSection.SHORTCUTS,
+
+    /**
+     * @description
+     * Whether the dialog of the custom models of the project is open
+     */
+    customs: false,
 
     /**
      * @description
@@ -66,6 +72,22 @@ export const useDialogStore = create<IDialogState>((set, get) => {
      */
     showSection(section: TSettingsSection): void {
       set({ section });
+    },
+
+    /**
+     * @description
+     * Open the dialog of the custom models of the project
+     */
+    openCustoms(): void {
+      set({ customs: true });
+    },
+
+    /**
+     * @description
+     * Close the dialog of the custom models of the project
+     */
+    closeCustoms(): void {
+      set({ customs: false });
     },
 
     /**

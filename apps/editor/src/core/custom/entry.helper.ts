@@ -1,9 +1,12 @@
 import type { TNullable } from "@eoussama/core";
+import type { ICatalogModel } from "@satd/catalog";
 
 import type { ICustomEntry, ICustomFile } from "../types/custom.type.ts";
 
 import { isObject } from "@eoussama/core";
-import { isCustomNumber } from "../model/number.helper.ts";
+import { EModelGroup } from "@satd/catalog";
+import { CUSTOM_OBJECT_MODELS, CUSTOM_SKIN_MODELS } from "@satd/game";
+import { isCustomNumber, isCustomSkinNumber } from "../model/number.helper.ts";
 
 
 
@@ -62,4 +65,53 @@ export function readCustomEntries(value: unknown): Array<ICustomEntry> {
  */
 export function getCustomName(entry: ICustomEntry): string {
   return entry.shape.name.replace(/\.[^.]*$/, "");
+}
+
+/**
+ * @description
+ * Give the name of the sprite library that is the dictionary of a custom model: mdl and its number, whose minus sign
+ * reads as a hyphen, as in mdl-2000
+ *
+ * @param model - The number of the model
+ * @returns The name of the library
+ */
+export function toCustomLibrary(model: number): string {
+  return `mdl${model}`;
+}
+
+/**
+ * @description
+ * List the custom models of a project as the model picker offers models
+ *
+ * @param entries - The custom models
+ * @returns A model for each, called by its model file
+ */
+export function toCustomModels(entries: ReadonlyArray<ICustomEntry>): Array<ICatalogModel> {
+  return entries.map(entry => ({
+    id: entry.model,
+    name: getCustomName(entry),
+    modelName: entry.shape.name,
+    aliases: ["custom"],
+    group: isCustomSkinNumber(entry.model) ? EModelGroup.SKIN : EModelGroup.OBJECT,
+  }));
+}
+
+/**
+ * @description
+ * Propose a number for another custom model: the first one of its kind the project has no model under
+ *
+ * @param isSkin - Whether it is a skin, and an object otherwise
+ * @param entries - The custom models the project has
+ * @returns The number
+ */
+export function proposeNumber(isSkin: boolean, entries: ReadonlyArray<ICustomEntry>): number {
+  const taken = new Set(entries.map(entry => entry.model));
+  const [first] = isSkin ? CUSTOM_SKIN_MODELS : CUSTOM_OBJECT_MODELS.toReversed();
+  let number = first ?? 0;
+
+  while (taken.has(number)) {
+    number += isSkin ? 1 : -1;
+  }
+
+  return number;
 }

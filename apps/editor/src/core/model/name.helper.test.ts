@@ -2,7 +2,9 @@ import type { IGameService } from "../types/game.type.ts";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useCustomStore } from "../../state/custom.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
+import { createCustom } from "../../test/custom.ts";
 import { TEST_REPORT } from "../../test/report.ts";
 import { TEST_SERVICE } from "../../test/service.ts";
 import { getModelName, requestModelNames } from "./name.helper.ts";
@@ -27,6 +29,13 @@ describe("what a model is called", () => {
     expect(getModelName(411)).toBe("Infernus");
     expect(getModelName(65536 + 411)).toBe("Infernus");
     expect(getModelName(1500)).toBeNull();
+  });
+
+  it("should be what its file is called for a custom model of the project", () => {
+    useCustomStore.getState().open([createCustom(-2000)]);
+
+    expect(getModelName(-2000)).toBe("model-2000");
+    expect(getModelName(-2001)).toBeNull();
   });
 
   it("should be what the game calls it when people have no name for it, once the game was asked, and say so to what draws", async () => {

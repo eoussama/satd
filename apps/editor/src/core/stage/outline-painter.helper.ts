@@ -11,7 +11,6 @@ import { decodeText } from "@satd/fonts";
 import { ELayoutKind, EPrintKind, normalizeRectangle } from "@satd/layout";
 import { EAlignment, isPreviewFont, isTextFont } from "@satd/model";
 import { snapCamera, worldToDevicePixelRect } from "@satd/viewport";
-import { useModelStore } from "../../state/model.state.ts";
 import { OUTLINE_MIN_NAME_ROOM, OUTLINE_MIN_TEXT, OUTLINE_TEXT_FILL, STAGE_LABEL_GAP, STAGE_SHADE_ALPHA, STAGE_SHADE_WIDTH, STAGE_SMALL_TEXT } from "../consts/stage.const.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { EViewMode } from "../enums/view-mode.enum.ts";
@@ -142,9 +141,10 @@ interface IOutline {
 
   /**
    * @description
-   * What the user's game called its models when the caption was written, which arrives after the document does
+   * What the model of a preview was called when the caption was written, which can be known only after the document is.
+   * It is empty for anything else.
    */
-  readonly names: ReadonlyMap<number, string>;
+  readonly title: string;
 }
 
 /**
@@ -314,9 +314,9 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
   const read = (context: CanvasRenderingContext2D, textdraw: ITextDraw, frame: IContentFrame): IOutline => {
     const layout = frame.layout.layouts.get(textdraw.id) ?? null;
     const kept = outlines.get(textdraw);
-    const { names } = useModelStore.getState();
+    const title = isPreviewFont(textdraw.font) ? formatModel(textdraw.preview.model, getModelName(textdraw.preview.model)) : "";
 
-    if (kept !== undefined && kept.layout === layout && kept.names === names) {
+    if (kept !== undefined && kept.layout === layout && kept.title === title) {
       return kept;
     }
 
@@ -324,7 +324,7 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
     const isPicture = layout !== null && layout.kind !== ELayoutKind.TEXT;
     const lines = readLines(context, layout);
     const box = layout?.kind === ELayoutKind.TEXT && layout.box !== null ? toRect(layout.box.rectangle) : null;
-    const caption = !isPicture || isTextFont(textdraw.font) ? "" : isPreviewFont(textdraw.font) ? formatModel(textdraw.preview.model, getModelName(textdraw.preview.model)) : textdraw.text;
+    const caption = !isPicture || isTextFont(textdraw.font) ? "" : isPreviewFont(textdraw.font) ? title : textdraw.text;
     const shortCaption = isPicture && isPreviewFont(textdraw.font) ? formatModel(textdraw.preview.model, null) : caption;
     const outline: IOutline = {
       layout,
@@ -342,7 +342,7 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
       nameWidth: measure(context, textdraw.name, nameFont, nameAdvances),
       shortenedFor: -1,
       shortened: "",
-      names,
+      title,
     };
 
     outlines.set(textdraw, outline);

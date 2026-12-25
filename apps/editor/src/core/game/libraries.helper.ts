@@ -116,3 +116,21 @@ export async function readThumbnail(library: string, texture: string): Promise<T
 
   return thumbnail;
 }
+
+/**
+ * @description
+ * Let go of what the page holds of a sprite library whose file is another by now, as that of a custom model that was given anew
+ *
+ * @param library - The library
+ */
+export function forgetLibrary(library: string): void {
+  const { listings, thumbnails } = hold();
+
+  listings.delete(library);
+
+  for (const key of thumbnails.keys()) {
+    if (key.startsWith(toSpriteText(library, ""))) {
+      thumbnails.delete(key);
+    }
+  }
+}

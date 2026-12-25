@@ -1,0 +1,159 @@
+import type { IAskedToast } from "../../test/toasts.ts";
+import type { ICustomEntry, ICustomStatus } from "../types/custom.type.ts";
+import type { IGameService } from "../types/game.type.ts";
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { useCustomStore } from "../../state/custom.state.ts";
+import { useDialogStore } from "../../state/dialog.state.ts";
+import { useGameStore } from "../../state/game.state.ts";
+import { useProjectStore } from "../../state/project.state.ts";
+import { createCustom } from "../../test/custom.ts";
+import { TEST_REPORT } from "../../test/report.ts";
+import { TEST_SERVICE } from "../../test/service.ts";
+import { recordToasts } from "../../test/toasts.ts";
+import { addCustom, openCustoms, removeCustom, settleCustoms } from "./custom.helper.ts";
+
+
+
+vi.mock("../game/client.helper.ts", async () => ({ getGameClient: (await import("../../test/service.ts")).getTestService }));
+
+const SHAPE = new File(["x"], "chair.dff");
+const TEXTURES = new File(["y"], "chair.txd");
+const CHAIR = createCustom(-2000);
+const missing = new Set<number>();
+const customs = vi.fn(async (entries: ReadonlyArray<ICustomEntry>): Promise<ReadonlyArray<ICustomStatus>> => entries.map(({ model }) => ({ model, isMissing: missing.has(model), problem: null })));
+const takeCustom = vi.fn<IGameService["takeCustom"]>();
+
+let toasts: Array<IAskedToast>;
+let stop: () => void;
+
+/**
+ * @description
+ * List the custom models of the project
+ *
+ * @returns Their numbers
+ */
+function models(): Array<number> {
+  return useCustomStore.getState().customs.map(custom => custom.model);
+}
+
+describe("the custom models of a project", () => {
+  beforeEach(async () => {
+    missing.clear();
+    TEST_SERVICE.current = { customs, takeCustom } as unknown as IGameService;
+    ({ toasts, stop } = recordToasts());
+    useGameStore.getState().take(TEST_REPORT);
+
+    // Each test starts from a worker that has none.
+    useCustomStore.getState().open([]);
+    await settleCustoms();
+    customs.mockClear();
+    takeCustom.mockReset();
+  });
+
+  afterEach(() => {
+    stop();
+  });
+
+  describe("as the project is opened", () => {
+    it("should be handed to the worker, and be known to stand well", async () => {
+      await openCustoms([CHAIR]);
+
+      expect(customs).toHaveBeenCalledExactlyOnceWith([CHAIR]);
+      expect(useCustomStore.getState().statuses.get(-2000)).toEqual({ model: -2000, isMissing: false, problem: null });
+      expect(toasts).toEqual([]);
+    });
+
+    it("should be said to be missing when this browser does not have their files, with the way to give them", async () => {
+      missing.add(-2000).add(20001);
+      await openCustoms([CHAIR, createCustom(20001, 7), createCustom(-2001)]);
+
+      expect(toasts.map(toast => toast.description)).toEqual(["This browser does not have the files of 2 custom models of the project: -2000, 20001."]);
+
+      toasts[0]?.actionProps?.onClick();
+      expect(useDialogStore.getState().customs).toBe(true);
+    });
+
+    it("should ask nothing of the worker for a project without any, but once those of the project before are to go", async () => {
+      await openCustoms([]);
+      expect(customs).not.toHaveBeenCalled();
+
+      await openCustoms([CHAIR]);
+      await openCustoms([]);
+      expect(customs).toHaveBeenLastCalledWith([]);
+    });
+
+    it("should have what shows them made anew", async () => {
+      const { revision } = useGameStore.getState();
+
+      await openCustoms([CHAIR]);
+
+      expect(useGameStore.getState().revision).toBe(revision + 1);
+    });
+
+    it("should be left as they are known when the worker does not answer", async () => {
+      customs.mockRejectedValueOnce(new Error("The worker stopped."));
+      await openCustoms([CHAIR]);
+
+      expect(models()).toEqual([-2000]);
+      expect(useCustomStore.getState().statuses.size).toBe(0);
+    });
+  });
+
+  describe("taken in", () => {
+    it("should be of the project once the worker took the files", async () => {
+      takeCustom.mockResolvedValue({ entry: CHAIR, problems: [] });
+
+      expect(await addCustom({ model: -2000, base: 1500 }, SHAPE, TEXTURES)).toEqual([true, []]);
+      expect(takeCustom).toHaveBeenCalledWith({ model: -2000, base: 1500 }, { name: "chair.dff", file: SHAPE }, { name: "chair.txd", file: TEXTURES });
+      expect(models()).toEqual([-2000]);
+      expect(useCustomStore.getState().statuses.get(-2000)?.isMissing).toBe(false);
+    });
+
+    it("should not be when the game would refuse a file, and say why", async () => {
+      takeCustom.mockResolvedValue({ entry: null, problems: ["The model file is not one the game reads."] });
+
+      expect(await addCustom({ model: -2000, base: 1500 }, SHAPE, TEXTURES)).toEqual([false, ["The model file is not one the game reads."]]);
+      takeCustom.mockRejectedValue(new Error("The worker stopped."));
+      expect(await addCustom({ model: -2000, base: 1500 }, SHAPE, TEXTURES)).toEqual([false, ["The files could not be read. The worker stopped."]]);
+      expect(models()).toEqual([]);
+    });
+
+    it("should not be of another project that was opened meanwhile", async () => {
+      takeCustom.mockImplementation(async () => {
+        useProjectStore.getState().open("another");
+
+        return { entry: CHAIR, problems: [] };
+      });
+
+      expect(await addCustom({ model: -2000, base: 1500 }, SHAPE, TEXTURES)).toEqual([false, []]);
+      expect(models()).toEqual([]);
+      expect(customs).toHaveBeenLastCalledWith([]);
+    });
+  });
+
+  describe("taken out", () => {
+    it("should be gone from the project and the worker, and come back with what the toast offers", async () => {
+      await openCustoms([CHAIR]);
+      removeCustom(CHAIR);
+
+      expect(models()).toEqual([]);
+      expect(customs).toHaveBeenLastCalledWith([]);
+      expect(toasts.at(-1)?.description).toBe("Removed model-2000");
+
+      toasts.at(-1)?.actionProps?.onClick();
+      expect(models()).toEqual([-2000]);
+      expect(customs).toHaveBeenLastCalledWith([CHAIR]);
+    });
+
+    it("should not come back to another project", async () => {
+      await openCustoms([CHAIR]);
+      removeCustom(CHAIR);
+      useProjectStore.getState().open("another");
+      toasts.at(-1)?.actionProps?.onClick();
+
+      expect(models()).toEqual([]);
+    });
+  });
+});

@@ -1,7 +1,8 @@
+import { EModelGroup } from "@satd/catalog";
 import { describe, expect, it } from "vitest";
 
 import { createCustom } from "../../test/custom.ts";
-import { getCustomName, readCustomEntries } from "./entry.helper.ts";
+import { getCustomName, proposeNumber, readCustomEntries, toCustomLibrary, toCustomModels } from "./entry.helper.ts";
 
 
 
@@ -25,5 +26,17 @@ describe("the custom models a project names", () => {
   it("should be called by their model files", () => {
     expect(getCustomName(createCustom(-2000))).toBe("model-2000");
     expect(getCustomName({ ...createCustom(-2000), shape: { ...FILE, name: "old.chair.dff" } })).toBe("old.chair");
+  });
+
+  it("should be a library under their numbers, and models for the picker", () => {
+    expect(toCustomLibrary(-2000)).toBe("mdl-2000");
+    expect(toCustomLibrary(20001)).toBe("mdl20001");
+    expect(toCustomModels([createCustom(-2000), createCustom(20001, 7)]).map(({ id, name, group }) => [id, name, group])).toEqual([[-2000, "model-2000", EModelGroup.OBJECT], [20001, "model20001", EModelGroup.SKIN]]);
+  });
+
+  it("should be proposed the first number of their kind that is free", () => {
+    expect(proposeNumber(true, [])).toBe(20001);
+    expect(proposeNumber(false, [])).toBe(-1000);
+    expect(proposeNumber(false, [createCustom(-1000), createCustom(-1001), createCustom(20001)])).toBe(-1002);
   });
 });
