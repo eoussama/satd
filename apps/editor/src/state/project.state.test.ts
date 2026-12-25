@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_BACKGROUND } from "../core/consts/background.const.ts";
 import { DEFAULT_EXPORT_SETTINGS } from "../core/consts/export.const.ts";
+import { EAway } from "../core/enums/away.enum.ts";
 import { ESaveStatus } from "../core/enums/save-status.enum.ts";
 import { EStorageFailure } from "../core/enums/storage-failure.enum.ts";
 import { createProjectFile } from "../test/file.ts";
@@ -152,5 +153,22 @@ describe("the project store", () => {
 
       expect(useProjectStore.getState().file).toBeNull();
     });
+  });
+
+  it("should keep nothing of a project that is left to another window, until it goes on here or another is opened", () => {
+    useProjectStore.getState().open("one");
+    useProjectStore.getState().settle(MARK, FILE);
+    useProjectStore.getState().leave(EAway.TAKEN);
+
+    expect(useProjectStore.getState()).toMatchObject({ id: "one", away: EAway.TAKEN, kept: null, file: FILE });
+
+    useProjectStore.getState().resume(MARK);
+
+    expect(useProjectStore.getState()).toMatchObject({ away: null, kept: MARK, file: FILE });
+
+    useProjectStore.getState().leave(EAway.ELSEWHERE);
+    useProjectStore.getState().open("two");
+
+    expect(useProjectStore.getState().away).toBeNull();
   });
 });

@@ -11,10 +11,12 @@ import { EArchiveReach } from "../enums/archive-reach.enum.ts";
 import { EGameReading } from "../enums/game-reading.enum.ts";
 import { ESettingsSection } from "../enums/settings-section.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
+import { EWindowMessage } from "../enums/window-message.enum.ts";
 import { forgetModelNames } from "../model/name.helper.ts";
 import { retryPreviews } from "../preview/previews.helper.ts";
 import { readGameFolder, writeGameFolder } from "../storage/game.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
+import { tellWindows } from "../window/channel.helper.ts";
 import { getGameClient } from "./client.helper.ts";
 import { formatFiles } from "./format.helper.ts";
 import { listDrop, listFolder, listInput, pickFolder, takeDroppedFolder } from "./listing.helper.ts";
@@ -110,6 +112,36 @@ export async function restoreGame(): Promise<void> {
   if (folder !== null && kept.archives === EArchiveReach.AWAY) {
     void tryCatch(async () => folder.queryPermission?.({ mode: "read" })).then(async ([, state]) => state === "granted" ? attachFolder(folder) : false);
   }
+}
+
+/**
+ * @description
+ * Take what another window read of the user's game, or that it forgot the game, since the browser keeps one game for all of them.
+ * What was made here of the files that were kept before is let go of. A window that is reading a folder itself goes on with that,
+ * and one whose files the browser does not keep goes on with those.
+ *
+ * @returns A promise that settles once this window knows the game as the browser keeps it
+ */
+export async function followGame(): Promise<void> {
+  const { game, reading } = useGameStore.getState();
+
+  if (reading !== null || (game?.unkept ?? null) !== null) {
+    return;
+  }
+
+  const [error, kept] = await tryCatch(async () => getGameClient().restore());
+
+  if (error !== null) {
+    return;
+  }
+
+  const [, folder] = await readGameFolder();
+
+  resetTextures();
+  forgetModelNames();
+  withdrawUnreadable();
+  useGameStore.getState().take(kept);
+  useGameStore.getState().keepFolder(folder !== null);
 }
 
 /**
@@ -211,6 +243,10 @@ export async function readGame(files: ReadonlyArray<IListedFile>, reading: TGame
   withdrawUnreadable();
   take(read.report);
   report(read, reading);
+
+  if (read.report.unkept === null) {
+    tellWindows({ kind: EWindowMessage.GAME });
+  }
 
   return true;
 }
@@ -375,5 +411,6 @@ export async function forgetGame(): Promise<void> {
   withdrawUnreadable();
   useGameStore.getState().take(null);
   useGameStore.getState().keepFolder(false);
+  tellWindows({ kind: EWindowMessage.GAME });
   notify("The game's files were forgotten.");
 }

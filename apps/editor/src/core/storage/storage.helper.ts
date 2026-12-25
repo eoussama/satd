@@ -1,6 +1,20 @@
+import type { TStorageArea } from "../enums/storage-area.enum.ts";
+
 import { tryCatchSync } from "@eoussama/core";
+import { EStorageArea } from "../enums/storage-area.enum.ts";
 
 
+
+/**
+ * @description
+ * Get what holds the values that reach as far as asked. A browser whose storage is turned off throws as it is only named.
+ *
+ * @param area - How far they reach
+ * @returns What holds them
+ */
+function getArea(area: TStorageArea): Storage {
+  return area === EStorageArea.WINDOW ? sessionStorage : localStorage;
+}
 
 /**
  * @description
@@ -12,10 +26,11 @@ import { tryCatchSync } from "@eoussama/core";
  *
  * @param key - The key the value is kept under
  * @param read - Makes the value out of whatever was found, or out of null
+ * @param area - How far the value reaches, which is every window unless given
  * @returns What the function made of it
  */
-export function readStorage<T>(key: string, read: (value: unknown) => T): T {
-  const [, text] = tryCatchSync<Error, string | null>(() => localStorage.getItem(key));
+export function readStorage<T>(key: string, read: (value: unknown) => T, area: TStorageArea = EStorageArea.BROWSER): T {
+  const [, text] = tryCatchSync<Error, string | null>(() => getArea(area).getItem(key));
   const [, value] = tryCatchSync<Error, unknown>(() => JSON.parse(text ?? "null"));
 
   return read(value);
@@ -28,10 +43,11 @@ export function readStorage<T>(key: string, read: (value: unknown) => T): T {
  *
  * @param key - The key to keep the value under
  * @param value - The value to keep, which has to be one JSON can write
+ * @param area - How far the value reaches, which is every window unless given
  * @returns True if the value was kept, false otherwise
  */
-export function writeStorage(key: string, value: unknown): boolean {
-  const [error] = tryCatchSync<Error, void>(() => localStorage.setItem(key, JSON.stringify(value)));
+export function writeStorage(key: string, value: unknown, area: TStorageArea = EStorageArea.BROWSER): boolean {
+  const [error] = tryCatchSync<Error, void>(() => getArea(area).setItem(key, JSON.stringify(value)));
 
   return error === null;
 }
@@ -44,4 +60,17 @@ export function writeStorage(key: string, value: unknown): boolean {
  */
 export function removeStorage(key: string): void {
   tryCatchSync<Error, void>(() => localStorage.removeItem(key));
+}
+
+/**
+ * @description
+ * List the keys the browser keeps something under for every window. Nothing here throws, and a browser that keeps nothing has none.
+ *
+ * @param prefix - What the keys start with
+ * @returns The keys
+ */
+export function listStorage(prefix: string): Array<string> {
+  const [, keys] = tryCatchSync<Error, Array<string>>(() => Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index) ?? ""));
+
+  return (keys ?? []).filter(key => key.startsWith(prefix));
 }

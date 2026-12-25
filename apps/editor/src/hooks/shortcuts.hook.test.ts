@@ -2,9 +2,11 @@ import { fireEvent, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { runCommand } from "../core/commands/command.helper.ts";
+import { EAway } from "../core/enums/away.enum.ts";
 import { ECommand } from "../core/enums/command.enum.ts";
 import { useDialogStore } from "../state/dialog.state.ts";
 import { useDocumentStore } from "../state/document.state.ts";
+import { useProjectStore } from "../state/project.state.ts";
 import { useSettingsStore } from "../state/settings.state.ts";
 import { useShortcuts } from "./shortcuts.hook.ts";
 
@@ -58,6 +60,15 @@ describe("useShortcuts", () => {
     void useDialogStore.getState().ask({ title: "Delete?", message: "It is gone.", confirm: "Delete", destructive: true, alternative: null });
 
     expect(fireEvent.keyDown(document.body, { key: "z", code: "KeyZ", ctrlKey: true })).toBe(false);
+    expect(count()).toBe(1);
+  });
+
+  it("should run no command while another window has the project", () => {
+    renderHook(() => useShortcuts());
+    runCommand(ECommand.NEW_TEXTDRAW);
+    useProjectStore.getState().leave(EAway.TAKEN);
+    fireEvent.keyDown(document.body, { key: "z", code: "KeyZ", ctrlKey: true });
+
     expect(count()).toBe(1);
   });
 

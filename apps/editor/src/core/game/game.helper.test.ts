@@ -30,7 +30,7 @@ import { ESettingsSection } from "../enums/settings-section.enum.ts";
 import { watchPreviews } from "../preview/previews.helper.ts";
 import { closeDatabase, transact } from "../storage/database.helper.ts";
 import { readGameFolder, readGameIndex, writeGameFolder } from "../storage/game.helper.ts";
-import { bringFolderBack, forgetGame, pickGameFolder, readGame, readGameAgain, restoreGame, takeGameDrop, takeGameInput } from "./game.helper.ts";
+import { bringFolderBack, followGame, forgetGame, pickGameFolder, readGame, readGameAgain, restoreGame, takeGameDrop, takeGameInput } from "./game.helper.ts";
 import { createGameService } from "./service.helper.ts";
 import { requestTextures, resetTextures, TEXTURES } from "./textures.helper.ts";
 
@@ -588,6 +588,44 @@ describe("the user's game", () => {
 
       expect(useGameStore.getState().game).not.toBeNull();
       expect(toasts.at(-1)).toMatchObject({ description: "The game's files could not be forgotten. The storage of this browser failed.", type: "error" });
+    });
+  });
+
+  describe("following another window", () => {
+    it("should take the game the other read, with its widths in force, and let go of what was made of the one before", async () => {
+      await readGame(toListing(FILES), EGameReading.REPLACE);
+      requestTextures(SHEETS);
+      await settle();
+      expect(TEXTURES.sheets.size).toBe(1);
+
+      await createGameService(() => 7000).read(toListing(OTHER), EGameReading.REPLACE, () => {});
+      await followGame();
+
+      expect(useGameStore.getState().game?.readAt).toBe(7000);
+      expect(TEXTURES.sheets.size).toBe(0);
+      expect(said()).toHaveLength(1);
+    });
+
+    it("should forget the game as the other did", async () => {
+      await readGame(toListing(FILES), EGameReading.REPLACE);
+      await createGameService().forget();
+      await followGame();
+
+      expect(useGameStore.getState()).toMatchObject({ game: null, data: APPROXIMATE_FONT_DATA, hasFolder: false });
+    });
+
+    it("should go on with files the browser does not keep, and with a folder that is being read here", async () => {
+      fake.full = true;
+      await readGame(toListing(FILES), EGameReading.REPLACE);
+      await followGame();
+
+      expect(useGameStore.getState().game?.files).toBe(5);
+
+      useGameStore.getState().take(null);
+      useGameStore.getState().begin();
+      await followGame();
+
+      expect(useGameStore.getState().reading).not.toBeNull();
     });
   });
 });

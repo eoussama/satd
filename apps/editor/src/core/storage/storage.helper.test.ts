@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { readStorage, removeStorage, writeStorage } from "./storage.helper.ts";
+import { EStorageArea } from "../enums/storage-area.enum.ts";
+import { listStorage, readStorage, removeStorage, writeStorage } from "./storage.helper.ts";
 
 
 
@@ -119,6 +120,33 @@ describe("the storage", () => {
       });
 
       expect(() => removeStorage("key")).not.toThrow();
+    });
+  });
+
+  describe("of one window", () => {
+    it("should be apart from what is kept for all of them", () => {
+      writeStorage("key", "all");
+      writeStorage("key", "one", EStorageArea.WINDOW);
+
+      expect(readStorage("key", value => value)).toBe("all");
+      expect(readStorage("key", value => value, EStorageArea.WINDOW)).toBe("one");
+      expect(sessionStorage.getItem("key")).toBe("\"one\"");
+    });
+  });
+
+  describe("listing", () => {
+    it("should list the keys that start as asked", () => {
+      writeStorage("a.1", 1);
+      writeStorage("a.2", 2);
+      writeStorage("b.1", 3);
+
+      expect(listStorage("a.").toSorted()).toEqual(["a.1", "a.2"]);
+    });
+
+    it("should list nothing in a browser that keeps nothing", () => {
+      vi.stubGlobal("localStorage", undefined);
+
+      expect(listStorage("a.")).toEqual([]);
     });
   });
 });

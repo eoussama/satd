@@ -64,7 +64,7 @@ describe("the project a window holds", () => {
     expect(await holdProject("one", { steal: true })).toBe(true);
     expect(lost).toEqual([]);
 
-    void locks.request(NAME, { steal: true }, async () => new Promise(() => {}));
+    locks.holdElsewhere(NAME, true);
     await vi.waitFor(() => expect(lost).toEqual(["one"]));
 
     expect(isHeld("one")).toBe(false);

@@ -21,7 +21,7 @@ import { recordToasts } from "../../test/toasts.ts";
 import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
 import { DEFAULT_EXPORT_SETTINGS, DEFAULT_PAWN_SETTINGS } from "../consts/export.const.ts";
 import { DEFAULT_EDITOR_SETTINGS } from "../consts/settings.const.ts";
-import { DATABASE_NAME, PENDING_STORAGE_KEY, PROJECT_STORAGE_KEY, PROJECTS_STORE } from "../consts/storage.const.ts";
+import { DATABASE_NAME, PENDING_STORAGE_PREFIX, PROJECT_STORAGE_KEY, PROJECTS_STORE } from "../consts/storage.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
 import { EBackground } from "../enums/background.enum.ts";
@@ -339,18 +339,18 @@ describe("the session of the editor", () => {
     const LEFT = createProject(createDocument({ name: "Speedometer", textdraws: [createTextDraw({ id: "a", name: "Frame" }), createTextDraw({ id: "b", name: "Needle" }), createTextDraw({ id: "c", name: "Speed" })] }));
 
     it("should move what was put aside into the database, show it, and let go of it", async () => {
-      localStorage.setItem(PENDING_STORAGE_KEY, JSON.stringify({ record: toProjectRecord("one", LEFT, 5000), since: 1000 }));
+      localStorage.setItem(`${PENDING_STORAGE_PREFIX}one`, JSON.stringify({ record: toProjectRecord("one", LEFT, 5000), since: 1000 }));
 
       await seed("one");
 
       expect(useDocumentStore.getState().history.present.state.textdraws).toHaveLength(3);
       expect(kept("one")).toMatchObject({ count: 3, updatedAt: 5000 });
       expect(useProjectStore.getState().projects[0]).toMatchObject({ id: "one", count: 3 });
-      expect(localStorage.getItem(PENDING_STORAGE_KEY)).toBeNull();
+      expect(localStorage.getItem(`${PENDING_STORAGE_PREFIX}one`)).toBeNull();
     });
 
     it("should move aside a project the database never had", async () => {
-      localStorage.setItem(PENDING_STORAGE_KEY, JSON.stringify({ record: toProjectRecord("three", LEFT, 5000), since: 0 }));
+      localStorage.setItem(`${PENDING_STORAGE_PREFIX}one`, JSON.stringify({ record: toProjectRecord("three", LEFT, 5000), since: 0 }));
 
       await seed("three");
 
@@ -359,33 +359,56 @@ describe("the session of the editor", () => {
       expect(useProjectStore.getState().projects).toHaveLength(3);
     });
 
-    it("should not move what was put aside over a version the database keeps later than the window that put it aside knew of", async () => {
-      localStorage.setItem(PENDING_STORAGE_KEY, JSON.stringify({ record: toProjectRecord("one", LEFT, 5000), since: 500 }));
+    it("should not move what was put aside over a version the database keeps later, and keep it as a project of its own", async () => {
+      localStorage.setItem(`${PENDING_STORAGE_PREFIX}one`, JSON.stringify({ record: toProjectRecord("one", LEFT, 5000), since: 500 }));
 
       await seed("one");
 
       expect(kept("one")).toMatchObject({ count: 2, updatedAt: 1000 });
       expect(useDocumentStore.getState().history.present.state.textdraws).toHaveLength(2);
-      expect(localStorage.getItem(PENDING_STORAGE_KEY)).toBeNull();
+      expect(useProjectStore.getState().projects.map(({ name, count }) => [name, count])).toContainEqual(["Speedometer (recovered)", 3]);
+      expect(toasts[0]?.description).toContain("They are kept as a project of their own, Speedometer (recovered).");
+      expect(localStorage.getItem(`${PENDING_STORAGE_PREFIX}one`)).toBeNull();
+    });
+
+    it("should let go without a word of what the database has as it is, as when the window was gone before it heard so", async () => {
+      localStorage.setItem(`${PENDING_STORAGE_PREFIX}one`, JSON.stringify({ record: toProjectRecord("one", SPEEDOMETER, 999), since: 500 }));
+
+      await seed("one");
+
+      expect(useProjectStore.getState().projects).toHaveLength(2);
+      expect(toasts).toEqual([]);
+      expect(localStorage.getItem(`${PENDING_STORAGE_PREFIX}one`)).toBeNull();
+    });
+
+    it("should move what several windows were left with, each to its own project", async () => {
+      localStorage.setItem(`${PENDING_STORAGE_PREFIX}one`, JSON.stringify({ record: toProjectRecord("one", LEFT, 5000), since: 1000 }));
+      localStorage.setItem(`${PENDING_STORAGE_PREFIX}two`, JSON.stringify({ record: toProjectRecord("two", createProject(createDocument({ name: "Menu 2" })), 6000), since: 2000 }));
+
+      await seed("one");
+
+      expect(kept("one")?.count).toBe(3);
+      expect(kept("two")?.name).toBe("Menu 2");
+      expect(localStorage).toHaveLength(1);
     });
 
     it("should not move aside a project the window never knew the browser to keep over one the database keeps", async () => {
-      localStorage.setItem(PENDING_STORAGE_KEY, JSON.stringify({ record: toProjectRecord("one", LEFT, 5000), since: 0 }));
+      localStorage.setItem(`${PENDING_STORAGE_PREFIX}one`, JSON.stringify({ record: toProjectRecord("one", LEFT, 5000), since: 0 }));
 
       await seed("one");
 
       expect(kept("one")).toMatchObject({ count: 2, updatedAt: 1000 });
-      expect(localStorage.getItem(PENDING_STORAGE_KEY)).toBeNull();
+      expect(localStorage.getItem(`${PENDING_STORAGE_PREFIX}one`)).toBeNull();
     });
 
     it("should move nothing that is not a project that was put aside", async () => {
-      localStorage.setItem(PENDING_STORAGE_KEY, "{\"id\":\"one\"}");
+      localStorage.setItem(`${PENDING_STORAGE_PREFIX}one`, "{\"id\":\"one\"}");
 
       await seed("one");
 
       expect(useDocumentStore.getState().history.present.state.textdraws).toHaveLength(2);
 
-      localStorage.setItem(PENDING_STORAGE_KEY, JSON.stringify(toProjectRecord("one", LEFT, 5000)));
+      localStorage.setItem(`${PENDING_STORAGE_PREFIX}one`, JSON.stringify(toProjectRecord("one", LEFT, 5000)));
       await restoreSession();
 
       expect(kept("one")).toMatchObject({ count: 2, updatedAt: 1000 });
@@ -394,26 +417,26 @@ describe("the session of the editor", () => {
     it("should show what was put aside in a browser whose database keeps nothing, and leave it aside for the next time", async () => {
       fake.refused = new DOMException("The operation is insecure.", "SecurityError");
       localStorage.setItem(PROJECT_STORAGE_KEY, "\"one\"");
-      localStorage.setItem(PENDING_STORAGE_KEY, JSON.stringify({ record: toProjectRecord("one", LEFT, 5000), since: 1000 }));
+      localStorage.setItem(`${PENDING_STORAGE_PREFIX}one`, JSON.stringify({ record: toProjectRecord("one", LEFT, 5000), since: 1000 }));
 
       await restoreSession();
 
       expect(shown()).toBe("Speedometer");
       expect(useDocumentStore.getState().history.present.state.textdraws).toHaveLength(3);
       expect(useProjectStore.getState().status).toBe(ESaveStatus.FAILED);
-      expect(localStorage.getItem(PENDING_STORAGE_KEY)).not.toBeNull();
+      expect(localStorage.getItem(`${PENDING_STORAGE_PREFIX}one`)).not.toBeNull();
     });
 
     it("should leave aside what the database could not take, and open on what it has", async () => {
       await writeProject("one", SPEEDOMETER, 1000);
       localStorage.setItem(PROJECT_STORAGE_KEY, "\"one\"");
-      localStorage.setItem(PENDING_STORAGE_KEY, JSON.stringify({ record: toProjectRecord("one", LEFT, 5000), since: 1000 }));
+      localStorage.setItem(`${PENDING_STORAGE_PREFIX}one`, JSON.stringify({ record: toProjectRecord("one", LEFT, 5000), since: 1000 }));
       fake.full = true;
 
       await restoreSession();
 
       expect(useDocumentStore.getState().history.present.state.textdraws).toHaveLength(2);
-      expect(localStorage.getItem(PENDING_STORAGE_KEY)).not.toBeNull();
+      expect(localStorage.getItem(`${PENDING_STORAGE_PREFIX}one`)).not.toBeNull();
     });
   });
 

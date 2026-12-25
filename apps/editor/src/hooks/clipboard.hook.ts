@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { pasteText, readPastePlace } from "../core/clipboard/clipboard.helper.ts";
 import { takesKeys } from "../core/commands/shortcut.helper.ts";
 import { useDialogStore } from "../state/dialog.state.ts";
+import { useProjectStore } from "../state/project.state.ts";
 
 
 
@@ -23,7 +24,7 @@ export function useClipboard(): void {
     const onPaste = (event: ClipboardEvent): void => {
       const { question, settings, customs, dialog } = useDialogStore.getState();
 
-      if (event.clipboardData === null || takesKeys(event.target) || question !== null || settings || customs || dialog !== null) {
+      if (event.clipboardData === null || takesKeys(event.target) || question !== null || settings || customs || dialog !== null || useProjectStore.getState().away !== null) {
         return;
       }
 

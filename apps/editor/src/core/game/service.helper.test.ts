@@ -928,6 +928,15 @@ describe("the game service", () => {
       expect((await service.textures({ sheets: [EFontSheet.FONT1], sprites: [], buttons: [] })).sheets).toEqual([]);
     });
 
+    it("should know nothing of a game another window took out of the browser, once it starts from what is kept again", async () => {
+      const service = await createRead();
+
+      await createGameService().forget();
+
+      expect(await service.restore()).toBeNull();
+      expect((await service.textures({ sheets: [EFontSheet.FONT1], sprites: [], buttons: [] })).sheets).toEqual([]);
+    });
+
     it("should fail when the browser does not let go of the files, and go on knowing the game", async () => {
       const service = await createRead();
 

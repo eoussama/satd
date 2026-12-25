@@ -2,7 +2,7 @@ import type { TNullable } from "@eoussama/core";
 
 import type { IPictureRecord } from "../types/picture.type.ts";
 import type { IProject } from "../types/project.type.ts";
-import type { IProjectRecord } from "../types/storage.type.ts";
+import type { IProjectRecord, IProjectSummary } from "../types/storage.type.ts";
 import type { IFileTie } from "../types/tie.type.ts";
 
 import { createDocument } from "@satd/model";
@@ -15,23 +15,29 @@ import { useViewStore } from "../../state/view.state.ts";
 import { copyPicture, keepPicture, loadPicture, takePicture } from "../background/picture.helper.ts";
 import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
 import { DEFAULT_DOCUMENT_NAME } from "../consts/document.const.ts";
-import { COPY_SUFFIX } from "../consts/project.const.ts";
-import { PENDING_STORAGE_KEY, PROJECT_STORAGE_KEY } from "../consts/storage.const.ts";
+import { COPY_SUFFIX, RECOVERED_SUFFIX } from "../consts/project.const.ts";
+import { PENDING_STORAGE_PREFIX, PROJECT_STORAGE_KEY } from "../consts/storage.const.ts";
+import { HOLD_WAIT } from "../consts/window.const.ts";
 import { openCustoms } from "../custom/custom.helper.ts";
 import { askFirst } from "../dialog/question.helper.ts";
 import { renameDocument } from "../document/document.helper.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
+import { EAway } from "../enums/away.enum.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { EConfirmation } from "../enums/confirmation.enum.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
+import { EStorageArea } from "../enums/storage-area.enum.ts";
 import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { deleteProject, listProjects, parseAsideProject, readProject, toProjectRecord, writeProject, writeProjectRecord } from "../storage/projects.helper.ts";
-import { readStorage, removeStorage, writeStorage } from "../storage/storage.helper.ts";
+import { listStorage, readStorage, removeStorage, writeStorage } from "../storage/storage.helper.ts";
 import { deleteTie, readTie } from "../storage/ties.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { createId } from "../utils/id.ts";
+import { claimProject } from "../window/claim.helper.ts";
+import { holdProject, isHeld, releaseOthers, releaseProject } from "../window/hold.helper.ts";
 import { keepProject } from "./autosave.helper.ts";
+import { isSameProject } from "./content.helper.ts";
 import { settleFile } from "./file.helper.ts";
 import { readProjectMark } from "./mark.helper.ts";
 import { createProject, parseProject } from "./project.helper.ts";
@@ -57,7 +63,8 @@ function readId(value: unknown): TNullable<string> {
  * what it has hidden and locked, its target screen, its camera, what its screen shows behind the TextDraws, its custom models and how it is exported.
  * A project that says no screen is laid out at the one the settings start a project with, one that says no camera
  * is shown whole, and one that says nothing of what is behind its TextDraws is shown over black.
- * The browser is told which project is open, so that the editor opens with it the next time.
+ * The browser is told which project is open, so that the editor opens with it the next time, and other windows are kept from editing it.
+ * Whoever shows a project that another window may have claims it first.
  * Whatever was said of the saving of the project that was there is no longer said: it is not this one's.
  * A project that is laid over a picture has the one the browser keeps for it shown behind its TextDraws once it is read.
  * One that is tied to a file says from the start whether the file has it as it is.
@@ -71,6 +78,8 @@ export function showProject(id: string, project: IProject, tie: TNullable<IFileT
   const { document, editor } = project;
 
   open(id);
+  releaseOthers(id);
+  void holdProject(id);
   report(ESaveStatus.SAVED);
   // The worker is handed the custom models before the document asks for a preview of one.
   void openCustoms(editor.customs);
@@ -80,6 +89,7 @@ export function showProject(id: string, project: IProject, tie: TNullable<IFileT
 
   settle(readProjectMark(), tie === null ? null : toProjectFile(tie));
   writeStorage(PROJECT_STORAGE_KEY, id);
+  writeStorage(PROJECT_STORAGE_KEY, id, EStorageArea.WINDOW);
 
   // The picture a project is laid over is not in the project: it is read from the browser, and shows when it arrives.
   if (editor.background?.kind === EBackground.PICTURE) {
@@ -137,34 +147,82 @@ export async function showKept(id: string, name: string, given: TNullable<IFileT
 
 /**
  * @description
- * Move the project that was put aside as the window was last left into the database, where the projects are kept.
- * It is what the window had that the database did not have yet. It is left aside when the database does not take it,
- * to be moved the next time. It is not moved over a version the database keeps later than the window knew of,
- * which another window kept: that one is the project now, and what was put aside is let go of.
+ * Take what was put aside of a project that the database keeps a later version of, which another window kept:
+ * the changes would be lost with it. When the database has them already nothing is, as when the window was gone
+ * before it heard that they were kept. Otherwise they become a project of their own, and that is said.
  *
- * @returns A promise that settles with the record that was put aside, or with null when none was
+ * @param record - The record that was put aside
+ * @returns A promise that settles with whether nothing of it is lost
  */
-async function takeAside(): Promise<TNullable<IProjectRecord>> {
-  const aside = readStorage(PENDING_STORAGE_KEY, parseAsideProject);
+async function recover(record: IProjectRecord): Promise<boolean> {
+  const [, kept] = await readProject(record.id);
+  const [, project] = parseProject(record.project);
 
-  if (aside === null) {
-    return null;
+  if (project === null || (kept !== null && isSameProject(kept.project, project))) {
+    return true;
   }
 
-  const [error] = await writeProjectRecord(aside.record, aside.since);
+  const name = `${project.document.name}${RECOVERED_SUFFIX}`;
+  const [error] = await writeProject(createId(), { ...project, document: renameDocument(project.document, name) }, record.updatedAt);
 
-  if (error === null || error.failure === EStorageFailure.ELSEWHERE) {
-    removeStorage(PENDING_STORAGE_KEY);
+  if (error === null) {
+    notify(`The last changes to ${record.name} in a window that was closed were not in the project, which another window had gone on with. They are kept as a project of their own, ${name}.`, { tone: EToastTone.ERROR });
   }
 
-  return aside.record;
+  return error === null;
+}
+
+/**
+ * @description
+ * Move the projects that were put aside as their windows were last left into the database, where the projects are kept.
+ * They are what the windows had that the database did not have yet. One the database does not take is left aside,
+ * to be moved the next time, and so is one another window has, which moves it by itself.
+ * None is moved over a version the database keeps later than its window knew of.
+ *
+ * @param id - The id of the project the editor opens with, or null
+ * @returns A promise that settles with the record that was put aside of that project, or with null when none was
+ */
+async function takeAsides(id: TNullable<string>): Promise<TNullable<IProjectRecord>> {
+  let own: TNullable<IProjectRecord> = null;
+
+  for (const key of listStorage(PENDING_STORAGE_PREFIX)) {
+    const aside = readStorage(key, parseAsideProject);
+
+    if (aside === null) {
+      removeStorage(key);
+      continue;
+    }
+
+    const { record, since } = aside;
+    const wasHeld = isHeld(record.id);
+
+    if (!await holdProject(record.id)) {
+      continue;
+    }
+
+    own = record.id === id ? record : own;
+
+    const [error] = await writeProjectRecord(record, since);
+
+    if (error === null || (error.failure === EStorageFailure.ELSEWHERE && await recover(record))) {
+      removeStorage(key);
+    }
+
+    if (!wasHeld) {
+      releaseProject(record.id);
+    }
+  }
+
+  return own;
 }
 
 /**
  * @description
  * Open the editor's session, before the editor shows: list the projects the browser keeps, and show the one that was open.
- * What the window was last left with and the database did not have yet is moved to the database first.
+ * A window that is reloaded has its own project back, and a new one opens with the one that was opened last in any.
+ * What the windows were last left with and the database did not have yet is moved to the database first.
  * With no project that was open, or one the browser never came to keep, a new project is shown under the id that was open.
+ * A project another window has is shown as it is kept, and is not edited here until it is taken over.
  * When the project that was open cannot be read, it is left where it is and said so, and a new one is shown beside it.
  * In a browser that keeps nothing the editor opens all the same, with what was put aside when there is any,
  * and says that nothing is kept.
@@ -172,15 +230,16 @@ async function takeAside(): Promise<TNullable<IProjectRecord>> {
  * @returns A promise that settles once a project is shown
  */
 export async function restoreSession(): Promise<void> {
-  const { list, report } = useProjectStore.getState();
-  const id = readStorage(PROJECT_STORAGE_KEY, readId);
-  const aside = await takeAside();
+  const { list, report, leave } = useProjectStore.getState();
+  const id = readStorage(PROJECT_STORAGE_KEY, readId, EStorageArea.WINDOW) ?? readStorage(PROJECT_STORAGE_KEY, readId);
+  const isOurs = id === null || await holdProject(id, { wait: HOLD_WAIT });
+  const aside = await takeAsides(id);
   const [error, projects] = await listProjects();
 
   if (error !== null) {
-    const [, project] = aside !== null && aside.id === id ? parseProject(aside.project) : [null, null];
+    const [, project] = aside === null ? [null, null] : parseProject(aside.project);
 
-    showProject(id ?? createId(), project ?? createProject(createDocument({ name: DEFAULT_DOCUMENT_NAME })));
+    showProject(isOurs ? id ?? createId() : createId(), project ?? createProject(createDocument({ name: DEFAULT_DOCUMENT_NAME })));
     report(ESaveStatus.FAILED, error.failure);
 
     return;
@@ -191,10 +250,13 @@ export async function restoreSession(): Promise<void> {
   const open = projects.find(project => project.id === id);
 
   if (open === undefined) {
-    startProject(id ?? createId());
+    startProject(isOurs ? id ?? createId() : createId());
   }
   else if (!await showKept(open.id, open.name)) {
     startProject();
+  }
+  else if (!isOurs) {
+    leave(EAway.ELSEWHERE);
   }
 }
 
@@ -239,7 +301,7 @@ export async function switchProject(id: string): Promise<void> {
   const { id: current, projects } = useProjectStore.getState();
   const next = projects.find(project => project.id === id);
 
-  if (id !== current && next !== undefined && await leaveProject()) {
+  if (id !== current && next !== undefined && await leaveProject() && await claimProject(next.id, next.name)) {
     await showKept(next.id, next.name);
   }
 }
@@ -318,8 +380,25 @@ export async function bringProjectBack(record: IProjectRecord, tie: TNullable<IF
 
 /**
  * @description
+ * Find the first of some projects that no other window has, and hold it for this one
+ *
+ * @param projects - What the lists show of the projects
+ * @returns A promise that settles with the project, or with null when other windows have them all
+ */
+async function findFree(projects: ReadonlyArray<IProjectSummary>): Promise<TNullable<IProjectSummary>> {
+  for (const project of projects) {
+    if (await holdProject(project.id)) {
+      return project;
+    }
+  }
+
+  return null;
+}
+
+/**
+ * @description
  * Delete the project being edited: take it out of the browser, and show in its place the project that was edited last
- * before it, or a new one when there is no other. The settings may have the editor ask first.
+ * before it and no other window has, or a new one when there is none. The settings may have the editor ask first.
  * Either way a toast offers to bring the project back for a moment, as it was, with the picture it was laid over.
  * A file it was saved to stays where it is.
  * A project that could not be taken out of the browser stays, and that is said.
@@ -363,13 +442,14 @@ export async function removeProject(): Promise<void> {
     return;
   }
 
-  const [next] = projects.filter(item => item.id !== id);
   const picture = await takePicture(id);
 
   await deleteTie(id);
   forget(id);
 
-  if (next === undefined || !await showKept(next.id, next.name)) {
+  const next = await findFree(projects.filter(item => item.id !== id));
+
+  if (next === null || !await showKept(next.id, next.name)) {
     startProject();
   }
 

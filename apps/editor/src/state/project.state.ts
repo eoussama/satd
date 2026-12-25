@@ -1,5 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 
+import type { TAway } from "../core/enums/away.enum.ts";
 import type { TSaveStatus } from "../core/enums/save-status.enum.ts";
 import type { TStorageFailure } from "../core/enums/storage-failure.enum.ts";
 import type { IProjectFile, IProjectMark } from "../core/types/project.type.ts";
@@ -58,12 +59,18 @@ export const useProjectStore = create<IProjectState>((set, get) => ({
 
   /**
    * @description
+   * Why this window does not edit the project that it shows
+   */
+  away: null,
+
+  /**
+   * @description
    * Begin opening a project
    *
    * @param id - The id of the project
    */
   open(id: string): void {
-    set({ id, kept: null, file: null });
+    set({ id, kept: null, file: null, away: null });
   },
 
   /**
@@ -139,5 +146,25 @@ export const useProjectStore = create<IProjectState>((set, get) => ({
    */
   attach(file: TNullable<IProjectFile>): void {
     set({ file });
+  },
+
+  /**
+   * @description
+   * Leave the project to another window
+   *
+   * @param away - Why this window does not edit it
+   */
+  leave(away: TAway): void {
+    set({ away, kept: null });
+  },
+
+  /**
+   * @description
+   * Go on with the project that was left to another window
+   *
+   * @param mark - What the browser keeps of the project
+   */
+  resume(mark: IProjectMark): void {
+    set({ away: null, kept: mark });
   },
 }));

@@ -12,9 +12,10 @@ import { useProjectStore } from "../../state/project.state.ts";
 import { EAdding } from "../enums/adding.enum.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
-import { toProjectRecord, writeProject } from "../storage/projects.helper.ts";
+import { readProjectRecord, toProjectRecord, writeProject } from "../storage/projects.helper.ts";
 import { dismissToast, notify } from "../toast/toast.helper.ts";
 import { createId } from "../utils/id.ts";
+import { claimProject } from "../window/claim.helper.ts";
 import { keepProject } from "./autosave.helper.ts";
 import { isSameProject } from "./content.helper.ts";
 import { findKnownProject } from "./known.helper.ts";
@@ -65,7 +66,7 @@ async function goBack(known: IKnownProject, tie: IFileTie): Promise<boolean> {
   const { id, project: { document: { name } } } = known;
 
   if (id !== useProjectStore.getState().id) {
-    if (!await leaveProject()) {
+    if (!await leaveProject() || !await claimProject(id, name)) {
       return false;
     }
 
@@ -93,11 +94,14 @@ async function goBack(known: IKnownProject, tie: IFileTie): Promise<boolean> {
 async function takeFiled(known: IKnownProject, file: IOpenedFile, project: IProject): Promise<boolean> {
   const { id, tie } = known;
   const isOpen = id === useProjectStore.getState().id;
-  const record = toProjectRecord(id, known.project, known.changedAt);
 
-  if (!isOpen && !await leaveProject()) {
+  if (!isOpen && !(await leaveProject() && await claimProject(id, known.project.document.name))) {
     return false;
   }
+
+  // Another window may have gone on with the project while the user was asked: what is brought back is what it was last.
+  const [, kept] = isOpen ? [null, null] : await readProjectRecord(id);
+  const record = kept ?? toProjectRecord(id, known.project, known.changedAt);
 
   await showFiled(id, project, toFileTie(file, project));
 

@@ -25,6 +25,13 @@ export const COPY_SUFFIX = " copy";
 
 /**
  * @description
+ * What a project is called after the one it was a version of, when it holds changes that were made in a window as another
+ * window went on with the project
+ */
+export const RECOVERED_SUFFIX = " (recovered)";
+
+/**
+ * @description
  * How far from the origin of the world a camera read from a project can be, along either axis, in pixels of the target screen:
  * over a hundred screens of the widest kind. A project that says a camera farther than that says no camera at all:
  * out there the rulers count in numbers too large to tell one tick from the next, and never finish.

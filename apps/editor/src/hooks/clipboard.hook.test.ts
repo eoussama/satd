@@ -2,9 +2,11 @@ import { createDocument, createTextDraw, serializeDocument } from "@satd/model";
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { EAway } from "../core/enums/away.enum.ts";
 import { EDialog } from "../core/enums/dialog.enum.ts";
 import { useDialogStore } from "../state/dialog.state.ts";
 import { useDocumentStore } from "../state/document.state.ts";
+import { useProjectStore } from "../state/project.state.ts";
 import { useClipboard } from "./clipboard.hook.ts";
 
 
@@ -61,6 +63,13 @@ describe("the clipboard hook", () => {
     act(() => useDialogStore.getState().openCustoms());
     paste();
     act(() => useDialogStore.getState().openDialog(EDialog.EXPORT_PAWN));
+    paste();
+
+    expect(count()).toBe(0);
+  });
+
+  it("should do nothing while another window has the project", () => {
+    act(() => useProjectStore.getState().leave(EAway.TAKEN));
     paste();
 
     expect(count()).toBe(0);

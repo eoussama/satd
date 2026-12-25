@@ -37,6 +37,7 @@ installRecordingContexts();
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  sessionStorage.clear();
   giveWebgl(null);
   useDocumentStore.setState(useDocumentStore.getInitialState(), true);
   useSettingsStore.setState({ settings: DEFAULT_SETTINGS });

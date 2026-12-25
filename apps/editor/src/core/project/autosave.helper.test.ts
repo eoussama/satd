@@ -13,7 +13,7 @@ import { useViewStore } from "../../state/view.state.ts";
 import { createProjectFile } from "../../test/file.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { DEFAULT_EDITOR_SETTINGS } from "../consts/settings.const.ts";
-import { DATABASE_NAME, PENDING_STORAGE_KEY, PROJECTS_STORE } from "../consts/storage.const.ts";
+import { DATABASE_NAME, PENDING_STORAGE_PREFIX, PROJECTS_STORE } from "../consts/storage.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { EConfirmation } from "../enums/confirmation.enum.ts";
@@ -297,7 +297,7 @@ describe("keeping the project in the browser", () => {
       add("b");
       window.dispatchEvent(new Event("pagehide"));
 
-      const aside = parseAsideProject(JSON.parse(localStorage.getItem(PENDING_STORAGE_KEY) ?? "null"));
+      const aside = parseAsideProject(JSON.parse(localStorage.getItem(`${PENDING_STORAGE_PREFIX}one`) ?? "null"));
 
       expect(aside?.record).toMatchObject({ version: 1, id: "one", count: 2 });
       expect(aside?.since).toBe(kept()?.updatedAt);
@@ -311,13 +311,13 @@ describe("keeping the project in the browser", () => {
       await keepProject();
 
       expect(kept()?.count).toBe(2);
-      expect(localStorage.getItem(PENDING_STORAGE_KEY)).toBeNull();
+      expect(localStorage.getItem(`${PENDING_STORAGE_PREFIX}one`)).toBeNull();
     });
 
     it("should put nothing aside for a project the database has as it is", () => {
       window.dispatchEvent(new Event("pagehide"));
 
-      expect(localStorage.getItem(PENDING_STORAGE_KEY)).toBeNull();
+      expect(localStorage.getItem(`${PENDING_STORAGE_PREFIX}one`)).toBeNull();
     });
 
     it("should leave aside what the database could not take", async () => {
@@ -326,7 +326,7 @@ describe("keeping the project in the browser", () => {
       window.dispatchEvent(new Event("pagehide"));
       await keepProject();
 
-      expect(localStorage.getItem(PENDING_STORAGE_KEY)).not.toBeNull();
+      expect(localStorage.getItem(`${PENDING_STORAGE_PREFIX}one`)).not.toBeNull();
     });
 
     it("should keep what changed while the browser was writing, in a writing of its own", async () => {

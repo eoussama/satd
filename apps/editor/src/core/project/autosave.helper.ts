@@ -7,7 +7,8 @@ import { useSettingsStore } from "../../state/settings.state.ts";
 import { subscribeToSettledDocument } from "../../state/stores.helper.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { AUTOSAVE_DELAY } from "../consts/project.const.ts";
-import { PENDING_STORAGE_KEY } from "../consts/storage.const.ts";
+import { PENDING_STORAGE_PREFIX } from "../consts/storage.const.ts";
+import { EAway } from "../enums/away.enum.ts";
 import { EConfirmation } from "../enums/confirmation.enum.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { toProjectRecord, writeProject } from "../storage/projects.helper.ts";
@@ -45,9 +46,9 @@ let wait = AUTOSAVE_DELAY;
 
 /**
  * @description
- * The id of the project that was put aside as the window was left, until the database has it, or null when none is aside
+ * The ids of the projects that were put aside as the window was left, until the database has them
  */
-let aside: TNullable<string> = null;
+const aside = new Set<string>();
 
 /**
  * @description
@@ -156,9 +157,8 @@ async function write(): Promise<void> {
   keep(summary, mark);
 
   // What was put aside as the window was left is in the database now, and need not wait for the editor to open again.
-  if (aside === id) {
-    aside = null;
-    removeStorage(PENDING_STORAGE_KEY);
+  if (aside.delete(id)) {
+    removeStorage(`${PENDING_STORAGE_PREFIX}${id}`);
   }
 
   if (current === id) {
@@ -194,7 +194,9 @@ function putAside(): void {
   if (hasUnkeptChanges()) {
     const { id } = useProjectStore.getState();
 
-    aside = writeStorage(PENDING_STORAGE_KEY, { record: toProjectRecord(id, snapshotProject(), Date.now()), since: readKeptTime() }) ? id : aside;
+    if (writeStorage(`${PENDING_STORAGE_PREFIX}${id}`, { record: toProjectRecord(id, snapshotProject(), Date.now()), since: readKeptTime() })) {
+      aside.add(id);
+    }
   }
 }
 
@@ -247,14 +249,19 @@ function follow(): void {
  * @description
  * Check if closing the window now would lose something: the project could not be kept in the browser, was edited since
  * and has no file that has it as it is, or its file is behind, which the user has not said yes to, and the settings have the editor ask before leaving it.
+ * So it is when another window went on with the project before the last changes made here could be kept.
  * Where it is looked at from is nothing to lose.
  *
  * @returns True if the user is to be asked before the window closes, false otherwise
  */
 export function isLeavingUnsafe(): boolean {
-  const { status, file } = useProjectStore.getState();
+  const { status, file, away } = useProjectStore.getState();
   const { confirmations } = useSettingsStore.getState().settings.editor;
   const filed = file !== null && !isFileBehind();
+
+  if (away !== null) {
+    return away === EAway.UNKEPT && !filed;
+  }
 
   return (status === ESaveStatus.FAILED && hasUnkeptEdits() && !filed) || (confirmations[EConfirmation.LEAVE_FILE] && isFileUnsettled());
 }

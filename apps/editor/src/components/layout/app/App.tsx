@@ -10,10 +10,12 @@ import { usePreviews } from "../../../hooks/previews.hook.ts";
 import { useProject } from "../../../hooks/project.hook.ts";
 import { useShortcuts } from "../../../hooks/shortcuts.hook.ts";
 import { useToasts } from "../../../hooks/toasts.hook.ts";
+import { useWindows } from "../../../hooks/windows.hook.ts";
 import PawnDialog from "../../export/pawn-dialog/PawnDialog.tsx";
 import PictureDialog from "../../export/picture-dialog/PictureDialog.tsx";
 import ImportDialog from "../../import/import-dialog/ImportDialog.tsx";
 import CustomDialog from "../../models/custom-dialog/CustomDialog.tsx";
+import AwayDialog from "../../project/away-dialog/AwayDialog.tsx";
 import DropOverlay from "../../project/drop-overlay/DropOverlay.tsx";
 import SettingsDialog from "../../settings/settings-dialog/SettingsDialog.tsx";
 import { ToastProvider } from "../../ui/toast.tsx";
@@ -34,9 +36,10 @@ import TopBar from "../top-bar/TopBar.tsx";
  * It fills the window, and is where key presses become commands and what is pasted is taken,
  * where the document is validated and its model previews are rendered,
  * where the project is kept in the browser as it changes, and where a project file dropped on the window is opened.
+ * Beside other windows of the editor it edits a project by itself, or leaves it to them.
  * It is also where the editor is run as an app, which the browser keeps to open with no network.
  * Over the frame stand what the editor shows over itself: the settings dialog, the custom models of the project,
- * the dialogs work goes out and comes in through, the question it asks before doing something, the toasts that say what just happened,
+ * the dialogs work goes out and comes in through, what says that another window has the project, the question it asks before doing something, the toasts that say what just happened,
  * and what says a file can be dropped while one is dragged.
  *
  * @returns The rendered editor
@@ -47,6 +50,7 @@ function App(): JSX.Element {
   useIssues();
   usePreviews();
   useProject();
+  useWindows();
   useApp();
   useToasts();
 
@@ -72,6 +76,7 @@ function App(): JSX.Element {
         <ImportDialog />
         <PawnDialog />
         <PictureDialog />
+        <AwayDialog />
         <QuestionDialog />
         <Toaster />
         <DropOverlay dragging={dragging} />

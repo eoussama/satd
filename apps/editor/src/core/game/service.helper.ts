@@ -238,6 +238,18 @@ export function createGameService(now: () => number = Date.now): IGameService {
 
   /**
    * @description
+   * Know nothing of the game from now on
+   */
+  const letGo = (): void => {
+    folder = null;
+    index = null;
+    unkept = null;
+    archives = new Map();
+    cache = startCache();
+  };
+
+  /**
+   * @description
    * Take the files the browser keeps as the game's folder from now on, with the archives it has a way to
    *
    * @param about - The index of what is kept
@@ -475,7 +487,14 @@ export function createGameService(now: () => number = Date.now): IGameService {
     async restore(): Promise<TNullable<IGameReport>> {
       const [error, kept] = await readGameIndex();
 
-      if (error !== null || kept === null) {
+      if (error !== null) {
+        return null;
+      }
+
+      // Another window may have forgotten the game since this one read it.
+      if (kept === null) {
+        letGo();
+
         return null;
       }
 
@@ -495,11 +514,7 @@ export function createGameService(now: () => number = Date.now): IGameService {
         throw error;
       }
 
-      folder = null;
-      index = null;
-      unkept = null;
-      archives = new Map();
-      cache = startCache();
+      letGo();
     },
 
     async textures(needs: ITextureNeeds): Promise<ITextureBundle> {

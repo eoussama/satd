@@ -1,5 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 
+import type { TAway } from "../../enums/away.enum.ts";
 import type { TSaveStatus } from "../../enums/save-status.enum.ts";
 import type { TStorageFailure } from "../../enums/storage-failure.enum.ts";
 import type { IProjectFile, IProjectMark } from "../project.type.ts";
@@ -51,6 +52,13 @@ export interface IProjectState {
    * The file the project was opened from or saved to last, or null for a project that has none
    */
   file: TNullable<IProjectFile>;
+
+  /**
+   * @description
+   * Why this window does not edit the project that it shows, which another window has, or null while it does.
+   * One window edits a project at a time, and nothing of it is kept from any other.
+   */
+  away: TNullable<TAway>;
 
   /**
    * @description
@@ -111,4 +119,20 @@ export interface IProjectState {
    * @param file - The file it was saved to, or null
    */
   attach: (file: TNullable<IProjectFile>) => void;
+
+  /**
+   * @description
+   * Leave the project to another window: it goes on showing here, and nothing of it is kept from here anymore
+   *
+   * @param away - Why this window does not edit it
+   */
+  leave: (away: TAway) => void;
+
+  /**
+   * @description
+   * Go on with the project that was left to another window, as it is here
+   *
+   * @param mark - What the browser keeps of the project
+   */
+  resume: (mark: IProjectMark) => void;
 }

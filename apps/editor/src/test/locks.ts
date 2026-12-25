@@ -127,12 +127,13 @@ export class FakeLocks {
    * Hold a lock as another window does
    *
    * @param name - The name of the lock
+   * @param steal - Whether it takes the lock from the window that has it, which it does not unless given
    * @returns Lets go of it, as when that window is closed
    */
-  holdElsewhere(name: string): () => void {
+  holdElsewhere(name: string, steal: boolean = false): () => void {
     let release: () => void = () => {};
 
-    void this.request(name, {}, async () => new Promise<void>((resolve) => {
+    void this.request(name, { steal }, async () => new Promise<void>((resolve) => {
       release = resolve;
     })).catch(() => {});
 
