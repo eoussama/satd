@@ -302,7 +302,7 @@ A Texture chunk names a texture and does not hold one:
 | String          | The name of a mask. The game does not use it                                                                                                          |
 | Extension       | Nothing a preview needs                                                                                                                               |
 
-A string may also be of type `0x13`, a string of 16-bit characters. None was measured.
+A string may also be of type `0x13`, a string of 16-bit characters, of which the engine keeps the low byte of each. None was measured. The engine looks for each of the two strings from where it stands and steps over the chunks of any other type. It refuses the texture when a chunk on the way, the string included, was written by a RenderWare outside the two limits.
 
 The game finds the texture by its name in the texture dictionary of the model: see [The textures of a model](#the-textures-of-a-model). The filter and the addressing of this struct are those of a texture the engine would make itself, which the game never lets it do: a texture found in a dictionary keeps the filter and the addressing the dictionary gave it. A reader takes the name and nothing else.
 
