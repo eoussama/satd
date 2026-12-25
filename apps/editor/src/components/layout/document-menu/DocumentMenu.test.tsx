@@ -1,9 +1,13 @@
 import { undoLabel } from "@satd/history";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { renameDocument } from "../../../core/document/document.helper.ts";
+import { keepProject } from "../../../core/project/autosave.helper.ts";
+import { closeDatabase } from "../../../core/storage/database.helper.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
+import { useProjectStore } from "../../../state/project.state.ts";
+import { createFakeIndexedDb } from "../../../test/indexeddb.ts";
 import DocumentMenu from "./DocumentMenu.tsx";
 
 
@@ -30,6 +34,13 @@ function rename(): HTMLInputElement {
 }
 
 describe("the document menu", () => {
+  afterEach(async () => {
+    await keepProject();
+    closeDatabase();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
   it("should show the name of the document on its button", () => {
     render(<DocumentMenu />);
 
@@ -51,7 +62,60 @@ describe("the document menu", () => {
 
     open();
 
-    expect(screen.getAllByRole("menuitem").map(item => item.textContent)).toEqual(["Rename"]);
+    expect(screen.getAllByRole("menuitem").map(item => item.textContent)).toEqual([
+      "New projectCtrl+Alt+N",
+      "Open recent",
+      "Open file…Ctrl+O",
+      "Save fileCtrl+S",
+      "Save file as…Ctrl+Shift+S",
+      "Rename",
+      "Duplicate",
+      "Delete",
+    ]);
+  });
+
+  describe("the projects", () => {
+    it("should leave the project being edited for a new one", async () => {
+      const { id } = useProjectStore.getState();
+
+      render(<DocumentMenu />);
+      open();
+      fireEvent.click(screen.getByRole("menuitem", { name: /^New project/ }));
+
+      await vi.waitFor(() => expect(useProjectStore.getState().id).not.toBe(id));
+    });
+
+    it("should make a copy of the project, and show the copy under its name", async () => {
+      vi.stubGlobal("indexedDB", createFakeIndexedDb().factory);
+      render(<DocumentMenu />);
+      open();
+      fireEvent.click(screen.getByRole("menuitem", { name: "Duplicate" }));
+
+      expect(await screen.findByRole("button", { name: "Document Untitled copy" })).toBeDefined();
+    });
+
+    it("should delete the project, and show another in its place", async () => {
+      vi.stubGlobal("indexedDB", createFakeIndexedDb().factory);
+      act(() => useDocumentStore.getState().change("Rename document", document => renameDocument(document, "Speedometer")));
+      render(<DocumentMenu />);
+      open();
+      fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
+
+      expect(await screen.findByRole("button", { name: "Document Untitled" })).toBeDefined();
+    });
+
+    it("should save the project as a file", async () => {
+      const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+
+      vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:satd");
+      render(<DocumentMenu />);
+      open();
+      fireEvent.click(screen.getByRole("menuitem", { name: /^Save file ?Ctrl\+S$/ }));
+
+      await vi.waitFor(() => expect(useProjectStore.getState().file?.name).toBe("Untitled.satd.json"));
+
+      expect(click).toHaveBeenCalledOnce();
+    });
   });
 
   describe("renaming", () => {
