@@ -115,6 +115,31 @@ describe("the model", () => {
     expect(model.validateDocument(document)).toEqual([]);
   });
 
+  it("should hold the floats of a TextDraw as the game does, and show each as the decimal it stands for", () => {
+    const created = model.createTextDraw({ id: "a", name: "gTitle", position: { x: 317.8, y: 0.1 } });
+    const [, read] = model.parseDocument(model.serializeDocument(model.createDocument({ name: "One", textdraws: [created] })));
+    const [textdraw] = read?.textdraws ?? [];
+
+    expect(textdraw).toEqual(created);
+    expect(textdraw?.letterSize).toEqual(model.DEFAULT_TEXTDRAW.letterSize);
+    expect(textdraw?.letterSize.x).toBe(model.toFloat32(0.48));
+    expect(model.formatFloat32(textdraw?.letterSize.x ?? 0)).toBe("0.48");
+    expect(model.formatFloat32(textdraw?.position.x ?? 0)).toBe("317.8");
+    expect(model.parseFloat32("317.8")).toEqual([null, textdraw?.position.x]);
+  });
+
+  it("should check a text against the actions it keeps and take a sprite's text apart by the libraries it keeps", () => {
+    const hint = model.createTextDraw({ id: "a", name: "gHint", text: `Press ~k~~${model.EKeyAction.PED_SPRINT}~ to run` });
+    const typo = model.createTextDraw({ id: "b", name: "gTypo", text: "Press ~k~~PED_RUN~ to run" });
+    const icon = model.createTextDraw({ id: "c", name: "gIcon", font: model.EFont.SPRITE, text: `${model.ESpriteLibrary.VEHICLE_PREVIEW}:400` });
+
+    expect(model.validateTextDraw(hint)).toEqual([]);
+    expect(model.validateTextDraw(typo).map(issue => issue.code)).toEqual([model.EIssueCode.UNKNOWN_KEY_ACTION]);
+    expect(model.validateTextDraw(icon)).toEqual([]);
+    expect(model.splitSpriteText(icon.text)).toEqual({ library: "vehicleprev", texture: "400", dictionary: "vehicleprev" });
+    expect(model.isSpriteFont(icon.font) && !model.isTextFont(icon.font)).toBe(true);
+  });
+
   it("should change nothing of what it is given", () => {
     const init = freeze({
       id: "a",
