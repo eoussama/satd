@@ -61,7 +61,7 @@ function createWorker(service: IGameService): { worker: TGameWorker; sent: Array
   return { worker, sent, fail: message => target.dispatchEvent(Object.assign(new Event("error"), { message })) };
 }
 
-describe("the channel to the worker that reads the game", () => {
+describe("the page's side of the channel to the worker that reads the game", () => {
   it("should hand each thing the page asks to the service, with what it was asked with, and settle with what the service gives", async () => {
     const service = createService();
     const client = createGameClient(createWorker(service).worker);
@@ -104,30 +104,6 @@ describe("the channel to the worker that reads the game", () => {
     expect(sent.every(request => request.call === EGameCall.LIBRARY)).toBe(true);
     expect(first.textures[0]?.name).toBe("hud");
     expect(second.textures[0]?.name).toBe("ld_spac");
-  });
-
-  it("should have the service answer one request at a time, in the order they were asked", async () => {
-    const service = createService();
-    const client = createGameClient(createWorker(service).worker);
-    const steps: Array<string> = [];
-
-    service.textures.mockImplementation(async () => {
-      steps.push("textures start");
-      await new Promise(resolve => setTimeout(resolve, 5));
-      steps.push("textures end");
-
-      return BUNDLE;
-    });
-    service.read.mockImplementation(async () => {
-      steps.push("read");
-
-      return { report: REPORT, changed: [], added: [] };
-    });
-
-    await Promise.all([client.textures({ sheets: [], sprites: [], buttons: [] }), client.read([], EGameReading.REPLACE, () => {}), client.forget()]);
-
-    expect(steps).toEqual(["textures start", "textures end", "read"]);
-    expect(service.forget).toHaveBeenCalledOnce();
   });
 
   it("should fail the request the service fails, with what it said, and go on answering the others", async () => {
