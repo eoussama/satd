@@ -1,0 +1,64 @@
+import { act, render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+
+import { runCommand } from "../../../core/commands/command.helper.ts";
+import { ECommand } from "../../../core/enums/command.enum.ts";
+import { useDocumentStore } from "../../../state/document.state.ts";
+import StatusBar from "./StatusBar.tsx";
+
+
+
+describe("the status bar", () => {
+  it("should count no TextDraws in an empty document", () => {
+    render(<StatusBar />);
+
+    expect(screen.getByRole("status").textContent).toBe("0 TextDraws");
+  });
+
+  it("should count the TextDraws of the document as they come and go", () => {
+    render(<StatusBar />);
+
+    act(() => void runCommand(ECommand.NEW_TEXTDRAW));
+    act(() => void runCommand(ECommand.NEW_TEXTDRAW));
+    act(() => useDocumentStore.getState().select([]));
+
+    expect(screen.getByRole("status").textContent).toBe("2 TextDraws");
+
+    act(() => useDocumentStore.getState().undo());
+    act(() => useDocumentStore.getState().undo());
+
+    expect(screen.getByRole("status").textContent).toBe("0 TextDraws");
+  });
+
+  it("should say TextDraw for one of them", () => {
+    render(<StatusBar />);
+
+    act(() => void runCommand(ECommand.NEW_TEXTDRAW));
+    act(() => useDocumentStore.getState().select([]));
+
+    expect(screen.getByRole("status").textContent).toBe("1 TextDraw");
+  });
+
+  it("should say how many are selected, when any is", () => {
+    render(<StatusBar />);
+
+    act(() => void runCommand(ECommand.NEW_TEXTDRAW));
+    act(() => void runCommand(ECommand.NEW_TEXTDRAW));
+
+    expect(screen.getByRole("status").textContent).toBe("2 TextDraws, 1 selected");
+
+    act(() => void runCommand(ECommand.SELECT_ALL));
+
+    expect(screen.getByRole("status").textContent).toBe("2 TextDraws, 2 selected");
+
+    act(() => void runCommand(ECommand.DESELECT));
+
+    expect(screen.getByRole("status").textContent).toBe("2 TextDraws");
+  });
+
+  it("should say which version the editor is", () => {
+    render(<StatusBar />);
+
+    expect(screen.getByText(/^v\d+\.\d+\.\d+$/)).toBeDefined();
+  });
+});
