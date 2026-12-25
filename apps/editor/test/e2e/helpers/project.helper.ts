@@ -1,0 +1,183 @@
+import type { Locator, Page } from "@playwright/test";
+
+import process from "node:process";
+
+import { expect } from "@playwright/test";
+
+
+
+/*
+ * What the end-to-end tests do to the settings, the projects and their files like a user.
+ */
+
+/**
+ * @description
+ * Write a shortcut the way the platform the tests run on writes one, since that is how the editor shows it
+ *
+ * @param other - The shortcut as Windows and Linux write it, such as "Ctrl+Z"
+ * @param apple - The shortcut as Apple's platforms write it, such as "⌘Z"
+ * @returns The one the editor shows here
+ */
+export function shortcut(other: string, apple: string): string {
+  return process.platform === "darwin" ? apple : other;
+}
+
+/**
+ * @description
+ * Find what the status bar says of the saving
+ *
+ * @param page - The page the editor is on
+ * @returns What says whether everything is saved
+ */
+export function saveStatus(page: Page): Locator {
+  return page.locator("[data-slot=save-status]");
+}
+
+/**
+ * @description
+ * Wait for the browser to have kept the project as it is: what the status bar says once it has
+ *
+ * @param page - The page the editor is on
+ * @returns A promise that settles once everything is saved
+ */
+export async function waitUntilSaved(page: Page): Promise<void> {
+  await expect(saveStatus(page)).toHaveText(/^Saved/);
+}
+
+/**
+ * @description
+ * Open the editor, and wait for it to show
+ *
+ * @param page - The page to open it on
+ * @returns A promise that settles once the editor shows
+ */
+export async function openEditor(page: Page): Promise<void> {
+  await page.goto("/");
+  await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
+}
+
+/**
+ * @description
+ * Have the browser be one without the File System Access API, as Firefox and Safari are:
+ * a file is then opened through a file input and saved as a download, which a test can follow
+ *
+ * @param page - The page the editor is to open on
+ * @returns A promise that settles once every page opened from now on is without the pickers
+ */
+export async function withoutFilePickers(page: Page): Promise<void> {
+  await page.addInitScript(`
+    Object.defineProperty(window, "showOpenFilePicker", { value: undefined, configurable: true });
+    Object.defineProperty(window, "showSaveFilePicker", { value: undefined, configurable: true });
+  `);
+}
+
+/**
+ * @description
+ * Open the settings dialog from the top bar, on one of its sections
+ *
+ * @param page - The page the editor is on
+ * @param section - What the section is called, the one the dialog opens on unless given
+ * @returns The dialog
+ */
+export async function openSettings(page: Page, section?: string): Promise<Locator> {
+  const dialog = page.getByRole("dialog", { name: "Settings" });
+
+  await page.getByRole("banner").getByRole("button", { name: "Settings" }).click();
+  await expect(dialog).toBeVisible();
+
+  if (section !== undefined) {
+    await dialog.getByRole("tab", { name: section }).click();
+    await expect(dialog.getByRole("heading", { name: section, level: 2 })).toBeVisible();
+  }
+
+  return dialog;
+}
+
+/**
+ * @description
+ * Close the settings dialog from the button at its corner, and wait for it to be gone
+ *
+ * @param page - The page the editor is on
+ * @returns A promise that settles once the dialog is gone
+ */
+export async function closeSettings(page: Page): Promise<void> {
+  const dialog = page.getByRole("dialog", { name: "Settings" });
+
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(dialog).toBeHidden();
+}
+
+/**
+ * @description
+ * Record a shortcut from one of the buttons of the list of shortcuts: click it, and press the keys
+ *
+ * @param page - The page the editor is on
+ * @param name - What the button is called, such as "Add a shortcut to Undo"
+ * @param keys - The keys to press, the way Playwright writes them
+ * @returns A promise that settles once the keys are pressed
+ */
+export async function recordShortcut(page: Page, name: string, keys: string): Promise<void> {
+  const button = page.getByRole("dialog", { name: "Settings" }).getByRole("button", { name, exact: true });
+
+  await button.click();
+  await expect(button).toHaveText("Press a shortcut");
+  await page.keyboard.press(keys);
+}
+
+/**
+ * @description
+ * Pick an item of the document menu
+ *
+ * @param page - The page the editor is on
+ * @param item - What the item is called, or what its name starts with
+ * @returns A promise that settles once the item is clicked and the menu is gone
+ */
+export async function pickFromDocumentMenu(page: Page, item: RegExp | string): Promise<void> {
+  await page.getByRole("button", { name: /^Document/ }).click();
+  await page.getByRole("menuitem", { name: item }).click();
+  await expect(page.getByRole("menu")).toHaveCount(0);
+}
+
+/**
+ * @description
+ * Open another project the browser keeps, from the submenu of the document menu
+ *
+ * @param page - The page the editor is on
+ * @param name - What the project is called
+ * @returns A promise that settles once the project shows under its name
+ */
+export async function openRecent(page: Page, name: string): Promise<void> {
+  await page.getByRole("button", { name: /^Document/ }).click();
+  await page.getByRole("menuitem", { name: "Open recent" }).click();
+  await page.getByRole("menuitem", { name: new RegExp(`^${name}\\s*\\d+ TextDraw`) }).click();
+  await expect(page.getByRole("button", { name: `Document ${name}`, exact: true })).toBeVisible();
+}
+
+/**
+ * @description
+ * Rename the document from the document menu
+ *
+ * @param page - The page the editor is on
+ * @param name - What to call it
+ * @returns A promise that settles once the document shows under its new name
+ */
+export async function renameDocument(page: Page, name: string): Promise<void> {
+  await page.getByRole("button", { name: /^Document/ }).click();
+  await page.getByRole("menuitem", { name: "Rename" }).click();
+  await page.getByRole("textbox", { name: "Document name" }).fill(name);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: `Document ${name}`, exact: true })).toBeVisible();
+}
+
+/**
+ * @description
+ * Find a toast by what it says. One that says something went wrong is also told to whoever does not see it,
+ * in a part of the page of its own, which is not the toast.
+ *
+ * @param page - The page the editor is on
+ * @param text - What the toast says, or part of it
+ * @returns The toast
+ */
+export function toast(page: Page, text: RegExp | string): Locator {
+  return page.locator("[data-slot=toast]").filter({ hasText: text });
+}
