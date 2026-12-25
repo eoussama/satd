@@ -302,6 +302,74 @@ describe("resizeRect and snapResize", () => {
     expect(snaps).toBeGreaterThan(1500);
   });
 
+  describe("for rectangles of every ratio, a millionth of a unit to a thousand units wide and tall", () => {
+    /**
+     * @description
+     * The sizes a side is picked around, from a millionth of a unit to a thousand units
+     */
+    const SIZES: ReadonlyArray<number> = [1e-6, 1e-3, 1, 100, 1000];
+
+    /**
+     * @description
+     * Snap rectangles of every ratio by their handles, and measure how far what resizeRect makes of each one,
+     * for the delta the snap reports, is from what the snap made of it
+     *
+     * @param count - How many rectangles to snap
+     * @returns For each rectangle, whether its ratio was kept, how many times longer it is on one axis than on the other,
+     * and the furthest any of its four numbers is off
+     */
+    function measure(count: number): Array<readonly [keepRatio: boolean, ratio: number, off: number]> {
+      const next = createSource(0xFEED);
+
+      return Array.from({ length: count }, () => {
+        const rect = {
+          x: next() * 600 - 50,
+          y: next() * 400 - 50,
+          width: SIZES[Math.floor(next() * SIZES.length)]! * (0.5 + next()),
+          height: SIZES[Math.floor(next() * SIZES.length)]! * (0.5 + next()),
+        };
+        const handle = HANDLES[Math.floor(next() * 8)]!;
+        const options = createOptions(next);
+        const keepRatio = options.keepRatio === true;
+        const snapped = snapResize(rect, handle, createTargets(next), options);
+        const resized = resizeRect(rect, handle, snapped.delta, { keepRatio });
+        const off = Math.max(
+          Math.abs(resized.x - snapped.rect.x),
+          Math.abs(resized.y - snapped.rect.y),
+          Math.abs(resized.width - snapped.rect.width),
+          Math.abs(resized.height - snapped.rect.height),
+        );
+
+        return [keepRatio, Math.max(rect.width / rect.height, rect.height / rect.width), off] as const;
+      });
+    }
+
+    it("should be off the snap by the last digits of a coordinate at most, without the ratio kept", () => {
+      const free = measure(20_000).filter(([keepRatio]) => !keepRatio);
+
+      expect(free.length).toBeGreaterThan(5000);
+      expect(Math.max(...free.map(([, , off]) => off))).toBeLessThanOrEqual(1e-12);
+    });
+
+    it("should be off the snap by what floats round off times the ratio of the rectangle at most, with the ratio kept", () => {
+      const kept = measure(20_000).filter(([keepRatio]) => keepRatio);
+
+      expect(kept.length).toBeGreaterThan(5000);
+
+      for (const [, ratio, off] of kept) {
+        expect(off).toBeLessThanOrEqual(1e-12 * ratio);
+      }
+    });
+
+    it("should be off the snap by more than a millionth of a unit for some rectangle ten million times longer than it is wide, with the ratio kept", () => {
+      const long = measure(20_000).filter(([keepRatio, ratio]) => keepRatio && ratio >= 1e7);
+      const usual = measure(20_000).filter(([keepRatio, ratio]) => keepRatio && ratio <= 1e4);
+
+      expect(Math.max(...long.map(([, , off]) => off))).toBeGreaterThan(1e-6);
+      expect(Math.max(...usual.map(([, , off]) => off))).toBeLessThan(1e-8);
+    });
+  });
+
   it("should leave a rectangle it resized, once snapped, the first rectangle resized by the same handle", () => {
     const next = createSource(0xB0B);
 

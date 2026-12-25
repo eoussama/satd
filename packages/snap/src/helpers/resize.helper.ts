@@ -84,8 +84,14 @@ function findLead(rect: IRect, growth: IPoint): TAxis {
  * both go as far, and the other edge it drags follows, which leaves the corner across where it is.
  *
  * It is the resize snapResize keeps to: the handles drag the same edges, and what snapResize makes of a rectangle
- * is what this makes of it for the same handle, the delta the snap reports and the ratio kept or not.
- * So a rectangle resized here and then snapped is still the first rectangle resized by its handle.
+ * is what this makes of it for the same handle, the delta the snap reports and the ratio kept or not,
+ * up to what floats round off. Without the ratio kept that is the last digits of a coordinate.
+ * With it kept, the axis that follows goes as far as the edge that leads times the ratio of the two sides,
+ * and what is rounded off that edge is multiplied by the same ratio: it is some 1e-13 of a unit for a rectangle
+ * a few hundred units from the origin, times how many times longer the rectangle is on the axis that follows.
+ * That is far below a millionth of a unit for any rectangle a design holds, and about a hundred-thousandth
+ * of a unit for one a hundred million times longer than it is wide.
+ * So a rectangle resized here and then snapped is still the first rectangle resized by its handle, to that rounding.
  *
  * @param rect - The rectangle, as it was when the pointer took the handle
  * @param handle - The handle the pointer drags
