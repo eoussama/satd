@@ -1,28 +1,17 @@
-import type { ReactNode } from "react";
+import type { ComponentPropsWithRef } from "react";
 
 
 
 /**
  * @description
- * Props of the WebLink component
+ * Props of the WebLink component. Whatever else a link takes is handed on to it,
+ * so that a menu can make one of its items a link to the web.
  */
-export interface IWebLinkProps {
+export interface IWebLinkProps extends ComponentPropsWithRef<"a"> {
 
   /**
    * @description
    * Where the link goes, on the web
    */
   href: string;
-
-  /**
-   * @description
-   * What the link is styled with. Nothing unless given.
-   */
-  className?: string;
-
-  /**
-   * @description
-   * What the link says
-   */
-  children: ReactNode;
 }

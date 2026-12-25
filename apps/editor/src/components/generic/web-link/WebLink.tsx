@@ -30,7 +30,7 @@ let said: TNullable<string> = null;
  * @returns The rendered link
  */
 function WebLink(props: IWebLinkProps): JSX.Element {
-  const { href, className, children } = props;
+  const { children, onClick, onAuxClick, ...rest } = props;
 
   /**
    * @description
@@ -52,12 +52,20 @@ function WebLink(props: IWebLinkProps): JSX.Element {
 
   return (
     <a
-      className={className}
-      href={href}
+      {...rest}
       target="_blank"
       rel="noreferrer"
-      onClick={onOpen}
-      onAuxClick={event => event.button === MIDDLE_BUTTON && onOpen(event)}
+      onClick={(event) => {
+        onOpen(event);
+        onClick?.(event);
+      }}
+      onAuxClick={(event) => {
+        if (event.button === MIDDLE_BUTTON) {
+          onOpen(event);
+        }
+
+        onAuxClick?.(event);
+      }}
     >
       {children}
     </a>

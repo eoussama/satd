@@ -55,6 +55,23 @@ describe("a link to the web", () => {
     expect(recording.toasts).toEqual([]);
   });
 
+  it("should hand on what else a link takes, and tell of its clicks after its own part is done", () => {
+    const onClick = vi.fn((event: { defaultPrevented: boolean }) => event.defaultPrevented);
+    const onAuxClick = vi.fn();
+
+    vi.stubGlobal("navigator", { onLine: false });
+    render(<WebLink href="https://github.com/eoussama" id="author" onClick={onClick} onAuxClick={onAuxClick}>Author</WebLink>);
+
+    const link = screen.getByRole("link", { name: "Author" });
+
+    fireEvent.click(link);
+    fireEvent(link, new MouseEvent("auxclick", { button: 2, bubbles: true, cancelable: true }));
+
+    expect(link.id).toBe("author");
+    expect(onClick).toHaveReturnedWith(true);
+    expect(onAuxClick).toHaveBeenCalledTimes(1);
+  });
+
   it("should open nothing with no network, and say why", () => {
     vi.stubGlobal("navigator", { onLine: false });
 
