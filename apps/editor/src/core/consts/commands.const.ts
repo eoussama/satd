@@ -10,6 +10,7 @@ import { deselectCommand } from "../commands/deselect.command.ts";
 import { DISTRIBUTE_COMMANDS } from "../commands/distribute.command.ts";
 import { duplicateCommand } from "../commands/duplicate.command.ts";
 import { editTextCommand } from "../commands/edit-text.command.ts";
+import { exportPawnCommand } from "../commands/export-pawn.command.ts";
 import { FLIP_COMMANDS } from "../commands/flip.command.ts";
 import { handToolCommand } from "../commands/hand-tool.command.ts";
 import { installCommand } from "../commands/install.command.ts";
@@ -59,6 +60,7 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   openFileCommand,
   saveFileCommand,
   saveFileAsCommand,
+  exportPawnCommand,
   settingsCommand,
   installCommand,
   newTextDrawCommand,

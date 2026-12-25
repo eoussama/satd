@@ -10,6 +10,7 @@ import { usePreviews } from "../../../hooks/previews.hook.ts";
 import { useProject } from "../../../hooks/project.hook.ts";
 import { useShortcuts } from "../../../hooks/shortcuts.hook.ts";
 import { useToasts } from "../../../hooks/toasts.hook.ts";
+import PawnDialog from "../../export/pawn-dialog/PawnDialog.tsx";
 import CustomDialog from "../../models/custom-dialog/CustomDialog.tsx";
 import DropOverlay from "../../project/drop-overlay/DropOverlay.tsx";
 import SettingsDialog from "../../settings/settings-dialog/SettingsDialog.tsx";
@@ -32,8 +33,9 @@ import TopBar from "../top-bar/TopBar.tsx";
  * where the document is validated and its model previews are rendered,
  * where the project is kept in the browser as it changes, and where a project file dropped on the window is opened.
  * It is also where the editor is run as an app, which the browser keeps to open with no network.
- * Over the frame stand what the editor shows over itself: the settings dialog, the custom models of the project, the question it asks before doing something,
- * the toasts that say what just happened, and what says a file can be dropped while one is dragged.
+ * Over the frame stand what the editor shows over itself: the settings dialog, the custom models of the project,
+ * the dialogs work goes out and comes in through, the question it asks before doing something, the toasts that say what just happened,
+ * and what says a file can be dropped while one is dragged.
  *
  * @returns The rendered editor
  */
@@ -65,6 +67,7 @@ function App(): JSX.Element {
 
         <SettingsDialog />
         <CustomDialog />
+        <PawnDialog />
         <QuestionDialog />
         <Toaster />
         <DropOverlay dragging={dragging} />

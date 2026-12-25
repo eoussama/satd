@@ -31,6 +31,12 @@ export const ECommand = {
 
   /**
    * @description
+   * Open the dialog that writes the project as Pawn code, or close it
+   */
+  EXPORT_PAWN: "file.export-pawn",
+
+  /**
+   * @description
    * Open the settings dialog, or close it
    */
   SETTINGS: "file.settings",
