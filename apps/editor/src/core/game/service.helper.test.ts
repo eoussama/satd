@@ -370,6 +370,36 @@ describe("the game service", () => {
       expect([...fake.databases.get(DATABASE_NAME)!.get(GAME_STORE)!.keys()].toSorted()).toEqual(["file:data/fonts.dat", "file:models/fonts.txd", "index"]);
     });
 
+    it("should keep every file once the browser has room again, where it kept none of the reading before", async () => {
+      fake.late = true;
+
+      const service = await createRead();
+
+      fake.late = false;
+
+      const read = await service.read(toListing(FILES), EGameReading.REFRESH, quiet);
+      const later = createGameService();
+
+      expect(read.changed).toEqual([]);
+      expect(read.report?.unkept).toBeNull();
+      expect((await later.restore())?.files).toBe(5);
+      expect((await later.textures({ sheets: [EFontSheet.FONT1], sprites: [sprite("hud", "radardisc")], buttons: [] })).problems).toEqual([]);
+    });
+
+    it("should keep a file anew that was damaged while it was kept, though the folder has it as it was", async () => {
+      const service = await createRead();
+      const store = fake.databases.get(DATABASE_NAME)!.get(GAME_STORE)!;
+
+      store.set("file:models/hud.txd", { version: 1, files: [] });
+      await service.read(toListing(FILES), EGameReading.REFRESH, quiet);
+
+      const later = createGameService();
+
+      await later.restore();
+
+      expect((await later.textures({ sheets: [], sprites: [sprite("hud", "radardisc")], buttons: [] })).sprites).toHaveLength(1);
+    });
+
     it("should read a folder as the first when nothing was kept to hold it against", async () => {
       const read = await createGameService().read(toListing(FILES), EGameReading.REFRESH, quiet);
 

@@ -268,12 +268,16 @@ export function createGameService(now: () => number = Date.now): IGameService {
       let read: IGameCache = EMPTY_GAME_CACHE;
       let changed: ReadonlyArray<string> = [];
       let placed = fresh;
+      // The files the browser keeps whole. A reading it could not keep left it with none of them.
+      let intact: ReadonlyMap<string, ISourceFile> = new Map();
 
       if (before !== null) {
         // Every file that was kept is read back, to be held against the one the folder has now.
         for (const kept of before.files) {
           read = (await loadGameFile(folder, kept.path, read)).cache;
         }
+
+        intact = unkept === null ? read.files : intact;
 
         const refreshed = await refreshGameCache(read, toFolder(fresh));
         const given = new Set(fresh.map(file => file.place));
@@ -306,10 +310,9 @@ export function createGameService(now: () => number = Date.now): IGameService {
       onProgress({ done: wanted.length, total: wanted.length, path: null });
 
       const kept = Array.from(read.files.values(), (file): IKeptFile => ({ path: file.path, name: names.get(file.path) ?? file.path, size: file.size, hash: file.hash }));
-      const hashes = new Map(before?.files.map(file => [file.path, file.hash]));
-      const written = Array.from(read.files.values()).filter((file: ISourceFile) => hashes.get(file.path) !== file.hash);
+      const written = Array.from(read.files.values()).filter(file => intact.get(file.path)?.hash !== file.hash);
       const listed: IGameIndex = { version: GAME_INDEX_VERSION, root: found.root, readAt: now(), files: kept, problems };
-      const [error] = await writeGameFiles(listed, written, before === null);
+      const [error] = await writeGameFiles(listed, written, before === null || unkept !== null);
 
       index = listed;
       unkept = error?.message ?? null;
