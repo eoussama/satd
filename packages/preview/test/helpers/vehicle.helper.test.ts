@@ -594,6 +594,16 @@ describe("buildVehicleParts", () => {
       expect([...(dirty.parts[0]?.materials[3]?.texture?.levels[0]?.pixels ?? [])]).toEqual([177, 177, 177, 255]);
     });
 
+    it("should draw a helicopter with the dirt texture as its dictionary has it, however clean or dirty it is", () => {
+      const source = buildSource(body, { handling: HANDLING, palette, dictionaries: [[grime], []] });
+
+      for (const dirt of [0, 8]) {
+        const { parts } = buildVehicleParts(buildSubject(EVehicleKind.HELICOPTER, 487), buildPreview(), source, { ...DEFAULT_GAME_STATE, dirt });
+
+        expect(parts[0]?.materials[3]?.texture).toBe(grime);
+      }
+    });
+
     it("should give a geometry with nothing to light it no texture", () => {
       const unlit = { ...painted, flags: EGeometryFlag.POSITIONS | EGeometryFlag.TEXTURED };
       const { parts } = build({}, { palette, dictionaries: [[grime], []] }, { ...body, geometries: [unlit] });

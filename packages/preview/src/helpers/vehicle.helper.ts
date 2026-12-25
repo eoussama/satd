@@ -358,6 +358,8 @@ function orderAtomics(atomics: ReadonlyArray<IVehicleAtomic>, definition: IVehic
  * The game keeps the place of the vehicle in the root of its clump, so the matrix the file gives that frame
  * is not used. A vehicle stands by its collision sphere, grown as the game grows it, and a boat by its own rule.
  * What the game leaves to chance has one result here: no extra is drawn, and the dirt is the level that is handed in.
+ * A helicopter is the one kind the game draws without giving it the dirt of its level: it keeps the dirt texture
+ * as its dictionary has it.
  * The game poses a bike and a bicycle anew before it draws one, its fork, its swing arm and its two wheels,
  * which is not followed, and what a train moves was not read: the three are drawn by the frames of their files.
  * Without its handling line a vehicle keeps its wheel frames as its file has them, and that is said.
@@ -397,7 +399,7 @@ export function buildVehicleParts(subject: IPreviewSubject, preview: IPreview, s
   const numbers = listVehicleColors(preview, source);
   const colors = numbers.map(number => palette[number] ?? null);
   const grime = findModelTexture(dictionaries, DIRT_TEXTURE);
-  const dirt = isDefined(grime) ? soilTexture(grime, state.dirt) : null;
+  const dirt = isDefined(grime) && definition.vehicleKind !== EVehicleKind.HELICOPTER ? soilTexture(grime, state.dirt) : null;
   const parts = drawn.map(({ geometry, matrix }): IScenePart => {
     const isShown = (geometry.flags & EGeometryFlag.LIGHT) !== 0 || ((geometry.flags & EGeometryFlag.PRELIT) !== 0 && isDefined(geometry.colors));
     const materials = geometry.materials.map(material => toVehicleMaterial(material, isShown ? dictionaries : [], colors, dirt));
