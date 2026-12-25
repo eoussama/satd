@@ -10,7 +10,7 @@ import { COMMANDS } from "../consts/commands.const.ts";
 import { KEYMAP } from "../consts/keymap.const.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
-import { filterShortcutGroups, isSameShortcutRow, toShortcutGroups } from "./rows.helper.ts";
+import { filterShortcutGroups, isSameShortcutRow, omitShortcutRow, toShortcutGroups } from "./rows.helper.ts";
 
 
 
@@ -91,6 +91,35 @@ describe("the list of shortcuts", () => {
       expect(groups.flatMap(group => group.rows.map(row => row.command))).toHaveLength(COMMANDS.length);
       expect(groups.every(group => group.title !== "")).toBe(true);
       expect(groups.flatMap(group => group.rows).every(row => !row.changed && row.keys.every(key => key.conflict === null))).toBe(true);
+    });
+  });
+
+  describe("leaving a command out", () => {
+    const groups = toShortcutGroups(LISTED, createKeymap(DEFAULTS), {}, EPlatform.OTHER);
+
+    it("should list every other command, in the same groups", () => {
+      const left = omitShortcutRow(groups, ECommand.REDO);
+
+      expect(left.map(group => [group.title, group.rows.map(row => row.title)])).toEqual([
+        ["Edit", ["Undo", "Duplicate", "Change scope"]],
+        ["View", ["Zoom in"]],
+      ]);
+    });
+
+    it("should leave out a group whose only command it was", () => {
+      expect(omitShortcutRow(groups, ECommand.ZOOM_IN).map(group => group.title)).toEqual(["Edit"]);
+    });
+
+    it("should still name the command to the ones that share a shortcut with it", () => {
+      const shared = toShortcutGroups(LISTED, createKeymap(DEFAULTS, { [ECommand.DUPLICATE]: [MOD_D], [ECommand.REDO]: [MOD_D] }), {}, EPlatform.OTHER);
+      const [edit] = omitShortcutRow(shared, ECommand.REDO);
+      const duplicate = edit?.rows.find(row => row.command === ECommand.DUPLICATE);
+
+      expect(duplicate?.keys[0]?.conflict?.rivals).toEqual(["Redo"]);
+    });
+
+    it("should change nothing of a list the command is not in", () => {
+      expect(omitShortcutRow(groups, ECommand.INSTALL)).toEqual(groups);
     });
   });
 

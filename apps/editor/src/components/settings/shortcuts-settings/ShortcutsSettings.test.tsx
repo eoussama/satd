@@ -6,6 +6,7 @@ import { DEFAULT_EDITOR_SETTINGS } from "../../../core/consts/settings.const.ts"
 import { EAnswer } from "../../../core/enums/answer.enum.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { EConfirmation } from "../../../core/enums/confirmation.enum.ts";
+import { useAppStore } from "../../../state/app.state.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
@@ -39,9 +40,24 @@ describe("the shortcuts section of the settings", () => {
   it("should list every command of the editor, under the name of its group", () => {
     mount();
 
-    expect(listed()).toEqual(COMMANDS.map(command => command.title));
+    expect(listed()).toEqual(COMMANDS.filter(command => command.id !== ECommand.INSTALL).map(command => command.title));
     expect(within(screen.getByRole("region", { name: "Edit" })).getByText("Undo")).toBeDefined();
     expect(within(screen.getByRole("region", { name: "View" })).getByText("Zoom in")).toBeDefined();
+  });
+
+  it("should list the command that installs the editor only while the browser offers to install it", () => {
+    mount();
+
+    expect(listed()).not.toContain("Install SATD");
+
+    act(() => useAppStore.getState().offer(true));
+
+    expect(listed()).toEqual(COMMANDS.map(command => command.title));
+    expect(within(screen.getByRole("region", { name: "File" })).getByRole("button", { name: "Add a shortcut to Install SATD" })).toBeDefined();
+
+    act(() => useAppStore.getState().offer(false));
+
+    expect(listed()).not.toContain("Install SATD");
   });
 
   it("should keep of the list the commands whose name is searched for", () => {

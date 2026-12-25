@@ -70,6 +70,22 @@ export function toShortcutGroups(commands: ReadonlyArray<ICommand>, keymap: TKey
 
 /**
  * @description
+ * Leave a command out of the listed commands, as one is that the editor does not have here.
+ * A group left with no command is left out. The shortcuts of the commands that stay say what they said:
+ * one that the command left out has too still names it.
+ *
+ * @param groups - The groups, each with its commands
+ * @param command - The id of the command to leave out
+ * @returns The groups without the command
+ */
+export function omitShortcutRow(groups: ReadonlyArray<IShortcutGroup>, command: string): ReadonlyArray<IShortcutGroup> {
+  return groups
+    .map(group => ({ ...group, rows: group.rows.filter(row => row.command !== command) }))
+    .filter(group => group.rows.length > 0);
+}
+
+/**
+ * @description
  * Check if a command is one a search looks for.
  * By name, every word typed has to be in what the command or its group is called, whatever the case.
  * By shortcut, the command has to have the shortcut. A search for both looks for both.
