@@ -1,0 +1,71 @@
+import type { ICommand } from "../types/command.type.ts";
+
+import { EPlatform, findConflicts, findReserved, findShortcuts, resolveCommand } from "@satd/keymap";
+import { describe, expect, it } from "vitest";
+
+import { COMMANDS } from "../consts/commands.const.ts";
+import { KEYMAP } from "../consts/keymap.const.ts";
+import { ECommand } from "../enums/command.enum.ts";
+import { formatCommandShortcut, toCommandDefaults } from "./keymap.helper.ts";
+import { undoCommand } from "./undo.command.ts";
+
+
+
+describe("the keymap of the editor", () => {
+  describe("the defaults of the commands", () => {
+    it("should read the shortcuts of each command, in their order", () => {
+      const [defaults] = toCommandDefaults([{ ...undoCommand, shortcuts: ["mod+z", "alt+backspace"] }]);
+
+      expect(defaults).toEqual({
+        command: ECommand.UNDO,
+        shortcuts: [
+          { mod: true, alt: false, shift: false, key: "z" },
+          { mod: false, alt: true, shift: false, key: "backspace" },
+        ],
+      });
+    });
+
+    it("should give a command without shortcuts none", () => {
+      expect(toCommandDefaults([{ ...undoCommand, shortcuts: [] }])).toEqual([{ command: ECommand.UNDO, shortcuts: [] }]);
+    });
+
+    it("should throw for a shortcut that cannot be read, naming the command and the shortcut", () => {
+      const broken: ICommand = { ...undoCommand, shortcuts: ["mod+zz"] };
+
+      expect(() => toCommandDefaults([broken])).toThrow(/edit\.undo.*"mod\+zz"/);
+    });
+  });
+
+  describe("the shortcuts in force", () => {
+    it("should run each command with its first default shortcut", () => {
+      for (const command of COMMANDS) {
+        const [shortcut] = findShortcuts(KEYMAP, command.id);
+
+        expect(shortcut === undefined ? null : resolveCommand(KEYMAP, shortcut)).toBe(command.shortcuts.length > 0 ? command.id : null);
+      }
+    });
+
+    it("should have no shortcut that two commands share", () => {
+      expect(findConflicts(KEYMAP)).toEqual([]);
+    });
+
+    it("should have no shortcut a browser or a system keeps for itself", () => {
+      for (const { shortcut } of KEYMAP) {
+        expect(findReserved(shortcut, EPlatform.APPLE)).toBeNull();
+        expect(findReserved(shortcut, EPlatform.OTHER)).toBeNull();
+      }
+    });
+  });
+
+  describe("the shortcut shown for a command", () => {
+    it("should be the first of its shortcuts, written the way the platform writes one", () => {
+      expect(formatCommandShortcut(KEYMAP, ECommand.REDO, EPlatform.OTHER)).toBe("Ctrl+Shift+Z");
+      expect(formatCommandShortcut(KEYMAP, ECommand.REDO, EPlatform.APPLE)).toBe("⇧⌘Z");
+    });
+
+    it("should be nothing for a command no shortcut runs", () => {
+      expect(formatCommandShortcut(KEYMAP, ECommand.NEW_TEXTDRAW, EPlatform.OTHER)).toBeNull();
+      expect(formatCommandShortcut(KEYMAP, "edit.paste", EPlatform.OTHER)).toBeNull();
+    });
+  });
+});
