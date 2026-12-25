@@ -7,7 +7,7 @@ import type { IVehicleHandling } from "../types/index.ts";
 import { isDefined, isNil } from "@eoussama/core";
 import { EVehicleKind, parseCollisionFile } from "@satd/models";
 
-import { BAGGAGE_TRAILER_MODELS, COMBINE_MODEL, COMBINE_WHEEL_LIFT, COMBINE_WHEEL_SIZE, FRONT_WHEEL_FLAG, IDENTITY_MATRIX, KART_MODEL, KART_WHEEL_WIDTH, MODELED_WHEEL_SIZE, RC_BANDIT_MODEL, RC_BANDIT_RADIUS, REAR_WHEEL_FLAG, VEHICLE_LAYOUTS, WHEEL_WIDTHS } from "../consts/index.ts";
+import { BAGGAGE_TRAILER_MODELS, COMBINE_MODEL, COMBINE_WHEEL_LIFT, COMBINE_WHEEL_SIZE, FRONT_WHEEL_FLAG, IDENTITY_MATRIX, KART_MODEL, KART_WHEEL_WIDTH, MODELED_WHEEL_SIZE, RC_BANDIT_MODEL, RC_BANDIT_RADIUS, REAR_WHEEL_FLAG, RHINO_MODEL, RHINO_ROAD_WHEELS, VEHICLE_LAYOUTS, WHEEL_WIDTHS } from "../consts/index.ts";
 import { EAxis, ESuspension } from "../enums/index.ts";
 import { toFrameMatrices } from "./frame.helper.ts";
 import { multiplyMatrices, toRotationMatrix, toScaleMatrix, toTranslationMatrix } from "./matrix.helper.ts";
@@ -25,6 +25,18 @@ const FRONT_LEFT_WHEEL = "wheel_lf_dummy";
  * The name of the frame of the rear left wheel, which the game goes by with the front one for where a trailer rests
  */
 const REAR_LEFT_WHEEL = "wheel_lb_dummy";
+
+/**
+ * @description
+ * The name of the frame of the front right wheel
+ */
+const FRONT_RIGHT_WHEEL = "wheel_rf_dummy";
+
+/**
+ * @description
+ * The name of the frame of the rear right wheel
+ */
+const REAR_RIGHT_WHEEL = "wheel_rb_dummy";
 
 /**
  * @description
@@ -249,4 +261,52 @@ export function toWheelMatrix(clump: IClump, frame: IFrame, definition: IVehicle
   const turn = name.startsWith("wheel_l") ? toRotationMatrix(EAxis.Z, 180) : IDENTITY_MATRIX;
 
   return multiplyMatrices(multiplyMatrices(toScaleMatrix({ x: size * width, y: size, z: size }), turn), toTranslationMatrix({ x, y, z: height }));
+}
+
+/**
+ * @description
+ * List the road wheels the game draws on each side of the Rhino after everything else of it that is not held back:
+ * four a side, a fifth of the way from the front wheel to the rear one apart, each drawn as the rear wheel
+ * of its side is, moved to its own place. A road wheel hangs where the suspension of the tank has it at rest:
+ * as far down the travel of a wheel, half its size included, as the travel alone is of that.
+ * No other model has road wheels.
+ * See "Wheels" in docs/models.md.
+ *
+ * @param clump - The model file of the vehicle
+ * @param definition - The definition of the vehicle
+ * @param handling - The line of the vehicle in the handling file
+ * @returns Each road wheel as the rear wheel frame it is drawn by, and where it is in the parent of that frame.
+ * None for another model, or when the tank lacks its wheels or a wheel frame of a side.
+ */
+export function listRoadWheels(clump: IClump, definition: IVehicleDefinition, handling: IVehicleHandling): ReadonlyArray<readonly [IFrame, IMatrix]> {
+  const { wheels } = definition;
+
+  if (definition.id !== RHINO_MODEL || isNil(wheels)) {
+    return [];
+  }
+
+  const { suspensionUpperLimit: upper, suspensionLowerLimit: lower } = handling;
+  const share = Math.max(0, (upper - lower) / (upper - lower + wheels.frontSize / 2));
+  const find = (name: string): TNullable<IFrame> => clump.frames.find(frame => frame.name === name) ?? null;
+
+  return [[FRONT_LEFT_WHEEL, REAR_LEFT_WHEEL], [FRONT_RIGHT_WHEEL, REAR_RIGHT_WHEEL]].flatMap(([frontName = "", rearName = ""]) => {
+    const front = find(frontName);
+    const rear = find(rearName);
+
+    if (isNil(front) || isNil(rear)) {
+      return [];
+    }
+
+    const drawn = toWheelMatrix(clump, rear, definition, handling);
+    const from = front.matrix.position;
+    const to = rear.matrix.position;
+
+    return Array.from({ length: RHINO_ROAD_WHEELS }, (_, index): readonly [IFrame, IMatrix] => {
+      const along = (index + 1) / (RHINO_ROAD_WHEELS + 1);
+      const between = (first: number, second: number): number => first * (1 - along) + second * along;
+      const drop = between(upper - lower + wheels.frontSize / 2, upper - lower + wheels.rearSize / 2) * share;
+
+      return [rear, { ...drawn, position: { x: between(from.x, to.x), y: between(from.y, to.y), z: between(from.z, to.z) + upper - drop } }];
+    });
+  });
 }

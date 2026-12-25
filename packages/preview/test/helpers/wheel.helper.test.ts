@@ -7,7 +7,7 @@ import { EVehicleKind } from "@satd/models";
 import { describe, expect, it } from "vitest";
 
 import { transformPoint, transformVector } from "../../src/helpers/matrix.helper.ts";
-import { findVehicleRadius, findWheelHeight, toWheelMatrix } from "../../src/helpers/wheel.helper.ts";
+import { findVehicleRadius, findWheelHeight, listRoadWheels, toWheelMatrix } from "../../src/helpers/wheel.helper.ts";
 import { buildClump, buildFrame } from "../builders/clump.builder.ts";
 import { buildVehicle } from "../builders/definition.builder.ts";
 import { moveTo, toList } from "../builders/matrix.builder.ts";
@@ -353,5 +353,71 @@ describe("toWheelMatrix", () => {
 
   it("should leave a wheel frame as the file has it when the definition gives no wheels", () => {
     expect(place("wheel_lf_dummy", buildVehicle(411, EVehicleKind.CAR, null))).toBe(FRAME);
+  });
+});
+
+describe("listRoadWheels", () => {
+  const LEFT_SIDE = ["wheel_lb_dummy", "wheel_lb_dummy", "wheel_lb_dummy", "wheel_lb_dummy"];
+  const RIGHT_SIDE = ["wheel_rb_dummy", "wheel_rb_dummy", "wheel_rb_dummy", "wheel_rb_dummy"];
+  const frames = [
+    buildFrame("tank"),
+    buildFrame("wheel_lf_dummy", 0, moveTo(-1.5, 3, -0.35)),
+    buildFrame("wheel_lb_dummy", 0, moveTo(-1.5, -3, -0.35)),
+    buildFrame("wheel_rf_dummy", 0, moveTo(1.5, 3, -0.35)),
+    buildFrame("wheel_rb_dummy", 0, moveTo(1.5, -3, -0.35)),
+  ];
+  const tank = buildClump(frames, []);
+  const rhino = buildVehicle(432);
+
+  it("should give the Rhino four road wheels a side, a fifth of the way from the front wheel to the rear one apart", () => {
+    const wheels = listRoadWheels(tank, rhino, HANDLING);
+
+    // A wheel travels 0.35 and is 0.7 across, so a road wheel hangs half of 0.7 below the top of the travel: at -0.45.
+    expect(wheels.map(([frame]) => frame.name)).toEqual([...LEFT_SIDE, ...RIGHT_SIDE]);
+    expect(wheels.map(([, matrix]) => toList(matrix.position).map(round))).toEqual([
+      [-1.5, 1.8, -0.45],
+      [-1.5, 0.6, -0.45],
+      [-1.5, -0.6, -0.45],
+      [-1.5, -1.8, -0.45],
+      [1.5, 1.8, -0.45],
+      [1.5, 0.6, -0.45],
+      [1.5, -0.6, -0.45],
+      [1.5, -1.8, -0.45],
+    ]);
+  });
+
+  it("should draw a road wheel as the rear wheel of its side is drawn: turned round on the left, as large and as wide", () => {
+    // A rear wheel of twice the front size is twice as large, and the handling flags make it a tenth wider.
+    const large = buildVehicle(432, EVehicleKind.CAR, { model: -1, frontSize: 0.7, rearSize: 1.4 });
+    const [left, , , , right] = listRoadWheels(tank, large, HANDLING);
+
+    expect(toList(transformVector({ x: 1, y: 0, z: 1 }, left?.[1] ?? FRAME)).map(round)).toEqual([-2.2, 0, 2]);
+    expect(toList(transformVector({ x: 1, y: 0, z: 1 }, right?.[1] ?? FRAME)).map(round)).toEqual([2.2, 0, 2]);
+  });
+
+  it("should hang a road wheel lower the nearer it is to a rear wheel that is larger", () => {
+    // A front wheel reaches 0.7 below the top of its travel and a rear one of 0.9 across reaches 0.8: a road wheel
+    // hangs half of what lies between the two for its place below that top, which is 0.36 for the first and 0.39 for the last.
+    const heights = listRoadWheels(tank, buildVehicle(432, EVehicleKind.CAR, { model: -1, frontSize: 0.7, rearSize: 0.9 }), HANDLING).map(([, matrix]) => round(matrix.position.z));
+
+    expect(heights.slice(0, 4)).toEqual([-0.46, -0.47, -0.48, -0.49]);
+  });
+
+  it("should leave a road wheel at the top of its travel when the suspension has its limits the wrong way round", () => {
+    const [first] = listRoadWheels(tank, rhino, { ...HANDLING, suspensionUpperLimit: -0.1, suspensionLowerLimit: 0.25 });
+
+    expect(round(first?.[1].position.z ?? 0)).toBe(-0.45);
+  });
+
+  it("should give a side that lacks a wheel frame no road wheels", () => {
+    const wheels = listRoadWheels({ ...tank, frames: frames.filter(frame => frame.name !== "wheel_lb_dummy") }, rhino, HANDLING);
+
+    expect(wheels.map(([frame]) => frame.name)).toEqual(RIGHT_SIDE);
+    expect(listRoadWheels({ ...tank, frames: frames.filter(frame => frame.name !== "wheel_rf_dummy") }, rhino, HANDLING)).toHaveLength(4);
+  });
+
+  it("should give no other model road wheels, nor a Rhino whose definition gives no wheels", () => {
+    expect(listRoadWheels(tank, buildVehicle(411), HANDLING)).toEqual([]);
+    expect(listRoadWheels(tank, buildVehicle(432, EVehicleKind.CAR, null), HANDLING)).toEqual([]);
   });
 });

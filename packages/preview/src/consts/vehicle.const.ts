@@ -183,6 +183,31 @@ export const COMBINE_WHEEL_LIFT = 0.45;
 
 /**
  * @description
+ * The Rhino, whose tracks run over road wheels the game draws between its front and its rear wheels
+ */
+export const RHINO_MODEL = 432;
+
+/**
+ * @description
+ * How many road wheels the game draws on each side of the Rhino, evenly spaced between the front wheel
+ * and the rear one of that side
+ */
+export const RHINO_ROAD_WHEELS = 4;
+
+/**
+ * @description
+ * The wheel frames whose copy of the wheel the game hides when it makes a vehicle of one of three models,
+ * by model number: the two middle wheels of the Rhino, which has its road wheels in their place, the front left wheel
+ * of the Shamal, whose nose has one wheel, and the two rear wheels of the Stuntplane, whose tail wheel is part of its body
+ */
+export const HIDDEN_WHEELS: ReadonlyMap<number, ReadonlyArray<string>> = new Map([
+  [RHINO_MODEL, ["wheel_lm_dummy", "wheel_rm_dummy"]],
+  [519, ["wheel_lf_dummy"]],
+  [513, ["wheel_lb_dummy", "wheel_rb_dummy"]],
+]);
+
+/**
+ * @description
  * The two baggage trailers, which have no supports to rest on: the game sets them on their wheels as it does a car
  */
 export const BAGGAGE_TRAILER_MODELS: ReadonlySet<number> = new Set([606, 607]);

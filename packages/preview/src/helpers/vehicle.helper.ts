@@ -1,6 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 import type { IPreview, IVector3 } from "@satd/model";
-import type { IClump, IGeometry, IMatrix, IVehicleDefinition, TVehicleKind } from "@satd/models";
+import type { IClump, IFrame, IGeometry, IMatrix, IVehicleDefinition, TVehicleKind } from "@satd/models";
 
 import type { IGameState, IPreviewIssue, IPreviewSource, IPreviewSubject, IScenePart, ISceneParts, IVehicleLayout } from "../types/index.ts";
 
@@ -8,7 +8,7 @@ import { isDefined, isNil } from "@eoussama/core";
 import { EAtomicFlag, EGeometryFlag, EModelKind, EVehicleKind } from "@satd/models";
 import { CHANNEL_MAX } from "@satd/raster";
 
-import { BOOT_TOP_SHARE, CAMERA_POSITION, DIRT_TEXTURE, DOOR_TOP_SHARE, DOUBLE_REAR_WHEELS_FLAG, DOUBLE_WHEEL_OFFSET, EXTRA_FRAMES, FAR_SIDE_SHARE, FAR_SIDE_SQUARED, HIGH_BOOT_FLAG, IDENTITY_MATRIX, LARGE_FAR_SIDE_SQUARED, LARGE_LOW_DETAIL_SQUARED, LOW_DETAIL_SQUARED, TURNING_FRAMES, VAN_FLAG, VEHICLE_LAYOUTS, WINDSCREEN_KEY } from "../consts/index.ts";
+import { BOOT_TOP_SHARE, CAMERA_POSITION, DIRT_TEXTURE, DOOR_TOP_SHARE, DOUBLE_REAR_WHEELS_FLAG, DOUBLE_WHEEL_OFFSET, EXTRA_FRAMES, FAR_SIDE_SHARE, FAR_SIDE_SQUARED, HIDDEN_WHEELS, HIGH_BOOT_FLAG, IDENTITY_MATRIX, LARGE_FAR_SIDE_SQUARED, LARGE_LOW_DETAIL_SQUARED, LOW_DETAIL_SQUARED, TURNING_FRAMES, VAN_FLAG, VEHICLE_LAYOUTS, WINDSCREEN_KEY } from "../consts/index.ts";
 import { EPartFlag, EPreviewProblem } from "../enums/index.ts";
 import { toFrameMatrices } from "./frame.helper.ts";
 import { multiplyMatrices, toTranslationMatrix } from "./matrix.helper.ts";
@@ -16,7 +16,7 @@ import { findPaint, listVehicleColors, soilTexture, toVehicleMaterial } from "./
 import { listMissingTextures } from "./part.helper.ts";
 import { placeVehicle, toPlacement } from "./place.helper.ts";
 import { findModelTexture } from "./texture.helper.ts";
-import { findVehicleRadius, toWheelMatrix } from "./wheel.helper.ts";
+import { findVehicleRadius, listRoadWheels, toWheelMatrix } from "./wheel.helper.ts";
 
 
 
@@ -211,16 +211,20 @@ function toFacing(flags: number, toPart: IVector3, placement: IMatrix, modelFlag
  * A damaged version is hidden, an extra is taken out with what hangs below it, and a rotor or a propeller
  * that turns is clear on a vehicle that stands still. The atomics below a part that can be damaged hang on the frame
  * of the part itself, and so does the wheel. Each other wheel frame gets a copy of the wheel, and with double
- * rear wheels a second one beside it on every wheel frame but the two front ones.
+ * rear wheels a second one beside it on every wheel frame but the two front ones. Three models have copies
+ * the game hides, and the Rhino has its road wheels drawn after everything else that is not held back.
  * See "Parts and their names" and "Wheels" in docs/models.md.
  *
  * @param clump - The model file of the vehicle
  * @param layout - What the game does with the frames of this kind of vehicle
  * @param matrices - Where each frame stands in the world
  * @param hasDoubleWheels - Whether the vehicle has double rear wheels
+ * @param hidden - The wheel frames whose copy of the wheel the game hides for this model
+ * @param roadWheels - The road wheels of the model, each as the wheel frame it is drawn by and where it is
+ * in the parent of that frame
  * @returns The atomics, with the number of those that name a geometry the clump does not have
  */
-function listAtomics(clump: IClump, layout: IVehicleLayout, matrices: ReadonlyArray<IMatrix>, hasDoubleWheels: boolean): readonly [ReadonlyArray<IVehicleAtomic>, number] {
+function listAtomics(clump: IClump, layout: IVehicleLayout, matrices: ReadonlyArray<IMatrix>, hasDoubleWheels: boolean, hidden: ReadonlySet<string>, roadWheels: ReadonlyArray<readonly [IFrame, IMatrix]>): readonly [ReadonlyArray<IVehicleAtomic>, number] {
   const { frames, atomics, geometries } = clump;
   const parts = new Set([...layout.parts, layout.wheel]);
   const [copyFrom = null, copyTo = null] = layout.copy ?? [];
@@ -259,12 +263,20 @@ function listAtomics(clump: IClump, layout: IVehicleLayout, matrices: ReadonlyAr
     const matrix = matrices[findFrame(clump, name)];
 
     if (isDefined(matrix) && isDefined(source)) {
-      built.push({ geometry: source, matrix, name, part: name, isWheel: true });
+      if (!hidden.has(name)) {
+        built.push({ geometry: source, matrix, name, part: name, isWheel: true });
+      }
 
       if (hasDoubleWheels && name !== FRONT_LEFT_WHEEL) {
         built.push({ geometry: source, matrix: multiplyMatrices(toTranslationMatrix({ x: DOUBLE_WHEEL_OFFSET, y: 0, z: 0 }), matrix), name, part: name, isWheel: true });
       }
     }
+  }
+
+  if (isDefined(source)) {
+    built.push(...roadWheels.map(([frame, matrix]): IVehicleAtomic => {
+      return { geometry: source, matrix: multiplyMatrices(matrix, matrices[frame.parent ?? -1] ?? IDENTITY_MATRIX), name: frame.name, part: frame.name, isWheel: true };
+    }));
   }
 
   const target = matrices[findFrame(clump, copyTo)];
@@ -379,7 +391,8 @@ export function buildVehicleParts(subject: IPreviewSubject, preview: IPreview, s
   });
   const matrices = toFrameMatrices(locals, clump.frames.map(frame => frame.parent));
   const modelFlags = handling?.modelFlags ?? 0;
-  const [built, unplaced] = listAtomics(clump, layout, matrices, (modelFlags & DOUBLE_REAR_WHEELS_FLAG) !== 0);
+  const roadWheels = isDefined(handling) ? listRoadWheels(clump, definition, handling) : [];
+  const [built, unplaced] = listAtomics(clump, layout, matrices, (modelFlags & DOUBLE_REAR_WHEELS_FLAG) !== 0, new Set(HIDDEN_WHEELS.get(definition.id)), roadWheels);
   const drawn = orderAtomics(built, definition, placement, modelFlags);
   const numbers = listVehicleColors(preview, source);
   const colors = numbers.map(number => palette[number] ?? null);

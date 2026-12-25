@@ -234,6 +234,54 @@ describe("buildVehicleParts", () => {
       expect(buildVehicleParts(buildSubject(EVehicleKind.BOAT, 446), buildPreview(), buildSource(boat), DEFAULT_GAME_STATE).issues).toEqual([]);
     });
 
+    it("should hide the copy of the wheel the game hides on the Shamal and on the Stuntplane", () => {
+      const places = (model: number): ReadonlyArray<number> => {
+        const { parts } = buildVehicleParts(buildSubject(EVehicleKind.PLANE, model), buildPreview(), buildSource(buildCar(), { handling: HANDLING }), DEFAULT_GAME_STATE);
+
+        return parts.filter(part => part.geometry === wheel).flatMap(part => round(toList(transformPoint(ORIGIN, part.matrix))).slice(0, 2));
+      };
+
+      // A radius of 2 puts the origin 5 units away, and the wheels 1.5 in front of it and behind it.
+      expect(places(593)).toEqual([1, -3.5, 1, -6.5, -1, -3.5, -1, -6.5]);
+      expect(places(519)).toEqual([1, -3.5, 1, -6.5, -1, -6.5]);
+      expect(places(513)).toEqual([1, -3.5, -1, -3.5]);
+    });
+
+    it("should draw the road wheels of the Rhino in the place of its two middle wheels, after everything that is not held back", () => {
+      const car = buildCar();
+      const tank = { ...car, frames: [...car.frames, buildFrame("wheel_rm_dummy", 1, moveTo(1, 0, -0.3)), buildFrame("wheel_lm_dummy", 1, moveTo(-1, 0, -0.3))] };
+      const { parts, issues } = buildVehicleParts(buildSubject(EVehicleKind.CAR, 432), buildPreview(), buildSource(tank, { handling: HANDLING }), DEFAULT_GAME_STATE);
+      const wheels = parts.filter(part => part.geometry === wheel).map(part => round(toList(transformPoint(ORIGIN, part.matrix))));
+
+      expect(issues).toEqual([]);
+      expect(parts.map(part => part.geometry)).toEqual([wheel, chassis, doorOk, bumper, wheel, wheel, wheel, wheel, wheel, wheel, wheel, wheel, wheel, wheel, wheel, windscreen]);
+
+      // The four wheels at the corners, then four road wheels on the left and four on the right, 0.6 apart. A road wheel
+      // hangs 0.35 below the top of the travel of a wheel: 0.44 below the origin a fifth of the way back, where the frames
+      // are 0.34 down, and 0.41 below it four fifths of the way back.
+      expect(wheels.slice(0, 4)).toEqual([[1, -3.5, 49.6229], [1, -6.5, 49.6229], [-1, -3.5, 49.6229], [-1, -6.5, 49.6229]]);
+      expect(wheels.slice(4)).toEqual([
+        [-1, -4.1, 49.56],
+        [-1, -4.7, 49.57],
+        [-1, -5.3, 49.58],
+        [-1, -5.9, 49.59],
+        [1, -4.1, 49.56],
+        [1, -4.7, 49.57],
+        [1, -5.3, 49.58],
+        [1, -5.9, 49.59],
+      ]);
+    });
+
+    it("should draw no road wheels without the handling line, nor for a Rhino whose wheel frame holds no wheel", () => {
+      const car = buildCar();
+      const subject = buildSubject(EVehicleKind.CAR, 432);
+      const unsprung = buildVehicleParts(subject, buildPreview(), buildSource(car), DEFAULT_GAME_STATE);
+      const bare = buildVehicleParts(subject, buildPreview(), buildSource({ ...car, atomics: car.atomics.slice(1) }, { handling: HANDLING }), DEFAULT_GAME_STATE);
+
+      expect(unsprung.parts.filter(part => part.geometry === wheel)).toHaveLength(4);
+      expect(bare.parts.map(part => part.geometry)).not.toContain(wheel);
+    });
+
     it("should copy the wheels of a train and its second bogie, and place none of them anew", () => {
       const bogie = buildSquare(1.5);
       const train = buildClump(
