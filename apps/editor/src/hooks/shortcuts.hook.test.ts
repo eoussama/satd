@@ -54,6 +54,31 @@ describe("useShortcuts", () => {
     expect(count()).toBe(1);
   });
 
+  it("should run undo from a field in which nothing is being typed", () => {
+    renderHook(() => useShortcuts());
+    runCommand(ECommand.NEW_TEXTDRAW);
+
+    const input = document.body.appendChild(document.createElement("input"));
+
+    input.dataset.settled = "";
+
+    expect(fireEvent.keyDown(input, { key: "z", code: "KeyZ", ctrlKey: true })).toBe(false);
+    expect(count()).toBe(0);
+  });
+
+  it("should keep the browser's own undo in the field that has the focus", () => {
+    renderHook(() => useShortcuts());
+
+    const focused = document.body.appendChild(document.createElement("input"));
+    const other = document.body.appendChild(document.createElement("input"));
+
+    focused.focus();
+
+    expect(other.dispatchEvent(new InputEvent("beforeinput", { inputType: "historyUndo", bubbles: true, cancelable: true }))).toBe(false);
+    expect(focused.dispatchEvent(new InputEvent("beforeinput", { inputType: "historyUndo", bubbles: true, cancelable: true }))).toBe(true);
+    expect(other.dispatchEvent(new InputEvent("beforeinput", { inputType: "insertText", bubbles: true, cancelable: true }))).toBe(true);
+  });
+
   it("should leave a key alone when what it is pressed on has handled it", () => {
     renderHook(() => useShortcuts());
     runCommand(ECommand.NEW_TEXTDRAW);
@@ -74,6 +99,10 @@ describe("useShortcuts", () => {
     fireEvent.keyDown(document.body, { key: "z", code: "KeyZ", ctrlKey: true });
 
     expect(count()).toBe(1);
+
+    const input = document.body.appendChild(document.createElement("input"));
+
+    expect(input.dispatchEvent(new InputEvent("beforeinput", { inputType: "historyUndo", bubbles: true, cancelable: true }))).toBe(true);
   });
 
   it("should run a command once however many times it is used", () => {

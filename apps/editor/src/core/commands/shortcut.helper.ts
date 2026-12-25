@@ -4,6 +4,7 @@ import type { TKeymap, TPlatform } from "@satd/keymap";
 import type { ICommand } from "../types/command.type.ts";
 
 import { readShortcut, resolveCommand } from "@satd/keymap";
+import { ECommand } from "../enums/command.enum.ts";
 import { findCommand } from "./command.helper.ts";
 
 
@@ -27,6 +28,25 @@ const KEY_TAKERS = [
 
 /**
  * @description
+ * What a field says of itself while it shows its value and nothing is being typed in it
+ */
+const SETTLED_FIELD = "[data-settled]";
+
+/**
+ * @description
+ * The commands that go through the history of the document. They run in a field in which nothing is being typed:
+ * the field has no typing for mod+z to undo, so there it undoes the last step, as it does everywhere else.
+ */
+const HISTORY_COMMANDS: ReadonlyArray<string> = [ECommand.UNDO, ECommand.REDO];
+
+/**
+ * @description
+ * The changes the browser makes to a field by itself, from its own history of what was typed
+ */
+const HISTORY_INPUTS: ReadonlyArray<string> = ["historyUndo", "historyRedo"];
+
+/**
+ * @description
  * Check if what a key is pressed on takes keys for itself, so that a letter typed there is a letter and not a shortcut.
  * It does when it is a field being typed in or is inside one, or is inside a menu, a list or a dialog,
  * unless the list is one that welcomes the shortcuts.
@@ -40,11 +60,52 @@ export function takesKeys(target: TNullable<EventTarget>): boolean {
 
 /**
  * @description
+ * Check if a field shows its value with nothing being typed in it, which a field of the properties says of itself.
+ * Such a field has no typing to undo, so undo and redo act on the document from it.
+ *
+ * @param target - What a key is pressed on
+ * @returns True if it is a field in which nothing is being typed, false otherwise
+ */
+export function isSettled(target: TNullable<EventTarget>): boolean {
+  return target instanceof Element && target.matches(SETTLED_FIELD);
+}
+
+/**
+ * @description
+ * Check if the browser is about to undo or redo typing somewhere else than in the field that has the focus.
+ * A browser keeps one history of typing for the whole page: once the field with the focus has nothing left to undo,
+ * mod+z there goes on to whatever was typed in another field before, however long ago, and moves the focus to it.
+ * That is to be kept from happening, since what the other field then shows is no longer what the document has.
+ *
+ * @param event - What the browser is about to do to a field, as it tells of it before it does
+ * @returns True if it is an undo or a redo of the browser's own, in another field than the one that has the focus
+ */
+export function undoesElsewhere(event: InputEvent): boolean {
+  return HISTORY_INPUTS.includes(event.inputType) && event.target !== document.activeElement;
+}
+
+/**
+ * @description
+ * Read what a field holds after a change as what is being typed in it, or as nothing typed
+ * when the browser's own undo or redo brought it back to what the field shows anyway
+ *
+ * @param value - What the field holds after the change
+ * @param shown - What the field shows while nothing is typed in it
+ * @param inputType - What made the change, as the browser tells of it
+ * @returns What is being typed, or null when the typing was undone
+ */
+export function readTyped(value: string, shown: string, inputType: unknown): TNullable<string> {
+  return value === shown && typeof inputType === "string" && HISTORY_INPUTS.includes(inputType) ? null : value;
+}
+
+/**
+ * @description
  * Run the command a key press stands for, if it stands for one that may run where the key is pressed.
  *
  * - A press something else has already handled, and one that only composes a character, run nothing.
  * - A press on what takes keys for itself runs only a command whose shortcuts run while typing.
  *   Any other is left to what it is pressed on, so mod+z in a field undoes the typing.
+ * - A field in which nothing is being typed has no typing to undo: undo and redo run from it.
  * - A press that stands for a command is kept from the browser, whether the command then runs or not,
  *   so mod+d never opens the browser's bookmarks.
  * - A key that is held runs only a command that repeats, and a command that is not available does not run.
@@ -62,7 +123,13 @@ export function runKeyPress(event: KeyboardEvent, keymap: TKeymap, platform: TPl
   const shortcut = readShortcut(event, platform);
   const command = shortcut === null ? null : findCommand(resolveCommand(keymap, shortcut) ?? "");
 
-  if (command === null || (takesKeys(event.target) && !command.whileTyping)) {
+  if (command === null) {
+    return null;
+  }
+
+  const allowed = command.whileTyping || (isSettled(event.target) && HISTORY_COMMANDS.includes(command.id));
+
+  if (takesKeys(event.target) && !allowed) {
     return null;
   }
 

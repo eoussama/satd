@@ -1,6 +1,6 @@
 import { useLayoutEffect } from "react";
 
-import { runKeyPress } from "../core/commands/shortcut.helper.ts";
+import { runKeyPress, undoesElsewhere } from "../core/commands/shortcut.helper.ts";
 import { KEYMAP } from "../core/consts/keymap.const.ts";
 import { getPlatform } from "../core/utils/platform.ts";
 
@@ -12,6 +12,7 @@ import { getPlatform } from "../core/utils/platform.ts";
  * It is used once, at the top of the editor: the one place keys become commands.
  * The window hears a press after everything it was pressed on, so whatever handles a key itself comes first.
  * It listens from before the editor is first painted, so there is no moment when the editor shows and its shortcuts do nothing.
+ * It also keeps the browser's own undo in the field that has the focus, which a browser otherwise takes on to another field.
  */
 export function useShortcuts(): void {
   useLayoutEffect(() => {
@@ -25,8 +26,24 @@ export function useShortcuts(): void {
       runKeyPress(event, KEYMAP, getPlatform());
     };
 
-    window.addEventListener("keydown", onKeyDown);
+    /**
+     * @description
+     * Keep the browser from undoing or redoing what was typed in another field than the one that has the focus
+     *
+     * @param event - What the browser is about to do to a field
+     */
+    const onBeforeInput = (event: InputEvent): void => {
+      if (undoesElsewhere(event)) {
+        event.preventDefault();
+      }
+    };
 
-    return () => window.removeEventListener("keydown", onKeyDown);
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("beforeinput", onBeforeInput, true);
+
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("beforeinput", onBeforeInput, true);
+    };
   }, []);
 }

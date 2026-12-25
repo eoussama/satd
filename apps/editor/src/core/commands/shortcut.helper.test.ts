@@ -6,7 +6,7 @@ import { useSettingsStore } from "../../state/settings.state.ts";
 import { KEYMAP } from "../consts/keymap.const.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { runCommand } from "./command.helper.ts";
-import { runKeyPress, takesKeys } from "./shortcut.helper.ts";
+import { isSettled, readTyped, runKeyPress, takesKeys, undoesElsewhere } from "./shortcut.helper.ts";
 
 
 
@@ -184,6 +184,32 @@ describe("the shortcuts", () => {
       expect(useDocumentStore.getState().selection).toHaveLength(1);
     });
 
+    it("should run undo and redo from a field in which nothing is being typed, and nothing else", () => {
+      runCommand(ECommand.NEW_TEXTDRAW);
+
+      const input = mount("<input data-settled />");
+      const remove = press({ key: "Backspace", code: "Backspace" }, input);
+      const all = press({ key: "a", code: "KeyA", ctrlKey: true }, input);
+      const letter = press({ key: "t", code: "KeyT" }, input);
+
+      expect(runKeyPress(remove, KEYMAP, EPlatform.OTHER)).toBeNull();
+      expect(runKeyPress(all, KEYMAP, EPlatform.OTHER)).toBeNull();
+      expect(runKeyPress(letter, KEYMAP, EPlatform.OTHER)).toBeNull();
+      expect(letter.defaultPrevented).toBe(false);
+      expect(count()).toBe(1);
+
+      const undo = press({ key: "z", code: "KeyZ", ctrlKey: true }, input);
+
+      expect(runKeyPress(undo, KEYMAP, EPlatform.OTHER)?.id).toBe(ECommand.UNDO);
+      expect(undo.defaultPrevented).toBe(true);
+      expect(count()).toBe(0);
+
+      const redo = press({ key: "z", code: "KeyZ", ctrlKey: true, shiftKey: true }, input);
+
+      expect(runKeyPress(redo, KEYMAP, EPlatform.OTHER)?.id).toBe(ECommand.REDO);
+      expect(count()).toBe(1);
+    });
+
     it("should run a command that runs while typing", () => {
       const event = press({ key: "!", code: "Digit1", ctrlKey: true, shiftKey: true }, mount("<input />"));
 
@@ -199,6 +225,85 @@ describe("the shortcuts", () => {
 
       expect(runKeyPress(press({ key: "Escape", code: "Escape" }, item), KEYMAP, EPlatform.OTHER)).toBeNull();
       expect(useDocumentStore.getState().selection).toHaveLength(1);
+    });
+  });
+
+  describe("a field in which nothing is being typed", () => {
+    it("should be one that says so of itself", () => {
+      expect(isSettled(mount("<input data-settled />"))).toBe(true);
+      expect(isSettled(mount("<input data-settled=\"\" />"))).toBe(true);
+    });
+
+    it("should not be any other field, nor what is no field", () => {
+      expect(isSettled(mount("<input />"))).toBe(false);
+      expect(isSettled(mount("<textarea></textarea>"))).toBe(false);
+      expect(isSettled(document.body)).toBe(false);
+      expect(isSettled(null)).toBe(false);
+    });
+  });
+
+  describe("what is being typed in a field", () => {
+    it("should be what the field holds after a change", () => {
+      expect(readTyped("55", "282", "insertText")).toBe("55");
+      expect(readTyped("282", "282", "insertText")).toBe("282");
+      expect(readTyped("", "282", "deleteContentBackward")).toBe("");
+      expect(readTyped("55", "282", undefined)).toBe("55");
+    });
+
+    it("should be nothing once the browser's own undo or redo brought the field back to what it shows", () => {
+      expect(readTyped("282", "282", "historyUndo")).toBeNull();
+      expect(readTyped("282", "282", "historyRedo")).toBeNull();
+    });
+
+    it("should still be what the field holds when an undo leaves something else than what it shows", () => {
+      expect(readTyped("5", "282", "historyUndo")).toBe("5");
+    });
+  });
+
+  describe("an undo of the browser's own", () => {
+    /**
+     * @description
+     * Tell of what the browser is about to do to a field, as it does before it does it
+     *
+     * @param inputType - What it is about to do
+     * @param target - The field it is about to do it to
+     * @returns The event, after it was dispatched
+     */
+    function announce(inputType: string, target: Element): InputEvent {
+      const event = new InputEvent("beforeinput", { inputType, bubbles: true, cancelable: true });
+
+      target.dispatchEvent(event);
+
+      return event;
+    }
+
+    it("should be told when it is for another field than the one that has the focus", () => {
+      const focused = mount("<input />") as HTMLInputElement;
+      const other = mount("<input />");
+
+      focused.focus();
+
+      expect(undoesElsewhere(announce("historyUndo", other))).toBe(true);
+      expect(undoesElsewhere(announce("historyRedo", other))).toBe(true);
+    });
+
+    it("should be let through in the field that has the focus", () => {
+      const focused = mount("<input />") as HTMLInputElement;
+
+      focused.focus();
+
+      expect(undoesElsewhere(announce("historyUndo", focused))).toBe(false);
+      expect(undoesElsewhere(announce("historyRedo", focused))).toBe(false);
+    });
+
+    it("should not be mistaken for typing, wherever that is", () => {
+      const focused = mount("<input />") as HTMLInputElement;
+      const other = mount("<input />");
+
+      focused.focus();
+
+      expect(undoesElsewhere(announce("insertText", other))).toBe(false);
+      expect(undoesElsewhere(announce("deleteContentBackward", focused))).toBe(false);
     });
   });
 
