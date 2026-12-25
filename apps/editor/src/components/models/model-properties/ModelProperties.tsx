@@ -54,7 +54,7 @@ function ModelProperties(props: ITextDrawsProps): JSX.Element {
         <NumberProperty textdraws={textdraws} field={NUMBER_FIELDS.model} />
       </PropertyRow>
 
-      {shown !== undefined && <ModelNote id={shown.id} />}
+      {shown !== undefined && <ModelNote id={shown.id} model={toModelNumber(shown.preview.model)} />}
 
       <PropertyRow label="Rotation">
         <NumberProperty textdraws={textdraws} field={NUMBER_FIELDS.rotationX} />
