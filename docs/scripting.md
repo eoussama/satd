@@ -380,6 +380,8 @@ Taken from the exporters of the existing editors and from four public gamemodes.
 | `name[playerid]`    | `new PlayerText:name[MAX_PLAYERS];`    | iPLEOMAX (`Textdraw0[MAX_PLAYERS]`), Nickk with named TextDraws                                                       | 13.9%                |
 | Anything else       |                                        | Indexes that are variables, enum members or expressions                                                               | 3.1%                 |
 
+adri1's export declares its per-player array with the tag of a global TextDraw: `new Text:TDEditor_PTD[MAX_PLAYERS][N];`. Every per-player native the array is then passed to takes a `PlayerText:`, which the compiler answers with a tag mismatch warning on each line. So the kind of a TextDraw is read from its create call, never from the tag of its declaration.
+
 An exporter should offer all four shapes, with the names under the user's control. An array index is a plain number in almost all real code; enum members as indexes are rare enough to be an option, not the default.
 
 ### Global or per-player
