@@ -150,6 +150,26 @@ test.describe("the canvas", () => {
       await page.keyboard.up("Control");
     });
 
+    test("zooms nothing off the stage, where a pinch would have zoomed the whole interface", async ({ page }) => {
+      const before = await readCamera(page);
+
+      // Whatever hears the wheel last tells whether the browser was kept from acting on it.
+      await page.evaluate("window.addEventListener('wheel', event => void (window.__kept = event.defaultPrevented))");
+      await page.mouse.move(100, 400);
+      await page.keyboard.down("Control");
+      await page.mouse.wheel(0, -100);
+      await page.keyboard.up("Control");
+
+      await expect.poll(() => page.evaluate("window.__kept")).toBe(true);
+      expect(await readCamera(page)).toEqual(before);
+      expect(await page.evaluate("[window.visualViewport.scale, window.devicePixelRatio]")).toEqual([1, 1]);
+
+      // A wheel that only scrolls is left to the panel it is turned over.
+      await page.mouse.wheel(0, 100);
+
+      await expect.poll(() => page.evaluate("window.__kept")).toBe(false);
+    });
+
     test("never scrolls the page, however far it turns", async ({ page }) => {
       await page.mouse.move(640, 360);
       await page.mouse.wheel(4000, 4000);

@@ -88,7 +88,7 @@ function getMiddle(first: IPoint, second: IPoint): IPoint {
  * Every handler changes a store and nothing else: what is drawn follows on the next frame, and no component renders.
  *
  * - The wheel pans, sideways with Shift held. With Control or Command held, and for the pinch of a trackpad,
- *   it zooms around the pointer.
+ *   it zooms around the pointer. Off the stage a pinch does nothing, and never zooms the interface.
  * - A drag with the middle button pans, and so does a drag with the main button while Space is held or the hand tool is on.
  *   The stage keeps the pointer for the whole drag, and shows a hand that is open before it and closed during it.
  *   Space held is the hand and nothing else: it does not press the button a click left the focus on.
@@ -154,6 +154,20 @@ export function attachNavigation(container: HTMLElement): () => void {
 
     // Shift turns a wheel that only goes up and down sideways, where the browser has not done so already.
     panBy(event.shiftKey && x === 0 ? { x: -y, y: 0 } : { x: -x, y: -y });
+  };
+
+  /**
+   * @description
+   * Keep a pinch, or a wheel turned with Control held, from zooming the whole interface when it happens off the stage:
+   * over a panel or a bar it does nothing, where the browser would have made everything larger or smaller.
+   * Over the stage it has zoomed the canvas by the time it is heard of here.
+   *
+   * @param event - The turn of the wheel, anywhere in the window
+   */
+  const onWindowWheel = (event: WheelEvent): void => {
+    if (event.ctrlKey) {
+      event.preventDefault();
+    }
   };
 
   /**
@@ -401,6 +415,7 @@ export function attachNavigation(container: HTMLElement): () => void {
   container.addEventListener("mousedown", onMouseDown);
   container.addEventListener("gesturestart", onGestureStart);
   container.addEventListener("gesturechange", onGestureChange);
+  window.addEventListener("wheel", onWindowWheel, { passive: false });
   window.addEventListener("keydown", onKeyDown);
   window.addEventListener("keyup", onKeyUp);
   window.addEventListener("blur", onBlur);
@@ -419,6 +434,7 @@ export function attachNavigation(container: HTMLElement): () => void {
     container.removeEventListener("mousedown", onMouseDown);
     container.removeEventListener("gesturestart", onGestureStart);
     container.removeEventListener("gesturechange", onGestureChange);
+    window.removeEventListener("wheel", onWindowWheel);
     window.removeEventListener("keydown", onKeyDown);
     window.removeEventListener("keyup", onKeyUp);
     window.removeEventListener("blur", onBlur);

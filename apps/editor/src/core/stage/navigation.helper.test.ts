@@ -28,15 +28,16 @@ function complete<T extends Event>(event: T, init: Record<string, unknown>): T {
 
 /**
  * @description
- * Turn the wheel over the stage
+ * Turn the wheel over the stage, or over something else
  *
  * @param init - What the wheel says: its deltas, the keys held, and where the pointer is in the window
+ * @param target - What the wheel is turned over, the stage unless given
  * @returns The event, to see whether the page was kept from scrolling
  */
-function wheel(init: Record<string, unknown>): WheelEvent {
+function wheel(init: Record<string, unknown>, target: EventTarget = container): WheelEvent {
   const event = complete(new WheelEvent("wheel", { bubbles: true, cancelable: true }), { deltaX: 0, deltaY: 0, deltaMode: 0, clientX: 600, clientY: 400, ...init });
 
-  container.dispatchEvent(event);
+  target.dispatchEvent(event);
 
   return event;
 }
@@ -173,6 +174,24 @@ describe("the navigation of the stage", () => {
     it("should keep the page from scrolling and from zooming, whatever the wheel does", () => {
       expect(wheel({ deltaY: 100 }).defaultPrevented).toBe(true);
       expect(wheel({ deltaY: -100, ctrlKey: true }).defaultPrevented).toBe(true);
+    });
+  });
+
+  describe("a pinch off the stage", () => {
+    it("should be kept from zooming the whole interface, and leave the canvas as it is", () => {
+      expect(wheel({ deltaY: -30, ctrlKey: true }, document.body).defaultPrevented).toBe(true);
+      expect(camera()).toEqual({ x: 0, y: 0, zoom: 1 });
+    });
+
+    it("should leave a wheel that only scrolls to what it is turned over", () => {
+      expect(wheel({ deltaY: 100 }, document.body).defaultPrevented).toBe(false);
+      expect(camera()).toEqual({ x: 0, y: 0, zoom: 1 });
+    });
+
+    it("should be left to the browser again once the navigation is detached", () => {
+      detach();
+
+      expect(wheel({ deltaY: -30, ctrlKey: true }, document.body).defaultPrevented).toBe(false);
     });
   });
 
