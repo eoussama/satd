@@ -84,7 +84,7 @@ export function createRenderer(container: HTMLElement): IRenderer {
   invariant(context, "The browser gave the stage no 2D context to draw the overlay on");
 
   const theme = readStageTheme();
-  const painter = createOutlinePainter(content, theme);
+  let painter = createOutlinePainter(content, theme);
 
   let pixels: ISize = { width: 0, height: 0 };
   let ratio = 1;
@@ -153,10 +153,13 @@ export function createRenderer(container: HTMLElement): IRenderer {
 
   /**
    * @description
-   * Draw everything again on the next frame, whatever the canvases show
+   * Draw everything again on the next frame, whatever the canvases show, once the interface font has arrived:
+   * words drawn before it were drawn in another font. The painter had measured that other font too,
+   * so it gives way to one that has measured nothing.
    */
-  const invalidate = (): void => {
+  const redraw = (): void => {
     if (!disposed) {
+      painter = createOutlinePainter(content, theme);
       drawn = null;
       schedule();
     }
@@ -204,8 +207,7 @@ export function createRenderer(container: HTMLElement): IRenderer {
     useCursorStore.subscribe(schedule),
   ];
 
-  // Words drawn before the interface font arrived were drawn in another, so they are drawn again once it is there.
-  void document.fonts?.ready.then(invalidate);
+  void document.fonts?.ready.then(redraw);
 
   return {
     dispose(): void {

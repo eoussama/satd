@@ -333,6 +333,34 @@ describe("the renderer of the stage", () => {
       expect(drawn("overlay")).toHaveLength(0);
     });
 
+    it("should draw both canvases again once the interface font has arrived, with every word measured afresh", async () => {
+      let arrive = (): void => {};
+      const fonts = { ready: new Promise<void>(resolve => void (arrive = resolve)) };
+      const measured = (): number => drawn("content").filter(call => call.method === "measureText").length;
+
+      renderer.dispose();
+      Object.defineProperty(document, "fonts", { value: fonts, configurable: true });
+      renderer = createRenderer(container);
+      Reflect.deleteProperty(document, "fonts");
+
+      useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "a", name: "A", text: "San Andreas" })));
+      observer().measure(944, 834);
+
+      // The letters were measured in the font that stood in.
+      const before = measured();
+
+      expect(before).toBeGreaterThan(0);
+
+      forget();
+      arrive();
+      await fonts.ready;
+      runFrames();
+
+      expect(measured()).toBe(before);
+      expect(drawn("content").some(call => call.method === "fillText" && call.args[0] === "A")).toBe(true);
+      expect(drawn("overlay").filter(call => call.method === "clearRect")).toHaveLength(1);
+    });
+
     it("should draw both canvases again, at once, when the stage changes size", () => {
       observer().measure(944, 834);
       useViewStore.getState().panBy({ x: 40, y: 0 });

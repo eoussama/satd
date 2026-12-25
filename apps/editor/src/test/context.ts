@@ -47,6 +47,7 @@ export interface IRecordingContext {
  * Create a canvas context that draws nothing and remembers every call made on it, for a test to read.
  * The test environment has no canvas to draw on, and what matters to a test is what was asked for.
  * save and restore keep and bring back the properties, as a real context does.
+ * A text is measured as six tenths of the size of the font for each of its letters, which is about what the interface font takes.
  *
  * @returns The context and the list its calls are added to
  */
@@ -70,7 +71,7 @@ export function createRecordingContext(): IRecordingContext {
           state = saved.pop() ?? {};
         }
 
-        return method === "measureText" ? { width: String(args[0]).length * 6 } : undefined;
+        return method === "measureText" ? { width: String(args[0]).length * 0.6 * Number(/([\d.]+)px/.exec(String(state.font))?.[1] ?? 10) } : undefined;
       };
     },
     set: (_, property, value) => {

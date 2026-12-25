@@ -7,8 +7,8 @@ import type { IStageTheme } from "../types/theme.type.ts";
 import { createDocument, createTextDraw, EAlignment, EFont } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
-import { createRecordingContext, getRecording } from "../../test/context.ts";
-import { createOutlinePainter, paintOutline } from "./outline-painter.helper.ts";
+import { getRecording } from "../../test/context.ts";
+import { createOutlinePainter } from "./outline-painter.helper.ts";
 
 
 
@@ -47,17 +47,17 @@ function frame(textdraws: ReadonlyArray<ITextDraw> = [], change: Partial<IConten
 
 /**
  * @description
- * Paint a frame on a recording context
+ * Paint a frame on a canvas of its own, with a painter that has painted nothing before
  *
  * @param painted - The frame to paint
  * @returns Every call the painting made, in order
  */
 function paint(painted: IContentFrame): Array<IContextCall> {
-  const { context, calls } = createRecordingContext();
+  const canvas = document.createElement("canvas");
 
-  paintOutline(context, painted, THEME);
+  createOutlinePainter(canvas, THEME).paint(painted);
 
-  return calls;
+  return getRecording(canvas).calls;
 }
 
 /**
@@ -138,14 +138,37 @@ describe("the outline painter", () => {
       ]);
     });
 
-    it("should have its name over its corner, cut where its rectangle ends", () => {
+    it("should have its name over its corner, whole while its rectangle is as wide as the name", () => {
       const calls = paint(frame([SPRITE]));
       const name = texts(calls).find(call => call.args[0] === "Logo");
-      const clip = calls.filter(call => call.method === "rect").at(-1);
 
       expect(name?.args).toEqual(["Logo", 170, 147]);
-      expect(name?.state).toMatchObject({ fillStyle: "label", font: "500 10px Inter", textAlign: "left" });
-      expect(clip?.args).toEqual([170, 135, 96, 16]);
+      expect(name?.state).toMatchObject({ fillStyle: "label", font: "500 10px Inter", textAlign: "left", textBaseline: "alphabetic" });
+      expect(calls.some(call => call.method === "clip")).toBe(false);
+    });
+
+    it("should shorten a name its rectangle is narrower than, to the letters that fit before an ellipsis", () => {
+      // 65 units are 98 pixels wide here, and a letter of the name is 6: fifteen of them and the ellipsis fit.
+      const long = { ...SPRITE, name: "Background of the menu", textSize: { x: 65, y: 64 } };
+      const [, name] = texts(paint(frame([long])));
+
+      expect(name?.args).toEqual(["Background of t…", 170, 147]);
+    });
+
+    it("should shorten a name again when the room it has changes", () => {
+      const canvas = document.createElement("canvas");
+      const painter = createOutlinePainter(canvas, THEME);
+      const long = { ...SPRITE, name: "Background of the menu", textSize: { x: 65, y: 64 } };
+
+      painter.paint(frame([long]));
+      painter.paint(frame([long], { camera: { x: -40, y: -60, zoom: 0.25 } }));
+      painter.paint(frame([long]));
+
+      expect(texts(getRecording(canvas).calls).map(call => call.args[0]).filter(text => String(text).endsWith("…"))).toEqual([
+        "Background of t…",
+        "Backgro…",
+        "Background of t…",
+      ]);
     });
 
     it("should not be named once its rectangle is too narrow for the name to say anything", () => {
@@ -163,7 +186,24 @@ describe("the outline painter", () => {
 
       expect(text?.state).toMatchObject({ fillStyle: "text", textAlign: "left", textBaseline: "middle" });
       expect(String(text?.state.font)).toMatch(/px Inter$/);
-      expect(calls.some(call => call.method === "clip")).toBe(true);
+      expect(calls.some(call => call.method === "clip")).toBe(false);
+    });
+
+    it("should cut at its rectangle the text that would cross it, and no other", () => {
+      // Letters a tenth as wide as they are tall make a rectangle far narrower than the text set in the interface font.
+      const narrow = createTextDraw({ id: "a", name: "Narrow", text: "Hello", position: { x: 100, y: 100 }, letterSize: { x: 0.1, y: 4 } });
+      const wide = createTextDraw({ id: "b", name: "Wide", text: "World", position: { x: 300, y: 100 }, letterSize: { x: 1, y: 4 } });
+      const calls = paint(frame([narrow, wide]));
+      const clipAt = calls.findIndex(call => call.method === "clip");
+      const restoreAt = calls.findIndex(call => call.method === "restore");
+      const at = (text: string): number => calls.findIndex(call => call.method === "fillText" && call.args[0] === text);
+
+      expect(calls.filter(call => call.method === "clip")).toHaveLength(1);
+      expect(calls.filter(call => call.method === "rect").map(call => call.args)).toEqual([[170, 151, 15, 48]]);
+      expect(clipAt).toBeLessThan(at("Hello"));
+      expect(at("Hello")).toBeLessThan(restoreAt);
+      expect(restoreAt).toBeLessThan(at("World"));
+      expect(calls[at("World")]?.state).toMatchObject({ fillStyle: "text", textBaseline: "middle" });
     });
 
     it("should set the text in one row for each line it breaks into, tokens and all", () => {
@@ -197,16 +237,38 @@ describe("the outline painter", () => {
       const preview = createTextDraw({ id: "b", name: "Car", font: EFont.PREVIEW, position: { x: 300, y: 100 }, textSize: { x: 64, y: 64 } });
       const calls = paint(frame([{ ...SPRITE, text: "LD_SPAC:white" }, preview]));
 
-      expect(calls.filter(call => call.method === "stroke")).toHaveLength(2);
+      // The diagonals of every picture are one path, stroked once.
+      expect(calls.filter(call => call.method === "stroke")).toHaveLength(1);
+      expect(calls.filter(call => call.method === "moveTo")).toHaveLength(4);
       expect(calls.filter(call => call.method === "moveTo").map(call => call.args)).toContainEqual([170, 151]);
       expect(calls.filter(call => call.method === "lineTo").map(call => call.args)).toContainEqual([266, 228]);
       expect(texts(calls).map(call => call.args[0])).toEqual(["1920 × 1080 · 16:9", "Logo", "Car"]);
     });
 
+    it("should stroke nothing when the document has no picture", () => {
+      const textdraw = createTextDraw({ id: "a", name: "Title", text: "Hello", position: { x: 100, y: 100 }, letterSize: { x: 1, y: 4 } });
+
+      expect(paint(frame([textdraw])).some(call => call.method === "stroke")).toBe(false);
+    });
+
     it("should be drawn in the order of the document, which is the order the game draws in", () => {
       const names = ["First", "Second", "Third"].map((name, index) => ({ ...SPRITE, id: name, name, position: { x: 100 + index * 10, y: 100 } }));
+      const calls = paint(frame(names));
 
-      expect(texts(paint(frame(names))).slice(1).map(call => call.args[0])).toEqual(["First", "Second", "Third"]);
+      expect(texts(calls).slice(1).map(call => call.args[0])).toEqual(["First", "Second", "Third"]);
+      expect(fills(calls, "outline").filter((_, index) => index % 4 === 0).map(rect => rect[0])).toEqual([170, 185, 200]);
+    });
+
+    it("should be painted kind by kind: every rectangle, then the diagonals, then the texts, then the names", () => {
+      const title = createTextDraw({ id: "t", name: "Title", text: "Hello", position: { x: 300, y: 100 }, letterSize: { x: 1, y: 4 } });
+      const calls = paint(frame([SPRITE, title]));
+      const last = (method: string, fillStyle: string): number => calls.findLastIndex(call => call.method === method && call.state.fillStyle === fillStyle);
+      const first = (method: string, fillStyle: string): number => calls.findIndex(call => call.method === method && call.state.fillStyle === fillStyle);
+      const stroke = calls.findIndex(call => call.method === "stroke");
+
+      expect(last("fillRect", "outline")).toBeLessThan(stroke);
+      expect(stroke).toBeLessThan(first("fillText", "text"));
+      expect(last("fillText", "text")).toBeLessThan(calls.findIndex(call => call.method === "fillText" && call.args[0] === "Logo"));
     });
 
     it("should not be drawn at all when it is nowhere on the canvas", () => {
@@ -269,6 +331,49 @@ describe("the outline painter", () => {
       painter.paint(frame());
 
       expect(fills(getRecording(canvas).calls, "screen")).toEqual([[20, 30, 960, 540]]);
+    });
+
+    it("should measure each letter once, however many TextDraws and frames it is in", () => {
+      const canvas = document.createElement("canvas");
+      const painter = createOutlinePainter(canvas, THEME);
+      const measured = (): Array<unknown> => getRecording(canvas).calls.filter(call => call.method === "measureText").map(call => call.args[0]);
+
+      painter.paint(frame([SPRITE, { ...SPRITE, id: "b", name: "Gogo" }]));
+
+      // The letters of the two names, and the ellipsis a shortened name ends with.
+      expect(measured()).toEqual(["L", "o", "g", "G", "…"]);
+
+      painter.paint(frame([SPRITE, { ...SPRITE, id: "c", name: "Logo" }], { camera: { x: -30, y: -60, zoom: 0.5 } }));
+
+      expect(measured()).toHaveLength(5);
+    });
+
+    it("should measure the letters of a name and those of a text each in the font they are drawn in", () => {
+      const canvas = document.createElement("canvas");
+      const title = createTextDraw({ id: "t", name: "A", text: "A", position: { x: 300, y: 100 }, letterSize: { x: 1, y: 4 } });
+
+      createOutlinePainter(canvas, THEME).paint(frame([title]));
+
+      const fonts = getRecording(canvas).calls.filter(call => call.method === "measureText" && call.args[0] === "A").map(call => call.state.font);
+
+      expect(fonts).toEqual(["100px Inter", "500 100px Inter"]);
+    });
+
+    it("should have room for as many TextDraws as a frame shows, and show none of an earlier frame in a later one", () => {
+      const canvas = document.createElement("canvas");
+      const painter = createOutlinePainter(canvas, THEME);
+      const many = Array.from({ length: 600 }, (_, index) => ({ ...SPRITE, id: `s${index}`, position: { x: index, y: 100 } }));
+
+      painter.paint(frame(many));
+
+      expect(fills(getRecording(canvas).calls, "outline")).toHaveLength(600 * 4);
+
+      getRecording(canvas).calls.length = 0;
+      painter.paint(frame([SPRITE]));
+
+      expect(fills(getRecording(canvas).calls, "outline")).toHaveLength(4);
+      expect(getRecording(canvas).calls.filter(call => call.method === "moveTo")).toHaveLength(2);
+      expect(texts(getRecording(canvas).calls).map(call => call.args[0])).toEqual(["1920 × 1080 · 16:9", "Logo"]);
     });
   });
 });

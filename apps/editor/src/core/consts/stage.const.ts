@@ -74,7 +74,7 @@ export const OUTLINE_TEXT_FILL = 0.72;
 
 /**
  * @description
- * The narrowest a TextDraw is named at in the outline view, in CSS pixels. A name is cut where its rectangle ends,
+ * The narrowest a TextDraw is named at in the outline view, in CSS pixels. A name is shortened to the width of its rectangle,
  * and in less room than this what is left of it is a letter or two that say nothing.
  */
 export const OUTLINE_MIN_NAME_ROOM = 24;
