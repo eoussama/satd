@@ -1,0 +1,220 @@
+import { EPlatform } from "@satd/keymap";
+import { afterEach, describe, expect, it } from "vitest";
+
+import { useDocumentStore } from "../../state/document.state.ts";
+import { useSettingsStore } from "../../state/settings.state.ts";
+import { KEYMAP } from "../consts/keymap.const.ts";
+import { ECommand } from "../enums/command.enum.ts";
+import { runCommand } from "./command.helper.ts";
+import { runKeyPress, takesKeys } from "./shortcut.helper.ts";
+
+
+
+/**
+ * @description
+ * Put an element on the page, inside a parent when one is given, from a line of HTML
+ *
+ * @param html - The HTML of the element
+ * @param parent - The element to put it in, the body unless given
+ * @returns The element
+ */
+function mount(html: string, parent: Element = document.body): Element {
+  parent.insertAdjacentHTML("beforeend", html);
+
+  return parent.lastElementChild!;
+}
+
+/**
+ * @description
+ * Press a key on an element, as a browser would tell of it
+ *
+ * @param init - The key and what is held with it
+ * @param target - What the key is pressed on, the body unless given
+ * @returns The event, after it was dispatched
+ */
+function press(init: KeyboardEventInit, target: Element = document.body): KeyboardEvent {
+  const event = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init });
+
+  target.dispatchEvent(event);
+
+  return event;
+}
+
+/**
+ * @description
+ * Count the TextDraws of the store's document
+ *
+ * @returns How many it has
+ */
+function count(): number {
+  return useDocumentStore.getState().history.present.state.textdraws.length;
+}
+
+describe("the shortcuts", () => {
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  describe("what takes keys for itself", () => {
+    it("should be a field that is typed in", () => {
+      expect(takesKeys(mount("<input />"))).toBe(true);
+      expect(takesKeys(mount("<input type=\"number\" />"))).toBe(true);
+      expect(takesKeys(mount("<textarea></textarea>"))).toBe(true);
+      expect(takesKeys(mount("<select></select>"))).toBe(true);
+      expect(takesKeys(mount("<div contenteditable=\"true\"></div>"))).toBe(true);
+      expect(takesKeys(mount("<div contenteditable></div>"))).toBe(true);
+    });
+
+    it("should be what is inside a menu, a list or a dialog", () => {
+      expect(takesKeys(mount("<div role=\"menuitem\"></div>", mount("<div role=\"menu\"></div>")))).toBe(true);
+      expect(takesKeys(mount("<div role=\"option\"></div>", mount("<div role=\"listbox\"></div>")))).toBe(true);
+      expect(takesKeys(mount("<button></button>", mount("<div role=\"dialog\"></div>")))).toBe(true);
+      expect(takesKeys(mount("<span></span>", mount("<div contenteditable=\"true\"></div>")))).toBe(true);
+    });
+
+    it("should not be a button, the page, or what cannot be edited", () => {
+      expect(takesKeys(mount("<button></button>"))).toBe(false);
+      expect(takesKeys(mount("<div contenteditable=\"false\"></div>"))).toBe(false);
+      expect(takesKeys(document.body)).toBe(false);
+      expect(takesKeys(window)).toBe(false);
+      expect(takesKeys(null)).toBe(false);
+    });
+  });
+
+  describe("a key press", () => {
+    it("should run the command its shortcut stands for, and keep the press from the browser", () => {
+      runCommand(ECommand.NEW_TEXTDRAW);
+
+      const event = press({ key: "z", code: "KeyZ", ctrlKey: true });
+
+      expect(runKeyPress(event, KEYMAP, EPlatform.OTHER)?.id).toBe(ECommand.UNDO);
+      expect(count()).toBe(0);
+      expect(event.defaultPrevented).toBe(true);
+    });
+
+    it("should read mod as Command on Apple's platforms and as Control on the others", () => {
+      runCommand(ECommand.NEW_TEXTDRAW);
+
+      expect(runKeyPress(press({ key: "z", code: "KeyZ", ctrlKey: true }), KEYMAP, EPlatform.APPLE)).toBeNull();
+      expect(runKeyPress(press({ key: "z", code: "KeyZ", metaKey: true }), KEYMAP, EPlatform.OTHER)).toBeNull();
+      expect(count()).toBe(1);
+      expect(runKeyPress(press({ key: "z", code: "KeyZ", metaKey: true }), KEYMAP, EPlatform.APPLE)?.id).toBe(ECommand.UNDO);
+      expect(count()).toBe(0);
+    });
+
+    it("should run a command by any of its shortcuts", () => {
+      runCommand(ECommand.NEW_TEXTDRAW);
+      runCommand(ECommand.UNDO);
+
+      expect(runKeyPress(press({ key: "y", code: "KeyY", ctrlKey: true }), KEYMAP, EPlatform.OTHER)?.id).toBe(ECommand.REDO);
+      expect(count()).toBe(1);
+
+      runCommand(ECommand.UNDO);
+
+      expect(runKeyPress(press({ key: "Z", code: "KeyZ", ctrlKey: true, shiftKey: true }), KEYMAP, EPlatform.OTHER)?.id).toBe(ECommand.REDO);
+      expect(count()).toBe(1);
+    });
+
+    it("should run nothing for a press that stands for no command, and leave it to the browser", () => {
+      const event = press({ key: "q", code: "KeyQ" });
+
+      expect(runKeyPress(event, KEYMAP, EPlatform.OTHER)).toBeNull();
+      expect(event.defaultPrevented).toBe(false);
+    });
+
+    it("should run nothing for a press that makes no shortcut", () => {
+      const event = press({ key: "Shift", code: "ShiftLeft", shiftKey: true });
+
+      expect(runKeyPress(event, KEYMAP, EPlatform.OTHER)).toBeNull();
+      expect(event.defaultPrevented).toBe(false);
+    });
+
+    it("should keep a press from the browser even when its command is not available", () => {
+      const event = press({ key: "d", code: "KeyD", ctrlKey: true });
+
+      expect(runKeyPress(event, KEYMAP, EPlatform.OTHER)).toBeNull();
+      expect(event.defaultPrevented).toBe(true);
+    });
+
+    it("should run nothing for a press something else has handled", () => {
+      runCommand(ECommand.NEW_TEXTDRAW);
+
+      const event = press({ key: "z", code: "KeyZ", ctrlKey: true });
+
+      event.preventDefault();
+
+      expect(runKeyPress(event, KEYMAP, EPlatform.OTHER)).toBeNull();
+      expect(count()).toBe(1);
+    });
+
+    it("should run nothing for a press that composes a character", () => {
+      runCommand(ECommand.NEW_TEXTDRAW);
+
+      const event = press({ key: "z", code: "KeyZ", ctrlKey: true, isComposing: true });
+
+      expect(runKeyPress(event, KEYMAP, EPlatform.OTHER)).toBeNull();
+      expect(count()).toBe(1);
+    });
+  });
+
+  describe("a key press in a field", () => {
+    it("should leave the press to the field, for a command that does not run while typing", () => {
+      runCommand(ECommand.NEW_TEXTDRAW);
+
+      const input = mount("<input />");
+      const undo = press({ key: "z", code: "KeyZ", ctrlKey: true }, input);
+      const remove = press({ key: "Backspace", code: "Backspace" }, input);
+      const all = press({ key: "a", code: "KeyA", ctrlKey: true }, input);
+
+      expect(runKeyPress(undo, KEYMAP, EPlatform.OTHER)).toBeNull();
+      expect(runKeyPress(remove, KEYMAP, EPlatform.OTHER)).toBeNull();
+      expect(runKeyPress(all, KEYMAP, EPlatform.OTHER)).toBeNull();
+      expect(undo.defaultPrevented).toBe(false);
+      expect(remove.defaultPrevented).toBe(false);
+      expect(all.defaultPrevented).toBe(false);
+      expect(count()).toBe(1);
+      expect(useDocumentStore.getState().selection).toHaveLength(1);
+    });
+
+    it("should run a command that runs while typing", () => {
+      const event = press({ key: "!", code: "Digit1", ctrlKey: true, shiftKey: true }, mount("<input />"));
+
+      expect(runKeyPress(event, KEYMAP, EPlatform.OTHER)?.id).toBe(ECommand.TOGGLE_LAYERS);
+      expect(useSettingsStore.getState().settings.panels.layers.collapsed).toBe(true);
+      expect(event.defaultPrevented).toBe(true);
+    });
+
+    it("should leave Escape to a menu that is open", () => {
+      runCommand(ECommand.NEW_TEXTDRAW);
+
+      const item = mount("<div role=\"menuitem\" tabindex=\"-1\"></div>", mount("<div role=\"menu\"></div>"));
+
+      expect(runKeyPress(press({ key: "Escape", code: "Escape" }, item), KEYMAP, EPlatform.OTHER)).toBeNull();
+      expect(useDocumentStore.getState().selection).toHaveLength(1);
+    });
+  });
+
+  describe("a key that is held", () => {
+    it("should run a command that repeats again and again", () => {
+      runCommand(ECommand.NEW_TEXTDRAW);
+      runCommand(ECommand.NEW_TEXTDRAW);
+
+      runKeyPress(press({ key: "z", code: "KeyZ", ctrlKey: true }), KEYMAP, EPlatform.OTHER);
+      runKeyPress(press({ key: "z", code: "KeyZ", ctrlKey: true, repeat: true }), KEYMAP, EPlatform.OTHER);
+
+      expect(count()).toBe(0);
+    });
+
+    it("should run a command that does not repeat once, and still keep the press from the browser", () => {
+      runCommand(ECommand.NEW_TEXTDRAW);
+
+      const first = press({ key: "d", code: "KeyD", ctrlKey: true });
+      const held = press({ key: "d", code: "KeyD", ctrlKey: true, repeat: true });
+
+      expect(runKeyPress(first, KEYMAP, EPlatform.OTHER)?.id).toBe(ECommand.DUPLICATE);
+      expect(runKeyPress(held, KEYMAP, EPlatform.OTHER)).toBeNull();
+      expect(count()).toBe(2);
+      expect(held.defaultPrevented).toBe(true);
+    });
+  });
+});
