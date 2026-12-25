@@ -19,7 +19,8 @@ export interface ISnapTargets {
 
   /**
    * @description
-   * The rectangles a moved one can be evenly spaced with, as each axis sees them, sorted by where they start on it
+   * The rectangles a moved one can be evenly spaced with, as each axis sees them, sorted by where they start on it.
+   * Those that start in one place stay in the order they were given in, and a gap is drawn up to the first of them.
    */
   readonly neighbors: Readonly<Record<TAxis, ReadonlyArray<IAxisRect>>>;
 }

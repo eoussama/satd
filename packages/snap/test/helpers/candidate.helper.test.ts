@@ -169,6 +169,15 @@ describe("createSnapTargets", () => {
     expect(targets.neighbors.y.map(neighbor => neighbor.start)).toEqual([0, 25, 50]);
   });
 
+  it("should keep neighbors that start in one place in the order given", () => {
+    const short = { x: 20, y: 0, width: 10, height: 10 };
+    const long = { x: 20, y: 0, width: 30, height: 40 };
+
+    expect(createSnapTargets([], [short, long]).neighbors.x.map(neighbor => neighbor.end)).toEqual([30, 50]);
+    expect(createSnapTargets([], [long, short]).neighbors.x.map(neighbor => neighbor.end)).toEqual([50, 30]);
+    expect(createSnapTargets([], [long, short]).neighbors.y.map(neighbor => neighbor.end)).toEqual([40, 10]);
+  });
+
   it("should keep each neighbor as the axis sees it: along the axis, then across it", () => {
     const targets = createSnapTargets([], [{ x: 10, y: 20, width: 30, height: 40 }]);
 

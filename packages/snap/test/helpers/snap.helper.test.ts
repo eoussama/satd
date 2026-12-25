@@ -597,6 +597,15 @@ describe("snapMove", () => {
       ]);
     });
 
+    it("should draw a gap up to the first given of the neighbors that start in one place", () => {
+      const upper = { x: 30, y: 0, width: 20, height: 8 };
+      const lower = { x: 30, y: 12, width: 20, height: 8 };
+      const rect = { x: 0, y: 0, width: 20, height: 20 };
+
+      expect(snapMove(rect, createSnapTargets([], [upper, lower, THIRD, { ...THIRD, x: 130 }]), OPTIONS).gaps[0]).toEqual({ axis: EAxis.X, start: 20, end: 30, position: 4 });
+      expect(snapMove(rect, createSnapTargets([], [lower, upper, THIRD, { ...THIRD, x: 130 }]), OPTIONS).gaps[0]).toEqual({ axis: EAxis.X, start: 20, end: 30, position: 16 });
+    });
+
     it("should draw its own gaps where the rectangle ends up on the other axis", () => {
       const targets = createSnapTargets(toGuideCandidates([{ id: "level", axis: EAxis.Y, position: 6 }]), [FIRST, SECOND]);
       const result = snapMove({ x: 62, y: 5, width: 15, height: 10 }, targets, OPTIONS);

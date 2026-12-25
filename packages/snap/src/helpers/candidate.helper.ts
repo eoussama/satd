@@ -79,6 +79,7 @@ function isFiniteCandidate(candidate: ISnapCandidate): boolean {
  * @description
  * Lay out what a rectangle can snap to, once, before it is moved or resized.
  * The candidates are sorted by position and the neighbors by where they start, for each axis, as that axis sees them.
+ * Those in one place stay in the order they were given in.
  * A candidate or a neighbor with a number that is not finite is left out, since nothing can be near it or drawn up to it.
  *
  * @param candidates - The candidates to snap to, whatever they come from
