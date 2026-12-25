@@ -1,4 +1,4 @@
-import { createDocument, createTextDraw } from "@satd/model";
+import { createDocument, createTextDraw, MAX_NAME_LENGTH } from "@satd/model";
 import { describe, expect, it, vi } from "vitest";
 
 import { checkName, findFreeName, renameTextDraw } from "./name.helper.ts";
@@ -65,6 +65,16 @@ describe("a free name", () => {
       expect([...shared].slice(-likes.length)).toEqual(["Line3", "Line6", "Speedo3", "Line7", "Line8", "Speedo4", "Line9", "Fuel10"]);
     });
 
+    it("should be one a Pawn variable can have, however long the name of what is copied is", () => {
+      const longest = "a".repeat(MAX_NAME_LENGTH);
+      const first = findFreeName(new Set([longest]), longest);
+      const ten = "b".repeat(MAX_NAME_LENGTH - 1);
+
+      expect(first).toBe(`${"a".repeat(MAX_NAME_LENGTH - 1)}2`);
+      expect(findFreeName(new Set([longest, first]), longest)).toBe(`${"a".repeat(MAX_NAME_LENGTH - 1)}3`);
+      expect(findFreeName(new Set([`${ten}9`]), `${ten}9`)).toBe(`${"b".repeat(MAX_NAME_LENGTH - 2)}10`);
+    });
+
     it("should not walk again the numbers an earlier search found taken", () => {
       const taken = new Set(Array.from({ length: 1000 }, (_, index) => `TextDraw${index + 1}`));
       const has = vi.spyOn(taken, "has");
@@ -111,6 +121,15 @@ describe("the name a TextDraw would take", () => {
   it("should not count the spaces around it", () => {
     expect(checkName(DOCUMENT, "a", "  Dial ")).toBeNull();
     expect(checkName(DOCUMENT, "a", " Speed  ")).toBe("Another TextDraw is named Speed.");
+  });
+
+  it("should be refused when no Pawn variable can have it, as the model tells and in fewer words than it", () => {
+    for (const name of ["My frame", "1st", "new", "_", "a".repeat(MAX_NAME_LENGTH + 1)]) {
+      expect(checkName(DOCUMENT, "a", name)).toBe("A name has letters, digits, _ and @, starts with a letter or _, is 31 characters long at most, and is no word of Pawn, such as new.");
+      expect(renameTextDraw(DOCUMENT, "a", name)).toBe(DOCUMENT);
+    }
+
+    expect(checkName(DOCUMENT, "a", "a".repeat(MAX_NAME_LENGTH))).toBeNull();
   });
 
   it("should be refused when it is empty, or only spaces", () => {

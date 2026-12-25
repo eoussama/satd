@@ -34,7 +34,7 @@ interface IDraft {
  * @description
  * The field of the name of the selected TextDraw, which is the Pawn variable it is exported as.
  * A name typed in it is given on Enter and when the field is left, as one step, and Escape gives up on it.
- * A name the TextDraw cannot take, an empty one or the name of another TextDraw, is said to be wrong as it is typed, with why:
+ * A name the TextDraw cannot take, as one no Pawn variable can have or the name of another TextDraw, is said to be wrong as it is typed, with why:
  * Enter then keeps the field as it is, and leaving it gives up.
  * While nothing is typed in it the field says so, and undo and redo then act on the document from it.
  * With several TextDraws selected the field only says how many: a name is given to one.
@@ -148,7 +148,7 @@ function NameProperty(props: INamePropertyProps): JSX.Element {
       />
 
       {problem !== null && (
-        <p id={problemId} role="alert" className="absolute top-full right-0 z-10 mt-1 w-max max-w-full rounded-md border border-destructive/60 bg-popover px-2 py-1 text-xs text-destructive shadow-md">
+        <p id={problemId} role="alert" className="absolute top-full right-0 z-10 mt-1 w-max max-w-60 rounded-md border border-destructive/60 bg-popover px-2 py-1 text-xs text-destructive shadow-md">
           {problem}
         </p>
       )}

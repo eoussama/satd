@@ -1,10 +1,16 @@
 import type { TNullable } from "@eoussama/core";
 import type { IDocument } from "@satd/model";
 
-import { createDocument, EIssueCode, validateDocument } from "@satd/model";
+import { EIssueCode, MAX_NAME_LENGTH, validateName } from "@satd/model";
 import { TEXTDRAW_NAME_STEM } from "../consts/document.const.ts";
 
 
+
+/**
+ * @description
+ * What is said of a name the model does not take
+ */
+const NAME_RULE = `A name has letters, digits, _ and @, starts with a letter or _, is ${MAX_NAME_LENGTH} characters long at most, and is no word of Pawn, such as new.`;
 
 /**
  * @description
@@ -12,7 +18,8 @@ import { TEXTDRAW_NAME_STEM } from "../consts/document.const.ts";
  * A new TextDraw is called TextDraw and the first number from 1 that makes a free name.
  * A copy is named after what it copies: the same name without the number it ends in,
  * then the first number above that one that makes a free name, or from 2 when it ends in none.
- * So a copy of TextDraw1 is TextDraw2, and a copy of Speedo is Speedo2.
+ * So a copy of TextDraw1 is TextDraw2, and a copy of Speedo is Speedo2. A name that would be longer than a Pawn
+ * variable can be named loses the end of its stem, and never the number.
  *
  * Searches made one after the other among the same names can share what they found, so that none walks again
  * the numbers an earlier one found taken: a thousand copies made at once are then named in a few thousand looks,
@@ -29,24 +36,32 @@ export function findFreeName(taken: ReadonlySet<string>, like?: string, skips: M
   const base = stem === "" ? TEXTDRAW_NAME_STEM : stem;
   const met: Array<string> = [];
 
+  /**
+   * @description
+   * Put a number behind the stem, as much of which is left as there is room for
+   *
+   * @param number - The number
+   * @returns The name
+   */
+  const toName = (number: number): string => `${base.slice(0, MAX_NAME_LENGTH - String(number).length)}${number}`;
+
   let number = like === undefined ? 1 : Number(digits ?? 1) + 1;
 
-  while (taken.has(`${base}${number}`)) {
-    met.push(`${base}${number}`);
-    number = skips.get(`${base}${number}`) ?? number + 1;
+  while (taken.has(toName(number))) {
+    met.push(toName(number));
+    number = skips.get(toName(number)) ?? number + 1;
   }
 
   met.forEach(name => skips.set(name, number));
 
-  return `${base}${number}`;
+  return toName(number);
 }
 
 /**
  * @description
  * Tell what keeps a TextDraw from taking a name, if anything does. Spaces around the name do not count.
- * A name is the Pawn variable a TextDraw is exported as, so it cannot be empty, and it cannot be the name of another TextDraw:
- * that is the model's rule, and the model is asked. It is shown the TextDraw under its new name after one that has the name
- * already, which is all its rule looks at, so the answer costs the same in a document of two TextDraws and of two thousand.
+ * What a name can be is the model's rule, since it is the Pawn variable the TextDraw is exported as, and the model is asked.
+ * Its words are written for a list of issues, and are too long to be read under a field.
  *
  * @param document - The document the TextDraw is in
  * @param id - The id of the TextDraw to name
@@ -55,20 +70,17 @@ export function findFreeName(taken: ReadonlySet<string>, like?: string, skips: M
  */
 export function checkName(document: IDocument, id: string, name: string): TNullable<string> {
   const trimmed = name.trim();
-  const renamed = document.textdraws.find(textdraw => textdraw.id === id);
-  const other = document.textdraws.find(textdraw => textdraw.id !== id && textdraw.name === trimmed);
+  const [issue] = validateName(document, id, trimmed);
 
-  if (trimmed === "") {
-    return "A TextDraw needs a name.";
-  }
-
-  if (renamed === undefined || other === undefined) {
+  if (issue === undefined) {
     return null;
   }
 
-  const issues = validateDocument(createDocument({ name: document.name, textdraws: [other, { ...renamed, name: trimmed }] }));
+  if (issue.code === EIssueCode.DUPLICATE_NAME) {
+    return `Another TextDraw is named ${trimmed}.`;
+  }
 
-  return issues.some(issue => issue.code === EIssueCode.DUPLICATE_NAME) ? `Another TextDraw is named ${trimmed}.` : null;
+  return trimmed === "" ? "A TextDraw needs a name." : NAME_RULE;
 }
 
 /**

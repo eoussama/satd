@@ -189,7 +189,7 @@ test.describe("the layers", () => {
     await expect(layer(page, "TextDraw1")).toBeVisible();
   });
 
-  test("rename a TextDraw with a double click, and refuse the name of another", async ({ page }) => {
+  test("rename a TextDraw with a double click, and refuse the name of another and one no Pawn variable can have", async ({ page }) => {
     await addTextDraw(page, "Text");
     await addTextDraw(page, "Text");
     await layer(page, "TextDraw2").dblclick();
@@ -203,6 +203,11 @@ test.describe("the layers", () => {
 
     await page.keyboard.press("Enter");
 
+    await expect(field).toBeVisible();
+
+    await field.fill("My speed");
+    await expect(page.getByRole("alert")).toContainText("A name has letters, digits, _ and @");
+    await page.keyboard.press("Enter");
     await expect(field).toBeVisible();
 
     await page.keyboard.press("Escape");
