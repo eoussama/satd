@@ -104,7 +104,7 @@ describe("parseArchive", () => {
   });
 
   it("should look at the first three bytes of an extension and no further", () => {
-    expect(readNames("a.dffx", "b.txd.bak", "c.colours")).toEqual(["a.dff", "b.txd", "c.col"]);
+    expect(readNames("a.dffx", "b.txd.bak", "c.colors")).toEqual(["a.dff", "b.txd", "c.col"]);
   });
 
   it("should leave out a file whose extension the game does not know", () => {
