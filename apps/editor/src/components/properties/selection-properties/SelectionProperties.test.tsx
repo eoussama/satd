@@ -130,17 +130,23 @@ describe("the selection properties", () => {
     it("should say what is selected and its kind, on top", () => {
       properties({ id: "Speedo", font: EFont.SPRITE, text: "hud:radardisc" });
 
-      expect(screen.getByText("Speedo").parentElement?.textContent).toBe("SpeedoSprite");
+      expect(screen.getByText("Speedo").parentElement?.textContent).toBe("Speedo, Sprite");
+    });
+
+    it("should say a name whole in its tooltip, since one too long for the panel is cut", () => {
+      properties({ id: "A_name_that_is_longer_than_the_panel_is_wide" });
+
+      expect(screen.getByText("A_name_that_is_longer_than_the_panel_is_wide").title).toBe("A_name_that_is_longer_than_the_panel_is_wide");
     });
 
     it("should count several TextDraws, and say their kind only when they are of one", () => {
       properties({ id: "a" }, { id: "b" });
 
-      expect(screen.getByText("2 TextDraws").textContent).toBe("2 TextDrawsText");
+      expect(screen.getByText("2 TextDraws").parentElement?.textContent).toBe("2 TextDraws, Text");
 
       act(() => useDocumentStore.getState().change("Change font", document => ({ ...document, textdraws: document.textdraws.map(textdraw => textdraw.id === "b" ? { ...textdraw, font: EFont.PREVIEW } : textdraw) })));
 
-      expect(screen.getByText("2 TextDraws").textContent).toBe("2 TextDraws");
+      expect(screen.getByText("2 TextDraws").parentElement?.textContent).toBe("2 TextDraws");
     });
 
     it("should show the values of the selected TextDraw", () => {

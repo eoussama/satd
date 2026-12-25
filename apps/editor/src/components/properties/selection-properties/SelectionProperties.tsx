@@ -40,6 +40,7 @@ import ToggleProperty from "../toggle-property/ToggleProperty.tsx";
  * The properties of the selected TextDraws: every value the game is given for a TextDraw, grouped as a scripter thinks of them.
  *
  * - On top, what is selected, its kind when the selection has one, and the buttons that duplicate and delete it.
+ *   A name too long for the panel is cut, and whole in its tooltip, and the kind stays beside it.
  * - Identity: the name, the scope, and the font, which is also the kind.
  * - Text: the text as a script passes it.
  * - Layout: the position, the letter size and the alignment.
@@ -61,6 +62,7 @@ function SelectionProperties(props: ITextDrawsProps): JSX.Element {
   const kind = getShared(textdraws, getTextDrawKind);
   const size = getSharedTextSizeMeaning(textdraws);
   const hasText = textdraws.some(textdraw => isTextFont(textdraw.font));
+  const subject = textdraws.length === 1 && first !== undefined ? first.name : `${textdraws.length} TextDraws`;
 
   /**
    * @description
@@ -88,9 +90,15 @@ function SelectionProperties(props: ITextDrawsProps): JSX.Element {
       <div className="flex h-9 shrink-0 items-center gap-2 border-b pr-2 pl-3">
         {!isMixed(kind) && <KindIcon kind={kind} className="size-3.5 shrink-0 text-muted-foreground" />}
 
-        <p className="min-w-0 flex-1 truncate text-xs font-medium">
-          {textdraws.length === 1 ? first?.name : `${textdraws.length} TextDraws`}
-          {!isMixed(kind) && <span className="ml-1.5 font-normal text-muted-foreground">{KINDS[kind].title}</span>}
+        <p className="flex min-w-0 flex-1 items-baseline text-xs font-medium">
+          <span className="truncate" title={subject}>{subject}</span>
+
+          {!isMixed(kind) && (
+            <>
+              <span className="sr-only">, </span>
+              <span className="ml-1.5 shrink-0 font-normal text-muted-foreground">{KINDS[kind].title}</span>
+            </>
+          )}
         </p>
 
         <CommandButton command={ECommand.DUPLICATE} small align={ESide.RIGHT}>
