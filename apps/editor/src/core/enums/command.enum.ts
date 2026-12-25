@@ -45,6 +45,11 @@ export const ECommand = {
    * Collapse or open the layers panel
    */
   TOGGLE_LAYERS: "view.toggle-layers",
+  /**
+   * @description
+   * Collapse or open the properties panel
+   */
+  TOGGLE_PROPERTIES: "view.toggle-properties",
 } as const;
 
 export type TCommand = (typeof ECommand)[keyof typeof ECommand];
