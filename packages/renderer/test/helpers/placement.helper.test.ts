@@ -154,6 +154,17 @@ describe("placeLayer", () => {
     }
   });
 
+  it("should move a screen that lies between the device pixels of the world by its own corner, which a camera that is snapped beforehand can leave a device pixel further", () => {
+    // At 25% a world unit is a quarter of a device pixel. A camera at 1 puts the corner of a screen at 3 halfway,
+    // and the camera at 0 that snapping makes of it puts that corner three quarters of a device pixel in.
+    const camera = { x: 1, y: 1, zoom: 0.25 };
+    const rect = { x: 3, y: 3, width: 96, height: 64 };
+
+    expect(snapCamera(camera, 1)).toEqual({ x: 0, y: 0, zoom: 0.25 });
+    expect(placeLayer(toClipMatrix(camera, VIEWPORT), rect, 96, 64, 480, 270)?.origin).toEqual({ x: 0, y: 0 });
+    expect(placeLayer(toClipMatrix(snapCamera(camera, 1), VIEWPORT), rect, 96, 64, 480, 270)?.origin).toEqual({ x: 1, y: 1 });
+  });
+
   it("should take a corner within a hair of halfway for halfway, and one further from it for what it is", () => {
     // At 100% the corner of the screen is where the camera is not: 2.5 and a billionth, then 2.5 and a thousandth.
     expect(place({ x: -2.500_000_001, y: -2.499_999_999, zoom: 1 }).origin).toEqual({ x: 2, y: 2 });

@@ -52,7 +52,9 @@ function toDevicePixel(place: number): number {
  * device pixel, by half a device pixel at most: every pixel of the screen then covers the same number of device
  * pixels, and two cameras a fraction of a device pixel apart show the same picture, or the same picture one
  * device pixel further. A screen that lands halfway between two device pixels is moved onto the one before it,
- * left and up, every time and on both axes, which is where a camera that is snapped beforehand puts it.
+ * left and up, every time and on both axes. That is where a camera that is snapped beforehand puts a screen
+ * whose corner lies a whole number of device pixels from the origin of the world. A screen that lies between them
+ * is moved by its own corner, and a camera that is snapped beforehand can leave it one device pixel further.
  * The same is done where a device pixel takes a whole number of pixels of the screen, so that each device pixel
  * shows whole pixels of the screen. At any other zoom the screen stays where the camera puts it.
  * A rectangle with a width or a height below zero is the same area told from the opposite side:
