@@ -263,7 +263,7 @@ followed by a position of 3 float32 for each vertex, when the first of the two s
 
 - A morph target is one shape of the geometry. Every geometry measured has exactly one. A reader takes the first and skips any other by its size.
 - A vertex index is 16 bits, and the engine refuses a geometry of 65,536 vertices or more.
-- A geometry written by a RenderWare older than 3.4.0.1 has 12 more bytes after the first 16: three float32 that give its materials their surface values. The game refuses such a file for its version, so a reader need not read them.
+- A geometry written by a RenderWare older than 3.4.0.1 has 12 more bytes after the first 16: three float32 that give its materials their surface values. Of the versions the game accepts only 3.4.0.0 is that old, and a reader skips the 12 bytes for it. The two files of version 3.2.0.0 measured have them.
 - The sphere is not what the preview camera goes by. That is the collision sphere: see [Where the model is put](#where-the-model-is-put).
 
 A texture coordinate is used as it is: `u` runs across the texture and `v` down it, from the top left texel, as Direct3D has it.
@@ -570,7 +570,7 @@ A model number says nothing about files. The game learns what each number is fro
 | `IPL`            | Reads a file that places things on the map. A preview has no use for it |
 | `EXIT`           | Stops reading the list                                                  |
 
-Paths are relative to the game's folder and written with backslashes. The stock `gta.dat` examined has 54 `IDE` lines, and `default.dat` adds `DATA\DEFAULT.IDE`, `DATA\VEHICLES.IDE` and `DATA\PEDS.IDE`.
+Paths are relative to the game's folder and written with backslashes. The stock `gta.dat` examined has 54 `IDE` lines. The stock `default.dat` was not on disk; the client's own names three more, `DATA\DEFAULT.IDE`, `DATA\VEHICLES.IDE` and `DATA\PEDS.IDE`, and another reader counts three in the stock file too.
 
 ### Definition files
 
@@ -782,7 +782,7 @@ This is the table of [Model previews](rendering/previews.md#which-models), with 
 An object's model file is read as a clump, and the game then takes the clump apart.
 
 - It visits the atomics in the reverse of the file's order. For each it reads the name of the atomic's frame.
-- A name that ends in `_dam` marks the damaged version. It is kept apart, and only when the object's definition has the flag `0x1000`.
+- A name that ends in `_dam` marks the damaged version, which is kept apart. The game expects the object's definition to have the flag `0x1000` then. Without the flag it writes through a null pointer, so such a file does not load.
 - Any other atomic becomes the object's atomic, replacing the one taken before. So when a file has several, the object is the first in the file whose frame's name does not end in `_dam`.
 - A name that ends in `_l0` or `_L0` is read without those three characters. Nothing follows from it for a preview.
 - The atomic is taken off its frame and given a new, empty one. Whatever rotation and position the file gave its frame is gone: an object's vertices are used as they stand in the geometry.
