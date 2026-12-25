@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "@playwright/test";
 
+import { addTextDraw } from "./helpers/document.helper.ts";
 import { readPixels } from "./helpers/pixels.helper.ts";
 import { readCamera, readScreen, readStage, toWindow, toWorld } from "./helpers/stores.helper.ts";
 
@@ -393,17 +394,23 @@ test.describe("the view", () => {
       await expect(units).toBeHidden();
     });
 
-    test("keeps what it says apart in a narrow window, which goes without where the pointer is", async ({ page }) => {
+    test("keeps what it says apart in a narrow window, which goes without the size of what is selected and where the pointer is", async ({ page }) => {
+      const size = page.getByTitle("Size of the selection, in canvas units");
+      const larger = page.getByTitle("Size of the selection, in pixels of the target screen");
       const units = page.getByTitle("Cursor position, in canvas units");
       const pixels = page.getByTitle("Cursor position, in pixels of the target screen");
 
-      for (const [width, shown] of [[1024, 2], [900, 1], [720, 0]] as const) {
+      await addTextDraw(page, "Text");
+
+      for (const [width, shown] of [[1280, 3], [1024, 2], [900, 1], [720, 0]] as const) {
         await page.setViewportSize({ width, height: 450 });
         await page.mouse.move(width / 2 - 20, 200);
         await page.mouse.move(width / 2, 220);
 
         await expect(units).toBeVisible({ visible: shown > 0 });
-        await expect(pixels).toBeVisible({ visible: shown > 1 });
+        await expect(size).toBeVisible({ visible: shown > 0 });
+        await expect(larger).toBeVisible({ visible: shown > 1 });
+        await expect(pixels).toBeVisible({ visible: shown > 2 });
 
         const [left, right] = await page.getByRole("contentinfo").locator("> div").evaluateAll(groups => groups.map((group) => {
           const inner = [...group.children].map(child => child.getBoundingClientRect()).filter(box => box.width > 0);

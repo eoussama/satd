@@ -65,7 +65,7 @@ test.describe("the document", () => {
 
     await redo.click();
 
-    await expect(page.getByRole("status")).toHaveText("1 TextDraw");
+    await expect(page.getByRole("status")).toHaveText("1 TextDraw, 1 selected");
     await expect(undo).toBeEnabled();
     await expect(redo).toBeDisabled();
   });
@@ -76,7 +76,7 @@ test.describe("the document", () => {
 
     await page.keyboard.press("ControlOrMeta+z");
 
-    await expect(page.getByRole("status")).toHaveText("1 TextDraw");
+    await expect(page.getByRole("status")).toHaveText("1 TextDraw, 1 selected");
 
     await page.keyboard.press("ControlOrMeta+z");
 
@@ -84,11 +84,11 @@ test.describe("the document", () => {
 
     await page.keyboard.press("ControlOrMeta+Shift+z");
 
-    await expect(page.getByRole("status")).toHaveText("1 TextDraw");
+    await expect(page.getByRole("status")).toHaveText("1 TextDraw, 1 selected");
 
     await page.keyboard.press("ControlOrMeta+y");
 
-    await expect(page.getByRole("status")).toHaveText("2 TextDraws");
+    await expect(page.getByRole("status")).toHaveText("2 TextDraws, 1 selected");
     await expect(page.getByRole("button", { name: "Redo" })).toBeDisabled();
   });
 
@@ -127,7 +127,8 @@ test.describe("the document", () => {
 
     await page.keyboard.press("ControlOrMeta+z");
 
-    await expect(page.getByRole("status")).toHaveText("2 TextDraws");
+    // What an undo brings back is selected again, as it was when it was deleted.
+    await expect(page.getByRole("status")).toHaveText("2 TextDraws, 2 selected");
   });
 
   test("is renamed in place, as a step that undo takes back", async ({ page }) => {

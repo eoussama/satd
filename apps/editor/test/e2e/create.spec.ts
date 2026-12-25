@@ -94,7 +94,7 @@ test.describe("creating TextDraws", () => {
 
     await page.keyboard.press("ControlOrMeta+z");
 
-    await expect(page.getByRole("status")).toHaveText("1 TextDraw");
+    await expect(page.getByRole("status")).toHaveText("1 TextDraw, 1 selected");
 
     await page.keyboard.press("ControlOrMeta+z");
 

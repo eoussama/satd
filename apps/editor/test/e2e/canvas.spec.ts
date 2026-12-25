@@ -374,7 +374,7 @@ test.describe("the canvas", () => {
     test("leaves Space to the button the Tab key brought the focus to, which it presses", async ({ page }) => {
       const hand = page.getByRole("button", { name: "Hand tool" });
 
-      await page.getByRole("button", { name: "Redo" }).focus();
+      await page.getByRole("button", { name: "Edit" }).focus();
       await page.keyboard.press("Tab");
       await expect(hand).toBeFocused();
       await page.mouse.move(640, 360);

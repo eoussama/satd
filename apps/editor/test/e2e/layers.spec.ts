@@ -296,11 +296,13 @@ test.describe("the layers", () => {
 
     expect(await readSelection(page)).toEqual(["TextDraw1"]);
 
+    await page.getByRole("menuitem", { name: "Order" }).click();
     await page.getByRole("menuitem", { name: /^Bring to front/ }).click();
 
     expect(await names(page)).toEqual(["TextDraw1", "TextDraw3", "TextDraw2"]);
 
     await layer(page, "TextDraw3").click({ button: "right" });
+    await page.getByRole("menuitem", { name: "Order" }).click();
     await page.getByRole("menuitem", { name: /^Send to back/ }).click();
 
     expect(await names(page)).toEqual(["TextDraw1", "TextDraw2", "TextDraw3"]);
