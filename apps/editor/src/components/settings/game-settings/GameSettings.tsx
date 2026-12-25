@@ -57,19 +57,6 @@ function GameSettings(): JSX.Element {
   // dropped on the window later take the place of every file that is kept.
   useEffect(() => () => useGameStore.getState().ask(null), []);
 
-  /**
-   * @description
-   * Read the folder again: through the handle the browser keeps, or by asking for the folder when it keeps none
-   * or the user does not let the editor in again
-   *
-   * @returns A promise that settles once the folder is read, or is being asked for
-   */
-  const readAgain = async (): Promise<void> => {
-    if (!await readGameAgain()) {
-      useGameStore.getState().ask(EGameReading.REFRESH);
-    }
-  };
-
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
       <SettingGroup title="Your own copy of the game">
@@ -98,7 +85,7 @@ function GameSettings(): JSX.Element {
           {failure !== null && asking === null && <p role="alert" className="pb-1.5 text-xs text-pretty text-destructive">{failure}</p>}
 
           <div className="flex flex-wrap gap-1.5 pt-1.5 pb-1">
-            <Button variant="outline" disabled={isReading} onClick={() => void readAgain()}>
+            <Button variant="outline" disabled={isReading} onClick={() => void readGameAgain()}>
               <RefreshCw className="size-3.5" />
               Read again
             </Button>

@@ -258,23 +258,46 @@ describe("the user's game", () => {
       await readGame(toListing(FILES), EGameReading.REPLACE);
       vi.mocked(readGameFolder).mockResolvedValueOnce([null, Object.assign(createFolderHandle(OTHER), { requestPermission })]);
 
-      expect(await readGameAgain()).toBe(true);
+      await readGameAgain();
+
       expect(requestPermission).toHaveBeenCalledWith({ mode: "read" });
       expect(said().at(-1)).toBe("The game's files were read again. 1 file had changed.");
+      expect(useGameStore.getState().asking).toBeNull();
     });
 
     it("should have the folder asked for when the browser keeps no handle of it", async () => {
       await readGame(toListing(FILES), EGameReading.REPLACE);
+      await readGameAgain();
 
-      expect(await readGameAgain()).toBe(false);
+      expect(useGameStore.getState().asking).toBe(EGameReading.REFRESH);
+      expect(useGameStore.getState().failure).toBeNull();
       expect(said()).toHaveLength(1);
     });
 
     it("should have the folder asked for when the user does not let the editor in again", async () => {
       await readGame(toListing(FILES), EGameReading.REPLACE);
       vi.mocked(readGameFolder).mockResolvedValueOnce([null, Object.assign(createFolderHandle(OTHER), { requestPermission: async () => "denied" as const })]);
+      await readGameAgain();
 
-      expect(await readGameAgain()).toBe(false);
+      expect(useGameStore.getState().asking).toBe(EGameReading.REFRESH);
+      expect(useGameStore.getState().reading).toBeNull();
+    });
+
+    it("should have the folder asked for when it is no longer where it was, and say why", async () => {
+      const moved = Object.assign(createFolderHandle(FILES), {
+        entries: () => {
+          throw new DOMException("It could not be found.", "NotFoundError");
+        },
+      });
+
+      await readGame(toListing(FILES), EGameReading.REPLACE);
+      vi.mocked(readGameFolder).mockResolvedValueOnce([null, moved]);
+      await readGameAgain();
+
+      expect(useGameStore.getState().asking).toBe(EGameReading.REFRESH);
+      expect(useGameStore.getState().failure).toBe("The folder could not be read again. It could not be found.");
+      expect(useGameStore.getState().reading).toBeNull();
+      expect(useGameStore.getState().game?.files).toBe(5);
     });
   });
 
@@ -301,6 +324,33 @@ describe("the user's game", () => {
       await takeGameInput(createInputFiles(OTHER), EGameReading.REFRESH);
 
       expect(useGameStore.getState().hasFolder).toBe(true);
+    });
+  });
+
+  describe("a folder that takes a while to go through", () => {
+    it("should be said to be read from the moment the user hands it over, with what was wrong with the last one gone", async () => {
+      useGameStore.getState().fail(NOTHING_FOUND);
+
+      const dropping = takeGameDrop(createDrop(FILES));
+
+      expect(useGameStore.getState().reading).toEqual({ done: 0, total: 0, path: null });
+      expect(useGameStore.getState().failure).toBeNull();
+
+      await dropping;
+
+      expect(useGameStore.getState().reading).toBeNull();
+    });
+
+    it("should no longer be said to be read once the browser cannot go through it, which is said", async () => {
+      vi.stubGlobal("showDirectoryPicker", async () => Object.assign(createFolderHandle(FILES), {
+        entries: () => {
+          throw new DOMException("The disk was taken out.", "NotReadableError");
+        },
+      }));
+      await pickGameFolder(EGameReading.REPLACE);
+
+      expect(useGameStore.getState().reading).toBeNull();
+      expect(useGameStore.getState().failure).toBe("The folder could not be read. The disk was taken out.");
     });
   });
 

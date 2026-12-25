@@ -12,7 +12,7 @@ import GameSettings from "./GameSettings.tsx";
 vi.mock("../../../core/game/game.helper.ts", () => ({
   pickGameFolder: vi.fn(async () => {}),
   takeGameInput: vi.fn(async () => {}),
-  readGameAgain: vi.fn(async () => true),
+  readGameAgain: vi.fn(async () => {}),
   forgetGame: vi.fn(async () => {}),
 }));
 
@@ -96,22 +96,23 @@ describe("the game files section of the settings", () => {
       expect(screen.getByRole("alert").textContent).toBe("This browser does not keep the files. The storage of this browser is full.");
     });
 
-    it("should read the folder again from its button, without asking for it when the browser lets the editor in", async () => {
+    it("should read the folder again from its button", () => {
       useGameStore.getState().take(TEST_REPORT);
       render(<GameSettings />);
-      await act(async () => fireEvent.click(screen.getByRole("button", { name: "Read again" })));
+      fireEvent.click(screen.getByRole("button", { name: "Read again" }));
 
       expect(readGameAgain).toHaveBeenCalledOnce();
-      expect(useGameStore.getState().asking).toBeNull();
     });
 
-    it("should ask for the folder to read it again when the browser keeps no way into it", async () => {
-      vi.mocked(readGameAgain).mockResolvedValueOnce(false);
+    it("should ask for the folder to read it again once it is asked for, and say why it is when that is known", () => {
       useGameStore.getState().take(TEST_REPORT);
       render(<GameSettings />);
-      await act(async () => fireEvent.click(screen.getByRole("button", { name: "Read again" })));
+      act(() => {
+        useGameStore.getState().ask(EGameReading.REFRESH);
+        useGameStore.getState().fail("The folder could not be read again. It is gone.");
+      });
 
-      expect(useGameStore.getState().asking).toBe(EGameReading.REFRESH);
+      expect(screen.getAllByRole("alert").map(alert => alert.textContent)).toEqual(["The folder could not be read again. It is gone."]);
       expect(screen.getByRole("heading", { name: "Read the folder again" })).toBeDefined();
       expect(screen.getByText(/Each file is held against the one that is kept\./)).toBeDefined();
     });

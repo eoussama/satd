@@ -133,6 +133,30 @@ export async function readGame(files: ReadonlyArray<IListedFile>, reading: TGame
 
 /**
  * @description
+ * List the files of a folder and read them. The game store is told that a folder is being read before the first
+ * of its files is listed: a folder of thousands of files takes a while to go through, and would show nothing meanwhile.
+ *
+ * @param list - Lists the files, which it starts on before anything else is waited for
+ * @param reading - Whether the files take the place of what was kept, or are held against it
+ * @param unlisted - What is said when the files cannot be listed, before why
+ * @returns A promise that settles with whether the folder gave something
+ */
+async function readListed(list: () => Promise<ReadonlyArray<IListedFile>>, reading: TGameReading, unlisted: string): Promise<boolean> {
+  useGameStore.getState().begin();
+
+  const [error, files] = await tryCatch(list);
+
+  if (error !== null) {
+    fail(`${unlisted} ${toError(error).message}`);
+
+    return false;
+  }
+
+  return readGame(files, reading);
+}
+
+/**
+ * @description
  * Ask the user for the game's folder with the directory picker, and read it. The handle of the folder is kept
  * once it gave something, so that the folder is read again without being picked again.
  *
@@ -148,16 +172,7 @@ export async function pickGameFolder(reading: TGameReading): Promise<void> {
     return;
   }
 
-  if (folder === null) {
-    return;
-  }
-
-  const [unlisted, files] = await tryCatch(async () => listFolder(folder));
-
-  if (unlisted !== null) {
-    fail(`The folder could not be read. ${toError(unlisted).message}`);
-  }
-  else if (await readGame(files, reading)) {
+  if (folder !== null && await readListed(async () => listFolder(folder), reading, "The folder could not be read.")) {
     const [unkept] = await writeGameFolder(folder);
 
     useGameStore.getState().keepFolder(unkept === null);
@@ -168,30 +183,28 @@ export async function pickGameFolder(reading: TGameReading): Promise<void> {
  * @description
  * Read the game's folder again through the handle the browser keeps of it, held against what was kept.
  * The browser asks the user to let the editor into the folder again, which it only does while the user is clicking something.
+ * The user is asked for the folder when the browser keeps no handle of it, when the editor is not let in,
+ * and when the folder gives nothing anymore, as one that was moved does. That last one is said.
  *
- * @returns A promise that settles with true once the folder was read, or with false when there is no handle
- * or the user did not let the editor in, so that the folder has to be asked for
+ * @returns A promise that settles once the folder is read, or is being asked for
  */
-export async function readGameAgain(): Promise<boolean> {
+export async function readGameAgain(): Promise<void> {
   const [, folder] = await readGameFolder();
+  const [refused, state] = folder === null ? [null, "denied"] : await tryCatch(async () => folder.requestPermission?.({ mode: "read" }) ?? "granted");
 
-  if (folder === null) {
-    return false;
+  if (folder === null || refused !== null || state !== "granted") {
+    useGameStore.getState().ask(EGameReading.REFRESH);
+
+    return;
   }
 
-  const [refused, files] = await tryCatch(async () => {
-    const state = await folder.requestPermission?.({ mode: "read" }) ?? "granted";
+  if (!await readListed(async () => listFolder(folder), EGameReading.REFRESH, "The folder could not be read again.")) {
+    const { failure, ask } = useGameStore.getState();
 
-    return state === "granted" ? listFolder(folder) : null;
-  });
-
-  if (refused !== null || files === null) {
-    return false;
+    // Asking for the folder starts with nothing gone wrong, and why it is asked for is still to be said.
+    ask(EGameReading.REFRESH);
+    useGameStore.getState().fail(failure ?? NOTHING_FOUND);
   }
-
-  await readGame(files, EGameReading.REFRESH);
-
-  return true;
 }
 
 /**
@@ -224,12 +237,8 @@ export async function takeGameInput(files: Iterable<File>, reading: TGameReading
 export async function takeGameDrop(transfer: DataTransfer): Promise<void> {
   const { asking, game } = useGameStore.getState();
   const reading = asking ?? (game === null ? EGameReading.REPLACE : EGameReading.REFRESH);
-  const [error, files] = await tryCatch(async () => listDrop(transfer));
 
-  if (error !== null) {
-    fail(`What was dropped could not be read. ${toError(error).message}`);
-  }
-  else if (await readGame(files, reading) && reading === EGameReading.REPLACE) {
+  if (await readListed(async () => listDrop(transfer), reading, "What was dropped could not be read.") && reading === EGameReading.REPLACE) {
     await writeGameFolder(null);
     useGameStore.getState().keepFolder(false);
   }
