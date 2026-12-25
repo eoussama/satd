@@ -407,6 +407,7 @@ describe("importPawn", () => {
         severity: ESeverity.WARNING,
         textdrawId: "textdraw-1",
         range: { start: 30, end: 47 },
+        isGuess: true,
         message: "The text holds bytes the game's set has no character for: 200, 9. Each is kept, as the character that stands in for it.",
       }]);
       expect(importPawn("td = TextDrawCreate(1.0, 2.0, \"\\xC8;\");").issues[0]?.message).toBe("The text holds a byte the game's set has no character for: 200. It is kept, as the character that stands in for it.");
@@ -453,9 +454,9 @@ describe("importPawn", () => {
       expect(imported.create.arguments.map(argument => [argument.source, argument.isLocked])).toEqual([["baseX", true], ["floatadd(y, 2.0)", true], ["GetTitle(playerid)", true]]);
       expect(imported.verbatim).toEqual({ [EPawnArgument.X]: "baseX", [EPawnArgument.Y]: "floatadd(y, 2.0)", [EPawnArgument.TEXT]: "GetTitle(playerid)" });
       expect(importPawn(source).issues).toEqual([
-        { code: EPawnIssueCode.COMPUTED_ARGUMENT, severity: ESeverity.WARNING, textdrawId: "textdraw-1", range: { start: 20, end: 25 }, message: "The value of position.x is not in the code: it is given as baseX. It is kept as written." },
-        { code: EPawnIssueCode.COMPUTED_ARGUMENT, severity: ESeverity.WARNING, textdrawId: "textdraw-1", range: { start: 27, end: 43 }, message: "The value of position.y is not in the code: it is given as floatadd(y, 2.0). It is kept as written." },
-        { code: EPawnIssueCode.COMPUTED_ARGUMENT, severity: ESeverity.WARNING, textdrawId: "textdraw-1", range: { start: 45, end: 63 }, message: "The value of text is not in the code: it is given as GetTitle(playerid). It is kept as written." },
+        { code: EPawnIssueCode.COMPUTED_ARGUMENT, severity: ESeverity.WARNING, textdrawId: "textdraw-1", range: { start: 20, end: 25 }, isGuess: false, message: "The value of position.x is not in the code: it is given as baseX. It is kept as written." },
+        { code: EPawnIssueCode.COMPUTED_ARGUMENT, severity: ESeverity.WARNING, textdrawId: "textdraw-1", range: { start: 27, end: 43 }, isGuess: false, message: "The value of position.y is not in the code: it is given as floatadd(y, 2.0). It is kept as written." },
+        { code: EPawnIssueCode.COMPUTED_ARGUMENT, severity: ESeverity.WARNING, textdrawId: "textdraw-1", range: { start: 45, end: 63 }, isGuess: false, message: "The value of text is not in the code: it is given as GetTitle(playerid). It is kept as written." },
       ]);
     });
 
@@ -531,6 +532,7 @@ describe("importPawn", () => {
         severity: ESeverity.WARNING,
         textdrawId: "textdraw-1",
         range: { start: 20, end: 23 },
+        isGuess: true,
         message: `The value of position.x is a whole number where a float is taken: 320. The compiler passes its bits unchanged, which make ${cellToFloat(320)}.`,
       }]);
     });
@@ -586,6 +588,7 @@ describe("importPawn", () => {
         severity: ESeverity.WARNING,
         textdrawId: "textdraw-1",
         range: { start: 58, end: 59 },
+        isGuess: true,
         message: "The alignment is 0, which is what a TextDraw has before any is set. The game draws it as left, and so it is read.",
       }]);
     });
@@ -630,6 +633,7 @@ describe("importPawn", () => {
           severity: ESeverity.ERROR,
           textdrawId: "textdraw-1",
           range: { start: 20, end: 22 },
+          isGuess: false,
           message: "The value of position.x is given as -1, whose bits make no number where a float is taken. No TextDraw holds that, so it is kept as written.",
         },
         {
@@ -637,6 +641,7 @@ describe("importPawn", () => {
           severity: ESeverity.ERROR,
           textdrawId: "textdraw-1",
           range: { start: 24, end: 34 },
+          isGuess: false,
           message: "The value of position.y is given as 0x7F800000, whose bits make an infinite number where a float is taken. No TextDraw holds that, so it is kept as written.",
         },
         {
@@ -644,6 +649,7 @@ describe("importPawn", () => {
           severity: ESeverity.ERROR,
           textdrawId: "textdraw-1",
           range: { start: 68, end: 70 },
+          isGuess: false,
           message: "The value of preview.rotation.x is given as -6, whose bits make no number where a float is taken. No TextDraw holds that, so it is kept as written.",
         },
       ]);
@@ -828,6 +834,7 @@ describe("importPawn", () => {
         severity: ESeverity.WARNING,
         textdrawId: null,
         range: { start: 36, end: 58 },
+        isGuess: false,
         message: "TextDrawFont is for other, which the code does not create.",
       }]);
     });
@@ -964,6 +971,7 @@ describe("importPawn", () => {
         severity: ESeverity.WARNING,
         textdrawId: null,
         range: { start: 36, end: 48 },
+        isGuess: false,
         message: "The parenthesis that TextDrawFont opens is never closed, so the call is not read.",
       }]);
     });
@@ -990,6 +998,7 @@ describe("importPawn", () => {
           severity: ESeverity.ERROR,
           textdrawId: null,
           range: { start: 0, end: 16 },
+          isGuess: false,
           message: "The code changes the compiler's escape character with #pragma ctrlchar, so its strings cannot be told apart without guessing. Nothing of it is read.",
         }],
       });

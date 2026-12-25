@@ -42,6 +42,20 @@ const SEVERITIES: Record<TPawnIssueCode, TSeverity> = {
 
 /**
  * @description
+ * The issues with code that was read all the same, as something it does not plainly say.
+ * Every other issue with code is with something that was not read.
+ */
+const GUESSES: ReadonlyArray<TPawnIssueCode> = [
+  EPawnIssueCode.UNKNOWN_BYTE,
+  EPawnIssueCode.ALIGNMENT_NOT_SET,
+  EPawnIssueCode.TAG_MISMATCH,
+  EPawnIssueCode.UNRELIABLE_EXPONENT,
+  EPawnIssueCode.CREATE_IN_LOOP,
+  EPawnIssueCode.CONDITIONAL_CREATE,
+];
+
+/**
+ * @description
  * Make an issue, which matters as much as what went wrong does
  *
  * @param code - What went wrong
@@ -55,7 +69,7 @@ export function createPawnIssue(code: TPawnIssueCode, message: string, textdrawI
 
 /**
  * @description
- * Make an issue with code that was read
+ * Make an issue with code that was read, which says by what went wrong whether the code was guessed or not read
  *
  * @param code - What went wrong
  * @param message - What went wrong and what was done about it
@@ -64,5 +78,5 @@ export function createPawnIssue(code: TPawnIssueCode, message: string, textdrawI
  * @returns The issue
  */
 export function createLocatedIssue(code: TPawnIssueCode, message: string, range: IPawnRange, textdrawId: TNullable<string> = null): IPawnLocatedIssue {
-  return { ...createPawnIssue(code, message, textdrawId), range };
+  return { ...createPawnIssue(code, message, textdrawId), range, isGuess: GUESSES.includes(code) };
 }

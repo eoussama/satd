@@ -72,4 +72,11 @@ export interface IPawnLocatedIssue extends IPawnIssue {
    * Where the issue is in the code that was read
    */
   readonly range: IPawnRange;
+
+  /**
+   * @description
+   * Whether what the issue is with was read all the same, as something the code does not plainly say, such as
+   * alignment 0 as left. Otherwise it was not read: no TextDraw holds what it says.
+   */
+  readonly isGuess: boolean;
 }

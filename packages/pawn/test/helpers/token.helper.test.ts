@@ -119,6 +119,7 @@ describe("tokenize", () => {
         severity: ESeverity.WARNING,
         textdrawId: null,
         range: { start: 2, end: 8 },
+        isGuess: false,
         message: "A comment that starts with /* is never closed, so nothing after it is read.",
       }]);
     });

@@ -56,6 +56,7 @@ describe("createLocatedIssue", () => {
       severity: ESeverity.WARNING,
       textdrawId: null,
       range: { start: 3, end: 9 },
+      isGuess: false,
       message: "A string is not closed.",
     });
   });
@@ -66,7 +67,21 @@ describe("createLocatedIssue", () => {
       severity: ESeverity.ERROR,
       textdrawId: "a",
       range: { start: 3, end: 9 },
+      isGuess: false,
       message: "Font 7.",
     });
+  });
+
+  it("should say of every issue with code whether it is with something that was guessed or that was not read", () => {
+    const guesses = Object.values(EPawnIssueCode).filter(code => createLocatedIssue(code, "", { start: 0, end: 1 }).isGuess);
+
+    expect(guesses).toEqual([
+      EPawnIssueCode.UNKNOWN_BYTE,
+      EPawnIssueCode.ALIGNMENT_NOT_SET,
+      EPawnIssueCode.TAG_MISMATCH,
+      EPawnIssueCode.UNRELIABLE_EXPONENT,
+      EPawnIssueCode.CREATE_IN_LOOP,
+      EPawnIssueCode.CONDITIONAL_CREATE,
+    ]);
   });
 });
