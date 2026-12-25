@@ -26,6 +26,8 @@ The editor is a [pnpm](https://pnpm.io) workspace. Each package tests itself and
 | Package                               | Description                                                                                                     |
 | ------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | [`@satd/model`](packages/model)       | What a TextDraw is: its properties, in the game's own units                                                     |
+| [`@satd/pawn`](packages/pawn)         | From a TextDraw to the Pawn code that makes it, for SA-MP and open.mp, and back                                 |
+| [`@satd/assets`](packages/assets)     | The game's own files, read from their bytes: the texture dictionaries that hold its fonts and sprites           |
 | [`@satd/viewport`](packages/viewport) | The camera of the infinite canvas: what it shows of the world, and how it pans and zooms                        |
 | [`@satd/history`](packages/history)   | Undo and redo: a timeline of states, each kept as it was                                                        |
 | [`@satd/snap`](packages/snap)         | What a rectangle catches on as it is moved or resized, and how several are aligned and spread, as pure geometry |
