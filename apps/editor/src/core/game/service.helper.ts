@@ -1,5 +1,5 @@
 import type { TNullable } from "@eoussama/core";
-import type { IGameCache, IGameFolder, IGamePart, IGameProblem, ISourceFile } from "@satd/game";
+import type { IGameCache, IGameFile, IGameFolder, IGamePart, IGameProblem, ISourceFile } from "@satd/game";
 import type { IDisplayList, IPreviewCommand, IRectangle } from "@satd/layout";
 
 import type { TArchiveReach } from "../enums/archive-reach.enum.ts";
@@ -15,11 +15,13 @@ import {
   ANIMATIONS_PATH,
   BUTTONS_PATH,
   CUSTOM_DEFINITIONS_PATH,
+  CUSTOM_FOLDER,
   DEFAULT_DEFINITION_PATHS,
   DEFAULT_LIST_PATH,
   EGamePart,
   EGameProblemCode,
   EMPTY_GAME_CACHE,
+  findArchivePath,
   findGameFolder,
   FONT_DATA_PATH,
   FONT_SHEETS_PATH,
@@ -40,14 +42,15 @@ import {
   refreshGameCache,
   SAMP_DEFINITIONS_PATH,
   toPathKey,
+  trimGameCache,
   VEHICLE_PAINTS_PATH,
 } from "@satd/game";
-import { ECommandKind } from "@satd/layout";
+import { ECommandKind, ESpriteSource } from "@satd/layout";
 import { MODELS_UNREAD } from "../consts/game-message.const.ts";
 import { GAME_INDEX_VERSION } from "../consts/game.const.ts";
 import { EArchiveReach } from "../enums/archive-reach.enum.ts";
 import { EGameReading } from "../enums/game-reading.enum.ts";
-import { clearGame, readGameIndex, writeGameFiles } from "../storage/game.helper.ts";
+import { addGameFiles, clearGame, readGameIndex, toKeptFile, writeGameFiles } from "../storage/game.helper.ts";
 import { describePreview } from "./answer.helper.ts";
 import { isArchivePlace, placeFiles, toFolder, toGameFile, toKeptFiles } from "./folder.helper.ts";
 import { toThumbnail } from "./thumbnail.helper.ts";
@@ -139,6 +142,27 @@ function toNeedsList(needs: ITextureNeeds): IDisplayList {
 
 /**
  * @description
+ * List the models and the sprite libraries a document uses as the display list the game package tells by what is to be kept
+ *
+ * @param models - The numbers of the models
+ * @param libraries - The names of the libraries
+ * @returns A display list that uses them and nothing else
+ */
+function toUsedList(models: ReadonlyArray<number>, libraries: ReadonlyArray<string>): IDisplayList {
+  const look = { rotation: { x: 0, y: 0, z: 0 }, zoom: 1, vehicleColors: [-1, -1] } as const;
+
+  return {
+    commands: [
+      ...models.map(model => ({ kind: ECommandKind.PREVIEW, textdrawId: "", rectangle: NOWHERE, preview: { model, ...look }, backgroundColor: 0, color: 0 })),
+      ...libraries.map(library => ({ kind: ECommandKind.SPRITE, textdrawId: "", rectangle: NOWHERE, name: { library, texture: "", dictionary: library, source: ESpriteSource.FILE }, color: 0 })),
+    ],
+    flushes: [],
+    textdraws: [],
+  };
+}
+
+/**
+ * @description
  * Create what reads the user's game and answers for it. It holds the game's folder and what was read of it,
  * and nothing else does.
  *
@@ -151,6 +175,7 @@ function toNeedsList(needs: ITextureNeeds): IDisplayList {
  * - The files model previews go by are copied with them: the ones that say which model each number is, and the ones that
  *   say how a model stands, three and a half megabytes in all. The archives the models are in are close to a gigabyte.
  *   They are read in parts, from the user's disk, for as long as the browser has a way to them, and are never copied.
+ *   What was taken out of them for a model the document shows is kept, so that the project opens with its previews and no folder.
  * - Decoding is what takes memory, so nothing is decoded until it is asked for: a font sheet when a text is first painted,
  *   a texture when a sprite first names it or a list first shows it.
  * - On a later visit only the index is read, and the two font files, which every text needs. Any other file is read
@@ -166,6 +191,9 @@ export function createGameService(now: () => number = Date.now): IGameService {
   let unkept: TNullable<string> = null;
   // The archives the browser has a way to, each under its place in the game's folder.
   let archives: ReadonlyMap<string, IPlacedFile> = new Map();
+  // The files of the folder, which grow as those of more models are kept. The folder stays the same one meanwhile:
+  // the game package starts anew on another.
+  let placed = new Map<string, IGameFile>();
 
   /**
    * @description
@@ -175,7 +203,10 @@ export function createGameService(now: () => number = Date.now): IGameService {
    * @returns The game's folder
    */
   const open = (about: IGameIndex): IGameFolder => {
-    folder = toFolder([...toKeptFiles(about.files), ...archives.values()]);
+    const found = toFolder([...toKeptFiles(about.files), ...archives.values()]);
+
+    placed = new Map(found.files);
+    folder = { ...found, files: placed };
 
     return folder;
   };
@@ -262,7 +293,7 @@ export function createGameService(now: () => number = Date.now): IGameService {
       const before = reading === EGameReading.REFRESH && folder !== null ? index : null;
       let read: IGameCache = EMPTY_GAME_CACHE;
       let changed: ReadonlyArray<string> = [];
-      let placed = fresh;
+      let given = fresh;
       // A file or two handed over by themselves say nothing of the archives, which stay as they were known.
       const isTelling = before === null || reached.size > 0 || isDefining;
       // The files the browser keeps whole. A reading it could not keep left it with none of them.
@@ -277,20 +308,20 @@ export function createGameService(now: () => number = Date.now): IGameService {
         intact = unkept === null ? read.files : intact;
 
         const refreshed = await refreshGameCache(read, toFolder(fresh));
-        const given = new Set(fresh.map(file => file.place));
+        const renewed = new Set(fresh.map(file => file.place));
 
         read = { ...EMPTY_GAME_CACHE, files: refreshed.cache.files };
         changed = refreshed.changed;
         problems.push(...refreshed.problems);
 
         // What the folder no longer has stays as it was kept.
-        placed = [...fresh, ...toKeptFiles(before.files).filter(file => !given.has(file.place)), ...(isTelling ? [] : archives.values())];
+        given = [...fresh, ...toKeptFiles(before.files).filter(file => !renewed.has(file.place)), ...(isTelling ? [] : archives.values())];
       }
 
-      const next = toFolder(placed);
+      const next = toFolder(given);
       const wanted = findWanted(next);
       const total = wanted.length + (isDefining ? 1 : 0);
-      const names = new Map(placed.map(file => [file.place, file.file.path]));
+      const names = new Map(given.map(file => [file.place, file.file.path]));
       let refused: TNullable<string> = null;
       let isUsable = false;
 
@@ -441,6 +472,40 @@ export function createGameService(now: () => number = Date.now): IGameService {
       cache = { ...read, models: { ...read.models, previews: EMPTY_GAME_CACHE.models.previews } };
 
       return answer;
+    },
+
+    async keep(models: ReadonlyArray<number>, libraries: ReadonlyArray<string>): Promise<TNullable<string>> {
+      if (folder === null || index === null) {
+        return null;
+      }
+
+      const used = toUsedList(models, libraries);
+
+      cache = (await trimGameCache(folder, [used], cache)).cache;
+
+      const known = new Set(index.files.map(file => file.path));
+      const taken = Array.from(cache.files.values()).filter(file => !known.has(file.path) && !file.path.startsWith(`${CUSTOM_FOLDER}/`));
+
+      // A browser that keeps nothing of the game keeps none of this either, which was said when the folder was read.
+      if (taken.length === 0 || unkept !== null) {
+        return null;
+      }
+
+      const [error] = await addGameFiles(taken);
+
+      if (error !== null) {
+        return error.message;
+      }
+
+      const kept = taken.map(toKeptFile);
+
+      index = { ...index, files: [...index.files, ...kept] };
+      toKeptFiles(kept).forEach(({ place, file }) => placed.set(place, file));
+
+      // What an archive gave is read from the storage from here on, if a preview has it read again.
+      cache = { ...cache, files: new Map(Array.from(cache.files).filter(([place]) => findArchivePath(place) === null)) };
+
+      return null;
     },
 
     async names(): Promise<IModelNames> {

@@ -11,7 +11,7 @@ import { GAME_INDEX_VERSION } from "../consts/game.const.ts";
 import { DATABASE_NAME, GAME_STORE } from "../consts/storage.const.ts";
 import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 import { closeDatabase } from "./database.helper.ts";
-import { clearGame, parseGameIndex, readGameFile, readGameFolder, readGameIndex, writeGameFiles, writeGameFolder } from "./game.helper.ts";
+import { addGameFiles, clearGame, parseGameIndex, readGameFile, readGameFolder, readGameIndex, toKeptFile, writeGameFiles, writeGameFolder } from "./game.helper.ts";
 
 
 
@@ -31,6 +31,7 @@ function file(path: string, bytes: ReadonlyArray<number>): ISourceFile {
 
 const DATA = file("data/fonts.dat", [1, 2, 3]);
 const SHEETS = file("models/fonts.txd", [4, 5, 6, 7]);
+const MODEL = file("models/gta3.img/infernus.dff", [7, 8, 9]);
 const INDEX: IGameIndex = {
   version: GAME_INDEX_VERSION,
   root: "GTA San Andreas",
@@ -137,6 +138,33 @@ describe("the game as the browser keeps it", () => {
       expect((await readGameIndex())[1]?.readAt).toBe(1000);
       expect((await readGameFile("data/fonts.dat"))[1]).toBeDefined();
       expect((await readGameFile("models/fonts.txd"))[1]).toBeUndefined();
+    });
+  });
+
+  describe("files that are added", () => {
+    it("should be kept beside the others, with the index that tells of them all", async () => {
+      await writeGameFiles(INDEX, [DATA, SHEETS], true);
+      await addGameFiles([MODEL]);
+
+      const [, index] = await readGameIndex();
+
+      expect(index).toEqual({ ...INDEX, files: [...INDEX.files, toKeptFile(MODEL)] });
+      expect(restoreGameCache((await readGameFile(MODEL.path))[1]).cache.files.get(MODEL.path)).toEqual(MODEL);
+      expect((await readGameFile(DATA.path))[1]).toBeDefined();
+    });
+
+    it("should be told of once when they are added again", async () => {
+      await writeGameFiles(INDEX, [DATA, SHEETS], true);
+      await addGameFiles([MODEL]);
+      await addGameFiles([MODEL]);
+
+      expect((await readGameIndex())[1]?.files).toHaveLength(3);
+    });
+
+    it("should not be kept once the game was forgotten", async () => {
+      expect(await addGameFiles([MODEL])).toEqual([null, null]);
+      expect(await readGameIndex()).toEqual([null, null]);
+      expect((await readGameFile(MODEL.path))[1]).toBeUndefined();
     });
   });
 

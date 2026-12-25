@@ -1,5 +1,5 @@
 import type { TNullable, TResult } from "@eoussama/core";
-import type { IGameProblem, ISourceFile } from "@satd/game";
+import type { IGameProblem, ISourceFile, IStoredGame } from "@satd/game";
 
 import type { StorageError } from "../errors/storage.error.ts";
 import type { IGameIndex, IKeptFile } from "../types/game.type.ts";
@@ -99,6 +99,28 @@ export async function readGameFile(path: string): Promise<TResult<StorageError, 
 
 /**
  * @description
+ * Give the record a file of the game is kept as, in the form the game package stores a game in
+ *
+ * @param file - The file
+ * @returns The record
+ */
+function toRecord(file: ISourceFile): IStoredGame {
+  return storeGameCache({ ...EMPTY_GAME_CACHE, files: new Map([[file.path, file]]) });
+}
+
+/**
+ * @description
+ * Tell of a file of the game without its bytes, as the index lists it
+ *
+ * @param file - The file
+ * @returns What tells it from any other, under its place alone
+ */
+export function toKeptFile(file: ISourceFile): IKeptFile {
+  return { path: file.path, name: file.path, size: file.size, hash: file.hash };
+}
+
+/**
+ * @description
  * Keep files of the game in the browser, with the index that tells of all that is kept from now on.
  * Everything is written together or not at all: when the writing fails, the browser keeps what it kept before.
  * Files that take the place of everything are written over an emptied store, which keeps only the handle of the folder.
@@ -123,10 +145,45 @@ export async function writeGameFiles(index: IGameIndex, files: ReadonlyArray<ISo
     }
 
     for (const file of files) {
-      store.put(storeGameCache({ ...EMPTY_GAME_CACHE, files: new Map([[file.path, file]]) }), `${GAME_FILE_PREFIX}${file.path}`);
+      store.put(toRecord(file), `${GAME_FILE_PREFIX}${file.path}`);
     }
 
     return store.put(index, GAME_INDEX_KEY);
+  });
+
+  return error === null ? [null, null] : [error, null];
+}
+
+/**
+ * @description
+ * Keep more files of the game beside the ones that are kept, such as those of a model that was shown for the first time.
+ * The index is read and written in the one transaction, so that what another window added meanwhile stays in it.
+ * Nothing is kept once the game was forgotten.
+ *
+ * @param files - The files, each over the one that is kept under its place if there is one
+ * @returns A promise that settles once the files are kept, or with the error that says why they are not
+ */
+export async function addGameFiles(files: ReadonlyArray<ISourceFile>): Promise<TResult<StorageError, null>> {
+  const [error] = await transact(GAME_STORE, "readwrite", (store) => {
+    const kept: IDBRequest<unknown> = store.get(GAME_INDEX_KEY);
+
+    kept.addEventListener("success", () => {
+      const index = parseGameIndex(kept.result);
+
+      if (index === null) {
+        return;
+      }
+
+      const given = new Set(files.map(file => file.path));
+
+      for (const file of files) {
+        store.put(toRecord(file), `${GAME_FILE_PREFIX}${file.path}`);
+      }
+
+      store.put({ ...index, files: [...index.files.filter(file => !given.has(file.path)), ...files.map(toKeptFile)] }, GAME_INDEX_KEY);
+    }, { once: true });
+
+    return kept;
   });
 
   return error === null ? [null, null] : [error, null];

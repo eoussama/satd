@@ -421,6 +421,17 @@ export interface IGameService {
 
   /**
    * @description
+   * Keep in the browser what was read of the game for the models and the sprites the document uses, beside what is kept already,
+   * and let go of what was read for any other model, as when a user looks through many to pick one
+   *
+   * @param models - The numbers of the models the document shows
+   * @param libraries - The names of the libraries its sprites name
+   * @returns A promise that settles with null, or with why the browser could not keep it, in words to show a user
+   */
+  readonly keep: (models: ReadonlyArray<number>, libraries: ReadonlyArray<string>) => Promise<TNullable<string>>;
+
+  /**
+   * @description
    * Read what the definition files of the game call its models
    *
    * @returns A promise that settles with the numbers and the names, none when nothing is known of the game

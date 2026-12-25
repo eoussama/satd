@@ -42,6 +42,12 @@ export const EGameCall = {
 
   /**
    * @description
+   * Keep what was read for the models and the sprites the document uses
+   */
+  KEEP: "keep",
+
+  /**
+   * @description
    * Read what the game calls its models
    */
   NAMES: "names",

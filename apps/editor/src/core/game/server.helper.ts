@@ -50,6 +50,9 @@ export function serveGame(service: IGameService, reply: (message: TGameReply) =>
       case EGameCall.PREVIEW:
         return service.preview(request.command);
 
+      case EGameCall.KEEP:
+        return service.keep(request.models, request.libraries);
+
       case EGameCall.NAMES:
         return service.names();
 

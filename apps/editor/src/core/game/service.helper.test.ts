@@ -380,6 +380,84 @@ describe("the game service", () => {
       expect(await createGameService().preview(createPreviewCommand(411))).toEqual({ picture: null, lack: null, reasons: [] });
     });
 
+    it("should show on a later visit with no folder once the models of the document were kept, and no other model", async () => {
+      const service = await createWithModels();
+      const command = createPreviewCommand(411, { vehicleColors: [3, 1] });
+      const { picture } = await service.preview(command);
+
+      await service.preview(createPreviewCommand(400));
+
+      expect(await service.keep([411], [])).toBeNull();
+
+      const later = createGameService();
+
+      await later.restore();
+
+      expect(await later.preview(command)).toEqual({ picture, lack: null, reasons: [] });
+      expect(await later.preview(createPreviewCommand(400))).toMatchObject({ picture: null, lack: EPreviewLack.AWAY });
+    });
+
+    it("should keep the models of one document after those of another, the bounds of the objects once, and nothing twice", async () => {
+      const service = await createWithModels();
+      const paths = (): Array<string> => (fake.databases.get(DATABASE_NAME)!.get(GAME_STORE)!.get("index") as IGameIndex).files.map(file => file.path).filter(path => path.includes(".img/"));
+
+      await service.preview(createPreviewCommand(1500));
+      await service.keep([1500], []);
+
+      const first = paths();
+      const { writes } = fake;
+
+      await service.keep([1500], []);
+      expect(fake.writes).toBe(writes);
+
+      await service.preview(createPreviewCommand(411));
+      await service.keep([411], []);
+
+      expect(first).toEqual(expect.arrayContaining(["models/gta3.img/test_crate.dff", "models/gta3.img/test_crates.txd", "models/gta3.img/bounds-of-every-model.col"]));
+      expect(paths()).toEqual([...first, "models/gta3.img/infernus.dff", "models/gta3.img/infernus.txd"]);
+      expect((await service.preview(createPreviewCommand(1500))).lack).toBeNull();
+    });
+
+    it("should have the icon of a weapon kept that a sprite names", async () => {
+      const service = await createWithModels();
+      const needs = { sheets: [], sprites: [sprite("colt45", "colt45icon")], buttons: [] };
+
+      expect((await service.textures(needs)).sprites).toHaveLength(1);
+      await service.keep([], ["colt45"]);
+
+      const later = createGameService();
+
+      await later.restore();
+
+      expect((await later.textures(needs)).sprites).toHaveLength(1);
+    });
+
+    it("should say why when the browser has no room to keep them, and go on", async () => {
+      const service = await createWithModels();
+
+      await service.preview(createPreviewCommand(411));
+      fake.full = true;
+
+      expect(await service.keep([411], [])).toMatch(/The storage of this browser is full\./);
+      expect((await service.preview(createPreviewCommand(411))).lack).toBeNull();
+      expect(await createGameService().keep([411], [])).toBeNull();
+    });
+
+    it("should stay as they were kept when the folder is read again", async () => {
+      const service = await createWithModels();
+
+      await service.preview(createPreviewCommand(411));
+      await service.keep([411], []);
+
+      const { changed } = await service.read(toListing(MODEL_FILES), EGameReading.REFRESH, quiet);
+      const later = createGameService();
+
+      await later.restore();
+
+      expect(changed).toEqual([]);
+      expect((await later.preview(createPreviewCommand(411))).lack).toBeNull();
+    });
+
     it("should give the names the definition files have for the models, with or without the folder", async () => {
       await createWithModels();
 

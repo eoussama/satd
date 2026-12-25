@@ -7,6 +7,7 @@ import type { ITextureNeeds } from "../types/game.type.ts";
 
 import { toSpriteKey } from "@satd/raster";
 import { useGameStore } from "../../state/game.state.ts";
+import { keepSoon } from "../preview/keep.helper.ts";
 import { PREVIEWS, resetPreviews } from "../preview/previews.helper.ts";
 import { getGameClient } from "./client.helper.ts";
 import { noteUnreadable } from "./unreadable.helper.ts";
@@ -114,6 +115,11 @@ export function requestTextures(needs: IScreenNeeds): void {
     bundle.buttons.forEach(([button, picture]) => buttons.set(button, picture));
     useGameStore.getState().bump();
     noteUnreadable(bundle.problems);
+
+    // A sprite can have its texture from an archive, which is not kept as a whole.
+    if (bundle.sprites.length > 0) {
+      keepSoon();
+    }
   }, () => {
     // A worker that broke down gives nothing: what was asked for stays missing, and is drawn in outline.
   });

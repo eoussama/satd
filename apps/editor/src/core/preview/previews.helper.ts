@@ -14,6 +14,7 @@ import { getGameClient } from "../game/client.helper.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { getModelName, requestModelNames } from "../model/name.helper.ts";
 import { toPreviewCommand, toPreviewKey } from "./command.helper.ts";
+import { keepSoon } from "./keep.helper.ts";
 import { offerWork, startWork } from "./work.helper.ts";
 
 
@@ -178,6 +179,7 @@ async function render(command: IPreviewCommand): Promise<void> {
   if (asking === generation && current?.preview.model === command.preview.model) {
     hold(command, answer);
     useGameStore.getState().bump();
+    keepSoon();
   }
 }
 
