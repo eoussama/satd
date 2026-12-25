@@ -1,0 +1,88 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+
+import { runCommand } from "../../../core/commands/command.helper.ts";
+import { ECommand } from "../../../core/enums/command.enum.ts";
+import { useDocumentStore } from "../../../state/document.state.ts";
+import { useSettingsStore } from "../../../state/settings.state.ts";
+import TopBar from "./TopBar.tsx";
+
+
+
+/**
+ * @description
+ * Count the TextDraws of the store's document
+ *
+ * @returns How many it has
+ */
+function count(): number {
+  return useDocumentStore.getState().history.present.state.textdraws.length;
+}
+
+describe("the top bar", () => {
+  it("should be the banner of the editor, and name it", () => {
+    render(<TopBar />);
+
+    expect(screen.getByRole("banner").contains(screen.getByRole("heading", { level: 1 }))).toBe(true);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("SATD");
+  });
+
+  it("should show the logo as decoration, which the name beside it already says", () => {
+    render(<TopBar />);
+
+    const logo = screen.getByRole("banner").querySelector("img");
+
+    expect(logo?.getAttribute("alt")).toBe("");
+    expect(logo?.getAttribute("src")).toBe("./favicon.svg");
+  });
+
+  it("should show the name of the document, with its menu", () => {
+    render(<TopBar />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Document Untitled" }));
+
+    expect(screen.getByRole("menuitem", { name: "New TextDraw" })).toBeDefined();
+  });
+
+  it("should have nothing to undo or redo in a document nobody has changed", () => {
+    render(<TopBar />);
+
+    expect(screen.getByRole("button", { name: "Undo" }).getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByRole("button", { name: "Redo" }).getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("should undo and redo from its buttons", () => {
+    render(<TopBar />);
+    act(() => void runCommand(ECommand.NEW_TEXTDRAW));
+
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+
+    expect(count()).toBe(0);
+    expect(screen.getByRole("button", { name: "Undo" }).getAttribute("aria-disabled")).toBe("true");
+
+    fireEvent.click(screen.getByRole("button", { name: "Redo" }));
+
+    expect(count()).toBe(1);
+    expect(screen.getByRole("button", { name: "Redo" }).getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("should toggle each panel from its button, which shows whether the panel is open", () => {
+    render(<TopBar />);
+
+    const layers = screen.getByRole("button", { name: "Toggle layers panel" });
+    const properties = screen.getByRole("button", { name: "Toggle properties panel" });
+
+    expect(layers.getAttribute("aria-pressed")).toBe("true");
+    expect(properties.getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.click(properties);
+
+    expect(useSettingsStore.getState().settings.panels.properties.collapsed).toBe(true);
+    expect(useSettingsStore.getState().settings.panels.layers.collapsed).toBe(false);
+    expect(properties.getAttribute("aria-pressed")).toBe("false");
+
+    fireEvent.click(properties);
+
+    expect(properties.getAttribute("aria-pressed")).toBe("true");
+  });
+});
