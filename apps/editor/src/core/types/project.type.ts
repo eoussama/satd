@@ -99,7 +99,7 @@ export interface IProject {
 /**
  * @description
  * What a project held at a moment, kept to tell whether the project has changed since.
- * A document, and the sets of what is hidden and locked, are never changed in place, so they are told apart by which they are.
+ * A document is never changed in place, so it is told apart by which it is. What is hidden and locked is told by the ids.
  */
 export interface IProjectMark {
 

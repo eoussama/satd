@@ -22,9 +22,38 @@ export function readProjectMark(): IProjectMark {
 
 /**
  * @description
+ * Check if two sets hold the same ids. A set is never changed in place, so the very same set holds what it held.
+ * Another set may hold it too: hiding a TextDraw and showing it again leaves a set of its own with the ids it began with.
+ *
+ * @param first - The ids of one set
+ * @param second - The ids of another
+ * @returns True if every id of one is in the other, false otherwise
+ */
+function isSameIds(first: ReadonlySet<string>, second: ReadonlySet<string>): boolean {
+  if (first === second) {
+    return true;
+  }
+
+  if (first.size !== second.size) {
+    return false;
+  }
+
+  for (const id of first) {
+    if (!second.has(id)) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+/**
+ * @description
  * Check if a project holds what it held at another moment, apart from where it is looked at from:
  * the same document, the same TextDraws hidden and locked, and the same target screen.
  * This is what a file is behind by, and what makes a project that was never kept worth keeping. Panning is not.
+ * A document is told by which it is, since a change makes another and undoing it brings the first one back.
+ * What is hidden and locked is told by the ids: hidden and shown again, a TextDraw is as it was.
  *
  * @param first - What the project held at one moment
  * @param second - What it held at another
@@ -32,8 +61,8 @@ export function readProjectMark(): IProjectMark {
  */
 export function isSameContent(first: IProjectMark, second: IProjectMark): boolean {
   return first.document === second.document
-    && first.hidden === second.hidden
-    && first.locked === second.locked
+    && isSameIds(first.hidden, second.hidden)
+    && isSameIds(first.locked, second.locked)
     && isSameSize(first.screen, second.screen);
 }
 

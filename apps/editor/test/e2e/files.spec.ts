@@ -109,6 +109,12 @@ test.describe("the file of a project", () => {
     await saveTo(page, testInfo.outputPath("first.satd.json"));
     await expect(saveStatus(page)).toHaveText("Saved to Untitled.satd.json");
 
+    // Hiding a TextDraw is a change the file does not have, and showing it again takes the change back.
+    await page.keyboard.press("ControlOrMeta+Shift+h");
+    await expect(saveStatus(page)).toHaveText("Untitled.satd.json has unsaved changes");
+    await page.keyboard.press("ControlOrMeta+Shift+h");
+    await expect(saveStatus(page)).toHaveText("Saved to Untitled.satd.json");
+
     await addTextDraw(page, "Box");
     await expect(saveStatus(page)).toHaveText("Untitled.satd.json has unsaved changes");
 

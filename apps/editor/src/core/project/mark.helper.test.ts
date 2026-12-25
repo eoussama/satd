@@ -53,9 +53,30 @@ describe("the mark of a project", () => {
 
     it("should differ when the document, what is hidden, what is locked or the screen differs", () => {
       expect(isSameContent(MARK, { ...MARK, document: { ...MARK.document } })).toBe(false);
-      expect(isSameContent(MARK, { ...MARK, hidden: new Set(["a"]) })).toBe(false);
-      expect(isSameContent(MARK, { ...MARK, locked: new Set() })).toBe(false);
+      expect(isSameContent(MARK, { ...MARK, hidden: new Set(["b"]) })).toBe(false);
+      expect(isSameContent(MARK, { ...MARK, hidden: new Set(["a", "b"]) })).toBe(false);
+      expect(isSameContent(MARK, { ...MARK, locked: new Set(["a"]) })).toBe(false);
       expect(isSameContent(MARK, { ...MARK, screen: { width: 1280, height: 720 } })).toBe(false);
+    });
+
+    it("should hold the same when other sets have the very ids that were hidden and locked", () => {
+      expect(isSameContent(MARK, { ...MARK, hidden: new Set(["a"]), locked: new Set() })).toBe(true);
+    });
+
+    it("should hold the same again once what was hidden is shown and what was locked is unlocked", () => {
+      useDocumentStore.getState().open(createDocument({ name: "Speedometer", textdraws: [createTextDraw({ id: "a", name: "A" })] }));
+
+      const before = readProjectMark();
+
+      useDocumentStore.getState().setHidden(["a"], true);
+      useDocumentStore.getState().setLocked(["a"], true);
+
+      expect(isSameContent(readProjectMark(), before)).toBe(false);
+
+      useDocumentStore.getState().setHidden(["a"], false);
+      useDocumentStore.getState().setLocked(["a"], false);
+
+      expect(isSameContent(readProjectMark(), before)).toBe(true);
     });
 
     it("should hold the same apart from the camera when only the camera differs, and not be the same mark", () => {
