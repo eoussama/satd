@@ -5,6 +5,7 @@ import { useCursorStore } from "../../state/cursor.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { takesKeys } from "../commands/shortcut.helper.ts";
+import { isKeyboardWorked, isPressable, watchKeyboard } from "../utils/keyboard.ts";
 import { readWheel } from "./wheel.helper.ts";
 
 
@@ -106,7 +107,6 @@ export function attachNavigation(container: HTMLElement): () => void {
   let drag: TNullable<{ readonly pointer: number; readonly from: IPoint }> = null;
   let hover: TNullable<IPoint> = null;
   let space = false;
-  let tabbed = false;
   let pinch = 1;
 
   /**
@@ -313,12 +313,7 @@ export function attachNavigation(container: HTMLElement): () => void {
    * @param event - The key going down
    */
   const onKeyDown = (event: KeyboardEvent): void => {
-    // Tab with Alt, Control or Command goes to another window or another tab, and moves no focus in this one.
-    if (event.key === "Tab" && !event.altKey && !event.ctrlKey && !event.metaKey) {
-      tabbed = true;
-    }
-
-    if (event.code !== "Space" || takesKeys(event.target) || (tabbed && event.target !== document.body)) {
+    if (event.code !== "Space" || takesKeys(event.target) || (isKeyboardWorked() && isPressable(event.target))) {
       return;
     }
 
@@ -342,15 +337,6 @@ export function attachNavigation(container: HTMLElement): () => void {
       space = false;
       refresh();
     }
-  };
-
-  /**
-   * @description
-   * Take a press of the pointer anywhere in the window as the end of working the interface from the keyboard:
-   * the focus is where the pointer put it from here on
-   */
-  const onPress = (): void => {
-    tabbed = false;
   };
 
   /**
@@ -387,6 +373,8 @@ export function attachNavigation(container: HTMLElement): () => void {
     pinch = gesture.scale;
   };
 
+  const unwatch = watchKeyboard();
+
   const unsubscribe = useViewStore.subscribe((state, previous) => {
     if (state.hand !== previous.hand) {
       refresh();
@@ -411,12 +399,11 @@ export function attachNavigation(container: HTMLElement): () => void {
   window.addEventListener("keydown", onKeyDown);
   window.addEventListener("keyup", onKeyUp);
   window.addEventListener("blur", onBlur);
-  // Heard on the way down, before anything the pointer is pressed on can keep the press to itself.
-  window.addEventListener("pointerdown", onPress, true);
   refresh();
 
   return () => {
     unsubscribe();
+    unwatch();
     container.removeEventListener("wheel", onWheel);
     container.removeEventListener("pointerdown", onPointerDown);
     container.removeEventListener("pointermove", onPointerMove);
@@ -430,7 +417,6 @@ export function attachNavigation(container: HTMLElement): () => void {
     window.removeEventListener("keydown", onKeyDown);
     window.removeEventListener("keyup", onKeyUp);
     window.removeEventListener("blur", onBlur);
-    window.removeEventListener("pointerdown", onPress, true);
     container.style.cursor = "";
     useCursorStore.getState().move(null);
   };
