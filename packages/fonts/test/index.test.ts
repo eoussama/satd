@@ -1,4 +1,5 @@
 import type { TNullable } from "@eoussama/core";
+import type { TTextFont } from "@satd/model";
 
 import type {
   IEncodedText,
@@ -15,7 +16,6 @@ import type {
   TFontSection,
   TFontSheet,
   TFontTable,
-  TTextFont,
 } from "../src/index.ts";
 
 import { isObject } from "@eoussama/core";
@@ -168,7 +168,6 @@ describe("the fonts", () => {
     expectType<TFontSection>();
     expectType<TFontSheet>();
     expectType<TFontTable>();
-    expectType<TTextFont>();
   });
 
   it("should hold none of the game's widths: its stand-in is one plain width, and is not the stock data", () => {

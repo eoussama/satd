@@ -3,6 +3,8 @@ import type { TFont } from "@satd/model";
 
 import type { IFontSource } from "../types/index.ts";
 
+import { isTextFont } from "@satd/model";
+
 import { FONT_SOURCES } from "../consts/index.ts";
 
 
@@ -17,7 +19,5 @@ import { FONT_SOURCES } from "../consts/index.ts";
  * @returns The sheet, the table and the way of the font, or null if it is not one that draws text
  */
 export function getFontSource(font: TFont): TNullable<IFontSource> {
-  const sources: Readonly<Partial<Record<TFont, IFontSource>>> = FONT_SOURCES;
-
-  return sources[font] ?? null;
+  return isTextFont(font) ? FONT_SOURCES[font] : null;
 }

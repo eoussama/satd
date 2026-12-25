@@ -1,4 +1,6 @@
-import type { IFontSource, TTextFont } from "../types/index.ts";
+import type { TTextFont } from "@satd/model";
+
+import type { IFontSource } from "../types/index.ts";
 
 import { EFont } from "@satd/model";
 

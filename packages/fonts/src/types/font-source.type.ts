@@ -1,14 +1,8 @@
-import type { EFont, TFont } from "@satd/model";
+import type { TTextFont } from "@satd/model";
 
 import type { TFontSheet, TFontTable } from "../enums/index.ts";
 
 
-
-/**
- * @description
- * The fonts that draw text, the only ones that have glyphs
- */
-export type TTextFont = Exclude<TFont, typeof EFont.SPRITE | typeof EFont.PREVIEW>;
 
 /**
  * @description
