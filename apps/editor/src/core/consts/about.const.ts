@@ -1,0 +1,52 @@
+/**
+ * @description
+ * What a link of the about section is called, and where it goes
+ */
+interface IAboutLink {
+
+  /**
+   * @description
+   * What the link is called
+   */
+  readonly title: string;
+
+  /**
+   * @description
+   * What is found there, in a few words
+   */
+  readonly hint: string;
+
+  /**
+   * @description
+   * Where the link goes
+   */
+  readonly url: string;
+}
+
+/**
+ * @description
+ * Where the editor's code is kept
+ */
+export const REPOSITORY_URL = "https://github.com/eoussama/satd";
+
+/**
+ * @description
+ * The license the editor is under, as it is known
+ */
+export const LICENSE_NAME = "MIT License";
+
+/**
+ * @description
+ * Where the license of the editor is read
+ */
+export const LICENSE_URL = `${REPOSITORY_URL}/blob/master/LICENSE`;
+
+/**
+ * @description
+ * The references the editor is built from, each checked against the game's own files and code
+ */
+export const REFERENCE_LINKS: ReadonlyArray<IAboutLink> = [
+  { title: "How the game draws a TextDraw", hint: "The rules the editor draws by, from the canvas to draw order.", url: `${REPOSITORY_URL}/blob/master/docs/rendering.md` },
+  { title: "TextDraws from the script's side", hint: "The natives of SA-MP and open.mp, their defaults and limits.", url: `${REPOSITORY_URL}/blob/master/docs/scripting.md` },
+  { title: "The game files the editor reads", hint: "The font files and texture dictionaries, and how they are read in a browser.", url: `${REPOSITORY_URL}/blob/master/docs/assets.md` },
+];
