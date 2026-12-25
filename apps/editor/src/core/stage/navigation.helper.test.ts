@@ -1,0 +1,463 @@
+import { screenToWorld } from "@satd/viewport";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { useCursorStore } from "../../state/cursor.state.ts";
+import { useViewStore } from "../../state/view.state.ts";
+import { attachNavigation } from "./navigation.helper.ts";
+
+
+
+let container: HTMLElement;
+let detach: () => void;
+
+/**
+ * @description
+ * Make an event the way a browser does, with what the test environment leaves out of one put back
+ *
+ * @param event - The event as the environment made it
+ * @param init - What the event says
+ * @returns The event, which says all of it
+ */
+function complete<T extends Event>(event: T, init: Record<string, unknown>): T {
+  for (const [key, value] of Object.entries(init)) {
+    Object.defineProperty(event, key, { value, configurable: true });
+  }
+
+  return event;
+}
+
+/**
+ * @description
+ * Turn the wheel over the stage
+ *
+ * @param init - What the wheel says: its deltas, the keys held, and where the pointer is in the window
+ * @returns The event, to see whether the page was kept from scrolling
+ */
+function wheel(init: Record<string, unknown>): WheelEvent {
+  const event = complete(new WheelEvent("wheel", { bubbles: true, cancelable: true }), { deltaX: 0, deltaY: 0, deltaMode: 0, clientX: 600, clientY: 400, ...init });
+
+  container.dispatchEvent(event);
+
+  return event;
+}
+
+/**
+ * @description
+ * Do something with a pointer over the stage
+ *
+ * @param type - What it does, such as "pointerdown"
+ * @param x - Where it is in the window, across
+ * @param y - Where it is in the window, down
+ * @param init - What else the event says: which pointer, of what kind, with which button
+ * @returns The event
+ */
+function pointer(type: string, x: number, y: number, init: PointerEventInit = {}): PointerEvent {
+  const event = complete(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, pointerType: "mouse", button: 0, ...init }), { clientX: x, clientY: y });
+
+  container.dispatchEvent(event);
+
+  return event;
+}
+
+/**
+ * @description
+ * Press or release a key somewhere in the window
+ *
+ * @param type - "keydown" or "keyup"
+ * @param code - The place of the key, such as "Space"
+ * @param target - What the key is pressed on
+ * @param repeat - Whether the key is being held down
+ */
+function key(type: "keydown" | "keyup", code: string, target: EventTarget = document.body, repeat = false): void {
+  target.dispatchEvent(new KeyboardEvent(type, { code, key: code === "Space" ? " " : code, repeat, bubbles: true }));
+}
+
+/**
+ * @description
+ * Read the camera of the view store
+ *
+ * @returns The camera as it is now
+ */
+function camera(): { x: number; y: number; zoom: number } {
+  return useViewStore.getState().camera;
+}
+
+describe("the navigation of the stage", () => {
+  beforeEach(() => {
+    container = document.body.appendChild(document.createElement("main"));
+    container.getBoundingClientRect = () => new DOMRect(248, 41, 944, 834);
+    container.setPointerCapture = vi.fn();
+    detach = attachNavigation(container);
+  });
+
+  afterEach(() => {
+    detach();
+    container.remove();
+  });
+
+  describe("the wheel", () => {
+    it("should pan up and down, the way a page scrolls", () => {
+      wheel({ deltaY: 100 });
+
+      expect(camera()).toEqual({ x: 0, y: 100, zoom: 1 });
+
+      wheel({ deltaY: -30 });
+
+      expect(camera()).toEqual({ x: 0, y: 70, zoom: 1 });
+    });
+
+    it("should pan sideways with a wheel or a trackpad that goes sideways", () => {
+      wheel({ deltaX: 40, deltaY: 10 });
+
+      expect(camera()).toEqual({ x: 40, y: 10, zoom: 1 });
+    });
+
+    it("should pan sideways with Shift held, when the browser has not turned the wheel itself", () => {
+      wheel({ deltaY: 100, shiftKey: true });
+
+      expect(camera()).toEqual({ x: 100, y: 0, zoom: 1 });
+
+      wheel({ deltaX: 50, deltaY: 0, shiftKey: true });
+
+      expect(camera()).toEqual({ x: 150, y: 0, zoom: 1 });
+    });
+
+    it("should pan by as much of the world as the zoom makes of the distance", () => {
+      useViewStore.getState().zoomBy(2, { x: 0, y: 0 });
+      wheel({ deltaY: 100 });
+
+      expect(camera().y).toBe(50);
+    });
+
+    it("should count a wheel that tells its turn in lines as one that tells it in pixels", () => {
+      wheel({ deltaY: 3, deltaMode: 1 });
+
+      expect(camera().y).toBeCloseTo(100, 6);
+    });
+
+    it("should zoom with Control held, keeping what is under the pointer under it", () => {
+      const anchor = { x: 600 - 248, y: 400 - 41 };
+      const under = screenToWorld(camera(), anchor);
+
+      wheel({ deltaY: -100, ctrlKey: true });
+
+      expect(camera().zoom).toBeCloseTo(Math.exp(0.2), 10);
+      expect(screenToWorld(camera(), anchor).x).toBeCloseTo(under.x, 6);
+      expect(screenToWorld(camera(), anchor).y).toBeCloseTo(under.y, 6);
+
+      wheel({ deltaY: 100, ctrlKey: true });
+
+      expect(camera().zoom).toBeCloseTo(1, 10);
+    });
+
+    it("should zoom with Command held, by as much for a notch", () => {
+      wheel({ deltaY: -100, metaKey: true });
+
+      expect(camera().zoom).toBeCloseTo(Math.exp(0.2), 10);
+    });
+
+    it("should follow the fingers of a pinch, which the browser tells as a fine wheel with Control held", () => {
+      for (let step = 0; step < 10; step++) {
+        wheel({ deltaY: -6.93, ctrlKey: true });
+      }
+
+      // The deltas add up to 100 times the logarithm of 2: the fingers spread to twice as far apart.
+      expect(camera().zoom).toBeCloseTo(2, 2);
+    });
+
+    it("should keep the page from scrolling and from zooming, whatever the wheel does", () => {
+      expect(wheel({ deltaY: 100 }).defaultPrevented).toBe(true);
+      expect(wheel({ deltaY: -100, ctrlKey: true }).defaultPrevented).toBe(true);
+    });
+  });
+
+  describe("a drag", () => {
+    it("should pan with the middle button, by as far as the pointer goes", () => {
+      pointer("pointerdown", 600, 400, { button: 1 });
+      pointer("pointermove", 640, 370, { button: -1 });
+      pointer("pointermove", 660, 350, { button: -1 });
+
+      expect(camera()).toEqual({ x: -60, y: 50, zoom: 1 });
+
+      pointer("pointerup", 660, 350, { button: 1 });
+      pointer("pointermove", 700, 400, { button: -1 });
+
+      expect(camera()).toEqual({ x: -60, y: 50, zoom: 1 });
+    });
+
+    it("should keep the pointer for the whole drag", () => {
+      pointer("pointerdown", 600, 400, { button: 1, pointerId: 7 });
+
+      expect(container.setPointerCapture).toHaveBeenCalledExactlyOnceWith(7);
+    });
+
+    it("should not pan with the main button alone, which is for what the tools do", () => {
+      pointer("pointerdown", 600, 400);
+      pointer("pointermove", 660, 350, { button: -1 });
+      pointer("pointerup", 660, 350);
+
+      expect(camera()).toEqual({ x: 0, y: 0, zoom: 1 });
+      expect(container.setPointerCapture).not.toHaveBeenCalled();
+    });
+
+    it("should pan with the main button while Space is held", () => {
+      key("keydown", "Space");
+      pointer("pointerdown", 600, 400);
+      pointer("pointermove", 610, 420, { button: -1 });
+
+      expect(camera()).toEqual({ x: -10, y: -20, zoom: 1 });
+    });
+
+    it("should go on panning when Space is released in the middle of the drag, and stop with the button", () => {
+      key("keydown", "Space");
+      pointer("pointerdown", 600, 400);
+      key("keyup", "Space");
+      pointer("pointermove", 610, 420, { button: -1 });
+
+      expect(camera()).toEqual({ x: -10, y: -20, zoom: 1 });
+
+      pointer("pointerup", 610, 420);
+      pointer("pointerdown", 610, 420);
+      pointer("pointermove", 700, 500, { button: -1 });
+
+      expect(camera()).toEqual({ x: -10, y: -20, zoom: 1 });
+    });
+
+    it("should pan with the main button while the hand tool is on", () => {
+      useViewStore.getState().toggleHand();
+      pointer("pointerdown", 600, 400);
+      pointer("pointermove", 590, 400, { button: -1 });
+
+      expect(camera()).toEqual({ x: 10, y: 0, zoom: 1 });
+    });
+
+    it("should end when the pointer is taken away", () => {
+      pointer("pointerdown", 600, 400, { button: 1 });
+      pointer("pointercancel", 600, 400);
+      pointer("pointermove", 700, 500, { button: -1 });
+
+      expect(camera()).toEqual({ x: 0, y: 0, zoom: 1 });
+    });
+
+    it("should follow the pointer that began it, and no other", () => {
+      pointer("pointerdown", 600, 400, { button: 1, pointerId: 1 });
+      pointer("pointermove", 700, 500, { button: -1, pointerId: 2 });
+
+      expect(camera()).toEqual({ x: 0, y: 0, zoom: 1 });
+    });
+
+    it("should keep the middle button from starting the browser's own scrolling", () => {
+      const middle = new MouseEvent("mousedown", { button: 1, bubbles: true, cancelable: true });
+      const main = new MouseEvent("mousedown", { button: 0, bubbles: true, cancelable: true });
+
+      container.dispatchEvent(middle);
+      container.dispatchEvent(main);
+
+      expect(middle.defaultPrevented).toBe(true);
+      expect(main.defaultPrevented).toBe(false);
+    });
+  });
+
+  describe("the cursor it shows", () => {
+    it("should be the arrow while nothing would pan", () => {
+      expect(container.style.cursor).toBe("");
+    });
+
+    it("should be an open hand while Space is held, and a closed one during the drag", () => {
+      key("keydown", "Space");
+
+      expect(container.style.cursor).toBe("grab");
+
+      pointer("pointerdown", 600, 400);
+
+      expect(container.style.cursor).toBe("grabbing");
+
+      pointer("pointerup", 600, 400);
+
+      expect(container.style.cursor).toBe("grab");
+
+      key("keyup", "Space");
+
+      expect(container.style.cursor).toBe("");
+    });
+
+    it("should be an open hand for as long as the hand tool is on", () => {
+      useViewStore.getState().toggleHand();
+
+      expect(container.style.cursor).toBe("grab");
+
+      useViewStore.getState().toggleHand();
+
+      expect(container.style.cursor).toBe("");
+    });
+
+    it("should be a closed hand during a drag with the middle button, and the arrow again after it", () => {
+      pointer("pointerdown", 600, 400, { button: 1 });
+
+      expect(container.style.cursor).toBe("grabbing");
+
+      pointer("pointerup", 600, 400, { button: 1 });
+
+      expect(container.style.cursor).toBe("");
+    });
+  });
+
+  describe("the space bar", () => {
+    it("should stay a space in a field, where it is typed", () => {
+      const input = document.body.appendChild(document.createElement("input"));
+
+      key("keydown", "Space", input);
+
+      expect(container.style.cursor).toBe("");
+
+      input.remove();
+    });
+
+    it("should be the hand on a button too, which a drag on the stage then takes the focus from", () => {
+      const button = document.body.appendChild(document.createElement("button"));
+
+      key("keydown", "Space", button);
+
+      expect(container.style.cursor).toBe("grab");
+
+      button.remove();
+    });
+
+    it("should count once while it is held down", () => {
+      key("keydown", "Space");
+      key("keyup", "Space");
+      key("keydown", "Space", document.body, true);
+
+      expect(container.style.cursor).toBe("");
+    });
+
+    it("should be let go of when the window loses the keyboard, where its release would go unheard", () => {
+      key("keydown", "Space");
+      window.dispatchEvent(new Event("blur"));
+
+      expect(container.style.cursor).toBe("");
+    });
+  });
+
+  describe("the pointer", () => {
+    it("should be told to the cursor store, from the corner of the stage", () => {
+      pointer("pointermove", 600, 400, { button: -1 });
+
+      expect(useCursorStore.getState().position).toEqual({ x: 352, y: 359 });
+    });
+
+    it("should be forgotten once it leaves the stage", () => {
+      pointer("pointermove", 600, 400, { button: -1 });
+      pointer("pointerleave", 100, 400, { button: -1 });
+
+      expect(useCursorStore.getState().position).toBeNull();
+    });
+
+    it("should not be told for a finger, which hovers over nothing", () => {
+      pointer("pointerdown", 600, 400, { pointerType: "touch" });
+      pointer("pointermove", 620, 400, { pointerType: "touch", button: -1 });
+
+      expect(useCursorStore.getState().position).toBeNull();
+    });
+  });
+
+  describe("fingers", () => {
+    it("should not pan with one finger, which is for what the tools do", () => {
+      pointer("pointerdown", 600, 400, { pointerType: "touch" });
+      pointer("pointermove", 650, 450, { pointerType: "touch", button: -1 });
+
+      expect(camera()).toEqual({ x: 0, y: 0, zoom: 1 });
+    });
+
+    it("should pan with one finger while the hand tool is on", () => {
+      useViewStore.getState().toggleHand();
+      pointer("pointerdown", 600, 400, { pointerType: "touch" });
+      pointer("pointermove", 650, 450, { pointerType: "touch", button: -1 });
+      pointer("pointermove", 660, 450, { pointerType: "touch", button: -1 });
+
+      expect(camera()).toEqual({ x: -60, y: -50, zoom: 1 });
+    });
+
+    it("should pan with two fingers that move together", () => {
+      pointer("pointerdown", 600, 400, { pointerType: "touch", pointerId: 1 });
+      pointer("pointerdown", 700, 400, { pointerType: "touch", pointerId: 2 });
+      pointer("pointermove", 600, 440, { pointerType: "touch", pointerId: 1, button: -1 });
+      pointer("pointermove", 700, 440, { pointerType: "touch", pointerId: 2, button: -1 });
+
+      expect(camera().zoom).toBeCloseTo(1, 10);
+      expect(camera().x).toBeCloseTo(0, 6);
+      expect(camera().y).toBeCloseTo(-40, 6);
+    });
+
+    it("should zoom with two fingers that spread, around the place between them", () => {
+      const middle = { x: 650 - 248, y: 400 - 41 };
+      const under = screenToWorld(camera(), middle);
+
+      pointer("pointerdown", 600, 400, { pointerType: "touch", pointerId: 1 });
+      pointer("pointerdown", 700, 400, { pointerType: "touch", pointerId: 2 });
+      pointer("pointermove", 550, 400, { pointerType: "touch", pointerId: 1, button: -1 });
+      pointer("pointermove", 750, 400, { pointerType: "touch", pointerId: 2, button: -1 });
+
+      expect(camera().zoom).toBeCloseTo(2, 10);
+      expect(screenToWorld(camera(), middle).x).toBeCloseTo(under.x, 6);
+      expect(screenToWorld(camera(), middle).y).toBeCloseTo(under.y, 6);
+    });
+
+    it("should keep each finger for as long as it is down", () => {
+      pointer("pointerdown", 600, 400, { pointerType: "touch", pointerId: 4 });
+
+      expect(container.setPointerCapture).toHaveBeenCalledExactlyOnceWith(4);
+    });
+
+    it("should go back to one finger when the other lifts", () => {
+      pointer("pointerdown", 600, 400, { pointerType: "touch", pointerId: 1 });
+      pointer("pointerdown", 700, 400, { pointerType: "touch", pointerId: 2 });
+      pointer("pointerup", 700, 400, { pointerType: "touch", pointerId: 2 });
+      pointer("pointermove", 500, 300, { pointerType: "touch", pointerId: 1, button: -1 });
+
+      expect(camera()).toEqual({ x: 0, y: 0, zoom: 1 });
+    });
+  });
+
+  describe("the pinch of Safari", () => {
+    it("should zoom around the pointer by as much as the fingers moved since it was last heard of", () => {
+      const start = complete(new Event("gesturestart", { bubbles: true, cancelable: true }), { scale: 1, clientX: 600, clientY: 400 });
+      const first = complete(new Event("gesturechange", { bubbles: true, cancelable: true }), { scale: 1.5, clientX: 600, clientY: 400 });
+      const second = complete(new Event("gesturechange", { bubbles: true, cancelable: true }), { scale: 3, clientX: 600, clientY: 400 });
+      const under = screenToWorld(camera(), { x: 352, y: 359 });
+
+      container.dispatchEvent(start);
+      container.dispatchEvent(first);
+
+      expect(camera().zoom).toBeCloseTo(1.5, 10);
+
+      container.dispatchEvent(second);
+
+      expect(camera().zoom).toBeCloseTo(3, 10);
+      expect(screenToWorld(camera(), { x: 352, y: 359 }).x).toBeCloseTo(under.x, 6);
+      expect(start.defaultPrevented && first.defaultPrevented).toBe(true);
+    });
+  });
+
+  describe("detaching", () => {
+    it("should stop listening to the wheel, the pointer and the keys", () => {
+      detach();
+
+      wheel({ deltaY: 100 });
+      pointer("pointerdown", 600, 400, { button: 1 });
+      pointer("pointermove", 660, 350, { button: -1 });
+      key("keydown", "Space");
+      useViewStore.getState().toggleHand();
+
+      expect(camera()).toEqual({ x: 0, y: 0, zoom: 1 });
+      expect(container.style.cursor).toBe("");
+    });
+
+    it("should forget where the pointer was", () => {
+      pointer("pointermove", 600, 400, { button: -1 });
+      detach();
+
+      expect(useCursorStore.getState().position).toBeNull();
+    });
+  });
+});

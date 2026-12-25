@@ -1,0 +1,361 @@
+import type { TNullable } from "@eoussama/core";
+import type { IPoint, TWheelMode } from "@satd/viewport";
+
+import { toWheelPixels, toZoomFactor } from "@satd/viewport";
+import { useCursorStore } from "../../state/cursor.state.ts";
+import { useViewStore } from "../../state/view.state.ts";
+import { takesKeys } from "../commands/shortcut.helper.ts";
+
+
+
+/**
+ * @description
+ * The pinch of a trackpad as Safari tells of it, in events of its own that no other browser has
+ */
+interface IGestureEvent extends UIEvent {
+
+  /**
+   * @description
+   * How far the fingers have spread since the pinch began, as a factor: above 1 apart, below 1 together
+   */
+  readonly scale: number;
+
+  /**
+   * @description
+   * The x of the pointer in the window, in CSS pixels
+   */
+  readonly clientX: number;
+
+  /**
+   * @description
+   * The y of the pointer in the window, in CSS pixels
+   */
+  readonly clientY: number;
+}
+
+/**
+ * @description
+ * The mouse button a browser numbers 0: the main one, the left for most
+ */
+const MAIN_BUTTON = 0;
+
+/**
+ * @description
+ * The mouse button a browser numbers 1: the middle one, the wheel pressed
+ */
+const MIDDLE_BUTTON = 1;
+
+/**
+ * @description
+ * Find how far apart two places are
+ *
+ * @param first - A place
+ * @param second - Another place
+ * @returns The distance between them
+ */
+function getDistance(first: IPoint, second: IPoint): number {
+  return Math.hypot(second.x - first.x, second.y - first.y);
+}
+
+/**
+ * @description
+ * Find the place halfway between two places
+ *
+ * @param first - A place
+ * @param second - Another place
+ * @returns The middle of the two
+ */
+function getMiddle(first: IPoint, second: IPoint): IPoint {
+  return { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 };
+}
+
+/**
+ * @description
+ * Make the stage navigable, the way a design tool is, and tell the cursor store where the pointer is over it.
+ * Every handler changes a store and nothing else: what is drawn follows on the next frame, and no component renders.
+ *
+ * - The wheel pans, sideways with Shift held. With Control or Command held, and for the pinch of a trackpad,
+ *   it zooms around the pointer.
+ * - A drag with the middle button pans, and so does a drag with the main button while Space is held or the hand tool is on.
+ *   The stage keeps the pointer for the whole drag, and shows a hand that is open before it and closed during it.
+ * - Two fingers pan and pinch at once, around the place between them. One finger pans while the hand tool is on.
+ *
+ * @param container - The stage
+ * @returns Stops the listening
+ */
+export function attachNavigation(container: HTMLElement): () => void {
+  const touches = new Map<number, IPoint>();
+  let drag: TNullable<{ readonly pointer: number; readonly from: IPoint }> = null;
+  let space = false;
+  let pinch = 1;
+
+  /**
+   * @description
+   * Find where an event happened over the stage
+   *
+   * @param event - The event, which says where it happened in the window
+   * @param event.clientX - The x of that place, in CSS pixels
+   * @param event.clientY - The y of that place, in CSS pixels
+   * @returns The place, in CSS pixels from the stage's top left corner
+   */
+  const locate = (event: { readonly clientX: number; readonly clientY: number }): IPoint => {
+    const bounds = container.getBoundingClientRect();
+
+    return { x: event.clientX - bounds.x, y: event.clientY - bounds.y };
+  };
+
+  /**
+   * @description
+   * Show the cursor that says what a drag would do: an open hand when it would pan, a closed one while it does
+   */
+  const refresh = (): void => {
+    const ready = space || useViewStore.getState().hand;
+
+    container.style.cursor = drag !== null ? "grabbing" : ready ? "grab" : "";
+  };
+
+  /**
+   * @description
+   * Pan or zoom with the wheel, and keep the page from doing either
+   *
+   * @param event - The turn of the wheel
+   */
+  const onWheel = (event: WheelEvent): void => {
+    const { panBy, zoomBy } = useViewStore.getState();
+    const mode = event.deltaMode as TWheelMode;
+
+    event.preventDefault();
+
+    if (event.ctrlKey || event.metaKey) {
+      // A browser tells the pinch of a trackpad as a wheel with Control held, in finer steps than a wheel has.
+      zoomBy(toZoomFactor(event.deltaY, mode, event.ctrlKey), locate(event));
+
+      return;
+    }
+
+    const x = toWheelPixels(event.deltaX, mode);
+    const y = toWheelPixels(event.deltaY, mode);
+
+    // Shift turns a wheel that only goes up and down sideways, where the browser has not done so already.
+    panBy(event.shiftKey && x === 0 ? { x: -y, y: 0 } : { x: -x, y: -y });
+  };
+
+  /**
+   * @description
+   * Begin a drag that pans, or take a finger down
+   *
+   * @param event - The pointer going down
+   */
+  const onPointerDown = (event: PointerEvent): void => {
+    const place = locate(event);
+
+    if (event.pointerType === "touch") {
+      touches.set(event.pointerId, place);
+      container.setPointerCapture(event.pointerId);
+
+      return;
+    }
+
+    const pans = event.button === MIDDLE_BUTTON || (event.button === MAIN_BUTTON && (space || useViewStore.getState().hand));
+
+    if (pans && drag === null) {
+      drag = { pointer: event.pointerId, from: place };
+      container.setPointerCapture(event.pointerId);
+      refresh();
+    }
+  };
+
+  /**
+   * @description
+   * Move two fingers on: the canvas goes with the place between them, and zooms as they spread or close
+   *
+   * @param pointer - The finger that moved
+   * @param place - Where it is now
+   */
+  const onPinch = (pointer: number, place: IPoint): void => {
+    const [[firstId, first] = [], [, second] = []] = [...touches];
+
+    if (first === undefined || second === undefined) {
+      return;
+    }
+
+    const next = pointer === firstId ? [place, second] as const : [first, place] as const;
+    const from = getMiddle(first, second);
+    const to = getMiddle(...next);
+    const spread = getDistance(first, second);
+    const { panBy, zoomBy } = useViewStore.getState();
+
+    panBy({ x: to.x - from.x, y: to.y - from.y });
+
+    if (spread > 0) {
+      zoomBy(getDistance(...next) / spread, to);
+    }
+  };
+
+  /**
+   * @description
+   * Follow the pointer: tell where it is, and pan with a drag or with fingers
+   *
+   * @param event - The pointer moving
+   */
+  const onPointerMove = (event: PointerEvent): void => {
+    const place = locate(event);
+    const touch = touches.get(event.pointerId);
+
+    if (touch !== undefined) {
+      if (touches.size === 2) {
+        onPinch(event.pointerId, place);
+      }
+      else if (touches.size === 1 && useViewStore.getState().hand) {
+        useViewStore.getState().panBy({ x: place.x - touch.x, y: place.y - touch.y });
+      }
+
+      touches.set(event.pointerId, place);
+
+      return;
+    }
+
+    if (event.pointerType !== "touch") {
+      useCursorStore.getState().move(place);
+    }
+
+    if (drag?.pointer === event.pointerId) {
+      useViewStore.getState().panBy({ x: place.x - drag.from.x, y: place.y - drag.from.y });
+      drag = { pointer: drag.pointer, from: place };
+    }
+  };
+
+  /**
+   * @description
+   * End the drag of a pointer that went up or was taken away, or take its finger off
+   *
+   * @param event - The pointer going up, or being canceled
+   */
+  const onPointerEnd = (event: PointerEvent): void => {
+    touches.delete(event.pointerId);
+
+    if (drag?.pointer === event.pointerId) {
+      drag = null;
+      refresh();
+    }
+  };
+
+  /**
+   * @description
+   * Forget where the pointer is once it has left the stage
+   */
+  const onPointerLeave = (): void => {
+    useCursorStore.getState().move(null);
+  };
+
+  /**
+   * @description
+   * Keep the middle button from starting the browser's own scrolling, which a press of the wheel does on some systems
+   *
+   * @param event - The mouse button going down
+   */
+  const onMouseDown = (event: MouseEvent): void => {
+    if (event.button === MIDDLE_BUTTON) {
+      event.preventDefault();
+    }
+  };
+
+  /**
+   * @description
+   * Take Space as the hand for as long as it is held, unless it is typed in a field
+   *
+   * @param event - The key going down
+   */
+  const onKeyDown = (event: KeyboardEvent): void => {
+    if (event.code === "Space" && !event.repeat && !takesKeys(event.target)) {
+      space = true;
+      refresh();
+    }
+  };
+
+  /**
+   * @description
+   * Let go of the hand when Space is released
+   *
+   * @param event - The key going up
+   */
+  const onKeyUp = (event: KeyboardEvent): void => {
+    if (event.code === "Space") {
+      space = false;
+      refresh();
+    }
+  };
+
+  /**
+   * @description
+   * Let go of the hand when the window loses the keyboard, since the release of Space would go unheard
+   */
+  const onBlur = (): void => {
+    space = false;
+    refresh();
+  };
+
+  /**
+   * @description
+   * Begin a pinch as Safari tells of one, and keep it from zooming the page
+   *
+   * @param event - The pinch beginning
+   */
+  const onGestureStart = (event: Event): void => {
+    event.preventDefault();
+    pinch = 1;
+  };
+
+  /**
+   * @description
+   * Zoom around the pointer by as much as the fingers moved since the pinch was last heard of
+   *
+   * @param event - The pinch going on
+   */
+  const onGestureChange = (event: Event): void => {
+    const gesture = event as IGestureEvent;
+
+    event.preventDefault();
+    useViewStore.getState().zoomBy(gesture.scale / pinch, locate(gesture));
+    pinch = gesture.scale;
+  };
+
+  const unsubscribe = useViewStore.subscribe((state, previous) => {
+    if (state.hand !== previous.hand) {
+      refresh();
+    }
+  });
+
+  // The wheel has to be listened to actively: a passive listener cannot keep the page from scrolling or zooming.
+  container.addEventListener("wheel", onWheel, { passive: false });
+  container.addEventListener("pointerdown", onPointerDown);
+  container.addEventListener("pointermove", onPointerMove);
+  container.addEventListener("pointerup", onPointerEnd);
+  container.addEventListener("pointercancel", onPointerEnd);
+  container.addEventListener("pointerleave", onPointerLeave);
+  container.addEventListener("mousedown", onMouseDown);
+  container.addEventListener("gesturestart", onGestureStart);
+  container.addEventListener("gesturechange", onGestureChange);
+  window.addEventListener("keydown", onKeyDown);
+  window.addEventListener("keyup", onKeyUp);
+  window.addEventListener("blur", onBlur);
+  refresh();
+
+  return () => {
+    unsubscribe();
+    container.removeEventListener("wheel", onWheel);
+    container.removeEventListener("pointerdown", onPointerDown);
+    container.removeEventListener("pointermove", onPointerMove);
+    container.removeEventListener("pointerup", onPointerEnd);
+    container.removeEventListener("pointercancel", onPointerEnd);
+    container.removeEventListener("pointerleave", onPointerLeave);
+    container.removeEventListener("mousedown", onMouseDown);
+    container.removeEventListener("gesturestart", onGestureStart);
+    container.removeEventListener("gesturechange", onGestureChange);
+    window.removeEventListener("keydown", onKeyDown);
+    window.removeEventListener("keyup", onKeyUp);
+    window.removeEventListener("blur", onBlur);
+    container.style.cursor = "";
+    useCursorStore.getState().move(null);
+  };
+}
