@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { CATALOG_MODELS } from "../../src/consts/catalog-model.const.ts";
 import { VEHICLES } from "../../src/consts/vehicle.const.ts";
 import { EModelGroup } from "../../src/enums/model-group.enum.ts";
+import { EVehicleCategory } from "../../src/enums/vehicle-category.enum.ts";
 import { findCatalogModel, searchModels } from "../../src/helpers/catalog-model.helper.ts";
 
 
@@ -17,7 +18,7 @@ import { findCatalogModel, searchModels } from "../../src/helpers/catalog-model.
  * @returns The numbers of the models that answer to it
  */
 function search(query: string): Array<number> {
-  return searchModels(query).map(model => model.id);
+  return searchModels(query, CATALOG_MODELS).map(model => model.id);
 }
 
 describe("findCatalogModel", () => {
@@ -53,7 +54,7 @@ describe("searchModels", () => {
   });
 
   it("should give every model when nothing was typed", () => {
-    expect(searchModels("  ")).toEqual(CATALOG_MODELS);
+    expect(searchModels("  ", CATALOG_MODELS)).toEqual(CATALOG_MODELS);
   });
 
   it("should look through the models it is given, in the order it is given them", () => {
@@ -64,5 +65,9 @@ describe("searchModels", () => {
 
     expect(searchModels("tree", own)).toEqual(own);
     expect(searchModels("train", VEHICLES).map(model => model.id)).toEqual([515, 537, 538, 569, 570, 590]);
+  });
+
+  it("should give back all that a list has of its models", () => {
+    expect(searchModels("news maverick", VEHICLES).map(vehicle => vehicle.category)).toEqual([EVehicleCategory.HELICOPTER]);
   });
 });

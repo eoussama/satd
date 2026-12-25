@@ -39,14 +39,15 @@ export function findCatalogModel(id: number): TNullable<ICatalogModel> {
  * @description
  * Look for models the way a person types what they look for: words in any order and any letter case,
  * each of which is the start of a number or a part of one of the names of a model.
- * It looks through any models that are given, so the objects of the player's own game can be looked through with it.
+ * It looks through whatever models are given: those of the catalog, those of one of its lists,
+ * or the objects of the player's own game, and gives them back as they are, with all that each list has of them.
  *
  * @param query - What was typed
- * @param models - The models to look through, those of the catalog when left out
+ * @param models - The models to look through
  * @returns The models that answer to every word, in the order they were given, or all of them when nothing was typed
  */
-export function searchModels<TModel extends ICatalogModel = ICatalogModel>(query: string, models?: ReadonlyArray<TModel>): ReadonlyArray<ICatalogModel | TModel> {
+export function searchModels<TModel extends ICatalogModel>(query: string, models: ReadonlyArray<TModel>): ReadonlyArray<TModel> {
   const words = query.toLowerCase().split(/\s+/).filter(word => word !== "");
 
-  return (models ?? CATALOG_MODELS).filter(model => words.every(word => answersTo(model, word)));
+  return models.filter(model => words.every(word => answersTo(model, word)));
 }
