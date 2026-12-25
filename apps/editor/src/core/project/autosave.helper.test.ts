@@ -288,13 +288,24 @@ describe("keeping the project in the browser", () => {
       await pass();
       fake.full = false;
       add("b");
-
-      expect(useProjectStore.getState().status).toBe(ESaveStatus.SAVING);
-
       await pass();
 
       expect(useProjectStore.getState()).toMatchObject({ status: ESaveStatus.SAVED, failure: null });
       expect(kept()?.count).toBe(2);
+    });
+
+    it("should go on saying that the project could not be kept while it is tried again", async () => {
+      fake.full = true;
+      add("a");
+      await pass();
+      add("b");
+
+      expect(useProjectStore.getState()).toMatchObject({ status: ESaveStatus.FAILED, failure: EStorageFailure.FULL });
+
+      await vi.advanceTimersByTimeAsync(DELAY);
+
+      expect(fake.writes).toBe(0);
+      expect(useProjectStore.getState()).toMatchObject({ status: ESaveStatus.FAILED, failure: EStorageFailure.FULL });
     });
   });
 
@@ -348,6 +359,27 @@ describe("keeping the project in the browser", () => {
 
       expect(isLeavingUnsafe()).toBe(true);
       expect(close()).toBe(true);
+    });
+
+    it("should have the browser ask while a project that could not be kept is tried again after another change", async () => {
+      fake.full = true;
+      add("a");
+      await pass();
+      add("b");
+
+      expect(isLeavingUnsafe()).toBe(true);
+      expect(close()).toBe(true);
+    });
+
+    it("should let the window close when what could not be kept is only where the project is looked at from", async () => {
+      add("a");
+      await pass();
+      fake.full = true;
+      useViewStore.getState().panBy({ x: 40, y: 10 });
+      await pass();
+
+      expect(useProjectStore.getState().status).toBe(ESaveStatus.FAILED);
+      expect(close()).toBe(false);
     });
 
     it("should have the browser ask when the file of the project is behind", async () => {

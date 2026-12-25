@@ -61,6 +61,19 @@ export function hasUnkeptChanges(): boolean {
 
 /**
  * @description
+ * Check if the project being edited was edited since the browser last kept it: something of it differs
+ * apart from where it is looked at from. It is what there is to lose, and what is said to be saving.
+ *
+ * @returns True if an edit is yet to be kept, false otherwise
+ */
+function hasUnkeptEdits(): boolean {
+  const { kept } = useProjectStore.getState();
+
+  return kept !== null && !isSameContent(readProjectMark(), kept);
+}
+
+/**
+ * @description
  * Keep the project in the browser as it is now, if it has something the browser does not keep, and say how it went.
  * The time it is listed as edited at is now, unless nothing but where it is looked at from changed:
  * looking at a project is not editing it.
@@ -138,6 +151,7 @@ function putAside(): void {
  * Look at the project after a change: when it has something the browser does not keep, say that it is being kept
  * and have it kept in a moment, unless that is under way already. When it has nothing, say that it is kept,
  * which takes back a change that was undone before it was kept.
+ * A project the browser failed to keep goes on saying so while it is tried again: until it is kept, it is not safe.
  */
 function follow(): void {
   const { status, report } = useProjectStore.getState();
@@ -150,7 +164,9 @@ function follow(): void {
     return;
   }
 
-  report(ESaveStatus.SAVING);
+  if (status !== ESaveStatus.FAILED) {
+    report(ESaveStatus.SAVING);
+  }
 
   timer ??= setTimeout(() => {
     timer = null;
@@ -160,8 +176,8 @@ function follow(): void {
 
 /**
  * @description
- * Check if closing the window now would lose something: the project could not be kept in the browser and has changes,
- * or its file is behind and the settings have the editor ask before leaving it
+ * Check if closing the window now would lose something: the project could not be kept in the browser and was edited since,
+ * or its file is behind and the settings have the editor ask before leaving it. Where it is looked at from is nothing to lose.
  *
  * @returns True if the user is to be asked before the window closes, false otherwise
  */
@@ -169,7 +185,7 @@ export function isLeavingUnsafe(): boolean {
   const { status } = useProjectStore.getState();
   const { confirmations } = useSettingsStore.getState().settings.editor;
 
-  return (status === ESaveStatus.FAILED && hasUnkeptChanges()) || (confirmations[EConfirmation.LEAVE_FILE] && isFileBehind());
+  return (status === ESaveStatus.FAILED && hasUnkeptEdits()) || (confirmations[EConfirmation.LEAVE_FILE] && isFileBehind());
 }
 
 /**
