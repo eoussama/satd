@@ -82,6 +82,7 @@ describe("the assets", () => {
       "ETextureFormat",
       "MAX_LIBRARY_VERSION",
       "MAX_TEXTURE_SIZE",
+      "MIN_LIBRARY_VERSION",
       "PALETTE_4_SIZE",
       "PALETTE_8_SIZE",
       "PIXEL_FORMAT_MASK",

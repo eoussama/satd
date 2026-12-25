@@ -409,10 +409,12 @@ describe("parseTextureDictionary", () => {
     expect(refuse(bytes.subarray(0, 40)).message).toBe(`A chunk says ${bytes.length - 12} bytes follow its header, and 28 do, at byte 0`);
   });
 
-  it("should return an error for a dictionary written by a RenderWare newer than the game's", () => {
-    const bytes = buildChunk(0x16, join(buildChunk(0x01, [0, 0, 2, 0]), buildChunk(0x03)), 0x1C020037);
+  it("should return an error for a dictionary written by a RenderWare newer than the game's, or older than it reads", () => {
+    for (const libraryId of [0x1C020037, 0x0C02FFFF]) {
+      const bytes = buildChunk(0x16, join(buildChunk(0x01, [0, 0, 2, 0]), buildChunk(0x03)), libraryId);
 
-    expect(refuse(bytes).code).toBe(EAssetErrorCode.UNSUPPORTED_VERSION);
+      expect(refuse(bytes).code).toBe(EAssetErrorCode.UNSUPPORTED_VERSION);
+    }
   });
 
   it("should return an error for a dictionary that has no struct", () => {
@@ -448,11 +450,13 @@ describe("parseTextureDictionary", () => {
     expect(error.offset).toBe(28);
   });
 
-  it("should return an error for a texture written by a RenderWare newer than the game's", () => {
-    const texture = buildChunk(0x15, buildChunk(0x01, buildTextureStruct(DXT1), 0x1C020037));
+  it("should return an error for a texture written by a RenderWare newer than the game's, or older than it reads", () => {
+    for (const libraryId of [0x1C020037, 0x0C02FFFF]) {
+      const texture = buildChunk(0x15, buildChunk(0x01, buildTextureStruct(DXT1), libraryId));
 
-    expect(refuse(buildDictionary([texture])).code).toBe(EAssetErrorCode.UNSUPPORTED_VERSION);
-    expect(refuse(buildDictionary([buildChunk(0x15, buildTexture(DXT1).subarray(12), 0x1C020037)])).code).toBe(EAssetErrorCode.UNSUPPORTED_VERSION);
+      expect(refuse(buildDictionary([texture])).code).toBe(EAssetErrorCode.UNSUPPORTED_VERSION);
+      expect(refuse(buildDictionary([buildChunk(0x15, buildTexture(DXT1).subarray(12), libraryId)])).code).toBe(EAssetErrorCode.UNSUPPORTED_VERSION);
+    }
   });
 
   it("should return an error for a texture that has no struct", () => {

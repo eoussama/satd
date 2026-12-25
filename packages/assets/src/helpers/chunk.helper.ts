@@ -2,7 +2,7 @@ import type { TResult } from "@eoussama/core";
 
 import type { IChunk } from "../types/index.ts";
 
-import { CHUNK_HEADER_SIZE, MAX_LIBRARY_VERSION } from "../consts/index.ts";
+import { CHUNK_HEADER_SIZE, MAX_LIBRARY_VERSION, MIN_LIBRARY_VERSION } from "../consts/index.ts";
 import { EAssetErrorCode } from "../enums/index.ts";
 import { AssetError } from "../errors/index.ts";
 
@@ -72,7 +72,8 @@ export function readChunk(bytes: Uint8Array, offset: number, end: number): TResu
  * @description
  * Find the first chunk of a type from a place in the bytes of a file, skipping the chunks of any other type.
  * This is how the game looks for a chunk, and why a file can hold chunks the game's own files do not.
- * Like the game, it refuses the chunk it finds when a RenderWare newer than the game's wrote it.
+ * Like the game, it refuses the chunk it finds when a RenderWare the game does not read wrote it:
+ * one older than 3.4.0.0, or newer than the game's own.
  *
  * @param bytes - The bytes of the file
  * @param offset - Where to start looking, which is where a chunk starts
@@ -91,8 +92,8 @@ export function findChunk(bytes: Uint8Array, offset: number, end: number, type: 
     }
 
     if (chunk.type === type) {
-      return chunk.version > MAX_LIBRARY_VERSION
-        ? [new AssetError(EAssetErrorCode.UNSUPPORTED_VERSION, `A chunk was written by RenderWare ${formatVersion(chunk.version)}, and the game reads nothing newer than ${formatVersion(MAX_LIBRARY_VERSION)}`, position), null]
+      return chunk.version < MIN_LIBRARY_VERSION || chunk.version > MAX_LIBRARY_VERSION
+        ? [new AssetError(EAssetErrorCode.UNSUPPORTED_VERSION, `A chunk was written by RenderWare ${formatVersion(chunk.version)}, and the game reads only ${formatVersion(MIN_LIBRARY_VERSION)} to ${formatVersion(MAX_LIBRARY_VERSION)}`, position), null]
         : [null, chunk];
     }
 

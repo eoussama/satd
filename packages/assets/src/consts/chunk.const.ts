@@ -6,6 +6,13 @@ export const CHUNK_HEADER_SIZE = 12;
 
 /**
  * @description
+ * The oldest RenderWare version the game reads, 3.4.0.0.
+ * It refuses a chunk written by an older one.
+ */
+export const MIN_LIBRARY_VERSION = 0x34000;
+
+/**
+ * @description
  * The newest RenderWare version the game reads, 3.6.0.3, which is the one it was built with.
  * It refuses a chunk written by a newer one.
  */

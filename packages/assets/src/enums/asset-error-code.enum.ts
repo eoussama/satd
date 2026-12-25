@@ -23,7 +23,7 @@ export const EAssetErrorCode = {
 
   /**
    * @description
-   * A chunk was written by a RenderWare newer than the game's own, 3.6.0.3.
+   * A chunk was written by a RenderWare older than 3.4.0.0, or newer than the game's own, 3.6.0.3.
    * The game refuses it.
    */
   UNSUPPORTED_VERSION: "unsupported-version",

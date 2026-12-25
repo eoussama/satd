@@ -14,6 +14,12 @@ import { buildChunk, join } from "../builders/chunk.builder.ts";
  */
 const NEWER_LIBRARY_ID = 0x1C020037;
 
+/**
+ * @description
+ * The library id of a chunk written by RenderWare 3.3.0.2, which is older than the game reads
+ */
+const OLDER_LIBRARY_ID = 0x0C02FFFF;
+
 describe("toLibraryVersion", () => {
   it("should read the library id of San Andreas files as 3.6.0.3", () => {
     expect(toLibraryVersion(0x1803FFFF)).toBe(0x36003);
@@ -28,6 +34,11 @@ describe("toLibraryVersion", () => {
   it("should read a packed id whatever its build number is", () => {
     expect(toLibraryVersion(0x18030000 + 1)).toBe(0x36003);
     expect(toLibraryVersion(NEWER_LIBRARY_ID)).toBe(0x37002);
+  });
+
+  it("should read the last number of a packed version from all six of its bits", () => {
+    expect(toLibraryVersion(0x183FFFFF)).toBe(0x3603F);
+    expect(toLibraryVersion(0x0FFFFFFF)).toBe(0x33F3F);
   });
 
   it("should read an id that holds a version alone, as the oldest files have it", () => {
@@ -189,21 +200,49 @@ describe("findChunk", () => {
 
     expect(error?.code).toBe(EAssetErrorCode.UNSUPPORTED_VERSION);
     expect(error?.offset).toBe(12);
-    expect(error?.message).toBe("A chunk was written by RenderWare 3.7.0.2, and the game reads nothing newer than 3.6.0.3, at byte 12");
+    expect(error?.message).toBe("A chunk was written by RenderWare 3.7.0.2, and the game reads only 3.4.0.0 to 3.6.0.3, at byte 12");
     expect(chunk).toBeNull();
   });
 
-  it("should take a chunk written by the game's own RenderWare, or by an older one", () => {
-    for (const libraryId of [0x1803FFFF, 0x1003FFFF, 0x0C02FFFF, 0x00000310]) {
+  it("should refuse a chunk written by a RenderWare older than the game reads", () => {
+    const bytes = join(buildChunk(EChunkType.EXTENSION), buildChunk(EChunkType.STRUCT, [1], OLDER_LIBRARY_ID));
+    const [error, chunk] = findChunk(bytes, 0, bytes.length, EChunkType.STRUCT);
+
+    expect(error?.code).toBe(EAssetErrorCode.UNSUPPORTED_VERSION);
+    expect(error?.offset).toBe(12);
+    expect(error?.message).toBe("A chunk was written by RenderWare 3.3.0.2, and the game reads only 3.4.0.0 to 3.6.0.3, at byte 12");
+    expect(chunk).toBeNull();
+  });
+
+  it("should refuse a chunk whose id holds a version alone, as the oldest files have it, or nothing at all", () => {
+    for (const libraryId of [0x00000310, 0x00000000]) {
+      const bytes = buildChunk(EChunkType.STRUCT, [1], libraryId);
+
+      expect(findChunk(bytes, 0, bytes.length, EChunkType.STRUCT)[0]?.code).toBe(EAssetErrorCode.UNSUPPORTED_VERSION);
+    }
+  });
+
+  it("should take a chunk written by any RenderWare from 3.4.0.0 to the game's own", () => {
+    for (const libraryId of [0x1000FFFF, 0x1003FFFF, 0x1400FFFF, 0x1803FFFF]) {
       const bytes = buildChunk(EChunkType.STRUCT, [1], libraryId);
 
       expect(findChunk(bytes, 0, bytes.length, EChunkType.STRUCT)[0]).toBeNull();
     }
   });
 
-  it("should not mind the version of a chunk it skips", () => {
-    const bytes = join(buildChunk(EChunkType.EXTENSION, [], NEWER_LIBRARY_ID), buildChunk(EChunkType.STRUCT));
+  it("should refuse the versions right before and right after those the game reads", () => {
+    for (const libraryId of [0x0FFFFFFF, 0x1804FFFF]) {
+      const bytes = buildChunk(EChunkType.STRUCT, [1], libraryId);
 
-    expect(findChunk(bytes, 0, bytes.length, EChunkType.STRUCT)[1]?.start).toBe(24);
+      expect(findChunk(bytes, 0, bytes.length, EChunkType.STRUCT)[0]?.code).toBe(EAssetErrorCode.UNSUPPORTED_VERSION);
+    }
+  });
+
+  it("should not mind the version of a chunk it skips", () => {
+    for (const libraryId of [NEWER_LIBRARY_ID, OLDER_LIBRARY_ID]) {
+      const bytes = join(buildChunk(EChunkType.EXTENSION, [], libraryId), buildChunk(EChunkType.STRUCT));
+
+      expect(findChunk(bytes, 0, bytes.length, EChunkType.STRUCT)[1]?.start).toBe(24);
+    }
   });
 });
