@@ -901,7 +901,7 @@ A skin has one such limit: it is not drawn at all from `84.9 * l` units on, whic
 
 #### Wheels
 
-A car has one wheel, the atomic on the frame `wheel_rf_dummy` or on the first frame below it that has one, which the stock files name `wheel`. The game copies that atomic onto each of the other five wheel frames the model has. A vehicle whose handling line has the flag for double rear wheels gets a second copy on each wheel frame but the two front ones, at -0.2875 along the frame's `x`.
+A car has one wheel, the atomic on the frame `wheel_rf_dummy` or on the first frame below it that has one, which the stock files name `wheel`. The game copies that atomic onto each of the other five wheel frames the model has. A vehicle whose handling line has the model flag `0x20000000`, for double rear wheels, gets a second copy on each wheel frame but the two front ones, at -0.2875 along the frame's `x`. Three of the 144 stock cars have it.
 
 The game then places each wheel anew on every frame it draws, and the frame's own matrix in the file is not used beyond its position:
 
@@ -915,13 +915,39 @@ matrix = scale(sx, sz, sz) * turn * move(x, y, h)
   h = z0 + upper - (upper - lower) * (1 - 1 / (4 * force))
   ```
 
-  with `z0` the `z` of the front left wheel's frame, and `force`, `upper` and `lower` the suspension force and its two limits in the vehicle's handling line, columns `a`, `d` and `e` of `data/handling.cfg`. A rear wheel sits lower or higher by half the difference of the two wheel sizes: `h + (rear - front) / 2`.
+  with `z0` the `z` of the front left wheel's frame, and `force`, `upper` and `lower` the suspension force and its two limits in the vehicle's [handling line](#the-handling-line). A rear wheel sits lower or higher by half the difference of the two wheel sizes: `h + (rear - front) / 2`.
 - `turn` is nothing for a wheel on the right side and half a turn about `z` for one on the left, which is how one atomic serves both sides.
-- With a wheel model of -1 in the definition line, which every stock line of a car has, `sz` is 1 for a front wheel and `rear / front` for a rear one, and `sx` is `sz * front / 0.7`. `front` and `rear` are the two wheel sizes of the definition line. The handling line can make a wheel narrower or wider: `sx` times 0.65, 0.8, 1.1 or 1.25 for the four flags of each axle. With any other wheel model, `sx` and `sz` are both the wheel size.
+- With a wheel model of -1 in the definition line, which every stock line of a car has, `sz` is 1 for a front wheel and `rear / front` for a rear one, and `sx` is `sz * front / 0.7`. `front` and `rear` are the two wheel sizes of the definition line. With any other wheel model, `sx` and `sz` are both the wheel size.
+- The handling line can make a wheel narrower or wider. `sx` is multiplied by 0.65, 0.8, 1.1 or 1.25 for the handling flags `0x100`, `0x200`, `0x400` and `0x800` on a front wheel and `0x1000`, `0x2000`, `0x4000` and `0x8000` on a rear one, by the first of the four that is set. 24 of the 144 stock cars have one for the front and 25 for the rear.
+- Two stock cars have rules of their own. The wheels of model 571, the Kart, are three times as wide again. The middle wheels of model 532, the Combine Harvester, have an `sz` of `1.7 / front` and sit `(1.7 - rear) * 0.45` higher.
 
 A wheel does not steer, spin or lean in a preview: the vehicle was made an instant ago and has not moved.
 
+For model 411 the handling line has a force of 1.2 and limits of 0.25 and -0.10, and both wheel sizes are 0.7:
+
+```text
+h  = -0.35 + 0.25 - 0.35 * (1 - 1 / 4.8)  = -0.3771
+sz = 1                                    for all four wheels
+sx = 1 in front, 1.1 at the rear          its handling flags, C04000, hold 0x4000
+```
+
+So its wheels sit 0.027 units below their frames, and the rear ones are a tenth wider than the file makes them.
+
 These rules are those of a car. Helicopters and planes are built on cars and share them for the wheel frames they have. Monster trucks, quad bikes, trailers and bikes change parts of them with code of their own, which was read in less detail, and a boat has no wheels: see [What is not known](#what-is-not-known).
+
+#### The handling line
+
+`data/handling.cfg` has a line for each handling name, and a vehicle's definition line names the one it uses in its fifth value. A line that starts with `;` is a comment, and one that starts with `!`, `$`, `%` or `^` belongs to another table. The values of a line are split at spaces and tabs. Counted from the name as the first:
+
+| Value | Holds                              |
+| ----- | ---------------------------------- |
+| 22    | The suspension force               |
+| 25    | The upper limit of the suspension  |
+| 26    | Its lower limit                    |
+| 32    | The model flags, in hexadecimal    |
+| 33    | The handling flags, in hexadecimal |
+
+The file's own comments give each value a letter, and call these five `a`, `d`, `e`, `af` and `ag`. The letters cannot be counted: the comments name a value `E` that no line has.
 
 #### Extras
 
@@ -1135,7 +1161,10 @@ Skin 0 and custom skins follow the same steps once they have a clump, with one d
 | A helicopter's thresholds, and its rotor's                                  | source       | `gta-m` `ModelInfo/VehicleModelInfo.cpp` (`SetAtomicRenderCallbacks`, `SetAtomicRendererCB_RealHeli`), `RwStuff/VisibilityPlugins.cpp` (`RenderHeliRotorAlphaCB`)                                     |
 | The same distances in units                                                 | derived      | The game compares squares: `2 * (70 * g)^2`, `(20 * l)^2`, `2 * (45 * g)^2`, `2 * (60 * l)^2`                                                                                                         |
 | How a wheel is placed                                                       | source       | `gta-m` `Vehicles/Automobile.cpp` (`CAutomobile::CAutomobile`, `SetupSuspensionLines`, `UpdateWheelMatrix`, `PreRender`)                                                                              |
-| The columns of a handling line                                              | file         | `stock` `vehicles/handling.cfg`, whose own comments name them                                                                                                                                         |
+| The values of a handling line                                               | source, file | `gta-m` `Core/Init_overlay.cpp`, where the line is split and each value taken by its place; `stock` `vehicles/handling.cfg`, whose comments name them                                                 |
+| The flags of a handling line                                                | source       | `gta-m` `Vehicles/handlingMgr.h`                                                                                                                                                                      |
+| The Kart and the Combine Harvester                                          | source       | `gta-m` `Vehicles/Automobile.cpp` (`UpdateWheelMatrix`)                                                                                                                                               |
+| How many stock cars have each flag                                          | file         | `stock` `vehicles/handling.cfg`, `vehicles/vehicles.ide`                                                                                                                                              |
 | Extras are chosen when the vehicle is made                                  | source       | `gta-m` `ModelInfo/VehicleModelInfo.cpp` (`CreateInstance`, `ChooseComponent`)                                                                                                                        |
 | The game picks the next pair of the model's list                            | source       | `gta-m` `Vehicles/Automobile.cpp` (`CAutomobile::CAutomobile`), `ModelInfo/VehicleModelInfo.cpp` (`ChooseVehicleColour`), `Core/FileLoader_overlay.cpp` (`LoadVehicleColours`)                        |
 | The client sets colors only when both are given                             | source       | `samp-r5` `closure_vehicle_preview_render.cpp`; `samp-r3` `gui/Snapshot.cpp`; `resamp` `GUI/TextDraw/ModelPreview.cpp`                                                                                |
