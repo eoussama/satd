@@ -61,7 +61,7 @@ function describeSize(textdraws: ReadonlyArray<ITextDraw>, layout: IScreenLayout
  * What is selected, in the status bar: the kind and the name of the one TextDraw that is, and how large it is on the game's screen,
  * in canvas units and in pixels of the target screen. Of several it is the size of the rectangle around them all.
  * The size goes along with a drag on the canvas, without rendering.
- * In a narrow window the pixels go first, and then the whole of it.
+ * In a narrow window the pixels go first, as those of the pointer do, so that the name stays one that can be read, and then the whole of it.
  *
  * @returns The rendered selection, or null while nothing is selected
  */
@@ -96,7 +96,7 @@ function SelectionStatus(): TNullable<JSX.Element> {
       )}
 
       <p ref={unitsRef} title="Size of the selection, in canvas units" className="shrink-0">{size.units}</p>
-      <p ref={pixelsRef} title="Size of the selection, in pixels of the target screen" className="shrink-0 max-lg:hidden">{size.pixels}</p>
+      <p ref={pixelsRef} title="Size of the selection, in pixels of the target screen" className="shrink-0 max-xl:hidden">{size.pixels}</p>
     </div>
   );
 }
