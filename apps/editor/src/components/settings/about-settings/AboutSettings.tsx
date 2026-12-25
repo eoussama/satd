@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import { Coffee, ExternalLink, Heart } from "lucide-react";
 import { LICENSE_NAME, LICENSE_URL, REFERENCE_LINKS, REPOSITORY_URL, SPONSOR_URL, TIP_URL } from "../../../core/consts/about.const.ts";
+import AppStatus from "../app-status/AppStatus.tsx";
 import SettingGroup from "../setting-group/SettingGroup.tsx";
 
 
@@ -20,7 +21,7 @@ const SUPPORT_CLASS = "inline-flex h-6 shrink-0 items-center justify-center gap-
 
 /**
  * @description
- * The about section of the settings: what the editor is, its version and its license, where its code and the references
+ * The about section of the settings: what the editor is, its version and its license, how it stands as an app, where its code and the references
  * it is built from are read, how its author is supported, and what it does with the game's files. It ships none of them: nothing of the game is in it,
  * and what it shows of the game it reads from the user's own copy, in the browser, where the files stay.
  * Every link opens in a tab of its own.
@@ -45,6 +46,8 @@ function AboutSettings(): JSX.Element {
           <dd><a className={LINK_CLASS} href={LICENSE_URL} target="_blank" rel="noreferrer">{LICENSE_NAME}</a></dd>
         </dl>
       </div>
+
+      <AppStatus />
 
       <SettingGroup title="The game's files">
         <p className="py-1 text-pretty">

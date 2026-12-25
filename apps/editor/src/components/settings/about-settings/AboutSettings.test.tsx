@@ -1,6 +1,8 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { EOfflineStatus } from "../../../core/enums/offline-status.enum.ts";
+import { useAppStore } from "../../../state/app.state.ts";
 import AboutSettings from "./AboutSettings.tsx";
 
 
@@ -35,6 +37,17 @@ describe("the about section of the settings", () => {
 
     expect(screen.getByText(/SATD ships nothing of the game's\./)).toBeDefined();
     expect(screen.getByText(/it reads from your own copy of the game's files, in your browser/)).toBeDefined();
+  });
+
+  it("should say how the editor stands as an app once something is known of it, before what it says of the game's files", () => {
+    render(<AboutSettings />);
+
+    expect(screen.getAllByRole("region").map(region => region.querySelector("h3")?.textContent)).toEqual(["The game's files", "Source", "Support", "References"]);
+
+    act(() => useAppStore.getState().report(EOfflineStatus.READY));
+
+    expect(screen.getAllByRole("region").map(region => region.querySelector("h3")?.textContent)).toEqual(["The app", "The game's files", "Source", "Support", "References"]);
+    expect(screen.getByText(/^SATD works with no network\./)).toBeDefined();
   });
 
   it("should offer nothing to read the game's files with yet", () => {
