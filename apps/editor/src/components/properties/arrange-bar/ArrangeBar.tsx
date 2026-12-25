@@ -1,10 +1,11 @@
 import type { JSX } from "react";
 
-import type { TCommandIcon } from "../../../core/consts/arrange.const.ts";
+import type { TArrangeCommand } from "../../../core/consts/arrange.const.ts";
 
 import { Monitor } from "lucide-react";
-import { ALIGN_ICONS, DISTRIBUTE_ICONS, FLIP_ICONS, ORDER_ICONS } from "../../../core/consts/arrange.const.ts";
+import { ALIGN_IDS, DISTRIBUTE_IDS, FLIP_IDS, ORDER_IDS } from "../../../core/consts/arrange.const.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
+import ArrangeIcon from "../../generic/arrange-icon/ArrangeIcon.tsx";
 import CommandButton from "../../generic/command-button/CommandButton.tsx";
 import { Separator } from "../../ui/separator.tsx";
 
@@ -14,13 +15,13 @@ import { Separator } from "../../ui/separator.tsx";
  * @description
  * Render a button for each of some commands, with its icon
  *
- * @param commands - The commands and their icons
+ * @param commands - The ids of the commands
  * @returns The rendered buttons
  */
-function toButtons(commands: ReadonlyArray<TCommandIcon>): ReadonlyArray<JSX.Element> {
-  return commands.map(([command, Icon]) => (
+function toButtons(commands: ReadonlyArray<TArrangeCommand>): ReadonlyArray<JSX.Element> {
+  return commands.map(command => (
     <CommandButton key={command} command={command} small>
-      <Icon />
+      <ArrangeIcon command={command} />
     </CommandButton>
   ));
 }
@@ -38,9 +39,9 @@ function ArrangeBar(): JSX.Element {
   return (
     <div role="group" aria-label="Arrange" className="flex flex-col gap-1 border-b px-2 py-1.5">
       <div className="flex items-center">
-        {toButtons(ALIGN_ICONS)}
+        {toButtons(ALIGN_IDS)}
         <Separator orientation="vertical" className="mx-1 data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center" />
-        {toButtons(DISTRIBUTE_ICONS)}
+        {toButtons(DISTRIBUTE_IDS)}
         <Separator orientation="vertical" className="mx-1 data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center" />
 
         <CommandButton command={ECommand.TOGGLE_ALIGN_TARGET} small>
@@ -49,9 +50,9 @@ function ArrangeBar(): JSX.Element {
       </div>
 
       <div className="flex items-center">
-        {toButtons(ORDER_ICONS)}
+        {toButtons(ORDER_IDS)}
         <Separator orientation="vertical" className="mx-1 data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center" />
-        {toButtons(FLIP_ICONS)}
+        {toButtons(FLIP_IDS)}
       </div>
     </div>
   );

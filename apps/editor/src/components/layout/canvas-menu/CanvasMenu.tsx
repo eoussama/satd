@@ -3,7 +3,7 @@ import type { JSX } from "react";
 import { ClipboardPaste, Maximize, Plus, SquareDashedMousePointer } from "lucide-react";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { returnsFocus } from "../../../core/utils/focus.ts";
-import { useDocumentStore } from "../../../state/document.state.ts";
+import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
 import CommandMenuItem from "../../generic/command-menu-item/CommandMenuItem.tsx";
 import EditItems from "../../generic/edit-items/EditItems.tsx";
 import NewItems from "../../generic/new-items/NewItems.tsx";
@@ -21,7 +21,7 @@ import { DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, Dropdow
  * @returns The rendered menu
  */
 function CanvasMenu(): JSX.Element {
-  const empty = useDocumentStore(state => state.selection.length === 0);
+  const empty = useSettledDocument(state => state.selection.length === 0);
 
   return (
     <ContextMenuContent className="min-w-52" finalFocus={returnsFocus}>

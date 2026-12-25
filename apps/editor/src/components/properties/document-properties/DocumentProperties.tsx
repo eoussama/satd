@@ -13,6 +13,7 @@ import { EViewOption } from "../../../core/enums/view-option.enum.ts";
 import { cn } from "../../../core/utils/cn.ts";
 import { getScreenShape } from "../../../core/view/screen.helper.ts";
 import { useScreenLayout } from "../../../hooks/screen-layout.hook.ts";
+import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
 import { useCustomStore } from "../../../state/custom.state.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
@@ -45,8 +46,8 @@ import PropertySection from "../property-section/PropertySection.tsx";
  * @returns The rendered settings
  */
 function DocumentProperties(): JSX.Element {
-  const name = useDocumentStore(state => state.history.present.state.name);
-  const textdraws = useDocumentStore(state => state.history.present.state.textdraws);
+  const name = useSettledDocument(state => state.history.present.state.name);
+  const textdraws = useSettledDocument(state => state.history.present.state.textdraws);
   const screen = useViewStore(state => state.screen);
   const options = useViewStore(state => state.options);
   const [draft, setDraft] = useState<TNullable<string>>(null);

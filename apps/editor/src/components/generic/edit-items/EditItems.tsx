@@ -1,17 +1,18 @@
 import type { JSX } from "react";
 
-import type { TCommandIcon } from "../../../core/consts/arrange.const.ts";
+import type { TArrangeCommand } from "../../../core/consts/arrange.const.ts";
 
 import { EScope } from "@satd/model";
-import { AlignStartVertical, CaretsToAxisDashedVertical, ClipboardPaste, Copy, CopyPlus, Eye, EyeOff, Globe, Layers, Lock, LockOpen, PencilLine, Scissors, TextCursor, Trash2, User } from "lucide-react";
+import { ClipboardPaste, Copy, CopyPlus, Eye, EyeOff, Globe, Layers, Lock, LockOpen, PencilLine, Scissors, TextCursor, Trash2, User } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { getNextScope } from "../../../core/commands/toggle-scope.command.ts";
-import { ALIGN_ICONS, DISTRIBUTE_ICONS, FLIP_ICONS, ORDER_ICONS } from "../../../core/consts/arrange.const.ts";
+import { ALIGN_IDS, DISTRIBUTE_IDS, FLIP_IDS, ORDER_IDS } from "../../../core/consts/arrange.const.ts";
 import { SCOPE_TITLES } from "../../../core/consts/scope.const.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { useCommand } from "../../../hooks/command.hook.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from "../../ui/dropdown-menu.tsx";
+import ArrangeIcon from "../arrange-icon/ArrangeIcon.tsx";
 import CommandMenuCheckboxItem from "../command-menu-checkbox-item/CommandMenuCheckboxItem.tsx";
 import CommandMenuItem from "../command-menu-item/CommandMenuItem.tsx";
 
@@ -21,13 +22,13 @@ import CommandMenuItem from "../command-menu-item/CommandMenuItem.tsx";
  * @description
  * Render an item for each of some commands, with its icon
  *
- * @param commands - The commands and their icons
+ * @param commands - The ids of the commands
  * @returns The rendered items
  */
-function toItems(commands: ReadonlyArray<TCommandIcon>): ReadonlyArray<JSX.Element> {
-  return commands.map(([command, Icon]) => (
+function toItems(commands: ReadonlyArray<TArrangeCommand>): ReadonlyArray<JSX.Element> {
+  return commands.map(command => (
     <CommandMenuItem key={command} command={command}>
-      <Icon />
+      <ArrangeIcon command={command} />
     </CommandMenuItem>
   ));
 }
@@ -93,20 +94,20 @@ function EditItems(): JSX.Element {
         </DropdownMenuSubTrigger>
 
         <DropdownMenuSubContent>
-          {toItems(ORDER_ICONS)}
+          {toItems(ORDER_IDS)}
         </DropdownMenuSubContent>
       </DropdownMenuSub>
 
       <DropdownMenuSub>
         <DropdownMenuSubTrigger>
-          <AlignStartVertical />
+          <ArrangeIcon command={ECommand.ALIGN_LEFT} />
           Align
         </DropdownMenuSubTrigger>
 
         <DropdownMenuSubContent>
-          {toItems(ALIGN_ICONS)}
+          {toItems(ALIGN_IDS)}
           <DropdownMenuSeparator />
-          {toItems(DISTRIBUTE_ICONS)}
+          {toItems(DISTRIBUTE_IDS)}
           <DropdownMenuSeparator />
           <CommandMenuCheckboxItem command={ECommand.TOGGLE_ALIGN_TARGET} />
         </DropdownMenuSubContent>
@@ -114,12 +115,12 @@ function EditItems(): JSX.Element {
 
       <DropdownMenuSub>
         <DropdownMenuSubTrigger>
-          <CaretsToAxisDashedVertical />
+          <ArrangeIcon command={ECommand.FLIP_HORIZONTALLY} />
           Flip
         </DropdownMenuSubTrigger>
 
         <DropdownMenuSubContent>
-          {toItems(FLIP_ICONS)}
+          {toItems(FLIP_IDS)}
         </DropdownMenuSubContent>
       </DropdownMenuSub>
 

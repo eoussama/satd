@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { renameDocument } from "../../../core/document/document.helper.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { duplicateProject, removeProject } from "../../../core/project/session.helper.ts";
+import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
 import { useAppStore } from "../../../state/app.state.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import CommandMenuItem from "../../generic/command-menu-item/CommandMenuItem.tsx";
@@ -31,7 +32,7 @@ import SupportMenu from "../support-menu/SupportMenu.tsx";
  * @returns The rendered name and its menu, or the field the document is renamed in
  */
 function DocumentMenu(): JSX.Element {
-  const name = useDocumentStore(state => state.history.present.state.name);
+  const name = useSettledDocument(state => state.history.present.state.name);
   const change = useDocumentStore(state => state.change);
   const installable = useAppStore(state => state.installable);
   const [renaming, setRenaming] = useState(false);

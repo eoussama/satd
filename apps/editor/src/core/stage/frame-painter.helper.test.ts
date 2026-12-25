@@ -65,7 +65,7 @@ describe("the frame painter", () => {
       expect(fills(paint({ hovered: "a" }), "on-select")).toEqual([]);
     });
 
-    it("should be there for the only one of several that shows", () => {
+    it("should be there whatever else is hidden", () => {
       expect(fills(paint({ selection: ["a"], hidden: new Set(["b"]) }), "on-select")).toHaveLength(8);
     });
 
