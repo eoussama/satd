@@ -25,7 +25,8 @@ export function getListWindow(scrollTop: number, viewHeight: number, rowHeight: 
 /**
  * @description
  * Tell how far a list has to be scrolled to bring a row into view, moving it as little as it takes:
- * to the top of the view for a row over it, to its bottom for a row under it, and not at all for a row in it
+ * to the top of the view for a row over it, to its bottom for a row under it, and not at all for a row in it.
+ * A list with no height has not been laid out, and is not scrolled.
  *
  * @param scrollTop - How far the list is scrolled, in CSS pixels
  * @param viewHeight - How tall the part of the list in view is, in CSS pixels
@@ -36,6 +37,10 @@ export function getListWindow(scrollTop: number, viewHeight: number, rowHeight: 
 export function getRevealScroll(scrollTop: number, viewHeight: number, rowHeight: number, index: number): number {
   const top = index * rowHeight;
   const bottom = top + rowHeight;
+
+  if (viewHeight <= 0) {
+    return scrollTop;
+  }
 
   if (top < scrollTop) {
     return top;

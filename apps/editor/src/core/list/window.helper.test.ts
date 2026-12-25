@@ -58,4 +58,9 @@ describe("the scroll that brings a row into view", () => {
     expect(getRevealScroll(100, 280, 28, 3)).toBe(84);
     expect(getRevealScroll(100, 280, 28, 13)).toBe(14 * 28 - 280);
   });
+
+  it("should not move a list that has no height, which has not been laid out", () => {
+    expect(getRevealScroll(0, 0, 28, 20)).toBe(0);
+    expect(getRevealScroll(100, 0, 28, 1)).toBe(100);
+  });
 });
