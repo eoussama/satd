@@ -107,6 +107,14 @@ describe("buildSkinParts", () => {
     expect(toList(transformPoint(ORIGIN, parts[1]?.matrix ?? moveTo(0, 0, 0)))).toEqual([0, -2.25, 52.049999]);
   });
 
+  it("should place an atomic that has no skin and names a frame the clump does not have where the skin stands", () => {
+    const hat = buildSquare(1);
+    const clump = { ...CLUMP, geometries: [hat], atomics: [buildAtomic(40, 0)] };
+    const { parts } = buildSkinParts(buildSubject(), buildPreview(), buildSource(clump));
+
+    expect(toList(transformPoint(ORIGIN, parts[0]?.matrix ?? moveTo(0, 0, 0)))).toEqual([0, -2.25, 50.049999]);
+  });
+
   it("should not ask for an animation for a clump that has no skin", () => {
     const hat = buildSquare(1);
     const clump = { ...CLUMP, geometries: [hat] };

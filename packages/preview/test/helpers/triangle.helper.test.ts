@@ -105,6 +105,24 @@ describe("drawTriangle", () => {
     });
   });
 
+  describe("a target that is not whole", () => {
+    it("should draw nothing where the depth buffer holds no depth", () => {
+      const target = { pixels: createTarget(0).pixels, depth: new Uint32Array(10 * 256 + 12).fill(0xFFFFFF) };
+
+      drawTriangle(target, [buildVertex(10, 10), buildVertex(14, 10), buildVertex(10, 14)], buildState());
+
+      // The depth buffer ends after the second pixel of the triangle's first row.
+      expect(listDrawn(target, CLEAR)).toEqual([[10, 10], [11, 10]]);
+    });
+
+    it("should blend over nothing where the picture holds no pixel", () => {
+      const target = { pixels: new Uint8Array((10 * 256 + 11) * 4), depth: createTarget(0).depth };
+
+      expect(() => drawTriangle(target, [buildVertex(10, 10), buildVertex(14, 10), buildVertex(10, 14)], buildState({ isBlended: true }))).not.toThrow();
+      expect([...target.pixels.subarray((10 * 256 + 10) * 4)]).toEqual([255, 255, 255, 255]);
+    });
+  });
+
   describe("culling", () => {
     it("should drop a triangle whose corners run clockwise in the picture when back faces are culled", () => {
       const target = createTarget(0);

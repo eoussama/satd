@@ -1,8 +1,8 @@
 import type { TNullable } from "@eoussama/core";
 import type { IVector3 } from "@satd/model";
-import type { IClump, IGeometry, IMatrix, ISkin } from "@satd/models";
+import type { IBone, IClump, IGeometry, IMatrix, ISkin } from "@satd/models";
 
-import type { IAnimationKey, IAnimationTrack, IBonePose, IPosedSkin, IQuaternion } from "../types/index.ts";
+import type { IAnimationTrack, IBonePose, IPosedSkin, IQuaternion } from "../types/index.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
 import { EBoneFlag } from "@satd/models";
@@ -84,37 +84,43 @@ function blendRotations(from: IQuaternion, to: IQuaternion, share: number): IQua
  */
 export function sampleTrack(track: IAnimationTrack): IBonePose {
   const { keys } = track;
-  const [start] = keys;
-  const spans = keys.map((key, index) => Math.fround(key.time - (keys[index - 1]?.time ?? 0)));
-  const length = spans.reduce((sum, span) => sum + span, 0);
+  const steps = keys.map((key, index) => ({ key, span: Math.fround(key.time - (keys[index - 1]?.time ?? 0)) }));
+  const [first, second, ...others] = steps;
+  const length = steps.reduce((sum, step) => sum + step.span, 0);
 
-  if (isNil(start)) {
+  if (isNil(first)) {
     return { rotation: NO_TURN, position: null };
   }
 
-  if (keys.length === 1 || !(length * MAX_LOOPS > ANIMATION_STEP) || !Number.isFinite(length)) {
-    return { rotation: start.rotation, position: start.position };
+  if (isNil(second) || !(length * MAX_LOOPS > ANIMATION_STEP) || !Number.isFinite(length)) {
+    return { rotation: first.key.rotation, position: first.key.position };
   }
 
-  let current = 1;
-  let left = Math.fround((spans[current] ?? 0) - ANIMATION_STEP);
+  // The bone starts on its way from the first key to the second, and goes on from key to key, around and around.
+  let before = first;
+  let after = second;
+  let left = Math.fround(second.span - ANIMATION_STEP);
 
   while (left <= 0) {
-    current = (current + 1) % keys.length;
-    left = Math.fround(left + (spans[current] ?? 0));
+    for (const step of [...others, first, second]) {
+      if (left > 0) {
+        break;
+      }
+
+      before = after;
+      after = step;
+      left = Math.fround(left + step.span);
+    }
   }
 
-  const before: IAnimationKey = keys[(current + keys.length - 1) % keys.length] ?? start;
-  const after: IAnimationKey = keys[current] ?? start;
-  const span = spans[current] ?? 0;
-  const share = span === 0 ? 0 : Math.fround((span - left) / span);
+  const share = Math.fround((after.span - left) / after.span);
   const between = (from: number, to: number): number => from + (to - from) * share;
+  const start = before.key.position;
+  const end = after.key.position;
 
   return {
-    rotation: blendRotations(before.rotation, after.rotation, share),
-    position: isDefined(before.position) && isDefined(after.position)
-      ? { x: between(before.position.x, after.position.x), y: between(before.position.y, after.position.y), z: between(before.position.z, after.position.z) }
-      : null,
+    rotation: blendRotations(before.key.rotation, after.key.rotation, share),
+    position: isDefined(start) && isDefined(end) ? { x: between(start.x, end.x), y: between(start.y, end.y), z: between(start.z, end.z) } : null,
   };
 }
 
@@ -136,52 +142,82 @@ function normalize(rotation: IQuaternion): IQuaternion {
 
 /**
  * @description
+ * A bone of a skin as the skin has it: what its place in the list of the bones says of it, the matrix of the skin
+ * that takes a vertex into its space, and where it is in the bone above it in the pose the skin was made in
+ */
+interface IBoundBone {
+
+  /**
+   * @description
+   * The bone number, by which the tracks of an animation name the bone. It is -1 for what stands above the first bone.
+   */
+  readonly id: number;
+
+  /**
+   * @description
+   * The flags of the bone, which say how the walk of the list goes on after it
+   */
+  readonly flags: number;
+
+  /**
+   * @description
+   * The matrix of the skin for the bone
+   */
+  readonly matrix: IMatrix;
+
+  /**
+   * @description
+   * Where the bone is in the bone above it
+   */
+  readonly position: IVector3;
+}
+
+/**
+ * @description
+ * A bone of a skin in a pose
+ */
+interface IPosedBone {
+
+  /**
+   * @description
+   * Where the bone is in the space of the root of the clump
+   */
+  readonly world: IMatrix;
+
+  /**
+   * @description
+   * The matrix that takes a vertex from where its file has it to where the pose puts it by this bone
+   */
+  readonly matrix: IMatrix;
+}
+
+/**
+ * @description
  * Walk the list of the bones of a skin, which is their tree written out in one line, and give each bone what
  * the bone above it hands down. The flags of a bone say how the walk goes on: a bone with a brother that comes later
  * has what was handed to it kept, and a bone with no children gives the walk back what was last kept.
  * See "Bones" in docs/models.md.
  *
- * @param flags - The flags of each bone, in the order of the list
+ * @param bones - The bones, in the order of the list, each with its flags
  * @param start - What the first bone is handed
  * @param visit - What a bone makes of what it is handed, which is what its children are handed
  * @returns What each bone made, in the order of the list
  */
-function walkBones<TValue>(flags: ReadonlyArray<number>, start: TValue, visit: (above: TValue, index: number) => TValue): ReadonlyArray<TValue> {
+function walkBones<TBone extends { readonly flags: number }, TValue>(bones: ReadonlyArray<TBone>, start: TValue, visit: (above: TValue, bone: TBone, index: number) => TValue): ReadonlyArray<TValue> {
   const kept: Array<TValue> = [];
   let above = start;
 
-  return flags.map((flag, index) => {
-    const own = visit(above, index);
+  return bones.map((bone, index) => {
+    const own = visit(above, bone, index);
 
-    if ((flag & EBoneFlag.HAS_SIBLING) !== 0) {
+    if ((bone.flags & EBoneFlag.HAS_SIBLING) !== 0) {
       kept.push(above);
     }
 
-    above = (flag & EBoneFlag.NO_CHILDREN) !== 0 ? kept.pop() ?? above : own;
+    above = (bone.flags & EBoneFlag.NO_CHILDREN) !== 0 ? kept.pop() ?? above : own;
 
     return own;
   });
-}
-
-/**
- * @description
- * Find where each bone of a skin is in the bone above it, in the pose the skin was made in. The game works it out
- * from the skin once, when it gives a ped its model, and takes it for every bone whose track holds no position:
- * the frames of the model file give a bone a number and nothing else.
- * See "From a pose to vertices" in docs/models.md.
- *
- * @param skin - The skin
- * @param flags - The flags of each bone, in the order of the list
- * @returns The position of each bone. The first bone, the root, has none of its own: it is at the origin.
- */
-function findBindPositions(skin: ISkin, flags: ReadonlyArray<number>): ReadonlyArray<IVector3> {
-  const places = walkBones<readonly [number, IVector3]>(flags, [0, ORIGIN], ([above], index) => {
-    const own = invertMatrix(skin.inverseMatrices[index] ?? IDENTITY_MATRIX)?.position ?? ORIGIN;
-
-    return [index, index === 0 ? ORIGIN : transformPoint(own, skin.inverseMatrices[above] ?? IDENTITY_MATRIX)];
-  });
-
-  return places.map(([, position]) => position);
 }
 
 /**
@@ -190,7 +226,11 @@ function findBindPositions(skin: ISkin, flags: ReadonlyArray<number>): ReadonlyA
  * for each bone: the matrix of the skin, which takes the vertex into the space of the bone, and then the matrix
  * of the bone in the pose. A bone the animation has a track for takes its rotation from the track, and a bone with none
  * is not turned at all. The first bone takes its position from its track, and any other from its track when the track
- * holds positions, and otherwise from the skin.
+ * holds positions. Otherwise its position is where the skin has the bone in the bone above it, in the pose the skin
+ * was made in: the game works that out from the skin once, when it gives a ped its model, and the frames
+ * of the model file give a bone a number and nothing else. A bone the skin has no matrix for is taken to stand
+ * where the model does.
+ * See "From a pose to vertices" in docs/models.md.
  *
  * @param clump - The model file of the skin
  * @param skin - The skin of its geometry
@@ -208,17 +248,21 @@ function toBoneMatrices(clump: IClump, skin: ISkin, animation: ReadonlyArray<IAn
 
   // The game keeps the place of a ped in the root of its clump, so the root is the identity whatever its file gives it.
   const placed = toFrameMatrices(frames.map(frame => isNil(frame.parent) ? IDENTITY_MATRIX : frame.matrix), frames.map(frame => frame.parent));
-  const flags = bones.map(bone => bone.flags);
-  const bound = findBindPositions(skin, flags);
-  const poses = walkBones(flags, placed[holder.parent ?? -1] ?? IDENTITY_MATRIX, (above, index) => {
-    const track = animation.find(candidate => candidate.boneId === bones[index]?.id);
-    const pose = isDefined(track) ? sampleTrack(track) : null;
-    const position = pose?.position ?? (index === 0 ? ORIGIN : bound[index] ?? ORIGIN);
+  const origin = placed[holder.parent ?? -1] ?? IDENTITY_MATRIX;
+  const bound = walkBones<IBone, IBoundBone>(bones, { id: -1, flags: 0, matrix: IDENTITY_MATRIX, position: ORIGIN }, (above, bone, index) => {
+    const matrix = skin.inverseMatrices[index] ?? IDENTITY_MATRIX;
 
-    return multiplyMatrices(toQuaternionMatrix(normalize(pose?.rotation ?? NO_TURN), position), above);
+    return { id: bone.id, flags: bone.flags, matrix, position: transformPoint(invertMatrix(matrix)?.position ?? ORIGIN, above.matrix) };
+  });
+  const posed = walkBones<IBoundBone, IPosedBone>(bound, { world: origin, matrix: origin }, (above, bone, index) => {
+    const track = animation.find(candidate => candidate.boneId === bone.id);
+    const pose = isDefined(track) ? sampleTrack(track) : null;
+    const world = multiplyMatrices(toQuaternionMatrix(normalize(pose?.rotation ?? NO_TURN), pose?.position ?? (index === 0 ? ORIGIN : bone.position)), above.world);
+
+    return { world, matrix: multiplyMatrices(bone.matrix, world) };
   });
 
-  return poses.map((pose, index) => multiplyMatrices(skin.inverseMatrices[index] ?? IDENTITY_MATRIX, pose));
+  return posed.map(bone => bone.matrix);
 }
 
 /**
@@ -241,8 +285,10 @@ function listInfluences(skin: ISkin, vertex: number): ReadonlyArray<readonly [nu
   const [first = 0, second = 0, third = 0, fourth = 0] = sum > 0 ? stored.map(weight => weight / sum) : stored;
   const [a = 0, b = 0, c = 0, d = 0] = bones;
 
+  const [only = a] = skin.usedBones;
+
   if (skin.maxWeights <= 1) {
-    return [[skin.usedBones.length === 1 ? skin.usedBones[0] ?? a : a, 1]];
+    return [[skin.usedBones.length === 1 ? only : a, 1]];
   }
 
   if (skin.maxWeights === 2) {
@@ -270,15 +316,18 @@ function blend(skin: ISkin, values: Float32Array, matrices: ReadonlyArray<IMatri
   const moved = new Float32Array(values.length);
 
   for (let vertex = 0; vertex * 3 < values.length; vertex++) {
-    const vector = { x: values[vertex * 3] ?? 0, y: values[vertex * 3 + 1] ?? 0, z: values[vertex * 3 + 2] ?? 0 };
+    const [x = 0, y = 0, z = 0] = values.subarray(vertex * 3, vertex * 3 + 3);
+    const sum = { x: 0, y: 0, z: 0 };
 
     for (const [bone, weight] of listInfluences(skin, vertex)) {
-      const { x, y, z } = move(vector, matrices[bone] ?? IDENTITY_MATRIX);
+      const by = move({ x, y, z }, matrices[bone] ?? IDENTITY_MATRIX);
 
-      moved[vertex * 3] = (moved[vertex * 3] ?? 0) + x * weight;
-      moved[vertex * 3 + 1] = (moved[vertex * 3 + 1] ?? 0) + y * weight;
-      moved[vertex * 3 + 2] = (moved[vertex * 3 + 2] ?? 0) + z * weight;
+      sum.x += by.x * weight;
+      sum.y += by.y * weight;
+      sum.z += by.z * weight;
     }
+
+    moved.set([sum.x, sum.y, sum.z].slice(0, values.length - vertex * 3), vertex * 3);
   }
 
   return moved;

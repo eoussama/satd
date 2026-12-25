@@ -255,6 +255,13 @@ describe("buildObjectParts", () => {
       expect(toList(transformPoint(ORIGIN, parts[0]?.matrix ?? moveTo(0, 0, 0)))).toEqual([1.325, 1, 50]);
     });
 
+    it("should place an atomic whose frame the clump does not have where the client puts the clump", () => {
+      const clump = buildClump([buildFrame("pistol")], [barrel], [buildAtomic(9, 0)]);
+      const { parts } = buildObjectParts(buildSubject(buildWeapon(346)), buildPreview(), buildSource(clump));
+
+      expect(toList(transformPoint(ORIGIN, parts[0]?.matrix ?? moveTo(0, 0, 0)))).toEqual([0, -0.6625, 50]);
+    });
+
     it("should stand a clump that cannot be animated 4.6 units away", () => {
       const { parts } = buildObjectParts(buildSubject(buildClumpDefinition(330)), buildPreview(), buildSource(buildClump([buildFrame("hands")], [barrel])));
 

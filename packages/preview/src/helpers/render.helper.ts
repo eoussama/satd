@@ -33,7 +33,9 @@ const UNSCALED: readonly [number, number] = [0.9, 1.1];
  * @returns The vector, with 0 for what the list does not hold
  */
 function readVector(values: Float32Array, index: number): IVector3 {
-  return { x: values[index * 3] ?? 0, y: values[index * 3 + 1] ?? 0, z: values[index * 3 + 2] ?? 0 };
+  const [x = 0, y = 0, z = 0] = values.subarray(index * 3, index * 3 + 3);
+
+  return { x, y, z };
 }
 
 /**
@@ -132,20 +134,25 @@ function toDrawState(scene: IScene, geometry: IGeometry, mesh: IMesh, material: 
 
 /**
  * @description
- * List the triangles of a mesh, each as the places of its three corners among the indices of the mesh.
+ * List the triangles of a mesh, each as the numbers of its three vertices.
  * Every three indices of a list are a triangle. The indices of a strip are one strip, as Direct3D reads it:
  * each index makes a triangle with the two before it, and every second triangle is wound the other way,
  * so that all of them face the same side.
  * See "The split into meshes" in docs/models.md.
  *
- * @param count - How many indices the mesh has
+ * @param indices - The indices of the mesh
  * @param isStrip - Whether the mesh is a strip
  * @returns The triangles, in the order they are drawn
  */
-function listTriangles(count: number, isStrip: boolean): ReadonlyArray<readonly [number, number, number]> {
-  return isStrip
-    ? Array.from({ length: Math.max(count - 2, 0) }, (_, index) => index % 2 === 0 ? [index, index + 1, index + 2] : [index, index + 2, index + 1])
-    : Array.from({ length: Math.floor(count / 3) }, (_, index) => [index * 3, index * 3 + 1, index * 3 + 2]);
+function listTriangles(indices: Uint16Array, isStrip: boolean): ReadonlyArray<readonly [number, number, number]> {
+  const count = isStrip ? Math.max(indices.length - 2, 0) : Math.floor(indices.length / 3);
+
+  return Array.from({ length: count }, (_, triangle) => {
+    const start = isStrip ? triangle : triangle * 3;
+    const [first = 0, second = 0, third = 0] = indices.subarray(start, start + 3);
+
+    return isStrip && triangle % 2 === 1 ? [first, third, second] : [first, second, third];
+  });
 }
 
 /**
@@ -192,8 +199,7 @@ function drawPart(target: ITarget, scene: IScene, part: IScenePart): void {
 
       return { ...point, ...light, u: coordinates?.[index * 2] ?? 0, v: coordinates?.[index * 2 + 1] ?? 0 };
     };
-    const read = (place: number): TNullable<IVertex> => {
-      const index = mesh.indices[place] ?? -1;
+    const read = (index: number): TNullable<IVertex> => {
       const vertex = lit.has(index) ? lit.get(index) : toVertex(index);
 
       lit.set(index, vertex ?? null);
@@ -201,7 +207,7 @@ function drawPart(target: ITarget, scene: IScene, part: IScenePart): void {
       return vertex ?? null;
     };
 
-    for (const [first, second, third] of listTriangles(mesh.indices.length, isStrip)) {
+    for (const [first, second, third] of listTriangles(mesh.indices, isStrip)) {
       const corners = [read(first), read(second), read(third)] as const;
       const [a, b, c] = corners;
 

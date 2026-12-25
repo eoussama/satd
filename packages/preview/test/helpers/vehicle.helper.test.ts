@@ -150,6 +150,15 @@ describe("buildVehicleParts", () => {
       expect(toList(transformPoint(ORIGIN, parts.filter(part => part.geometry === chassis)[1]?.matrix ?? moveTo(0, 0, 0)))).toEqual([0, -5, 51]);
     });
 
+    it("should draw an atomic whose frame the clump does not have at the origin of the world, where the camera does not look", () => {
+      const car = buildCar();
+      const { parts, issues } = build({}, {}, { ...car, atomics: [...car.atomics, buildAtomic(77, 1)] });
+      const stray = parts.filter(part => part.geometry === chassis)[1];
+
+      expect(issues).toEqual([]);
+      expect(toList(transformPoint(ORIGIN, stray?.matrix ?? moveTo(1, 1, 1)))).toEqual([0, 0, 0]);
+    });
+
     it("should leave out an atomic whose geometry the clump does not have, and say so", () => {
       const car = buildCar();
       const { parts, issues } = build({}, {}, { ...car, atomics: [...car.atomics, buildAtomic(2, 99)] });
@@ -263,6 +272,16 @@ describe("buildVehicleParts", () => {
       // The left door is on the far side when the front swings to the right, and on the near side when it swings to the left.
       expect(build({ zoom: 5, rotation: { x: 0, y: 0, z: 90 } }).parts.map(part => part.geometry)).not.toContain(doorOk);
       expect(build({ zoom: 5, rotation: { x: 0, y: 0, z: -90 } }).parts.map(part => part.geometry)).toContain(doorOk);
+    });
+
+    it("should leave out the right door when the right side faces away", () => {
+      const car = buildCar();
+      const clump = { ...car, frames: [...car.frames, buildFrame("door_rf_dummy", 1, moveTo(1, 0.5, 0))], atomics: [...car.atomics, buildAtomic(17, 1)] };
+      const count = (z: number): number => build({ zoom: 5, rotation: { x: 0, y: 0, z } }, {}, clump).parts.filter(part => part.geometry === chassis).length;
+
+      // The right side is on the near side when the front swings to the right, and on the far side when it swings to the left.
+      expect(count(90)).toBe(2);
+      expect(count(-90)).toBe(1);
     });
 
     it("should leave out the front bumper and the windscreen of a car that is seen from behind, beyond 20 units", () => {

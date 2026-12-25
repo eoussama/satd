@@ -1,5 +1,7 @@
 import type { IVertex } from "../types/index.ts";
 
+import { isNil } from "@eoussama/core";
+
 
 
 /**
@@ -76,17 +78,32 @@ function interpolate(from: IVertex, to: IVertex, share: number): IVertex {
  * @returns The corners of what is left, in the same order, which are none when nothing is
  */
 function cut(vertices: ReadonlyArray<IVertex>, plane: TPlane): ReadonlyArray<IVertex> {
-  return vertices.flatMap((vertex, index) => {
-    const next = vertices[(index + 1) % vertices.length] ?? vertex;
-    const here = plane(vertex);
-    const there = plane(next);
+  const last = vertices.at(-1);
+  const kept: Array<IVertex> = [];
 
-    if (here >= 0) {
-      return there >= 0 ? [vertex] : [vertex, interpolate(vertex, next, here / (here - there))];
+  if (isNil(last)) {
+    return kept;
+  }
+
+  // Each edge runs from the corner before to the corner itself: the first one from the last corner round to the first.
+  let before = last;
+
+  for (const vertex of vertices) {
+    const there = plane(before);
+    const here = plane(vertex);
+
+    if ((there >= 0) !== (here >= 0)) {
+      kept.push(interpolate(before, vertex, there / (there - here)));
     }
 
-    return there >= 0 ? [interpolate(vertex, next, here / (here - there))] : [];
-  });
+    if (here >= 0) {
+      kept.push(vertex);
+    }
+
+    before = vertex;
+  }
+
+  return kept;
 }
 
 /**

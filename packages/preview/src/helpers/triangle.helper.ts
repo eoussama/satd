@@ -47,7 +47,7 @@ interface IScreenVertex {
    * The red, the green, the blue and the alpha of the vertex and its two texture coordinates, in that order,
    * each divided by the distance
    */
-  readonly values: ReadonlyArray<number>;
+  readonly values: readonly [number, number, number, number, number, number];
 }
 
 /**
@@ -163,17 +163,17 @@ function fillTriangle(target: ITarget, triangle: readonly [IScreenVertex, IScree
   const area = Math.abs(turn);
   const { texture } = state;
   const levels = isDefined(texture) && usesTextureLevels(texture) ? texture.levels[0] : undefined;
-  const alongU = toGradient(corners, [first.values[4] ?? 0, second.values[4] ?? 0, third.values[4] ?? 0], area);
-  const alongV = toGradient(corners, [first.values[5] ?? 0, second.values[5] ?? 0, third.values[5] ?? 0], area);
+  const alongU = toGradient(corners, [first.values[4], second.values[4], third.values[4]], area);
+  const alongV = toGradient(corners, [first.values[5], second.values[5], third.values[5]], area);
   const alongQ = toGradient(corners, [first.q, second.q, third.q], area);
   const left = Math.max(Math.ceil(Math.min(first.x, second.x, third.x)), 0);
   const right = Math.min(Math.floor(Math.max(first.x, second.x, third.x)), PREVIEW_SIZE - 1);
   const top = Math.max(Math.ceil(Math.min(first.y, second.y, third.y)), 0);
   const bottom = Math.min(Math.floor(Math.max(first.y, second.y, third.y)), PREVIEW_SIZE - 1);
 
-  const [r1 = 0, g1 = 0, b1 = 0, a1 = 0, u1 = 0, v1 = 0] = first.values;
-  const [r2 = 0, g2 = 0, b2 = 0, a2 = 0, u2 = 0, v2 = 0] = second.values;
-  const [r3 = 0, g3 = 0, b3 = 0, a3 = 0, u3 = 0, v3 = 0] = third.values;
+  const [r1, g1, b1, a1, u1, v1] = first.values;
+  const [r2, g2, b2, a2, u2, v2] = second.values;
+  const [r3, g3, b3, a3, u3, v3] = third.values;
 
   for (let row = top; row <= bottom; row++) {
     for (let column = left; column <= right; column++) {
@@ -252,14 +252,14 @@ function fillTriangle(target: ITarget, triangle: readonly [IScreenVertex, IScree
  * @param state - How the graphics card is set
  */
 export function drawTriangle(target: ITarget, vertices: readonly [IVertex, IVertex, IVertex], state: IDrawState): void {
-  const [first, ...others] = clipTriangle(vertices).map(toScreenVertex);
+  const [first, second, ...others] = clipTriangle(vertices).map(toScreenVertex);
 
   // What is left of a triangle that was cut is a fan of triangles around its first corner.
-  others.slice(1).forEach((third, index) => {
-    const second = others[index];
+  if (isDefined(first) && isDefined(second)) {
+    others.reduce((before, third) => {
+      fillTriangle(target, [first, before, third], state);
 
-    if (isDefined(first) && isDefined(second)) {
-      fillTriangle(target, [first, second, third], state);
-    }
-  });
+      return third;
+    }, second);
+  }
 }

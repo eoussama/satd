@@ -246,15 +246,17 @@ function toFacing(part: string, toPart: IVector3, placement: IMatrix, modelFlags
 function listAtomics(clump: IClump, layout: IVehicleLayout, matrices: ReadonlyArray<IMatrix>, hasDoubleWheels: boolean): readonly [ReadonlyArray<IVehicleAtomic>, number] {
   const { frames, atomics, geometries } = clump;
   const parts = new Set([...layout.parts, layout.wheel]);
+  const [copyFrom = null, copyTo = null] = layout.copy ?? [];
   const wheel = findFirstAtomic(clump, findFrame(clump, layout.wheel));
-  const copied = isDefined(layout.copy) ? findFirstAtomic(clump, findFrame(clump, layout.copy[0])) : -1;
+  const copied = findFirstAtomic(clump, findFrame(clump, copyFrom));
+  const toName = (frame: number): string => frames[frame]?.name ?? "";
   const built: Array<IVehicleAtomic> = [];
   let unplaced = 0;
 
   atomics.forEach((atomic, index) => {
-    const name = frames[atomic.frame]?.name ?? "";
+    const name = toName(atomic.frame);
     const above = listAncestors(clump, atomic.frame);
-    const isTakenOut = [atomic.frame, ...above].some(frame => EXTRA_FRAMES.has(frames[frame]?.name ?? ""));
+    const isTakenOut = [atomic.frame, ...above].some(frame => EXTRA_FRAMES.has(toName(frame)));
     const geometry = geometries[atomic.geometry];
 
     if ((atomic.flags & EAtomicFlag.RENDER) === 0 || name.includes(DAMAGED_MARK) || isTakenOut || TURNING_FRAMES.has(name)) {
@@ -268,9 +270,9 @@ function listAtomics(clump: IClump, layout: IVehicleLayout, matrices: ReadonlyAr
     }
 
     // The game deletes the frames below a part: what hung on them hangs on the outermost part above them.
-    const hung = above.findLast(frame => parts.has(frames[frame]?.name ?? "")) ?? atomic.frame;
+    const hung = above.findLast(frame => parts.has(toName(frame))) ?? atomic.frame;
 
-    built.push({ geometry, matrix: matrices[hung] ?? IDENTITY_MATRIX, name, part: frames[hung]?.name ?? "", isWheel: index === wheel || index === copied });
+    built.push({ geometry, matrix: matrices[hung] ?? IDENTITY_MATRIX, name, part: toName(hung), isWheel: index === wheel || index === copied });
   });
 
   const source = geometries[atomics[wheel]?.geometry ?? -1];
@@ -288,10 +290,10 @@ function listAtomics(clump: IClump, layout: IVehicleLayout, matrices: ReadonlyAr
     }
   }
 
-  const target = matrices[findFrame(clump, layout.copy?.[1] ?? null)];
+  const target = matrices[findFrame(clump, copyTo)];
 
-  if (isDefined(twin) && isDefined(target)) {
-    built.push({ geometry: twin, matrix: target, name: layout.copy?.[1] ?? "", part: layout.copy?.[1] ?? "", isWheel: true });
+  if (isDefined(twin) && isDefined(target) && isDefined(copyTo)) {
+    built.push({ geometry: twin, matrix: target, name: copyTo, part: copyTo, isWheel: true });
   }
 
   return [built, unplaced];

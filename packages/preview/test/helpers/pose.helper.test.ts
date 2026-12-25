@@ -180,6 +180,39 @@ describe("poseSkin", () => {
     expect(round(poseSkin(clump, geometry, [])?.positions ?? [])).toEqual([0, 0, 10.5, 0, 0, 11.5, 0, 0, 11]);
   });
 
+  it("should start from where the model stands when the root itself holds the list of the bones", () => {
+    const geometry = buildLimb();
+    const clump = buildClump([buildFrame("pelvis", null, moveTo(4, 4, 4), 0, buildBones([0, EBoneFlag.NO_CHILDREN]))], [geometry]);
+
+    expect(round(poseSkin(clump, geometry, [buildHold(1, [HALF, 0, 0, HALF])])?.positions ?? [])).toEqual([0, 0, 0.5, 0, -0.5, 1, 0, 0, 1]);
+  });
+
+  it("should take a bone the skin has no matrix for to stand where the model does", () => {
+    // The list has three bones and the skin matrices for two: the third bone moves nothing of this skin,
+    // and the walk goes on over it all the same.
+    const geometry = buildLimb();
+    const posed = poseSkin(buildSkinClump(geometry, [0, EBoneFlag.HAS_SIBLING | EBoneFlag.NO_CHILDREN, EBoneFlag.NO_CHILDREN]), geometry, [buildHold(1, [HALF, 0, 0, HALF]), buildHold(2, [HALF, 0, 0, HALF])]);
+
+    expect(round(posed?.positions ?? [])).toEqual([0, 0, 0.5, 0, -0.5, 1, 0, 0, 1]);
+  });
+
+  it("should take the bones and the weights a skin does not hold for a vertex to be the first bone and no weight", () => {
+    const limb = buildLimb();
+    const skin = { ...buildSkinData([moveTo(0, 0, 0), moveTo(0, 0, -1)], [[[0, 1]]]), boneIndices: new Uint8Array([1, 0, 0, 0]), weights: new Float32Array([1, 0, 0, 0]) };
+    const geometry = { ...limb, skin };
+    const posed = poseSkin(buildSkinClump(geometry), geometry, [buildHold(1, [0, 0, 0, 1], { x: 4, y: 0, z: 1 })]);
+
+    // The first vertex is moved by the second bone. The skin holds nothing for the two others: they are left at the origin.
+    expect(round(posed?.positions ?? [])).toEqual([4, 0, 0.5, 0, 0, 0, 0, 0, 0]);
+  });
+
+  it("should move what there is of a list of positions that does not end on a whole vertex", () => {
+    const limb = buildLimb();
+    const geometry = { ...limb, positions: new Float32Array([0, 0, 0.5, 7]) };
+
+    expect(round(poseSkin(buildSkinClump(geometry), geometry, [])?.positions ?? [])).toEqual([0, 0, 0.5, 7]);
+  });
+
   it("should bring a rotation to a length of 1, and take one of no length for no turn", () => {
     const geometry = buildLimb();
     const clump = buildSkinClump(geometry);

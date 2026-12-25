@@ -26,10 +26,10 @@ describe("clipTriangle", () => {
     const beside = { x: -4, y: 2, z: 1, w: 3, red: 255, green: 100, blue: 50, alpha: 255, u: 1, v: 0.5 };
 
     expect(clipTriangle([behind, ahead, beside])).toEqual([
+      { x: -2, y: 1, z: 0, w: 2, red: 127.5, green: 50, blue: 25, alpha: 255, u: 0.5, v: 0.25 },
       { x: 2, y: 1, z: 0, w: 2, red: 127.5, green: 50, blue: 25, alpha: 255, u: 0.5, v: 0.25 },
       ahead,
       beside,
-      { x: -2, y: 1, z: 0, w: 2, red: 127.5, green: 50, blue: 25, alpha: 255, u: 0.5, v: 0.25 },
     ]);
   });
 
