@@ -382,6 +382,8 @@ Taken from the exporters of the existing editors and from four public gamemodes.
 
 adri1's export declares its per-player array with the tag of a global TextDraw: `new Text:TDEditor_PTD[MAX_PLAYERS][N];`. Every per-player native the array is then passed to takes a `PlayerText:`, which the compiler answers with a tag mismatch warning on each line. So the kind of a TextDraw is read from its create call, never from the tag of its declaration.
 
+iPLEOMAX's export numbers its global TextDraws and its player TextDraws apart, each from 0. A project that has both kinds comes out with `new Text:Textdraw0;` and `new PlayerText:Textdraw0[MAX_PLAYERS];`, one name for two variables, which do not compile side by side until one of them is renamed.
+
 An exporter should offer all four shapes, with the names under the user's control. An array index is a plain number in almost all real code; enum members as indexes are rare enough to be an option, not the default.
 
 ### Global or per-player
