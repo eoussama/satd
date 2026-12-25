@@ -1,4 +1,4 @@
-import type { IGameFile, IGameFolder, IGamePart, ILibraryFile, TGamePart } from "../src/index.ts";
+import type { IGameCache, IGameFile, IGameFolder, IGameLoad, IGamePart, IGameProblem, ILibraryFile, ILoadedFile, ISourceFile, TGamePart, TGameProblemCode } from "../src/index.ts";
 
 import { describe, expect, it } from "vitest";
 
@@ -20,6 +20,8 @@ describe("the game", () => {
     expect(Object.keys(game).sort()).toEqual([
       "BUTTONS_PATH",
       "EGamePart",
+      "EGameProblemCode",
+      "EMPTY_GAME_CACHE",
       "FONT_DATA_PATH",
       "FONT_SHEETS_PATH",
       "GAME_DICTIONARIES",
@@ -34,19 +36,27 @@ describe("the game", () => {
       "VEHICLE_PREVIEW_PATH",
       "findGameFolder",
       "getLibraryPath",
+      "hashBytes",
       "isLibraryPlace",
       "listLibraries",
+      "loadGameFile",
       "splitPath",
       "toPathKey",
     ]);
   });
 
   it("should export its types", () => {
+    expectType<IGameCache>();
     expectType<IGameFile>();
     expectType<IGameFolder>();
+    expectType<IGameLoad>();
     expectType<IGamePart>();
+    expectType<IGameProblem>();
     expectType<ILibraryFile>();
+    expectType<ILoadedFile>();
+    expectType<ISourceFile>();
     expectType<TGamePart>();
+    expectType<TGameProblemCode>();
   });
 
   it("should find a game in a listing and tell what it lacks", () => {
