@@ -117,6 +117,19 @@ describe("the overlay painter", () => {
       expect(minor).toHaveLength(63 - 12);
     });
 
+    it("should lay a dark line beside every line, as faint, which shows where the background is light", () => {
+      const calls = paint(frame({ options: GRID }));
+      const light = fills(calls, "grid");
+      const dark = fills(calls, "shade");
+      const [across] = light.filter(call => call.args[3] === 1);
+
+      expect(dark).toHaveLength(light.length);
+      expect(dark.map(call => call.state.globalAlpha)).toEqual(light.map(call => call.state.globalAlpha));
+      expect(dark.some(call => call.args.join() === "121,60,1,896")).toBe(true);
+      expect(across?.args).toEqual([100, 80, 1280, 1]);
+      expect(dark.some(call => call.args.join() === "100,81,1280,1")).toBe(true);
+    });
+
     it("should leave only the major lines once the others would be too close", () => {
       const lines = fills(paint(frame({ options: GRID, camera: { x: -50, y: -30, zoom: 0.5 } })), "grid");
 

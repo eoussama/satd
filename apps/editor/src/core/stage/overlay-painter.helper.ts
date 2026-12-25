@@ -45,7 +45,8 @@ function paintLines(count: number, step: number, keeps: (index: number) => boole
 /**
  * @description
  * Draw the grid over the game's screen, in canvas units from its top left corner: faint lines as far apart as the grid is large,
- * and stronger major lines. The lines are spaced by the zoom, and are sharp at any of them.
+ * and stronger major lines. The lines are spaced by the zoom, and are sharp at any of them. Each is a light line with a dark one
+ * beside it, as faint: the first shows over what is dark, and the second over what is light.
  *
  * @param context - The context to draw on
  * @param frame - The frame being drawn
@@ -63,16 +64,17 @@ function paintGrid(context: CanvasRenderingContext2D, frame: IFrame, camera: ICa
 
   /**
    * @description
-   * Draw the lines of one pass, across both axes
+   * Draw the lines of one pass, across both axes: the dark ones, then the light ones
    *
    * @param keeps - Tells whether a line is drawn in this pass, from its place in the row of lines
    */
   const pass = (keeps: (index: number) => boolean): void => {
-    paintLines(CANVAS_WIDTH, step, keeps, units => context.fillRect(worldToDevicePixel(camera, ratio, { x: units * unit.x, y: 0 }).x, board.y, line, board.height));
-    paintLines(CANVAS_HEIGHT, step, keeps, units => context.fillRect(board.x, worldToDevicePixel(camera, ratio, { x: 0, y: units * unit.y }).y, board.width, line));
+    for (const [color, beside] of [[theme.shade, line], [theme.grid, 0]] as const) {
+      context.fillStyle = color;
+      paintLines(CANVAS_WIDTH, step, keeps, units => context.fillRect(worldToDevicePixel(camera, ratio, { x: units * unit.x, y: 0 }).x + beside, board.y, line, board.height));
+      paintLines(CANVAS_HEIGHT, step, keeps, units => context.fillRect(board.x, worldToDevicePixel(camera, ratio, { x: 0, y: units * unit.y }).y + beside, board.width, line));
+    }
   };
-
-  context.fillStyle = theme.grid;
 
   if (minor !== null) {
     context.globalAlpha = GRID_MINOR_ALPHA;
@@ -88,8 +90,8 @@ function paintGrid(context: CanvasRenderingContext2D, frame: IFrame, camera: ICa
  * @description
  * Draw a frame around the TextDraws that are selected, and a thicker one around the TextDraw the pointer is over.
  * A frame lies on the edges of its TextDraw's rectangle, which comes from the one place the editor takes it from,
- * getTextDrawBounds, where the layout of the frame puts it, and is sharp at any zoom. The frame of the one pointed at grows outward, so that it shows
- * around the frame of a selected one. A hidden TextDraw is framed only while it is pointed at, in the list of layers:
+ * getTextDrawBounds, where the layout of the frame puts it, and is sharp at any zoom. The frame of the one pointed at
+ * grows outward, so that it shows around the frame of a selected one. A hidden TextDraw is framed only while it is pointed at, in the list of layers:
  * that is how to see where it would be.
  *
  * @param context - The context to draw on
