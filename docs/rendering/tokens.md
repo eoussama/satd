@@ -191,8 +191,11 @@ The same happens at a `~n~`.
 
 The first rule depends on a flag the font code keeps from the last time it emptied its buffer. The flag says whether the last thing drawn was a shadow or outline copy.
 
-- Normally the last thing drawn was a line itself, the flag is off, and the first rule holds.
+- When the last thing drawn was a line itself, the flag is off, and the first rule holds. That is the usual case for text with a shadow or with neither a shadow nor an outline.
 - If the last entry in the buffer was a copy when the buffer was last emptied, the flag is on. That happens when the buffer fills up after one or more copies of a line were written and before the line itself. The flag stays on until the buffer is emptied with a line as its last entry. While it is on, lines do not hand their end color on. The next line starts in the color this line started in, and then gets the token that was put back.
+- For an outlined line of 8 bytes or more, tokens and the space it wrapped at included, the flag is always on. Its eight copies and the line do not fit the buffer together, so the buffer is emptied after one of the copies and before the line itself. Such a line never hands its end color on.
+
+So in outlined text the first rule is mostly off. After `~r~~h~Hello~n~World`, the second line is `~h~World`, and it starts in the text color, not in the lighter red: `World` is drawn in the text color made lighter once. With a shadow in place of the outline, it is drawn in the red made lighter twice.
 
 When the buffer is emptied can be worked out exactly. See [Draw order](order.md).
 
@@ -237,6 +240,7 @@ The documentation puts this as color codes beyond the 255th character. The rule 
 | A line starts in the color the last one ended in               | source       | `gta-m` `font.cpp` (`RenderString`). Not seen in game                                         |
 | The last color token is put back                               | source       | `gta-m` `font.cpp` (`ProcessCurrentString`)                                                   |
 | The flag that switches the first rule off                      | source       | `gta-m` `font.cpp` (`RenderString`, `RenderFontBuffer`). Not seen in game                     |
+| An outlined line of 8 bytes or more always switches it off     | derived      | From the row above and the two tests of [Draw order](order.md). Not seen in game              |
 | The 256 byte buffer and the unchecked copy                     | source       | `gta-m` `font.cpp` (`ProcessCurrentString`). `gta-r` has a checked copy, which is its own fix |
 | The crash                                                      | derived      | From the row above. `omp-docs` `limits.md` warns of a crash in other words                    |
 
