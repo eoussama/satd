@@ -186,6 +186,7 @@ describe("the layout", () => {
       "parseSpriteName",
       "parseToken",
       "printLine",
+      "summarizeDisplayList",
       "toDrawOrder",
       "toFontBuffer",
       "toFontState",

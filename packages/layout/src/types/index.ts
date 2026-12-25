@@ -2,6 +2,7 @@ export * from "./box.type.ts";
 export * from "./checked-text.type.ts";
 export * from "./command.type.ts";
 export * from "./display-list.type.ts";
+export * from "./display-summary.type.ts";
 export * from "./flush.type.ts";
 export * from "./font-buffer.type.ts";
 export * from "./font-state.type.ts";

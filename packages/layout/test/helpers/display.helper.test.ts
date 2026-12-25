@@ -12,7 +12,7 @@ import { EButton } from "../../src/enums/button.enum.ts";
 import { ECommandKind } from "../../src/enums/command-kind.enum.ts";
 import { EFlushCause } from "../../src/enums/flush-cause.enum.ts";
 import { ESpriteSource } from "../../src/enums/sprite-source.enum.ts";
-import { buildDisplayList } from "../../src/helpers/display.helper.ts";
+import { buildDisplayList, summarizeDisplayList } from "../../src/helpers/display.helper.ts";
 
 
 
@@ -630,5 +630,87 @@ describe("buildDisplayList", () => {
 
       expect(JSON.parse(JSON.stringify(list))).toEqual(list);
     });
+  });
+});
+
+describe("summarizeDisplayList", () => {
+  it("should count nothing for a screen with nothing on it", () => {
+    expect(summarizeDisplayList(build([]))).toEqual({ quads: 0, flushes: 0, textdraws: [] });
+  });
+
+  it("should count one quad for a box, a sprite and a model preview, and one for each glyph", () => {
+    const list = build([
+      make("a", { text: "_", useBox: true }),
+      make("b", { font: EFont.SPRITE, text: "hud:radardisc" }),
+      make("c", { font: EFont.PREVIEW }),
+      make("d", { text: "ABC" }),
+    ]);
+
+    expect(summarizeDisplayList(list)).toEqual({
+      quads: 6,
+      flushes: 1,
+      textdraws: [{ id: "a", quads: 1 }, { id: "b", quads: 1 }, { id: "c", quads: 1 }, { id: "d", quads: 3 }],
+    });
+  });
+
+  it("should count two quads for a glyph with a shadow, nine with an outline, and one for a button", () => {
+    const list = build([make("a", { text: "AB", shadow: 2 }), make("b", { text: "AB", outline: 1 }), make("c", { text: "A~u~B", shadow: 2 })]);
+
+    expect(summarizeDisplayList(list).textdraws).toEqual([{ id: "a", quads: 4 }, { id: "b", quads: 18 }, { id: "c", quads: 5 }]);
+  });
+
+  it("should count the five TextDraws of the reference: 41 quads each, and the buffer emptied twice", () => {
+    const list = build(["1", "2", "3", "4", "5"].map(id => make(id, { text: TWENTY, useBox: true, shadow: 2 })));
+
+    expect(summarizeDisplayList(list)).toEqual({
+      quads: 205,
+      flushes: 2,
+      textdraws: [{ id: "1", quads: 41 }, { id: "2", quads: 41 }, { id: "3", quads: 41 }, { id: "4", quads: 41 }, { id: "5", quads: 41 }],
+    });
+  });
+
+  it("should list the TextDraws the game paints nothing for, with no quad", () => {
+    const list = build([
+      make("empty", { text: "", useBox: true }),
+      make("star", { text: "*AB", useBox: true }),
+      make("blank", { text: "_" }),
+      make("long", { text: "A".repeat(800) }),
+      make("unnamed", { font: EFont.SPRITE, text: "no colon" }),
+    ]);
+
+    expect(summarizeDisplayList(list)).toEqual({
+      quads: 0,
+      flushes: 1,
+      textdraws: [{ id: "empty", quads: 0 }, { id: "star", quads: 0 }, { id: "blank", quads: 0 }, { id: "long", quads: 0 }, { id: "unnamed", quads: 0 }],
+    });
+  });
+
+  it("should count no quad for a sprite that holds no texture slot", () => {
+    const summary = summarizeDisplayList(build(many(201, "s", { font: EFont.SPRITE, text: "hud:radardisc" })));
+
+    expect(summary.quads).toBe(200);
+    expect(summary.textdraws.at(199)).toEqual({ id: "s199", quads: 1 });
+    expect(summary.textdraws.at(200)).toEqual({ id: "s200", quads: 0 });
+  });
+
+  it("should list the TextDraws in the order the game draws them", () => {
+    const list = build([make("p", { scope: EScope.PLAYER, text: "AB" }), make("g", { text: "A" })]);
+
+    expect(summarizeDisplayList(list).textdraws).toEqual([{ id: "g", quads: 1 }, { id: "p", quads: 2 }]);
+  });
+
+  it("should count every time the buffer is emptied, also when the prints it held draw nothing", () => {
+    const list = build([make("a", { text: "_" }), make("b", { text: "_", font: EFont.GOTHIC }), make("c", { text: "_" })]);
+
+    expect(summarizeDisplayList(list)).toMatchObject({ quads: 0, flushes: 3 });
+  });
+
+  it("should not change the list it is given", () => {
+    const list = build([make("a", { text: "AB", useBox: true })]);
+    const before = JSON.stringify(list);
+
+    summarizeDisplayList(Object.freeze(list));
+
+    expect(JSON.stringify(list)).toBe(before);
   });
 });

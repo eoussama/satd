@@ -4,6 +4,7 @@ import type { ITextDraw } from "@satd/model";
 import type { TFlushCause } from "../enums/index.ts";
 import type {
   IDisplayList,
+  IDisplaySummary,
   IDrawnTextDraw,
   IFlush,
   IFontBuffer,
@@ -204,4 +205,28 @@ export function buildDisplayList(textdraws: ReadonlyArray<ITextDraw>, data: IFon
   }
 
   return { commands: pass.commands, flushes: pass.flushes, textdraws: drawn };
+}
+
+/**
+ * @description
+ * Sum a display list up in numbers an editor can show: how many quads the game paints for the screen
+ * and for each of its TextDraws, and how many times it empties its font buffer.
+ * An outline makes nine quads of every glyph and a shadow two, so a few outlined texts weigh more than many boxes.
+ * See "What it costs" in docs/rendering/outline-shadow.md.
+ *
+ * @param list - The display list of the screen
+ * @returns The numbers of the list
+ */
+export function summarizeDisplayList(list: IDisplayList): IDisplaySummary {
+  const quads = new Map<string, number>();
+
+  for (const command of list.commands) {
+    quads.set(command.textdrawId, (quads.get(command.textdrawId) ?? 0) + 1);
+  }
+
+  return {
+    quads: list.commands.length,
+    flushes: list.flushes.length,
+    textdraws: list.textdraws.map(textdraw => ({ id: textdraw.id, quads: quads.get(textdraw.id) ?? 0 })),
+  };
 }
