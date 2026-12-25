@@ -195,6 +195,9 @@ export function measurePiece(state: IFontState, bytes: ReadonlyArray<number>, st
  * A line hands the color it ends in on to the next line, unless the game's font buffer last ended on a copy
  * when it was emptied: the next line then starts in the color this one started in. An outlined line of 8 bytes
  * or more always empties the buffer between two of its own prints, so it never hands its color on.
+ * A new line token written longer than three bytes is written to the buffer with the line it ends.
+ * When the game empties the buffer it reads that token as a new line once more, which can cut 3 bytes off the rest
+ * of the text, or add a line to the text the game prints next. That is not followed here.
  * See "The loop" and "Where each line is drawn" in docs/rendering/layout.md,
  * "Colors across lines" in docs/rendering/tokens.md and "The font buffer" in docs/rendering/order.md.
  *
