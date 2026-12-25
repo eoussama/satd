@@ -1,4 +1,5 @@
 export * from "./button.enum.ts";
+export * from "./command-kind.enum.ts";
 export * from "./key-action.enum.ts";
 export * from "./layout-kind.enum.ts";
 export * from "./print-kind.enum.ts";
