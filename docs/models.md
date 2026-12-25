@@ -1473,7 +1473,7 @@ p = day * (1 - b) + night * b
 
 The atomics of a vehicle are drawn the game's way for vehicles, which adds to the color above. The measure for all it adds is `g = 1.85 * m`, with the `m` of [How lit a place is](#how-lit-a-place-is).
 
-The game's highlight chunk gives a material a `strength` and names a texture. When the strength is not 0 and a dictionary of the vehicle has that texture, the game switches one more light on for the material. The texture itself is never drawn. In the 100 stock vehicles counted for this section and the next, 3,378 of the 6,556 materials have such a highlight, and 1,038 of the 1,428 that are paint. The strengths go from 0.05 to 0.4.
+The game's highlight chunk gives a material a `strength` and names a texture. When the strength is not 0 and a dictionary of the vehicle has that texture, the game switches one more light on for the material. The texture itself is never drawn. In the 98 stock vehicle files measured, 3,378 of the 6,554 materials have such a highlight, and 1,038 of the 1,428 that are paint. The strengths go from 0.05 to 0.4.
 
 The light is a directional one, from where the sun is, with an ambient part of 0.75, a diffuse part of 0.25 and a specular part of 0.65, each the same in the three channels. Direct3D adds the ambient part of every light to the ambient light times what the material gives back of it, so the light does more than draw a highlight:
 
@@ -1493,7 +1493,7 @@ highlight = 0.65 * min(1, 2 * g * strength) * max(0, n . h) ^ (100 * strength)  
 
 A material whose effect chunk names a picture to reflect has it laid over it. The game's reflection chunk says how: a scale and a slide for each of the two axes of the picture, and a shininess. All five are kept in a byte each, the first four with a sign and in steps of an eighth, so what lies between is cut off. A material with an effect but no such chunk counts as having 1 for all five. One with a shininess of 0 reflects nothing.
 
-The name of the picture says which of two ways it is laid. The pictures are read bilinearly with no mip levels and repeat, whatever their entries in the dictionary say. 2,058 of the stock materials counted name `xvehicleenv128` and 298 name `vehicleenvmap128`.
+The name of the picture says which of two ways it is laid. The pictures are read bilinearly with no mip levels and repeat, whatever their entries in the dictionary say. 2,058 of the same 6,554 materials name `xvehicleenv128` and 298 name `vehicleenvmap128`.
 
 A name that does not start with `x` is added:
 
