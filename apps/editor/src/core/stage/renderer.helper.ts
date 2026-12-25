@@ -132,6 +132,10 @@ export function createRenderer(container: HTMLElement): IRenderer {
 
   game.style.visibility = "hidden";
 
+  // A pixel of the canvas is a pixel of the display, but for what a browser rounds. It takes the nearest one then,
+  // and never blends two of the game's into one that the game does not show.
+  game.style.imageRendering = "pixelated";
+
   /**
    * @description
    * Take the picture of the stores a frame is drawn from

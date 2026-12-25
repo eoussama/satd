@@ -589,6 +589,10 @@ describe("the renderer of the stage", () => {
       expect(canvas("game").style.visibility).toBe("hidden");
     });
 
+    it("should have the browser show the pixels of the game view as they are, never two of them blended into one", () => {
+      expect(canvas("game").style.imageRendering).toBe("pixelated");
+    });
+
     it("should show the game view once files of the game are known, and leave the TextDraws to it", () => {
       recreate();
       useDocumentStore.getState().change("Add", document => addTextDraw(document, sprite));
