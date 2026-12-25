@@ -12,6 +12,7 @@ import type {
   IFontBuffer,
   IFontState,
   IGlyphCommand,
+  IGlyphRun,
   IGlyphSet,
   IHeldPrint,
   ILine,
@@ -44,6 +45,7 @@ import type {
   TLayoutKind,
   TPrintKind,
   TPrintSheet,
+  TRun,
   TSpriteSource,
   TTokenKind,
 } from "../src/index.ts";
@@ -164,6 +166,7 @@ describe("the layout", () => {
       "ETokenKind",
       "FONT_BUFFER_ROOM",
       "GLYPH_BATCH_SIZE",
+      "GLYPH_RUN",
       "LIGHTER_SCALE",
       "LIGHTER_TOKEN",
       "LINE_GAP",
@@ -188,6 +191,8 @@ describe("the layout", () => {
       "breakLines",
       "buildDisplayList",
       "checkText",
+      "countCommands",
+      "createDisplayList",
       "createSpan",
       "findClickedTextDraw",
       "findEmptied",
@@ -200,6 +205,7 @@ describe("the layout", () => {
       "getGlyphShare",
       "getLinePitch",
       "getPixelsPerUnit",
+      "getRuns",
       "getTextBounds",
       "growSpan",
       "insertKeyNames",
@@ -249,6 +255,7 @@ describe("the layout", () => {
     expectType<IFontBuffer>();
     expectType<IFontState>();
     expectType<IGlyphCommand>();
+    expectType<IGlyphRun>();
     expectType<IGlyphSet>();
     expectType<IHeldPrint>();
     expectType<ILine>();
@@ -281,6 +288,7 @@ describe("the layout", () => {
     expectType<TLayoutKind>();
     expectType<TPrintKind>();
     expectType<TPrintSheet>();
+    expectType<TRun>();
     expectType<TSpriteSource>();
     expectType<TTokenKind>();
   });

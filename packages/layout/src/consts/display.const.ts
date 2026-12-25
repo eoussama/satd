@@ -5,3 +5,10 @@
  * It paints what that buffer holds each time it is full, and once more when the font buffer has been gone through.
  */
 export const GLYPH_BATCH_SIZE = 384;
+
+/**
+ * @description
+ * The kind of a run of glyphs, which stands for the glyph commands of a stretch of a display list.
+ * It is a number no kind of command has.
+ */
+export const GLYPH_RUN = 5;

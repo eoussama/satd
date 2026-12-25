@@ -12,6 +12,7 @@ export * from "./paint.helper.ts";
 export * from "./place.helper.ts";
 export * from "./print.helper.ts";
 export * from "./rectangle.helper.ts";
+export * from "./run.helper.ts";
 export * from "./screen.helper.ts";
 export * from "./slot.helper.ts";
 export * from "./sprite.helper.ts";

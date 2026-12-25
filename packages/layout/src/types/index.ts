@@ -6,6 +6,7 @@ export * from "./display-summary.type.ts";
 export * from "./flush.type.ts";
 export * from "./font-buffer.type.ts";
 export * from "./font-state.type.ts";
+export * from "./glyph-run.type.ts";
 export * from "./held-print.type.ts";
 export * from "./key-names.type.ts";
 export * from "./layout.type.ts";
