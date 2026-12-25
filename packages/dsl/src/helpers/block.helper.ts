@@ -224,9 +224,10 @@ export function insertSheetDeclarations(source: string, rule: ISheetRule, added:
     const lineEnd = findLineEnd(source, rule.open);
 
     // A comment that ends the line of the brace stays there: the declarations go under it.
-    return isFree(source.slice(rule.open + 1, lineEnd))
-      ? { start: lineEnd, end: lineEnd, text: lines(inner) }
-      : { start: rule.open + 1, end: rule.open + 1, text: lines(inner) };
+    // Anything else that follows the brace on its line stands outside the rule, and they go before it.
+    const start = isFree(source.slice(rule.open + 1, lineEnd)) ? lineEnd : rule.open + 1;
+
+    return { start, end: start, text: lines(inner) };
   }
 
   if (/[\r\n]/.test(body) && isBlank(source.slice(braceLine, close))) {
