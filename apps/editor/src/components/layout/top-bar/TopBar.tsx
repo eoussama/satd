@@ -23,7 +23,7 @@ function TopBar(): JSX.Element {
       <div className="flex min-w-0 items-center gap-1">
         <div className="flex items-center gap-2 pr-2 pl-1.5">
           <img className="block size-5" src="./favicon.svg" alt="" width="20" height="20" />
-          <h1 className="text-ui font-semibold tracking-wide">SATD</h1>
+          <h1 className="text-sm font-semibold tracking-wide">SATD</h1>
         </div>
 
         <Separator orientation="vertical" className="mx-1 data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center" />

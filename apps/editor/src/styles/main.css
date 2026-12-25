@@ -46,16 +46,16 @@
 @theme inline {
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
 
-  /* The size of the interface's text, between Tailwind's xs and sm */
-  --text-ui: 0.8125rem;
-  --text-ui--line-height: 1.125rem;
+  /* The interface is set in two sizes: xs, at 12 pixels, and sm, brought down from Tailwind's 14 pixels to 13 */
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.125rem;
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
 
-  /* The one shadow, for what floats: menus and tooltips */
-  --shadow-floating: 0 8px 24px rgb(0 0 0 / 45%), 0 1px 2px rgb(0 0 0 / 30%);
+  /* The one shadow, for what floats: menus and tooltips. It takes the name shadcn/ui's components ask for. */
+  --shadow-md: 0 8px 24px rgb(0 0 0 / 45%), 0 1px 2px rgb(0 0 0 / 30%);
 
   --color-stage: var(--stage);
   --color-background: var(--background);
@@ -93,7 +93,7 @@
 
   /* The editor fills the window and never scrolls as a page: each of its parts scrolls by itself */
   body {
-    @apply bg-background font-sans text-ui text-foreground antialiased;
+    @apply bg-background font-sans text-sm text-foreground antialiased;
     margin: 0;
     overflow: hidden;
     user-select: none;
