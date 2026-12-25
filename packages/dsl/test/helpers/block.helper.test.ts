@@ -381,6 +381,33 @@ describe("insertSheetDeclarations", () => {
     expect(declare("a { shadow: 1;", ["outline: 1;"])).toBe("a { shadow: 1;\n  outline: 1;");
   });
 
+  it("should write it right behind the last declaration when something else follows that one on its line", () => {
+    expect(declare("a { shadow: 1; b { }\n", ["outline: 1;"])).toBe("a { shadow: 1; outline: 1; b { }\n");
+    expect(declare("a {\n  shadow: 1; junk\n}\n", ["outline: 1;"])).toBe("a {\n  shadow: 1; outline: 1; junk\n}\n");
+    expect(declare("a {\n  shadow: 1 /* goes\n  on */\n}\n", ["outline: 1;"])).toBe("a {\n  shadow: 1; outline: 1; /* goes\n  on */\n}\n");
+  });
+
+  it("should end a line that could not be read with a semicolon, in a rule that declares nothing and closes on that line", () => {
+    expect(declare("a { text \"x\" }\n", ["outline: 1;"])).toBe("a { text \"x\"; outline: 1; }\n");
+    expect(declare("a {junk}\n", ["outline: 1;", "font: 2;"])).toBe("a {junk; outline: 1; font: 2; }\n");
+    expect(declare("a {\n  junk /* soon */ }\n", ["outline: 1;"])).toBe("a {\n  junk /* soon */; outline: 1; }\n");
+  });
+
+  it("should leave a comment that ends the line of the brace where it is, in a rule that is not closed and declares nothing", () => {
+    expect(declare("a { // soon\n\nb { }\n", ["outline: 1;"])).toBe("a { // soon\n  outline: 1;\n\nb { }\n");
+    expect(declare("a { /* soon */", ["outline: 1;"])).toBe("a { /* soon */\n  outline: 1;");
+    expect(declare("a { b { }\n", ["outline: 1;"])).toBe("a {\n  outline: 1; b { }\n");
+  });
+
+  it("should write what is read as a declaration of the rule, whatever the rule holds", () => {
+    const sources = ["a { shadow: 1; b { }\n", "a {\n  shadow: 1; junk\n}\n", "a {\n  shadow: 1 /* goes\n  on */\n}\n", "a { text \"x\" }\n", "a {junk}\n", "a {\n  junk /* soon */ }\n", "a { // soon\n\nb { }\n", "a { b { }\n", "a { text \"x }\n", "a { 'x }\n", "a { /* open }\n"];
+
+    for (const source of sources) {
+      expect(parseSheet(declare(source, ["outline: 1;"])).document.textdraws[0], source).toMatchObject({ name: "a", outline: 1 });
+      expect(parseSheet(declare(source, ["outline: 1;"])).document.textdraws, source).toHaveLength(parseSheet(source).document.textdraws.length);
+    }
+  });
+
   it("should end its lines as the sheet does", () => {
     expect(declare("a {\r\n  shadow: 1;\r\n}\r\n", ["outline: 1;"])).toBe("a {\r\n  shadow: 1;\r\n  outline: 1;\r\n}\r\n");
     expect(declare("a {\r\n}\r\n", ["outline: 1;"])).toBe("a {\r\n  outline: 1;\r\n}\r\n");
@@ -408,5 +435,11 @@ describe("removeSheetDeclaration", () => {
 
   it("should leave a comment that follows the declaration on its line", () => {
     expect(undeclare("a {\n  shadow: 1; // one\n}\n", 0)).toBe("a {\n  // one\n}\n");
+  });
+
+  it("should take the line end in front of a declaration on the last line of a text that ends with none", () => {
+    expect(undeclare("a { shadow: 1\n  outline: 1;", 1)).toBe("a { shadow: 1");
+    expect(undeclare("a {\r\n  outline: 1;", 0)).toBe("a {");
+    expect(undeclare("a {\r  outline: 1;  ", 0)).toBe("a {");
   });
 });

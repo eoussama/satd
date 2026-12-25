@@ -2,9 +2,23 @@ import type { ISheetChange, ISheetDeclaration, ISheetOutline, ISheetRange, IShee
 
 import { isDefined, isNil } from "@eoussama/core";
 
+import { ESheetTokenKind } from "../enums/index.ts";
 import { findLineEnd, findLineStart, findPreviousLine, getIndent, isBlank, skipLineEnding } from "./line.helper.ts";
+import { tokenizeSheet } from "./token.helper.ts";
 
 
+
+/**
+ * @description
+ * Check if what is left of a line holds nothing that is read: blanks, and a comment that ends on the line if any.
+ * A new line can then follow it, and whatever is written there stands apart from what the line holds.
+ *
+ * @param rest - What is left of the line, without what ends it
+ * @returns True if nothing but blanks and a comment stands there, false otherwise
+ */
+function isFree(rest: string): boolean {
+  return /^[ \t]*(?:\/\/.*|\/\*.*\*\/[ \t]*)?$/.test(rest);
+}
 
 /**
  * @description
@@ -135,10 +149,8 @@ export function removeSheetRule(source: string, comments: ReadonlyArray<ISheetRa
 export function insertSheetRule(source: string, comments: ReadonlyArray<ISheetRange>, slot: ISheetSlot, block: string, ending: string): ISheetChange {
   if (isDefined(slot.after)) {
     const lineEnd = findLineEnd(source, slot.after.end);
-    const rest = source.slice(slot.after.end, lineEnd);
-    const isFree = /^[ \t]*(?:\/\/.*|\/\*.*\*\/[ \t]*)?$/.test(rest);
 
-    return isFree
+    return isFree(source.slice(slot.after.end, lineEnd))
       ? { start: lineEnd, end: lineEnd, text: `${ending}${ending}${block}` }
       : { start: slot.after.end, end: slot.after.end, text: `${ending}${ending}${block}${ending}` };
   }
@@ -177,6 +189,9 @@ export function getSlotIndent(source: string, slot: ISheetSlot): string {
  * Work out where to write new declarations into a rule: after its last declaration.
  * In a rule that stands on one line they go on that line, and otherwise on lines of their own,
  * indented as the line above them is.
+ * They are written so that they are read whatever else the rule holds: right behind the last declaration when
+ * something follows it on its line, a brace or anything else, and after a semicolon of their own when what
+ * stands before them is a line that could not be read, which would otherwise run on into them.
  *
  * @param source - The text of the sheet
  * @param rule - The rule
@@ -196,23 +211,36 @@ export function insertSheetDeclarations(source: string, rule: ISheetRule, added:
     const isOwnLine = isBlank(source.slice(findLineStart(source, last.start), last.start));
 
     // A rule that closes on the line of its last declaration is written on one line, and stays on one.
-    return rule.closed && close < lineEnd
-      ? { start: last.end, end: last.end, text: `${source.charAt(last.end - 1) === ";" ? "" : ";"} ${added.join(" ")}` }
-      : { start: lineEnd, end: lineEnd, text: lines(isOwnLine ? getIndent(source, last.start) : inner) };
+    // Whatever else follows the declaration on its line, a line written under it would come after that too.
+    return isFree(source.slice(last.end, lineEnd))
+      ? { start: lineEnd, end: lineEnd, text: lines(isOwnLine ? getIndent(source, last.start) : inner) }
+      : { start: last.end, end: last.end, text: `${source.charAt(last.end - 1) === ";" ? "" : ";"} ${added.join(" ")}` };
   }
 
   const body = source.slice(rule.open + 1, close);
   const braceLine = findLineStart(source, close);
 
   if (!rule.closed) {
-    return { start: rule.open + 1, end: rule.open + 1, text: lines(inner) };
+    const lineEnd = findLineEnd(source, rule.open);
+
+    // A comment that ends the line of the brace stays there: the declarations go under it.
+    return isFree(source.slice(rule.open + 1, lineEnd))
+      ? { start: lineEnd, end: lineEnd, text: lines(inner) }
+      : { start: rule.open + 1, end: rule.open + 1, text: lines(inner) };
   }
 
   if (/[\r\n]/.test(body) && isBlank(source.slice(braceLine, close))) {
     return { start: braceLine, end: braceLine, text: added.map(declaration => `${inner}${declaration}${ending}`).join("") };
   }
 
-  return { start: close, end: close, text: `${/[ \t]$/.test(body) ? "" : " "}${added.join(" ")} ` };
+  // A rule that declares nothing and still holds something holds a line that could not be read.
+  // A semicolon ends that line, so that it does not take the declarations with it.
+  const blanks = /[ \t]*$/.exec(body)?.[0].length ?? 0;
+  const isUnread = tokenizeSheet(body).tokens.some(token => token.kind !== ESheetTokenKind.COMMENT);
+
+  return isUnread
+    ? { start: close - blanks, end: close - blanks, text: `; ${added.join(" ")}${blanks === 0 ? " " : ""}` }
+    : { start: close, end: close, text: `${blanks === 0 ? " " : ""}${added.join(" ")} ` };
 }
 
 /**
@@ -232,7 +260,10 @@ export function removeSheetDeclaration(source: string, declaration: ISheetDeclar
   const after = source.slice(declaration.end, lineEnd);
 
   if (isBlank(before) && isBlank(after)) {
-    return { start: lineStart, end: skipLineEnding(source, lineEnd), text: "" };
+    const next = skipLineEnding(source, lineEnd);
+
+    // The last line of a text that ends with no line end has none behind it: the one in front of it goes instead.
+    return { start: next === lineEnd ? findPreviousLine(source, lineStart)?.end ?? lineStart : lineStart, end: next, text: "" };
   }
 
   // Last on its line, it goes with the blanks around it. Before something else, it goes with the blanks behind it,
