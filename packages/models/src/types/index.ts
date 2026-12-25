@@ -22,3 +22,4 @@ export * from "./reflection.type.ts";
 export * from "./scanned.type.ts";
 export * from "./skin.type.ts";
 export * from "./texture-name.type.ts";
+export * from "./vehicle-colors.type.ts";

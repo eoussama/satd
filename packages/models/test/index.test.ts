@@ -23,6 +23,8 @@ import type {
   IReflection,
   ISkin,
   ITextureName,
+  IVehicleColorList,
+  IVehicleColors,
   TArchiveEntryKind,
   TAtomicFlag,
   TAtomicPipeline,
@@ -90,6 +92,7 @@ describe("the models", () => {
       "parseCollisionFile",
       "parseDefinitionFile",
       "parseFileList",
+      "parseVehicleColors",
       "readArchive",
       "readArchiveEntry",
       "readExtension",
@@ -132,6 +135,8 @@ describe("the models", () => {
     expectType<IReflection>();
     expectType<ISkin>();
     expectType<ITextureName>();
+    expectType<IVehicleColorList>();
+    expectType<IVehicleColors>();
     expectType<TArchiveEntryKind>();
     expectType<TAtomicFlag>();
     expectType<TAtomicPipeline>();

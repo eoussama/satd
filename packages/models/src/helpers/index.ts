@@ -10,3 +10,4 @@ export * from "./geometry.helper.ts";
 export * from "./line.helper.ts";
 export * from "./material.helper.ts";
 export * from "./skin.helper.ts";
+export * from "./vehicle-color.helper.ts";
