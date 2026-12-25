@@ -49,6 +49,24 @@ export const ECommand = {
 
   /**
    * @description
+   * Add a box to the document
+   */
+  NEW_BOX: "document.new-box",
+
+  /**
+   * @description
+   * Add a sprite to the document
+   */
+  NEW_SPRITE: "document.new-sprite",
+
+  /**
+   * @description
+   * Add a model preview to the document
+   */
+  NEW_PREVIEW: "document.new-preview",
+
+  /**
+   * @description
    * Collapse or open the layers panel
    */
   TOGGLE_LAYERS: "view.toggle-layers",

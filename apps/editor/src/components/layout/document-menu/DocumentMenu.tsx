@@ -1,13 +1,11 @@
 import type { JSX } from "react";
 
-import { ChevronDown, PencilLine, Type } from "lucide-react";
+import { ChevronDown, PencilLine } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { renameDocument } from "../../../core/document/document.helper.ts";
-import { ECommand } from "../../../core/enums/command.enum.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
-import CommandMenuItem from "../../generic/command-menu-item/CommandMenuItem.tsx";
 import { Button } from "../../ui/button.tsx";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "../../ui/dropdown-menu.tsx";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../../ui/dropdown-menu.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 import DocumentName from "../document-name/DocumentName.tsx";
 
@@ -15,8 +13,8 @@ import DocumentName from "../document-name/DocumentName.tsx";
 
 /**
  * @description
- * The document's name in the top bar, which opens the menu of what can be done with the document:
- * add a TextDraw to it, and rename it. Renaming turns the name into a field, in place.
+ * The document's name in the top bar, which opens the menu of what can be done with the document: rename it.
+ * Renaming turns the name into a field, in place.
  *
  * @returns The rendered name and its menu, or the field the document is renamed in
  */
@@ -96,12 +94,6 @@ function DocumentMenu(): JSX.Element {
       </Tooltip>
 
       <DropdownMenuContent finalFocus={() => !renamesRef.current}>
-        <CommandMenuItem command={ECommand.NEW_TEXTDRAW}>
-          <Type />
-        </CommandMenuItem>
-
-        <DropdownMenuSeparator />
-
         <DropdownMenuItem onClick={onRename}>
           <PencilLine />
           Rename

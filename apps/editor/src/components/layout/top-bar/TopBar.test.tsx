@@ -48,7 +48,16 @@ describe("the top bar", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Document Untitled" }));
 
-    expect(screen.getByRole("menuitem", { name: "New TextDraw" })).toBeDefined();
+    expect(screen.getByRole("menuitem", { name: "Rename" })).toBeDefined();
+  });
+
+  it("should add a TextDraw of a kind from the New menu", () => {
+    render(<TopBar />);
+
+    fireEvent.click(screen.getByRole("button", { name: "New" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Sprite" }));
+
+    expect(count()).toBe(1);
   });
 
   it("should have nothing to undo or redo in a document nobody has changed", () => {
@@ -131,6 +140,7 @@ describe("the top bar", () => {
       "Undo",
       "Redo",
       "Hand tool",
+      "New",
       "View",
       "Target screen1920 × 108016:9",
       "Zoom",

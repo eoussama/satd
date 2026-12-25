@@ -2,8 +2,10 @@ import type { ICamera, IPoint, IRect, ISize } from "@satd/viewport";
 
 import type { IViewOptions } from "../types/view.type.ts";
 
-import { fitCamera, panBy } from "@satd/viewport";
+import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@satd/model";
+import { fitCamera, panBy, screenToWorld } from "@satd/viewport";
 import { FIT_PADDING, RULER_SIZE } from "../consts/view.const.ts";
+import { worldToCanvas } from "./units.helper.ts";
 
 
 
@@ -32,6 +34,25 @@ export function getViewCenter(stage: ISize, options: IViewOptions): IPoint {
   const insets = getRulerInsets(options);
 
   return { x: (stage.width + insets.x) / 2, y: (stage.height + insets.y) / 2 };
+}
+
+/**
+ * @description
+ * Find the place of the canvas that shows in the middle of the view, which is where what is new is put.
+ * A stage that has not been measured shows nothing yet: the middle of the game's screen stands in for it.
+ *
+ * @param camera - The camera the document is looked at from
+ * @param stage - The size of the stage, in CSS pixels
+ * @param screen - The target screen, in pixels
+ * @param options - The view options, which say whether the rulers are shown
+ * @returns The place, in canvas units
+ */
+export function getCanvasCenter(camera: ICamera, stage: ISize, screen: ISize, options: IViewOptions): IPoint {
+  if (stage.width <= 0 || stage.height <= 0) {
+    return { x: CANVAS_WIDTH / 2, y: CANVAS_HEIGHT / 2 };
+  }
+
+  return worldToCanvas(screenToWorld(camera, getViewCenter(stage, options)), screen);
 }
 
 /**

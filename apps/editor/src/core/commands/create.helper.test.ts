@@ -1,0 +1,71 @@
+import type { ITextDraw } from "@satd/model";
+
+import { undoLabel } from "@satd/history";
+import { describe, expect, it } from "vitest";
+
+import { useDocumentStore } from "../../state/document.state.ts";
+import { useViewStore } from "../../state/view.state.ts";
+import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
+import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
+import { getTextDrawKind } from "../textdraw/kind.helper.ts";
+import { addNewTextDraw } from "./create.helper.ts";
+
+
+
+/**
+ * @description
+ * Read the TextDraws the store's document has
+ *
+ * @returns The TextDraws, in the order of the document
+ */
+function textdraws(): ReadonlyArray<ITextDraw> {
+  return useDocumentStore.getState().history.present.state.textdraws;
+}
+
+describe("adding a TextDraw of a kind", () => {
+  it("should add one of the kind after the ones the document has, under a name of its own", () => {
+    addNewTextDraw(ETextDrawKind.TEXT);
+    addNewTextDraw(ETextDrawKind.SPRITE);
+
+    expect(textdraws().map(getTextDrawKind)).toEqual([ETextDrawKind.TEXT, ETextDrawKind.SPRITE]);
+    expect(textdraws().map(textdraw => textdraw.name)).toEqual(["TextDraw1", "TextDraw2"]);
+  });
+
+  it("should select what it added, in place of what was selected", () => {
+    addNewTextDraw(ETextDrawKind.BOX);
+    addNewTextDraw(ETextDrawKind.PREVIEW);
+
+    expect(useDocumentStore.getState().selection).toEqual([textdraws()[1]?.id]);
+  });
+
+  it("should be one step named after the kind, which one undo takes back", () => {
+    addNewTextDraw(ETextDrawKind.PREVIEW);
+
+    expect(undoLabel(useDocumentStore.getState().history)).toBe("Add model preview");
+    expect(useDocumentStore.getState().history.past).toHaveLength(1);
+
+    useDocumentStore.getState().undo();
+
+    expect(textdraws()).toEqual([]);
+    expect(useDocumentStore.getState().selection).toEqual([]);
+  });
+
+  it("should put it in the middle of the game's screen while the stage has not been measured", () => {
+    addNewTextDraw(ETextDrawKind.SPRITE);
+
+    expect(textdraws()[0]?.position).toEqual({ x: 288, y: 192 });
+  });
+
+  it("should put it in the middle of what the camera shows", () => {
+    useViewStore.getState().resizeStage({ x: 0, y: 0, width: 820, height: 620 });
+    useViewStore.setState({ screen: { width: 640, height: 448 }, camera: { x: 1000, y: 2000, zoom: 2 } });
+    addNewTextDraw(ETextDrawKind.BOX);
+
+    const [box] = textdraws();
+    const bounds = getTextDrawBounds(box!);
+
+    // The rulers leave 800 by 600 of the stage, whose middle shows (1210, 2160) of a world where a unit is a pixel.
+    expect(bounds.x + bounds.width / 2).toBe(1210);
+    expect(Math.abs(bounds.y + bounds.height / 2 - 2160)).toBeLessThanOrEqual(0.5);
+  });
+});

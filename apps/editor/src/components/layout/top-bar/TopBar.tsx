@@ -6,6 +6,7 @@ import { ESide } from "../../../core/enums/side.enum.ts";
 import CommandButton from "../../generic/command-button/CommandButton.tsx";
 import { Separator } from "../../ui/separator.tsx";
 import DocumentMenu from "../document-menu/DocumentMenu.tsx";
+import NewMenu from "../new-menu/NewMenu.tsx";
 import ScreenMenu from "../screen-menu/ScreenMenu.tsx";
 import ViewMenu from "../view-menu/ViewMenu.tsx";
 import ZoomControl from "../zoom-control/ZoomControl.tsx";
@@ -15,7 +16,8 @@ import ZoomControl from "../zoom-control/ZoomControl.tsx";
 /**
  * @description
  * The top bar, along the top of the window. At its start are the editor's logo and name,
- * the document's name with its menu, and undo and redo. In its middle are the tools, of which the hand is the first.
+ * the document's name with its menu, and undo and redo. In its middle are the tools, of which the hand is the first,
+ * and the menu that adds a TextDraw of each kind.
  * At its end is what controls the view, the view menu, the target screen and the zoom, and the buttons that toggle the panels.
  * The middle stays in the middle of the window for as long as the two ends leave it room.
  *
@@ -49,6 +51,10 @@ function TopBar(): JSX.Element {
         <CommandButton command={ECommand.HAND_TOOL} tool>
           <Hand />
         </CommandButton>
+
+        <Separator orientation="vertical" className="mx-1 data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center" />
+
+        <NewMenu />
       </div>
 
       <div className="flex items-center gap-1 justify-self-end">

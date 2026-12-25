@@ -19,7 +19,7 @@ function textdraws(): ReadonlyArray<ITextDraw> {
   return useDocumentStore.getState().history.present.state.textdraws;
 }
 
-describe("the new TextDraw command", () => {
+describe("the new text command", () => {
   it("should always be available", () => {
     expect(newTextDrawCommand.isAvailable()).toBe(true);
   });
@@ -50,7 +50,7 @@ describe("the new TextDraw command", () => {
   it("should be one step, which one undo takes back", () => {
     newTextDrawCommand.run();
 
-    expect(undoLabel(useDocumentStore.getState().history)).toBe("Add TextDraw");
+    expect(undoLabel(useDocumentStore.getState().history)).toBe("Add text");
     expect(useDocumentStore.getState().history.past).toHaveLength(1);
 
     useDocumentStore.getState().undo();

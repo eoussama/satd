@@ -13,14 +13,14 @@ const PADDING = 32;
 
 /**
  * @description
- * Add a TextDraw to the document from the document menu, which puts it in the middle of the game's screen and selects it
+ * Add a text TextDraw to the document from the New menu, which puts it in the middle of what the camera shows and selects it
  *
  * @param page - The page the editor is on
  * @returns A promise that settles once the TextDraw is added and the menu is gone
  */
 async function addTextDraw(page: Page): Promise<void> {
-  await page.getByRole("button", { name: /^Document/ }).click();
-  await page.getByRole("menuitem", { name: "New TextDraw" }).click();
+  await page.getByRole("button", { name: "New", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Text" }).click();
   await expect(page.getByRole("menu")).toBeHidden();
 }
 

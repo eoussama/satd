@@ -72,7 +72,7 @@ describe("useCommand", () => {
 
     act(() => void runCommand(ECommand.NEW_TEXTDRAW));
 
-    expect(result.current.detail).toBe("Add TextDraw");
+    expect(result.current.detail).toBe("Add text");
 
     act(() => useDocumentStore.getState().change("Rename document", document => ({ ...document, name: "Speedometer" })));
 
@@ -88,7 +88,7 @@ describe("useCommand", () => {
 
     act(() => void runCommand(ECommand.NEW_TEXTDRAW));
 
-    expect(undo.result.current.detail).toBe("Add TextDraw");
+    expect(undo.result.current.detail).toBe("Add text");
     expect(remove.result.current.detail).toBeNull();
   });
 

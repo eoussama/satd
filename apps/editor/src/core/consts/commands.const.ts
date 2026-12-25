@@ -4,6 +4,9 @@ import { deleteCommand } from "../commands/delete.command.ts";
 import { deselectCommand } from "../commands/deselect.command.ts";
 import { duplicateCommand } from "../commands/duplicate.command.ts";
 import { handToolCommand } from "../commands/hand-tool.command.ts";
+import { newBoxCommand } from "../commands/new-box.command.ts";
+import { newPreviewCommand } from "../commands/new-preview.command.ts";
+import { newSpriteCommand } from "../commands/new-sprite.command.ts";
 import { newTextDrawCommand } from "../commands/new-textdraw.command.ts";
 import { redoCommand } from "../commands/redo.command.ts";
 import { selectAllCommand } from "../commands/select-all.command.ts";
@@ -29,6 +32,9 @@ import { zoomSelectionCommand } from "../commands/zoom-selection.command.ts";
  */
 export const COMMANDS: ReadonlyArray<ICommand> = [
   newTextDrawCommand,
+  newBoxCommand,
+  newSpriteCommand,
+  newPreviewCommand,
   undoCommand,
   redoCommand,
   selectAllCommand,

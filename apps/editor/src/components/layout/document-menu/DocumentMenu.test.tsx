@@ -51,16 +51,7 @@ describe("the document menu", () => {
 
     open();
 
-    expect(screen.getAllByRole("menuitem").map(item => item.textContent)).toEqual(["New TextDraw", "Rename"]);
-  });
-
-  it("should add a TextDraw to the document from its first item", () => {
-    render(<DocumentMenu />);
-    open();
-
-    fireEvent.click(screen.getByRole("menuitem", { name: "New TextDraw" }));
-
-    expect(useDocumentStore.getState().history.present.state.textdraws).toHaveLength(1);
+    expect(screen.getAllByRole("menuitem").map(item => item.textContent)).toEqual(["Rename"]);
   });
 
   describe("renaming", () => {

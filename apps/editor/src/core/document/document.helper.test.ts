@@ -152,7 +152,15 @@ describe("a document", () => {
       const [, original, copy] = document.textdraws;
 
       expect(original).toBe(before.textdraws[1]);
-      expect(copy).toEqual({ ...original, id: "copy-1", name: "B2", position: { x: 18, y: 28 } });
+      expect(copy).toEqual({ ...original, id: "copy-1", name: "B2", position: { x: 18, y: 28 }, textSize: { x: original!.textSize.x + 8, y: original!.textSize.y } });
+    });
+
+    it("should make the copy of a box as wide as the box, whose right edge is a place on the canvas", () => {
+      const box = createTextDraw({ id: "a", name: "Box", text: "_", useBox: true, position: { x: 100, y: 50 }, textSize: { x: 220, y: 0 } });
+      const { document } = duplicateTextDraws(createDocument({ name: "Untitled", textdraws: [box] }), ["a"], counter());
+      const [, copy] = document.textdraws;
+
+      expect(copy!.textSize.x - copy!.position.x).toBe(120);
     });
 
     it("should be the same document, with no copies, when it has none of the TextDraws", () => {

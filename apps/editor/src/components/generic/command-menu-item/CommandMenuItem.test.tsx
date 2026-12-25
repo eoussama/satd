@@ -53,7 +53,13 @@ describe("the command menu item", () => {
   it("should show no shortcut for a command without one", () => {
     render(<Menu><CommandMenuItem command={ECommand.NEW_TEXTDRAW}><Undo2 /></CommandMenuItem></Menu>);
 
-    expect(screen.getByRole("menuitem").textContent).toBe("New TextDraw");
+    expect(screen.getByRole("menuitem").textContent).toBe("New text");
+  });
+
+  it("should say the label it is given in place of the title of its command", () => {
+    render(<Menu><CommandMenuItem command={ECommand.NEW_TEXTDRAW} label="Text"><Undo2 /></CommandMenuItem></Menu>);
+
+    expect(screen.getByRole("menuitem").textContent).toBe("Text");
   });
 
   it("should be disabled while its command is not available, and enabled as soon as it is", () => {
@@ -69,7 +75,7 @@ describe("the command menu item", () => {
   it("should run its command when it is clicked", () => {
     render(<Menu><CommandMenuItem command={ECommand.NEW_TEXTDRAW}><Undo2 /></CommandMenuItem></Menu>);
 
-    fireEvent.click(screen.getByRole("menuitem", { name: "New TextDraw" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "New text" }));
 
     expect(useDocumentStore.getState().history.present.state.textdraws).toHaveLength(1);
   });

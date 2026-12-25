@@ -1,9 +1,10 @@
 import type { IDocument, ITextDraw, IVector2 } from "@satd/model";
 
-import { createTextDraw } from "@satd/model";
-import { alignRects, ERectAlignment, roundPointToStep } from "@satd/snap";
-import { CANVAS_FRAME } from "../consts/canvas.const.ts";
-import { NEW_TEXTDRAW_TEXT } from "../consts/document.const.ts";
+import type { TTextDrawKind } from "../enums/textdraw-kind.enum.ts";
+
+import { createTextDraw, EAlignment, isTextFont } from "@satd/model";
+import { roundPointToStep } from "@satd/snap";
+import { KINDS } from "../consts/kind.const.ts";
 import { getTextDrawBounds } from "./bounds.helper.ts";
 import { findFreeName } from "./name.helper.ts";
 
@@ -11,33 +12,44 @@ import { findFreeName } from "./name.helper.ts";
 
 /**
  * @description
- * Move a TextDraw across the canvas, keeping everything else of it
+ * Move a TextDraw across the canvas, keeping what it looks like.
+ * Its position moves, and with it the x of the text size of text aligned to the left or to the right:
+ * that x is a place on the canvas and not a size (docs/rendering/layout.md), where lines wrap and the box ends,
+ * so text moved without it would wrap elsewhere and its box would stretch.
  *
  * @param textdraw - The TextDraw to move
  * @param offset - How far to move it on each axis, in canvas units
  * @returns The TextDraw at its new position
  */
 export function moveTextDraw(textdraw: ITextDraw, offset: IVector2): ITextDraw {
-  return { ...textdraw, position: { x: textdraw.position.x + offset.x, y: textdraw.position.y + offset.y } };
+  const { position, textSize, font, alignment } = textdraw;
+  const anchored = isTextFont(font) && alignment !== EAlignment.CENTER;
+
+  return {
+    ...textdraw,
+    position: { x: position.x + offset.x, y: position.y + offset.y },
+    textSize: anchored ? { x: textSize.x + offset.x, y: textSize.y } : textSize,
+  };
 }
 
 /**
  * @description
- * Create the TextDraw a document is given when one is added: text with the values the game starts a TextDraw with,
- * under a name no TextDraw of the document has, in the middle of the screen at a position in whole units.
- * It is centered by its bounds, so it is as well centered as they are exact.
+ * Create the TextDraw a document is given when one of a kind is added: what the kind starts as,
+ * under a name no TextDraw of the document has, with the middle of its rectangle at a place of the canvas
+ * and its position in whole units. It is centered by its bounds, so it is as well centered as they are exact.
  *
  * @param document - The document the TextDraw is for
  * @param id - The id of the TextDraw
+ * @param kind - The kind of TextDraw to create
+ * @param center - Where its middle goes, in canvas units
  * @returns The TextDraw, which the document does not hold yet
  */
-export function createNewTextDraw(document: IDocument, id: string): ITextDraw {
+export function createNewTextDraw(document: IDocument, id: string, kind: TTextDrawKind, center: IVector2): ITextDraw {
   const names = new Set(document.textdraws.map(textdraw => textdraw.name));
-  const textdraw = createTextDraw({ id, name: findFreeName(names), text: NEW_TEXTDRAW_TEXT });
+  const textdraw = createTextDraw({ id, name: findFreeName(names), ...KINDS[kind].init });
   const bounds = getTextDrawBounds(textdraw);
-  const [centered = bounds] = alignRects([bounds], ERectAlignment.CENTER, CANVAS_FRAME);
-  const [middled = bounds] = alignRects([bounds], ERectAlignment.MIDDLE, CANVAS_FRAME);
-  const moved = moveTextDraw(textdraw, { x: centered.x - bounds.x, y: middled.y - bounds.y });
+  const moved = { x: center.x - bounds.width / 2 - bounds.x, y: center.y - bounds.height / 2 - bounds.y };
+  const position = roundPointToStep({ x: textdraw.position.x + moved.x, y: textdraw.position.y + moved.y }, 1);
 
-  return { ...moved, position: roundPointToStep(moved.position, 1) };
+  return moveTextDraw(textdraw, { x: position.x - textdraw.position.x, y: position.y - textdraw.position.y });
 }

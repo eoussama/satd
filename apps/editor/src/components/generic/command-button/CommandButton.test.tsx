@@ -136,14 +136,14 @@ describe("the command button", () => {
 
     fireEvent.focus(screen.getByRole("button", { name: "Undo" }));
 
-    expect(await screen.findByText("Undo Add TextDraw")).toBeDefined();
+    expect(await screen.findByText("Undo Add text")).toBeDefined();
   });
 
   it("should say only its title for a command without a shortcut", async () => {
     render(<CommandButton command={ECommand.NEW_TEXTDRAW}><Undo2 /></CommandButton>);
 
-    fireEvent.focus(screen.getByRole("button", { name: "New TextDraw" }));
+    fireEvent.focus(screen.getByRole("button", { name: "New text" }));
 
-    expect((await screen.findByText("New TextDraw")).querySelector("kbd")).toBeNull();
+    expect((await screen.findByText("New text")).querySelector("kbd")).toBeNull();
   });
 });

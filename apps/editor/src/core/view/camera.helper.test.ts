@@ -2,7 +2,7 @@ import { worldToScreenRect, ZOOM_MIN } from "@satd/viewport";
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_VIEW_OPTIONS, FIT_PADDING, RULER_SIZE } from "../consts/view.const.ts";
-import { fitView, getRulerInsets, getViewCenter, isSameCamera } from "./camera.helper.ts";
+import { fitView, getCanvasCenter, getRulerInsets, getViewCenter, isSameCamera } from "./camera.helper.ts";
 
 
 
@@ -28,6 +28,29 @@ describe("the camera helpers", () => {
 
     it("should be the middle of what the rulers leave while they are shown", () => {
       expect(getViewCenter({ width: 800, height: 600 }, RULERS)).toEqual({ x: 400 + RULER_SIZE / 2, y: 300 + RULER_SIZE / 2 });
+    });
+  });
+
+  describe("getCanvasCenter", () => {
+    const stage = { width: 800, height: 600 };
+    const screen = { width: 1280, height: 896 };
+
+    it("should be the place of the canvas in the middle of what the rulers leave of the stage", () => {
+      // The middle of the view is (410, 310) on the stage, which a camera at (100, 50) and a zoom of 2 shows (305, 205) of the world at.
+      // A unit is 2 pixels of this screen each way.
+      expect(getCanvasCenter({ x: 100, y: 50, zoom: 2 }, stage, screen, RULERS)).toEqual({ x: 152.5, y: 102.5 });
+      expect(getCanvasCenter({ x: 100, y: 50, zoom: 2 }, stage, screen, NO_RULERS)).toEqual({ x: 150, y: 100 });
+    });
+
+    it("should count each axis by its own unit on a screen that stretches them", () => {
+      const center = getCanvasCenter({ x: 0, y: 0, zoom: 1 }, stage, { width: 1920, height: 1080 }, NO_RULERS);
+
+      expect(center.x).toBeCloseTo(400 / 3, 9);
+      expect(center.y).toBeCloseTo(300 / (1080 / 448), 9);
+    });
+
+    it("should be the middle of the game's screen while the stage has not been measured", () => {
+      expect(getCanvasCenter({ x: 100, y: 50, zoom: 2 }, { width: 0, height: 0 }, screen, RULERS)).toEqual({ x: 320, y: 224 });
     });
   });
 

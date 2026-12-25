@@ -1,10 +1,15 @@
-import { CANVAS_HEIGHT, CANVAS_WIDTH, createDocument, createTextDraw, DEFAULT_TEXTDRAW } from "@satd/model";
+import { CANVAS_HEIGHT, CANVAS_WIDTH, createDocument, createTextDraw, DEFAULT_TEXTDRAW, EAlignment, EFont, validateTextDraw } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
+import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import { getTextDrawBounds } from "./bounds.helper.ts";
+import { getTextDrawKind } from "./kind.helper.ts";
 import { createNewTextDraw, moveTextDraw } from "./textdraw.helper.ts";
 
 
+
+const EMPTY = createDocument({ name: "Untitled" });
+const MIDDLE = { x: CANVAS_WIDTH / 2, y: CANVAS_HEIGHT / 2 };
 
 describe("a TextDraw", () => {
   describe("moving", () => {
@@ -14,8 +19,32 @@ describe("a TextDraw", () => {
       expect(moveTextDraw(textdraw, { x: 5, y: -8 }).position).toEqual({ x: 15, y: 12 });
     });
 
+    it("should move the x of the text size of text aligned to the left or to the right along, which is a place on the canvas", () => {
+      const left = createTextDraw({ id: "a", name: "A", position: { x: 10, y: 20 }, textSize: { x: 110, y: 30 } });
+      const right = { ...left, alignment: EAlignment.RIGHT };
+
+      expect(moveTextDraw(left, { x: 5, y: -8 }).textSize).toEqual({ x: 115, y: 30 });
+      expect(moveTextDraw(right, { x: -10, y: 4 }).textSize).toEqual({ x: 100, y: 30 });
+    });
+
+    it("should leave the text size of centered text, of a sprite and of a model preview, which is a size", () => {
+      const init = { id: "a", name: "A", position: { x: 10, y: 20 }, textSize: { x: 110, y: 30 } };
+
+      expect(moveTextDraw(createTextDraw({ ...init, alignment: EAlignment.CENTER }), { x: 5, y: 5 }).textSize).toEqual({ x: 110, y: 30 });
+      expect(moveTextDraw(createTextDraw({ ...init, font: EFont.SPRITE }), { x: 5, y: 5 }).textSize).toEqual({ x: 110, y: 30 });
+      expect(moveTextDraw(createTextDraw({ ...init, font: EFont.PREVIEW }), { x: 5, y: 5 }).textSize).toEqual({ x: 110, y: 30 });
+    });
+
+    it("should keep a box as wide and as tall as it was", () => {
+      const box = createTextDraw({ id: "a", name: "A", text: "_", useBox: true, position: { x: 10, y: 20 }, textSize: { x: 110, y: 30 } });
+      const before = getTextDrawBounds(box);
+      const after = getTextDrawBounds(moveTextDraw(box, { x: 40, y: 15 }));
+
+      expect(after).toEqual({ ...before, x: before.x + 40, y: before.y + 15 });
+    });
+
     it("should keep everything else, and leave the TextDraw it is given alone", () => {
-      const textdraw = createTextDraw({ id: "a", name: "A", position: { x: 10, y: 20 } });
+      const textdraw = createTextDraw({ id: "a", name: "A", alignment: EAlignment.CENTER, position: { x: 10, y: 20 } });
       const moved = moveTextDraw(textdraw, { x: 5, y: 5 });
 
       expect({ ...moved, position: textdraw.position }).toEqual(textdraw);
@@ -25,9 +54,8 @@ describe("a TextDraw", () => {
 
   describe("the one a document is given", () => {
     it("should have the id it is given and the first free name", () => {
-      const empty = createDocument({ name: "Untitled" });
-      const first = createNewTextDraw(empty, "one");
-      const second = createNewTextDraw(createDocument({ name: "Untitled", textdraws: [first] }), "two");
+      const first = createNewTextDraw(EMPTY, "one", ETextDrawKind.TEXT, MIDDLE);
+      const second = createNewTextDraw(createDocument({ name: "Untitled", textdraws: [first] }), "two", ETextDrawKind.BOX, MIDDLE);
 
       expect(first.id).toBe("one");
       expect(first.name).toBe("TextDraw1");
@@ -35,22 +63,64 @@ describe("a TextDraw", () => {
       expect(second.name).toBe("TextDraw2");
     });
 
-    it("should be text with the values the game starts a TextDraw with", () => {
-      const { id, name, text, position, ...rest } = createNewTextDraw(createDocument({ name: "Untitled" }), "one");
-      const { text: blank, position: origin, ...defaults } = DEFAULT_TEXTDRAW;
+    it("should be of the kind asked for", () => {
+      for (const kind of Object.values(ETextDrawKind)) {
+        expect(getTextDrawKind(createNewTextDraw(EMPTY, "one", kind, MIDDLE))).toBe(kind);
+      }
+    });
+
+    it("should be nothing the game would refuse or distort, whatever the kind", () => {
+      for (const kind of Object.values(ETextDrawKind)) {
+        expect(validateTextDraw(createNewTextDraw(EMPTY, "one", kind, MIDDLE))).toEqual([]);
+      }
+    });
+
+    it("should be text with the values the game starts a TextDraw with, but for a word to show", () => {
+      const { id, name, text, position, textSize, ...rest } = createNewTextDraw(EMPTY, "one", ETextDrawKind.TEXT, MIDDLE);
+      const { text: blank, position: origin, textSize: size, ...defaults } = DEFAULT_TEXTDRAW;
 
       expect(rest).toEqual(defaults);
       expect(text).toBe("TextDraw");
+      expect(textSize.y).toBe(size.y);
     });
 
-    it("should be in the middle of the screen, at a position in whole units", () => {
-      const textdraw = createNewTextDraw(createDocument({ name: "Untitled" }), "one");
-      const bounds = getTextDrawBounds(textdraw);
+    it("should be a box of one underscore with its box on, 120 units wide and 45 tall", () => {
+      const box = createNewTextDraw(EMPTY, "one", ETextDrawKind.BOX, MIDDLE);
+      const bounds = getTextDrawBounds(box);
 
-      expect(Number.isInteger(textdraw.position.x)).toBe(true);
-      expect(Number.isInteger(textdraw.position.y)).toBe(true);
-      expect(Math.abs(bounds.x + bounds.width / 2 - CANVAS_WIDTH / 2)).toBeLessThanOrEqual(0.5);
-      expect(Math.abs(bounds.y + bounds.height / 2 - CANVAS_HEIGHT / 2)).toBeLessThanOrEqual(0.5);
+      expect(box.text).toBe("_");
+      expect(box.useBox).toBe(true);
+      expect(bounds.width).toBe(120);
+      expect(bounds.height).toBe(45);
+    });
+
+    it("should be a sprite that names a texture as library:texture, with a size and no tint", () => {
+      const sprite = createNewTextDraw(EMPTY, "one", ETextDrawKind.SPRITE, MIDDLE);
+
+      expect(sprite.font).toBe(EFont.SPRITE);
+      expect(sprite.text).toMatch(/^[a-z]+:[a-z]+$/);
+      expect(sprite.textSize).toEqual({ x: 64, y: 64 });
+      expect(sprite.color).toBe(0xFFFFFFFF);
+    });
+
+    it("should be a model preview in font 5, with a size and no tint", () => {
+      const preview = createNewTextDraw(EMPTY, "one", ETextDrawKind.PREVIEW, MIDDLE);
+
+      expect(preview.font).toBe(EFont.PREVIEW);
+      expect(preview.textSize).toEqual({ x: 64, y: 64 });
+      expect(preview.color).toBe(0xFFFFFFFF);
+    });
+
+    it("should have its middle at the place asked for, at a position in whole units, whatever the kind", () => {
+      for (const kind of Object.values(ETextDrawKind)) {
+        const textdraw = createNewTextDraw(EMPTY, "one", kind, { x: 123.4, y: 301.7 });
+        const bounds = getTextDrawBounds(textdraw);
+
+        expect(Number.isInteger(textdraw.position.x)).toBe(true);
+        expect(Number.isInteger(textdraw.position.y)).toBe(true);
+        expect(Math.abs(bounds.x + bounds.width / 2 - 123.4)).toBeLessThanOrEqual(0.5);
+        expect(Math.abs(bounds.y + bounds.height / 2 - 301.7)).toBeLessThanOrEqual(0.5);
+      }
     });
   });
 });

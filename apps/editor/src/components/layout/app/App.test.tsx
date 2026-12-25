@@ -9,11 +9,11 @@ import App from "./App.tsx";
 
 /**
  * @description
- * Add a TextDraw to the document from the document menu
+ * Add a text TextDraw to the document from the New menu
  */
 function addTextDraw(): void {
-  fireEvent.click(screen.getByRole("button", { name: /^Document/ }));
-  fireEvent.click(screen.getByRole("menuitem", { name: "New TextDraw" }));
+  fireEvent.click(screen.getByRole("button", { name: "New" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Text" }));
 }
 
 describe("the app", () => {
