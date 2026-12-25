@@ -33,7 +33,7 @@ import { isTextPrinted, toPrintedText } from "./text.helper.ts";
 
 /**
  * @description
- * How far the game has got with the TextDraws of a screen: what it has painted, and what it still holds back
+ * How far the game is into the TextDraws of a screen: what it has painted, and what it still holds back
  */
 interface IPass {
 
@@ -66,7 +66,7 @@ interface IPass {
  * @description
  * Empty the font buffer: paint every print it holds, and note that it was emptied
  *
- * @param pass - How far the game has got
+ * @param pass - How far the game is into the TextDraws of the screen
  * @param cause - What makes the game empty the buffer
  */
 function emptyFontBuffer(pass: IPass, cause: TFlushCause): void {
@@ -82,7 +82,7 @@ function emptyFontBuffer(pass: IPass, cause: TFlushCause): void {
  * Draw a TextDraw that draws text: paint its box at once, then write its prints to the font buffer,
  * which is emptied first each time a print has to make room or is cut from another sheet than what the buffer holds
  *
- * @param pass - How far the game has got
+ * @param pass - How far the game is into the TextDraws of the screen
  * @param textdrawId - The id of the TextDraw
  * @param layout - The layout of its text, from the font buffer the pass has reached
  */
@@ -107,7 +107,7 @@ function drawText(pass: IPass, textdrawId: string, layout: ITextLayout): void {
  * Draw a sprite or a model preview that holds a texture slot: paint its picture at once.
  * A sprite whose text names no texture holds a slot with nothing in it, and nothing is painted for it.
  *
- * @param pass - How far the game has got
+ * @param pass - How far the game is into the TextDraws of the screen
  * @param textdrawId - The id of the TextDraw
  * @param layout - The layout of the sprite or of the model preview
  */
@@ -132,7 +132,7 @@ function drawPicture(pass: IPass, textdrawId: string, layout: ISpriteLayout | IP
  * which so finds the buffer empty, and last emptied on a line.
  * See "Which kind it is" in docs/rendering/properties.md.
  *
- * @param pass - How far the game has got
+ * @param pass - How far the game is into the TextDraws of the screen
  * @param textdraw - The TextDraw
  * @param keyNames - The name of the key to show for each action a key token can name
  */
