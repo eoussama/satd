@@ -9,6 +9,7 @@ Almost every rule in this reference was read in code. Reading code says what the
 - The original SA-MP 0.3.7 client, with its build noted, on an unmodified game with stock `fonts.txd` and `fonts.dat`.
 - Antialiasing off, the HUD on, a fixed resolution. Unless a row says otherwise: 1920 by 1080, where `sx = 3`.
 - One case in each picture, shown by a script that is kept with the picture.
+- The chat hidden, which F7 does when it is pressed until the chat is gone. The picture is of the whole screen, and the chat lies over the TextDraws.
 - Taken with the client's own screenshot key, F8. It saves a PNG, which loses nothing, as `sa-mp-000.png` and on in `GTA San Andreas User Files\SAMP\screens`. The file is kept as it is: not a photo of the screen, not a JPEG, not cropped and not resized.
 - With each picture: the script, the resolution and the client build.
 
@@ -92,8 +93,9 @@ Each entry below can be followed without the rest of this reference. It says wha
 
 For every entry:
 
-- Run a local server with an empty gamemode and no other script that shows a TextDraw. Put the lines of one entry where the player spawns, in `OnPlayerSpawn`, and create the TextDraws in the order given. One entry is one run: the entries use the same places on the screen. The lines use the classic function names. They compile clean with the includes of SA-MP, and with those of open.mp they give warnings about tags and spellings, which change nothing.
+- Run a local server with an empty gamemode and no other script that shows a TextDraw. Put the lines of one entry where the player spawns, in `OnPlayerSpawn`, and create the TextDraws in the order given. One entry is one run: the entries use the same places on the screen. Take the picture after the first spawn: every spawn creates the TextDraws again, over the ones before. The lines use the classic function names. They compile clean with the includes of SA-MP, and with those of open.mp they give warnings about tags and spellings, which change nothing.
 - Set the game to 1920 by 1080, with antialiasing off, and leave the HUD on. Pixels are counted from the top left corner of the picture, from 0.
+- Press F7 until the chat is gone. The picture is of the whole screen, the client's own interface included, and a line of chat can lie over a TextDraw.
 - Press F8 once the TextDraws show. The client saves a PNG, which loses nothing: `sa-mp-000.png`, or the next free number, in `GTA San Andreas User Files\SAMP\screens`. Send that file as it is, not cropped, not resized and not saved again in another format, with the script and the build of the client.
 
 ### What a preview that is never rendered shows
@@ -312,4 +314,4 @@ Nothing is predicted for these. The same pictures as above, taken on each, would
 
 Every row is a rule from another part, and the mark it has there. This page adds no rule. A row whose prediction reads "not settled" has nothing in the sources to predict from.
 
-The numbers the written out entries give were worked out with the editor's own layout and its reference rasterizer, on the stock font files. The screenshot key and the file it saves are read in `samp-r3` `gui/PlayerTags.cpp` and `gui/WndProc.cpp`. The keys are listed in [Sources](sources.md).
+The numbers the written out entries give were worked out with the editor's own layout and its reference rasterizer, on the stock font files. The screenshot key, the file it saves, what the picture is taken of and the key that hides the chat are read in `samp-r3` `gui/PlayerTags.cpp` and `gui/WndProc.cpp`. The keys are listed in [Sources](sources.md).
