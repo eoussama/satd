@@ -52,9 +52,13 @@ function isStop(byte: number): boolean {
  * @returns The place of the space or of the tilde, or the length of the text
  */
 function findStop(bytes: ReadonlyArray<number>, start: number): number {
-  const stop = bytes.findIndex((byte, place) => place >= start && isStop(byte));
+  let place = start;
 
-  return stop === -1 ? bytes.length : stop;
+  while (place < bytes.length && !isStop(bytes[place] ?? SPACE_BYTE)) {
+    place++;
+  }
+
+  return place;
 }
 
 /**
@@ -205,9 +209,11 @@ export function measurePiece(state: IFontState, bytes: ReadonlyArray<number>, st
  * @param text - The bytes of the text, as they are handed to the font code
  * @param position - Where the text is anchored, in pixels
  * @param buffer - The game's font buffer, as the text finds it
+ * @param measures - How wide the pieces of the text are that were measured before, by the place each starts at.
+ * What is measured here is added to it. How wide a piece is does not depend on where the text stands.
  * @returns The lines of the text, from the top one down
  */
-export function breakLines(state: IFontState, text: ReadonlyArray<number>, position: IVector2, buffer: IFontBuffer = EMPTY_FONT_BUFFER): Array<ILine> {
+export function breakLines(state: IFontState, text: ReadonlyArray<number>, position: IVector2, buffer: IFontBuffer = EMPTY_FONT_BUFFER, measures: Map<number, number> = new Map()): Array<ILine> {
   const lines: Array<ILine> = [];
   const origin = toStartWidth(state, position.x);
   const limit = toLimit(state, position.x);
@@ -225,9 +231,20 @@ export function breakLines(state: IFontState, text: ReadonlyArray<number>, posit
   let color = state.color;
   let found = buffer;
 
+  // Once the rest of the text was rebuilt behind a color token, a place in it is no longer a place in the text.
+  const readMeasure = (): number => {
+    const measure = (isRebuilt ? undefined : measures.get(cursor)) ?? measurePiece(state, bytes, cursor);
+
+    if (!isRebuilt) {
+      measures.set(cursor, measure);
+    }
+
+    return measure;
+  };
+
   while (cursor < bytes.length) {
     const opening = cursor;
-    const measure = measurePiece(state, bytes, cursor);
+    const measure = readMeasure();
     const token = bytes[cursor] === TILDE_BYTE ? parseToken(bytes, cursor) : null;
     const isNewLine = token?.kind === ETokenKind.NEW_LINE;
     const isButton = token?.kind === ETokenKind.BUTTON;

@@ -306,6 +306,30 @@ describe("measurePiece", () => {
 });
 
 describe("breakLines", () => {
+  describe("with what was measured before", () => {
+    it("should keep how wide each piece of the text is, by the place it starts at", () => {
+      const measures = new Map<number, number>();
+
+      breakLines(stateOf(), bytesOf("AB CD"), { x: 100, y: 50 }, EMPTY_FONT_BUFFER, measures);
+
+      // A piece ends at a space or at a token, which the next one starts after.
+      expect(Array.from(measures)).toEqual([[0, 43], [3, 25]]);
+    });
+
+    it("should break the text as it does without, wherever the text stands then", () => {
+      const measures = new Map<number, number>();
+      const text = bytesOf("AB ~r~CD ~n~ABCDE A~u~B ~h~CD AB CD AB");
+
+      for (const alignment of [EAlignment.LEFT, EAlignment.CENTER, EAlignment.RIGHT]) {
+        for (const x of [100, 37.5, 300, -20]) {
+          const state = stateOf({ alignment, textSize: { x: x + 80, y: 70 } });
+
+          expect(breakLines(state, text, { x, y: 50 }, EMPTY_FONT_BUFFER, measures)).toEqual(breakLines(state, text, { x, y: 50 }));
+        }
+      }
+    });
+  });
+
   describe("with one line", () => {
     it("should start text aligned to the left at its own position, and measure from there", () => {
       expect(breakText("AB CD")).toEqual([{ text: "AB CD", x: 100, y: 50, width: 174, color: GRAY }]);
