@@ -344,33 +344,24 @@ function readStringized(reading: IReading): TNullable<Array<number>> {
 /**
  * @description
  * Read strings that stand side by side as one, which is how the compiler joins them:
- * strings between quotes, texts behind a number sign, and names that stand for a string
+ * strings between quotes and texts behind a number sign.
+ * A #define that stands for a string has been replaced by that string already.
  *
  * @param reading - The expression being read
- * @param known - What the name that is read next stands for, when it is a name and was worked out already
  * @returns The string, or null if no string stands there or a part of it cannot be read
  */
-function readStrings(reading: IReading, known: TNullable<TPawnResult>): TNullable<IPawnString> {
+function readStrings(reading: IReading): TNullable<IPawnString> {
   const parts: Array<TNullable<ReadonlyArray<number>>> = [];
-  const start = reading.position;
 
   while (reading.position < reading.tokens.length) {
     const token = tokenAt(reading.tokens, reading.position);
-    const named = reading.position !== start && token.kind === ETokenKind.IDENTIFIER ? readName(reading, token.text) : known;
-    const bytes = reading.position === start || token.kind === ETokenKind.IDENTIFIER ? named : null;
 
-    if (token.kind !== ETokenKind.STRING && token.text !== "#" && bytes?.kind !== EPawnValue.STRING) {
+    if (token.kind !== ETokenKind.STRING && token.text !== "#") {
       break;
     }
 
     reading.position += 1;
-
-    if (token.kind === ETokenKind.STRING) {
-      parts.push(parseString(token.text));
-    }
-    else {
-      parts.push(bytes?.kind === EPawnValue.STRING ? bytes.bytes : readStringized(reading));
-    }
+    parts.push(token.kind === ETokenKind.STRING ? parseString(token.text) : readStringized(reading));
   }
 
   return parts.length === 0 || parts.includes(null) ? null : { kind: EPawnValue.STRING, bytes: parts.filter(isDefined).flat() };
@@ -426,7 +417,7 @@ function readCharacter(text: string): TNullable<TPawnResult> {
 /**
  * @description
  * Read a value that no operator is part of: a number, a character, a string, a name, a call to float,
- * or an expression between parentheses. A name is worked out once, whether it stands for a string or not.
+ * or an expression between parentheses
  *
  * @param reading - The expression being read
  * @returns The value, or null if it cannot be read from the code alone
@@ -434,9 +425,7 @@ function readCharacter(text: string): TNullable<TPawnResult> {
 function readPrimary(reading: IReading): TNullable<TPawnResult> {
   const start = reading.position;
   const { kind, text } = tokenAt(reading.tokens, start);
-  const isFloat = text === "float" && peek(reading, 1) === "(";
-  const named = kind === ETokenKind.IDENTIFIER && !isFloat ? readName(reading, text) : null;
-  const strings = readStrings(reading, named);
+  const strings = readStrings(reading);
 
   if (reading.position !== start) {
     return strings;
@@ -444,7 +433,7 @@ function readPrimary(reading: IReading): TNullable<TPawnResult> {
 
   reading.position += 1;
 
-  if (isFloat) {
+  if (text === "float" && peek(reading) === "(") {
     reading.position += 1;
 
     const inner = readGroup(reading);
@@ -460,7 +449,11 @@ function readPrimary(reading: IReading): TNullable<TPawnResult> {
     return readNumber(text);
   }
 
-  return kind === ETokenKind.CHARACTER ? readCharacter(text) : named;
+  if (kind === ETokenKind.CHARACTER) {
+    return readCharacter(text);
+  }
+
+  return kind === ETokenKind.IDENTIFIER ? readName(reading, text) : null;
 }
 
 /**

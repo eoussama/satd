@@ -395,6 +395,15 @@ describe("evaluateExpression", () => {
       expect(cell(`${"(".repeat(20)}7${")".repeat(20)}`)).toBe(7);
       expect(cell(`${"~".repeat(20)}7`)).toBe(7);
       expect(cell(`${"- ".repeat(21)}7`)).toBe(-7);
+      expect(evaluate(`${"(".repeat(200)}7${")".repeat(200)}`)).toBeNull();
+      expect(evaluate(`${"~".repeat(200)}7`)).toBeNull();
+      expect(evaluate(`${"_:".repeat(200)}7`)).toBeNull();
+      expect(evaluate(`${"float(".repeat(200)}7${")".repeat(200)}`)).toBeNull();
+    });
+
+    it("should refuse an expression of more pieces than any script writes, without failing", () => {
+      expect(cell(`${"1 + ".repeat(400)}1`)).toBe(401);
+      expect(evaluate(`${"1 + ".repeat(5000)}1`)).toBeNull();
       expect(evaluate(`${"(".repeat(5000)}7${")".repeat(5000)}`)).toBeNull();
       expect(evaluate(`${"~".repeat(5000)}7`)).toBeNull();
       expect(evaluate(`${"_:".repeat(5000)}7`)).toBeNull();
