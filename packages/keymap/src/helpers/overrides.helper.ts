@@ -24,13 +24,24 @@ function isSameList(first: ReadonlyArray<IShortcut>, second: ReadonlyArray<IShor
 
 /**
  * @description
- * Take out of a list every shortcut that is in it already
+ * Take out of a list every shortcut that is in it already.
+ * The list is gone through once, however long it is: a saved list is not trusted to be short.
+ * Two shortcuts are the same when isSameShortcut says so, which looks at the key and the three modifiers.
  *
  * @param shortcuts - The list, which may have a shortcut more than once
  * @returns The list with each of its shortcuts once, where it first was
  */
 function dropRepeats(shortcuts: ReadonlyArray<IShortcut>): ReadonlyArray<IShortcut> {
-  return shortcuts.filter((shortcut, index) => shortcuts.findIndex(other => isSameShortcut(other, shortcut)) === index);
+  const met = new Set<string>();
+
+  return shortcuts.filter(({ alt, key, mod, shift }) => {
+    const held = JSON.stringify([key, mod, alt, shift]);
+    const isRepeat = met.has(held);
+
+    met.add(held);
+
+    return !isRepeat;
+  });
 }
 
 /**

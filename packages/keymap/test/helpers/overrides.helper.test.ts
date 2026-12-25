@@ -494,6 +494,13 @@ describe("parseOverrides", () => {
     expect(JSON.parse(serializeOverrides(overrides!))).toEqual({ version: 1, overrides: { "edit.undo": ["mod+z", "f2"] } });
   });
 
+  it("should read a list of 200,000 shortcuts that are two, going through it once", () => {
+    const [error, overrides] = parseOverrides(write({ "edit.undo": [...Array.from<string>({ length: 100000 }).fill("mod+z"), ...Array.from<string>({ length: 100000 }).fill("f2")] }));
+
+    expect(error).toBeNull();
+    expect(overrides).toEqual({ "edit.undo": [shortcut("mod+z"), shortcut("f2")] });
+  });
+
   it("should still tell of what is not a shortcut among the copies", () => {
     const [error, overrides] = parseOverrides(write({ "edit.undo": ["mod+z", "mod+z", 5] }));
 
