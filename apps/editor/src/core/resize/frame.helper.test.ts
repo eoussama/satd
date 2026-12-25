@@ -121,6 +121,16 @@ describe("the frame of a TextDraw", () => {
     });
   });
 
+  it("should be worked out afresh on another screen and with other widths, and only then", () => {
+    const text = make(WORDS);
+    const [large, small] = [{ width: 1920, height: 1080 }, { width: 640, height: 448 }].map(screen => layOut([text], { data: TEST_FONT_DATA, screen }));
+    const frame = getResizeFrame(text, large!);
+
+    expect(getResizeFrame(text, large!)).toBe(frame);
+    expect(getResizeFrame(text, small!)?.rect.width).toBeCloseTo((frame?.rect.width ?? 0) / 3, 2);
+    expect(getResizeFrame(text, layOut([text], { data: { ...TEST_FONT_DATA } }))).not.toBe(frame);
+  });
+
   it("should tell what the rectangle is made of", () => {
     expect(frameOf({ font: EFont.PREVIEW, textSize: { x: 10, y: 10 } })?.form).toBe(EResizeForm.PICTURE);
     expect(frameOf(BOX)?.form).toBe(EResizeForm.BLANK);
