@@ -61,14 +61,63 @@ export interface IFrame {
 
   /**
    * @description
-   * One byte for each command of the list, which says what the game sets right before it paints the command
-   */
-  marks: Uint8Array<ArrayBuffer>;
-
-  /**
-   * @description
    * The draw calls, which are kept from one frame to the next and written over like the quads.
    * A frame uses as many of them as it needs, from the first, and the list holds the most any frame needed.
    */
   readonly batches: Array<IBatch>;
+}
+
+/**
+ * @description
+ * How far the buffers of a frame are written
+ */
+export interface IFrameWriter {
+
+  /**
+   * @description
+   * The buffers
+   */
+  readonly frame: IFrame;
+
+  /**
+   * @description
+   * How many quads were written
+   */
+  quads: number;
+
+  /**
+   * @description
+   * How many draw calls were closed
+   */
+  batches: number;
+
+  /**
+   * @description
+   * The draw call that is being gathered
+   */
+  batch: IBatch;
+
+  /**
+   * @description
+   * The left edge of the pixels the quads cover that were written since somebody last asked, which is Infinity when they cover none
+   */
+  left: number;
+
+  /**
+   * @description
+   * Their top edge
+   */
+  top: number;
+
+  /**
+   * @description
+   * Their right edge, which is -Infinity when they cover none
+   */
+  right: number;
+
+  /**
+   * @description
+   * Their bottom edge
+   */
+  bottom: number;
 }

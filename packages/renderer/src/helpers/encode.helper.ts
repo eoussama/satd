@@ -1,19 +1,20 @@
 import type { TNullable } from "@eoussama/core";
 import type { IGlyphQuad } from "@satd/fonts";
-import type { IDisplayList, IRectangle, TCommand } from "@satd/layout";
+import type { IDisplayList, IGlyphRun, IRectangle, TRun } from "@satd/layout";
 import type { TColor } from "@satd/model";
-import type { IFrameState, ISkip, TSkipReason, TTextureAddress } from "@satd/raster";
+import type { IFrameState, ISkip } from "@satd/raster";
 
-import type { IBatch, IEncoding, IFrame, ITexture, ITextureTable } from "../types/index.ts";
+import type { IEncoding, IFrame, IFrameWriter, ITexture, ITextureTable } from "../types/index.ts";
 
-import { isDefined, isNil } from "@eoussama/core";
-import { ECommandKind, EFlushCause } from "@satd/layout";
-import { CHANNEL_MAX, DEFAULT_FRAME_STATE, ESkipReason, ETextureAddress, PICTURE_SHIFT, PICTURED_BUTTONS, toSpriteKey } from "@satd/raster";
+import { isDefined } from "@eoussama/core";
+import { countCommands, GLYPH_RUN } from "@satd/layout";
+import { DEFAULT_FRAME_STATE, ESkipReason, ETextureAddress, PICTURE_SHIFT, PIXEL_CENTER, TEXEL_CENTER } from "@satd/raster";
 
-import { ACROSS_OFFSET, DOWN_OFFSET, MODE_OFFSET, QUAD_BYTES, QUAD_FLOATS, SLANT_OFFSET, SPAN_OFFSET, TEXTURE_UNITS, TINT_OFFSET } from "../consts/index.ts";
-import { ESampling, ESource } from "../enums/index.ts";
-import { findNearestTexel, getSpanEnd, getSpanStart, writeAxis, writeSlant } from "./axis.helper.ts";
-import { openBatch, reserveQuads } from "./frame.helper.ts";
+import { ACROSS_OFFSET, DOWN_OFFSET, MODE_OFFSET, QUAD_BYTES, QUAD_FLOATS, SLANT_OFFSET, SPAN_OFFSET, TINT_OFFSET } from "../consts/index.ts";
+import { ERunMode, ESampling, ESource } from "../enums/index.ts";
+import { BELOW_ONE, findNearestTexel, getSpanEnd, getSpanStart, toCoarse, toPixel, writeAxis, writeSlant } from "./axis.helper.ts";
+import { findTexture, followRuns, getRunMode } from "./card-state.helper.ts";
+import { closeBatch, openWriter, reserveQuads, takeUnit } from "./frame.helper.ts";
 
 
 
@@ -33,157 +34,74 @@ const PICTURE_QUAD: IGlyphQuad = {
 
 /**
  * @description
- * The mark of a command the game empties its font buffer of text right before:
- * the font code switches the blending by the alpha of a color on then
- */
-const EMPTIED = 1;
-
-/**
- * @description
- * The mark of the first command of the text that is left when the last TextDraw is drawn, which the game empties
- * after its screen fade. It stands for the mark of a buffer that is emptied too.
- */
-const FADED = 2;
-
-/**
- * @description
- * How far the game is into a display list, and how far the list is into the buffers
- */
-interface IPass {
-
-  /**
-   * @description
-   * Whether the game blends by the alpha of a color, as the commands so far leave it
-   */
-  blending: boolean;
-
-  /**
-   * @description
-   * How a texture is read past its own edge, as the frame leaves it set until the game sets it again after its screen fade
-   */
-  address: TTextureAddress;
-
-  /**
-   * @description
-   * Whether a texture is read with the linear filter by what sets no filter of its own, or from the nearest texel alone
-   */
-  linear: boolean;
-
-  /**
-   * @description
-   * How many quads were written
-   */
-  quads: number;
-
-  /**
-   * @description
-   * How many draw calls were closed
-   */
-  batches: number;
-
-  /**
-   * @description
-   * The draw call that is being gathered
-   */
-  batch: IBatch;
-}
-
-/**
- * @description
- * Close the draw call that is being gathered, if it holds any quad, and start the next one
+ * Write zeros over some of the numbers of a quad
  *
- * @param frame - The buffers of the frame
- * @param pass - How far the list is into them
+ * @param floats - The buffer to write to
+ * @param from - The first of the numbers
+ * @param to - The one after the last
  */
-function closeBatch(frame: IFrame, pass: IPass): void {
-  if (pass.quads > pass.batch.first) {
-    pass.batch.count = pass.quads - pass.batch.first;
-    pass.batches++;
+function clearFloats(floats: Float32Array, from: number, to: number): void {
+  for (let index = from; index < to; index++) {
+    floats[index] = 0;
   }
-
-  pass.batch = openBatch(frame, pass.batches, pass.quads);
 }
 
 /**
  * @description
- * Find the texture unit a quad reads a texture from, in the draw call that is being gathered.
- * A texture the draw call reads already keeps its unit. A new one takes the next unit,
- * and when none is left the draw call is closed and the texture is the first of the next one.
- * Commands are never moved to save a draw call: the order of the list is the order the game paints in.
- *
- * @param frame - The buffers of the frame
- * @param pass - How far the list is into them
- * @param texture - The texture
- * @returns The number of the unit
- */
-function takeUnit(frame: IFrame, pass: IPass, texture: ITexture): number {
-  const unit = pass.batch.textures.indexOf(texture);
-
-  if (unit !== -1) {
-    return unit;
-  }
-
-  if (pass.batch.textures.length === TEXTURE_UNITS) {
-    closeBatch(frame, pass);
-  }
-
-  return pass.batch.textures.push(texture) - 1;
-}
-
-/**
- * @description
- * Write the quad of a command into the buffers, if it covers any pixel of the screen.
+ * Write one quad into the buffers of a frame, if it covers any pixel of the screen.
  * The quad is the pixels the rectangle covers, whole, so the graphics card has no edge to decide:
  * it paints each of them, and none else. How each of them reads the texture with the linear filter goes with it.
  * A quad that reads from the nearest texel is left with no place to read at, for whoever writes it to name its texel.
- * Room is made for the quad when the buffers have none left, which a list only runs into for the quads
- * it writes beyond one for each command.
+ * There has to be room for it in the buffers.
  *
- * @param frame - The buffers of the frame
- * @param pass - How far the list is into them
+ * @param writer - The buffers, and how far they are written
  * @param width - How many pixels wide the screen is
  * @param height - How many pixels tall the screen is
- * @param rectangle - The rectangle of the command, in pixels
- * @param color - The color of the command: the color of a flat quad, and what every texel of a texture is multiplied by
- * @param blending - Whether the quad is blended over what lies behind it by its alpha, or replaces it
+ * @param fromX - Where the edge of the rectangle is that the texture starts at, in pixels
+ * @param fromY - Where its top edge is, or its bottom one when it is turned around
+ * @param toX - Where the edge across from the first is
+ * @param toY - Where the edge across from the second is
+ * @param color - The color of a flat quad, or what every texel of a texture is multiplied by
  * @param texture - The texture the quad reads, or null for a quad of one flat color
  * @param part - The part of the texture that is stretched over the rectangle, as fractions of its width and its height
- * @param linear - Whether the texture is read with the linear filter, or from the nearest texel alone
+ * @param mode - How the texture is read and the quad is blended, in the bits of ERunMode
  */
-function writeQuad(frame: IFrame, pass: IPass, width: number, height: number, rectangle: IRectangle, color: TColor, blending: boolean, texture: TNullable<ITexture>, part: IGlyphQuad, linear: boolean): void {
-  const left = getSpanStart(rectangle.left, rectangle.right, width);
-  const right = getSpanEnd(rectangle.left, rectangle.right, width);
-  const top = getSpanStart(rectangle.top, rectangle.bottom, height);
-  const bottom = getSpanEnd(rectangle.top, rectangle.bottom, height);
+function writeQuad(writer: IFrameWriter, width: number, height: number, fromX: number, fromY: number, toX: number, toY: number, color: TColor, texture: TNullable<ITexture>, part: IGlyphQuad, mode: number): void {
+  const left = getSpanStart(fromX, toX, width);
+  const right = getSpanEnd(fromX, toX, width);
+  const top = getSpanStart(fromY, toY, height);
+  const bottom = getSpanEnd(fromY, toY, height);
 
   if (right <= left || bottom <= top) {
     return;
   }
 
   // The unit is taken first: it may close the draw call, and the quad is then the first of the next one.
-  const unit = isNil(texture) ? 0 : takeUnit(frame, pass, texture);
-
-  reserveQuads(frame, pass.quads + 1);
-
-  const { floats, bytes } = frame;
-  const float = pass.quads * QUAD_FLOATS;
-  const byte = pass.quads * QUAD_BYTES;
+  const unit = texture === null ? 0 : takeUnit(writer, texture);
+  const { floats, bytes } = writer.frame;
+  const float = writer.quads * QUAD_FLOATS;
+  const byte = writer.quads * QUAD_BYTES;
 
   floats[float + SPAN_OFFSET] = left;
   floats[float + SPAN_OFFSET + 1] = top;
   floats[float + SPAN_OFFSET + 2] = right;
   floats[float + SPAN_OFFSET + 3] = bottom;
-  floats.fill(0, float + ACROSS_OFFSET, float + QUAD_FLOATS);
 
-  if (isDefined(texture) && linear) {
+  if (texture !== null && (mode & ERunMode.NEAREST) === 0) {
     const slant = (part.bottomRight - part.bottomLeft) * texture.height;
 
-    writeAxis(floats, float + ACROSS_OFFSET, left, right - left, rectangle.left, rectangle.right, part.left, part.right, texture.width);
-    writeAxis(floats, float + DOWN_OFFSET, top, bottom - top, rectangle.top, rectangle.bottom, part.top, part.bottomRight, texture.height);
+    writeAxis(floats, float + ACROSS_OFFSET, left, right - left, fromX, toX, part.left, part.right, texture.width);
+    writeAxis(floats, float + DOWN_OFFSET, top, bottom - top, fromY, toY, part.top, part.bottomRight, texture.height);
 
-    if (slant !== 0) {
-      writeSlant(floats, float + SLANT_OFFSET, left, right - left, top, bottom - top, rectangle, slant);
+    if (slant === 0) {
+      clearFloats(floats, float + SLANT_OFFSET, float + QUAD_FLOATS);
     }
+    else {
+      writeSlant(floats, float + SLANT_OFFSET, left, right - left, top, bottom - top, { left: fromX, top: fromY, right: toX, bottom: toY }, slant);
+    }
+  }
+  else {
+    clearFloats(floats, float + ACROSS_OFFSET, float + QUAD_FLOATS);
   }
 
   // A color is 0xRRGGBBAA, and the buffer takes its four channels a byte each, red first.
@@ -193,11 +111,15 @@ function writeQuad(frame: IFrame, pass: IPass, width: number, height: number, re
   bytes[byte + TINT_OFFSET + 3] = color;
 
   bytes[byte + MODE_OFFSET] = unit;
-  bytes[byte + MODE_OFFSET + 1] = isNil(texture) ? ESource.FLAT : texture.isAlphaMap ? ESource.ALPHA_MAP : ESource.PICTURE;
-  bytes[byte + MODE_OFFSET + 2] = (linear ? 0 : ESampling.NEAREST) | (pass.address === ETextureAddress.WRAP ? ESampling.WRAP : 0);
-  bytes[byte + MODE_OFFSET + 3] = blending ? 0 : 1;
+  bytes[byte + MODE_OFFSET + 1] = texture === null ? ESource.FLAT : texture.isAlphaMap ? ESource.ALPHA_MAP : ESource.PICTURE;
+  bytes[byte + MODE_OFFSET + 2] = ((mode & ERunMode.NEAREST) === 0 ? 0 : ESampling.NEAREST) | ((mode & ERunMode.WRAP) === 0 ? 0 : ESampling.WRAP);
+  bytes[byte + MODE_OFFSET + 3] = (mode & ERunMode.BLENDED) === 0 ? 1 : 0;
 
-  pass.quads++;
+  writer.quads++;
+  writer.left = Math.min(writer.left, left);
+  writer.top = Math.min(writer.top, top);
+  writer.right = Math.max(writer.right, right);
+  writer.bottom = Math.max(writer.bottom, bottom);
 }
 
 /**
@@ -230,21 +152,22 @@ function endRun(start: number, end: number, find: (pixel: number) => number): nu
  * Only the picture of a button is ever read this way, by the text the game empties after its screen fade,
  * so the picture is the whole of its texture, shifted as every picture is, and it is blended.
  *
- * @param frame - The buffers of the frame
- * @param pass - How far the list is into them
+ * @param writer - The buffers, and how far they are written
  * @param width - How many pixels wide the screen is
  * @param height - How many pixels tall the screen is
- * @param rectangle - The rectangle of the command, in pixels
+ * @param rectangle - The rectangle of the picture, in pixels
  * @param color - The color every texel is multiplied by
  * @param texture - The texture of the picture
+ * @param mode - How it is read and blended, in the bits of ERunMode
  */
-function writeNearest(frame: IFrame, pass: IPass, width: number, height: number, rectangle: IRectangle, color: TColor, texture: ITexture): void {
+function writeNearest(writer: IFrameWriter, width: number, height: number, rectangle: IRectangle, color: TColor, texture: ITexture, mode: number): void {
+  const address = (mode & ERunMode.WRAP) === 0 ? ETextureAddress.CLAMP : ETextureAddress.WRAP;
   const left = getSpanStart(rectangle.left, rectangle.right, width);
   const right = getSpanEnd(rectangle.left, rectangle.right, width);
   const top = getSpanStart(rectangle.top, rectangle.bottom, height);
   const bottom = getSpanEnd(rectangle.top, rectangle.bottom, height);
-  const findColumn = (pixel: number): number => findNearestTexel(pixel, rectangle.left, rectangle.right, PICTURE_QUAD.left, PICTURE_QUAD.right, texture.width, pass.address);
-  const findRow = (pixel: number): number => findNearestTexel(pixel, rectangle.top, rectangle.bottom, PICTURE_QUAD.top, PICTURE_QUAD.bottomRight, texture.height, pass.address);
+  const findColumn = (pixel: number): number => findNearestTexel(pixel, rectangle.left, rectangle.right, PICTURE_QUAD.left, PICTURE_QUAD.right, texture.width, address);
+  const findRow = (pixel: number): number => findNearestTexel(pixel, rectangle.top, rectangle.bottom, PICTURE_QUAD.top, PICTURE_QUAD.bottomRight, texture.height, address);
 
   for (let rowStart = top, rowEnd = top; rowStart < bottom; rowStart = rowEnd) {
     rowEnd = endRun(rowStart, bottom, findRow);
@@ -252,110 +175,174 @@ function writeNearest(frame: IFrame, pass: IPass, width: number, height: number,
     for (let columnStart = left, columnEnd = left; columnStart < right; columnStart = columnEnd) {
       columnEnd = endRun(columnStart, right, findColumn);
 
-      const float = pass.quads * QUAD_FLOATS;
+      const float = writer.quads * QUAD_FLOATS;
 
-      writeQuad(frame, pass, width, height, { left: columnStart, top: rowStart, right: columnEnd, bottom: rowEnd }, color, true, texture, PICTURE_QUAD, false);
+      reserveQuads(writer.frame, writer.quads + 1);
+      writeQuad(writer, width, height, columnStart, rowStart, columnEnd, rowEnd, color, texture, PICTURE_QUAD, mode);
 
       // The texel is the place of every pixel of the quad, with nothing left of it and no step from it.
-      frame.floats[float + ACROSS_OFFSET] = findColumn(columnStart);
-      frame.floats[float + DOWN_OFFSET] = findRow(rowStart);
+      writer.frame.floats[float + ACROSS_OFFSET] = findColumn(columnStart);
+      writer.frame.floats[float + DOWN_OFFSET] = findRow(rowStart);
     }
   }
 }
 
 /**
  * @description
- * Write the quad of a command that reads a texture with the linear filter, if a texture is held under the name
- * the command uses
+ * Write a quad for each glyph of a run that covers any pixel of the screen: the very bytes writeQuad writes for it.
+ * Nearly every quad of a screen is a glyph, and a drag of thousands of texts has a few hundred thousand of them written
+ * with every move of the pointer. So what writeQuad has getSpanStart, getSpanEnd and writeAxis work out is worked out
+ * in place here, in the same steps, which takes less than half the time.
  *
- * @param frame - The buffers of the frame
- * @param pass - How far the list is into them
+ * @param writer - The buffers, and how far they are written
  * @param width - How many pixels wide the screen is
  * @param height - How many pixels tall the screen is
- * @param command - The command
- * @param texture - The texture, if one is held
- * @param blending - Whether the quad is blended over what lies behind it by its alpha, or replaces it
- * @param part - The part of the texture that is stretched over the rectangle
- * @returns Null when the command is written, or why it is not
+ * @param run - The run
+ * @param texture - The sheet the glyphs are cut from
+ * @param mode - How it is read and the quads are blended, in the bits of ERunMode
  */
-function writeTextured(frame: IFrame, pass: IPass, width: number, height: number, command: TCommand, texture: ITexture | undefined, blending: boolean, part: IGlyphQuad): TNullable<TSkipReason> {
-  if (isNil(texture)) {
-    return ESkipReason.MISSING_TEXTURE;
+function writeGlyphs(writer: IFrameWriter, width: number, height: number, run: IGlyphRun, texture: ITexture, mode: number): void {
+  const { first, count, places, textures, colors } = run;
+  const { floats, bytes } = writer.frame;
+  const { width: columns, height: rows } = texture;
+  const source = texture.isAlphaMap ? ESource.ALPHA_MAP : ESource.PICTURE;
+  const sampling = (mode & ERunMode.WRAP) === 0 ? 0 : ESampling.WRAP;
+  const isSolid = (mode & ERunMode.BLENDED) === 0 ? 1 : 0;
+  let { quads, left: spanLeft, top: spanTop, right: spanRight, bottom: spanBottom } = writer;
+  let unit = -1;
+
+  for (let glyph = first; glyph < first + count; glyph++) {
+    const start = glyph * 4;
+    const fromX = places[start] ?? 0;
+    const fromY = places[start + 1] ?? 0;
+    const toX = places[start + 2] ?? 0;
+    const toY = places[start + 3] ?? 0;
+    const across = toX - fromX;
+    const down = toY - fromY;
+    const part = textures[glyph];
+
+    // An edge that is not a finite number covers nothing, and leaves no finite distance to the edge across from it.
+    if (part === undefined || !Number.isFinite(across) || !Number.isFinite(down)) {
+      continue;
+    }
+
+    const left = toPixel(across < 0 ? toX : fromX, width);
+    const right = toPixel(across < 0 ? fromX : toX, width);
+    const top = toPixel(down < 0 ? toY : fromY, height);
+    const bottom = toPixel(down < 0 ? fromY : toY, height);
+
+    if (right <= left || bottom <= top) {
+      continue;
+    }
+
+    if (unit === -1) {
+      // The run reads one texture. Its first quad may close the draw call, and it is told how many quads there are then.
+      writer.quads = quads;
+      unit = takeUnit(writer, texture);
+    }
+
+    const float = quads * QUAD_FLOATS;
+    const byte = quads * QUAD_BYTES;
+    const partAcross = part.right - part.left;
+    const partDown = part.bottomRight - part.top;
+    const column = (part.left + (left + PIXEL_CENTER - fromX) / across * partAcross) * columns - TEXEL_CENTER;
+    const row = (part.top + (top + PIXEL_CENTER - fromY) / down * partDown) * rows - TEXEL_CENTER;
+    const stepAcross = right - left > 1 ? partAcross * columns / across : 0;
+    const stepDown = bottom - top > 1 ? partDown * rows / down : 0;
+    const coarseAcross = toCoarse(stepAcross);
+    const coarseDown = toCoarse(stepDown);
+    const wholeColumn = Math.floor(column);
+    const wholeRow = Math.floor(row);
+
+    floats[float + SPAN_OFFSET] = left;
+    floats[float + SPAN_OFFSET + 1] = top;
+    floats[float + SPAN_OFFSET + 2] = right;
+    floats[float + SPAN_OFFSET + 3] = bottom;
+    floats[float + ACROSS_OFFSET] = wholeColumn;
+    floats[float + ACROSS_OFFSET + 1] = Math.min(column - wholeColumn, BELOW_ONE);
+    floats[float + ACROSS_OFFSET + 2] = coarseAcross;
+    floats[float + ACROSS_OFFSET + 3] = stepAcross - coarseAcross;
+    floats[float + DOWN_OFFSET] = wholeRow;
+    floats[float + DOWN_OFFSET + 1] = Math.min(row - wholeRow, BELOW_ONE);
+    floats[float + DOWN_OFFSET + 2] = coarseDown;
+    floats[float + DOWN_OFFSET + 3] = stepDown - coarseDown;
+
+    if (part.bottomRight === part.bottomLeft) {
+      floats[float + SLANT_OFFSET] = 0;
+      floats[float + SLANT_OFFSET + 1] = 0;
+      floats[float + SLANT_OFFSET + 2] = 0;
+      floats[float + SLANT_OFFSET + 3] = 0;
+    }
+    else {
+      writeSlant(floats, float + SLANT_OFFSET, left, right - left, top, bottom - top, { left: fromX, top: fromY, right: toX, bottom: toY }, (part.bottomRight - part.bottomLeft) * rows);
+    }
+
+    const color = colors[glyph] ?? 0;
+
+    bytes[byte + TINT_OFFSET] = color >>> 24;
+    bytes[byte + TINT_OFFSET + 1] = color >>> 16;
+    bytes[byte + TINT_OFFSET + 2] = color >>> 8;
+    bytes[byte + TINT_OFFSET + 3] = color;
+    bytes[byte + MODE_OFFSET] = unit;
+    bytes[byte + MODE_OFFSET + 1] = source;
+    bytes[byte + MODE_OFFSET + 2] = sampling;
+    bytes[byte + MODE_OFFSET + 3] = isSolid;
+
+    quads++;
+    spanLeft = Math.min(spanLeft, left);
+    spanTop = Math.min(spanTop, top);
+    spanRight = Math.max(spanRight, right);
+    spanBottom = Math.max(spanBottom, bottom);
   }
 
-  writeQuad(frame, pass, width, height, command.rectangle, command.color, blending, texture, part, true);
-
-  return null;
+  writer.quads = quads;
+  writer.left = spanLeft;
+  writer.top = spanTop;
+  writer.right = spanRight;
+  writer.bottom = spanBottom;
 }
 
 /**
  * @description
- * Write one command of a display list into the buffers, and follow what painting it sets on the graphics card.
- * It decides what paintDisplayList of @satd/raster decides for the command, in the same order.
+ * Write the quads of a run into the buffers of a frame, after the ones that were written before.
+ * Every command of a run becomes one quad, but for one that covers no pixel of the screen, which writes none,
+ * and the picture of a button that is read from the nearest texel, which becomes a quad for each texel it shows.
  *
- * @param frame - The buffers of the frame
- * @param pass - How far the list is into them
+ * @param writer - The buffers, and how far they are written. It is told the pixels the quads cover.
+ * @param run - The run
+ * @param texture - The texture the run reads, or null for a run of one flat color
+ * @param mode - How the quads read it and are blended, in the bits of ERunMode
  * @param width - How many pixels wide the screen is
  * @param height - How many pixels tall the screen is
- * @param command - The command
- * @param textures - The textures the graphics card holds
- * @returns Null when the command is written, or why it is not
  */
-function encodeCommand(frame: IFrame, pass: IPass, width: number, height: number, command: TCommand, textures: ITextureTable): TNullable<TSkipReason> {
-  switch (command.kind) {
-    case ECommandKind.RECTANGLE: {
-      // "Boxes" in docs/rendering/sampling.md: solid at an alpha of 255, blended by any other.
-      writeQuad(frame, pass, width, height, command.rectangle, command.color, (command.color & CHANNEL_MAX) !== CHANNEL_MAX, null, PICTURE_QUAD, true);
+export function writeRun(writer: IFrameWriter, run: TRun, texture: TNullable<ITexture>, mode: number, width: number, height: number): void {
+  reserveQuads(writer.frame, writer.quads + countCommands(run));
 
-      // The routine that draws a box switches the blending by the alpha of a color off once it is done.
-      pass.blending = false;
-
-      return null;
-    }
-
-    case ECommandKind.GLYPH: {
-      // The font code sets the linear filter each time it draws the glyphs it has gathered, also from a sheet
-      // that is not there, and switches the blending on before it draws its buffer.
-      pass.linear = true;
-
-      return writeTextured(frame, pass, width, height, command, textures.sheets.get(command.sheet), true, command.texture);
-    }
-
-    case ECommandKind.BUTTON: {
-      // "Buttons" in docs/rendering/tokens.md: drawn while the font buffer is emptied, so blended.
-      // A button with no picture is a rectangle with no texture, in the color of the button.
-      if (!PICTURED_BUTTONS.has(command.button)) {
-        writeQuad(frame, pass, width, height, command.rectangle, command.color, true, null, PICTURE_QUAD, true);
-
-        return null;
-      }
-
-      const texture = textures.buttons.get(command.button);
-
-      // The routine that draws the picture sets no filter: it is read with the one that is set when it is reached.
-      if (pass.linear || isNil(texture)) {
-        return writeTextured(frame, pass, width, height, command, texture, true, PICTURE_QUAD);
-      }
-
-      writeNearest(frame, pass, width, height, command.rectangle, command.color, texture);
-
-      return null;
-    }
-
-    case ECommandKind.SPRITE: {
-      // "Blending of a sprite that follows a box" in docs/rendering/sampling.md: the routine that draws a sprite
-      // sets no blending. The driver blends when the texture is flagged as having alpha, or while the state is on.
-      const texture = textures.sprites.get(toSpriteKey(command.name));
-
-      // "Sprites and previews" in docs/rendering/sampling.md: the client sets the linear filter before each sprite.
-      return writeTextured(frame, pass, width, height, command, texture, pass.blending || texture?.hasAlpha === true, PICTURE_QUAD);
-    }
-
-    case ECommandKind.PREVIEW: {
-      // "How the result is drawn" in docs/rendering/previews.md: like a sprite, from a texture the client creates with alpha.
-      return writeTextured(frame, pass, width, height, command, textures.previews.get(command.textdrawId), true, PICTURE_QUAD);
+  if (run.kind === GLYPH_RUN) {
+    if (isDefined(texture)) {
+      writeGlyphs(writer, width, height, run, texture, mode);
     }
   }
+  else if (isDefined(texture) && (mode & ERunMode.NEAREST) !== 0) {
+    writeNearest(writer, width, height, run.rectangle, run.color, texture, mode);
+  }
+  else {
+    const { rectangle: { left, top, right, bottom }, color } = run;
+
+    writeQuad(writer, width, height, left, top, right, bottom, color, texture, "texture" in run ? run.texture : PICTURE_QUAD, mode);
+  }
+}
+
+/**
+ * @description
+ * List what is not painted of a display list because no texture is held under the name it uses
+ *
+ * @param run - The run
+ * @param place - The place in the list of its first command
+ * @returns An entry for each command of the run
+ */
+export function toSkips(run: TRun, place: number): Array<ISkip> {
+  return Array.from({ length: countCommands(run) }, (_, offset) => ({ index: place + offset, reason: ESkipReason.MISSING_TEXTURE }));
 }
 
 /**
@@ -381,48 +368,23 @@ function encodeCommand(frame: IFrame, pass: IPass, width: number, height: number
  * @returns How many quads and draw calls were written, and what was skipped
  */
 export function encodeDisplayList(frame: IFrame, list: IDisplayList, textures: ITextureTable, width: number, height: number, state: IFrameState = DEFAULT_FRAME_STATE): IEncoding {
-  const { commands, flushes } = list;
-  const pass: IPass = { blending: state.blending, address: state.address, linear: true, quads: 0, batches: 0, batch: openBatch(frame, 0, 0) };
+  const writer = openWriter(frame);
   const skipped: Array<ISkip> = [];
+  const unpainted = new Set<string>();
 
-  reserveQuads(frame, commands.length);
-  frame.marks.fill(0, 0, commands.length);
+  followRuns(list, state, (run, _, place, card) => {
+    const texture = findTexture(run, textures);
 
-  // A place past the end of the list marks nothing: nothing is painted after the buffer is emptied there.
-  // The text that is left at the end is marked last, so that no other time the buffer is emptied hides it.
-  for (const flush of flushes) {
-    frame.marks[flush.start] = EMPTIED;
-  }
-
-  for (const flush of flushes) {
-    if (flush.cause === EFlushCause.END) {
-      frame.marks[flush.start] = FADED;
+    if (texture === undefined) {
+      skipped.push(...toSkips(run, place));
+      unpainted.add(run.textdrawId);
     }
-  }
-
-  commands.forEach((command, index) => {
-    const mark = frame.marks[index];
-
-    // The font code switches the blending by the alpha of a color on each time it empties a buffer that holds text.
-    if (mark === EMPTIED || mark === FADED) {
-      pass.blending = true;
-    }
-
-    // The text that is left at the end is emptied after the screen fade, once CHud::DrawAfterFade has run:
-    // it holds the read of a texture at its edge, and sets the nearest filter until the font code draws glyphs.
-    if (mark === FADED) {
-      pass.address = ETextureAddress.CLAMP;
-      pass.linear = false;
-    }
-
-    const reason = encodeCommand(frame, pass, width, height, command, textures);
-
-    if (isDefined(reason)) {
-      skipped.push({ index, reason });
+    else {
+      writeRun(writer, run, texture, getRunMode(run, card, texture), width, height);
     }
   });
 
-  closeBatch(frame, pass);
+  closeBatch(writer);
 
-  return { quads: pass.quads, batches: pass.batches, skipped };
+  return { quads: writer.quads, batches: writer.batches, skipped, unpainted };
 }

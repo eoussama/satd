@@ -26,4 +26,10 @@ export interface IEncoding {
    * The commands that are not painted because no texture is held under the name they use, in the order of the list
    */
   readonly skipped: ReadonlyArray<ISkip>;
+
+  /**
+   * @description
+   * The ids of the TextDraws those commands are of: something of each is not painted
+   */
+  readonly unpainted: ReadonlySet<string>;
 }

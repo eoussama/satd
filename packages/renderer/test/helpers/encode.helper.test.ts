@@ -1,5 +1,5 @@
-import type { IDisplayList } from "@satd/layout";
-import type { IFrameState, ISurface, ITextures } from "@satd/raster";
+import type { IDisplayList, TRun } from "@satd/layout";
+import type { IFrameState, ISheet, ISurface, ITextures } from "@satd/raster";
 
 import type { IEncoding } from "../../src/types/encoding.type.ts";
 import type { IFrame } from "../../src/types/frame.type.ts";
@@ -7,8 +7,8 @@ import type { ITextureTable } from "../../src/types/texture.type.ts";
 import type { IScene } from "../builders/scene.builder.ts";
 
 import { invariant, isDefined } from "@eoussama/core";
-import { EFontSheet } from "@satd/fonts";
-import { EButton, EFlushCause } from "@satd/layout";
+import { EFontSheet, getGlyphQuad } from "@satd/fonts";
+import { createDisplayList, EButton, EFlushCause, GLYPH_RUN } from "@satd/layout";
 import { createSurface, DEFAULT_FRAME_STATE, ESkipReason, ETextureAddress, paintDisplayList } from "@satd/raster";
 import { describe, expect, it } from "vitest";
 
@@ -17,7 +17,7 @@ import { ESampling, ESource } from "../../src/enums/index.ts";
 import { encodeDisplayList } from "../../src/helpers/encode.helper.ts";
 import { createFrame } from "../../src/helpers/frame.helper.ts";
 import { boxOf, buttonOf, flushOf, glyphOf, listOf, previewOf, rectangleOf, spriteOf, WHITE } from "../builders/command.builder.ts";
-import { randomScene, sceneOf, SLOTLESS_SOLID, slotlessScene } from "../builders/scene.builder.ts";
+import { createRandom, pick, randomColor, randomPart, randomScene, sceneOf, SLOTLESS_SOLID, slotlessScene } from "../builders/scene.builder.ts";
 import { holdTextures, pictureOf, sheetOf } from "../builders/texture.builder.ts";
 import { paintFrame } from "../doubles/shader.double.ts";
 
@@ -240,11 +240,11 @@ function compare(one: ISurface, other: ISurface): { differing: number; most: num
 describe("encodeDisplayList", () => {
   describe("for an empty list", () => {
     it("should write no quad and no draw call, and skip nothing", () => {
-      expect(encode(listOf([])).encoding).toEqual({ quads: 0, batches: 0, skipped: [] });
+      expect(encode(listOf([])).encoding).toEqual({ quads: 0, batches: 0, skipped: [], unpainted: new Set() });
     });
 
     it("should not mind that the font buffer is emptied where nothing is painted", () => {
-      expect(encode(listOf([], [flushOf(EFlushCause.END, 0)])).encoding).toEqual({ quads: 0, batches: 0, skipped: [] });
+      expect(encode(listOf([], [flushOf(EFlushCause.END, 0)])).encoding).toEqual({ quads: 0, batches: 0, skipped: [], unpainted: new Set() });
     });
   });
 
@@ -277,7 +277,7 @@ describe("encodeDisplayList", () => {
         boxOf(rectangleOf(0, 0, 8, Number.POSITIVE_INFINITY), WHITE),
       ]);
 
-      expect(encode(list).encoding).toEqual({ quads: 0, batches: 0, skipped: [] });
+      expect(encode(list).encoding).toEqual({ quads: 0, batches: 0, skipped: [], unpainted: new Set() });
     });
 
     it("should write the quads that are left one after the other", () => {
@@ -473,7 +473,7 @@ describe("encodeDisplayList", () => {
     });
 
     it("should skip a button whose picture is not held", () => {
-      expect(encode(listOf([buttonOf(SQUARE, EButton.DOWN)])).encoding).toEqual({ quads: 0, batches: 0, skipped: [{ index: 0, reason: ESkipReason.MISSING_TEXTURE }] });
+      expect(encode(listOf([buttonOf(SQUARE, EButton.DOWN)])).encoding).toEqual({ quads: 0, batches: 0, skipped: [{ index: 0, reason: ESkipReason.MISSING_TEXTURE }], unpainted: new Set(["text"]) });
     });
   });
 
@@ -500,7 +500,7 @@ describe("encodeDisplayList", () => {
       const quads = [0, 1, 2, 3].map(index => readQuad(frame, index));
 
       // A picture of 2 texels over 4 pixels: two pixels a texel.
-      expect(encoding).toEqual({ quads: 4, batches: 1, skipped: [] });
+      expect(encoding).toEqual({ quads: 4, batches: 1, skipped: [], unpainted: new Set() });
       expect(quads.map(quad => quad.span)).toEqual([[0, 0, 2, 2], [2, 0, 4, 2], [0, 2, 2, 4], [2, 2, 4, 4]]);
       expect(quads.every(quad => quad.source === ESource.PICTURE && quad.unit === 0 && !quad.isSolid)).toBe(true);
       expect(quads.map(quad => quad.tint)).toEqual(Array.from({ length: 4 }, () => [0x80, 0xFF, 0x40, 0x20]));
@@ -540,7 +540,7 @@ describe("encodeDisplayList", () => {
       const list = listOf([buttonOf(rectangleOf(2.1, 2.1, 2.9, 2.9), EButton.UP), buttonOf(SQUARE, EButton.DOWN)], [flushOf(EFlushCause.END, 0, 2)]);
       const { encoding } = encode(list);
 
-      expect(encoding).toEqual({ quads: 0, batches: 0, skipped: [{ index: 1, reason: ESkipReason.MISSING_TEXTURE }] });
+      expect(encoding).toEqual({ quads: 0, batches: 0, skipped: [{ index: 1, reason: ESkipReason.MISSING_TEXTURE }], unpainted: new Set(["text"]) });
     });
 
     it("should make room for the quads of such a picture when it shows more texels than the buffers hold quads", () => {
@@ -716,6 +716,34 @@ describe("encodeDisplayList", () => {
     });
   });
 
+  describe("for a run of glyphs", () => {
+    it("should write the very bytes the commands of the run are written as, whatever its rectangles, its sheet and how it is read", () => {
+      const random = createRandom(29);
+      const { width, height, pixels } = pictureOf(8, 8, Array.from({ length: 256 }, (_, index) => index));
+      const colored: ISheet = { width, height, alpha: new Uint8Array(64), pixels };
+      const { table } = holdTextures(texturesOf({ sheets: new Map([[EFontSheet.FONT1, sheetOf(16, 13, Array.from({ length: 208 }, (_, index) => index))], [EFontSheet.FONT2, colored]]) }));
+      let quads = 0;
+
+      for (let round = 0; round < 60; round++) {
+        const count = 1 + Math.floor(random() * 40);
+        const places = Float32Array.from({ length: count * 4 }, (_, index) => pick(random, [random() * 80 - 20, random() * 80 - 20, random() * 80 - 20, Math.floor(random() * 64), index % 4 < 2 ? 10.5 : 11.25, Infinity, Number.NaN].slice(0, random() < 0.05 ? 7 : 5)));
+        const sheet = pick(random, [EFontSheet.FONT1, EFontSheet.FONT2]);
+        const run: TRun = { kind: GLYPH_RUN, textdrawId: "text", sheet, first: 0, count, places, textures: Array.from({ length: count }, () => random() < 0.7 ? getGlyphQuad(Math.floor(random() * 240)) : randomPart(random)), colors: Array.from({ length: count }, () => randomColor(random)) };
+        const state = pick(random, [DEFAULT_FRAME_STATE, { blending: false, address: ETextureAddress.WRAP }]);
+        const list = createDisplayList([boxOf(SQUARE, WHITE), run], [], []);
+        const [one, other] = [createFrame(), createFrame()];
+        const encoding = encodeDisplayList(one, list, table, 64, 48, state);
+
+        // A list that is put together by hand is written command by command.
+        expect(encoding).toEqual(encodeDisplayList(other, listOf(list.commands), table, 64, 48, state));
+        expect(one.bytes.subarray(0, encoding.quads * QUAD_BYTES)).toEqual(other.bytes.subarray(0, encoding.quads * QUAD_BYTES));
+        quads += encoding.quads;
+      }
+
+      expect(quads).toBeGreaterThan(500);
+    });
+  });
+
   describe("for its buffers", () => {
     it("should write a list of the same length again without making anything", () => {
       const frame = createFrame();
@@ -724,7 +752,7 @@ describe("encodeDisplayList", () => {
 
       encodeDisplayList(frame, list, table, 16, 16);
 
-      const { data, floats, bytes, marks } = frame;
+      const { data, floats, bytes } = frame;
       const batches = [...frame.batches];
       const textures = frame.batches.map(batch => batch.textures);
 
@@ -734,7 +762,6 @@ describe("encodeDisplayList", () => {
       expect(frame.data).toBe(data);
       expect(frame.floats).toBe(floats);
       expect(frame.bytes).toBe(bytes);
-      expect(frame.marks).toBe(marks);
       expect(frame.batches).toHaveLength(batches.length);
       expect(frame.batches.every((batch, index) => batch === batches[index] && batch.textures === textures[index])).toBe(true);
     });

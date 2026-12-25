@@ -18,7 +18,7 @@ const SPLITTER = 2 ** (53 - COARSE_BITS) + 1;
  * @description
  * The largest number below 1 a float of 32 bits holds
  */
-const BELOW_ONE = 1 - 2 ** -24;
+export const BELOW_ONE = 1 - 2 ** -24;
 
 /**
  * @description
@@ -28,7 +28,7 @@ const BELOW_ONE = 1 - 2 ** -24;
  * @param size - How many pixels the screen has along the axis
  * @returns The number of that pixel, from 0 to the size of the screen
  */
-function toPixel(edge: number, size: number): number {
+export function toPixel(edge: number, size: number): number {
   return Math.min(Math.max(Math.ceil(edge - PIXEL_CENTER), 0), size);
 }
 

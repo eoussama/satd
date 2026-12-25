@@ -1,8 +1,10 @@
 import type {
   IBatch,
+  ICardState,
   ICheckerboard,
   IEncoding,
   IFrame,
+  IFrameWriter,
   ILayer,
   ILimits,
   IPixelGrid,
@@ -17,6 +19,7 @@ import type {
   IViewUniforms,
   TPaintAttribute,
   TRendererErrorCode,
+  TRunMode,
   TSampling,
   TSource,
 } from "../src/index.ts";
@@ -99,11 +102,13 @@ describe("the renderer", () => {
   it("should export its constants, enums, errors and helpers, and nothing else", () => {
     expect(Object.keys(renderer).sort()).toEqual([
       "ACROSS_OFFSET",
+      "BELOW_ONE",
       "COARSE_BITS",
       "CORNERS",
       "DOWN_OFFSET",
       "EPaintAttribute",
       "ERendererErrorCode",
+      "ERunMode",
       "ESampling",
       "ESource",
       "FRAME_CAPACITY",
@@ -125,6 +130,7 @@ describe("the renderer", () => {
       "WHOLE_TOLERANCE",
       "checkScreenSize",
       "checkTexture",
+      "closeBatch",
       "createFrame",
       "createProgram",
       "createRenderer",
@@ -142,10 +148,14 @@ describe("the renderer", () => {
       "dropSprite",
       "encodeDisplayList",
       "findNearestTexel",
+      "findTexture",
+      "followRuns",
+      "getRunMode",
       "getSpanEnd",
       "getSpanStart",
       "growCapacity",
       "openBatch",
+      "openWriter",
       "paintScreen",
       "placeLayer",
       "prepareTexture",
@@ -154,9 +164,12 @@ describe("the renderer", () => {
       "resizeScreen",
       "restoreRenderer",
       "takeResources",
+      "takeUnit",
       "toCanvasColor",
       "toCoarse",
       "toLimits",
+      "toPixel",
+      "toSkips",
       "toWholeScale",
       "uploadButton",
       "uploadPreview",
@@ -164,15 +177,18 @@ describe("the renderer", () => {
       "uploadSprite",
       "writeAxis",
       "writePlace",
+      "writeRun",
       "writeSlant",
     ]);
   });
 
   it("should export its types", () => {
     expectType<IBatch>();
+    expectType<ICardState>();
     expectType<ICheckerboard>();
     expectType<IEncoding>();
     expectType<IFrame>();
+    expectType<IFrameWriter>();
     expectType<ILayer>();
     expectType<ILimits>();
     expectType<IPixelGrid>();
@@ -187,6 +203,7 @@ describe("the renderer", () => {
     expectType<IViewUniforms>();
     expectType<TPaintAttribute>();
     expectType<TRendererErrorCode>();
+    expectType<TRunMode>();
     expectType<TSampling>();
     expectType<TSource>();
   });
@@ -210,7 +227,7 @@ describe("the renderer", () => {
     const view: IView = { camera: { x: 0, y: 0, zoom: 1 }, viewport: { width: 300, height: 150 }, background: 0x101418FF, layers: [{ screen, rect: { x: 0, y: 0, width: 640, height: 448 } }], checkerboard: null, grid: null };
 
     // The box, five glyphs, the sprite and the preview, which read from three textures: one draw call.
-    expect(encoding).toEqual({ quads: 8, batches: 1, skipped: [] });
+    expect(encoding).toEqual({ quads: 8, batches: 1, skipped: [], unpainted: new Set() });
     expect(renderer.drawView(made, view)).toBeNull();
     expect(renderer.readScreen(made, screen)[1]?.pixels).toHaveLength(640 * 448 * 4);
     expect(callsOf(double, "drawArraysInstanced")).toHaveLength(1);

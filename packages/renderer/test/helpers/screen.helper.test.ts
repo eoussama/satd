@@ -303,7 +303,7 @@ describe("paintScreen", () => {
     const { gl } = double;
     const [, encoding] = paintScreen(renderer, screen, listOf([boxOf(SQUARE, WHITE), glyphOf(SQUARE), boxOf(rectangleOf(900, 0, 950, 4), WHITE)]));
 
-    expect(encoding).toEqual({ quads: 2, batches: 1, skipped: [] });
+    expect(encoding).toEqual({ quads: 2, batches: 1, skipped: [], unpainted: new Set() });
     expect(callsOf(double, "bufferSubData")).toEqual([[gl.ARRAY_BUFFER, 0, renderer.frame.bytes, 0, 2 * QUAD_BYTES]]);
   });
 
@@ -369,7 +369,7 @@ describe("paintScreen", () => {
   it("should draw nothing for an empty list, and still start the screen over", () => {
     const { double, renderer, screen } = setUp();
 
-    expect(paintScreen(renderer, screen, listOf([]))).toEqual([null, { quads: 0, batches: 0, skipped: [] }]);
+    expect(paintScreen(renderer, screen, listOf([]))).toEqual([null, { quads: 0, batches: 0, skipped: [], unpainted: new Set() }]);
     expect(callsOf(double, "drawArraysInstanced")).toEqual([]);
     expect(callsOf(double, "bufferSubData")).toEqual([]);
     expect(callsOf(double, "clear")).toHaveLength(1);
@@ -389,7 +389,7 @@ describe("paintScreen", () => {
     const { renderer, screen } = setUp();
     const [, encoding] = paintScreen(renderer, screen, listOf([spriteOf(SQUARE, WHITE, "nothing"), boxOf(SQUARE, WHITE)]));
 
-    expect(encoding).toEqual({ quads: 1, batches: 1, skipped: [{ index: 0, reason: ESkipReason.MISSING_TEXTURE }] });
+    expect(encoding).toEqual({ quads: 1, batches: 1, skipped: [{ index: 0, reason: ESkipReason.MISSING_TEXTURE }], unpainted: new Set(["sprite"]) });
   });
 
   it("should paint by what the game's own drawing leaves set when it is told", () => {

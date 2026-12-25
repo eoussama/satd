@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { FRAME_CAPACITY, QUAD_BYTES } from "../../src/consts/index.ts";
-import { createFrame, growCapacity, openBatch, reserveQuads } from "../../src/helpers/frame.helper.ts";
+import { closeBatch, createFrame, growCapacity, openBatch, openWriter, reserveQuads, takeUnit } from "../../src/helpers/frame.helper.ts";
 
 
 
@@ -41,8 +41,12 @@ describe("createFrame", () => {
 
     expect(frame.capacity).toBe(1024);
     expect(frame.data.byteLength).toBe(1024 * QUAD_BYTES);
-    expect(frame.marks).toHaveLength(1024);
     expect(frame.batches).toEqual([]);
+  });
+
+  it("should make room for as many quads as it is asked to, and for one at least", () => {
+    expect(createFrame(20).data.byteLength).toBe(20 * QUAD_BYTES);
+    expect(createFrame(0).capacity).toBe(1);
   });
 
   it("should read the same bytes as floats and as bytes", () => {
@@ -64,7 +68,7 @@ describe("createFrame", () => {
 describe("reserveQuads", () => {
   it("should make nothing when the room is there", () => {
     const frame = createFrame();
-    const { data, floats, bytes, marks } = frame;
+    const { data, floats, bytes } = frame;
 
     reserveQuads(frame, 0);
     reserveQuads(frame, 1024);
@@ -73,7 +77,6 @@ describe("reserveQuads", () => {
     expect(frame.data).toBe(data);
     expect(frame.floats).toBe(floats);
     expect(frame.bytes).toBe(bytes);
-    expect(frame.marks).toBe(marks);
   });
 
   it("should replace the buffers by larger ones when a list is longer than they hold", () => {
@@ -87,7 +90,6 @@ describe("reserveQuads", () => {
     expect(frame.data.byteLength).toBe(8192 * QUAD_BYTES);
     expect(frame.floats.buffer).toBe(frame.data);
     expect(frame.bytes.buffer).toBe(frame.data);
-    expect(frame.marks).toHaveLength(8192);
   });
 
   it("should hand what the buffers held on to the larger ones, so that room can be made while a list is written", () => {
@@ -95,7 +97,6 @@ describe("reserveQuads", () => {
 
     frame.floats[3] = 1.5;
     frame.bytes[FRAME_CAPACITY * QUAD_BYTES - 1] = 200;
-    frame.marks[7] = 2;
 
     reserveQuads(frame, FRAME_CAPACITY + 1);
 
@@ -103,7 +104,6 @@ describe("reserveQuads", () => {
     expect(frame.floats[3]).toBe(1.5);
     expect(frame.bytes[FRAME_CAPACITY * QUAD_BYTES - 1]).toBe(200);
     expect(frame.bytes[FRAME_CAPACITY * QUAD_BYTES]).toBe(0);
-    expect(frame.marks[7]).toBe(2);
   });
 
   it("should keep the larger buffers for a shorter list", () => {
@@ -158,5 +158,41 @@ describe("openBatch", () => {
     expect(batch).toEqual({ first: 3, count: 0, textures: [] });
     expect(batch.textures).toBe(textures);
     expect(frame.batches).toHaveLength(1);
+  });
+});
+
+describe("a writer", () => {
+  const textures = Array.from({ length: 9 }, () => ({ handle: {}, width: 1, height: 1, isAlphaMap: false, hasAlpha: true }));
+
+  it("should start over from the first quad, with nothing written", () => {
+    expect(openWriter(createFrame())).toMatchObject({ quads: 0, batches: 0, batch: { first: 0, count: 0, textures: [] }, left: Infinity, right: -Infinity });
+  });
+
+  it("should give each texture a unit of its own, and a texture that has one the same", () => {
+    const writer = openWriter(createFrame());
+
+    expect([0, 1, 0, 2, 1].map(index => takeUnit(writer, textures[index]!))).toEqual([0, 1, 0, 2, 1]);
+  });
+
+  it("should close the draw call for the texture there is no unit left for", () => {
+    const writer = openWriter(createFrame());
+
+    textures.slice(0, 8).forEach((texture) => {
+      takeUnit(writer, texture);
+      writer.quads++;
+    });
+
+    expect(takeUnit(writer, textures[8]!)).toBe(0);
+    expect(writer.batches).toBe(1);
+    expect(writer.frame.batches[0]).toEqual({ first: 0, count: 8, textures: textures.slice(0, 8) });
+    expect(writer.batch).toEqual({ first: 8, count: 0, textures: [textures[8]] });
+  });
+
+  it("should not count a draw call no quad was written for", () => {
+    const writer = openWriter(createFrame());
+
+    closeBatch(writer);
+
+    expect(writer.batches).toBe(0);
   });
 });
