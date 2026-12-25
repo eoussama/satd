@@ -73,6 +73,67 @@ export async function withoutFilePickers(page: Page): Promise<void> {
 
 /**
  * @description
+ * Have the pickers of the browser give files of the private file system of the page. No test can answer the pickers themselves,
+ * and those files have the browser's own handles: they are read, written, told apart and kept as those of any other file.
+ * A picker gives the file that nameNextFile named, and the one that saves gives the file it proposes unless one was named.
+ *
+ * @param page - The page the editor is to open on
+ * @returns A promise that settles once every page opened from now on has such pickers
+ */
+export async function withPrivateFiles(page: Page): Promise<void> {
+  await page.addInitScript(`(() => {
+    const find = async name => (await navigator.storage.getDirectory()).getFileHandle(name, { create: true });
+
+    window.showSaveFilePicker = async ({ suggestedName }) => find(window.__next__ ?? suggestedName);
+    window.showOpenFilePicker = async () => Promise.all([window.__next__].flat().map(find));
+  })()`);
+}
+
+/**
+ * @description
+ * Name the file, or the files, the pickers of withPrivateFiles give from now on
+ *
+ * @param page - The page the editor is on
+ * @param names - What the files are called
+ * @returns A promise that settles once they are named
+ */
+export async function nameNextFile(page: Page, ...names: ReadonlyArray<string>): Promise<void> {
+  await page.evaluate(`window.__next__ = ${JSON.stringify(names)}.length === 1 ? ${JSON.stringify(names[0])} : ${JSON.stringify(names)}`);
+}
+
+/**
+ * @description
+ * Read a file of withPrivateFiles
+ *
+ * @param page - The page the editor is on
+ * @param name - What the file is called
+ * @returns What it holds
+ */
+export async function readPrivateFile(page: Page, name: string): Promise<string> {
+  return page.evaluate<string>(`navigator.storage.getDirectory().then(root => root.getFileHandle(${JSON.stringify(name)})).then(handle => handle.getFile()).then(file => file.text())`);
+}
+
+/**
+ * @description
+ * Write a file of withPrivateFiles from outside the editor, as another program does
+ *
+ * @param page - The page the editor is on
+ * @param name - What the file is called
+ * @param text - What it holds from now on
+ * @returns A promise that settles once it is written
+ */
+export async function writePrivateFile(page: Page, name: string, text: string): Promise<void> {
+  await page.evaluate(`(async () => {
+    const file = await (await navigator.storage.getDirectory()).getFileHandle(${JSON.stringify(name)}, { create: true });
+    const writable = await file.createWritable();
+
+    await writable.write(${JSON.stringify(text)});
+    await writable.close();
+  })()`);
+}
+
+/**
+ * @description
  * Open the settings dialog from the top bar, on one of its sections
  *
  * @param page - The page the editor is on

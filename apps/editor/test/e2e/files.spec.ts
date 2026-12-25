@@ -3,9 +3,10 @@ import type { Page } from "@playwright/test";
 import { readFile, writeFile } from "node:fs/promises";
 
 import { expect, test } from "@playwright/test";
+import { readDocument } from "@satd/model";
 
 import { addTextDraw, readSteps, readTextDraws } from "./helpers/document.helper.ts";
-import { openEditor, pickFromDocumentMenu, renameDocument, saveStatus, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
+import { nameNextFile, openEditor, openRecent, pickFromDocumentMenu, readPrivateFile, renameDocument, saveStatus, toast, waitUntilSaved, withoutFilePickers, withPrivateFiles, writePrivateFile } from "./helpers/project.helper.ts";
 import { readCamera } from "./helpers/stores.helper.ts";
 
 
@@ -80,11 +81,13 @@ test.describe("the file of a project", () => {
     await expect(toast(page, "Saved to Speedometer.satd.json")).toBeVisible();
     await expect(saveStatus(page)).toHaveText("Saved to Speedometer.satd.json");
 
-    const saved = JSON.parse(await readFile(path, "utf8")) as { version: number; document: { name: string; textdraws: Array<unknown> }; editor: { screen: unknown } };
+    const saved = JSON.parse(await readFile(path, "utf8")) as { version: number; document: { name: string; textdraws: Array<{ letterSize: unknown }> }; editor: { screen: unknown } };
 
     expect(saved.version).toBe(1);
     expect(saved.document.name).toBe("Speedometer");
-    expect(saved.document.textdraws).toEqual(textdraws);
+    // A number is written the way a person would write it, and is read back as the one the game holds.
+    expect(readDocument(saved.document)[1]?.textdraws).toEqual(textdraws);
+    expect(saved.document.textdraws[0]?.letterSize).toEqual({ x: 0.48, y: 1.12 });
     expect(saved.editor.screen).toEqual({ width: 1920, height: 1080 });
 
     await pickFromDocumentMenu(page, /^New project/);
@@ -96,12 +99,13 @@ test.describe("the file of a project", () => {
     await expect(saveStatus(page)).toHaveText("Saved to speedometer.satd.json");
     expect(await readTextDraws(page)).toEqual(textdraws);
 
-    // The file opened as a project of its own, which the browser keeps beside the one it was saved from.
+    // The file is of the project it was saved from, which it went back to: there is no second one, and the two stay tied.
     await page.reload();
     await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeVisible();
+    await expect(saveStatus(page)).toHaveText("Saved to speedometer.satd.json");
     await page.getByRole("button", { name: /^Document/ }).click();
     await page.getByRole("menuitem", { name: "Open recent" }).click();
-    await expect(page.getByRole("menuitem", { name: /^Speedometer\s*2 TextDraws/ })).toHaveCount(1);
+    await expect(page.getByRole("menuitem", { name: "No other project" })).toBeVisible();
   });
 
   test("is said to be behind once the project changes, and no longer once it is saved again", async ({ page }, testInfo) => {
@@ -327,11 +331,108 @@ test.describe("a browser that writes back to files", () => {
 
     // And a file opened with the picker is written back to without asking.
     await page.keyboard.press("ControlOrMeta+o");
-    await expect(page.getByRole("status")).toHaveText("2 TextDraws");
+    await expect(toast(page, "Untitled is open already, just as picked.satd.json has it")).toBeVisible();
     await addTextDraw(page, "Sprite");
     await page.keyboard.press("ControlOrMeta+s");
 
     await expect.poll(async () => page.evaluate("window.__files__.written.length")).toBe(4);
     expect(await page.evaluate("window.__files__.asked")).toBe(2);
+  });
+});
+
+test.describe("a file of a project the browser has", () => {
+  test.beforeEach(async ({ page }) => {
+    await withPrivateFiles(page);
+    await openEditor(page);
+    await addTextDraw(page, "Text");
+    await addTextDraw(page, "Box");
+    await renameDocument(page, "Speedometer");
+    await page.keyboard.press("ControlOrMeta+s");
+    await expect(saveStatus(page)).toHaveText("Saved to Speedometer.satd.json");
+    await nameNextFile(page, "Speedometer.satd.json");
+  });
+
+  test("goes back to that project, on a later visit too, and never makes a second one", async ({ page }) => {
+    await page.keyboard.press("ControlOrMeta+o");
+    await expect(toast(page, "Speedometer is open already, just as Speedometer.satd.json has it")).toBeVisible();
+
+    await pickFromDocumentMenu(page, /^New project/);
+    await addTextDraw(page, "Sprite");
+    await waitUntilSaved(page);
+    await page.reload();
+    await expect(page.getByRole("status")).toHaveText("1 TextDraw");
+    await nameNextFile(page, "Speedometer.satd.json");
+    await page.keyboard.press("ControlOrMeta+o");
+
+    await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeVisible();
+    await expect(page.getByRole("status")).toHaveText("2 TextDraws");
+    await expect(saveStatus(page)).toHaveText("Saved to Speedometer.satd.json");
+    expect(await page.evaluate("window.__SATD__.project.getState().projects.length")).toBe(2);
+  });
+
+  test("asks which goes on when the two are not the same, and changes neither before it is told", async ({ page }) => {
+    const saved = await readPrivateFile(page, "Speedometer.satd.json");
+
+    await addTextDraw(page, "Sprite");
+    await page.keyboard.press("ControlOrMeta+o");
+
+    const question = page.getByRole("alertdialog", { name: "Which Speedometer do you want to go on with?" });
+
+    await expect(question).toContainText("The project was changed in this browser after Speedometer.satd.json was last saved. 1 TextDraw is only in this browser.");
+    await expect(question.getByRole("region", { name: /^In this browser/ })).toContainText("3 TextDraws");
+    await expect(question.getByRole("region", { name: "In the file" })).toContainText("2 TextDraws");
+    await expect(question.getByRole("button", { name: "Cancel" })).toBeFocused();
+
+    await question.getByRole("button", { name: "Cancel" }).click();
+    await expect(question).toBeHidden();
+    await expect(page.getByRole("status")).toHaveText(/^3 TextDraws/);
+
+    await page.keyboard.press("ControlOrMeta+o");
+    await question.getByRole("button", { name: "Use the file's" }).click();
+    await expect(page.getByRole("status")).toHaveText("2 TextDraws");
+    await expect(saveStatus(page)).toHaveText("Saved to Speedometer.satd.json");
+
+    await toast(page, "Speedometer is now as Speedometer.satd.json has it").getByRole("button", { name: "Undo" }).click();
+    await expect(page.getByRole("status")).toHaveText("3 TextDraws");
+    await expect(saveStatus(page)).toHaveText("Speedometer.satd.json has unsaved changes");
+
+    await page.keyboard.press("ControlOrMeta+o");
+    await question.getByRole("button", { name: "Use this browser's" }).click();
+    await expect(page.getByRole("status")).toHaveText("3 TextDraws");
+    expect(await readPrivateFile(page, "Speedometer.satd.json")).toBe(saved);
+    expect(await page.evaluate("window.__SATD__.project.getState().projects.length")).toBe(1);
+  });
+
+  test("can be opened as another project when both are wanted", async ({ page }) => {
+    await addTextDraw(page, "Sprite");
+    await page.keyboard.press("ControlOrMeta+o");
+    await page.getByRole("alertdialog").getByRole("button", { name: "Open the file as another project" }).click();
+
+    await expect(page.getByRole("status")).toHaveText("2 TextDraws");
+    await expect(saveStatus(page)).toHaveText("Saved to Speedometer.satd.json");
+
+    await openRecent(page, "Speedometer");
+    await expect(page.getByRole("status")).toHaveText("3 TextDraws");
+    await expect(saveStatus(page)).toHaveText("Saved");
+  });
+
+  test("is not written over once something else has changed it, unless the user says so", async ({ page }) => {
+    const theirs = `${await readPrivateFile(page, "Speedometer.satd.json")}\n`;
+
+    await writePrivateFile(page, "Speedometer.satd.json", theirs);
+    await addTextDraw(page, "Sprite");
+    await page.keyboard.press("ControlOrMeta+s");
+
+    const question = page.getByRole("alertdialog", { name: "Save over Speedometer.satd.json?" });
+
+    await question.getByRole("button", { name: "Cancel" }).click();
+    await expect(question).toBeHidden();
+    expect(await readPrivateFile(page, "Speedometer.satd.json")).toBe(theirs);
+
+    await page.keyboard.press("ControlOrMeta+s");
+    await question.getByRole("button", { name: "Save over it" }).click();
+
+    await expect(saveStatus(page)).toHaveText("Saved to Speedometer.satd.json");
+    expect((JSON.parse(await readPrivateFile(page, "Speedometer.satd.json")) as { document: { textdraws: Array<unknown> } }).document.textdraws).toHaveLength(3);
   });
 });
