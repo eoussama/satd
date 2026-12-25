@@ -37,6 +37,12 @@ type TReach = "all" | "selected";
 
 /**
  * @description
+ * What the notes under the code are called
+ */
+const NOTES_TITLE = "Could not be written as it is";
+
+/**
+ * @description
  * How many lines a note is given for what it says
  */
 const NOTE_LINES = 2;
@@ -69,8 +75,8 @@ interface IPicked {
 /**
  * @description
  * What the export dialog holds: the options at the left, and beside them the code the document becomes with them,
- * written again as they change. Under the code is what could not be written as the TextDraws have it, in the words of
- * the pawn package, and each TextDraw it is about is marked in the code. A click on what is said brings its lines into view.
+ * written again as they change. Under the code is what could not be written as the TextDraws have it and how much of it there is,
+ * in the words of the pawn package, and each TextDraw it is about is marked in the code. A click on what is said brings its lines into view.
  * Under them all are the ways the code leaves: to the clipboard, or as a file named after the project.
  *
  * With something selected, the selected TextDraws alone can be written. The options are the project's, and are kept with it.
@@ -166,9 +172,16 @@ function PawnExport(): JSX.Element {
             : <CodeView label="Exported code" code={script.code} marks={marks} range={range} />}
 
           {notes.length > 0 && (
-            <div className="shrink-0 border-t" style={{ height: Math.min(notes.length, NOTES_SHOWN) * getNoteHeight(NOTE_LINES) }}>
-              <NoteList label="What could not be written as it is" notes={notes} lines={NOTE_LINES} picked={picked?.key ?? null} onPick={onPick} />
-            </div>
+            <section aria-label={NOTES_TITLE} className="flex shrink-0 flex-col">
+              <h3 className="flex h-8 shrink-0 items-center gap-2 border-y px-3 text-xs font-semibold">
+                <span className="truncate">{NOTES_TITLE}</span>
+                <span className="font-normal text-muted-foreground tabular-nums">{notes.length}</span>
+              </h3>
+
+              <div style={{ height: Math.min(notes.length, NOTES_SHOWN) * getNoteHeight(NOTE_LINES) }}>
+                <NoteList label={NOTES_TITLE} notes={notes} lines={NOTE_LINES} picked={picked?.key ?? null} onPick={onPick} />
+              </div>
+            </section>
           )}
         </div>
       </div>

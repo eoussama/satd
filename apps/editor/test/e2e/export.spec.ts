@@ -126,7 +126,7 @@ test.describe("the export to Pawn", () => {
   test("lists what cannot be written as it is, and shows the lines of its TextDraw", async ({ page }) => {
     await openExport(page);
 
-    const list = page.getByRole("list", { name: "What could not be written as it is" });
+    const list = page.getByRole("list", { name: "Could not be written as it is" });
 
     await expect(list.getByRole("button")).toHaveText([/Señal.*exported as Se_al/]);
 

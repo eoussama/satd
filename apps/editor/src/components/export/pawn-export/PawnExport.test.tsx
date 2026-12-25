@@ -124,12 +124,15 @@ describe("the export to Pawn", () => {
   it("should list what could not be written as it is under the name of its TextDraw, and light its lines when it is clicked", () => {
     mount();
 
-    const list = screen.getByRole("list", { name: "What could not be written as it is" });
+    const list = screen.getByRole("list", { name: "Could not be written as it is" });
 
     expect(within(list).getAllByRole("button").map(note => note.textContent)).toEqual([expect.stringMatching(/^Warning: my unit.*exported as my_unit\.$/)]);
     expect(document.querySelector("[data-slot=code-range]")).toBeNull();
 
     act(() => useExportStore.getState().setPawn({ floatStyle: EFloatStyle.CLASSIC }));
+
+    expect(screen.getByRole("heading", { name: "Could not be written as it is 2" })).toBeDefined();
+
     fireEvent.click(within(list).getByRole("button", { name: /Speed/ }));
 
     const line = shown().split("\n").indexOf("Speed = TextDrawCreate(0.000000, 0.000000, \"128\");");
