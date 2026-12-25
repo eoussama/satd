@@ -5,6 +5,7 @@ import { DEFAULT_SETTINGS } from "../core/consts/settings.const.ts";
 import { useCursorStore } from "../state/cursor.state.ts";
 import { useDocumentStore } from "../state/document.state.ts";
 import { useHoverStore } from "../state/hover.state.ts";
+import { useLayersStore } from "../state/layers.state.ts";
 import { useSettingsStore } from "../state/settings.state.ts";
 import { useViewStore } from "../state/view.state.ts";
 import { installRecordingContexts } from "./context.ts";
@@ -15,7 +16,8 @@ import { installRecordingContexts } from "./context.ts";
 installRecordingContexts();
 
 // Each test starts from an editor nobody has touched: nothing rendered, nothing kept in the browser,
-// an empty document with nothing to undo, the default settings, a view nobody has moved and the pointer off the stage and over no TextDraw.
+// an empty document with nothing to undo, the default settings, a view nobody has moved, the pointer off the stage and over no TextDraw,
+// and the layers panel on its list.
 afterEach(() => {
   cleanup();
   localStorage.clear();
@@ -24,4 +26,5 @@ afterEach(() => {
   useViewStore.setState(useViewStore.getInitialState(), true);
   useCursorStore.setState(useCursorStore.getInitialState(), true);
   useHoverStore.setState(useHoverStore.getInitialState(), true);
+  useLayersStore.setState(useLayersStore.getInitialState(), true);
 });
