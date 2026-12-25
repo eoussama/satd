@@ -13,6 +13,7 @@ Every statement was read in the source named in the table that ends its section,
 - [The model file](#the-model-file)
 - [Which files a number means](#which-files-a-number-means)
 - [Collision bounds](#collision-bounds)
+- [What the client builds](#what-the-client-builds)
 - [Sources](#sources)
 
 ## From a number to a picture
@@ -24,7 +25,7 @@ A preview holds a model number. The client turns it into a picture in five steps
 | Decide what the number is                      | The definition files: a skin, a vehicle, an object, or nothing                | [Which files a number means](#which-files-a-number-means) |
 | Find the model file and its texture dictionary | The definition files for the two names, the archives for the bytes            | [The archive](#the-archive)                               |
 | Read the model                                 | A DFF file                                                                    | [The model file](#the-model-file)                         |
-| Build what is drawn                            | The game's own rules for an object, a vehicle and a skin                      | What the client builds                                    |
+| Build what is drawn                            | The game's own rules for an object, a vehicle and a skin                      | [What the client builds](#what-the-client-builds)         |
 | Put it in front of the camera and draw it      | The model's collision bounds, the rotation, the zoom, the light and the state | Where the model is put, How it is drawn                   |
 
 The policy of [The game files the editor reads](assets.md#policy) holds for all of it. No model, no texture and no table of the game is in the repository, and the examples below quote single values only.
@@ -599,7 +600,7 @@ The flags of an object that bear on a picture:
 | `0x1000`   | Has a damaged version in its model file |
 | `0x200000` | Drawn without culling of back faces     |
 
-A preview draws one object alone and directly, so of these only `0x1000` changes it: see An object.
+A preview draws one object alone and directly, so of these only `0x1000` changes it: see [An object](#an-object).
 
 ### What the stock files declare
 
@@ -705,15 +706,15 @@ A server can hand its players models of its own, on a client that downloads them
 
 The preview camera does not look at a model's vertices to decide how far away to stand. It reads two values of the model's collision data: the radius of its bounding sphere, and for an object the center of that sphere. Where those come from depends on the kind of model.
 
-| Kind                             | The bounds come from                                                                 |
-| -------------------------------- | ------------------------------------------------------------------------------------ |
-| Object, `objs`, `tobj` or `anim` | A collision file in an archive                                                       |
-| Weapon, `weap`                   | One collision model all weapons share: radius 0.25, center (0, 0, 0)                 |
-| Clump, `hier`                    | One all of them share: radius 2, center (0, 0, 0)                                    |
-| Vehicle                          | The chunk `0x0253F2FA` of its model file, which the game then changes: see A vehicle |
-| Custom object                    | The chunk `0x0253F2FF` of its model file                                             |
-| Skin                             | Not read: a skin stands at a fixed distance                                          |
-| A model with no collision data   | Radius 0 and center (0, 0, 0)                                                        |
+| Kind                             | The bounds come from                                                                               |
+| -------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Object, `objs`, `tobj` or `anim` | A collision file in an archive                                                                     |
+| Weapon, `weap`                   | One collision model all weapons share: radius 0.25, center (0, 0, 0)                               |
+| Clump, `hier`                    | One all of them share: radius 2, center (0, 0, 0)                                                  |
+| Vehicle                          | The chunk `0x0253F2FA` of its model file, which the game then changes: see [A vehicle](#a-vehicle) |
+| Custom object                    | The chunk `0x0253F2FF` of its model file                                                           |
+| Skin                             | Not read: a skin stands at a fixed distance                                                        |
+| A model with no collision data   | Radius 0 and center (0, 0, 0)                                                                      |
 
 ### A collision model
 
@@ -756,6 +757,271 @@ The collision files are entries of the archives like any other. Another reader c
 | The bounds of all are read at the start        | source     | `gta-m` `Core/FileLoader_overlay.cpp` (`LoadLevel`: `CColStore::LoadAllBoundingBoxes`)                                                |
 | The counts over a whole install                | file       | `sa-engine` `docs/re/formats.md`, another reader's                                                                                    |
 | The chunks measured                            | file       | The model files on disk                                                                                                               |
+
+## What the client builds
+
+The client does not draw a model file. It asks the game for the thing the game would put in the world, and the game builds that from the file by rules of its own, different for each kind.
+
+### Which kind
+
+The client reads the model number as a signed 16-bit value and tests it in this order:
+
+1. A number from 0 to 30000 that the definition files declare as a skin is drawn as a skin.
+2. Otherwise 400 to 611 is a vehicle.
+3. Otherwise 321 to 373, and 615 or more, is an object. With no definition for it, the placeholder is drawn.
+4. Otherwise a negative number is a custom object. If the client does not have it, the placeholder is drawn.
+5. Anything else is never drawn.
+
+This is the table of [Model previews](rendering/previews.md#which-models), with what the first row means: a skin is whatever a `peds` section declares, so the same number can be a skin on a client and nothing in a stock game.
+
+### An object
+
+An object's model file is read as a clump, and the game then takes the clump apart.
+
+- It visits the atomics in the reverse of the file's order. For each it reads the name of the atomic's frame.
+- A name that ends in `_dam` marks the damaged version. It is kept apart, and only when the object's definition has the flag `0x1000`.
+- Any other atomic becomes the object's atomic, replacing the one taken before. So when a file has several, the object is the first in the file whose frame's name does not end in `_dam`.
+- A name that ends in `_l0` or `_L0` is read without those three characters. Nothing follows from it for a preview.
+- The atomic is taken off its frame and given a new, empty one. Whatever rotation and position the file gave its frame is gone: an object's vertices are used as they stand in the geometry.
+
+A preview shows the whole version. The damaged one is made only when the game is told to break an object.
+
+A weapon, a `hier` clump and an `anim` clump are not taken apart. The preview draws a copy of the whole clump: every atomic that has the flag `0x04`, each placed by its frame and the frames above it. Three things the game sets when it takes such a model in:
+
+- In a weapon, the atomic on the frame named `gunflash` is hidden.
+- A weapon's atomics are drawn only while the model is nearer to the camera than its draw distance in the definition file, which is 50 for 35 of the 50 stock weapons and 30 for 9. In a preview a distance of 50 is a zoom of about 75.
+- An `anim` clump is given its animation, at its start. The preview does not advance it.
+
+Of the stock objects and weapons measured, the 22 files with one atomic have it on the root frame, and 14 have two or three atomics: 12 of those are weapons with their `gunflash`.
+
+### A vehicle
+
+A vehicle is the most work. Its model file is one clump of 2 to 26 atomics on up to 66 frames, in which every part comes in several versions, and the game picks among them by name.
+
+#### Parts and their names
+
+The game looks for frames with the names of a list fixed for each kind of vehicle. For a car, the frames `chassis`, `wheel_rf_dummy`, `wheel_rm_dummy`, `wheel_rb_dummy`, `wheel_lf_dummy`, `wheel_lm_dummy`, `wheel_lb_dummy`, `door_rf_dummy`, `door_rr_dummy`, `door_lf_dummy`, `door_lr_dummy`, `bump_front_dummy`, `bump_rear_dummy`, `wing_rf_dummy`, `wing_lf_dummy`, `bonnet_dummy`, `boot_dummy`, `windscreen_dummy`, `exhaust_ok` and `misc_a` to `misc_e` are parts. The atomics hang on these frames or on frames below them.
+
+What is drawn follows from the name of each atomic's frame:
+
+| The frame's name     | The atomic is                                                                     |
+| -------------------- | --------------------------------------------------------------------------------- |
+| Contains `_dam`      | The damaged version of a part. Hidden: the game clears its flags                  |
+| Contains `_ok`       | The whole version of a part. Drawn                                                |
+| Contains `_vlo`      | The low detail body. Drawn only far from the camera, where everything else is not |
+| `extra1` to `extra6` | An extra. Taken out of the model; up to two are put back at random                |
+| Anything else        | Drawn. This is the chassis itself, `chassis`, and whatever else the model has     |
+
+The test for `_dam` comes first, so a frame named `door_lf_dam` is hidden whatever else its name holds.
+
+Three groups of frames are not parts at all:
+
+- Places: `ped_frontseat`, `ped_backseat`, `headlights`, `taillights`, `headlights2`, `taillights2`, `exhaust`, `engine`, `petrolcap`, `hookup`, `ped_arm` and `miscpos_a` to `miscpos_d`. The game keeps their positions and deletes the frames.
+- Places for tuning parts, with names that start with `ug_`. They stay as empty frames.
+- The six extras.
+
+The other kinds of vehicle have lists of their own, with the same rules. A bike's wheels are `wheel_front` and `wheel_rear`, each with its own atomic. A helicopter's rotors are on `moving_rotor` and `moving_rotor2`, a boat's hull is `boat_hi`.
+
+#### Far and near
+
+`d` is the distance from the camera to the vehicle's origin, which in a preview is the placement distance of Where the model is put, and `g` and `l` are two multipliers the game takes from its own camera, both 1 on a screen of the usual shape.
+
+| Distance                           | What is drawn                                           |
+| ---------------------------------- | ------------------------------------------------------- |
+| Below `99 * g`                     | The parts. The low detail body is not drawn             |
+| From `99 * g`                      | The low detail body alone                               |
+| Above `20 * l`, and below `99 * g` | The parts, without those that face away from the camera |
+| Below `63.6 * g`                   | Reflections are on. Beyond it the parts are drawn plain |
+
+The thresholds are `sqrt(2) * 70`, 20 and `sqrt(2) * 45` units. For a plane, a helicopter or a train the first is `sqrt(2) * 150`, 212 units. The third row is a saving of the game's: with the camera level with the vehicle, as it is in a preview with no rotation about `x`, a door, a wing or a bumper on the far side is left out. Mostly it is hidden anyway, and it can be missed through the windows. A car at zoom 1 stands 4 to 22 units away, so the row applies to large vehicles and to any vehicle at a higher zoom.
+
+A skin has one such limit: it is not drawn at all from `84.9 * l` units on, which is a zoom of 37.7.
+
+#### Wheels
+
+A car has one wheel, the atomic on the frame `wheel_rf_dummy` or on the first frame below it that has one, which the stock files name `wheel`. The game copies that atomic onto each of the other five wheel frames the model has. A vehicle whose handling line has the flag for double rear wheels gets a second copy on each wheel frame but the two front ones, at -0.2875 along the frame's `x`.
+
+The game then places each wheel anew on every frame it draws, and the frame's own matrix in the file is not used beyond its position:
+
+```text
+matrix = scale(sx, sz, sz) * turn * move(x, y, h)
+```
+
+- `x` and `y` are those of the wheel frame's position. `h` replaces its `z`:
+
+  ```text
+  h = z0 + upper - (upper - lower) * (1 - 1 / (4 * force))
+  ```
+
+  with `z0` the `z` of the front left wheel's frame, and `force`, `upper` and `lower` the suspension force and its two limits in the vehicle's handling line, columns `a`, `d` and `e` of `data/handling.cfg`. A rear wheel sits lower or higher by half the difference of the two wheel sizes: `h + (rear - front) / 2`.
+- `turn` is nothing for a wheel on the right side and half a turn about `z` for one on the left, which is how one atomic serves both sides.
+- With a wheel model of -1 in the definition line, which every stock line of a car has, `sz` is 1 for a front wheel and `rear / front` for a rear one, and `sx` is `sz * front / 0.7`. `front` and `rear` are the two wheel sizes of the definition line. The handling line can make a wheel narrower or wider: `sx` times 0.65, 0.8, 1.1 or 1.25 for the four flags of each axle. With any other wheel model, `sx` and `sz` are both the wheel size.
+
+A wheel does not steer, spin or lean in a preview: the vehicle was made an instant ago and has not moved.
+
+These rules are those of cars, and of the kinds built on them: monster trucks, quad bikes, helicopters, planes and trailers. Bikes and boats have their own, which were read in less detail: see What is not known.
+
+#### Extras
+
+A vehicle's extras are small parts a copy of the vehicle may or may not have: a roof rack, a spoiler, a sign. The game chooses up to two of them when it makes the vehicle, by the component rules of the definition line and by chance. Two previews of one model can differ in them. 18 of the stock vehicle files measured have at least one.
+
+#### Colors
+
+A vehicle has four color numbers. The game picks all four when it makes the vehicle: the next entry of the list of pairs the model has in `data/carcols.dat`, one entry further for each vehicle of that model made since the game started. A model with a `car4` line has four colors an entry, and any other has two and 0 for the other two.
+
+The client then sets the first two from the preview's two colors, if neither of them is -1. If either is -1 it sets nothing, and the vehicle keeps what the game picked. So a preview with no colors is not a vehicle in a default color: it is the next of the model's pairs, a different one each time.
+
+The numbers do not index `carcols.dat`. The client replaces the game's table of 128 colors with one of 256 that it carries itself:
+
+- Entries 0 to 126 are the `col` section of the stock `carcols.dat`, value for value, with one exception. Line 98 of the section reads `77.93,96` in the file, a slip the game reads as a red of 77 and nothing more; the client's table has (77, 132, 149) there.
+- Entries 127 to 255 are the client's own and are in no file of the game.
+- The client takes a color number as one byte, so -1 aside, a number and the same number plus 256 are one color.
+
+Which parts take which color is written into the model as the color of its materials:
+
+| Material color | Becomes          |
+| -------------- | ---------------- |
+| (60, 255, 0)   | The first color  |
+| (255, 0, 175)  | The second color |
+| (0, 255, 255)  | The third color  |
+| (255, 0, 255)  | The fourth color |
+
+The red, green and blue of such a material are replaced by those of the table's entry. Its alpha stays. Only the first three bytes are compared, so a material of any alpha with one of these colors is paint. The color then counts only where the geometry has the flag Modulate, which all painted parts measured have.
+
+In the 97 stock vehicle files looked at closer, 1,111 materials in 84 files have the first color and 275 in 42 files the second. 5 files use the third and 3 the fourth.
+
+#### Lights
+
+A material that uses the texture `vehiclelights128` of `vehicle.txd` is a lamp. Its own color says which: (255, 175, 0) the front left, (0, 255, 200) the front right, (185, 255, 0) the rear left, (255, 60, 0) the rear right. The game makes the color of every such material white before it draws. A lamp that is on also gets the texture `vehiclelightson128` and an ambient value of 16. Whether a lamp is on is the game's decision for each vehicle on each frame. A vehicle made for a preview has no driver and has never run, and its lamps are taken to be off; that was not seen.
+
+#### Dirt
+
+A material that uses the texture `vehiclegrunge256` gets one of 16 versions of it instead, by how dirty the vehicle is. Version `i`, from 0 to 15, is the texture with each color channel `c` changed to:
+
+```text
+trunc(c * i / 16) + trunc((16 - i) * 255 / 16)
+```
+
+and its alpha as it was. Version 0 is white, and each next one lets more of the texture through. The game gives a new vehicle a dirt level from 0 to 14 by chance, so two previews of one model differ in this too. It keeps a list of at most 16 such materials for a model, after it has merged the materials of the model that are alike.
+
+#### The collision sphere of a vehicle
+
+The radius the camera goes by is not the one in the file. When the game makes the first vehicle of a model, it grows the model's collision box and sphere to hold the wheels at their lowest:
+
+```text
+zEnd = z0 + lower - front / 2
+if zEnd < box.min.z:  box.min.z = zEnd
+reach = max(length(box.min), length(box.max))
+if radius < reach:    radius = reach
+```
+
+`length` is the distance of a corner from the model's origin, not from the sphere's center, so `reach` is larger than the file's radius for almost every vehicle: for 63 of the 64 stock cars measured, whose radius after the change runs from 1.6078 to 10.3847. The change stays for as long as the game runs.
+
+- The RC Bandit, model 441, gets a radius of 2 whatever its file says.
+- Bikes, monster trucks and trailers do the same with rules of their own. Boats and trains do not.
+
+For model 411, the Infernus, the file has a box from (-1.1953, -2.6602, -0.6155) to (1.1870, 2.8903, 0.6859) and a sphere of radius 2.7614. Its front left wheel frame is at a `z` of -0.35, its handling line has limits of 0.25 and -0.10, and its wheel size is 0.7:
+
+```text
+zEnd  = -0.35 + -0.10 - 0.35              = -0.8
+min   = (-1.1953, -2.6602, -0.8)          length 3.0241
+max   = (1.1870, 2.8903, 0.6859)          length 3.1989
+radius = max(2.7614, 3.0241, 3.1989)      = 3.1989
+```
+
+#### Trains
+
+The models 537, 538 and 449 are not made like other vehicles: the client has the game make a whole train, which the game puts on its rails. 569 and 570, the carriages, are previewed as 537 and 538. What a preview of them shows was not worked out.
+
+### A skin
+
+A skin's model file is one clump with one atomic, a geometry with a skin, and a tree of frames that are its bones.
+
+The client makes a player, gives it the model, runs the game's animation code once with a step of 100 seconds, and draws it. So a skin does not stand in the pose its file holds. It stands in one instant of its idle animation.
+
+#### Which animation
+
+When the game gives a ped its model it starts one animation on it: the idle animation of the model's animation group, which is the sixth value of the skin's definition line. A group is a list of animation names in `data/animgrp.dat`, each list under a line that gives the group's name and the animation file its names are in, and the idle animation is the fourth name of the list.
+
+| Group                                                                                                   | Its idle animation |
+| ------------------------------------------------------------------------------------------------------- | ------------------ |
+| `man`, `shuffle`, `jogger`, `swat`, `drunkman`, `blindman`, `oldfatman`, and the built in `player`      | `idle_stance`      |
+| `woman`, `busywoman`, `sexywoman`, `pro`, `shopping`, `oldwoman`, `fatwoman`, `jogwoman`, `oldfatwoman` | `woman_idlestance` |
+| `gang1`, `gang2`                                                                                        | `idle_gang1`       |
+| `oldman`                                                                                                | `idlestance_old`   |
+| `fatman`                                                                                                | `idlestance_fat`   |
+| `skate`                                                                                                 | `skate_idle`       |
+
+All of these are in `anim/ped.ifp` but the last, which is in an animation file of its own inside the archives and was not measured. Of the 299 skins of the client's `peds.ide`, 168 are in the group `man` and 34 in `woman`.
+
+#### Which instant
+
+The animation loops. The step of 100 seconds moves every bone 100 seconds along its own track, around the loop as often as it takes, so a bone ends at:
+
+```text
+t = 100 mod length
+```
+
+with `length` the time of the last key of that bone's track. Between the two keys around `t` the rotation is interpolated along the shortest arc and the position in a straight line.
+
+| Animation          | Length in seconds | `t`              |
+| ------------------ | ----------------- | ---------------- |
+| `idle_stance`      | 1.5               | 1.0              |
+| `woman_idlestance` | 5.3333            | 4.0              |
+| `idle_gang1`       | 1.6667            | 0, the first key |
+| `idlestance_fat`   | 1.6667            | 0                |
+| `idlestance_old`   | 2.0               | 0                |
+
+The lengths were read from the stock `ped.ifp`, where a key's time is a whole number of sixtieths of a second: 90 for the last key of `idle_stance`. Where `t` is 0 the 100 seconds are a whole number of loops, and rounding in 32-bit floats decides whether the bone ends on the first key or just before the last. The two are the same pose in a loop.
+
+#### From a pose to vertices
+
+- A bone that the animation has a track for takes its rotation from the track. It takes its position from the track too when the track has positions, which in these animations only the root has, and otherwise keeps the position of its frame in the model file.
+- A bone with no track keeps its frame's rotation and position.
+- The game takes the movement along the ground out of animations that are marked for it. The idle animations are not, so nothing is taken out.
+- The bones are then walked, and the vertices moved, as [Bones](#bones) describes.
+
+A pose needs the animation file, so the editor reads `anim/ped.ifp` for it. The format of that file is not part of this reference.
+
+Skin 0 and custom skins follow the same steps once they have a clump, with one difference for skin 0 that is under What is not known.
+
+### How this is known
+
+| Rule                                                                        | Known from | Where                                                                                                                                                                                                 |
+| --------------------------------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The order of the client's tests                                             | source     | `samp-r3` `game/CTextDraw.cpp` (`CreatePreview`), `game/util/TxdAndPools.cpp` (`IsPedModel`); `samp-r5` `closure_actor_model_valid.cpp`                                                               |
+| An object's clump is taken apart, and the `_dam` and `_l0` names            | source     | `gta-m` `Core/FileLoader.cpp` (`LoadAtomicFile`, `SetRelatedModelInfoCB`, `GetNameAndDamage`)                                                                                                         |
+| The last atomic visited is the object's                                     | source     | The same, with `ModelInfo/AtomicModelInfo.cpp` (`CAtomicModelInfo::SetAtomic`) and the order of a clump's atomics                                                                                     |
+| The atomic gets a new, empty frame                                          | source     | `gta-m` `Core/FileLoader.cpp` (`SetRelatedModelInfoCB`), `ModelInfo/AtomicModelInfo.cpp` (`CreateInstance`)                                                                                           |
+| The damaged version is made on request only                                 | source     | `gta-m` `ModelInfo/AtomicModelInfo.cpp` (`CDamageAtomicModelInfo::CreateInstance`)                                                                                                                    |
+| The client draws an atomic, or a clump whole                                | source     | `samp-r5` `closure_rw_model_dispatch.cpp`; `samp-r3` `game/util/GameUtils.cpp` (`RenderRwObject`); `resamp` `GUI/TextDraw/ModelPreview.cpp`                                                           |
+| The `gunflash` of a weapon, and its draw distance                           | source     | `gta-m` `ModelInfo/WeaponModelInfo.cpp` (`SetClump`), `RwStuff/VisibilityPlugins.cpp` (`RenderWeaponCB`)                                                                                              |
+| An `anim` clump is given its animation                                      | source     | `gta-m` `ModelInfo/ClumpModelInfo.cpp` (`CreateInstance`)                                                                                                                                             |
+| The lists of a vehicle's frames                                             | source     | `gta-m` `ModelInfo/VehicleModelInfo.cpp` (`carIds` and the lists after it), `ModelInfo/ClumpModelInfo.h`                                                                                              |
+| `_dam`, `_ok` and `_vlo`                                                    | source     | `gta-m` `ModelInfo/VehicleModelInfo.cpp` (`HideDamagedAtomicCB`, `SetAtomicRendererCB` and its four variants)                                                                                         |
+| Places are deleted, extras taken out, wheels copied                         | source     | `gta-m` `ModelInfo/VehicleModelInfo.cpp` (`PreprocessHierarchy`)                                                                                                                                      |
+| The distances at which parts, the low detail body and reflections are drawn | source     | `gta-m` `RwStuff/VisibilityPlugins.cpp` (`SetRenderWareCamera`, `SetupVehicleVariables`, `RenderVehicleHiDetailCB`, `RenderVehicleReallyLowDetailCB`, `GetDotProductWithCameraVector`, `RenderPedCB`) |
+| The same distances in units                                                 | derived    | The game compares squares: `2 * (70 * g)^2`, `(20 * l)^2`, `2 * (45 * g)^2`, `2 * (60 * l)^2`                                                                                                         |
+| How a wheel is placed                                                       | source     | `gta-m` `Vehicles/Automobile.cpp` (`CAutomobile::CAutomobile`, `SetupSuspensionLines`, `UpdateWheelMatrix`, `PreRender`)                                                                              |
+| The columns of a handling line                                              | file       | `stock` `vehicles/handling.cfg`, whose own comments name them                                                                                                                                         |
+| Extras are chosen when the vehicle is made                                  | source     | `gta-m` `ModelInfo/VehicleModelInfo.cpp` (`CreateInstance`, `ChooseComponent`)                                                                                                                        |
+| The game picks the next pair of the model's list                            | source     | `gta-m` `Vehicles/Automobile.cpp` (`CAutomobile::CAutomobile`), `ModelInfo/VehicleModelInfo.cpp` (`ChooseVehicleColour`), `Core/FileLoader_overlay.cpp` (`LoadVehicleColours`)                        |
+| The client sets colors only when both are given                             | source     | `samp-r5` `closure_vehicle_preview_render.cpp`; `samp-r3` `gui/Snapshot.cpp`; `resamp` `GUI/TextDraw/ModelPreview.cpp`                                                                                |
+| A color number is one byte                                                  | source     | `samp-dashr` `saco/game/vehicle.cpp` (`CVehicle::SetColor`)                                                                                                                                           |
+| The client's table of 256 colors                                            | source     | `samp-dashr` `saco/game/patches.cpp` (`ApplyVehicleColorPatches`); `samp-r3` `game/hooks/GtaPatches.cpp`; `samp-r4` `docs/re/subsystems/gta-patches.md`                                               |
+| Its first 127 entries against `carcols.dat`                                 | file       | `samp-dashr` `saco/game/patches.cpp` compared with `stock` `vehicles/carcols.dat`                                                                                                                     |
+| Which materials take which color, and lamps                                 | source     | `gta-m` `ModelInfo/VehicleModelInfo.cpp` (`SetEditableMaterialsCB`), `ModelInfo/VehicleModelInfo.h`, `Vehicles/Vehicle.cpp` (`SetupRender`)                                                           |
+| Dirt                                                                        | source     | `gta-m` `Pipes/CarFXRenderer.cpp` (`InitialiseDirtTexture`, `RemapDirt`), `Vehicles/Vehicle.cpp` (`CVehicle::CVehicle`, `Render`)                                                                     |
+| The sphere of a vehicle is grown                                            | source     | `gta-m` `Vehicles/Automobile.cpp` (`SetupSuspensionLines`); `Bike.cpp`, `MonsterTruck.cpp`, `Trailer.cpp` for the others                                                                              |
+| The worked example, and 63 of 64                                            | file       | `stock` `vehicles/handling.cfg`, `vehicles/vehicles.ide`, and the stock vehicle files measured                                                                                                        |
+| Trains                                                                      | source     | `samp-r5` `closure_vehicle_constructor.cpp`, `closure_vehicle_preview_render.cpp`                                                                                                                     |
+| The client makes a player and steps its animation by 100                    | source     | `samp-r5` `closure_ped_preview_render.cpp`, `closure_preview_ped_animation.cpp`; `resamp` `GUI/TextDraw/ModelPreview.cpp`                                                                             |
+| A ped starts the idle animation of its group                                | source     | `gta-m` `Peds/Ped.cpp` (`CPed::SetModelIndex`), `Core/FileLoader_overlay.cpp` (`LoadPedObject`), `Animation/AnimManagerData.cpp`                                                                      |
+| The groups and their idle animations                                        | file       | `stock` `data/animgrp.dat`; `gta-m` `Animation/AnimManagerData.cpp` for the built in `player`                                                                                                         |
+| How a step moves a bone along its track                                     | source     | `gta-m` `Animation/AnimBlendUpdate.cpp` (`RpAnimBlendClumpUpdateAnimations`, `FrameUpdateCallBackSkinned`), `Animation/AnimBlendNode.cpp` (`Update`, `NextKeyFrame`, `FindKeyFrame`)                  |
+| `t = 100 mod length`                                                        | derived    | From the row above                                                                                                                                                                                    |
+| The lengths                                                                 | file       | `stock` `animations/ped.ifp`, 1,433,248 bytes, 294 animations                                                                                                                                         |
+| The bones are updated from the pose before the draw                         | source     | `gta-m` `Peds/Ped.cpp` (`PreRenderAfterTest`), `Core/Entity.cpp` (`UpdateRpHAnim`)                                                                                                                    |
 
 ## Sources
 
