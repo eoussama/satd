@@ -181,6 +181,18 @@ The read held at the edge decides what the extra glyph after a token that ends a
 
 None of this was seen in the game.
 
+### What the graphics card decides
+
+The rules of this part say what the game asks the graphics card for. A few things the card settles by itself, and none of the sources says how.
+
+- How finely it places an edge. A card keeps a position to a part of a pixel, such as a sixteenth or a two hundred fifty-sixth. An edge that falls nearer than that to the center of a pixel can take the pixel or leave it.
+- How finely it weighs the texels the linear filter mixes.
+- How it rounds a color it has blended.
+- Whether it smooths edges, when multisampling is on. See the section on edges above.
+- Whether and how it dithers in a 16-bit mode. See the section on dithering above.
+
+The editor's reference works every pixel out exactly and rounds it once, to the nearest whole number. Its picture is the game's to the last bit only on a card that does the same. On any other, a pixel right at an edge and the last step of a color can differ.
+
 ## A crisp view is an inspection mode
 
 Drawing the sheets with no filter, each texel a clean block, gives sharp pixel-art letters. No player ever sees that. The game always filters, and it almost never draws a glyph at its own size.
@@ -229,6 +241,7 @@ The same goes the other way. Text drawn from an outline font, or smoothed by the
 | Where the flag of a texture comes from when it is read      | source     | `gta-m` `d3d9texdic.c` (`_rwD3D9NativeTextureRead`), `d3d9raster.c` (the table of pixel formats)                                |
 | `LD_SPAC:white` is compressed, with the bit off             | file       | `stock` `models/txd/LD_SPAC.txd`, parsed for this reference                                                                     |
 | A sprite with no alpha is solid after a box                 | derived    | From the rows above on blending and on the flag. Not seen in game                                                               |
+| What the graphics card settles by itself                    | derived    | General knowledge of graphics cards, not read in these sources. Not seen in game                                                |
 | Dithering is on where the card offers it                    | source     | `gta-m` `d3d9rendst.c`, in its RenderWare part                                                                                  |
 | Dithering shows in a 16-bit mode only                       | derived    | General knowledge of Direct3D 9, not read in these sources. Not seen in game                                                    |
 | The back buffer has an alpha channel where the card has one | source     | `gta-m` `d3d9device.c`, in its RenderWare part                                                                                  |
