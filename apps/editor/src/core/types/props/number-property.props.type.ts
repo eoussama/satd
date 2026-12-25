@@ -1,0 +1,30 @@
+import type { ITextDraw } from "@satd/model";
+
+import type { INumberField } from "../property.type.ts";
+
+
+
+/**
+ * @description
+ * Props of the NumberProperty component
+ */
+export interface INumberPropertyProps {
+
+  /**
+   * @description
+   * The selected TextDraws, whose number the field shows and edits
+   */
+  textdraws: ReadonlyArray<ITextDraw>;
+
+  /**
+   * @description
+   * The number of a TextDraw the field is for: how it is read, written, stepped and limited
+   */
+  field: INumberField;
+
+  /**
+   * @description
+   * What the number is for, in a sentence, for the tooltip of its label. Nothing unless given.
+   */
+  hint?: string;
+}
