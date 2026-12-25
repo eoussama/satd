@@ -22,12 +22,12 @@ function Probe(): JSX.Element {
 }
 
 describe("useCanvas", () => {
-  it("should put the canvases of the stage in the element, the overlay over the content", () => {
+  it("should put the canvases of the stage in the element: the game view over the content, and the overlay over both", () => {
     render(<Probe />);
 
     const layers = [...screen.getByTestId("stage").querySelectorAll("canvas")].map(canvas => canvas.dataset.layer);
 
-    expect(layers).toEqual(["content", "overlay"]);
+    expect(layers).toEqual(["content", "game", "overlay"]);
   });
 
   it("should make the element navigable: the wheel pans the view", () => {
@@ -49,14 +49,14 @@ describe("useCanvas", () => {
     expect(useViewStore.getState().camera.y).toBe(0);
   });
 
-  it("should leave one pair of canvases and one listener when the effect runs twice, as it does in development", () => {
+  it("should leave one set of canvases and one listener when the effect runs twice, as it does in development", () => {
     render(<StrictMode><Probe /></StrictMode>);
 
     const stage = screen.getByTestId("stage");
 
     stage.dispatchEvent(new WheelEvent("wheel", { deltaY: 100, bubbles: true, cancelable: true }));
 
-    expect(stage.querySelectorAll("canvas")).toHaveLength(2);
+    expect(stage.querySelectorAll("canvas")).toHaveLength(3);
     expect(useViewStore.getState().camera.y).toBe(100);
   });
 });
