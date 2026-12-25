@@ -426,13 +426,25 @@ for each bone i, in order:
   if flags[i] is 3:                the parent is left as it is
 ```
 
-`local[i]` is the matrix of the frame whose bone number the entry names, or the matrix of that bone in a pose. A vertex `v` then lands at:
+The last bone of a list has the flag 1 with nothing left to take back. Nothing follows it, so nothing is read from the stack there.
+
+`local[i]` is the matrix of the frame whose bone number the entry names, or the matrix of that bone in a pose. A pose gives a bone a rotation as a quaternion (x, y, z, w) and a position, and the three rows of its matrix are:
+
+```text
+right = (1 - 2 * (y*y + z*z),  2 * (x*y + w*z),      2 * (x*z - w*y))
+up    = (2 * (x*y - w*z),      1 - 2 * (x*x + z*z),  2 * (y*z + w*x))
+at    = (2 * (x*z + w*y),      2 * (y*z - w*x),      1 - 2 * (x*x + y*y))
+```
+
+A vertex `v` then lands, in the space of the clump's root, at:
 
 ```text
 sum over its four bones b of:  weight[b] * (v * skin[b] * world[b])
 ```
 
-with `skin[b]` the matrix of the skin chunk. A normal is turned the same way, without the positions. In the pose the file itself holds, `skin[b] * world[b]` is the identity for every bone and the vertices stay where they are.
+with `skin[b]` the matrix of the skin chunk. A normal is turned the same way, without the positions. The frame the atomic hangs on plays no part.
+
+With the frames of the file as the pose, `skin[b] * world[b]` is one and the same matrix for every bone in all 54 stock skin clumps measured: the frames of a stock file are the pose its skin was made in. That matrix is not the identity. The vertices of a stock skin are stored in the space of one of its bones, with the body's height along `x`, and in the file's own pose the figure lies along `y` with its arms out. It is the animation that stands it up. In 405 of the 468 custom skins measured the frames are not the pose the skin was made in at all.
 
 In the 524 skins measured the list is on frame 1, the first below the root, or once on frame 2. The stock skins have 32 bones, or 37 or 61 where the model has fingers or a face that move.
 
@@ -541,6 +553,8 @@ Another reader parsed the 15,347 model files of a whole install and found the sa
 | The skin                                                      | source       | `gta-m` `plugin/skin2/rpskin.c` (`SkinGeometryRead`, `SkinAtomicRead`), `plugin/skin2/bsplit.c`                                                                                    |
 | The weights are scaled to add up to 1                         | source       | `gta-m` `ModelInfo/ClumpModelInfo.cpp` (`CClumpModelInfo::SetClump`)                                                                                                               |
 | The bones, and how the list is walked                         | source       | `gta-m` `plugin/hanim/rphanim.c` (`HAnimRead`, `RpHAnimHierarchyUpdateMatrices`)                                                                                                   |
+| The matrix of a quaternion                                    | source       | `gta-r` `rtquat.h` (`RtQuatUnitConvertToMatrix`), which the bone code calls for each key                                                                                           |
+| The frames of a stock skin are the pose it was made in        | file         | The skins on disk: the product of the two matrices, bone by bone                                                                                                                   |
 | Where a skinned vertex lands                                  | source       | `gta-m` `plugin/skin2/d3d9/x86matbl.c` (`_rpSkinPrepareAtomicMatrix`)                                                                                                              |
 | Night colors                                                  | source       | `gta-m` `Pipes/MBR/CustomBuildingDNPipeline.cpp` (`pluginExtraVertColourStreamReadCB`)                                                                                             |
 | Material effects                                              | source       | `gta-m` `plugin/matfx/rpmatfx.c` (`MatFXMaterialStreamRead`, `MatFXAtomicStreamRead`)                                                                                              |
@@ -795,7 +809,7 @@ A weapon, a `hier` clump and an `anim` clump are not taken apart. The preview dr
 - A weapon's atomics are drawn only while the model is nearer to the camera than its draw distance in the definition file, which is 50 for 35 of the 50 stock weapons and 30 for 9. In a preview a distance of 50 is a zoom of about 75.
 - An `anim` clump is given its animation, at its start. The preview does not advance it.
 
-Of the stock objects and weapons measured, the 22 files with one atomic have it on the root frame, and 14 have two or three atomics: 12 of those are weapons with their `gunflash`.
+Of the stock weapons and objects measured, 14 files have two or three atomics. All 14 are weapons, and the first atomic of each is its `gunflash`.
 
 ### A vehicle
 
@@ -836,7 +850,7 @@ The other kinds of vehicle have lists of their own, with the same rules. A bike'
 | Above `20 * l`, and below `99 * g` | The parts, without those that face away from the camera |
 | Below `63.6 * g`                   | Reflections are on. Beyond it the parts are drawn plain |
 
-The thresholds are `sqrt(2) * 70`, 20 and `sqrt(2) * 45` units. For a plane, a helicopter or a train the first is `sqrt(2) * 150`, 212 units. The third row is a saving of the game's: with the camera level with the vehicle, as it is in a preview with no rotation about `x`, a door, a wing or a bumper on the far side is left out. Mostly it is hidden anyway, and it can be missed through the windows. A car at zoom 1 stands 4 to 22 units away, so the row applies to large vehicles and to any vehicle at a higher zoom.
+The thresholds are `sqrt(2) * 70`, 20 and `sqrt(2) * 45` units. For a plane, a helicopter or a train the first is `sqrt(2) * 150`, 212 units. The third row is a saving of the game's: with the camera level with the vehicle, as it always is in a preview, a door or a bumper that faces away from the camera is left out. Mostly it is hidden anyway, and it can be missed through the windows. A car at zoom 1 stands 4 to 22 units away, so the row applies to large vehicles and to any vehicle at a higher zoom.
 
 A skin has one such limit: it is not drawn at all from `84.9 * l` units on, which is a zoom of 37.7.
 
@@ -862,7 +876,7 @@ matrix = scale(sx, sz, sz) * turn * move(x, y, h)
 
 A wheel does not steer, spin or lean in a preview: the vehicle was made an instant ago and has not moved.
 
-These rules are those of cars, and of the kinds built on them: monster trucks, quad bikes, helicopters, planes and trailers. Bikes and boats have their own, which were read in less detail: see [What is not known](#what-is-not-known).
+These rules are those of a car. Helicopters and planes are built on cars and share them for the wheel frames they have. Monster trucks, quad bikes, trailers and bikes change parts of them with code of their own, which was read in less detail, and a boat has no wheels: see [What is not known](#what-is-not-known).
 
 #### Extras
 
@@ -876,7 +890,7 @@ The client then sets the first two from the preview's two colors, if neither of 
 
 The numbers do not index `carcols.dat`. The client replaces the game's table of 128 colors with one of 256 that it carries itself:
 
-- Entries 0 to 126 are the `col` section of the stock `carcols.dat`, value for value, with one exception. Line 98 of the section reads `77.93,96` in the file, a slip the game reads as a red of 77 and nothing more; the client's table has (77, 132, 149) there.
+- Entries 0 to 126 are the `col` section of the stock `carcols.dat`, value for value, with one exception. Entry 98 reads `77.93,96` in the file, a slip the game reads as a red of 77 and nothing more; the client's table has (77, 132, 149) there.
 - Entries 127 to 255 are the client's own and are in no file of the game.
 - The client takes a color number as one byte, so -1 aside, a number and the same number plus 256 are one color.
 
@@ -984,7 +998,9 @@ The lengths were read from the stock `ped.ifp`, where a key's time is a whole nu
 - The game takes the movement along the ground out of animations that are marked for it. The idle animations are not, so nothing is taken out.
 - The bones are then walked, and the vertices moved, as [Bones](#bones) describes.
 
-A pose needs the animation file, so the editor reads `anim/ped.ifp` for it. The format of that file is not part of this reference.
+A pose needs the animation file, so the editor reads `anim/ped.ifp` for it. The format of that file is not part of this reference. Its rotations are used as they are stored, with no change of sign.
+
+These steps were run on stock skins with the keys of the stock `ped.ifp`. The skin `male01` at 1.0 seconds of `idle_stance` comes out as a standing figure that faces `+y`: 1.89 units tall, from 0.98 below its origin to 0.91 above it, 0.61 wide and 0.43 deep. Between the start of the animation and that instant no vertex moves more than 0.03 units, so the idle pose of the group `man` is close to one fixed stance.
 
 Skin 0 and custom skins follow the same steps once they have a clump, with one difference for skin 0 that is under [What is not known](#what-is-not-known).
 
@@ -1025,6 +1041,7 @@ Skin 0 and custom skins follow the same steps once they have a clump, with one d
 | `t = 100 mod length`                                                        | derived    | From the row above                                                                                                                                                                                    |
 | The lengths                                                                 | file       | `stock` `animations/ped.ifp`, 1,433,248 bytes, 294 animations                                                                                                                                         |
 | The bones are updated from the pose before the draw                         | source     | `gta-m` `Peds/Ped.cpp` (`PreRenderAfterTest`), `Core/Entity.cpp` (`UpdateRpHAnim`)                                                                                                                    |
+| The steps give a standing figure                                            | file       | `male01` and two more stock skins posed with the keys of `stock` `animations/ped.ifp` by a script that follows this section                                                                           |
 
 ## Where the model is put
 
@@ -1076,15 +1093,15 @@ What each angle does to a model that faces the camera, as models with no rotatio
 | `x` negative | The front downward, the top toward the camera  | The model shows its roof                     |
 | `y` positive | The top toward `+x`                            | The model rolls counterclockwise             |
 
-### A skin
+### Where a skin stands
 
 ```text
 place = (0, -2.25 * zoom, 50.05)
 ```
 
-and 50.15 for skin 162. The place is that of the ped's origin, which is its root bone, near the hips. At zoom 1 the skin is 2.25 units from the camera and the picture is 2.25 units wide and high there, so a unit is 113.8 pixels. The hips are at row `128 - 256 * 0.05 / 2.25`, which is 122.3, a little above the middle.
+and 50.15 for skin 162. The place is that of the ped's origin, which is near its hips. At zoom 1 the skin is 2.25 units from the camera and the picture is 2.25 units wide and high there, so a unit is 113.8 pixels. The origin is at row `128 - 256 * 0.05 / 2.25`, which is 122.3, a little above the middle. For the skin `male01` in its idle pose, the top of the head is 0.91 above the origin, at row 18.8, and the soles are 0.98 below it, at row 233.8.
 
-### A vehicle
+### Where a vehicle stands
 
 ```text
 place = (0, -(1 + 2 * r) * zoom, 50)
@@ -1100,7 +1117,7 @@ The place is that of the vehicle's origin. The center of the sphere plays no par
 
 For model 411 at zoom 1 with no rotation, `r` is 3.1989 and the vehicle's origin is at (0, -7.3978, 50). Its sides, 1.19 units from the origin, are at the columns `128 - 256 * 1.187 / 7.3978`, which is 86.9, and `128 + 256 * 1.1953 / 7.3978`, which is 169.4. Its roof, 0.6859 above the origin, is at row `128 - 256 * 0.6859 / 7.3978`, which is 104.3. The nose is 2.89 units nearer than the origin and so drawn larger. With the radius the file holds, 2.7614, the distance would be 6.5228 and everything 13% larger: the growth of the sphere is not a detail.
 
-### An object
+### Where an object stands
 
 ```text
 place = (-cx, -(0.1 + 2.25 * r) * zoom, 50 - cz)
@@ -1301,7 +1318,7 @@ Each preview below is a TextDraw with font 5, a text size of (128, 128), a text 
 | Far-side parts at a high zoom     | Model 411 at zoom 4 with a rotation of (0, 0, 60)          | At 29.6 units, the door that faces away is not drawn                                                          | Whether the far door shows through the windows          |
 | The low detail body               | Model 411 at zoom 14                                       | At 103.6 units the low detail body is drawn in the place of the parts                                         | Whether the car has wheels and windows                  |
 
-### How it is drawn
+### How the pixels come out
 
 | Open point                       | What to script                                                                  | What the code predicts                                                                                  | What to look at                                              |
 | -------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
@@ -1321,13 +1338,13 @@ Each preview below is a TextDraw with font 5, a text size of (128, 128), a text 
 | The numbers of the game's two lights | They come from `data/timecyc.dat` by the hour and the weather, through code that was read only as far as its names. The formulas of [Light](#light) hold whatever they are                  |
 | How lit a place is                   | The measure that scales a vehicle's lights and reflections comes from the lamps and the ground near the model, at (0, y, 50) of the game's map. Not worked out                              |
 | Skin 0                               | It has no model file. The game builds it from the body parts and clothes of `models/player.img`, each a file of three clumps. That code was not read                                        |
-| Bikes, boats, planes and helicopters | Their parts follow the rules of [A vehicle](#a-vehicle). What each kind moves before it draws, such as a bike's fork or a rotor, was not read                                               |
+| Vehicles that are not cars           | Their parts follow the rules of [A vehicle](#a-vehicle). What each kind moves before it draws, such as a bike's fork, a rotor or the wheels of a monster truck, was not read                |
 | Trains                               | The client makes a train on the game's rails for 537, 538 and 449. What the preview shows of it was not worked out                                                                          |
 | Tuning parts and paint jobs          | A preview has no way to ask for either                                                                                                                                                      |
 | The client's own archive             | `SAMP/SAMP.img`, `SAMP/samp.ide` and the 129 colors the client adds were not on disk as files. The colors are in the client's code                                                          |
 | The collision files of the archives  | None was on disk. Their header was run against collision chunks of model files only                                                                                                         |
 | A model archive                      | None was on disk. The layout was run against three small archives of other content                                                                                                          |
-| The animation file                   | `anim/ped.ifp` was read for the lengths above with a reader that is not described here                                                                                                      |
+| The animation file                   | `anim/ped.ifp` was read for the lengths and the keys above with a reader that is not described here. The format needs a section of its own before the pose can be built                     |
 | Which pixels a triangle covers       | Direct3D 9's rule for the edges of a triangle, and how a graphics card picks a mip level, differ in detail from WebGL's. A port is exact in what it draws, not in the last pixel of an edge |
 
 ### How this is known
