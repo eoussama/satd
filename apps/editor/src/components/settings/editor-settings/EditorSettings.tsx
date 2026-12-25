@@ -1,0 +1,86 @@
+import type { ISize } from "@satd/viewport";
+import type { JSX } from "react";
+
+import { SCOPE_OPTIONS } from "../../../core/consts/options.const.ts";
+import { SCREEN_MAX, SCREEN_MIN } from "../../../core/consts/screen.const.ts";
+import { CONFIRMATION_TITLES } from "../../../core/consts/setting-options.const.ts";
+import { getScreenShape } from "../../../core/view/screen.helper.ts";
+import { useSettingsStore } from "../../../state/settings.state.ts";
+import SelectProperty from "../../properties/select-property/SelectProperty.tsx";
+import { Switch } from "../../ui/switch.tsx";
+import NumberSetting from "../number-setting/NumberSetting.tsx";
+import SettingGroup from "../setting-group/SettingGroup.tsx";
+import SettingRow from "../setting-row/SettingRow.tsx";
+
+
+
+/**
+ * @description
+ * The sides of a screen, each with the letter it is shown by and what it is called
+ */
+const SIDES: ReadonlyArray<readonly [side: keyof ISize, unit: string, title: string]> = [
+  ["width", "W", "Default screen width"],
+  ["height", "H", "Default screen height"],
+];
+
+/**
+ * @description
+ * The editor section of the settings: what new things start with, and what the editor asks before doing.
+ *
+ * - New projects: the target screen a new project is laid out at. A project keeps its own from then on,
+ *   which the top bar changes, so this changes nothing of the project that is open.
+ * - New TextDraws: whether one is made for the server or for each player.
+ * - Confirmations: each thing the editor can ask before doing, on or off.
+ *
+ * Every change is kept in the settings as it is made.
+ *
+ * @returns The rendered section
+ */
+function EditorSettings(): JSX.Element {
+  const editor = useSettingsStore(state => state.settings.editor);
+  const setEditor = useSettingsStore(state => state.setEditor);
+
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto">
+      <SettingGroup title="New projects">
+        <SettingRow label="Target screen" hint={`The resolution a new project is laid out at, in pixels. Its shape is ${getScreenShape(editor.screen)}.`}>
+          {SIDES.map(([side, unit, title]) => (
+            <NumberSetting
+              key={side}
+              unit={unit}
+              title={title}
+              value={editor.screen[side]}
+              step={1}
+              min={SCREEN_MIN[side]}
+              max={SCREEN_MAX[side]}
+              integer
+              onChange={value => setEditor({ screen: { ...editor.screen, [side]: value } })}
+            />
+          ))}
+        </SettingRow>
+      </SettingGroup>
+
+      <SettingGroup title="New TextDraws">
+        <SettingRow label="Scope" hint="Whether a new TextDraw is made once for the server, or once for each player.">
+          <div className="flex w-32">
+            <SelectProperty title="Scope" value={editor.scope} options={SCOPE_OPTIONS} onChange={scope => setEditor({ scope })} />
+          </div>
+        </SettingRow>
+      </SettingGroup>
+
+      <SettingGroup title="Confirmations">
+        {CONFIRMATION_TITLES.map(([confirmation, { label, hint }]) => (
+          <SettingRow key={confirmation} label={label} hint={hint}>
+            <Switch
+              aria-label={label}
+              checked={editor.confirmations[confirmation]}
+              onCheckedChange={checked => setEditor({ confirmations: { ...editor.confirmations, [confirmation]: checked } })}
+            />
+          </SettingRow>
+        ))}
+      </SettingGroup>
+    </div>
+  );
+}
+
+export default EditorSettings;

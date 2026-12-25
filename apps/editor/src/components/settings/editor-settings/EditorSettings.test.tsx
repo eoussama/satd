@@ -1,0 +1,88 @@
+import { EScope } from "@satd/model";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+
+import { SCREEN_MIN } from "../../../core/consts/screen.const.ts";
+import { DEFAULT_EDITOR_SETTINGS } from "../../../core/consts/settings.const.ts";
+import { useSettingsStore } from "../../../state/settings.state.ts";
+import { useViewStore } from "../../../state/view.state.ts";
+import { pickOption } from "../../../test/select.ts";
+import { TooltipProvider } from "../../ui/tooltip.tsx";
+import EditorSettings from "./EditorSettings.tsx";
+
+
+
+/**
+ * @description
+ * Render the editor section
+ */
+function mount(): void {
+  render(
+    <TooltipProvider>
+      <EditorSettings />
+    </TooltipProvider>,
+  );
+}
+
+/**
+ * @description
+ * Type a number in a field of the section, and press Enter
+ *
+ * @param name - What the field is called
+ * @param value - What to type
+ */
+function type(name: string, value: string): void {
+  const field = screen.getByRole("textbox", { name });
+
+  fireEvent.change(field, { target: { value } });
+  fireEvent.keyDown(field, { key: "Enter" });
+}
+
+describe("the editor section of the settings", () => {
+  it("should show the screen a new project starts with, and its shape", () => {
+    mount();
+
+    expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Default screen width" }).value).toBe("1920");
+    expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Default screen height" }).value).toBe("1080");
+    expect(screen.getByText(/Its shape is 16:9\./)).toBeDefined();
+  });
+
+  it("should set the screen a new project starts with, and leave the one of the open project alone", () => {
+    mount();
+    type("Default screen width", "1280");
+    type("Default screen height", "720");
+
+    expect(useSettingsStore.getState().settings.editor.screen).toEqual({ width: 1280, height: 720 });
+    expect(useViewStore.getState().screen).toEqual(DEFAULT_EDITOR_SETTINGS.screen);
+  });
+
+  it("should keep the screen within what a screen can be", () => {
+    mount();
+    type("Default screen width", "3");
+
+    expect(useSettingsStore.getState().settings.editor.screen.width).toBe(SCREEN_MIN.width);
+  });
+
+  it("should set the scope a new TextDraw starts with", () => {
+    mount();
+
+    expect(screen.getByRole("combobox", { name: "Scope" }).textContent).toBe("Global");
+
+    pickOption("Scope", "Per-player");
+
+    expect(useSettingsStore.getState().settings.editor.scope).toBe(EScope.PLAYER);
+  });
+
+  it("should show what the editor asks before doing, and turn each on and off by itself", () => {
+    mount();
+
+    expect(screen.getByRole("switch", { name: "Ask before deleting a project" }).getAttribute("aria-checked")).toBe("false");
+    expect(screen.getByRole("switch", { name: "Ask before leaving unsaved changes" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("switch", { name: "Ask before resetting" }).getAttribute("aria-checked")).toBe("true");
+
+    fireEvent.click(screen.getByRole("switch", { name: "Ask before deleting a project" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Ask before resetting" }));
+
+    expect(useSettingsStore.getState().settings.editor.confirmations).toEqual({ deleteProject: true, leaveFile: true, resetSettings: false });
+  });
+});
