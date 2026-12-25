@@ -1,4 +1,4 @@
-import type { IDocument, ITextDraw, IVector2 } from "@satd/model";
+import type { IDocument, ITextDraw, IVector2, TScope } from "@satd/model";
 
 import type { TTextDrawKind } from "../enums/textdraw-kind.enum.ts";
 
@@ -45,11 +45,12 @@ export function moveTextDraw(textdraw: ITextDraw, offset: IVector2): ITextDraw {
  * @param id - The id of the TextDraw
  * @param kind - The kind of TextDraw to create
  * @param center - Where its middle goes, in canvas units
+ * @param scope - Who the TextDraw is made for, which is the server unless given
  * @returns The TextDraw, which the document does not hold yet
  */
-export function createNewTextDraw(document: IDocument, id: string, kind: TTextDrawKind, center: IVector2): ITextDraw {
+export function createNewTextDraw(document: IDocument, id: string, kind: TTextDrawKind, center: IVector2, scope: TScope = DEFAULT_TEXTDRAW.scope): ITextDraw {
   const names = new Set(document.textdraws.map(textdraw => textdraw.name));
-  const textdraw = createTextDraw({ id, name: findFreeName(names), ...KINDS[kind].init });
+  const textdraw = createTextDraw({ id, name: findFreeName(names), scope, ...KINDS[kind].init });
   const bounds = getTextDrawBounds(textdraw);
   const moved = { x: center.x - bounds.width / 2 - bounds.x, y: center.y - bounds.height / 2 - bounds.y };
   const position = roundPointToStep({ x: textdraw.position.x + moved.x, y: textdraw.position.y + moved.y }, 1);

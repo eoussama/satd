@@ -1,4 +1,4 @@
-import { CANVAS_HEIGHT, CANVAS_WIDTH, createDocument, createTextDraw, DEFAULT_TEXTDRAW, EAlignment, EFont, validateTextDraw } from "@satd/model";
+import { CANVAS_HEIGHT, CANVAS_WIDTH, createDocument, createTextDraw, DEFAULT_TEXTDRAW, EAlignment, EFont, EScope, validateTextDraw } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
@@ -69,6 +69,11 @@ describe("a TextDraw", () => {
   });
 
   describe("the one a document is given", () => {
+    it("should be made for the server unless it is given another scope", () => {
+      expect(createNewTextDraw(EMPTY, "one", ETextDrawKind.TEXT, MIDDLE).scope).toBe(EScope.GLOBAL);
+      expect(createNewTextDraw(EMPTY, "one", ETextDrawKind.SPRITE, MIDDLE, EScope.PLAYER).scope).toBe(EScope.PLAYER);
+    });
+
     it("should have the id it is given and the first free name", () => {
       const first = createNewTextDraw(EMPTY, "one", ETextDrawKind.TEXT, MIDDLE);
       const second = createNewTextDraw(createDocument({ name: "Untitled", textdraws: [first] }), "two", ETextDrawKind.BOX, MIDDLE);

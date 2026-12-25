@@ -1,9 +1,11 @@
 import type { ITextDraw } from "@satd/model";
 
 import { undoLabel } from "@satd/history";
+import { EScope } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
@@ -29,6 +31,14 @@ describe("adding a TextDraw of a kind", () => {
 
     expect(textdraws().map(getTextDrawKind)).toEqual([ETextDrawKind.TEXT, ETextDrawKind.SPRITE]);
     expect(textdraws().map(textdraw => textdraw.name)).toEqual(["TextDraw1", "TextDraw2"]);
+  });
+
+  it("should make it for whom the settings have new TextDraws made for", () => {
+    addNewTextDraw(ETextDrawKind.TEXT);
+    useSettingsStore.getState().setEditor({ scope: EScope.PLAYER });
+    addNewTextDraw(ETextDrawKind.BOX);
+
+    expect(textdraws().map(textdraw => textdraw.scope)).toEqual([EScope.GLOBAL, EScope.PLAYER]);
   });
 
   it("should select what it added, in place of what was selected", () => {
