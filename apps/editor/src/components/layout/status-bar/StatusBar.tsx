@@ -4,6 +4,7 @@ import { formatZoom } from "../../../core/view/zoom.helper.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
 import IssueCount from "../../issues/issue-count/IssueCount.tsx";
+import SaveStatus from "../../project/save-status/SaveStatus.tsx";
 import CursorPosition from "../cursor-position/CursorPosition.tsx";
 
 
@@ -11,8 +12,9 @@ import CursorPosition from "../cursor-position/CursorPosition.tsx";
 /**
  * @description
  * The status bar, along the bottom of the window: how many TextDraws the document has
- * and how many of them are selected, how many issues it has, and at its other end where the pointer is on the game's screen,
- * the zoom, and the version of the editor. Nothing in it breaks onto a second line, however long a number gets.
+ * and how many of them are selected, how many issues it has, and whether everything is saved,
+ * and at its other end where the pointer is on the game's screen, the zoom, and the version of the editor.
+ * Nothing in it breaks onto a second line, however long a number gets.
  *
  * @returns The rendered status bar
  */
@@ -24,9 +26,10 @@ function StatusBar(): JSX.Element {
 
   return (
     <footer className="box-content flex h-6 shrink-0 items-center justify-between border-t bg-panel px-3 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
-      <div className="flex items-center gap-2">
+      <div className="flex min-w-0 items-center gap-2">
         <p role="status">{selected > 0 ? `${textdraws}, ${selected} selected` : textdraws}</p>
         <IssueCount />
+        <SaveStatus />
       </div>
 
       <div className="flex items-center gap-4">
