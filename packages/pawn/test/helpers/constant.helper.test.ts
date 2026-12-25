@@ -72,8 +72,15 @@ describe("readConstants", () => {
       expect(read("#define HUD_X baseX\n#define HUD_Y GetY()")).toEqual({ HUD_X: null, HUD_Y: null });
     });
 
-    it("should keep the first meaning of a name that is given two", () => {
-      expect(read("#define A 1\n#define A 2\nconst A = 3;")).toEqual({ A: 1 });
+    it("should give a name that is given two meanings none of them", () => {
+      expect(read("#define A 1\n#define A 2\nconst A = 1;")).toEqual({});
+      expect(read("#if defined WIDE\n#define HUD_X 500.0\n#else\n#define HUD_X 400.0\n#endif")).toEqual({});
+      expect(read("#define HUD_X 500.0\n#undef HUD_X\n#define HUD_X 400.0")).toEqual({});
+      expect(read("One() { const SIZE = 1; }\nTwo() { const SIZE = 3; }")).toEqual({});
+    });
+
+    it("should keep a name that is given the same meaning again, however it is spaced", () => {
+      expect(read("#define A 1\n#define A  1\n#define B (2)\n#define B ( 2 )")).toEqual({ A: 1, B: 2 });
     });
 
     it("should read a #define on the last line of the code", () => {

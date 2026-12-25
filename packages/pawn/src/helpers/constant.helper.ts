@@ -35,6 +35,12 @@ interface ICode {
    * The names found so far, which new ones are added to
    */
   readonly constants: Map<string, IPawnConstant>;
+
+  /**
+   * @description
+   * The names the code gives more than one meaning, which stand for none of them
+   */
+  readonly ambiguous: Set<string>;
 }
 
 /**
@@ -52,7 +58,21 @@ function toToken(text: string, at: IPawnToken, kind: IPawnToken["kind"] = EToken
 
 /**
  * @description
- * Keep a name with what it stands for. The first meaning a name is given is the one it keeps.
+ * Write pieces with one blank between them, which is how two ways of spacing one expression are told to be one
+ *
+ * @param tokens - The pieces
+ * @returns The pieces, joined
+ */
+function toText(tokens: ReadonlyArray<IPawnToken>): string {
+  return tokens.map(token => token.text).join(" ");
+}
+
+/**
+ * @description
+ * Keep a name with what it stands for.
+ * A name the code gives two meanings stands for neither: which one holds depends on what the compiler is
+ * told and on where the name is used, so the name is dropped and whatever uses it is left as computed.
+ * A meaning that is given again in the same words changes nothing.
  *
  * @param code - The code being read
  * @param name - The name
@@ -60,8 +80,14 @@ function toToken(text: string, at: IPawnToken, kind: IPawnToken["kind"] = EToken
  * @param isMacro - Whether the name is a #define
  */
 function keep(code: ICode, name: string, tokens: ReadonlyArray<IPawnToken>, isMacro: boolean): void {
-  if (!code.constants.has(name)) {
+  const known = code.constants.get(name);
+
+  if (known === undefined && !code.ambiguous.has(name)) {
     code.constants.set(name, { tokens, isMacro });
+  }
+  else if (known !== undefined && toText(known.tokens) !== toText(tokens)) {
+    code.constants.delete(name);
+    code.ambiguous.add(name);
   }
 }
 
@@ -268,13 +294,14 @@ function readEnum(code: ICode, index: number): void {
  * Gather the names a piece of code gives values to: every #define that takes no parameters, every const,
  * and every member of an enum. Nothing is worked out here but the numbering of enums: a name keeps the
  * expression it stands for, which is worked out where the name is used.
+ * A name that is given two meanings, under two conditions or in two functions, is left out.
  *
  * @param tokens - The pieces of the code
  * @param source - The code itself
  * @returns The names, each with what it stands for
  */
 export function readConstants(tokens: ReadonlyArray<IPawnToken>, source: string): TPawnConstants {
-  const code: ICode = { tokens, source, partners: findPartners(tokens), constants: new Map() };
+  const code: ICode = { tokens, source, partners: findPartners(tokens), constants: new Map(), ambiguous: new Set() };
   const directives = findDirectives(tokens);
   let depth = 0;
 

@@ -412,6 +412,14 @@ describe("importPawn", () => {
       ]);
     });
 
+    it("should lock an argument given by a name that the code gives two meanings", () => {
+      const source = "#if defined WIDE\n#define HUD_X 500.0\n#else\n#define HUD_X 400.0\n#endif\ntd = TextDrawCreate(HUD_X, 2.0, \"A\");";
+
+      expect(read(source).position).toEqual({ x: DEFAULT_TEXTDRAW.position.x, y: 2 });
+      expect(first(source).verbatim).toEqual({ [EPawnArgument.X]: "HUD_X" });
+      expect(codes(source)).toEqual([EPawnIssueCode.COMPUTED_ARGUMENT]);
+    });
+
     it("should lock one argument of a call and read the other", () => {
       const imported = first("td = TextDrawCreate(1.0, 2.0, \"A\");\nTextDrawLetterSize(td, 0.3, scale * 1.2);");
 
