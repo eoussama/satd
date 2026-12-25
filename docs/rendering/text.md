@@ -270,6 +270,17 @@ v0 = row / 12.8
 | 0 to 191   | `32 * column` to that plus 31.488 | `40 * row + 1.0752` to `40 * row + 38.9248`                 |
 | 192 to 207 | `32 * column` to that plus 31.488 | 481.0752 to 511.808 at the left corner, 512.32 at the right |
 
+The rectangle is drawn as two triangles, cut from its top left corner to its bottom right one. One has the top left, the top right and the bottom right corners, and the other the bottom left, the top left and the bottom right corners. Inside a triangle, a texture coordinate comes from the three corners of that triangle alone.
+
+For a tall glyph the cut does not show: both bottom corners have the same `v`. For a short glyph they are 0.001 apart, which is about half a texel, and the two halves read the sheet differently.
+
+| Half of the rectangle      | How `v` runs in it                                                                                    |
+| -------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Upper right, above the cut | From the top `v` down toward `v0 + 0.063125`, that of the right corner, the same all the way across   |
+| Lower left, below the cut  | From the top `v` down toward `v0 + 0.062125` at the left edge and `v0 + 0.063125` at the right corner |
+
+So the upper right half of a short glyph goes by the bottom right corner alone. Its `v` grows with the height in the rectangle and does not change across it. In the lower left half, `v` also grows from left to right, by 0.001 over the width of the rectangle.
+
 So a tall glyph samples 31.488 by 37.8496 texels of its 32 by 40 cell. The numbers come from the game's constants: 0.0615 is `1 / 16 - 0.001`, 0.076025 is `1 / 12.8 - 0.0021`, 0.062125 is `1 / 12.8 - 0.016` and 0.063125 is `1 / 12.8 - 0.015`.
 
 An editor that copies whole 32 by 40 cells is off by about a texel at the edges.
@@ -437,6 +448,8 @@ About 31.5 by 37.8 texels are spread over 46.08 by 27 pixels. The glyph is stret
 | The 51 entries of the game's table, and where it is used    | source       | `gta-m` `font.cpp` (`foreign_table`, `character_code`), `ControllerConfig.cpp`                                                                                        |
 | What the sheets draw for the three other entries            | source, file | `gta-m` `font.cpp` (`RemapCharacterWithoutGraphic`, `FindSubFontCharacter`); `stock` `models/fonts.txd`, decoded and read by eye                                      |
 | Rectangle size and the sampled part of the cell             | source       | `gta-m` `font.cpp` (`PrintChar`), `font.h`                                                                                                                            |
+| The two triangles a rectangle is drawn as                   | source       | `gta-m` `sprite2d.h` (`AddTrilistIndices`), `sprite2d.cpp` (`AddToBuffer`, `SetVertices`)                                                                             |
+| Which bottom `v` each half of a short glyph reads           | derived      | From the two rows above. Not seen in game                                                                                                                             |
 | The advance, with and without proportional                  | source       | `gta-m` `font.cpp` (`GetCharacterSize`, `RenderFontBuffer`)                                                                                                           |
 | The pitch                                                   | source       | `gta-m` `font.cpp` (`ProcessCurrentString`), `font.h`                                                                                                                 |
 | Whole glyphs are skipped off the screen                     | source       | `gta-m` `font.cpp` (`PrintChar`). The effect on screen was not seen                                                                                                   |
