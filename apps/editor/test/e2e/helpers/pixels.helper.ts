@@ -11,7 +11,19 @@ export type TLayer = "content" | "overlay";
 
 /**
  * @description
- * Read the pixels of a rectangle of a canvas of the stage, as the canvas holds them
+ * Wait for the stage to have drawn what the stores hold now.
+ * It draws on the animation frame that follows a change, so two frames from now that one is behind.
+ *
+ * @param page - The page the editor is on
+ * @returns A promise that settles once the frame after the next has begun
+ */
+export async function waitForDrawing(page: Page): Promise<void> {
+  await page.evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))");
+}
+
+/**
+ * @description
+ * Read the pixels of a rectangle of a canvas of the stage, as the canvas holds them once it has drawn what the stores hold
  *
  * @param page - The page the editor is on
  * @param layer - Which canvas to read
@@ -19,6 +31,8 @@ export type TLayer = "content" | "overlay";
  * @returns The red, green, blue and alpha of each pixel, row after row, each from 0 to 255
  */
 export async function readPixels(page: Page, layer: TLayer, rect: IRect): Promise<Array<number>> {
+  await waitForDrawing(page);
+
   return page.evaluate<Array<number>>(`Array.from(
     document.querySelector('canvas[data-layer="${layer}"]').getContext("2d").getImageData(${rect.x}, ${rect.y}, ${rect.width}, ${rect.height}).data
   )`);
