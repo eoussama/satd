@@ -87,20 +87,23 @@ function toSpriteClickArea(textdraw: ITextDraw, screen: IScreen): IRectangle {
  * so a rectangle that is turned around or has no size is never hit.
  * The client stores none for text that is empty, which it does not draw, and stores one for text that starts
  * with an asterisk, which draws nothing. It creates nothing at all for a text of 800 bytes or more.
- * See "The rectangle" in docs/rendering/selection.md.
+ * A sprite or a model preview that holds no texture slot is drawn as text, and the client stores the rectangle of text
+ * for it: by its alignment, and none when its text is empty.
+ * See "The rectangle" in docs/rendering/selection.md and "Which kind it is" in docs/rendering/properties.md.
  *
  * @param textdraw - The TextDraw
  * @param screen - The screen
+ * @param hasSlot - Whether the client holds a texture slot for it, which only a sprite or a model preview can lack
  * @returns The click area in whole pixels, or null if the client stores none
  */
-export function getClickArea(textdraw: ITextDraw, screen: IScreen): TNullable<IRectangle> {
+export function getClickArea(textdraw: ITextDraw, screen: IScreen, hasSlot: boolean = true): TNullable<IRectangle> {
   const { bytes } = encodeText(textdraw.text);
 
   if (bytes.length > MAX_TEXT_LENGTH) {
     return null;
   }
 
-  if (!isTextFont(textdraw.font)) {
+  if (!isTextFont(textdraw.font) && hasSlot) {
     return toSpriteClickArea(textdraw, screen);
   }
 

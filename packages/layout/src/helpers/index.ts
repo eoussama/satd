@@ -8,6 +8,7 @@ export * from "./line.helper.ts";
 export * from "./order.helper.ts";
 export * from "./print.helper.ts";
 export * from "./screen.helper.ts";
+export * from "./slot.helper.ts";
 export * from "./sprite.helper.ts";
 export * from "./text.helper.ts";
 export * from "./token.helper.ts";

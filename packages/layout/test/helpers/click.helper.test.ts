@@ -197,4 +197,40 @@ describe("getClickArea", () => {
       expect(getClickArea(make({ font: EFont.PREVIEW, text: "a".repeat(800) }), FULL_HD)).toBeNull();
     });
   });
+
+  describe("for a sprite and a model preview that hold no texture slot", () => {
+    it("should store the area of text aligned to the left, with a height scaled across the screen", () => {
+      const init = { text: "hud:radardisc", position: { x: 100, y: 100 }, textSize: { x: 200, y: 20 } };
+
+      expect(getClickArea(make({ ...init, font: EFont.SPRITE }), FULL_HD, false)).toEqual({ left: 300, top: 241, right: 600, bottom: 301 });
+      expect(getClickArea(make({ ...init, font: EFont.PREVIEW }), FULL_HD, false)).toEqual({ left: 300, top: 241, right: 600, bottom: 301 });
+    });
+
+    it("should follow the alignment, which a sprite that holds a slot does not read", () => {
+      const centered = make({ font: EFont.SPRITE, text: "hud:radardisc", position: { x: 320, y: 200 }, textSize: { x: 20, y: 100 }, alignment: EAlignment.CENTER });
+      const right = make({ font: EFont.PREVIEW, position: { x: 500, y: 100 }, textSize: { x: 600, y: 20 }, alignment: EAlignment.RIGHT });
+
+      expect(getClickArea(centered, FULL_HD, false)).toEqual({ left: 810, top: 482, right: 1110, bottom: 542 });
+      expect(getClickArea(centered, FULL_HD, true)).toEqual({ left: 960, top: 482, right: 1020, bottom: 723 });
+      expect(getClickArea(right, FULL_HD, false)).toEqual({ left: 1200, top: 241, right: 1500, bottom: 301 });
+    });
+
+    it("should store none for an empty text, which the client does not draw as text", () => {
+      expect(getClickArea(make({ font: EFont.SPRITE, text: "" }), FULL_HD, false)).toBeNull();
+      expect(getClickArea(make({ font: EFont.PREVIEW, text: "" }), FULL_HD, false)).toBeNull();
+    });
+
+    it("should store none for a text of 800 bytes or more, which the client does not create", () => {
+      expect(getClickArea(make({ font: EFont.SPRITE, text: "a".repeat(800) }), FULL_HD, false)).toBeNull();
+    });
+  });
+
+  describe("for text, which holds no texture slot and needs none", () => {
+    it("should store the same area whatever it is told of a slot", () => {
+      const textdraw = make({ position: { x: 100, y: 100 }, textSize: { x: 200, y: 20 } });
+
+      expect(getClickArea(textdraw, FULL_HD, false)).toEqual(getClickArea(textdraw, FULL_HD, true));
+      expect(getClickArea(textdraw, FULL_HD, false)).toEqual({ left: 300, top: 241, right: 600, bottom: 301 });
+    });
+  });
 });

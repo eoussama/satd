@@ -163,6 +163,7 @@ describe("the layout", () => {
       "applyToken",
       "breakLines",
       "checkText",
+      "findSlotless",
       "getAdvance",
       "getBoxRectangle",
       "getClickArea",
