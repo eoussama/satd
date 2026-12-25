@@ -14,6 +14,7 @@ import { createPreviewCommand } from "../../test/preview.ts";
 import { TEST_REPORT } from "../../test/report.ts";
 import { TEST_SERVICE } from "../../test/service.ts";
 import { EPreviewLack } from "../enums/preview-lack.enum.ts";
+import { moveTextDraw } from "../textdraw/textdraw.helper.ts";
 import { keepSoon } from "./keep.helper.ts";
 import { PREVIEWS, readPreviews, resetPreviews, retryPreviews, watchPreviews } from "./previews.helper.ts";
 
@@ -302,6 +303,34 @@ describe("the pictures of the model previews", () => {
 
     await refused;
     expect(list()).toEqual(["b 400 0"]);
+  });
+
+  it("should render the hidden one again that is selected when it is turned", async () => {
+    put(create("a"));
+    await asked[0]!.answer();
+    useDocumentStore.getState().select(["a"]);
+    useDocumentStore.getState().setHidden(["a"], true);
+    turn(5, "a");
+
+    expect(list()).toEqual(["a 411 0", "a 411 5"]);
+  });
+
+  it("should look at none of them when something else of the document changes, or one is only moved", async () => {
+    const spy = vi.spyOn(usePreviewStore.getState(), "forget");
+    const text = createTextDraw({ id: "text", name: "text", text: "Text" });
+
+    put(create("a"), text);
+    await asked[0]!.answer();
+    spy.mockClear();
+
+    // What is no longer needed is let go of each time they are looked at.
+    put(...useDocumentStore.getState().history.present.state.textdraws.map(textdraw => moveTextDraw(textdraw, { x: 5, y: 5 })));
+    expect(spy).not.toHaveBeenCalled();
+
+    put(create("a"), text);
+    expect(spy).toHaveBeenCalledOnce();
+    expect(list()).toHaveLength(1);
+    spy.mockRestore();
   });
 
   it("should ask for nothing while nothing is known of the game", async () => {

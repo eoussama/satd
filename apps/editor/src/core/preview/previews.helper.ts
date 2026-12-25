@@ -1,11 +1,12 @@
 import type { TNullable } from "@eoussama/core";
 import type { IPreviewCommand } from "@satd/layout";
+import type { ITextDraw } from "@satd/model";
 import type { IPicture } from "@satd/raster";
 
 import type { IPreviewAnswer } from "../types/preview.type.ts";
+import type { IGameState } from "../types/state/game-state.type.ts";
 import type { TWork } from "./work.helper.ts";
 
-import { listPreviews } from "@satd/game";
 import { isPreviewFont } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
@@ -50,6 +51,37 @@ interface IHeld {
 
 /**
  * @description
+ * What the previews depended on when every picture was found to be what it should be
+ */
+interface ISettled {
+
+  /**
+   * @description
+   * What is known of the game
+   */
+  readonly game: IGameState["game"];
+
+  /**
+   * @description
+   * What was selected
+   */
+  readonly selection: ReadonlyArray<string>;
+
+  /**
+   * @description
+   * The first preview that was selected, on the screen or not, or nothing when none was
+   */
+  readonly first: ITextDraw | undefined;
+
+  /**
+   * @description
+   * What paints each preview that was shown
+   */
+  readonly previews: ReadonlyArray<IPreviewCommand>;
+}
+
+/**
+ * @description
  * The pictures of the model previews the page holds, each under the id of its TextDraw, as a paint looks it up
  */
 export const PREVIEWS = new Map<string, IPicture>();
@@ -59,6 +91,12 @@ export const PREVIEWS = new Map<string, IPicture>();
  * What each preview was last rendered as, the ones that came to no picture included, by the id of its TextDraw
  */
 const held = new Map<string, IHeld>();
+
+/**
+ * @description
+ * What the previews depended on when nothing was left to render, or null once something may be
+ */
+let settled: TNullable<ISettled> = null;
 
 /**
  * @description
@@ -74,6 +112,52 @@ let generation = 0;
 
 /**
  * @description
+ * Find the first model preview that is selected, hidden as it may be: its properties show its model
+ *
+ * @returns The TextDraw, or nothing when no preview is selected
+ */
+function findFirstSelected(): ITextDraw | undefined {
+  const { history, selection } = useDocumentStore.getState();
+  const picked = new Set(selection);
+
+  return picked.size === 0 ? undefined : history.present.state.textdraws.find(textdraw => picked.has(textdraw.id) && isPreviewFont(textdraw.font));
+}
+
+/**
+ * @description
+ * Check if two previews show the very same of a model
+ *
+ * @param one - What a preview shows, or nothing
+ * @param other - What another shows
+ * @returns True if neither was changed since the other was made of it, false otherwise
+ */
+function isSamePreview(one: Pick<ITextDraw, "preview" | "backgroundColor"> | undefined, other: Pick<ITextDraw, "preview" | "backgroundColor"> | undefined): boolean {
+  return one?.preview === other?.preview && one?.backgroundColor === other?.backgroundColor;
+}
+
+/**
+ * @description
+ * Check if every picture still is what it was found to be, which is what it should be: the same previews are shown and the same is selected.
+ * It is asked with every change of the document, and a drag of a thousand texts is a change with every move.
+ * One that was only moved shows what it did: its picture is the same wherever it is.
+ *
+ * @returns True if there is nothing to look for, false otherwise
+ */
+function isSettled(): boolean {
+  if (settled === null || settled.game !== useGameStore.getState().game || settled.selection !== useDocumentStore.getState().selection) {
+    return false;
+  }
+
+  const { previews } = readScreenLayout();
+  const { previews: last, first } = settled;
+
+  return isSamePreview(findFirstSelected(), first)
+    && previews.length === last.length
+    && previews.every((command, index) => command.textdrawId === last[index]?.textdrawId && isSamePreview(command, last[index]));
+}
+
+/**
+ * @description
  * List the model previews that are to have a picture now, the ones that are wanted most first: the ones that are selected,
  * and then the others that are on the screen. The first that is selected is among them when it is not on the screen too,
  * hidden as it may be: its properties show its model.
@@ -85,10 +169,9 @@ function listWanted(): ReadonlyArray<IPreviewCommand> {
     return [];
   }
 
-  const { history, selection } = useDocumentStore.getState();
-  const picked = new Set(selection);
-  const shown = listPreviews(readScreenLayout().list);
-  const first = picked.size === 0 ? undefined : history.present.state.textdraws.find(textdraw => picked.has(textdraw.id) && isPreviewFont(textdraw.font));
+  const picked = new Set(useDocumentStore.getState().selection);
+  const shown = readScreenLayout().previews;
+  const first = findFirstSelected();
   const isOff = first !== undefined && !shown.some(command => command.textdrawId === first.id);
 
   return [
@@ -214,6 +297,10 @@ async function render(command: IPreviewCommand): Promise<void> {
  * @returns What asks the worker for it, or null when every picture is what it should be
  */
 function takePreview(): TNullable<TWork> {
+  if (isSettled()) {
+    return null;
+  }
+
   const picked = new Set(useDocumentStore.getState().selection);
   let next: TNullable<{ readonly command: IPreviewCommand; readonly turn: number }> = null;
   let copied = false;
@@ -245,11 +332,14 @@ function takePreview(): TNullable<TWork> {
 
   if (next === null) {
     prune();
+    settled = { game: useGameStore.getState().game, selection: useDocumentStore.getState().selection, first: findFirstSelected(), previews: readScreenLayout().previews };
 
     return null;
   }
 
   const { command } = next;
+
+  settled = null;
 
   return async () => render(command);
 }
@@ -307,6 +397,7 @@ export async function readPreviews(commands: ReadonlyArray<IPreviewCommand>, sig
  */
 export function resetPreviews(): void {
   generation++;
+  settled = null;
   PREVIEWS.clear();
   usePreviewStore.getState().forget(Array.from(held.keys()));
   held.clear();
@@ -320,6 +411,8 @@ export function resetPreviews(): void {
  * @param models - The numbers of models whose previews are rendered again whatever they came to, none unless given
  */
 export function retryPreviews(models: ReadonlyArray<number> = []): void {
+  settled = null;
+
   for (const [id, note] of usePreviewStore.getState().notes) {
     if (note.lack !== null || note.reasons.length > 0 || models.includes(note.model)) {
       held.delete(id);
