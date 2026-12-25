@@ -116,7 +116,7 @@ The matrices are in [The models a preview draws](../models.md#rotation).
 
 If both preview colors are set, the vehicle is painted with them before it is rendered. They are numbers of a table of 256 colors that the client carries itself and puts in the place of the game's own. Its first 127 entries are those of the game's `data/carcols.dat`, every one of them. The client takes a number as one byte.
 
-If either is -1, the client does not paint the vehicle, and it keeps the colors the game gave it when it made it. Those are not fixed: the game takes the next pair of the model's list in `carcols.dat`, one further for every vehicle of that model it has made since it started. The editor asks for both colors.
+If either is -1, the client does not paint the vehicle, and it keeps the colors the game gave it when it made it. Those are not fixed: the game takes the next pair of the model's list in `carcols.dat`, one further for every vehicle of that model it has made since it started. The editor shows the pair the first vehicle of the model gets, and asks for both colors.
 
 One more thing about a vehicle is left to chance when the game makes it: which of its extra parts it has. See [The models a preview draws](../models.md#a-vehicle).
 
@@ -168,7 +168,7 @@ The open points are listed with the screenshot that would settle each in [Still 
 
 The numbers above are enough for the camera. The model's own data is not in this project: the mesh, its textures, and for vehicles and objects the collision sphere that sets the distance. A vehicle's collision data is inside its model file. An object's is in the game's collision archives.
 
-What the game makes of that data before the client draws it is a subject of its own: which of a file's parts are shown, where a vehicle stands, how its paint is chosen and lit, which pose a skin takes. It is in [The models a preview draws](../models.md), with the formats of the files.
+What the game makes of that data before the client draws it is a subject of its own: which of a file's parts are shown, where a vehicle stands, how its paint is chosen and lit, which pose a skin takes. It is in [The models a preview draws](../models.md), with the formats of the files. All of it is read from the player's own game folder, and [What a preview needs](../assets.md#what-a-preview-needs) lists the files.
 
 ## How this is known
 

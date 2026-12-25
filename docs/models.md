@@ -91,7 +91,18 @@ IMG MODELS\GTA3.IMG
 IMG MODELS\GTA_INT.IMG
 ```
 
-Its `gta.dat` names `SAMP\SAMPCOL.IMG`, which holds collision data, in the place of the stock file's archive of car recordings. So on a client, a model is looked for in `SAMP/CUSTOM.img`, then in `SAMP/SAMP.img`, then in the game's two archives, and the first that has it wins. `SAMP.img` holds the objects SA-MP adds, as another tool reads it. Neither of the two was on disk.
+Its `gta.dat` names three more: `SAMP\SAMPCOL.IMG`, which holds collision data, in the place of the stock file's archive of car recordings, then the stock file's `DATA\SCRIPT\SCRIPT.IMG` and `MODELS\CUTSCENE.IMG`. A trace of the original client shows it register them in that order. So on a client a file is looked for in these, and the first that has it wins:
+
+| Archive               | What it holds                                                                                                   |
+| --------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `SAMP/CUSTOM.img`     | Nothing, until the player puts something in it                                                                  |
+| `SAMP/SAMP.img`       | What SA-MP adds: 1,462 model files, 208 dictionaries and 3 animation files, by another tool's count             |
+| `models/gta3.img`     | Nearly all of the game's models                                                                                 |
+| `models/gta_int.img`  | The objects of interiors                                                                                        |
+| `SAMP/SAMPCOL.img`    | One file, `AllSAMPCOLs.col`: the collision models of what SA-MP adds                                            |
+| `models/cutscene.img` | The models of the game's scenes. 46 of the 72 objects 11682 to 11753 name dictionaries `SAMP.img` does not have |
+
+A player's own `data/gta.dat` and `data/default.dat` say nothing of this: a game that runs the client never reads them. A reader still needs them for the definition files they name, which the client's lists name as well. The archives of SA-MP were not on disk.
 
 A model that a server hands its players is not in any archive: the client downloads it as two loose files. See [Custom models](#custom-models).
 
@@ -104,7 +115,7 @@ A model that a server hands its players is not in any archive: the client downlo
 3. Build a map from the lowercase name to the start and the length. Do this for each archive in the client's order and keep the first entry of a name.
 4. For one file, slice the archive at `start * 2048` for `length * 2048` bytes and read that slice alone.
 
-A `File` handed over by a file input is sliced without reading the rest: `file.slice(a, b).arrayBuffer()` reads `b - a` bytes from the disk. The map is built once per archive and kept.
+A `File` handed over by a file input is sliced without reading the rest: `file.slice(a, b).arrayBuffer()` reads `b - a` bytes from the disk. The map is built once per archive and kept. What that comes to on an archive of 900 MB is measured under [Budgets](assets.md#budgets) in the other reference.
 
 ### Measured
 
@@ -123,23 +134,24 @@ Another reader of the whole install counts 21,038 entries in its 8 archives, wit
 
 ### How this is known
 
-| Rule                                                     | Known from   | Where                                                                                                                 |
-| -------------------------------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------- |
-| The header, the entry and its three fields               | source       | `gta-m` `Core/Directory.h`, `Core/FileLoader_overlay.cpp` (`CStreaming::LoadCdDirectory`)                             |
-| Sectors of 2,048 bytes                                   | source       | `gta-m` `Renderer/streaming.cpp` (`CDSTREAM_SECTOR_SIZE`, `ConvertBufferToObject`)                                    |
-| The tag is not checked                                   | source       | `gta-m` `Core/FileLoader_overlay.cpp` (`CStreaming::LoadCdDirectory`)                                                 |
-| The zero byte, the dot, the 20 bytes and the extensions  | source       | The same                                                                                                              |
-| The second length replaces the first                     | source       | The same                                                                                                              |
-| Matched by name, by a checksum of capitals               | source       | The same; `gta-m` `Core/KeyGen.cpp` (`GetUppercaseKey`), `RwStuff/TxdStore.cpp` (`FindTxdSlot`)                       |
-| The first entry of a name is kept                        | source       | `gta-m` `Core/FileLoader_overlay.cpp` (`CStreaming::LoadCdDirectory`)                                                 |
-| The two archives the game registers, and the `IMG` lines | source       | `gta-m` `Renderer/streaming.cpp` (`CStreaming::InitImageList`), `Core/FileLoader_overlay.cpp` (`LoadLevel`)           |
-| The test on `MODELS\GTA_INT.IMG`                         | source, file | `gta-m` `Core/FileLoader_overlay.cpp` (`LoadLevel`), `Core/FileLoader.cpp` (`LoadLine`); `samp-dashr` `default.dat`   |
-| The client's `default.dat` and `gta.dat`                 | file         | `samp-dashr` `archive/files/default.dat`, `gta.dat`                                                                   |
-| The client serves them and disables the game's own list  | source, game | `samp-r4` `docs/phase3/trace-notes.md`, from what the original client was seen to read; `saa2-notes.md` for the patch |
-| What `SAMP.img` holds                                    | source       | `preview-studio` `public/js/game/localgame.js`, another tool's reading                                                |
-| What the measured archives hold                          | file         | `stock` `data/Paths/carrec.img`, `data/script/script.img`; `samp-dashr` `archive/files/script.img`                    |
-| The counts over a whole install                          | file         | `sa-engine` `docs/re/formats.md`, another reader's count, not repeated here                                           |
-| A sliced `File` reads only the slice                     | derived      | From the File API. Not measured on an archive of this size                                                            |
+| Rule                                                     | Known from   | Where                                                                                                                                                     |
+| -------------------------------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The header, the entry and its three fields               | source       | `gta-m` `Core/Directory.h`, `Core/FileLoader_overlay.cpp` (`CStreaming::LoadCdDirectory`)                                                                 |
+| Sectors of 2,048 bytes                                   | source       | `gta-m` `Renderer/streaming.cpp` (`CDSTREAM_SECTOR_SIZE`, `ConvertBufferToObject`)                                                                        |
+| The tag is not checked                                   | source       | `gta-m` `Core/FileLoader_overlay.cpp` (`CStreaming::LoadCdDirectory`)                                                                                     |
+| The zero byte, the dot, the 20 bytes and the extensions  | source       | The same                                                                                                                                                  |
+| The second length replaces the first                     | source       | The same                                                                                                                                                  |
+| Matched by name, by a checksum of capitals               | source       | The same; `gta-m` `Core/KeyGen.cpp` (`GetUppercaseKey`), `RwStuff/TxdStore.cpp` (`FindTxdSlot`)                                                           |
+| The first entry of a name is kept                        | source       | `gta-m` `Core/FileLoader_overlay.cpp` (`CStreaming::LoadCdDirectory`)                                                                                     |
+| The two archives the game registers, and the `IMG` lines | source       | `gta-m` `Renderer/streaming.cpp` (`CStreaming::InitImageList`), `Core/FileLoader_overlay.cpp` (`LoadLevel`)                                               |
+| The test on `MODELS\GTA_INT.IMG`                         | source, file | `gta-m` `Core/FileLoader_overlay.cpp` (`LoadLevel`), `Core/FileLoader.cpp` (`LoadLine`); `samp-dashr` `default.dat`                                       |
+| The client's `default.dat` and `gta.dat`                 | file         | `samp-dashr` `archive/files/default.dat`, `gta.dat`                                                                                                       |
+| The order the original client registers the archives in  | game         | `libsamp` `docs/re/samp_custom_asset_pipeline.md`, a trace of 0.3.7-R5                                                                                    |
+| The client serves them and disables the game's own list  | source, game | `samp-r4` `docs/phase3/trace-notes.md`, from what the original client was seen to read; `saa2-notes.md` for the patch                                     |
+| What `SAMP.img`, `SAMPCOL.img` and `samp.IDE` hold       | source       | `sa-encyclopedia` `RE-Data/data/samp_structure.md`, another tool's reading; `preview-studio` `public/js/game/localgame.js`, which reads the same archives |
+| What the measured archives hold                          | file         | `stock` `data/Paths/carrec.img`, `data/script/script.img`; `samp-dashr` `archive/files/script.img`                                                        |
+| The counts over a whole install                          | file         | `sa-engine` `docs/re/formats.md`, another reader's count, not repeated here                                                                               |
+| A sliced `File` reads only the slice                     | derived      | From the File API. Not measured on an archive of this size                                                                                                |
 
 ## The model file
 
@@ -698,15 +710,18 @@ Names are compared as [a dictionary's names are](assets.md#the-texture-header): 
 
 The client changes the game's lists before the game reads them: it serves its own `gta.dat`, `default.dat`, `default.ide`, `peds.ide` and `vehicles.ide`, among other files, and its `gta.dat` names two more definition files, `SAMP\samp.IDE` and `SAMP\custom.IDE`, after the stock ones.
 
-| What               | Change                                                                                                                                           |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Skins              | Its `peds.ide` declares 299 skins where the stock file has 276. The 23 more are 1 to 6, 8, 42, 65, 86, 119, 149, 208, 265 to 273 and 289         |
-| Numbers 300 to 319 | The stock `default.ide` declares 20 clumps there. The client's does not                                                                          |
-| Vehicles           | Its `vehicles.ide` declares the same 212 vehicles                                                                                                |
-| Objects            | `SAMP\samp.IDE` declares the client's own objects. The file was not on disk. Another tool lists 1,435 of them: 11682 to 11753 and 18631 to 19999 |
-| Room               | The game's table of objects is enlarged from 14,000 to 20,000 entries, and its table of skins to 319                                             |
+| What                    | Change                                                                                                                                                                                                                                                                                                                 |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Skins                   | Its `peds.ide` declares 299 skins where the stock file has 276. The 23 more are 1 to 6, 8, 42, 65, 86, 119, 149, 208, 265 to 273 and 289. It also gives 290 to 299 models of their own, such as `ROSE` and `CESAR`, where the stock file has the placeholders `special01` to `special10` with the dictionary `generic` |
+| Numbers 300 to 319      | The stock `default.ide` declares 20 clumps there, the placeholders of the game's scenes. The client's does not                                                                                                                                                                                                         |
+| Vehicles                | Its `vehicles.ide` declares the same 212 vehicles                                                                                                                                                                                                                                                                      |
+| Objects                 | `SAMP\samp.IDE` declares the client's own objects. The file was not on disk. Another tool lists 1,435 of them: 11682 to 11753 and 18631 to 19999                                                                                                                                                                       |
+| Four objects of the map | Its `LAxref.ide`, `LAn2.ide` and `LAw2.ide` give 3781, 4587, 4605 and 6391 the models `LSOffice1Floors`, `LSOffice1`, `LSOffice1Glass` and `LSBeachSide`, which are in `SAMP.img`                                                                                                                                      |
+| Room                    | The game's table of objects is enlarged from 14,000 to 20,000 entries, and its table of skins to 319                                                                                                                                                                                                                   |
 
-The client's `peds.ide` declares no skin for 74 and none above 299. The documentation lists skins up to 311 and says that 300 to 311 came with 0.3.7; where those are declared was not seen. Skin 0 is declared with the model name `null` and the dictionary `generic`: it has no model file of its own, and the game puts it together from body parts and clothes kept in `models/player.img`. That case is not covered here: see [What is not known](#what-is-not-known).
+No folder of a player has the client's copies of the game's files, so what they declare beyond the stock ones is carried by the editor: the 33 skins and the four objects above, by the names the client's files give them. They are laid over the player's own files, and `SAMP/samp.ide` and `SAMP/custom.ide` over those.
+
+The client's `peds.ide` declares no skin for 74 and none above 299. The documentation lists skins up to 311 and says that 300 to 311 came with 0.3.7. Another tool counts 1,447 lines in `SAMP\samp.IDE`. The objects it lists are 1,435, so 12 are left, which is how many skins 300 to 311 are: that file declares them. Their animation groups are not known from a file. The editor has the ones two gamemodes and another tool agree on, for a folder whose `samp.ide` does not say. Skin 0 is declared with the model name `null` and the dictionary `generic`: it has no model file of its own, and the game puts it together from body parts and clothes kept in `models/player.img`. That case is not covered here: see [What is not known](#what-is-not-known).
 
 ### The placeholder
 
@@ -746,12 +761,13 @@ A server can hand its players models of its own, on a client that downloads them
 | How a vehicle's textures are looked for, and `remap`        | source       | `gta-m` `ModelInfo/VehicleModelInfo.cpp` (`FindTextureCB`, `UseCommonVehicleTexDicationary`), `Core/FileLoader.cpp` (`LoadClumpFile`)                                                                                                             |
 | What the stock files declare                                | file         | `stock` `gta.dat`, `data`, `ide`, `vehicles`: 56 definition files                                                                                                                                                                                 |
 | `vehicle.txd`                                               | file         | `stock` `vehicles/vehicle.txd`; `samp-dashr` `archive/files/vehicle.txd`; the stock vehicle files for the names used                                                                                                                              |
-| The client's lists and its three definition files           | file         | `samp-dashr` `archive/files`: `gta.dat`, `default.dat`, `default.ide`, `peds.ide`, `vehicles.ide`                                                                                                                                                 |
+| The client's lists and its definition files                 | file         | `samp-dashr` `archive/files`: `gta.dat`, `default.dat`, `default.ide`, `peds.ide`, `vehicles.ide`, `LAxref.ide`, `LAn2.ide`, `LAw2.ide` and `props.ide`, each compared with the file of the name in `stock`                                       |
 | The client serves them to the game                          | game         | `samp-r4` `docs/phase3/trace-notes.md`, from what the original client was seen to read                                                                                                                                                            |
 | The enlarged tables                                         | source       | `samp-r4` `docs/phase3/saa2-notes.md`, `docs/re/subsystems/gta-patches.md`                                                                                                                                                                        |
 | The client's own objects                                    | source       | `preview-studio` `data/samp-objects.json`, another tool's list                                                                                                                                                                                    |
 | Skin 0 is built from parts                                  | source, file | `samp-dashr` `archive/files/peds.ide`; `gta-m` `Clothes/ClothesBuilder.cpp`                                                                                                                                                                       |
 | Skins 300 to 311 in the documentation                       | source       | `omp-docs` `resources/skins.md`                                                                                                                                                                                                                   |
+| That `samp.IDE` declares them                               | derived      | From the two counts. The file was not seen                                                                                                                                                                                                        |
 | When the placeholder is shown                               | source       | `samp-r3` `game/CTextDraw.cpp` (`CreatePreview`), `gui/Snapshot.cpp`; `resamp` `GUI/TextDraw/ModelPreview.cpp`                                                                                                                                    |
 | The numbers of custom models and where they are kept        | source       | `omp-docs` `functions/AddCharModel.md`, `functions/AddSimpleModel.md`                                                                                                                                                                             |
 | What the client accepts as a custom model's file            | source       | `samp-r5` `closure_rw_clump_file.cpp`                                                                                                                                                                                                             |
@@ -797,24 +813,44 @@ For `COLL`, the form of the earlier games, the same four values come in another 
 
 The rest of a collision model, its spheres, boxes and triangles, is of no use to a preview. A reader takes the 72 bytes and steps to the next model by the length.
 
-The game gives a collision model to the model with the number at offset 30 when that model has the name at offset 8, and otherwise to the model of that name. A reader goes by the name, without regard to case.
+The game gives a collision model to the model with the number at offset 30 when that model has the name at offset 8, and otherwise to a model of that name, whatever the case of either. No two objects the stock lists declare share a name, but a player's own files may, and the number is what tells such two apart. A model that is given several keeps the last. So the collision of an object is the last in the order the game reads them that has its name and does not carry the number of another object of that name.
 
 The collision files are entries of the archives like any other. Another reader counts 251 of them in an install, with 10,161 collision models: 9,270 `COL3`, 885 `COL2` and 6 `COLL`. The game reads the bounds of all of them when it starts, so the sphere of an object is known before the object is. None of the game's own collision files was on disk. The layout above was run against the collision chunks of model files, 98 of vehicles and 1,300 of custom objects, all `COL3` and each as long as its length field says, and against 292 loose collision files that two gamemodes and one tool keep beside their models: one collision model a file, 291 `COL3` and 1 `COL2`. Their bounds read as bounds should, with the center of the sphere inside the box in 289. In 58 of them the length field says 4 bytes more than the file holds, so a reader does not go past the end of a file on the word of that field.
 
+### How the bounds are found
+
+Nothing says which collision file an object is in. A name such as `LAe_4.col` names a part of the map, and a definition does not name the file. The game does not need to know, since it reads them all. A reader that wants one object has to do as much once, and there are three ways to:
+
+| Way                                                                 | Time, for 39 MB in 251 files with 10,161 collision models |
+| ------------------------------------------------------------------- | --------------------------------------------------------- |
+| Read each collision file whole, one after the other                 | 0.08 to 0.19 s                                            |
+| Read 64 KB at a time, and step from one collision model to the next | About 0.18 s                                              |
+| Read the 72 bytes of each collision model alone                     | 2.7 to 6.5 s                                              |
+
+Measured in Chromium on files made to the counts above, whose lengths follow those of the loose collision files on disk. The shortest reading is the slowest, since each has a price of its own.
+
+So the first way it is. Of each collision model the first 72 bytes are kept and the rest is let go of. All of them together are 0.73 MB, and are themselves a collision file, so they are kept with the rest and no collision file is read again.
+
+The archives are gone through from the last to the first, and an earlier one is read only when the later ones have nothing for the object. An object of SA-MP is then found in `SAMPCOL.img`, a tenth of a megabyte, without the game's own. The game keeps one collision file of a name, that of the first archive that has it, so one that an earlier archive has as well is passed over.
+
+An object can have no collision model at all. That is no fault of the files, unless an archive that may hold it is missing.
+
 ### How this is known
 
-| Rule                                           | Known from | Where                                                                                                                                 |
-| ---------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| The client reads the radius and the center     | source     | `samp-r5` `closure_model_preview_utilities.cpp`; `samp-r3` `game/util/GameUtils.cpp` (`GetModelColRadius`)                            |
-| Radius 0 with no collision data                | source     | The same                                                                                                                              |
-| Weapons and clumps share a collision model     | source     | `gta-m` `Core/FileLoader_overlay.cpp` (`LoadWeaponObject`, `LoadClumpObject`), `Core/Init_overlay.cpp` (`CTempColModels::Initialise`) |
-| A collision file does not replace a shared one | source     | `gta-m` `Core/FileLoader.cpp` (`LoadCollisionFile`): only a model that owns its collision model is given one                          |
-| The header and the two orders of the bounds    | source     | `gta-m` `Core/FileLoader.cpp` (`LoadCollisionFile`, `LoadBoundingBox`, `LoadCollisionModelVer2`), `Collision/ColModel.h`              |
-| By number if the name agrees, else by name     | source     | `gta-m` `Core/FileLoader.cpp` (`LoadCollisionFile`)                                                                                   |
-| The bounds of all are read at the start        | source     | `gta-m` `Core/FileLoader_overlay.cpp` (`LoadLevel`: `CColStore::LoadAllBoundingBoxes`)                                                |
-| The counts over a whole install                | file       | `sa-engine` `docs/re/formats.md`, another reader's                                                                                    |
-| The chunks measured                            | file       | The model files on disk                                                                                                               |
-| The loose collision files measured             | file       | 292 `.col` files that differ in content, in two of the gamemodes and in the repository `stock` is part of: see [Sources](#sources)    |
+| Rule                                                       | Known from | Where                                                                                                                                               |
+| ---------------------------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The client reads the radius and the center                 | source     | `samp-r5` `closure_model_preview_utilities.cpp`; `samp-r3` `game/util/GameUtils.cpp` (`GetModelColRadius`)                                          |
+| Radius 0 with no collision data                            | source     | The same                                                                                                                                            |
+| Weapons and clumps share a collision model                 | source     | `gta-m` `Core/FileLoader_overlay.cpp` (`LoadWeaponObject`, `LoadClumpObject`), `Core/Init_overlay.cpp` (`CTempColModels::Initialise`)               |
+| A collision file does not replace a shared one             | source     | `gta-m` `Core/FileLoader.cpp` (`LoadCollisionFile`): only a model that owns its collision model is given one                                        |
+| The header and the two orders of the bounds                | source     | `gta-m` `Core/FileLoader.cpp` (`LoadCollisionFile`, `LoadBoundingBox`, `LoadCollisionModelVer2`), `Collision/ColModel.h`                            |
+| By number if the name agrees, else by name                 | source     | `gta-m` `Core/FileLoader.cpp` (`LoadCollisionFile`)                                                                                                 |
+| The last of several counts, and one file of a name is kept | source     | The same, which writes over what the model has; `gta-m` `Collision/ColStore.cpp`, `Core/FileLoader_overlay.cpp` (`CStreaming::LoadCdDirectory`)     |
+| No two objects share a name                                | file       | The definition files `stock` `gta.dat` names. One file beside them that no list names, `leveldes.ide`, repeats the names of seven objects of others |
+| The bounds of all are read at the start                    | source     | `gta-m` `Core/FileLoader_overlay.cpp` (`LoadLevel`: `CColStore::LoadAllBoundingBoxes`)                                                              |
+| The counts over a whole install                            | file       | `sa-engine` `docs/re/formats.md`, another reader's                                                                                                  |
+| The chunks measured                                        | file       | The model files on disk                                                                                                                             |
+| The loose collision files measured                         | file       | 292 `.col` files that differ in content, in two of the gamemodes and in the repository `stock` is part of: see [Sources](#sources)                  |
 
 ## What the client builds
 
@@ -946,7 +982,7 @@ The wheels of a bike and of a bicycle are atomics like any other, each on a fram
 
 #### The handling line
 
-`data/handling.cfg` has a line for each handling name, and a vehicle's definition line names the one it uses in its fifth value. A line that starts with `;` is a comment, and one that starts with `!`, `$`, `%` or `^` belongs to another table. The values of a line are split at spaces and tabs. Counted from the name as the first:
+`data/handling.cfg` has a line for each handling name, and a vehicle's definition line names the one it uses in its fifth value. A line that starts with `;` is a comment, and one that starts with `!`, `$`, `%` or `^` belongs to another table. The values of a line are split at spaces, tabs and commas. The game compares the names with regard to case, and only as far as the name it looks for goes: a line named `BOBCATX` is one for `BOBCAT`. A later line for the same name writes over an earlier one, and what a line stops before keeps the value it had. Counted from the name as the first:
 
 | Value | Holds                              |
 | ----- | ---------------------------------- |
@@ -964,7 +1000,7 @@ A vehicle's extras are small parts a copy of the vehicle may or may not have: a 
 
 #### Colors
 
-A vehicle has four color numbers. The game picks all four when it makes the vehicle: the next entry of the list of pairs the model has in `data/carcols.dat`, one entry further for each vehicle of that model made since the game started. A model with a `car4` line has four colors an entry, and any other has two and 0 for the other two. Two cases fall outside that. A model with no line at all gets four zeros, the black of entry 0: 13 of the 212 stock vehicles have none, the models 417, 520, 523, 528, 532, 564, 569, 590, 594, 606, 607, 610 and 611. And when the entry it comes to is the one the player's own vehicle of that model already has, the game takes the one after it.
+A vehicle has four color numbers. The game picks all four when it makes the vehicle: the next entry of the list of pairs the model has in `data/carcols.dat`, one entry further for each vehicle of that model made since the game started. A model with a `car4` line has four colors an entry, and any other has two and 0 for the other two. Two cases fall outside that. A model with no line at all gets four zeros, the black of entry 0: 13 of the 212 stock vehicles have none, the models 417, 520, 523, 528, 532, 564, 569, 590, 594, 606, 607, 610 and 611. And when the entry it comes to is the one the player's own vehicle of that model already has, the game takes the one after it. The count starts at the first entry and moves before it is used, so the first vehicle of a model gets the second of its list, or the only one. The editor shows that one.
 
 `data/carcols.dat` has three kinds of section, each closed by a line that starts with `end`: `col` holds the table of colors, `car` the lists of the models whose entries have two colors, and `car4` the lists of those whose entries have four. The game reads the file with a loader of its own, which is not that of the definition files. It takes up to 1,023 bytes of a line at once, turns the commas and the carriage returns of the line into spaces, and skips a line that is empty or starts with `#`.
 
@@ -1086,7 +1122,7 @@ The matrix the file gives the clump's root, frame 0, is not used either. The gam
 
 When the game gives a ped its model it starts one animation on it: the idle animation of the model's animation group, which is the sixth value of the skin's definition line. A group is a list of animation names in `data/animgrp.dat`, and the idle animation is the fourth name of the list.
 
-That file is read line by line like the definition files, with commas as spaces, and a line that starts with `#` is skipped. A group starts with a line of four values: its name, the name of the animation file its animations are in without the extension, a word the game does not use, and the number of names. The names follow, one a line, up to a line that reads `end`.
+That file is read line by line like the definition files, with commas as spaces, and a line that starts with `#` is skipped. A group starts with a line of four values: its name, the name of the animation file its animations are in without the extension, a word the game does not use, and the number of names. The names follow, one a line, up to a line that reads `end`. Only the first word of such a line counts, and the game has room for as many names as the first line says. The name of a group is compared with regard to case, and the first group of a name is found. The group `player` is not in the file: the game has it built in, before those of the file.
 
 | Group                                                                                                   | Its idle animation |
 | ------------------------------------------------------------------------------------------------------- | ------------------ |
@@ -1127,7 +1163,7 @@ The lengths were read from the stock `ped.ifp`, where a key's time is a whole nu
 
 | Offset | Size | Field                                   |
 | ------ | ---- | --------------------------------------- |
-| 0      | 4    | The characters `ANP3`                   |
+| 0      | 4    | The characters `ANP3`, or `ANP2`        |
 | 4      | 4    | uint32, the number of bytes that follow |
 | 8      | 24   | The block's name, `ped`                 |
 | 32     | 4    | int32, the number of animations         |
@@ -1158,7 +1194,8 @@ A key of kind 3 is 10 bytes, and one of kind 4 is 16:
 | 8      | 2    | int16: the key's time from the start of the animation, in sixtieths of a second |
 | 10     | 6    | Kind 4 only. Three int16: the position, each times 1024                         |
 
-- Kinds 1 and 2 hold the same values as float32 without the scaling. The stock file has none, and they were not checked on a file.
+- Kinds 1 and 2 hold the same values as float32 without the scaling. The stock file has none, and they were not checked on a file. The game reads no key of any other kind, so a track that says one has none.
+- In a file that starts with `ANP2` an animation starts with 28 bytes: it has neither the length of its keys nor its flags. No file on disk is of that form. The game reads an older one as well, which starts with `ANPK`. A reader refuses that one.
 - An animation is looked up by its name without regard to case: the group list writes `IDLE_STANCE` and the file `IDLE_stance`.
 - A track belongs to the bone with its number. A track whose number is -1 is matched by its name instead, and none of the idle animations has one.
 - A rotation is used as it is stored. No sign is changed and nothing is turned around.
@@ -1686,10 +1723,10 @@ How far off a part is means the root of the mean square of the difference in bri
 | Trains                              | The client makes a train on the game's rails for 537, 538 and 449. What the preview shows of it was not worked out                                                                                                                                                                                                                                           |
 | Tuning parts and paint jobs         | A preview has no way to ask for either                                                                                                                                                                                                                                                                                                                       |
 | Material effects on an object       | 8 of the 2,187 custom objects measured have an atomic that uses material effects, with an environment map on one to three of its materials. The engine then draws that atomic its own way for effects, a reflection laid over each such material, which was not read. No stock object measured asks for it. [Reflections](#reflections) covers vehicles only |
-| The client's own archive            | `SAMP/SAMP.img`, `SAMP/samp.ide` and the 129 colors the client adds were not on disk as files. The colors are in the client's code                                                                                                                                                                                                                           |
+| The client's own archives           | `SAMP/SAMP.img`, `SAMP/SAMPCOL.img` and `SAMP/samp.ide` were not on disk. The way to them was run on archives made of other files                                                                                                                                                                                                                            |
 | The collision files of the archives | None was on disk. Their header was run against the collision chunks of model files and against loose collision files                                                                                                                                                                                                                                         |
-| A model archive                     | None was on disk. The layout was run against three small archives of other content                                                                                                                                                                                                                                                                           |
-| Other animation files               | Only `anim/ped.ifp` was read. The animation of the group `skate` and those of `anim` clumps are in files inside the archives, which were not on disk, and the older versions of the format were not read                                                                                                                                                     |
+| A model archive                     | None was on disk. The layout was run against three small archives of other content, and the way from a folder to a picture against one of 900 MB made from the loose files on disk, with a directory as long as the stock one                                                                                                                                |
+| Other animation files               | `anim/ped.ifp` was read, and six more of the game's animation files that are on disk loose. The animation of the group `skate` and those of `anim` clumps are in files inside the archives, which were not                                                                                                                                                   |
 | Which pixels a triangle covers      | Direct3D 9's rule for the edges of a triangle, and how a graphics card picks a mip level, differ in detail from WebGL's. A port is exact in what it draws, not in the last pixel of an edge                                                                                                                                                                  |
 
 ### How this is known
@@ -1717,6 +1754,8 @@ The SA-MP client:
 
 - `samp-r3`, `samp-r4`, `samp-r5` and `resamp` are the keys of [the rendering reference](rendering/sources.md), at the commits given there. Paths are relative to `samp-re/src` in `samp-r3`, to the repository in `samp-r4`, to `client/saco` in `samp-r5` and to `source` in `resamp`.
 - `samp-dashr`: [dashr9230/SA-MP](https://github.com/dashr9230/SA-MP/tree/44395b4a615356015573fac7ac17908646378caf) at `44395b4`. Besides its code, under `saco`, it carries under `archive/files` the data files the client serves the game from `samp.saa`.
+- `libsamp` is a key of the same reference.
+- `sa-encyclopedia`: [TsyVM/SAEncyclopedia](https://github.com/TsyVM/SAEncyclopedia/tree/b873c48bdb372e87030ba708ac68fdabe13b9716) at `b873c48`, what a tool found in the files SA-MP installs. Used for counts over files that were not on disk here.
 - `preview-studio`: [devbluen/samp-preview-studio](https://github.com/devbluen/samp-preview-studio/tree/f78b94b936e448e6d736a90233200a29dd4b89b4) at `f78b94b`, another tool that reads a player's game folder for previews. Used as a cross-check only.
 - `omp-docs`: [openmultiplayer/web](https://github.com/openmultiplayer/web/tree/842c4dee12ed56f7dca3e77b6f5961709e21e4c4) at `842c4de`, the documentation under `frontend/docs/scripting`.
 

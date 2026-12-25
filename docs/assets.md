@@ -22,9 +22,21 @@ Every statement was checked against the source it names in [Sources](#sources), 
 
 ## Policy
 
-The editor ships no file made by Rockstar, whole or in part, converted or not. That covers the font atlases, the width tables of `fonts.dat`, the sprites, the models and anything cut or rendered from them. The repository holds none, the published site serves none, and the tests use files they generate themselves.
+The editor ships no file made by Rockstar, whole or in part, converted or not. That covers the font atlases, the width tables of `fonts.dat`, the sprites, the models, the lists that say which model a number is, and anything cut or rendered from them. The repository holds none, the published site serves none, and the tests use files they generate themselves.
 
 Fonts, sprites and models are read in the browser from the copy of the game the user has installed. The files stay on the user's machine: they are parsed in the page, kept in the browser's own storage for that site, and never uploaded.
+
+What SA-MP and open.mp add as data is carried, by the owner's decision. It is what a script writes or a user looks for: numbers, names and colors, with no file behind them. `@satd/catalog` holds it, and each of its tables says in the code where it comes from:
+
+| What                                                                                                     | Where it comes from                                                                                           |
+| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| The client's 256 vehicle colors                                                                          | The code of the 0.3.7 client. The documentation of open.mp has the same 256                                   |
+| The names of skins, vehicles, weapons, vehicle parts, the objects SA-MP adds and some objects of the map | The documentation and the model library of open.mp                                                            |
+| What the client declares that no file of a player does: 45 skins and 4 objects                           | The definition files the client serves the game, and for skins 300 to 311 open.mp's library and two gamemodes |
+| The names of the sprites a TextDraw can use, and of the weapon icons                                     | The documentation of open.mp                                                                                  |
+| The names of colors, and the colors the text of a TextDraw switches to                                   | The same                                                                                                      |
+
+The models SA-MP adds are files like the game's, and are not carried: they are read from the player's own SA-MP, as the next sections say. The game's own colors of a vehicle, which `carcols.dat` lists by model, are read from the player's file too.
 
 Two consequences shape everything below. The editor must be useful before the user has given it any file, and giving it the two font files must be as easy as a browser allows.
 
@@ -32,16 +44,16 @@ Two consequences shape everything below. The editor must be useful before the us
 
 Paths are relative to the game's folder. Sizes are those of the stock PC files described in [Sources](#sources).
 
-| To draw                              | The editor needs                                                          | Size                        |
-| ------------------------------------ | ------------------------------------------------------------------------- | --------------------------- |
-| Text in fonts 0 to 3                 | `models/fonts.txd` and `data/fonts.dat`                                   | 524,584 and 3,576 bytes     |
-| The buttons a token draws in a text  | `models/pcbtns.txd`                                                       | Not measured                |
-| Sprites from `hud`                   | `models/hud.txd`                                                          | 51,624 bytes                |
-| Sprites from the other libraries     | The library's file in `models/txd/`, for example `models/txd/ld_spac.txd` | 6,568 to 605,368 bytes each |
-| Sprites from `particle`              | `models/particle.txd`                                                     | 650,536 bytes               |
-| Sprites from `samaps`, `vehicleprev` | `SAMP/samaps.txd`, `SAMP/vehicles128.txd`, which the SA-MP installer adds | Not measured                |
-| Custom sprites (`mdl-...`)           | The TXD the server hands its players, which the user supplies             | Any                         |
-| Model previews                       | `models/gta3.img` and what is listed under [Models](#models)              | About 0.9 GB                |
+| To draw                              | The editor needs                                                             | Size                                                            |
+| ------------------------------------ | ---------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Text in fonts 0 to 3                 | `models/fonts.txd` and `data/fonts.dat`                                      | 524,584 and 3,576 bytes                                         |
+| The buttons a token draws in a text  | `models/pcbtns.txd`                                                          | Not measured                                                    |
+| Sprites from `hud`                   | `models/hud.txd`                                                             | 51,624 bytes                                                    |
+| Sprites from the other libraries     | The library's file in `models/txd/`, for example `models/txd/ld_spac.txd`    | 6,568 to 605,368 bytes each                                     |
+| Sprites from `particle`              | `models/particle.txd`                                                        | 650,536 bytes                                                   |
+| Sprites from `samaps`, `vehicleprev` | `SAMP/samaps.txd`, `SAMP/vehicles128.txd`, which the SA-MP installer adds    | Not measured                                                    |
+| Custom sprites (`mdl-...`)           | The TXD the server hands its players, which the user supplies                | Any                                                             |
+| Model previews                       | The game's folder: the archives and the files listed under [Models](#models) | About 0.9 GB, of which a preview reads a fraction of a megabyte |
 
 Fonts need exactly two files, half a megabyte together. Nothing else is needed for text, in any font, at any size, but for the pictures of the buttons.
 
@@ -108,6 +120,8 @@ What the user hands over is copied into the origin private file system, a storag
 | Asking for persistence (`persist`)  | 55                    | 57                                        | 15.2                   |
 
 One rule decides the design. Safari, when its tracking prevention is on, deletes everything a site stored by script if the user has not interacted with the site for seven days of browser use. Other browsers delete only under storage pressure, and rarely. So the stored copy is a cache: the editor must work when it is gone, notice that it is gone, and ask for the files again without losing the user's project. The project itself therefore cannot live only in that storage.
+
+Of the archives of models only what the previews in use were made of is stored, as if the archive were a folder: `models/gta3.img/infernus.dff`. How much that is stands under [Sizes](#sizes). So a project with previews opens with no folder at hand. When the folder is given again, each file is held against what the folder has now, those out of archives included.
 
 What is stored is the files as given, not what was decoded from them. Decoding is fast enough to repeat on every start (see [Budgets](#budgets)), and the original bytes are what a later version of the parser will want.
 
@@ -469,7 +483,7 @@ Read from a rebuild of the 0.3.7 client:
 | Starts with `mdl`, shorter than 10 characters | The dictionary of a custom model. The rest of the name is read as a number, so `mdl-2000` is model -2000: the hyphen is a minus sign |
 | Anything else                                 | A dictionary the game already has under that name; if there is none, `models/txd/<name>.txd`                                         |
 
-The last row is why libraries outside `models/txd` work at all: `particle` and the weapon icon dictionaries are known to the game from elsewhere. It is also why they are unreliable: a dictionary the game knows but has not loaded gives no picture. Only the first 10 characters of the name are used for the lookup.
+The last row is why libraries outside `models/txd` work at all: `particle` and the weapon icon dictionaries are known to the game from elsewhere. It is also why they are unreliable: a dictionary the game knows but has not loaded gives no picture. The editor finds the dictionary of a weapon in the archives and shows the icon, which a player sees while something uses the weapon's model. Only the first 10 characters of the name are used for the lookup.
 
 Some dictionaries the game loads itself when it starts, and keeps for as long as it runs. A sprite reaches each through the last row, by the name the game gave it, which is not always the name of its file. Read in the game's code:
 
@@ -550,7 +564,7 @@ So the order of work is: `ld_spac`, `hud` and the other small `ld_` files first,
 
 A server that offers custom models hands its players a DFF and a TXD for each. Custom models came with SA-MP 0.3.DL, which is how the documentation of `AddSimpleModel` marks them, and need a client that downloads them. A sprite can use a texture of such a TXD by naming the library `mdl` followed by the model number, which for custom objects is negative, from -1000 to -30000: `mdl-2000:logo` is the texture `logo` in the TXD of model -2000.
 
-The client keeps what it downloads in `Documents\GTA San Andreas User Files\SAMP\cache`, in a folder for each server and under names made from checksums, so a file cannot be found there by its model number. The editor asks the user for the TXD, which they have because they made it or run the server, and for the model number it stands for. Everything else is the ordinary TXD path, including DXT5 and palettes, which is where such formats turn up.
+The client keeps what it downloads in `Documents\GTA San Andreas User Files\SAMP\cache`, in a folder for each server and under names made from checksums, so a file cannot be found there by its model number. The editor asks the user for the DFF and the TXD, which they have because they made them or run the server, for the number of the model, and for the number of the model it is based on, which the script names too. With those a custom model is previewed, stored and read back like any other, and a sprite can take a texture from its dictionary. The TXD is read as any other is, including DXT5 and palettes, which is where such formats turn up.
 
 ## Models
 
@@ -558,23 +572,25 @@ A model preview is a small 3D rendering of a skin, a vehicle or an object. This 
 
 ### What a preview needs
 
-| Input                                        | Where it comes from                                                                                                                                                                                  |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The model's shape                            | A DFF file, RenderWare's model format, built from the same chunks as a TXD                                                                                                                           |
-| Its textures                                 | The TXD the model is registered with, and for a vehicle `models/generic/vehicle.txd` before it                                                                                                       |
-| Which DFF and TXD an id means                | The definition files (`.ide`) that `data/default.dat` and `data/gta.dat` list, and on a client the ones SA-MP adds                                                                                   |
-| Whether it is a skin, a vehicle or an object | The same definition files. The three are placed in front of the camera differently                                                                                                                   |
-| The bounding sphere's radius                 | The model's collision data. The camera distance of a vehicle or an object depends on it; a skin has a fixed distance                                                                                 |
-| The bounding sphere's center                 | The same, for objects only                                                                                                                                                                           |
-| A vehicle's wheels, and its radius           | Its line in `data/handling.cfg` and its definition line: the game places the wheels itself and grows the sphere to hold them                                                                         |
-| A vehicle's two colors                       | A table of 256 colors in the client, whose first 127 are those of `data/carcols.dat`; the parts to paint are the materials colored (60, 255, 0) for the first color and (255, 0, 175) for the second |
-| A skin's pose                                | `data/animgrp.dat` for the animation and `anim/ped.ifp` for its keys                                                                                                                                 |
+| Input                                  | Where it comes from                                                                                                                                                                                                                                                                              |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| What the model number is               | The definition files (`.ide`) that `data/default.dat` and `data/gta.dat` name, then `SAMP/samp.ide` and `SAMP/custom.ide`. They give the kind of the model, a skin, a vehicle or an object, and the names of its two files. `@satd/catalog` has what the client declares that none of these does |
+| The model's shape                      | Its DFF file, RenderWare's model format, built from the same chunks as a TXD, in one of the archives                                                                                                                                                                                             |
+| Its textures                           | Its TXD, in one of the archives, and those of that one's parents. For a vehicle `models/generic/vehicle.txd` comes first                                                                                                                                                                         |
+| Where an object stands                 | The bounds of its collision model, in one of the collision files (`.col`) of the archives                                                                                                                                                                                                        |
+| Where a vehicle stands, and its wheels | The collision model in its own DFF, its line in `data/handling.cfg` and its definition line: the game grows the sphere to hold the wheels                                                                                                                                                        |
+| A vehicle's two colors                 | The numbers of the preview, in a table of 256 colors the client has, which is in `@satd/catalog`. For a preview that does not set both, the list of the model in `data/carcols.dat`                                                                                                              |
+| A skin's pose                          | `data/animgrp.dat` for the animation, and `anim/ped.ifp` for its keys. One group of skins has its animations in an archive                                                                                                                                                                       |
 
-Three of these are easy to miss. A vehicle's collision data is inside its DFF, so a vehicle needs nothing more; an object's is in a separate collision file inside the archive. The client repaints a vehicle only when neither preview color is -1, so the editor should make the user choose both. And the palette is not the game's: `carcols.dat` gives the first 127 colors, as the game reads them, and the other 129 are in the client alone. See [The models a preview draws](models.md).
+A custom model of a server is two files the user hands over and two numbers: its own and that of the model it is based on. It needs nothing else that a stock model does not.
+
+`@satd/game` goes from the folder to the picture. It reads each of these files when a preview first needs it, tells of each one that is missing what the previews are like without it, and draws a preview with what there is. Only without its model file is a model not drawn.
+
+Two of these are easy to miss. The client repaints a vehicle only when neither preview color is -1, so the editor should make the user choose both. And the palette is not the game's: `carcols.dat` gives the first 127 colors, and the other 129 are in the client alone. See [The models a preview draws](models.md).
 
 ### Where the files are
 
-Models and their textures are packed in archives: `models/gta3.img` for almost everything, `models/gta_int.img` for interiors, and on a client `SAMP/CUSTOM.img` and `SAMP/SAMP.img` before those two. A file of an earlier archive replaces the one of the same name in a later archive.
+Models and their textures are packed in archives: `models/gta3.img` for almost everything, `models/gta_int.img` for interiors, and on a client `SAMP/CUSTOM.img` and `SAMP/SAMP.img` before those two, with `SAMP/SAMPCOL.img` and `models/cutscene.img` after them. A file of an earlier archive replaces the one of the same name in a later archive. The order is the client's own, whatever the player's `gta.dat` says: see [Which archives](models.md#which-archives).
 
 An archive of this version starts with the four characters `VER2` and a uint32 count of entries. Each entry is 32 bytes:
 
@@ -585,7 +601,7 @@ An archive of this version starts with the four characters `VER2` and a uint32 c
 | 6      | 2    | A second length, which replaces the first when it is not 0 |
 | 8      | 24   | Its name with extension, ended by a zero byte              |
 
-The archive is far too large to read whole. The browser reads the directory, then one file at a time by slicing the archive at the entry's offset, which costs nothing for the part not read. How the game matches an entry to a model is under [The archive](models.md#the-archive).
+The archive is far too large to read whole. The browser reads the directory once, then one file at a time by slicing the archive at the entry's offset, which costs nothing for the part not read. The collision files are the exception: nothing says which of them an object is in, so the first object whose collision is looked for in an archive has all of that archive's read, 39 MB for the whole game, and what a preview needs of them is kept. See [How the bounds are found](models.md#how-the-bounds-are-found). How the game matches an entry to a model is under [The archive](models.md#the-archive).
 
 ### Sizes
 
@@ -600,14 +616,26 @@ The archive is far too large to read whole. The browser reads the directory, the
 | `anim/ped.ifp`                         | 1,433,248 bytes, 294 animations                           |
 | The picture a preview is rendered into | 256 by 256, so 262,144 bytes                              |
 
-Nothing of this can be loaded ahead of need. A preview loads one model and one dictionary when it is first drawn and renders again only when its model, rotation, zoom or colors change.
+Nothing of this can be loaded ahead of need. A preview loads one model and its dictionaries when it is first drawn and renders again only when its model, rotation, zoom, colors or background color change.
+
+What a model takes in the browser's storage, by the files on disk. No stock dictionary but two was among them:
+
+| Model               | Its DFF                                             | With its dictionary                                                 |
+| ------------------- | --------------------------------------------------- | ------------------------------------------------------------------- |
+| Stock vehicles      | 97 files, 219 KB in the middle, 281 KB at the most  | 225 and 264 KB, for the two whose dictionary is on disk             |
+| Stock skins         | 23 files, 88 KB in the middle, 102 KB at the most   | Not on disk                                                         |
+| Stock weapons       | 23 files, 29 KB in the middle, 88 KB at the most    | Not on disk                                                         |
+| Custom skins        | 399 files, 119 KB in the middle, 767 KB at the most | 313 KB in the middle, nine of ten below 637 KB, 1.9 MB at the most  |
+| Other custom models | 674 files, 44 KB in the middle, 2.2 MB at the most  | 205 KB in the middle, nine of ten below 1.1 MB, 10.2 MB at the most |
+
+And once for all previews: 1.36 MB for `vehicle.txd`, 1.43 MB for `anim/ped.ifp`, 0.75 MB for the definition files and the two lists, 0.08 MB for the three other text files, and 0.83 MB for the bounds of every object. That is 4.5 MB, and a project of twenty different models adds some 5 MB. A browser gives a site far more: see [Keeping the files between visits](#keeping-the-files-between-visits).
 
 ### What is still open
 
 The readers and the renderer are specified. What no file and no code settles is listed in [What is not known](models.md#what-is-not-known), with the screenshot that would settle each point. The three that change a picture most:
 
-- A stock vehicle is lit by the game's own lights, which change with its clock and weather. Their numbers were not worked out.
-- A vehicle's dirt, its extra parts and, when no colors are set, its colors are left to chance by the game. No preview of one can match every time.
+- A stock vehicle is lit by the game's own lights, which change with its clock and weather. The editor draws it as at midday in clear weather, by [How lit a place is](models.md#how-lit-a-place-is). The exact numbers are in the game's `data/timecyc.dat`, which is not read, and one of them, the strength of the sun, is in no file.
+- A vehicle's extra parts and, when no colors are set, its colors are not the same each time the game makes one. No preview of one can match every time. Its dirt is not among them: on a client every vehicle is clean.
 - Skin 0 has no model file. The game builds it from parts, by code that was not read.
 
 Until a model's files are given, a preview is drawn as its rectangle, filled with its background color and labeled with its model number, which is exact for layout.
@@ -630,7 +658,33 @@ Decoding runs at about 130 megapixels a second. A loop that does nothing but dec
 - The stock sprites cost 4.6 megabytes to keep and under a tenth of a second to decode in full, a first run included. Decoding does not need a worker for speed, only to keep long lists off the main thread.
 - Memory is the one thing to budget. 23.6 MiB for the libraries measured is acceptable, but the loading screens would more than double it. A texture is decoded when a TextDraw first uses it or the picker first shows it, and the picker shows small versions.
 - Compressed data can be given to the graphics card as it is on desktop browsers (the extension `WEBGL_compressed_texture_s3tc`, in Chrome since 26, Firefox since 22, Safari since 8), at a quarter of the memory for DXT3 and an eighth for DXT1. Chrome and Firefox for Android do not have it. So the decoder is always needed and the compressed path is an optimization for later, if memory ever asks for it.
-- Models are a different order of size and are handled one at a time, as their section says.
+- Models are a different order of size and are handled one at a time, as their section says. What one takes is below.
+
+### Previews
+
+Measured in Chromium on a 2.1 GHz server processor that was busy with other work, with `@satd/game` on a folder handed to a file input. The folder was made for it: the stock text files, `vehicle.txd` and `ped.ifp`, and archives with the stock and custom models on disk, `gta3.img` 900 MB long with 16,316 entries and 39 MB of collision files. The time runs from the call to the finished picture.
+
+| Step                                                                                              | Read from the folder                  | Time           |
+| ------------------------------------------------------------------------------------------------- | ------------------------------------- | -------------- |
+| The first preview, a vehicle: the definition files, four directories, `vehicle.txd` and the model | 3.0 MB, 0.8 MB of it from archives    | 0.3 to 0.4 s   |
+| Another vehicle                                                                                   | 0.2 to 0.3 MB                         | 35 to 90 ms    |
+| The first skin, with `ped.ifp`                                                                    | 1.9 MB                                | 60 to 110 ms   |
+| An object SA-MP adds                                                                              | 0.4 MB                                | 35 to 55 ms    |
+| The first object of the map, with every collision file                                            | 40 MB                                 | 0.25 to 0.35 s |
+| A weapon                                                                                          | 0.04 MB                               | 10 ms          |
+| A preview that is turned, or changes in any other way                                             | Nothing                               | 10 to 35 ms    |
+| A preview that did not change                                                                     | Nothing                               | Under 1 ms     |
+| Twenty vehicles turned at once                                                                    | Nothing                               | 0.3 to 0.4 s   |
+| A project with 17 vehicles opened with no folder, first run                                       | Nothing                               | 0.6 s          |
+| The files of 24 models held against the folder                                                    | 45 MB, the collision files among them | 0.4 to 0.6 s   |
+
+In memory a vehicle takes 0.9 MB, its picture included. What the model numbers are takes 4.6 MB, and the bounds of every object some 8.
+
+The conclusions:
+
+- Reading is not what costs. Rendering is, and it is work for the thread it is called on: twenty previews hold it for a third of a second, in which a page neither scrolls nor answers. `loadTextures` renders all the previews of a screen in one go. On a page's main thread, go through `listPreviews` and call `loadPreview` for each, with a break between two, show each picture as it comes, and call `loadTextures` with what that has read. In a worker the one call will do.
+- A preview is rendered again for every step of a drag that turns it. At 10 to 35 ms a step one preview keeps up with a hand, and a whole selection does not.
+- A picture is kept until 200 newer ones are, which is as many as a screen can show, and a model until 64 newer ones are.
 
 ## Sources
 
