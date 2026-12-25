@@ -1,0 +1,160 @@
+import type { IFakeIndexedDb } from "../../test/indexeddb.ts";
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { createFakeIndexedDb } from "../../test/indexeddb.ts";
+import { DATABASE_NAME, DATABASE_TIMEOUT, PROJECTS_STORE } from "../consts/storage.const.ts";
+import { EStorageFailure } from "../enums/storage-failure.enum.ts";
+import { closeDatabase, openDatabase, transact } from "./database.helper.ts";
+
+
+
+let fake: IFakeIndexedDb;
+
+describe("the database of the editor", () => {
+  beforeEach(() => {
+    fake = createFakeIndexedDb();
+    vi.stubGlobal("indexedDB", fake.factory);
+  });
+
+  afterEach(() => {
+    closeDatabase();
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  describe("opening", () => {
+    it("should open the database, and give it the store of the projects the first time", async () => {
+      const [error, database] = await openDatabase();
+
+      expect(error).toBeNull();
+      expect(database?.objectStoreNames.contains(PROJECTS_STORE)).toBe(true);
+      expect([...fake.databases.keys()]).toEqual([DATABASE_NAME]);
+    });
+
+    it("should hand back the database that is open, and open it once", async () => {
+      const open = vi.spyOn(fake.factory, "open");
+      const [[, first], [, second]] = await Promise.all([openDatabase(), openDatabase()]);
+
+      expect(first).toBe(second);
+      expect((await openDatabase())[1]).toBe(first);
+      expect(open).toHaveBeenCalledOnce();
+    });
+
+    it("should keep what the database holds from one opening to the next", async () => {
+      await transact("readwrite", store => store.put({ id: "a", name: "Speedometer" }));
+      closeDatabase();
+
+      expect(await transact("readonly", store => store.get("a"))).toEqual([null, { id: "a", name: "Speedometer" }]);
+    });
+
+    it("should say the browser keeps nothing when it has no database at all", async () => {
+      vi.stubGlobal("indexedDB", undefined);
+
+      const [error, database] = await openDatabase();
+
+      expect(database).toBeNull();
+      expect(error?.failure).toBe(EStorageFailure.UNAVAILABLE);
+    });
+
+    it("should say the browser keeps nothing when it refuses to open the database, with what it said", async () => {
+      fake.refused = new DOMException("The operation is insecure.", "SecurityError");
+
+      const [error] = await openDatabase();
+
+      expect(error?.failure).toBe(EStorageFailure.UNAVAILABLE);
+      expect(error?.message).toContain("The operation is insecure.");
+    });
+
+    it("should say the browser keeps nothing when it throws as it is asked", async () => {
+      vi.stubGlobal("indexedDB", {
+        open: () => {
+          throw new DOMException("The operation is insecure.", "SecurityError");
+        },
+      });
+
+      expect((await openDatabase())[0]?.failure).toBe(EStorageFailure.UNAVAILABLE);
+    });
+
+    it("should give up on a browser that does not answer in time", async () => {
+      vi.useFakeTimers();
+      fake.silent = true;
+
+      const opening = openDatabase();
+
+      await vi.advanceTimersByTimeAsync(DATABASE_TIMEOUT + 1);
+
+      expect((await opening)[0]?.failure).toBe(EStorageFailure.UNAVAILABLE);
+    });
+
+    it("should try again the next time, after a failure", async () => {
+      fake.refused = new DOMException("The operation is insecure.", "SecurityError");
+      await openDatabase();
+      fake.refused = null;
+
+      expect((await openDatabase())[0]).toBeNull();
+    });
+  });
+
+  describe("reading and writing", () => {
+    it("should write a record whole, and read back a copy of it", async () => {
+      const record = { id: "a", name: "Speedometer", nested: { count: 3 } };
+
+      expect(await transact("readwrite", store => store.put(record))).toEqual([null, "a"]);
+
+      const [, read] = await transact("readonly", store => store.get("a"));
+
+      expect(read).toEqual(record);
+      expect(read).not.toBe(record);
+    });
+
+    it("should give nothing for a key the store does not have", async () => {
+      expect(await transact("readonly", store => store.get("missing"))).toEqual([null, undefined]);
+    });
+
+    it("should list every record of the store", async () => {
+      await transact("readwrite", store => store.put({ id: "a" }));
+      await transact("readwrite", store => store.put({ id: "b" }));
+
+      expect((await transact("readonly", store => store.getAll()))[1]).toEqual([{ id: "a" }, { id: "b" }]);
+    });
+
+    it("should write a record over the one of the same key, and delete one", async () => {
+      await transact("readwrite", store => store.put({ id: "a", name: "One" }));
+      await transact("readwrite", store => store.put({ id: "a", name: "Two" }));
+
+      expect((await transact("readonly", store => store.get("a")))[1]).toEqual({ id: "a", name: "Two" });
+
+      await transact("readwrite", store => store.delete("a"));
+
+      expect((await transact("readonly", store => store.getAll()))[1]).toEqual([]);
+    });
+
+    it("should say that there is no room left, and keep the record that was there as it was", async () => {
+      await transact("readwrite", store => store.put({ id: "a", name: "One" }));
+      fake.full = true;
+
+      const [error, key] = await transact("readwrite", store => store.put({ id: "a", name: "Two" }));
+
+      expect(key).toBeNull();
+      expect(error?.failure).toBe(EStorageFailure.FULL);
+
+      fake.full = false;
+
+      expect((await transact("readonly", store => store.get("a")))[1]).toEqual({ id: "a", name: "One" });
+    });
+
+    it("should say that the browser keeps nothing when the database does not open", async () => {
+      fake.refused = new DOMException("The operation is insecure.", "SecurityError");
+
+      expect((await transact("readonly", store => store.getAll()))[0]?.failure).toBe(EStorageFailure.UNAVAILABLE);
+    });
+
+    it("should say that the storage failed when the record cannot be written", async () => {
+      const [error] = await transact("readwrite", store => store.put({ name: "No key" }));
+
+      expect(error?.failure).toBe(EStorageFailure.FAILED);
+      expect(error?.message).toContain("The record has no key.");
+    });
+  });
+});
