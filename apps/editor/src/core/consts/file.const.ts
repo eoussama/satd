@@ -19,3 +19,9 @@ export const SETTINGS_FILE: IFileKind = { description: "SATD settings", extensio
  * What a file is called when what it is named after leaves nothing a file can be called
  */
 export const FILE_NAME_FALLBACK = "Untitled";
+
+/**
+ * @description
+ * The files code is exported as
+ */
+export const PAWN_FILE: IFileKind = { description: "Pawn script", extension: ".pwn", mime: "text/plain" };
