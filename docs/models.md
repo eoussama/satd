@@ -291,6 +291,8 @@ A material's struct is 28 bytes:
 
 The order of the last three is ambient, specular, diffuse. What each does to a pixel is under [Light](#light).
 
+The engine reads as many bytes as the struct holds over 28 bytes of zeros, so a struct that is shorter stands for zeros in what it lacks. Every struct measured has the 28.
+
 A Texture chunk names a texture and does not hold one:
 
 | Part            | Holds                                                                                                                                                 |
@@ -316,6 +318,7 @@ An atomic binds a geometry to a frame. It is the thing that is drawn.
 | 12     | 4    | int32 | Not used                                             |
 
 - RenderWare draws a clump by drawing each atomic that has `0x04`. Of the 4,326 atomics measured, 4,305 have flags 5 and 21 have 4.
+- The struct is read like that of a material: as many bytes as it holds, over 16 bytes of zeros. Every struct measured has the 16.
 - When the geometry list is empty, each atomic holds its own Geometry chunk after its struct. No file measured is made that way.
 - The engine keeps the atomics of a clump in a list and adds each new one at its head. So the atomics of a clump just read stand in the reverse of the file's order, which is the order the game visits them in. A copy of a clump is made by visiting them and adding each copy at the head again: the copy has them in the file's order.
 
