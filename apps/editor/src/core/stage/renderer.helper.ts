@@ -42,23 +42,25 @@ function createCanvas(container: HTMLElement, layer: string): HTMLCanvasElement 
 /**
  * @description
  * Read how large the stage is in device pixels from what the browser measured of it.
- * A browser that measures in device pixels says so exactly. For one that does not, the size in CSS pixels is scaled
- * by the pixel ratio and rounded, which is right but for a pixel when the stage starts between two of them.
+ *
+ * The size in CSS pixels, scaled by the pixel ratio and rounded, is right but for a pixel when the stage starts
+ * between two device pixels. A browser that measures in device pixels says which it is, and is believed when it says
+ * a size within a pixel of that one. It is not when it says anything else: a browser that stands in for another display,
+ * as the device mode of the developer tools does, measures "device pixels" that are CSS pixels.
  *
  * @param entry - What the browser measured of the stage
+ * @param ratio - How many device pixels a CSS pixel takes
  * @returns The size of the stage in device pixels
  */
-function readPixels(entry: ResizeObserverEntry): ISize {
+function readPixels(entry: ResizeObserverEntry, ratio: number): ISize {
+  const scaled = { width: Math.round(entry.contentRect.width * ratio), height: Math.round(entry.contentRect.height * ratio) };
   const [exact] = entry.devicePixelContentBoxSize ?? [];
 
-  if (exact !== undefined) {
+  if (exact !== undefined && Math.abs(exact.inlineSize - scaled.width) <= 1 && Math.abs(exact.blockSize - scaled.height) <= 1) {
     return { width: exact.inlineSize, height: exact.blockSize };
   }
 
-  return {
-    width: Math.round(entry.contentRect.width * window.devicePixelRatio),
-    height: Math.round(entry.contentRect.height * window.devicePixelRatio),
-  };
+  return scaled;
 }
 
 /**
@@ -169,8 +171,8 @@ export function createRenderer(container: HTMLElement): IRenderer {
 
     const bounds = container.getBoundingClientRect();
 
-    pixels = readPixels(entry);
     ratio = window.devicePixelRatio;
+    pixels = readPixels(entry, ratio);
 
     // Giving a canvas a size clears it, so both are drawn again, and now: the browser paints right after this.
     for (const canvas of [content, overlay]) {

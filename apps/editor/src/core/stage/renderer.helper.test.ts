@@ -51,12 +51,12 @@ class FakeResizeObserver {
    *
    * @param width - The width of the stage, in CSS pixels
    * @param height - The height of the stage, in CSS pixels
-   * @param ratio - How many device pixels a CSS pixel takes, or null for a browser that does not measure in them
+   * @param device - What the browser says the stage measures in device pixels, or null for a browser that does not say
    */
-  measure(width: number, height: number, ratio: TNullable<number> = 1): void {
+  measure(width: number, height: number, device: TNullable<[width: number, height: number]> = [width, height]): void {
     const entry = {
       contentRect: { width, height },
-      devicePixelContentBoxSize: ratio === null ? undefined : [{ inlineSize: Math.round(width * ratio), blockSize: Math.round(height * ratio) }],
+      devicePixelContentBoxSize: device === null ? undefined : [{ inlineSize: device[0], blockSize: device[1] }],
     };
 
     this.callback([entry as unknown as ResizeObserverEntry], this as unknown as ResizeObserver);
@@ -149,8 +149,11 @@ describe("the renderer of the stage", () => {
       expect(canvas("overlay").classList.contains("pointer-events-none")).toBe(true);
     });
 
-    it("should size both canvases to the device pixels of the stage", () => {
-      observer().measure(944, 834, 1.5);
+    it("should size both canvases to the device pixels of the stage, as the browser measured them", () => {
+      vi.stubGlobal("devicePixelRatio", 1.5);
+
+      // 943.5 pixels are 1415.25 of the display's: the browser knows whether the stage covers 1415 or 1416 of them.
+      observer().measure(943.5, 834, [1416, 1251]);
 
       expect([canvas("content").width, canvas("content").height]).toEqual([1416, 1251]);
       expect([canvas("overlay").width, canvas("overlay").height]).toEqual([1416, 1251]);
@@ -170,6 +173,23 @@ describe("the renderer of the stage", () => {
 
       expect(observer().observed).toEqual([undefined]);
       expect([canvas("content").width, canvas("content").height]).toEqual([1889, 1668]);
+    });
+
+    it("should not believe device pixels that are CSS pixels, as a browser that stands in for another display measures", () => {
+      vi.stubGlobal("devicePixelRatio", 2);
+
+      observer().measure(944, 834, [944, 834]);
+
+      expect([canvas("content").width, canvas("content").height]).toEqual([1888, 1668]);
+    });
+
+    it("should draw as many device pixels to a pixel as the display has", () => {
+      vi.stubGlobal("devicePixelRatio", 2);
+
+      observer().measure(944, 834, [1888, 1668]);
+
+      // The rulers are 20 pixels thick, which are 40 of this display's.
+      expect(drawn("overlay").find(call => call.method === "fillRect")?.args).toEqual([0, 0, 1888, 40]);
     });
 
     it("should tell the view store where the stage is and how large, which fits the camera the first time", () => {
