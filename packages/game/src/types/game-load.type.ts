@@ -1,10 +1,11 @@
 import type { TNullable } from "@eoussama/core";
 import type { ITextureDictionary, TFontDictionaryKind } from "@satd/assets";
 import type { IFontData, TFontSheet } from "@satd/fonts";
-import type { ISheet } from "@satd/raster";
+import type { ISheet, ISpritePicture } from "@satd/raster";
 
 import type { IGameCache } from "./game-cache.type.ts";
 import type { IGameProblem } from "./game-problem.type.ts";
+import type { ILibraryTexture } from "./library.type.ts";
 import type { ISourceFile } from "./source-file.type.ts";
 
 
@@ -115,4 +116,37 @@ export interface ILoadedFontSheets extends IGameLoad {
    * One that is not like the stock file is used all the same. One that lacks a sheet gives the other.
    */
   readonly kind: TNullable<TFontDictionaryKind>;
+}
+
+/**
+ * @description
+ * What reading a texture of a game as a picture gives
+ */
+export interface ILoadedPicture extends IGameLoad {
+
+  /**
+   * @description
+   * The texture at full size, as a paint reads the texture of a sprite, or null if it could not be read
+   */
+  readonly picture: TNullable<ISpritePicture>;
+}
+
+/**
+ * @description
+ * What reading a sprite library of a game gives: what it holds, with nothing decoded
+ */
+export interface ILoadedLibrary extends IGameLoad {
+
+  /**
+   * @description
+   * The place of the file the client reads the library from, in the game's folder, as the game writes it
+   */
+  readonly path: string;
+
+  /**
+   * @description
+   * The textures a sprite can take from the library, in the order the file holds them.
+   * It is empty if the library could not be read.
+   */
+  readonly textures: ReadonlyArray<ILibraryTexture>;
 }

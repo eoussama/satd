@@ -23,3 +23,35 @@ export interface ILibraryFile {
    */
   readonly size: number;
 }
+
+/**
+ * @description
+ * A texture of a sprite library, as far as its header tells of it: nothing of it is decoded
+ */
+export interface ILibraryTexture {
+
+  /**
+   * @description
+   * The name of the texture, which is what a sprite writes after its colon
+   */
+  readonly name: string;
+
+  /**
+   * @description
+   * How many pixels wide it is
+   */
+  readonly width: number;
+
+  /**
+   * @description
+   * How many pixels tall it is
+   */
+  readonly height: number;
+
+  /**
+   * @description
+   * Whether the game takes it to have alpha. A sprite of a texture that has none is painted solid
+   * whenever the game does not blend by the alpha of a color, as it does not right after a box.
+   */
+  readonly hasAlpha: boolean;
+}

@@ -48,9 +48,15 @@ export interface ITextureInit {
 
   /**
    * @description
-   * The bytes of its one level
+   * The bytes of its level at full size
    */
   readonly level?: ArrayLike<number>;
+
+  /**
+   * @description
+   * The bytes of each smaller level that follows, none when left out
+   */
+  readonly mips?: ReadonlyArray<ArrayLike<number>>;
 }
 
 /**
@@ -121,13 +127,13 @@ export function buildDxt1Block(color: number): Array<number> {
 
 /**
  * @description
- * Build the chunk of a texture with one level: a struct that holds its header and its level, then an empty extension
+ * Build the chunk of a texture: a struct that holds its header and its levels, then an empty extension
  *
  * @param init - The name of the texture, and whatever differs from a DXT3 texture of 4 by 4 with alpha
  * @returns The bytes of the chunk
  */
 export function buildTexture(init: ITextureInit): Uint8Array<ArrayBuffer> {
-  const level = init.level ?? buildDxt3Block(15);
+  const levels = [init.level ?? buildDxt3Block(15), ...(init.mips ?? [])];
   const name = Array.from({ length: 32 }, (_, index) => init.name.charCodeAt(index) || 0);
   const struct = join(
     toBytes(9, 4),
@@ -138,9 +144,8 @@ export function buildTexture(init: ITextureInit): Uint8Array<ArrayBuffer> {
     toBytes(init.d3dFormat ?? 0x33545844, 4),
     toBytes(init.width ?? 4, 2),
     toBytes(init.height ?? 4, 2),
-    [16, 1, 4, init.flags ?? 0x09],
-    toBytes(level.length, 4),
-    level,
+    [16, levels.length, 4, init.flags ?? 0x09],
+    ...levels.flatMap(level => [toBytes(level.length, 4), level]),
   );
 
   return buildChunk(0x15, join(buildChunk(0x01, struct), buildChunk(0x03)));

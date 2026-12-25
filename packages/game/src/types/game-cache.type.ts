@@ -1,5 +1,5 @@
 import type { TFontSheet } from "@satd/fonts";
-import type { ISheet } from "@satd/raster";
+import type { ISheet, ISpritePicture } from "@satd/raster";
 
 import type { ISourceFile } from "./source-file.type.ts";
 
@@ -24,4 +24,11 @@ export interface IGameCache {
    * The font sheets decoded so far, each under its name
    */
   readonly sheets: ReadonlyMap<TFontSheet, ISheet>;
+
+  /**
+   * @description
+   * The textures decoded so far as pictures, under the place of their dictionary in the game's folder,
+   * and there each under its name with the letters a to z in capitals, which is how the game compares names
+   */
+  readonly pictures: ReadonlyMap<string, ReadonlyMap<string, ISpritePicture>>;
 }

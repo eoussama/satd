@@ -1,4 +1,4 @@
-import type { IDecodedTexture, IGameCache, IGameFile, IGameFolder, IGameLoad, IGamePart, IGameProblem, ILibraryFile, ILoadedDictionary, ILoadedFile, ILoadedFontData, ILoadedFontSheets, ISourceFile, TGamePart, TGameProblemCode } from "../src/index.ts";
+import type { IDecodedTexture, IGameCache, IGameFile, IGameFolder, IGameLoad, IGamePart, IGameProblem, ILibraryFile, ILibraryTexture, ILoadedDictionary, ILoadedFile, ILoadedFontData, ILoadedFontSheets, ILoadedLibrary, ILoadedPicture, ISourceFile, TGamePart, TGameProblemCode } from "../src/index.ts";
 
 import { describe, expect, it } from "vitest";
 
@@ -44,6 +44,9 @@ describe("the game", () => {
       "loadFontData",
       "loadFontSheets",
       "loadGameFile",
+      "loadLibrary",
+      "loadPicture",
+      "loadSprite",
       "splitPath",
       "toPathKey",
     ]);
@@ -58,10 +61,13 @@ describe("the game", () => {
     expectType<IGamePart>();
     expectType<IGameProblem>();
     expectType<ILibraryFile>();
+    expectType<ILibraryTexture>();
     expectType<ILoadedDictionary>();
     expectType<ILoadedFile>();
     expectType<ILoadedFontData>();
     expectType<ILoadedFontSheets>();
+    expectType<ILoadedLibrary>();
+    expectType<ILoadedPicture>();
     expectType<ISourceFile>();
     expectType<TGamePart>();
     expectType<TGameProblemCode>();
