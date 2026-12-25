@@ -57,7 +57,7 @@ function ColorField(props: IColorFieldProps): JSX.Element {
   const { title, value, asks = null, onSet, onDragStart, onDrag, onDragEnd } = props;
   const [draft, setDraft] = useState<TNullable<IDraft>>(null);
   const [invalid, setInvalid] = useState(false);
-  const { open, setOpen, triggerRef, returnsFocus } = useAskedOpen(asks);
+  const { open, setOpen, triggerRef, findFocus } = useAskedOpen(asks);
   const draftRef = useRef<TNullable<IDraft>>(null);
   const mixed = isMixed(value);
   const shown = mixed ? "" : formatHexColor(value);
@@ -166,7 +166,7 @@ function ColorField(props: IColorFieldProps): JSX.Element {
           <TooltipContent align="start">{`Pick the ${title.toLowerCase()}`}</TooltipContent>
         </Tooltip>
 
-        <PopoverContent finalFocus={returnsFocus} side="left" align="start" sideOffset={12}>
+        <PopoverContent finalFocus={findFocus} side="left" align="start" sideOffset={12}>
           <ColorPicker color={mixed ? PICKER_START : value} onStart={onDragStart} onChange={onDrag} onEnd={onDragEnd} onPick={onSet} />
         </PopoverContent>
       </Popover>

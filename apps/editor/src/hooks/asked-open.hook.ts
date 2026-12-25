@@ -59,10 +59,11 @@ export interface IAskedOpen {
 
   /**
    * @description
-   * Whether the focus goes back to the button as the picker closes. It does not where the picker was opened from elsewhere,
-   * as from the canvas: the keys are the canvas's again then.
+   * Tells what has the focus once the picker closes: its button, or what had it when the picker was opened from elsewhere
+   *
+   * @returns The element to give the focus to, or true for the button
    */
-  readonly returnsFocus: boolean;
+  readonly findFocus: () => HTMLElement | true;
 
   /**
    * @description
@@ -81,6 +82,20 @@ export interface IAskedOpen {
 
 /**
  * @description
+ * Find what the focus goes back to once a picker closes that was opened from elsewhere: what had it, or the canvas
+ * where that is gone, as an item of a menu is, and where nothing had it
+ *
+ * @param held - What had the focus as the picker was opened
+ * @returns The element to give the focus to, or true to leave that to the picker on a page with no canvas
+ */
+function findHeld(held: TNullable<Element>): HTMLElement | true {
+  const isKept = held instanceof HTMLElement && held !== document.body && held.isConnected && held.closest("[role='menu']") === null;
+
+  return isKept ? held : document.querySelector("main") ?? true;
+}
+
+/**
+ * @description
  * Keep whether a picker of the properties panel is open. It opens from its button, and when the panel is asked for it
  * from elsewhere, as a double click on a sprite of the canvas asks for what picks its texture.
  *
@@ -91,6 +106,7 @@ export function useAskedOpen(what: TNullable<TAsk>): IAskedOpen {
   const [opening, setOpening] = useState<IOpening>({ open: false, turn: 0, isAsked: false, answered: 0 });
   const asked = usePropertiesStore(state => what !== null && state.asked === what ? state.count : 0);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const heldRef = useRef<Element>(null);
 
   // It is open from the render on that hears of it. The panel may have been asked before there was anything to open.
   if (asked > opening.answered) {
@@ -99,6 +115,7 @@ export function useAskedOpen(what: TNullable<TAsk>): IAskedOpen {
 
   useLayoutEffect(() => {
     if (asked > 0) {
+      heldRef.current = document.activeElement;
       triggerRef.current?.scrollIntoView({ block: "nearest" });
       usePropertiesStore.getState().answer();
     }
@@ -107,8 +124,8 @@ export function useAskedOpen(what: TNullable<TAsk>): IAskedOpen {
   return {
     open: opening.open,
     turn: opening.turn,
-    returnsFocus: !opening.isAsked,
     triggerRef,
+    findFocus: () => opening.isAsked ? findHeld(heldRef.current) : true,
     setOpen: open => setOpening({ ...opening, open, turn: open ? opening.turn + 1 : opening.turn, isAsked: !open && opening.isAsked }),
   };
 }

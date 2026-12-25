@@ -25,7 +25,7 @@ import SpriteBrowser from "../sprite-browser/SpriteBrowser.tsx";
 function SpritePicker(props: ISpritePickerProps): JSX.Element | null {
   const { text, onPick } = props;
   const shelves = useSpriteShelves();
-  const { open, turn, setOpen, triggerRef, returnsFocus } = useAskedOpen(EAsk.SPRITE);
+  const { open, turn, setOpen, triggerRef, findFocus } = useAskedOpen(EAsk.SPRITE);
 
   if (shelves.length === 0) {
     return null;
@@ -38,7 +38,7 @@ function SpritePicker(props: ISpritePickerProps): JSX.Element | null {
         Pick a sprite
       </DialogTrigger>
 
-      <DialogContent finalFocus={returnsFocus} className="flex h-[34rem] max-h-[calc(100%-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[46rem]">
+      <DialogContent finalFocus={findFocus} className="flex h-[34rem] max-h-[calc(100%-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[46rem]">
         <div className="flex h-12 shrink-0 flex-col justify-center border-b px-4">
           <DialogTitle>Pick a sprite</DialogTitle>
           <DialogDescription className="sr-only">The sprite libraries of your game and of your custom models, and the textures each holds.</DialogDescription>
