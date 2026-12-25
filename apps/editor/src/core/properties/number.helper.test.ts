@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { clampNumber, formatNumber, getStepScale, parseNumber, stepNumber } from "./number.helper.ts";
+import { clampNumber, formatNumber, getStepScale, holdNumber, parseNumber, stepNumber } from "./number.helper.ts";
 
 
 
@@ -88,6 +88,25 @@ describe("a number in a field", () => {
     });
   });
 
+  describe("held", () => {
+    it("should keep a number that is not whole in the 32 bits the game holds it in", () => {
+      expect(holdNumber(0.48)).toBe(Math.fround(0.48));
+      expect(holdNumber(0.48)).not.toBe(0.48);
+      expect(holdNumber(1.123456789)).toBe(Math.fround(1.123456789));
+    });
+
+    it("should leave a number that fits in 32 bits as it is", () => {
+      expect(holdNumber(320)).toBe(320);
+      expect(holdNumber(0.5)).toBe(0.5);
+      expect(holdNumber(-0.25)).toBe(-0.25);
+    });
+
+    it("should leave a whole number alone, however large", () => {
+      expect(holdNumber(16777217, { integer: true })).toBe(16777217);
+      expect(holdNumber(16777217)).toBe(16777216);
+    });
+  });
+
   describe("stepped", () => {
     it("should take a step as it is with no key held", () => {
       expect(getStepScale(NO_KEYS)).toBe(1);
@@ -113,10 +132,22 @@ describe("a number in a field", () => {
     });
 
     it("should come out tidy, without the noise floats leave", () => {
-      expect(stepNumber(0.1, 0.2)).toBe(0.3);
-      expect(stepNumber(0.48, 0.01)).toBe(0.49);
-      expect(stepNumber(stepNumber(stepNumber(1.1, 0.1), 0.1), 0.1)).toBe(1.4);
-      expect(stepNumber(0.3, -0.1)).toBe(0.2);
+      expect(formatNumber(stepNumber(0.1, 0.2))).toBe("0.3");
+      expect(formatNumber(stepNumber(0.48, 0.01))).toBe("0.49");
+      expect(formatNumber(stepNumber(stepNumber(stepNumber(1.1, 0.1), 0.1), 0.1))).toBe("1.4");
+      expect(formatNumber(stepNumber(0.3, -0.1))).toBe("0.2");
+    });
+
+    it("should step a number the game keeps in 32 bits from the decimal it reads as", () => {
+      expect(stepNumber(Math.fround(0.48), 0.02)).toBe(0.5);
+      expect(stepNumber(Math.fround(0.1), 0.2)).toBe(Math.fround(0.3));
+      expect(stepNumber(Math.fround(1.3), -0.1)).toBe(Math.fround(1.2));
+    });
+
+    it("should come out as the game holds it: in 32 bits, or whole", () => {
+      expect(stepNumber(0.48, 0.01)).toBe(Math.fround(0.49));
+      expect(stepNumber(0.48, 0.01)).not.toBe(0.49);
+      expect(stepNumber(16777216, 1, { integer: true })).toBe(16777217);
     });
 
     it("should stop at the limits", () => {

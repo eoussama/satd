@@ -2,6 +2,7 @@ import type { TNullable } from "@eoussama/core";
 
 import type { INumberLimits, IStepKeys } from "../types/number.type.ts";
 
+import { formatFloat32, toFloat32 } from "@satd/model";
 import { tidy } from "@satd/snap";
 
 
@@ -78,6 +79,20 @@ export function clampNumber(value: number, limits: INumberLimits): number {
 
 /**
  * @description
+ * Bring a number of a TextDraw to what the game keeps of it: a whole number as it is, and any other
+ * in the 32 bits the game holds a position, a size or an angle in, as the model does.
+ * A 0.48 that is typed is then the same number as the 0.48 a TextDraw starts with.
+ *
+ * @param value - The number to bring in
+ * @param limits - What the number is kept within
+ * @returns The number as a TextDraw holds it
+ */
+export function holdNumber(value: number, limits: INumberLimits = {}): number {
+  return limits.integer === true ? value : toFloat32(value);
+}
+
+/**
+ * @description
  * Tell how much a step is scaled by the keys held with it: ten times with Shift, for a large step,
  * and a tenth with Alt, for a fine one. A number that only holds whole values takes no step finer than one.
  *
@@ -96,7 +111,9 @@ export function getStepScale(keys: IStepKeys, limits: INumberLimits = {}): numbe
 /**
  * @description
  * Add to a number, as a step of an arrow key, of the wheel or of a scrub does. The sum comes out tidy,
- * so that three steps of 0.1 make 0.3, and within the limits of what holds the number.
+ * so that three steps of 0.1 make 0.3, within the limits of what holds the number, and as a TextDraw holds it.
+ * A number the game keeps in 32 bits is stepped from the decimal it reads as, so that 0.48 and a step of 0.02 make 0.5
+ * and not what the bits behind 0.48 add up to.
  *
  * @param value - The number to step from
  * @param delta - How much to add, which is below zero to take away
@@ -104,5 +121,7 @@ export function getStepScale(keys: IStepKeys, limits: INumberLimits = {}): numbe
  * @returns The stepped number
  */
 export function stepNumber(value: number, delta: number, limits: INumberLimits = {}): number {
-  return clampNumber(tidy(value + delta, value, delta), limits);
+  const from = limits.integer === true ? value : Number(formatFloat32(value));
+
+  return holdNumber(clampNumber(tidy(from + delta, from, delta), limits), limits);
 }

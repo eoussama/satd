@@ -19,6 +19,15 @@ describe("a TextDraw", () => {
       expect(moveTextDraw(textdraw, { x: 5, y: -8 }).position).toEqual({ x: 15, y: 12 });
     });
 
+    it("should keep what it moves to in the 32 bits the game holds a number in", () => {
+      const textdraw = createTextDraw({ id: "a", name: "A", position: { x: 0.1, y: 0.2 }, textSize: { x: 0.1, y: 30 } });
+      const moved = moveTextDraw(textdraw, { x: 0.2, y: 0.1 });
+
+      expect(moved.position).toEqual({ x: Math.fround(Math.fround(0.1) + 0.2), y: Math.fround(Math.fround(0.2) + 0.1) });
+      expect(moved.textSize.x).toBe(Math.fround(Math.fround(0.1) + 0.2));
+      expect(Math.fround(moved.position.x)).toBe(moved.position.x);
+    });
+
     it("should move the x of the text size of text aligned to the left or to the right along, which is a place on the canvas", () => {
       const left = createTextDraw({ id: "a", name: "A", position: { x: 10, y: 20 }, textSize: { x: 110, y: 30 } });
       const right = { ...left, alignment: EAlignment.RIGHT };

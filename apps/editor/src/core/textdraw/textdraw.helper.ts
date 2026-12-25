@@ -2,7 +2,7 @@ import type { IDocument, ITextDraw, IVector2 } from "@satd/model";
 
 import type { TTextDrawKind } from "../enums/textdraw-kind.enum.ts";
 
-import { createTextDraw, DEFAULT_TEXTDRAW, EAlignment, isTextFont } from "@satd/model";
+import { createTextDraw, DEFAULT_TEXTDRAW, EAlignment, isTextFont, toFloat32 } from "@satd/model";
 import { roundPointToStep } from "@satd/snap";
 import { KINDS } from "../consts/kind.const.ts";
 import { getTextDrawBounds } from "./bounds.helper.ts";
@@ -18,6 +18,7 @@ import { findFreeName } from "./name.helper.ts";
  * so text moved without it would wrap elsewhere and its box would stretch.
  * An x that is still the one the game starts a TextDraw with stays: it is an edge nobody set, far beyond any screen,
  * and moving it would only make a script set what it never had to.
+ * What it moves to is kept in the 32 bits the game holds a number in, as the model keeps every number of a TextDraw.
  *
  * @param textdraw - The TextDraw to move
  * @param offset - How far to move it on each axis, in canvas units
@@ -29,8 +30,8 @@ export function moveTextDraw(textdraw: ITextDraw, offset: IVector2): ITextDraw {
 
   return {
     ...textdraw,
-    position: { x: position.x + offset.x, y: position.y + offset.y },
-    textSize: anchored ? { x: textSize.x + offset.x, y: textSize.y } : textSize,
+    position: { x: toFloat32(position.x + offset.x), y: toFloat32(position.y + offset.y) },
+    textSize: anchored ? { x: toFloat32(textSize.x + offset.x), y: textSize.y } : textSize,
   };
 }
 
