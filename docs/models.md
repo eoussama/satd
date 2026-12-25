@@ -428,6 +428,8 @@ for each bone i, in order:
 
 The last bone of a list has the flag 1 with nothing left to take back. Nothing follows it, so nothing is read from the stack there.
 
+With the list on the first frame below the root, as in all but one of the skins measured, the walk starts from the root. In the space of the clump's root that is the identity, whatever matrix the file gives the root: [the game writes the place of the ped over it](#a-skin).
+
 `local[i]` is the matrix of the frame whose bone number the entry names, or the matrix of that bone in a pose. The game only ever draws a skin in a pose, and [the pose it builds](#from-a-pose-to-vertices) takes neither the rotation nor the position of a bone from its frame. A pose gives a bone a rotation as a quaternion (x, y, z, w) and a position, and the three rows of its matrix are:
 
 ```text
@@ -819,7 +821,7 @@ An object's model file is read as a clump, and the game then takes the clump apa
 
 A preview shows the whole version. The damaged one is made only when the game is told to break an object.
 
-A weapon, a `hier` clump and an `anim` clump are not taken apart. The preview draws a copy of the whole clump: every atomic that has the flag `0x04`, each placed by its frame and the frames above it. Three things the game sets when it takes such a model in:
+A weapon, a `hier` clump and an `anim` clump are not taken apart. The preview draws a copy of the whole clump: every atomic that has the flag `0x04`, each placed by its frame and the frames above it. Here the root keeps the matrix its file gave it, and the client's move and turns go in front of it: see [Where an object stands](#where-an-object-stands). Three things the game sets when it takes such a model in:
 
 - In a weapon, the atomic on the frame named `gunflash` is hidden.
 - A weapon's atomics are drawn only while the model is nearer to the camera than its draw distance in the definition file, which is 50 for 35 of the 50 stock weapons and 30 for 9. In a preview a distance of 50 is a zoom of about 75.
@@ -830,6 +832,8 @@ Of the stock weapons and objects measured, 14 files have two or three atomics. A
 ### A vehicle
 
 A vehicle is the most work. Its model file is one clump of 2 to 26 atomics on up to 66 frames, in which every part comes in several versions, and the game picks among them by name.
+
+As for a skin, the game keeps the vehicle's place in the clump's root, frame 0, and the matrix the file gives that frame is written over. It is the identity in all 98 stock vehicle files measured.
 
 #### Parts and their names
 
@@ -972,6 +976,8 @@ A skin's model file is one clump with one atomic, a geometry with a skin, and a 
 
 The client makes a player, gives it the model, runs the game's animation code once with a step of 100 seconds, and draws it. So a skin does not stand in the pose its file holds. It stands in one instant of its idle animation.
 
+The matrix the file gives the clump's root, frame 0, is not used either. The game keeps the place of a ped in that frame, and writes the ped's own matrix over the file's as soon as it has made the clump. In 13 of the 468 custom skins measured the root is not the identity, and in 12 of those it is a quarter turn: a reader that kept it would lay the figure on its side.
+
 #### Which animation
 
 When the game gives a ped its model it starts one animation on it: the idle animation of the model's animation group, which is the sixth value of the skin's definition line. A group is a list of animation names in `data/animgrp.dat`, and the idle animation is the fourth name of the list.
@@ -1111,6 +1117,7 @@ Skin 0 and custom skins follow the same steps once they have a clump, with one d
 | The sphere of a vehicle is grown                                            | source       | `gta-m` `Vehicles/Automobile.cpp` (`SetupSuspensionLines`); `Bike.cpp`, `MonsterTruck.cpp`, `Trailer.cpp` for the others                                                                              |
 | The worked example, and 63 of 64                                            | file         | `stock` `vehicles/handling.cfg`, `vehicles/vehicles.ide`, and the stock vehicle files measured                                                                                                        |
 | Trains                                                                      | source       | `samp-r5` `closure_vehicle_constructor.cpp`, `closure_vehicle_preview_render.cpp`                                                                                                                     |
+| The game writes the place of a ped or a vehicle over the root's matrix      | source       | `gta-m` `Core/Entity.cpp` (`CEntity::CreateRwObject`), `Maths/Matrix.cpp`                                                                                                                             |
 | The client makes a player and steps its animation by 100                    | source       | `samp-r5` `closure_ped_preview_render.cpp`, `closure_preview_ped_animation.cpp`; `resamp` `GUI/TextDraw/ModelPreview.cpp`                                                                             |
 | A ped starts the idle animation of its group                                | source       | `gta-m` `Peds/Ped.cpp` (`CPed::SetModelIndex`), `Core/FileLoader_overlay.cpp` (`LoadPedObject`), `Animation/AnimManagerData.cpp`                                                                      |
 | The groups and their idle animations                                        | file         | `stock` `data/animgrp.dat`; `gta-m` `Animation/AnimManagerData.cpp` for the built in `player`                                                                                                         |
@@ -1210,6 +1217,7 @@ with `r` the radius and (cx, cy, cz) the center of the object's [collision spher
 - For an object whose sphere has the center (0.5, 0.2, 1.0) and the radius 2, at zoom 1: the place is (-0.5, -4.6, 49), and the center of the sphere is at (0, -4.4, 50). At its depth of 4.4 the picture is 4.4 units wide, and the sphere of 4 units across fills 91% of it.
 - For a weapon, `r` is 0.25 and the center is the origin: the place is (0, -0.6625 * zoom, 50). At zoom 1 the picture is 0.66 units wide at the weapon, which holds a pistol and cuts a rifle off.
 - For a `hier` clump, `r` is 2 and the place is (0, -4.6 * zoom, 50).
+- A weapon, a `hier` clump and an `anim` clump are moved and turned by their root frame, which still holds the matrix of the file. The client puts its move and its turns in front of that matrix, so a point of such a clump goes through `(p * Rz * Ry * Rx + place) * M(root)`. The root is the identity in the 23 stock weapons measured, and for those the two forms are one.
 - For an object with no collision data the place is (0, -0.1 * zoom, 50), ten times the near plane away.
 - The placeholder is placed like any object and then turned 180 degrees about `z`. The rotation of the TextDraw is not used for it.
 
@@ -1219,20 +1227,21 @@ The zoom multiplies the distance and nothing else. The picture's width at the mo
 
 ### How this is known
 
-| Rule                                                        | Known from | Where                                                                                                                    |
-| ----------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------ |
-| The camera's frame: moved, then turned 90 degrees about `x` | source     | `samp-r5` `closure_preview_renderer_owner.cpp`; `samp-r3` `gui/Labels.cpp`; `resamp` `GUI/TextDraw/ModelPreview.cpp`     |
-| The client's turn is always put in front                    | source     | `samp-r5` `game/rwstuff.cpp` (`RwFrameRotate`), `closure_preview_matrix_rotate.cpp`; `samp-r3` `game/util/RwHelpers.cpp` |
-| The matrix of a turn, and what in front means               | source     | `gta-m` `src/plcore/bamatrix.c` (`RwMatrixRotate`, `RwMatrixRotateOneMinusCosineSine`, `RwMatrixTranslate`)              |
-| The three axes of the camera                                | derived    | From the two rows above                                                                                                  |
-| Where a point lands in the picture, and the depth           | source     | `gta-m` `driver/d3d9/d3d9device.c` (`_rwD3D9CameraBeginUpdate`): the view is the inverse of the frame with `x` negated   |
-| The half pixel                                              | derived    | As in [Sampling](rendering/sampling.md#half-a-pixel)                                                                     |
-| `p' = p * Rz * Ry * Rx + place`                             | derived    | From the order of the client's calls and the matrix of a turn                                                            |
-| What each angle does in the picture                         | derived    | From the same. Not seen in game                                                                                          |
-| The place of a skin and of a vehicle                        | source     | `samp-r5` `closure_ped_preview_render.cpp`, `closure_vehicle_preview_render.cpp`; `samp-r3` `gui/Snapshot.cpp`; `resamp` |
-| The radius is read after the vehicle is made                | source     | `samp-r5` `closure_vehicle_preview_render.cpp`; `gta-m` `Vehicles/Automobile.cpp` (`SetupSuspensionLines`)               |
-| The place of an object, and the placeholder's turn          | source     | `samp-r3` `gui/Snapshot.cpp`; `resamp` `GUI/TextDraw/ModelPreview.cpp`                                                   |
-| The worked examples                                         | derived    | From the formulas, with the values of [The collision sphere of a vehicle](#the-collision-sphere-of-a-vehicle)            |
+| Rule                                                        | Known from | Where                                                                                                                                               |
+| ----------------------------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The camera's frame: moved, then turned 90 degrees about `x` | source     | `samp-r5` `closure_preview_renderer_owner.cpp`; `samp-r3` `gui/Labels.cpp`; `resamp` `GUI/TextDraw/ModelPreview.cpp`                                |
+| The client's turn is always put in front                    | source     | `samp-r5` `game/rwstuff.cpp` (`RwFrameRotate`), `closure_preview_matrix_rotate.cpp`; `samp-r3` `game/util/RwHelpers.cpp`                            |
+| The matrix of a turn, and what in front means               | source     | `gta-m` `src/plcore/bamatrix.c` (`RwMatrixRotate`, `RwMatrixRotateOneMinusCosineSine`, `RwMatrixTranslate`)                                         |
+| The three axes of the camera                                | derived    | From the two rows above                                                                                                                             |
+| Where a point lands in the picture, and the depth           | source     | `gta-m` `driver/d3d9/d3d9device.c` (`_rwD3D9CameraBeginUpdate`): the view is the inverse of the frame with `x` negated                              |
+| The half pixel                                              | derived    | As in [Sampling](rendering/sampling.md#half-a-pixel)                                                                                                |
+| `p' = p * Rz * Ry * Rx + place`                             | derived    | From the order of the client's calls and the matrix of a turn                                                                                       |
+| What each angle does in the picture                         | derived    | From the same. Not seen in game                                                                                                                     |
+| The place of a skin and of a vehicle                        | source     | `samp-r5` `closure_ped_preview_render.cpp`, `closure_vehicle_preview_render.cpp`; `samp-r3` `gui/Snapshot.cpp`; `resamp`                            |
+| The radius is read after the vehicle is made                | source     | `samp-r5` `closure_vehicle_preview_render.cpp`; `gta-m` `Vehicles/Automobile.cpp` (`SetupSuspensionLines`)                                          |
+| The place of an object, and the placeholder's turn          | source     | `samp-r3` `gui/Snapshot.cpp`; `resamp` `GUI/TextDraw/ModelPreview.cpp`                                                                              |
+| A clump drawn whole keeps its root's matrix behind the move | derived    | The client moves and turns the frame of the thing it made, which for a clump is its root. `gta-m` `ModelInfo/ClumpModelInfo.cpp` (`CreateInstance`) |
+| The worked examples                                         | derived    | From the formulas, with the values of [The collision sphere of a vehicle](#the-collision-sphere-of-a-vehicle)                                       |
 
 ## How it is drawn
 
