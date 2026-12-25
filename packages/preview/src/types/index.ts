@@ -8,3 +8,4 @@ export * from "./sphere.type.ts";
 export * from "./target.type.ts";
 export * from "./texture.type.ts";
 export * from "./vehicle.type.ts";
+export type { IAnimationKey, IAnimationTrack, IQuaternion, IVehicleHandling } from "@satd/models";
