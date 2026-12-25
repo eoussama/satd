@@ -76,6 +76,12 @@ export const ECommand = {
    * Set the zoom to 100%, where a pixel of the target screen is a pixel of the display
    */
   ZOOM_ACTUAL: "view.zoom-actual",
+
+  /**
+   * @description
+   * Fit the game's screen in the view
+   */
+  ZOOM_FIT: "view.zoom-fit",
 } as const;
 
 export type TCommand = (typeof ECommand)[keyof typeof ECommand];

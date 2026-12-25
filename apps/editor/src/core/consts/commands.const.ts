@@ -10,6 +10,7 @@ import { toggleLayersCommand } from "../commands/toggle-layers.command.ts";
 import { togglePropertiesCommand } from "../commands/toggle-properties.command.ts";
 import { undoCommand } from "../commands/undo.command.ts";
 import { zoomActualCommand } from "../commands/zoom-actual.command.ts";
+import { zoomFitCommand } from "../commands/zoom-fit.command.ts";
 import { zoomInCommand } from "../commands/zoom-in.command.ts";
 import { zoomOutCommand } from "../commands/zoom-out.command.ts";
 
@@ -34,4 +35,5 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   zoomInCommand,
   zoomOutCommand,
   zoomActualCommand,
+  zoomFitCommand,
 ];
