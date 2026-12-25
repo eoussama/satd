@@ -1,0 +1,92 @@
+import type { ISettings } from "../types/settings.type.ts";
+
+import { useSettingsStore } from "../../state/settings.state.ts";
+import { SETTINGS_FILE } from "../consts/file.const.ts";
+import { RESET_SETTINGS_QUESTION } from "../consts/question.const.ts";
+import { DEFAULT_SETTINGS, SETTINGS_FILE_NAME } from "../consts/settings.const.ts";
+import { askFirst } from "../dialog/question.helper.ts";
+import { EAnswer } from "../enums/answer.enum.ts";
+import { EConfirmation } from "../enums/confirmation.enum.ts";
+import { EToastTone } from "../enums/toast-tone.enum.ts";
+import { openFile, saveFile } from "../file/file.helper.ts";
+import { notify } from "../toast/toast.helper.ts";
+import { parseSettings, serializeSettings } from "./settings.helper.ts";
+
+
+
+/**
+ * @description
+ * Take other settings in place of the current ones, and say so in a toast that offers to bring the current ones back
+ *
+ * @param settings - The settings to take
+ * @param message - What the toast says
+ */
+function swap(settings: ISettings, message: string): void {
+  const { settings: previous, replace } = useSettingsStore.getState();
+
+  replace(settings);
+  notify(message, { action: { label: "Undo", run: () => replace(previous) } });
+}
+
+/**
+ * @description
+ * Save the settings as a file, for another browser to take or to keep them by. The user is asked where
+ * where the browser can ask, and the file is downloaded elsewhere. A file that cannot be written is said so.
+ *
+ * @returns A promise that settles once the file is saved, or the user gave up
+ */
+export async function exportSettings(): Promise<void> {
+  const { settings } = useSettingsStore.getState();
+  const [error, saved] = await saveFile(SETTINGS_FILE, SETTINGS_FILE_NAME, serializeSettings(settings), null);
+
+  if (error !== null) {
+    notify(`The settings could not be exported. ${error.message}`, { tone: EToastTone.ERROR });
+  }
+  else if (saved !== null) {
+    notify(`Settings exported to ${saved.name}`);
+  }
+}
+
+/**
+ * @description
+ * Take the settings of a file the user picks, in place of the current ones. The file is not trusted:
+ * one that is not settings this build reads is refused, with what is wrong with it, and changes nothing.
+ * What it takes is in force at once, and can be taken back from the toast that says so.
+ *
+ * @returns A promise that settles once the settings are taken or refused, or the user gave up
+ */
+export async function importSettings(): Promise<void> {
+  const [failure, file] = await openFile(SETTINGS_FILE);
+
+  if (failure !== null) {
+    notify(`The file could not be read. ${failure.message}`, { tone: EToastTone.ERROR });
+
+    return;
+  }
+
+  if (file === null) {
+    return;
+  }
+
+  const [error, settings] = parseSettings(file.text);
+
+  if (error !== null) {
+    notify(`${file.name} was not imported. ${error.message}`, { tone: EToastTone.ERROR });
+  }
+  else {
+    swap(settings, `Settings imported from ${file.name}`);
+  }
+}
+
+/**
+ * @description
+ * Put every setting back to its default, once the user has agreed to it where the settings have the editor ask.
+ * The settings that were can be brought back from the toast that says so.
+ *
+ * @returns A promise that settles once the settings are reset, or the user said no
+ */
+export async function resetSettings(): Promise<void> {
+  if (await askFirst(EConfirmation.RESET_SETTINGS, RESET_SETTINGS_QUESTION) === EAnswer.CONFIRM) {
+    swap(DEFAULT_SETTINGS, "Settings reset");
+  }
+}
