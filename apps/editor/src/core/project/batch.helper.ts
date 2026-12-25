@@ -8,6 +8,7 @@ import { PROJECT_FILE } from "../consts/file.const.ts";
 import { EAdding } from "../enums/adding.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { askForFiles, readHandedFile, takeDroppedFiles, takeFile } from "../file/file.helper.ts";
+import { describeFileError } from "../file/problem.helper.ts";
 import { isScriptFile, openScriptFile } from "../import/source.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { joinNames } from "../utils/names.ts";
@@ -46,7 +47,7 @@ async function readProjectOf(handed: IHandedFile): Promise<TNullable<IProjectOfF
   const [unread, file] = await readHandedFile(handed);
 
   if (unread !== null) {
-    notify(`${handed.file.name} could not be read. ${unread.message}`, { tone: EToastTone.ERROR });
+    notify(`${handed.file.name} could not be read. ${describeFileError(unread)}`, { tone: EToastTone.ERROR });
 
     return null;
   }
@@ -143,7 +144,7 @@ export async function openFiles(files: ReadonlyArray<IHandedFile>): Promise<void
   }
 
   if (left.length > 0) {
-    notify(`${joinNames(left)} ${left.length === 1 ? "was" : "were"} left out. One picture lies behind a project, and one script is imported at a time.`, { tone: EToastTone.ERROR });
+    notify(`${joinNames(left)} ${left.length === 1 ? "was" : "were"} left out. A project takes one picture, and one script is imported at a time: open them one by one.`, { tone: EToastTone.ERROR });
   }
 }
 
@@ -160,7 +161,7 @@ export async function openProjectFile(): Promise<void> {
     await openFiles(files);
   }
   else {
-    notify(`The file could not be read. ${error.message}`, { tone: EToastTone.ERROR });
+    notify(`The files could not be opened. ${describeFileError(error)}`, { tone: EToastTone.ERROR });
   }
 }
 
@@ -179,7 +180,7 @@ export async function openLaunchedFiles(handles: ReadonlyArray<FileSystemHandle>
     const [error, file] = await takeFile(handle);
 
     if (error !== null) {
-      notify(`${handle.name} could not be read. ${error.message}`, { tone: EToastTone.ERROR });
+      notify(`${handle.name} could not be read. ${describeFileError(error)}`, { tone: EToastTone.ERROR });
     }
     else if (file !== null) {
       files.push(file);

@@ -170,7 +170,7 @@ describe("several files at once", () => {
 
     expect(usePictureStore.getState().picture?.name).toBe("a.png");
     expect(useImportStore.getState().file).toBe("a.pwn");
-    expect(said().at(-1)).toBe("b.png and b.pwn were left out. One picture lies behind a project, and one script is imported at a time.");
+    expect(said().at(-1)).toBe("b.png and b.pwn were left out. A project takes one picture, and one script is imported at a time: open them one by one.");
   });
 
   it("should put back what lay behind the TextDraws when a dropped picture is taken back", async () => {

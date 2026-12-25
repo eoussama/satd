@@ -1,4 +1,4 @@
-import { createDocument, createTextDraw, DocumentError } from "@satd/model";
+import { createDocument, createTextDraw } from "@satd/model";
 import { EPawnArgument, EPawnProperty, EPawnTarget } from "@satd/pawn";
 import { ZOOM_MAX } from "@satd/viewport";
 import { describe, expect, it } from "vitest";
@@ -105,17 +105,19 @@ describe("a project", () => {
     it("should refuse another version of the format", () => {
       const [error, project] = parseProject(JSON.stringify({ ...createProject(DOCUMENT), version: 2 }));
 
-      expect(error?.message).toContain("version");
+      expect(error?.message).toBe("It was made with a newer version of SATD. Reload to get that version, then try again.");
+      expect(parseProject(JSON.stringify({ version: 2 }))[0]?.message).toBe("There is no SATD project in it, or a part of it is missing.");
       expect(project).toBeNull();
     });
 
-    it("should refuse a project whose document the model cannot read, and say what the model says", () => {
+    it("should refuse a project whose document the model cannot read, and say where the damage is", () => {
       const [error] = parseProject(JSON.stringify({ version: 1, document: { ...DOCUMENT, name: 7 }, editor: {} }));
+      const [several] = parseProject(JSON.stringify({ version: 1, document: { ...DOCUMENT, name: 7, textdraws: [{}] }, editor: {} }));
       const [missing] = parseProject(JSON.stringify({ version: 1 }));
 
-      expect(error).toBeInstanceOf(DocumentError);
-      expect(error?.message).toContain("name");
-      expect(missing).toBeInstanceOf(DocumentError);
+      expect(error?.message).toBe("A part of it is not as SATD writes it (name: expected a string).");
+      expect(several?.message).toMatch(/^A part of it is not as SATD writes it \(name: expected a string, and \d+ more\)\.$/);
+      expect(missing?.message).toBe("There is no SATD project in it, or a part of it is missing.");
     });
 
     it("should take a missing or broken editor's part as nothing hidden, nothing locked, no screen, no camera, no background and nothing said of how it is exported", () => {

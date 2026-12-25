@@ -218,8 +218,8 @@ describe("the clipboard", () => {
 
       expect(useDocumentStore.getState().history).toBe(history);
       expect(toasts.toasts.map(toast => toast.description)).toEqual([
-        "The TextDraws on the clipboard could not be pasted. The project cannot be read. version: expected 1",
-        "The TextDraws on the clipboard could not be pasted. The document cannot be read. version: expected 1",
+        "The TextDraws on the clipboard could not be pasted. It was made with a newer version of SATD. Reload to get that version, then try again.",
+        "The TextDraws on the clipboard could not be pasted. It was made with a newer version of SATD. Reload to get that version, then try again.",
       ]);
     });
   });

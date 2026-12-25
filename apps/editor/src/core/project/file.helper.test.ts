@@ -229,7 +229,7 @@ describe("the file of the project", () => {
 
       expect(await saveProjectFile()).toBe(false);
       expect(useProjectStore.getState().file).toBe(tied);
-      expect(toasts[0]?.description).toBe("hud.satd.json could not be saved. Permission denied.");
+      expect(toasts[0]?.description).toBe("hud.satd.json could not be saved. The browser did not let SATD use it.");
     });
   });
 

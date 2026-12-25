@@ -204,7 +204,7 @@ describe("opening a project file", () => {
       expect(useDocumentStore.getState().history.past).toHaveLength(1);
       expect(useProjectStore.getState().projects).toHaveLength(2);
       expect(toasts).toMatchObject([{ type: EToastTone.ERROR }]);
-      expect(toasts[0]?.description).toContain("broken.satd.json was not opened. The document cannot be read. textdraws[0].name: expected a string");
+      expect(toasts[0]?.description).toContain("broken.satd.json was not opened. A part of it is not as SATD writes it (textdraws[0].name: expected a string");
     });
 
     it("should refuse a file that is cut short, and one that is something else", async () => {
@@ -216,8 +216,8 @@ describe("opening a project file", () => {
 
       expect(shown()).toBe("Speedometer");
       expect(toasts.map(toast => toast.description)).toEqual([
-        "cut.satd.json was not opened. The project cannot be read. expected a JSON object",
-        "settings.json was not opened. The project cannot be read. version: expected 1",
+        "cut.satd.json was not opened. There is no SATD project in it, or a part of it is missing.",
+        "settings.json was not opened. There is no SATD project in it, or a part of it is missing.",
       ]);
     });
 
@@ -267,7 +267,7 @@ describe("opening a project file", () => {
       expect(shown()).toBe("Speedometer");
       expect(useProjectStore.getState().projects).toHaveLength(2);
       expect(toasts.map(toast => toast.description)).toEqual([
-        "package.json was not opened. The project cannot be read. version: expected 1",
+        "package.json was not opened. There is no SATD project in it, or a part of it is missing.",
         "gone.satd.json could not be read. The file is gone",
       ]);
     });

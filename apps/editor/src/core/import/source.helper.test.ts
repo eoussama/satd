@@ -66,7 +66,7 @@ describe("the code that is to be imported", () => {
       await pickScript();
 
       expect(useImportStore.getState()).toMatchObject({ source: "x;", file: null });
-      expect(toasts.map(toast => [toast.description, toast.type])).toEqual([["gamemode.p holds no text the compiler could read.", "error"]]);
+      expect(toasts.map(toast => [toast.description, toast.type])).toEqual([["gamemode.p was not imported. It holds no text the compiler could read: give the source of the script, a .pwn or .inc file.", "error"]]);
     });
 
     it("should stay as it was, and say so, when the file is too large or cannot be read", async () => {
@@ -78,7 +78,7 @@ describe("the code that is to be imported", () => {
 
       expect(useImportStore.getState().source).toBe("");
       expect(toasts.map(toast => [toast.description, toast.type])).toEqual([
-        ["movie.txt is larger than the 8 MB code is read from.", "error"],
+        ["movie.txt was not imported. It is larger than the 8 MB a script can have.", "error"],
         ["gone.pwn could not be read. It is gone.", "error"],
       ]);
     });

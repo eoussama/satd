@@ -12,6 +12,7 @@ import { EAnswer } from "../enums/answer.enum.ts";
 import { EConfirmation } from "../enums/confirmation.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { canWriteFile, saveFile, toFileName } from "../file/file.helper.ts";
+import { describeFileError } from "../file/problem.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { hashText, serializeFile } from "./content.helper.ts";
 import { readProjectMark } from "./mark.helper.ts";
@@ -106,7 +107,7 @@ export async function saveProjectFile(anew: boolean = false): Promise<boolean> {
   const [error, saved] = await saveFile(PROJECT_FILE, name, text, handle);
 
   if (error !== null) {
-    notify(`${name} could not be saved. ${error.message}`, { tone: EToastTone.ERROR });
+    notify(`${name} could not be saved. ${describeFileError(error)}`, { tone: EToastTone.ERROR });
 
     return false;
   }

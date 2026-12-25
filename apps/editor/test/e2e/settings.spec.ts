@@ -372,7 +372,7 @@ test.describe("the settings", () => {
 
     await again.setFiles(project);
 
-    await expect(toast(page, "project.satd.json was not imported. The settings cannot be read. panels: expected an object")).toBeVisible();
+    await expect(toast(page, "project.satd.json was not imported. There are no SATD settings in it, or a part of them is missing.")).toBeVisible();
     await expect(nudge).toHaveValue("4");
   });
 });

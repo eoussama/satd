@@ -9,6 +9,7 @@ import { EAnswer } from "../enums/answer.enum.ts";
 import { EConfirmation } from "../enums/confirmation.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { openFile, saveFile } from "../file/file.helper.ts";
+import { describeFileError } from "../file/problem.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { parseSettings, serializeSettings } from "./settings.helper.ts";
 
@@ -40,7 +41,7 @@ export async function exportSettings(): Promise<void> {
   const [error, saved] = await saveFile(SETTINGS_FILE, SETTINGS_FILE_NAME, serializeSettings(settings), null);
 
   if (error !== null) {
-    notify(`The settings could not be exported. ${error.message}`, { tone: EToastTone.ERROR });
+    notify(`The settings could not be exported. ${describeFileError(error)}`, { tone: EToastTone.ERROR });
   }
   else if (saved !== null) {
     notify(`Settings exported to ${saved.name}`);
@@ -59,7 +60,7 @@ export async function importSettings(): Promise<void> {
   const [failure, file] = await openFile(SETTINGS_FILE);
 
   if (failure !== null) {
-    notify(`The file could not be read. ${failure.message}`, { tone: EToastTone.ERROR });
+    notify(`The file could not be read. ${describeFileError(failure)}`, { tone: EToastTone.ERROR });
 
     return;
   }

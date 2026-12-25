@@ -97,7 +97,7 @@ describe("the file of the settings", () => {
       await importSettings();
 
       expect(useSettingsStore.getState().settings).toBe(CHANGED);
-      expect(toasts).toMatchObject([{ description: "project.satd.json was not imported. The settings cannot be read. panels: expected an object", type: EToastTone.ERROR }]);
+      expect(toasts).toMatchObject([{ description: "project.satd.json was not imported. There are no SATD settings in it, or a part of them is missing.", type: EToastTone.ERROR }]);
     });
 
     it("should refuse a file that is cut short", async () => {
@@ -106,7 +106,7 @@ describe("the file of the settings", () => {
       await importSettings();
 
       expect(useSettingsStore.getState().settings).toBe(DEFAULT_SETTINGS);
-      expect(toasts[0]?.description).toBe("mine.json was not imported. The settings cannot be read. expected a JSON object");
+      expect(toasts[0]?.description).toBe("mine.json was not imported. There are no SATD settings in it, or a part of them is missing.");
     });
 
     it("should do nothing when the user picks no file", async () => {

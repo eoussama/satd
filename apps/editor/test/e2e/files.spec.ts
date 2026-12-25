@@ -188,12 +188,12 @@ test.describe("the file of a project", () => {
 
     await openFrom(page, broken);
 
-    await expect(toast(page, /^broken\.satd\.json was not opened\. The document cannot be read\. textdraws\[0\]\.name: expected a string, and \d+ more$/)).toBeVisible();
+    await expect(toast(page, /^broken\.satd\.json was not opened\. A part of it is not as SATD writes it \(textdraws\[0\]\.name: expected a string, and \d+ more\)\.$/)).toBeVisible();
     await expect(page.getByRole("alert")).toContainText("broken.satd.json was not opened.");
 
     await openFrom(page, cut);
 
-    await expect(toast(page, "cut.satd.json was not opened. The project cannot be read. expected a JSON object")).toBeVisible();
+    await expect(toast(page, "cut.satd.json was not opened. There is no SATD project in it, or a part of it is missing.")).toBeVisible();
 
     await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeVisible();
     await expect(saveStatus(page)).toHaveText("Saved");

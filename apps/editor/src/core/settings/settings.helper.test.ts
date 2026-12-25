@@ -411,28 +411,28 @@ describe("the settings", () => {
     });
 
     it("should refuse what is not JSON, and what is not an object", () => {
-      expect(parseSettings("{\"version\":1,")[0]?.message).toBe("The settings cannot be read. expected a JSON object");
-      expect(parseSettings("[1, 2]")[0]?.message).toBe("The settings cannot be read. expected a JSON object");
-      expect(parseSettings("null")[0]?.message).toBe("The settings cannot be read. expected a JSON object");
+      expect(parseSettings("{\"version\":1,")[0]?.message).toBe("There are no SATD settings in it, or a part of them is missing.");
+      expect(parseSettings("[1, 2]")[0]?.message).toBe("There are no SATD settings in it, or a part of them is missing.");
+      expect(parseSettings("null")[0]?.message).toBe("There are no SATD settings in it, or a part of them is missing.");
     });
 
     it("should refuse settings in another version", () => {
-      expect(parseSettings(JSON.stringify({ ...KEPT, version: 2 }))[0]?.message).toBe("The settings cannot be read. version: expected 1");
-      expect(parseSettings(JSON.stringify({ document: {}, editor: {} }))[0]?.message).toBe("The settings cannot be read. version: expected 1");
+      expect(parseSettings(JSON.stringify({ ...KEPT, version: 2 }))[0]?.message).toBe("It was made with a newer version of SATD. Reload to get that version, then try again.");
+      expect(parseSettings(JSON.stringify({ document: {}, editor: {} }))[0]?.message).toBe("There are no SATD settings in it, or a part of them is missing.");
     });
 
     it("should refuse a project, which has a version and an editor's part of its own, and would reset every setting", () => {
       const project = serializeProject(createProject(createDocument({ name: "Speedometer" }), { screen: { width: 1280, height: 720 } }));
 
-      expect(parseSettings(project)[0]?.message).toBe("The settings cannot be read. panels: expected an object");
+      expect(parseSettings(project)[0]?.message).toBe("There are no SATD settings in it, or a part of them is missing.");
     });
 
-    it("should refuse a file that lacks a part of the settings, and say which", () => {
+    it("should refuse a file that lacks a part of the settings", () => {
       const { canvas: _, ...rest } = KEPT;
 
-      expect(parseSettings(JSON.stringify(rest))[0]?.message).toBe("The settings cannot be read. canvas: expected an object");
-      expect(parseSettings(JSON.stringify({ ...KEPT, view: [true] }))[0]?.message).toBe("The settings cannot be read. view: expected an object");
-      expect(parseSettings(JSON.stringify({ version: 1 }))[0]?.message).toBe("The settings cannot be read. panels: expected an object");
+      expect(parseSettings(JSON.stringify(rest))[0]?.message).toBe("There are no SATD settings in it, or a part of them is missing.");
+      expect(parseSettings(JSON.stringify({ ...KEPT, view: [true] }))[0]?.message).toBe("There are no SATD settings in it, or a part of them is missing.");
+      expect(parseSettings(JSON.stringify({ version: 1 }))[0]?.message).toBe("There are no SATD settings in it, or a part of them is missing.");
     });
 
     it("should refuse shortcuts the keymap does not read, and say which", () => {
@@ -445,7 +445,7 @@ describe("the settings", () => {
     it("should refuse a file without shortcuts", () => {
       const { shortcuts: _, ...rest } = KEPT;
 
-      expect(parseSettings(JSON.stringify(rest))[0]?.message).toBe("The settings cannot be read. shortcuts: expected an object");
+      expect(parseSettings(JSON.stringify(rest))[0]?.message).toBe("There are no SATD settings in it, or a part of them is missing.");
     });
 
     it("should bring what is out of its limits back within them, and leave out what the format does not have", () => {

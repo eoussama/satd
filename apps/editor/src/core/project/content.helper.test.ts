@@ -38,8 +38,8 @@ describe("what a project holds", () => {
     });
 
     it("should be refused with what the reader of projects says", () => {
-      expect(parseFile("{")[0]?.message).toContain("The project cannot be read.");
-      expect(parseFile(JSON.stringify({ version: 1, id: "one" }))[0]?.message).toContain("The document cannot be read.");
+      expect(parseFile("{")[0]?.message).toContain("There is no SATD project in it");
+      expect(parseFile(JSON.stringify({ version: 1, id: "one" }))[0]?.message).toContain("There is no SATD project in it");
     });
   });
 

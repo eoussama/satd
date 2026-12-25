@@ -11,6 +11,7 @@ import { isSameShortcut, parseOverrides, serializeOverrides } from "@satd/keymap
 import { EScope } from "@satd/model";
 import { PANEL_MAX_WIDTH, PANEL_MIN_WIDTH } from "../consts/panel.const.ts";
 import { DEFAULT_SETTINGS, SETTINGS_VERSION, SNAP_THRESHOLD_MAX, SNAP_THRESHOLD_MIN, STEP_MAX, STEP_MIN } from "../consts/settings.const.ts";
+import { MADE_NEWER } from "../consts/version.const.ts";
 import { EAlignTarget } from "../enums/align-target.enum.ts";
 import { EConfirmation } from "../enums/confirmation.enum.ts";
 import { EPanel } from "../enums/panel.enum.ts";
@@ -18,10 +19,17 @@ import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
 import { ESnapTarget } from "../enums/snap-target.enum.ts";
 import { EViewOption } from "../enums/view-option.enum.ts";
 import { EWheelAction } from "../enums/wheel-action.enum.ts";
+import { isNewer } from "../utils/version.ts";
 import { clampGridSize, isSameViewOptions } from "../view/options.helper.ts";
 import { clampScreen } from "../view/screen.helper.ts";
 
 
+
+/**
+ * @description
+ * What is said of a text no settings are read from
+ */
+const NO_SETTINGS = "There are no SATD settings in it, or a part of them is missing.";
 
 /**
  * @description
@@ -327,17 +335,15 @@ export function parseSettings(text: string): TResult<Error, ISettings> {
   const [error, value] = tryCatchSync<Error, unknown>(() => JSON.parse(text));
 
   if (error !== null || !isObject(value)) {
-    return [new Error("The settings cannot be read. expected a JSON object"), null];
+    return [new Error(NO_SETTINGS), null];
   }
 
   if (value.version !== SETTINGS_VERSION) {
-    return [new Error(`The settings cannot be read. version: expected ${SETTINGS_VERSION}`), null];
+    return [new Error(SECTIONS.some(section => section in value) && isNewer(value.version, SETTINGS_VERSION) ? MADE_NEWER : NO_SETTINGS), null];
   }
 
-  const missing = SECTIONS.find(section => !isObject(value[section]));
-
-  if (missing !== undefined) {
-    return [new Error(`The settings cannot be read. ${missing}: expected an object`), null];
+  if (SECTIONS.some(section => !isObject(value[section]))) {
+    return [new Error(NO_SETTINGS), null];
   }
 
   const [problem] = readShortcuts(value.shortcuts);

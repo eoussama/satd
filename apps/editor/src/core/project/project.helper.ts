@@ -7,15 +7,23 @@ import type { IExportSettings } from "../types/export.type.ts";
 import type { IEditorInit, IProject } from "../types/project.type.ts";
 
 import { isObject, tryCatchSync } from "@eoussama/core";
-import { readDocument } from "@satd/model";
+import { DOCUMENT_VERSION, readDocument } from "@satd/model";
 import { createCamera } from "@satd/viewport";
 import { CAMERA_REACH, PROJECT_VERSION } from "../consts/project.const.ts";
+import { MADE_NEWER } from "../consts/version.const.ts";
 import { readCustomEntries } from "../custom/entry.helper.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { isDefaultExportSettings, readExportSettings } from "../export/settings.helper.ts";
+import { isNewer } from "../utils/version.ts";
 import { clampScreen } from "../view/screen.helper.ts";
 
 
+
+/**
+ * @description
+ * What is said of a text no project is read from
+ */
+const NO_PROJECT = "There is no SATD project in it, or a part of it is missing.";
 
 /**
  * @description
@@ -164,6 +172,32 @@ export function serializeProject(project: IProject): string {
 
 /**
  * @description
+ * Read a document from a value that is not trusted. The model reads it, and what is wrong with it is said for who opens it
+ * and not for who writes a reader: the first problem with its place is enough to find the damage, and the others are counted.
+ *
+ * @param value - The value to read
+ * @returns The document, or an error that says why the value is not one
+ */
+export function readDocumentValue(value: unknown): TResult<Error, IDocument> {
+  const [error, document] = readDocument(value);
+
+  if (error === null) {
+    return [null, document];
+  }
+
+  const [first, ...others] = error.problems;
+
+  if (isObject(value) && isNewer(value.version, DOCUMENT_VERSION)) {
+    return [new Error(MADE_NEWER), null];
+  }
+
+  return [first.path === ""
+    ? new Error(NO_PROJECT)
+    : new Error(`A part of it is not as SATD writes it (${first.path}: ${first.message}${others.length === 0 ? "" : `, and ${others.length} more`}).`), null];
+}
+
+/**
+ * @description
  * Read a project from a value that is already read, such as what JSON.parse gives of the text the editor saves.
  * The value is not trusted. Its document is read by the model, which says everything wrong with it,
  * and a project whose document cannot be read is not read.
@@ -176,14 +210,14 @@ export function serializeProject(project: IProject): string {
  */
 export function readProjectValue(value: unknown): TResult<Error, IProject> {
   if (!isObject(value)) {
-    return [new Error("The project cannot be read. expected a JSON object"), null];
+    return [new Error(NO_PROJECT), null];
   }
 
   if (value.version !== PROJECT_VERSION) {
-    return [new Error(`The project cannot be read. version: expected ${PROJECT_VERSION}`), null];
+    return [new Error("document" in value && isNewer(value.version, PROJECT_VERSION) ? MADE_NEWER : NO_PROJECT), null];
   }
 
-  const [problem, document] = readDocument(value.document);
+  const [problem, document] = readDocumentValue(value.document);
 
   if (problem !== null) {
     return [problem, null];

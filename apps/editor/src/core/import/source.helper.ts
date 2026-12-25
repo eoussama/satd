@@ -6,6 +6,7 @@ import { SCRIPT_ACCEPT, SCRIPT_EXTENSIONS, SCRIPT_MAX_BYTES } from "../consts/im
 import { EDialog } from "../enums/dialog.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { pickFile } from "../file/file.helper.ts";
+import { describeFileError } from "../file/problem.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 
 
@@ -35,7 +36,7 @@ export function decodeScript(bytes: Uint8Array<ArrayBuffer>): string {
  */
 async function takeScriptFile(file: File): Promise<boolean> {
   if (file.size > SCRIPT_MAX_BYTES) {
-    notify(`${file.name} is larger than the ${SCRIPT_MAX_BYTES / 1024 / 1024} MB code is read from.`, { tone: EToastTone.ERROR });
+    notify(`${file.name} was not imported. It is larger than the ${SCRIPT_MAX_BYTES / 1024 / 1024} MB a script can have.`, { tone: EToastTone.ERROR });
 
     return false;
   }
@@ -43,7 +44,7 @@ async function takeScriptFile(file: File): Promise<boolean> {
   const [error, buffer] = await tryCatch<Error, ArrayBuffer>(async () => file.arrayBuffer());
 
   if (error !== null) {
-    notify(`${file.name} could not be read. ${error.message}`, { tone: EToastTone.ERROR });
+    notify(`${file.name} could not be read. ${describeFileError(error)}`, { tone: EToastTone.ERROR });
 
     return false;
   }
@@ -51,7 +52,7 @@ async function takeScriptFile(file: File): Promise<boolean> {
   const source = decodeScript(new Uint8Array(buffer));
 
   if (source.includes("\0")) {
-    notify(`${file.name} holds no text the compiler could read.`, { tone: EToastTone.ERROR });
+    notify(`${file.name} was not imported. It holds no text the compiler could read: give the source of the script, a .pwn or .inc file.`, { tone: EToastTone.ERROR });
 
     return false;
   }
