@@ -46,6 +46,11 @@ function toNameTone(tokens: ReadonlyArray<IPawnToken>, index: number): TNullable
   const [token, next, before] = [tokens[index], tokens[index + 1], tokens[index - 1]];
   const name = token?.text ?? "";
 
+  // true and false are words the compiler keeps for itself, and are read as the numbers they stand for.
+  if (Object.hasOwn(PAWN_CONSTANTS, name)) {
+    return ECodeTone.CONSTANT;
+  }
+
   if (KEYWORDS.has(name) || (before?.text === "#" && before.line === token?.line)) {
     return ECodeTone.KEYWORD;
   }
@@ -58,7 +63,7 @@ function toNameTone(tokens: ReadonlyArray<IPawnToken>, index: number): TNullable
     return ECodeTone.FUNCTION;
   }
 
-  return Object.hasOwn(PAWN_CONSTANTS, name) || CAPITALS.test(name) ? ECodeTone.CONSTANT : null;
+  return CAPITALS.test(name) ? ECodeTone.CONSTANT : null;
 }
 
 /**
