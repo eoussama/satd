@@ -188,8 +188,8 @@ function pointQuads(gl: WebGL2RenderingContext, first: number): void {
  * neighbors and blended, floats of 32 bits stand where the software paint has doubles, and a channel can come out
  * one level off where its exact value lies within a few millionths of halfway between two levels.
  * A command whose texture is not held is skipped and reported, and the rest is painted.
- * Painting a list again writes over the buffers the last one was written into: nothing new is made
- * unless the list is longer than any before it.
+ * Painting a list again writes over the buffers the last one was written into: no buffer is made,
+ * here or on the graphics card, unless the list is longer than any before it.
  * See docs/rendering/sampling.md, and docs/rendering/order.md for the order of the list.
  *
  * @param renderer - The renderer

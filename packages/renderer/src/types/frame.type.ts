@@ -31,7 +31,7 @@ export interface IBatch {
  * @description
  * The buffers a display list is written into before the graphics card draws it.
  * They are made once and written over each time a screen is painted, so painting a list of the same length again
- * makes nothing new. One that is too small is replaced by a larger one.
+ * makes no buffer. One that is too small is replaced by a larger one.
  */
 export interface IFrame {
 
