@@ -95,6 +95,13 @@ const LONG_BUTTON_CODE = /^[<>acdjkmoqtuvx]./is;
 
 /**
  * @description
+ * What a pair of tildes holds as it is written, and how many of its characters stand before the first name of a key
+ * the game puts in it: none when the name comes first, and null when no name lands in the pair
+ */
+type TKeyedCode = readonly [held: string, before: TNullable<number>];
+
+/**
+ * @description
  * A number of a TextDraw, after what a message calls it
  */
 type TNumber = readonly [label: string, value: number];
@@ -171,19 +178,19 @@ function validateTildes(textdrawId: string, text: string): Array<IIssue> {
 
 /**
  * @description
- * Put a name in place of each key token of a text, the way the game does with the names of keys.
+ * Take the key tokens out of a text, the way the game does when it puts the names of keys in their place.
  * It looks for a tilde, a small k and a tilde wherever they stand, and steps over them and over the character
  * that follows. If the name of an action it knows comes next, closed by a tilde, it steps over that too,
  * and puts the name of the action's key there. If not, it leaves the rest of the text as it is.
- * The name of a key is each player's own, so the one to put there is given.
+ * The name of a key is each player's own, so the text is given in the pieces the names go between.
  * See "Key names" in docs/rendering/tokens.md.
  *
  * @param text - The text
- * @param name - What to put where the name of a key goes
- * @returns The text with the name in place of its key tokens, and how many of them named no action
+ * @returns What the game leaves of the text, cut where it puts the name of a key, and how many key tokens named no action
  */
-function replaceKeyTokens(text: string, name: string): readonly [printed: string, unnamed: number] {
-  let printed = "";
+function splitAtKeyTokens(text: string): readonly [pieces: Array<string>, unnamed: number] {
+  const pieces: Array<string> = [];
+  let piece = "";
   let unnamed = 0;
   let place = 0;
 
@@ -192,37 +199,85 @@ function replaceKeyTokens(text: string, name: string): readonly [printed: string
       const start = place + KEY_TOKEN_STEP;
       const action = KEY_ACTIONS.find(known => text.startsWith(`${known}~`, start));
 
-      unnamed += isNil(action) ? 1 : 0;
-      printed += isNil(action) ? "" : name;
-      place = start + (isNil(action) ? 0 : action.length + 1);
+      if (isNil(action)) {
+        unnamed += 1;
+        place = start;
+      }
+      else {
+        pieces.push(piece);
+        piece = "";
+        place = start + action.length + 1;
+      }
     }
     else {
-      printed += text.charAt(place);
+      piece += text.charAt(place);
       place += 1;
     }
   }
 
-  return [printed, unnamed];
+  return [[...pieces, piece], unnamed];
+}
+
+/**
+ * @description
+ * List what stands between each pair of tildes of a text the game puts the names of keys in,
+ * and where in each pair the first of those names lands.
+ * A pair that nothing closes is not listed.
+ *
+ * @param pieces - What the game leaves of the text, cut where it puts the name of a key
+ * @returns What each pair holds without the names, with how much of it comes before the first name, in the order the pairs come
+ */
+function findKeyedCodes(pieces: ReadonlyArray<string>): Array<TKeyedCode> {
+  const codes: Array<TKeyedCode> = [];
+  let held: TNullable<string> = null;
+  let before: TNullable<number> = null;
+
+  pieces.forEach((piece, index) => {
+    // The name of a key goes in front of every piece but the first, and lands in the pair that is open there.
+    if (index > 0 && isDefined(held)) {
+      before ??= held.length;
+    }
+
+    for (const character of piece) {
+      if (character !== "~") {
+        held = isNil(held) ? held : `${held}${character}`;
+      }
+      else if (isNil(held)) {
+        held = "";
+        before = null;
+      }
+      else {
+        codes.push([held, before]);
+        held = null;
+      }
+    }
+  });
+
+  return codes;
 }
 
 /**
  * @description
  * Tell how a text comes to hold a token that is longer than three bytes, if it holds one:
- * it is written so, or it is the name of a key the game puts in it that makes it so
+ * it is written so, or it is the name of a key the game puts in it that makes it so.
+ * A token is written so when it is longer without the name of a key too.
+ * A token the name of a key comes first in is neither: the first character of that name decides what it is,
+ * so whatever is written after the name does not make it a token of this kind.
  *
  * @param kind - What a pair of tildes holds when it is such a token
- * @param written - What each pair of tildes of the text holds, with nothing where the name of a key goes
- * @param printed - What each pair holds with the name of a key in place
+ * @param codes - What each pair of tildes of the text holds, and where the name of a key lands in it
  * @param token - What a message calls the token
  * @param length - What a message calls the length the token should have
  * @returns The sentence that says how, or null if the text holds no such token
  */
-function describeLongToken(kind: RegExp, written: ReadonlyArray<string>, printed: ReadonlyArray<string>, token: string, length: string): TNullable<string> {
-  if (written.some(code => kind.test(code))) {
+function describeLongToken(kind: RegExp, codes: ReadonlyArray<TKeyedCode>, token: string, length: string): TNullable<string> {
+  const judged = codes.filter(([, before]) => before !== 0);
+
+  if (judged.some(([held]) => kind.test(held))) {
     return `A ${token} token is written longer than ${length}.`;
   }
 
-  return printed.some(code => kind.test(code))
+  return judged.some(([held, before]) => isDefined(before) && kind.test(`${held}${KEY_NAME}`))
     ? `The game puts the name of a key in a ${token} token, which is longer than ${length} for it.`
     : null;
 }
@@ -240,7 +295,9 @@ function describeLongToken(kind: RegExp, written: ReadonlyArray<string>, printed
  * there, and the tilde that closed it is left without its partner.
  * A token is longer too when the name of a key lands in it, which happens where the tilde that closes it is
  * the first of the three bytes the game takes for a key token. A token the name of a key comes first in is not
- * judged: what it does depends on the first character of that name.
+ * judged, however long what is written after the name makes it: what it does depends on the first character
+ * of that name. That happens where a key token stands right after the tilde that opens a pair, and also where
+ * the game took a key token that names no action out of the text and so moved the pairs.
  * A text left with a tilde that has no partner is not read any further here.
  * See "What ~n~ does" and "A button moves to the next line" in docs/rendering/layout.md,
  * and "Key names" in docs/rendering/tokens.md.
@@ -250,14 +307,11 @@ function describeLongToken(kind: RegExp, written: ReadonlyArray<string>, printed
  * @returns The issues with the tokens of the text
  */
 function validateTokens(textdrawId: string, text: string): Array<IIssue> {
-  const hasKeys = hasKeyToken(text);
-  const [bare, unnamed] = hasKeys ? replaceKeyTokens(text, "") : [text, 0];
-  const [named] = hasKeys ? replaceKeyTokens(text, KEY_NAME) : [text];
-  const isPaired = bare.split("~").length % 2 === 1;
-  const written = isPaired ? findCodes(bare) : [];
-  const printed = isPaired ? findCodes(named) : [];
-  const newLine = describeLongToken(LONG_NEW_LINE_CODE, written, printed, "new line", "~n~");
-  const button = describeLongToken(LONG_BUTTON_CODE, written, printed, "button", "three bytes");
+  const [pieces, unnamed] = hasKeyToken(text) ? splitAtKeyTokens(text) : [[text], 0];
+  const isPaired = pieces.join("").split("~").length % 2 === 1;
+  const codes = isPaired ? findKeyedCodes(pieces) : [];
+  const newLine = describeLongToken(LONG_NEW_LINE_CODE, codes, "new line", "~n~");
+  const button = describeLongToken(LONG_BUTTON_CODE, codes, "button", "three bytes");
   const issues: Array<IIssue> = [];
 
   if (unnamed > 0) {

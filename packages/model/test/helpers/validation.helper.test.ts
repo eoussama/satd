@@ -391,6 +391,15 @@ describe("validateTextDraw", () => {
       expect(validateTextDraw(make({ text: "Go~n~k~~GO_LEFT~~on" }))).toEqual([]);
     });
 
+    it("should not be judged when the name of a key comes first in the token, whatever is written after that name", () => {
+      expect(validateTextDraw(make({ text: "~K~Go~~k~~GO_LEFT~n~on" }))).toEqual([]);
+      expect(validateTextDraw(make({ text: "~K~Go~~k~~GO_LEFT~new~on" }))).toEqual([]);
+    });
+
+    it("should not be told as written longer where a key token that names no action moved the pairs and the name of a key comes first in it", () => {
+      expect(codesOf(validateTextDraw(make({ text: "~k~~JUMP~~<~~r~~r~~k~~GO_LEFT~~k~~new~" })))).toEqual([EIssueCode.UNKNOWN_KEY_ACTION]);
+    });
+
     it("should be taken when the name of a key comes right before it or right after it", () => {
       expect(validateTextDraw(make({ text: "~k~~GO_LEFT~~n~~k~~GO_RIGHT~" }))).toEqual([]);
     });
@@ -533,6 +542,36 @@ describe("validateTextDraw", () => {
 
     it("should not be judged when the name of a key comes first in the token, which that name then decides", () => {
       expect(validateTextDraw(make({ text: "~K~Go~~k~~GO_LEFT~u~on" }))).toEqual([]);
+    });
+
+    it("should not be judged either when what is written after that name is longer than a button token", () => {
+      expect(validateTextDraw(make({ text: "~K~Go~~k~~GO_LEFT~up~on" }))).toEqual([]);
+      expect(validateTextDraw(make({ text: "~K~Go~~k~~GO_LEFT~u~k~~GO_RIGHT~p~on" }))).toEqual([]);
+    });
+
+    it("should not be told as written longer where a key token that names no action moved the pairs and the name of a key comes first in it", () => {
+      expect(codesOf(validateTextDraw(make({ text: "~k~~JUMP~~<~~r~~r~~k~~GO_LEFT~~k~~up~" })))).toEqual([EIssueCode.UNKNOWN_KEY_ACTION]);
+    });
+
+    it("should be told as written longer when another token of the text is, whatever the name of a key comes first in", () => {
+      const [issue, ...others] = validateTextDraw(make({ text: "~K~Go~~k~~GO_LEFT~up~on~down~" }));
+
+      expect(others).toEqual([]);
+      expect(issue?.message).toMatch(/^A button token is written longer than three bytes\. /);
+    });
+
+    it("should be told once as made longer by the name of a key when two names land in it", () => {
+      const [issue, ...others] = validateTextDraw(make({ text: "~K~~u~k~~GO_LEFT~~k~~GO_RIGHT~~" }));
+
+      expect(others).toEqual([]);
+      expect(issue?.message).toMatch(/^The game puts the name of a key in a button token, which is longer than three bytes for it\. /);
+    });
+
+    it("should be told as written longer when it is so on both sides of the name of a key", () => {
+      const [issue, ...others] = validateTextDraw(make({ text: "~K~ Go~u~k~~GO_LEFT~x~on" }));
+
+      expect(others).toEqual([]);
+      expect(issue?.message).toMatch(/^A button token is written longer than three bytes\. /);
     });
 
     it("should be told with a new line token the name of a key lands in too", () => {
