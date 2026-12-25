@@ -358,6 +358,27 @@ importers:
         specifier: workspace:*
         version: link:../model
 
+  packages/renderer:
+    dependencies:
+      '@eoussama/core':
+        specifier: ^0.1.2
+        version: 0.1.2
+      '@satd/fonts':
+        specifier: workspace:*
+        version: link:../fonts
+      '@satd/layout':
+        specifier: workspace:*
+        version: link:../layout
+      '@satd/model':
+        specifier: workspace:*
+        version: link:../model
+      '@satd/raster':
+        specifier: workspace:*
+        version: link:../raster
+      '@satd/viewport':
+        specifier: workspace:*
+        version: link:../viewport
+
   packages/snap:
     dependencies:
       '@eoussama/core':

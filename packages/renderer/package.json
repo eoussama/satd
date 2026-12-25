@@ -1,0 +1,24 @@
+{
+  "name": "@satd/renderer",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "description": "What the editor draws with: a display list painted on the graphics card to the pixels the game shows, and shown on the infinite canvas through a camera",
+  "license": "MIT",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@eoussama/core": "^0.1.2",
+    "@satd/fonts": "workspace:*",
+    "@satd/layout": "workspace:*",
+    "@satd/model": "workspace:*",
+    "@satd/raster": "workspace:*",
+    "@satd/viewport": "workspace:*"
+  }
+}
