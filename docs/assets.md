@@ -273,7 +273,7 @@ The game reads platform 9 and no other. It refuses a texture that names another 
 
 ### Raster format
 
-A set of bits. The low byte is zero in every file examined.
+A set of bits. The low byte is zero in every file examined, and it has to be: the game keeps the bits `0xFF00` of the field and then compares what it kept with the field itself, so it refuses a texture whose raster format has any other bit set.
 
 | Bits     | Meaning                                                                                                                   |
 | -------- | ------------------------------------------------------------------------------------------------------------------------- |
@@ -343,7 +343,7 @@ Level 0 is the full size. Level n is `max(1, width >> n)` by `max(1, height >> n
 
 The file holds as many levels as the count at offset 85 says, with one exception. A texture whose levels the graphics card makes holds level 0 alone, whatever its count: the game writes the count the texture has on the card, and stops after the first level. Bit 2 of the flags at offset 87 marks such a texture, and a parser goes by that bit.
 
-The game itself goes by what it can do. It has the card make the levels of a texture whose raster format has both `0x8000` and `0x1000`, when the card can do that for the texture's format, and then reads one level. It refuses a texture that has the bit and that it cannot treat that way.
+The game itself goes by what it can do. It has the card make the levels of a texture whose raster format has both `0x8000` and `0x1000`, when the card can do that for the texture's format, and then reads one level. It refuses a texture that has the bit and that it cannot treat that way. Two kinds no card changes that for, and a parser refuses them: a texture that has the bit and whose raster format lacks either of the two, and one that has the bit and a palette without being flagged as compressed, which the game never has a card make the levels of.
 
 The count can be zero, and a level can be stored shorter than its layout takes. The game refuses neither. It makes the texture from the header before it reads a level, then reads into it as many bytes as each stored length says, and a texture with no level is given nothing at all. What the file does not hold is left as the texture's memory was. Direct3D does not say what a new texture holds, and the game keeps the textures it lets go of to hand one out again for a new texture of the same format and size, so what shows can be nothing or an older picture. Neither can be told from the file.
 

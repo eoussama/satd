@@ -34,6 +34,13 @@ export const CUBE_MAP_FACES = 6;
 
 /**
  * @description
+ * The bits of a raster format the game keeps: the second lowest byte, which holds the pixel format and the flags.
+ * It refuses a texture whose raster format has any other bit set.
+ */
+export const RASTER_FORMAT_MASK = 0xFF00;
+
+/**
+ * @description
  * The bits of a raster format that hold its pixel format.
  * The bits above them are flags.
  */

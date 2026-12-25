@@ -86,6 +86,7 @@ describe("the assets", () => {
       "PALETTE_4_SIZE",
       "PALETTE_8_SIZE",
       "PIXEL_FORMAT_MASK",
+      "RASTER_FORMAT_MASK",
       "STOCK_FONT_SHEETS",
       "STOCK_FONT_SHEET_SIZE",
       "TEXTURE_HEADER_SIZE",

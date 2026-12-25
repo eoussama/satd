@@ -11,6 +11,7 @@ import {
   MAX_TEXTURE_SIZE,
   PALETTE_8_SIZE,
   PIXEL_FORMAT_MASK,
+  RASTER_FORMAT_MASK,
   TEXTURE_HEADER_SIZE,
   TEXTURE_NAME_SIZE,
   TEXTURE_PLATFORM,
@@ -63,6 +64,12 @@ const PALETTE_PIXEL_FORMATS: ReadonlyArray<number> = [EPixelFormat.RGB_888, EPix
 
 /**
  * @description
+ * The two flags a raster format has to have for the game to let the graphics card make the levels of a texture
+ */
+const CARD_LEVELS = ERasterFlag.MIPMAP | ERasterFlag.AUTO_MIPMAP;
+
+/**
+ * @description
  * Write a format of a header the way a message names it, as a hexadecimal number
  *
  * @param format - The raster format or the Direct3D format
@@ -77,11 +84,15 @@ function toHex(format: number): string {
  * Tell why the game refuses a texture for what its header says of its format, if it does.
  * The game makes a raster of the raster format before it reads anything else, whether the texture is flagged as
  * compressed or not. It makes none of a 4-bit palette, of an 8-bit palette whose colors are not 888 or 8888,
- * or of a pixel format that is none of the seven that hold colors.
+ * or of a pixel format that is none of the seven that hold colors. It keeps 8 bits of the format and compares
+ * what it kept with the header, so a format with any other bit set is refused as well.
+ * A texture flagged as one whose levels the graphics card makes is refused when the game does not have the card
+ * make them: it does only for a raster format that has both of its flags for levels, and never for a texture
+ * it makes with a palette.
  * A texture that is not flagged as compressed has to name the Direct3D format that goes with its raster format,
  * and cannot be a cube map: the game checks the format of a cube map it did not make from a compressed one
  * against one it never set.
- * See "Raster format" and "Direct3D format" in docs/assets.md.
+ * See "Raster format", "Direct3D format" and "Mip levels" in docs/assets.md.
  *
  * @param rasterFormat - The raster format of the texture
  * @param d3dFormat - The Direct3D format of the texture
@@ -92,12 +103,18 @@ function findRefusal(rasterFormat: number, d3dFormat: number, flags: number): TN
   const pixelFormat = rasterFormat & PIXEL_FORMAT_MASK;
   const layout = PIXEL_FORMATS[pixelFormat];
   const isPaletted = (rasterFormat & ERasterFlag.PALETTE_8) !== 0;
+  const isCompressed = (flags & ETextureFlag.COMPRESSED) !== 0;
+  const isStray = (rasterFormat & ~RASTER_FORMAT_MASK) !== 0;
 
-  if (isNil(layout) || (rasterFormat & ERasterFlag.PALETTE_4) !== 0 || (isPaletted && !PALETTE_PIXEL_FORMATS.includes(pixelFormat))) {
+  if (isStray || isNil(layout) || (rasterFormat & ERasterFlag.PALETTE_4) !== 0 || (isPaletted && !PALETTE_PIXEL_FORMATS.includes(pixelFormat))) {
     return `has the raster format ${toHex(rasterFormat)}, which the game makes no texture of`;
   }
 
-  if ((flags & ETextureFlag.COMPRESSED) !== 0) {
+  if ((flags & ETextureFlag.AUTO_MIPMAP) !== 0 && ((rasterFormat & CARD_LEVELS) !== CARD_LEVELS || (isPaletted && !isCompressed))) {
+    return `is flagged as a texture whose levels the graphics card makes, and the game has no card make the levels of one with the raster format ${toHex(rasterFormat)}`;
+  }
+
+  if (isCompressed) {
     return null;
   }
 

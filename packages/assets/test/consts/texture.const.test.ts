@@ -6,6 +6,7 @@ import {
   PALETTE_4_SIZE,
   PALETTE_8_SIZE,
   PIXEL_FORMAT_MASK,
+  RASTER_FORMAT_MASK,
   TEXTURE_HEADER_SIZE,
   TEXTURE_NAME_SIZE,
   TEXTURE_PLATFORM,
@@ -31,7 +32,8 @@ describe("the texture constants", () => {
     expect(CUBE_MAP_FACES).toBe(6);
   });
 
-  it("should find the pixel format in the second lowest byte of a raster format", () => {
+  it("should keep the second lowest byte of a raster format, and find the pixel format in its low half", () => {
+    expect(RASTER_FORMAT_MASK).toBe(0xFF00);
     expect(PIXEL_FORMAT_MASK).toBe(0x0F00);
   });
 

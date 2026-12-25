@@ -325,9 +325,30 @@ describe("parseTextureDictionary", () => {
   });
 
   it("should read the first level alone when the header says the graphics card makes the others", () => {
-    const [texture] = parse(buildDictionary([buildTexture({ ...PLAIN, levelCount: 3, flags: ETextureFlag.ALPHA | ETextureFlag.AUTO_MIPMAP })])).textures;
+    const rasterFormat = EPixelFormat.RGBA_8888 | ERasterFlag.MIPMAP | ERasterFlag.AUTO_MIPMAP;
+    const [texture] = parse(buildDictionary([buildTexture({ ...PLAIN, rasterFormat, levelCount: 3, flags: ETextureFlag.ALPHA | ETextureFlag.AUTO_MIPMAP })])).textures;
 
     expect(texture?.levels).toHaveLength(1);
+  });
+
+  it("should refuse a texture flagged as one whose levels the graphics card makes when its raster format lacks one of the two flags the game asks for", () => {
+    for (const flag of [0, ERasterFlag.MIPMAP, ERasterFlag.AUTO_MIPMAP]) {
+      const plain = refuse(buildDictionary([buildTexture({ ...PLAIN, rasterFormat: EPixelFormat.RGBA_8888 | flag, flags: ETextureFlag.ALPHA | ETextureFlag.AUTO_MIPMAP })]));
+      const compressed = refuse(buildDictionary([buildTexture({ ...DXT1, rasterFormat: EPixelFormat.RGB_565 | flag, flags: ETextureFlag.COMPRESSED | ETextureFlag.AUTO_MIPMAP })]));
+
+      expect(plain.code).toBe(EAssetErrorCode.UNSUPPORTED_FORMAT);
+      expect(plain.offset).toBe(52 + 72);
+      expect(plain.message).toBe(`Texture 0 ("cloud") is flagged as a texture whose levels the graphics card makes, and the game has no card make the levels of one with the raster format 0x${(EPixelFormat.RGBA_8888 | flag).toString(16).toUpperCase()}, at byte 124`);
+      expect(compressed.code).toBe(EAssetErrorCode.UNSUPPORTED_FORMAT);
+    }
+  });
+
+  it("should refuse a paletted texture flagged as one whose levels the graphics card makes, which the game never has a card do", () => {
+    const rasterFormat = EPixelFormat.RGBA_8888 | ERasterFlag.PALETTE_8 | ERasterFlag.MIPMAP | ERasterFlag.AUTO_MIPMAP;
+    const init = { ...PLAIN, rasterFormat, d3dFormat: ED3dFormat.P8, depth: 8, palette: new Uint8Array(1024), levels: [[0, 1, 2, 3]] };
+
+    expect(parse(buildDictionary([buildTexture(init)])).textures).toHaveLength(1);
+    expect(refuse(buildDictionary([buildTexture({ ...init, flags: ETextureFlag.ALPHA | ETextureFlag.AUTO_MIPMAP })])).message).toContain("is flagged as a texture whose levels the graphics card makes");
   });
 
   it("should read the 256 colors of an 8-bit palette, which come before the levels", () => {
@@ -429,6 +450,19 @@ describe("parseTextureDictionary", () => {
     for (const rasterFormat of [0x0000, 0x0700, 0x0800, 0x0900, 0x0B00, 0x0F00, ERasterFlag.MIPMAP, ERasterFlag.PALETTE_8]) {
       for (const init of [DXT1, PLAIN]) {
         const error = refuse(buildDictionary([buildTexture({ ...init, rasterFormat, palette: new Uint8Array(1024) })]));
+
+        expect(error.code).toBe(EAssetErrorCode.UNSUPPORTED_FORMAT);
+        expect(error.offset).toBe(52 + 72);
+        expect(error.message).toBe(`Texture 0 ("${init.name}") has the raster format 0x${rasterFormat.toString(16).toUpperCase()}, which the game makes no texture of, at byte 124`);
+      }
+    }
+  });
+
+  it("should refuse a raster format with a bit outside the byte the game keeps of one, compressed or not", () => {
+    for (const stray of [0x01, 0x80, 0x10000, 0x80000000]) {
+      for (const init of [DXT1, PLAIN]) {
+        const rasterFormat = (init.rasterFormat ?? 0) + stray;
+        const error = refuse(buildDictionary([buildTexture({ ...init, rasterFormat })]));
 
         expect(error.code).toBe(EAssetErrorCode.UNSUPPORTED_FORMAT);
         expect(error.offset).toBe(52 + 72);
