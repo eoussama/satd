@@ -434,6 +434,24 @@ test.describe("the canvas", () => {
       expect(Math.abs(drawn.y - (before.y - stage.y))).toBeLessThanOrEqual(1);
     });
 
+    test("keeps its view through a window too small to leave the stage any room", async ({ page }) => {
+      const width = (): Promise<number> => page.evaluate<number>("document.querySelector('canvas[data-layer=\"content\"]').width");
+
+      await page.mouse.move(640, 360);
+      await page.keyboard.down("Control");
+      await page.mouse.wheel(0, -300);
+      await page.keyboard.up("Control");
+
+      const before = await readCamera(page);
+
+      await page.setViewportSize({ width: 320, height: 200 });
+      await expect.poll(width).toBe(0);
+      await page.setViewportSize({ width: 1280, height: 720 });
+      await expect.poll(width).toBeGreaterThan(0);
+
+      expect(await readCamera(page)).toEqual(before);
+    });
+
     test("draws the TextDraws of the document in outline, where they are placed", async ({ page }) => {
       const [stage, center] = await Promise.all([readStage(page), toWindow(page, { x: 960, y: 540 })]);
       const middle = { x: Math.round(center.x - stage.x) - 60, y: Math.round(center.y - stage.y) - 20, width: 120, height: 40 };

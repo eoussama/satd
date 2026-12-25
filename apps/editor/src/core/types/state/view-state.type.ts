@@ -22,7 +22,8 @@ export interface IViewState {
 
   /**
    * @description
-   * Where the stage is in the window and how large it is, in CSS pixels. It has no size until the stage is first measured.
+   * Where the stage is in the window and how large it is, in CSS pixels. It has no size until the stage is first measured
+   * with any room. From then on it is the stage as it last had room: a window too small to leave it any does not empty it.
    */
   stage: IRect;
 
@@ -51,6 +52,7 @@ export interface IViewState {
    * The first time it has a size, the camera is fitted to the game's screen.
    * After that the world stays where it is in the window: when a panel opens or is resized,
    * the stage shows more or less of it and nothing slides along with the edge.
+   * A stage measured with no room is not taken, so the view is as it was when the room comes back.
    *
    * @param stage - Where the stage is in the window and how large it is, in CSS pixels
    */

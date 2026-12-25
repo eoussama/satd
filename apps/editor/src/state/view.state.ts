@@ -52,7 +52,7 @@ export const useViewStore = create<IViewState>((set, get) => {
 
     /**
      * @description
-     * Where the stage is in the window and how large it is, in CSS pixels
+     * Where the stage is in the window and how large it is, in CSS pixels, as it was last measured with any room
      */
     stage: { x: 0, y: 0, width: 0, height: 0 },
 
@@ -83,14 +83,12 @@ export const useViewStore = create<IViewState>((set, get) => {
     resizeStage(stage: IRect): void {
       const { stage: previous, camera, screen, options } = get();
 
-      if (stage.x === previous.x && stage.y === previous.y && isSameSize(stage, previous)) {
+      // A stage squeezed to nothing shows nothing: the stage that last had room is kept, and the view with it.
+      if (!hasSize(stage) || (stage.x === previous.x && stage.y === previous.y && isSameSize(stage, previous))) {
         return;
       }
 
-      if (!hasSize(stage)) {
-        set({ stage });
-      }
-      else if (!hasSize(previous)) {
+      if (!hasSize(previous)) {
         set({ stage, camera: fitView(getScreenRect(screen), stage, options) });
       }
       else {

@@ -117,6 +117,24 @@ describe("the view store", () => {
       expect(useViewStore.getState().camera.zoom).toBe(zoom);
     });
 
+    it("should keep the stage and the view it had when the stage is squeezed to nothing, for when its room comes back", () => {
+      useViewStore.getState().resizeStage(STAGE);
+      useViewStore.getState().zoomBy(3, { x: 300, y: 200 });
+
+      const { camera } = useViewStore.getState();
+
+      // The window gets too narrow to leave anything between the panels, then wide again.
+      useViewStore.getState().resizeStage({ x: 248, y: 41, width: 0, height: 834 });
+
+      expect(useViewStore.getState().stage).toEqual(STAGE);
+      expect(useViewStore.getState().camera).toEqual(camera);
+
+      useViewStore.getState().resizeStage({ ...STAGE, width: 700 });
+
+      expect(useViewStore.getState().stage).toEqual({ ...STAGE, width: 700 });
+      expect(useViewStore.getState().camera).toEqual(camera);
+    });
+
     it("should tell no listener when the stage is where it was, as large as it was", () => {
       useViewStore.getState().resizeStage(STAGE);
 
