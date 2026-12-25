@@ -11,7 +11,7 @@ import CursorPosition from "../cursor-position/CursorPosition.tsx";
  * @description
  * The status bar, along the bottom of the window: how many TextDraws the document has
  * and how many of them are selected, and at its other end where the pointer is on the game's screen,
- * the zoom, and the version of the editor
+ * the zoom, and the version of the editor. Nothing in it breaks onto a second line, however long a number gets.
  *
  * @returns The rendered status bar
  */
@@ -22,13 +22,13 @@ function StatusBar(): JSX.Element {
   const textdraws = `${count} ${count === 1 ? "TextDraw" : "TextDraws"}`;
 
   return (
-    <footer className="box-content flex h-6 shrink-0 items-center justify-between border-t bg-panel px-3 text-xs text-muted-foreground tabular-nums">
+    <footer className="box-content flex h-6 shrink-0 items-center justify-between border-t bg-panel px-3 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
       <p role="status">{selected > 0 ? `${textdraws}, ${selected} selected` : textdraws}</p>
 
       <div className="flex items-center gap-4">
         <CursorPosition />
 
-        <p title="Zoom" className="w-10 text-right">{zoom}</p>
+        <p title="Zoom" className="min-w-11 text-right">{zoom}</p>
 
         <span>{`v${__APP_VERSION__}`}</span>
       </div>

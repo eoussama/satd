@@ -11,7 +11,8 @@ import { useViewStore } from "../../../state/view.state.ts";
  * @description
  * Where the pointer is on the game's screen, in the status bar: in canvas units, which a script places a TextDraw in,
  * and in pixels of the target screen. It follows the pointer and the camera, and is gone while the pointer is off the stage.
- * Each number has room of its own, so that none moves as another grows.
+ * Each number has room of its own, so that none moves as another grows, and takes more only when it is longer than any
+ * position on the game's screen is.
  *
  * @returns The rendered position, or null while the pointer is not over the stage
  */
@@ -29,18 +30,18 @@ function CursorPosition(): TNullable<JSX.Element> {
   return (
     <>
       <p title="Cursor position, in canvas units" className="flex gap-3">
-        <span className="w-16">
+        <span className="min-w-16">
           {"X "}
           <span className="text-foreground">{units.x.toFixed(decimals)}</span>
         </span>
 
-        <span className="w-16">
+        <span className="min-w-16">
           {"Y "}
           <span className="text-foreground">{units.y.toFixed(decimals)}</span>
         </span>
       </p>
 
-      <p title="Cursor position, in pixels of the target screen" className="w-28 text-right">
+      <p title="Cursor position, in pixels of the target screen" className="min-w-28 text-right">
         {`${pixels.x}, ${pixels.y} px`}
       </p>
     </>

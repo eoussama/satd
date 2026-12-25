@@ -405,6 +405,38 @@ test.describe("the view", () => {
       await expect(pixels).not.toHaveText(before ?? "");
     });
 
+    test("keeps every number on its line, however long it gets", async ({ page }) => {
+      const units = page.getByTitle("Cursor position, in canvas units");
+      const pixels = page.getByTitle("Cursor position, in pixels of the target screen");
+      const zoom = page.getByTitle("Zoom", { exact: true });
+
+      // As far in as the zoom goes and far off the game's screen: a position has its most digits there.
+      await page.mouse.move(640, 360);
+      await page.keyboard.down("Control");
+
+      for (let turn = 0; turn < 40; turn++) {
+        await page.mouse.wheel(0, -500);
+      }
+
+      await page.keyboard.up("Control");
+      await page.mouse.wheel(-400_000, -400_000);
+
+      await expect(zoom).toHaveText("6400%");
+      await expect(units).toHaveText(/^X -\d{4}\.\d{3}Y -\d{4}\.\d{3}$/);
+
+      const bar = await page.getByRole("contentinfo").boundingBox();
+
+      for (const readout of [units, pixels, zoom]) {
+        const box = await readout.boundingBox();
+
+        expect(box?.y).toBeGreaterThanOrEqual(bar?.y ?? 0);
+        expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual((bar?.y ?? 0) + (bar?.height ?? 0));
+      }
+
+      // And none runs out of the room it has, into the one beside it.
+      expect(await page.evaluate("[...document.querySelectorAll('footer [title]')].every(element => element.scrollWidth <= element.clientWidth)")).toBe(true);
+    });
+
     test("says the same place, with the mark of the rulers on it, when a panel collapses beside a pointer that stays where it is", async ({ page }) => {
       const pixels = page.getByTitle("Cursor position, in pixels of the target screen");
 
