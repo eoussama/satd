@@ -6,8 +6,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EArchiveReach } from "../../../core/enums/archive-reach.enum.ts";
 import { requestModelNames } from "../../../core/model/name.helper.ts";
 import { MIXED } from "../../../core/properties/mixed.helper.ts";
+import { useCustomStore } from "../../../state/custom.state.ts";
 import { useGameStore } from "../../../state/game.state.ts";
 import { useModelStore } from "../../../state/model.state.ts";
+import { createCustom } from "../../../test/custom.ts";
 import { TEST_REPORT } from "../../../test/report.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import ModelBrowser from "./ModelBrowser.tsx";
@@ -160,5 +162,23 @@ describe("the models to pick from", () => {
 
     act(() => useGameStore.getState().take({ ...TEST_REPORT, archives: EArchiveReach.AT_HAND }));
     expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("should have the custom models of the project on a shelf, and lead to where they are added", () => {
+    const onCustoms = vi.fn();
+
+    useCustomStore.getState().open([createCustom(-2000)]);
+    render(<TooltipProvider><ModelBrowser value={-2000} onPick={onPick} onCustoms={onCustoms} /></TooltipProvider>);
+    expect(screen.getByRole("button", { name: "model-2000 (-2000)" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Custom models" }));
+
+    expect(onCustoms).toHaveBeenCalledOnce();
+  });
+
+  it("should offer only the shelves it is given, and no way to the custom models then", () => {
+    render(<TooltipProvider><ModelBrowser value={7} shelves={["skin"]} onPick={onPick} /></TooltipProvider>);
+
+    expect(within(screen.getByRole("navigation", { name: "Kinds of model" })).getAllByRole("button").map(button => button.textContent)).toEqual(["All models311", "Skins311"]);
+    expect(screen.queryByRole("button", { name: "Custom models" })).toBeNull();
   });
 });

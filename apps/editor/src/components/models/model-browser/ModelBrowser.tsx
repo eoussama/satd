@@ -190,31 +190,35 @@ function ModelBrowser(props: IModelBrowserProps): JSX.Element {
       )}
 
       <div className="flex min-h-0 flex-1">
-        <nav aria-label="Kinds of model" className="flex w-44 shrink-0 scroll-p-2 flex-col gap-0.5 overflow-y-auto border-r bg-panel p-2">
-          {found.map(shelf => (
-            <button
-              key={shelf.id}
-              ref={shelf.id === active?.id ? reveal : undefined}
-              type="button"
-              aria-current={shelf.id === active?.id ? "true" : undefined}
-              className={cn(
-                "flex h-6 shrink-0 items-center justify-between gap-2 rounded-sm px-2 text-left text-xs transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/40 aria-[current]:bg-accent aria-[current]:text-accent-foreground",
-                shelf.isPart && "pl-5",
-              )}
-              onClick={() => (query === "" ? setChosen : setNarrowed)(shelf.id)}
-            >
-              <span className="truncate">{shelf.title}</span>
-              <span className="shrink-0 text-muted-foreground tabular-nums">{formatCount(shelf.models.length)}</span>
-            </button>
-          ))}
+        <div className="flex w-44 shrink-0 flex-col border-r bg-panel">
+          <nav aria-label="Kinds of model" className="flex min-h-0 flex-1 scroll-p-2 flex-col gap-0.5 overflow-y-auto p-2">
+            {found.map(shelf => (
+              <button
+                key={shelf.id}
+                ref={shelf.id === active?.id ? reveal : undefined}
+                type="button"
+                aria-current={shelf.id === active?.id ? "true" : undefined}
+                className={cn(
+                  "flex h-6 shrink-0 items-center justify-between gap-2 rounded-sm px-2 text-left text-xs transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/40 aria-[current]:bg-accent aria-[current]:text-accent-foreground",
+                  shelf.isPart && "pl-5",
+                )}
+                onClick={() => (query === "" ? setChosen : setNarrowed)(shelf.id)}
+              >
+                <span className="truncate">{shelf.title}</span>
+                <span className="shrink-0 text-muted-foreground tabular-nums">{formatCount(shelf.models.length)}</span>
+              </button>
+            ))}
+          </nav>
 
           {onCustoms !== undefined && (
-            <Button variant="outline" size="sm" className="mt-1.5 w-full shrink-0" onClick={onCustoms}>
-              <Boxes className="size-3.5" />
-              Custom models
-            </Button>
+            <div className="shrink-0 border-t p-2">
+              <Button variant="outline" size="sm" className="w-full" onClick={onCustoms}>
+                <Boxes className="size-3.5" />
+                Custom models
+              </Button>
+            </div>
           )}
-        </nav>
+        </div>
 
         {active === undefined
           ? (
