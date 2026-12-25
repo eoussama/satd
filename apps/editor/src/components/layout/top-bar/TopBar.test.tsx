@@ -36,6 +36,12 @@ describe("the top bar", () => {
     expect(logo?.getAttribute("src")).toBe("./favicon.svg");
   });
 
+  it("should not let the logo be dragged off the bar, as a browser lets any image", () => {
+    render(<TopBar />);
+
+    expect(screen.getByRole("banner").querySelector("img")?.getAttribute("draggable")).toBe("false");
+  });
+
   it("should show the name of the document, with its menu", () => {
     render(<TopBar />);
 
