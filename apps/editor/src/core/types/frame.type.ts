@@ -9,7 +9,7 @@ import type { IViewOptions } from "./view.type.ts";
 /**
  * @description
  * What the content of the stage is painted from: the document, how it is looked at, and the canvas it is painted on.
- * It is a picture of the stores taken when a frame is drawn, and nothing of it changes afterwards.
+ * It is a picture of the stores taken when a frame is drawn, and nothing of it changes afterward.
  */
 export interface IContentFrame {
 
