@@ -1,17 +1,18 @@
 import type { TNullable } from "@eoussama/core";
+import type { ICamera } from "@satd/viewport";
 
 import type { IFrame } from "../types/frame.type.ts";
-import type { IProjection } from "../types/projection.type.ts";
 import type { IStageTheme } from "../types/theme.type.ts";
 
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@satd/model";
+import { deviceToWorld, snapCamera, worldToDevicePixel, worldToDevicePixelRect } from "@satd/viewport";
 import { GRID_MAJOR_ALPHA, GRID_MINOR_ALPHA, RULER_TICK_ALPHA, RULER_TICK_LENGTH, STAGE_SMALL_TEXT } from "../consts/stage.const.ts";
 import { RULER_SIZE } from "../consts/view.const.ts";
 import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
 import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
 import { canvasToWorldRect, getScreenRect, getUnitSize } from "../view/units.helper.ts";
 import { getGridSteps } from "./grid.helper.ts";
-import { getLineWidth, getProjection, projectRect, projectX, projectY, toDevicePixels } from "./projection.helper.ts";
+import { getLineWidth, toDevicePixels } from "./pixel.helper.ts";
 import { formatRulerValue, getRulerScale } from "./ruler.helper.ts";
 
 
@@ -47,13 +48,13 @@ function paintLines(count: number, step: number, keeps: (index: number) => boole
  *
  * @param context - The context to draw on
  * @param frame - The frame being drawn
- * @param projection - The projection of the frame
+ * @param camera - The camera the frame is drawn with, which has the corner of the game's screen on the corner of a device pixel
  * @param theme - The theme of the stage
  */
-function paintGrid(context: CanvasRenderingContext2D, frame: IFrame, projection: IProjection, theme: IStageTheme): void {
-  const { camera, screen, options, ratio } = frame;
+function paintGrid(context: CanvasRenderingContext2D, frame: IFrame, camera: ICamera, theme: IStageTheme): void {
+  const { screen, options, ratio } = frame;
   const unit = getUnitSize(screen);
-  const board = projectRect(projection, getScreenRect(screen));
+  const board = worldToDevicePixelRect(camera, ratio, getScreenRect(screen));
   const line = getLineWidth(ratio);
   const { minor, major } = getGridSteps(options.gridSize, Math.min(unit.x, unit.y) * camera.zoom);
   const step = minor ?? major;
@@ -66,8 +67,8 @@ function paintGrid(context: CanvasRenderingContext2D, frame: IFrame, projection:
    * @param keeps - Tells whether a line is drawn in this pass, from its place in the row of lines
    */
   const pass = (keeps: (index: number) => boolean): void => {
-    paintLines(CANVAS_WIDTH, step, keeps, units => context.fillRect(projectX(projection, units * unit.x), board.y, line, board.height));
-    paintLines(CANVAS_HEIGHT, step, keeps, units => context.fillRect(board.x, projectY(projection, units * unit.y), board.width, line));
+    paintLines(CANVAS_WIDTH, step, keeps, units => context.fillRect(worldToDevicePixel(camera, ratio, { x: units * unit.x, y: 0 }).x, board.y, line, board.height));
+    paintLines(CANVAS_HEIGHT, step, keeps, units => context.fillRect(board.x, worldToDevicePixel(camera, ratio, { x: 0, y: units * unit.y }).y, board.width, line));
   };
 
   context.fillStyle = theme.grid;
@@ -92,10 +93,10 @@ function paintGrid(context: CanvasRenderingContext2D, frame: IFrame, projection:
  *
  * @param context - The context to draw on
  * @param frame - The frame being drawn
- * @param projection - The projection of the frame
+ * @param camera - The camera the frame is drawn with
  * @param theme - The theme of the stage
  */
-function paintFrames(context: CanvasRenderingContext2D, frame: IFrame, projection: IProjection, theme: IStageTheme): void {
+function paintFrames(context: CanvasRenderingContext2D, frame: IFrame, camera: ICamera, theme: IStageTheme): void {
   const { document, selection, hovered, hidden, screen, ratio } = frame;
 
   if (selection.length === 0 && hovered === null) {
@@ -114,7 +115,7 @@ function paintFrames(context: CanvasRenderingContext2D, frame: IFrame, projectio
       continue;
     }
 
-    const rect = projectRect(projection, canvasToWorldRect(getTextDrawBounds(textdraw), screen));
+    const rect = worldToDevicePixelRect(camera, ratio, canvasToWorldRect(getTextDrawBounds(textdraw), screen));
     const grown = pointed ? line : 0;
     const thick = line + grown;
     const x = rect.x - grown;
@@ -159,17 +160,21 @@ function paintTicks(pixelsPerUnit: number, start: number, end: number, draw: (un
  *
  * @param context - The context to draw on
  * @param frame - The frame being drawn
- * @param projection - The projection of the frame
+ * @param camera - The camera the frame is drawn with
  * @param theme - The theme of the stage
  */
-function paintRulers(context: CanvasRenderingContext2D, frame: IFrame, projection: IProjection, theme: IStageTheme): void {
-  const { camera, screen, pixels, ratio, cursor, rulerUnit } = frame;
+function paintRulers(context: CanvasRenderingContext2D, frame: IFrame, camera: ICamera, theme: IStageTheme): void {
+  const { screen, pixels, ratio, cursor, rulerUnit } = frame;
   const unit = rulerUnit === ERulerUnit.PIXELS ? { x: 1, y: 1 } : getUnitSize(screen);
   const size = toDevicePixels(RULER_SIZE, ratio);
   const line = getLineWidth(ratio);
   const short = toDevicePixels(RULER_TICK_LENGTH, ratio);
   const gap = toDevicePixels(RULER_NUMBER_GAP, ratio);
   const baseline = toDevicePixels(STAGE_SMALL_TEXT, ratio);
+
+  // What of the world shows from where the corner of the rulers ends to the far corner of the canvas.
+  const start = deviceToWorld(camera, ratio, { x: size, y: size });
+  const end = deviceToWorld(camera, ratio, { x: pixels.width, y: pixels.height });
 
   context.fillStyle = theme.ruler;
   context.fillRect(0, 0, pixels.width, size);
@@ -180,8 +185,8 @@ function paintRulers(context: CanvasRenderingContext2D, frame: IFrame, projectio
   context.fillStyle = theme.label;
 
   context.textAlign = "left";
-  paintTicks(unit.x * camera.zoom, (size / projection.scale + projection.x) / unit.x, (pixels.width / projection.scale + projection.x) / unit.x, (units, label) => {
-    const x = projectX(projection, units * unit.x);
+  paintTicks(unit.x * camera.zoom, start.x / unit.x, end.x / unit.x, (units, label) => {
+    const { x } = worldToDevicePixel(camera, ratio, { x: units * unit.x, y: 0 });
 
     context.globalAlpha = RULER_TICK_ALPHA;
     context.fillRect(x, label === null ? size - short : 0, line, label === null ? short : size);
@@ -193,8 +198,8 @@ function paintRulers(context: CanvasRenderingContext2D, frame: IFrame, projectio
   });
 
   context.textAlign = "right";
-  paintTicks(unit.y * camera.zoom, (size / projection.scale + projection.y) / unit.y, (pixels.height / projection.scale + projection.y) / unit.y, (units, label) => {
-    const y = projectY(projection, units * unit.y);
+  paintTicks(unit.y * camera.zoom, start.y / unit.y, end.y / unit.y, (units, label) => {
+    const { y } = worldToDevicePixel(camera, ratio, { x: 0, y: units * unit.y });
 
     context.globalAlpha = RULER_TICK_ALPHA;
     context.fillRect(label === null ? size - short : 0, y, label === null ? short : size, line);
@@ -237,24 +242,26 @@ function paintRulers(context: CanvasRenderingContext2D, frame: IFrame, projectio
  * Paint the overlay of the stage, over the content and clear where it draws nothing:
  * the grid while it is shown, the frames of the TextDraws that are selected or pointed at,
  * then the rulers with the marks of the cursor while they are shown, which cover what runs under them.
+ * It is drawn with the camera moved by half a device pixel at most, so that the corner of the game's screen lands
+ * on the corner of a pixel and every line is sharp. The camera that pans and zooms stays as it is.
  *
  * @param context - The context to draw on
  * @param frame - The document, the camera, the target screen, the view options, the cursor, what is selected and pointed at, and the size of the canvas
  * @param theme - The theme of the stage
  */
 export function paintOverlay(context: CanvasRenderingContext2D, frame: IFrame, theme: IStageTheme): void {
-  const projection = getProjection(frame);
+  const camera = snapCamera(frame.camera, frame.ratio);
 
   context.globalAlpha = 1;
   context.clearRect(0, 0, frame.pixels.width, frame.pixels.height);
 
   if (frame.options.grid) {
-    paintGrid(context, frame, projection, theme);
+    paintGrid(context, frame, camera, theme);
   }
 
-  paintFrames(context, frame, projection, theme);
+  paintFrames(context, frame, camera, theme);
 
   if (frame.options.rulers) {
-    paintRulers(context, frame, projection, theme);
+    paintRulers(context, frame, camera, theme);
   }
 }

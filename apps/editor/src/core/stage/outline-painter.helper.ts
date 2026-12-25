@@ -7,11 +7,12 @@ import type { IStageTheme } from "../types/theme.type.ts";
 
 import { invariant } from "@eoussama/core";
 import { EAlignment, isTextFont } from "@satd/model";
+import { snapCamera, worldToDevicePixel, worldToDevicePixelRect } from "@satd/viewport";
 import { OUTLINE_MIN_NAME_ROOM, OUTLINE_MIN_TEXT, OUTLINE_TEXT_FILL, STAGE_LABEL_GAP, STAGE_LABEL_TEXT, STAGE_SMALL_TEXT } from "../consts/stage.const.ts";
 import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
 import { formatScreen, getScreenShape } from "../view/screen.helper.ts";
 import { getScreenRect, getUnitSize } from "../view/units.helper.ts";
-import { getLineWidth, getProjection, projectRect, projectX, projectY, toDevicePixels } from "./projection.helper.ts";
+import { getLineWidth, toDevicePixels } from "./pixel.helper.ts";
 
 
 
@@ -277,7 +278,7 @@ export function createOutlinePainter(canvas: HTMLCanvasElement, theme: IStageThe
    */
   const place = (frame: IContentFrame): number => {
     const { pixels, ratio, screen } = frame;
-    const projection = getProjection(frame);
+    const camera = snapCamera(frame.camera, ratio);
     const unit = getUnitSize(screen);
     const line = getLineWidth(ratio);
     const label = toDevicePixels(STAGE_SMALL_TEXT + STAGE_LABEL_GAP, ratio);
@@ -290,10 +291,10 @@ export function createOutlinePainter(canvas: HTMLCanvasElement, theme: IStageThe
       }
 
       const outline = read(textdraw);
-      const x = projectX(projection, outline.left * unit.x);
-      const y = projectY(projection, outline.top * unit.y);
-      const width = projectX(projection, outline.right * unit.x) - x;
-      const height = projectY(projection, outline.bottom * unit.y) - y;
+      const { x, y } = worldToDevicePixel(camera, ratio, { x: outline.left * unit.x, y: outline.top * unit.y });
+      const far = worldToDevicePixel(camera, ratio, { x: outline.right * unit.x, y: outline.bottom * unit.y });
+      const width = far.x - x;
+      const height = far.y - y;
 
       // One that is nowhere on the canvas, its name included, is not drawn.
       if (x >= pixels.width || x + Math.max(width, line) <= 0 || y - label >= pixels.height || y + Math.max(height, line) <= 0) {
@@ -494,7 +495,7 @@ export function createOutlinePainter(canvas: HTMLCanvasElement, theme: IStageThe
    */
   const paint = (frame: IContentFrame): void => {
     const { pixels, ratio, screen } = frame;
-    const board = projectRect(getProjection(frame), getScreenRect(screen));
+    const board = worldToDevicePixelRect(snapCamera(frame.camera, ratio), ratio, getScreenRect(screen));
     const line = getLineWidth(ratio);
 
     context.globalAlpha = 1;
