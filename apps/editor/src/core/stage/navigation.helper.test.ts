@@ -67,9 +67,14 @@ function pointer(type: string, x: number, y: number, init: PointerEventInit = {}
  * @param code - The place of the key, such as "Space"
  * @param target - What the key is pressed on
  * @param repeat - Whether the key is being held down
+ * @returns The event, to see whether the press was kept from what it was pressed on
  */
-function key(type: "keydown" | "keyup", code: string, target: EventTarget = document.body, repeat = false): void {
-  target.dispatchEvent(new KeyboardEvent(type, { code, key: code === "Space" ? " " : code, repeat, bubbles: true }));
+function key(type: "keydown" | "keyup", code: string, target: EventTarget = document.body, repeat = false): KeyboardEvent {
+  const event = new KeyboardEvent(type, { code, key: code === "Space" ? " " : code, repeat, bubbles: true, cancelable: true });
+
+  target.dispatchEvent(event);
+
+  return event;
 }
 
 /**
@@ -324,14 +329,58 @@ describe("the navigation of the stage", () => {
       input.remove();
     });
 
-    it("should be the hand on a button too, which a drag on the stage then takes the focus from", () => {
+    it("should be the hand on a button a click left the focus on, and keep its press and its release from the button", () => {
+      const button = document.body.appendChild(document.createElement("button"));
+      const down = key("keydown", "Space", button);
+
+      expect(container.style.cursor).toBe("grab");
+      expect(down.defaultPrevented).toBe(true);
+      expect(key("keydown", "Space", button, true).defaultPrevented).toBe(true);
+      expect(key("keyup", "Space", button).defaultPrevented).toBe(true);
+      expect(container.style.cursor).toBe("");
+
+      button.remove();
+    });
+
+    it("should be left to a control the Tab key brought the focus to, which it presses", () => {
       const button = document.body.appendChild(document.createElement("button"));
 
-      key("keydown", "Space", button);
+      key("keydown", "Tab");
 
+      expect(key("keydown", "Space", button).defaultPrevented).toBe(false);
+      expect(container.style.cursor).toBe("");
+      expect(key("keyup", "Space", button).defaultPrevented).toBe(false);
+
+      button.remove();
+    });
+
+    it("should be the hand on a button again once the pointer is pressed anywhere in the window", () => {
+      const button = document.body.appendChild(document.createElement("button"));
+
+      key("keydown", "Tab");
+      button.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+
+      expect(key("keydown", "Space", button).defaultPrevented).toBe(true);
       expect(container.style.cursor).toBe("grab");
 
       button.remove();
+    });
+
+    it("should be the hand while nothing has the focus, whatever key moved it last", () => {
+      key("keydown", "Tab");
+      key("keydown", "Space");
+
+      expect(container.style.cursor).toBe("grab");
+    });
+
+    it("should leave the release of a space it did not take to what it was typed in", () => {
+      const input = document.body.appendChild(document.createElement("input"));
+
+      key("keydown", "Space", input);
+
+      expect(key("keyup", "Space", input).defaultPrevented).toBe(false);
+
+      input.remove();
     });
 
     it("should count once while it is held down", () => {
@@ -509,11 +558,13 @@ describe("the navigation of the stage", () => {
       wheel({ deltaY: 100 });
       pointer("pointerdown", 600, 400, { button: 1 });
       pointer("pointermove", 660, 350, { button: -1 });
-      key("keydown", "Space");
+      const space = key("keydown", "Space");
+
       useViewStore.getState().toggleHand();
 
       expect(camera()).toEqual({ x: 0, y: 0, zoom: 1 });
       expect(container.style.cursor).toBe("");
+      expect(space.defaultPrevented).toBe(false);
     });
 
     it("should forget where the pointer was", () => {

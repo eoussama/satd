@@ -91,6 +91,7 @@ function getMiddle(first: IPoint, second: IPoint): IPoint {
  *   it zooms around the pointer.
  * - A drag with the middle button pans, and so does a drag with the main button while Space is held or the hand tool is on.
  *   The stage keeps the pointer for the whole drag, and shows a hand that is open before it and closed during it.
+ *   Space held is the hand and nothing else: it does not press the button a click left the focus on.
  * - Two fingers pan and pinch at once, around the place between them. One finger pans while the hand tool is on.
  *
  * @param container - The stage
@@ -103,6 +104,7 @@ export function attachNavigation(container: HTMLElement): () => void {
   let drag: TNullable<{ readonly pointer: number; readonly from: IPoint }> = null;
   let hover: TNullable<IPoint> = null;
   let space = false;
+  let tabbed = false;
   let pinch = 1;
 
   /**
@@ -296,12 +298,27 @@ export function attachNavigation(container: HTMLElement): () => void {
 
   /**
    * @description
-   * Take Space as the hand for as long as it is held, unless it is typed in a field
+   * Take Space as the hand for as long as it is held, and keep the press from whatever has the focus.
+   *
+   * A click leaves the focus on the button that was clicked, and the space bar presses the button that has the focus:
+   * held over the canvas after a click on Undo, it would undo again. So the press is the hand's, and only the hand's,
+   * unless it is typed in a field, or the focus was brought to a control with the Tab key, by someone working
+   * the interface from the keyboard, for whom the space bar is how that control is pressed.
    *
    * @param event - The key going down
    */
   const onKeyDown = (event: KeyboardEvent): void => {
-    if (event.code === "Space" && !event.repeat && !takesKeys(event.target)) {
+    if (event.key === "Tab") {
+      tabbed = true;
+    }
+
+    if (event.code !== "Space" || takesKeys(event.target) || (tabbed && event.target !== document.body)) {
+      return;
+    }
+
+    event.preventDefault();
+
+    if (!event.repeat) {
       space = true;
       refresh();
     }
@@ -309,15 +326,25 @@ export function attachNavigation(container: HTMLElement): () => void {
 
   /**
    * @description
-   * Let go of the hand when Space is released
+   * Let go of the hand when Space is released, and keep the release from whatever has the focus as its press was
    *
    * @param event - The key going up
    */
   const onKeyUp = (event: KeyboardEvent): void => {
-    if (event.code === "Space") {
+    if (event.code === "Space" && space) {
+      event.preventDefault();
       space = false;
       refresh();
     }
+  };
+
+  /**
+   * @description
+   * Take a press of the pointer anywhere in the window as the end of working the interface from the keyboard:
+   * the focus is where the pointer put it from here on
+   */
+  const onPress = (): void => {
+    tabbed = false;
   };
 
   /**
@@ -377,6 +404,8 @@ export function attachNavigation(container: HTMLElement): () => void {
   window.addEventListener("keydown", onKeyDown);
   window.addEventListener("keyup", onKeyUp);
   window.addEventListener("blur", onBlur);
+  // Heard on the way down, before anything the pointer is pressed on can keep the press to itself.
+  window.addEventListener("pointerdown", onPress, true);
   refresh();
 
   return () => {
@@ -393,6 +422,7 @@ export function attachNavigation(container: HTMLElement): () => void {
     window.removeEventListener("keydown", onKeyDown);
     window.removeEventListener("keyup", onKeyUp);
     window.removeEventListener("blur", onBlur);
+    window.removeEventListener("pointerdown", onPress, true);
     container.style.cursor = "";
     useCursorStore.getState().move(null);
   };

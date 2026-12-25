@@ -251,6 +251,46 @@ test.describe("the canvas", () => {
       await expect(page.getByRole("button", { name: "Hand tool" })).toHaveAttribute("aria-pressed", "false");
     });
 
+    test("takes Space for the hand alone over the canvas, and never presses the button a click left the focus on", async ({ page }) => {
+      const hand = page.getByRole("button", { name: "Hand tool" });
+
+      await hand.click();
+      await expect(hand).toBeFocused();
+      await page.mouse.move(640, 360);
+      await page.keyboard.down("Space");
+
+      expect(await readStageCursor(page)).toBe("grab");
+
+      await page.keyboard.up("Space");
+
+      await expect(hand).toHaveAttribute("aria-pressed", "true");
+
+      // A menu gives the focus back to its button when it closes, which Space would open again.
+      await page.getByRole("button", { name: "View" }).click();
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("menu")).toBeHidden();
+      await page.keyboard.press("Space");
+
+      await expect(page.getByRole("menu")).toBeHidden();
+    });
+
+    test("leaves Space to the button the Tab key brought the focus to, which it presses", async ({ page }) => {
+      const hand = page.getByRole("button", { name: "Hand tool" });
+
+      await page.getByRole("button", { name: "Redo" }).focus();
+      await page.keyboard.press("Tab");
+      await expect(hand).toBeFocused();
+      await page.mouse.move(640, 360);
+      await page.keyboard.press("Space");
+
+      await expect(hand).toHaveAttribute("aria-pressed", "true");
+      expect(await readStageCursor(page)).toBe("grab");
+
+      await page.keyboard.press("Space");
+
+      await expect(hand).toHaveAttribute("aria-pressed", "false");
+    });
+
     test("leaves the canvas where it is with the main button alone", async ({ page }) => {
       const before = await readCamera(page);
 
