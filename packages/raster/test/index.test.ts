@@ -1,3 +1,5 @@
+import type { ITextDraw, TTextDrawInit } from "@satd/model";
+
 import type {
   IFrameState,
   IPainting,
@@ -136,6 +138,61 @@ describe("the raster", () => {
     expect(read(328, 28)).toEqual([0, 255, 0, 255]);
     expect(read(416, 36)).toEqual([0, 0, 255, 255]);
     expect(read(600, 400)).toEqual([0, 0, 0, 0]);
+  });
+
+  it("should blend a plain sprite or paint it solid as a model preview without a texture slot leaves the blending, in the list the layout builds", () => {
+    const probe = (index: number): ITextDraw => createTextDraw({ id: `probe${index}`, name: `probe${index}`, font: EFont.SPRITE, text: "hud:plain", position: { x: 10 + index * 50, y: 10 }, textSize: { x: 40, y: 40 }, color: 0xFFFFFF80 });
+    const boxed = (id: string): ITextDraw => createTextDraw({ id, name: id, text: "_", useBox: true, position: { x: 600, y: 400 }, textSize: { x: 620, y: 0 } });
+    const unslotted = (id: string, init: Partial<TTextDrawInit>): ITextDraw => createTextDraw({ id, name: id, font: EFont.PREVIEW, position: { x: 600, y: 300 }, textSize: { x: 620, y: 0 }, shadow: 0, ...init });
+
+    // Seven sprites and 193 more of no size take the 200 texture slots, so the client prints the text of every model preview.
+    const fillers = Array.from({ length: 193 }, (_, index) => createTextDraw({ id: `filler${index}`, name: `filler${index}`, font: EFont.SPRITE, text: "hud:plain", textSize: { x: 0, y: 0 } }));
+    const list = buildDisplayList([
+      probe(0),
+      boxed("box1"),
+      probe(1),
+      unslotted("late1", { text: "AB" }),
+      probe(2),
+      boxed("box2"),
+      probe(3),
+      unslotted("late2", { text: "CD", useBox: true }),
+      probe(4),
+      unslotted("late3", { text: "EF", useBox: true }),
+      probe(5),
+      unslotted("late4", { text: "GH ", useBox: true }),
+      probe(6),
+      ...fillers,
+    ], APPROXIMATE_FONT_DATA, { width: 640, height: 448 });
+    const [, surface] = raster.createSurface(640, 448, 0x0000FFFF);
+
+    invariant(isDefined(surface), "the surface is created");
+
+    const textures: ITextures = { ...raster.EMPTY_TEXTURES, sprites: new Map([["hud:plain", { width: 1, height: 1, pixels: Uint8Array.from([255, 0, 0, 255]), hasAlpha: false }]]) };
+    const [, painting] = raster.paintDisplayList(surface, list, textures);
+    const read = (index: number): Array<number> => [...painting?.surface.pixels.subarray((30 * 640 + 30 + index * 50) * 4, (30 * 640 + 30 + index * 50) * 4 + 4) ?? []];
+    const blended = [128, 0, 127, 255];
+    const solid = [255, 0, 0, 255];
+
+    expect(list.textdraws.filter(textdraw => textdraw.slotless).map(textdraw => textdraw.id)).toEqual(["late1", "late2", "late3", "late4"]);
+    expect(painting?.skipped).toEqual([]);
+
+    // Blended on a frame that shows the HUD, and solid after a box.
+    expect([read(0), read(1)]).toEqual([blended, solid]);
+
+    // The text of the first model preview empties the buffer of the text of the box, and the blending is back on.
+    expect(read(2)).toEqual(blended);
+
+    // The second box switches it off, and its own text then empties the buffer of the text of that model preview.
+    expect(read(3)).toEqual(blended);
+
+    // The box of the second model preview switches it off, and its text empties the buffer of the text of the box before it.
+    expect(read(4)).toEqual(blended);
+
+    // The box of the third switches it off, and its text joins that of the second in the buffer, which is not emptied.
+    expect(read(5)).toEqual(solid);
+
+    // The game prints no line of a text that ends in a space: the fourth draws its box and leaves the buffer alone.
+    expect(read(6)).toEqual(solid);
   });
 
   it("should report what it has no texture for, and paint the rest", () => {

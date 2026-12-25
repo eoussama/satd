@@ -710,6 +710,8 @@ function paintCommand(pass: IPass, command: TCommand): TNullable<TSkipReason> {
  * by its alpha. The alpha of a sprite whose texture is not flagged as having alpha counts only while the game
  * blends by the alpha of a color: a box switches that off, and emptying the font buffer of text switches it
  * back on, also when that text draws nothing. In between, such a sprite is painted solid.
+ * A sprite or a model preview that holds no texture slot is printed as text, and does both like any text:
+ * the list has its box, and each time the buffer is emptied of its text, of which it paints no glyph.
  * The text that is left in the font buffer when the last TextDraw is drawn reaches the screen after the game's
  * screen fade. The pass the game runs right after that fade holds the read of a texture at its edge,
  * so the read is held for that text whatever the frame started with. The same pass sets the nearest filter,
