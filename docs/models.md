@@ -780,7 +780,7 @@ The rest of a collision model, its spheres, boxes and triangles, is of no use to
 
 The game gives a collision model to the model with the number at offset 30 when that model has the name at offset 8, and otherwise to the model of that name. A reader goes by the name, without regard to case.
 
-The collision files are entries of the archives like any other. Another reader counts 251 of them in an install, with 10,161 collision models: 9,270 `COL3`, 885 `COL2` and 6 `COLL`. The game reads the bounds of all of them when it starts, so the sphere of an object is known before the object is. None of these files was on disk, and the layout above was run only against the collision chunks of model files: 98 of vehicles and 1,300 of custom objects, all `COL3`, each as long as its length field says.
+The collision files are entries of the archives like any other. Another reader counts 251 of them in an install, with 10,161 collision models: 9,270 `COL3`, 885 `COL2` and 6 `COLL`. The game reads the bounds of all of them when it starts, so the sphere of an object is known before the object is. None of the game's own collision files was on disk. The layout above was run against the collision chunks of model files, 98 of vehicles and 1,300 of custom objects, all `COL3` and each as long as its length field says, and against 292 loose collision files that two gamemodes and one tool keep beside their models: one collision model a file, 291 `COL3` and 1 `COL2`. Their bounds read as bounds should, with the center of the sphere inside the box in 289. In 58 of them the length field says 4 bytes more than the file holds, so a reader does not go past the end of a file on the word of that field.
 
 ### How this is known
 
@@ -795,6 +795,7 @@ The collision files are entries of the archives like any other. Another reader c
 | The bounds of all are read at the start        | source     | `gta-m` `Core/FileLoader_overlay.cpp` (`LoadLevel`: `CColStore::LoadAllBoundingBoxes`)                                                |
 | The counts over a whole install                | file       | `sa-engine` `docs/re/formats.md`, another reader's                                                                                    |
 | The chunks measured                            | file       | The model files on disk                                                                                                               |
+| The loose collision files measured             | file       | 292 `.col` files that differ in content, in two of the gamemodes and in the repository `stock` is part of: see [Sources](#sources)    |
 
 ## What the client builds
 
@@ -1483,7 +1484,7 @@ Each preview below is a TextDraw with font 5, a text size of (128, 128), a text 
 | Trains                               | The client makes a train on the game's rails for 537, 538 and 449. What the preview shows of it was not worked out                                                                                       |
 | Tuning parts and paint jobs          | A preview has no way to ask for either                                                                                                                                                                   |
 | The client's own archive             | `SAMP/SAMP.img`, `SAMP/samp.ide` and the 129 colors the client adds were not on disk as files. The colors are in the client's code                                                                       |
-| The collision files of the archives  | None was on disk. Their header was run against collision chunks of model files only                                                                                                                      |
+| The collision files of the archives  | None was on disk. Their header was run against the collision chunks of model files and against loose collision files                                                                                     |
 | A model archive                      | None was on disk. The layout was run against three small archives of other content                                                                                                                       |
 | Other animation files                | Only `anim/ped.ifp` was read. The animation of the group `skate` and those of `anim` clumps are in files inside the archives, which were not on disk, and the older versions of the format were not read |
 | Which pixels a triangle covers       | Direct3D 9's rule for the edges of a triangle, and how a graphics card picks a mip level, differ in detail from WebGL's. A port is exact in what it draws, not in the last pixel of an edge              |
@@ -1519,3 +1520,4 @@ The model files and dictionaries measured:
 - 143 stock model files, 97 of them vehicles and the rest skins and weapons, that [Fiki-io/textdraw-samp-mobile](https://github.com/Fiki-io/textdraw-samp-mobile/tree/a61a90a343bef6200db5ca5f92c4aa39a0588a7e) carries at `a61a90a` under `app/src/main/assets/models_3d`.
 - 27 more that come with tools: the ten body parts under `player` in `stock`, and the test files of [DepsCian/RWKit](https://github.com/DepsCian/RWKit/tree/778942f882d407a7e79d207b7dc13cb59db1ae12) at `778942f` and of the repository `stock` is part of.
 - The custom models and dictionaries of three gamemodes: [DignitySAMP/gta-chronicles](https://github.com/DignitySAMP/gta-chronicles/tree/73ab10c17fd6def214af0377076f4cfd2906ddd1) at `73ab10c`, [DignitySAMP/SP-RP](https://github.com/DignitySAMP/SP-RP/tree/b4dea02d73ad4660c7a02536b2d11be7c2a42ded) at `b4dea02` and [DignitySAMP/Wild-West-Roleplay](https://github.com/DignitySAMP/Wild-West-Roleplay/tree/97717002a9a6e06472a8069936f1726fdcb5129e) at `9771700`: 2,656 model files and 1,152 dictionaries that differ in content.
+- 292 loose collision files that differ in content: 280 of Wild-West-Roleplay and 9 of SP-RP, at the commits above, and 3 test files of the repository `stock` is part of.
