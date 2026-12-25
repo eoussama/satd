@@ -1,8 +1,10 @@
 import type { useCursorStore } from "../../state/cursor.state.ts";
+import type { useDialogStore } from "../../state/dialog.state.ts";
 import type { useDocumentStore } from "../../state/document.state.ts";
 import type { useHoverStore } from "../../state/hover.state.ts";
 import type { useIssuesStore } from "../../state/issues.state.ts";
 import type { useLayersStore } from "../../state/layers.state.ts";
+import type { useProjectStore } from "../../state/project.state.ts";
 import type { useSettingsStore } from "../../state/settings.state.ts";
 import type { useViewStore } from "../../state/view.state.ts";
 
@@ -56,4 +58,16 @@ export interface IE2eHook {
    * The store of the user's settings
    */
   readonly settings: typeof useSettingsStore;
+
+  /**
+   * @description
+   * The store of the project being edited, as far as keeping it goes
+   */
+  readonly project: typeof useProjectStore;
+
+  /**
+   * @description
+   * The store of what the editor shows over itself
+   */
+  readonly dialog: typeof useDialogStore;
 }
