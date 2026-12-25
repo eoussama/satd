@@ -56,7 +56,7 @@ export async function saveProjectFile(anew: boolean = false): Promise<boolean> {
  * @description
  * Make sure the file of the project being edited is not left behind without the user knowing, before the project is left.
  * When the file is behind and the settings have the editor ask, the user is asked whether to save it first:
- * saving goes on once the file is written, not saving goes on at once, and cancelling stays.
+ * saving goes on once the file is written, not saving goes on at once, and canceling stays.
  * Whatever the answer, the browser keeps the project as it is: only the file is at stake.
  *
  * @returns A promise that settles with whether the project can be left

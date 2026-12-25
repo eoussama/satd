@@ -52,7 +52,7 @@ describe("the dialog store", () => {
       await expect(answer).resolves.toBe(EAnswer.CONFIRM);
     });
 
-    it("should answer a question that waits as cancelled when another is asked in its place", async () => {
+    it("should answer a question that waits as canceled when another is asked in its place", async () => {
       const other = { ...QUESTION, title: "Reset the settings?" };
       const first = useDialogStore.getState().ask(QUESTION);
       const second = useDialogStore.getState().ask(other);

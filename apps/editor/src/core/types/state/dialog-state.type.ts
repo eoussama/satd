@@ -56,7 +56,7 @@ export interface IDialogState {
   /**
    * @description
    * Ask a question, and wait for the answer. A question asked while another waits takes its place,
-   * and the one that waited is answered as cancelled.
+   * and the one that waited is answered as canceled.
    *
    * @param question - What to ask
    * @returns A promise that settles with the answer once the user gives it
