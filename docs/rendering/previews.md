@@ -118,7 +118,7 @@ If both preview colors are set, the vehicle is painted with them before it is re
 
 If either is -1, the client does not paint the vehicle, and it keeps the colors the game gave it when it made it. Those are not fixed: the game takes the next pair of the model's list in `carcols.dat`, one further for every vehicle of that model it has made since it started. The editor asks for both colors.
 
-Two more things about a vehicle are left to chance when the game makes it: how dirty it is, and which of its extra parts it has. See [The models a preview draws](../models.md#a-vehicle).
+One more thing about a vehicle is left to chance when the game makes it: which of its extra parts it has. See [The models a preview draws](../models.md#a-vehicle).
 
 ### Peds
 
@@ -195,7 +195,7 @@ What the game makes of that data before the client draws it is a subject of its 
 | What the camera sees with no rotation                            | derived      | From the camera and the placement. Not seen in game by this project                                                                                                             |
 | Vehicle colors only when both are set                            | source       | `samp-r3` `Snapshot.cpp`; `samp-r5` `closure_vehicle_preview_render.cpp`                                                                                                        |
 | The client's own table of 256 colors                             | source, file | `samp-dashr` `saco/game/patches.cpp`, `saco/game/vehicle.cpp`; compared with `data/carcols.dat` of the game                                                                     |
-| The colors, the dirt and the extras the game gives a new vehicle | source       | `gta-m` `Automobile.cpp`, `Vehicle.cpp`, `VehicleModelInfo.cpp` (`ChooseVehicleColour`, `CreateInstance`)                                                                       |
+| The colors and the extras the game gives a new vehicle           | source       | `gta-m` `Automobile.cpp`, `Vehicle.cpp`, `VehicleModelInfo.cpp` (`ChooseVehicleColour`, `CreateInstance`)                                                                       |
 | The animation step for peds                                      | source       | `samp-r3` `Snapshot.cpp`; `samp-r5` `closure_ped_preview_render.cpp`; `samp-r4`                                                                                                 |
 | Which animation, and which instant of it                         | source, file | `gta-m` `Ped.cpp` (`CPed::SetModelIndex`), `AnimBlendUpdate.cpp`, `AnimBlendNode.cpp`; `data/animgrp.dat` and `anim/ped.ifp` of the game                                        |
 | Drawn in the sprite rectangle with the text color                | game         | `samp-r4` section 14.3a, from a Direct3D call log of the original client                                                                                                        |

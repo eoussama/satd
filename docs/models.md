@@ -1024,15 +1024,14 @@ A material that uses the texture `vehiclelights128` of `vehicle.txd` is a lamp. 
 
 #### Dirt
 
-A material that uses the texture `vehiclegrunge256` gets one of 16 versions of it instead, by how dirty the vehicle is. Version `i`, from 0 to 15, is the texture with each color channel `c` changed to:
+A material that uses the texture `vehiclegrunge256` is drawn with it as `vehicle.txd` has it, on every vehicle and every time.
 
-```text
-trunc(c * i / 16) + trunc((16 - i) * 255 / 16)
-```
+The game has a step that was meant to change that. It gives a new vehicle a dirt level from 0 to 14 by chance. As it starts it makes 16 versions of the texture, from white to nearly the whole of it, and before it draws a vehicle it hands the version of its level to the materials on a list its model keeps. Nothing of that shows, for two reasons:
 
-and its alpha as it was. Version 0 is white, and each next one lets more of the texture through. The game gives a new vehicle a dirt level from 0 to 14 by chance, so two previews of one model differ in this too. It keeps a list of at most 16 such materials for a model, after it has merged the materials of the model that are alike.
+- The game never fills the list. What looks for such materials is not in the PC game.
+- The client puts a routine of its own in the place of that step, and it changes no texture.
 
-A helicopter is the exception. The game draws one without this step, so its materials keep the texture as `vehicle.txd` has it, whatever its dirt level.
+So two previews of one model do not differ in how dirty they are, and each is as dirty as the texture makes it.
 
 #### Rotors and propellers
 
@@ -1239,8 +1238,8 @@ Skin 0 and custom skins follow the same steps once they have a clump, with one d
 | The client's table of 256 colors                                            | source       | `samp-dashr` `saco/game/patches.cpp` (`ApplyVehicleColorPatches`); `samp-r3` `game/hooks/GtaPatches.cpp`; `samp-r4` `docs/re/subsystems/gta-patches.md`                                               |
 | Its first 127 entries against `carcols.dat`                                 | source, file | `samp-dashr` `saco/game/patches.cpp` compared with `stock` `vehicles/carcols.dat`, read as `gta-m` `Core/FileLoader_overlay.cpp` (`LoadVehicleColours`) reads it                                      |
 | Which materials take which color, and lamps                                 | source       | `gta-m` `ModelInfo/VehicleModelInfo.cpp` (`SetEditableMaterialsCB`), `ModelInfo/VehicleModelInfo.h`, `Vehicles/Vehicle.cpp` (`SetupRender`)                                                           |
-| Dirt                                                                        | source       | `gta-m` `Pipes/CarFXRenderer.cpp` (`InitialiseDirtTexture`, `RemapDirt`), `Vehicles/Vehicle.cpp` (`CVehicle::CVehicle`, `Render`)                                                                     |
-| A helicopter is drawn without the dirt of its level                         | source       | `gta-m` `Vehicles/Heli.cpp` (`CHeli::Render`), which does not go through `CVehicle::Render`                                                                                                           |
+| The game never lays the dirt of a level on a vehicle                        | source       | `gta-m` `Pipes/CarFXRenderer.cpp` (`InitialiseDirtTexture`, `RemapDirt`), `ModelInfo/VehicleModelInfo.cpp` (`SetClump`, `FindEditableMaterialList`), where nothing fills the list; `gta-r` `reversiblebugfixes/Bugs.hpp`, which says the same |
+| The client takes the place of the step                                      | source       | `samp-r4` `docs/re/subsystems/remote-control-vehicles.md`; `samp-r3` `game/hooks/HookInstallers.cpp`, both at the call `0x6D0E7E` of the game                                                         |
 | The alpha of rotors and propellers                                          | source, file | `gta-m` `Vehicles/Heli.cpp` (`CHeli::Render`), `Planes.cpp` (`CPlane::PreRender`), `boat.cpp` (`CBoat::PreRender`), `Vehicle.cpp` (`SetComponentAtomicAlpha`); the stock vehicle files measured       |
 | The sphere of a vehicle is grown                                            | source       | `gta-m` `Vehicles/Automobile.cpp` (`SetupSuspensionLines`), `Bike.cpp`, `MonsterTruck.cpp`, `Trailer.cpp`, `QuadBike.cpp`; `ModelInfo/VehicleModelInfo.cpp` (`GetWheelPosn`)                          |
 | How far the sphere of a bike and of a monster truck grows                   | file         | `stock` `vehicles/handling.cfg`, `vehicles/vehicles.ide`, and the 14 stock model files of those kinds measured                                                                                        |
@@ -1564,7 +1563,7 @@ Each preview below is a TextDraw with font 5, a text size of (128, 128), a text 
 | A custom skin whose frames are not its pose | On a server that hands out models, a custom skin whose frames lie where its skin does not put its bones, as 398 of the 468 measured do | A whole standing figure: the bones are placed by the skin, not by the frames                                  | Whether the figure is whole                             |
 | The colors of a vehicle with none           | Model 411 with no colors set, hidden and shown five times                                                                              | The pairs of its line in `carcols.dat` one after the other, around and around                                 | The two colors each time                                |
 | A color number above 126                    | Model 411 with colors 130 and 255                                                                                                      | Two colors of the client's own table                                                                          | Whether the car is painted, and in what                 |
-| Extras and dirt                             | Model 535 with colors 1 and 1, hidden and shown five times                                                                             | The extras come and go, and the white paint is cleaner or dirtier                                             | Which parts the car has, and how clean it is            |
+| Extras                                      | Model 535 with colors 1 and 1, hidden and shown five times                                                                             | The extras come and go, and the paint is as dirty each time                                                   | Which parts the car has, and whether it is ever cleaner |
 | Lamps                                       | Model 411 with a rotation of (0, 0, 0) at 23:00                                                                                        | The lamps are off                                                                                             | Whether the headlights are lit                          |
 | Far-side parts at a high zoom               | Model 411 at zoom 4 with a rotation of (0, 0, 60)                                                                                      | At 29.6 units, the door that faces away is not drawn                                                          | Whether the far door shows through the windows          |
 | The low detail body                         | Model 411 at zoom 14                                                                                                                   | At 103.6 units the low detail body is drawn in the place of the parts, with the wheels still on it            | Whether the car has windows, and whether it has wheels  |
