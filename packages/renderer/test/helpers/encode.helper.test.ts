@@ -86,6 +86,14 @@ interface IQuad {
 
 /**
  * @description
+ * How long the test that paints twenty lists both ways may take, in milliseconds.
+ * It takes a second or two on a machine with nothing else to do, and several times that on a busy one,
+ * where the five seconds a test is given by default ran out now and then.
+ */
+const SLOW_TEST_TIMEOUT = 60_000;
+
+/**
+ * @description
  * A font sheet of 2 by 2, white throughout
  */
 const SHEET = sheetOf(2, 2, [0, 85, 170, 255]);
@@ -833,6 +841,6 @@ describe("encodeDisplayList", () => {
       // Both compute in doubles, and take the same steps in another order: they part only where a blend lands
       // within a hair of halfway between two whole numbers.
       expect(differing / channels).toBeLessThan(1e-5);
-    });
+    }, SLOW_TEST_TIMEOUT);
   });
 });

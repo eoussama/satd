@@ -502,7 +502,7 @@ describe("readScreen", () => {
       double.isLost ||= name === "readPixels";
     };
 
-    const [error, surface] = readScreen(renderer, screen);
+    const [error, surface] = readScreen(renderer, screen, { left: 0, top: 0, right: 2, bottom: 2 });
 
     expect(error?.code).toBe(ERendererErrorCode.CONTEXT_LOST);
     expect(surface).toBeNull();
