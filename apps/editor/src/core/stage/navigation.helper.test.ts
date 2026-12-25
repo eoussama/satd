@@ -285,6 +285,36 @@ describe("the navigation of the stage", () => {
       expect(camera()).toEqual({ x: 0, y: 0, zoom: 1 });
     });
 
+    it("should go on when another button is pressed in the middle of it, and open no menu", () => {
+      const heard = vi.fn();
+
+      window.addEventListener("contextmenu", heard);
+      pointer("pointerdown", 400, 300, { button: 1 });
+      pointer("contextmenu", 400, 300, { button: 2 });
+      vi.mocked(container.setPointerCapture).mockClear();
+      pointer("lostpointercapture", 400, 300, { buttons: 4 });
+
+      expect(heard).not.toHaveBeenCalled();
+      expect(container.setPointerCapture).toHaveBeenCalledExactlyOnceWith(1);
+
+      pointer("pointermove", 410, 300);
+      pointer("pointerup", 410, 300, { button: 1 });
+      pointer("contextmenu", 410, 300, { button: 2 });
+      window.removeEventListener("contextmenu", heard);
+
+      expect(camera().x).toBe(-10);
+      expect(heard).toHaveBeenCalledOnce();
+    });
+
+    it("should end when the stage loses the pointer with no button down", () => {
+      pointer("pointerdown", 400, 300, { button: 1 });
+      pointer("lostpointercapture", 400, 300, { buttons: 0 });
+      pointer("pointermove", 500, 300);
+
+      expect(camera().x).toBe(0);
+      expect(container.style.cursor).toBe("");
+    });
+
     it("should follow the pointer that began it, and no other", () => {
       pointer("pointerdown", 600, 400, { button: 1, pointerId: 1 });
       pointer("pointermove", 700, 500, { button: -1, pointerId: 2 });

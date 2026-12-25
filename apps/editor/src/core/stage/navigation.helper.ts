@@ -272,6 +272,39 @@ export function attachNavigation(container: HTMLElement): () => void {
 
   /**
    * @description
+   * Take hold again of a pointer that pans and that the stage lost with a button still down, as it does once another button
+   * was pressed and let go of. Once no button is down the drag is over, wherever that was.
+   *
+   * @param event - The stage losing hold of the pointer, which it does after each release too
+   */
+  const onLostCapture = (event: PointerEvent): void => {
+    if (drag?.pointer !== event.pointerId) {
+      return;
+    }
+
+    if (event.buttons === 0) {
+      onPointerEnd(event);
+    }
+    else {
+      container.setPointerCapture(event.pointerId);
+    }
+  };
+
+  /**
+   * @description
+   * Keep a menu from opening in the middle of a drag that pans: it would take the pointer, and the drag would never end
+   *
+   * @param event - What asked for the menu, before anything else hears of it
+   */
+  const onContextMenu = (event: MouseEvent): void => {
+    if (drag !== null) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  };
+
+  /**
+   * @description
    * Forget where the pointer is once it has left the stage
    */
   const onPointerLeave = (): void => {
@@ -406,6 +439,7 @@ export function attachNavigation(container: HTMLElement): () => void {
   container.addEventListener("pointermove", onPointerMove);
   container.addEventListener("pointerup", onPointerEnd);
   container.addEventListener("pointercancel", onPointerEnd);
+  container.addEventListener("lostpointercapture", onLostCapture);
   container.addEventListener("pointerleave", onPointerLeave);
   container.addEventListener("mousedown", onMouseDown);
   container.addEventListener("gesturestart", onGestureStart);
@@ -413,6 +447,7 @@ export function attachNavigation(container: HTMLElement): () => void {
   window.addEventListener("wheel", onWindowWheel, { passive: false });
   window.addEventListener("keydown", onKeyDown);
   window.addEventListener("keyup", onKeyUp);
+  window.addEventListener("contextmenu", onContextMenu, true);
   window.addEventListener("blur", onBlur);
   refresh();
 
@@ -424,6 +459,7 @@ export function attachNavigation(container: HTMLElement): () => void {
     container.removeEventListener("pointermove", onPointerMove);
     container.removeEventListener("pointerup", onPointerEnd);
     container.removeEventListener("pointercancel", onPointerEnd);
+    container.removeEventListener("lostpointercapture", onLostCapture);
     container.removeEventListener("pointerleave", onPointerLeave);
     container.removeEventListener("mousedown", onMouseDown);
     container.removeEventListener("gesturestart", onGestureStart);
@@ -431,6 +467,7 @@ export function attachNavigation(container: HTMLElement): () => void {
     window.removeEventListener("wheel", onWindowWheel);
     window.removeEventListener("keydown", onKeyDown);
     window.removeEventListener("keyup", onKeyUp);
+    window.removeEventListener("contextmenu", onContextMenu, true);
     window.removeEventListener("blur", onBlur);
     container.style.cursor = "";
     useCursorStore.getState().move(null);
