@@ -53,7 +53,7 @@ function GameWays(props: IGameWaysProps): JSX.Element {
           label="Pick the folder"
           hint="The browser asks which folder, and can be let into it again on a later visit. Chrome and Edge refuse a folder under Program Files, where the game often is, and say it holds system files. For a game that is there, use one of the ways below."
         >
-          <Button variant="outline" disabled={disabled} onClick={() => void pickGameFolder(reading)}>Pick folder</Button>
+          <Button variant="outline" className="w-28" disabled={disabled} onClick={() => void pickGameFolder(reading)}>Pick folder</Button>
         </SettingRow>
       )}
 
@@ -61,7 +61,7 @@ function GameWays(props: IGameWaysProps): JSX.Element {
         label="Drop the folder"
         hint="Drag the game's folder out of your file manager and drop it anywhere on this window. It works wherever the folder is, under Program Files too."
       >
-        <span className="text-xs text-muted-foreground">Anywhere on the window</span>
+        <span className="w-28 text-center text-xs text-muted-foreground">Anywhere here</span>
       </SettingRow>
 
       {hasFolderInput() && (
@@ -69,7 +69,7 @@ function GameWays(props: IGameWaysProps): JSX.Element {
           label="Choose the folder"
           hint="The browser's own folder chooser. It asks to confirm an upload, which is its word for handing files to a page: nothing is sent anywhere."
         >
-          <Button variant="outline" disabled={disabled} onClick={() => folderRef.current?.click()}>Choose folder</Button>
+          <Button variant="outline" className="w-28" disabled={disabled} onClick={() => folderRef.current?.click()}>Choose folder</Button>
         </SettingRow>
       )}
 
@@ -77,7 +77,7 @@ function GameWays(props: IGameWaysProps): JSX.Element {
         label="Choose files"
         hint="For the files alone. models/fonts.txd and data/fonts.dat are enough for text, and any texture dictionary (.txd) is taken as a sprite library."
       >
-        <Button variant="outline" disabled={disabled} onClick={() => filesRef.current?.click()}>Choose files</Button>
+        <Button variant="outline" className="w-28" disabled={disabled} onClick={() => filesRef.current?.click()}>Choose files</Button>
       </SettingRow>
 
       <input ref={folderRef} type="file" hidden aria-label="Game folder" webkitdirectory="" onChange={onChange} />
