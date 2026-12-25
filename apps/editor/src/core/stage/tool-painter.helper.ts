@@ -7,13 +7,12 @@ import type { IGuides } from "../types/move.type.ts";
 import type { IStageTheme } from "../types/theme.type.ts";
 
 import { PIXEL_CENTER } from "@satd/raster";
-import { EAxis, getBounds } from "@satd/snap";
+import { EAxis } from "@satd/snap";
 import { worldToDevicePixel, worldToDevicePixelRect } from "@satd/viewport";
 import { MARQUEE_ALPHA, READOUT_TEXT } from "../consts/stage.const.ts";
 import { EViewMode } from "../enums/view-mode.enum.ts";
 import { formatNumber } from "../properties/number.helper.ts";
-import { getResizeFrame } from "../resize/frame.helper.ts";
-import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
+import { getHandled } from "../resize/handled.helper.ts";
 import { getUnitSize } from "../view/units.helper.ts";
 import { getShownRect } from "./handle.helper.ts";
 import { getLineWidth, toDevicePixels } from "./pixel.helper.ts";
@@ -171,18 +170,15 @@ function paintGuides(context: CanvasRenderingContext2D, guides: IGuides, frame: 
  * @returns The rectangle, in world units, or null when nothing of it shows
  */
 function getSubject(frame: IFrame): TNullable<IRect> {
-  const { document, selection, hidden, layout, mode, drag } = frame;
+  const { document, layout, mode, drag } = frame;
 
   if (drag?.marquee != null) {
     return drag.marquee.rect;
   }
 
-  const selected = new Set(selection);
-  const shown = document.textdraws.filter(textdraw => selected.has(textdraw.id) && !hidden.has(textdraw.id));
-  const [first] = shown;
-  const resized = shown.length === 1 && first !== undefined ? getResizeFrame(first, layout) : null;
+  const handled = getHandled(document.textdraws, frame, layout);
 
-  return resized === null ? getBounds(shown.map(textdraw => getTextDrawBounds(textdraw, layout))) : getShownRect(resized, mode);
+  return handled === null ? null : getShownRect(handled.rect, mode);
 }
 
 /**

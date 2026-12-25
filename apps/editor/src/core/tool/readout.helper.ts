@@ -1,8 +1,9 @@
 import type { ITextDraw, IVector2 } from "@satd/model";
+import type { ISize } from "@satd/viewport";
 
 import { isTextFont } from "@satd/model";
 import { getTextSizeMeaning } from "../properties/meaning.helper.ts";
-import { formatNumber } from "../properties/number.helper.ts";
+import { formatNumber, formatSize } from "../properties/number.helper.ts";
 
 
 
@@ -11,6 +12,12 @@ import { formatNumber } from "../properties/number.helper.ts";
  * What stands between two numbers of a readout that are not about the same thing
  */
 const APART = "   ";
+
+/**
+ * @description
+ * How many decimals a size in canvas units is worth telling
+ */
+const SIZE_DECIMALS = 2;
 
 /**
  * @description
@@ -62,4 +69,15 @@ export function describeResize(before: ITextDraw, after: ITextDraw): string {
   ];
 
   return parts.filter(part => part !== "").join(APART) || `X ${formatNumber(after.position.x)}  Y ${formatNumber(after.position.y)}`;
+}
+
+/**
+ * @description
+ * Tell how large several TextDraws are together as they are scaled: the rectangle around what the game draws of them
+ *
+ * @param rect - The rectangle, in canvas units
+ * @returns What to say of it, as the status bar says it
+ */
+export function describeScale(rect: ISize): string {
+  return formatSize(rect.width, rect.height, SIZE_DECIMALS);
 }

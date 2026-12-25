@@ -8,7 +8,7 @@ import { getBounds } from "@satd/snap";
 import { useEffect, useRef } from "react";
 import { getSelectedTextDraws } from "../../../core/document/selection.helper.ts";
 import { readScreenLayout } from "../../../core/layout/screen.helper.ts";
-import { formatNumber } from "../../../core/properties/number.helper.ts";
+import { formatSize } from "../../../core/properties/number.helper.ts";
 import { getFrameRect, getResizeFrame } from "../../../core/resize/frame.helper.ts";
 import { getTextDrawBounds } from "../../../core/textdraw/bounds.helper.ts";
 import { getTextDrawKind } from "../../../core/textdraw/kind.helper.ts";
@@ -19,19 +19,6 @@ import { followDrag } from "../../../state/stores.helper.ts";
 import KindIcon from "../../generic/kind-icon/KindIcon.tsx";
 
 
-
-/**
- * @description
- * Write the size of something, rounded to what can be told apart
- *
- * @param width - The width
- * @param height - The height
- * @param decimals - How many decimals it is worth
- * @returns The size, such as "120 × 40.5"
- */
-function formatSize(width: number, height: number, decimals: number): string {
-  return `${formatNumber(Number(width.toFixed(decimals)))} × ${formatNumber(Number(height.toFixed(decimals)))}`;
-}
 
 /**
  * @description

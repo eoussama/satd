@@ -5,7 +5,7 @@ import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { addSprite } from "../../test/pointer.ts";
 import { EViewOption } from "../enums/view-option.enum.ts";
-import { createSnapping, readMovable, readResizable, readStep } from "./subject.helper.ts";
+import { createSnapping, readHandled, readMovable, readStep } from "./subject.helper.ts";
 
 
 
@@ -25,25 +25,24 @@ describe("what the tools act on", () => {
     expect(readMovable().map(textdraw => textdraw.id)).toEqual(["a", "c"]);
   });
 
-  it("should have handles on the one that is selected alone, shown and not locked", () => {
-    expect(readResizable()).toBeNull();
-
-    useDocumentStore.getState().select(["a", "b"]);
-
-    expect(readResizable()).toBeNull();
+  it("should have handles on what is selected, shown and not locked", () => {
+    expect(readHandled()).toBeNull();
 
     useDocumentStore.getState().select(["b"]);
 
-    expect(readResizable()?.id).toBe("b");
+    expect(readHandled()).toMatchObject({ textdraws: [{ id: "b" }], rect: { x: 300, y: 100, width: 100, height: 100 } });
+
+    useDocumentStore.getState().select(["b", "a"]);
+
+    expect(readHandled()).toMatchObject({ textdraws: [{ id: "a" }, { id: "b" }], rect: { x: 100, y: 100, width: 300, height: 100 } });
 
     useDocumentStore.getState().setLocked(["b"], true);
 
-    expect(readResizable()).toBeNull();
+    expect(readHandled()).toMatchObject({ textdraws: [{ id: "a" }], rect: { x: 100, width: 100 } });
 
-    useDocumentStore.getState().setLocked(["b"], false);
-    useDocumentStore.getState().setHidden(["b"], true);
+    useDocumentStore.getState().setHidden(["a"], true);
 
-    expect(readResizable()).toBeNull();
+    expect(readHandled()).toBeNull();
   });
 
   it("should round to the step of the settings, and not at all while they say so", () => {

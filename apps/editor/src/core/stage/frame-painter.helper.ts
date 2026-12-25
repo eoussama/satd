@@ -1,17 +1,14 @@
-import type { TNullable } from "@eoussama/core";
-import type { ITextDraw } from "@satd/model";
+import type { THandle } from "@satd/snap";
 import type { ICamera, IRect } from "@satd/viewport";
 
 import type { IFrame } from "../types/frame.type.ts";
-import type { IResizeFrame } from "../types/resize.type.ts";
 import type { IStageTheme } from "../types/theme.type.ts";
 
-import { getBounds } from "@satd/snap";
 import { worldToDevicePixelRect } from "@satd/viewport";
 import { GROUP_ALPHA, HANDLE_SIZE } from "../consts/stage.const.ts";
-import { EViewMode } from "../enums/view-mode.enum.ts";
-import { getResizeFrame } from "../resize/frame.helper.ts";
-import { getTextDrawBounds, toPaintedRect } from "../textdraw/bounds.helper.ts";
+import { getFrameRect, getResizeFrame } from "../resize/frame.helper.ts";
+import { getHandled } from "../resize/handled.helper.ts";
+import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
 import { getShownRect, placeHandles } from "./handle.helper.ts";
 import { getLineWidth, toDevicePixels } from "./pixel.helper.ts";
 
@@ -41,18 +38,18 @@ function strokeFrame(context: CanvasRenderingContext2D, rect: IRect, thick: numb
  *
  * @param context - The context to draw on
  * @param rect - The rectangle of the frame, in whole device pixels
- * @param frame - The frame, which says which handles there are
+ * @param handles - The handles there are
  * @param ratio - How many device pixels a CSS pixel takes
  * @param theme - The theme of the stage
  */
-function paintHandles(context: CanvasRenderingContext2D, rect: IRect, frame: IResizeFrame, ratio: number, theme: IStageTheme): void {
+function paintHandles(context: CanvasRenderingContext2D, rect: IRect, handles: ReadonlyArray<THandle>, ratio: number, theme: IStageTheme): void {
   const line = getLineWidth(ratio);
   const size = toDevicePixels(HANDLE_SIZE, ratio);
 
   // The handles lie on the middle of the line, which is drawn inside the edges of the rectangle.
   const inner = { x: (rect.x + line / 2) / ratio, y: (rect.y + line / 2) / ratio, width: (rect.width - line) / ratio, height: (rect.height - line) / ratio };
 
-  for (const handle of placeHandles(inner, frame.handles).filter(placed => !placed.crowded)) {
+  for (const handle of placeHandles(inner, handles).filter(placed => !placed.crowded)) {
     const x = Math.round(handle.x * ratio - size / 2);
     const y = Math.round(handle.y * ratio - size / 2);
 
@@ -83,7 +80,8 @@ function getFramed(frame: IFrame): ReadonlyArray<string> {
  *   the game fills for that rectangle, so that nothing of what is framed sticks out of the frame however far the view is zoomed in.
  * - The one TextDraw that is selected alone is framed by what its handles resize, and has the handles that change something of it.
  *   It has none while it is locked, and while a drag goes on they are out of the way.
- * - Several that are selected have a quieter frame around them all, which is what catches on things as they are moved.
+ * - Several that are selected have a quieter frame around them all, which is what catches on things as they are moved,
+ *   and the handles that scale them together. What is locked or hidden is not in it: it is not moved with the others.
  * - The frame of the one pointed at grows outward, so that it shows around the frame of a selected one. There is none while
  *   a drag goes on, which has its own say of what is under the pointer.
  *
@@ -95,7 +93,7 @@ function getFramed(frame: IFrame): ReadonlyArray<string> {
  * @param theme - The theme of the stage
  */
 export function paintFrames(context: CanvasRenderingContext2D, frame: IFrame, camera: ICamera, theme: IStageTheme): void {
-  const { document, hidden, locked, layout, mode, ratio, drag } = frame;
+  const { document, hidden, layout, mode, ratio, drag } = frame;
   const framed = getFramed(frame);
   const hovered = drag === null ? frame.hovered : null;
 
@@ -105,9 +103,9 @@ export function paintFrames(context: CanvasRenderingContext2D, frame: IFrame, ca
 
   const selected = new Set(framed);
   const line = getLineWidth(ratio);
-  const isAlone = framed.length === 1 && drag?.marquee == null;
-  const rects: Array<IRect> = [];
-  let sole: TNullable<readonly [rect: IRect, resized: IResizeFrame, textdraw: ITextDraw]> = null;
+  const handled = drag?.marquee == null ? getHandled(document.textdraws, frame, layout) : null;
+  const sole = drag?.marquee != null ? null : framed.length === 1 ? framed[0] : handled?.textdraws.length === 1 ? handled.textdraws[0]?.id : null;
+  const locate = (rect: IRect): IRect => worldToDevicePixelRect(camera, ratio, getShownRect(rect, mode));
 
   context.fillStyle = theme.select;
 
@@ -119,32 +117,26 @@ export function paintFrames(context: CanvasRenderingContext2D, frame: IFrame, ca
       continue;
     }
 
-    const resized = isAlone && isShown ? getResizeFrame(textdraw, layout) : null;
-    const bounds = getTextDrawBounds(textdraw, layout);
-    const rect = worldToDevicePixelRect(camera, ratio, resized !== null ? getShownRect(resized, mode) : mode === EViewMode.GAME ? toPaintedRect(bounds) : bounds);
+    const resized = isShown && textdraw.id === sole ? getResizeFrame(textdraw, layout) : null;
+    const rect = locate(resized === null ? getTextDrawBounds(textdraw, layout) : getFrameRect(resized));
     const grown = isPointed ? line : 0;
-    const around = { x: rect.x - grown, y: rect.y - grown, width: Math.max(rect.width, line) + grown * 2, height: Math.max(rect.height, line) + grown * 2 };
 
-    strokeFrame(context, around, line + grown);
-
-    if (isShown) {
-      rects.push(rect);
-    }
-
-    if (resized !== null) {
-      sole = [rect, resized, textdraw];
-    }
+    strokeFrame(context, { x: rect.x - grown, y: rect.y - grown, width: Math.max(rect.width, line) + grown * 2, height: Math.max(rect.height, line) + grown * 2 }, line + grown);
   }
 
-  const group = rects.length > 1 && drag?.marquee == null ? getBounds(rects) : null;
+  if (handled === null) {
+    return;
+  }
 
-  if (group !== null) {
+  const around = locate(handled.rect);
+
+  if (handled.textdraws.length > 1) {
     context.globalAlpha = GROUP_ALPHA;
-    strokeFrame(context, group, line);
+    strokeFrame(context, around, line);
     context.globalAlpha = 1;
   }
 
-  if (sole !== null && drag === null && !locked.has(sole[2].id)) {
-    paintHandles(context, sole[0], sole[1], ratio, theme);
+  if (drag === null) {
+    paintHandles(context, around, handled.handles, ratio, theme);
   }
 }

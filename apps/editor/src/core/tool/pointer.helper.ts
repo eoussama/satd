@@ -17,7 +17,6 @@ import { runCommand } from "../commands/command.helper.ts";
 import { DRAG_SLOP, HANDLE_REACH, HANDLE_TOUCH_REACH, HOVER_SLACK } from "../consts/stage.const.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
-import { getResizeFrame } from "../resize/frame.helper.ts";
 import { findHandleAt, HANDLE_CURSORS, toStageRect } from "../stage/handle.helper.ts";
 import { findTextDrawsAt } from "../stage/hit.helper.ts";
 import { getPlatform } from "../utils/platform.ts";
@@ -27,7 +26,8 @@ import { createMarqueeDrag } from "./marquee-drag.helper.ts";
 import { createMoveDrag } from "./move-drag.helper.ts";
 import { isSamePlace, pickOnClick, pickOnPress } from "./pick.helper.ts";
 import { createResizeDrag } from "./resize-drag.helper.ts";
-import { readResizable } from "./subject.helper.ts";
+import { createScaleDrag } from "./scale-drag.helper.ts";
+import { readHandled } from "./subject.helper.ts";
 
 
 
@@ -140,7 +140,7 @@ export function findStack(place: IPoint): Array<string> {
 
 /**
  * @description
- * Find the handle of the selected TextDraw a place of the stage is on
+ * Find the handle a place of the stage is on, of the ones around what is selected
  *
  * @param place - The place, in CSS pixels from the corner of the stage
  * @param reach - How far from its middle a handle is grabbed, in CSS pixels
@@ -148,10 +148,9 @@ export function findStack(place: IPoint): Array<string> {
  */
 function findHandle(place: IPoint, reach: number): TNullable<THandle> {
   const { camera, options } = useViewStore.getState();
-  const textdraw = readResizable();
-  const frame = textdraw === null || isUnderRuler(place, options) ? null : getResizeFrame(textdraw, readScreenLayout());
+  const handled = isUnderRuler(place, options) ? null : readHandled();
 
-  return frame === null ? null : findHandleAt(toStageRect(frame, readViewMode(), camera), frame.handles, place, reach);
+  return handled === null ? null : findHandleAt(toStageRect(handled.rect, readViewMode(), camera), handled.handles, place, reach);
 }
 
 /**
@@ -321,7 +320,7 @@ export function attachPointer(container: HTMLElement): () => void {
     hold(useDocumentStore.getState());
 
     const begun = from.handle !== null
-      ? createResizeDrag(from.point, from.handle)
+      ? createResizeDrag(from.point, from.handle) ?? createScaleDrag(from.point, from.handle)
       : from.pick.found === null ? createMarqueeDrag(from.point, from.previous) : createMoveDrag(from.point, from.pick.found);
 
     if (begun === null) {

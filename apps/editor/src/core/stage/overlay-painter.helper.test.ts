@@ -170,7 +170,7 @@ describe("the overlay painter", () => {
     });
 
     it("should frame every selected TextDraw, and none that is not", () => {
-      expect(fills(paint(frame({ document, selection: ["a", "b"] })), "select").filter(call => call.state.globalAlpha === 1)).toHaveLength(8);
+      expect(fills(paint(frame({ document, selection: ["a", "b"] })), "select").filter(call => call.state.globalAlpha === 1 && call.args[2] !== call.args[3])).toHaveLength(8);
       expect(fills(paint(frame({ document })), "select")).toHaveLength(0);
     });
 

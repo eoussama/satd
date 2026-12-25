@@ -3,14 +3,12 @@ import type { THandle } from "@satd/snap";
 import type { ICamera, IPoint, IRect } from "@satd/viewport";
 
 import type { TViewMode } from "../enums/view-mode.enum.ts";
-import type { IResizeFrame } from "../types/resize.type.ts";
 import type { IPlacedHandle } from "../types/tool.type.ts";
 
 import { EHandle, HANDLE_SIDES } from "@satd/snap";
 import { worldToScreenRect } from "@satd/viewport";
 import { HANDLE_LINE_REACH, HANDLE_MIN_SIDE } from "../consts/stage.const.ts";
 import { EViewMode } from "../enums/view-mode.enum.ts";
-import { getFrameRect } from "../resize/frame.helper.ts";
 import { toPaintedRect } from "../textdraw/bounds.helper.ts";
 
 
@@ -32,16 +30,14 @@ export const HANDLE_CURSORS: Readonly<Record<THandle, string>> = {
 
 /**
  * @description
- * Tell the rectangle of the world the frame of a TextDraw is drawn around: what its handles resize, with what the game draws around it.
- * In the game view it lies around the pixels the game fills for it, so that nothing of it sticks out of its frame.
+ * Tell the rectangle of the world a frame is drawn around. In the game view it lies around the pixels the game fills
+ * for what is framed, so that nothing of it sticks out of its frame.
  *
- * @param frame - The frame
+ * @param rect - The rectangle of what is framed, in world units
  * @param mode - The view the TextDraws are shown in
  * @returns The rectangle, in world units
  */
-export function getShownRect(frame: IResizeFrame, mode: TViewMode): IRect {
-  const rect = getFrameRect(frame);
-
+export function getShownRect(rect: IRect, mode: TViewMode): IRect {
   return mode === EViewMode.GAME ? toPaintedRect(rect) : rect;
 }
 
@@ -124,13 +120,13 @@ export function findHandleAt(rect: IRect, handles: ReadonlyArray<THandle>, point
 
 /**
  * @description
- * Tell where the frame of a TextDraw shows on the stage
+ * Tell where a frame shows on the stage
  *
- * @param frame - The frame
+ * @param rect - The rectangle of what is framed, in world units
  * @param mode - The view the TextDraws are shown in
  * @param camera - The camera the document is looked at from
  * @returns The rectangle, in CSS pixels from the corner of the stage
  */
-export function toStageRect(frame: IResizeFrame, mode: TViewMode, camera: ICamera): IRect {
-  return worldToScreenRect(camera, getShownRect(frame, mode));
+export function toStageRect(rect: IRect, mode: TViewMode, camera: ICamera): IRect {
+  return worldToScreenRect(camera, getShownRect(rect, mode));
 }

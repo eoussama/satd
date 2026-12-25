@@ -125,3 +125,16 @@ export function stepNumber(value: number, delta: number, limits: INumberLimits =
 
   return holdNumber(clampNumber(tidy(from + delta, from, delta), limits), limits);
 }
+
+/**
+ * @description
+ * Write the size of something, rounded to what can be told apart
+ *
+ * @param width - The width
+ * @param height - The height
+ * @param decimals - How many decimals it is worth
+ * @returns The size, such as "120 × 40.5"
+ */
+export function formatSize(width: number, height: number, decimals: number): string {
+  return `${formatNumber(Number(width.toFixed(decimals)))} × ${formatNumber(Number(height.toFixed(decimals)))}`;
+}

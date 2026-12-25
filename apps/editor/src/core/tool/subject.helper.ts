@@ -2,6 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { ITextDraw } from "@satd/model";
 import type { ISnapTargets } from "@satd/snap";
 
+import type { IHandled } from "../types/handled.type.ts";
 import type { ISnapping } from "../types/move.type.ts";
 
 import { toVisibleRect } from "@satd/viewport";
@@ -10,6 +11,7 @@ import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { createTargets, getSnapOptions } from "../move/snapping.helper.ts";
+import { getHandled } from "../resize/handled.helper.ts";
 
 
 
@@ -29,19 +31,14 @@ export function readMovable(): Array<ITextDraw> {
 
 /**
  * @description
- * Find the TextDraw the handles are on: the one that is selected, alone, when it is shown and not locked
+ * Tell what the handles on the canvas are on now
  *
- * @returns The TextDraw, or null when there are no handles
+ * @returns The TextDraws, with the rectangle and the handles there are, or null when there are none
  */
-export function readResizable(): TNullable<ITextDraw> {
-  const { history, selection, hidden, locked } = useDocumentStore.getState();
-  const [id] = selection;
+export function readHandled(): TNullable<IHandled> {
+  const state = useDocumentStore.getState();
 
-  if (id === undefined || selection.length > 1 || hidden.has(id) || locked.has(id)) {
-    return null;
-  }
-
-  return history.present.state.textdraws.find(textdraw => textdraw.id === id) ?? null;
+  return getHandled(state.history.present.state.textdraws, state, readScreenLayout());
 }
 
 /**

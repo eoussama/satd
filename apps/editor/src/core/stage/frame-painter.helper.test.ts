@@ -58,8 +58,21 @@ describe("the frame painter", () => {
       expect(fills(calls, "select").filter(call => call.args[2] === 7 && call.args[3] === 7)).toHaveLength(8);
     });
 
-    it("should not be there for several TextDraws, for a locked one, for a hidden one, or for one that is only pointed at", () => {
-      expect(fills(paint({ selection: ["a", "b"] }), "on-select")).toEqual([]);
+    it("should lie on the frame around several selected TextDraws", () => {
+      const calls = paint({ selection: ["a", "b"] });
+
+      // The frame around both is 460 by 240 pixels from (120, 100).
+      expect(fills(calls, "on-select").map(call => call.args.slice(0, 2))).toEqual([[118, 98], [348, 98], [577, 98], [577, 218], [577, 337], [348, 337], [118, 337], [118, 218]]);
+    });
+
+    it("should lie on the one that can be resized where the others that are selected are locked", () => {
+      const calls = paint({ selection: ["a", "b"], locked: new Set(["b"]) });
+
+      expect(fills(calls, "on-select").map(call => call.args.slice(0, 2))[4]).toEqual([317, 197]);
+      expect(fills(calls, "select").some(call => call.state.globalAlpha === GROUP_ALPHA)).toBe(false);
+    });
+
+    it("should not be there for a locked TextDraw, for a hidden one, or for one that is only pointed at", () => {
       expect(fills(paint({ selection: ["a"], locked: new Set(["a"]) }), "on-select")).toEqual([]);
       expect(fills(paint({ selection: ["a"], hidden: new Set(["a"]) }), "on-select")).toEqual([]);
       expect(fills(paint({ hovered: "a" }), "on-select")).toEqual([]);

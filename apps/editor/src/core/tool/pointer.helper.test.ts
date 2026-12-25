@@ -671,7 +671,22 @@ describe("the pointer on the canvas", () => {
       expect(selected()).toEqual(["a"]);
     });
 
-    it("should not be there for a locked TextDraw or for several, whose corner is a TextDraw like any other", () => {
+    it("should scale several together by the frame around them all, as one step", () => {
+      const { past } = useDocumentStore.getState().history;
+
+      // The two are 300 by 210 together, from (100, 100) to (400, 310).
+      useDocumentStore.getState().select(["a", "b"]);
+      stage.drag([400, 310], [550, 415], { ctrlKey: true });
+
+      expect(textdraws().slice(0, 2)).toMatchObject([
+        { position: { x: 100, y: 100 }, textSize: { x: 150, y: 150 } },
+        { position: { x: 400, y: 265 }, textSize: { x: 150, y: 150 } },
+      ]);
+      expect(useDocumentStore.getState().history.past).toHaveLength(past.length + 1);
+      expect(selected()).toEqual(["a", "b"]);
+    });
+
+    it("should not be there for a locked TextDraw, nor on one of several, whose corner is a TextDraw like any other", () => {
       useDocumentStore.getState().select(["a", "b"]);
       stage.drag([198, 198], [208, 198]);
 

@@ -1,9 +1,6 @@
-import type { IResizeFrame } from "../types/resize.type.ts";
-
 import { EHandle } from "@satd/snap";
 import { describe, expect, it } from "vitest";
 
-import { EResizeForm } from "../enums/resize-form.enum.ts";
 import { EViewMode } from "../enums/view-mode.enum.ts";
 import { findHandleAt, getShownRect, HANDLE_CURSORS, placeHandles, toStageRect } from "./handle.helper.ts";
 
@@ -74,14 +71,14 @@ describe("the handles on the stage", () => {
 });
 
 describe("the rectangle of a frame on the stage", () => {
-  const frame: IResizeFrame = { form: EResizeForm.PICTURE, rect: { x: 10.2, y: 20.7, width: 30, height: 40 }, margin: { left: 1, top: 0, right: 0, bottom: 0 }, mirrored: { x: false, y: false }, handles: EVERY };
+  const rect = { x: 9.2, y: 20.7, width: 31, height: 40 };
 
   it("should be the one the game draws in the outline view, and the pixels it fills in the game view", () => {
-    expect(getShownRect(frame, EViewMode.OUTLINE)).toEqual({ x: 9.2, y: 20.7, width: expect.closeTo(31, 9), height: 40 });
-    expect(getShownRect(frame, EViewMode.GAME)).toEqual({ x: 10, y: 21, width: 31, height: 40 });
+    expect(getShownRect(rect, EViewMode.OUTLINE)).toEqual(rect);
+    expect(getShownRect(rect, EViewMode.GAME)).toEqual({ x: 10, y: 21, width: 31, height: 40 });
   });
 
   it("should go with the camera", () => {
-    expect(toStageRect(frame, EViewMode.GAME, { x: 5, y: 1, zoom: 2 })).toEqual({ x: 10, y: 40, width: 62, height: 80 });
+    expect(toStageRect(rect, EViewMode.GAME, { x: 5, y: 1, zoom: 2 })).toEqual({ x: 10, y: 40, width: 62, height: 80 });
   });
 });
