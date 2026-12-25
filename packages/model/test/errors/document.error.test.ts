@@ -33,6 +33,24 @@ describe("the document error", () => {
     expect(error.message).toBe("The document cannot be read. textdraws[2].position.x: expected a finite number");
   });
 
+  it("should tell the first of two problems and count the other", () => {
+    const error = new DocumentError([
+      { path: "name", message: "expected a string" },
+      { path: "textdraws", message: "expected a list" },
+    ]);
+
+    expect(error.message).toBe("The document cannot be read. name: expected a string, and 1 more");
+  });
+
+  it("should count the others after a problem with the document as a whole too", () => {
+    const error = new DocumentError([
+      { path: "", message: "expected an object" },
+      { path: "name", message: "expected a string" },
+    ]);
+
+    expect(error.message).toBe("The document cannot be read. expected an object, and 1 more");
+  });
+
   it("should tell the first problem and count the others", () => {
     const error = new DocumentError([
       { path: "name", message: "expected a string" },
