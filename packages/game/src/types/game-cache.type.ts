@@ -9,7 +9,8 @@ import type { ISourceFile } from "./source-file.type.ts";
  * @description
  * What has been read of a game so far. Every reading takes one and gives a new one back, which holds what it added:
  * handing that to the next reading is what keeps a file from being read twice, and a texture from being decoded twice.
- * Only its files are worth storing. What was decoded from them is made again from them.
+ * Only its files are worth storing. What was decoded from them is made again from them,
+ * so the sheets and the pictures can be left out of one at any time to free the memory they take.
  */
 export interface IGameCache {
 
