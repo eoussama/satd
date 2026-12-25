@@ -201,7 +201,7 @@ test.describe("the game's files", () => {
       // The widths were read, so text is laid out with them, and drawn in outline for want of its sheets.
       await closeSettings(page);
       await addTextDraw(page, "Text");
-      await expect(viewStatus(page)).toHaveText("Game · modified fonts");
+      await expect(viewStatus(page)).toHaveText("Game · no font sheets");
     });
   });
 });

@@ -24,6 +24,12 @@ describe("what the status bar says of the view", () => {
     expect(describeView(null, { ...TEST_REPORT, data: null })).toBe("Game · stand-in widths");
   });
 
+  it("should say that it has no sheets to cut the letters from, or no fonts at all, when the game gave none it can use", () => {
+    expect(describeView(null, { ...TEST_REPORT, sheets: null })).toBe("Game · no font sheets");
+    expect(describeView(null, { ...TEST_REPORT, sheets: EFontDictionaryKind.NOT_FONTS })).toBe("Game · no font sheets");
+    expect(describeView(null, { ...TEST_REPORT, data: null, sheets: null })).toBe("Game · no fonts");
+  });
+
   it("should say that the game view shows when nothing more is known", () => {
     expect(describeView(null, null)).toBe("Game");
   });

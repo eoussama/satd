@@ -21,12 +21,17 @@ const OUTLINE_TEXTS: Readonly<Record<TOutlineReason, string>> = {
 /**
  * @description
  * Say which fonts the game view draws with, in a word or two: the stock ones of an unmodified game,
- * modified ones, which match the user's own game and not other players', or none of the game's at all.
+ * modified ones, which match the user's own game and not other players', or what it has none of the game's for:
+ * the sheets the glyphs are cut from, without which text is drawn in outline, or the widths it is laid out with.
  *
  * @param game - What is known of the game
  * @returns What to say of its fonts
  */
 function describeFonts(game: IGameReport): string {
+  if (game.sheets === null || game.sheets === EFontDictionaryKind.NOT_FONTS) {
+    return game.data === null ? "no fonts" : "no font sheets";
+  }
+
   if (game.data === null) {
     return "stand-in widths";
   }
