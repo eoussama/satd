@@ -31,7 +31,7 @@ import {
 import { ECommandKind } from "@satd/layout";
 import { GAME_INDEX_VERSION } from "../consts/game.const.ts";
 import { EGameReading } from "../enums/game-reading.enum.ts";
-import { readGameFile, readGameIndex, clearGame as removeGame, writeGameFiles } from "../storage/game.helper.ts";
+import { clearGame, readGameFile, readGameIndex, writeGameFiles } from "../storage/game.helper.ts";
 import { toThumbnail } from "./thumbnail.helper.ts";
 
 
@@ -344,12 +344,17 @@ export function createGameService(now: () => number = Date.now): IGameService {
     },
 
     async forget(): Promise<void> {
+      const [error] = await clearGame();
+
+      // Files the browser still keeps are not forgotten, and the game stays known. One that kept none has none to take out.
+      if (error !== null && unkept === null) {
+        throw error;
+      }
+
       folder = null;
       index = null;
       unkept = null;
       cache = EMPTY_GAME_CACHE;
-
-      await removeGame();
     },
 
     async textures(needs: ITextureNeeds): Promise<ITextureBundle> {

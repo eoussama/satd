@@ -388,5 +388,28 @@ describe("the game service", () => {
       expect(await service.restore()).toBeNull();
       expect((await service.textures({ sheets: [EFontSheet.FONT1], sprites: [], buttons: [] })).sheets).toEqual([]);
     });
+
+    it("should fail when the browser does not let go of the files, and go on knowing the game", async () => {
+      const service = await createRead();
+
+      fake.late = true;
+
+      await expect(service.forget()).rejects.toThrow();
+      expect((await service.textures({ sheets: [EFontSheet.FONT1], sprites: [], buttons: [] })).sheets).toHaveLength(1);
+
+      fake.late = false;
+
+      expect((await service.restore())?.files).toBe(5);
+    });
+
+    it("should know nothing of a game the browser never kept, whose storage has nothing to let go of", async () => {
+      fake.refused = new DOMException("The storage is turned off.", "SecurityError");
+
+      const service = await createRead();
+
+      await service.forget();
+
+      expect((await service.textures({ sheets: [EFontSheet.FONT1], sprites: [], buttons: [] })).sheets).toEqual([]);
+    });
   });
 });
