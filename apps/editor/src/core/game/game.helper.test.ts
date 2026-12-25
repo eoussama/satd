@@ -131,6 +131,16 @@ describe("the user's game", () => {
       expect(useGameStore.getState().game).toBeNull();
     });
 
+    it("should say how many files are new beside the ones that were kept", async () => {
+      const star = buildDictionary([buildSprite("star", 8, [1, 2, 3, 255], [4, 5, 6, 255])]);
+
+      await readGame(toListing(FILES), EGameReading.REPLACE);
+      await readGame(toListing(new Map(FILES).set("models/txd/LD_ONE.txd", star)), EGameReading.REFRESH);
+      await readGame(toListing(new Map(OTHER).set("models/txd/LD_TWO.txd", star).set("models/txd/LD_SIX.txd", star)), EGameReading.REFRESH);
+
+      expect(said().slice(1)).toEqual(["The game's files were read again. 1 file is new.", "The game's files were read again. 1 file had changed, and 2 files are new."]);
+    });
+
     it("should say how many files had changed when the folder is read again", async () => {
       await readGame(toListing(FILES), EGameReading.REPLACE);
       await readGame(toListing(FILES), EGameReading.REFRESH);

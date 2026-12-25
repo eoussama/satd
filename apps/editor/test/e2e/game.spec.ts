@@ -188,10 +188,11 @@ test.describe("the game's files", () => {
       folders.push(library);
       await dropFolder(page, `${library}/LD_MORE.txd`);
 
-      await expect(toast(page, "The game's files were read again.")).toBeVisible();
+      await expect(toast(page, "The game's files were read again. 1 file is new.")).toBeVisible();
 
       const dialog = await openSettings(page, "Game files");
 
+      await expect(dialog.locator("[data-slot=game-summary]")).toContainText("Read from GTA San Andreas");
       await expect(dialog.locator("[data-slot=game-summary]")).toContainText("6 files");
       await expect(dialog.locator("[data-slot=game-part]").nth(2)).toContainText("3 files");
     });

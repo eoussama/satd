@@ -136,7 +136,7 @@ describe("the game service", () => {
       const writes = fake.writes;
       const read = await service.read([{ path: "Holiday/photo.jpg", file: new Blob(["x"]) }, { path: "Holiday/notes.dat", file: new Blob(["y"]) }], EGameReading.REPLACE, quiet);
 
-      expect(read).toEqual({ report: null, changed: [] });
+      expect(read).toEqual({ report: null, changed: [], added: [] });
       expect(fake.writes).toBe(writes);
       expect((await service.restore())?.files).toBe(5);
     });
@@ -356,8 +356,19 @@ describe("the game service", () => {
       const read = await service.read(toListing(other), EGameReading.REFRESH, quiet);
 
       expect(read.changed).toEqual([]);
+      expect(read.added).toEqual(["models/txd/ld_more.txd"]);
       expect(read.report?.libraries.map(library => library.name)).toEqual(["fonts", "hud", "LD_MORE", "LD_TEST", "ps2btns"]);
       expect((await service.textures({ sheets: [], sprites: [sprite("hud", "radardisc"), sprite("LD_MORE", "star")], buttons: [] })).sprites).toHaveLength(2);
+    });
+
+    it("should go on telling which folder the files came from when one is handed over by itself", async () => {
+      const service = await createRead();
+      const file = new Map([["LD_MORE.txd", buildDictionary([buildSprite("star", 8, [1, 2, 3, 255], [4, 5, 6, 255])])]]);
+      const read = await service.read(toListing(file, ""), EGameReading.REFRESH, quiet);
+
+      expect(read.added).toEqual(["models/txd/ld_more.txd"]);
+      expect(read.report?.root).toBe("GTA San Andreas");
+      expect(read.report?.files).toBe(6);
     });
 
     it("should take the place of everything when the files are not read over what was kept", async () => {

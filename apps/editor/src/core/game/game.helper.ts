@@ -37,6 +37,22 @@ function fail(message: string): void {
 
 /**
  * @description
+ * Say what reading the folder again found: how many files had changed since they were kept, and how many are new
+ *
+ * @param read - What the reading gave
+ * @returns What to say of it, in a sentence
+ */
+function describeChanges(read: IGameRead): string {
+  const said = [
+    ...(read.changed.length === 0 ? [] : [`${formatFiles(read.changed.length)} had changed`]),
+    ...(read.added.length === 0 ? [] : [`${formatFiles(read.added.length)} ${read.added.length === 1 ? "is" : "are"} new`]),
+  ];
+
+  return said.length === 0 ? "None had changed." : `${said.join(", and ")}.`;
+}
+
+/**
+ * @description
  * Say what a reading gave, in a toast
  *
  * @param read - What the reading gave
@@ -44,13 +60,12 @@ function fail(message: string): void {
  */
 function report(read: IGameRead, reading: TGameReading): void {
   const unkept = read.report?.unkept ?? null;
-  const count = read.changed.length;
 
   if (unkept !== null) {
     notify(`The game's files were read, and could not be kept. ${unkept} They are known until this window is closed.`, { tone: EToastTone.ERROR });
   }
   else if (reading === EGameReading.REFRESH) {
-    notify(count === 0 ? "The game's files were read again. None had changed." : `The game's files were read again. ${formatFiles(count)} had changed.`);
+    notify(`The game's files were read again. ${describeChanges(read)}`);
   }
   else {
     notify("The game's files were read.");

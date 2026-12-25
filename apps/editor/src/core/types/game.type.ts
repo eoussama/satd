@@ -222,6 +222,13 @@ export interface IGameRead {
    * It is empty unless the folder was read again over what was kept.
    */
   readonly changed: ReadonlyArray<string>;
+
+  /**
+   * @description
+   * The files that were not kept before and were taken in beside the ones that were, each by its place in the game's folder.
+   * It is empty unless the folder was read again over what was kept.
+   */
+  readonly added: ReadonlyArray<string>;
 }
 
 /**
@@ -340,7 +347,7 @@ export interface IGameService {
    * @param files - The files of the listing
    * @param reading - Whether they take the place of what was kept, or are held against it
    * @param onProgress - Told how far the reading is, as it goes
-   * @returns A promise that settles with what is known of the game now, and what had changed
+   * @returns A promise that settles with what is known of the game now, and what had changed or is new
    */
   readonly read: (files: ReadonlyArray<IListedFile>, reading: TGameReading, onProgress: (progress: IGameProgress) => void) => Promise<IGameRead>;
 

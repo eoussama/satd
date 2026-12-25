@@ -260,7 +260,7 @@ export function createGameService(now: () => number = Date.now): IGameService {
       const fresh = placeFiles(found);
 
       if (findWanted(toFolder(fresh)).length === 0) {
-        return { report: null, changed: [] };
+        return { report: null, changed: [], added: [] };
       }
 
       const problems: Array<IGameProblem> = [];
@@ -311,7 +311,11 @@ export function createGameService(now: () => number = Date.now): IGameService {
 
       const kept = Array.from(read.files.values(), (file): IKeptFile => ({ path: file.path, name: names.get(file.path) ?? file.path, size: file.size, hash: file.hash }));
       const written = Array.from(read.files.values()).filter(file => intact.get(file.path)?.hash !== file.hash);
-      const listed: IGameIndex = { version: GAME_INDEX_VERSION, root: found.root, readAt: now(), files: kept, problems };
+      const known = new Set(before?.files.map(file => file.path));
+      const added = before === null ? [] : kept.map(file => file.path).filter(path => !known.has(path));
+      // A file handed over by itself says nothing of the folder the others came from.
+      const root = found.root ?? before?.root ?? null;
+      const listed: IGameIndex = { version: GAME_INDEX_VERSION, root, readAt: now(), files: kept, problems };
       const [error] = await writeGameFiles(listed, written, before === null || unkept !== null);
 
       index = listed;
@@ -328,7 +332,7 @@ export function createGameService(now: () => number = Date.now): IGameService {
         cache = { ...EMPTY_GAME_CACHE, files: read.files };
       }
 
-      return { report: await describe(folder, listed), changed };
+      return { report: await describe(folder, listed), changed, added };
     },
 
     async restore(): Promise<TNullable<IGameReport>> {
