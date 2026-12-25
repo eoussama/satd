@@ -80,4 +80,14 @@ describe("the duplicate command", () => {
   it("should not duplicate again while its shortcut is held", () => {
     expect(duplicateCommand.repeats).toBe(false);
   });
+
+  it("should not put a second copy of the same TextDraw right on the first", () => {
+    add("a");
+    useDocumentStore.getState().select(["a"]);
+    duplicateCommand.run();
+    useDocumentStore.getState().select(["a"]);
+    duplicateCommand.run();
+
+    expect(textdraws().map(textdraw => textdraw.position.x).toSorted((one, other) => one - other)).toEqual([0, 8, 16]);
+  });
 });

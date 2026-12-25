@@ -79,4 +79,21 @@ describe("adding a TextDraw of a kind", () => {
     expect(bounds.x + bounds.width / 2).toBe(1210);
     expect(Math.abs(bounds.y + bounds.height / 2 - 2160)).toBeLessThanOrEqual(0.5);
   });
+
+  it("should not put it right on the last one, whatever kind that is", () => {
+    for (const kind of [ETextDrawKind.SPRITE, ETextDrawKind.SPRITE, ETextDrawKind.PREVIEW, ETextDrawKind.BOX]) {
+      addNewTextDraw(kind);
+    }
+
+    expect(textdraws().slice(0, 3).map(textdraw => textdraw.position)).toEqual([{ x: 288, y: 192 }, { x: 296, y: 200 }, { x: 304, y: 208 }]);
+
+    const layout = readScreenLayout();
+    const middles = textdraws().map((textdraw) => {
+      const { x, y, width, height } = getTextDrawBounds(textdraw, layout);
+
+      return `${Math.round((x + width / 2) / 6)} ${Math.round((y + height / 2) / 6)}`;
+    });
+
+    expect(new Set(middles).size).toBe(4);
+  });
 });
