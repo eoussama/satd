@@ -37,7 +37,7 @@ File read in `gta-android`: `src/Code/Renderer/font.cpp`.
 | `libsamp`     | [Knogle/libsamp](https://github.com/Knogle/libsamp/tree/ba17472211ee60b211d5b564f8150a0e80367177), notes of a replacement client checked against the original            | MIT         | The only source here with traces and screenshots of the original 0.3.7-R5 client running. It marks what it observed and what it still has to verify                                                                |
 | `samp-mobile` | [AthallahDzaki/SAMPMobile](https://github.com/AthallahDzaki/SAMPMobile), a reimplementation of the client for Android                                                    | Not checked | Used for one point: it draws a model preview upside down. Read at its head, with no commit pinned                                                                                                                  |
 
-Files read in `samp-r3`, under `samp-re/src/`: `game/CTextDraw.cpp`, `game/util/ScriptAndTasks.cpp`, `game/FontMenuPad.cpp`, `gui/Snapshot.cpp`, `gui/Labels.cpp`, `gui/CObjectSelection.cpp`, `net/pools/SimplePools.cpp`, `net/Pools.h`, `net/rpc/ScriptRPCObjects.cpp`, `main/SampMain.cpp`.
+Files read in `samp-r3`, under `samp-re/src/`: `game/CTextDraw.cpp`, `game/util/ScriptAndTasks.cpp`, `game/FontMenuPad.cpp`, `gui/Snapshot.cpp`, `gui/Labels.cpp`, `gui/CObjectSelection.cpp`, `gui/PlayerTags.cpp`, `gui/WndProc.cpp`, `net/pools/SimplePools.cpp`, `net/Pools.h`, `net/rpc/ScriptRPCObjects.cpp`, `main/SampMain.cpp`.
 
 File read in `samp-r4`: `docs/re/subsystems/ui-rendering.md`. Its section numbers are quoted in the tables.
 

@@ -9,9 +9,10 @@ Almost every rule in this reference was read in code. Reading code says what the
 - The original SA-MP 0.3.7 client, with its build noted, on an unmodified game with stock `fonts.txd` and `fonts.dat`.
 - Antialiasing off, the HUD on, a fixed resolution. Unless a row says otherwise: 1920 by 1080, where `sx = 3`.
 - One case in each picture, shown by a script that is kept with the picture.
+- Taken with the client's own screenshot key, F8. It saves a PNG, which loses nothing, as `sa-mp-000.png` and on in `GTA San Andreas User Files\SAMP\screens`. The file is kept as it is: not a photo of the screen, not a JPEG, not cropped and not resized.
 - With each picture: the script, the resolution and the client build.
 
-Each row below gives the values to script, what the code predicts, and what to look at.
+Each row below gives the values to script, what the code predicts, and what to look at. The rules that were read last have no row. They are written out in full under [Pictures written out](#pictures-written-out), each with its script.
 
 ## Layout
 
@@ -85,6 +86,41 @@ These are predicted to corrupt or crash the game. They are tested on a session t
 | A line of more than 463 bytes   | A text of 470 underscores in font 1, and a second TextDraw with two words in font 0 | The first widths of table 0 are overwritten, so the space between the two words changes | The gap between the two words, before and after the first TextDraw is shown |
 | A model number of 20000 or more | A preview of model 20000                                                            | A crash, as was measured once on the original client                                    | Whether the game survives                                                   |
 
+## Pictures written out
+
+Each entry below can be followed without the rest of this reference. It says what is open, gives the script, the screen to take the picture on and what to look at, and says what each outcome would mean. None of these rules was seen in the game.
+
+For every entry:
+
+- Run a local server with an empty gamemode and no other script that shows a TextDraw. Put the lines of the entry where the player spawns, in `OnPlayerSpawn`, and create the TextDraws in the order given. The lines use the classic function names. The SA-MP server compiles them clean, and the open.mp server with warnings about tags and spellings that change nothing.
+- Set the game to 1920 by 1080, with antialiasing off, and leave the HUD on. Pixels are counted from the top left corner of the picture, from 0.
+- Press F8 once the TextDraws show. The client saves `sa-mp-000.png`, or the next free number, in `GTA San Andreas User Files\SAMP\screens`. Send that file as it is, with the script and the build of the client.
+
+### What a preview that is never rendered shows
+
+A model preview whose model number the client renders nothing for is drawn as text, in font 5, which the font code has no sheet and no width table for. It reads what lies behind its own in memory: the picture of the left button for a sheet, and the game's panes of falling glass for widths, which are all 0 until glass has broken. See [One primitive, many looks](properties.md). Model 612 is such a number.
+
+```pawn
+new Text:preview = TextDrawCreate(200.0, 150.0, "HELLO");
+TextDrawFont(preview, 5);
+TextDrawSetPreviewModel(preview, 612);
+TextDrawTextSize(preview, 400.0, 0.0);
+TextDrawUseBox(preview, true);
+TextDrawBoxColor(preview, 0xFF0000FF);
+TextDrawShowForPlayer(playerid, preview);
+```
+
+Take the picture right after joining, before any glass has broken in the session. Look at the area from column 596 to column 1203 and from row 358 to row 389.
+
+| What the picture shows                       | What it means                                                                                      |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| A red box over that area, with nothing in it | As the code says: the preview is drawn as text, with its box, and every glyph is 0 wide            |
+| Nothing at all                               | A preview with no texture is not drawn as text. The rule of the text path is wrong                 |
+| A red box with marks in it                   | The widths font 5 reads are not 0 on a fresh session. The marks are pieces of the picture it reads |
+| The model of some object                     | The client does render model 612. Another number is needed: 613 and 614 are the next to try        |
+
+A second picture is worth taking if the first shows the empty box: the same screen after a pane of glass has broken near the player. The code says that pieces of the left button's picture then show in the box, one for each letter, as wide as the bytes the broken glass left.
+
 ## Other clients
 
 Nothing is predicted for these. The same pictures as above, taken on each, would show whether the client draws like the PC 0.3.7 client.
@@ -100,3 +136,5 @@ Nothing is predicted for these. The same pictures as above, taken on each, would
 ## How this is known
 
 Every row is a rule from another part, and the mark it has there. This page adds no rule. A row whose prediction reads "not settled" has nothing in the sources to predict from.
+
+The numbers the written out entries give were worked out with the editor's own layout and its reference rasterizer, on the stock font files. The screenshot key and the file it saves are read in `samp-r3` `gui/PlayerTags.cpp` and `gui/WndProc.cpp`. The keys are listed in [Sources](sources.md).
