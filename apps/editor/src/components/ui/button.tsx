@@ -17,6 +17,8 @@ const buttonVariants = cva(
           "border-input bg-transparent text-foreground not-data-disabled:hover:bg-muted not-data-disabled:active:bg-accent aria-expanded:bg-muted",
         ghost:
           "text-muted-foreground not-data-disabled:hover:bg-muted not-data-disabled:hover:text-foreground not-data-disabled:active:bg-accent aria-expanded:bg-muted aria-expanded:text-foreground aria-pressed:text-foreground",
+        tool:
+          "text-muted-foreground not-data-disabled:hover:bg-muted not-data-disabled:hover:text-foreground not-data-disabled:active:bg-accent aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:not-data-disabled:hover:bg-primary/85 aria-pressed:not-data-disabled:active:bg-primary/75",
         destructive:
           "bg-destructive/15 text-destructive not-data-disabled:hover:bg-destructive/25 not-data-disabled:active:bg-destructive/35 focus-visible:border-destructive/60 focus-visible:ring-destructive/30",
       },

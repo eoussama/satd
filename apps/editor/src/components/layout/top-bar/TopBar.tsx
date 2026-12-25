@@ -46,7 +46,7 @@ function TopBar(): JSX.Element {
       </div>
 
       <div className="flex items-center gap-1">
-        <CommandButton command={ECommand.HAND_TOOL}>
+        <CommandButton command={ECommand.HAND_TOOL} tool>
           <Hand />
         </CommandButton>
       </div>

@@ -31,6 +31,13 @@ export interface ICommandButtonProps {
 
   /**
    * @description
+   * Whether the command picks a tool. The button of a tool is filled with the accent while its tool is on,
+   * which says at a glance what the pointer does, where the button of any other toggle only lights up.
+   */
+  tool?: boolean;
+
+  /**
+   * @description
    * The side of the button its tooltip is aligned to, for a button near the edge of the window.
    * The tooltip is centered under the button unless given.
    */

@@ -87,6 +87,26 @@ describe("the command button", () => {
     expect(screen.getByRole("button", { name: "Undo" }).hasAttribute("aria-pressed")).toBe(false);
   });
 
+  it("should be filled with the accent while its tool is on, when it is the button of a tool", () => {
+    render(
+      <>
+        <CommandButton command={ECommand.HAND_TOOL} tool><Undo2 /></CommandButton>
+        <CommandButton command={ECommand.TOGGLE_LAYERS}><Undo2 /></CommandButton>
+      </>,
+    );
+
+    const tool = screen.getByRole("button", { name: "Hand tool" });
+    const toggle = screen.getByRole("button", { name: "Toggle layers panel" });
+
+    expect(tool.className).toContain("aria-pressed:bg-primary");
+    expect(toggle.className).not.toContain("aria-pressed:bg-primary");
+    expect(tool.getAttribute("aria-pressed")).toBe("false");
+
+    fireEvent.click(tool);
+
+    expect(tool.getAttribute("aria-pressed")).toBe("true");
+  });
+
   it("should be the smaller button when asked", () => {
     render(
       <>
