@@ -11,19 +11,20 @@ Every statement was read in the source named in the table that ends its section,
 - [From a number to a picture](#from-a-number-to-a-picture)
 - [The archive](#the-archive)
 - [The model file](#the-model-file)
+- [Which files a number means](#which-files-a-number-means)
 - [Sources](#sources)
 
 ## From a number to a picture
 
 A preview holds a model number. The client turns it into a picture in five steps, and each step reads something else.
 
-| Step                                           | Reads                                                                         | Section                                 |
-| ---------------------------------------------- | ----------------------------------------------------------------------------- | --------------------------------------- |
-| Decide what the number is                      | The definition files: a skin, a vehicle, an object, or nothing                | Which files a number means              |
-| Find the model file and its texture dictionary | The definition files for the two names, the archives for the bytes            | [The archive](#the-archive)             |
-| Read the model                                 | A DFF file                                                                    | [The model file](#the-model-file)       |
-| Build what is drawn                            | The game's own rules for an object, a vehicle and a skin                      | What the client builds                  |
-| Put it in front of the camera and draw it      | The model's collision bounds, the rotation, the zoom, the light and the state | Where the model is put, How it is drawn |
+| Step                                           | Reads                                                                         | Section                                                   |
+| ---------------------------------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Decide what the number is                      | The definition files: a skin, a vehicle, an object, or nothing                | [Which files a number means](#which-files-a-number-means) |
+| Find the model file and its texture dictionary | The definition files for the two names, the archives for the bytes            | [The archive](#the-archive)                               |
+| Read the model                                 | A DFF file                                                                    | [The model file](#the-model-file)                         |
+| Build what is drawn                            | The game's own rules for an object, a vehicle and a skin                      | What the client builds                                    |
+| Put it in front of the camera and draw it      | The model's collision bounds, the rotation, the zoom, the light and the state | Where the model is put, How it is drawn                   |
 
 The policy of [The game files the editor reads](assets.md#policy) holds for all of it. No model, no texture and no table of the game is in the repository, and the examples below quote single values only.
 
@@ -85,7 +86,7 @@ IMG MODELS\GTA_INT.IMG
 
 Its `gta.dat` names `SAMP\SAMPCOL.IMG`, which holds collision data, in the place of the stock file's archive of car recordings. So on a client, a model is looked for in `SAMP/CUSTOM.img`, then in `SAMP/SAMP.img`, then in the game's two archives, and the first that has it wins. `SAMP.img` holds the objects SA-MP adds, as another tool reads it. Neither of the two was on disk.
 
-A model that a server hands its players is not in any archive: the client downloads it as two loose files. See Custom models.
+A model that a server hands its players is not in any archive: the client downloads it as two loose files. See [Custom models](#custom-models).
 
 ### Reading one model out of a gigabyte
 
@@ -291,7 +292,7 @@ A Texture chunk names a texture and does not hold one:
 
 A string may also be of type `0x13`, a string of 16-bit characters. None was measured.
 
-The game finds the texture by its name in the texture dictionary of the model: see The textures of a model. The filter and the addressing of this struct are those of a texture the engine would make itself, which the game never lets it do: a texture found in a dictionary keeps the filter and the addressing the dictionary gave it. A reader takes the name and nothing else.
+The game finds the texture by its name in the texture dictionary of the model: see [The textures of a model](#the-textures-of-a-model). The filter and the addressing of this struct are those of a texture the engine would make itself, which the game never lets it do: a texture found in a dictionary keeps the filter and the addressing the dictionary gave it. A reader takes the name and nothing else.
 
 ### Atomics
 
@@ -465,7 +466,7 @@ The chunk `0x0253F2F3` of an atomic is one uint32. The game knows three values: 
 
 The chunk `0x0253F2FA` in the extension of a clump holds a collision model, the same bytes as an entry of a collision file: see Collision bounds. The game reads it for vehicles, whose collision is nowhere else. All 98 stock vehicle files measured have it, as a `COL3`, and in the 97 looked at closer it is named after the model with `_col` added.
 
-The chunk `0x0253F2FF` is SA-MP's. 1,300 of the 2,187 custom objects measured carry it in the extension of their clump: a collision model named `samp`. The game does not know the type and skips it; the client reads it for the models a server hands out.
+The chunk `0x0253F2FF` is SA-MP's. 1,300 of the 2,187 custom objects measured carry it in the extension of their clump: a collision model named `samp`. The game does not know the type and skips it; the client reads it for the models a server hands out. See [Custom models](#custom-models).
 
 ### What a reader returns
 
@@ -541,9 +542,163 @@ Another reader parsed the 15,347 model files of a whole install and found the sa
 | The game's two chunks on a material                           | source       | `gta-m` `Pipes/MBR/CustomCarEnvMapPipeline.cpp` (`pluginEnvMatStreamReadCB`, `pluginSpecMatStreamReadCB`), its header                                                              |
 | The chunk that says how an atomic is drawn                    | source       | `gta-m` `RwStuff/PipelinePlugin.cpp`, `Pipes/CustomBuildingRenderer.cpp`, `Pipes/CarFXRenderer.cpp`                                                                                |
 | Collision in a vehicle's file                                 | source       | `gta-m` `Collision/CollisionPlugin.cpp` (`ClumpCollisionStreamRead`), `Core/FileLoader.cpp` (`LoadClumpFile`)                                                                      |
-| The chunk `0x0253F2FF`                                        | file         | The custom models measured. The client's code that reads it was not read                                                                                                           |
+| The chunk `0x0253F2FF`                                        | source, file | `samp-r3` `game/FontMenuPad.cpp` (`ReadCustomCollision`); the custom models measured                                                                                               |
 | Everything under Measured                                     | file         | The model files on disk: see [Sources](#sources)                                                                                                                                   |
 | The counts over a whole install                               | file         | `sa-engine` `docs/re/formats.md`, another reader's                                                                                                                                 |
+
+## Which files a number means
+
+A model number says nothing about files. The game learns what each number is from text files, the definition files, which it reads once when it starts.
+
+### The two lists
+
+`data/default.dat` is read first and `data/gta.dat` second. Both are read line by line with the reader that [The game files the editor reads](assets.md#format) describes for `fonts.dat`: every byte below 32 and every comma becomes a space, and leading spaces are dropped. A line that starts with `#` is skipped. The others are told apart by their first word:
+
+| Line starts with | What the game does with the rest of the line                            |
+| ---------------- | ----------------------------------------------------------------------- |
+| `IMG`            | Registers the archive                                                   |
+| `IDE`            | Reads the definition file                                               |
+| `TEXDICTION`     | Reads the texture dictionary and adds its textures to a common one      |
+| `COLFILE`        | Reads the collision file, after a number that it skips                  |
+| `MODELFILE`      | Reads the loose model file as an object                                 |
+| `HIERFILE`       | Reads the loose model file as a clump                                   |
+| `IPL`            | Reads a file that places things on the map. A preview has no use for it |
+| `EXIT`           | Stops reading the list                                                  |
+
+Paths are relative to the game's folder and written with backslashes. The stock `gta.dat` examined has 54 `IDE` lines, and `default.dat` adds `DATA\DEFAULT.IDE`, `DATA\VEHICLES.IDE` and `DATA\PEDS.IDE`.
+
+### Definition files
+
+A definition file, with the extension `.ide`, is read line by line the same way. An empty line and a line that starts with `#` are skipped. The others belong to sections: a line whose first four characters are a section's name opens it, and a line that starts with `end` closes it. A line is split at spaces, which is what the commas have become.
+
+| Section        | A line holds, in order                                                                                                                                                                                            | Makes                                  |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| `objs`         | number, model name, dictionary name, draw distance, flags                                                                                                                                                         | An object                              |
+| `tobj`         | the same, then two hours                                                                                                                                                                                          | An object shown during part of the day |
+| `weap`         | number, model name, dictionary name, animation file, a count, draw distance                                                                                                                                       | A weapon, which is a clump             |
+| `hier`         | number, model name, dictionary name                                                                                                                                                                               | A clump                                |
+| `anim`         | number, model name, dictionary name, animation file, draw distance, flags                                                                                                                                         | A clump that can be animated           |
+| `cars`         | number, model name, dictionary name, kind, handling name, game name, animation file, class, frequency, flags, component rules in hexadecimal, wheel model, front wheel size, rear wheel size, wheel upgrade class | A vehicle                              |
+| `peds`         | number, model name, dictionary name, type, stats, animation group, two values in hexadecimal, animation file, two radio stations, three names for its voice                                                       | A skin                                 |
+| `txdp`         | dictionary name, name of its parent                                                                                                                                                                               | A parent for a dictionary              |
+| `path`, `2dfx` | Nothing a preview needs                                                                                                                                                                                           |                                        |
+
+- The model file of a number is its model name with `.dff`, and its texture dictionary is its dictionary name with `.txd`. Both are looked up in the archives without regard to case. A name is 20 characters at most in an object's line.
+- An `objs` or `tobj` line is tried in the form above first. If it does not give all its values, or if its draw distance is below 4, the game reads it in an older form, which has a count of 1 to 3 after the dictionary name, then that many draw distances, then the flags. Two of the 14,205 lines measured are read in the older form, and one of the two stops before its flags.
+- The kind of a vehicle is one of `car`, `mtruck`, `quad`, `heli`, `plane`, `boat`, `train`, `f_heli`, `f_plane`, `bike`, `bmx` and `trailer`.
+- A `cars` line may stop after the component rules: 11 of the 212 stock lines do, all of them vehicles without road wheels. The wheel sizes of such a vehicle are then whatever the game's memory held.
+
+The flags of an object that bear on a picture:
+
+| Bit        | Meaning                                 |
+| ---------- | --------------------------------------- |
+| `0x4`      | Drawn after the other things of a scene |
+| `0x8`      | Drawn additively, and after the others  |
+| `0x40`     | Does not write depth                    |
+| `0x1000`   | Has a damaged version in its model file |
+| `0x200000` | Drawn without culling of back faces     |
+
+A preview draws one object alone and directly, so of these only `0x1000` changes it: see An object.
+
+### What the stock files declare
+
+Measured on the 57 definition files of the stock copy examined. One file that `gta.dat` names, `DATA\TXDCUT.IDE`, is not in that copy.
+
+| Section | Lines  | Numbers       |
+| ------- | ------ | ------------- |
+| `peds`  | 276    | 0 to 299      |
+| `hier`  | 35     | 1 to 397      |
+| `weap`  | 50     | 321 to 373    |
+| `cars`  | 212    | 400 to 611    |
+| `objs`  | 14,045 | 320 to 18630  |
+| `tobj`  | 160    | 1657 to 18097 |
+| `anim`  | 54     | 2873 to 18102 |
+
+No number from 612 to 614 is declared. The dictionary of a model has the model's own name for 726 of the 14,832 models and another name for the rest, so the definition files cannot be guessed around.
+
+### The textures of a model
+
+When the game reads a model file it first makes the model's dictionary the current one. Each material's texture name is then looked for:
+
+1. In the current dictionary.
+2. In the parent of that dictionary, then in the parent's parent, and so on.
+
+A texture that is in none of them is not an error. The material has no texture, and it is drawn with its color and the light alone.
+
+A dictionary gets a parent in one of two ways. A `txdp` line names one. And the dictionary of every vehicle gets the dictionary called `vehicle` as its parent, which the game fills from `models/generic/vehicle.txd`.
+
+Vehicles are looked up differently all the same. While a vehicle's model file is read, a texture name is looked for:
+
+1. In `vehicle.txd`.
+2. In the vehicle's own dictionary.
+
+and in no parent. A texture of `vehicle.txd` therefore wins over one of the same name in the vehicle's own dictionary. A texture whose name starts with `remap` is the vehicle's paint job: the game marks it by turning the first character of its name into `#`.
+
+Names are compared as [a dictionary's names are](assets.md#the-texture-header): without regard to the case of the letters `a` to `z`.
+
+`vehicle.txd` is 1,360,296 bytes in the stock copy and holds 19 textures, all of them stored uncompressed. The materials of the 98 stock vehicles measured name `vehiclegeneric256` 2,346 times, `vehiclegrunge256` 807 times and `vehiclelights128` 560 times, and their reflection chunks name `xvehicleenv128`, `vehicleenvmap128` and `vehiclespecdot64`. The client serves the game its own `vehicle.txd` from `samp.saa`, of the same size and with the same 19 names.
+
+### What SA-MP adds
+
+The client changes the game's lists before the game reads them: it serves its own `gta.dat`, `default.dat`, `default.ide`, `peds.ide` and `vehicles.ide`, among other files, and its `gta.dat` names two more definition files, `SAMP\samp.IDE` and `SAMP\custom.IDE`, after the stock ones.
+
+| What               | Change                                                                                                                                           |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Skins              | Its `peds.ide` declares 299 skins where the stock file has 276. The 23 more are 1 to 6, 8, 42, 65, 86, 119, 149, 208, 265 to 273 and 289         |
+| Numbers 300 to 319 | The stock `default.ide` declares 20 clumps there. The client's does not                                                                          |
+| Vehicles           | Its `vehicles.ide` declares the same 212 vehicles                                                                                                |
+| Objects            | `SAMP\samp.IDE` declares the client's own objects. The file was not on disk. Another tool lists 1,435 of them: 11682 to 11753 and 18631 to 19999 |
+| Room               | The game's table of objects is enlarged from 14,000 to 20,000 entries, and its table of skins to 319                                             |
+
+The client's `peds.ide` declares no skin for 74 and none above 299. The documentation lists skins up to 311 and says that 300 to 311 came with 0.3.7; where those are declared was not seen. Skin 0 is declared with the model name `null` and the dictionary `generic`: it has no model file of its own, and the game puts it together from body parts and clothes kept in `models/player.img`. That case is not covered here: see What is not known.
+
+### The placeholder
+
+Model 18631 is the first of the client's own objects. The client shows it in the place of an object it cannot show: a number with no definition, a custom object that has not arrived, and four stock objects it never previews. Another tool lists it under the name `NoModelFile`. Its files are in `SAMP/SAMP.img`, which was not on disk, so its shape was not measured.
+
+### Custom models
+
+A server can hand its players models of its own, on a client that downloads them (0.3.DL and open.mp).
+
+| Kind   | Numbers         | Declared by the script with                      |
+| ------ | --------------- | ------------------------------------------------ |
+| Skin   | 20001 to 30000  | `AddCharModel(baseid, newid, dff, txd)`          |
+| Object | -1000 to -30000 | `AddSimpleModel(world, baseid, newid, dff, txd)` |
+
+- Each is a loose `.dff` and a loose `.txd`. The client keeps what it downloads in `Documents\GTA San Andreas User Files\SAMP\cache`, in a folder for each server and under names made from checksums, so a file cannot be found there by its number. The editor asks the user for the two files and the number.
+- The base number is the stock model the client falls back to when the download fails.
+- A custom model's file may start with one dictionary of texture animations, which the client skips, and must then hold a clump.
+- A custom object's collision is in its model file, in the chunk `0x0253F2FF` of the clump's extension. The client takes it only when it is a `COL3` of at most 262,144 bytes. 887 of the 2,187 custom objects measured have no such chunk.
+- The dictionaries of custom models are where formats outside the game's own turn up. The 1,152 measured hold 12,327 textures: 10,892 DXT1, 1,181 DXT3, 164 and 64 of the two uncompressed kinds, 24 DXT5, and 2 that name DXT3 without the flag that [the game goes by](assets.md#direct3d-format), which it refuses. 4,138 of them hold more than one mip level.
+
+### How this is known
+
+| Rule                                                        | Known from   | Where                                                                                                                                                                                           |
+| ----------------------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `default.dat` first, then `gta.dat`                         | source       | `gta-m` `Core/Game.cpp` (`CGame::Initialise`)                                                                                                                                                   |
+| The first words of a list's lines                           | source       | `gta-m` `Core/FileLoader_overlay.cpp` (`CFileLoader::LoadLevel`)                                                                                                                                |
+| Sections, their names and how a line is split               | source       | `gta-m` `Core/FileLoader_overlay.cpp` (`LoadObjectTypes`), `Core/FileLoader.cpp` (`LoadLine`)                                                                                                   |
+| The values of each section's line                           | source       | `gta-m` `Core/FileLoader_overlay.cpp` (`LoadObject`, `LoadTimeObject`, `LoadWeaponObject`, `LoadClumpObject`, `LoadAnimatedClumpObject`, `LoadVehicleObject`, `LoadPedObject`, `LoadTXDParent`) |
+| The older form of an object's line                          | source       | `gta-m` `Core/FileLoader_overlay.cpp` (`LoadObject`)                                                                                                                                            |
+| The flags of an object                                      | source       | `gta-m` `Core/FileLoader.h`, `Core/FileLoader_overlay.cpp` (`SetBaseModelInfoFlags`)                                                                                                            |
+| A model's dictionary is found or made by name               | source       | `gta-m` `ModelInfo/BaseModelInfo.cpp` (`SetTexDictionary`), `RwStuff/TxdStore.cpp`                                                                                                              |
+| The current dictionary, then its parents                    | source       | `gta-m` `Renderer/streaming.cpp` (`ConvertBufferToObject`), `RwStuff/TxdStore.cpp` (`TxdStoreFindCB`)                                                                                           |
+| A texture that is not found leaves the material without one | source       | `gta-m` `RwStuff/TxdStore.cpp` (`TxdStoreLoadCB`), `world/bamateri.c` (`RpMaterialStreamRead`)                                                                                                  |
+| Every vehicle's dictionary has `vehicle` as its parent      | source       | `gta-m` `Core/FileLoader_overlay.cpp` (`LoadVehicleObject`, `CVehicleModelInfo::SetupCommonData`)                                                                                               |
+| How a vehicle's textures are looked for, and `remap`        | source       | `gta-m` `ModelInfo/VehicleModelInfo.cpp` (`FindTextureCB`, `UseCommonVehicleTexDicationary`), `Core/FileLoader.cpp` (`LoadClumpFile`)                                                           |
+| What the stock files declare                                | file         | `stock` `gta.dat`, `data`, `ide`, `vehicles`: 57 definition files                                                                                                                               |
+| `vehicle.txd`                                               | file         | `stock` `vehicles/vehicle.txd`; `samp-dashr` `archive/files/vehicle.txd`; the stock vehicle files for the names used                                                                            |
+| The client's lists and its three definition files           | file         | `samp-dashr` `archive/files`: `gta.dat`, `default.dat`, `default.ide`, `peds.ide`, `vehicles.ide`                                                                                               |
+| The client serves them to the game                          | game         | `samp-r4` `docs/phase3/trace-notes.md`, from what the original client was seen to read                                                                                                          |
+| The enlarged tables                                         | source       | `samp-r4` `docs/phase3/saa2-notes.md`, `docs/re/subsystems/gta-patches.md`                                                                                                                      |
+| The client's own objects                                    | source       | `preview-studio` `data/samp-objects.json`, another tool's list                                                                                                                                  |
+| Skin 0 is built from parts                                  | source, file | `samp-dashr` `archive/files/peds.ide`; `gta-m` `Clothes/ClothesBuilder.cpp`                                                                                                                     |
+| Skins 300 to 311 in the documentation                       | source       | `omp-docs` `resources/skins.md`                                                                                                                                                                 |
+| When the placeholder is shown                               | source       | `samp-r3` `game/CTextDraw.cpp` (`CreatePreview`), `gui/Snapshot.cpp`; `resamp` `GUI/TextDraw/ModelPreview.cpp`                                                                                  |
+| The numbers of custom models and where they are kept        | source       | `omp-docs` `functions/AddCharModel.md`, `functions/AddSimpleModel.md`                                                                                                                           |
+| What the client accepts as a custom model's file            | source       | `samp-r5` `closure_rw_clump_file.cpp`                                                                                                                                                           |
+| The chunk `0x0253F2FF` and its limits                       | source       | `samp-r3` `game/FontMenuPad.cpp` (`ReadCustomCollision`, `RegisterCollisionChunk`)                                                                                                              |
+| What the custom dictionaries hold                           | file         | The dictionaries of three gamemodes: see [Sources](#sources)                                                                                                                                    |
 
 ## Sources
 
@@ -551,16 +706,23 @@ The files were read from clones and copies made on 24 and 25 December 2026. The 
 
 The game and RenderWare:
 
-- `gta-m`: [Almamu/gtasa-windows-matching](https://github.com/Almamu/gtasa-windows-matching/tree/ea41f44e753c5fc22fce41bf5ec6ef0f038582de) at `ea41f44`, the decompilation of the game that [the rendering reference](rendering/sources.md) describes. It holds the game's code under `src/Game` and RenderWare's own under `src/RenderWare`. Paths above are relative to those two folders.
-- `gta-r`: [gta-reversed/gta-reversed](https://github.com/gta-reversed/gta-reversed/tree/7beed6d04dc4a113dcce06e096c1d432882896de) at `7beed6d`, read for the names of RenderWare's constants in `source/game_sa/RenderWare/rw`.
-- `sa-engine`: [ghosty2004/sa-engine](https://github.com/ghosty2004/sa-engine/tree/da48049) at `da48049`, the notes of a reader of every file of an install, `docs/re/formats.md`. Used for counts over files that were not on disk here, and always named as another reader's.
+- `gta-m`: [Almamu/gtasa-windows-matching](https://github.com/Almamu/gtasa-windows-matching/tree/ea41f44e753c5fc22fce41bf5ec6ef0f038582de) at `ea41f44`, the decompilation of the game that [the rendering reference](rendering/sources.md) describes. It holds the game's code under `src/Game` and RenderWare's own under `src/RenderWare`. The paths in the tables are relative to those two folders: `Core`, `ModelInfo`, `Vehicles`, `Peds`, `Animation`, `Collision`, `Pipes`, `Renderer`, `Clothes` and `RwStuff` are the game's, and `src`, `world`, `driver` and `plugin` are RenderWare's.
+- `gta-r`: [gta-reversed/gta-reversed](https://github.com/gta-reversed/gta-reversed/tree/7beed6d04dc4a113dcce06e096c1d432882896de) at `7beed6d`, read for the names of RenderWare's constants in `source/game_sa/RenderWare/rw`: `rwplcore.h`, `rpworld.h`, `rphanim.h`.
+- `sa-engine`: [ghosty2004/sa-engine](https://github.com/ghosty2004/sa-engine/tree/da48049642e56ae5506b025003ed3b5b4b1182f4) at `da48049`, the notes of a reader of every file of an install, `docs/re/formats.md`. Used for counts over files that were not on disk here, and always named as another reader's.
 
 The SA-MP client:
 
-- `samp-r3`, `samp-r4`, `samp-r5` and `resamp` are the keys of [the rendering reference](rendering/sources.md).
-- `preview-studio`: [devbluen/samp-preview-studio](https://github.com/devbluen/samp-preview-studio/tree/f78b94b) at `f78b94b`, another tool that reads a player's game folder for previews. Used as a cross-check only.
-- `samp-dashr`: [dashr9230/SA-MP](https://github.com/dashr9230/SA-MP/tree/44395b4a615356015573fac7ac17908646378caf) at `44395b4`. Besides its code it carries, under `archive/files`, the data files the client serves the game from `samp.saa`.
+- `samp-r3`, `samp-r4`, `samp-r5` and `resamp` are the keys of [the rendering reference](rendering/sources.md), at the commits given there. Paths are relative to `samp-re/src` in `samp-r3`, to the repository in `samp-r4`, to `client/saco` in `samp-r5` and to `source` in `resamp`.
+- `samp-dashr`: [dashr9230/SA-MP](https://github.com/dashr9230/SA-MP/tree/44395b4a615356015573fac7ac17908646378caf) at `44395b4`. Besides its code, under `saco`, it carries under `archive/files` the data files the client serves the game from `samp.saa`.
+- `preview-studio`: [devbluen/samp-preview-studio](https://github.com/devbluen/samp-preview-studio/tree/f78b94b936e448e6d736a90233200a29dd4b89b4) at `f78b94b`, another tool that reads a player's game folder for previews. Used as a cross-check only.
+- `omp-docs`: [openmultiplayer/web](https://github.com/openmultiplayer/web/tree/842c4dee12ed56f7dca3e77b6f5961709e21e4c4) at `842c4de`, the documentation under `frontend/docs/scripting`.
 
 The game's files:
 
-- `stock`: the PC files collected by [Sir-Teo/web-gta](https://github.com/Sir-Teo/web-gta/tree/7126fbc3be5bb60af16704810d30bc09d1b9071d) at `7126fbc`, under `public/play/world/files`, as in [The game files the editor reads](assets.md#sources).
+- `stock`: the PC files collected by [Sir-Teo/web-gta](https://github.com/Sir-Teo/web-gta/tree/7126fbc3be5bb60af16704810d30bc09d1b9071d) at `7126fbc`, under `public/play/world/files`, as in [The game files the editor reads](assets.md#sources): the two lists, 57 definition files, `vehicles/vehicle.txd`, `vehicles/carcols.dat`, `vehicles/handling.cfg`, `data/animgrp.dat`, `animations/ped.ifp`, the ten body parts of the player's model under `player`, and two archives.
+
+The model files and dictionaries measured:
+
+- 143 stock model files, 98 vehicles and 45 skins and weapons, that [Fiki-io/textdraw-samp-mobile](https://github.com/Fiki-io/textdraw-samp-mobile/tree/a61a90a343bef6200db5ca5f92c4aa39a0588a7e) carries at `a61a90a` under `app/src/main/assets/models_3d`.
+- The test files of two parsers: [DepsCian/RWKit](https://github.com/DepsCian/RWKit/tree/778942f882d407a7e79d207b7dc13cb59db1ae12) at `778942f`, `tests/assets`, and one more in `stock`, a fixture of version 3.2.0.0.
+- The custom models and dictionaries of three gamemodes: [DignitySAMP/gta-chronicles](https://github.com/DignitySAMP/gta-chronicles/tree/73ab10c17fd6def214af0377076f4cfd2906ddd1) at `73ab10c`, [DignitySAMP/SP-RP](https://github.com/DignitySAMP/SP-RP/tree/b4dea02d73ad4660c7a02536b2d11be7c2a42ded) at `b4dea02` and [DignitySAMP/Wild-West-Roleplay](https://github.com/DignitySAMP/Wild-West-Roleplay/tree/97717002a9a6e06472a8069936f1726fdcb5129e) at `9771700`: 2,656 model files and 1,152 dictionaries that differ in content.
