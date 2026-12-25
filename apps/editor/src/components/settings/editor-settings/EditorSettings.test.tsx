@@ -76,13 +76,13 @@ describe("the editor section of the settings", () => {
   it("should show what the editor asks before doing, and turn each on and off by itself", () => {
     mount();
 
-    expect(screen.getByRole("switch", { name: "Ask before deleting a project" }).getAttribute("aria-checked")).toBe("false");
+    expect(screen.getByRole("switch", { name: "Ask before deleting a project" }).getAttribute("aria-checked")).toBe("true");
     expect(screen.getByRole("switch", { name: "Ask before leaving unsaved changes" }).getAttribute("aria-checked")).toBe("true");
     expect(screen.getByRole("switch", { name: "Ask before resetting" }).getAttribute("aria-checked")).toBe("true");
 
     fireEvent.click(screen.getByRole("switch", { name: "Ask before deleting a project" }));
     fireEvent.click(screen.getByRole("switch", { name: "Ask before resetting" }));
 
-    expect(useSettingsStore.getState().settings.editor.confirmations).toEqual({ deleteProject: true, leaveFile: true, resetSettings: false });
+    expect(useSettingsStore.getState().settings.editor.confirmations).toEqual({ deleteProject: false, leaveFile: true, resetSettings: false });
   });
 });

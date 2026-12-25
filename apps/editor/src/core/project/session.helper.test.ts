@@ -493,6 +493,11 @@ describe("the session of the editor", () => {
   });
 
   describe("deleting the project", () => {
+    // Most of these are about what a deletion does, so they have the editor not ask first.
+    beforeEach(() => {
+      useSettingsStore.getState().setEditor({ confirmations: { ...DEFAULT_EDITOR_SETTINGS.confirmations, [EConfirmation.DELETE_PROJECT]: false } });
+    });
+
     it("should take the project out of the browser and show the one edited last before it", async () => {
       await seed("one");
 
@@ -540,8 +545,8 @@ describe("the session of the editor", () => {
       expect(kept("one")).toBeUndefined();
     });
 
-    it("should ask first when the settings have the editor ask, and delete nothing when the answer is no", async () => {
-      useSettingsStore.getState().setEditor({ confirmations: { ...DEFAULT_EDITOR_SETTINGS.confirmations, [EConfirmation.DELETE_PROJECT]: true } });
+    it("should ask first unless the settings have the editor not ask, and delete nothing when the answer is no", async () => {
+      useSettingsStore.getState().setEditor({ confirmations: DEFAULT_EDITOR_SETTINGS.confirmations });
       await seed("one");
 
       const removing = removeProject();

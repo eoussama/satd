@@ -203,6 +203,7 @@ test.describe("the projects", () => {
     await waitUntilSaved(page);
 
     await pickFromDocumentMenu(page, "Delete");
+    await page.getByRole("alertdialog", { name: "Delete Second?" }).getByRole("button", { name: "Delete" }).click();
 
     await expect(page.getByRole("button", { name: "Document First" })).toBeVisible();
     await expect(toast(page, "Deleted Second")).toBeVisible();
@@ -224,11 +225,7 @@ test.describe("the projects", () => {
     await openRecent(page, "First");
   });
 
-  test("are deleted only after a question, once the settings have the editor ask", async ({ page }) => {
-    const dialog = await openSettings(page, "Editor");
-
-    await dialog.getByRole("switch", { name: "Ask before deleting a project" }).click();
-    await closeSettings(page);
+  test("are deleted only after a question, unless the settings have the editor not ask", async ({ page }) => {
     await addTextDraw(page);
     await renameDocument(page, "Speedometer");
     await waitUntilSaved(page);
@@ -246,6 +243,20 @@ test.describe("the projects", () => {
     await question.getByRole("button", { name: "Delete" }).click();
 
     await expect(page.getByRole("button", { name: "Document Untitled" })).toBeVisible();
+
+    // With the question turned off in the settings, a project goes at once.
+    await addTextDraw(page);
+    await renameDocument(page, "Radar");
+    await waitUntilSaved(page);
+
+    const dialog = await openSettings(page, "Editor");
+
+    await dialog.getByRole("switch", { name: "Ask before deleting a project" }).click();
+    await closeSettings(page);
+    await pickFromDocumentMenu(page, "Delete");
+
+    await expect(page.getByRole("alertdialog")).toBeHidden();
+    await expect(toast(page, "Deleted Radar")).toBeVisible();
   });
 
   test("start with the target screen and the scope the settings give new things", async ({ page }) => {

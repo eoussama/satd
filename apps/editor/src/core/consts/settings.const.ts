@@ -79,14 +79,14 @@ export const DEFAULT_CANVAS_SETTINGS: ICanvasSettings = {
 /**
  * @description
  * What the editor starts new things with for someone who has changed nothing: a project laid out at 1920 by 1080,
- * a TextDraw that is global. It asks before leaving a file behind and before resetting the settings,
- * and not before deleting a project, which can be brought back.
+ * a TextDraw that is global. It asks before deleting a project, before leaving a file behind
+ * and before resetting the settings.
  */
 export const DEFAULT_EDITOR_SETTINGS: IEditorSettings = {
   screen: DEFAULT_SCREEN,
   scope: EScope.GLOBAL,
   confirmations: {
-    [EConfirmation.DELETE_PROJECT]: false,
+    [EConfirmation.DELETE_PROJECT]: true,
     [EConfirmation.LEAVE_FILE]: true,
     [EConfirmation.RESET_SETTINGS]: true,
   },

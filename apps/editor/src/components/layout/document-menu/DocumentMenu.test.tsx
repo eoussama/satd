@@ -3,8 +3,10 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { renameDocument } from "../../../core/document/document.helper.ts";
+import { EAnswer } from "../../../core/enums/answer.enum.ts";
 import { keepProject } from "../../../core/project/autosave.helper.ts";
 import { closeDatabase } from "../../../core/storage/database.helper.ts";
+import { useDialogStore } from "../../../state/dialog.state.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useProjectStore } from "../../../state/project.state.ts";
 import { createFakeIndexedDb } from "../../../test/indexeddb.ts";
@@ -100,6 +102,10 @@ describe("the document menu", () => {
       render(<DocumentMenu />);
       open();
       fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
+
+      // The editor asks first, unless the settings have it not ask.
+      await vi.waitFor(() => expect(useDialogStore.getState().question?.title).toBe("Delete Speedometer?"));
+      act(() => useDialogStore.getState().answer(EAnswer.CONFIRM));
 
       expect(await screen.findByRole("button", { name: "Document Untitled" })).toBeDefined();
     });

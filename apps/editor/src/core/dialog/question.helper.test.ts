@@ -32,6 +32,8 @@ describe("asking before doing something", () => {
   });
 
   it("should look at the setting of what is about to be done, and at no other", async () => {
+    useSettingsStore.getState().setEditor({ confirmations: { ...DEFAULT_EDITOR_SETTINGS.confirmations, [EConfirmation.DELETE_PROJECT]: false } });
+
     await expect(askFirst(EConfirmation.DELETE_PROJECT, QUESTION)).resolves.toBe(EAnswer.CONFIRM);
     expect(useDialogStore.getState().question).toBeNull();
   });
