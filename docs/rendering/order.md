@@ -96,6 +96,8 @@ Text that is still in the buffer when the last TextDraw has been drawn stays the
 
 While the screen is faded to black, what is drawn before the fade is hidden by it, and what is drawn after it stays visible.
 
+The text that is left is also drawn under what the game has set by then, which is not what the rest of the TextDraws are drawn under: a texture is read held at its edge, and the picture of a button is read with the nearest filter. See [Sampling](sampling.md).
+
 ## Example: five TextDraws
 
 Five TextDraws with ids 1 to 5. Each has a box, font 1, the default shadow, and one line of 20 bytes. An entry is 72 bytes, and the buffer is emptied when 440 bytes or more are in use.
@@ -156,6 +158,7 @@ The buffer was emptied between the shadow of 4 and its line. That is the case in
 | A line of more than 463 bytes overruns the buffer         | derived      | From `gta-m` `font.cpp` and the addresses of the buffer and the width tables. Not seen in game                                     |
 | What the game does after the TextDraws, and the fade      | source       | `gta-r` `app_game.cpp` (`Idle`); `samp-r4` section 2.4, which marks the effect on screen as inferred                               |
 | Text over later boxes, text over the fade                 | derived      | From the rows above. Not seen in game                                                                                              |
+| What the text left at the end is drawn under              | derived      | From `gta-m` `hud.cpp` (`DrawAfterFade`) and the rows of [Sampling](sampling.md). Not seen in game                                 |
 | The worked example                                        | derived      | Computed from the rules                                                                                                            |
 
 The keys in the last column are listed in [Sources](sources.md).

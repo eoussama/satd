@@ -139,7 +139,7 @@ Neither the font code nor the sprite routine sets how a texture is read past its
 - The game's HUD pass sets it at its start: the read is held at the edge. The pass the game runs after its screen fade sets the same.
 - Before it draws the 3D scene, the game sets it to wrap around to the other side.
 
-So on a frame where the HUD pass ran, the read should be held at the edge while the TextDraws are drawn. On a frame where it did not run, wrapping may still be in force. Neither was seen.
+So on a frame where the HUD pass ran, the read should be held at the edge while the TextDraws are drawn. On a frame where it did not run, wrapping may still be in force. Neither was seen. The text that is drawn after the fade is read held at the edge on either frame, which is the next section.
 
 It matters in three places.
 
@@ -148,6 +148,22 @@ It matters in three places.
 - The extra glyph after a token that ends a line, which lies wholly off the sheet. See [Inline tokens](tokens.md).
 
 All four are listed in [Still unknown](unknowns.md). The row there on a line that ends in a token is the one that shows how the edge is read.
+
+### The text that is drawn after the fade
+
+Text that is still in the font buffer when the last TextDraw has been drawn reaches the screen after the game's screen fade. See [Draw order](order.md). By then the game has run the pass it draws after the fade, which sets three things at its start.
+
+| What that pass sets              | To                                               | What it does to that text                                                     |
+| -------------------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------- |
+| The read past a texture's edge   | Held at the edge                                 | The read is held, whatever the frame started with                             |
+| The filter                       | Nearest: the one texel a pixel's center falls in | It stays until the font code draws glyphs, which is after the buttons         |
+| Blending by the alpha of a color | Off                                              | Nothing. The font code switches it back on when it starts to empty the buffer |
+
+The font code sets the linear filter each time it draws the glyphs it has collected, so the glyphs of that text are filtered like all others. The picture of a button is drawn the moment the font code reaches it, before the glyphs that are emptied with it, and no filter is set for it. So the buttons of the text that is left at the end are read with the nearest filter. The one exception is a button reached after 384 glyphs or more of the same emptying: glyphs were drawn before it, and it is read with the linear filter.
+
+The read held at the edge decides what the extra glyph after a token that ends a line shows. See [Inline tokens](tokens.md). For the text that is left at the end it is the last row of the sheet, on every frame.
+
+None of this was seen in the game.
 
 ## A crisp view is an inspection mode
 
@@ -167,6 +183,7 @@ The same goes the other way. Text drawn from an outline font, or smoothed by the
 | Glyph color    | The text color, with its alpha times the texel's alpha                          |
 | Sprite texture | The whole picture shifted by 1/1024, linear filter, no mipmaps                  |
 | Sprite color   | The texel times the text color                                                  |
+| Button picture | The whole picture shifted by 1/1024. Linear filter, nearest after the fade      |
 | Blending       | Source over, by alpha                                                           |
 | Alpha test     | None. With its reference at 0 it leaves out only what would change nothing      |
 
@@ -186,6 +203,8 @@ The same goes the other way. Text drawn from an outline font, or smoothed by the
 | Where Direct3D 9 puts a pixel's center                      | derived    | General knowledge of Direct3D 9, not read in these sources                                                                      |
 | The engine hands rectangles on unchanged                    | source     | `gta-m` `d3d92drend.c` in its RenderWare part, `handy.cpp`, `sprite2d.cpp`                                                      |
 | What sets the read past a texture's edge                    | source     | `gta-m` `hud.cpp` (`Draw`, `DrawAfterFade`), `handy.cpp` (`DefinedState`)                                                       |
+| What the pass after the fade sets                           | source     | `gta-m` `hud.cpp` (`DrawAfterFade`), `Main.cpp` (`Render2dStuffAfterFade`)                                                      |
+| What the text left at the end is drawn under                | derived    | From the row above and `gta-m` `font.cpp` (`RenderFontBuffer`), `sprite2d.cpp` (`RenderVertexBuffer`, `Draw`). Not seen in game |
 | Which routines switch blending by vertex alpha              | source     | `gta-m` `sprite2d.cpp` (`DrawRect`, `Draw`), `font.cpp` (`RenderFontBuffer`)                                                    |
 | The driver blends for the state or for a texture's alpha    | source     | `gta-m` `d3d9rendst.c`, in its RenderWare part                                                                                  |
 | Where the flag of a texture comes from when it is read      | source     | `gta-m` `d3d9texdic.c` (`_rwD3D9NativeTextureRead`), `d3d9raster.c` (the table of pixel formats)                                |
