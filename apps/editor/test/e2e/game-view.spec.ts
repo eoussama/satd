@@ -112,6 +112,37 @@ async function paintExpected(textdraws: ReadonlyArray<ITextDraw>): Promise<Uint8
   return pixels;
 }
 
+/**
+ * @description
+ * Wait for the window to show the game's screen as @satd/raster painted it. The textures arrive a moment after
+ * the document asks for them, and the screen is painted again then, so the window is read until it shows them.
+ * The graphics card blends in floats where the raster blends in whole numbers: a channel may round the other way,
+ * by one, and seldom.
+ *
+ * @param page - The page the editor is on
+ * @param clip - Where the game's screen is in the window, in CSS pixels
+ * @param expected - The pixels of the screen as the raster painted them
+ * @returns A promise that settles once the window shows the screen as expected
+ */
+async function expectPainted(page: Page, clip: IRect, expected: Uint8Array): Promise<void> {
+  await expect(async () => {
+    const shown = await readShown(page, clip);
+    let differing = 0;
+    let most = 0;
+
+    for (let index = 0; index < expected.length; index++) {
+      const off = Math.abs((shown[index] ?? 0) - (expected[index] ?? 0));
+
+      differing += off > 0 ? 1 : 0;
+      most = Math.max(most, off);
+    }
+
+    expect(shown).toHaveLength(expected.length);
+    expect(most, `${differing} of ${expected.length} channels differ, by ${most} at most`).toBeLessThanOrEqual(1);
+    expect(differing / expected.length, `${differing} of ${expected.length} channels differ`).toBeLessThanOrEqual(0.002);
+  }).toPass({ timeout: 15_000 });
+}
+
 test.describe("the game view", () => {
   test.beforeAll(async () => {
     game = await writeGameFolder();
@@ -134,28 +165,35 @@ test.describe("the game view", () => {
     expect(clip.width).toBe(SCREEN.width);
     expect(clip.height).toBe(SCREEN.height);
 
-    // The textures arrive a moment after the document asks for them, and the screen is painted again then.
-    await expect(async () => {
-      const shown = await readShown(page, clip);
-      let differing = 0;
-      let most = 0;
-
-      for (let index = 0; index < expected.length; index++) {
-        const off = Math.abs((shown[index] ?? 0) - (expected[index] ?? 0));
-
-        differing += off > 0 ? 1 : 0;
-        most = Math.max(most, off);
-      }
-
-      // The graphics card blends in floats where the raster blends in whole numbers: a channel may round the other way,
-      // by one, and seldom.
-      expect(shown).toHaveLength(expected.length);
-      expect(most, `${differing} of ${expected.length} channels differ, by ${most} at most`).toBeLessThanOrEqual(1);
-      expect(differing / expected.length, `${differing} of ${expected.length} channels differ`).toBeLessThanOrEqual(0.002);
-    }).toPass({ timeout: 15_000 });
+    await expectPainted(page, clip, expected);
 
     // The picture is of something: the screen is not left black.
     expect(expected.some((value, index) => index % 4 !== 3 && value > 0)).toBe(true);
+  });
+
+  test("draws in outline while the browser has taken the graphics context away, and paints again once it is back", async ({ page }) => {
+    await playGame(page, game);
+
+    const clip = await show(page, TEXTDRAWS);
+    const expected = await paintExpected(TEXTDRAWS);
+    const stage = await readStage(page);
+    const texts = { x: clip.x - stage.x + 40, y: clip.y - stage.y + 40, width: 300, height: 140 };
+
+    await expectPainted(page, clip, expected);
+
+    // The browser is asked to take the context away, as it does when the graphics card is reset or too many pages draw.
+    await page.evaluate(`(() => {
+      window.__lose = document.querySelector('canvas[data-layer="game"]').getContext("webgl2").getExtension("WEBGL_lose_context");
+      window.__lose.loseContext();
+    })()`);
+
+    await expect(gameCanvas(page)).toBeHidden();
+    await expect.poll(async () => (await readPixels(page, "content", texts)).some((value, index) => index % 4 !== 3 && value > 0)).toBe(true);
+
+    await page.evaluate("window.__lose.restoreContext()");
+
+    await expect(gameCanvas(page)).toBeVisible();
+    await expectPainted(page, clip, expected);
   });
 
   test("is switched with the outline view from the View menu and by the shortcut", async ({ page }) => {
