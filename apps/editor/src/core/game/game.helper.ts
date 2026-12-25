@@ -15,7 +15,7 @@ import { getGameClient } from "./client.helper.ts";
 import { formatFiles } from "./format.helper.ts";
 import { listDrop, listFolder, listInput, pickFolder } from "./listing.helper.ts";
 import { resetTextures } from "./textures.helper.ts";
-import { announceUnreadable } from "./unreadable.helper.ts";
+import { announceUnreadable, withdrawUnreadable } from "./unreadable.helper.ts";
 
 
 
@@ -128,6 +128,7 @@ export async function readGame(files: ReadonlyArray<IListedFile>, reading: TGame
   }
 
   resetTextures();
+  withdrawUnreadable();
   take(read.report);
   report(read, reading);
 
@@ -269,6 +270,7 @@ export async function forgetGame(): Promise<void> {
   }
 
   resetTextures();
+  withdrawUnreadable();
   useGameStore.getState().take(null);
   useGameStore.getState().keepFolder(false);
   notify("The game's files were forgotten.");

@@ -167,6 +167,7 @@ test.describe("the game's files", () => {
 
       await expect(toast(page, /^The game's files were read again\./)).toBeVisible();
       await expect(problem).toHaveCount(0);
+      await expect(said).toHaveCount(0);
       await page.reload();
       await expect(viewStatus(page)).toHaveText("Game · modified fonts");
     });

@@ -3,14 +3,15 @@ import type { IGameProblem } from "@satd/game";
 import type { IAskedToast } from "../../test/toasts.ts";
 
 import { EGameProblemCode } from "@satd/game";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
 import { TEST_REPORT } from "../../test/report.ts";
 import { recordToasts } from "../../test/toasts.ts";
 import { ESettingsSection } from "../enums/settings-section.enum.ts";
-import { announceUnreadable, noteUnreadable } from "./unreadable.helper.ts";
+import { toastManager } from "../toast/toast.helper.ts";
+import { announceUnreadable, noteUnreadable, withdrawUnreadable } from "./unreadable.helper.ts";
 
 
 
@@ -79,6 +80,21 @@ describe("files of the game that can no longer be read", () => {
 
       expect(useGameStore.getState().game).toBeNull();
       expect(toasts).toEqual([]);
+    });
+  });
+
+  describe("once the game was read again", () => {
+    it("should no longer be said, since what the toast asks for was done", () => {
+      const close = vi.spyOn(toastManager, "close");
+
+      noteUnreadable([HUD]);
+      withdrawUnreadable();
+      withdrawUnreadable();
+
+      expect(close).toHaveBeenCalledOnce();
+      expect(close).toHaveBeenCalledWith(toasts[0]?.id);
+
+      close.mockRestore();
     });
   });
 

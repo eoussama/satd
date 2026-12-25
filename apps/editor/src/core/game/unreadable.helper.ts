@@ -1,3 +1,4 @@
+import type { TNullable } from "@eoussama/core";
 import type { IGameProblem } from "@satd/game";
 
 import type { IGameReport } from "../types/game.type.ts";
@@ -7,9 +8,16 @@ import { useDialogStore } from "../../state/dialog.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
 import { ESettingsSection } from "../enums/settings-section.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
-import { notify } from "../toast/toast.helper.ts";
+import { dismissToast, notify } from "../toast/toast.helper.ts";
 
 
+
+/**
+ * @description
+ * The toast that says that files of the game can no longer be read, by its id, or null when none was shown
+ * since the game was last read
+ */
+let shown: TNullable<string> = null;
 
 /**
  * @description
@@ -21,7 +29,7 @@ function announce(problems: ReadonlyArray<IGameProblem>): void {
   const [first] = problems;
 
   if (first !== undefined) {
-    notify(`${problems.length === 1 ? first.message : "Some files of the game could not be read."} Read your game folder again to have ${problems.length === 1 ? "it" : "them"} back.`, {
+    shown = notify(`${problems.length === 1 ? first.message : "Some files of the game could not be read."} Read your game folder again to have ${problems.length === 1 ? "it" : "them"} back.`, {
       tone: EToastTone.ERROR,
       action: { label: "Game files", run: () => useDialogStore.getState().openSettings(ESettingsSection.GAME) },
     });
@@ -54,6 +62,18 @@ export function noteUnreadable(problems: ReadonlyArray<IGameProblem>): void {
 
   if (known.length === 0) {
     announce(found);
+  }
+}
+
+/**
+ * @description
+ * Take the toast that says that files of the game can no longer be read away, once the game was read again or forgotten:
+ * what it asks for was done
+ */
+export function withdrawUnreadable(): void {
+  if (shown !== null) {
+    dismissToast(shown);
+    shown = null;
   }
 }
 
