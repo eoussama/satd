@@ -67,6 +67,24 @@ export const ECommand = {
 
   /**
    * @description
+   * Copy the selected TextDraws to the clipboard and take them out of the document
+   */
+  CUT: "edit.cut",
+
+  /**
+   * @description
+   * Copy the selected TextDraws to the clipboard
+   */
+  COPY: "edit.copy",
+
+  /**
+   * @description
+   * Paste the TextDraws the clipboard holds
+   */
+  PASTE: "edit.paste",
+
+  /**
+   * @description
    * Delete the selected TextDraws
    */
   DELETE: "edit.delete",

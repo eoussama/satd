@@ -3,7 +3,7 @@ import type { IShortcut, TKeymap, TPlatform } from "@satd/keymap";
 
 import type { ICommand } from "../types/command.type.ts";
 
-import { ENamedKey, readShortcut, resolveCommand } from "@satd/keymap";
+import { ENamedKey, readShortcut, resolveCommand, serializeShortcut } from "@satd/keymap";
 import { ECommand } from "../enums/command.enum.ts";
 import { isKeyboardWorked, isPressable } from "../utils/keyboard.ts";
 import { findCommand } from "./command.helper.ts";
@@ -160,7 +160,8 @@ export function isPress(shortcut: IShortcut, target: TNullable<EventTarget>, com
  * - A field in which nothing is being typed has no typing to undo: undo and redo run from it.
  * - Enter and the space bar press the control the Tab key brought the focus to, whatever command has them.
  * - A press a field needs for itself is left to what takes keys whatever command has it, so a letter is always typed.
- * - A press that stands for a command is kept from the browser, whether the command then runs or not,
+ * - A press the browser does the same with by itself is left to it, and nothing runs here: the browser tells of it otherwise.
+ * - Any other press that stands for a command is kept from the browser, whether the command then runs or not,
  *   so mod+d never opens the browser's bookmarks.
  * - A key that is held runs only a command that repeats, and a command that is not available does not run.
  * - While the editor asks a question no command runs at all: the question is answered first.
@@ -186,6 +187,11 @@ export function runKeyPress(event: KeyboardEvent, keymap: TKeymap, platform: TPl
   const allowed = !isFieldKey(shortcut) && (command.whileTyping || (isSettled(event.target) && HISTORY_COMMANDS.includes(command.id)));
 
   if ((takesKeys(event.target) && !allowed) || isPress(shortcut, event.target, command)) {
+    return null;
+  }
+
+  // The browser does this one by itself, and says so in an event that is heard elsewhere.
+  if (command.native === serializeShortcut(shortcut)) {
     return null;
   }
 

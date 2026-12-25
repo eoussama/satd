@@ -40,6 +40,13 @@ export interface ICommand {
 
   /**
    * @description
+   * The shortcut the browser does the same with by itself, and tells the page of in an event of its own, as it does of a paste.
+   * That press is left to the browser, and what hears of the event does what the command does. Few commands have one.
+   */
+  readonly native?: string;
+
+  /**
+   * @description
    * Whether its shortcuts run the command while the user types in a field or browses a menu.
    * Most do not: there mod+z undoes the typing, and Backspace deletes a letter.
    */

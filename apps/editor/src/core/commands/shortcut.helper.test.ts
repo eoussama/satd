@@ -457,4 +457,17 @@ describe("the shortcuts", () => {
       expect(pressEnter(false, false)).toBe(false);
     });
   });
+
+  it("should leave the paste of the browser to it, which hands over the clipboard without asking, and run any other shortcut for it", () => {
+    const event = press({ key: "v", code: "KeyV", ctrlKey: true });
+
+    expect(runKeyPress(event, KEYMAP, EPlatform.OTHER)).toBeNull();
+    expect(event.defaultPrevented).toBe(false);
+
+    const other = createKeymap(COMMAND_DEFAULTS, { [ECommand.PASTE]: [shortcut({ key: "f8" })] });
+    const moved = press({ key: "F8", code: "F8" });
+
+    expect(runKeyPress(moved, other, EPlatform.OTHER)?.id).toBe(ECommand.PASTE);
+    expect(moved.defaultPrevented).toBe(true);
+  });
 });

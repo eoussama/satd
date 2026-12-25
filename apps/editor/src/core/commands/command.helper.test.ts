@@ -35,7 +35,7 @@ describe("the commands", () => {
     });
 
     it("should find nothing under an id the editor does not have", () => {
-      expect(findCommand("edit.paste")).toBeNull();
+      expect(findCommand("edit.nothing")).toBeNull();
       expect(findCommand("")).toBeNull();
     });
   });
@@ -52,7 +52,7 @@ describe("the commands", () => {
     });
 
     it("should run nothing under an id the editor does not have", () => {
-      expect(runCommand("edit.paste")).toBe(false);
+      expect(runCommand("edit.nothing")).toBe(false);
     });
   });
 });

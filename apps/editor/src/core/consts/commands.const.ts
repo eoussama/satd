@@ -3,6 +3,8 @@ import type { ICommand } from "../types/command.type.ts";
 import { ALIGN_COMMANDS } from "../commands/align.command.ts";
 import { bringForwardCommand } from "../commands/bring-forward.command.ts";
 import { bringToFrontCommand } from "../commands/bring-to-front.command.ts";
+import { copyCommand } from "../commands/copy.command.ts";
+import { cutCommand } from "../commands/cut.command.ts";
 import { deleteCommand } from "../commands/delete.command.ts";
 import { deselectCommand } from "../commands/deselect.command.ts";
 import { DISTRIBUTE_COMMANDS } from "../commands/distribute.command.ts";
@@ -18,6 +20,7 @@ import { newSpriteCommand } from "../commands/new-sprite.command.ts";
 import { newTextDrawCommand } from "../commands/new-textdraw.command.ts";
 import { NUDGE_COMMANDS } from "../commands/nudge.command.ts";
 import { openFileCommand } from "../commands/open-file.command.ts";
+import { pasteCommand } from "../commands/paste.command.ts";
 import { redoCommand } from "../commands/redo.command.ts";
 import { renameCommand } from "../commands/rename.command.ts";
 import { saveFileAsCommand } from "../commands/save-file-as.command.ts";
@@ -66,6 +69,9 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   redoCommand,
   selectAllCommand,
   deselectCommand,
+  cutCommand,
+  copyCommand,
+  pasteCommand,
   duplicateCommand,
   deleteCommand,
   editTextCommand,

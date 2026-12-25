@@ -65,7 +65,7 @@ describe("the keymap of the editor", () => {
 
     it("should be nothing for a command no shortcut runs", () => {
       expect(formatCommandShortcut(KEYMAP, ECommand.TOGGLE_SCOPE, EPlatform.OTHER)).toBeNull();
-      expect(formatCommandShortcut(KEYMAP, "edit.paste", EPlatform.OTHER)).toBeNull();
+      expect(formatCommandShortcut(KEYMAP, "edit.nothing", EPlatform.OTHER)).toBeNull();
     });
   });
 });

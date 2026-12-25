@@ -3,6 +3,7 @@ import type { JSX } from "react";
 import { TOAST_LIMIT } from "../../../core/consts/toast.const.ts";
 import { toastManager } from "../../../core/toast/toast.helper.ts";
 import { useApp } from "../../../hooks/app.hook.ts";
+import { useClipboard } from "../../../hooks/clipboard.hook.ts";
 import { useFileDrop } from "../../../hooks/file-drop.hook.ts";
 import { useIssues } from "../../../hooks/issues.hook.ts";
 import { usePreviews } from "../../../hooks/previews.hook.ts";
@@ -27,7 +28,8 @@ import TopBar from "../top-bar/TopBar.tsx";
 /**
  * @description
  * The editor's frame: the top bar, the stage between the layers panel and the properties panel, and the status bar.
- * It fills the window, and is where key presses become commands, where the document is validated and its model previews are rendered,
+ * It fills the window, and is where key presses become commands and what is pasted is taken,
+ * where the document is validated and its model previews are rendered,
  * where the project is kept in the browser as it changes, and where a project file dropped on the window is opened.
  * It is also where the editor is run as an app, which the browser keeps to open with no network.
  * Over the frame stand what the editor shows over itself: the settings dialog, the custom models of the project, the question it asks before doing something,
@@ -37,6 +39,7 @@ import TopBar from "../top-bar/TopBar.tsx";
  */
 function App(): JSX.Element {
   useShortcuts();
+  useClipboard();
   useIssues();
   usePreviews();
   useProject();

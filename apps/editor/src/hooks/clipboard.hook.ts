@@ -1,0 +1,38 @@
+import { useEffect } from "react";
+
+import { pasteText, readPastePlace } from "../core/clipboard/clipboard.helper.ts";
+import { takesKeys } from "../core/commands/shortcut.helper.ts";
+import { useDialogStore } from "../state/dialog.state.ts";
+
+
+
+/**
+ * @description
+ * Take what is pasted anywhere in the window that is not a field, a menu or a dialog: the TextDraws it holds are added to the document.
+ * The browser tells of a paste with what the clipboard holds, which it hands over because the user asked for it with the keys.
+ * It is used once, at the top of the editor.
+ */
+export function useClipboard(): void {
+  useEffect(() => {
+    /**
+     * @description
+     * Paste the TextDraws the clipboard holds, where the pointer is or where they were copied
+     *
+     * @param event - The paste, as the browser tells of it
+     */
+    const onPaste = (event: ClipboardEvent): void => {
+      const { question, settings } = useDialogStore.getState();
+
+      if (event.clipboardData === null || takesKeys(event.target) || question !== null || settings) {
+        return;
+      }
+
+      event.preventDefault();
+      pasteText(event.clipboardData.getData("text/plain"), readPastePlace());
+    };
+
+    window.addEventListener("paste", onPaste);
+
+    return () => window.removeEventListener("paste", onPaste);
+  }, []);
+}
