@@ -68,6 +68,7 @@ describe("the model", () => {
       "splitSpriteText",
       "toChannels",
       "toColor",
+      "toFloat32",
       "validateDocument",
       "validateTextDraw",
       "withAlpha",

@@ -7,7 +7,7 @@ import { isObject, tryCatchSync } from "@eoussama/core";
 import { DEFAULT_TEXTDRAW, DOCUMENT_VERSION } from "../consts/index.ts";
 import { EAlignment, EFont, EScope } from "../enums/index.ts";
 import { DocumentError } from "../errors/index.ts";
-import { formatFloat32 } from "./float.helper.ts";
+import { formatFloat32, toFloat32 } from "./float.helper.ts";
 import { createTextDraw } from "./textdraw.helper.ts";
 
 
@@ -170,7 +170,7 @@ function readNumber(value: unknown, path: string, problems: Array<IParseProblem>
  * @returns The float32, or a stand-in if the value is not a finite number or is too large for one
  */
 function readFloat(value: unknown, path: string, problems: Array<IParseProblem>): number {
-  const float = Math.fround(readNumber(value, path, problems));
+  const float = toFloat32(readNumber(value, path, problems));
 
   return Number.isFinite(float) ? float : reject(problems, path, "a number a 32-bit float can hold", 0);
 }

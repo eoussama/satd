@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatFloat32, parseFloat32 } from "../../src/helpers/float.helper.ts";
+import { formatFloat32, parseFloat32, toFloat32 } from "../../src/helpers/float.helper.ts";
 
 
 
@@ -46,6 +46,34 @@ function countDigits(text: string): number {
 function read(text: string): number {
   return Math.fround(Number(text));
 }
+
+describe("toFloat32", () => {
+  it("should bring a number to the float32 nearest to it", () => {
+    expect(toFloat32(0.48)).toBe(0.47999998927116394);
+    expect(toFloat32(1.12)).toBe(1.1200000047683716);
+    expect(toFloat32(16777217)).toBe(16777216);
+    expect(toFloat32(-317.8)).toBe(Math.fround(-317.8));
+  });
+
+  it("should leave a float32 as it is", () => {
+    for (const value of [0, 1, -12.5, 1280, 0.47999998927116394, 3.4028234663852886e38, 1.401298464324817e-45]) {
+      expect(toFloat32(value)).toBe(value);
+      expect(toFloat32(toFloat32(value))).toBe(value);
+    }
+  });
+
+  it("should give zero without a sign", () => {
+    expect(Object.is(toFloat32(-0), 0)).toBe(true);
+    expect(Object.is(toFloat32(-1e-60), 0)).toBe(true);
+    expect(Object.is(toFloat32(0), 0)).toBe(true);
+  });
+
+  it("should make a number too large for a float32 one that is not finite, and keep one that is not a number", () => {
+    expect(toFloat32(1e39)).toBe(Number.POSITIVE_INFINITY);
+    expect(toFloat32(-1e39)).toBe(Number.NEGATIVE_INFINITY);
+    expect(toFloat32(Number.NaN)).toBeNaN();
+  });
+});
 
 describe("formatFloat32", () => {
   it("should write the float32 nearest to a decimal as that decimal", () => {

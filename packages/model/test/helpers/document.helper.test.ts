@@ -311,6 +311,15 @@ describe("parseDocument", () => {
     expect(floats?.filter(value => Math.fround(value) !== value)).toEqual([]);
   });
 
+  it("should read a zero written with a sign as the zero that has none", () => {
+    const text = serializeDocument(DOCUMENT).replace("700.125", "-0").replace("-12.5", "-0.0");
+    const [error, document] = parseDocument(text);
+
+    expect(error).toBeNull();
+    expect(Object.is(document?.textdraws[1]?.position.x, 0)).toBe(true);
+    expect(Object.is(document?.textdraws[1]?.position.y, 0)).toBe(true);
+  });
+
   it("should take the largest number a float32 holds, and refuse a number too large for one", () => {
     const largest = 3.4028234663852886e38;
     const [error, document] = parseDocument(writeWith({ "textdraws.0.position.x": largest, "textdraws.0.position.y": -largest }));

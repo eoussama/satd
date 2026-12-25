@@ -1,6 +1,7 @@
 import type { IPreview, ITextDraw, IVector2, IVector3, TTextDrawInit } from "../types/index.ts";
 
 import { DEFAULT_TEXTDRAW } from "../consts/index.ts";
+import { toFloat32 } from "./float.helper.ts";
 
 
 
@@ -12,7 +13,7 @@ import { DEFAULT_TEXTDRAW } from "../consts/index.ts";
  * @returns A pair of its own, each number the float32 nearest to what it was
  */
 function toFloatVector2(vector: IVector2): IVector2 {
-  return { x: Math.fround(vector.x), y: Math.fround(vector.y) };
+  return { x: toFloat32(vector.x), y: toFloat32(vector.y) };
 }
 
 /**
@@ -23,7 +24,7 @@ function toFloatVector2(vector: IVector2): IVector2 {
  * @returns Three numbers of their own, each the float32 nearest to what it was
  */
 function toFloatVector3(vector: IVector3): IVector3 {
-  return { x: Math.fround(vector.x), y: Math.fround(vector.y), z: Math.fround(vector.z) };
+  return { x: toFloat32(vector.x), y: toFloat32(vector.y), z: toFloat32(vector.z) };
 }
 
 /**
@@ -41,7 +42,7 @@ function createPreview(init: Partial<IPreview> = {}): IPreview {
   return {
     model: init.model ?? preview.model,
     rotation: toFloatVector3(init.rotation ?? preview.rotation),
-    zoom: Math.fround(init.zoom ?? preview.zoom),
+    zoom: toFloat32(init.zoom ?? preview.zoom),
     vehicleColors: [primary, secondary],
   };
 }
@@ -53,7 +54,8 @@ function createPreview(init: Partial<IPreview> = {}): IPreview {
  * The game holds a position, a letter size, a text size, a rotation and a zoom as 32-bit floats.
  * Each is brought to the float32 nearest to what is given, so the TextDraw holds what a script hands the game:
  * a letter size given as 0.48 is 0.47999998927116394, as it is when it is read from code.
- * A number that is too large for a float32 becomes one that is not finite, which validateTextDraw tells of.
+ * A number that is too large for a float32 becomes one that is not finite, which validateTextDraw tells of,
+ * and a zero is held without a sign.
  * The whole numbers are left as they are given: the shadow, the outline, the model and the vehicle colors of
  * a model preview, and the three colors. The game holds each in fewer bits, and one that does not fit is not
  * brought in here, where a mistake would go unseen: validateTextDraw tells of it.

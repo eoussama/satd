@@ -87,6 +87,13 @@ describe("createTextDraw", () => {
     expect(createTextDraw(textdraw)).toEqual(textdraw);
   });
 
+  it("should hold a zero without a sign", () => {
+    const textdraw = createTextDraw({ id: "a", name: "gZero", position: { x: -0, y: -1e-60 }, letterSize: { x: -0, y: 0 }, preview: { rotation: { x: -0, y: -0, z: -0 }, zoom: -0 } });
+    const floats = [textdraw.position.x, textdraw.position.y, textdraw.letterSize.x, textdraw.letterSize.y, textdraw.preview.rotation.x, textdraw.preview.rotation.y, textdraw.preview.rotation.z, textdraw.preview.zoom];
+
+    expect(floats.filter(value => !Object.is(value, 0))).toEqual([]);
+  });
+
   it("should leave the whole numbers as they are given, also where the game cannot hold them", () => {
     const textdraw = createTextDraw({
       id: "a",

@@ -18,13 +18,28 @@ type TDecimal = readonly [digits: number, exponent: number];
 
 /**
  * @description
+ * Bring a number to the 32-bit float the game holds for it, which is the float32 nearest to it.
+ * It is what a TextDraw holds for a position, a letter size, a text size, a rotation and a zoom.
+ * A number too large for a float32 becomes one that is not finite, and one too small becomes zero.
+ * Zero comes out without a sign: neither a saved document nor Pawn code nor the screen tells the two zeros apart.
+ *
+ * @param value - The number
+ * @returns The float32 nearest to the number
+ */
+export function toFloat32(value: number): number {
+  // Adding zero turns the zero that has a sign into the one that has none.
+  return Math.fround(value) + 0;
+}
+
+/**
+ * @description
  * Read a decimal number as the float32 nearest to it
  *
  * @param digits - The digits of the number, as a whole number
  * @param exponent - The power of ten the digits are times
  * @returns The float32
  */
-function toFloat32(digits: number, exponent: number): number {
+function readDecimal(digits: number, exponent: number): number {
   return Math.fround(Number(`${digits}e${exponent}`));
 }
 
@@ -43,7 +58,7 @@ function findShortest(size: number): TDecimal {
     const digits = Number(mantissa.replace(".", ""));
     const exponent = Number(power) - (precision - 1);
     const other = Number(`${digits}e${exponent}`) > size ? digits - 1 : digits + 1;
-    const found = [digits, other].find(candidate => toFloat32(candidate, exponent) === size);
+    const found = [digits, other].find(candidate => readDecimal(candidate, exponent) === size);
 
     if (isDefined(found)) {
       return [found, exponent];
@@ -85,14 +100,14 @@ function toPlainDecimal(digits: number, exponent: number): string {
  * a TextDraw. A float32 is seldom the decimal that was typed for it: the one nearest to 0.48 is
  * 0.47999998927116394. Written this way it is 0.48 again, which is what a field of the editor shows.
  * The number is first brought to the float32 nearest to it, so 0.48 itself is written the same.
- * The digits are written out in full, without an exponent. Zero is written without a sign.
+ * The digits are written out in full, without an exponent. Zero is written without a sign, as a TextDraw holds it.
  * A number that is not finite is written as NaN, Infinity or -Infinity, which do not read back.
  *
  * @param value - The number to write
  * @returns The shortest decimal that parseFloat32 reads back as the float32 nearest to the number
  */
 export function formatFloat32(value: number): string {
-  const float = Math.fround(value);
+  const float = toFloat32(value);
 
   if (!Number.isFinite(float)) {
     return String(float);
@@ -116,8 +131,7 @@ export function formatFloat32(value: number): string {
  */
 export function parseFloat32(text: string): TResult<Error, number> {
   const trimmed = text.trim();
-  const value = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(trimmed) ? Math.fround(Number(trimmed)) : Number.NaN;
+  const value = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(trimmed) ? toFloat32(Number(trimmed)) : Number.NaN;
 
-  // Adding zero turns the zero that has a sign into the one that has none.
-  return Number.isFinite(value) ? [null, value + 0] : [new Error(`"${text}" is not a number a 32-bit float can hold`), null];
+  return Number.isFinite(value) ? [null, value] : [new Error(`"${text}" is not a number a 32-bit float can hold`), null];
 }
