@@ -13,6 +13,7 @@ import { newPreviewCommand } from "../commands/new-preview.command.ts";
 import { newProjectCommand } from "../commands/new-project.command.ts";
 import { newSpriteCommand } from "../commands/new-sprite.command.ts";
 import { newTextDrawCommand } from "../commands/new-textdraw.command.ts";
+import { NUDGE_COMMANDS } from "../commands/nudge.command.ts";
 import { openFileCommand } from "../commands/open-file.command.ts";
 import { redoCommand } from "../commands/redo.command.ts";
 import { renameCommand } from "../commands/rename.command.ts";
@@ -72,6 +73,7 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   sendBackwardCommand,
   bringToFrontCommand,
   sendToBackCommand,
+  ...NUDGE_COMMANDS,
   toggleLayersCommand,
   togglePropertiesCommand,
   zoomInCommand,

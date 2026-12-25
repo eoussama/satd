@@ -103,6 +103,78 @@ export const ECommand = {
 
   /**
    * @description
+   * Move the selected TextDraws to the left by the nudge of the settings
+   */
+  NUDGE_LEFT: "arrange.nudge-left",
+
+  /**
+   * @description
+   * Move the selected TextDraws to the right by the nudge of the settings
+   */
+  NUDGE_RIGHT: "arrange.nudge-right",
+
+  /**
+   * @description
+   * Move the selected TextDraws up by the nudge of the settings
+   */
+  NUDGE_UP: "arrange.nudge-up",
+
+  /**
+   * @description
+   * Move the selected TextDraws down by the nudge of the settings
+   */
+  NUDGE_DOWN: "arrange.nudge-down",
+
+  /**
+   * @description
+   * Move the selected TextDraws to the left by the big nudge of the settings
+   */
+  BIG_NUDGE_LEFT: "arrange.big-nudge-left",
+
+  /**
+   * @description
+   * Move the selected TextDraws to the right by the big nudge of the settings
+   */
+  BIG_NUDGE_RIGHT: "arrange.big-nudge-right",
+
+  /**
+   * @description
+   * Move the selected TextDraws up by the big nudge of the settings
+   */
+  BIG_NUDGE_UP: "arrange.big-nudge-up",
+
+  /**
+   * @description
+   * Move the selected TextDraws down by the big nudge of the settings
+   */
+  BIG_NUDGE_DOWN: "arrange.big-nudge-down",
+
+  /**
+   * @description
+   * Move the selected TextDraws to the left by a pixel of the target screen
+   */
+  PIXEL_NUDGE_LEFT: "arrange.pixel-nudge-left",
+
+  /**
+   * @description
+   * Move the selected TextDraws to the right by a pixel of the target screen
+   */
+  PIXEL_NUDGE_RIGHT: "arrange.pixel-nudge-right",
+
+  /**
+   * @description
+   * Move the selected TextDraws up by a pixel of the target screen
+   */
+  PIXEL_NUDGE_UP: "arrange.pixel-nudge-up",
+
+  /**
+   * @description
+   * Move the selected TextDraws down by a pixel of the target screen
+   */
+  PIXEL_NUDGE_DOWN: "arrange.pixel-nudge-down",
+
+  /**
+   * @description
    * Move the selected TextDraws over all the others of their scope
    */
   BRING_TO_FRONT: "edit.bring-to-front",

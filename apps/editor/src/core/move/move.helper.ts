@@ -145,3 +145,22 @@ export function shiftTextDraw(textdraw: ITextDraw, offset: IVector2): ITextDraw 
 export function shiftTextDraws(document: IDocument, ids: ReadonlyArray<string>, offset: IVector2): IDocument {
   return editTextDraws(document, ids, textdraw => shiftTextDraw(textdraw, offset));
 }
+
+/**
+ * @description
+ * Tell how far one pixel of the target screen is from where something is, on one axis.
+ * It goes from pixel to pixel: a place that is all but on one goes to the next one, so that steps add up to whole pixels
+ * and as many back come home, however short the numbers are written.
+ *
+ * @param place - Where it is on the axis, in canvas units
+ * @param way - Which way it goes: 1 toward the right or the bottom, -1 the other way
+ * @param unit - How many pixels a canvas unit takes on the axis
+ * @returns The distance to go, in canvas units
+ */
+export function getPixelStep(place: number, way: number, unit: number): number {
+  const pixel = place * unit;
+  const nearest = Math.round(pixel);
+  const from = Math.abs(pixel - nearest) <= DRAG_TOLERANCE * 2 ? nearest : pixel;
+
+  return toNeat((from + way) / unit, DRAG_TOLERANCE / unit) - place;
+}
