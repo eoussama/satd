@@ -2,7 +2,7 @@ import type { IContextCall } from "../../test/context.ts";
 import type { IFrame } from "../types/frame.type.ts";
 import type { IStageTheme } from "../types/theme.type.ts";
 
-import { createDocument } from "@satd/model";
+import { createDocument, createTextDraw, EFont } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { createRecordingContext } from "../../test/context.ts";
@@ -22,6 +22,7 @@ const THEME: IStageTheme = {
   ruler: "ruler",
   edge: "edge",
   mark: "mark",
+  select: "select",
   font: "Inter",
 };
 
@@ -36,6 +37,9 @@ const THEME: IStageTheme = {
 function frame(change: Partial<IFrame> = {}): IFrame {
   return {
     document: createDocument({ name: "Untitled" }),
+    hidden: new Set<string>(),
+    selection: [],
+    hovered: null,
     camera: { x: -50, y: -30, zoom: 2 },
     screen: { width: 640, height: 448 },
     pixels: { width: 1000, height: 700 },
@@ -141,6 +145,67 @@ describe("the overlay painter", () => {
       const ruler = fills(calls, "ruler")[0];
 
       expect(ruler?.state.globalAlpha).toBe(1);
+    });
+  });
+
+  describe("the frames", () => {
+    const document = createDocument({
+      name: "Untitled",
+      textdraws: [
+        createTextDraw({ id: "a", name: "A", font: EFont.SPRITE, position: { x: 10, y: 20 }, textSize: { x: 100, y: 50 } }),
+        createTextDraw({ id: "b", name: "B", font: EFont.SPRITE, position: { x: 200, y: 100 }, textSize: { x: 40, y: 40 } }),
+      ],
+    });
+
+    it("should frame a selected TextDraw on the edges of its rectangle, one pixel thick", () => {
+      const calls = fills(paint(frame({ document, selection: ["a"] })), "select");
+
+      // The rectangle starts at (10, 20) units, which is (120, 100) on the canvas, and is 200 by 100 pixels.
+      expect(calls.map(call => call.args)).toEqual([
+        [120, 100, 200, 1],
+        [120, 199, 200, 1],
+        [120, 100, 1, 100],
+        [319, 100, 1, 100],
+      ]);
+    });
+
+    it("should frame every selected TextDraw, and none that is not", () => {
+      expect(fills(paint(frame({ document, selection: ["a", "b"] })), "select")).toHaveLength(8);
+      expect(fills(paint(frame({ document })), "select")).toHaveLength(0);
+    });
+
+    it("should frame the TextDraw the pointer is over with a thicker frame that grows outward", () => {
+      const calls = fills(paint(frame({ document, hovered: "a" })), "select");
+
+      expect(calls.map(call => call.args)).toEqual([
+        [119, 99, 202, 2],
+        [119, 199, 202, 2],
+        [119, 99, 2, 102],
+        [319, 99, 2, 102],
+      ]);
+    });
+
+    it("should not frame a selected TextDraw that is hidden, and still frame a hidden one that is pointed at", () => {
+      const hidden = new Set(["a"]);
+
+      expect(fills(paint(frame({ document, hidden, selection: ["a"] })), "select")).toHaveLength(0);
+      expect(fills(paint(frame({ document, hidden, hovered: "a" })), "select")).toHaveLength(4);
+    });
+
+    it("should draw a TextDraw with no size as a line that can be seen", () => {
+      const flat = createDocument({ name: "Untitled", textdraws: [createTextDraw({ id: "a", name: "A", font: EFont.SPRITE, textSize: { x: 0, y: 0 } })] });
+      const [top] = fills(paint(frame({ document: flat, selection: ["a"] })), "select");
+
+      expect(top?.args.slice(2)).toEqual([1, 1]);
+    });
+
+    it("should be covered by the rulers, which are drawn after", () => {
+      const calls = paint(frame({ document, selection: ["a"], options: RULERS }));
+      const framed = calls.findIndex(call => call.state.fillStyle === "select");
+      const ruled = calls.findIndex(call => call.state.fillStyle === "ruler");
+
+      expect(framed).toBeGreaterThan(-1);
+      expect(ruled).toBeGreaterThan(framed);
     });
   });
 

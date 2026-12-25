@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useCursorStore } from "../../state/cursor.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useHoverStore } from "../../state/hover.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { getRecording } from "../../test/context.ts";
 import { addTextDraw, renameDocument } from "../document/document.helper.ts";
@@ -381,12 +382,44 @@ describe("the renderer of the stage", () => {
       expect(drawn("content")).toHaveLength(0);
     });
 
-    it("should ask for no frame for what neither canvas shows", () => {
+    it("should draw the overlay alone when a TextDraw is selected, or pointed at", () => {
       useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "a", name: "A" })));
       observer().measure(944, 834);
       forget();
 
       useDocumentStore.getState().select(["a"]);
+      runFrames();
+
+      expect(drawn("overlay").length).toBeGreaterThan(0);
+      expect(drawn("content")).toHaveLength(0);
+
+      forget();
+      useHoverStore.getState().hover("a");
+      runFrames();
+
+      expect(drawn("overlay").length).toBeGreaterThan(0);
+      expect(drawn("content")).toHaveLength(0);
+    });
+
+    it("should draw the content again without a TextDraw that is hidden in the editor", () => {
+      useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "a", name: "A", text: "San Andreas" })));
+      observer().measure(944, 834);
+      forget();
+
+      useDocumentStore.getState().setHidden(["a"], true);
+      runFrames();
+
+      expect(drawn("content").length).toBeGreaterThan(0);
+      expect(drawn("content").some(call => call.method === "fillText" && call.args[0] === "A")).toBe(false);
+      expect(drawn("overlay")).toHaveLength(0);
+    });
+
+    it("should ask for no frame for what neither canvas shows", () => {
+      useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "a", name: "A" })));
+      observer().measure(944, 834);
+      forget();
+
+      useDocumentStore.getState().setLocked(["a"], true);
       useDocumentStore.getState().change("Rename document", document => renameDocument(document, "Speedometer"));
       useViewStore.getState().toggleOption(EViewOption.SNAPPING);
       useViewStore.getState().toggleHand();

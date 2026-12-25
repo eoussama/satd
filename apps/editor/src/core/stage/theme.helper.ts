@@ -24,6 +24,7 @@ export function readStageTheme(): IStageTheme {
     ruler: token("--panel"),
     edge: token("--border"),
     mark: token("--primary"),
+    select: token("--primary"),
     font: getComputedStyle(document.body).fontFamily,
   };
 }

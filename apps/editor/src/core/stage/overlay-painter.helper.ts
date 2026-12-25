@@ -7,7 +7,8 @@ import type { IStageTheme } from "../types/theme.type.ts";
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@satd/model";
 import { GRID_MAJOR_ALPHA, GRID_MINOR_ALPHA, RULER_TICK_ALPHA, RULER_TICK_LENGTH, STAGE_SMALL_TEXT } from "../consts/stage.const.ts";
 import { RULER_SIZE } from "../consts/view.const.ts";
-import { getScreenRect, getUnitSize } from "../view/units.helper.ts";
+import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
+import { canvasToWorldRect, getScreenRect, getUnitSize } from "../view/units.helper.ts";
 import { getGridSteps } from "./grid.helper.ts";
 import { getLineWidth, getProjection, projectRect, projectX, projectY, toDevicePixels } from "./projection.helper.ts";
 import { formatRulerValue, getRulerScale } from "./ruler.helper.ts";
@@ -78,6 +79,53 @@ function paintGrid(context: CanvasRenderingContext2D, frame: IFrame, projection:
   context.globalAlpha = GRID_MAJOR_ALPHA;
   pass(index => index % every === 0);
   context.globalAlpha = 1;
+}
+
+/**
+ * @description
+ * Draw a frame around the TextDraws that are selected, and a thicker one around the TextDraw the pointer is over.
+ * A frame lies on the edges of its TextDraw's rectangle, which comes from the one place the editor takes it from,
+ * getTextDrawBounds, and is sharp at any zoom. The frame of the one pointed at grows outward, so that it shows
+ * around the frame of a selected one. A hidden TextDraw is framed only while it is pointed at, in the list of layers:
+ * that is how to see where it would be.
+ *
+ * @param context - The context to draw on
+ * @param frame - The frame being drawn
+ * @param projection - The projection of the frame
+ * @param theme - The theme of the stage
+ */
+function paintFrames(context: CanvasRenderingContext2D, frame: IFrame, projection: IProjection, theme: IStageTheme): void {
+  const { document, selection, hovered, hidden, screen, ratio } = frame;
+
+  if (selection.length === 0 && hovered === null) {
+    return;
+  }
+
+  const selected = new Set(selection);
+  const line = getLineWidth(ratio);
+
+  context.fillStyle = theme.select;
+
+  for (const textdraw of document.textdraws) {
+    const pointed = textdraw.id === hovered;
+
+    if (!pointed && (!selected.has(textdraw.id) || hidden.has(textdraw.id))) {
+      continue;
+    }
+
+    const rect = projectRect(projection, canvasToWorldRect(getTextDrawBounds(textdraw), screen));
+    const grown = pointed ? line : 0;
+    const thick = line + grown;
+    const x = rect.x - grown;
+    const y = rect.y - grown;
+    const width = Math.max(rect.width, line) + grown * 2;
+    const height = Math.max(rect.height, line) + grown * 2;
+
+    context.fillRect(x, y, width, thick);
+    context.fillRect(x, y + height - thick, width, thick);
+    context.fillRect(x, y, thick, height);
+    context.fillRect(x + width - thick, y, thick, height);
+  }
 }
 
 /**
@@ -185,10 +233,11 @@ function paintRulers(context: CanvasRenderingContext2D, frame: IFrame, projectio
 /**
  * @description
  * Paint the overlay of the stage, over the content and clear where it draws nothing:
- * the grid while it is shown, then the rulers with the marks of the cursor while they are shown.
+ * the grid while it is shown, the frames of the TextDraws that are selected or pointed at,
+ * then the rulers with the marks of the cursor while they are shown, which cover what runs under them.
  *
  * @param context - The context to draw on
- * @param frame - The camera, the target screen, the view options, the cursor and the size of the canvas
+ * @param frame - The document, the camera, the target screen, the view options, the cursor, what is selected and pointed at, and the size of the canvas
  * @param theme - The theme of the stage
  */
 export function paintOverlay(context: CanvasRenderingContext2D, frame: IFrame, theme: IStageTheme): void {
@@ -200,6 +249,8 @@ export function paintOverlay(context: CanvasRenderingContext2D, frame: IFrame, t
   if (frame.options.grid) {
     paintGrid(context, frame, projection, theme);
   }
+
+  paintFrames(context, frame, projection, theme);
 
   if (frame.options.rulers) {
     paintRulers(context, frame, projection, theme);

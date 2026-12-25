@@ -7,6 +7,7 @@ import type { IRenderer } from "../types/renderer.type.ts";
 import { invariant } from "@eoussama/core";
 import { useCursorStore } from "../../state/cursor.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useHoverStore } from "../../state/hover.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { findStale } from "./frame.helper.ts";
 import { createOutlinePainter } from "./outline-painter.helper.ts";
@@ -66,7 +67,8 @@ function readPixels(size: ISize, exact: TNullable<ISize>, ratio: number): ISize 
 /**
  * @description
  * Create the renderer of the stage. It puts two canvases in the stage, one over the other and each as large as the stage
- * in device pixels: one for the content, the game's screen and the document, and one for the overlay, the grid and the rulers.
+ * in device pixels: one for the content, the game's screen and the document, and one for the overlay, the grid, the rulers
+ * and the frames of the TextDraws that are selected or pointed at.
  *
  * It listens to the stores by itself, with no component between them and the canvases. After a change it works out
  * which canvases no longer show what they should, and draws those on the next animation frame. A change neither canvas shows
@@ -110,9 +112,13 @@ export function createRenderer(container: HTMLElement): IRenderer {
    */
   const read = (): IFrame => {
     const { camera, screen, options } = useViewStore.getState();
+    const { history, hidden, selection } = useDocumentStore.getState();
 
     return {
-      document: useDocumentStore.getState().history.present.state,
+      document: history.present.state,
+      hidden,
+      selection,
+      hovered: useHoverStore.getState().id,
       camera,
       screen,
       options,
@@ -260,6 +266,7 @@ export function createRenderer(container: HTMLElement): IRenderer {
     useDocumentStore.subscribe(schedule),
     useViewStore.subscribe(schedule),
     useCursorStore.subscribe(schedule),
+    useHoverStore.subscribe(schedule),
   ];
 
   watch();

@@ -37,6 +37,7 @@ describe("the theme of the stage", () => {
       ruler: "#161d2e",
       edge: "#252f49",
       mark: "#736fee",
+      select: "#736fee",
     });
   });
 

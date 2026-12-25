@@ -141,7 +141,8 @@ const ALIGNS: Record<TAlignment, CanvasTextAlign> = {
  * A TextDraw's rectangle comes from the one place the editor takes it from, getTextDrawBounds, and is as exact as that is.
  *
  * A frame is painted in a time that does not grow with what it took to work out. The rectangle, the lines and the widths
- * of a TextDraw are worked out once and kept for as long as the TextDraw lives. One that is nowhere on the canvas is skipped.
+ * of a TextDraw are worked out once and kept for as long as the TextDraw lives. One that is nowhere on the canvas is skipped,
+ * and so is one that is hidden in the editor.
  * What is on it is painted kind by kind, the rectangles, then the diagonals, then the texts, then the names,
  * each in the order of the document, so that the canvas is told its color and its font once for all of a kind.
  * The letters are measured once each, and the painter keeps them: one made before the interface font arrived
@@ -283,6 +284,11 @@ export function createOutlinePainter(canvas: HTMLCanvasElement, theme: IStageThe
     let count = 0;
 
     for (const textdraw of frame.document.textdraws) {
+      // One that is hidden in the editor is not drawn, though the game would draw it.
+      if (frame.hidden.has(textdraw.id)) {
+        continue;
+      }
+
       const outline = read(textdraw);
       const x = projectX(projection, outline.left * unit.x);
       const y = projectY(projection, outline.top * unit.y);

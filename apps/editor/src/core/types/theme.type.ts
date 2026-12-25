@@ -67,6 +67,12 @@ export interface IStageTheme {
 
   /**
    * @description
+   * The color of the frame around a TextDraw that is selected or that the pointer is over
+   */
+  readonly select: string;
+
+  /**
+   * @description
    * The font family of the interface, which is what every word on the stage is set in outside the game's own fonts
    */
   readonly font: string;

@@ -11,6 +11,9 @@ import { findStale } from "./frame.helper.ts";
 
 const FRAME: IFrame = {
   document: createDocument({ name: "Untitled" }),
+  hidden: new Set<string>(),
+  selection: [],
+  hovered: null,
   camera: { x: -40, y: -60, zoom: 0.5 },
   screen: DEFAULT_SCREEN,
   pixels: { width: 944, height: 834 },
@@ -99,5 +102,26 @@ describe("what of the stage needs redrawing", () => {
     const document = { ...FRAME.document, textdraws: [createTextDraw({ id: "a", name: "A" })] };
 
     expect(findStale(FRAME, { ...FRAME, document, cursor: { x: 1, y: 1 } })).toEqual(BOTH);
+  });
+
+  it("should be the content alone when a TextDraw is hidden or shown again while none is framed", () => {
+    expect(findStale(FRAME, { ...FRAME, hidden: new Set(["a"]) })).toEqual(CONTENT);
+  });
+
+  it("should be the overlay alone when the selection changes, or the pointer goes over another TextDraw", () => {
+    expect(findStale(FRAME, { ...FRAME, selection: ["a"] })).toEqual(OVERLAY);
+    expect(findStale({ ...FRAME, selection: ["a"] }, { ...FRAME, selection: [] })).toEqual(OVERLAY);
+    expect(findStale(FRAME, { ...FRAME, hovered: "a" })).toEqual(OVERLAY);
+    expect(findStale({ ...FRAME, hovered: "a" }, { ...FRAME, hovered: "b" })).toEqual(OVERLAY);
+  });
+
+  it("should be both canvases when the TextDraws change while one is framed, whose frame follows it", () => {
+    const document = { ...FRAME.document, textdraws: [createTextDraw({ id: "a", name: "A" })] };
+    const selected = { ...FRAME, selection: ["a"] };
+    const pointed = { ...FRAME, hovered: "a" };
+
+    expect(findStale(selected, { ...selected, document })).toEqual(BOTH);
+    expect(findStale(pointed, { ...pointed, document })).toEqual(BOTH);
+    expect(findStale(selected, { ...selected, hidden: new Set(["a"]) })).toEqual(BOTH);
   });
 });

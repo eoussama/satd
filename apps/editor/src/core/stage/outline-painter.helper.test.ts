@@ -23,6 +23,7 @@ const THEME: IStageTheme = {
   ruler: "ruler",
   edge: "edge",
   mark: "mark",
+  select: "select",
   font: "Inter",
 };
 
@@ -37,6 +38,7 @@ const THEME: IStageTheme = {
 function frame(textdraws: ReadonlyArray<ITextDraw> = [], change: Partial<IContentFrame> = {}): IContentFrame {
   return {
     document: createDocument({ name: "Untitled", textdraws }),
+    hidden: new Set<string>(),
     camera: { x: -40, y: -60, zoom: 0.5 },
     screen: { width: 1920, height: 1080 },
     pixels: { width: 1000, height: 700 },
@@ -147,6 +149,15 @@ describe("the outline painter", () => {
         [170, 151, 1, 77],
         [265, 151, 1, 77],
       ]);
+    });
+
+    it("should not be drawn at all while it is hidden in the editor, neither its rectangle nor its name", () => {
+      const other = { ...SPRITE, id: "b", name: "Badge", position: { x: 300, y: 100 } };
+      const calls = paint(frame([SPRITE, other], { hidden: new Set(["a"]) }));
+
+      expect(fills(calls, "outline")).toHaveLength(4);
+      expect(texts(calls).some(call => call.args[0] === "Logo")).toBe(false);
+      expect(texts(calls).some(call => call.args[0] === "Badge")).toBe(true);
     });
 
     it("should have its name over its corner, whole while its rectangle is as wide as the name", () => {

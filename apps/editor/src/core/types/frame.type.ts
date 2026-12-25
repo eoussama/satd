@@ -21,6 +21,12 @@ export interface IContentFrame {
 
   /**
    * @description
+   * The ids of the TextDraws that are hidden in the editor, which are not painted
+   */
+  readonly hidden: ReadonlySet<string>;
+
+  /**
+   * @description
    * The camera the document is looked at from, as the view store has it: in world units and CSS pixels
    */
   readonly camera: ICamera;
@@ -61,6 +67,18 @@ export interface IFrame extends IContentFrame {
    * Where the pointer is over the stage, in CSS pixels from its top left corner, or null while it is not over it
    */
   readonly cursor: TNullable<IPoint>;
+
+  /**
+   * @description
+   * The ids of the selected TextDraws, each of which is framed unless it is hidden
+   */
+  readonly selection: ReadonlyArray<string>;
+
+  /**
+   * @description
+   * The id of the TextDraw the pointer is over, on the canvas or in the list of layers, or null while it is over none
+   */
+  readonly hovered: TNullable<string>;
 }
 
 /**
@@ -77,7 +95,8 @@ export interface IStale {
 
   /**
    * @description
-   * Whether the overlay canvas is to be drawn again: the grid, the rulers and the marks of the cursor
+   * Whether the overlay canvas is to be drawn again: the grid, the frames of what is selected or pointed at,
+   * the rulers and the marks of the cursor
    */
   readonly overlay: boolean;
 }

@@ -14,7 +14,9 @@ import { isSameSize } from "../view/screen.helper.ts";
  *
  * - A canvas with no pixels shows nothing, and is never drawn.
  * - Nothing drawn yet, another size of canvas, another camera or another target screen changes both canvases.
- * - Other TextDraws change the content only. Neither the name of the document nor the selection is drawn, so they change nothing.
+ * - Other TextDraws change the content, and so does hiding one or showing it again. The name of the document is not drawn, so it changes nothing.
+ * - Another selection, or the pointer over another TextDraw, changes the overlay only, which frames them.
+ *   So do other TextDraws while any is framed, since a frame follows its TextDraw.
  * - The grid or the rulers coming or going changes the overlay only, and so does another size of grid while the grid is shown.
  * - The pointer moving changes the overlay only, and only while the rulers are shown, which carry its marks.
  * - Snapping draws nothing, so turning it on or off changes nothing.
@@ -42,5 +44,9 @@ export function findStale(drawn: TNullable<IFrame>, next: IFrame): IStale {
   const rulers = drawn.options.rulers !== next.options.rulers;
   const cursor = next.options.rulers && (drawn.cursor?.x !== next.cursor?.x || drawn.cursor?.y !== next.cursor?.y);
 
-  return { content: drawn.document.textdraws !== next.document.textdraws, overlay: grid || rulers || cursor };
+  const content = drawn.document.textdraws !== next.document.textdraws || drawn.hidden !== next.hidden;
+  const framed = next.selection.length > 0 || next.hovered !== null;
+  const frames = drawn.selection !== next.selection || drawn.hovered !== next.hovered || (content && framed);
+
+  return { content, overlay: grid || rulers || cursor || frames };
 }
