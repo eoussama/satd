@@ -126,7 +126,7 @@ function ScreenMenu(): JSX.Element {
           <span className="sr-only">Target screen</span>
           <span className="text-foreground">{formatScreen(screen)}</span>
           <span className="max-lg:hidden">{getScreenShape(screen)}</span>
-          <ChevronDown className="size-3.5" />
+          <ChevronDown className="size-3.5 max-lg:hidden" />
         </TooltipTrigger>
 
         <TooltipContent>Target screen</TooltipContent>

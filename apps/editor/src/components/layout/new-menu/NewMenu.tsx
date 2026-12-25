@@ -29,7 +29,7 @@ function NewMenu(): JSX.Element {
         >
           <Plus className="text-muted-foreground" />
           <span className="max-lg:sr-only">New</span>
-          <ChevronDown className="size-3.5 text-muted-foreground" />
+          <ChevronDown className="size-3.5 text-muted-foreground max-lg:hidden" />
         </TooltipTrigger>
 
         <TooltipContent>New TextDraw</TooltipContent>

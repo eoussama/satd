@@ -23,7 +23,7 @@ import ZoomControl from "../zoom-control/ZoomControl.tsx";
  * and the button that opens the settings.
  * The middle stays in the middle of the window for as long as the two ends leave it room.
  * In a window narrower than 1024 pixels, as one zoomed to twice its size is, the bar keeps to its icons and its numbers:
- * the editor's name, the word of the New menu, the arrows of the Edit and the View menu, the shape of the target screen
+ * the editor's name, the word of the New menu, the arrows of the menus but the document's, the shape of the target screen
  * and the lines between its groups are left out, so that nothing overlaps.
  *
  * @returns The rendered top bar
