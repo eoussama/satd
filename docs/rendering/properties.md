@@ -77,7 +77,7 @@ Everything else is done by the same code as for any text.
 | A text ending in a space | Loses its last line. When that leaves it no line, nothing is written to the buffer, and the buffer is not emptied     |
 | Blending                 | The box switches the blending by the alpha of a color off, and emptying the buffer switches it back on, as for a text |
 
-So the text of a TextDraw without a slot empties the buffer of whatever text of fonts 0 to 3 it holds, and stays there until text of any other font is printed, the buffer is full, or the frame ends. That decides what the texts around it are drawn over, and whether the sprite after it is blended. See [Draw order](order.md) and [Sampling](sampling.md).
+So the text of a TextDraw without a slot empties the buffer of the text of any other font, and stays there until text of another font is printed, the buffer is full, or the frame ends. That decides what the texts around it are drawn over, and whether the sprite after it is blended. See [Draw order](order.md) and [Sampling](sampling.md).
 
 The editor treats a TextDraw without a slot as an error to warn about. It shows what the game draws of one while those bytes are zero, which is its box and its buttons, and follows its text through the font buffer. None of it was seen, and it is listed in [Still unknown](unknowns.md).
 
