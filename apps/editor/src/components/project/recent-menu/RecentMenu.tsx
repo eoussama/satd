@@ -1,0 +1,50 @@
+import type { JSX } from "react";
+
+import { History } from "lucide-react";
+import { useState } from "react";
+import { switchProject } from "../../../core/project/session.helper.ts";
+import { formatAge, formatCount } from "../../../core/project/time.helper.ts";
+import { useProjectStore } from "../../../state/project.state.ts";
+import { DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from "../../ui/dropdown-menu.tsx";
+
+
+
+/**
+ * @description
+ * The projects the browser keeps, as a submenu of the document menu: every project but the one being edited,
+ * the one edited last first, each with how many TextDraws it has and how long ago it was edited.
+ * Picking one leaves the project being edited for it. With no other project the submenu says so.
+ * How long ago is counted from when the menu opens, which is when the submenu is made.
+ *
+ * @returns The rendered submenu
+ */
+function RecentMenu(): JSX.Element {
+  const id = useProjectStore(state => state.id);
+  const projects = useProjectStore(state => state.projects);
+  const others = projects.filter(project => project.id !== id);
+  const [now] = useState(() => Date.now());
+
+  return (
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger>
+        <History />
+        Open recent
+      </DropdownMenuSubTrigger>
+
+      <DropdownMenuSubContent className="max-h-80 w-64">
+        {others.map(project => (
+          <DropdownMenuItem key={project.id} className="h-auto flex-col items-start gap-0 py-1" onClick={() => void switchProject(project.id)}>
+            <span className="max-w-full truncate">{project.name}</span>
+            <span className="text-xs text-muted-foreground tabular-nums group-data-highlighted/dropdown-menu-item:text-accent-foreground/80">
+              {`${formatCount(project.count)} · ${formatAge(project.updatedAt, now)}`}
+            </span>
+          </DropdownMenuItem>
+        ))}
+
+        {others.length === 0 && <DropdownMenuItem disabled>No other project</DropdownMenuItem>}
+      </DropdownMenuSubContent>
+    </DropdownMenuSub>
+  );
+}
+
+export default RecentMenu;
