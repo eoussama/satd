@@ -106,20 +106,22 @@ A model preview whose model number the client renders nothing for is drawn as te
 new Text:preview = TextDrawCreate(200.0, 150.0, "HELLO");
 TextDrawFont(preview, 5);
 TextDrawSetPreviewModel(preview, 612);
-TextDrawTextSize(preview, 400.0, 0.0);
+TextDrawTextSize(preview, 400.0, 100.0);
 TextDrawUseBox(preview, true);
 TextDrawBoxColor(preview, 0xFF0000FF);
 TextDrawShowForPlayer(playerid, preview);
 ```
 
+The text size has a height so that a preview the client does render would show. As text, a TextDraw aligned to the left takes only its right edge from the text size, so the height changes nothing of what the code predicts.
+
 Take the picture right after joining, before any glass has broken in the session. Look at the area from column 596 to column 1203 and from row 358 to row 389.
 
-| What the picture shows                       | What it means                                                                                      |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| A red box over that area, with nothing in it | As the code says: the preview is drawn as text, with its box, and every glyph is 0 wide            |
-| Nothing at all                               | A preview with no texture is not drawn as text. The rule of the text path is wrong                 |
-| A red box with marks in it                   | The widths font 5 reads are not 0 on a fresh session. The marks are pieces of the picture it reads |
-| The model of some object                     | The client does render model 612. Another number is needed: 613 and 614 are the next to try        |
+| What the picture shows                                                                                      | What it means                                                                                      |
+| ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| A red box over that area, with nothing in it                                                                | As the code says: the preview is drawn as text, with its box, and every glyph is 0 wide            |
+| Nothing at all                                                                                              | A preview with no texture is not drawn as text. The rule of the text path is wrong                 |
+| A red box with marks in it                                                                                  | The widths font 5 reads are not 0 on a fresh session. The marks are pieces of the picture it reads |
+| A black rectangle from column 600 to column 1799 and from row 362 to row 602, with a model in it or without | The client does render model 612. Another number is needed: 613 and 614 are the next to try        |
 
 A second picture is worth taking if the first shows the empty box: the same screen after a pane of glass has broken near the player. The code says that pieces of the left button's picture then show in the box, one for each letter, as wide as the bytes the broken glass left.
 
