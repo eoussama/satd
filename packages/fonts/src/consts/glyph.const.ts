@@ -50,9 +50,11 @@ export const MAIN_FONT_REMAP: ReadonlyArray<IRemapRange> = [
 /**
  * @description
  * The remap of fonts 2 and 3, the second font of each sheet, whose glyphs lie in the lower rows.
- * It sends the digits, both sets of letters and the accented letters down to them,
- * and four signs to cells of the upper rows that hold the second font's version of them.
- * Any other id is drawn from its own slot, in the look of the first font.
+ * It sends the digits, both sets of letters, the accented letters and the inverted question mark down to them,
+ * and three signs, the ampersand, the question mark and the caret, to cells of the upper rows
+ * that hold the second font's glyph for them.
+ * Any other id is drawn from its own slot, which for the punctuation the remap leaves alone
+ * is a cell of the upper rows, in the look of the first font.
  */
 export const SUBFONT_REMAP: ReadonlyArray<IRemapRange> = [
   { first: 6, last: 6, slot: 10 },

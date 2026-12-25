@@ -91,7 +91,7 @@ export function toGlyphId(byte: number): number {
 /**
  * @description
  * Find what a font makes of one byte of text.
- * A space, an underscore and, in fonts 0 and 1, every byte past the last one they draw are blanks:
+ * A space, an underscore and, in fonts 0 and 1, every byte below 32 or above 187 are blanks:
  * nothing is drawn, and the pen moves by the width of slot 0.
  * For the exclamation mark of font 3 the game reads the width of slot 208 and draws cell 0.
  * In fonts 2 and 3 a byte below 32 or above 239 has a slot past the sheet, which the game draws from all the same,
