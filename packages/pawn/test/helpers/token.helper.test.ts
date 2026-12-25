@@ -204,6 +204,29 @@ describe("tokenize", () => {
     });
   });
 
+  describe("messages", () => {
+    it("should pass over the message of a #warning or of an #error, which is not code", () => {
+      const { tokens, issues } = tokenize("#warning This isn't done, \"fix\" it (soon\n#error Don't compile\nnext");
+
+      expect(tokens.map(token => token.text)).toEqual(["#", "warning", "#", "error", "next"]);
+      expect(tokens.map(token => token.line)).toEqual([0, 0, 1, 1, 2]);
+      expect(issues).toEqual([]);
+    });
+
+    it("should pass over a message on the first and on the last line of the code", () => {
+      expect(texts("#error it's over")).toEqual(["#", "error"]);
+      expect(texts("  # warning it's a start")).toEqual(["#", "warning"]);
+    });
+
+    it("should not take the two words for a message anywhere else", () => {
+      expect(texts("x = warning + error;")).toEqual(["x", "=", "warning", "+", "error", ";"]);
+      expect(texts("f(\"a\" #warning b)")).toEqual(["f", "(", "\"a\"", "#", "warning", "b", ")"]);
+      expect(texts("#\nwarning it")).toEqual(["#", "warning", "it"]);
+      expect(texts("#define warning it")).toEqual(["#", "define", "warning", "it"]);
+      expect(texts("warning it")).toEqual(["warning", "it"]);
+    });
+  });
+
   it("should give nothing for code that is empty, or only blanks and comments", () => {
     expect(tokenize("")).toEqual({ tokens: [], issues: [] });
     expect(tokenize(" \t\r\n // a\n/* b */\n")).toEqual({ tokens: [], issues: [] });

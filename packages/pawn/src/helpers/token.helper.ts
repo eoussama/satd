@@ -179,8 +179,24 @@ function skipBlanks(source: string, start: number): TGap {
 
 /**
  * @description
+ * Check if the pieces read so far end with #warning or #error at the start of a line.
+ * What follows on that line is a message in plain words, not code: an apostrophe in it opens no string.
+ *
+ * @param tokens - The pieces read so far
+ * @returns True if the rest of the line is a message, false otherwise
+ */
+function isMessage(tokens: ReadonlyArray<IPawnToken>): boolean {
+  const [word, sign, before] = tokens.slice(-3).toReversed();
+  const isFirst = before?.line !== sign?.line;
+
+  return isFirst && sign?.text === "#" && sign.line === word?.line && (word.text === "warning" || word.text === "error");
+}
+
+/**
+ * @description
  * Take Pawn code apart into its pieces, the way the compiler's own reader would: comments of both kinds and
- * blanks are passed over, a string is one piece whatever it holds, and lines joined by a backslash are one line.
+ * blanks are passed over, a string is one piece whatever it holds, lines joined by a backslash are one line,
+ * and the message of a #warning or of an #error is not code.
  * Nothing makes it fail. Code that is cut off in a comment or in a string gives the pieces before it and an issue.
  *
  * @param source - The code to take apart
@@ -206,7 +222,7 @@ export function tokenize(source: string): IPawnTokens {
       const [kind, end, problem] = readPiece(source, start);
 
       tokens.push({ kind, text: source.slice(start, end), start, end, line });
-      index = end;
+      index = isMessage(tokens) ? findLineEnd(source, end) : end;
 
       if (problem !== null) {
         issues.push(createPawnIssue(problem, "A text between quotes is not closed on its line.", null, { start, end }));
