@@ -56,10 +56,18 @@ const PIXEL_FORMATS: Readonly<Record<number, readonly [format: TTextureFormat, d
 
 /**
  * @description
+ * The pixel formats the colors of an 8-bit palette can be in.
+ * The game refuses a paletted texture whose raster format names any other.
+ */
+const PALETTE_PIXEL_FORMATS: ReadonlyArray<number> = [EPixelFormat.RGB_888, EPixelFormat.RGBA_8888];
+
+/**
+ * @description
  * Work out the layout the levels of a texture are in, the way the game does.
  * A texture flagged as compressed is in the layout its Direct3D format names.
  * Any other is in the layout of its raster format, and its Direct3D format has to be the one that goes with it.
- * The game refuses a texture with a 4-bit palette, and no pixel format but the seven that hold colors names a layout.
+ * The game refuses a texture with a 4-bit palette, and one with an 8-bit palette whose colors are not 888 or 8888.
+ * No pixel format but the seven that hold colors names a layout.
  *
  * @param rasterFormat - The raster format of the texture
  * @param d3dFormat - The Direct3D format of the texture
@@ -67,9 +75,11 @@ const PIXEL_FORMATS: Readonly<Record<number, readonly [format: TTextureFormat, d
  * @returns The layout, or null if the header names none the game reads
  */
 function resolveFormat(rasterFormat: number, d3dFormat: number, isCompressed: boolean): TNullable<TTextureFormat> {
-  const pixelFormat = PIXEL_FORMATS[rasterFormat & PIXEL_FORMAT_MASK];
+  const pixelFormat = rasterFormat & PIXEL_FORMAT_MASK;
+  const layout = PIXEL_FORMATS[pixelFormat];
+  const isPaletted = (rasterFormat & ERasterFlag.PALETTE_8) !== 0;
 
-  if (isNil(pixelFormat) || (rasterFormat & ERasterFlag.PALETTE_4) !== 0) {
+  if (isNil(layout) || (rasterFormat & ERasterFlag.PALETTE_4) !== 0 || (isPaletted && !PALETTE_PIXEL_FORMATS.includes(pixelFormat))) {
     return null;
   }
 
@@ -77,7 +87,7 @@ function resolveFormat(rasterFormat: number, d3dFormat: number, isCompressed: bo
     return COMPRESSED_FORMATS[d3dFormat] ?? null;
   }
 
-  const [format, expected] = (rasterFormat & ERasterFlag.PALETTE_8) !== 0 ? [ETextureFormat.PALETTE_8, ED3dFormat.P8] : pixelFormat;
+  const [format, expected] = isPaletted ? [ETextureFormat.PALETTE_8, ED3dFormat.P8] : layout;
 
   return d3dFormat === expected ? format : null;
 }

@@ -369,6 +369,23 @@ describe("parseTextureDictionary", () => {
     expect(formatOf({ ...PLAIN, rasterFormat: EPixelFormat.RGBA_8888 | ERasterFlag.PALETTE_8, d3dFormat: ED3dFormat.A8R8G8B8, palette })).toBeNull();
   });
 
+  it("should name the paletted layout whether the colors of the palette are 888 or 8888", () => {
+    const palette = new Uint8Array(1024);
+
+    for (const pixelFormat of [EPixelFormat.RGB_888, EPixelFormat.RGBA_8888]) {
+      expect(formatOf({ ...PLAIN, rasterFormat: pixelFormat | ERasterFlag.PALETTE_8, d3dFormat: ED3dFormat.P8, palette })).toBe(ETextureFormat.PALETTE_8);
+    }
+  });
+
+  it("should name no layout for a paletted texture whose colors are neither 888 nor 8888, compressed or not, as the game refuses it", () => {
+    const palette = new Uint8Array(1024);
+
+    for (const pixelFormat of [EPixelFormat.RGBA_1555, EPixelFormat.RGB_565, EPixelFormat.RGBA_4444, EPixelFormat.LUMINANCE_8, EPixelFormat.RGB_555]) {
+      expect(formatOf({ ...PLAIN, rasterFormat: pixelFormat | ERasterFlag.PALETTE_8, d3dFormat: ED3dFormat.P8, palette })).toBeNull();
+      expect(formatOf({ ...DXT1, rasterFormat: pixelFormat | ERasterFlag.PALETTE_8, palette })).toBeNull();
+    }
+  });
+
   it("should return an error for bytes too short to hold a dictionary", () => {
     for (const length of [0, 1, 11]) {
       const error = refuse(buildDictionary([]).subarray(0, length));
