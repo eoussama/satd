@@ -15,6 +15,19 @@ import { useViewStore } from "../state/view.state.ts";
 
 /**
  * @description
+ * What an event of the pointer says besides where it is
+ */
+export interface ITestPointerInit extends PointerEventInit {
+
+  /**
+   * @description
+   * When it is, in milliseconds. It is when the test sends it unless given.
+   */
+  readonly time?: number;
+}
+
+/**
+ * @description
  * A stage for the tests of what the pointer does on it, with everything that listens to it on the page
  */
 export interface ITestStage {
@@ -34,7 +47,7 @@ export interface ITestStage {
    * @param y - Where it is, down the stage
    * @param init - What else the event says, such as the keys held or which pointer it is
    */
-  readonly pointer: (type: string, x: number, y: number, init?: PointerEventInit) => void;
+  readonly pointer: (type: string, x: number, y: number, init?: ITestPointerInit) => void;
 
   /**
    * @description
@@ -44,7 +57,7 @@ export interface ITestStage {
    * @param y - Where, down the stage
    * @param init - The keys held, and how many clicks there were in a row as the detail
    */
-  readonly click: (x: number, y: number, init?: PointerEventInit) => void;
+  readonly click: (x: number, y: number, init?: ITestPointerInit) => void;
 
   /**
    * @description
@@ -54,7 +67,7 @@ export interface ITestStage {
    * @param to - Where it is released
    * @param init - The keys held all the while
    */
-  readonly drag: (from: readonly [x: number, y: number], to: readonly [x: number, y: number], init?: PointerEventInit) => void;
+  readonly drag: (from: readonly [x: number, y: number], to: readonly [x: number, y: number], init?: ITestPointerInit) => void;
 
   /**
    * @description
@@ -102,18 +115,18 @@ export function mountStage(): ITestStage {
 
   const stops = [attachNavigation(container), trackHover(), attachPointer(container)];
 
-  const pointer = (type: string, x: number, y: number, init: PointerEventInit = {}): void => {
+  const pointer = (type: string, x: number, y: number, init: ITestPointerInit = {}): void => {
     const event = new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, pointerType: "mouse", button: 0, ...init });
 
     // What the test environment leaves out of an event is put back.
-    for (const [name, value] of Object.entries({ clientX: x, clientY: y, detail: init.detail ?? 0 })) {
+    for (const [name, value] of Object.entries({ clientX: x, clientY: y, detail: init.detail ?? 0, timeStamp: init.time ?? event.timeStamp })) {
       Object.defineProperty(event, name, { value, configurable: true });
     }
 
     container.dispatchEvent(event);
   };
 
-  const click = (x: number, y: number, init: PointerEventInit = {}): void => {
+  const click = (x: number, y: number, init: ITestPointerInit = {}): void => {
     pointer("pointermove", x, y, init);
     pointer("pointerdown", x, y, init);
     pointer("pointerup", x, y, init);
@@ -125,7 +138,7 @@ export function mountStage(): ITestStage {
     pointer,
     click,
 
-    drag(from: readonly [x: number, y: number], to: readonly [x: number, y: number], init: PointerEventInit = {}): void {
+    drag(from: readonly [x: number, y: number], to: readonly [x: number, y: number], init: ITestPointerInit = {}): void {
       pointer("pointermove", from[0], from[1], init);
       pointer("pointerdown", from[0], from[1], init);
       pointer("pointermove", (from[0] + to[0]) / 2, (from[1] + to[1]) / 2, init);

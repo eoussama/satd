@@ -3,7 +3,8 @@ import type { IPoint } from "@satd/viewport";
 
 import type { IDocumentState } from "../types/state/document-state.type.ts";
 
-import { CLICK_SLOP } from "../consts/stage.const.ts";
+import { CLICK_SLOP, SECOND_CLICK_TIME } from "../consts/stage.const.ts";
+import { isSameSelection } from "../document/selection.helper.ts";
 
 
 
@@ -47,19 +48,31 @@ export interface IPickedPlace {
 
   /**
    * @description
+   * When it was, in milliseconds
+   */
+  readonly time: number;
+
+  /**
+   * @description
+   * The ids of the TextDraws that were there, from the one on top down
+   */
+  readonly stack: ReadonlyArray<string>;
+
+  /**
+   * @description
    * The id of the TextDraw it left selected
    */
   readonly id: string;
 
   /**
    * @description
-   * The id of the TextDraw that was selected before, when the click went from that one to the one below it, or null
+   * The id of the TextDraw that was selected there before, when the click went from that one to another, or null
    */
   readonly from: TNullable<string>;
 
   /**
    * @description
-   * What had been done to the document by then. Once anything else is done, or undone, the next click there is a first one again.
+   * What had been done to the document by then
    */
   readonly history: IDocumentState["history"];
 }
@@ -74,6 +87,31 @@ export interface IPickedPlace {
  */
 export function isSamePlace(first: IPoint, second: IPoint): boolean {
   return Math.hypot(first.x - second.x, first.y - second.y) <= CLICK_SLOP;
+}
+
+/**
+ * @description
+ * Check if a click is a second one: one that says that the TextDraw the click before it picked is not the one that is meant.
+ * It has to come right after that one, before what was picked has been looked at, worked on and forgotten. So it is not one
+ *
+ * - when some time has passed. Whoever clicks what has been selected for a while expects it to stay selected.
+ * - when it is in another place, or something else is there by now: a TextDraw was hidden, locked or moved.
+ * - when something was done to the document, or undone, or something else is selected.
+ *
+ * Whatever else comes between two clicks ends it as well, and is for whoever hears of it to tell: a key, a press anywhere else,
+ * a drag, a pan or a zoom, another window.
+ *
+ * @param picked - The click before it, or null when there is none to be second to
+ * @param next - The click, with what is there and what was selected before it
+ * @returns True if it is a second click, false when it is a first one
+ */
+export function isSecondClick(picked: TNullable<IPickedPlace>, next: Pick<IPickedPlace, "place" | "time" | "stack" | "history"> & { readonly previous: ReadonlyArray<string> }): picked is IPickedPlace {
+  return picked !== null
+    && next.time - picked.time <= SECOND_CLICK_TIME
+    && isSamePlace(picked.place, next.place)
+    && picked.history === next.history
+    && isSameSelection(next.previous, [picked.id])
+    && isSameSelection(next.stack, picked.stack);
 }
 
 /**
@@ -112,14 +150,14 @@ export function pickOnPress(stack: ReadonlyArray<string>, selection: ReadonlyArr
  *
  * - With a key that adds held, a click on a TextDraw that was selected takes it out.
  * - A click on one of several that are selected selects it alone.
- * - A click on the one that is selected, where the click before it was, reaches the one below it there, and after the lowest
- *   the one on top again.
+ * - A second click, right after another in the same place, reaches the one below the one that is selected, and after the lowest
+ *   the one on top again. One that comes later selects the one on top.
  * - Any other click has selected what it does as the button went down.
  *
  * @param pick - The press
  * @param stack - The ids of the TextDraws under the pointer, from the one on top down
  * @param adds - Whether a key that adds to what is selected was held
- * @param isAgain - Whether the click before it was in the same place and left selected what is selected, with nothing done since
+ * @param isAgain - Whether it is a second click, right after another in the same place
  * @returns What is selected after the click
  */
 export function pickOnClick(pick: IPick, stack: ReadonlyArray<string>, adds: boolean, isAgain: boolean): ReadonlyArray<string> {

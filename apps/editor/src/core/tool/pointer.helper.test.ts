@@ -13,6 +13,7 @@ import { useSettingsStore } from "../../state/settings.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { addSprite, key, mountStage } from "../../test/pointer.ts";
+import { SECOND_CLICK_TIME } from "../consts/stage.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { ESnapTarget } from "../enums/snap-target.enum.ts";
 import { EViewOption } from "../enums/view-option.enum.ts";
@@ -176,6 +177,85 @@ describe("the pointer on the canvas", () => {
       expect(selected()).toEqual(["b"]);
     });
 
+    describe("where the last one was", () => {
+      beforeEach(() => stage.click(380, 290, { time: 1000 }));
+
+      it("should reach the TextDraw below while the first one is still in mind, and not after a while", () => {
+        stage.click(380, 290, { time: 1000 + SECOND_CLICK_TIME });
+
+        expect(selected()).toEqual(["b"]);
+
+        stage.click(380, 290, { time: 60_000 });
+
+        expect(selected()).toEqual(["over"]);
+      });
+
+      it("should be a first one after a press anywhere else, though it changed nothing", () => {
+        const field = document.body.appendChild(document.createElement("input"));
+
+        field.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+        field.remove();
+        stage.click(380, 290, { time: 1500 });
+
+        expect(selected()).toEqual(["over"]);
+      });
+
+      it("should be a first one after a key, and a second one with Shift let go of", () => {
+        key("keydown", "Shift");
+        key("keyup", "Shift");
+        stage.click(380, 290, { time: 1500 });
+
+        expect(selected()).toEqual(["b"]);
+
+        stage.click(380, 290, { time: 1800 });
+        key("keydown", "c", { ctrlKey: true });
+        stage.click(380, 290, { time: 2000 });
+
+        expect(selected()).toEqual(["over"]);
+      });
+
+      it("should be a first one after a pan or a zoom that came back, another window, or a drag that did nothing", () => {
+        const between = [
+          () => {
+            useViewStore.getState().panBy({ x: 10, y: 0 });
+            useViewStore.getState().panBy({ x: -10, y: 0 });
+          },
+          () => window.dispatchEvent(new Event("blur")),
+          () => {
+            stage.pointer("pointerdown", 380, 290);
+            stage.pointer("pointermove", 400, 290);
+            stage.pointer("pointermove", 380, 290);
+            stage.pointer("pointerup", 380, 290);
+          },
+        ];
+
+        for (const happen of between) {
+          happen();
+          stage.click(380, 290, { time: 1500 });
+
+          expect(selected()).toEqual(["over"]);
+        }
+      });
+
+      it("should be a first one once something else is there", () => {
+        useDocumentStore.getState().setHidden(["b"], true);
+        stage.click(380, 290, { time: 1500 });
+
+        expect(selected()).toEqual(["over"]);
+      });
+
+      it("should leave the one it reached to be dragged, however long after", () => {
+        stage.click(380, 290, { time: 1500 });
+        stage.pointer("pointerdown", 380, 290, { time: 90_000 });
+        stage.pointer("pointermove", 390, 290);
+        stage.pointer("pointerup", 390, 290);
+
+        expect(selected()).toEqual(["b"]);
+        expect(position("b")?.x).toBe(310);
+        expect(position("over")?.x).toBe(350);
+      });
+    });
+
     it("should do nothing with another button, or on a ruler", () => {
       stage.click(150, 150, { button: 2 });
 
@@ -229,6 +309,17 @@ describe("the pointer on the canvas", () => {
       stage.click(130, 340);
       stage.click(130, 340, { detail: 1 });
       stage.click(130, 340, { detail: 2 });
+
+      expect(selected()).toEqual(["text"]);
+      expect(usePropertiesStore.getState().typing).toBe(true);
+    });
+
+    it("should edit the text that was reached under another, however long after", () => {
+      useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "cover", name: "cover", text: "Wasted", position: { x: 90, y: 310 }, letterSize: { x: 1.2, y: 5 } })));
+      stage.click(130, 340, { time: 1000 });
+      stage.click(130, 340, { time: 2000 });
+      stage.click(130, 340, { time: 90_000 });
+      stage.click(130, 340, { detail: 2, time: 90_200 });
 
       expect(selected()).toEqual(["text"]);
       expect(usePropertiesStore.getState().typing).toBe(true);

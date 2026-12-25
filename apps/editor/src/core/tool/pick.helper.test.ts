@@ -1,6 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { createHistory } from "@satd/history";
 
-import { isSamePlace, pickOnClick, pickOnPress } from "./pick.helper.ts";
+import { createDocument } from "@satd/model";
+import { describe, expect, it } from "vitest";
+import { SECOND_CLICK_TIME } from "../consts/stage.const.ts";
+import { isSamePlace, isSecondClick, pickOnClick, pickOnPress } from "./pick.helper.ts";
 
 
 
@@ -68,5 +71,31 @@ describe("picking on the canvas", () => {
   it("should tell a hand that trembles from one that moves", () => {
     expect(isSamePlace({ x: 10, y: 10 }, { x: 12, y: 12 })).toBe(true);
     expect(isSamePlace({ x: 10, y: 10 }, { x: 15, y: 10 })).toBe(false);
+  });
+
+  describe("a second click", () => {
+    const history = createHistory(createDocument({ name: "Untitled" }));
+    const picked = { place: { x: 10, y: 10 }, time: 1000, stack: ["b", "a"], id: "b", from: null, history };
+    const next = { place: { x: 11, y: 10 }, time: 1400, stack: ["b", "a"], history, previous: ["b"] };
+
+    it("should come right after another, in the same place, with everything as it was", () => {
+      expect(isSecondClick(picked, next)).toBe(true);
+      expect(isSecondClick(null, next)).toBe(false);
+    });
+
+    it("should be none after a while, elsewhere, over something else, or once something was done or selected", () => {
+      const others = [
+        { time: 1001 + SECOND_CLICK_TIME },
+        { place: { x: 30, y: 10 } },
+        { stack: ["b"] },
+        { history: createHistory(createDocument({ name: "Untitled" })) },
+        { previous: ["a"] },
+        { previous: ["b", "a"] },
+      ];
+
+      for (const other of others) {
+        expect(isSecondClick(picked, { ...next, ...other })).toBe(false);
+      }
+    });
   });
 });

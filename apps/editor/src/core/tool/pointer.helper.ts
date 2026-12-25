@@ -26,7 +26,7 @@ import { readViewMode } from "../view/mode.helper.ts";
 import { createEdgePan } from "./edge-pan.helper.ts";
 import { createMarqueeDrag } from "./marquee-drag.helper.ts";
 import { createMoveDrag } from "./move-drag.helper.ts";
-import { isSamePlace, pickOnClick, pickOnPress } from "./pick.helper.ts";
+import { isSecondClick, pickOnClick, pickOnPress } from "./pick.helper.ts";
 import { createResizeDrag } from "./resize-drag.helper.ts";
 import { createScaleDrag } from "./scale-drag.helper.ts";
 import { readHandled } from "./subject.helper.ts";
@@ -161,7 +161,7 @@ function findHandle(place: IPoint, reach: number): TNullable<THandle> {
  * Every handler changes a store and nothing else, so what is drawn follows on the next frame.
  *
  * - A click selects the TextDraw on top, and a click on nothing selects nothing. With Shift, Control or Command it adds
- *   the TextDraw or takes it out. A second click in the same place, with nothing done in between, reaches the TextDraw below,
+ *   the TextDraw or takes it out. A second click right after it in the same place, with nothing in between, reaches the TextDraw below,
  *   and a double click on a text edits it.
  * - A drag of what is selected moves it, a drag of a handle resizes it, and a drag on nothing draws a rectangle that selects.
  *   What the keys held with a drag do is told where each drag is made. A key pressed or let go of in the middle counts at once.
@@ -358,6 +358,7 @@ export function attachPointer(container: HTMLElement): () => void {
     last = locate(event);
 
     if (drag === null && Math.hypot(last.x - press.place.x, last.y - press.place.y) >= DRAG_SLOP) {
+      picked = null;
       drag = begin(press);
       edge = drag === null ? null : createEdgePan(press.place);
     }
@@ -418,8 +419,10 @@ export function attachPointer(container: HTMLElement): () => void {
 
     const { history, select } = useDocumentStore.getState();
     const { reach } = useToolStore.getState();
-    const [top] = from.stack;
-    const isAgain = picked !== null && picked.history === history && isSamePlace(picked.place, from.place) && from.previous.length === 1 && from.previous[0] === picked.id;
+    const { place, stack } = from;
+    const [top] = stack;
+    const click = { place, stack, history, time: event.timeStamp };
+    const isAgain = isSecondClick(picked, { ...click, previous: from.previous });
     const isDouble = event.detail === 2 && isAgain && !from.adds;
     const meant = isDouble ? picked?.from ?? picked?.id ?? null : null;
     const textdraw = history.present.state.textdraws.find(candidate => candidate.id === meant);
@@ -427,7 +430,7 @@ export function attachPointer(container: HTMLElement): () => void {
     if (textdraw !== undefined && isTextFont(textdraw.font)) {
       select([textdraw.id]);
       reach(textdraw.id === top ? null : textdraw.id);
-      picked = { place: from.place, id: textdraw.id, from: null, history };
+      picked = null;
       runCommand(ECommand.EDIT_TEXT);
 
       return;
@@ -438,10 +441,23 @@ export function attachPointer(container: HTMLElement): () => void {
 
     select(selection);
     picked = selection.length === 1 && id !== undefined && from.pick.found !== null
-      ? { place: from.place, id, from: isAgain && id !== from.previous[0] ? from.previous[0] ?? null : null, history }
+      ? { ...click, id, from: from.pick.wasSelected && from.pick.found !== id ? from.pick.found : null }
       : null;
     reach(picked === null || picked.id === top ? null : picked.id);
     refresh();
+  };
+
+  /**
+   * @description
+   * Take note of a press that is not a click on the stage: in a panel, in a menu, or with another button.
+   * The next click on the stage is a first one again, whatever the press was for.
+   *
+   * @param event - The pointer going down, anywhere in the window
+   */
+  const onPressElsewhere = (event: PointerEvent): void => {
+    if (event.button !== MAIN_BUTTON || !(event.target instanceof Node) || !container.contains(event.target)) {
+      picked = null;
+    }
   };
 
   /**
@@ -519,21 +535,29 @@ export function attachPointer(container: HTMLElement): () => void {
       }
     }
 
+    // A key does something, or is typed. Shift and its like only say how the next click is meant.
+    if (!DRAG_KEYS.includes(event.key)) {
+      picked = null;
+    }
+
     onModifier(event);
   };
 
   /**
    * @description
-   * Take every key for let go of when the window loses the keyboard, since their release would go unheard
+   * Take every key for let go of when the window loses the keyboard, since their release would go unheard.
+   * The click that comes back to the window is a first one.
    */
   const onBlur = (): void => {
     keys = NO_KEYS;
+    picked = null;
     follow();
   };
 
   const unsubscribes = [
     useViewStore.subscribe((state, previous) => {
       if (state.camera !== previous.camera || state.stage !== previous.stage) {
+        picked = null;
         follow();
       }
     }),
@@ -550,6 +574,7 @@ export function attachPointer(container: HTMLElement): () => void {
   container.addEventListener("lostpointercapture", onLostCapture);
   container.addEventListener("click", onClick);
   // Heard on the way down, before the shortcuts and the menu, which a drag keeps the keys and the other buttons from.
+  window.addEventListener("pointerdown", onPressElsewhere, true);
   window.addEventListener("keydown", onKeyDown, true);
   window.addEventListener("keyup", onModifier, true);
   window.addEventListener("contextmenu", onContextMenu, true);
@@ -564,6 +589,7 @@ export function attachPointer(container: HTMLElement): () => void {
     container.removeEventListener("pointercancel", onPointerCancel);
     container.removeEventListener("lostpointercapture", onLostCapture);
     container.removeEventListener("click", onClick);
+    window.removeEventListener("pointerdown", onPressElsewhere, true);
     window.removeEventListener("keydown", onKeyDown, true);
     window.removeEventListener("keyup", onModifier, true);
     window.removeEventListener("contextmenu", onContextMenu, true);

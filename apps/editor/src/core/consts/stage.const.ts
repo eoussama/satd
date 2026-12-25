@@ -167,6 +167,13 @@ export const CLICK_SLOP = 4;
 
 /**
  * @description
+ * How long after a click another one in the same place still is a second one, which reaches the TextDraw below, in milliseconds.
+ * It is the time it takes to see that what was picked is not what was meant.
+ */
+export const SECOND_CLICK_TIME = 3000;
+
+/**
+ * @description
  * How opaque the rectangle a marquee draws is filled
  */
 export const MARQUEE_ALPHA = 0.14;
