@@ -201,11 +201,14 @@ void main() {
 /**
  * @description
  * The fragment shader that shows a screen on the canvas, one axis at a time.
- * Where a pixel of the screen takes a device pixel or more, a device pixel shows the one pixel of the screen
+ * Where a pixel of the screen takes a whole number of device pixels, a device pixel shows the one pixel of the screen
  * its center falls in, so each pixel of the screen is a clean rectangle of one color.
- * Where it takes less, a device pixel shows the average of everything of the screen that lies under it,
- * each pixel of the screen weighed by how much of it does. Nothing is skipped, so thin strokes do not break up
- * or flicker as the camera moves, and no smaller copy of the screen has to be kept.
+ * At any other size, a device pixel shows the average of everything of the screen that lies under it,
+ * each pixel of the screen weighed by how much of it does. Reduced, nothing is skipped, so thin strokes do not break up
+ * or flicker as the camera moves, and no smaller copy of the screen has to be kept. Magnified by a number
+ * that is not whole, every pixel of the screen keeps its size: the device pixels that lie wholly inside it show it
+ * as it is, and the ones that lie across two show both, so no pixel is a device pixel wider than its neighbor
+ * and none changes its width as the camera moves.
  * Past the edges of the screen there is nothing, and a device pixel that lies half over an edge shows half of it.
  * Where a device pixel reads the screen is worked out as in the shader that paints: from the place of the first
  * device pixel and the step to the next, each in two parts, so that it keeps its fraction far into a large screen.
@@ -231,7 +234,7 @@ uniform vec4 u_grid;
 
 out vec4 o_color;
 
-// The pixel of the screen a device pixel reads along one axis, and how far into it.
+// The pixel of the screen a device pixel starts in along one axis, and how far into it.
 // The coarse part of the step times the count of device pixels is exact, and only what is left of it is added up.
 float locate(vec4 axis, float count, out int pixel) {
   float turns = axis.z * count;
@@ -242,10 +245,9 @@ float locate(vec4 axis, float count, out int pixel) {
   return rest - floor(rest);
 }
 
-// How much of what a device pixel shows along one axis is the pixel of the screen so many past the first it reads.
-// A device pixel that shows one pixel of the screen shows nothing else.
+// How much of what a device pixel shows along one axis is the pixel of the screen so many past the one it starts in.
 float share(int index, float scale, float start, float end) {
-  return scale >= 1.0 ? 1.0 : (min(end, float(index) + 1.0) - max(start, float(index))) * scale;
+  return (min(end, float(index) + 1.0) - max(start, float(index))) * scale;
 }
 
 void main() {
@@ -254,25 +256,29 @@ void main() {
   vec2 count = vec2(device - u_first);
   ivec2 size = textureSize(u_screen, 0);
 
-  // Where the screen is magnified, the place is that of the center of the device pixel.
-  // Where it is reduced, it is that of the edge the device pixel starts at, and the device pixel shows a span from there.
+  // Where the device pixel starts on the screen, how much of the screen it spans, and where its center lies.
   int column;
   int row;
   float across = locate(u_across, count.x, column);
   float down = locate(u_down, count.y, row);
   vec2 span = vec2(u_across.z + u_across.w, u_down.z + u_down.w);
-  int columns = u_scale.x >= 1.0 ? 1 : int(ceil(across + span.x));
-  int rows = u_scale.y >= 1.0 ? 1 : int(ceil(down + span.y));
+  vec2 center = vec2(across, down) + span * 0.5;
+
+  // At a whole number of device pixels a pixel, it shows the one pixel its center falls in.
+  // At any other size it shows everything from where it starts to where it ends.
+  bvec2 whole = equal(fract(u_scale), vec2(0.0));
+  ivec2 from = ivec2(whole.x ? int(floor(center.x)) : 0, whole.y ? int(floor(center.y)) : 0);
+  ivec2 to = from + ivec2(whole.x ? 1 : int(ceil(across + span.x)), whole.y ? 1 : int(ceil(down + span.y)));
 
   vec4 color = vec4(0.0);
   float cover = 0.0;
 
   // Only the pixels the screen has are gone through, however much further a device pixel reaches.
-  for (int j = max(-row, 0); j < min(rows, size.y - row); j++) {
-    float tall = share(j, u_scale.y, down, down + span.y);
+  for (int j = max(from.y, -row); j < min(to.y, size.y - row); j++) {
+    float tall = whole.y ? 1.0 : share(j, u_scale.y, down, down + span.y);
 
-    for (int i = max(-column, 0); i < min(columns, size.x - column); i++) {
-      float weight = tall * share(i, u_scale.x, across, across + span.x);
+    for (int i = max(from.x, -column); i < min(to.x, size.x - column); i++) {
+      float weight = tall * (whole.x ? 1.0 : share(i, u_scale.x, across, across + span.x));
 
       color += texelFetch(u_screen, ivec2(column + i, row + j), 0) * weight;
       cover += weight;
@@ -286,10 +292,11 @@ void main() {
     color += (((square.x + square.y) & 1) == 0 ? u_light : u_dark) * (cover - color.a);
   }
 
-  // The grid is one device pixel wide: the first one of each pixel of the screen, and the last one of the screen.
+  // The grid is one device pixel wide: the first one whose center lies in each pixel of the screen,
+  // and the last one whose center lies on the screen.
   if (u_grid.a > 0.0 && cover > 0.0) {
-    bool starts = across < span.x || down < span.y;
-    bool ends = float(column) + across + span.x >= float(size.x) || float(row) + down + span.y >= float(size.y);
+    bool starts = fract(center.x) < span.x || fract(center.y) < span.y;
+    bool ends = float(column) + center.x + span.x >= float(size.x) || float(row) + center.y + span.y >= float(size.y);
 
     if (starts || ends) {
       color = u_grid * cover + color * (1.0 - u_grid.a);

@@ -119,6 +119,7 @@ export function showView(renderer: IRenderer, canvas: HTMLCanvasElement, view: I
     drawn: compareSurfaces(blank, shown).pixels,
     enlarged: isNil(enlarged) ? null : compareSurfaces(enlarged, shown),
     digest: digest(shown),
+    light: shown.pixels.reduce((sum, value) => sum + value, 0),
     time,
   };
 }

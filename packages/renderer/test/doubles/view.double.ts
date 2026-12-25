@@ -61,8 +61,8 @@ export interface IShownCheckerboard {
 /**
  * @description
  * Find the pixels of a screen a device pixel shows along one axis, each with how much of what the device pixel shows it is:
- * the one pixel its center falls in where a pixel of the screen takes a device pixel or more,
- * and every pixel that lies under it, by how much of it does, where a pixel of the screen takes less
+ * the one pixel its center falls in where a pixel of the screen takes a whole number of device pixels,
+ * and every pixel that lies under it, by how much of it does, at any other size
  *
  * @param place - Where the center of the device pixel lies on the screen, in pixels of the screen
  * @param scale - How many device pixels a pixel of the screen takes along the axis
@@ -70,7 +70,7 @@ export interface IShownCheckerboard {
  * @returns Each pixel of the screen that is shown, with its share
  */
 function reach(place: number, scale: number, size: number): Array<readonly [number, number]> {
-  if (scale >= 1) {
+  if (Number.isInteger(scale)) {
     return place >= 0 && Math.floor(place) < size ? [[Math.floor(place), 1]] : [];
   }
 

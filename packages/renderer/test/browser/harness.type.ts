@@ -268,6 +268,12 @@ export interface IViewOutcome extends IComparison {
 
   /**
    * @description
+   * Every channel of every pixel of the canvas added up: how much light the picture gives off in all
+   */
+  readonly light: number;
+
+  /**
+   * @description
    * How long the view took to draw and to finish drawing, in milliseconds
    */
   readonly time: number;

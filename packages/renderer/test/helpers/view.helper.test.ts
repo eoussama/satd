@@ -114,22 +114,31 @@ describe("drawView", () => {
     drawView(renderer, viewOf(screen, { camera: { x: 10.1, y: 5.3, zoom: 4 } }));
 
     // The screen is moved onto the device pixel 40 left of the canvas and 21 above it, four device pixels a pixel:
-    // the center of the first device pixel that is drawn reads the eleventh column an eighth in, and the sixth row
-    // three eighths in.
+    // the first device pixel that is drawn starts at the eleventh column, and a quarter into the sixth row.
     expect(callsOf(double, "uniform4f").find(([location]) => (location as { uniform: string }).uniform === "u_bounds")?.slice(1)).toEqual([0, 0, 344, 235]);
     expect(callsOf(double, "uniform2i").slice(1)).toEqual([[{ uniform: "u_first" }, 0, 0], [{ uniform: "u_anchor" }, -40, -21]]);
     expect(callsOf(double, "uniform2f")).toEqual([[{ uniform: "u_scale" }, 4, 4]]);
     expect(callsOf(double, "uniform4fv")).toEqual([[{ uniform: "u_across" }, renderer.places, 0, 4], [{ uniform: "u_down" }, renderer.places, 4, 4]]);
-    expect([...renderer.places]).toEqual([10, 0.125, 0.25, 0, 5, 0.375, 0.25, 0]);
+    expect([...renderer.places]).toEqual([10, 0, 0.25, 0, 5, 0.25, 0.25, 0]);
   });
 
-  it("should read from the edge a device pixel starts at where the screen is reduced", () => {
+  it("should tell it the same way where the screen is reduced, and where it is magnified by a number that is not whole", () => {
     const { renderer, screen } = setUp();
 
     drawView(renderer, viewOf(screen, { camera: { x: -11.3, y: -7.7, zoom: 0.5 } }));
 
     // The screen is moved onto the device pixel 6 across and 4 down, two pixels of it a device pixel.
     expect([...renderer.places]).toEqual([0, 0, 2, 0, 0, 0, 2, 0]);
+
+    drawView(renderer, viewOf(screen, { camera: { x: 1, y: 0.5, zoom: 2.5 } }));
+
+    // The screen stays 2.5 device pixels left of the canvas and 1.25 above it, two fifths of a pixel a device pixel.
+    const [column, across, coarse = 0, fine = 0, row, down] = renderer.places;
+
+    expect([column, row]).toEqual([1, 0]);
+    expect(across).toBeCloseTo(0, 6);
+    expect(down).toBeCloseTo(0.5, 6);
+    expect(coarse + fine).toBeCloseTo(0.4, 6);
   });
 
   it("should draw a screen for each layer, from the bottom one to the top one", () => {

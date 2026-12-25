@@ -121,8 +121,8 @@ test.describe("a screen shown by the renderer", () => {
     expect(digests.indexOf(digests.at(-1) ?? 0)).toBe(7);
   });
 
-  test("shows the nearest pixel at a zoom that is not whole, and leaves the screen where the camera puts it", async ({ page }) => {
-    for (const [zoom, ratio] of [[1.5, 1], [3, 1.5], [2.371, 1]] as const) {
+  test("shows the average of what lies under each device pixel at a zoom above 100% that is not whole, and leaves the screen where the camera puts it", async ({ page }) => {
+    for (const [zoom, ratio] of [[1.5, 1], [1, 1.5], [3, 1.5], [2.371, 1]] as const) {
       expectShown(await page.evaluate(view => window.harness.view(view), {
         ...PLAIN,
         viewport: { width: 480 / ratio, height: 270 / ratio },
@@ -130,6 +130,34 @@ test.describe("a screen shown by the renderer", () => {
         screens: [{ scene: "random-3", rect: { x: 0, y: 0, width: 97, height: 61 } }],
         camera: { x: -3.317, y: -2.713, zoom },
       } satisfies IViewCase));
+    }
+  });
+
+  test("shows lines one pixel wide as wide and as bright wherever the camera puts them, at 150%, 250% and 450%", async ({ page }) => {
+    for (const [zoom, ratio] of [[1, 1.5], [2.5, 1], [3, 1.5]] as const) {
+      const lights: Array<number> = [];
+      const digests = new Set<number>();
+
+      // Twenty-one cameras, each a tenth of a screen pixel further than the one before.
+      for (let step = 0; step <= 20; step++) {
+        const outcome = await page.evaluate(view => window.harness.view(view), {
+          ...PLAIN,
+          viewport: { width: 480 / ratio, height: 270 / ratio },
+          ratio,
+          screens: [{ scene: "thin-lines", rect: { x: 0, y: 0, width: 64, height: 40 } }],
+          camera: { x: -4 - step * 0.1 / zoom, y: -3 - step * 0.07 / zoom, zoom },
+        } satisfies IViewCase);
+
+        // Half a line under a device pixel lands on a half, which a graphics card rounds either way.
+        expectShown(outcome, true);
+
+        lights.push(outcome.light);
+        digests.add(outcome.digest);
+      }
+
+      // The screen follows the camera, and no line gains or loses a device pixel on the way.
+      expect(digests.size, "every camera shows a picture of its own").toBe(21);
+      expect((Math.max(...lights) - Math.min(...lights)) / Math.max(...lights), `the light of the picture, camera by camera: ${lights.join(" ")}`).toBeLessThan(0.001);
     }
   });
 

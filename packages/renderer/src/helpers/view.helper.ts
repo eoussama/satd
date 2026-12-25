@@ -40,12 +40,15 @@ export function toCanvasColor(color: TColor): readonly [number, number, number, 
  * The size of the canvas is taken from its drawing buffer as it is, so the canvas is resized by whoever owns it,
  * and a drawing buffer the browser made smaller than it was asked for is drawn to at the size it has.
  * A screen is shown by what its pixels are, not painted again:
- * where a pixel of it takes a device pixel or more, each device pixel shows the one pixel of the screen its center
- * falls in, so the pixels of the game are clean rectangles that can be told apart;
- * where it takes less, each device pixel shows the average of all of the screen that lies under it, weighed by area,
- * so nothing of the screen is skipped when it is shown small.
+ * where a pixel of it takes a whole number of device pixels, each device pixel shows the one pixel of the screen
+ * its center falls in, so the pixels of the game are clean rectangles with hard edges that can be told apart;
+ * at any other size, each device pixel shows the average of all of the screen that lies under it, weighed by area,
+ * so nothing of the screen is skipped when it is shown small, and when it is magnified by a number that is not whole
+ * every pixel of the game keeps its size, with the device pixels that lie across two of them showing both.
  * At a zoom that gives every pixel of a screen a whole number of device pixels, or every device pixel a whole number
- * of pixels of the screen, the screen is moved onto the nearest device pixel, so nothing shimmers as the camera moves.
+ * of pixels of the screen, the screen is moved onto the nearest device pixel. At any other zoom it stays
+ * where the camera puts it, and follows the camera by fractions of a device pixel. Either way nothing shimmers
+ * as the camera moves: a stroke one pixel wide is as wide and as bright wherever it lands.
  * A screen shows the canvas behind it where it hides only a part of what lies behind it, or the checkerboard
  * when there is one. The pixel grid, when there is one, lies over a screen whose pixels are large enough,
  * and never over one that is reduced.
@@ -116,9 +119,9 @@ export function drawView(renderer: IRenderer, view: IView): TNullable<RendererEr
       const { origin, scale, bounds } = placement;
       const hasGrid = !isNil(grid) && Math.min(scale.x, scale.y) >= Math.max(grid.from, 1);
 
-      // Where the screen is magnified a device pixel reads at its center, and where it is reduced from its first edge on.
-      writePlace(places, 0, (bounds.left + (scale.x >= 1 ? 0.5 : 0) - origin.x) / scale.x, 1 / scale.x);
-      writePlace(places, 4, (bounds.top + (scale.y >= 1 ? 0.5 : 0) - origin.y) / scale.y, 1 / scale.y);
+      // Where on the screen the first device pixel that is drawn starts, and how far further each next one does.
+      writePlace(places, 0, (bounds.left - origin.x) / scale.x, 1 / scale.x);
+      writePlace(places, 4, (bounds.top - origin.y) / scale.y, 1 / scale.y);
 
       gl.bindTexture(gl.TEXTURE_2D, texture);
       gl.uniform4f(viewUniforms.bounds, bounds.left, bounds.top, bounds.right, bounds.bottom);

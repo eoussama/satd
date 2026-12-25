@@ -315,6 +315,14 @@ export const SCENES: Record<TSceneName, () => IScene> = {
     }, DEFAULT_FRAME_STATE, 0x000000FF);
   },
 
+  "thin-lines": () => sceneOf(64, 40, listOf([
+    // White lines one pixel wide on a dark ground, every fifth column and every seventh row:
+    // a view that shows one of them wider or narrower than the others shows more or less light in all.
+    boxOf(rectangleOf(0, 0, 64, 40), 0x101820FF),
+    ...Array.from({ length: 12 }, (_, line) => boxOf(rectangleOf(3 + line * 5, 2, 4 + line * 5, 38), WHITE)),
+    ...Array.from({ length: 5 }, (_, line) => boxOf(rectangleOf(2, 4 + line * 7, 62, 5 + line * 7), WHITE)),
+  ])),
+
   "magnified": () => sceneOf(64, 64, listOf(makeMagnified()), SMALL),
 
   "magnified-around": () => sceneOf(64, 64, listOf(makeMagnified()), SMALL, { blending: true, address: ETextureAddress.WRAP }),

@@ -11,6 +11,7 @@ export const EXACT_SCENES = [
   "box-alphas",
   "plain-buttons",
   "nearest-edges",
+  "thin-lines",
 ] as const;
 
 /**
