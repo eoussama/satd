@@ -1,8 +1,9 @@
-import { act, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 
 import { EOfflineStatus } from "../../../core/enums/offline-status.enum.ts";
 import { useAppStore } from "../../../state/app.state.ts";
+import { recordToasts } from "../../../test/toasts.ts";
 import AboutSettings from "./AboutSettings.tsx";
 
 
@@ -30,6 +31,22 @@ describe("the about section of the settings", () => {
       ["The game files the editor reads", "https://github.com/eoussama/satd/blob/master/docs/assets.md"],
     ]);
     expect(links.every(link => link.target === "_blank" && link.rel === "noreferrer")).toBe(true);
+  });
+
+  it("should open none of its links with no network, and say why for the one that is asked for", () => {
+    const recording = recordToasts();
+
+    vi.stubGlobal("navigator", { onLine: false });
+    render(<AboutSettings />);
+
+    const opened = screen.getAllByRole("link").map(link => fireEvent.click(link));
+
+    expect(opened).toEqual([false, false, false, false, false, false, false]);
+    expect(recording.toasts).toHaveLength(7);
+    expect(recording.toasts[0]?.description).toBe("This opens on the web, and there is no network");
+
+    recording.stop();
+    vi.unstubAllGlobals();
   });
 
   it("should say that it ships nothing of the game's, and reads the user's own files in the browser", () => {

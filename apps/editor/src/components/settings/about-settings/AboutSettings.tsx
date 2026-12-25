@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import { Coffee, ExternalLink, Heart } from "lucide-react";
 import { LICENSE_NAME, LICENSE_URL, REFERENCE_LINKS, REPOSITORY_URL, SPONSOR_URL, TIP_URL } from "../../../core/consts/about.const.ts";
+import WebLink from "../../generic/web-link/WebLink.tsx";
 import AppStatus from "../app-status/AppStatus.tsx";
 import SettingGroup from "../setting-group/SettingGroup.tsx";
 
@@ -24,7 +25,7 @@ const SUPPORT_CLASS = "inline-flex h-6 shrink-0 items-center justify-center gap-
  * The about section of the settings: what the editor is, its version and its license, how it stands as an app, where its code and the references
  * it is built from are read, how its author is supported, and what it does with the game's files. It ships none of them: nothing of the game is in it,
  * and what it shows of the game it reads from the user's own copy, in the browser, where the files stay.
- * Every link opens in a tab of its own.
+ * Every link opens in a tab of its own, and says so when there is no network to open it with.
  *
  * @returns The rendered section
  */
@@ -43,7 +44,7 @@ function AboutSettings(): JSX.Element {
           <dt className="text-muted-foreground">Version</dt>
           <dd className="tabular-nums">{__APP_VERSION__}</dd>
           <dt className="text-muted-foreground">License</dt>
-          <dd><a className={LINK_CLASS} href={LICENSE_URL} target="_blank" rel="noreferrer">{LICENSE_NAME}</a></dd>
+          <dd><WebLink className={LINK_CLASS} href={LICENSE_URL}>{LICENSE_NAME}</WebLink></dd>
         </dl>
       </div>
 
@@ -62,10 +63,10 @@ function AboutSettings(): JSX.Element {
 
       <SettingGroup title="Source">
         <div className="flex flex-col py-1">
-          <a className={LINK_CLASS} href={REPOSITORY_URL} target="_blank" rel="noreferrer">
+          <WebLink className={LINK_CLASS} href={REPOSITORY_URL}>
             Repository
             <ExternalLink />
-          </a>
+          </WebLink>
 
           <span className="text-xs text-muted-foreground">The code of the editor and of its packages, on GitHub.</span>
         </div>
@@ -76,24 +77,24 @@ function AboutSettings(): JSX.Element {
           SATD is free, and its code is open. If it is of use to you, you can support the work on it.
         </p>
         <div className="flex flex-wrap gap-2 py-1">
-          <a className={SUPPORT_CLASS} href={TIP_URL} target="_blank" rel="noreferrer">
+          <WebLink className={SUPPORT_CLASS} href={TIP_URL}>
             <Coffee />
             Leave a tip
-          </a>
-          <a className={SUPPORT_CLASS} href={SPONSOR_URL} target="_blank" rel="noreferrer">
+          </WebLink>
+          <WebLink className={SUPPORT_CLASS} href={SPONSOR_URL}>
             <Heart />
             Sponsor on GitHub
-          </a>
+          </WebLink>
         </div>
       </SettingGroup>
 
       <SettingGroup title="References">
         {REFERENCE_LINKS.map(link => (
           <div key={link.url} className="flex flex-col py-1">
-            <a className={LINK_CLASS} href={link.url} target="_blank" rel="noreferrer">
+            <WebLink className={LINK_CLASS} href={link.url}>
               {link.title}
               <ExternalLink />
-            </a>
+            </WebLink>
 
             <span className="text-xs text-muted-foreground">{link.hint}</span>
           </div>
