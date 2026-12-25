@@ -291,6 +291,14 @@ describe("evaluateExpression", () => {
       expect(float("640.0 / 2")).toBe(320);
     });
 
+    it("should leave a float and a whole number with a tag of its own alone, which the includes have no operator for", () => {
+      for (const expression of ["1.5 + bool:2", "true * 1.5", "640.0 / E_HUD_WIDTH", "Float:1 - TEXT_DRAW_FONT_1"]) {
+        expect(evaluate(expression, "enum E_HUD { E_HUD_X, E_HUD_WIDTH }"), expression).toBeNull();
+      }
+
+      expect(float("1.5 + _:true")).toBe(2.5);
+    });
+
     it("should make a whole number the float32 that float() makes of it before it works with it", () => {
       expect(float("16777217 + 1.0")).toBe(16777216);
       expect(float("1.0 + 16777217")).toBe(16777216);

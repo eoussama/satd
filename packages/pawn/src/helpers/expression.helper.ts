@@ -208,6 +208,8 @@ function applyFloats(operator: string, left: number, right: number): TNullable<I
  * Work out an operator between two values.
  * Two whole numbers stay whole. When either is a float the other is made one, as the float operators of
  * the standard includes do, and a string takes no operator.
+ * Those includes have no operator for a float and a whole number with a tag of its own. The compiler works with
+ * the bits of the two then, which comes to nothing the code says, so it is left alone.
  *
  * @param operator - The operator
  * @param left - The value before it
@@ -219,9 +221,11 @@ function applyOperator(operator: string, left: TPawnResult, right: TPawnResult):
     return null;
   }
 
-  return left.kind === EPawnValue.CELL && right.kind === EPawnValue.CELL
-    ? applyCells(operator, left, right)
-    : applyFloats(operator, left.value, right.value);
+  if (left.kind === EPawnValue.CELL && right.kind === EPawnValue.CELL) {
+    return applyCells(operator, left, right);
+  }
+
+  return [left, right].some(({ kind, isTagged }) => kind === EPawnValue.CELL && isTagged) ? null : applyFloats(operator, left.value, right.value);
 }
 
 /**

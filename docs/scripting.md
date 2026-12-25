@@ -674,6 +674,7 @@ An argument is computed when its value cannot be worked out from the file. The i
 | A variable or an array element                                | `TextDrawCreate(baseX, baseY, text)`                                                                                    |
 | A function call that is not constant arithmetic               | `floatadd(x, offset)`, `GetLanguageString(playerid, "TITLE")`                                                           |
 | Arithmetic that contains either                               | `uiX[playerid] - (uiWidth[playerid] * 0.666666667)`                                                                     |
+| A float worked with a whole number that has a tag of its own  | `10.0 * E_HUD_ROW`, a member of `enum E_HUD`: the includes have no operator for the two, so the bits are worked with    |
 | A macro that takes arguments                                  | `COLOR_WITH_ALPHA(0xFF0000, alpha)`                                                                                     |
 | Text with format arguments after it                           | `TextDrawSetString(td, "Score: %d", score)`                                                                             |
 | A handle indexed by a loop variable                           | `slot[playerid][i] = CreatePlayerTextDraw(playerid, 100.0 + i * 20.0, ...)`, which is many TextDraws from one statement |
