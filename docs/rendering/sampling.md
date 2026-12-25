@@ -91,6 +91,10 @@ No screenshot has confirmed this. The editor's renderer keeps the offset in one 
 
 A box or a sprite ends where its fractional edge falls. Without antialiasing a pixel is either inside or outside. With multisampling switched on, the edge is smoothed. Which of the two a player sees depends on their settings. No measurement was made.
 
+### Dithering
+
+The engine's driver switches dithering on whenever the graphics card offers it. Dithering is how a card shows a color the screen cannot hold exactly: it rounds some pixels up and some down, in a pattern. A screen mode of 32 bits holds 8 bits for each of red, green and blue, which is what every color here is worked out in, so there is nothing to dither. In a 16-bit mode a color has 5 or 6 bits for each, and a card may then dither everything it draws, text and boxes included, in a pattern of its own. No measurement was made. The editor draws a 32-bit screen.
+
 ### Blending of a sprite that follows a box
 
 The routine that draws a box switches off the blending that uses the alpha of the color, once it is done. The font code switches it back on each time it empties a buffer that holds text. The routine that draws a sprite sets neither.
@@ -187,6 +191,8 @@ The same goes the other way. Text drawn from an outline font, or smoothed by the
 | Where the flag of a texture comes from when it is read      | source     | `gta-m` `d3d9texdic.c` (`_rwD3D9NativeTextureRead`), `d3d9raster.c` (the table of pixel formats)                                |
 | `LD_SPAC:white` is compressed, with the bit off             | file       | `stock` `models/txd/LD_SPAC.txd`, parsed for this reference                                                                     |
 | A sprite with no alpha is solid after a box                 | derived    | From the rows above on blending and on the flag. Not seen in game                                                               |
+| Dithering is on where the card offers it                    | source     | `gta-m` `d3d9rendst.c`, in its RenderWare part                                                                                  |
+| Dithering shows in a 16-bit mode only                       | derived    | General knowledge of Direct3D 9, not read in these sources. Not seen in game                                                    |
 | The back buffer has an alpha channel where the card has one | source     | `gta-m` `d3d9device.c`, in its RenderWare part                                                                                  |
 | No blend is set for the alpha channel alone                 | source     | `gta-m` `d3d9rendst.c`, which sets no such state; `Main.cpp` (`Render2dStuff`) and `hud.cpp` (`Draw`) for the factors           |
 | What the alpha of the screen comes to                       | derived    | From the two rows above and how Direct3D 9 blends, which is general knowledge. Not seen in game                                 |
