@@ -481,13 +481,14 @@ test.describe("the canvas", () => {
       const corner = await toWindow(page, { x: 0, y: 0 });
       const session = await page.context().newCDPSession(page);
 
-      expect(await size()).toEqual([stage.width, stage.height, stage.width, stage.height]);
+      // The stage has three canvases, one over the other: the content, the game view and the overlay.
+      expect(await size()).toEqual(Array.from({ length: 3 }, () => [stage.width, stage.height]).flat());
 
       // The developer tools stand in for a display twice as dense, in a window of the same size, and tell the page of no change:
       // the canvases are sized for it in the first frame they draw, which the pointer coming over the stage asks for.
       await session.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 720, deviceScaleFactor: 2, mobile: false });
       await page.mouse.move(640, 360);
-      await expect.poll(size).toEqual([stage.width * 2, stage.height * 2, stage.width * 2, stage.height * 2]);
+      await expect.poll(size).toEqual(Array.from({ length: 3 }, () => [stage.width * 2, stage.height * 2]).flat());
 
       // The corner of the black screen is where it was in the window, which is twice as many pixels into the canvas.
       const drawn = await findScreen(page, { x: (corner.x - stage.x) * 2 + 200, y: (corner.y - stage.y) * 2 + 200 });

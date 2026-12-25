@@ -22,7 +22,7 @@ test.describe("the settings", () => {
     const dialog = await openSettings(page);
 
     await expect(dialog.getByRole("tab", { name: "Shortcuts" })).toHaveAttribute("aria-selected", "true");
-    await expect(dialog.getByRole("tab")).toHaveText(["Shortcuts", "Canvas", "Editor", "About"]);
+    await expect(dialog.getByRole("tab")).toHaveText(["Shortcuts", "Canvas", "Editor", "Game files", "About"]);
 
     await dialog.getByRole("tab", { name: "Canvas" }).click();
     await page.keyboard.press("ControlOrMeta+,");
