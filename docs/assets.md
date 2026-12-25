@@ -264,7 +264,7 @@ Names are compared without regard to case. The stock files mix cases freely (`ra
 
 Filter mode is 1 for nearest, 2 for linear, 3 to 6 for the four mip variants. Addressing is 1 for wrap, 2 for mirror, 3 for clamp, 4 for border. Of the 504 stock textures examined, 503 say nearest and all say wrap. The game sets the filter itself when it draws text and sprites, so the renderer does not take its sampling from these fields.
 
-Platform 8 files differ in two fields: offset 87 holds the compression as a number, 1 to 5 for DXT1 to DXT5 and 0 for none, and offset 76 is not a format code. The stock files examined are all platform 9. A parser should read both, because textures made by players can come from tools written for the earlier games.
+The game reads platform 9 and no other. It refuses a texture that names another platform, and the whole dictionary with it. That goes for platform 8, which the files of the earlier games have and which a tool written for those games can still write. Such a file differs in two fields: offset 87 holds the compression as a number, 1 to 5 for DXT1 to DXT5 and 0 for none, and offset 76 is not a format code. The game never gets as far as reading them. The stock files examined are all platform 9. A parser refuses what the game refuses and says why, since a texture the game cannot read shows nothing on a server either.
 
 ### Raster format
 
