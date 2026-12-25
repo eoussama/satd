@@ -42,10 +42,10 @@ describe("the app", () => {
     expect(stage.nextElementSibling).toBe(screen.getByRole("complementary", { name: "Properties" }));
   });
 
-  it("should lay the game's screen out at the canvas's proportions", () => {
+  it("should show the game's screen on the stage", () => {
     render(<App />);
 
-    expect(screen.getByRole("region", { name: "Game screen" }).style.aspectRatio).toBe("640 / 448");
+    expect(screen.getByRole("main").contains(screen.getByRole("img", { name: "Game screen" }))).toBe(true);
   });
 
   it("should give the stage the room of a panel that is collapsed, from the top bar or from the panel", () => {

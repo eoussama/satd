@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { useViewStore } from "../../../state/view.state.ts";
 import Stage from "./Stage.tsx";
 
 
@@ -12,27 +13,41 @@ describe("the stage", () => {
     expect(screen.getByRole("main")).toBeDefined();
   });
 
-  it("should lay the game's screen out at the proportions of the canvas", () => {
+  it("should hold the game's screen on a canvas, under the canvas of the overlay", () => {
     render(<Stage />);
 
-    const game = screen.getByRole("region", { name: "Game screen" });
+    const game = screen.getByRole("img", { name: "Game screen" });
 
-    expect(screen.getByRole("main").contains(game)).toBe(true);
-    expect(game.style.aspectRatio).toBe("640 / 448");
+    expect(game.tagName).toBe("CANVAS");
+    expect(screen.getByRole("main").firstElementChild).toBe(game);
+    expect(screen.getByRole("main").querySelectorAll("canvas")).toHaveLength(2);
   });
 
-  it("should make the screen as large as the stage has room for, on either axis", () => {
+  it("should keep what it shows within itself, and every gesture of a finger for itself", () => {
     render(<Stage />);
 
-    const game = screen.getByRole("region", { name: "Game screen" });
-
-    expect(Number(game.style.getPropertyValue("--screen-ratio"))).toBe(640 / 448);
-    expect(game.className).toContain("w-[min(100cqw,calc(100cqh*var(--screen-ratio)))]");
+    expect(screen.getByRole("main").className).toContain("overflow-hidden");
+    expect(screen.getByRole("main").className).toContain("touch-none");
   });
 
-  it("should say how large the canvas is", () => {
+  it("should be panned by the wheel", () => {
     render(<Stage />);
 
-    expect(screen.getByText("640 × 448")).toBeDefined();
+    screen.getByRole("main").dispatchEvent(new WheelEvent("wheel", { deltaY: 60, bubbles: true, cancelable: true }));
+
+    expect(useViewStore.getState().camera.y).toBe(60);
+  });
+
+  it("should not render again when the view changes, which is drawn without it", () => {
+    render(<Stage />);
+
+    const main = screen.getByRole("main");
+    const game = screen.getByRole("img", { name: "Game screen" });
+
+    useViewStore.getState().panBy({ x: 30, y: 30 });
+    useViewStore.getState().zoomIn();
+
+    expect(screen.getByRole("main")).toBe(main);
+    expect(screen.getByRole("img", { name: "Game screen" })).toBe(game);
   });
 });

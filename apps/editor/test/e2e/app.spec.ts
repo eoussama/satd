@@ -41,29 +41,17 @@ test.describe("the editor", () => {
     await expect(page.getByRole("button", { name: "Redo" })).toBeDisabled();
   });
 
-  test("lays the game's screen out at 640 by 448, as large as the stage has room for", async ({ page }) => {
-    const screen = page.getByRole("region", { name: "Game screen" });
+  test("shows the game's screen on a canvas that fills the stage", async ({ page }) => {
+    const screen = page.getByRole("img", { name: "Game screen" });
     const stage = page.getByRole("main");
 
     await expect(screen).toBeVisible();
 
-    // A stage that is taller than the screen: the screen is as wide as it can be.
-    await page.setViewportSize({ width: 1024, height: 900 });
+    expect(await screen.boundingBox()).toEqual(await stage.boundingBox());
 
-    const narrow = (await screen.boundingBox())!;
-    const tall = (await stage.boundingBox())!;
+    await page.setViewportSize({ width: 1024, height: 700 });
 
-    expect(narrow.width / narrow.height).toBeCloseTo(640 / 448, 2);
-    expect(narrow.width).toBeCloseTo(tall.width - 64, 0);
-
-    // A stage that is wider than the screen: the screen is as tall as it can be.
-    await page.setViewportSize({ width: 1600, height: 500 });
-
-    const short = (await screen.boundingBox())!;
-    const wide = (await stage.boundingBox())!;
-
-    expect(short.width / short.height).toBeCloseTo(640 / 448, 2);
-    expect(short.height).toBeCloseTo(wide.height - 64, 0);
+    expect(await screen.boundingBox()).toEqual(await stage.boundingBox());
   });
 
   test("names each button in a tooltip, with its shortcut", async ({ page }) => {

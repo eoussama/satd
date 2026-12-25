@@ -101,6 +101,12 @@
     user-select: none;
   }
 
+  /* Nor does it bounce at its edges, or go back a page, when a pan on the canvas runs past them */
+  html,
+  body {
+    overscroll-behavior: none;
+  }
+
   /* Tailwind leaves buttons with the default cursor: whatever can be clicked shows it can */
   button:not(:disabled),
   a[href],

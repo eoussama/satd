@@ -170,7 +170,7 @@ test.describe("the document", () => {
 
     await startRenaming(page);
     await page.keyboard.type("Fuel gauge");
-    await page.getByRole("region", { name: "Game screen" }).click();
+    await page.getByRole("img", { name: "Game screen" }).click();
 
     await expect(page.getByRole("button", { name: "Document Fuel gauge" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Document Fuel gauge" })).not.toBeFocused();
