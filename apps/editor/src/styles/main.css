@@ -17,9 +17,10 @@
   --screen: #000000;
   --stage: #0e131f;
 
-  /* The two shades of the checkerboard a screen can show behind the TextDraws, between which light and dark text both show */
-  --checker-light: #626b82;
-  --checker-dark: #4a5268;
+  /* The two shades of the checkerboard a screen can show behind the TextDraws: dark enough for the lines of the outline view
+     to stand out on, and light enough for black text to */
+  --checker-light: #3d455a;
+  --checker-dark: #2c3345;
 
   --background: #161d2e;
   --foreground: #e8ebf5;
