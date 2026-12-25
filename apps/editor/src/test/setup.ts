@@ -2,6 +2,7 @@ import { cleanup } from "@testing-library/react";
 import { afterEach } from "vitest";
 
 import { DEFAULT_SETTINGS } from "../core/consts/settings.const.ts";
+import { useAppStore } from "../state/app.state.ts";
 import { useCursorStore } from "../state/cursor.state.ts";
 import { useDialogStore } from "../state/dialog.state.ts";
 import { useDocumentStore } from "../state/document.state.ts";
@@ -18,7 +19,7 @@ import { installRecordingContexts } from "./context.ts";
 // The test environment draws nothing: a canvas is given a context that remembers what it was asked to draw.
 installRecordingContexts();
 
-// Each test starts from an editor nobody has touched: nothing rendered, nothing kept in the browser,
+// Each test starts from an editor nobody has touched: nothing rendered, nothing kept in the browser, nothing known of the editor as an app,
 // an empty document with nothing to undo, the default settings, a view nobody has moved, the pointer off the stage and over no TextDraw,
 // the layers panel on its list, no issue found, the settings dialog closed, nothing asked,
 // and a project the browser keeps nothing of.
@@ -30,6 +31,7 @@ afterEach(() => {
   useViewStore.setState(useViewStore.getInitialState(), true);
   useCursorStore.setState(useCursorStore.getInitialState(), true);
   useHoverStore.setState(useHoverStore.getInitialState(), true);
+  useAppStore.setState(useAppStore.getInitialState(), true);
   useLayersStore.setState(useLayersStore.getInitialState(), true);
   useIssuesStore.setState(useIssuesStore.getInitialState(), true);
   useDialogStore.setState(useDialogStore.getInitialState(), true);
