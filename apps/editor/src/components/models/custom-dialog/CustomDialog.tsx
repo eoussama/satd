@@ -26,21 +26,24 @@ function CustomDialog(): JSX.Element {
   const entry = customs.find(custom => custom.model === giving) ?? null;
 
   // What a model is based on is called by its name, which only the user's game has for most objects.
+  // The dialog opens on adding a model, whatever closed it the last time.
   useEffect(() => {
     if (open) {
       requestModelNames();
+    }
+    else {
+      setGiving(null);
     }
   }, [open]);
 
   /**
    * @description
-   * Open or close the dialog, which opens on adding a model
+   * Open or close the dialog
    *
    * @param next - Whether the dialog is open from now on
    */
   const onOpenChange = (next: boolean): void => {
     if (!next) {
-      setGiving(null);
       useDialogStore.getState().closeCustoms();
     }
   };

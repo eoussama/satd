@@ -3,6 +3,7 @@ import type { IQuestion } from "../core/types/question.type.ts";
 import { describe, expect, it } from "vitest";
 
 import { EAnswer } from "../core/enums/answer.enum.ts";
+import { EDialog } from "../core/enums/dialog.enum.ts";
 import { ESettingsSection } from "../core/enums/settings-section.enum.ts";
 import { useDialogStore } from "./dialog.state.ts";
 
@@ -33,6 +34,47 @@ describe("the dialog store", () => {
       useDialogStore.getState().openSettings();
 
       expect(useDialogStore.getState()).toMatchObject({ settings: true, section: ESettingsSection.CANVAS });
+    });
+  });
+
+  describe("the dialogs that export and import", () => {
+    it("should be closed to start with, open one at a time, and close", () => {
+      expect(useDialogStore.getState().dialog).toBeNull();
+
+      useDialogStore.getState().openDialog(EDialog.EXPORT_PAWN);
+      useDialogStore.getState().openDialog(EDialog.IMPORT_PAWN);
+
+      expect(useDialogStore.getState().dialog).toBe(EDialog.IMPORT_PAWN);
+
+      useDialogStore.getState().closeDialog();
+
+      expect(useDialogStore.getState().dialog).toBeNull();
+    });
+
+    it("should take the place of the settings, and give way to them", () => {
+      useDialogStore.getState().openSettings(ESettingsSection.GAME);
+      useDialogStore.getState().openDialog(EDialog.EXPORT_PICTURE);
+
+      expect(useDialogStore.getState()).toMatchObject({ settings: false, dialog: EDialog.EXPORT_PICTURE });
+
+      useDialogStore.getState().openSettings();
+
+      expect(useDialogStore.getState()).toMatchObject({ settings: true, dialog: null, section: ESettingsSection.GAME });
+    });
+
+    it("should take the place of the custom models, and give way to them", () => {
+      useDialogStore.getState().openCustoms();
+      useDialogStore.getState().openDialog(EDialog.IMPORT_PAWN);
+
+      expect(useDialogStore.getState()).toMatchObject({ customs: false, dialog: EDialog.IMPORT_PAWN });
+
+      useDialogStore.getState().openCustoms();
+
+      expect(useDialogStore.getState()).toMatchObject({ customs: true, dialog: null });
+
+      useDialogStore.getState().openSettings();
+
+      expect(useDialogStore.getState()).toMatchObject({ customs: false, settings: true });
     });
   });
 

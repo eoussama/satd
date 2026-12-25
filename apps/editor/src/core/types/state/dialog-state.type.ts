@@ -1,6 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 
 import type { TAnswer } from "../../enums/answer.enum.ts";
+import type { TDialog } from "../../enums/dialog.enum.ts";
 import type { TSettingsSection } from "../../enums/settings-section.enum.ts";
 import type { IQuestion } from "../question.type.ts";
 
@@ -8,8 +9,8 @@ import type { IQuestion } from "../question.type.ts";
 
 /**
  * @description
- * The state of what the editor shows over itself: the settings dialog, and the question it asks before doing something.
- * It is for the session, and nothing of it is kept.
+ * The state of what the editor shows over itself: the settings dialog, a dialog work goes out or comes in through,
+ * and the question it asks before doing something. It is for the session, and nothing of it is kept.
  */
 export interface IDialogState {
 
@@ -33,13 +34,19 @@ export interface IDialogState {
 
   /**
    * @description
+   * Which of the dialogs that export and import is open, or null while none is
+   */
+  dialog: TNullable<TDialog>;
+
+  /**
+   * @description
    * What the editor is asking now, or null while it asks nothing
    */
   question: TNullable<IQuestion>;
 
   /**
    * @description
-   * Open the settings dialog, on the section it showed last unless one is given
+   * Open the settings dialog, on the section it showed last unless one is given, in place of any other dialog
    *
    * @param section - The section to open it on
    */
@@ -61,7 +68,7 @@ export interface IDialogState {
 
   /**
    * @description
-   * Open the dialog of the custom models of the project
+   * Open the dialog of the custom models of the project, in place of any other dialog
    */
   openCustoms: () => void;
 
@@ -70,6 +77,20 @@ export interface IDialogState {
    * Close the dialog of the custom models of the project
    */
   closeCustoms: () => void;
+
+  /**
+   * @description
+   * Open one of the dialogs that export and import, in place of any other dialog
+   *
+   * @param dialog - Which dialog
+   */
+  openDialog: (dialog: TDialog) => void;
+
+  /**
+   * @description
+   * Close the dialog that exports or imports
+   */
+  closeDialog: () => void;
 
   /**
    * @description

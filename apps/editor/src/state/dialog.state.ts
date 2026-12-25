@@ -1,6 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 
 import type { TAnswer } from "../core/enums/answer.enum.ts";
+import type { TDialog } from "../core/enums/dialog.enum.ts";
 import type { TSettingsSection } from "../core/enums/settings-section.enum.ts";
 import type { IQuestion } from "../core/types/question.type.ts";
 import type { IDialogState } from "../core/types/state/dialog-state.type.ts";
@@ -14,7 +15,7 @@ import { ESettingsSection } from "../core/enums/settings-section.enum.ts";
 /**
  * @description
  * State management store for what the editor shows over itself.
- * It starts with the settings dialog closed, on its first section, with the custom models closed and nothing asked.
+ * It starts with every dialog closed, the settings on their first section, and with nothing asked.
  */
 export const useDialogStore = create<IDialogState>((set, get) => {
   // What tells whoever asked the question the answer. It is no state: nothing shows it, and it is called once.
@@ -42,6 +43,12 @@ export const useDialogStore = create<IDialogState>((set, get) => {
 
     /**
      * @description
+     * Which of the dialogs that export and import is open
+     */
+    dialog: null,
+
+    /**
+     * @description
      * What the editor is asking now
      */
     question: null,
@@ -53,7 +60,7 @@ export const useDialogStore = create<IDialogState>((set, get) => {
      * @param section - The section to open it on, the one it showed last unless given
      */
     openSettings(section: TSettingsSection = get().section): void {
-      set({ settings: true, section });
+      set({ settings: true, section, customs: false, dialog: null });
     },
 
     /**
@@ -79,7 +86,7 @@ export const useDialogStore = create<IDialogState>((set, get) => {
      * Open the dialog of the custom models of the project
      */
     openCustoms(): void {
-      set({ customs: true });
+      set({ customs: true, settings: false, dialog: null });
     },
 
     /**
@@ -88,6 +95,24 @@ export const useDialogStore = create<IDialogState>((set, get) => {
      */
     closeCustoms(): void {
       set({ customs: false });
+    },
+
+    /**
+     * @description
+     * Open one of the dialogs that export and import
+     *
+     * @param dialog - Which dialog
+     */
+    openDialog(dialog: TDialog): void {
+      set({ dialog, settings: false, customs: false });
+    },
+
+    /**
+     * @description
+     * Close the dialog that exports or imports
+     */
+    closeDialog(): void {
+      set({ dialog: null });
     },
 
     /**
