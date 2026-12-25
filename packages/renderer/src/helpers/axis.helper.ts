@@ -1,6 +1,7 @@
 import type { IRectangle } from "@satd/layout";
+import type { TTextureAddress } from "@satd/raster";
 
-import { PIXEL_CENTER, TEXEL_CENTER } from "@satd/raster";
+import { addressTexel, getNearestTexel, PIXEL_CENTER, TEXEL_CENTER } from "@satd/raster";
 
 import { COARSE_BITS } from "../consts/index.ts";
 
@@ -104,18 +105,17 @@ export function writePlace(floats: Float32Array, offset: number, place: number, 
 
 /**
  * @description
- * Write how the pixels of a quad read a texture along one axis, as four numbers the shader works the texel out from.
+ * Write how the pixels of a quad read a texture along one axis with the linear filter, as four numbers
+ * the shader works the texel out from.
  * The place a pixel reads lies as far along the part of the texture as the center of the pixel lies along
  * the rectangle, which makes it a place for the first pixel and a step from each pixel to the next,
- * each written in two parts. The whole part of a place is a texel, and what is left is how far the place lies
- * toward the next one, which is what the linear filter weighs texels by.
- * The place is counted from the center of the first texel for the linear filter, and from the edge
- * of the texture for the nearest one, so that its whole part is the texel that is read.
+ * each written in two parts. The place is counted from the center of the first texel: its whole part is a texel,
+ * and what is left is how far the place lies toward the next one, which is what the linear filter weighs texels by.
  * The texture coordinates are taken to be finite numbers, as a display list gives them, and every place a quad reads
  * to lie within 2^24 texels of its texture, which are the whole numbers a float of 32 bits counts one by one.
  * A part hundreds of times as long as its texture stays well within that. Past it the shader no longer reads
  * the texel the software paint reads.
- * See getTexelPosition and getNearestTexel of @satd/raster, which this follows.
+ * See getTexelPosition of @satd/raster, which this follows.
  *
  * @param floats - The buffer to write to
  * @param offset - Where to write the four numbers
@@ -126,14 +126,36 @@ export function writePlace(floats: Float32Array, offset: number, place: number, 
  * @param textureFrom - The texture coordinate at the first edge
  * @param textureTo - The texture coordinate at the second edge
  * @param size - How many texels the texture has along the axis
- * @param linear - Whether the texture is read with the linear filter, or from the nearest texel alone
  */
-export function writeAxis(floats: Float32Array, offset: number, first: number, count: number, from: number, to: number, textureFrom: number, textureTo: number, size: number, linear: boolean): void {
+export function writeAxis(floats: Float32Array, offset: number, first: number, count: number, from: number, to: number, textureFrom: number, textureTo: number, size: number): void {
   const share = (first + PIXEL_CENTER - from) / (to - from);
   const coordinate = textureFrom + share * (textureTo - textureFrom);
 
   // A quad of one pixel takes no step: the edges of a rectangle that thin may lie too close for one to mean anything.
-  writePlace(floats, offset, coordinate * size - (linear ? TEXEL_CENTER : 0), count > 1 ? (textureTo - textureFrom) * size / (to - from) : 0);
+  writePlace(floats, offset, coordinate * size - TEXEL_CENTER, count > 1 ? (textureTo - textureFrom) * size / (to - from) : 0);
+}
+
+/**
+ * @description
+ * Find the texel a pixel reads along one axis with the nearest filter: the one its center falls in.
+ * It is worked out here, in doubles and by the very steps of the software paint, and not by the shader.
+ * Where the edge of a texel falls on the center of a pixel, which of the two texels is read hangs on the last bit
+ * of that arithmetic, and floats of 32 bits that add a step up would pick the other one.
+ * See getNearestTexel and addressTexel of @satd/raster, which this follows.
+ *
+ * @param pixel - The column or the row of the pixel
+ * @param from - Where the edge of the rectangle is that the texture starts at, in pixels
+ * @param to - Where the edge across from it is, in pixels
+ * @param textureFrom - The texture coordinate at the first edge
+ * @param textureTo - The texture coordinate at the second edge
+ * @param size - How many texels the texture has along the axis
+ * @param address - How the texture is read past its own edge
+ * @returns The number of the texel that is read, from 0 to the last
+ */
+export function findNearestTexel(pixel: number, from: number, to: number, textureFrom: number, textureTo: number, size: number, address: TTextureAddress): number {
+  const share = (pixel + PIXEL_CENTER - from) / (to - from);
+
+  return addressTexel(getNearestTexel(textureFrom + share * (textureTo - textureFrom), size), size, address);
 }
 
 /**

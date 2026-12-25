@@ -48,8 +48,8 @@ export function createFrame(): IFrame {
 /**
  * @description
  * Make room in the buffers of a frame for a number of quads, and for as many commands.
- * Nothing is made when the room is there already. What the buffers held is not kept: they are written over
- * each time a screen is painted.
+ * Nothing is made when the room is there already. Buffers that are replaced by larger ones hand what they held
+ * on to them, so room can be made while a list is being written.
  *
  * @param frame - The buffers
  * @param quads - How many quads they have to hold
@@ -58,11 +58,18 @@ export function reserveQuads(frame: IFrame, quads: number): void {
   const capacity = growCapacity(frame.capacity, quads);
 
   if (capacity !== frame.capacity) {
+    const data = new ArrayBuffer(capacity * QUAD_BYTES);
+    const bytes = new Uint8Array(data);
+    const marks = new Uint8Array(capacity);
+
+    bytes.set(frame.bytes);
+    marks.set(frame.marks);
+
     frame.capacity = capacity;
-    frame.data = new ArrayBuffer(capacity * QUAD_BYTES);
-    frame.floats = new Float32Array(frame.data);
-    frame.bytes = new Uint8Array(frame.data);
-    frame.marks = new Uint8Array(capacity);
+    frame.data = data;
+    frame.floats = new Float32Array(data);
+    frame.bytes = bytes;
+    frame.marks = marks;
   }
 }
 

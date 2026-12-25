@@ -39,7 +39,7 @@ test.describe("a screen painted by the renderer", () => {
   });
 
   for (const name of EXACT_SCENES) {
-    test(`equals the software paint in every pixel of the scene ${name}, which paints flat colors`, async ({ page }, info) => {
+    test(`equals the software paint in every pixel of the scene ${name}, where nothing is weighed between texels`, async ({ page }, info) => {
       const outcome = await page.evaluate(scene => window.harness.paint(scene), name);
 
       info.annotations.push({ type: "pixels", description: report(outcome) });

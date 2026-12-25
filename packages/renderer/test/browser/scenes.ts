@@ -1,5 +1,5 @@
 import type { IGlyphQuad } from "@satd/fonts";
-import type { IDisplayList, TCommand } from "@satd/layout";
+import type { IDisplayList, IRectangle, TCommand } from "@satd/layout";
 import type { ITextDraw, TColor } from "@satd/model";
 import type { IPicture, ISheet, ISpritePicture, ITextures } from "@satd/raster";
 
@@ -287,6 +287,33 @@ export const SCENES: Record<TSceneName, () => IScene> = {
     buttonOf(rectangleOf(16.2, 14.7, 29.9, 30.1), EButton.R3, 0xFFFFFF01),
     buttonOf(rectangleOf(3, 18, 14, 29), EButton.L2, 0xFFFFFFFE),
   ], [flushOf(EFlushCause.FULL, 1, 3), flushOf(EFlushCause.END, 4, 6)])),
+
+  "nearest-edges": () => {
+    // Opaque pictures whose texels each have a color of their own, read from the nearest texel by the text
+    // that is left at the end. Each is shifted by what the game shifts a picture, so that the edges of its texels
+    // fall on the centers of pixels: one texel off shows as another color.
+    const colors = (texels: number): Array<number> => Array.from({ length: texels }, (_, texel) => [(texel * 37) % 256, (texel * 101 + 50) % 256, (texel * 7) % 256, 255]).flat();
+    const place = (left: number, top: number, width: number, height: number): IRectangle => rectangleOf(left + width / 1024, top + height / 1024, left + width / 1024 + width, top + height / 1024 + height);
+    const turned = place(55, 77, 39, 20);
+
+    return sceneOf(256, 100, listOf([
+      buttonOf(place(119, 27, 130, 5), EButton.UP),
+      buttonOf(place(57, 76, 182, 1), EButton.UP),
+      buttonOf(place(93, 21, 39, 4), EButton.DOWN),
+      buttonOf(place(122, 11, 78, 4), EButton.DOWN),
+      buttonOf(rectangleOf(turned.left, turned.bottom, turned.right, turned.top), EButton.DOWN),
+      buttonOf(place(41, 23, 22, 2), EButton.LEFT),
+      buttonOf(place(121, 18, 66, 1.5), EButton.LEFT),
+      buttonOf(place(11, 12, 25 / 3, 18), EButton.RIGHT),
+    ], [flushOf(EFlushCause.END, 0, 8)]), {
+      buttons: new Map([
+        [EButton.UP, pictureOf(26, 1, colors(26))],
+        [EButton.DOWN, pictureOf(39, 4, colors(156))],
+        [EButton.LEFT, pictureOf(22, 1, colors(22))],
+        [EButton.RIGHT, pictureOf(25, 9, colors(225))],
+      ]),
+    }, DEFAULT_FRAME_STATE, 0x000000FF);
+  },
 
   "magnified": () => sceneOf(64, 64, listOf(makeMagnified()), SMALL),
 

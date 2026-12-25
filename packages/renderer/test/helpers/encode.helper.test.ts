@@ -480,16 +480,75 @@ describe("encodeDisplayList", () => {
 
     it("should read the picture of a button from the nearest texel when it is painted before any glyph of that text", () => {
       const list = listOf([buttonOf(SQUARE, EButton.UP), buttonOf(SQUARE, EButton.UP), glyphOf(SQUARE), buttonOf(SQUARE, EButton.UP)], [flushOf(EFlushCause.END, 0, 4)]);
-      const { frame } = encode(list);
+      const { frame, encoding } = encode(list);
 
-      expect([0, 1, 2, 3].map(index => readQuad(frame, index).sampling)).toEqual([ESampling.NEAREST, ESampling.NEAREST, 0, 0]);
+      // Each of the first two shows the four texels of its picture, a quad each.
+      expect(encoding.quads).toBe(10);
+      expect(Array.from({ length: 10 }, (_, index) => readQuad(frame, index).sampling)).toEqual([...Array.from<number>({ length: 8 }).fill(ESampling.NEAREST), 0, 0]);
     });
 
-    it("should count the place of a button that is read from the nearest texel from the edge of the picture", () => {
-      const { frame } = encode(listOf([buttonOf(rectangleOf(0, 0, 4, 4), EButton.UP)], [flushOf(EFlushCause.END, 0, 1)]));
+    it("should write a quad for each texel such a picture shows, over the pixels that read the texel, and always blend it", () => {
+      const { frame, encoding } = encode(listOf([boxOf(rectangleOf(20, 20, 30, 30), WHITE), buttonOf(rectangleOf(0, 0, 4, 4), EButton.UP, 0x80FF4020)], [flushOf(EFlushCause.END, 1, 2)]));
+      const quads = [0, 1, 2, 3].map(index => readQuad(frame, index));
 
-      // A picture of 2 texels over 4 pixels: half a texel a pixel, and the first pixel reads 2/1024 of a texel in.
-      expect(readQuad(frame, 0).across).toEqual([0, Math.fround(2 / 1024), 0.5, 0]);
+      // A picture of 2 texels over 4 pixels: two pixels a texel.
+      expect(encoding).toEqual({ quads: 4, batches: 1, skipped: [] });
+      expect(quads.map(quad => quad.span)).toEqual([[0, 0, 2, 2], [2, 0, 4, 2], [0, 2, 2, 4], [2, 2, 4, 4]]);
+      expect(quads.every(quad => quad.source === ESource.PICTURE && quad.unit === 0 && !quad.isSolid)).toBe(true);
+      expect(quads.map(quad => quad.tint)).toEqual(Array.from({ length: 4 }, () => [0x80, 0xFF, 0x40, 0x20]));
+    });
+
+    it("should name the texel of each of those quads outright, with nothing left of its place and no step from it", () => {
+      const { frame } = encode(listOf([buttonOf(rectangleOf(0, 0, 4, 4), EButton.UP)], [flushOf(EFlushCause.END, 0, 1)]));
+      const quads = [0, 1, 2, 3].map(index => readQuad(frame, index));
+
+      expect(quads.map(quad => quad.across)).toEqual([[0, 0, 0, 0], [1, 0, 0, 0], [0, 0, 0, 0], [1, 0, 0, 0]]);
+      expect(quads.map(quad => quad.down)).toEqual([[0, 0, 0, 0], [0, 0, 0, 0], [1, 0, 0, 0], [1, 0, 0, 0]]);
+      expect(quads.every(quad => quad.slant.every(value => value === 0))).toBe(true);
+    });
+
+    it("should write one quad for such a picture of one texel, however many pixels read it", () => {
+      const { table } = holdTextures(texturesOf({ buttons: new Map([[EButton.UP, pictureOf(1, 1, [10, 20, 30, 255])]]) }));
+      const { frame, encoding } = encode(listOf([buttonOf(rectangleOf(0, 0, 16, 9), EButton.UP)], [flushOf(EFlushCause.END, 0, 1)]), DEFAULT_FRAME_STATE, table);
+
+      expect(encoding.quads).toBe(1);
+      expect(readQuad(frame, 0).span).toEqual([0, 0, 16, 9]);
+    });
+
+    it("should write the texels of such a picture from the last to the first for a rectangle that is turned around, held at the edge", () => {
+      const { table } = holdTextures(texturesOf({ buttons: new Map([[EButton.UP, pictureOf(4, 1, Array.from<number>({ length: 16 }).fill(255))]]) }));
+      const list = listOf([buttonOf(rectangleOf(16, 0, 0, 1), EButton.UP)], [flushOf(EFlushCause.END, 0, 1)]);
+      const { frame, encoding } = encode(list, { ...DEFAULT_FRAME_STATE, address: ETextureAddress.WRAP }, table);
+      const quads = [0, 1, 2, 3].map(index => readQuad(frame, index));
+
+      // The first pixel reads 1/1024 of the picture past its last texel, where the read is held for that text.
+      expect(encoding.quads).toBe(4);
+      expect(quads.map(quad => quad.across[0])).toEqual([3, 2, 1, 0]);
+      expect(quads.map(quad => quad.span)).toEqual([[0, 0, 5, 1], [5, 0, 9, 1], [9, 0, 13, 1], [13, 0, 16, 1]]);
+      expect(quads.every(quad => quad.sampling === ESampling.NEAREST)).toBe(true);
+    });
+
+    it("should write no quad for such a picture that covers no pixel, and skip one whose picture is not held", () => {
+      const list = listOf([buttonOf(rectangleOf(2.1, 2.1, 2.9, 2.9), EButton.UP), buttonOf(SQUARE, EButton.DOWN)], [flushOf(EFlushCause.END, 0, 2)]);
+      const { encoding } = encode(list);
+
+      expect(encoding).toEqual({ quads: 0, batches: 0, skipped: [{ index: 1, reason: ESkipReason.MISSING_TEXTURE }] });
+    });
+
+    it("should make room for the quads of such a picture when it shows more texels than the buffers hold quads", () => {
+      const frame = createFrame();
+      const picture = pictureOf(40, 40, Array.from({ length: 40 * 40 * 4 }, (_, index) => index % 251));
+      const { table } = holdTextures(texturesOf({ buttons: new Map([[EButton.UP, picture]]) }));
+      const list = listOf([boxOf(rectangleOf(0, 0, 1, 1), 0x112233FF), buttonOf(rectangleOf(0, 0, 40, 40), EButton.UP)], [flushOf(EFlushCause.END, 1, 2)]);
+      const encoding = encodeDisplayList(frame, list, table, 40, 40);
+
+      expect(encoding.quads).toBe(1601);
+      expect(frame.capacity).toBe(2048);
+      expect(readQuad(frame, 0).tint).toEqual([0x11, 0x22, 0x33, 0xFF]);
+      expect(readQuad(frame, 1).span).toEqual([0, 0, 1, 1]);
+      expect(readQuad(frame, 1600).span).toEqual([39, 39, 40, 40]);
+      expect([readQuad(frame, 1600).across[0], readQuad(frame, 1600).down[0]]).toEqual([39, 39]);
+      expect(readBatches(frame, encoding)).toEqual([[0, 1601, 1]]);
     });
 
     it("should read it between its texels after a glyph whose sheet is not held, which the game draws all the same", () => {
@@ -511,8 +570,11 @@ describe("encodeDisplayList", () => {
       const list = listOf([boxOf(SQUARE, WHITE), buttonOf(SQUARE, EButton.UP), spriteOf(SQUARE, WHITE, "plain")], starts);
       const { frame } = encode(list);
 
+      // The button shows the four texels of its picture, a quad each, and the sprite comes after them.
       expect(readQuad(frame, 1).sampling).toBe(ESampling.NEAREST);
-      expect(readQuad(frame, 2).isSolid).toBe(false);
+      expect(readQuad(frame, 5).source).toBe(ESource.PICTURE);
+      expect(readQuad(frame, 5).sampling).toBe(0);
+      expect(readQuad(frame, 5).isSolid).toBe(false);
     });
 
     it("should not carry the marks of a list over to the next one", () => {
@@ -732,6 +794,24 @@ describe("encodeDisplayList", () => {
       const { software, encoded } = paintBoth(sceneOf(16, 16, list, TEXTURES, { blending: true, address: ETextureAddress.WRAP }));
 
       expect(compare(software, encoded)).toEqual({ differing: 0, most: 0 });
+    });
+
+    it("should give the same pixels for such a picture where the edges of its texels fall on the centers of pixels", () => {
+      // A picture of 3 by 5 texels, each of a color of its own, over a whole number of pixels a texel and a third
+      // of one. Shifted by what the game shifts a picture, every edge of a texel lies on the center of a pixel.
+      const picture = pictureOf(3, 5, Array.from({ length: 15 }, (_, texel) => [texel * 17, 255 - texel * 17, texel * 5, 255]).flat());
+      const sizes = [[3, 5], [9, 15], [21, 10], [1, 35], [36, 25]] as const;
+
+      for (const address of [ETextureAddress.CLAMP, ETextureAddress.WRAP]) {
+        for (const [width, height] of sizes) {
+          const left = 2 + width / 1024;
+          const top = 1 + height / 1024;
+          const list = listOf([buttonOf(rectangleOf(left, top, left + width, top + height), EButton.UP), buttonOf(rectangleOf(left + width, top + height, left, top), EButton.LEFT)], [flushOf(EFlushCause.END, 0, 2)]);
+          const { software, encoded } = paintBoth(sceneOf(40, 40, list, { buttons: new Map([[EButton.UP, picture], [EButton.LEFT, picture]]) }, { blending: true, address }, 0x000000FF));
+
+          expect(compare(software, encoded)).toEqual({ differing: 0, most: 0 });
+        }
+      }
     });
 
     it("should give the same pixels and skip the same commands for lists made at random, to within a level where a blend lands on a half", () => {

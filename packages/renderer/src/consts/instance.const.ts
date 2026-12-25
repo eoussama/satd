@@ -1,8 +1,8 @@
 /**
  * @description
  * How many bytes a quad takes in the buffer the graphics card draws from.
- * A command of a display list becomes one quad: sixteen numbers of 4 bytes each, then the 4 bytes of its color
- * and the 4 bytes that say how it is painted.
+ * A quad is sixteen numbers of 4 bytes each, then the 4 bytes of its color and the 4 bytes that say how it is painted.
+ * Nearly every command of a display list becomes one quad.
  */
 export const QUAD_BYTES = 72;
 
@@ -22,7 +22,8 @@ export const SPAN_OFFSET = 0;
 /**
  * @description
  * Where a quad says how its columns read a texture, counted in floats.
- * See writeAxis for the four numbers.
+ * See writeAxis for the four numbers. A quad that reads one texel alone has the number of the texel as the first,
+ * and nothing in the other three.
  */
 export const ACROSS_OFFSET = 4;
 

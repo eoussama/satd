@@ -90,6 +90,22 @@ describe("reserveQuads", () => {
     expect(frame.marks).toHaveLength(8192);
   });
 
+  it("should hand what the buffers held on to the larger ones, so that room can be made while a list is written", () => {
+    const frame = createFrame();
+
+    frame.floats[3] = 1.5;
+    frame.bytes[FRAME_CAPACITY * QUAD_BYTES - 1] = 200;
+    frame.marks[7] = 2;
+
+    reserveQuads(frame, FRAME_CAPACITY + 1);
+
+    expect(frame.capacity).toBe(FRAME_CAPACITY * 2);
+    expect(frame.floats[3]).toBe(1.5);
+    expect(frame.bytes[FRAME_CAPACITY * QUAD_BYTES - 1]).toBe(200);
+    expect(frame.bytes[FRAME_CAPACITY * QUAD_BYTES]).toBe(0);
+    expect(frame.marks[7]).toBe(2);
+  });
+
   it("should keep the larger buffers for a shorter list", () => {
     const frame = createFrame();
 

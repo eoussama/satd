@@ -1,7 +1,7 @@
-import { getNearestTexel, getPixelSpan, getTexelPosition } from "@satd/raster";
+import { ETextureAddress, getNearestTexel, getPixelSpan, getTexelPosition } from "@satd/raster";
 import { describe, expect, it } from "vitest";
 
-import { getSpanEnd, getSpanStart, toCoarse, writeAxis, writePlace, writeSlant } from "../../src/helpers/axis.helper.ts";
+import { findNearestTexel, getSpanEnd, getSpanStart, toCoarse, writeAxis, writePlace, writeSlant } from "../../src/helpers/axis.helper.ts";
 
 
 
@@ -143,23 +143,15 @@ describe("writeAxis", () => {
     const floats = new Float32Array(6).fill(9);
 
     // A texture of 4 texels over 8 pixels: half a texel a pixel, and the first pixel reads a quarter of a texel before the first center.
-    writeAxis(floats, 1, 0, 8, 0, 8, 0, 1, 4, true);
+    writeAxis(floats, 1, 0, 8, 0, 8, 0, 1, 4);
 
     expect([...floats]).toEqual([9, -1, 0.5, 0.5, 0, 9]);
-  });
-
-  it("should count from the edge of the texture for the nearest filter, so that the whole part is the texel that is read", () => {
-    const floats = new Float32Array(4);
-
-    writeAxis(floats, 0, 0, 8, 0, 8, 0, 1, 4, false);
-
-    expect([...floats]).toEqual([0, 0, 0.5, 0]);
   });
 
   it("should take no step for a quad of one pixel, however close the edges of its rectangle lie", () => {
     const floats = new Float32Array(4);
 
-    writeAxis(floats, 0, 5, 1, 4.999_999_9, 5.000_000_1, 0, 1, 512, true);
+    writeAxis(floats, 0, 5, 1, 4.999_999_9, 5.000_000_1, 0, 1, 512);
 
     expect(floats[2]).toBe(0);
     expect(floats[3]).toBe(0);
@@ -171,7 +163,7 @@ describe("writeAxis", () => {
     const floats = new Float32Array(4);
 
     // The letter A of font 1 at 1920 by 1080, from "Example: one glyph at 1920 by 1080" in docs/rendering/text.md.
-    writeAxis(floats, 0, 100, 46, 99.52, 145.6, 1 / 16, 1 / 16 + 0.0615, 512, true);
+    writeAxis(floats, 0, 100, 46, 99.52, 145.6, 1 / 16, 1 / 16 + 0.0615, 512);
 
     const place = getTexelPosition(toCoordinate(100, 99.52, 145.6, 1 / 16, 1 / 16 + 0.0615), 512);
 
@@ -196,7 +188,7 @@ describe("writeAxis", () => {
     for (const { first, count, from, to, textureFrom, textureTo, size } of cases) {
       const floats = new Float32Array(4);
 
-      writeAxis(floats, 0, first, count, from, to, textureFrom, textureTo, size, true);
+      writeAxis(floats, 0, first, count, from, to, textureFrom, textureTo, size);
 
       for (let pixel = first; pixel < first + count; pixel += Math.max(1, Math.floor(count / 97))) {
         const place = getTexelPosition(toCoordinate(pixel, from, to, textureFrom, textureTo), size);
@@ -209,16 +201,44 @@ describe("writeAxis", () => {
       expect(Math.abs(locate(floats, count - 1) - last)).toBeLessThan(1e-6);
     }
   });
+});
 
-  it("should let the shader find the nearest texel of every pixel", () => {
-    const floats = new Float32Array(4);
-
+describe("findNearestTexel", () => {
+  it("should find the texel the center of a pixel falls in", () => {
     // A picture of 16 texels over 40 pixels, a third of a pixel off.
-    writeAxis(floats, 0, 3, 40, 2.3, 42.3, 1 / 1024, 1 + 1 / 1024, 16, false);
-
     for (let pixel = 3; pixel < 43; pixel++) {
-      expect(Math.floor(locate(floats, pixel - 3))).toBe(getNearestTexel(toCoordinate(pixel, 2.3, 42.3, 1 / 1024, 1 + 1 / 1024), 16));
+      expect(findNearestTexel(pixel, 2.3, 42.3, 1 / 1024, 1 + 1 / 1024, 16, ETextureAddress.CLAMP)).toBe(getNearestTexel(toCoordinate(pixel, 2.3, 42.3, 1 / 1024, 1 + 1 / 1024), 16));
     }
+  });
+
+  it("should read a texel for a whole run of pixels where the picture is magnified, and skip texels where it is squeezed", () => {
+    const magnified = Array.from({ length: 8 }, (_, pixel) => findNearestTexel(pixel, -0.5, 7.5, 0, 1, 2, ETextureAddress.CLAMP));
+    const squeezed = Array.from({ length: 2 }, (_, pixel) => findNearestTexel(pixel, -0.5, 1.5, 0, 1, 8, ETextureAddress.CLAMP));
+
+    expect(magnified).toEqual([0, 0, 0, 0, 1, 1, 1, 1]);
+    expect(squeezed).toEqual([2, 6]);
+  });
+
+  it("should take the steps of the software paint where the edge of a texel falls on the center of a pixel", () => {
+    // A picture of 3 texels over 9 pixels, placed so that every third pixel has its center on the edge of a texel.
+    // The texel that is read there hangs on how the last bit of each step is rounded: it is either of the two.
+    const from = 5 + 9 / 1024;
+    const texels = Array.from({ length: 8 }, (_, index) => findNearestTexel(6 + index, from, from + 9, 1 / 1024, 1 + 1 / 1024, 3, ETextureAddress.CLAMP));
+
+    expect(texels).toEqual(Array.from({ length: 8 }, (_, index) => getNearestTexel(toCoordinate(6 + index, from, from + 9, 1 / 1024, 1 + 1 / 1024), 3)));
+    expect(texels.filter((_, index) => index % 3 !== 2)).toEqual([0, 0, 1, 1, 2, 2]);
+    expect([0, 1]).toContain(texels[2]);
+    expect([1, 2]).toContain(texels[5]);
+  });
+
+  it("should follow a rectangle that is turned around", () => {
+    expect(Array.from({ length: 4 }, (_, pixel) => findNearestTexel(pixel, 3.5, -0.5, 0, 1, 4, ETextureAddress.CLAMP))).toEqual([3, 2, 1, 0]);
+  });
+
+  it("should hold the read at the edge of the texture, or go around to its other side", () => {
+    // The last pixel reads 1/1024 of the picture past its edge: the texel after the last.
+    expect(findNearestTexel(1023, -0.5, 1023.5, 1 / 1024, 1 + 1 / 1024, 1024, ETextureAddress.CLAMP)).toBe(1023);
+    expect(findNearestTexel(1023, -0.5, 1023.5, 1 / 1024, 1 + 1 / 1024, 1024, ETextureAddress.WRAP)).toBe(0);
   });
 });
 

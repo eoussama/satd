@@ -2,13 +2,15 @@
  * @description
  * The scenes the harness paints, by name. The tests that run in the browser paint each of them with the renderer
  * and with the software paint, and hold the two to each other.
- * The scenes of the first group paint flat colors only, where the arithmetic of a graphics card is exact.
+ * The scenes of the first group paint flat colors, and one opaque picture a texel at a time,
+ * where the arithmetic of a graphics card is exact.
  */
 export const EXACT_SCENES = [
   "edges",
   "boxes",
   "box-alphas",
   "plain-buttons",
+  "nearest-edges",
 ] as const;
 
 /**

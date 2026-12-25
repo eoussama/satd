@@ -10,7 +10,8 @@ export interface IEncoding {
 
   /**
    * @description
-   * How many quads were written. A command that covers no pixel of the screen writes none.
+   * How many quads were written. A command that covers no pixel of the screen writes none,
+   * and the picture of a button that is read from the nearest texel writes one for each texel it shows.
    */
   readonly quads: number;
 

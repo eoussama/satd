@@ -140,6 +140,7 @@ describe("the renderer", () => {
       "dropSheet",
       "dropSprite",
       "encodeDisplayList",
+      "findNearestTexel",
       "getSpanEnd",
       "getSpanStart",
       "growCapacity",
