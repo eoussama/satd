@@ -64,9 +64,48 @@ interface DataTransferItem {
 
 /**
  * @description
+ * What the directory picker is told, where a browser has the File System Access API
+ */
+interface IDirectoryPickerOptions {
+
+  /**
+   * @description
+   * What the picker remembers the folder it was last opened on under, so that it opens there again
+   */
+  id?: string;
+
+  /**
+   * @description
+   * Whether the folder is only read, or written to as well
+   */
+  mode?: "read" | "readwrite";
+}
+
+/**
+ * @description
+ * What a handle of a file or a folder holds beside what every browser gives of it
+ */
+interface FileSystemHandle {
+
+  /**
+   * @description
+   * Ask the user to let the page use the file or the folder again, where a browser has the File System Access API.
+   * It has to be asked while the user is clicking or pressing something.
+   */
+  requestPermission?: (options?: { mode?: "read" | "readwrite" }) => Promise<PermissionState>;
+}
+
+/**
+ * @description
  * What the page holds beside what every page does
  */
 interface Window {
+
+  /**
+   * @description
+   * Ask the user for a folder, where a browser has the File System Access API
+   */
+  showDirectoryPicker?: (options?: IDirectoryPickerOptions) => Promise<FileSystemDirectoryHandle>;
 
   /**
    * @description
