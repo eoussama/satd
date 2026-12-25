@@ -149,13 +149,15 @@ describe("printSheet", () => {
 
   it("should print one text for one document, however often", () => {
     const document = createDocument({ name: "Menu", textdraws: [CUSTOM] });
+    const [, copy] = parseDocument(serializeDocument(document));
 
-    expect(printSheet(document)).toBe(printSheet(structuredClone(document)));
+    expect(printSheet(document)).toBe(printSheet(document));
+    expect(printSheet(copy ?? createDocument({ name: "" }))).toBe(printSheet(document));
   });
 
   it("should leave the document it is given alone", () => {
     const document = createDocument({ name: "Menu", textdraws: [CUSTOM] });
-    const copy = structuredClone(document);
+    const [, copy] = parseDocument(serializeDocument(document));
 
     printSheet(document);
 
