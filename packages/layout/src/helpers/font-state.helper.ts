@@ -62,7 +62,7 @@ function toOwnSheet(font: TFont, hasSlot: boolean): TNullable<TSpriteFont | TPre
  * @param screen - The screen the text is printed on
  * @param keyNames - The name of the key to show for each action a key token can name
  * @param hasSlot - Whether the client holds a texture slot for it, which only a sprite or a model preview can lack
- * @returns The state of the font code, or null if the client prints no text for the TextDraw: it draws its picture
+ * @returns The state of the font code, or null for a sprite or a model preview the client draws from its texture slot, and for a font that is none of the six
  */
 export function toFontState(textdraw: ITextDraw, data: IFontData, screen: IScreen, keyNames: TKeyNames = {}, hasSlot: boolean = true): TNullable<IFontState> {
   const source = getFontSource(textdraw.font);

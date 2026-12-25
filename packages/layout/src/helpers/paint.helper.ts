@@ -53,7 +53,7 @@ function toReached(held: IHeldPrint): Array<IGlyphCommand | IButtonCommand> {
  * So a button lies under every glyph the buffer held with it, those that stand before it included,
  * but for the glyphs the game had already painted when it reached the button.
  * The prints of a sprite or of a model preview without a texture slot are cut from no sheet. Their glyphs are 0 wide
- * and none is listed, though the game gathers them like any other, and paints them with the linear filter set.
+ * and none is listed, though the game gathers them like any other, and sets the linear filter when it paints them.
  * That changes nothing in the order of what is listed. It leaves one thing untold: a button the game reaches
  * after 384 such glyphs, in the text that is left when the frame ends, is drawn with that filter,
  * where nothing in the list before it says so.
