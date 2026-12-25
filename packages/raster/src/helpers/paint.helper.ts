@@ -1,0 +1,559 @@
+import type { TNullable, TResult } from "@eoussama/core";
+import type { IGlyphQuad } from "@satd/fonts";
+import type { IDisplayList, IRectangle, TCommand } from "@satd/layout";
+import type { IColorChannels } from "@satd/model";
+
+import type { TSkipReason, TTextureAddress } from "../enums/index.ts";
+import type { RasterError } from "../errors/index.ts";
+import type { IFrameState, IPainting, IPicture, ISheet, ISkip, ISurface, ITextures } from "../types/index.ts";
+
+import { isDefined, isNil } from "@eoussama/core";
+import { ECommandKind } from "@satd/layout";
+import { toChannels } from "@satd/model";
+
+import { BYTES_PER_PIXEL, CHANNEL_MAX, DEFAULT_FRAME_STATE, PICTURE_SHIFT, PICTURED_BUTTONS, PIXEL_CENTER } from "../consts/index.ts";
+import { ESkipReason } from "../enums/index.ts";
+import { blendChannel, roundChannel, tintChannel } from "./blend.helper.ts";
+import { getPixelSpan } from "./span.helper.ts";
+import { checkSurface } from "./surface.helper.ts";
+import { addressTexel, filterTexels, getTexelPosition } from "./texel.helper.ts";
+import { toSpriteKey } from "./texture.helper.ts";
+
+
+
+/**
+ * @description
+ * The part of a picture the game stretches over the rectangle of a sprite, of a model preview or of a button:
+ * all of it, shifted by 1/1024 of its size across and down.
+ * See "Sprites and previews" in docs/rendering/sampling.md.
+ */
+const PICTURE_QUAD: IGlyphQuad = {
+  left: PICTURE_SHIFT,
+  right: 1 + PICTURE_SHIFT,
+  top: PICTURE_SHIFT,
+  bottomLeft: 1 + PICTURE_SHIFT,
+  bottomRight: 1 + PICTURE_SHIFT,
+};
+
+/**
+ * @description
+ * The surface a display list is being painted on
+ */
+interface ITarget {
+
+  /**
+   * @description
+   * How many pixels wide it is
+   */
+  readonly width: number;
+
+  /**
+   * @description
+   * How many pixels tall it is
+   */
+  readonly height: number;
+
+  /**
+   * @description
+   * Its pixels, 4 bytes each
+   */
+  readonly pixels: Uint8Array<ArrayBuffer>;
+
+  /**
+   * @description
+   * The same pixels, to read and write them byte by byte
+   */
+  readonly view: DataView;
+}
+
+/**
+ * @description
+ * The texels of a texture, as a paint reads them
+ */
+interface ITexels {
+
+  /**
+   * @description
+   * How many texels wide the texture is
+   */
+  readonly width: number;
+
+  /**
+   * @description
+   * How many texels tall the texture is
+   */
+  readonly height: number;
+
+  /**
+   * @description
+   * How many bytes a texel takes: 4 for red, green, blue and alpha, or 1 for the alpha alone,
+   * which is all that is kept of a sheet that is white throughout
+   */
+  readonly channels: number;
+
+  /**
+   * @description
+   * The texels row by row from the top left, to read them byte by byte
+   */
+  readonly view: DataView;
+}
+
+/**
+ * @description
+ * Where a texture is read along one axis: between two texels
+ */
+interface IReading {
+
+  /**
+   * @description
+   * Where the texel before the place starts, in bytes along the axis
+   */
+  readonly near: number;
+
+  /**
+   * @description
+   * Where the texel after the place starts, in bytes along the axis
+   */
+  readonly far: number;
+
+  /**
+   * @description
+   * How far the place lies from the center of the texel before it toward the center of the one after it, from 0 to 1
+   */
+  readonly weight: number;
+}
+
+/**
+ * @description
+ * Where a column of the surface reads a texture, which is the same in every row of a rectangle
+ */
+interface IColumn extends IReading {
+
+  /**
+   * @description
+   * How far across the rectangle the centers of the column's pixels lie, from 0 at its left edge to 1 at its right one
+   */
+  readonly across: number;
+}
+
+/**
+ * @description
+ * How far the game is into painting a display list
+ */
+interface IPass {
+
+  /**
+   * @description
+   * The surface it paints on
+   */
+  readonly target: ITarget;
+
+  /**
+   * @description
+   * The textures it reads
+   */
+  readonly textures: ITextures;
+
+  /**
+   * @description
+   * The texels of each texture it has read so far, or why it has none to read
+   */
+  readonly read: Map<ISheet | IPicture, ITexels | TSkipReason>;
+
+  /**
+   * @description
+   * How it reads a texture past the texture's own edge
+   */
+  readonly address: TTextureAddress;
+
+  /**
+   * @description
+   * Whether it blends by the alpha of a color, as the commands it has painted so far leave it
+   */
+  blending: boolean;
+}
+
+/**
+ * @description
+ * Blend a color over a pixel of a surface by an alpha.
+ * The red, the green and the blue of the pixel come out as the game's graphics card works them out.
+ * The game's back buffer has an alpha of its own, which nothing it draws in 2D ever reads and no player sees,
+ * so the alpha of the pixel is used for what a picture needs: it ends as how much the pixel now hides
+ * of what lies behind the surface. A pixel that hid everything still does.
+ * The engine also tests the alpha while it blends, and leaves out what has none. Such a pixel would not change.
+ *
+ * @param view - The pixels of the surface
+ * @param offset - Where the pixel starts, in bytes
+ * @param red - The red of the color, from 0 to 255
+ * @param green - The green of the color, from 0 to 255
+ * @param blue - The blue of the color, from 0 to 255
+ * @param alpha - The alpha to blend by, from 0 to 255
+ */
+function blendPixel(view: DataView, offset: number, red: number, green: number, blue: number, alpha: number): void {
+  if (alpha > 0) {
+    view.setUint8(offset, blendChannel(red, view.getUint8(offset), alpha));
+    view.setUint8(offset + 1, blendChannel(green, view.getUint8(offset + 1), alpha));
+    view.setUint8(offset + 2, blendChannel(blue, view.getUint8(offset + 2), alpha));
+    view.setUint8(offset + 3, blendChannel(CHANNEL_MAX, view.getUint8(offset + 3), alpha));
+  }
+}
+
+/**
+ * @description
+ * Set a pixel of a surface to a color, with no blending: the color replaces what was there,
+ * and the pixel hides everything that lies behind the surface
+ *
+ * @param view - The pixels of the surface
+ * @param offset - Where the pixel starts, in bytes
+ * @param red - The red of the color, from 0 to 255
+ * @param green - The green of the color, from 0 to 255
+ * @param blue - The blue of the color, from 0 to 255
+ */
+function setPixel(view: DataView, offset: number, red: number, green: number, blue: number): void {
+  view.setUint8(offset, roundChannel(red));
+  view.setUint8(offset + 1, roundChannel(green));
+  view.setUint8(offset + 2, roundChannel(blue));
+  view.setUint8(offset + 3, CHANNEL_MAX);
+}
+
+/**
+ * @description
+ * Paint a rectangle in one flat color, with no texture
+ *
+ * @param target - The surface to paint on
+ * @param rectangle - The rectangle, in pixels
+ * @param color - The color to paint it in
+ * @param blending - Whether the color is blended over what lies behind it by its alpha, or replaces it
+ */
+function fillRectangle(target: ITarget, rectangle: IRectangle, color: IColorChannels, blending: boolean): void {
+  const columns = getPixelSpan(rectangle.left, rectangle.right, target.width);
+  const rows = getPixelSpan(rectangle.top, rectangle.bottom, target.height);
+
+  for (let y = rows.start; y < rows.end; y++) {
+    for (let x = columns.start; x < columns.end; x++) {
+      const offset = (y * target.width + x) * BYTES_PER_PIXEL;
+
+      if (blending) {
+        blendPixel(target.view, offset, color.red, color.green, color.blue, color.alpha);
+      }
+      else {
+        setPixel(target.view, offset, color.red, color.green, color.blue);
+      }
+    }
+  }
+}
+
+/**
+ * @description
+ * Find a place between two values
+ *
+ * @param from - The value at one end
+ * @param to - The value at the other end
+ * @param share - How far the place lies from the first toward the second, from 0 to 1
+ * @returns The value at that place
+ */
+function interpolate(from: number, to: number, share: number): number {
+  return from + share * (to - from);
+}
+
+/**
+ * @description
+ * Find how far the center of a pixel lies along a rectangle, from one of its edges toward the one across from it.
+ * The center of a pixel a rectangle covers lies from 0 to 1 along it, whichever way the rectangle is turned.
+ *
+ * @param pixel - The column or the row of the pixel
+ * @param from - Where the edge of the rectangle is that the texture starts at: its left edge, or its top one
+ * @param to - Where the edge across from it is
+ * @returns How far along the rectangle the center lies
+ */
+function getShare(pixel: number, from: number, to: number): number {
+  return (pixel + PIXEL_CENTER - from) / (to - from);
+}
+
+/**
+ * @description
+ * Find the two texels a texture coordinate lies between along one axis, and how far it lies from the first
+ *
+ * @param coordinate - The texture coordinate, from 0 at one edge of the texture to 1 at the other
+ * @param size - How many texels the texture has along the axis
+ * @param step - How many bytes lie between a texel and the next one along the axis
+ * @param address - How the texture is read past its own edge
+ * @returns Where the texture is read along the axis
+ */
+function locate(coordinate: number, size: number, step: number, address: TTextureAddress): IReading {
+  const position = getTexelPosition(coordinate, size);
+  const index = Math.floor(position);
+
+  return { near: addressTexel(index, size, address) * step, far: addressTexel(index + 1, size, address) * step, weight: position - index };
+}
+
+/**
+ * @description
+ * Read one channel of a texture at a place between four texels
+ *
+ * @param view - The texels of the texture
+ * @param row - Where the place is down the texture
+ * @param column - Where the place is across the texture
+ * @param channel - Which byte of a texel the channel is
+ * @returns The channel at that place, from 0 to 255
+ */
+function readChannel(view: DataView, row: IReading, column: IReading, channel: number): number {
+  return filterTexels(
+    view.getUint8(row.near + column.near + channel),
+    view.getUint8(row.near + column.far + channel),
+    view.getUint8(row.far + column.near + channel),
+    view.getUint8(row.far + column.far + channel),
+    column.weight,
+    row.weight,
+  );
+}
+
+/**
+ * @description
+ * Paint a part of a texture stretched over a rectangle, tinted by a color.
+ * The rectangle is two triangles that meet along the line from its top left corner to its bottom right one,
+ * and the graphics card reads the texture at the center of each pixel they cover: as far across and down the part
+ * of the texture as the center lies across and down the rectangle. The corners of the part stay tied to the corners
+ * of the rectangle, so a rectangle that is turned around shows the texture mirrored.
+ * The bottom edge of the part slants for a short glyph of the last row of a sheet. The two triangles then
+ * read differently: the one that holds the top right corner goes by the bottom right corner alone,
+ * and the one that holds the bottom left corner goes from one bottom corner to the other.
+ * See "The part of the sheet it samples" in docs/rendering/text.md and "Negative sizes" in docs/rendering/sprites.md.
+ *
+ * @param target - The surface to paint on
+ * @param rectangle - The rectangle, in pixels
+ * @param quad - The part of the texture, as fractions of its width and its height
+ * @param texels - The texels of the texture
+ * @param tint - The color every texel is multiplied by, alpha included
+ * @param blending - Whether what is drawn is blended over what lies behind it by its alpha, or replaces it
+ * @param address - How the texture is read past its own edge
+ */
+function paintTexture(target: ITarget, rectangle: IRectangle, quad: IGlyphQuad, texels: ITexels, tint: IColorChannels, blending: boolean, address: TTextureAddress): void {
+  const { view, width, height, channels } = texels;
+  const span = getPixelSpan(rectangle.left, rectangle.right, target.width);
+  const rows = getPixelSpan(rectangle.top, rectangle.bottom, target.height);
+  const slant = quad.bottomRight - quad.bottomLeft;
+  const isWhite = channels === 1;
+  const columns = Array.from({ length: span.end - span.start }, (_, index): IColumn => {
+    const across = getShare(span.start + index, rectangle.left, rectangle.right);
+
+    return { ...locate(interpolate(quad.left, quad.right, across), width, channels, address), across };
+  });
+
+  for (let y = rows.start; y < rows.end; y++) {
+    const down = getShare(y, rectangle.top, rectangle.bottom);
+    const level = locate(interpolate(quad.top, quad.bottomRight, down), height, width * channels, address);
+    let offset = (y * target.width + span.start) * BYTES_PER_PIXEL;
+
+    for (const column of columns) {
+      const row = slant !== 0 && column.across < down
+        ? locate(interpolate(quad.top, quad.bottomLeft, down) + column.across * slant, height, width * channels, address)
+        : level;
+
+      // A sheet that is white throughout gives a glyph the color of its text as it is.
+      const red = isWhite ? tint.red : tintChannel(readChannel(view, row, column, 0), tint.red);
+      const green = isWhite ? tint.green : tintChannel(readChannel(view, row, column, 1), tint.green);
+      const blue = isWhite ? tint.blue : tintChannel(readChannel(view, row, column, 2), tint.blue);
+      const alpha = tintChannel(readChannel(view, row, column, channels - 1), tint.alpha);
+
+      if (blending) {
+        blendPixel(target.view, offset, red, green, blue, alpha);
+      }
+      else {
+        setPixel(target.view, offset, red, green, blue);
+      }
+
+      offset += BYTES_PER_PIXEL;
+    }
+  }
+}
+
+/**
+ * @description
+ * Take the texels of a texture, after checking that they can be read
+ *
+ * @param width - How many texels wide the texture is
+ * @param height - How many texels tall the texture is
+ * @param data - Its texels row by row from the top left
+ * @param channels - How many bytes a texel takes
+ * @returns The texels, or why the texture cannot be read
+ */
+function toTexels(width: number, height: number, data: Uint8Array, channels: number): ITexels | TSkipReason {
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 || data.length < width * height * channels) {
+    return ESkipReason.UNREADABLE_TEXTURE;
+  }
+
+  return { width, height, channels, view: new DataView(data.buffer, data.byteOffset, data.byteLength) };
+}
+
+/**
+ * @description
+ * Take the texels of a texture the game is about to draw from. A texture is checked the first time it is drawn from.
+ *
+ * @param pass - How far the game is into the list
+ * @param texture - The texture
+ * @param data - Its texels row by row from the top left
+ * @param channels - How many bytes a texel takes
+ * @returns The texels, or why the texture cannot be read
+ */
+function readTexels(pass: IPass, texture: ISheet | IPicture, data: Uint8Array, channels: number): ITexels | TSkipReason {
+  const texels = pass.read.get(texture) ?? toTexels(texture.width, texture.height, data, channels);
+
+  pass.read.set(texture, texels);
+
+  return texels;
+}
+
+/**
+ * @description
+ * Take the texels of a font sheet: its alpha alone when it is white throughout, its colors too when it is not
+ *
+ * @param pass - How far the game is into the list
+ * @param sheet - The sheet, if one was handed in
+ * @returns The texels, or why there are none to read
+ */
+function readSheet(pass: IPass, sheet: ISheet | undefined): ITexels | TSkipReason {
+  if (isNil(sheet)) {
+    return ESkipReason.MISSING_TEXTURE;
+  }
+
+  return isNil(sheet.pixels) ? readTexels(pass, sheet, sheet.alpha, 1) : readTexels(pass, sheet, sheet.pixels, BYTES_PER_PIXEL);
+}
+
+/**
+ * @description
+ * Take the texels of a picture
+ *
+ * @param pass - How far the game is into the list
+ * @param picture - The picture, if one was handed in
+ * @returns The texels, or why there are none to read
+ */
+function readPicture(pass: IPass, picture: IPicture | undefined): ITexels | TSkipReason {
+  return isNil(picture) ? ESkipReason.MISSING_TEXTURE : readTexels(pass, picture, picture.pixels, BYTES_PER_PIXEL);
+}
+
+/**
+ * @description
+ * Paint a part of a texture over a rectangle, if the texture is there to read
+ *
+ * @param pass - How far the game is into the list
+ * @param rectangle - The rectangle, in pixels
+ * @param quad - The part of the texture, as fractions of its width and its height
+ * @param texels - The texels of the texture, or why there are none to read
+ * @param tint - The color every texel is multiplied by, alpha included
+ * @param blending - Whether what is drawn is blended over what lies behind it by its alpha, or replaces it
+ * @returns Null when it is painted, or why it is not
+ */
+function paintTexels(pass: IPass, rectangle: IRectangle, quad: IGlyphQuad, texels: ITexels | TSkipReason, tint: IColorChannels, blending: boolean): TNullable<TSkipReason> {
+  if (typeof texels === "string") {
+    return texels;
+  }
+
+  paintTexture(pass.target, rectangle, quad, texels, tint, blending, pass.address);
+
+  return null;
+}
+
+/**
+ * @description
+ * Paint one command of a display list
+ *
+ * @param pass - How far the game is into the list
+ * @param command - The command to paint
+ * @returns Null when the command is painted, or why it is not
+ */
+function paintCommand(pass: IPass, command: TCommand): TNullable<TSkipReason> {
+  const color = toChannels(command.color);
+
+  switch (command.kind) {
+    case ECommandKind.RECTANGLE: {
+      // "Boxes" in docs/rendering/sampling.md: solid at an alpha of 255, blended by any other.
+      fillRectangle(pass.target, command.rectangle, color, color.alpha !== CHANNEL_MAX);
+
+      // The routine that draws a box switches the blending by the alpha of a color off once it is done.
+      pass.blending = false;
+
+      return null;
+    }
+
+    case ECommandKind.GLYPH: {
+      // "Glyphs" in docs/rendering/sampling.md: the font code switches the blending on before it draws its buffer.
+      return paintTexels(pass, command.rectangle, command.texture, readSheet(pass, pass.textures.sheets.get(command.sheet)), color, true);
+    }
+
+    case ECommandKind.BUTTON: {
+      // "Buttons" in docs/rendering/tokens.md: drawn while the font buffer is emptied, so blended.
+      // A button with no picture is a rectangle with no texture, in the color of the button.
+      if (!PICTURED_BUTTONS.has(command.button)) {
+        fillRectangle(pass.target, command.rectangle, color, true);
+
+        return null;
+      }
+
+      return paintTexels(pass, command.rectangle, PICTURE_QUAD, readPicture(pass, pass.textures.buttons.get(command.button)), color, true);
+    }
+
+    case ECommandKind.SPRITE: {
+      // "Blending of a sprite that follows a box" in docs/rendering/sampling.md: the routine that draws a sprite
+      // sets no blending. The driver blends when the texture is flagged as having alpha, or while the state is on.
+      const picture = pass.textures.sprites.get(toSpriteKey(command.name));
+
+      return paintTexels(pass, command.rectangle, PICTURE_QUAD, readPicture(pass, picture), color, pass.blending || picture?.hasAlpha === true);
+    }
+
+    case ECommandKind.PREVIEW: {
+      // "How the result is drawn" in docs/rendering/previews.md: like a sprite, from a texture the client creates with alpha.
+      return paintTexels(pass, command.rectangle, PICTURE_QUAD, readPicture(pass, pass.textures.previews.get(command.textdrawId)), color, true);
+    }
+  }
+}
+
+/**
+ * @description
+ * Paint a display list on a surface the way the game's Direct3D 9 pass paints it on the screen:
+ * command by command in the order of the list, each over what was painted before it.
+ * Nothing is snapped to whole pixels and nothing is smoothed. A pixel is painted when its center lies inside
+ * a rectangle, and a texture is read at that center with the linear filter, from its full size only.
+ * A texel is multiplied by the color of its command, and the result is blended over the pixel behind it
+ * by its alpha. The alpha of a sprite whose texture is not flagged as having alpha counts only while the game
+ * blends by the alpha of a color: a box switches that off, and emptying the font buffer of text switches it
+ * back on, also when that text draws nothing. In between, such a sprite is painted solid.
+ * A model preview is painted from the render that is handed in for it. Rendering the model is not done here.
+ * A command whose texture is not handed in, or cannot be read, is skipped and reported, and the rest is painted.
+ * The surface that is given is left as it was.
+ * See docs/rendering/sampling.md, which this follows rule by rule, and docs/rendering/order.md for the order of the list.
+ *
+ * @param surface - The surface to paint on: the frame the game has drawn before the TextDraws, or an empty one
+ * @param list - The display list of the screen, laid out at the size of the surface
+ * @param textures - The textures the commands of the list name
+ * @param state - What the game's own drawing leaves set when the TextDraws start. A frame that shows the HUD if not given.
+ * @returns The painted surface with what was skipped, or an error if the surface is not one
+ */
+export function paintDisplayList(surface: ISurface, list: IDisplayList, textures: ITextures, state: IFrameState = DEFAULT_FRAME_STATE): TResult<RasterError, IPainting> {
+  const error = checkSurface(surface);
+
+  if (isDefined(error)) {
+    return [error, null];
+  }
+
+  const { width, height } = surface;
+  const pixels = new Uint8Array(surface.pixels);
+  const pass: IPass = { target: { width, height, pixels, view: new DataView(pixels.buffer) }, textures, read: new Map(), address: state.address, blending: state.blending };
+  const emptied = new Set(list.flushes.map(flush => flush.start));
+  const skipped: Array<ISkip> = [];
+
+  list.commands.forEach((command, index) => {
+    // The font code switches the blending by the alpha of a color on each time it empties a buffer that holds text.
+    if (emptied.has(index)) {
+      pass.blending = true;
+    }
+
+    const reason = paintCommand(pass, command);
+
+    if (isDefined(reason)) {
+      skipped.push({ index, reason });
+    }
+  });
+
+  return [null, { surface: { width, height, pixels }, skipped }];
+}
