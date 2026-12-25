@@ -396,7 +396,7 @@ function writeArgument(writing: IWriting, parameter: IPawnParameter): string {
 
   if (isDefined(verbatim)) {
     if (type === EPawnType.STRING && !isOpenMp && hasFormatArguments(verbatim)) {
-      tell(writing, EPawnIssueCode.FORMAT_ARGUMENTS, `The text is written as it is given, with format arguments after it: ${verbatim}. Only open.mp takes those. A script for SA-MP fills the text in with format first, and passes what comes of it.`);
+      tell(writing, EPawnIssueCode.FORMAT_ARGUMENTS, `The text has format arguments after it, which only open.mp takes: ${verbatim}. A script for SA-MP fills the text in with format first, and passes what comes of it.`);
     }
 
     return verbatim;

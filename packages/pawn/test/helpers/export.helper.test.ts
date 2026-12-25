@@ -480,7 +480,7 @@ describe("exportPawn", () => {
         severity: ESeverity.ERROR,
         textdrawId: "td",
         range: null,
-        message: "The text is written as it is given, with format arguments after it: \"Score: %d\", GetScore(playerid). Only open.mp takes those. A script for SA-MP fills the text in with format first, and passes what comes of it.",
+        message: "The text has format arguments after it, which only open.mp takes: \"Score: %d\", GetScore(playerid). A script for SA-MP fills the text in with format first, and passes what comes of it.",
       }]);
     });
 
