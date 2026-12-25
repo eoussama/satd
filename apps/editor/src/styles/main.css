@@ -51,6 +51,15 @@
   --destructive: #f2616b;
   --warning: #e5b454;
 
+  /* Pawn code, on the stage: a comment steps back, and what a script is read by stands out, each kind in a color of its own */
+  --code-comment: #7c88a8;
+  --code-keyword: #b3a1ff;
+  --code-function: #82b8ff;
+  --code-constant: #f0a07c;
+  --code-tag: #62cfc0;
+  --code-number: #ecc274;
+  --code-string: #a3d49a;
+
   --border: #252f49;
   --input: #303c5c;
   --ring: #736fee;
@@ -90,6 +99,13 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-warning: var(--warning);
+  --color-code-comment: var(--code-comment);
+  --color-code-keyword: var(--code-keyword);
+  --color-code-function: var(--code-function);
+  --color-code-constant: var(--code-constant);
+  --color-code-tag: var(--code-tag);
+  --color-code-number: var(--code-number);
+  --color-code-string: var(--code-string);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -135,9 +151,10 @@
     cursor: pointer;
   }
 
-  /* Text is selected only where it is typed */
+  /* Text is selected only where it is typed, and where code is shown */
   input,
-  textarea {
+  textarea,
+  pre {
     cursor: text;
     user-select: text;
   }

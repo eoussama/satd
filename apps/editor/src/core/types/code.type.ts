@@ -1,4 +1,5 @@
 import type { TNullable } from "@eoussama/core";
+import type { TSeverity } from "@satd/model";
 import type { IPawnToken } from "@satd/pawn";
 
 import type { TCodeTone } from "../enums/code-tone.enum.ts";
@@ -134,4 +135,29 @@ export interface ILineRange {
    * The line after the last one
    */
   readonly end: number;
+}
+
+/**
+ * @description
+ * A mark beside a line of code: something is to be said of what is there
+ */
+export interface ICodeMark {
+
+  /**
+   * @description
+   * The line, counted from 0
+   */
+  readonly line: number;
+
+  /**
+   * @description
+   * How much what is to be said matters
+   */
+  readonly severity: TSeverity;
+
+  /**
+   * @description
+   * What is to be said
+   */
+  readonly title: string;
 }
