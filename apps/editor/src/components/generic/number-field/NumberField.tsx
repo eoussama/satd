@@ -1,0 +1,340 @@
+import type { TNullable } from "@eoussama/core";
+import type { ChangeEvent, FocusEvent, JSX, KeyboardEvent, PointerEvent } from "react";
+
+import type { INumberFieldProps } from "../../../core/types/props/number-field.props.type.ts";
+
+import { tidy } from "@satd/snap";
+import { useEffect, useId, useRef, useState } from "react";
+import { isMixed } from "../../../core/properties/mixed.helper.ts";
+import { clampNumber, formatNumber, getStepScale, parseNumber } from "../../../core/properties/number.helper.ts";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
+
+
+
+/**
+ * @description
+ * A scrub of the label that is under way, or a press that may become one
+ */
+interface IScrub {
+
+  /**
+   * @description
+   * The pointer that pressed the label
+   */
+  readonly pointer: number;
+
+  /**
+   * @description
+   * Where the pointer pressed, across the window, in CSS pixels
+   */
+  readonly x: number;
+
+  /**
+   * @description
+   * Whether the pointer has moved far enough for the press to be a scrub
+   */
+  started: boolean;
+
+  /**
+   * @description
+   * How much the scrub has added so far
+   */
+  delta: number;
+}
+
+/**
+ * @description
+ * How far the pointer has to move with the button down on the label before the number is scrubbed, in CSS pixels,
+ * so that a click on the label only enters the field
+ */
+const SCRUB_SLOP = 3;
+
+/**
+ * @description
+ * How long the wheel has to rest before its next notch starts another step of the history, in milliseconds
+ */
+const WHEEL_REST = 400;
+
+/**
+ * @description
+ * How many bursts of steps the fields have told of so far. It is counted for all of them together,
+ * so that no two bursts are ever called the same, whichever fields they come from and whenever those were shown.
+ */
+let bursts = 0;
+
+/**
+ * @description
+ * A field for a number, which changes the number every way a design tool does.
+ *
+ * - Typing: a number typed in it is set on Enter and when the field is left, and Escape gives up on it.
+ *   What is not a number changes nothing, and a number beyond the limits stops at them.
+ * - Arrow keys: up and down add and take away a step, ten steps with Shift and a tenth of one with Alt.
+ *   A key that is held tells its steps as one burst, so that they can be undone together.
+ * - Wheel: while the field has the focus, a notch of the wheel is a step, and the notches of one turn are one burst.
+ *   The panel the field is in does not scroll then. Without the focus the wheel is left alone.
+ * - Scrubbing: dragging the label sideways adds a step for each pixel, as one gesture, which Escape gives up.
+ *   A click on the label enters the field.
+ *
+ * It only tells what is asked of the number: adding a step is told as an amount to add, so that what owns the number
+ * can add it to each of several numbers that differ. Those show as Mixed, and the field is then empty.
+ *
+ * @param props - The number field props
+ * @returns The rendered field
+ */
+function NumberField(props: INumberFieldProps): JSX.Element {
+  const { label, title, hint, value, step, min, max, integer, onSet, onStep, onScrubStart, onScrub, onScrubEnd } = props;
+  const limits = { min, max, integer };
+  const [draft, setDraft] = useState<TNullable<string>>(null);
+  const [scrubbing, setScrubbing] = useState(false);
+  const draftRef = useRef<TNullable<string>>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const scrubRef = useRef<TNullable<IScrub>>(null);
+  const holdRef = useRef("");
+  const wheelRef = useRef({ time: -Infinity, burst: "" });
+  const id = useId();
+
+  /**
+   * @description
+   * Take what is typed, or that nothing is being typed anymore
+   *
+   * @param text - What the field holds while it is typed in, or null once it is not
+   */
+  const edit = (text: TNullable<string>): void => {
+    draftRef.current = text;
+    setDraft(text);
+  };
+
+  /**
+   * @description
+   * Set the number that was typed, if it is one, and show the number again
+   */
+  const commit = (): void => {
+    const typed = draftRef.current === null ? null : parseNumber(draftRef.current);
+
+    edit(null);
+
+    if (typed !== null) {
+      onSet(clampNumber(typed, limits));
+    }
+  };
+
+  /**
+   * @description
+   * Set what was typed on Enter and keep the field, give up on it on Escape and leave the field,
+   * and step the number with the arrow keys
+   *
+   * @param event - The key press
+   */
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
+    if (event.nativeEvent.isComposing || event.keyCode === 229) {
+      return;
+    }
+
+    if (event.key === "Enter") {
+      event.preventDefault();
+      commit();
+      event.currentTarget.select();
+    }
+    else if (event.key === "Escape") {
+      event.preventDefault();
+      edit(null);
+      event.currentTarget.blur();
+    }
+    else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+      event.preventDefault();
+      commit();
+
+      if (!event.repeat) {
+        holdRef.current = `key-${++bursts}`;
+      }
+
+      onStep((event.key === "ArrowUp" ? 1 : -1) * tidy(step * getStepScale(event, limits)), holdRef.current);
+    }
+  };
+
+  // The wheel has to be listened to actively: a passive listener cannot keep the panel from scrolling under the field.
+  useEffect(() => {
+    const input = inputRef.current;
+
+    /**
+     * @description
+     * Step the number with the wheel while the field has the focus, and keep the panel from scrolling
+     *
+     * @param event - The turn of the wheel
+     */
+    const onWheel = (event: WheelEvent): void => {
+      if (document.activeElement !== input || event.deltaY === 0) {
+        return;
+      }
+
+      event.preventDefault();
+      commit();
+
+      if (event.timeStamp - wheelRef.current.time > WHEEL_REST) {
+        wheelRef.current.burst = `wheel-${++bursts}`;
+      }
+
+      wheelRef.current.time = event.timeStamp;
+      onStep(-Math.sign(event.deltaY) * tidy(step * getStepScale(event, limits)), wheelRef.current.burst);
+    };
+
+    input?.addEventListener("wheel", onWheel, { passive: false });
+
+    return () => input?.removeEventListener("wheel", onWheel);
+  });
+
+  /**
+   * @description
+   * End a scrub, and stop listening for the key that gives it up
+   *
+   * @param keep - Whether what the scrub changed is kept
+   */
+  const endScrub = (keep: boolean): void => {
+    const scrub = scrubRef.current;
+
+    scrubRef.current = null;
+    setScrubbing(false);
+
+    if (scrub?.started === true) {
+      onScrubEnd(keep);
+    }
+  };
+
+  // Escape gives a scrub up. It is heard before anything else hears it, and kept from the shortcuts.
+  useEffect(() => {
+    if (!scrubbing) {
+      return;
+    }
+
+    /**
+     * @description
+     * Give the scrub up on Escape
+     *
+     * @param event - The key press, anywhere in the window
+     */
+    const onEscape = (event: globalThis.KeyboardEvent): void => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        endScrub(false);
+      }
+    };
+
+    window.addEventListener("keydown", onEscape, true);
+
+    return () => window.removeEventListener("keydown", onEscape, true);
+  });
+
+  /**
+   * @description
+   * Remember a press of the main button on the label, which becomes a scrub if the pointer moves on
+   *
+   * @param event - The pointer going down
+   */
+  const onPointerDown = (event: PointerEvent<HTMLLabelElement>): void => {
+    if (event.button === 0) {
+      scrubRef.current = { pointer: event.pointerId, x: event.clientX, started: false, delta: 0 };
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+    }
+  };
+
+  /**
+   * @description
+   * Scrub the number as the pointer moves sideways with the button down: a step for each pixel since the press
+   *
+   * @param event - The pointer moving
+   */
+  const onPointerMove = (event: PointerEvent<HTMLLabelElement>): void => {
+    const scrub = scrubRef.current;
+    const distance = event.clientX - (scrub?.x ?? 0);
+
+    if (scrub === null || scrub.pointer !== event.pointerId || (!scrub.started && Math.abs(distance) < SCRUB_SLOP)) {
+      return;
+    }
+
+    if (!scrub.started) {
+      scrub.started = true;
+      commit();
+      setScrubbing(true);
+      onScrubStart();
+    }
+
+    const delta = tidy(Math.round(distance) * step * getStepScale(event, limits));
+
+    if (delta !== scrub.delta) {
+      scrub.delta = delta;
+      onScrub(delta);
+    }
+  };
+
+  /**
+   * @description
+   * End the press: keep what a scrub changed, or enter the field after a click that scrubbed nothing
+   *
+   * @param event - The pointer going up
+   */
+  const onPointerUp = (event: PointerEvent<HTMLLabelElement>): void => {
+    const scrub = scrubRef.current;
+
+    if (scrub === null || scrub.pointer !== event.pointerId) {
+      return;
+    }
+
+    if (scrub.started) {
+      endScrub(true);
+    }
+    else {
+      scrubRef.current = null;
+      inputRef.current?.focus();
+    }
+  };
+
+  return (
+    <div
+      data-slot="number-field"
+      data-scrubbing={scrubbing ? "" : undefined}
+      className="flex h-6 min-w-0 flex-1 items-center rounded-md border border-input bg-stage text-xs transition-colors hover:border-muted-foreground/60 focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/40 data-scrubbing:border-ring"
+    >
+      <Tooltip>
+        <TooltipTrigger
+          render={(
+            <label
+              htmlFor={id}
+              className="flex h-full min-w-6 shrink-0 cursor-ew-resize touch-none items-center justify-center px-1.5 text-muted-foreground select-none hover:text-foreground"
+              onPointerDown={onPointerDown}
+              onPointerMove={onPointerMove}
+              onPointerUp={onPointerUp}
+              onPointerCancel={() => endScrub(false)}
+              onClick={event => event.preventDefault()}
+            />
+          )}
+        >
+          {label}
+        </TooltipTrigger>
+
+        <TooltipContent className="h-auto max-w-56 flex-col items-start gap-0.5 py-1 whitespace-normal">
+          <span>{`${title}: drag to change`}</span>
+          {hint !== undefined && <span className="text-muted-foreground">{hint}</span>}
+        </TooltipContent>
+      </Tooltip>
+
+      <input
+        ref={inputRef}
+        id={id}
+        aria-label={title}
+        inputMode="decimal"
+        spellCheck={false}
+        autoComplete="off"
+        value={draft ?? (isMixed(value) ? "" : formatNumber(value))}
+        placeholder={isMixed(value) ? "Mixed" : undefined}
+        className="h-full w-full min-w-0 bg-transparent pr-1.5 text-foreground tabular-nums outline-none placeholder:text-muted-foreground"
+        onChange={(event: ChangeEvent<HTMLInputElement>) => edit(event.target.value)}
+        onFocus={(event: FocusEvent<HTMLInputElement>) => event.target.select()}
+        onKeyDown={onKeyDown}
+        onBlur={commit}
+      />
+    </div>
+  );
+}
+
+export default NumberField;
