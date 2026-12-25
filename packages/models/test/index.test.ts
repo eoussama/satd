@@ -1,4 +1,17 @@
-import type { IArchive, IArchiveEntry, IByteSource, TArchiveEntryKind, TModelFileErrorCode } from "../src/index.ts";
+import type {
+  IArchive,
+  IArchiveEntry,
+  IBone,
+  IByteSource,
+  IExtension,
+  IFrame,
+  IMatrix,
+  TArchiveEntryKind,
+  TBoneFlag,
+  TModelChunkType,
+  TModelExtensionType,
+  TModelFileErrorCode,
+} from "../src/index.ts";
 
 import { describe, expect, it } from "vitest";
 
@@ -24,21 +37,39 @@ describe("the models", () => {
       "ARCHIVE_SECTOR_SIZE",
       "ARCHIVE_TAG",
       "EArchiveEntryKind",
+      "EBoneFlag",
+      "EModelChunkType",
+      "EModelExtensionType",
       "EModelFileErrorCode",
       "ModelFileError",
+      "checkChunkSize",
       "findArchiveEntry",
+      "findModelChunk",
+      "findStruct",
+      "locate",
       "measureArchiveDirectory",
       "parseArchive",
       "readArchive",
       "readArchiveEntry",
+      "readExtension",
+      "readFrames",
+      "readString",
+      "readVector",
     ]);
   });
 
   it("should export its types", () => {
     expectType<IArchive>();
     expectType<IArchiveEntry>();
+    expectType<IBone>();
     expectType<IByteSource>();
+    expectType<IExtension>();
+    expectType<IFrame>();
+    expectType<IMatrix>();
     expectType<TArchiveEntryKind>();
+    expectType<TBoneFlag>();
+    expectType<TModelChunkType>();
+    expectType<TModelExtensionType>();
     expectType<TModelFileErrorCode>();
   });
 

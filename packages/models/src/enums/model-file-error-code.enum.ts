@@ -5,15 +5,43 @@
 export const EModelFileErrorCode = {
   /**
    * @description
-   * The bytes end before something of a known size does, such as a header or a directory
+   * The bytes end before something of a known size does, such as a header, a directory,
+   * or as many values as a count before them announces
    */
   TRUNCATED: "truncated",
 
   /**
    * @description
-   * A place or a size the bytes hold reaches beyond what holds it, as when a file starts after the end of its archive
+   * A place or a size the bytes hold reaches beyond what holds it, as when a chunk says it is longer than the chunk
+   * it is in, or a file starts after the end of its archive
    */
   OVERRUN: "overrun",
+
+  /**
+   * @description
+   * A chunk that has to be there is not
+   */
+  MISSING_CHUNK: "missing-chunk",
+
+  /**
+   * @description
+   * A chunk was written by a RenderWare older than 3.4.0.0, or newer than the game's own, 3.6.0.3,
+   * or holds a version of its own that the engine does not read. The game refuses it.
+   */
+  UNSUPPORTED_VERSION: "unsupported-version",
+
+  /**
+   * @description
+   * A count is one the engine refuses whatever follows it, such as a clump with no frame
+   */
+  INVALID_COUNT: "invalid-count",
+
+  /**
+   * @description
+   * A number that names one thing of a list names none of it, or one it may not name:
+   * a parent that does not come before its child, as the game needs it to
+   */
+  INVALID_INDEX: "invalid-index",
 
   /**
    * @description

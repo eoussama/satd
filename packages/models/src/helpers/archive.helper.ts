@@ -14,6 +14,7 @@ import {
 } from "../consts/index.ts";
 import { EArchiveEntryKind, EModelFileErrorCode } from "../enums/index.ts";
 import { ModelFileError } from "../errors/index.ts";
+import { readString } from "./bytes.helper.ts";
 
 
 
@@ -37,24 +38,6 @@ function foldCase(name: string): string {
 
 /**
  * @description
- * Read the name an entry gives its file, extension included.
- * The game puts a zero byte in the last byte of the field before it looks at it, so a name is the bytes up to
- * the first zero byte among the others, each taken as one character. What follows that byte is not always zero,
- * and is not part of the name.
- *
- * @param bytes - The bytes of the directory
- * @param offset - Where the name starts
- * @returns The name
- */
-function readName(bytes: Uint8Array, offset: number): string {
-  const field = bytes.subarray(offset, offset + ARCHIVE_NAME_SIZE - 1);
-  const end = field.indexOf(0);
-
-  return String.fromCharCode(...(end === -1 ? field : field.subarray(0, end)));
-}
-
-/**
- * @description
  * Tell what a file is from its extension, the way the game does:
  * by the first three bytes after the dot, without regard to the case of the letters a to z
  *
@@ -70,7 +53,8 @@ function toKind(extension: string): TNullable<TArchiveEntryKind> {
 /**
  * @description
  * Read an entry of the directory of an archive.
- * The game cuts the name at its first dot, and skips an entry whose name has none or has more than 20 bytes before it.
+ * The game puts a zero byte in the last byte of a name before it looks at it, so a name ends at its first zero byte
+ * or at the byte before the last. It cuts the name at its first dot, and skips an entry whose name has none or has more than 20 bytes before it.
  * The second of the two needs no test here: a name has 23 bytes at most, so one with 20 or more before its dot
  * has no room left for an extension the game knows.
  * It uses the second length of an entry in place of the first when it is not 0.
@@ -81,7 +65,7 @@ function toKind(extension: string): TNullable<TArchiveEntryKind> {
  * @returns The entry, or null for one the game skips
  */
 function readEntry(bytes: Uint8Array, view: DataView, offset: number): TNullable<IArchiveEntry> {
-  const name = readName(bytes, offset + 8);
+  const name = readString(bytes, offset + 8, offset + 8 + ARCHIVE_NAME_SIZE - 1);
   const dot = name.indexOf(".");
   const kind = dot === -1 ? null : toKind(name.slice(dot + 1));
 

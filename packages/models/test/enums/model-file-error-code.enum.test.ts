@@ -1,3 +1,4 @@
+import { EAssetErrorCode } from "@satd/assets";
 import { describe, expect, it } from "vitest";
 
 import { EModelFileErrorCode } from "../../src/enums/model-file-error-code.enum.ts";
@@ -9,8 +10,21 @@ describe("the codes of what can be wrong with a file of models", () => {
     expect(EModelFileErrorCode).toEqual({
       TRUNCATED: "truncated",
       OVERRUN: "overrun",
+      MISSING_CHUNK: "missing-chunk",
+      UNSUPPORTED_VERSION: "unsupported-version",
+      INVALID_COUNT: "invalid-count",
+      INVALID_INDEX: "invalid-index",
       NOT_AN_ARCHIVE: "not-an-archive",
       READ_FAILED: "read-failed",
+    });
+  });
+
+  it("should give the problems of a chunk the codes a texture dictionary has for them", () => {
+    expect(EModelFileErrorCode).toMatchObject({
+      TRUNCATED: EAssetErrorCode.TRUNCATED,
+      OVERRUN: EAssetErrorCode.OVERRUN,
+      MISSING_CHUNK: EAssetErrorCode.MISSING_CHUNK,
+      UNSUPPORTED_VERSION: EAssetErrorCode.UNSUPPORTED_VERSION,
     });
   });
 
