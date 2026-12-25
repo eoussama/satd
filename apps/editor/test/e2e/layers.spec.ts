@@ -73,7 +73,7 @@ async function fill(page: Page): Promise<void> {
       scope: index < 2048 ? 0 : 1,
       text: "Row " + index,
       position: { x: index % 640, y: index % 448 },
-      letterSize: { x: 0.48, y: 1.12 },
+      letterSize: { x: Math.fround(0.48), y: Math.fround(1.12) },
       textSize: { x: 1280, y: 1280 },
       alignment: 1,
       color: 0xE1E1E1FF,

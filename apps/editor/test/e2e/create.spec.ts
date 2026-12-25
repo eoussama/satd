@@ -21,7 +21,7 @@ test.describe("creating TextDraws", () => {
 
     const [text] = await readTextDraws(page);
 
-    expect(text).toMatchObject({ name: "TextDraw1", text: "TextDraw", font: 1, useBox: false, letterSize: { x: 0.48, y: 1.12 }, textSize: { x: 1280, y: 1280 } });
+    expect(text).toMatchObject({ name: "TextDraw1", text: "TextDraw", font: 1, useBox: false, letterSize: { x: Math.fround(0.48), y: Math.fround(1.12) }, textSize: { x: 1280, y: 1280 } });
     await expect(layer(page, "TextDraw1").locator("[data-kind]")).toHaveAttribute("data-kind", "text");
   });
 
