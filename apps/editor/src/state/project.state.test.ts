@@ -3,6 +3,7 @@ import type { IProjectFile, IProjectMark } from "../core/types/project.type.ts";
 import { createDocument } from "@satd/model";
 import { describe, expect, it, vi } from "vitest";
 
+import { DEFAULT_BACKGROUND } from "../core/consts/background.const.ts";
 import { ESaveStatus } from "../core/enums/save-status.enum.ts";
 import { EStorageFailure } from "../core/enums/storage-failure.enum.ts";
 import { useProjectStore } from "./project.state.ts";
@@ -15,6 +16,7 @@ const MARK: IProjectMark = {
   locked: new Set(),
   screen: { width: 1920, height: 1080 },
   camera: { x: 0, y: 0, zoom: 1 },
+  background: DEFAULT_BACKGROUND,
 };
 
 const FILE: IProjectFile = { name: "speedometer.satd.json", handle: null, mark: MARK };

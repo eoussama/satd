@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { CAMERA_REACH } from "../consts/project.const.ts";
 import { SCREEN_MAX, SCREEN_MIN } from "../consts/screen.const.ts";
+import { EBackground } from "../enums/background.enum.ts";
 import { createProject, parseProject, serializeProject } from "./project.helper.ts";
 
 
@@ -19,16 +20,17 @@ const DOCUMENT = createDocument({
 
 describe("a project", () => {
   describe("created", () => {
-    it("should hold the document, and beside it what is hidden and locked, the target screen and the camera", () => {
-      const project = createProject(DOCUMENT, { hidden: ["b"], locked: ["a", "c"], screen: { width: 1280, height: 720 }, camera: { x: -40, y: 12, zoom: 2 } });
+    it("should hold the document, and beside it what is hidden and locked, the target screen, the camera and the background", () => {
+      const background = { kind: EBackground.COLOR, color: 0x736FEEFF };
+      const project = createProject(DOCUMENT, { hidden: ["b"], locked: ["a", "c"], screen: { width: 1280, height: 720 }, camera: { x: -40, y: 12, zoom: 2 }, background });
 
       expect(project.version).toBe(1);
       expect(project.document).toBe(DOCUMENT);
-      expect(project.editor).toEqual({ hidden: ["b"], locked: ["a", "c"], screen: { width: 1280, height: 720 }, camera: { x: -40, y: 12, zoom: 2 } });
+      expect(project.editor).toEqual({ hidden: ["b"], locked: ["a", "c"], screen: { width: 1280, height: 720 }, camera: { x: -40, y: 12, zoom: 2 }, background });
     });
 
-    it("should have nothing hidden, nothing locked, no screen and no camera unless told", () => {
-      expect(createProject(DOCUMENT).editor).toEqual({ hidden: [], locked: [], screen: null, camera: null });
+    it("should have nothing hidden, nothing locked, no screen, no camera and no background unless told", () => {
+      expect(createProject(DOCUMENT).editor).toEqual({ hidden: [], locked: [], screen: null, camera: null, background: null });
     });
 
     it("should list the ids in the order of the document, each once", () => {
@@ -80,12 +82,27 @@ describe("a project", () => {
       expect(missing).toBeInstanceOf(DocumentError);
     });
 
-    it("should take a missing or broken editor's part as nothing hidden, nothing locked, no screen and no camera", () => {
+    it("should take a missing or broken editor's part as nothing hidden, nothing locked, no screen, no camera and no background", () => {
       const [, missing] = parseProject(JSON.stringify({ version: 1, document: DOCUMENT }));
-      const [, broken] = parseProject(JSON.stringify({ version: 1, document: DOCUMENT, editor: { hidden: "a", locked: 4, screen: "1080p", camera: [0, 0, 1] } }));
+      const [, broken] = parseProject(JSON.stringify({ version: 1, document: DOCUMENT, editor: { hidden: "a", locked: 4, screen: "1080p", camera: [0, 0, 1], background: "blue" } }));
 
-      expect(missing?.editor).toEqual({ hidden: [], locked: [], screen: null, camera: null });
-      expect(broken?.editor).toEqual({ hidden: [], locked: [], screen: null, camera: null });
+      expect(missing?.editor).toEqual({ hidden: [], locked: [], screen: null, camera: null, background: null });
+      expect(broken?.editor).toEqual({ hidden: [], locked: [], screen: null, camera: null, background: null });
+    });
+
+    it("should read what the screen shows behind the TextDraws, and the color it keeps", () => {
+      const background = { kind: EBackground.CHECKERBOARD, color: 0x112233FF };
+      const [, project] = parseProject(serializeProject(createProject(DOCUMENT, { background })));
+
+      expect(project?.editor.background).toEqual(background);
+    });
+
+    it("should take a background that shows nothing a screen can show, or keeps no color, as none", () => {
+      for (const background of [{ kind: "video", color: 0xFF }, { kind: "color" }, { kind: "color", color: -1 }, { kind: "color", color: 2 ** 32 }, { kind: "color", color: 1.5 }]) {
+        const [, project] = parseProject(JSON.stringify({ version: 1, document: DOCUMENT, editor: { background } }));
+
+        expect(project?.editor.background).toBeNull();
+      }
     });
 
     it("should leave out of the editor's part what is not an id of the document", () => {

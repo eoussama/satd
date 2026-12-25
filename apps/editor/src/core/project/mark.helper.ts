@@ -2,6 +2,7 @@ import type { IProjectMark } from "../types/project.type.ts";
 
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { isSameBackground } from "../view/background.helper.ts";
 import { isSameCamera } from "../view/camera.helper.ts";
 import { isSameSize } from "../view/screen.helper.ts";
 
@@ -15,9 +16,9 @@ import { isSameSize } from "../view/screen.helper.ts";
  */
 export function readProjectMark(): IProjectMark {
   const { history, hidden, locked } = useDocumentStore.getState();
-  const { screen, camera } = useViewStore.getState();
+  const { screen, camera, background } = useViewStore.getState();
 
-  return { document: history.present.state, hidden, locked, screen, camera };
+  return { document: history.present.state, hidden, locked, screen, camera, background };
 }
 
 /**
@@ -50,7 +51,8 @@ function isSameIds(first: ReadonlySet<string>, second: ReadonlySet<string>): boo
 /**
  * @description
  * Check if a project holds what it held at another moment, apart from where it is looked at from:
- * the same document, the same TextDraws hidden and locked, and the same target screen.
+ * the same document, the same TextDraws hidden and locked, the same target screen,
+ * and the same thing behind the TextDraws.
  * This is what a file is behind by, and what makes a project that was never kept worth keeping. Panning is not.
  * A document is told by which it is, since a change makes another and undoing it brings the first one back.
  * What is hidden and locked is told by the ids: hidden and shown again, a TextDraw is as it was.
@@ -63,7 +65,8 @@ export function isSameContent(first: IProjectMark, second: IProjectMark): boolea
   return first.document === second.document
     && isSameIds(first.hidden, second.hidden)
     && isSameIds(first.locked, second.locked)
-    && isSameSize(first.screen, second.screen);
+    && isSameSize(first.screen, second.screen)
+    && isSameBackground(first.background, second.background);
 }
 
 /**

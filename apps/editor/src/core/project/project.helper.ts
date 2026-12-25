@@ -2,12 +2,14 @@ import type { TNullable, TResult } from "@eoussama/core";
 import type { IDocument } from "@satd/model";
 import type { ICamera, ISize } from "@satd/viewport";
 
+import type { IBackground } from "../types/background.type.ts";
 import type { IEditorInit, IProject } from "../types/project.type.ts";
 
 import { isObject, tryCatchSync } from "@eoussama/core";
 import { parseDocument } from "@satd/model";
 import { createCamera } from "@satd/viewport";
 import { CAMERA_REACH, PROJECT_VERSION } from "../consts/project.const.ts";
+import { EBackground } from "../enums/background.enum.ts";
 import { clampScreen } from "../view/screen.helper.ts";
 
 
@@ -76,20 +78,40 @@ function readCamera(value: unknown): TNullable<ICamera> {
 
 /**
  * @description
+ * Read what the game's screen shows behind the TextDraws from a value that is not trusted
+ *
+ * @param value - The value to read
+ * @returns What the screen shows, or null if the value does not say one of the things a screen can show with a color
+ */
+function readBackground(value: unknown): TNullable<IBackground> {
+  const kinds: ReadonlyArray<unknown> = Object.values(EBackground);
+
+  if (!isObject(value) || !kinds.includes(value.kind) || !isFinite(value.color)) {
+    return null;
+  }
+
+  const kind = Object.values(EBackground).find(known => known === value.kind) ?? EBackground.BLACK;
+
+  return Number.isInteger(value.color) && value.color >= 0 && value.color <= 0xFFFFFFFF ? { kind, color: value.color } : null;
+}
+
+/**
+ * @description
  * Make a project of a document and what the editor keeps beside it.
  * The id of a TextDraw the document does not have is left out, so a project never speaks of what is gone.
  *
  * @param document - The document
- * @param editor - What the editor keeps beside it: what is hidden and locked, the target screen and the camera
+ * @param editor - What the editor keeps beside it: what is hidden and locked, the target screen, the camera
+ * and what the screen shows behind the TextDraws
  * @returns The project, in the current version of the format
  */
 export function createProject(document: IDocument, editor: IEditorInit = {}): IProject {
-  const { hidden = [], locked = [], screen = null, camera = null } = editor;
+  const { hidden = [], locked = [], screen = null, camera = null, background = null } = editor;
 
   return {
     version: PROJECT_VERSION,
     document,
-    editor: { hidden: keepIds(document, hidden), locked: keepIds(document, locked), screen, camera },
+    editor: { hidden: keepIds(document, hidden), locked: keepIds(document, locked), screen, camera, background },
   };
 }
 
@@ -109,7 +131,8 @@ export function serializeProject(project: IProject): string {
  * Read a project from the JSON text the editor saves. The text is not trusted.
  * Its document is read by the model, which says everything wrong with it, and a project whose document cannot be read is not read.
  * What the editor keeps beside the document is read leniently: whatever of it is missing or is not what the format expects
- * is taken as nothing hidden, nothing locked, no screen and no camera, since none of it is worth refusing a project for.
+ * is taken as nothing hidden, nothing locked, no screen, no camera and no background, since none of it is worth
+ * refusing a project for.
  *
  * @param text - The JSON text to read
  * @returns The project, or an error that says why the text is not one
@@ -139,5 +162,6 @@ export function parseProject(text: string): TResult<Error, IProject> {
     locked: readIds(editor.locked),
     screen: readScreen(editor.screen),
     camera: readCamera(editor.camera),
+    background: readBackground(editor.background),
   })];
 }

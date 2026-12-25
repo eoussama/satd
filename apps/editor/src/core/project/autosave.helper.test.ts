@@ -12,6 +12,7 @@ import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { DEFAULT_EDITOR_SETTINGS } from "../consts/settings.const.ts";
 import { DATABASE_NAME, PENDING_STORAGE_KEY, PROJECTS_STORE } from "../consts/storage.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
+import { EBackground } from "../enums/background.enum.ts";
 import { EConfirmation } from "../enums/confirmation.enum.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { EStorageFailure } from "../enums/storage-failure.enum.ts";
@@ -143,10 +144,11 @@ describe("keeping the project in the browser", () => {
       expect(kept()?.count).toBe(3);
     });
 
-    it("should keep what is hidden and locked, the screen and the camera beside the document", async () => {
+    it("should keep what is hidden and locked, the screen, the camera and the background beside the document", async () => {
       useDocumentStore.getState().setHidden(["a"], true);
       useDocumentStore.getState().setLocked(["a"], true);
       useViewStore.getState().panBy({ x: -25, y: 40 });
+      useViewStore.getState().setBackground({ kind: EBackground.CHECKERBOARD, color: 0x112233FF });
       await pass();
 
       expect(parseProject(kept()?.project ?? "")[1]?.editor).toEqual({
@@ -154,6 +156,7 @@ describe("keeping the project in the browser", () => {
         locked: ["a"],
         screen: useViewStore.getState().screen,
         camera: useViewStore.getState().camera,
+        background: { kind: EBackground.CHECKERBOARD, color: 0x112233FF },
       });
     });
 

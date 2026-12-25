@@ -9,6 +9,7 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
 import { DEFAULT_DOCUMENT_NAME } from "../consts/document.const.ts";
 import { PROJECT_FILE } from "../consts/file.const.ts";
 import { COPY_SUFFIX } from "../consts/project.const.ts";
@@ -47,8 +48,9 @@ function readId(value: unknown): TNullable<string> {
 /**
  * @description
  * Show a project in the editor, in place of the one that is there: its document with a history that starts anew,
- * what it has hidden and locked, its target screen and its camera. A project that says no screen is laid out at the one
- * the settings start a project with, and one that says no camera is shown whole.
+ * what it has hidden and locked, its target screen, its camera and what its screen shows behind the TextDraws.
+ * A project that says no screen is laid out at the one the settings start a project with, one that says no camera
+ * is shown whole, and one that says nothing of what is behind its TextDraws is shown over black.
  * The browser is told which project is open, so that the editor opens with it the next time.
  * Whatever was said of the saving of the project that was there is no longer said: it is not this one's.
  *
@@ -63,7 +65,7 @@ export function showProject(id: string, project: IProject, file: TNullable<IOpen
   open(id);
   report(ESaveStatus.SAVED);
   useDocumentStore.getState().open(document, editor.hidden, editor.locked);
-  useViewStore.getState().restore(editor.screen ?? useSettingsStore.getState().settings.editor.screen, editor.camera);
+  useViewStore.getState().restore(editor.screen ?? useSettingsStore.getState().settings.editor.screen, editor.camera, editor.background ?? DEFAULT_BACKGROUND);
 
   const mark = readProjectMark();
 

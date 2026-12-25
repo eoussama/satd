@@ -3,9 +3,11 @@ import type { IRect } from "@satd/viewport";
 import { screenToWorld, worldToScreen, worldToScreenRect, ZOOM_MAX, ZOOM_MIN } from "@satd/viewport";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { DEFAULT_BACKGROUND } from "../core/consts/background.const.ts";
 import { DEFAULT_SCREEN, SCREEN_MAX, SCREEN_MIN } from "../core/consts/screen.const.ts";
 import { DEFAULT_SETTINGS, SETTINGS_STORAGE_KEY } from "../core/consts/settings.const.ts";
 import { DEFAULT_VIEW_OPTIONS, FIT_PADDING, GRID_SIZE_MAX, RULER_SIZE } from "../core/consts/view.const.ts";
+import { EBackground } from "../core/enums/background.enum.ts";
 import { EViewOption } from "../core/enums/view-option.enum.ts";
 import { useSettingsStore } from "./settings.state.ts";
 import { useViewStore } from "./view.state.ts";
@@ -265,6 +267,53 @@ describe("the view store", () => {
       unsubscribe();
 
       expect(listener).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("the background", () => {
+    it("should start as black", () => {
+      expect(useViewStore.getState().background).toBe(DEFAULT_BACKGROUND);
+    });
+
+    it("should be what it is set to", () => {
+      const background = { kind: EBackground.COLOR, color: 0x736FEEFF };
+
+      useViewStore.getState().setBackground(background);
+
+      expect(useViewStore.getState().background).toBe(background);
+    });
+
+    it("should tell no listener of a background that shows the same and keeps the same color", () => {
+      const listener = vi.fn();
+      const unsubscribe = useViewStore.subscribe(listener);
+
+      useViewStore.getState().setBackground({ ...DEFAULT_BACKGROUND });
+      unsubscribe();
+
+      expect(listener).not.toHaveBeenCalled();
+    });
+
+    it("should be the one of a project that is opened, and black for a project that says none", () => {
+      const background = { kind: EBackground.CHECKERBOARD, color: 0x112233FF };
+
+      useViewStore.getState().restore({ width: 1280, height: 720 }, null, background);
+
+      expect(useViewStore.getState().background).toBe(background);
+
+      useViewStore.getState().restore({ width: 1280, height: 720 }, { x: 0, y: 0, zoom: 1 });
+
+      expect(useViewStore.getState().background).toBe(DEFAULT_BACKGROUND);
+    });
+
+    it("should leave the camera and the target screen alone", () => {
+      useViewStore.getState().resizeStage(STAGE);
+
+      const { camera, screen } = useViewStore.getState();
+
+      useViewStore.getState().setBackground({ kind: EBackground.PICTURE, color: 0x112233FF });
+
+      expect(useViewStore.getState().camera).toBe(camera);
+      expect(useViewStore.getState().screen).toBe(screen);
     });
   });
 

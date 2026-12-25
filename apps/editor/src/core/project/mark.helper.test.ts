@@ -5,7 +5,9 @@ import { describe, expect, it } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
+import { EBackground } from "../enums/background.enum.ts";
 import { isSameContent, isSameMark, readProjectMark } from "./mark.helper.ts";
 
 
@@ -16,6 +18,7 @@ const MARK: IProjectMark = {
   locked: new Set(),
   screen: { width: 1920, height: 1080 },
   camera: { x: 10, y: 20, zoom: 2 },
+  background: DEFAULT_BACKGROUND,
 };
 
 describe("the mark of a project", () => {
@@ -57,6 +60,8 @@ describe("the mark of a project", () => {
       expect(isSameContent(MARK, { ...MARK, hidden: new Set(["a", "b"]) })).toBe(false);
       expect(isSameContent(MARK, { ...MARK, locked: new Set(["a"]) })).toBe(false);
       expect(isSameContent(MARK, { ...MARK, screen: { width: 1280, height: 720 } })).toBe(false);
+      expect(isSameContent(MARK, { ...MARK, background: { ...MARK.background, kind: EBackground.CHECKERBOARD } })).toBe(false);
+      expect(isSameContent(MARK, { ...MARK, background: { ...MARK.background, color: 0x010203FF } })).toBe(false);
     });
 
     it("should hold the same when other sets have the very ids that were hidden and locked", () => {

@@ -2,10 +2,13 @@ import type { TNullable } from "@eoussama/core";
 import type { ICamera, IPoint, IRect, ISize } from "@satd/viewport";
 
 import type { TViewOption } from "../core/enums/view-option.enum.ts";
+import type { IBackground } from "../core/types/background.type.ts";
 import type { IViewState } from "../core/types/state/view-state.type.ts";
 
 import { createCamera, panBy, zoomBy, zoomIn, zoomOut, zoomTo } from "@satd/viewport";
 import { create } from "zustand";
+import { DEFAULT_BACKGROUND } from "../core/consts/background.const.ts";
+import { isSameBackground } from "../core/view/background.helper.ts";
 import { fitView, getViewCenter, isSameCamera } from "../core/view/camera.helper.ts";
 import { clampGridSize, isSameViewOptions } from "../core/view/options.helper.ts";
 import { clampScreen, isSameSize } from "../core/view/screen.helper.ts";
@@ -63,6 +66,12 @@ export const useViewStore = create<IViewState>((set, get) => {
      * The target screen: the resolution the game's screen is laid out at, in pixels
      */
     screen: useSettingsStore.getState().settings.editor.screen,
+
+    /**
+     * @description
+     * What the game's screen shows behind the TextDraws
+     */
+    background: DEFAULT_BACKGROUND,
 
     /**
      * @description
@@ -131,23 +140,36 @@ export const useViewStore = create<IViewState>((set, get) => {
 
     /**
      * @description
-     * Take the target screen and the camera of a project that was opened
+     * Take the target screen, the camera and the background of a project that was opened
      *
      * @param screen - The size of the screen of the project, in pixels
      * @param camera - The camera the project was left with, or null when it has none
+     * @param background - What the screen of the project shows behind the TextDraws, black unless given
      */
-    restore(screen: ISize, camera: TNullable<ICamera>): void {
+    restore(screen: ISize, camera: TNullable<ICamera>, background: IBackground = DEFAULT_BACKGROUND): void {
       const { stage, options } = get();
       const next = clampScreen(screen);
 
       if (camera !== null) {
-        set({ screen: next, camera, placed: true });
+        set({ screen: next, background, camera, placed: true });
       }
       else if (hasSize(stage)) {
-        set({ screen: next, camera: fitView(getScreenRect(next), stage, options), placed: true });
+        set({ screen: next, background, camera: fitView(getScreenRect(next), stage, options), placed: true });
       }
       else {
-        set({ screen: next, placed: false });
+        set({ screen: next, background, placed: false });
+      }
+    },
+
+    /**
+     * @description
+     * Set what the game's screen shows behind the TextDraws
+     *
+     * @param background - What the screen shows, and the color it keeps for when it shows one
+     */
+    setBackground(background: IBackground): void {
+      if (!isSameBackground(background, get().background)) {
+        set({ background });
       }
     },
 

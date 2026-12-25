@@ -2,6 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { ICamera, IPoint, IRect, ISize } from "@satd/viewport";
 
 import type { TViewOption } from "../../enums/view-option.enum.ts";
+import type { IBackground } from "../background.type.ts";
 import type { IViewOptions } from "../view.type.ts";
 
 
@@ -35,6 +36,13 @@ export interface IViewState {
    * It is the screen of the project being edited, and is saved with it. A new project starts with the one the settings have.
    */
   screen: ISize;
+
+  /**
+   * @description
+   * What the game's screen shows behind the TextDraws: black, a color, a checkerboard or a picture of the user's own.
+   * It is the project's, and is saved with it. A new project starts over black.
+   */
+  background: IBackground;
 
   /**
    * @description
@@ -84,14 +92,23 @@ export interface IViewState {
 
   /**
    * @description
-   * Take the target screen and the camera of a project that was opened, in place of the ones in use.
+   * Take the target screen, the camera and the background of a project that was opened, in place of the ones in use.
    * A project without a camera, as a new one is, has the camera fitted to its screen:
    * at once when the stage has a size, and when it is first measured otherwise.
    *
    * @param screen - The size of the screen of the project, in pixels
    * @param camera - The camera the project was left with, or null when it has none
+   * @param background - What the screen of the project shows behind the TextDraws, black unless given
    */
-  restore: (screen: ISize, camera: TNullable<ICamera>) => void;
+  restore: (screen: ISize, camera: TNullable<ICamera>, background?: IBackground) => void;
+
+  /**
+   * @description
+   * Set what the game's screen shows behind the TextDraws. What it already shows tells no listener.
+   *
+   * @param background - What the screen shows, and the color it keeps for when it shows one
+   */
+  setBackground: (background: IBackground) => void;
 
   /**
    * @description

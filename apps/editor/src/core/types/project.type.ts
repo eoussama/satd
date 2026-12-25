@@ -2,12 +2,14 @@ import type { TNullable } from "@eoussama/core";
 import type { IDocument } from "@satd/model";
 import type { ICamera, ISize } from "@satd/viewport";
 
+import type { IBackground } from "./background.type.ts";
+
 
 
 /**
  * @description
  * What the editor keeps of a project beside its document: how the user left its TextDraws in the editor,
- * the screen it is laid out for and where it was looked at from.
+ * the screen it is laid out for, where it was looked at from and what the screen shows behind the TextDraws.
  * None of it is the game's. It is saved with the project and never exported.
  */
 export interface IEditorData {
@@ -37,6 +39,13 @@ export interface IEditorData {
    * which is then shown whole
    */
   readonly camera: TNullable<ICamera>;
+
+  /**
+   * @description
+   * What the game's screen shows behind the TextDraws, or null in a project that does not say, which is then shown over black.
+   * A picture is not in the project: it stays in the browser, beside it.
+   */
+  readonly background: TNullable<IBackground>;
 }
 
 /**
@@ -68,6 +77,12 @@ export interface IEditorInit {
    * The camera the project is looked at from
    */
   readonly camera?: TNullable<ICamera>;
+
+  /**
+   * @description
+   * What the game's screen shows behind the TextDraws
+   */
+  readonly background?: TNullable<IBackground>;
 }
 
 /**
@@ -132,6 +147,12 @@ export interface IProjectMark {
    * The camera the project was looked at from
    */
   readonly camera: ICamera;
+
+  /**
+   * @description
+   * What the game's screen showed behind the TextDraws
+   */
+  readonly background: IBackground;
 }
 
 /**

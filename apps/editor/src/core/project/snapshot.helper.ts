@@ -11,15 +11,16 @@ import { createProject } from "./project.helper.ts";
 /**
  * @description
  * Make the project of what is being edited now: the document, and beside it what is hidden and locked,
- * the target screen and the camera. It is what is kept in the browser and saved to a file.
+ * the target screen, the camera and what the screen shows behind the TextDraws.
+ * It is what is kept in the browser and saved to a file.
  *
  * @returns The project as it is now
  */
 export function snapshotProject(): IProject {
   const { history, hidden, locked } = useDocumentStore.getState();
-  const { screen, camera } = useViewStore.getState();
+  const { screen, camera, background } = useViewStore.getState();
 
-  return createProject(history.present.state, { hidden, locked, screen, camera });
+  return createProject(history.present.state, { hidden, locked, screen, camera, background });
 }
 
 /**
