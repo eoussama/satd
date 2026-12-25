@@ -309,8 +309,11 @@ test.describe("the canvas", () => {
       await page.keyboard.press("ControlOrMeta+0");
       await expect.poll(async () => (await readCamera(page)).zoom).toBe(1);
 
+      const actual = await readCamera(page);
+
       await page.mouse.move(640, 360);
       await page.mouse.wheel(300, 200);
+      await expect.poll(async () => (await readCamera(page)).x).toBeCloseTo(actual.x + 300, 6);
       await page.keyboard.press("Shift+1");
 
       await expect.poll(() => readCamera(page)).toEqual(fitted);
