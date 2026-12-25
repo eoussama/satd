@@ -1,4 +1,4 @@
-import { createDocument, createTextDraw, EAlignment, EScope, ESeverity, parseDocument, serializeDocument } from "@satd/model";
+import { createDocument, createTextDraw, DEFAULT_TEXTDRAW, EAlignment, EScope, ESeverity, parseDocument, serializeDocument } from "@satd/model";
 import { EPawnProperty, exportPawn } from "@satd/pawn";
 import { describe, expect, it } from "vitest";
 
@@ -53,6 +53,17 @@ describe("what is read of Pawn code", () => {
       arguments: { "position.x": { source: "baseX", value: 0 } },
     });
     expect(textdraws[1]?.read).toEqual({ setters: [], arguments: {} });
+  });
+
+  it("should remember with a computed argument the value the TextDraw holds for it, whatever kind of value that is", () => {
+    const { textdraws } = readScript("td = TextDrawCreate(1.0, 2.0, \"%d km/h\", speed);\nTextDrawLetterSize(td, 0.25, height);\nTextDrawColor(td, color);\nTextDrawSetProportional(td, isWide);");
+
+    expect(textdraws[0]?.read.arguments).toEqual({
+      "text": { source: "\"%d km/h\", speed", value: "%d km/h" },
+      "letterSize.y": { source: "height", value: DEFAULT_TEXTDRAW.letterSize.y },
+      "color": { source: "color", value: DEFAULT_TEXTDRAW.color },
+      "proportional": { source: "isWide", value: true },
+    });
   });
 
   it("should read a whole number as the float a script gets for it, with nothing to say of it", () => {
