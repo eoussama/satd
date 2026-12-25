@@ -3,6 +3,7 @@ import type { THandle } from "@satd/snap";
 import type { IPoint } from "@satd/viewport";
 
 import type { IDragKeys, IToolDrag } from "../types/tool.type.ts";
+import type { IEdgePan } from "./edge-pan.helper.ts";
 import type { IPick, IPickedPlace } from "./pick.helper.ts";
 
 import { EPlatform } from "@satd/keymap";
@@ -22,6 +23,7 @@ import { findTextDrawsAt } from "../stage/hit.helper.ts";
 import { getPlatform } from "../utils/platform.ts";
 import { isUnderRuler } from "../view/camera.helper.ts";
 import { readViewMode } from "../view/mode.helper.ts";
+import { createEdgePan } from "./edge-pan.helper.ts";
 import { createMarqueeDrag } from "./marquee-drag.helper.ts";
 import { createMoveDrag } from "./move-drag.helper.ts";
 import { isSamePlace, pickOnClick, pickOnPress } from "./pick.helper.ts";
@@ -166,7 +168,8 @@ function findHandle(place: IPoint, reach: number): TNullable<THandle> {
  * - Escape gives a drag up, and leaves everything as it was. The other keys do nothing while a drag goes on.
  * - Nothing around the canvas renders while a drag goes on. The numbers it changes are written where they show,
  *   and the panels show the rest of what it did once it ends.
- * - When the camera moves in the middle of a drag, by the wheel, what is dragged stays under the pointer.
+ * - A drag that is held at the edge of the stage, or past it, pans the canvas that way.
+ * - When the camera moves in the middle of a drag, by that or by the wheel, what is dragged stays under the pointer.
  * - Another button pressed in the middle of a press does nothing, and opens no menu over it.
  * - The cursor says what a press would do where the pointer is.
  *
@@ -180,6 +183,7 @@ export function attachPointer(container: HTMLElement): () => void {
   const fingers = new Set<number>();
   let press: TNullable<IPress> = null;
   let drag: TNullable<IToolDrag> = null;
+  let edge: TNullable<IEdgePan> = null;
   let clicked: TNullable<IPress> = null;
   let picked: TNullable<IPickedPlace> = null;
   let last: IPoint = { x: 0, y: 0 };
@@ -227,6 +231,8 @@ export function attachPointer(container: HTMLElement): () => void {
   const release = (keeps: boolean): void => {
     const ended = drag;
 
+    edge?.stop();
+    edge = null;
     drag = null;
     press = null;
 
@@ -353,10 +359,12 @@ export function attachPointer(container: HTMLElement): () => void {
 
     if (drag === null && Math.hypot(last.x - press.place.x, last.y - press.place.y) >= DRAG_SLOP) {
       drag = begin(press);
+      edge = drag === null ? null : createEdgePan(press.place);
     }
 
     if (drag !== null) {
       follow();
+      edge?.follow(last);
     }
   };
 

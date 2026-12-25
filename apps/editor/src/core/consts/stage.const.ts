@@ -137,6 +137,30 @@ export const DRAG_SLOP = 3;
 
 /**
  * @description
+ * How wide the band along each edge of the stage is in which a drag pans the canvas, in CSS pixels
+ */
+export const EDGE_BAND = 24;
+
+/**
+ * @description
+ * How fast the canvas pans for each pixel the pointer of a drag is into that band or past the edge, in pixels a second
+ */
+export const EDGE_PULL = 10;
+
+/**
+ * @description
+ * The fastest a drag pans the canvas, in CSS pixels a second, which is still slow enough to see what goes by
+ */
+export const EDGE_SPEED_MAX = 1600;
+
+/**
+ * @description
+ * The longest a frame counts for as a drag pans the canvas, in milliseconds
+ */
+export const EDGE_STEP_MAX = 64;
+
+/**
+ * @description
  * How far apart two clicks may be and still be on the same place, in CSS pixels
  */
 export const CLICK_SLOP = 4;

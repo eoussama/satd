@@ -497,6 +497,26 @@ describe("the pointer on the canvas", () => {
       stage.pointer("pointerup", 170, 150);
     });
 
+    it("should pan the canvas while it is held past the edge of the stage, and stay under the pointer", async () => {
+      stage.pointer("pointerdown", 150, 150);
+      stage.pointer("pointermove", 500, 150);
+      stage.pointer("pointermove", 1040, 150);
+      await vi.waitFor(() => expect(useViewStore.getState().camera.x).toBeGreaterThan(20));
+
+      const { camera } = useViewStore.getState();
+
+      // It was taken hold of 50 units in from its corner, and rounded to a whole one since.
+      expect(Math.abs((textdraws()[0]?.position.x ?? 0) - (1040 + camera.x - 50))).toBeLessThanOrEqual(6);
+
+      stage.pointer("pointerup", 1040, 150);
+
+      const { x } = useViewStore.getState().camera;
+
+      await new Promise(resolve => setTimeout(resolve, 60));
+
+      expect(useViewStore.getState().camera.x).toBe(x);
+    });
+
     it("should have the panels stay with the document as it was until it ends", () => {
       const { textdraws } = useDocumentStore.getState().history.present.state;
 
