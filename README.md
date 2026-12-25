@@ -23,16 +23,18 @@ Version 0.1.0 is a rewrite, and it is in progress. The concept it replaces, from
 
 The editor is a [pnpm](https://pnpm.io) workspace. Each package tests itself and is used only through what it exports, and the app brings them together.
 
-| Package                               | Description                                                                                                     |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| [`@satd/model`](packages/model)       | What a TextDraw is: its properties, in the game's own units                                                     |
-| [`@satd/pawn`](packages/pawn)         | From a TextDraw to the Pawn code that makes it, for SA-MP and open.mp, and back                                 |
-| [`@satd/assets`](packages/assets)     | The game's own files, read from their bytes: the texture dictionaries that hold its fonts and sprites           |
-| [`@satd/viewport`](packages/viewport) | The camera of the infinite canvas: what it shows of the world, and how it pans and zooms                        |
-| [`@satd/history`](packages/history)   | Undo and redo: a timeline of states, each kept as it was                                                        |
-| [`@satd/snap`](packages/snap)         | What a rectangle catches on as it is moved or resized, and how several are aligned and spread, as pure geometry |
-| [`@satd/keymap`](packages/keymap)     | Keyboard shortcuts the user can change: what one is, how a key press makes one, and which command it runs       |
-| [`@satd/editor`](apps/editor)         | The editor itself, where the packages come together                                                             |
+| Package                               | Description                                                                                                                                                               |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`@satd/model`](packages/model)       | What a TextDraw is: its properties, in the game's own units                                                                                                               |
+| [`@satd/fonts`](packages/fonts)       | The game's two font sheets as data: the glyph a byte draws in each font, how wide it is, and where it is on the sheet                                                     |
+| [`@satd/layout`](packages/layout)     | Where the game puts a TextDraw on a screen, and in what order it paints a screen of them: lines, glyphs, boxes, click areas and the display list, by the game's own rules |
+| [`@satd/pawn`](packages/pawn)         | From a TextDraw to the Pawn code that makes it, for SA-MP and open.mp, and back                                                                                           |
+| [`@satd/assets`](packages/assets)     | The game's own files, read from their bytes: the texture dictionaries that hold its fonts and sprites                                                                     |
+| [`@satd/viewport`](packages/viewport) | The camera of the infinite canvas: what it shows of the world, and how it pans and zooms                                                                                  |
+| [`@satd/history`](packages/history)   | Undo and redo: a timeline of states, each kept as it was                                                                                                                  |
+| [`@satd/snap`](packages/snap)         | What a rectangle catches on as it is moved or resized, and how several are aligned and spread, as pure geometry                                                           |
+| [`@satd/keymap`](packages/keymap)     | Keyboard shortcuts the user can change: what one is, how a key press makes one, and which command it runs                                                                 |
+| [`@satd/editor`](apps/editor)         | The editor itself, where the packages come together                                                                                                                       |
 
 ## Documentation
 
