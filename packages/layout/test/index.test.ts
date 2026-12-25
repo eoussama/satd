@@ -12,6 +12,7 @@ import type {
   IFontBuffer,
   IFontState,
   IGlyphCommand,
+  IGlyphSet,
   IHeldPrint,
   ILine,
   IPlacedButton,
@@ -19,6 +20,7 @@ import type {
   IPreviewCommand,
   IPreviewLayout,
   IPrint,
+  IReadText,
   IRectangle,
   IRectangleCommand,
   IScreen,
@@ -26,9 +28,11 @@ import type {
   ISpriteCommand,
   ISpriteLayout,
   ISpriteName,
+  IStep,
   ITextDrawQuads,
   ITextLayout,
   IToken,
+  IWalk,
   TButton,
   TCommand,
   TCommandKind,
@@ -189,6 +193,7 @@ describe("the layout", () => {
       "getBoxRectangle",
       "getClickArea",
       "getCopyDirections",
+      "getGlyphShare",
       "getLinePitch",
       "getPixelsPerUnit",
       "growSpan",
@@ -204,6 +209,9 @@ describe("the layout", () => {
       "parseSpriteName",
       "parseToken",
       "printLine",
+      "readGlyphs",
+      "readText",
+      "readWalks",
       "summarizeDisplayList",
       "toDrawOrder",
       "toFontBuffer",
@@ -230,6 +238,7 @@ describe("the layout", () => {
     expectType<IFontBuffer>();
     expectType<IFontState>();
     expectType<IGlyphCommand>();
+    expectType<IGlyphSet>();
     expectType<IHeldPrint>();
     expectType<ILine>();
     expectType<IPlacedButton>();
@@ -237,6 +246,7 @@ describe("the layout", () => {
     expectType<IPreviewCommand>();
     expectType<IPreviewLayout>();
     expectType<IPrint>();
+    expectType<IReadText>();
     expectType<IRectangle>();
     expectType<IRectangleCommand>();
     expectType<IScreen>();
@@ -244,9 +254,11 @@ describe("the layout", () => {
     expectType<ISpriteCommand>();
     expectType<ISpriteLayout>();
     expectType<ISpriteName>();
+    expectType<IStep>();
     expectType<ITextDrawQuads>();
     expectType<ITextLayout>();
     expectType<IToken>();
+    expectType<IWalk>();
     expectType<TButton>();
     expectType<TCommand>();
     expectType<TCommandKind>();
