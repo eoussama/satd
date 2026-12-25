@@ -4,7 +4,7 @@ import type { IGameRead, IListedFile } from "../types/game.type.ts";
 import { toError, tryCatch } from "@eoussama/core";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
-import { FORGET_QUESTION, NOTHING_FOUND } from "../consts/game-message.const.ts";
+import { FORGET_QUESTION, NOTHING_FOUND, NOTHING_USABLE } from "../consts/game-message.const.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
 import { EGameReading } from "../enums/game-reading.enum.ts";
 import { ESettingsSection } from "../enums/settings-section.enum.ts";
@@ -101,7 +101,7 @@ export async function restoreGame(): Promise<void> {
  * @description
  * Read a listing of files the user handed over, in the worker, and take what it gives: what is known of the game,
  * with its widths in force. The game store is told how far the reading is as it goes.
- * A listing that holds nothing the editor reads changes nothing, and that is said.
+ * A listing that holds nothing the editor reads, or nothing the game could, changes nothing, and that is said.
  * Every texture that was decoded from the files that were known is let go of, to be read again from the new ones.
  *
  * @param files - The files of the listing
@@ -122,7 +122,7 @@ export async function readGame(files: ReadonlyArray<IListedFile>, reading: TGame
   }
 
   if (read.report === null) {
-    fail(NOTHING_FOUND);
+    fail(read.refused === null ? NOTHING_FOUND : `${NOTHING_USABLE} ${read.refused}`);
 
     return false;
   }

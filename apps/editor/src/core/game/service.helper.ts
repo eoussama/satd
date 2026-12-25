@@ -260,7 +260,7 @@ export function createGameService(now: () => number = Date.now): IGameService {
       const fresh = placeFiles(found);
 
       if (findWanted(toFolder(fresh)).length === 0) {
-        return { report: null, changed: [], added: [] };
+        return { report: null, refused: null, changed: [], added: [] };
       }
 
       const problems: Array<IGameProblem> = [];
@@ -293,18 +293,27 @@ export function createGameService(now: () => number = Date.now): IGameService {
       const next = toFolder(placed);
       const wanted = findWanted(next);
       const names = new Map(placed.map(file => [file.place, file.file.path]));
+      let refused: TNullable<string> = null;
+      let isUsable = false;
 
       for (const [done, place] of wanted.entries()) {
         onProgress({ done, total: wanted.length, path: names.get(place) ?? place });
 
-        const loaded = place === FONT_DATA_PLACE ? await loadGameFile(next, place, read) : await loadDictionary(next, place, read);
+        const loaded = place === FONT_DATA_PLACE ? await loadFontData(next, read) : await loadDictionary(next, place, read);
 
         read = loaded.cache;
+        isUsable ||= ("data" in loaded ? loaded.data : loaded.dictionary) !== null;
+        refused ??= loaded.problems[0]?.message ?? null;
 
         // What is wrong with the font sheets is told with the fonts, each time the game is described.
         if (place !== FONT_SHEETS_PLACE && place !== FONT_DATA_PLACE) {
           problems.push(...loaded.problems);
         }
+      }
+
+      // Files the game could read none of are no game, and do not take the place of one.
+      if (!isUsable) {
+        return { report: null, refused, changed: [], added: [] };
       }
 
       onProgress({ done: wanted.length, total: wanted.length, path: null });
@@ -332,7 +341,7 @@ export function createGameService(now: () => number = Date.now): IGameService {
         cache = { ...EMPTY_GAME_CACHE, files: read.files };
       }
 
-      return { report: await describe(folder, listed), changed, added };
+      return { report: await describe(folder, listed), refused: null, changed, added };
     },
 
     async restore(): Promise<TNullable<IGameReport>> {

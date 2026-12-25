@@ -212,9 +212,16 @@ export interface IGameRead {
 
   /**
    * @description
-   * What is known of the game now, or null when the listing held nothing the editor reads, which leaves what was known as it was
+   * What is known of the game now, or null when the listing held nothing the editor reads, or nothing the game could,
+   * which leaves what was known as it was
    */
   readonly report: TNullable<IGameReport>;
+
+  /**
+   * @description
+   * What is wrong with the first of the files when the listing had some the editor reads and the game could read none of them, or null
+   */
+  readonly refused: TNullable<string>;
 
   /**
    * @description

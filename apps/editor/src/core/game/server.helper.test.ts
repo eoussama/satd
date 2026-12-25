@@ -11,7 +11,7 @@ import { serveGame } from "./server.helper.ts";
 
 const NEEDS = { sheets: [], sprites: [], buttons: [] };
 const BUNDLE: ITextureBundle = { sheets: [], sprites: [], buttons: [], problems: [] };
-const READ: IGameRead = { report: null, changed: [], added: [] };
+const READ: IGameRead = { report: null, refused: null, changed: [], added: [] };
 const STEP: IGameProgress = { done: 1, total: 2, path: "data/fonts.dat" };
 
 /**

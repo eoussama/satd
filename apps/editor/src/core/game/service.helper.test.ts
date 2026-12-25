@@ -136,9 +136,20 @@ describe("the game service", () => {
       const writes = fake.writes;
       const read = await service.read([{ path: "Holiday/photo.jpg", file: new Blob(["x"]) }, { path: "Holiday/notes.dat", file: new Blob(["y"]) }], EGameReading.REPLACE, quiet);
 
-      expect(read).toEqual({ report: null, changed: [], added: [] });
+      expect(read).toEqual({ report: null, refused: null, changed: [], added: [] });
       expect(fake.writes).toBe(writes);
       expect((await service.restore())?.files).toBe(5);
+    });
+
+    it("should change nothing for a listing whose every file the game would refuse, and say what is wrong with the first", async () => {
+      const service = await createRead();
+      const writes = fake.writes;
+      const read = await service.read(toListing(new Map([["data/fonts.dat", Uint8Array.from([1, 2])], ["models/txd/LD_ODD.txd", Uint8Array.from([1, 2])]])), EGameReading.REPLACE, quiet);
+
+      expect(read.report).toBeNull();
+      expect(read.refused).toMatch(/^data\/fonts\.dat: /);
+      expect(fake.writes).toBe(writes);
+      expect((await service.library("LD_TEST")).textures).not.toEqual([]);
     });
 
     it("should say what is wrong with a fonts.dat the game could not use, and read the rest of the folder all the same", async () => {

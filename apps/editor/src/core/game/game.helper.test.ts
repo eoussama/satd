@@ -117,6 +117,14 @@ describe("the user's game", () => {
       expect(toasts.at(-1)).toMatchObject({ description: NOTHING_FOUND, type: "error" });
     });
 
+    it("should change nothing for files the game would refuse, and say what is wrong with them", async () => {
+      await readGame(toListing(FILES), EGameReading.REPLACE);
+
+      expect(await readGame(toListing(new Map([["models/txd/LD_ODD.txd", Uint8Array.from([1, 2])]])), EGameReading.REPLACE)).toBe(false);
+      expect(useGameStore.getState().failure).toMatch(/^None of the files found there is one the game reads\. .* models\/txd\/ld_odd\.txd is not a texture dictionary the game reads\./);
+      expect(useGameStore.getState().game?.files).toBe(5);
+    });
+
     it("should say it in the settings alone while they are open on the game, where it is in front of the user", async () => {
       useDialogStore.getState().openSettings(ESettingsSection.GAME);
       await readGame(toListing(HOLIDAY), EGameReading.REPLACE);

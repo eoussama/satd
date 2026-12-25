@@ -28,7 +28,7 @@ function createService(): { [K in keyof IGameService]: ReturnType<typeof vi.fn<I
       onProgress({ done: 0, total: 2, path: "data/fonts.dat" });
       onProgress({ done: 2, total: 2, path: null });
 
-      return { report: REPORT, changed: ["data/fonts.dat"], added: [] };
+      return { report: REPORT, refused: null, changed: ["data/fonts.dat"], added: [] };
     }),
     restore: vi.fn<IGameService["restore"]>(async () => REPORT),
     forget: vi.fn<IGameService["forget"]>(async () => {}),
@@ -86,7 +86,7 @@ describe("the page's side of the channel to the worker that reads the game", () 
     const progress: Array<IGameProgress> = [];
     const read = await client.read(files, EGameReading.REFRESH, step => progress.push(step));
 
-    expect(read).toEqual({ report: REPORT, changed: ["data/fonts.dat"], added: [] });
+    expect(read).toEqual({ report: REPORT, refused: null, changed: ["data/fonts.dat"], added: [] });
     expect(progress).toEqual([{ done: 0, total: 2, path: "data/fonts.dat" }, { done: 2, total: 2, path: null }]);
     expect(service.read.mock.calls[0]?.slice(0, 2)).toEqual([files, EGameReading.REFRESH]);
   });
