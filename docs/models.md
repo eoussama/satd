@@ -1378,7 +1378,18 @@ A pixel that passes is blended by its alpha and writes its depth. Depth is writt
 
 - The meshes of a geometry are drawn in the order of [the mesh chunk](#the-split-into-meshes).
 - The atomics of a clump are drawn in the order of its list: see [Atomics](#atomics). For a weapon or another clump, which the preview draws as a copy, that is the file's order.
-- A vehicle is the exception. An atomic with a material whose alpha is below 255, and any atomic on a frame whose name starts with `windscreen`, is held back while the others are drawn, and the held ones are drawn afterwards from the farthest to the nearest. That is what makes glass work.
+- A vehicle is the exception. An atomic with a material whose alpha is below 255, and any atomic on a frame whose name starts with `windscreen`, is held back while the others are drawn, and the held ones are drawn afterwards. That is what makes glass work.
+
+The held atomics of a vehicle are not drawn by how far each of them is. Each has a key, and they are drawn from the greatest key to the least:
+
+```text
+key = d * d + n
+```
+
+- `d` is the distance of the vehicle's origin and `n` the number of [Far and near](#far-and-near), 0 for the chassis and for every part its table does not have. So a door that faces away comes before the chassis, and one that faces the camera after it.
+- The atomics of `windscreen_dummy`, and an extra, have -0.0001 in the place of `n`, which puts them just after the chassis.
+- Atomics with the same key are drawn in the order of the clump's list. For a vehicle that is its extras, then the atomics of the file in the file's order, then the copies of the wheel.
+- The key is a 32-bit float. From a `d` of some 45 units on, the 0.0001 is less than the float can hold beside `d * d`, and the windscreen has the key of the chassis.
 
 ### How this is known
 
@@ -1404,6 +1415,8 @@ A pixel that passes is blended by its alpha and writes its depth. Depth is writt
 | When a mesh is blended, and the alpha test with it              | source     | `gta-m` `driver/d3d9/D3D9pipe.c` (`_rxD3D9DefaultRenderCallback`), `driver/d3d9/d3d9rendst.c` (`_rwD3D9RenderStateVertexAlphaEnable`, `RwD3D9SetTexture`)                                                                   |
 | The thresholds                                                  | source     | `samp-r3` `gui/Snapshot.cpp`; `gta-m` `Vehicles/Automobile.cpp` (`CAutomobile::Render`), `Peds/Ped.cpp` (`CPed::Render`)                                                                                                    |
 | A vehicle's glass is held back and sorted                       | source     | `gta-m` `ModelInfo/VehicleModelInfo.cpp` (`SetAtomicRendererCB`), `RwStuff/VisibilityPlugins.cpp` (`RenderVehicleHiDetailAlphaCB`, `RenderAlphaAtomics`)                                                                    |
+| The key of a held atomic, and the order of equal keys           | source     | `gta-m` `RwStuff/VisibilityPlugins.cpp` (`RenderVehicleHiDetailAlphaCB`, `InsertAtomicIntoSortedList`, `RenderOrderedList`), `Templates/LinkList.h` (`InsertSorted`)                                                        |
+| The order of a vehicle's list, and where the 0.0001 is lost     | derived    | From the order of a clump's atomics under [Atomics](#atomics), the wheels and extras the game adds, and the 24 bits of a float                                                                                              |
 
 ## What is not known
 
