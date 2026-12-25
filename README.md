@@ -34,6 +34,7 @@ The editor is a [pnpm](https://pnpm.io) workspace. Each package tests itself and
 | [`@satd/assets`](packages/assets)     | The game's own files, read from their bytes: the texture dictionaries that hold its fonts and sprites                                                                     |
 | [`@satd/game`](packages/game)         | A player's game folder, from its files to what the editor draws with: the widths of the glyphs, the font sheets and the sprites                                           |
 | [`@satd/models`](packages/models)     | The game's models, read from their bytes: the archives they are packed in, the model files, and the tables that say which files a model number means                      |
+| [`@satd/dsl`](packages/dsl)           | A screen of TextDraws as a text: read, printed, and changed where a person wrote it                                                                                       |
 | [`@satd/viewport`](packages/viewport) | The camera of the infinite canvas: what it shows of the world, and how it pans and zooms                                                                                  |
 | [`@satd/history`](packages/history)   | Undo and redo: a timeline of states, each kept as it was                                                                                                                  |
 | [`@satd/snap`](packages/snap)         | What a rectangle catches on as it is moved or resized, how a handle resizes one, and how several are aligned and spread, as pure geometry                                 |
@@ -42,14 +43,15 @@ The editor is a [pnpm](https://pnpm.io) workspace. Each package tests itself and
 
 ## Documentation
 
-The packages are built from four references, each checked against the game's own files and code. The code is held to them.
+The packages are built from five references. Four are checked against the game's own files and code, and the fifth is the editor's own text format. The code is held to them.
 
-| Reference                                             | What it covers                                                              |
-| ----------------------------------------------------- | --------------------------------------------------------------------------- |
-| [How the game draws a TextDraw](docs/rendering.md)    | The rules the layout and the renderer follow, from the canvas to draw order |
-| [TextDraws from the script's side](docs/scripting.md) | The natives of SA-MP and open.mp, their defaults and limits, and Pawn code  |
-| [The game files the editor reads](docs/assets.md)     | The font files and texture dictionaries, and how they are read in a browser |
-| [The models a preview draws](docs/models.md)          | The archives and model files, and how the client builds and draws a model   |
+| Reference                                             | What it covers                                                                         |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| [How the game draws a TextDraw](docs/rendering.md)    | The rules the layout and the renderer follow, from the canvas to draw order            |
+| [TextDraws from the script's side](docs/scripting.md) | The natives of SA-MP and open.mp, their defaults and limits, and Pawn code             |
+| [The game files the editor reads](docs/assets.md)     | The font files and texture dictionaries, and how they are read in a browser            |
+| [The models a preview draws](docs/models.md)          | The archives and model files, and how the client builds and draws a model              |
+| [TextDraws written as text](docs/dsl.md)              | The TextDraw sheet: its grammar, its properties, and how a canvas edit is written back |
 
 ## Development
 
