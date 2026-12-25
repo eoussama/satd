@@ -341,7 +341,8 @@ export const SETTER_PARAMETERS: Readonly<Record<TPawnProperty, ReadonlyArray<IPa
  * What follows TextDraw or PlayerTextDraw in the name of the setter of each property, for each server:
  * the one name SA-MP's includes have, and the one open.mp's standard library prefers.
  * The long name for the vehicle colors needs a compiler that keeps more than 31 characters of a name,
- * which the one open.mp ships does.
+ * which the one open.mp ships does. open.mp's library declares the name SA-MP has for them too,
+ * and it is the one to write for a compiler that keeps 31.
  */
 export const SETTER_NAMES: Readonly<Record<TPawnTarget, Readonly<Record<TPawnProperty, string>>>> = {
   [EPawnTarget.SAMP]: Object.fromEntries(SETTERS.map(setter => [setter.property, setter.samp])) as Record<TPawnProperty, string>,

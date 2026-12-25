@@ -397,6 +397,17 @@ describe("the round trip", () => {
       }
     });
 
+    it("should read back the design from the short name of the setter of a preview's vehicle colors as from the long one", () => {
+      const short = exportPawn(design, { longNames: false });
+      const read = importPawn(short.code);
+
+      expect(short.code).toContain("PlayerTextDrawSetPreviewVehCol(playerid, pCar[playerid], 3, 126);");
+      expect(short.issues).toEqual([]);
+      expect(read.issues).toEqual([]);
+      expect(read.textdraws.map(({ textdraw }) => textdraw)).toEqual(design);
+      expect(read.textdraws.map(({ textdraw }) => textdraw)).toEqual(importPawn(exportPawn(design).code).textdraws.map(({ textdraw }) => textdraw));
+    });
+
     it("should read back the names of the design when each TextDraw has a variable of its own", () => {
       const names = (functions: boolean): Array<string> => importPawn(exportPawn(design, { functions }).code).textdraws.map(({ textdraw }) => textdraw.name);
 

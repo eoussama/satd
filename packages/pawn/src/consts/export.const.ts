@@ -9,10 +9,14 @@ import { EAccentStyle, EColorStyle, EFloatStyle, ELineEnding, EPawnProperty, EPa
  * @description
  * How TextDraws are written when nothing else is asked: for open.mp, one named variable each, declared,
  * outside any function, with the setters that differ from the engine's defaults, floats in their shortest
- * form, colors in hexadecimal and accented letters as escapes
+ * form, colors in hexadecimal and accented letters as escapes.
+ * The long name of the setter of a preview's vehicle colors is written, since it is the one open.mp's own
+ * compiler and standard library take without a warning: the library declares it whenever the compiler keeps
+ * more than 31 characters of a name, which open.mp's does, and marks the short one as deprecated there.
  */
 export const DEFAULT_EXPORT_OPTIONS: IPawnExportOptions = {
   target: EPawnTarget.OPEN_MP,
+  longNames: true,
   setters: ESetterPolicy.CHANGED,
   variables: EVariableShape.NAMED,
   globalArray: "GlobalTextDraws",

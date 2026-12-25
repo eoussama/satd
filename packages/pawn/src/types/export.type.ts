@@ -17,6 +17,16 @@ export interface IPawnExportOptions {
 
   /**
    * @description
+   * Whether the open.mp target writes the name its standard library declares only for a compiler that keeps more
+   * than 31 characters of a name: SetPreviewVehicleColours, the setter of the vehicle colors of a model preview.
+   * The compiler open.mp ships keeps it, and there the library marks the short name, SetPreviewVehCol, as deprecated.
+   * Without it the short name is written, which every compiler takes: a compiler that keeps 31 characters
+   * has no other, and there it is not deprecated. SA-MP has the short name alone.
+   */
+  readonly longNames: boolean;
+
+  /**
+   * @description
    * Which setters are written
    */
   readonly setters: TSetterPolicy;

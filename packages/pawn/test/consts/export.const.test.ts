@@ -11,6 +11,7 @@ describe("the default export options", () => {
   it("should write for open.mp, in the forms that are exact and cannot go wrong", () => {
     expect(DEFAULT_EXPORT_OPTIONS).toEqual({
       target: "open.mp",
+      longNames: true,
       setters: "changed",
       variables: "named",
       globalArray: "GlobalTextDraws",

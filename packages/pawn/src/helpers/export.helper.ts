@@ -24,7 +24,7 @@ import {
   SPRITE_PROPERTIES,
   TEXT_PROPERTIES,
 } from "../consts/index.ts";
-import { EColorStyle, ELineEnding, EPawnArgument, EPawnIssueCode, EPawnTarget, EPawnType, ESetterPolicy, EVariableShape } from "../enums/index.ts";
+import { EColorStyle, ELineEnding, EPawnArgument, EPawnIssueCode, EPawnProperty, EPawnTarget, EPawnType, ESetterPolicy, EVariableShape } from "../enums/index.ts";
 import { toCell } from "./cell.helper.ts";
 import { formatFloat, parseFloatLiteral } from "./float.helper.ts";
 import { createPawnIssue } from "./issue.helper.ts";
@@ -167,6 +167,23 @@ function toProperties(textdraw: ITextDraw, options: IPawnExportOptions): Array<T
   });
 
   return [...new Set([...explicit, ...others])];
+}
+
+/**
+ * @description
+ * Tell what follows TextDraw or PlayerTextDraw in the name of the setter of a property.
+ * It is the name the target has for it, but for the vehicle colors of a model preview when long names are not
+ * asked for: open.mp's standard library declares the long name only for a compiler that keeps more than
+ * 31 characters of a name, and the short one, which is SA-MP's, for every compiler.
+ *
+ * @param property - The property the setter sets
+ * @param options - How the code is written
+ * @returns The end of the name of the setter
+ */
+function toSetterName(property: TPawnProperty, options: IPawnExportOptions): string {
+  const isShort = property === EPawnProperty.PREVIEW_VEHICLE_COLORS && !options.longNames;
+
+  return SETTER_NAMES[isShort ? EPawnTarget.SAMP : options.target][property];
 }
 
 /**
@@ -390,7 +407,7 @@ function writeLines(textdraw: ITextDraw, handle: string, options: IPawnExportOpt
   return [
     create,
     ...properties.map((property) => {
-      const name = SETTER_NAMES[options.target][property];
+      const name = toSetterName(property, options);
 
       return writeCall(`TextDraw${name}`, `PlayerTextDraw${name}`, scope, handle, SETTER_PARAMETERS[property].map(write));
     }),

@@ -157,6 +157,49 @@ describe("exportPawn", () => {
     });
   });
 
+  describe("the long names", () => {
+    const textdraws = [make("a", { font: EFont.PREVIEW }), make("b", { scope: EScope.PLAYER, font: EFont.PREVIEW })];
+    const called = (init: TPawnExportInit): Array<string> => [...exportPawn(textdraws, { setters: ESetterPolicy.ALL, ...init }).code.matchAll(/\b(\w*TextDraw\w*)\(/g)].map(match => match[1] ?? "");
+
+    it("should be written for open.mp when nothing else is asked, for the vehicle colors of a model preview alone", () => {
+      const names = called({ target: EPawnTarget.OPEN_MP });
+
+      expect(names.filter(name => name.length > 31)).toEqual(["TextDrawSetPreviewVehicleColours", "PlayerTextDrawSetPreviewVehicleColours"]);
+      expect(names).toEqual(called({ target: EPawnTarget.OPEN_MP, longNames: true }));
+    });
+
+    it("should give way to the short name a compiler that keeps 31 characters has, when they are not asked for", () => {
+      const names = called({ target: EPawnTarget.OPEN_MP, longNames: false });
+
+      expect(names.filter(name => name.length > 31)).toEqual([]);
+      expect(names.every(name => name in PAWN_NATIVES)).toBe(true);
+      expect(names).toContain("TextDrawSetPreviewVehCol");
+      expect(names).toContain("PlayerTextDrawSetPreviewVehCol");
+      expect(names).toEqual(called({ target: EPawnTarget.OPEN_MP }).map(name => name.replace("VehicleColours", "VehCol")));
+    });
+
+    it("should change no other name of open.mp, which keeps its own spellings", () => {
+      const names = called({ target: EPawnTarget.OPEN_MP, longNames: false });
+
+      expect(names).toContain("TextDrawColour");
+      expect(names).toContain("PlayerTextDrawBackgroundColour");
+      expect(names.filter(name => /Color/.test(name))).toEqual([]);
+    });
+
+    it("should change nothing but the name: the arguments stay as open.mp takes them", () => {
+      const car = make("car", { font: EFont.PREVIEW, preview: { model: 411, vehicleColors: [3, 6] }, selectable: true });
+
+      expect(exportPawn([car], { longNames: false }).code).toBe(exportPawn([car]).code.replace("TextDrawSetPreviewVehicleColours(car, 3, 6);", "TextDrawSetPreviewVehCol(car, 3, 6);"));
+      expect(exportPawn([car], { longNames: false }).code).toContain("TextDrawSetPreviewVehCol(car, 3, 6);");
+      expect(exportPawn([car], { longNames: false }).code).toContain("TextDrawSetSelectable(car, true);");
+    });
+
+    it("should not matter to SA-MP, which has the short name alone", () => {
+      expect(called({ target: EPawnTarget.SAMP, longNames: true })).toEqual(called({ target: EPawnTarget.SAMP, longNames: false }));
+      expect(called({ target: EPawnTarget.SAMP, longNames: true }).filter(name => name.length > 31)).toEqual([]);
+    });
+  });
+
   describe("the setters", () => {
     it("should write nothing but the create for a TextDraw that has the engine's defaults", () => {
       expect(lines([make("td", { text: "Hello", position: { x: 10, y: 20 } })])).toEqual([
