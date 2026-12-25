@@ -3,6 +3,7 @@ export * from "./bytes.helper.ts";
 export * from "./chunk.helper.ts";
 export * from "./clump.helper.ts";
 export * from "./collision.helper.ts";
+export * from "./definition.helper.ts";
 export * from "./file-list.helper.ts";
 export * from "./frame.helper.ts";
 export * from "./geometry.helper.ts";

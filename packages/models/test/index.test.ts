@@ -6,6 +6,8 @@ import type {
   IByteSource,
   IClump,
   ICollisionBounds,
+  IDefinitionFile,
+  IDictionaryParent,
   IEnvironmentMap,
   IExtension,
   IFileList,
@@ -13,6 +15,7 @@ import type {
   IGeometry,
   IHighlight,
   ILine,
+  ILineProblem,
   IListedFile,
   IMaterial,
   IMatrix,
@@ -28,9 +31,13 @@ import type {
   TGeometryFlag,
   TListedFileKind,
   TModelChunkType,
+  TModelDefinition,
   TModelExtensionType,
   TModelFileErrorCode,
+  TModelKind,
+  TObjectFlag,
   TScanned,
+  TVehicleKind,
 } from "../src/index.ts";
 
 import { describe, expect, it } from "vitest";
@@ -66,6 +73,9 @@ describe("the models", () => {
       "EModelChunkType",
       "EModelExtensionType",
       "EModelFileErrorCode",
+      "EModelKind",
+      "EObjectFlag",
+      "EVehicleKind",
       "MAX_LINE_LENGTH",
       "ModelFileError",
       "checkChunkSize",
@@ -78,6 +88,7 @@ describe("the models", () => {
       "parseArchive",
       "parseClump",
       "parseCollisionFile",
+      "parseDefinitionFile",
       "parseFileList",
       "readArchive",
       "readArchiveEntry",
@@ -104,6 +115,8 @@ describe("the models", () => {
     expectType<IByteSource>();
     expectType<IClump>();
     expectType<ICollisionBounds>();
+    expectType<IDefinitionFile>();
+    expectType<IDictionaryParent>();
     expectType<IEnvironmentMap>();
     expectType<IExtension>();
     expectType<IFileList>();
@@ -111,6 +124,7 @@ describe("the models", () => {
     expectType<IGeometry>();
     expectType<IHighlight>();
     expectType<ILine>();
+    expectType<ILineProblem>();
     expectType<IListedFile>();
     expectType<IMaterial>();
     expectType<IMatrix>();
@@ -127,8 +141,12 @@ describe("the models", () => {
     expectType<TListedFileKind>();
     expectType<TModelChunkType>();
     expectType<TModelExtensionType>();
+    expectType<TModelDefinition>();
     expectType<TModelFileErrorCode>();
+    expectType<TModelKind>();
+    expectType<TObjectFlag>();
     expectType<TScanned<"ds">>();
+    expectType<TVehicleKind>();
   });
 
   it("should take one file out of an archive by its name, reading its directory and its sectors alone", async () => {

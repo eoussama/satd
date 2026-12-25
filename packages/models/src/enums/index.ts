@@ -8,3 +8,6 @@ export * from "./listed-file-kind.enum.ts";
 export * from "./model-chunk-type.enum.ts";
 export * from "./model-extension-type.enum.ts";
 export * from "./model-file-error-code.enum.ts";
+export * from "./model-kind.enum.ts";
+export * from "./object-flag.enum.ts";
+export * from "./vehicle-kind.enum.ts";
