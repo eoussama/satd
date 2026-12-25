@@ -1,5 +1,5 @@
 import type { TNullable } from "@eoussama/core";
-import type { ISheetRange, TSheetProblemCode, TSheetScalar, TSheetValueKind } from "@satd/dsl";
+import type { ISheetChange, ISheetRange, TSheetProblemCode, TSheetProperty, TSheetScalar, TSheetValueKind } from "@satd/dsl";
 import type { IDocument, ITextDraw, TSeverity } from "@satd/model";
 
 
@@ -252,4 +252,153 @@ export interface ISheetSaid {
    * The document. It has what the text says, and where the text has a value nobody can read, the value it had before.
    */
   readonly document: IDocument;
+}
+
+/**
+ * @description
+ * What stands right around a part of a text that is made a text of its own, for what is written into it to be written as it would be there
+ */
+export interface ISheetFrame {
+
+  /**
+   * @description
+   * What the text indents by
+   */
+  readonly unit?: string;
+
+  /**
+   * @description
+   * What the line the part starts on is indented by
+   */
+  readonly indent?: string;
+
+  /**
+   * @description
+   * What is written after the part, such as a brace it is missing
+   */
+  readonly lent?: string;
+}
+
+/**
+ * @description
+ * What was read of a part of a text, with every place told from the start of the part
+ */
+export interface ISheetPart {
+
+  /**
+   * @description
+   * The TextDraws, whose ids are told as if there were no others
+   */
+  readonly textdraws: ReadonlyArray<ITextDraw>;
+
+  /**
+   * @description
+   * The rules, whose groups are counted from the first group of the part, with the group the part stands in as null
+   */
+  readonly rules: ReadonlyArray<ISheetPlace>;
+
+  /**
+   * @description
+   * The groups, counted the same way
+   */
+  readonly groups: ReadonlyArray<ISheetCluster>;
+
+  /**
+   * @description
+   * What is wrong in the part
+   */
+  readonly faults: ReadonlyArray<ISheetFault>;
+}
+
+/**
+ * @description
+ * A rule that was changed in place, for what was read of a text to be brought up to date with it
+ */
+export interface ISheetPatch {
+
+  /**
+   * @description
+   * Which rule it is, by its place among the rules
+   */
+  readonly index: number;
+
+  /**
+   * @description
+   * The rule as it is now, with every place told from its start
+   */
+  readonly rule: ISheetPlace;
+
+  /**
+   * @description
+   * Its TextDraw
+   */
+  readonly textdraw: ITextDraw;
+
+  /**
+   * @description
+   * What is wrong in it, told the same way
+   */
+  readonly faults: ReadonlyArray<ISheetFault>;
+
+  /**
+   * @description
+   * How much longer it is than it was
+   */
+  readonly by: number;
+}
+
+/**
+ * @description
+ * A value of a rule that followed a named value or arithmetic, and had the value itself written in its place
+ */
+export interface ISheetDetachment {
+
+  /**
+   * @description
+   * The name of the TextDraw of the rule
+   */
+  readonly name: string;
+
+  /**
+   * @description
+   * The property the value is of
+   */
+  readonly property: TSheetProperty;
+}
+
+/**
+ * @description
+ * A text after a change of its document was written into it
+ */
+export interface ISheetWritten {
+
+  /**
+   * @description
+   * What the new text says
+   */
+  readonly reading: ISheetReading;
+
+  /**
+   * @description
+   * What to replace in the old text to get the new one, in the order of the old text, none over another
+   */
+  readonly changes: ReadonlyArray<ISheetChange>;
+
+  /**
+   * @description
+   * What the text the user typed last says, with the TextDraws that go by other ids now under those
+   */
+  readonly typed: TNullable<ISheetReading>;
+
+  /**
+   * @description
+   * What no longer follows a named value or arithmetic, since what was changed on the canvas is one value and not the name
+   */
+  readonly detached: ReadonlyArray<ISheetDetachment>;
+
+  /**
+   * @description
+   * Whether the whole text was printed anew, because the change could not be written in place
+   */
+  readonly reprinted: boolean;
 }

@@ -2,7 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { ISheet, ISheetChange, ISheetOutline, ISheetRange, ISheetRule, TSheetProblemCode } from "@satd/dsl";
 import type { ITextDraw } from "@satd/model";
 
-import type { ISheetCluster, ISheetFault, ISheetHeld, ISheetPlace, ISheetReading } from "../types/sheet.type.ts";
+import type { ISheetCluster, ISheetFault, ISheetFragment, ISheetHeld, ISheetPart, ISheetPatch, ISheetPlace, ISheetReading } from "../types/sheet.type.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
 import { ESheetProblemCode, ESheetProperty, findLineEnd, findLineStart, isBlank, parseSheet, SHEET_PROPERTY_SPECS, toDerivedId } from "@satd/dsl";
@@ -53,37 +53,6 @@ interface IPart extends ISheetRange {
    * The group, as its place among the groups, or null for a part outside every group
    */
   readonly group: TNullable<number>;
-}
-
-/**
- * @description
- * What was read of a part of a text, with every place told from the start of the part
- */
-interface IPartRead {
-
-  /**
-   * @description
-   * The TextDraws, whose ids are told as if there were no others
-   */
-  readonly textdraws: ReadonlyArray<ITextDraw>;
-
-  /**
-   * @description
-   * The rules, whose groups are counted from the first group of the part, with the group the part stands in as null
-   */
-  readonly rules: ReadonlyArray<ISheetPlace>;
-
-  /**
-   * @description
-   * The groups, counted the same way
-   */
-  readonly groups: ReadonlyArray<ISheetCluster>;
-
-  /**
-   * @description
-   * What is wrong in the part
-   */
-  readonly faults: ReadonlyArray<ISheetFault>;
 }
 
 /**
@@ -318,16 +287,14 @@ function findPart(reading: ISheetReading, change: ISheetRange, group: TNullable<
 
 /**
  * @description
- * Read a part of a text as a text of its own
+ * Take what the package read of a part of a text, which was given to it as a text of its own
  *
- * @param reading - What the text said before the change
- * @param group - The group the part stands in, as its place among the groups, or null for a part outside every group
- * @param part - The part as it is now
- * @returns What was read, or null when the part does not tell it all: it reaches beyond itself, changes what its group shares, or defines a name
+ * @param sheet - What the package read
+ * @param fragment - The part, with what was written around it
+ * @returns What was read of the part, or null when the part does not tell it all: it reaches beyond itself, changes what its group shares, or defines a name
  */
-function readPart(reading: ISheetReading, group: TNullable<number>, part: string): TNullable<IPartRead> {
-  const { depth, range, source } = createFragment(reading, group, part);
-  const sheet = parseSheet(source);
+export function toPart(sheet: ISheet, fragment: ISheetFragment): TNullable<ISheetPart> {
+  const { depth, range } = fragment;
   const { definitions, groups, name } = sheet.outline;
   const around = groups.slice(0, depth);
   const isWithin = ({ start }: ISheetRange): boolean => start >= range.start;
@@ -414,7 +381,7 @@ function deriveIds(rules: ReadonlyArray<ISheetPlace>): TNullable<Array<string>> 
  * @param read - What was read of it
  * @returns What the text says, or null when an id is written twice
  */
-function replacePart(reading: ISheetReading, source: string, part: IPart, read: IPartRead): TNullable<ISheetReading> {
+function replacePart(reading: ISheetReading, source: string, part: IPart, read: ISheetPart): TNullable<ISheetReading> {
   const { faults, groups, rules, statements, textdraws, title } = reading;
   const by = source.length - reading.source.length;
   const [firstRule, lastRule] = [findFrom(rules, part.start), findFrom(rules, part.end)];
@@ -495,7 +462,8 @@ export function rereadSheet(reading: ISheetReading, source: string, change: IShe
 
   while (true) {
     const part = findPart(reading, change, group);
-    const read = part === null ? null : readPart(reading, group, source.slice(part.start, part.end + by));
+    const fragment = part === null ? null : createFragment(reading, group, source.slice(part.start, part.end + by));
+    const read = fragment === null ? null : toPart(parseSheet(fragment.source), fragment);
     const next = part === null || read === null ? null : replacePart(reading, source, part, read);
 
     if (next !== null || group === null) {
@@ -517,4 +485,80 @@ export function rereadSheet(reading: ISheetReading, source: string, change: IShe
  */
 export function followSheet(reading: ISheetReading, source: string, change: ISheetChange): ISheetReading {
   return rereadSheet(reading, source, change) ?? readSheet(source);
+}
+
+/**
+ * @description
+ * Put rules that were changed in place, each by itself, in the place of what they were.
+ * All of them are put in at once, however many there are.
+ *
+ * @param reading - What the text said before
+ * @param source - The text now
+ * @param patches - The rules that were changed, in the order of the text
+ * @returns What the text says now
+ */
+export function patchSheet(reading: ISheetReading, source: string, patches: ReadonlyArray<ISheetPatch>): ISheetReading {
+  const patched = new Map(patches.map(patch => [patch.index, patch]));
+  const moves: Array<{ readonly end: number; readonly by: number }> = [];
+  let total = 0;
+
+  for (const patch of patches) {
+    total += patch.by;
+    moves.push({ end: reading.rules[patch.index]?.end ?? 0, by: total });
+  }
+
+  /**
+   * @description
+   * Tell how far something moved: by what the rules that end before it grew
+   *
+   * @param offset - Where it was
+   * @returns How far it moved
+   */
+  const measure = (offset: number): number => {
+    let [low, high] = [0, moves.length];
+
+    while (low < high) {
+      const middle = (low + high) >> 1;
+
+      if ((moves[middle]?.end ?? 0) <= offset) {
+        low = middle + 1;
+      }
+      else {
+        high = middle;
+      }
+    }
+
+    return moves[low - 1]?.by ?? 0;
+  };
+
+  const moveRange = <T extends ISheetRange>(range: T): T => ({ ...range, start: range.start + measure(range.start), end: range.end + measure(range.end) });
+  const isPatched = ({ start }: ISheetRange): boolean => {
+    const index = findFrom(reading.rules, start + 1) - 1;
+
+    return patched.has(index) && start < (reading.rules[index]?.end ?? 0);
+  };
+
+  return {
+    ...reading,
+    source,
+    title: reading.title === null ? null : moveRange(reading.title),
+    textdraws: reading.textdraws.map((textdraw, index) => patched.get(index)?.textdraw ?? textdraw),
+    rules: reading.rules.map((rule, index) => {
+      const patch = patched.get(index);
+      const by = measure(rule.start);
+
+      return patch === undefined ? shiftBlock(rule, by) : { ...shiftBlock(patch.rule, rule.start + by), group: rule.group };
+    }),
+    groups: reading.groups.map(group => ({
+      ...moveRange(group),
+      head: moveRange(group.head),
+      open: group.open + measure(group.open),
+      declarations: group.declarations.map(moveRange),
+    })),
+    statements: reading.statements.map(moveRange),
+    faults: [
+      ...reading.faults.filter(fault => !isPatched(fault)).map(moveRange),
+      ...patches.flatMap(patch => patch.faults.map(fault => shift(fault, (reading.rules[patch.index]?.start ?? 0) + measure(reading.rules[patch.index]?.start ?? 0)))),
+    ].sort((first, second) => first.start - second.start || first.end - second.end),
+  };
 }

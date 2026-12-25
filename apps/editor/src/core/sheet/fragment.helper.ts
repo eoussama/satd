@@ -1,6 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 
-import type { ISheetFragment, ISheetHeld, ISheetReading } from "../types/sheet.type.ts";
+import type { ISheetFragment, ISheetFrame, ISheetHeld, ISheetReading } from "../types/sheet.type.ts";
 
 import { isNil } from "@eoussama/core";
 import { ESheetAtWord, ESheetValueKind, formatSheetColor, formatSheetNumber, formatSheetText, SHEET_INDENT } from "@satd/dsl";
@@ -98,10 +98,13 @@ function writeDefinitions(reading: ISheetReading, used: string): Array<string> {
  * @param reading - What the sheet says
  * @param group - The group it stands in, as its place among the groups, or null when it stands in none
  * @param part - The text
- * @param unit - What the sheet indents by, which what the package writes into the part is indented by
+ * @param frame - What stands right around the part and is none of it, for what is written into the part. Nothing unless given.
+ * @param frame.unit - What the sheet indents by
+ * @param frame.indent - What the line the part starts on is indented by
+ * @param frame.lent - What is written after the part
  * @returns The part with what it depends on around it
  */
-export function createFragment(reading: ISheetReading, group: TNullable<number>, part: string, unit: string = SHEET_INDENT): ISheetFragment {
+export function createFragment(reading: ISheetReading, group: TNullable<number>, part: string, { unit = SHEET_INDENT, indent = "", lent = "" }: ISheetFrame = {}): ISheetFragment {
   const around = listGroupsAround(reading, group);
   const heads = around.map(index => (reading.groups[index]?.declarations ?? []).map(range => reading.source.slice(range.start, range.end)));
 
@@ -110,8 +113,8 @@ export function createFragment(reading: ISheetReading, group: TNullable<number>,
     `${unit}//`,
     ...writeDefinitions(reading, `${heads.flat().join("\n")}\n${part}`),
     ...heads.flatMap(declarations => [`${ESheetAtWord.GROUP} {`, ...declarations]),
-    "",
+    indent,
   ].join("\n");
 
-  return { source: `${lead}${part}\n${"}".repeat(around.length)}`, range: { start: lead.length, end: lead.length + part.length }, depth: around.length };
+  return { source: `${lead}${part}${lent}\n${"}".repeat(around.length)}`, range: { start: lead.length, end: lead.length + part.length }, depth: around.length };
 }

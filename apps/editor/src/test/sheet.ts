@@ -1,6 +1,8 @@
 import type { ISheetChange } from "@satd/dsl";
+import type { IDocument, ITextDraw } from "@satd/model";
 
 import { applySheetChanges } from "@satd/dsl";
+import { createDocument, createTextDraw } from "@satd/model";
 
 
 
@@ -171,4 +173,77 @@ export function drawChange(draw: IDraw, source: string): ISheetChange {
  */
 export function applyChange(source: string, change: ISheetChange): string {
   return applySheetChanges(source, [change]);
+}
+
+/**
+ * @description
+ * Fields a TextDraw is given on the canvas: a place, a side, a font, a color and a text, some of which a sheet has already
+ */
+const SET: ReadonlyArray<Partial<ITextDraw>> = [
+  { position: { x: 12.5, y: 300 } },
+  { position: { x: 208.5, y: 144 } },
+  { textSize: { x: 300, y: 20 } },
+  { alignment: 2 },
+  { alignment: 1, font: 3 },
+  { font: 5 },
+  { color: 0xE1E1E1FF },
+  { color: 0xF2C14EFF, shadow: 0 },
+  { shadow: 2 },
+  { useBox: true },
+  { useBox: false },
+  { text: "Say \"hi\"" },
+];
+
+/**
+ * @description
+ * Draw something that is done to a document on the canvas: values that are set, a TextDraw that is made, deleted, renamed or put elsewhere
+ * in the order, or another name for the document
+ *
+ * @param draw - The source of numbers
+ * @param document - The document
+ * @param fresh - A name and an id nothing of the document has
+ * @returns The document after it
+ */
+export function drawDocument(draw: IDraw, document: IDocument, fresh: string): IDocument {
+  const textdraws = [...document.textdraws];
+  const index = draw.below(textdraws.length);
+  const current = textdraws[index];
+  const added = createTextDraw({ id: fresh, name: draw.pick([fresh, "row", "my new"]), outline: draw.below(2), position: { x: 5, y: 9 } });
+
+  if (current === undefined) {
+    return createDocument({ name: document.name, textdraws: [added] });
+  }
+
+  switch (draw.below(9)) {
+    case 0: {
+      textdraws.splice(draw.below(textdraws.length + 1), 0, added);
+      break;
+    }
+
+    case 1: {
+      textdraws.splice(index, 1);
+      break;
+    }
+
+    case 2: {
+      textdraws.splice(index, 1);
+      textdraws.splice(draw.below(textdraws.length + 1), 0, current);
+      break;
+    }
+
+    case 3: {
+      textdraws[index] = { ...current, id: draw.pick([fresh, current.id]), name: fresh };
+      break;
+    }
+
+    case 4: {
+      return createDocument({ name: draw.pick(["Shop", "Bank", ""]), textdraws });
+    }
+
+    default: {
+      textdraws[index] = createTextDraw({ ...current, ...draw.pick(SET) });
+    }
+  }
+
+  return createDocument({ name: document.name, textdraws });
 }
