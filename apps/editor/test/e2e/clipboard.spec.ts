@@ -1,0 +1,128 @@
+import { expect, test } from "@playwright/test";
+import { EFont } from "@satd/model";
+
+import { canvasToWindow, property, readSelection, readSteps, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
+import { toast } from "./helpers/project.helper.ts";
+import { clickCanvas, readPlaces } from "./helpers/tool.helper.ts";
+
+
+
+/**
+ * @description
+ * A sprite 40 units wide and as high, at a place of the canvas
+ *
+ * @param name - Its name
+ * @param x - Its position across the canvas, in canvas units
+ * @param y - Its position down the canvas, in canvas units
+ * @returns What tells it from a new TextDraw
+ */
+function sprite(name: string, x: number, y: number): Parameters<typeof setTextDraws>[1][number] {
+  return { name, text: "hud:radardisc", font: EFont.SPRITE, position: { x, y }, textSize: { x: 40, y: 40 } };
+}
+
+test.describe("the clipboard", () => {
+  test.beforeEach(async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.goto("/");
+    await expect(page.getByRole("status")).toBeVisible();
+    await setTextDraws(page, [sprite("A", 100, 100), sprite("B", 200, 150)]);
+  });
+
+  test("copies and pastes with the shortcuts: at the pointer over the canvas, and beside the original off it", async ({ page }) => {
+    await clickCanvas(page, { x: 120, y: 120 });
+    await page.keyboard.press("ControlOrMeta+c");
+    await page.mouse.move(8, 8);
+    await page.keyboard.press("ControlOrMeta+v");
+
+    await expect(page.getByRole("status")).toHaveText("3 TextDraws, 1 selected");
+    expect(await readPlaces(page)).toEqual(["A 100 100", "B 200 150", "A2 108 108"]);
+    expect(await readSelection(page)).toEqual(["A2"]);
+
+    const { x, y } = await canvasToWindow(page, { x: 420, y: 320 });
+
+    await page.mouse.move(x, y);
+    await page.keyboard.press("ControlOrMeta+v");
+
+    await expect(page.getByRole("status")).toHaveText("4 TextDraws, 1 selected");
+    expect((await readPlaces(page)).at(-1)).toBe("A3 400 300");
+  });
+
+  test("cuts as one step, and pastes with the names and the order there were", async ({ page }) => {
+    await page.keyboard.press("ControlOrMeta+a");
+
+    const steps = await readSteps(page);
+
+    await page.mouse.move(8, 8);
+    await page.keyboard.press("ControlOrMeta+x");
+
+    await expect(page.getByRole("status")).toHaveText("0 TextDraws");
+    expect(await readSteps(page)).toBe(steps + 1);
+
+    await page.keyboard.press("ControlOrMeta+v");
+
+    await expect(page.getByRole("status")).toHaveText("2 TextDraws, 2 selected");
+    expect(await readPlaces(page)).toEqual(["A 100 100", "B 200 150"]);
+  });
+
+  test("carries TextDraws from one tab to another, with everything they are", async ({ page, context }) => {
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.press("ControlOrMeta+c");
+
+    const before = await readTextDraws(page);
+    const other = await context.newPage();
+
+    await other.goto("/");
+    await expect(other.getByRole("status")).toBeVisible();
+    await setTextDraws(other, [sprite("C", 10, 10)]);
+    await other.bringToFront();
+    await other.mouse.move(8, 8);
+    await other.keyboard.press("ControlOrMeta+v");
+
+    await expect(other.getByRole("status")).toHaveText("3 TextDraws, 2 selected");
+
+    const pasted = (await readTextDraws(other)).slice(1);
+
+    expect(pasted.map(textdraw => ({ ...textdraw, id: "" }))).toEqual(before.map(textdraw => ({ ...textdraw, id: "" })));
+  });
+
+  test("holds a project, which a text editor shows as one", async ({ page }) => {
+    await clickCanvas(page, { x: 220, y: 170 });
+    await page.keyboard.press("ControlOrMeta+c");
+    await expect.poll(async () => page.evaluate<string>("navigator.clipboard.readText()")).toContain("\"B\"");
+
+    const text = await page.evaluate<string>("navigator.clipboard.readText()");
+
+    expect(JSON.parse(text)).toMatchObject({ document: { textdraws: [{ name: "B" }] } });
+  });
+
+  test("pastes from the menu of the canvas where it was opened", async ({ page }) => {
+    await clickCanvas(page, { x: 120, y: 120 });
+    await page.keyboard.press("ControlOrMeta+c");
+
+    const { x, y } = await canvasToWindow(page, { x: 420, y: 320 });
+
+    await page.mouse.click(x, y, { button: "right" });
+    await page.getByRole("menuitem", { name: /^Paste/ }).click();
+
+    await expect(page.getByRole("status")).toHaveText("3 TextDraws, 1 selected");
+    expect((await readPlaces(page)).at(-1)).toBe("A2 400 300");
+  });
+
+  test("leaves the fields their own copy and paste, and says when it holds no TextDraw", async ({ page }) => {
+    await clickCanvas(page, { x: 120, y: 120 });
+    await property(page, "Text").click();
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.press("ControlOrMeta+c");
+    await page.keyboard.press("End");
+    await page.keyboard.press("ControlOrMeta+v");
+
+    await expect(property(page, "Text")).toHaveValue("hud:radardischud:radardisc");
+    await expect(page.getByRole("status")).toHaveText("2 TextDraws, 1 selected");
+
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("ControlOrMeta+v");
+
+    await expect(toast(page, /no TextDraws on the clipboard/)).toBeVisible();
+    await expect(page.getByRole("status")).toHaveText("2 TextDraws, 1 selected");
+  });
+});

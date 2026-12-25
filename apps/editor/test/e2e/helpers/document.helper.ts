@@ -3,6 +3,7 @@ import type { ITextDraw } from "@satd/model";
 import type { IPoint } from "@satd/viewport";
 
 import { expect } from "@playwright/test";
+import { createTextDraw } from "@satd/model";
 import { readScreen, toWindow } from "./stores.helper.ts";
 
 
@@ -30,6 +31,25 @@ export async function addTextDraw(page: Page, kind: TKindName = "Text"): Promise
   await page.getByRole("button", { name: "New", exact: true }).click();
   await page.getByRole("menuitem", { name: new RegExp(`^${kind}`) }).click();
   await expect(page.getByRole("menu")).toBeHidden();
+}
+
+/**
+ * @description
+ * Give the document some TextDraws in place of the ones it has, on a target screen of 640 by 448, where a pixel is a canvas unit,
+ * and look at the whole of it
+ *
+ * @param page - The page the editor is on
+ * @param values - What each TextDraw has that a new one does not. Its name is its id too.
+ * @returns A promise that settles once the document has them
+ */
+export async function setTextDraws(page: Page, values: ReadonlyArray<Partial<ITextDraw> & { readonly name: string }>): Promise<void> {
+  const textdraws = values.map(value => createTextDraw({ id: value.name, ...value }));
+
+  await page.evaluate(`(() => {
+    window.__SATD__.view.getState().setScreen({ width: 640, height: 448 });
+    window.__SATD__.document.getState().change("Fill", document => ({ ...document, textdraws: ${JSON.stringify(textdraws)} }));
+  })()`);
+  await page.keyboard.press("Shift+1");
 }
 
 /**

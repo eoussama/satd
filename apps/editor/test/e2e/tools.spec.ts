@@ -1,0 +1,335 @@
+import { expect, test } from "@playwright/test";
+import { EFont } from "@satd/model";
+
+import { canvasToWindow, layer, property, readSelection, readSteps, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
+import { closeSettings, openSettings } from "./helpers/project.helper.ts";
+import { readStageCursor } from "./helpers/stores.helper.ts";
+import { clickCanvas, dragCanvas, findCursor, readPlaces, readTextDraw } from "./helpers/tool.helper.ts";
+
+
+
+/**
+ * @description
+ * A sprite 40 units wide and as high, at a place of the canvas
+ *
+ * @param name - Its name
+ * @param x - Its position across the canvas, in canvas units
+ * @param y - Its position down the canvas, in canvas units
+ * @returns What tells it from a new TextDraw
+ */
+function sprite(name: string, x: number, y: number): Parameters<typeof setTextDraws>[1][number] {
+  return { name, text: "hud:radardisc", font: EFont.SPRITE, position: { x, y }, textSize: { x: 40, y: 40 } };
+}
+
+test.describe("the tools of the canvas", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("status")).toBeVisible();
+  });
+
+  test.describe("selecting", () => {
+    test.beforeEach(async ({ page }) => {
+      await setTextDraws(page, [sprite("Below", 100, 100), sprite("Above", 120, 120), sprite("Apart", 300, 200)]);
+    });
+
+    test("picks the TextDraw on top with a click, the one below with a second, and nothing on nothing", async ({ page }) => {
+      await clickCanvas(page, { x: 130, y: 130 });
+
+      expect(await readSelection(page)).toEqual(["Above"]);
+      await expect(layer(page, "Above")).toHaveAttribute("aria-selected", "true");
+      await expect(property(page, "Name")).toHaveValue("Above");
+
+      await clickCanvas(page, { x: 130, y: 130 });
+
+      expect(await readSelection(page)).toEqual(["Below"]);
+
+      await clickCanvas(page, { x: 400, y: 50 });
+
+      expect(await readSelection(page)).toEqual([]);
+    });
+
+    test("adds a TextDraw and takes it out with Shift and with Control or Command", async ({ page }) => {
+      await clickCanvas(page, { x: 110, y: 110 });
+      await clickCanvas(page, { x: 320, y: 220 }, { keys: ["Shift"] });
+
+      expect(await readSelection(page)).toEqual(["Below", "Apart"]);
+
+      await clickCanvas(page, { x: 110, y: 110 }, { keys: ["ControlOrMeta"] });
+
+      expect(await readSelection(page)).toEqual(["Apart"]);
+    });
+
+    test("passes through what is locked, and does not find what is hidden", async ({ page }) => {
+      await layer(page, "Above").hover();
+      await layer(page, "Above").getByRole("button", { name: /^Lock/ }).click();
+      await clickCanvas(page, { x: 130, y: 130 });
+
+      expect(await readSelection(page)).toEqual(["Below"]);
+
+      await layer(page, "Below").hover();
+      await layer(page, "Below").getByRole("button", { name: /^Hide/ }).click();
+      await clickCanvas(page, { x: 130, y: 130 });
+
+      expect(await readSelection(page)).toEqual([]);
+    });
+
+    test("takes everything a rectangle touches, or with Alt what it encloses, and what was selected on Escape", async ({ page }) => {
+      await dragCanvas(page, { x: 60, y: 60 }, { x: 130, y: 130 });
+
+      expect(await readSelection(page)).toEqual(["Below", "Above"]);
+
+      await dragCanvas(page, { x: 60, y: 60 }, { x: 150, y: 150 }, { keys: ["Alt"] });
+
+      expect(await readSelection(page)).toEqual(["Below"]);
+
+      await dragCanvas(page, { x: 280, y: 180 }, { x: 310, y: 210 }, { keys: ["Shift"] });
+
+      expect(await readSelection(page)).toEqual(["Below", "Apart"]);
+
+      await dragCanvas(page, { x: 400, y: 50 }, { x: 60, y: 300 }, { holds: true });
+      await page.keyboard.press("Escape");
+      await page.mouse.up();
+
+      expect(await readSelection(page)).toEqual(["Below", "Apart"]);
+
+      await page.keyboard.press("Escape");
+
+      expect(await readSelection(page)).toEqual([]);
+    });
+  });
+
+  test.describe("moving", () => {
+    test.beforeEach(async ({ page }) => {
+      await setTextDraws(page, [sprite("Icon", 100, 100), sprite("Apart", 300, 203)]);
+    });
+
+    test("takes what is dragged along as one step, which undo takes back with what was selected", async ({ page }) => {
+      const steps = await readSteps(page);
+
+      await dragCanvas(page, { x: 120, y: 120 }, { x: 177, y: 157 });
+
+      expect(await readPlaces(page)).toEqual(["Icon 157 137", "Apart 300 203"]);
+      expect(await readSelection(page)).toEqual(["Icon"]);
+      expect(await readSteps(page)).toBe(steps + 1);
+
+      await clickCanvas(page, { x: 450, y: 50 });
+      await page.keyboard.press("ControlOrMeta+z");
+
+      expect(await readPlaces(page)).toEqual(["Icon 100 100", "Apart 300 203"]);
+      expect(await readSelection(page)).toEqual(["Icon"]);
+    });
+
+    test("catches on the edge of another TextDraw, and not with Control or Command held", async ({ page }) => {
+      // Two units off the top of the other one, which is nearer than snapping reaches.
+      await dragCanvas(page, { x: 120, y: 120 }, { x: 197, y: 221 });
+
+      expect((await readTextDraw(page, "Icon")).position).toEqual({ x: 177, y: 203 });
+
+      await page.keyboard.press("ControlOrMeta+z");
+      await dragCanvas(page, { x: 120, y: 120 }, { x: 197, y: 221 }, { keys: ["ControlOrMeta"] });
+
+      expect((await readTextDraw(page, "Icon")).position).toEqual({ x: 177, y: 201 });
+    });
+
+    test("keeps to one axis with Shift, drags a copy with Alt and gives up on Escape", async ({ page }) => {
+      await dragCanvas(page, { x: 120, y: 120 }, { x: 177, y: 131 }, { keys: ["Shift"] });
+
+      expect((await readTextDraw(page, "Icon")).position).toEqual({ x: 157, y: 100 });
+
+      await dragCanvas(page, { x: 177, y: 120 }, { x: 177, y: 351 }, { keys: ["Alt"] });
+
+      expect(await readPlaces(page)).toEqual(["Icon 157 100", "Icon2 157 331", "Apart 300 203"]);
+      expect(await readSelection(page)).toEqual(["Icon2"]);
+
+      const steps = await readSteps(page);
+
+      await dragCanvas(page, { x: 177, y: 351 }, { x: 77, y: 51 }, { holds: true });
+      await page.keyboard.press("Escape");
+      await page.mouse.up();
+
+      expect((await readTextDraw(page, "Icon2")).position).toEqual({ x: 157, y: 331 });
+      expect(await readSteps(page)).toBe(steps);
+    });
+
+    test("nudges with the arrow keys, by as much as the settings say", async ({ page }) => {
+      await clickCanvas(page, { x: 120, y: 120 });
+
+      const steps = await readSteps(page);
+
+      await page.keyboard.press("ArrowRight");
+      await page.keyboard.press("ArrowRight");
+      await page.keyboard.press("Shift+ArrowDown");
+
+      expect((await readTextDraw(page, "Icon")).position).toEqual({ x: 102, y: 110 });
+      expect(await readSteps(page)).toBeGreaterThan(steps);
+
+      const settings = await openSettings(page, "Canvas");
+
+      await settings.getByRole("textbox", { name: "Nudge", exact: true }).fill("5");
+      await page.keyboard.press("Enter");
+      await closeSettings(page);
+      await page.keyboard.press("ArrowLeft");
+
+      expect((await readTextDraw(page, "Icon")).position).toEqual({ x: 97, y: 110 });
+    });
+  });
+
+  test("moves as the settings have it: what it catches on, from how far, and on which step", async ({ page }) => {
+    await setTextDraws(page, [sprite("Icon", 100, 100), sprite("Apart", 300, 163)]);
+
+    const settings = await openSettings(page, "Canvas");
+
+    await settings.getByRole("switch", { name: "TextDraws" }).click();
+    await closeSettings(page);
+    await dragCanvas(page, { x: 120, y: 120 }, { x: 197, y: 181 });
+
+    expect((await readTextDraw(page, "Icon")).position).toEqual({ x: 177, y: 161 });
+
+    await page.keyboard.press("ControlOrMeta+z");
+    await openSettings(page, "Canvas");
+    await settings.getByRole("switch", { name: "TextDraws" }).click();
+    await settings.getByRole("textbox", { name: "Snapping distance" }).fill("1");
+    await page.keyboard.press("Enter");
+    await closeSettings(page);
+    await dragCanvas(page, { x: 120, y: 120 }, { x: 197, y: 181 });
+
+    expect((await readTextDraw(page, "Icon")).position).toEqual({ x: 177, y: 161 });
+
+    await page.keyboard.press("ControlOrMeta+z");
+    await openSettings(page, "Canvas");
+    await settings.getByRole("textbox", { name: "Rounding step" }).fill("25");
+    await page.keyboard.press("Enter");
+    await closeSettings(page);
+    await dragCanvas(page, { x: 120, y: 120 }, { x: 188, y: 188 });
+
+    expect((await readTextDraw(page, "Icon")).position).toEqual({ x: 175, y: 175 });
+  });
+
+  test.describe("resizing", () => {
+    test("drags a corner of a sprite, whose size and position follow, and mirrors it past its other side", async ({ page }) => {
+      await setTextDraws(page, [sprite("Icon", 200, 200)]);
+      await clickCanvas(page, { x: 220, y: 220 });
+      await dragCanvas(page, { x: 200, y: 200 }, { x: 171, y: 183 });
+
+      const larger = await readTextDraw(page, "Icon");
+
+      expect(larger.position).toEqual({ x: 171, y: 183 });
+      expect(larger.textSize).toEqual({ x: 69, y: 57 });
+
+      await dragCanvas(page, { x: 240, y: 211 }, { x: 141, y: 211 });
+
+      const mirrored = await readTextDraw(page, "Icon");
+
+      expect(mirrored.position).toEqual({ x: 171, y: 183 });
+      expect(mirrored.textSize).toEqual({ x: -30, y: 57 });
+    });
+
+    test("moves the edge a text wraps at with the handle on its side, and scales its letters from the bottom", async ({ page }) => {
+      await setTextDraws(page, [{ name: "Body", text: "A text long enough to take two lines or more", font: EFont.SUBTITLES, position: { x: 100, y: 100 }, letterSize: { x: 0.4, y: 1.6 }, textSize: { x: 300, y: 0 } }]);
+      await clickCanvas(page, { x: 110, y: 108 });
+
+      const [first] = await readTextDraws(page);
+
+      expect(await readSelection(page)).toEqual(["Body"]);
+
+      // The frame ends where the lines wrap. Its middle is found with the cursor, which says where the handle is.
+      const found = await findCursor(page, { x: 300, y: 100 }, "ew-resize");
+
+      await dragCanvas(page, found, { x: found.x - 63, y: found.y });
+
+      const narrower = await readTextDraw(page, "Body");
+
+      expect(narrower.textSize.x).toBeCloseTo(237, 0);
+      expect(narrower.letterSize).toEqual(first!.letterSize);
+      expect(narrower.position).toEqual(first!.position);
+
+      await expect(property(page, "Text size X")).toHaveValue(String(narrower.textSize.x));
+
+      const bottom = await findCursor(page, { x: 168, y: 110 }, "ns-resize");
+
+      await dragCanvas(page, bottom, { x: bottom.x, y: bottom.y + 30 });
+
+      const taller = await readTextDraw(page, "Body");
+
+      expect(taller.letterSize.y).toBeGreaterThan(narrower.letterSize.y);
+      expect(taller.letterSize.x).toBe(narrower.letterSize.x);
+      expect(taller.textSize).toEqual(narrower.textSize);
+    });
+
+    test("gives up on Escape, and keeps the shape with Shift", async ({ page }) => {
+      await setTextDraws(page, [sprite("Icon", 200, 200)]);
+      await clickCanvas(page, { x: 220, y: 220 });
+      await dragCanvas(page, { x: 240, y: 240 }, { x: 281, y: 251 }, { holds: true });
+      await page.keyboard.press("Escape");
+      await page.mouse.up();
+
+      expect((await readTextDraw(page, "Icon")).textSize).toEqual({ x: 40, y: 40 });
+
+      await dragCanvas(page, { x: 240, y: 240 }, { x: 273, y: 262 }, { keys: ["Shift"] });
+
+      const { textSize } = await readTextDraw(page, "Icon");
+
+      expect(textSize.x).toBeGreaterThan(40);
+      expect(textSize.x).toBe(textSize.y);
+    });
+  });
+
+  test("edits the text of what is double clicked, and of what is selected with Enter", async ({ page }) => {
+    await setTextDraws(page, [{ name: "Title", text: "Hello", position: { x: 100, y: 100 }, letterSize: { x: 1, y: 4 } }]);
+
+    const { x, y } = await canvasToWindow(page, { x: 110, y: 115 });
+
+    await page.mouse.dblclick(x, y);
+
+    await expect(property(page, "Text")).toBeFocused();
+
+    await page.keyboard.press("End");
+    await page.keyboard.type(" there");
+    await page.keyboard.press("Escape");
+
+    await expect(property(page, "Text")).not.toBeFocused();
+    expect((await readTextDraw(page, "Title")).text).toBe("Hello there");
+    expect(await readSelection(page)).toEqual(["Title"]);
+
+    await page.keyboard.press("Enter");
+
+    await expect(property(page, "Text")).toBeFocused();
+  });
+
+  test("types into a new text right after it is added, over the words it comes with", async ({ page }) => {
+    await page.keyboard.press("t");
+    await page.keyboard.press("Enter");
+
+    await expect(property(page, "Text")).toBeFocused();
+
+    await page.keyboard.type("Speed");
+
+    expect((await readTextDraws(page))[0]?.text).toBe("Speed");
+  });
+
+  test("says with the cursor what a press would do, and in the status bar what is selected and how large", async ({ page }) => {
+    await setTextDraws(page, [sprite("Icon", 200, 200)]);
+
+    const over = async (x: number, y: number): Promise<string> => {
+      const place = await canvasToWindow(page, { x, y });
+
+      await page.mouse.move(place.x, place.y);
+
+      return readStageCursor(page);
+    };
+
+    expect(await over(400, 100)).toBe("auto");
+    expect(await over(215, 212)).toBe("move");
+
+    await clickCanvas(page, { x: 215, y: 212 });
+
+    expect(await over(240, 240)).toBe("nwse-resize");
+    expect(await over(240, 200)).toBe("nesw-resize");
+    expect(await over(200, 220)).toBe("ew-resize");
+    expect(await over(220, 200)).toBe("ns-resize");
+
+    await expect(page.getByTitle("Selection", { exact: true })).toHaveText("Icon");
+    await expect(page.getByTitle("Size of the selection, in canvas units")).toHaveText("40 × 40");
+    await expect(page.getByTitle("Size of the selection, in pixels of the target screen")).toHaveText("40 × 40 px");
+  });
+});
