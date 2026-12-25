@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { SHEET_MAX_LENGTH } from "../consts/sheet.const.ts";
+import * as engines from "./engine.helper.ts";
 import { isSheetFile, readSheetFile, showText } from "./open.helper.ts";
 
 
@@ -30,6 +31,13 @@ describe("a file of text", () => {
     expect((await readSheetFile({ name: "hud.tds", text: "PNG!!" }))[0]?.message).toBe("There is no TextDraw in it that can be read.");
     expect((await readSheetFile({ name: "hud.tds", text: " ".repeat(SHEET_MAX_LENGTH + 1) }))[0]?.message).toContain("too large");
     expect((await readSheetFile({ name: "hud.tds", text: "" }))[1]?.document.textdraws).toEqual([]);
+  });
+
+  it("should be refused for what it is when what reads it could not be loaded", async () => {
+    vi.spyOn(engines, "loadEngine").mockResolvedValue(null);
+
+    expect((await readSheetFile({ name: "hud.tds", text: "a { }" }))[0]?.message).toBe("What reads it could not be loaded.");
+    vi.restoreAllMocks();
   });
 
   it("should be shown in its panel", () => {

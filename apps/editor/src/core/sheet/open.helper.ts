@@ -37,8 +37,13 @@ export async function readSheetFile(file: Pick<IOpenedFile, "name" | "text">): P
   }
 
   const engine = await loadEngine();
+
+  if (engine === null) {
+    return [new Error("What reads it could not be loaded."), null];
+  }
+
   const source = file.text.replaceAll(/\r\n?/g, "\n");
-  const document = engine?.readDocument(source, file.name.slice(0, -SHEET_FILE.extension.length)) ?? null;
+  const document = engine.readDocument(source, file.name.slice(0, -SHEET_FILE.extension.length));
 
   return document === null ? [new Error("There is no TextDraw in it that can be read."), null] : [null, createProject(document, { sheet: source })];
 }
