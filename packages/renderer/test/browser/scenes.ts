@@ -419,6 +419,24 @@ export const SCENES: Record<TSceneName, () => IScene> = {
     buttons: new Map([[EButton.UP, pictureOf(3, 3, [10, 20, 30, 255, 200, 100, 50, 128, 0, 0, 0, 0, 255, 255, 255, 64, 90, 180, 255, 200, 30, 60, 90, 255, 1, 2, 3, 4, 250, 240, 230, 220, 128, 128, 128, 128])], [EButton.DOWN, pictureOf(2, 2, [255, 0, 0, 255, 0, 255, 0, 0, 0, 0, 255, 255, 255, 255, 255, 128])]]),
   }, { blending: true, address: ETextureAddress.WRAP }, 0x182028FF),
 
+  "far-parts": () => {
+    const random = createRandom(123);
+    const far = { left: -200.3, right: 150.7, top: -90.2, bottomLeft: 310.4, bottomRight: 310.4 };
+
+    // Parts that run hundreds of sheets past the edges, read around at first and held at the edge after the screen fade,
+    // and a sprite of the default text size, which covers everything to the right of and below its position.
+    return sceneOf(128, 96, listOf([
+      spriteOf(rectangleOf(40.5, 30.25, 40.5 + 1280 * 3, 30.25 + 1280 * 2.41), 0xFFFFFF60),
+      glyphOf(rectangleOf(2.3, 2.6, 60.1, 44.7), far, 0xFFFFFFFF),
+      glyphOf(rectangleOf(120.2, 90.9, 64.4, 4.1), { left: 37.25, right: 37.5, top: -12, bottomLeft: -11.2, bottomRight: -11.5 }, 0xFFC080E0),
+      glyphOf(rectangleOf(2.3, 50.6, 60.1, 92.7), far, 0x80FF80FF),
+      glyphOf(rectangleOf(66.6, 50.5, 126.2, 94.4), { left: 1.05, right: 1.3, top: 1.094, bottomLeft: 1.156, bottomRight: 1.157 }, 0xFFFFFFFF),
+    ], [flushOf(EFlushCause.FULL, 1, 3), flushOf(EFlushCause.END, 3, 5)]), {
+      sheets: new Map([[EFontSheet.FONT1, { width: 512, height: 512, alpha: makeSheetAlpha(13), pixels: null }]]),
+      sprites: new Map([["test:picture", randomPicture(random, 64, 64, true)]]),
+    }, { blending: true, address: ETextureAddress.WRAP }, 0x202830FF);
+  },
+
   "previews-and-buttons": () => {
     const random = createRandom(66);
 
