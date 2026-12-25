@@ -1,13 +1,13 @@
 import type { TNullable } from "@eoussama/core";
-import type { IFontData } from "@satd/fonts";
-import type { IDisplayList, IDrawnTextDraw, IFlush, IFontBuffer, IHeldPrint, ILine, IPreviewCommand, IPrint, ITextLayout, TCommand, TFlushCause, TLayout } from "@satd/layout";
+import type { IFontData, TFontSheet } from "@satd/fonts";
+import type { IDisplayList, IDrawnTextDraw, IFlush, IFontBuffer, IHeldPrint, ILine, IPreviewCommand, IPrint, ITextLayout, TCommand, TFlushCause, TLayout, TPrintSheet } from "@satd/layout";
 import type { ITextDraw } from "@satd/model";
 import type { ISize } from "@satd/viewport";
 
 import type { ILayouter, IScreenLayout } from "../types/layout.type.ts";
 import type { IMovable } from "./moved.helper.ts";
 
-import { TILDE_BYTE } from "@satd/fonts";
+import { EFontSheet, TILDE_BYTE } from "@satd/fonts";
 import {
   ECommandKind,
   EFlushCause,
@@ -216,6 +216,44 @@ function toImmediate(textdrawId: string, layout: TNullable<TLayout>): TNullable<
 
 /**
  * @description
+ * Check if what a print is cut from is one of the two font sheets, which every glyph the game paints comes from
+ *
+ * @param sheet - What the print is cut from
+ * @returns True if it is a font sheet, false if it is the font of a text the game has no sheet for
+ */
+function isFontSheet(sheet: TPrintSheet): sheet is TFontSheet {
+  return sheet === EFontSheet.FONT1 || sheet === EFontSheet.FONT2;
+}
+
+/**
+ * @description
+ * List what the game paints for the prints its font buffer holds. Without a button among them that is every glyph as it comes,
+ * and it is listed here, without the lists in between that sorting buttons from glyphs takes: a screen has tens of thousands of glyphs.
+ * Where there is a button the layout package tells what is painted before what.
+ *
+ * @param held - The prints, in the order the game wrote them
+ * @returns A command for each glyph and each button they draw, in the order the game paints them
+ */
+function paintHeld(held: ReadonlyArray<IHeldPrint>): Array<TCommand> {
+  if (held.some(({ print }) => print.buttons.length > 0)) {
+    return paintPrints(held);
+  }
+
+  const commands: Array<TCommand> = [];
+
+  for (const { textdrawId, sheet, print } of held) {
+    if (isFontSheet(sheet)) {
+      for (const { rectangle, texture, color } of print.glyphs) {
+        commands.push({ kind: ECommandKind.GLYPH, textdrawId, rectangle, sheet, texture, color });
+      }
+    }
+  }
+
+  return commands;
+}
+
+/**
+ * @description
  * Give the layout of a text as it is when the game reaches it with another font buffer, without laying it out again.
  * Only what the buffer decides is worked out anew, by the rules the layout package goes by: the buffer each line finds,
  * whether the game empties it before each print, and the buffer the text leaves.
@@ -383,7 +421,7 @@ export function createLayouter(): ILayouter {
     const [first] = pass.held;
     const last = first === undefined ? undefined : painted.get(first.print);
     const isKept = last !== undefined && last.prints.length === pass.held.length && pass.held.every((held, index) => held.print === last.prints[index]);
-    const commands = isKept ? last.commands : paintPrints(pass.held);
+    const commands = isKept ? last.commands : paintHeld(pass.held);
 
     if (!isKept && first !== undefined) {
       painted.set(first.print, { prints: pass.held.map(held => held.print), commands });
