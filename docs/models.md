@@ -1406,7 +1406,7 @@ A model in a preview is small, so its textures are shrunk a great deal. One read
 
 ### Alpha
 
-A mesh is blended over what is behind it when any of three things holds: its material's alpha is below 255, its geometry has a vertex color with an alpha below 255, or its texture is flagged in its dictionary as having alpha. Otherwise it is drawn solid, and its alpha is not looked at.
+A mesh is blended over what is behind it when any of three things holds: its material's alpha is below 255, a vertex color has an alpha below 255, or its texture is flagged in its dictionary as having alpha. The second is asked of the mesh and not of the geometry: of every vertex from the lowest index the mesh uses to the highest, the ones between that it does not use included. Otherwise it is drawn solid, and its alpha is not looked at.
 
 With blending comes the alpha test. A pixel is dropped when its alpha, 0 to 255, is not above a threshold:
 
@@ -1458,6 +1458,7 @@ key = d * d + n
 | The game changes the filter as it loads a dictionary            | source     | `gta-m` `RwStuff/TxdLoad.cpp` (`RwTextureGtaStreamRead`)                                                                                                                                                                    |
 | The filters and levels measured                                 | file       | `stock` `vehicles/vehicle.txd`, `player`; the custom dictionaries                                                                                                                                                           |
 | When a mesh is blended, and the alpha test with it              | source     | `gta-m` `driver/d3d9/D3D9pipe.c` (`_rxD3D9DefaultRenderCallback`), `driver/d3d9/d3d9rendst.c` (`_rwD3D9RenderStateVertexAlphaEnable`, `RwD3D9SetTexture`)                                                                   |
+| Which vertex colors a mesh is asked about                       | source     | `gta-m` `driver/d3d9/nodeD3D9AtomicAllInOne.c`, where the colors are handed over mesh by mesh, and `driver/d3d9/D3D9pipe.c` for the run of vertices of a mesh                                                               |
 | The thresholds                                                  | source     | `samp-r3` `gui/Snapshot.cpp`; `gta-m` `Vehicles/Automobile.cpp` (`CAutomobile::Render`), `Peds/Ped.cpp` (`CPed::Render`)                                                                                                    |
 | A vehicle's glass is held back and sorted                       | source     | `gta-m` `ModelInfo/VehicleModelInfo.cpp` (`SetAtomicRendererCB`), `RwStuff/VisibilityPlugins.cpp` (`RenderVehicleHiDetailAlphaCB`, `RenderAlphaAtomics`)                                                                    |
 | A boat's glass goes to a list of its own                        | source     | `gta-m` `RwStuff/VisibilityPlugins.cpp` (`RenderVehicleHiDetailAlphaCB_Boat`, `RenderBoatAlphaAtomics`, `RenderFadingEntities`), `ModelInfo/VehicleModelInfo.cpp` (`boatIds`), `Core/Renderer.cpp` (`RenderOneNonRoad`)     |
