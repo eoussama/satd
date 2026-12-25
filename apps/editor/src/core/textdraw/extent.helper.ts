@@ -111,17 +111,6 @@ export function toSpanRect(span: ISpan): TNullable<IRect> {
 
 /**
  * @description
- * Take note of what a text takes on a screen, where whoever laid it out knows already
- *
- * @param layout - The layout of the text
- * @param extent - What it takes
- */
-export function noteTextExtent(layout: ITextLayout, extent: ITextExtent): void {
-  extents.set(layout, extent);
-}
-
-/**
- * @description
  * Tell what a text takes on a screen, all of it and line by line.
  * A letter counts as wide as it is, and not as wide as the cell it is cut from. Letters with no width, which scripts write
  * a box alone with, reach past the box and show nothing: they count only where there is nothing else.

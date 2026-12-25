@@ -4,7 +4,7 @@ import type { IPoint, IRect } from "@satd/viewport";
 
 import type { IScreenLayout } from "../types/layout.type.ts";
 
-import { findTopTextDraw, isPointInRectangle, normalizeRectangle } from "@satd/layout";
+import { findPaintedTextDraws, findTopTextDraw } from "@satd/layout";
 import { PIXEL_CENTER } from "@satd/raster";
 import { toDrawOrder } from "../layers/order.helper.ts";
 import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
@@ -53,12 +53,10 @@ export function findTextDrawAt(layout: IScreenLayout, textdraws: ReadonlyArray<I
   }
 
   // The one on top is passed over: what the game paints under it there is looked for, leaving out what is skipped.
-  const under = top === null
-    ? undefined
-    : layout.list.commands.findLast(command => !isSkipped(command.textdrawId) && isPointInRectangle(normalizeRectangle(command.rectangle), pixel));
+  const under = top === null ? undefined : findPaintedTextDraws(layout.list, pixel).find(id => !isSkipped(id));
 
   if (under !== undefined) {
-    return under.textdrawId;
+    return under;
   }
 
   const drawn = toDrawOrder(textdraws);
@@ -94,12 +92,10 @@ export function findTextDrawAt(layout: IScreenLayout, textdraws: ReadonlyArray<I
  */
 export function findTextDrawsAt(layout: IScreenLayout, textdraws: ReadonlyArray<ITextDraw>, point: IPoint, slack: number, isSkipped: (id: string) => boolean): Array<string> {
   const pixel = { x: Math.floor(point.x) + PIXEL_CENTER, y: Math.floor(point.y) + PIXEL_CENTER };
-  const painted = layout.list.commands
-    .filter(command => !isSkipped(command.textdrawId) && isPointInRectangle(normalizeRectangle(command.rectangle), pixel))
-    .map(command => command.textdrawId);
+  const painted = findPaintedTextDraws(layout.list, pixel).filter(id => !isSkipped(id));
   const placed = toDrawOrder(textdraws)
     .filter(textdraw => !isSkipped(textdraw.id) && isNear(point, getTextDrawBounds(textdraw, layout), slack))
     .map(textdraw => textdraw.id);
 
-  return [...new Set([...painted.reverse(), ...placed.reverse()])];
+  return [...new Set([...painted, ...placed.reverse()])];
 }

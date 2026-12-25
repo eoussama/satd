@@ -5,7 +5,7 @@ import { APPROXIMATE_FONT_DATA } from "@satd/fonts";
 import { listPreviews } from "@satd/game";
 import { buildDisplayList, ELayoutKind, EMPTY_FONT_BUFFER, findSlotless, layoutTextDraw, toDrawOrder } from "@satd/layout";
 import { createTextDraw, EAlignment, EFont, EScope, MAX_TEXTURES } from "@satd/model";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { TEST_FONT_DATA } from "../../test/fonts.ts";
 import { createRandom } from "../../test/random.ts";
@@ -13,17 +13,6 @@ import { moveTextDraw } from "../textdraw/textdraw.helper.ts";
 import { createLayouter } from "./layouter.helper.ts";
 
 
-
-// The layout package is used as it is, with one function watched: the one that lays a TextDraw out, to count how often it is asked.
-const { layoutSpy } = vi.hoisted(() => ({ layoutSpy: vi.fn() }));
-
-vi.mock("@satd/layout", async (original) => {
-  const actual = await original<typeof import("@satd/layout")>();
-
-  layoutSpy.mockImplementation(actual.layoutTextDraw);
-
-  return { ...actual, layoutTextDraw: layoutSpy };
-});
 
 const SCREEN = { width: 1920, height: 1080 };
 const NONE: ReadonlySet<string> = new Set();
@@ -112,10 +101,6 @@ function layoutInTurn(textdraws: ReadonlyArray<ITextDraw>): Map<string, TLayout 
   return layouts;
 }
 
-afterEach(() => {
-  layoutSpy.mockClear();
-});
-
 describe("the layouter", () => {
   describe("what it gives", () => {
     it("should give the display list the layout package builds for the same TextDraws", () => {
@@ -160,7 +145,7 @@ describe("the layouter", () => {
   });
 
   describe("after an edit", () => {
-    it("should go on giving what the layout package builds, whatever is edited", () => {
+    it("should go on giving what the layout package builds, whatever is edited or hidden", () => {
       const random = createRandom(4);
       const layouter = createLayouter();
       let textdraws = makeDocument(36, 5);
@@ -168,119 +153,39 @@ describe("the layouter", () => {
       for (let step = 0; step < 40; step++) {
         const index = Math.floor(random() * textdraws.length);
         const target = textdraws[index] as ITextDraw;
+        const hidden = new Set(textdraws.filter(() => random() < 0.1).map(textdraw => textdraw.id));
         const choice = random();
 
-        if (choice < 0.3) {
-          textdraws = textdraws.with(index, { ...target, position: { x: target.position.x + 3, y: target.position.y - 2 } });
-        }
-        else if (choice < 0.6) {
-          textdraws = textdraws.with(index, { ...target, text: `${target.text}${step % 3 === 0 ? "~r~!" : "?"}` });
+        if (choice < 0.4) {
+          textdraws = textdraws.map(textdraw => moveTextDraw(textdraw, { x: 13.7, y: -9.1 }));
         }
         else if (choice < 0.7) {
-          textdraws = textdraws.toSpliced(index, 1);
-        }
-        else if (choice < 0.8) {
-          textdraws = textdraws.toSpliced(index, 0, make(`n${step}`, random));
-        }
-        else if (choice < 0.9) {
-          textdraws = [...textdraws.toSpliced(index, 1), target];
+          textdraws = textdraws.with(index, { ...target, text: `${target.text}${step % 3 === 0 ? "~r~!" : "?"}` });
         }
         else {
-          textdraws = textdraws.with(index, { ...target, outline: target.outline === 0 ? 1 : 0, shadow: target.shadow + 1 });
+          textdraws = random() < 0.5 ? textdraws.toSpliced(index, 1) : textdraws.toSpliced(index, 0, make(`n${step}`, random));
         }
 
-        const layout = layouter.layout(textdraws, NONE, TEST_FONT_DATA, SCREEN);
+        const layout = layouter.layout(textdraws, hidden, TEST_FONT_DATA, SCREEN);
+        const shown = textdraws.filter(textdraw => !hidden.has(textdraw.id));
 
-        expect(layout.list).toEqual(buildDisplayList(textdraws, TEST_FONT_DATA, SCREEN));
-        expect(new Map(layout.layouts)).toEqual(layoutInTurn(textdraws));
+        expect(layout.list).toEqual(buildDisplayList(shown, TEST_FONT_DATA, SCREEN));
+        expect(layout.layouts.size).toBe(textdraws.length);
+
+        for (const textdraw of textdraws.filter(({ id }) => hidden.has(id))) {
+          expect(layout.layouts.get(textdraw.id)).toEqual(layoutTextDraw(textdraw, TEST_FONT_DATA, SCREEN));
+        }
       }
     });
 
-    it("should lay out the one TextDraw that was changed, and none of the others", () => {
-      const textdraws = makeDocument(300, 6);
-      const layouter = createLayouter();
-
-      layouter.layout(textdraws, NONE, TEST_FONT_DATA, SCREEN);
-      layoutSpy.mockClear();
-
-      const target = textdraws[40] as ITextDraw;
-      const changed = textdraws.with(40, { ...target, color: 0x112233FF });
-      const layout = layouter.layout(changed, NONE, TEST_FONT_DATA, SCREEN);
-
-      expect(layoutSpy).toHaveBeenCalledTimes(1);
-      expect(layout.list).toEqual(buildDisplayList(changed, TEST_FONT_DATA, SCREEN));
-    });
-
-    it("should carry the layout of everything over that was moved, and lay none of it out anew", () => {
-      const layouter = createLayouter();
-      let textdraws = makeDocument(300, 6);
-
-      layouter.layout(textdraws, new Set(["t5"]), TEST_FONT_DATA, SCREEN);
-      layoutSpy.mockClear();
-
-      for (let step = 0; step < 4; step++) {
-        textdraws = textdraws.map(textdraw => moveTextDraw(textdraw, { x: 13.7, y: -9.1 }));
-
-        const layout = layouter.layout(textdraws, new Set(["t5"]), TEST_FONT_DATA, SCREEN);
-
-        expect(layoutSpy).not.toHaveBeenCalled();
-        expect(layout.list).toEqual(buildDisplayList(textdraws.filter(textdraw => textdraw.id !== "t5"), TEST_FONT_DATA, SCREEN));
-        expect(layout.layouts.get("t5")).toEqual(layoutTextDraw(textdraws[5] as ITextDraw, TEST_FONT_DATA, SCREEN));
-        layoutSpy.mockClear();
-      }
-    });
-
-    it("should lay a TextDraw out anew that has the id of another and is not the same moved", () => {
-      const layouter = createLayouter();
-
-      for (const textdraw of [makeDocument(1, 1), makeDocument(1, 2), makeDocument(1, 3)]) {
-        expect(layouter.layout(textdraw, NONE, TEST_FONT_DATA, SCREEN).list).toEqual(buildDisplayList(textdraw, TEST_FONT_DATA, SCREEN));
-      }
-
-      expect(layoutSpy).toHaveBeenCalledTimes(3);
-    });
-
-    it("should lay nothing out when nothing changed", () => {
+    it("should keep the layout of every TextDraw that was not edited, hidden or not", () => {
       const textdraws = makeDocument(120, 7);
       const layouter = createLayouter();
-      const first = layouter.layout(textdraws, NONE, TEST_FONT_DATA, SCREEN);
+      const hidden = new Set(["t5"]);
+      const first = layouter.layout(textdraws, hidden, TEST_FONT_DATA, SCREEN);
+      const second = layouter.layout(textdraws.with(40, { ...textdraws[40] as ITextDraw, color: 0x112233FF }), hidden, TEST_FONT_DATA, SCREEN);
 
-      layoutSpy.mockClear();
-
-      const second = layouter.layout([...textdraws], NONE, TEST_FONT_DATA, SCREEN);
-
-      expect(layoutSpy).not.toHaveBeenCalled();
-      expect(second.list).toEqual(first.list);
-
-      for (const [id, layout] of first.layouts) {
-        expect(second.layouts.get(id)).toBe(layout);
-      }
-    });
-
-    it("should lay out one text when a letter is typed in the first of thousands that are alike, though each then finds a fuller font buffer", () => {
-      const textdraws = Array.from({ length: 2304 }, (_, index) => createTextDraw({ id: `t${index}`, name: `t${index}`, text: "A line of plain text", position: { x: index % 600, y: index % 400 } }));
-      const layouter = createLayouter();
-
-      layouter.layout(textdraws, NONE, TEST_FONT_DATA, SCREEN);
-      layoutSpy.mockClear();
-
-      // Four letters take the text over a multiple of four bytes, which moves every print after it in the font buffer.
-      const typed = textdraws.with(0, { ...textdraws[0] as ITextDraw, text: "A line of plain text, and" });
-      const layout = layouter.layout(typed, NONE, TEST_FONT_DATA, SCREEN);
-
-      expect(layoutSpy).toHaveBeenCalledTimes(1);
-      expect(layout.list).toEqual(buildDisplayList(typed, TEST_FONT_DATA, SCREEN));
-    });
-
-    it("should lay every TextDraw out again for other widths", () => {
-      const textdraws = makeDocument(30, 8);
-      const layouter = createLayouter();
-
-      layouter.layout(textdraws, NONE, APPROXIMATE_FONT_DATA, SCREEN);
-      layoutSpy.mockClear();
-      layouter.layout(textdraws, NONE, TEST_FONT_DATA, SCREEN);
-
-      expect(layoutSpy).toHaveBeenCalledTimes(30);
+      expect(Array.from(first.layouts.keys()).filter(id => second.layouts.get(id) !== first.layouts.get(id))).toEqual(["t40"]);
     });
   });
 

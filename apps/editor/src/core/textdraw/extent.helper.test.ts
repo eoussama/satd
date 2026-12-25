@@ -6,7 +6,7 @@ import { createTextDraw, EAlignment, EFont } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { TEST_FONT_DATA } from "../../test/fonts.ts";
-import { createSpan, getTextExtent, growSpan, noteTextExtent, toSpanRect } from "./extent.helper.ts";
+import { createSpan, getTextExtent, growSpan, toSpanRect } from "./extent.helper.ts";
 import { toDrawnRectangles, unite } from "./letters.helper.ts";
 
 
@@ -82,15 +82,6 @@ describe("what a text takes on a screen", () => {
 
     it("should be nothing for a text the game draws nothing of", () => {
       expect(getTextExtent(layOut({ text: "" }), EFont.SUBTITLES, TEST_FONT_DATA)).toEqual({ bounds: null, lines: [] });
-    });
-
-    it("should be what was noted of a layout", () => {
-      const layout = layOut({});
-      const extent = { bounds: { x: 1, y: 2, width: 3, height: 4 }, lines: [] };
-
-      noteTextExtent(layout, extent);
-
-      expect(getTextExtent(layout, EFont.SUBTITLES, TEST_FONT_DATA)).toBe(extent);
     });
   });
 });
