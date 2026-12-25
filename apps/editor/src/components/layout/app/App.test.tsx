@@ -1,6 +1,8 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { notify } from "../../../core/toast/toast.helper.ts";
+import { useDialogStore } from "../../../state/dialog.state.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
 import App from "./App.tsx";
@@ -103,6 +105,61 @@ describe("the app", () => {
     fireEvent.keyDown(document.body, { key: "@", code: "Digit2", ctrlKey: true, shiftKey: true });
 
     expect(screen.queryByRole("complementary", { name: "Properties" })).toBeNull();
+  });
+
+  it("should open the settings over the editor with their shortcut, and keep the keys of the canvas away from them", async () => {
+    render(<App />);
+    fireEvent.keyDown(document.body, { key: ",", code: "Comma", ctrlKey: true });
+
+    const dialog = await screen.findByRole("dialog", { name: "Settings" });
+
+    fireEvent.keyDown(within(dialog).getByRole("tab", { name: "Shortcuts" }), { key: "t", code: "KeyT" });
+
+    expect(useDocumentStore.getState().history.present.state.textdraws).toEqual([]);
+
+    fireEvent.keyDown(dialog, { key: ",", code: "Comma", ctrlKey: true });
+
+    expect(useDialogStore.getState().settings).toBe(false);
+  });
+
+  it("should ask what the editor asks before doing something, and run no command meanwhile", async () => {
+    render(<App />);
+    addTextDraw();
+
+    const answer = act(async () => useDialogStore.getState().ask({ title: "Delete Untitled?", message: "It is gone.", confirm: "Delete", destructive: true, alternative: null }));
+    const question = await screen.findByRole("alertdialog", { name: "Delete Untitled?" });
+
+    fireEvent.keyDown(question, { key: "z", code: "KeyZ", ctrlKey: true });
+
+    expect(useDocumentStore.getState().history.present.state.textdraws).toHaveLength(1);
+
+    fireEvent.click(within(question).getByRole("button", { name: "Cancel" }));
+
+    await expect(answer).resolves.toBe("cancel");
+  });
+
+  it("should show what just happened in a toast", async () => {
+    render(<App />);
+    act(() => void notify("Settings imported"));
+
+    expect((await screen.findAllByText("Settings imported")).length).toBeGreaterThan(0);
+  });
+
+  it("should say that a file can be dropped while one is dragged over the window", () => {
+    render(<App />);
+
+    const event = new Event("dragenter", { bubbles: true, cancelable: true });
+
+    Object.defineProperty(event, "dataTransfer", { value: { types: ["Files"], items: [], files: [] } });
+    act(() => void window.dispatchEvent(event));
+
+    expect(document.querySelector("[data-slot=drop-overlay]")?.textContent).toContain("Drop a project file to open it");
+  });
+
+  it("should say in the status bar whether everything is saved", () => {
+    render(<App />);
+
+    expect(document.querySelector("[data-slot=save-status]")?.textContent).toBe("Saved");
   });
 
   it("should leave the keys to the field while the document is renamed", () => {
