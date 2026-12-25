@@ -339,6 +339,61 @@ Take the picture right after joining, before any glass has broken in the session
 | A red box of another size                                                                | The text of a sprite with no texture is not broken into lines as the code says                         |
 | Fewer than 200 squares                                                                   | A sprite before the last one got no texture either. The count tells how many the client holds          |
 
+### A sprite drawn after one that got no texture
+
+The routine that draws a box switches off the blending that uses the alpha of a color, and nothing switches it back on until the font code next empties a buffer that holds text. The code says that this goes for the box of a sprite that got no texture too: a sprite drawn after it, from a texture that is not flagged as having alpha, is then drawn solid, whatever the alpha of its color. See [Sampling](sampling.md). `LD_SPAC:white` is such a texture. The game draws the TextDraws by their ids, which a script gets in the order it creates them, and hands out its 200 textures in the order they are shown. So the one below that is created third and shown last is the one without a texture, and `after` is drawn after it.
+
+```pawn
+new Text:back = TextDrawCreate(100.0, 100.0, "LD_SPAC:white");
+TextDrawFont(back, 4);
+TextDrawTextSize(back, 300.0, 60.0);
+TextDrawColor(back, 0xFFFFFFFF);
+
+new Text:before = TextDrawCreate(120.0, 110.0, "LD_SPAC:white");
+TextDrawFont(before, 4);
+TextDrawTextSize(before, 80.0, 40.0);
+TextDrawColor(before, 0xFF000080);
+
+new Text:noslot = TextDrawCreate(100.0, 200.0, "LD_SPAC:white");
+TextDrawFont(noslot, 4);
+TextDrawTextSize(noslot, 300.0, 40.0);
+TextDrawColor(noslot, 0xFFFFFFFF);
+TextDrawUseBox(noslot, true);
+TextDrawBoxColor(noslot, 0x000000FF);
+
+new Text:after = TextDrawCreate(300.0, 110.0, "LD_SPAC:white");
+TextDrawFont(after, 4);
+TextDrawTextSize(after, 80.0, 40.0);
+TextDrawColor(after, 0xFF000080);
+
+TextDrawShowForPlayer(playerid, back);
+TextDrawShowForPlayer(playerid, before);
+TextDrawShowForPlayer(playerid, after);
+
+new Text:filler[197];
+for (new i = 0; i < 197; i++)
+{
+    filler[i] = TextDrawCreate(200.0 + 22.0 * float(i % 20), 260.0 + 14.0 * float(i / 20), "LD_SPAC:white");
+    TextDrawFont(filler[i], 4);
+    TextDrawTextSize(filler[i], 16.0, 8.0);
+    TextDrawColor(filler[i], 0xFFFFFFFF);
+    TextDrawShowForPlayer(playerid, filler[i]);
+}
+
+TextDrawShowForPlayer(playerid, noslot);
+```
+
+A white rectangle shows from column 300 to column 1199 and from row 242 to row 385, with two red rectangles on it, each 240 pixels wide, from row 266 to row 361: `before` from column 360 and `after` from column 900. Both have a color that is half transparent. The 197 white squares from row 627 down only take the textures that are left. Look at the two red rectangles, and at the area from column 296 to column 903 and from row 479 to row 510.
+
+| What the picture shows                                                                                 | What it means                                                                                                   |
+| ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| A black box over that area. `before` is pink, (255, 127, 127), and `after` is pure red, (255, 0, 0)    | As the code says: the box switched the blending off, and the sprite after it is drawn solid                     |
+| A black box, and both are pink                                                                         | The box of a sprite with no texture does not switch the blending off, or something switches it back on          |
+| A black box, and both are pure red                                                                     | The blending was off before the first TextDraw. The picture tells of what the game left set, not of the box     |
+| A black box, `before` is pure red and `after` is pink                                                  | The TextDraws are not drawn by their ids, or under states the code does not show                                |
+| A white rectangle from column 300 to column 1199 and from row 483 to row 578 in place of the black box | The sprite shown last got a texture. The client holds more than 200, or one was free. The picture tells nothing |
+| Nothing over that area                                                                                 | A sprite with no texture is not drawn as text, or not with its box. The picture before this one tells which     |
+
 ## Other clients
 
 Nothing is predicted for these. The same pictures as above, taken on each, would show whether the client draws like the PC 0.3.7 client.
@@ -355,4 +410,4 @@ Nothing is predicted for these. The same pictures as above, taken on each, would
 
 Every row is a rule from another part, and the mark it has there. This page adds no rule. A row whose prediction reads "not settled" has nothing in the sources to predict from.
 
-The numbers the written out entries give were worked out with the editor's own layout and its reference rasterizer, on the stock font files. The entry on the box of a sprite that got no texture was worked out with the stock `models/txd/ld_spac.txd` as well, whose `white` is 8 by 8, white throughout and not flagged as having alpha. The screenshot key, the file it saves, what the picture is taken of and the key that hides the chat are read in `samp-r3` `gui/PlayerTags.cpp` and `gui/WndProc.cpp`. The keys are listed in [Sources](sources.md).
+The numbers the written out entries give were worked out with the editor's own layout and its reference rasterizer, on the stock font files. The two entries on a sprite that got no texture were worked out with the stock `models/txd/ld_spac.txd` as well, whose `white` is 8 by 8, white throughout and not flagged as having alpha. The screenshot key, the file it saves, what the picture is taken of and the key that hides the chat are read in `samp-r3` `gui/PlayerTags.cpp` and `gui/WndProc.cpp`. The keys are listed in [Sources](sources.md).
