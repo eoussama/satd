@@ -114,8 +114,10 @@ export interface ITexture {
 
   /**
    * @description
-   * The layout its levels are in, worked out from its header the way the game does,
-   * or null when the header names none the game reads
+   * The layout its levels are in, worked out from its header the way the game does.
+   * It is null for a texture flagged as compressed whose Direct3D format is not one of DXT1 to DXT5:
+   * the game hands such data to the graphics card as it is, so only the card can tell what it holds.
+   * A dictionary that is read holds no other texture without a layout, since the game refuses the rest.
    */
   readonly format: TNullable<TTextureFormat>;
 
@@ -130,6 +132,7 @@ export interface ITexture {
    * @description
    * Its levels, from full size down.
    * Each is half as wide and half as tall as the one before it, and no smaller than 1 by 1.
+   * A file can hold none, and the game takes such a texture: nothing is then written into the texture it makes.
    */
   readonly levels: ReadonlyArray<IMipLevel>;
 }

@@ -42,6 +42,7 @@ export const PALETTE_8_SIZE = 1024;
 /**
  * @description
  * How long a 4-bit palette is, in bytes: 32 colors of 4 bytes each, which is what the game's own code writes.
- * The game cannot read a texture that has one, so it is only ever skipped.
+ * The game refuses a texture that has one before it gets to the palette, and the dictionary with it,
+ * so these bytes are never read.
  */
 export const PALETTE_4_SIZE = 128;

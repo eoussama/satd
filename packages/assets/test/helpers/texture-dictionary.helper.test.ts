@@ -308,25 +308,6 @@ describe("parseTextureDictionary", () => {
     expect(texture?.levels[0]?.data).toEqual(Uint8Array.from([0, 1, 2, 3]));
   });
 
-  it("should skip the 32 colors of a 4-bit palette, and name no layout for a texture the game cannot read", () => {
-    const palette = Array.from({ length: 128 }, (_, index) => index);
-    const init = { ...PLAIN, rasterFormat: EPixelFormat.RGBA_8888 | ERasterFlag.PALETTE_4, d3dFormat: ED3dFormat.P8, depth: 4, palette, levels: [[0, 1, 2, 3]] };
-    const [texture] = parse(buildDictionary([buildTexture(init)])).textures;
-
-    expect(texture?.format).toBeNull();
-    expect(texture?.palette).toEqual(Uint8Array.from(palette));
-    expect(texture?.levels[0]?.data).toEqual(Uint8Array.from([0, 1, 2, 3]));
-  });
-
-  it("should take a palette for a 4-bit one when the raster format has both flags, as the game's code does", () => {
-    const palette = Array.from({ length: 128 }, (_, index) => index);
-    const init = { ...PLAIN, rasterFormat: EPixelFormat.RGBA_8888 | ERasterFlag.PALETTE_4 | ERasterFlag.PALETTE_8, d3dFormat: ED3dFormat.P8, palette, levels: [[0, 1, 2, 3]] };
-    const [texture] = parse(buildDictionary([buildTexture(init)])).textures;
-
-    expect(texture?.format).toBeNull();
-    expect(texture?.palette).toHaveLength(128);
-  });
-
   it("should name the layout of a compressed texture after its Direct3D format, whatever its pixel format", () => {
     const formats = [
       [ED3dFormat.DXT1, ETextureFormat.DXT1],
@@ -360,28 +341,10 @@ describe("parseTextureDictionary", () => {
     }
   });
 
-  it("should name no layout for a texture that is not compressed and whose Direct3D format is not that of its pixel format", () => {
-    expect(formatOf({ ...PLAIN, rasterFormat: EPixelFormat.RGBA_4444, d3dFormat: ED3dFormat.DXT3, flags: ETextureFlag.ALPHA })).toBeNull();
-    expect(formatOf({ ...PLAIN, rasterFormat: EPixelFormat.RGBA_8888, d3dFormat: ED3dFormat.X8R8G8B8 })).toBeNull();
-    expect(formatOf({ ...PLAIN, rasterFormat: EPixelFormat.RGB_565, d3dFormat: 0 })).toBeNull();
-  });
-
-  it("should name no layout for a compressed texture whose Direct3D format is not a compressed one", () => {
+  it("should name no layout for a compressed texture whose Direct3D format is not a compressed one, which only a graphics card can tell of", () => {
     expect(formatOf({ ...DXT1, d3dFormat: ED3dFormat.R5G6B5 })).toBeNull();
     expect(formatOf({ ...DXT1, d3dFormat: 0x36545844 })).toBeNull();
-  });
-
-  it("should name no layout for a pixel format that is not one of the seven that hold colors, compressed or not", () => {
-    for (const rasterFormat of [0x0000, 0x0700, 0x0800, 0x0900, 0x0B00, 0x0F00]) {
-      expect(formatOf({ ...DXT1, rasterFormat })).toBeNull();
-      expect(formatOf({ ...PLAIN, rasterFormat })).toBeNull();
-    }
-  });
-
-  it("should name no layout for a paletted texture whose Direct3D format is not the paletted one", () => {
-    const palette = new Uint8Array(1024);
-
-    expect(formatOf({ ...PLAIN, rasterFormat: EPixelFormat.RGBA_8888 | ERasterFlag.PALETTE_8, d3dFormat: ED3dFormat.A8R8G8B8, palette })).toBeNull();
+    expect(formatOf({ ...DXT1, d3dFormat: 0 })).toBeNull();
   });
 
   it("should name the paletted layout whether the colors of the palette are 888 or 8888", () => {
@@ -392,13 +355,84 @@ describe("parseTextureDictionary", () => {
     }
   });
 
-  it("should name no layout for a paletted texture whose colors are neither 888 nor 8888, compressed or not, as the game refuses it", () => {
+  it("should read a cube map that is flagged as compressed, as the game does", () => {
+    const [texture] = parse(buildDictionary([buildTexture({ ...DXT1, flags: ETextureFlag.COMPRESSED | ETextureFlag.CUBE_MAP })])).textures;
+
+    expect(texture?.format).toBe(ETextureFormat.DXT1);
+    expect(texture?.levels).toHaveLength(1);
+  });
+
+  it("should refuse a texture that is not compressed and whose Direct3D format is not that of its pixel format, as the game does", () => {
+    const unflagged = refuse(buildDictionary([buildTexture({ ...PLAIN, rasterFormat: EPixelFormat.RGBA_4444, d3dFormat: ED3dFormat.DXT3, flags: ETextureFlag.ALPHA })]));
+
+    expect(unflagged.code).toBe(EAssetErrorCode.UNSUPPORTED_FORMAT);
+    expect(unflagged.offset).toBe(52 + 72);
+    expect(unflagged.message).toBe("Texture 0 (\"cloud\") is not flagged as compressed, and its Direct3D format is 0x33545844 where its raster format, 0x300, goes with 0x1A, at byte 124");
+    expect(refuse(buildDictionary([buildTexture({ ...PLAIN, rasterFormat: EPixelFormat.RGBA_8888, d3dFormat: ED3dFormat.X8R8G8B8 })])).code).toBe(EAssetErrorCode.UNSUPPORTED_FORMAT);
+    expect(refuse(buildDictionary([buildTexture({ ...PLAIN, rasterFormat: EPixelFormat.RGB_565, d3dFormat: 0 })])).code).toBe(EAssetErrorCode.UNSUPPORTED_FORMAT);
+  });
+
+  it("should refuse a paletted texture whose Direct3D format is not the paletted one", () => {
+    const palette = new Uint8Array(1024);
+    const error = refuse(buildDictionary([buildTexture({ ...PLAIN, rasterFormat: EPixelFormat.RGBA_8888 | ERasterFlag.PALETTE_8, d3dFormat: ED3dFormat.A8R8G8B8, palette })]));
+
+    expect(error.code).toBe(EAssetErrorCode.UNSUPPORTED_FORMAT);
+    expect(error.message).toBe("Texture 0 (\"cloud\") is not flagged as compressed, and its Direct3D format is 0x15 where its raster format, 0x2500, goes with 0x29, at byte 124");
+  });
+
+  it("should refuse a pixel format that is not one of the seven that hold colors, compressed or not", () => {
+    for (const rasterFormat of [0x0000, 0x0700, 0x0800, 0x0900, 0x0B00, 0x0F00, ERasterFlag.MIPMAP, ERasterFlag.PALETTE_8]) {
+      for (const init of [DXT1, PLAIN]) {
+        const error = refuse(buildDictionary([buildTexture({ ...init, rasterFormat, palette: new Uint8Array(1024) })]));
+
+        expect(error.code).toBe(EAssetErrorCode.UNSUPPORTED_FORMAT);
+        expect(error.offset).toBe(52 + 72);
+        expect(error.message).toBe(`Texture 0 ("${init.name}") has the raster format 0x${rasterFormat.toString(16).toUpperCase()}, which the game makes no texture of, at byte 124`);
+      }
+    }
+  });
+
+  it("should refuse a texture with a 4-bit palette before it reads the palette, compressed or not, with an 8-bit flag beside it or not", () => {
+    for (const flag of [ERasterFlag.PALETTE_4, ERasterFlag.PALETTE_4 | ERasterFlag.PALETTE_8]) {
+      for (const init of [DXT1, PLAIN]) {
+        const error = refuse(buildDictionary([buildTexture({ ...init, rasterFormat: EPixelFormat.RGBA_8888 | flag, d3dFormat: ED3dFormat.P8, depth: 4, levels: [] })]));
+
+        expect(error.code).toBe(EAssetErrorCode.UNSUPPORTED_FORMAT);
+        expect(error.message).toContain("which the game makes no texture of");
+      }
+    }
+  });
+
+  it("should refuse a paletted texture whose colors are neither 888 nor 8888, compressed or not, as the game does", () => {
     const palette = new Uint8Array(1024);
 
     for (const pixelFormat of [EPixelFormat.RGBA_1555, EPixelFormat.RGB_565, EPixelFormat.RGBA_4444, EPixelFormat.LUMINANCE_8, EPixelFormat.RGB_555]) {
-      expect(formatOf({ ...PLAIN, rasterFormat: pixelFormat | ERasterFlag.PALETTE_8, d3dFormat: ED3dFormat.P8, palette })).toBeNull();
-      expect(formatOf({ ...DXT1, rasterFormat: pixelFormat | ERasterFlag.PALETTE_8, palette })).toBeNull();
+      expect(refuse(buildDictionary([buildTexture({ ...PLAIN, rasterFormat: pixelFormat | ERasterFlag.PALETTE_8, d3dFormat: ED3dFormat.P8, palette })])).code).toBe(EAssetErrorCode.UNSUPPORTED_FORMAT);
+      expect(refuse(buildDictionary([buildTexture({ ...DXT1, rasterFormat: pixelFormat | ERasterFlag.PALETTE_8, palette })])).code).toBe(EAssetErrorCode.UNSUPPORTED_FORMAT);
     }
+  });
+
+  it("should refuse a cube map that is not flagged as compressed, whatever its formats, as the game does", () => {
+    const error = refuse(buildDictionary([buildTexture({ ...PLAIN, flags: ETextureFlag.ALPHA | ETextureFlag.CUBE_MAP })]));
+
+    expect(error.code).toBe(EAssetErrorCode.UNSUPPORTED_FORMAT);
+    expect(error.offset).toBe(52 + 72);
+    expect(error.message).toBe("Texture 0 (\"cloud\") is a cube map that is not flagged as compressed, which the game refuses, at byte 124");
+    expect(refuse(buildDictionary([buildTexture({ ...PLAIN, d3dFormat: 0, flags: ETextureFlag.CUBE_MAP })])).message).toContain("is a cube map");
+  });
+
+  it("should refuse the whole file for one texture in a format the game refuses, though it can read the others", () => {
+    const bytes = buildDictionary([buildTexture(DXT1), buildTexture({ ...DXT3, flags: ETextureFlag.ALPHA }), buildTexture(PLAIN)]);
+    const error = refuse(bytes);
+
+    expect(error.code).toBe(EAssetErrorCode.UNSUPPORTED_FORMAT);
+    expect(error.message).toMatch(/^Texture 1 \("\w+"\) is not flagged as compressed, /);
+  });
+
+  it("should tell of a format the game refuses before it tells of a palette or a level that is cut short", () => {
+    const error = refuse(buildDictionary([buildTexture({ ...PLAIN, rasterFormat: EPixelFormat.RGBA_8888 | ERasterFlag.PALETTE_8, d3dFormat: ED3dFormat.A8R8G8B8, palette: new Uint8Array(3), levels: [] })]));
+
+    expect(error.code).toBe(EAssetErrorCode.UNSUPPORTED_FORMAT);
   });
 
   it("should return an error for bytes too short to hold a dictionary", () => {

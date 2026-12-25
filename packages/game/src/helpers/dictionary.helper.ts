@@ -15,28 +15,12 @@ import { toPathKey } from "./path.helper.ts";
 
 /**
  * @description
- * Find the texture of a dictionary that keeps the game from reading it, if one does.
- * The game makes a texture that is not flagged as compressed from its raster format, and refuses one whose
- * raster format it makes no texture of, or whose Direct3D format is not the one that goes with it.
- * The parser names no layout for such a texture. Tools do write them: compressed data in a header that lacks the flag.
- * A compressed texture with no layout is another matter. The game hands its data to the graphics card
- * under the format its header names, and reads the dictionary when the card has that format.
- * See "Chunks" and "Direct3D format" in docs/assets.md.
- *
- * @param dictionary - The dictionary to look in
- * @returns The first texture the game refuses, or null if it refuses none
- */
-function findRefusedTexture(dictionary: ITextureDictionary): TNullable<ITexture> {
-  return dictionary.textures.find(texture => !texture.isCompressed && isNil(texture.format)) ?? null;
-}
-
-/**
- * @description
  * Read a texture dictionary of the game. Its file is read once, and so are its headers: a dictionary that was read
  * before is taken from what was read. No pixel is decoded.
  * Like the game, it takes a dictionary whole or not at all: a file with one texture the game cannot read
  * gives a problem and no dictionary, whether the texture is cut short or in a format the game refuses.
  * No sprite of such a library shows in the game, whichever texture it names.
+ * The rule is the parser's: it refuses the file the game refuses, and says which texture it is and why.
  *
  * @param folder - The game's folder, or null when there is none to read from and only what was read before is at hand
  * @param path - The place of the dictionary in the game's folder
@@ -61,14 +45,6 @@ export async function loadDictionary(folder: TNullable<IGameFolder>, path: strin
 
   if (error !== null) {
     const message = `${path} is not a texture dictionary the game reads. ${error.message}.`;
-
-    return { dictionary: null, cache: loaded.cache, problems: [{ code: EGameProblemCode.INVALID_DICTIONARY, path, message }] };
-  }
-
-  const refused = findRefusedTexture(dictionary);
-
-  if (!isNil(refused)) {
-    const message = `${path} is not a texture dictionary the game reads. Its texture "${refused.name}" is not flagged as compressed, and its header names no layout the game makes such a texture in. The game gives up a whole dictionary for one texture.`;
 
     return { dictionary: null, cache: loaded.cache, problems: [{ code: EGameProblemCode.INVALID_DICTIONARY, path, message }] };
   }

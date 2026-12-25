@@ -316,6 +316,8 @@ Without the flag, the raster format's pixel format says what the data is. This f
 
 So a texture that names `DXT1` here and does not have the flag is not read as DXT1. It is refused.
 
+A cube map, bit 1 of the flags at offset 87, is read only when it is flagged as compressed. Without that flag the game makes the cube texture and then compares the Direct3D format of the header with one it never set for a raster made that way, so it refuses the texture whatever the header names. A parser refuses it too, and reads the levels of the first face of a compressed one.
+
 A channel of fewer than 8 bits is scaled to the range 0 to 255: four bits times 17, five and six bits by repeating their high bits as in a DXT block below, one bit to 0 or 255. A format without alpha is opaque. Only the first two rows occur in the stock files examined, where both were read this way and matched another tool's pictures. The layouts of the other rows are as another library reads them and were not compared with a file; that library scales five bits by rounding, which differs from repeating the high bits by at most one level.
 
 With an 8-bit palette, the data of a level is one byte per pixel, the number of a palette entry. An entry's alpha counts only when the texture is flagged as having alpha. A 4-bit palette has no pixels to read, since the game refuses the texture.

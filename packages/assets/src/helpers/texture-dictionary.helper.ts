@@ -8,7 +8,6 @@ import { isNil } from "@eoussama/core";
 import {
   CHUNK_HEADER_SIZE,
   MAX_TEXTURE_SIZE,
-  PALETTE_4_SIZE,
   PALETTE_8_SIZE,
   PIXEL_FORMAT_MASK,
   TEXTURE_HEADER_SIZE,
@@ -63,49 +62,75 @@ const PALETTE_PIXEL_FORMATS: ReadonlyArray<number> = [EPixelFormat.RGB_888, EPix
 
 /**
  * @description
- * Work out the layout the levels of a texture are in, the way the game does.
- * A texture flagged as compressed is in the layout its Direct3D format names.
- * Any other is in the layout of its raster format, and its Direct3D format has to be the one that goes with it.
- * The game refuses a texture with a 4-bit palette, and one with an 8-bit palette whose colors are not 888 or 8888.
- * No pixel format but the seven that hold colors names a layout.
+ * Write a format of a header the way a message names it, as a hexadecimal number
+ *
+ * @param format - The raster format or the Direct3D format
+ * @returns The number after 0x, in upper case
+ */
+function toHex(format: number): string {
+  return `0x${format.toString(16).toUpperCase()}`;
+}
+
+/**
+ * @description
+ * Tell why the game refuses a texture for what its header says of its format, if it does.
+ * The game makes a raster of the raster format before it reads anything else, whether the texture is flagged as
+ * compressed or not. It makes none of a 4-bit palette, of an 8-bit palette whose colors are not 888 or 8888,
+ * or of a pixel format that is none of the seven that hold colors.
+ * A texture that is not flagged as compressed has to name the Direct3D format that goes with its raster format,
+ * and cannot be a cube map: the game checks the format of a cube map it did not make from a compressed one
+ * against one it never set.
+ * See "Raster format" and "Direct3D format" in docs/assets.md.
  *
  * @param rasterFormat - The raster format of the texture
  * @param d3dFormat - The Direct3D format of the texture
- * @param isCompressed - Whether the texture is flagged as compressed
- * @returns The layout, or null if the header names none the game reads
+ * @param flags - The flags in the last byte of the header
+ * @returns What is wrong with the header, as a message tells it after the texture, or null if the game takes it
  */
-function resolveFormat(rasterFormat: number, d3dFormat: number, isCompressed: boolean): TNullable<TTextureFormat> {
+function findRefusal(rasterFormat: number, d3dFormat: number, flags: number): TNullable<string> {
   const pixelFormat = rasterFormat & PIXEL_FORMAT_MASK;
   const layout = PIXEL_FORMATS[pixelFormat];
   const isPaletted = (rasterFormat & ERasterFlag.PALETTE_8) !== 0;
 
   if (isNil(layout) || (rasterFormat & ERasterFlag.PALETTE_4) !== 0 || (isPaletted && !PALETTE_PIXEL_FORMATS.includes(pixelFormat))) {
+    return `has the raster format ${toHex(rasterFormat)}, which the game makes no texture of`;
+  }
+
+  if ((flags & ETextureFlag.COMPRESSED) !== 0) {
     return null;
   }
 
-  if (isCompressed) {
-    return COMPRESSED_FORMATS[d3dFormat] ?? null;
+  if ((flags & ETextureFlag.CUBE_MAP) !== 0) {
+    return "is a cube map that is not flagged as compressed, which the game refuses";
   }
 
-  const [format, expected] = isPaletted ? [ETextureFormat.PALETTE_8, ED3dFormat.P8] : layout;
+  const expected = isPaletted ? ED3dFormat.P8 : layout[1];
 
-  return d3dFormat === expected ? format : null;
+  return d3dFormat === expected
+    ? null
+    : `is not flagged as compressed, and its Direct3D format is ${toHex(d3dFormat)} where its raster format, ${toHex(rasterFormat)}, goes with ${toHex(expected)}`;
 }
 
 /**
  * @description
- * Tell how long the palette of a texture is from its raster format.
- * The game's own code looks at the 4-bit flag first.
+ * Work out the layout the levels of a texture the game takes are in, the way the game does.
+ * A texture flagged as compressed is in the layout its Direct3D format names. The game hands its data to the
+ * graphics card under that format without looking at it, so one that is none of the five DXT formats has no layout here.
+ * Any other texture is in the layout of its raster format.
  *
- * @param rasterFormat - The raster format of the texture
- * @returns The length of the palette in bytes, 0 for a texture that has none
+ * @param rasterFormat - The raster format of the texture, which is one the game makes a texture of
+ * @param d3dFormat - The Direct3D format of the texture
+ * @param isCompressed - Whether the texture is flagged as compressed
+ * @returns The layout, or null for a compressed texture whose Direct3D format is not one of DXT1 to DXT5
  */
-function getPaletteSize(rasterFormat: number): number {
-  if ((rasterFormat & ERasterFlag.PALETTE_4) !== 0) {
-    return PALETTE_4_SIZE;
+function resolveFormat(rasterFormat: number, d3dFormat: number, isCompressed: boolean): TNullable<TTextureFormat> {
+  if (isCompressed) {
+    return COMPRESSED_FORMATS[d3dFormat] ?? null;
   }
 
-  return (rasterFormat & ERasterFlag.PALETTE_8) !== 0 ? PALETTE_8_SIZE : 0;
+  return (rasterFormat & ERasterFlag.PALETTE_8) !== 0
+    ? ETextureFormat.PALETTE_8
+    : PIXEL_FORMATS[rasterFormat & PIXEL_FORMAT_MASK]?.[0] ?? null;
 }
 
 /**
@@ -186,8 +211,10 @@ function readLevels(bytes: Uint8Array, offset: number, end: number, count: numbe
 /**
  * @description
  * Read a texture: the header in the struct of its chunk, then its palette if it has one, then its levels.
- * Like the game, it refuses a texture that is not written for Direct3D 9.
+ * Like the game, it refuses a texture that is not written for Direct3D 9, and one whose header names a format
+ * the game makes no texture of, before it reads the palette or a level.
  * A texture whose header flags its levels as made by the graphics card holds the first level alone.
+ * A texture can hold no level at all: the game takes it, and nothing is written into the texture it makes.
  *
  * @param bytes - The bytes of the file
  * @param chunk - The chunk of the texture
@@ -227,8 +254,14 @@ function readTexture(bytes: Uint8Array, chunk: IChunk, index: number): TResult<A
     return [new AssetError(EAssetErrorCode.INVALID_SIZE, `The size of ${texture} is ${width} by ${height}, and each side of a texture is from 1 to ${MAX_TEXTURE_SIZE}`, start + 80), null];
   }
 
+  const refusal = findRefusal(rasterFormat, d3dFormat, flags);
+
+  if (!isNil(refusal)) {
+    return [new AssetError(EAssetErrorCode.UNSUPPORTED_FORMAT, `Texture ${index} ("${name}") ${refusal}`, start + 72), null];
+  }
+
   const paletteStart = start + TEXTURE_HEADER_SIZE;
-  const paletteEnd = paletteStart + getPaletteSize(rasterFormat);
+  const paletteEnd = paletteStart + ((rasterFormat & ERasterFlag.PALETTE_8) !== 0 ? PALETTE_8_SIZE : 0);
 
   if (paletteEnd > end) {
     return [new AssetError(EAssetErrorCode.TRUNCATED, `The palette of ${texture} takes ${paletteEnd - paletteStart} bytes, and ${end - paletteStart} are left`, paletteStart), null];
@@ -267,7 +300,10 @@ function readTexture(bytes: Uint8Array, chunk: IChunk, index: number): TResult<A
  * Read a texture dictionary from the bytes of a TXD file, as San Andreas for PC writes and reads them.
  * The chunks are walked by their sizes, and any the format does not ask for is skipped.
  * Like the game, it reads as many textures as the dictionary says it holds, and refuses the whole file
- * when one of them cannot be read. What follows the dictionary in the file is ignored.
+ * when one of them cannot be read: one that is cut short, one written for another platform, and one whose header
+ * names a format the game makes no texture of. What follows the dictionary in the file is ignored.
+ * One kind of texture only the graphics card can tell of: one flagged as compressed in a Direct3D format that is
+ * not DXT. The game reads it when the card has that format. It is kept here, with no layout, and cannot be decoded.
  * No pixel is decoded: each texture keeps its levels as the file stores them, as views on the bytes it is given.
  *
  * @param bytes - The bytes of the file

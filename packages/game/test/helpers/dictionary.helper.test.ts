@@ -103,19 +103,26 @@ describe("loadDictionary", () => {
   it("should give no dictionary for a file with a texture in a format the game refuses, though the others can be read", async () => {
     const unflagged = buildTexture({ name: "hmost", flags: 0x00 });
     const mismatched = buildTexture({ name: "plain", rasterFormat: 0x0500, d3dFormat: 22, flags: 0x00, level: new Uint8Array(64) });
+    const cube = buildTexture({ name: "sky", rasterFormat: 0x0500, d3dFormat: 21, flags: 0x02, level: new Uint8Array(64) });
+    const palette = buildTexture({ name: "old", rasterFormat: 0x4500 });
+    const reasons = [
+      [unflagged, "Texture 1 (\"hmost\") is not flagged as compressed, and its Direct3D format is 0x33545844 where its raster format, 0x300, goes with 0x1A, at byte 268"],
+      [mismatched, "Texture 1 (\"plain\") is not flagged as compressed, and its Direct3D format is 0x16 where its raster format, 0x500, goes with 0x15, at byte 268"],
+      [cube, "Texture 1 (\"sky\") is a cube map that is not flagged as compressed, which the game refuses, at byte 268"],
+      [palette, "Texture 1 (\"old\") has the raster format 0x4500, which the game makes no texture of, at byte 268"],
+    ] as const;
 
-    for (const [texture, name] of [[unflagged, "hmost"], [mismatched, "plain"]] as const) {
+    for (const [texture, reason] of reasons) {
       const bytes = buildDictionary([buildTexture({ name: "fine" }), texture, buildTexture({ name: "last" })]);
       const loaded = await loadDictionary(findGameFolder([buildFile("models/txd/kerchief.txd", bytes)]), "models/txd/kerchief.txd");
 
-      expect(parseTextureDictionary(bytes)[1]?.textures.map(parsed => parsed.format)).toEqual([ETextureFormat.DXT3, null, ETextureFormat.DXT3]);
       expect(loaded.dictionary).toBeNull();
       expect(loaded.cache.files.has("models/txd/kerchief.txd")).toBe(true);
       expect(loaded.cache.dictionaries.size).toBe(0);
       expect(loaded.problems).toEqual([{
         code: EGameProblemCode.INVALID_DICTIONARY,
         path: "models/txd/kerchief.txd",
-        message: `models/txd/kerchief.txd is not a texture dictionary the game reads. Its texture "${name}" is not flagged as compressed, and its header names no layout the game makes such a texture in. The game gives up a whole dictionary for one texture.`,
+        message: `models/txd/kerchief.txd is not a texture dictionary the game reads. ${reason}.`,
       }]);
     }
   });
