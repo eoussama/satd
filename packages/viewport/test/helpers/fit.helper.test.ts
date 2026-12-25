@@ -1,3 +1,4 @@
+import type { TInsetsInit } from "../../src/types/insets.type.ts";
 import type { IPoint } from "../../src/types/point.type.ts";
 import type { IRect } from "../../src/types/rect.type.ts";
 import type { ISize } from "../../src/types/size.type.ts";
@@ -5,6 +6,7 @@ import type { ISize } from "../../src/types/size.type.ts";
 import { describe, expect, it } from "vitest";
 
 import { ZOOM_MAX, ZOOM_MIN } from "../../src/consts/zoom.const.ts";
+import { panBy } from "../../src/helpers/camera.helper.ts";
 import { centerCamera, fitCamera } from "../../src/helpers/fit.helper.ts";
 import { worldToScreen, worldToScreenRect } from "../../src/helpers/projection.helper.ts";
 
@@ -30,6 +32,18 @@ const RECTS: ReadonlyArray<IRect> = [
   { x: -300, y: 120.5, width: 50, height: 400 },
   { x: 5000, y: -7000, width: 2400.75, height: 30 },
   { x: 12, y: 34, width: 100, height: 100 },
+];
+
+/**
+ * @description
+ * What can cover a viewport from its edges: rulers along the top and the left, one edge alone,
+ * all four edges by different amounts, and amounts that are not whole
+ */
+const INSETS: ReadonlyArray<TInsetsInit> = [
+  { top: 20, left: 20 },
+  { right: 240 },
+  { top: 10, right: 30, bottom: 50, left: 70 },
+  { top: 0.5, bottom: 33.25, left: 12.75 },
 ];
 
 describe("centerCamera", () => {
@@ -165,5 +179,89 @@ describe("fitCamera", () => {
     const camera = fitCamera({ x: 0, y: 0, width: 640, height: 448 }, { width: 1216, height: 832 }, -32);
 
     expect(camera).toEqual({ x: 16, y: 16, zoom: 2 });
+  });
+
+  describe("in a viewport that is covered from some of its edges", () => {
+    it("should fit the rectangle to what rulers along the top and the left leave, and keep it clear of them", () => {
+      const camera = fitCamera({ x: 0, y: 0, width: 640, height: 448 }, { width: 1364, height: 980 }, 32, { top: 20, left: 20 });
+
+      expect(camera).toEqual({ x: -26, y: -26, zoom: 2 });
+      expect(worldToScreenRect(camera, { x: 0, y: 0, width: 640, height: 448 })).toEqual({ x: 52, y: 52, width: 1280, height: 896 });
+    });
+
+    it("should take what covers each of the four edges off its own side", () => {
+      const camera = fitCamera({ x: 0, y: 0, width: 640, height: 448 }, { width: 1444, height: 1020 }, 32, { top: 10, right: 30, bottom: 50, left: 70 });
+
+      expect(camera).toEqual({ x: -51, y: -21, zoom: 2 });
+      expect(worldToScreenRect(camera, { x: 0, y: 0, width: 640, height: 448 })).toEqual({ x: 102, y: 42, width: 1280, height: 896 });
+    });
+
+    it("should show the rectangle whole, as large as it goes, at the center of what is left", () => {
+      for (const viewport of VIEWPORTS) {
+        for (const rect of RECTS) {
+          for (const insets of INSETS) {
+            for (const padding of [0, 16, 100.5]) {
+              const { top = 0, right = 0, bottom = 0, left = 0 } = insets;
+              const screen = worldToScreenRect(fitCamera(rect, viewport, padding, insets), rect);
+              const free = Math.min(screen.x - left - padding, screen.y - top - padding);
+
+              expect(screen.x).toBeGreaterThanOrEqual(left + padding - 1e-6);
+              expect(screen.y).toBeGreaterThanOrEqual(top + padding - 1e-6);
+              expect(screen.x + screen.width).toBeLessThanOrEqual(viewport.width - right - padding + 1e-6);
+              expect(screen.y + screen.height).toBeLessThanOrEqual(viewport.height - bottom - padding + 1e-6);
+              expect(free).toBeCloseTo(0, 6);
+              expect(screen.x + screen.width / 2).toBeCloseTo((left + viewport.width - right) / 2, 6);
+              expect(screen.y + screen.height / 2).toBeCloseTo((top + viewport.height - bottom) / 2, 6);
+            }
+          }
+        }
+      }
+    });
+
+    it("should be the camera that fits what is left of the viewport, moved out from under what covers the left and the top", () => {
+      for (const viewport of VIEWPORTS) {
+        for (const rect of RECTS) {
+          for (const insets of INSETS) {
+            const { top = 0, right = 0, bottom = 0, left = 0 } = insets;
+            const room: ISize = { width: viewport.width - left - right, height: viewport.height - top - bottom };
+
+            expect(fitCamera(rect, viewport, 16, insets)).toEqual(panBy(fitCamera(rect, room, 16), { x: left, y: top }));
+          }
+        }
+      }
+    });
+
+    it("should fit the whole viewport when nothing covers it", () => {
+      for (const viewport of VIEWPORTS) {
+        for (const rect of RECTS) {
+          expect(fitCamera(rect, viewport, 16, {})).toEqual(fitCamera(rect, viewport, 16));
+          expect(fitCamera(rect, viewport, 16, { top: 0, right: 0, bottom: 0, left: 0 })).toEqual(fitCamera(rect, viewport, 16));
+        }
+      }
+    });
+
+    it("should take an edge that is left out, or is not a number, as not covered", () => {
+      const rect: IRect = { x: 0, y: 0, width: 640, height: 448 };
+      const viewport: ISize = { width: 1364, height: 980 };
+
+      expect(fitCamera(rect, viewport, 32, { left: 20 })).toEqual(fitCamera(rect, viewport, 32, { top: 0, right: 0, bottom: 0, left: 20 }));
+      expect(fitCamera(rect, viewport, 32, { top: Number.NaN, right: Number.NaN, bottom: Number.NaN, left: Number.NaN })).toEqual(fitCamera(rect, viewport, 32));
+    });
+
+    it("should uncover the viewport past an edge for an inset below zero", () => {
+      const camera = fitCamera({ x: 0, y: 0, width: 640, height: 448 }, { width: 1260, height: 876 }, 0, { top: -20, left: -20 });
+
+      expect(camera).toEqual({ x: 10, y: 10, zoom: 2 });
+    });
+
+    it("should center the rectangle at the smallest zoom, between where the insets end, when they leave it no room", () => {
+      const rect: IRect = { x: 0, y: 0, width: 640, height: 448 };
+      const camera = fitCamera(rect, { width: 100, height: 100 }, 0, { left: 80, right: 80, top: 100 });
+      const screen = worldToScreenRect(camera, rect);
+
+      expect(camera.zoom).toBe(ZOOM_MIN);
+      expect(screen.x + screen.width / 2).toBeCloseTo(50, 9);
+      expect(screen.y + screen.height / 2).toBeCloseTo(100, 9);
+    });
   });
 });

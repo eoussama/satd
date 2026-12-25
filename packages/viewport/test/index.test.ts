@@ -1,4 +1,4 @@
-import type { ICamera, IPoint, IRect, ISize, TCameraInit, TMatrix3, TPixelRatio, TWheelMode } from "../src/index.ts";
+import type { ICamera, IInsets, IPoint, IRect, ISize, TCameraInit, TInsetsInit, TMatrix3, TPixelRatio, TWheelMode } from "../src/index.ts";
 
 import { isObject } from "@eoussama/core";
 import { describe, expect, it } from "vitest";
@@ -121,10 +121,12 @@ describe("the viewport", () => {
 
   it("should export its types", () => {
     expectType<ICamera>();
+    expectType<IInsets>();
     expectType<IPoint>();
     expectType<IRect>();
     expectType<ISize>();
     expectType<TCameraInit>();
+    expectType<TInsetsInit>();
     expectType<TMatrix3>();
     expectType<TPixelRatio>();
     expectType<TWheelMode>();
@@ -190,6 +192,7 @@ describe("the viewport", () => {
     expect(viewport.snapCamera(camera, 1)).toEqual({ x: 10.5, y: -3.5, zoom: 2 });
     expect(viewport.centerCamera(point, 2, size)).toEqual({ x: -236, y: -190, zoom: 2 });
     expect(viewport.fitCamera(rect, size, 32)).toEqual({ x: -16, y: -16, zoom: 2 });
+    expect(viewport.fitCamera(rect, size, 22, freeze({ top: 20, left: 20 }))).toEqual({ x: -21, y: -21, zoom: 2 });
     expect(viewport.toVisibleRect(camera, size)).toEqual({ x: 10.3, y: -3.6, width: 672, height: 480 });
     expect(viewport.isRectVisible(camera, size, rect)).toBe(true);
     expect(viewport.toClipMatrix(camera, size)).toHaveLength(9);
@@ -225,6 +228,7 @@ describe("the viewport", () => {
           expectSound(viewport.snapCamera(camera, b));
           expectSound(viewport.centerCamera(point, b, size));
           expectSound(viewport.fitCamera(rect, size, a));
+          expectSound(viewport.fitCamera(rect, size, a, { top: a, right: b, bottom: c, left: a }));
           expectFinite(viewport.screenToWorld(camera, point));
           expectFinite(viewport.worldToScreen(camera, point));
           expectFinite(viewport.screenToWorldRect(camera, rect));

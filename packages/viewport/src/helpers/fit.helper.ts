@@ -1,5 +1,6 @@
-import type { ICamera, IPoint, IRect, ISize } from "../types/index.ts";
+import type { ICamera, IPoint, IRect, ISize, TInsetsInit } from "../types/index.ts";
 
+import { panBy } from "./camera.helper.ts";
 import { toFinite } from "./number.helper.ts";
 import { clampZoom } from "./zoom.helper.ts";
 
@@ -40,22 +41,33 @@ export function centerCamera(point: IPoint, zoom: number, viewport: ISize): ICam
 /**
  * @description
  * Find the camera that shows a rectangle of the world whole and as large as it goes, at the center of the viewport.
+ * Where something covers the viewport from some of its edges, as rulers do along its top and its left,
+ * the rectangle is fitted to what is left of the viewport and centered there, with the padding kept free inside it.
  * The zoom stops at its limits: a rectangle too large to show whole is centered at the smallest zoom,
- * and so is any rectangle when the padding leaves it no room.
+ * and so is any rectangle when the padding or the insets leave it no room.
  * A rectangle with no width is fitted by its height and one with no height by its width.
  * One with neither is centered at the largest zoom.
+ * An inset that is not a number covers nothing.
  *
  * @param rect - The rectangle of the world to show
  * @param viewport - The size of the viewport, in screen pixels
- * @param padding - How many screen pixels to keep free between the rectangle and each edge of the viewport
+ * @param padding - How many screen pixels to keep free between the rectangle and each edge of what is left of the viewport
+ * @param insets - How much of the viewport is covered from each of its edges, in screen pixels
  * @returns The camera that fits the rectangle
  */
-export function fitCamera(rect: IRect, viewport: ISize, padding = 0): ICamera {
+export function fitCamera(rect: IRect, viewport: ISize, padding = 0, insets: TInsetsInit = {}): ICamera {
+  const left = toFinite(insets.left ?? 0);
+  const top = toFinite(insets.top ?? 0);
+  const room: ISize = {
+    width: viewport.width - left - toFinite(insets.right ?? 0),
+    height: viewport.height - top - toFinite(insets.bottom ?? 0),
+  };
   const zoom = Math.min(
-    toFillingZoom(viewport.width - padding * 2, rect.width),
-    toFillingZoom(viewport.height - padding * 2, rect.height),
+    toFillingZoom(room.width - padding * 2, rect.width),
+    toFillingZoom(room.height - padding * 2, rect.height),
   );
   const center: IPoint = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
 
-  return centerCamera(center, zoom, viewport);
+  // The rectangle is centered in a viewport as large as what is left, which is then moved out from under what covers the left and the top.
+  return panBy(centerCamera(center, zoom, room), { x: left, y: top });
 }
