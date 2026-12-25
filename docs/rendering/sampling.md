@@ -63,6 +63,18 @@ The texture coordinates are not 0 to 1. The game shifts every picture by 1/1024 
 
 A model preview is a texture of 256 by 256, so it is read a quarter of a texel off.
 
+## The alpha of the screen
+
+The screen the game draws on has an alpha channel of its own. When the screen mode is one of 32 bits, the engine asks for a back buffer with 8 bits of alpha beside the 8 of each color, and takes one without it only if the graphics card has no other. In a 16-bit mode the back buffer has no alpha.
+
+Nothing sets a blend of its own for that channel, so Direct3D blends it with the factors it blends the colors with:
+
+```text
+alpha after = a * a + alpha before * (1 - a)
+```
+
+`a` is the alpha a pixel is blended by, from 0 to 1. The 2D pass blends by the alpha of what it draws and never by the alpha of the screen, so nothing in it reads that channel back, and a player never sees it. A renderer can keep in the alpha of its own surface whatever it has a use for.
+
 ## What is not settled
 
 ### Half a pixel
@@ -154,27 +166,30 @@ The same goes the other way. Text drawn from an outline font, or smoothed by the
 
 ## How this is known
 
-| Rule                                                     | Known from | Where                                                                                                                           |
-| -------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Rectangles are passed on as floats                       | source     | `gta-m` `font.cpp` (`PrintChar`), `sprite2d.cpp`                                                                                |
-| Glyphs are drawn with the linear filter                  | source     | `gta-m` `sprite2d.cpp` (`RenderVertexBuffer`); `gta-r` `Sprite2d.cpp`                                                           |
-| The sheets have one mip level and are flagged unfiltered | file       | `stock` `models/fonts.txd`, parsed                                                                                              |
-| The sheets are white, and their alpha levels             | file       | `stock` `models/fonts.txd`, decoded for this reference                                                                          |
-| Alpha blending in the 2D pass                            | source     | `gta-r` `app_game.cpp` (`Render2dStuff`); `gta-m` `hud.cpp`, `font.cpp` (`RenderFontBuffer`)                                    |
-| The scale figures at 1920 by 1080                        | derived    | From the glyph rectangle and the sampled part of the cell                                                                       |
-| A box is solid at alpha 255 and blended otherwise        | source     | `gta-m` `sprite2d.cpp` (`DrawRect`)                                                                                             |
-| Sprites are drawn with the linear filter                 | source     | `samp-r3` `ScriptAndTasks.cpp`; `samp-r5` `closure_textdraw_native_sprite.cpp`; `gta-r` `rwplcore.h` for the name of the filter |
-| Texture coordinates start at 1/1024                      | source     | `gta-m` `sprite2d.cpp` (`SetVertices`)                                                                                          |
-| Where Direct3D 9 puts a pixel's center                   | derived    | General knowledge of Direct3D 9, not read in these sources                                                                      |
-| The engine hands rectangles on unchanged                 | source     | `gta-m` `d3d92drend.c` in its RenderWare part, `handy.cpp`, `sprite2d.cpp`                                                      |
-| What sets the read past a texture's edge                 | source     | `gta-m` `hud.cpp` (`Draw`, `DrawAfterFade`), `handy.cpp` (`DefinedState`)                                                       |
-| Which routines switch blending by vertex alpha           | source     | `gta-m` `sprite2d.cpp` (`DrawRect`, `Draw`), `font.cpp` (`RenderFontBuffer`)                                                    |
-| The driver blends for the state or for a texture's alpha | source     | `gta-m` `d3d9rendst.c`, in its RenderWare part                                                                                  |
-| Where the flag of a texture comes from when it is read   | source     | `gta-m` `d3d9texdic.c` (`_rwD3D9NativeTextureRead`), `d3d9raster.c` (the table of pixel formats)                                |
-| `LD_SPAC:white` is compressed, with the bit off          | file       | `stock` `models/txd/LD_SPAC.txd`, parsed for this reference                                                                     |
-| A sprite with no alpha is solid after a box              | derived    | From the rows above on blending and on the flag. Not seen in game                                                               |
-| The alpha test goes with the blending, and its function  | source     | `gta-m` `d3d9rendst.c` (`_rwD3D9RenderStateVertexAlphaEnable`, `_rwD3D9RWSetRasterStage`)                                       |
-| Who sets the reference of the alpha test, and to what    | source     | `gta-m` `hud.cpp` (`Draw`), `handy.cpp` (`DefinedState`, `DefinedState2d`), `Main.cpp` (`Idle`, `FrontendIdle`)                 |
-| What the alpha test leaves out on each kind of frame     | derived    | From the two rows above. Not seen in game                                                                                       |
+| Rule                                                        | Known from | Where                                                                                                                           |
+| ----------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Rectangles are passed on as floats                          | source     | `gta-m` `font.cpp` (`PrintChar`), `sprite2d.cpp`                                                                                |
+| Glyphs are drawn with the linear filter                     | source     | `gta-m` `sprite2d.cpp` (`RenderVertexBuffer`); `gta-r` `Sprite2d.cpp`                                                           |
+| The sheets have one mip level and are flagged unfiltered    | file       | `stock` `models/fonts.txd`, parsed                                                                                              |
+| The sheets are white, and their alpha levels                | file       | `stock` `models/fonts.txd`, decoded for this reference                                                                          |
+| Alpha blending in the 2D pass                               | source     | `gta-r` `app_game.cpp` (`Render2dStuff`); `gta-m` `hud.cpp`, `font.cpp` (`RenderFontBuffer`)                                    |
+| The scale figures at 1920 by 1080                           | derived    | From the glyph rectangle and the sampled part of the cell                                                                       |
+| A box is solid at alpha 255 and blended otherwise           | source     | `gta-m` `sprite2d.cpp` (`DrawRect`)                                                                                             |
+| Sprites are drawn with the linear filter                    | source     | `samp-r3` `ScriptAndTasks.cpp`; `samp-r5` `closure_textdraw_native_sprite.cpp`; `gta-r` `rwplcore.h` for the name of the filter |
+| Texture coordinates start at 1/1024                         | source     | `gta-m` `sprite2d.cpp` (`SetVertices`)                                                                                          |
+| Where Direct3D 9 puts a pixel's center                      | derived    | General knowledge of Direct3D 9, not read in these sources                                                                      |
+| The engine hands rectangles on unchanged                    | source     | `gta-m` `d3d92drend.c` in its RenderWare part, `handy.cpp`, `sprite2d.cpp`                                                      |
+| What sets the read past a texture's edge                    | source     | `gta-m` `hud.cpp` (`Draw`, `DrawAfterFade`), `handy.cpp` (`DefinedState`)                                                       |
+| Which routines switch blending by vertex alpha              | source     | `gta-m` `sprite2d.cpp` (`DrawRect`, `Draw`), `font.cpp` (`RenderFontBuffer`)                                                    |
+| The driver blends for the state or for a texture's alpha    | source     | `gta-m` `d3d9rendst.c`, in its RenderWare part                                                                                  |
+| Where the flag of a texture comes from when it is read      | source     | `gta-m` `d3d9texdic.c` (`_rwD3D9NativeTextureRead`), `d3d9raster.c` (the table of pixel formats)                                |
+| `LD_SPAC:white` is compressed, with the bit off             | file       | `stock` `models/txd/LD_SPAC.txd`, parsed for this reference                                                                     |
+| A sprite with no alpha is solid after a box                 | derived    | From the rows above on blending and on the flag. Not seen in game                                                               |
+| The back buffer has an alpha channel where the card has one | source     | `gta-m` `d3d9device.c`, in its RenderWare part                                                                                  |
+| No blend is set for the alpha channel alone                 | source     | `gta-m` `d3d9rendst.c`, which sets no such state; `Main.cpp` (`Render2dStuff`) and `hud.cpp` (`Draw`) for the factors           |
+| What the alpha of the screen comes to                       | derived    | From the two rows above and how Direct3D 9 blends, which is general knowledge. Not seen in game                                 |
+| The alpha test goes with the blending, and its function     | source     | `gta-m` `d3d9rendst.c` (`_rwD3D9RenderStateVertexAlphaEnable`, `_rwD3D9RWSetRasterStage`)                                       |
+| Who sets the reference of the alpha test, and to what       | source     | `gta-m` `hud.cpp` (`Draw`), `handy.cpp` (`DefinedState`, `DefinedState2d`), `Main.cpp` (`Idle`, `FrontendIdle`)                 |
+| What the alpha test leaves out on each kind of frame        | derived    | From the two rows above. Not seen in game                                                                                       |
 
 The keys in the last column are listed in [Sources](sources.md).
