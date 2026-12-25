@@ -304,6 +304,8 @@ describe("exportPawn", () => {
 
     it("should take a float for the default when it is the same float32, however it was typed", () => {
       expect(exportPawn([make("td", { letterSize: { x: Math.fround(0.48), y: Math.fround(1.12) } })]).code).not.toContain("LetterSize");
+      expect(exportPawn([{ ...make("td"), letterSize: { x: 0.48, y: 1.12 } }]).code).not.toContain("LetterSize");
+      expect(exportPawn([{ ...make("td"), letterSize: { x: 0.4800000001, y: 1.12 } }]).code).not.toContain("LetterSize");
       expect(exportPawn([make("td", { letterSize: { x: 0.479999, y: 1.12 } })]).code).toContain("TextDrawLetterSize(td, 0.479999, 1.12);");
     });
 

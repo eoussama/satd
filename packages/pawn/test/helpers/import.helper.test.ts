@@ -280,10 +280,12 @@ describe("importPawn", () => {
       expect(read("td = TextDrawCreate(317.8, 0.1, \"_\");\nTextDrawLetterSize(td, 0.3, 1.2);\nTextDrawSetPreviewRot(td, 0.1, -22.3, 359.9, 0.7);")).toEqual(created);
     });
 
-    it("should hold a zero written with a sign as the zero the model holds, which has none", () => {
-      const textdraw = read("td = TextDrawCreate(-0.0, -0.0, \"_\");\nTextDrawLetterSize(td, -0.0, 1.0);\nTextDrawSetPreviewRot(td, -0.0, -0.0, -0.0, -0.0);");
-      const floats = [textdraw.position.x, textdraw.position.y, textdraw.letterSize.x, textdraw.preview.rotation.x, textdraw.preview.rotation.y, textdraw.preview.rotation.z, textdraw.preview.zoom];
+    it("should hold a zero written with a sign as the zero the model holds, which has none, in every float", () => {
+      const textdraw = read("td = TextDrawCreate(-0.0, -0.0, \"_\");\nTextDrawLetterSize(td, -0.0, -0.0);\nTextDrawTextSize(td, -0.0, -0.0);\nTextDrawSetPreviewRot(td, -0.0, -0.0, -0.0, -0.0);");
+      const { letterSize, position, preview, textSize } = textdraw;
+      const floats = [position.x, position.y, letterSize.x, letterSize.y, textSize.x, textSize.y, preview.rotation.x, preview.rotation.y, preview.rotation.z, preview.zoom];
 
+      expect(floats).toHaveLength(10);
       expect(floats.filter(value => !Object.is(value, 0))).toEqual([]);
     });
 
