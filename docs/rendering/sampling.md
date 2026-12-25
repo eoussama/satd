@@ -87,7 +87,7 @@ Direct3D 9, which the game draws with, counts a pixel's center as a whole coordi
 
 The game's engine does not correct for this. Its 2D layer copies the corners it is given into the buffer that Direct3D draws from, unchanged, and the game's own drawing routines add nothing on the way. So the Direct3D rule applies as it stands. A renderer that counts pixel centers at halves gets the same pixels by drawing everything half a pixel further right and further down.
 
-[Pictures of the running game](pictures.md#where-a-pixels-center-is) confirm it. Text painted with pixel centers at whole coordinates falls on the game's to a hundredth of a pixel. Painted with centers at halves, it is off by as much as 211 of 255 along the edges of its letters, and boxes start or end a row or a column too early.
+[Pictures of the running game](pictures.md#where-a-pixels-center-is) confirm it. On those that lost nothing when they were saved, text painted with pixel centers at whole coordinates falls on the game's to a hundredth of a pixel. Painted with centers at halves, it is off by as much as 211 of 255 along the edges of its letters, and boxes start or end a row or a column too early.
 
 #### The left edge of a glyph
 

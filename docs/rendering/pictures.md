@@ -101,7 +101,7 @@ What the previews of a skin and of a vehicle show is in [The models a preview dr
 
 At whole coordinates. No picture leaves room for the other reading. They come from four people and their machines, one of which draws Direct3D 9 through Vulkan.
 
-It shows in the edges and in the letters. The box of `editor.png` runs from 528.37 to 563.49 down the screen. It covers rows 529 to 563, where centers at halves would give 528 to 562. The letters settle it to a hundredth of a pixel, and tell more: a word that starts on a whole pixel, as those at `x = 80` do on a screen 1600 wide, has a first column of pixels that lies right on the edge of its glyph, and that column is drawn.
+It shows in the edges and in the letters. The box of `editor.png` runs from 528.37 to 563.49 down the screen. It covers rows 529 to 563, where centers at halves would give 528 to 562. The letters settle it to a hundredth of a pixel, and tell more: a word that starts on a whole pixel, as those at `x = 80` do on a screen 1600 wide, has a first column of pixels that lies right on the edge of its glyph. The `F` of font 3 has ink there, and the column is drawn.
 
 ## With antialiasing on
 

@@ -107,7 +107,7 @@ The editor computes these values in the client's order, so that it drops the gly
 
 ## Positions are not rounded
 
-`x`, `y` and everything computed from them stay fractional. The game does not snap a TextDraw to whole pixels. [Pictures of the game](pictures.md) show it: every text in them stands where the formulas put it, to a hundredth of a pixel.
+`x`, `y` and everything computed from them stay fractional. The game does not snap a TextDraw to whole pixels. [Pictures of the game](pictures.md) show it: every text in them that has a plain background stands where the formulas put it, to a few hundredths of a pixel, and to less than one where the file lost nothing.
 
 A position may be negative or lie beyond 640 or 448. The game does not clamp it. What happens to text that starts off the screen is in [Text](text.md).
 
