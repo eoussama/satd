@@ -1,3 +1,4 @@
+import { EGameProblemCode } from "@satd/game";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -26,6 +27,13 @@ describe("the button that brings the game folder back", () => {
 
   it("should say that the folder is read again when it was never looked through for models", () => {
     useGameStore.getState().take({ ...TEST_REPORT, archives: EArchiveReach.UNREAD });
+    render(<FolderButton />);
+
+    expect(screen.getByRole("button").textContent).toBe("Read the folder again");
+  });
+
+  it("should say that the folder is read again when the browser lost files it kept", () => {
+    useGameStore.getState().complain([{ code: EGameProblemCode.UNREADABLE_FILE, path: "anim/ped.ifp", message: "anim/ped.ifp could not be read." }]);
     render(<FolderButton />);
 
     expect(screen.getByRole("button").textContent).toBe("Read the folder again");

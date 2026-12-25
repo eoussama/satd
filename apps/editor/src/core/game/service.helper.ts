@@ -347,6 +347,54 @@ export function createGameService(now: () => number = Date.now): IGameService {
 
   /**
    * @description
+   * Take files of the game out of the browser, and out of what is known of it
+   *
+   * @param paths - The places of the files in the game's folder
+   * @returns A promise that settles with the error that kept them in the browser, or with null
+   */
+  const drop = async (paths: ReadonlyArray<string>): Promise<TNullable<Error>> => {
+    const [error] = await removeGameFiles(paths);
+
+    if (error !== null) {
+      return error;
+    }
+
+    const gone = new Set(paths);
+    const isLeft = ([place]: readonly [string, unknown]): boolean => !gone.has(place);
+
+    index = index === null ? null : { ...index, files: index.files.filter(file => !gone.has(file.path)) };
+    paths.forEach(path => placed.delete(path));
+    cache = {
+      ...cache,
+      files: new Map(Array.from(cache.files).filter(isLeft)),
+      dictionaries: new Map(Array.from(cache.dictionaries).filter(isLeft)),
+      // A model is put together anew from the files it then has.
+      models: { ...cache.models, models: new Map() },
+    };
+
+    return null;
+  };
+
+  /**
+   * @description
+   * Read something of the game that may need files the browser kept for models, and read it once more without those that turn out
+   * to be gone or damaged. The browser keeps a cache, and can lose a part of it without a word. Without its kept file a model is read
+   * from the archive it was taken out of, when that is at hand, and is said to need the folder otherwise.
+   *
+   * @param read - Reads it
+   * @param tell - Tells what was wrong with the files it read
+   * @returns A promise that settles with what was read
+   */
+  const readSound = async <T>(read: () => Promise<T>, tell: (result: T) => ReadonlyArray<IGameProblem>): Promise<T> => {
+    const result = await read();
+    const kept = new Set(index?.files.map(file => file.path).filter(path => findArchivePath(path) !== null));
+    const lostFiles = tell(result).flatMap(({ code, path }) => code === EGameProblemCode.UNREADABLE_FILE && path !== null && kept.has(toPathKey(path)) ? [toPathKey(path)] : []);
+
+    return lostFiles.length > 0 && await drop(Array.from(new Set(lostFiles))) === null ? read() : result;
+  };
+
+  /**
+   * @description
    * Render a model preview from what is at hand of the game
    *
    * @param from - The game's folder
@@ -355,14 +403,26 @@ export function createGameService(now: () => number = Date.now): IGameService {
    * @returns A promise that settles with the picture or why there is none, and with what has been read of the game
    */
   const render = async (from: IGameFolder, command: IPreviewCommand, about: IGameIndex): Promise<readonly [answer: IPreviewAnswer, read: IGameCache]> => {
-    const { model, cache: read } = await loadModel(from, command.preview.model, cache);
+    const { model, cache: read } = await readSound(async () => loadModel(from, command.preview.model, cache), ({ problems }) => problems);
     const rendered = await loadPreview(from, command, read);
-    const isDefined = !(rendered.cache.models.definitions?.problems ?? []).some(problem => problem.code === EGameProblemCode.MISSING_FILE);
+    const undefinedBy = (rendered.cache.models.definitions?.problems ?? []).filter(({ code }) => code === EGameProblemCode.MISSING_FILE || code === EGameProblemCode.UNREADABLE_FILE);
+    const lostLists = undefinedBy.filter(({ code }) => code === EGameProblemCode.UNREADABLE_FILE);
 
-    // The definition files are told with the folder. Here only what the one model lacks counts.
+    // The definition files are told with the folder. Here only what the one model lacks counts, and a list that is lost for a model none names.
     const problems = [...model.problems, ...command.preview.vehicleColors.includes(-1) ? model.paintProblems : []];
+    const told = model.subject.definition === null ? { ...model, problems: [...lostLists, ...model.problems] } : model;
 
-    return [describePreview({ number: command.preview.model, model, rendered: { ...rendered, problems }, isDefined, isLost: lost.has(command.preview.model), reach: toReach(about) }), rendered.cache];
+    const answer = describePreview({
+      number: command.preview.model,
+      model: told,
+      rendered: { ...rendered, problems },
+      isDefined: undefinedBy.length === 0,
+      isLost: lost.has(command.preview.model),
+      reach: toReach(about),
+    });
+    const unreadable = [...lostLists, ...problems.filter(problem => problem.code === EGameProblemCode.UNREADABLE_FILE)];
+
+    return [unreadable.length === 0 ? answer : { ...answer, unreadable }, rendered.cache];
   };
 
   return {
@@ -538,7 +598,8 @@ export function createGameService(now: () => number = Date.now): IGameService {
         return { sheets: [], sprites: [], buttons: [], problems: [] };
       }
 
-      const loaded = await loadTextures(folder, toNeedsList(needs), cache);
+      const from = folder;
+      const loaded = await readSound(async () => loadTextures(from, toNeedsList(needs), cache), ({ problems }) => problems);
 
       // What was decoded is handed over, and is not held here as well: it is decoded again if it is ever asked for again.
       cache = { ...loaded.cache, sheets: EMPTY_GAME_CACHE.sheets, pictures: EMPTY_GAME_CACHE.pictures };
@@ -625,17 +686,11 @@ export function createGameService(now: () => number = Date.now): IGameService {
     },
 
     async drop(paths: ReadonlyArray<string>): Promise<IGameTally> {
-      const [error] = await removeGameFiles(paths);
+      const error = await drop(paths);
 
       if (error !== null) {
         throw error;
       }
-
-      const gone = new Set(paths);
-
-      index = index === null ? null : { ...index, files: index.files.filter(file => !gone.has(file.path)) };
-      paths.forEach(path => placed.delete(path));
-      cache = { ...cache, files: new Map(Array.from(cache.files).filter(([place]) => !gone.has(place))) };
 
       return tally(index?.files ?? []);
     },

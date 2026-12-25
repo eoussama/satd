@@ -182,6 +182,13 @@ function describeLack(reading: IPreviewReading): IPreviewAnswer {
     return { picture: null, lack: EPreviewLack.NOT_SHOWN, reasons: [`The game shows no model for the number ${number}. ${shown}`] };
   }
 
+  // A file the browser kept and lost is had back from the folder, and so is one of a folder that was moved.
+  const unread = problems.find(problem => problem.code === EGameProblemCode.UNREADABLE_FILE);
+
+  if (unread !== undefined) {
+    return { picture: null, lack: EPreviewLack.AWAY, reasons: [`${unread.message} Read your game folder again to have it back.`] };
+  }
+
   // What is wrong with no file in particular is a model that has none, as the player has.
   const unmade = problems.find(problem => problem.path === null);
 

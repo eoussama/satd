@@ -489,6 +489,46 @@ describe("the game service", () => {
       expect((await service.preview(command)).picture).not.toBeNull();
     });
 
+    it("should be read from the archive again when the browser lost what it kept of it, and ask for the folder when that is away", async () => {
+      const service = await createWithModels();
+      const command = createPreviewCommand(411);
+      const store = fake.databases.get(DATABASE_NAME)!.get(GAME_STORE)!;
+
+      await service.preview(command);
+      await service.keep([411], []);
+      store.delete("file:models/gta3.img/infernus.dff");
+
+      const later = createGameService();
+
+      await later.restore();
+
+      const away = await later.preview(command);
+
+      expect(away).toMatchObject({ picture: null, lack: EPreviewLack.AWAY });
+      expect(away.reasons[0]).toContain("is not kept in this browser, and your game folder is out of reach.");
+      expect((store.get("index") as IGameIndex).files.map(file => file.path)).not.toContain("models/gta3.img/infernus.dff");
+
+      await later.attach(toListing(MODEL_FILES));
+      expect((await later.preview(command)).picture).not.toBeNull();
+      await later.keep([411], []);
+      expect(store.has("file:models/gta3.img/infernus.dff")).toBe(true);
+    });
+
+    it("should ask for the folder to be read again when the browser lost a file every model of its kind goes by", async () => {
+      await createWithModels();
+      fake.databases.get(DATABASE_NAME)!.get(GAME_STORE)!.delete("file:data/vehicles.ide");
+
+      const later = createGameService();
+
+      await later.restore();
+      await later.attach(toListing(MODEL_FILES));
+
+      const answer = await later.preview(createPreviewCommand(411));
+
+      expect(answer.unreadable?.map(problem => problem.path?.toLowerCase())).toContain("data/vehicles.ide");
+      expect(answer).toMatchObject({ picture: null, lack: EPreviewLack.AWAY });
+    });
+
     it("should say why when the browser does not let go of files", async () => {
       const service = await createWithModels();
 

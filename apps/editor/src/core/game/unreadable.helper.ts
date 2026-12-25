@@ -89,3 +89,15 @@ export function announceUnreadable(game: IGameReport): void {
 
   announce(game.problems.filter(problem => problem.code === EGameProblemCode.UNREADABLE_FILE && problem.path !== null && kept.has(toPathKey(problem.path))));
 }
+
+/**
+ * @description
+ * Check if files of the game turned out to be unreadable, so that the folder has to be read again to have them back,
+ * and not only be brought within reach
+ *
+ * @param game - What is known of the game, or null
+ * @returns True if some are, false otherwise
+ */
+export function hasUnreadable(game: TNullable<IGameReport>): boolean {
+  return game?.problems.some(problem => problem.code === EGameProblemCode.UNREADABLE_FILE) === true;
+}

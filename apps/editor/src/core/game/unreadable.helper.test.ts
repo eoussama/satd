@@ -11,7 +11,7 @@ import { TEST_REPORT } from "../../test/report.ts";
 import { recordToasts } from "../../test/toasts.ts";
 import { ESettingsSection } from "../enums/settings-section.enum.ts";
 import { toastManager } from "../toast/toast.helper.ts";
-import { announceUnreadable, noteUnreadable, withdrawUnreadable } from "./unreadable.helper.ts";
+import { announceUnreadable, hasUnreadable, noteUnreadable, withdrawUnreadable } from "./unreadable.helper.ts";
 
 
 
@@ -110,5 +110,11 @@ describe("files of the game that can no longer be read", () => {
 
       expect(toasts).toEqual([]);
     });
+  });
+
+  it("should be told from a game that has them all", () => {
+    expect(hasUnreadable(null)).toBe(false);
+    expect(hasUnreadable({ ...TEST_REPORT, problems: [MISSING, UNKNOWN] })).toBe(false);
+    expect(hasUnreadable({ ...TEST_REPORT, problems: [MISSING, HUD] })).toBe(true);
   });
 });

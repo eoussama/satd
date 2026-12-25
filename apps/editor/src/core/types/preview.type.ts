@@ -1,4 +1,5 @@
 import type { TNullable } from "@eoussama/core";
+import type { IGameProblem } from "@satd/game";
 import type { IPicture } from "@satd/raster";
 
 import type { TPreviewLack } from "../enums/preview-lack.enum.ts";
@@ -30,6 +31,13 @@ export interface IPreviewAnswer {
    * is not what the user may expect. It is empty when the picture is the model as the game shows it.
    */
   readonly reasons: ReadonlyArray<string>;
+
+  /**
+   * @description
+   * What is wrong with files of the game that could not be read on the way, as when the browser no longer has one it kept.
+   * It is not there when all of them could.
+   */
+  readonly unreadable?: ReadonlyArray<IGameProblem>;
 }
 
 /**

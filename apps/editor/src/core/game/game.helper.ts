@@ -21,7 +21,7 @@ import { getGameClient } from "./client.helper.ts";
 import { formatFiles } from "./format.helper.ts";
 import { listDrop, listFolder, listInput, pickFolder, takeDroppedFolder } from "./listing.helper.ts";
 import { resetTextures, retryTextures } from "./textures.helper.ts";
-import { announceUnreadable, withdrawUnreadable } from "./unreadable.helper.ts";
+import { announceUnreadable, hasUnreadable, withdrawUnreadable } from "./unreadable.helper.ts";
 
 
 
@@ -171,7 +171,7 @@ async function attachFolder(folder: FileSystemDirectoryHandle): Promise<boolean>
  * Bring the user's game folder back within reach, for the archives of models that are not kept in the browser.
  * With the handle the browser keeps of the folder it takes one click, in which the browser asks the user to let the editor in:
  * that is only possible while the user is clicking something. A folder that was read before the editor looked for models
- * is read again on the way. Without a handle, when the editor is not let in, or when the folder is no longer there,
+ * is read again on the way, and so is one of which the browser lost files it kept. Without a handle, when the editor is not let in, or when the folder is no longer there,
  * the settings ask for the folder.
  *
  * @returns A promise that settles once the folder is back, or is being asked for
@@ -182,7 +182,7 @@ export async function bringFolderBack(): Promise<void> {
   const [, state] = folder === null ? [null, null] : await tryCatch(async () => folder.requestPermission?.({ mode: "read" }) ?? "granted");
 
   if (folder !== null && state === "granted") {
-    if (game?.archives === EArchiveReach.UNREAD) {
+    if (game?.archives === EArchiveReach.UNREAD || hasUnreadable(game)) {
       if (await readListed(async () => listFolder(folder), EGameReading.REFRESH, "The folder could not be read again.")) {
         return;
       }
