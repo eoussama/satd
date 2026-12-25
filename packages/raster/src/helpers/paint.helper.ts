@@ -253,7 +253,8 @@ interface IPass {
  * The game's back buffer has an alpha of its own, which nothing it draws in 2D ever reads and no player sees,
  * so the alpha of the pixel is used for what a picture needs: it ends as how much the pixel now hides
  * of what lies behind the surface. A pixel that hid everything still does.
- * The engine also tests the alpha while it blends, and leaves out what has none. Such a pixel would not change.
+ * The engine also tests the alpha while it blends, against a reference the game's HUD pass sets to 0:
+ * what has no alpha is left out, and such a pixel would not change.
  *
  * @param view - The pixels of the surface
  * @param offset - Where the pixel starts, in bytes
