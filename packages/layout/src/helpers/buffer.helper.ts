@@ -1,6 +1,4 @@
-import type { TFontSheet } from "@satd/fonts";
-
-import type { IFontBuffer } from "../types/index.ts";
+import type { IFontBuffer, TPrintSheet } from "../types/index.ts";
 
 import { FONT_BUFFER_ROOM, PRINT_ALIGNMENT, PRINT_STATE_SIZE } from "../consts/index.ts";
 
@@ -15,9 +13,11 @@ const END_SIZE = 1;
 /**
  * @description
  * Check if the game empties its font buffer before it writes a print to it.
- * It does when the buffer holds text of the other sheet, and when the bytes in use are 460 less the bytes of the print's line
+ * It does when the buffer holds text of another sheet, and when the bytes in use are 460 less the bytes of the print's line
  * or more. Emptying the buffer draws every print it holds, in the order they were written.
  * A buffer that holds nothing has nothing to draw, and is not emptied.
+ * The text of a sprite or of a model preview without a texture slot is text of another sheet than any other:
+ * than the text of both sheets, and than the text of the other of the two fonts.
  * See "The font buffer" in docs/rendering/order.md.
  *
  * @param buffer - The font buffer, as the print finds it
@@ -25,7 +25,7 @@ const END_SIZE = 1;
  * @param size - How many bytes the game takes the line of the print to have
  * @returns True if the game empties the buffer first, false otherwise
  */
-export function isFontBufferEmptied(buffer: IFontBuffer, sheet: TFontSheet, size: number): boolean {
+export function isFontBufferEmptied(buffer: IFontBuffer, sheet: TPrintSheet, size: number): boolean {
   return buffer.used > 0 && (buffer.sheet !== sheet || buffer.used >= FONT_BUFFER_ROOM - size);
 }
 
@@ -44,7 +44,7 @@ export function isFontBufferEmptied(buffer: IFontBuffer, sheet: TFontSheet, size
  * @param isCopy - Whether the print is a copy, for a shadow or an outline, and not the line itself
  * @returns The font buffer once the print is written
  */
-export function writeFontBuffer(buffer: IFontBuffer, sheet: TFontSheet, size: number, written: number, isCopy: boolean): IFontBuffer {
+export function writeFontBuffer(buffer: IFontBuffer, sheet: TPrintSheet, size: number, written: number, isCopy: boolean): IFontBuffer {
   const isEmptied = isFontBufferEmptied(buffer, sheet, size);
   const taken = Math.ceil((PRINT_STATE_SIZE + written + END_SIZE) / PRINT_ALIGNMENT) * PRINT_ALIGNMENT;
 

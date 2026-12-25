@@ -137,6 +137,8 @@ function toOrigins(state: IFontState, line: ILine): Array<readonly [kind: TPrint
  * fonts 0 and 1 take it for a blank, and fonts 2 and 3 draw a rectangle for it, from below the sheet.
  * It does the same for a print that holds nothing, unless that print is the first of the buffer when it is drawn:
  * only there does the game look for the end of a print before it reads its first byte.
+ * In a font the game has no sheet for, every glyph is as wide as the width the game reads for it,
+ * which is taken to be 0: none is placed. The buttons are placed like any other, and the pen moves by the outline alone.
  *
  * @param state - The state of the font code
  * @param line - The line to print
@@ -150,7 +152,7 @@ function toOrigins(state: IFontState, line: ILine): Array<readonly [kind: TPrint
 function print(state: IFontState, line: ILine, index: number, kind: TPrintKind, x: number, y: number, buffer: IFontBuffer): IPrint {
   const { bytes } = line;
   const isCopy = kind !== EPrintKind.LINE;
-  const emptiesBuffer = isFontBufferEmptied(buffer, state.source.sheet, line.size);
+  const emptiesBuffer = isFontBufferEmptied(buffer, state.sheet, line.size);
   const isFirst = emptiesBuffer || buffer.used === 0;
   const glyphs: Array<IPlacedGlyph> = [];
   const buttons: Array<IPlacedButton> = [];
@@ -179,7 +181,7 @@ function print(state: IFontState, line: ILine, index: number, kind: TPrintKind, 
     }
     else {
       const byte = bytes[place] ?? END_OF_TEXT;
-      const { cell } = getGlyph(state.source, byte);
+      const cell = isDefined(state.source) ? getGlyph(state.source, byte).cell : null;
 
       if (isDefined(cell) && isOnScreen(pen, y, state.screen)) {
         glyphs.push(placeGlyph(cell, pen, y, state.scale, color));
@@ -217,7 +219,7 @@ export function printLine(state: IFontState, line: ILine, index: number): Array<
   return toOrigins(state, line).map(([kind, x, y]) => {
     const found = buffer;
 
-    buffer = writeFontBuffer(found, state.source.sheet, line.size, line.bytes.length, kind !== EPrintKind.LINE);
+    buffer = writeFontBuffer(found, state.sheet, line.size, line.bytes.length, kind !== EPrintKind.LINE);
 
     return print(state, line, index, kind, x, y, found);
   });
@@ -235,6 +237,6 @@ export function printLine(state: IFontState, line: ILine, index: number): Array<
  */
 export function toFontBuffer(state: IFontState, line: ILine): IFontBuffer {
   return toOrigins(state, line).reduce((buffer, [kind]) => {
-    return writeFontBuffer(buffer, state.source.sheet, line.size, line.bytes.length, kind !== EPrintKind.LINE);
+    return writeFontBuffer(buffer, state.sheet, line.size, line.bytes.length, kind !== EPrintKind.LINE);
   }, line.buffer);
 }

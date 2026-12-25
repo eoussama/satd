@@ -4,6 +4,7 @@ import type { TColor, TTextDrawInit } from "@satd/model";
 import type { IFontBuffer } from "../../src/types/font-buffer.type.ts";
 import type { IFontState } from "../../src/types/font-state.type.ts";
 import type { TKeyNames } from "../../src/types/key-names.type.ts";
+import type { ILine } from "../../src/types/line.type.ts";
 import type { IScreen } from "../../src/types/screen.type.ts";
 
 import { invariant, isDefined } from "@eoussama/core";
@@ -141,13 +142,14 @@ function bufferOf(used: number, init: Partial<IFontBuffer> = {}): IFontBuffer {
  * @param data - The widths of the glyphs
  * @param screen - The screen the text is printed on
  * @param keyNames - The name of the key to show for each action
+ * @param hasSlot - Whether the client holds a texture slot for it, which only a sprite or a model preview can lack
  * @returns The state of the font code
  */
-function stateOf(init: Partial<TTextDrawInit> = {}, data: IFontData = DATA, screen: IScreen = CANVAS, keyNames: TKeyNames = {}): IFontState {
+function stateOf(init: Partial<TTextDrawInit> = {}, data: IFontData = DATA, screen: IScreen = CANVAS, keyNames: TKeyNames = {}, hasSlot: boolean = true): IFontState {
   const textdraw = createTextDraw({ id: "a", name: "a", position: { x: 100, y: 50 }, letterSize: { x: 1, y: 1 }, shadow: 0, ...init });
-  const state = toFontState(textdraw, data, screen, keyNames);
+  const state = toFontState(textdraw, data, screen, keyNames, hasSlot);
 
-  invariant(isDefined(state), "the font draws text");
+  invariant(isDefined(state), "the client prints the text");
 
   return state;
 }
@@ -173,6 +175,33 @@ function breakText(text: string, init: Partial<TTextDrawInit> = {}, data: IFontD
     width: line.width,
     color: line.color,
   }));
+}
+
+/**
+ * @description
+ * Break the text of a sprite that holds no texture slot into lines, as the client has the game print it,
+ * for a TextDraw at (100, 50) with a letter size of 1 by 1 and no shadow, unless told otherwise
+ *
+ * @param text - The text, of the ASCII range
+ * @param init - Whatever differs from that
+ * @param buffer - The font buffer, as the text finds it
+ * @returns The lines, as the game breaks them off
+ */
+function breakSlotless(text: string, init: Partial<TTextDrawInit> = {}, buffer: IFontBuffer = EMPTY_FONT_BUFFER): Array<ILine> {
+  const state = stateOf({ font: EFont.SPRITE, ...init }, DATA, CANVAS, {}, false);
+
+  return breakLines(state, bytesOf(text), toTextPosition(init.position ?? { x: 100, y: 50 }, CANVAS), buffer);
+}
+
+/**
+ * @description
+ * Read the lines of a text back as texts
+ *
+ * @param lines - The lines
+ * @returns The bytes of each line, as a text
+ */
+function textsOf(lines: ReadonlyArray<ILine>): Array<string> {
+  return lines.map(line => String.fromCharCode(...line.bytes));
 }
 
 describe("getLinePitch", () => {
@@ -654,6 +683,47 @@ describe("breakLines", () => {
       const lines = breakText("~r~A~n~B", { shadow: 2 }, DATA, CANVAS, bufferOf(404));
 
       expect(lines.map(line => line.color)).toEqual([GRAY, GRAY]);
+    });
+  });
+
+  describe("in the font of a sprite or of a model preview without a texture slot", () => {
+    it("should keep a text of one piece on one line, whose glyphs have no width", () => {
+      expect(breakSlotless("hud:radardisc")).toEqual([{ bytes: bytesOf("hud:radardisc"), x: 100, y: 50, width: 100, color: GRAY, size: 13, buffer: EMPTY_FONT_BUFFER }]);
+    });
+
+    it("should keep every piece on one line while the limit is not behind the start of the line", () => {
+      expect(textsOf(breakSlotless("A B C D E", { textSize: { x: 100, y: 0 } }))).toEqual(["A B C D E"]);
+      expect(textsOf(breakSlotless("A B C D E", { alignment: EAlignment.CENTER, textSize: { x: 0, y: 0 } }))).toEqual(["A B C D E"]);
+      expect(textsOf(breakSlotless("A B C D E", { alignment: EAlignment.RIGHT }))).toEqual(["A B C D E"]);
+    });
+
+    it("should give every line one piece when the limit is behind the start of the line, as for any text", () => {
+      expect(breakSlotless("A B C", { textSize: { x: 99, y: 0 } }).map(line => [String.fromCharCode(...line.bytes), line.x, line.y, line.width])).toEqual([
+        ["A ", 100, 50, 100],
+        ["B ", 100, 59, 100],
+        ["C", 100, 68, 100],
+      ]);
+    });
+
+    it("should break by the outline alone, which is all that moves the pen", () => {
+      // Each byte is 2 wide: AB and its space end at 106, and CD at 110.
+      expect(textsOf(breakSlotless("AB CD", { outline: 2, textSize: { x: 109, y: 0 } }))).toEqual(["AB ", "CD"]);
+      expect(textsOf(breakSlotless("AB CD", { outline: 2, textSize: { x: 110, y: 0 } }))).toEqual(["AB CD"]);
+    });
+
+    it("should end a line at a new line token, and lose the last line of a text that ends in a space", () => {
+      expect(textsOf(breakSlotless("hud~n~radardisc"))).toEqual(["hud", "radardisc"]);
+      expect(breakSlotless("hud:radardisc ")).toEqual([]);
+      expect(breakSlotless(" ")).toEqual([]);
+      expect(textsOf(breakSlotless("A B ", { textSize: { x: 99, y: 0 } }))).toEqual(["A "]);
+    });
+
+    it("should write its lines to the font buffer as text of its own font, which is text of another sheet than any other", () => {
+      const sprite = breakSlotless("hud~n~radardisc", { shadow: 2 }, bufferOf(72));
+      const preview = breakSlotless("hud~n~radardisc", { font: EFont.PREVIEW }, bufferOf(52, { sheet: EFont.SPRITE }));
+
+      expect(sprite.map(line => line.buffer)).toEqual([bufferOf(72), bufferOf(104, { sheet: EFont.SPRITE })]);
+      expect(preview.map(line => line.buffer)).toEqual([bufferOf(52, { sheet: EFont.SPRITE }), bufferOf(52, { sheet: EFont.PREVIEW })]);
     });
   });
 

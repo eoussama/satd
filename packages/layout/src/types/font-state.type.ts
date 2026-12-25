@@ -1,7 +1,9 @@
+import type { TNullable } from "@eoussama/core";
 import type { IFontData, IFontSource } from "@satd/fonts";
 import type { IVector2, TAlignment, TColor } from "@satd/model";
 
 import type { TKeyNames } from "./key-names.type.ts";
+import type { TPrintSheet } from "./print-sheet.type.ts";
 import type { IScreen } from "./screen.type.ts";
 
 
@@ -35,9 +37,18 @@ export interface IFontState {
 
   /**
    * @description
-   * Where the font takes its glyphs from: its sheet, its width table, and whether it reads them through the remap
+   * Where the font takes its glyphs from: its sheet, its width table, and whether it reads them through the remap.
+   * It is null for font 4 and font 5, which the client prints the text of a sprite or of a model preview in
+   * when it holds no texture slot for it: the game has neither a sheet nor a width table for them.
    */
-  readonly source: IFontSource;
+  readonly source: TNullable<IFontSource>;
+
+  /**
+   * @description
+   * What the font code tells the text of the font from other text by, in its font buffer:
+   * the sheet of the font, or the font itself where the game has no sheet for it
+   */
+  readonly sheet: TPrintSheet;
 
   /**
    * @description

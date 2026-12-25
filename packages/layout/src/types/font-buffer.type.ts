@@ -1,5 +1,6 @@
 import type { TNullable } from "@eoussama/core";
-import type { TFontSheet } from "@satd/fonts";
+
+import type { TPrintSheet } from "./print-sheet.type.ts";
 
 
 
@@ -20,10 +21,11 @@ export interface IFontBuffer {
 
   /**
    * @description
-   * The sheet of the text it holds, or of the text it held last. It holds text of one sheet at a time.
+   * The sheet of the text it holds, or of the text it held last. It holds text of one sheet at a time,
+   * and the text of a sprite or of a model preview without a texture slot counts as text of a sheet of its own.
    * It is null when no text was written to it yet.
    */
-  readonly sheet: TNullable<TFontSheet>;
+  readonly sheet: TNullable<TPrintSheet>;
 
   /**
    * @description

@@ -1,4 +1,8 @@
-import type { IButtonCommand, IGlyphCommand, IHeldPrint, TCommand } from "../types/index.ts";
+import type { TFontSheet } from "@satd/fonts";
+
+import type { IButtonCommand, IGlyphCommand, IHeldPrint, TCommand, TPrintSheet } from "../types/index.ts";
+
+import { EFontSheet } from "@satd/fonts";
 
 import { GLYPH_BATCH_SIZE } from "../consts/index.ts";
 import { ECommandKind } from "../enums/index.ts";
@@ -7,17 +11,31 @@ import { ECommandKind } from "../enums/index.ts";
 
 /**
  * @description
+ * Check if what a print is cut from is one of the two font sheets, which every glyph of a display list comes from
+ *
+ * @param sheet - What the print is cut from
+ * @returns True if it is a font sheet, false if it is the font of a text the game has no sheet for
+ */
+function isFontSheet(sheet: TPrintSheet): sheet is TFontSheet {
+  return sheet === EFontSheet.FONT1 || sheet === EFontSheet.FONT2;
+}
+
+/**
+ * @description
  * List what a print draws in the order the game reaches it: its glyphs from left to right,
- * with each of its buttons after the glyphs that stand before it
+ * with each of its buttons after the glyphs that stand before it.
+ * A print that is cut from no sheet has no glyph to list, and its buttons are listed like any other.
  *
  * @param held - The print, as the font buffer holds it
  * @returns A command for each glyph and each button, in the order the game goes through them
  */
 function toReached(held: IHeldPrint): Array<IGlyphCommand | IButtonCommand> {
   const { textdrawId, sheet, print } = held;
-  const glyphs = print.glyphs.map((glyph): IGlyphCommand => {
-    return { kind: ECommandKind.GLYPH, textdrawId, rectangle: glyph.rectangle, sheet, texture: glyph.texture, color: glyph.color };
-  });
+  const glyphs = isFontSheet(sheet)
+    ? print.glyphs.map((glyph): IGlyphCommand => {
+        return { kind: ECommandKind.GLYPH, textdrawId, rectangle: glyph.rectangle, sheet, texture: glyph.texture, color: glyph.color };
+      })
+    : [];
   const buttons = print.buttons.map((button): IButtonCommand => {
     return { kind: ECommandKind.BUTTON, textdrawId, rectangle: button.rectangle, button: button.button, color: button.color };
   });

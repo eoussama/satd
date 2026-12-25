@@ -1,5 +1,4 @@
-import type { TFontSheet } from "@satd/fonts";
-
+import type { TPrintSheet } from "./print-sheet.type.ts";
 import type { IPrint } from "./print.type.ts";
 
 
@@ -19,9 +18,10 @@ export interface IHeldPrint {
 
   /**
    * @description
-   * The sheet the glyphs of the print are cut from
+   * The sheet the glyphs of the print are cut from, or its font for the text of a sprite or of a model preview
+   * without a texture slot, which is cut from no sheet and has no glyph to paint
    */
-  readonly sheet: TFontSheet;
+  readonly sheet: TPrintSheet;
 
   /**
    * @description

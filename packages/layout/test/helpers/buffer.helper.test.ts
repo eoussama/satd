@@ -1,6 +1,7 @@
 import type { IFontBuffer } from "../../src/types/font-buffer.type.ts";
 
 import { EFontSheet } from "@satd/fonts";
+import { EFont } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { EMPTY_FONT_BUFFER } from "../../src/consts/buffer.const.ts";
@@ -54,6 +55,24 @@ describe("isFontBufferEmptied", () => {
     expect(isFontBufferEmptied(bufferOf(52), EFontSheet.FONT1, 1)).toBe(false);
   });
 
+  it("should empty a buffer that holds text of a sheet for the text of a sprite or of a model preview without a slot, and the other way around", () => {
+    for (const font of [EFont.SPRITE, EFont.PREVIEW] as const) {
+      expect(isFontBufferEmptied(bufferOf(52), font, 1)).toBe(true);
+      expect(isFontBufferEmptied(bufferOf(52, { sheet: EFontSheet.FONT2 }), font, 1)).toBe(true);
+      expect(isFontBufferEmptied(bufferOf(52, { sheet: font }), EFontSheet.FONT1, 1)).toBe(true);
+      expect(isFontBufferEmptied(bufferOf(52, { sheet: font }), EFontSheet.FONT2, 1)).toBe(true);
+    }
+  });
+
+  it("should tell the text of a sprite without a slot from that of a model preview without one, and keep two texts of the same font together", () => {
+    expect(isFontBufferEmptied(bufferOf(52, { sheet: EFont.SPRITE }), EFont.PREVIEW, 1)).toBe(true);
+    expect(isFontBufferEmptied(bufferOf(52, { sheet: EFont.PREVIEW }), EFont.SPRITE, 1)).toBe(true);
+    expect(isFontBufferEmptied(bufferOf(52, { sheet: EFont.SPRITE }), EFont.SPRITE, 1)).toBe(false);
+    expect(isFontBufferEmptied(bufferOf(52, { sheet: EFont.PREVIEW }), EFont.PREVIEW, 1)).toBe(false);
+    expect(isFontBufferEmptied(bufferOf(436, { sheet: EFont.SPRITE }), EFont.SPRITE, 20)).toBe(false);
+    expect(isFontBufferEmptied(bufferOf(440, { sheet: EFont.SPRITE }), EFont.SPRITE, 20)).toBe(true);
+  });
+
   it("should empty a buffer from 460 bytes in use less the bytes of the line on", () => {
     expect(isFontBufferEmptied(bufferOf(436), EFontSheet.FONT1, 20)).toBe(false);
     expect(isFontBufferEmptied(bufferOf(440), EFontSheet.FONT1, 20)).toBe(true);
@@ -86,6 +105,12 @@ describe("writeFontBuffer", () => {
   it("should take the sheet of the print, also when it found nothing to empty", () => {
     expect(writeFontBuffer(EMPTY_FONT_BUFFER, EFontSheet.FONT2, 1, 1, false).sheet).toBe(EFontSheet.FONT2);
     expect(writeFontBuffer(bufferOf(0, { sheet: EFontSheet.FONT2 }), EFontSheet.FONT1, 1, 1, false)).toEqual(bufferOf(52));
+  });
+
+  it("should take the font of a text that is cut from no sheet for its sheet", () => {
+    expect(writeFontBuffer(bufferOf(144), EFont.SPRITE, 13, 13, false)).toEqual(bufferOf(64, { sheet: EFont.SPRITE }));
+    expect(writeFontBuffer(bufferOf(64, { sheet: EFont.SPRITE }), EFont.SPRITE, 13, 13, false)).toEqual(bufferOf(128, { sheet: EFont.SPRITE }));
+    expect(writeFontBuffer(bufferOf(64, { sheet: EFont.SPRITE }), EFont.PREVIEW, 1, 1, false)).toEqual(bufferOf(52, { sheet: EFont.PREVIEW }));
   });
 
   it("should end on a copy after a copy, and on a line after a line", () => {

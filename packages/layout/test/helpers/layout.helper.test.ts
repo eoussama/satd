@@ -138,6 +138,22 @@ function layoutPreview(init: Partial<TTextDrawInit>, screen: IScreen = FULL_HD):
 
 /**
  * @description
+ * Lay out a sprite that holds no texture slot, which the client draws as text
+ *
+ * @param init - Whatever differs from a sprite at (100, 50) with a letter size of 1 by 1 and no shadow
+ * @param buffer - The font buffer, as the TextDraw finds it
+ * @returns The layout of its text
+ */
+function layoutSlotless(init: Partial<TTextDrawInit>, buffer: IFontBuffer = EMPTY_FONT_BUFFER): ITextLayout {
+  const layout = layoutTextDraw(make({ font: EFont.SPRITE, ...init }), DATA, CANVAS, {}, buffer, false);
+
+  invariant(layout?.kind === ELayoutKind.TEXT, "the client draws the TextDraw as text");
+
+  return layout;
+}
+
+/**
+ * @description
  * Read the lines of a layout back as texts
  *
  * @param layout - The layout of a text
@@ -546,6 +562,110 @@ describe("layoutTextDraw", () => {
         { used: 52, sheet: EFontSheet.FONT2, endsOnCopy: false, emptiedOnCopy: false },
         { used: 52, sheet: EFontSheet.FONT1, endsOnCopy: false, emptiedOnCopy: false },
       ]);
+    });
+  });
+
+  describe("for a sprite or a model preview that holds no texture slot", () => {
+    it("should lay out its text in place of its picture: a line with no glyph, its box and the click area of text", () => {
+      for (const font of [EFont.SPRITE, EFont.PREVIEW] as const) {
+        const textdraw = make({ font, text: "hud:radardisc", useBox: true, boxColor: 0x11223344, textSize: { x: 160, y: 30 }, selectable: true });
+
+        expect(layoutTextDraw(textdraw, DATA, CANVAS, {}, EMPTY_FONT_BUFFER, false)).toEqual({
+          kind: ELayoutKind.TEXT,
+          sheet: font,
+          lines: [{ bytes: Array.from("hud:radardisc", character => character.charCodeAt(0)), x: 100, y: 50, width: 100, color: GRAY, size: 13, buffer: EMPTY_FONT_BUFFER }],
+          prints: [{ kind: EPrintKind.LINE, line: 0, x: 100, y: 50, glyphs: [], buttons: [], emptiesBuffer: false }],
+          box: { rectangle: { left: 96, top: 46, right: 164, bottom: 63 }, color: 0x11223344 },
+          clickArea: { left: 100, top: 50, right: 160, bottom: 80 },
+          bounds: { left: 96, top: 46, right: 164, bottom: 63 },
+          buffer: { used: 64, sheet: font, endsOnCopy: false, emptiedOnCopy: false },
+        });
+      }
+    });
+
+    it("should lay out the picture of a sprite and of a model preview unless it is told that they hold no slot", () => {
+      expect(layoutTextDraw(make({ font: EFont.SPRITE, text: "hud:radardisc" }), DATA, CANVAS)?.kind).toBe(ELayoutKind.SPRITE);
+      expect(layoutTextDraw(make({ font: EFont.PREVIEW }), DATA, CANVAS)?.kind).toBe(ELayoutKind.PREVIEW);
+      expect(layoutTextDraw(make({ font: EFont.SPRITE, text: "hud:radardisc" }), DATA, CANVAS, {}, EMPTY_FONT_BUFFER, true)?.kind).toBe(ELayoutKind.SPRITE);
+    });
+
+    it("should lay text out the same whatever it is told of a slot, which text takes none of", () => {
+      const textdraw = make({ text: "AB~n~C", useBox: true, shadow: 2, selectable: true });
+
+      expect(layoutTextDraw(textdraw, DATA, CANVAS, {}, EMPTY_FONT_BUFFER, false)).toEqual(layoutTextDraw(textdraw, DATA, CANVAS));
+    });
+
+    it("should lay out nothing for a text of 800 bytes or more, with a slot or without one", () => {
+      expect(layoutTextDraw(make({ font: EFont.SPRITE, text: "a".repeat(800) }), DATA, CANVAS, {}, EMPTY_FONT_BUFFER, false)).toBeNull();
+    });
+
+    it("should make its box as high as the lines its text breaks into, with no width for any glyph", () => {
+      expect(layoutSlotless({ text: "hud:radardisc", useBox: true }).box?.rectangle).toEqual({ left: 96, top: 46, right: 1284, bottom: 63 });
+      expect(layoutSlotless({ text: "A B C", useBox: true, textSize: { x: 160, y: 0 } }).box?.rectangle).toEqual({ left: 96, top: 46, right: 164, bottom: 63 });
+      expect(layoutSlotless({ text: "A B C", useBox: true, textSize: { x: 60, y: 0 } }).box?.rectangle).toEqual({ left: 96, top: 46, right: 64, bottom: 81 });
+      expect(layoutSlotless({ text: "A~n~B", useBox: true, alignment: EAlignment.CENTER, textSize: { x: 0, y: 40 } }).box?.rectangle).toEqual({ left: 76, top: 46, right: 124, bottom: 72 });
+    });
+
+    it("should draw no box unless the TextDraw uses one, and bound nothing then", () => {
+      expect(layoutSlotless({ text: "hud:radardisc" })).toMatchObject({ box: null, bounds: null });
+    });
+
+    it("should place the buttons of its text, and bound them with its box", () => {
+      const layout = layoutSlotless({ text: "AB~u~", useBox: true, textSize: { x: 104, y: 0 } });
+
+      expect(layout.prints.map(print => print.buttons)).toEqual([[{ rectangle: { left: 100, top: 51, right: 108.5, bottom: 59.5 }, button: EButton.UP, color: 0xFFFFFFFF, glyphsBefore: 0 }]]);
+      expect(layout.bounds).toEqual({ left: 96, top: 46, right: 108.5, bottom: 63 });
+    });
+
+    it("should print nothing of a text that ends in a space, draw a box of 8 pixels for it and leave the buffer alone", () => {
+      const found: IFontBuffer = { used: 72, sheet: EFontSheet.FONT1, endsOnCopy: false, emptiedOnCopy: true };
+      const layout = layoutSlotless({ text: "hud:radardisc ", useBox: true, textSize: { x: 160, y: 0 } }, found);
+
+      expect(layout.lines).toEqual([]);
+      expect(layout.prints).toEqual([]);
+      expect(layout.box?.rectangle).toEqual({ left: 96, top: 46, right: 164, bottom: 54 });
+      expect(layout.buffer).toBe(found);
+    });
+
+    it("should draw nothing of a text that is empty or starts with an asterisk, and leave the buffer alone", () => {
+      const found: IFontBuffer = { used: 72, sheet: EFontSheet.FONT1, endsOnCopy: false, emptiedOnCopy: false };
+
+      for (const text of ["", "*hud:radardisc"]) {
+        expect(layoutSlotless({ text, useBox: true }, found)).toMatchObject({ lines: [], prints: [], box: null, bounds: null, buffer: found });
+      }
+    });
+
+    it("should go through the font buffer as text of a sheet of its own, which empties a buffer that holds any other text", () => {
+      const found: IFontBuffer = { used: 72, sheet: EFontSheet.FONT1, endsOnCopy: true, emptiedOnCopy: false };
+      const layout = layoutSlotless({ text: "hud:radardisc", shadow: 2 }, found);
+
+      expect(layout.prints.map(print => [print.kind, print.emptiesBuffer])).toEqual([[EPrintKind.SHADOW, true], [EPrintKind.LINE, false]]);
+      expect(layout.buffer).toEqual({ used: 128, sheet: EFont.SPRITE, endsOnCopy: false, emptiedOnCopy: true });
+    });
+
+    it("should have the text that is printed after it find its text in the buffer, and empty the buffer of it", () => {
+      const sprite = layoutSlotless({ text: "hud:radardisc" });
+      const text = layoutText({ text: "~u~A" }, DATA, CANVAS, sprite.buffer);
+
+      expect(text.prints.map(print => print.emptiesBuffer)).toEqual([true]);
+      expect(text.buffer).toEqual({ used: 56, sheet: EFontSheet.FONT1, endsOnCopy: false, emptiedOnCopy: false });
+    });
+
+    it("should put the names of keys in its text, and print nothing when that leaves it empty", () => {
+      const textdraw = make({ font: EFont.PREVIEW, text: "~k~~PED_SPRINT~", useBox: true });
+      const unnamed = layoutTextDraw(textdraw, DATA, CANVAS, {}, EMPTY_FONT_BUFFER, false);
+      const named = layoutTextDraw(textdraw, DATA, CANVAS, { PED_SPRINT: "A B" }, EMPTY_FONT_BUFFER, false);
+
+      expect(unnamed).toMatchObject({ lines: [], box: null });
+      expect(named).toMatchObject({ lines: [{ bytes: [65, 32, 66] }], box: { rectangle: { left: 96, top: 46, right: 1284, bottom: 63 } } });
+    });
+
+    it("should store the click area of text for it, by its alignment, and none when its text is empty", () => {
+      const init = { selectable: true, position: { x: 320, y: 200 }, textSize: { x: 20, y: 100 }, alignment: EAlignment.CENTER };
+
+      expect(layoutSlotless({ ...init, text: "hud:radardisc" }).clickArea).toEqual({ left: 270, top: 200, right: 370, bottom: 220 });
+      expect(layoutSlotless({ ...init, text: "" }).clickArea).toBeNull();
+      expect(layoutSlotless({ ...init, text: "hud:radardisc", selectable: false }).clickArea).toBeNull();
     });
   });
 

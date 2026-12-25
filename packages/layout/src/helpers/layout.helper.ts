@@ -84,7 +84,7 @@ function toPreview(preview: IPreview): IPreview {
 
 /**
  * @description
- * Lay out a TextDraw that draws text, the way the client has the game print it.
+ * Lay out a TextDraw the client draws as text, the way it has the game print it.
  * The client checks the text and has the game put the names of keys in it when it found a key token.
  * The game then draws nothing of a text that is empty or starts with an asterisk: no line and no box.
  * Otherwise it draws the box first, sized by the number of lines, then prints the lines, which go to its font buffer.
@@ -108,7 +108,7 @@ function layoutText(textdraw: ITextDraw, state: IFontState, bytes: ReadonlyArray
 
   return {
     kind: ELayoutKind.TEXT,
-    sheet: state.source.sheet,
+    sheet: state.sheet,
     lines,
     prints,
     box,
@@ -180,20 +180,28 @@ function layoutPreview(textdraw: ITextDraw, screen: IScreen, clickArea: TNullabl
  * To lay out the TextDraws of a screen as the game prints them, from the lowest id up, give each one the buffer
  * the layout of the text before it left. What the game draws over what is not worked out here:
  * the display list of a screen does both.
- * A sprite and a model preview are taken to have the texture slot the client draws them from. They leave the buffer alone.
- * See docs/rendering.md for the rules, part by part.
+ * A sprite and a model preview are laid out as the picture the client draws from their texture slot,
+ * and leave the buffer alone. One that holds no slot is laid out as what the client draws in its place:
+ * its text, in its own font. The game has neither a sheet nor widths for font 4 and font 5. It reads both
+ * in the memory after those of its own fonts, where every width is 0 until a window has broken in the game.
+ * Such a text is laid out as that leaves it: its glyphs are 0 wide and none is placed, its lines break
+ * as glyphs with no width break them, its box is as high as those lines, each of its buttons stands where the pen is,
+ * and its prints go through the font buffer like any other, as text of a sheet of its own.
+ * Once a window has broken, what the game reads there cannot be told, and neither can what it then draws.
+ * See docs/rendering.md for the rules, part by part, and "Which kind it is" in docs/rendering/properties.md.
  *
  * @param textdraw - The TextDraw to lay out
  * @param data - The widths of the glyphs, as a fonts.dat gives them
  * @param screen - The screen to lay it out on
  * @param keyNames - The name of the key to show for each action a key token can name
  * @param buffer - The game's font buffer, as the TextDraw finds it
+ * @param hasSlot - Whether the client holds a texture slot for it, which only a sprite or a model preview can lack
  * @returns The layout of the TextDraw, or null if its text is 800 bytes or more, which the client creates nothing for
  */
-export function layoutTextDraw(textdraw: ITextDraw, data: IFontData, screen: IScreen, keyNames: TKeyNames = {}, buffer: IFontBuffer = EMPTY_FONT_BUFFER): TNullable<TLayout> {
+export function layoutTextDraw(textdraw: ITextDraw, data: IFontData, screen: IScreen, keyNames: TKeyNames = {}, buffer: IFontBuffer = EMPTY_FONT_BUFFER, hasSlot: boolean = true): TNullable<TLayout> {
   const { bytes } = encodeText(textdraw.text);
-  const state = toFontState(textdraw, data, screen, keyNames);
-  const clickArea = textdraw.selectable ? getClickArea(textdraw, screen) : null;
+  const state = toFontState(textdraw, data, screen, keyNames, hasSlot);
+  const clickArea = textdraw.selectable ? getClickArea(textdraw, screen, hasSlot) : null;
 
   if (bytes.length > MAX_TEXT_LENGTH) {
     return null;

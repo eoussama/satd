@@ -1,11 +1,11 @@
 import type { TNullable } from "@eoussama/core";
-import type { TFontSheet } from "@satd/fonts";
 import type { IPreview, TColor } from "@satd/model";
 
 import type { ELayoutKind } from "../enums/index.ts";
 import type { IBox } from "./box.type.ts";
 import type { IFontBuffer } from "./font-buffer.type.ts";
 import type { ILine } from "./line.type.ts";
+import type { TPrintSheet } from "./print-sheet.type.ts";
 import type { IPrint } from "./print.type.ts";
 import type { IRectangle } from "./rectangle.type.ts";
 import type { ISpriteName } from "./sprite-name.type.ts";
@@ -26,9 +26,10 @@ export interface ITextLayout {
 
   /**
    * @description
-   * The sheet every glyph of the text is cut from
+   * The sheet every glyph of the text is cut from. For the text of a sprite or of a model preview
+   * without a texture slot it is the font, which the game has no sheet for: no glyph of such a text is laid out.
    */
-  readonly sheet: TFontSheet;
+  readonly sheet: TPrintSheet;
 
   /**
    * @description

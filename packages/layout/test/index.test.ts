@@ -36,6 +36,7 @@ import type {
   TLayout,
   TLayoutKind,
   TPrintKind,
+  TPrintSheet,
   TSpriteSource,
   TTokenKind,
 } from "../src/index.ts";
@@ -246,6 +247,7 @@ describe("the layout", () => {
     expectType<TLayout>();
     expectType<TLayoutKind>();
     expectType<TPrintKind>();
+    expectType<TPrintSheet>();
     expectType<TSpriteSource>();
     expectType<TTokenKind>();
   });

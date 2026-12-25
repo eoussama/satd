@@ -76,6 +76,22 @@ function stateOf(init: Partial<TTextDrawInit> = {}, screen: IScreen = CANVAS): I
 
 /**
  * @description
+ * Set the font state for a sprite that holds no texture slot, which the client prints the text of,
+ * with a letter size of 1 by 1 and no shadow unless told otherwise
+ *
+ * @param init - Whatever differs from that
+ * @returns The state of the font code
+ */
+function slotlessOf(init: Partial<TTextDrawInit> = {}): IFontState {
+  const state = toFontState(createTextDraw({ id: "a", name: "a", letterSize: { x: 1, y: 1 }, shadow: 0, font: EFont.SPRITE, ...init }), DATA, CANVAS, {}, false);
+
+  invariant(isDefined(state), "the client prints the text");
+
+  return state;
+}
+
+/**
+ * @description
  * Make a line of a text, at (100, 50), in gray and with nothing in the font buffer before it unless told otherwise
  *
  * @param text - The text of the line, of the ASCII range
@@ -567,6 +583,67 @@ describe("printLine", () => {
     });
   });
 
+  describe("in the font of a sprite or of a model preview without a texture slot", () => {
+    it("should place no glyph, whatever the bytes of the line", () => {
+      for (const font of [EFont.SPRITE, EFont.PREVIEW] as const) {
+        expect(only(printLine(slotlessOf({ font }), lineOf("hud:radardisc Ab_~r~"), 3))).toEqual({ kind: EPrintKind.LINE, line: 3, x: 100, y: 50, glyphs: [], buttons: [], emptiesBuffer: false });
+      }
+    });
+
+    it("should place a button at the pen, which glyphs with no width leave where it was", () => {
+      const print = only(printLine(slotlessOf(), lineOf("AB~u~CD~d~"), 0));
+
+      expect(print.glyphs).toEqual([]);
+      expect(print.buttons).toEqual([
+        { rectangle: rect(100, 51, 108.5, 59.5), button: EButton.UP, color: 0xFFFFFFFF, glyphsBefore: 0 },
+        { rectangle: rect(108.5, 51, 117, 59.5), button: EButton.DOWN, color: 0xFFFFFFFF, glyphsBefore: 0 },
+      ]);
+    });
+
+    it("should move the pen by the outline alone for every byte, and past a button by the outline as well", () => {
+      const line = printLine(slotlessOf({ outline: 2 }), lineOf("AB~u~C~d~"), 0).at(-1);
+
+      // Two bytes of 2 pixels each, then a button of 8.5 pixels and the outline, then one byte more.
+      expect(line?.buttons.map(button => button.rectangle.left)).toEqual([104, 116.5]);
+    });
+
+    it("should drop a button whose pen is off the screen, as in any font", () => {
+      expect(only(printLine(slotlessOf(), lineOf("~u~", -1), 0)).buttons).toEqual([]);
+      expect(only(printLine(slotlessOf(), lineOf("~u~", 0), 0)).buttons).toHaveLength(1);
+    });
+
+    it("should print the copy of a shadow and the eight copies of an outline before the line, with no button in them", () => {
+      const shadowed = printLine(slotlessOf({ shadow: 2 }), lineOf("~u~"), 0);
+      const outlined = printLine(slotlessOf({ outline: 1 }), lineOf("~u~"), 0);
+
+      expect(shadowed.map(print => [print.kind, print.x, print.y, print.buttons.length])).toEqual([[EPrintKind.SHADOW, 102, 52, 0], [EPrintKind.LINE, 100, 50, 1]]);
+      expect(outlined.map(print => print.kind)).toEqual([...Array.from({ length: 8 }).fill(EPrintKind.OUTLINE), EPrintKind.LINE]);
+      expect(outlined.map(print => print.buttons.length)).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 1]);
+    });
+
+    it("should empty the buffer for its first print when the buffer holds text of a sheet, or the text of the other of the two fonts", () => {
+      const after = (sheet: IFontBuffer["sheet"]): ILine => lineOf("hud:radardisc", 100, 50, GRAY, bufferOf(72, { sheet }));
+
+      expect(printLine(slotlessOf({ shadow: 2 }), after(EFontSheet.FONT1), 0).map(print => print.emptiesBuffer)).toEqual([true, false]);
+      expect(printLine(slotlessOf({ shadow: 2 }), after(EFontSheet.FONT2), 0).map(print => print.emptiesBuffer)).toEqual([true, false]);
+      expect(printLine(slotlessOf({ shadow: 2 }), after(EFont.PREVIEW), 0).map(print => print.emptiesBuffer)).toEqual([true, false]);
+      expect(printLine(slotlessOf({ shadow: 2 }), after(EFont.SPRITE), 0).map(print => print.emptiesBuffer)).toEqual([false, false]);
+      expect(printLine(slotlessOf({ shadow: 2, font: EFont.PREVIEW }), after(EFont.SPRITE), 0).map(print => print.emptiesBuffer)).toEqual([true, false]);
+    });
+
+    it("should empty the buffer between its own prints once the buffer is full, as for any text", () => {
+      // A print of 13 bytes takes 64 bytes, and the buffer is emptied once 447 of them are in use: before the eighth print.
+      expect(printLine(slotlessOf({ outline: 1 }), lineOf("hud:radardisc"), 0).map(print => print.emptiesBuffer)).toEqual([false, false, false, false, false, false, false, true, false]);
+    });
+
+    it("should empty the buffer for the first print of a text of a sheet that comes after it", () => {
+      const line = lineOf("A", 100, 50, GRAY, bufferOf(64, { sheet: EFont.SPRITE }));
+
+      expect(printLine(stateOf({ shadow: 2 }), line, 0).map(print => print.emptiesBuffer)).toEqual([true, false]);
+      expect(printLine(stateOf({ shadow: 2, font: EFont.GOTHIC }), line, 0).map(print => print.emptiesBuffer)).toEqual([true, false]);
+    });
+  });
+
   describe("in the font buffer", () => {
     it("should empty the buffer for no print of a line that fits with its copies", () => {
       expect(printLine(stateOf({ shadow: 2 }), lineOf("A".repeat(20)), 0).map(print => print.emptiesBuffer)).toEqual([false, false]);
@@ -627,6 +704,11 @@ describe("toFontBuffer", () => {
   it("should take the sheet of the font", () => {
     expect(toFontBuffer(stateOf({ font: EFont.MENU }), lineOf("A")).sheet).toBe(EFontSheet.FONT2);
     expect(toFontBuffer(stateOf({ font: EFont.PRICEDOWN }), lineOf("A")).sheet).toBe(EFontSheet.FONT1);
+  });
+
+  it("should take the font of a sprite or of a model preview without a slot for the sheet of its text", () => {
+    expect(toFontBuffer(slotlessOf(), lineOf("hud:radardisc"))).toEqual(bufferOf(64, { sheet: EFont.SPRITE }));
+    expect(toFontBuffer(slotlessOf({ font: EFont.PREVIEW, shadow: 2 }), lineOf("_", 100, 50, GRAY, bufferOf(72)))).toEqual(bufferOf(104, { sheet: EFont.PREVIEW }));
   });
 
   it("should count every byte the game writes, also past the place it cut the line at", () => {

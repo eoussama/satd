@@ -259,7 +259,7 @@ export function breakLines(state: IFontState, text: ReadonlyArray<number>, posit
 
       // A line that ended on a button and has no copy keeps the game holding that button while it is written,
       // unless the font buffer is emptied for it.
-      const holdsButton = isButton && !hasCopies && !isFontBufferEmptied(found, state.source.sheet, line.size);
+      const holdsButton = isButton && !hasCopies && !isFontBufferEmptied(found, state.sheet, line.size);
 
       // "When the first rule is switched off" in docs/rendering/tokens.md: the line is written to the font buffer
       // after its copies, and hands no color on while the buffer last ended on a copy when it was emptied.

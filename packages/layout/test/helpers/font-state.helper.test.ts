@@ -1,11 +1,11 @@
 import type { IFontData } from "@satd/fonts";
-import type { ITextDraw, TTextDrawInit } from "@satd/model";
+import type { ITextDraw, TFont, TTextDrawInit } from "@satd/model";
 
 import type { IFontState } from "../../src/types/font-state.type.ts";
 import type { IScreen } from "../../src/types/screen.type.ts";
 
 import { invariant, isDefined } from "@eoussama/core";
-import { FONT_SOURCES } from "@satd/fonts";
+import { EFontSheet, FONT_SOURCES } from "@satd/fonts";
 import { createTextDraw, EAlignment, EFont } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
@@ -81,6 +81,21 @@ function stateOf(init: Partial<TTextDrawInit> = {}, data: IFontData = DATA, scre
 
 /**
  * @description
+ * Set the font state for a sprite that holds no texture slot, which the client prints the text of
+ *
+ * @param init - Whatever differs from a sprite with a letter size of 1 by 1 and no shadow
+ * @returns The state of the font code
+ */
+function slotlessOf(init: Partial<TTextDrawInit> = {}): IFontState {
+  const state = toFontState(make({ letterSize: { x: 1, y: 1 }, shadow: 0, font: EFont.SPRITE, ...init }), DATA, CANVAS, {}, false);
+
+  invariant(isDefined(state), "the client prints the text");
+
+  return state;
+}
+
+/**
+ * @description
  * The byte of a character of the ASCII range
  *
  * @param character - The character
@@ -110,6 +125,7 @@ describe("toFontState", () => {
       data: DATA,
       keyNames: { PED_SPRINT: "SPACE" },
       source: FONT_SOURCES[EFont.PRICEDOWN],
+      sheet: EFontSheet.FONT1,
       scale: { x: 1.4399999380111694, y: 1.350000023841858 },
       color: 0x11223344,
       alignment: EAlignment.CENTER,
@@ -127,12 +143,36 @@ describe("toFontState", () => {
   it("should take the sheet and the table of each font that draws text", () => {
     for (const font of [EFont.GOTHIC, EFont.SUBTITLES, EFont.MENU, EFont.PRICEDOWN] as const) {
       expect(toFontState(make({ font }), DATA, CANVAS)?.source).toBe(FONT_SOURCES[font]);
+      expect(toFontState(make({ font }), DATA, CANVAS)?.sheet).toBe(FONT_SOURCES[font].sheet);
     }
   });
 
-  it("should give no state for a sprite and a model preview, which print no text", () => {
+  it("should give no state for a sprite and a model preview the client holds a texture slot for, which it prints no text of", () => {
     expect(toFontState(make({ font: EFont.SPRITE }), DATA, CANVAS)).toBeNull();
     expect(toFontState(make({ font: EFont.PREVIEW }), DATA, CANVAS)).toBeNull();
+    expect(toFontState(make({ font: EFont.SPRITE }), DATA, CANVAS, {}, true)).toBeNull();
+  });
+
+  it("should set the same state for a sprite and a model preview that hold no slot, in their own font, which has no source", () => {
+    const init = { letterSize: { x: 0.48, y: 1.12 }, textSize: { x: 160, y: 60 }, alignment: EAlignment.RIGHT, color: 0x11223344, useBox: true, boxColor: 0x55667788, outline: 2 };
+    const text = toFontState(make({ ...init, font: EFont.GOTHIC }), DATA, FULL_HD, { PED_SPRINT: "SPACE" });
+
+    for (const font of [EFont.SPRITE, EFont.PREVIEW] as const) {
+      expect(toFontState(make({ ...init, font }), DATA, FULL_HD, { PED_SPRINT: "SPACE" }, false)).toEqual({ ...text, source: null, sheet: font });
+    }
+  });
+
+  it("should not go by the slot for a font that draws text, which takes none", () => {
+    for (const font of [EFont.GOTHIC, EFont.SUBTITLES, EFont.MENU, EFont.PRICEDOWN] as const) {
+      expect(toFontState(make({ font }), DATA, CANVAS, {}, false)).toEqual(toFontState(make({ font }), DATA, CANVAS));
+    }
+  });
+
+  it("should give no state for a number that is no font, with a slot or without one", () => {
+    for (const number of [-1, 6, 7, 1.5]) {
+      expect(toFontState({ ...make(), font: number as TFont }, DATA, CANVAS)).toBeNull();
+      expect(toFontState({ ...make(), font: number as TFont }, DATA, CANVAS, {}, false)).toBeNull();
+    }
   });
 
   it("should know no name of a key unless it is given some", () => {
@@ -274,5 +314,16 @@ describe("getAdvance", () => {
   it("should take the width the game reads past both tables in font 3 for 0", () => {
     expect(getAdvance(stateOf({ font: EFont.PRICEDOWN }), 250)).toBe(0);
     expect(getAdvance(stateOf({ font: EFont.PRICEDOWN, outline: 3 }), 0)).toBe(3);
+  });
+
+  it("should take every width of a font the game has no table for for 0, and move the pen by the outline alone", () => {
+    for (const font of [EFont.SPRITE, EFont.PREVIEW] as const) {
+      for (const byte of [byteOf("A"), byteOf("i"), byteOf(" "), byteOf("_"), 0, 250]) {
+        expect(getAdvance(slotlessOf({ font }), byte)).toBe(0);
+        expect(getAdvance(slotlessOf({ font, proportional: false }), byte)).toBe(0);
+        expect(getAdvance(slotlessOf({ font, outline: 3 }), byte)).toBe(3);
+        expect(getAdvance(slotlessOf({ font, outline: 255, letterSize: { x: 2.5, y: 1 } }), byte)).toBe(-2.5);
+      }
+    }
   });
 });

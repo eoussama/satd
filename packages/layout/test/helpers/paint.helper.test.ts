@@ -1,4 +1,3 @@
-import type { TFontSheet } from "@satd/fonts";
 import type { TColor } from "@satd/model";
 
 import type { TButton } from "../../src/enums/button.enum.ts";
@@ -6,8 +5,10 @@ import type { TCommand } from "../../src/types/command.type.ts";
 import type { IHeldPrint } from "../../src/types/held-print.type.ts";
 import type { IPlacedButton } from "../../src/types/placed-button.type.ts";
 import type { IPlacedGlyph } from "../../src/types/placed-glyph.type.ts";
+import type { TPrintSheet } from "../../src/types/print-sheet.type.ts";
 
 import { EFontSheet, getGlyphQuad } from "@satd/fonts";
+import { EFont } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { EButton } from "../../src/enums/button.enum.ts";
@@ -57,10 +58,10 @@ function buttonOf(glyphsBefore: number, button: TButton = EButton.UP): IPlacedBu
  * @param textdrawId - The id of the TextDraw it is of
  * @param glyphs - The glyphs it draws
  * @param buttons - The buttons it draws
- * @param sheet - The sheet its glyphs are cut from
+ * @param sheet - The sheet its glyphs are cut from, or its font when it is cut from none
  * @returns The print
  */
-function hold(textdrawId: string, glyphs: Array<IPlacedGlyph>, buttons: Array<IPlacedButton> = [], sheet: TFontSheet = EFontSheet.FONT1): IHeldPrint {
+function hold(textdrawId: string, glyphs: Array<IPlacedGlyph>, buttons: Array<IPlacedButton> = [], sheet: TPrintSheet = EFontSheet.FONT1): IHeldPrint {
   return { textdrawId, sheet, print: { kind: EPrintKind.LINE, line: 0, x: 0, y: 50, glyphs, buttons, emptiesBuffer: false } };
 }
 
@@ -108,6 +109,15 @@ describe("paintPrints", () => {
     expect(paintPrints([hold("a", [], [buttonOf(0, EButton.CROSS)])])).toEqual([
       { kind: ECommandKind.BUTTON, textdrawId: "a", rectangle: { left: 1000, top: 51, right: 1008.5, bottom: 59.5 }, button: EButton.CROSS, color: 0xFFFFFFFF },
     ]);
+  });
+
+  it("should paint the buttons of a print that is cut from no sheet, and no glyph of it", () => {
+    for (const font of [EFont.SPRITE, EFont.PREVIEW] as const) {
+      const commands = paintPrints([hold("late", glyphsOf(2), [buttonOf(1), buttonOf(2, EButton.DOWN)], font), hold("a", glyphsOf(1, 10))]);
+
+      expect(marksOf(commands)).toEqual(["b1001", "b1002", 10]);
+      expect(commands.map(command => command.textdrawId)).toEqual(["late", "late", "a"]);
+    }
   });
 
   it("should paint the glyphs in the order the prints were written, each print from left to right", () => {
