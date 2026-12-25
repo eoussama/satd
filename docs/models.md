@@ -80,6 +80,8 @@ The game does not look a file up in an archive when it needs it. It reads every 
 
 The stock game registers `MODELS\GTA3.IMG` and `MODELS\GTA_INT.IMG` itself, in that order, and then every archive an `IMG` line of `data/gta.dat` or `data/default.dat` names. The stock `gta.dat` examined has three such lines.
 
+The game means to pass over an `IMG` line that names `MODELS\GTA_INT.IMG`, which it has registered already. It compares what follows the first word of the line with that name as the line stands, and by then the line break that ends the line is a space. So the test holds only for a last line that no line break ends, and any other line that names the archive is registered like the rest. The line of the client's `default.dat` below is one of those.
+
 The SA-MP client serves the game its own copies of both files from an archive of its own, `samp.saa`, and stops the game from registering the first two itself. Its `default.dat` names four archives, in this order:
 
 ```text
@@ -131,6 +133,7 @@ Another reader of the whole install counts 21,038 entries in its 8 archives, wit
 | Matched by name, by a checksum of capitals               | source       | The same; `gta-m` `Core/KeyGen.cpp` (`GetUppercaseKey`), `RwStuff/TxdStore.cpp` (`FindTxdSlot`)                       |
 | The first entry of a name is kept                        | source       | `gta-m` `Core/FileLoader_overlay.cpp` (`CStreaming::LoadCdDirectory`)                                                 |
 | The two archives the game registers, and the `IMG` lines | source       | `gta-m` `Renderer/streaming.cpp` (`CStreaming::InitImageList`), `Core/FileLoader_overlay.cpp` (`LoadLevel`)           |
+| The test on `MODELS\GTA_INT.IMG`                         | source, file | `gta-m` `Core/FileLoader_overlay.cpp` (`LoadLevel`), `Core/FileLoader.cpp` (`LoadLine`); `samp-dashr` `default.dat`   |
 | The client's `default.dat` and `gta.dat`                 | file         | `samp-dashr` `archive/files/default.dat`, `gta.dat`                                                                   |
 | The client serves them and disables the game's own list  | source, game | `samp-r4` `docs/phase3/trace-notes.md`, from what the original client was seen to read; `saa2-notes.md` for the patch |
 | What `SAMP.img` holds                                    | source       | `preview-studio` `public/js/game/localgame.js`, another tool's reading                                                |
