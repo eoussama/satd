@@ -299,6 +299,21 @@ test.describe("the game's files", () => {
       await expect(viewStatus(page)).toHaveText("Outline · no game files");
     });
 
+    test("leaves the game that is known alone when the game would read none of its files, and says what is wrong", async ({ page }) => {
+      const stray = await writeFolder(new Map([["maps/roads.txd", Uint8Array.from([1, 2, 3])]]), "Server");
+
+      folders.push(stray);
+
+      const dialog = await giveFolder(page, game);
+
+      await dialog.getByRole("button", { name: "Use another folder" }).click();
+      await dialog.getByLabel("Game folder", { exact: true }).setInputFiles(stray);
+
+      await expect(dialog.getByRole("alert")).toHaveText(/^None of the files found there is one the game reads\. .*roads\.txd is not a texture dictionary the game reads\./);
+      await expect(dialog.locator("[data-slot=game-summary]")).toContainText("Read from GTA San Andreas");
+      await expect(viewStatus(page)).toHaveText("Game · modified fonts");
+    });
+
     test("says what is wrong with a file the game would not read, and goes on with the rest", async ({ page }) => {
       const files = buildGameFiles();
 
