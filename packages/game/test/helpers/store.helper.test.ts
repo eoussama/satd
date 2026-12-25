@@ -350,6 +350,22 @@ describe("the files of the previews that are kept", () => {
     expect((await loadPreviews(null, [buildPreview(1500)], { ...EMPTY_GAME_CACHE, files: trimmed.cache.files })).problems).toEqual([]);
   });
 
+  it("should be read again for a model that is shown again after it was let go of, so that they are stored with it", async () => {
+    const folder = buildModelGame();
+    const crate = buildPreview(1500);
+    const both = [crate, buildPreview(7)];
+    const { cache } = await loadPreviews(folder, both);
+    const trimmed = await trimGameCache(folder, [buildList(crate)], cache);
+    const again = await loadPreviews(folder, both, trimmed.cache);
+    const kept = await trimGameCache(folder, [buildList(...both)], again.cache);
+    const later = await loadPreviews(null, both, restoreGameCache(clone(storeGameCache(kept.cache))).cache);
+
+    expect(Array.from(trimmed.cache.models.models.keys())).toEqual([1500]);
+    expect(kept.cache.files.has("models/gta3.img/sailor.dff")).toBe(true);
+    expect(later.previews).toEqual(again.previews);
+    expect(later.problems).toEqual([]);
+  });
+
   it("should keep the dictionary of a model that a sprite names", async () => {
     const icon = LIST.commands.filter(command => command.kind === ECommandKind.SPRITE).map(command => ({ ...command, name: { ...command.name, library: "blades", texture: "steel", dictionary: "blades" } }));
     const folder = buildModelGame();

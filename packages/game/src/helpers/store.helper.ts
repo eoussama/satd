@@ -111,7 +111,8 @@ export function restoreGameCache(value: unknown): IGameLoad {
  */
 export async function trimGameCache(folder: TNullable<IGameFolder>, lists: ReadonlyArray<IDisplayList>, cache: IGameCache): Promise<IGameLoad> {
   const { table, cache: read, problems } = await loadDefinitions(folder, cache);
-  const files = lists.flatMap(listPreviews).map(({ preview }) => listPreviewFiles(resolvePreview(preview.model, table), table)).filter(isDefined);
+  const shown = new Set(lists.flatMap(listPreviews).map(({ preview }) => preview.model));
+  const files = Array.from(shown, model => listPreviewFiles(resolvePreview(model, table), table)).filter(isDefined);
   const libraries = lists.flatMap(list => getScreenNeeds(list).libraries).map(library => library.slice(0, MAX_SPRITE_LIBRARY_LENGTH));
   const names = [...files.map(file => [file.modelName, EArchiveEntryKind.MODEL] as const), ...[...files.flatMap(file => file.dictionaryNames), ...libraries].map(name => [name, EArchiveEntryKind.DICTIONARY] as const)];
   const wanted = new Set(CLIENT_ARCHIVE_PATHS.flatMap(path => names.map(([name, kind]) => toEntryPlace(path, name, kind))));
@@ -127,6 +128,8 @@ export async function trimGameCache(folder: TNullable<IGameFolder>, lists: Reado
       files: new Map(Array.from(read.files).filter(isLeft)),
       dictionaries: new Map(Array.from(read.dictionaries).filter(isLeft)),
       pictures: new Map(Array.from(read.pictures).filter(isLeft)),
+      // A model whose files are gone is read again when it is shown again, which is what puts its files back.
+      models: { ...read.models, models: new Map(Array.from(read.models.models).filter(([model]) => shown.has(model))) },
     },
     problems,
   };
