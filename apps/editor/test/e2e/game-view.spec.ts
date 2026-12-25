@@ -12,9 +12,9 @@ import { createSurface, paintDisplayList, toPlainPixels } from "@satd/raster";
 
 import { buildGameFiles } from "../../src/test/game.ts";
 import { addTextDraw, readSteps, readTextDraws } from "./helpers/document.helper.ts";
-import { buildPng, GAME_FOLDER, gameCanvas, playGame, readShown, removeFolder, viewStatus, writeGameFolder } from "./helpers/game.helper.ts";
+import { buildPng, GAME_FOLDER, gameCanvas, giveFolder, playGame, readShown, removeFolder, viewStatus, writeGameFolder } from "./helpers/game.helper.ts";
 import { findScreen, readPixels } from "./helpers/pixels.helper.ts";
-import { openEditor, shortcut, waitUntilSaved } from "./helpers/project.helper.ts";
+import { closeSettings, openEditor, shortcut, waitUntilSaved } from "./helpers/project.helper.ts";
 import { readStage } from "./helpers/stores.helper.ts";
 
 
@@ -245,6 +245,34 @@ test.describe("the game view", () => {
     await menu.getByRole("menuitem", { name: "Game files" }).click();
 
     await expect(page.getByRole("dialog", { name: "Settings" }).getByRole("heading", { name: "Game files", level: 2 })).toBeVisible();
+  });
+
+  test("is off in a browser that gives no WebGL2, which the stage says once and the View menu goes on saying", async ({ page }) => {
+    // The page is opened anew in a browser whose canvases hand out no WebGL2 context, as one with no graphics card to draw with does.
+    await page.addInitScript(`(() => {
+      const getContext = HTMLCanvasElement.prototype.getContext;
+
+      HTMLCanvasElement.prototype.getContext = function (kind, ...rest) {
+        return kind === "webgl2" ? null : getContext.call(this, kind, ...rest);
+      };
+    })()`);
+    await page.reload();
+    await giveFolder(page, game);
+    await closeSettings(page);
+
+    const notice = page.getByRole("note", { name: "Outline view" });
+
+    await expect(viewStatus(page)).toHaveText("Outline · no WebGL2");
+    await expect(gameCanvas(page)).toBeHidden();
+    await expect(notice).toContainText("This browser gives no WebGL2");
+    await expect(notice.getByRole("button", { name: "Game files" })).toHaveCount(0);
+
+    await notice.getByRole("button", { name: "Dismiss" }).click();
+    await expect(notice).toHaveCount(0);
+
+    await page.getByRole("button", { name: "View", exact: true }).click();
+    await expect(page.getByRole("menu").getByRole("menuitemradio", { name: "Game" })).toBeDisabled();
+    await expect(page.getByRole("menu").getByText("This browser gives no WebGL2")).toBeVisible();
   });
 
   test("outlines what the game's files have no texture for, over what it painted", async ({ page }) => {
