@@ -20,7 +20,7 @@ const WITHOUT: Readonly<Record<TGamePart, string>> = {
   [EGamePart.FONT_DATA]: "Text is laid out with stand-in widths, so it can break its lines elsewhere than in the game. Positions, colors, sprites and Pawn code are exact without the widths.",
   [EGamePart.FONT_SHEETS]: "Text is drawn with a stand-in font. Where a text sits and where its lines break are the same without the sheets.",
   [EGamePart.SPRITES]: "A sprite whose library is missing is drawn as its rectangle with its name, at its own place and size.",
-  [EGamePart.BUTTONS]: "The buttons of ~u~, ~d~, ~<~ and ~>~ are drawn without their pictures. The rest of a text is drawn as it is.",
+  [EGamePart.BUTTONS]: "The pictures of the buttons ~u~, ~d~, ~<~ and ~>~ cannot be drawn, and the room each takes in a text stays empty. The rest of the text is drawn as it is.",
   [EGamePart.SAMP_SPRITES]: "SA-MP installs them, not the game. A sprite of samaps or vehicleprev is drawn as its rectangle with its name.",
   [EGamePart.MODELS]: "A model preview is drawn as its rectangle with the number of its model.",
 };

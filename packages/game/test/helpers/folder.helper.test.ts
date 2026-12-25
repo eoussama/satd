@@ -278,7 +278,7 @@ describe("findGameFolder", () => {
         part: EGamePart.BUTTONS,
         found: [],
         missing: ["models/pcbtns.txd"],
-        message: "models/pcbtns.txd was not found. The buttons of ~u~, ~d~, ~<~ and ~>~ are drawn without their pictures. The rest of a text is drawn as it is.",
+        message: "models/pcbtns.txd was not found. The pictures of the buttons ~u~, ~d~, ~<~ and ~>~ cannot be drawn, and the room each takes in a text stays empty. The rest of the text is drawn as it is.",
       },
       {
         part: EGamePart.SAMP_SPRITES,
