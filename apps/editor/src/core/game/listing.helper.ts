@@ -3,7 +3,7 @@ import type { TNullable, TResult } from "@eoussama/core";
 import type { IListedFile } from "../types/game.type.ts";
 
 import { tryCatch } from "@eoussama/core";
-import { GAME_DICTIONARIES, GAME_PART_PATHS, LIBRARY_EXTENSION } from "@satd/game";
+import { GAME_DICTIONARIES, GAME_PART_PATHS, LIBRARY_EXTENSION, PREVIEW_PATHS } from "@satd/game";
 
 
 
@@ -32,7 +32,7 @@ const WALK_LIMIT = 50_000;
  * The extensions of the files the editor knows a game by, each with its dot and in small letters.
  * They are the extensions of the places the game package looks for a file in, and no list of this file's own.
  */
-const EXTENSIONS: ReadonlySet<string> = new Set([...Object.values(GAME_PART_PATHS).flat(), ...GAME_DICTIONARIES.values(), LIBRARY_EXTENSION].map((path) => {
+const EXTENSIONS: ReadonlySet<string> = new Set([...Object.values(GAME_PART_PATHS).flat(), ...GAME_DICTIONARIES.values(), ...PREVIEW_PATHS, LIBRARY_EXTENSION].map((path) => {
   return path.slice(path.lastIndexOf(".")).toLowerCase();
 }));
 

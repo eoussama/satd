@@ -7,7 +7,10 @@ import { hasDirectoryPicker, hasFolderInput, isGameDrop, isGameFile, listDrop, l
 
 const BYTES = Uint8Array.from([1, 2, 3]);
 const FOLDER = new Map([
+  ["anim/ped.ifp", BYTES],
   ["data/fonts.dat", BYTES],
+  ["data/handling.cfg", BYTES],
+  ["data/maps/LA/LAe.ide", BYTES],
   ["data/maps/LA/LAe.ipl", BYTES],
   ["models/fonts.txd", BYTES],
   ["models/gta3.img", BYTES],
@@ -17,7 +20,7 @@ const FOLDER = new Map([
   ["gta_sa.exe", BYTES],
   ["readme.txt", BYTES],
 ]);
-const KEPT = ["data/fonts.dat", "models/fonts.txd", "models/gta3.img", "models/txd/LD_BEAT.txd", "models/txd/LD_SPAC.TXD"].map(path => `GTA San Andreas/${path}`);
+const KEPT = ["anim/ped.ifp", "data/fonts.dat", "data/handling.cfg", "data/maps/LA/LAe.ide", "models/fonts.txd", "models/gta3.img", "models/txd/LD_BEAT.txd", "models/txd/LD_SPAC.TXD"].map(path => `GTA San Andreas/${path}`);
 
 /**
  * @description
@@ -39,7 +42,13 @@ describe("the listings of a game folder", () => {
     it("should take a file with the extension of one the editor reads, in any letter case", () => {
       expect(isGameFile("fonts.dat")).toBe(true);
       expect(isGameFile("models/txd/LD_SPAC.TXD")).toBe(true);
+    });
+
+    it("should take the files a model preview is made from", () => {
       expect(isGameFile("gta3.img")).toBe(true);
+      expect(isGameFile("data/maps/LA/LAe.IDE")).toBe(true);
+      expect(isGameFile("handling.cfg")).toBe(true);
+      expect(isGameFile("ped.ifp")).toBe(true);
     });
 
     it("should leave any other file, and one with no extension", () => {
