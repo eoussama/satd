@@ -1,6 +1,7 @@
 import type { TNullable } from "@eoussama/core";
-import type { IRectangle, TLayout } from "@satd/layout";
-import type { ITextDraw, TAlignment } from "@satd/model";
+import type { IFontData } from "@satd/fonts";
+import type { TLayout } from "@satd/layout";
+import type { ITextDraw, TAlignment, TFont } from "@satd/model";
 import type { IRect } from "@satd/viewport";
 
 import type { IContentFrame } from "../types/frame.type.ts";
@@ -8,7 +9,7 @@ import type { IOutlinePainter } from "../types/painter.type.ts";
 import type { IStageTheme } from "../types/theme.type.ts";
 
 import { decodeText } from "@satd/fonts";
-import { ELayoutKind, EPrintKind, normalizeRectangle } from "@satd/layout";
+import { ELayoutKind, EPrintKind } from "@satd/layout";
 import { EAlignment, isPreviewFont, isTextFont } from "@satd/model";
 import { snapCamera, worldToDevicePixelRect } from "@satd/viewport";
 import { OUTLINE_MIN_NAME_ROOM, OUTLINE_MIN_TEXT, OUTLINE_TEXT_FILL, STAGE_LABEL_GAP, STAGE_SHADE_ALPHA, STAGE_SHADE_WIDTH, STAGE_SMALL_TEXT } from "../consts/stage.const.ts";
@@ -17,6 +18,7 @@ import { EViewMode } from "../enums/view-mode.enum.ts";
 import { getModelName } from "../model/name.helper.ts";
 import { formatModel } from "../model/number.helper.ts";
 import { getLayoutBounds, toPaintedRect, toRect } from "../textdraw/bounds.helper.ts";
+import { toDrawnRectangles, unite } from "../textdraw/letters.helper.ts";
 import { getLineWidth, toDevicePixels } from "./pixel.helper.ts";
 
 
@@ -190,27 +192,6 @@ const ALIGNS: Record<TAlignment, CanvasTextAlign> = {
 
 /**
  * @description
- * Find the smallest rectangle that holds some rectangles of a layout, whichever way each is turned
- *
- * @param rectangles - The rectangles
- * @returns The rectangle around them all, in world units, or null when there are none
- */
-function unite(rectangles: ReadonlyArray<IRectangle>): TNullable<IRect> {
-  let around: TNullable<IRectangle> = null;
-
-  for (const rectangle of rectangles) {
-    const { left, top, right, bottom } = normalizeRectangle(rectangle);
-
-    around = around === null
-      ? { left, top, right, bottom }
-      : { left: Math.min(around.left, left), top: Math.min(around.top, top), right: Math.max(around.right, right), bottom: Math.max(around.bottom, bottom) };
-  }
-
-  return around === null ? null : toRect(around);
-}
-
-/**
- * @description
  * Create the painter of the outlines: what draws TextDraws without the game's fonts or textures, as labeled wireframes.
  * It is the whole of the outline view, and in the game view it draws the TextDraws the game's own pixels are not there for.
  *
@@ -281,9 +262,11 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
    *
    * @param context - The context to measure on
    * @param layout - The layout of the TextDraw
+   * @param font - The font of the TextDraw
+   * @param data - The widths of the glyphs it is laid out with
    * @returns The lines, from the top one down
    */
-  const readLines = (context: CanvasRenderingContext2D, layout: TNullable<TLayout>): Array<ILineOutline> => {
+  const readLines = (context: CanvasRenderingContext2D, layout: TNullable<TLayout>, font: TFont, data: IFontData): Array<ILineOutline> => {
     if (layout?.kind !== ELayoutKind.TEXT) {
       return [];
     }
@@ -291,7 +274,7 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
     const lines: Array<ILineOutline> = [];
 
     for (const print of layout.prints) {
-      const rect = print.kind === EPrintKind.LINE ? unite([...print.glyphs, ...print.buttons].map(drawn => drawn.rectangle)) : null;
+      const rect = print.kind === EPrintKind.LINE ? unite(toDrawnRectangles(print, font, data)) : null;
       const text = decodeText(layout.lines[print.line]?.bytes ?? []).replace(TOKEN, "").trim();
 
       if (rect !== null) {
@@ -320,9 +303,9 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
       return kept;
     }
 
-    const bounds = getLayoutBounds(textdraw, layout, frame.layout.screen);
+    const bounds = getLayoutBounds(textdraw, layout, frame.layout.screen, frame.layout.data);
     const isPicture = layout !== null && layout.kind !== ELayoutKind.TEXT;
-    const lines = readLines(context, layout);
+    const lines = readLines(context, layout, textdraw.font, frame.layout.data);
     const box = layout?.kind === ELayoutKind.TEXT && layout.box !== null ? toRect(layout.box.rectangle) : null;
     const caption = !isPicture || isTextFont(textdraw.font) ? "" : isPreviewFont(textdraw.font) ? title : textdraw.text;
     const shortCaption = isPicture && isPreviewFont(textdraw.font) ? formatModel(textdraw.preview.model, null) : caption;

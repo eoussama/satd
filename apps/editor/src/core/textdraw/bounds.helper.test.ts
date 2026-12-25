@@ -105,15 +105,32 @@ describe("the bounds of a TextDraw", () => {
   });
 
   describe("of text", () => {
-    it("should be the smallest rectangle that holds everything the game draws of it", () => {
-      const text = createTextDraw({ id: "a", name: "A", text: "Hello world", position: { x: 100, y: 50 }, outline: 1 });
+    it("should hold every letter of it with its outline, and end where the last letter does, not where its cell does", () => {
+      const text = createTextDraw({ id: "a", name: "A", text: "Hello world", position: { x: 100, y: 50 }, letterSize: { x: 0.5, y: 2 }, outline: 1 });
       const laid = layoutTextDraw(text, TEST_FONT_DATA, SCREEN);
       const bounds = getTextDrawBounds(text, layOut([text]));
+      const pen = laid?.kind === ELayoutKind.TEXT ? laid.prints.at(-1)?.glyphs.at(-1)?.rectangle.left ?? 0 : 0;
 
-      expect(laid?.bounds).not.toBeNull();
-      expect(bounds).toEqual(toRect(laid!.bounds!));
-      expect(bounds.x).toBeLessThan(100 * UNIT.x);
-      expect(bounds.width).toBeGreaterThan(0);
+      // The outline is a unit wide on either side. The letter d is glyph 68 of its table.
+      expect(bounds.x).toBeCloseTo(99 * UNIT.x, 2);
+      expect(bounds.x + bounds.width).toBeCloseTo(pen + (TEST_FONT_DATA.tables[1].widths[68] ?? 0) * 0.5 * UNIT.x + UNIT.x, 2);
+      expect(bounds.x + bounds.width).toBeLessThan(laid?.bounds?.right ?? 0);
+      expect(bounds.y).toBe(laid?.bounds?.top);
+      expect(bounds.y + bounds.height).toBeCloseTo(laid?.bounds?.bottom ?? 0, 6);
+    });
+
+    it("should lie with its middle at the position of a centered text, where the middle of what is seen is", () => {
+      const text = createTextDraw({ id: "a", name: "A", text: "Centered", position: { x: 320, y: 50 }, textSize: { x: 0, y: 600 }, alignment: EAlignment.CENTER, shadow: 0 });
+      const bounds = getTextDrawBounds(text, layOut([text]));
+
+      expect(bounds.x + bounds.width / 2).toBeCloseTo(960, 2);
+    });
+
+    it("should end at the position of a text aligned to the right", () => {
+      const text = createTextDraw({ id: "a", name: "A", text: "Right", position: { x: 600, y: 50 }, alignment: EAlignment.RIGHT, shadow: 0 });
+      const bounds = getTextDrawBounds(text, layOut([text]));
+
+      expect(bounds.x + bounds.width).toBeCloseTo(1800, 2);
     });
 
     it("should be as wide as the widths in force make its letters", () => {
@@ -151,7 +168,7 @@ describe("the bounds of a TextDraw", () => {
       const long = createTextDraw({ id: "a", name: "A", text: "x".repeat(900), position: { x: 100, y: 50 } });
       const pen = toTextPosition(long.position, SCREEN);
 
-      expect(getLayoutBounds(long, null, SCREEN)).toEqual({ x: pen.x, y: pen.y, width: 0, height: 0 });
+      expect(getLayoutBounds(long, null, SCREEN, TEST_FONT_DATA)).toEqual({ x: pen.x, y: pen.y, width: 0, height: 0 });
       expect(getTextDrawBounds(long, layOut([long]))).toEqual({ x: pen.x, y: pen.y, width: 0, height: 0 });
     });
   });

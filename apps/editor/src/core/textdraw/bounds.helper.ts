@@ -1,15 +1,24 @@
 import type { TNullable } from "@eoussama/core";
-import type { IRectangle, TLayout } from "@satd/layout";
+import type { IFontData } from "@satd/fonts";
+import type { IRectangle, ITextLayout, TLayout } from "@satd/layout";
 import type { ITextDraw } from "@satd/model";
 import type { IRect, ISize } from "@satd/viewport";
 
 import type { IScreenLayout } from "../types/layout.type.ts";
 
-import { layoutTextDraw, normalizeRectangle, toSpriteRectangle, toTextPosition } from "@satd/layout";
+import { ELayoutKind, layoutTextDraw, normalizeRectangle, toSpriteRectangle, toTextPosition } from "@satd/layout";
 import { isTextFont } from "@satd/model";
 import { PIXEL_CENTER } from "@satd/raster";
+import { toDrawnRectangles, unite } from "./letters.helper.ts";
 
 
+
+/**
+ * @description
+ * What the rectangle of each text was found to be, kept for as long as its layout is.
+ * It is asked for with every move of the pointer, and going through every glyph of a document each time would show.
+ */
+const texts = new WeakMap<ITextLayout, TNullable<IRect>>();
 
 /**
  * @description
@@ -47,9 +56,38 @@ export function toPaintedRect(rect: IRect): IRect {
 
 /**
  * @description
+ * Tell the rectangle a text takes on a screen: around its box, its letters with their shadow or outline, and its buttons.
+ * A letter counts as wide as it is, and not as wide as the cell it is cut from.
+ *
+ * @param textdraw - The TextDraw
+ * @param layout - Where the game puts its text
+ * @param data - The widths of the glyphs it was laid out with
+ * @returns Its rectangle, in world units, or null when the game draws nothing of it
+ */
+function getTextBounds(textdraw: ITextDraw, layout: ITextLayout, data: IFontData): TNullable<IRect> {
+  const known = texts.get(layout);
+
+  if (known !== undefined) {
+    return known;
+  }
+
+  const bounds = unite([
+    ...(layout.box === null ? [] : [layout.box.rectangle]),
+    ...layout.prints.flatMap(print => toDrawnRectangles(print, textdraw.font, data)),
+  ]);
+
+  texts.set(layout, bounds);
+
+  return bounds;
+}
+
+/**
+ * @description
  * Tell the rectangle a TextDraw takes on a screen from where the game puts it there: the smallest rectangle that holds
- * everything the game draws of it, its glyphs with their shadow or outline, its buttons and its box,
+ * everything that shows of it, its letters with their shadow or outline, its buttons and its box,
  * or the rectangle its sprite or its model preview is stretched over.
+ * It ends where the last letter does, a little before the layout says the text does: the layout counts the whole cell
+ * the letter is cut from, the empty part of it too.
  *
  * A TextDraw the game draws nothing of still has a place, so that it can be pointed at and framed:
  *
@@ -61,13 +99,14 @@ export function toPaintedRect(rect: IRect): IRect {
  * @param textdraw - The TextDraw
  * @param layout - Where the game puts it on the screen, or null if the client creates nothing for it
  * @param screen - The screen it is laid out on, in pixels
+ * @param data - The widths of the glyphs it is laid out with
  * @returns Its rectangle, in world units, which are the pixels of the screen
  */
-export function getLayoutBounds(textdraw: ITextDraw, layout: TNullable<TLayout>, screen: ISize): IRect {
-  const bounds = layout?.bounds ?? null;
+export function getLayoutBounds(textdraw: ITextDraw, layout: TNullable<TLayout>, screen: ISize, data: IFontData): IRect {
+  const bounds = layout?.kind === ELayoutKind.TEXT ? getTextBounds(textdraw, layout, data) : layout === null ? null : toRect(layout.bounds);
 
   if (bounds !== null) {
-    return toRect(bounds);
+    return bounds;
   }
 
   if (!isTextFont(textdraw.font)) {
@@ -95,5 +134,5 @@ export function getLayoutBounds(textdraw: ITextDraw, layout: TNullable<TLayout>,
 export function getTextDrawBounds(textdraw: ITextDraw, layout: IScreenLayout): IRect {
   const known = layout.layouts.get(textdraw.id);
 
-  return getLayoutBounds(textdraw, known === undefined ? layoutTextDraw(textdraw, layout.data, layout.screen) : known, layout.screen);
+  return getLayoutBounds(textdraw, known === undefined ? layoutTextDraw(textdraw, layout.data, layout.screen) : known, layout.screen, layout.data);
 }
