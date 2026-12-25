@@ -15,19 +15,20 @@ Every statement was read in the source named in the table that ends its section,
 - [Collision bounds](#collision-bounds)
 - [What the client builds](#what-the-client-builds)
 - [Where the model is put](#where-the-model-is-put)
+- [How it is drawn](#how-it-is-drawn)
 - [Sources](#sources)
 
 ## From a number to a picture
 
 A preview holds a model number. The client turns it into a picture in five steps, and each step reads something else.
 
-| Step                                           | Reads                                                                         | Section                                                            |
-| ---------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Decide what the number is                      | The definition files: a skin, a vehicle, an object, or nothing                | [Which files a number means](#which-files-a-number-means)          |
-| Find the model file and its texture dictionary | The definition files for the two names, the archives for the bytes            | [The archive](#the-archive)                                        |
-| Read the model                                 | A DFF file                                                                    | [The model file](#the-model-file)                                  |
-| Build what is drawn                            | The game's own rules for an object, a vehicle and a skin                      | [What the client builds](#what-the-client-builds)                  |
-| Put it in front of the camera and draw it      | The model's collision bounds, the rotation, the zoom, the light and the state | [Where the model is put](#where-the-model-is-put), How it is drawn |
+| Step                                           | Reads                                                                         | Section                                                                                |
+| ---------------------------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Decide what the number is                      | The definition files: a skin, a vehicle, an object, or nothing                | [Which files a number means](#which-files-a-number-means)                              |
+| Find the model file and its texture dictionary | The definition files for the two names, the archives for the bytes            | [The archive](#the-archive)                                                            |
+| Read the model                                 | A DFF file                                                                    | [The model file](#the-model-file)                                                      |
+| Build what is drawn                            | The game's own rules for an object, a vehicle and a skin                      | [What the client builds](#what-the-client-builds)                                      |
+| Put it in front of the camera and draw it      | The model's collision bounds, the rotation, the zoom, the light and the state | [Where the model is put](#where-the-model-is-put), [How it is drawn](#how-it-is-drawn) |
 
 The policy of [The game files the editor reads](assets.md#policy) holds for all of it. No model, no texture and no table of the game is in the repository, and the examples below quote single values only.
 
@@ -236,7 +237,7 @@ The format is a set of bits:
 | `0x00000004` | Textured  | It has one set of texture coordinates                                                                                   |
 | `0x00000008` | Prelit    | It has a color for each vertex                                                                                          |
 | `0x00000010` | Normals   | It has a normal for each vertex. Without them no directional light is applied                                           |
-| `0x00000020` | Light     | It is lit. Without this bit the engine turns lighting off for it: see Light                                             |
+| `0x00000020` | Light     | It is lit. Without this bit the engine turns lighting off for it: see [Light](#light)                                   |
 | `0x00000040` | Modulate  | The color of each material multiplies what is drawn with it. Without this bit a material's color is not used            |
 | `0x00000080` | Textured2 | It has two sets of texture coordinates or more                                                                          |
 | `0x00FF0000` |           | The number of sets of texture coordinates. When it is 0 the number is 2 with Textured2, 1 with Textured, 0 with neither |
@@ -282,7 +283,7 @@ A material's struct is 28 bytes:
 | 20     | 4    | float32 | Specular. RenderWare itself does not use it                           |
 | 24     | 4    | float32 | Diffuse: how much of a directional light it gives back                |
 
-The order of the last three is ambient, specular, diffuse. What each does to a pixel is under Light.
+The order of the last three is ambient, specular, diffuse. What each does to a pixel is under [Light](#light).
 
 A Texture chunk names a texture and does not hold one:
 
@@ -436,7 +437,7 @@ In the 524 skins measured the list is on frame 1, the first below the root, or o
 
 #### Night colors
 
-A uint32 that is 0 when nothing follows. Otherwise a color of 4 bytes for each vertex follows it: the vertex colors for the night. The vertex colors of the geometry itself are then those for the day. What the game makes of the two is under Vertex colors.
+A uint32 that is 0 when nothing follows. Otherwise a color of 4 bytes for each vertex follows it: the vertex colors for the night. The vertex colors of the geometry itself are then those for the day. What the game makes of the two is under [Vertex colors](#vertex-colors).
 
 #### Material effects
 
@@ -459,11 +460,11 @@ The game adds two chunks of its own to a material:
 | `0x0253F2FC` | 24   | Five float32, the scale of the map along `u` and `v`, how fast it slides along each, and its shininess, then 4 bytes that are 0 |
 | `0x0253F2F6` | 28   | A float32, the strength of a highlight, and the name of a texture in 24 bytes                                                   |
 
-What a vehicle's materials do with them is under Reflections.
+What a vehicle's materials do with them is under [Reflections](#reflections).
 
 #### The way an atomic is drawn
 
-The chunk `0x0253F2F3` of an atomic is one uint32. The game knows three values: `0x53F20098` and `0x53F2009C` for the two ways it draws buildings, and `0x53F2009A` for the way it draws vehicles. An atomic without the chunk is drawn the engine's own way, unless its geometry has both vertex colors and night colors, which also makes it a building. See Vertex colors.
+The chunk `0x0253F2F3` of an atomic is one uint32. The game knows three values: `0x53F20098` and `0x53F2009C` for the two ways it draws buildings, and `0x53F2009A` for the way it draws vehicles. An atomic without the chunk is drawn the engine's own way, unless its geometry has both vertex colors and night colors, which also makes it a building. See [Vertex colors](#vertex-colors).
 
 #### Collision in a model file
 
@@ -1132,6 +1133,142 @@ The zoom multiplies the distance and nothing else. The picture's width at the mo
 | The radius is read after the vehicle is made                | source     | `samp-r5` `closure_vehicle_preview_render.cpp`; `gta-m` `Vehicles/Automobile.cpp` (`SetupSuspensionLines`)               |
 | The place of an object, and the placeholder's turn          | source     | `samp-r3` `gui/Snapshot.cpp`; `resamp` `GUI/TextDraw/ModelPreview.cpp`                                                   |
 | The worked examples                                         | derived    | From the formulas, with the values of [The collision sphere of a vehicle](#the-collision-sphere-of-a-vehicle)            |
+
+## How it is drawn
+
+The target, its clear and the camera are in [Model previews](rendering/previews.md#the-target). This section is what happens to a triangle on its way into that picture.
+
+### State
+
+| State        | Value                                                                                                                                                           |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Depth test   | On. The client sets it                                                                                                                                          |
+| Depth write  | On, for every triangle, transparent ones too. The client sets it                                                                                                |
+| Shading      | Smooth: a color is worked out at each vertex and interpolated. The client sets it                                                                               |
+| Fog          | Off. The client sets it, and for a vehicle it also keeps the game from turning it back on                                                                       |
+| Culling      | A vehicle: none, the game sets that for every vehicle. An object and a skin: see below                                                                          |
+| Blending     | The source's alpha over what is behind, where it is on at all: see [Alpha](#alpha). Nothing in the preview sets the two factors: they are the game's usual pair |
+| Antialiasing | None. The target is a plain texture of 256 by 256                                                                                                               |
+
+For an object the client writes two more states: the alpha test's threshold, 0, and the cull mode, also 0. The engine knows three cull modes, 1 for none, 2 for back faces and 3 for front faces, and hands the number to Direct3D through a table whose entry for 0 is 0, which is no cull mode of Direct3D either. No culling is what a value that names neither winding should give, and it is what one reconstruction of the client wrote in its place. It was not seen.
+
+For a skin nothing sets the cull mode. The game's routine turns culling off only for a thing that is marked as having no back faces to cull, which a ped is not, so a skin is drawn with whatever the game left: back faces culled, if the last thing it drew was a vehicle. It was not seen.
+
+Where back faces are culled, a triangle is dropped when its three vertices run clockwise in the picture.
+
+### Light
+
+One light is the client's: an ambient light of (1, 1, 1). The client adds it to the game's world for the time of the draw. It is not the only light. The game's own two lights are in the same world, an ambient one and a directional one, the sun, and the engine lights a model with every light of the world that is switched on for models.
+
+`A` is the sum of the ambient lights, channel by channel. It is not held to 1 at this point, so with the client's light it is 1 plus the game's ambient light. `D` and `l` are the color of a directional light and the direction to it, `n` the normal of a vertex, `c` the color of the material from 0 to 1, `ka` and `kd` its ambient and diffuse values, and `p` the color of the vertex. The color of a vertex is, with each channel held to 1 at the end:
+
+| The geometry                                                     | Color of the vertex                                                           | Alpha              |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------ |
+| Has Light, and Modulate with a material that is not opaque white | `c * (ka * A + kd * sum(max(0, n . l) * D))`, plus `c * p` with vertex colors | The material's     |
+| Has Light, otherwise                                             | `ka * A + kd * sum(max(0, n . l) * D)`, plus `p` with vertex colors           | 1                  |
+| Has no Light, but vertex colors                                  | `p`, times `c` with Modulate                                                  | The vertex color's |
+| Has no Light and no vertex colors                                | Black                                                                         | 1                  |
+
+- A directional light counts only for a geometry that has normals.
+- The pixel is the vertex color, interpolated, times the texel of the material's texture, alpha included. A material with no texture, or whose texture was not found, is the vertex color alone.
+- The second row is why most previews look flat. With `ka` at 1, `ka * A` is already 1 or more, the vertex is white whatever the sun adds, and the pixel is the texel. All 3,166 materials of the 524 skins measured have a `ka` of 1, and 522 of the skins have no Modulate. 15,076 of the 15,089 materials of the custom objects have a `ka` of 1 too.
+- Vertex colors add to a value that is already full, so on a lit object they do not show. They show on a geometry without Light: 152 of the 2,187 custom objects measured, all of them with vertex colors.
+- Stock vehicles are the exception. Their materials have a `ka` of 0.5 in 4,732 of 6,554 cases, and of 1 in only 156, and their paint is Modulate. A painted panel is the paint color times `0.5 * A`, which is 0.5 and whatever the game's ambient light adds, plus what the sun gives the faces turned to it. A vehicle in a preview is dimmer than its paint and is shaded, and both change with the game's time of day.
+
+What the game's two lights hold while a preview is drawn depends on the kind:
+
+- A skin and a vehicle are drawn by the game's own routine for one thing of the world. It first sets the two lights to the time cycle's colors for peds and vehicles, scaled by how lit the place of the thing is, switches the sun on, draws, and puts the ambient light back and the sun off.
+- An object is drawn directly. The lights are as the game left them: the sun switched off, if the last thing the game drew was a ped or a vehicle.
+
+The numbers come from `data/timecyc.dat`, by the hour and the weather, and were not worked out: see What is not known.
+
+### Vertex colors
+
+An object whose geometry has both vertex colors and night colors is drawn the game's way for buildings, and so is an atomic that asks for it by its chunk `0x0253F2F3`. For a preview that way is the engine's own with the rules of [Light](#light): what differs is which vertex colors the geometry holds.
+
+The game mixes the two sets into the geometry's vertex colors by the clock:
+
+```text
+p = day * (1 - b) + night * b
+```
+
+`b` is 1 until 6:00, falls to 0 by 7:00, stays 0 until 20:00 and rises to 1 by 21:00. It does this when it makes or draws an object of that model in the world, not when the client draws a preview. A preview draws the geometry as that left it: with the file's own colors, the day's, for a model the game has not shown since it started, and otherwise with the mix of the last time it did. Either way the colors show only on a geometry without Light, 151 of the 936 custom objects with night colors measured.
+
+### Reflections
+
+A vehicle's atomics are drawn the game's way for vehicles, which adds up to three things to a material after the color above. All three are scaled by `m`, 1.85 times the same measure of how lit the vehicle's place is that scales its lights.
+
+| Addition               | For a material that has                                                                             | What it adds to the pixel                                                                                |
+| ---------------------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Environment map        | A reflection texture whose name does not start with `x`, and a shininess above 0                    | The texel of the reflection, looked up by the vertex normal as the camera sees it, times `shininess * m` |
+| Second environment map | A reflection texture whose name starts with `x`, on a geometry with two sets of texture coordinates | The reflection, read by the second set, blended over the pixel by `24 * m / 255`                         |
+| Highlight              | The game's highlight chunk with a strength above 0                                                  | A specular highlight of the sun, of power `100 * strength`                                               |
+
+The reflection texture is the one the material's effect chunk names, and the shininess and the strength are in the game's two chunks. The first two are left out beyond 63.6 units and on the low detail body. The highlight is left out there too, unless the game's effects are set to high.
+
+In the stock vehicles measured, 2,016 materials name `xvehicleenv128` and 297 name `vehicleenvmap128`, and 3,327 have a highlight. `m` is a matter of the game's state like the lights.
+
+### Textures
+
+The engine reads a texture with the filter and the addressing the texture itself carries, which are those of its entry in the dictionary, [offset 4 of the texture header](assets.md#the-texture-header). The game changes the filter of every texture as it loads a dictionary:
+
+| Filter in the file            | Used                         |
+| ----------------------------- | ---------------------------- |
+| 1, nearest                    | 2, linear                    |
+| 2, linear                     | 2                            |
+| 3, nearest, nearest mip level | 4, linear, nearest mip level |
+| 4, 5 and 6                    | As they are                  |
+
+Mode 5 reads the nearest texel and blends two mip levels, and mode 6 blends both ways. A mode with mip levels uses the levels the dictionary holds. Addressing is 1 for wrap, 2 for mirror, 3 for clamp and 4 for a border color, along `u` and `v` apart.
+
+- All 19 textures of `vehicle.txd` and all 11 of the player's body parts are stored as nearest, with one level: they are read bilinearly, with no mip levels.
+- Of the 12,327 textures of the custom dictionaries measured, 4,877 are stored as mode 6, 3,700 as mode 1, 3,430 as mode 2, 276 as mode 3 and 43 as mode 5, and 4,138 hold more than one level.
+- With the game's effects set to high, a texture that allows it is read with the most anisotropy the graphics card has. That setting is the player's.
+
+A model in a preview is small, so its textures are shrunk a great deal. One read without mip levels skips texels and sparkles, and that is how the game shows it.
+
+### Alpha
+
+A mesh is blended over what is behind it when any of three things holds: its material's alpha is below 255, its geometry has a vertex color with an alpha below 255, or its texture is flagged in its dictionary as having alpha. Otherwise it is drawn solid, and its alpha is not looked at.
+
+With blending comes the alpha test. A pixel is dropped when its alpha, 0 to 255, is not above a threshold:
+
+| Kind    | Threshold                                             |
+| ------- | ----------------------------------------------------- |
+| Object  | 0, which the client sets                              |
+| Vehicle | 1, which the game sets for a car while it draws it    |
+| Skin    | 1, which the game sets for a player while it draws it |
+
+A pixel that passes is blended by its alpha and writes its depth. Depth is written for a pixel that is nearly clear too, and whatever is drawn afterwards behind it is hidden. So the order of drawing shows:
+
+- The meshes of a geometry are drawn in the order of [the mesh chunk](#the-split-into-meshes).
+- The atomics of a clump are drawn in the order of its list: see [Atomics](#atomics). For a weapon or another clump, which the preview draws as a copy, that is the file's order.
+- A vehicle is the exception. An atomic with a material whose alpha is below 255, and any atomic on a frame whose name starts with `windscreen`, is held back while the others are drawn, and the held ones are drawn afterwards from the farthest to the nearest. That is what makes glass work.
+
+### How this is known
+
+| Rule                                                            | Known from | Where                                                                                                                                                                                                                       |
+| --------------------------------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The four states the client sets, and the two more for an object | source     | `samp-r5` `closure_ped_preview_render.cpp`, `closure_vehicle_preview_render.cpp`; `samp-r3` `gui/Snapshot.cpp`; `gta-r` `rwplcore.h` (`RwRenderState`)                                                                      |
+| A vehicle is drawn without culling                              | source     | `gta-m` `Vehicles/Vehicle.cpp` (`CVehicle::SetupRender`)                                                                                                                                                                    |
+| The cull mode 0 and the engine's table                          | source     | `samp-r3` `gui/Snapshot.cpp`; `gta-m` `driver/d3d9/d3d9rendst.c` (`rwD3D9RenderStateCullMode`); `resamp` for the reading                                                                                                    |
+| Nothing sets the cull mode for a skin                           | source     | `gta-m` `Core/Renderer.cpp` (`CRenderer::RenderOneNonRoad`)                                                                                                                                                                 |
+| Which winding is a back face                                    | derived    | The engine's back face mode is Direct3D's cull of clockwise triangles. `gta-m` `driver/d3d9/d3d9rendst.c`                                                                                                                   |
+| The client's light, added to the world for the draw             | source     | `samp-r5` `closure_preview_renderer_owner.cpp`, `closure_ped_preview_render.cpp`; `resamp`                                                                                                                                  |
+| Every light of the world that is on lights a model              | source     | `gta-m` `driver/d3d9/nodeD3D9AtomicAllInOne.c` (`_rwD3D9AtomicDefaultLightingCallback`)                                                                                                                                     |
+| The color of a vertex                                           | source     | `gta-m` `driver/d3d9/d3d9rendst.c` (`RwD3D9SetSurfaceProperties`), `driver/d3d9/D3D9pipe.c` (`_rxD3D9DefaultRenderCallback`)                                                                                                |
+| The four rows as formulas                                       | derived    | From the row above and Direct3D's lighting of a vertex                                                                                                                                                                      |
+| The game's two lights for a ped and a vehicle                   | source     | `gta-m` `Core/Renderer.cpp` (`CPed::SetupLighting`, `CVehicle::SetupLighting`, `SetupVehiclePedLights`), `RwStuff/lights.cpp`                                                                                               |
+| The surface values measured                                     | file       | The model files on disk                                                                                                                                                                                                     |
+| Night colors and the clock                                      | source     | `gta-m` `Pipes/CustomBuildingRenderer.cpp` (`IsCBPCPipelineAttached`, `UpdateDayNightBalanceParam`), `Pipes/MBR/CustomBuildingDNPipeline.cpp` (`nvc`, `UpdateAtomicPrelitColours`, `CustomPipeRenderCB`), `Core/Entity.cpp` |
+| The blend factors                                               | source     | `gta-m` `RwStuff/handy.cpp` (`DefinedState`): the game's own pair. No preview code sets them                                                                                                                                |
+| The three additions of a vehicle                                | source     | `gta-m` `Pipes/MBR/CustomCarEnvMapPipeline.cpp` (`CustomPipeMaterialSetup`, `CustomPipeRenderCB`), its header, `Pipes/MBR/CustomPipelinesCommon.cpp`                                                                        |
+| A texture is read by its own filter and addressing              | source     | `gta-m` `driver/d3d9/d3d9rendst.c` (`RwD3D9SetTexture`)                                                                                                                                                                     |
+| The game changes the filter as it loads a dictionary            | source     | `gta-m` `RwStuff/TxdLoad.cpp` (`RwTextureGtaStreamRead`)                                                                                                                                                                    |
+| The filters and levels measured                                 | file       | `stock` `vehicles/vehicle.txd`, `player`; the custom dictionaries                                                                                                                                                           |
+| When a mesh is blended, and the alpha test with it              | source     | `gta-m` `driver/d3d9/D3D9pipe.c` (`_rxD3D9DefaultRenderCallback`), `driver/d3d9/d3d9rendst.c` (`_rwD3D9RenderStateVertexAlphaEnable`, `RwD3D9SetTexture`)                                                                   |
+| The thresholds                                                  | source     | `samp-r3` `gui/Snapshot.cpp`; `gta-m` `Vehicles/Automobile.cpp` (`CAutomobile::Render`), `Peds/Ped.cpp` (`CPed::Render`)                                                                                                    |
+| A vehicle's glass is held back and sorted                       | source     | `gta-m` `ModelInfo/VehicleModelInfo.cpp` (`SetAtomicRendererCB`), `RwStuff/VisibilityPlugins.cpp` (`RenderVehicleHiDetailAlphaCB`, `RenderAlphaAtomics`)                                                                    |
 
 ## Sources
 
