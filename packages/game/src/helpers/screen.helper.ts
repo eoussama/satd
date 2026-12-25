@@ -7,7 +7,7 @@ import type { IPicture, ISheet, ISpritePicture } from "@satd/raster";
 import type { IGameCache, IGameFolder, IGameProblem, ILoadedPicture, ILoadedTextures, IScreenNeeds } from "../types/index.ts";
 
 import { isNil } from "@eoussama/core";
-import { ECommandKind } from "@satd/layout";
+import { ECommandKind, getRuns, GLYPH_RUN } from "@satd/layout";
 import { DEFAULT_GAME_STATE } from "@satd/preview";
 import { toSpriteKey } from "@satd/raster";
 
@@ -35,15 +35,17 @@ export function getScreenNeeds(list: IDisplayList): IScreenNeeds {
   const sprites = new Map<string, ISpriteName>();
   const buttons = new Set<TButton>();
 
-  for (const command of list.commands) {
-    if (command.kind === ECommandKind.GLYPH) {
-      sheets.add(command.sheet);
+  for (const run of getRuns(list)) {
+    if (run.kind === ECommandKind.GLYPH || run.kind === GLYPH_RUN) {
+      sheets.add(run.sheet);
     }
-    else if (command.kind === ECommandKind.SPRITE) {
-      sprites.set(toSpriteKey(command.name), sprites.get(toSpriteKey(command.name)) ?? command.name);
+    else if (run.kind === ECommandKind.SPRITE) {
+      const key = toSpriteKey(run.name);
+
+      sprites.set(key, sprites.get(key) ?? run.name);
     }
-    else if (command.kind === ECommandKind.BUTTON && BUTTON_TEXTURES.has(command.button)) {
-      buttons.add(command.button);
+    else if (run.kind === ECommandKind.BUTTON && BUTTON_TEXTURES.has(run.button)) {
+      buttons.add(run.button);
     }
   }
 

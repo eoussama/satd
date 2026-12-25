@@ -6,7 +6,7 @@ import type { IPicture } from "@satd/raster";
 import type { IGameCache, IGameFolder, IGamePreview, IGameProblem, ILoadedPreview, ILoadedPreviews } from "../types/index.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
-import { ECommandKind } from "@satd/layout";
+import { ECommandKind, getRuns } from "@satd/layout";
 import { DEFAULT_GAME_STATE, EPreviewKind, renderPreview } from "@satd/preview";
 
 import { EMPTY_GAME_CACHE, MAX_KEPT_PREVIEWS } from "../consts/index.ts";
@@ -80,7 +80,7 @@ function toInUse(commands: ReadonlyArray<IPreviewCommand>, state: IGameState): I
  * @returns The commands that paint a preview, in the order of the list
  */
 export function listPreviews(list: IDisplayList): ReadonlyArray<IPreviewCommand> {
-  return list.commands.filter(command => command.kind === ECommandKind.PREVIEW);
+  return getRuns(list).filter(run => run.kind === ECommandKind.PREVIEW);
 }
 
 /**

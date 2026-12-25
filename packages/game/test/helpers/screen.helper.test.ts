@@ -1,8 +1,9 @@
 import type { TFontSheet } from "@satd/fonts";
 import type { IRectangle, TButton, TCommand } from "@satd/layout";
 
-import { EFontSheet, getGlyphQuad } from "@satd/fonts";
-import { EButton, ECommandKind, parseSpriteName } from "@satd/layout";
+import { APPROXIMATE_FONT_DATA, EFontSheet, getGlyphQuad } from "@satd/fonts";
+import { buildDisplayList, EButton, ECommandKind, parseSpriteName } from "@satd/layout";
+import { createTextDraw, EFont } from "@satd/model";
 import { DEFAULT_GAME_STATE } from "@satd/preview";
 import { describe, expect, it } from "vitest";
 
@@ -149,6 +150,18 @@ describe("getScreenNeeds", () => {
 
     expect(others.length).toBe(10);
     expect(getScreenNeeds(buildList(...others.map(button))).buttons).toEqual([]);
+  });
+
+  it("should need for a list the layout builds, whose glyphs come in runs, what its commands need", () => {
+    const list = buildDisplayList([
+      createTextDraw({ id: "a", name: "a", text: "Some ~r~words", font: EFont.MENU }),
+      createTextDraw({ id: "b", name: "b", text: "Up ~u~", outline: 1 }),
+      createTextDraw({ id: "c", name: "c", text: "hud:radardisc", font: EFont.SPRITE }),
+      createTextDraw({ id: "d", name: "d", text: "_", useBox: true }),
+    ], APPROXIMATE_FONT_DATA, { width: 640, height: 448 });
+
+    expect(getScreenNeeds(list)).toEqual({ sheets: [EFontSheet.FONT2, EFontSheet.FONT1], libraries: ["hud"], sprites: [parseSpriteName("hud:radardisc")], buttons: [EButton.UP] });
+    expect(getScreenNeeds(list)).toEqual(getScreenNeeds(buildList(...list.commands)));
   });
 });
 
