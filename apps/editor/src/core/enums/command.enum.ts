@@ -121,9 +121,9 @@ export const ECommand = {
 
   /**
    * @description
-   * Type the text of the selected TextDraw
+   * Change what the selected TextDraw shows: its text, its texture, its model or the color of its box
    */
-  EDIT_TEXT: "edit.text",
+  EDIT_CONTENT: "edit.content",
 
   /**
    * @description

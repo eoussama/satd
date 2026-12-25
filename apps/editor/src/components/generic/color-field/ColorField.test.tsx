@@ -2,10 +2,12 @@ import type { TColor } from "@satd/model";
 
 import type { IColorFieldProps } from "../../../core/types/props/color-field.props.type.ts";
 
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { EAsk } from "../../../core/enums/ask.enum.ts";
 import { MIXED } from "../../../core/properties/mixed.helper.ts";
+import { usePropertiesStore } from "../../../state/properties.state.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import ColorField from "./ColorField.tsx";
 
@@ -48,6 +50,19 @@ function type(input: HTMLInputElement, text: string): void {
 describe("the color field", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it("should open its picker when the properties are asked for what it is told to answer to, and for nothing else", () => {
+    field();
+    act(() => usePropertiesStore.getState().ask(EAsk.BOX_COLOR));
+
+    expect(document.querySelector("[data-slot='popover-content']")).toBeNull();
+
+    cleanup();
+    field({ asks: EAsk.BOX_COLOR });
+
+    expect(document.querySelector("[data-slot='popover-content']")).not.toBeNull();
+    expect(usePropertiesStore.getState().asked).toBeNull();
   });
 
   describe("showing", () => {

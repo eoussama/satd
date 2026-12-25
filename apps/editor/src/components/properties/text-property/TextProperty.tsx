@@ -6,6 +6,7 @@ import { isSpriteFont, MAX_SPRITE_TEXT_LENGTH, MAX_TEXT_LENGTH } from "@satd/mod
 import { useLayoutEffect, useRef } from "react";
 import { TEXT_FIELD } from "../../../core/consts/fields.const.ts";
 import { KINDS } from "../../../core/consts/kind.const.ts";
+import { EAsk } from "../../../core/enums/ask.enum.ts";
 import { ETextDrawKind } from "../../../core/enums/textdraw-kind.enum.ts";
 import { changeSelection, toSetEdit } from "../../../core/properties/edit.helper.ts";
 import { getShared, isMixed } from "../../../core/properties/mixed.helper.ts";
@@ -41,7 +42,8 @@ let stays = 0;
  * which names a texture. The count is shown as an error once it is over.
  * Texts that differ show as Mixed, and typing then gives one text to all.
  *
- * The field takes the caret when it is asked to from elsewhere, as a double click on a text of the canvas does: at the end
+ * The field takes the caret when it is asked for from elsewhere, as a double click on a text of the canvas does, and on a sprite
+ * while there are no textures to pick from: at the end
  * of the text, or around the whole of one that still says what a new text says, for what is typed to take its place.
  * Escape leaves the field, and the keys are the canvas's again.
  *
@@ -60,7 +62,7 @@ function TextProperty(props: ITextDrawsProps): JSX.Element {
   const length = isMixed(text) ? null : text.length;
   const stayRef = useRef("");
   const ref = useRef<HTMLTextAreaElement>(null);
-  const asked = usePropertiesStore(state => state.typing);
+  const asked = usePropertiesStore(state => state.asked === EAsk.TEXT || (state.asked === EAsk.SPRITE && !pickable));
 
   // The field shows the text of what is selected by now, so the caret lands in the text it was asked for.
   useLayoutEffect(() => {

@@ -7,7 +7,6 @@ import type { IEdgePan } from "./edge-pan.helper.ts";
 import type { IPick, IPickedPlace } from "./pick.helper.ts";
 
 import { EPlatform } from "@satd/keymap";
-import { isTextFont } from "@satd/model";
 import { screenToWorld } from "@satd/viewport";
 import { useCursorStore } from "../../state/cursor.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -162,7 +161,7 @@ function findHandle(place: IPoint, reach: number): TNullable<THandle> {
  *
  * - A click selects the TextDraw on top, and a click on nothing selects nothing. With Shift, Control or Command it adds
  *   the TextDraw or takes it out. A second click right after it in the same place, with nothing in between, reaches the TextDraw below,
- *   and a double click on a text edits it.
+ *   and a double click changes what the TextDraw shows: it edits a text, and opens what picks a sprite, a model or the color of a box.
  * - A drag of what is selected moves it, a drag of a handle resizes it, and a drag on nothing draws a rectangle that selects.
  *   What the keys held with a drag do is told where each drag is made. A key pressed or let go of in the middle counts at once.
  * - Escape gives a drag up, and leaves everything as it was. The other keys do nothing while a drag goes on.
@@ -402,7 +401,7 @@ export function attachPointer(container: HTMLElement): () => void {
 
   /**
    * @description
-   * Select what a click picks, or edit the text a double click is on. The browser counts the clicks, by the pace
+   * Select what a click picks, or change what the TextDraw shows that a double click is on. The browser counts the clicks, by the pace
    * the user has set the system to. The first click of a double click may have reached a TextDraw below
    * the one that was selected, which is the one that was meant.
    *
@@ -427,11 +426,11 @@ export function attachPointer(container: HTMLElement): () => void {
     const meant = isDouble ? picked?.from ?? picked?.id ?? null : null;
     const textdraw = history.present.state.textdraws.find(candidate => candidate.id === meant);
 
-    if (textdraw !== undefined && isTextFont(textdraw.font)) {
+    if (textdraw !== undefined) {
       select([textdraw.id]);
       reach(textdraw.id === top ? null : textdraw.id);
       picked = null;
-      runCommand(ECommand.EDIT_TEXT);
+      runCommand(ECommand.EDIT_CONTENT);
 
       return;
     }

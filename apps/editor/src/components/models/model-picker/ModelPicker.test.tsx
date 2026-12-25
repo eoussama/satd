@@ -1,8 +1,10 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { EAsk } from "../../../core/enums/ask.enum.ts";
 import { MIXED } from "../../../core/properties/mixed.helper.ts";
 import { useModelStore } from "../../../state/model.state.ts";
+import { usePropertiesStore } from "../../../state/properties.state.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import ModelPicker from "./ModelPicker.tsx";
 
@@ -37,5 +39,17 @@ describe("the model picker", () => {
 
     expect(onPick).toHaveBeenCalledExactlyOnceWith(430);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("should open when the properties are asked for a model, where it is told to", () => {
+    render(<TooltipProvider><ModelPicker value={411} onPick={() => {}} /></TooltipProvider>);
+    act(() => usePropertiesStore.getState().ask(EAsk.MODEL));
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    cleanup();
+    render(<TooltipProvider><ModelPicker value={411} asks={EAsk.MODEL} onPick={() => {}} /></TooltipProvider>);
+
+    expect(screen.getByRole("dialog", { name: "Pick a model" })).toBeTruthy();
   });
 });

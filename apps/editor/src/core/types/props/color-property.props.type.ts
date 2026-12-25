@@ -1,5 +1,6 @@
 import type { ITextDraw } from "@satd/model";
 
+import type { TAsk } from "../../enums/ask.enum.ts";
 import type { TColorField } from "../property.type.ts";
 
 
@@ -21,4 +22,10 @@ export interface IColorPropertyProps {
    * The color of a TextDraw the field is for: how it is read and written
    */
   field: TColorField;
+
+  /**
+   * @description
+   * What the properties are asked for to open the picker of the color from elsewhere, nothing unless given
+   */
+  asks?: TAsk;
 }

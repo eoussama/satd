@@ -1,3 +1,4 @@
+import type { TAsk } from "../../enums/ask.enum.ts";
 import type { TShared } from "../../properties/mixed.helper.ts";
 
 
@@ -25,6 +26,12 @@ export interface IModelPickerProps {
    * What tells the shelves there are to pick from, all of them unless given
    */
   shelves?: ReadonlyArray<string>;
+
+  /**
+   * @description
+   * What the properties are asked for to open the dialog from elsewhere, nothing unless given
+   */
+  asks?: TAsk;
 
   /**
    * @description

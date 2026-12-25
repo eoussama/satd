@@ -5,6 +5,7 @@ import type { ITextDrawsProps } from "../../../core/types/props/textdraws.props.
 import { isPreviewFont } from "@satd/model";
 import { NUMBER_FIELDS } from "../../../core/consts/fields.const.ts";
 import { NO_VEHICLE_COLOR } from "../../../core/consts/vehicle.const.ts";
+import { EAsk } from "../../../core/enums/ask.enum.ts";
 import { EProperty } from "../../../core/enums/property.enum.ts";
 import { isVehicleNumber } from "../../../core/model/number.helper.ts";
 import { toModelNumber } from "../../../core/preview/command.helper.ts";
@@ -47,7 +48,7 @@ function ModelProperties(props: ITextDrawsProps): JSX.Element {
       {shown !== undefined && <ModelView textdraw={shown} />}
 
       <PropertyRow label="Model">
-        <ModelPicker value={getShared(textdraws, NUMBER_FIELDS.model.read)} onPick={model => changeSelection(NUMBER_FIELDS.model.action, toSetEdit(NUMBER_FIELDS.model, model))} />
+        <ModelPicker value={getShared(textdraws, NUMBER_FIELDS.model.read)} asks={EAsk.MODEL} onPick={model => changeSelection(NUMBER_FIELDS.model.action, toSetEdit(NUMBER_FIELDS.model, model))} />
       </PropertyRow>
 
       <PropertyRow label="Number">

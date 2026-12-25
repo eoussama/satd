@@ -21,7 +21,7 @@ export interface ICommandMenuItemProps {
    * What the item says in place of the command's title, where the menu already says part of it:
    * in a menu called New, the command New box is the item Box
    */
-  label?: string;
+  label?: string | undefined;
 
   /**
    * @description

@@ -1,3 +1,4 @@
+import type { TAsk } from "../core/enums/ask.enum.ts";
 import type { IPropertiesState } from "../core/types/state/properties-state.type.ts";
 
 import { create } from "zustand";
@@ -13,23 +14,31 @@ export const usePropertiesStore = create<IPropertiesState>(set => ({
 
   /**
    * @description
-   * Whether the field of the text was asked to take the caret, and has not yet
+   * What the panel was asked for and has not come up with yet, or null while there is nothing
    */
-  typing: false,
+  asked: null,
 
   /**
    * @description
-   * Ask the field of the text to take the caret
+   * How many times the panel was asked for something, which tells one time from another
    */
-  askText(): void {
-    set({ typing: true });
+  count: 0,
+
+  /**
+   * @description
+   * Ask the panel for a way to change what a TextDraw shows
+   *
+   * @param what - What is asked for
+   */
+  ask(what: TAsk): void {
+    set(state => ({ asked: what, count: state.count + 1 }));
   },
 
   /**
    * @description
-   * Take note that the field has the caret
+   * Take note that what was asked for is there
    */
   answer(): void {
-    set({ typing: false });
+    set({ asked: null });
   },
 }));

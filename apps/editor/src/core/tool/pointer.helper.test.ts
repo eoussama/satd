@@ -3,7 +3,7 @@ import type { ITextDraw } from "@satd/model";
 import type { ITestStage } from "../../test/pointer.ts";
 
 import { undoLabel } from "@satd/history";
-import { createTextDraw, EScope } from "@satd/model";
+import { createTextDraw, EFont, EScope } from "@satd/model";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useCursorStore } from "../../state/cursor.state.ts";
@@ -15,6 +15,7 @@ import { useViewStore } from "../../state/view.state.ts";
 import { addSprite, key, mountStage } from "../../test/pointer.ts";
 import { SECOND_CLICK_TIME } from "../consts/stage.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
+import { EAsk } from "../enums/ask.enum.ts";
 import { ESnapTarget } from "../enums/snap-target.enum.ts";
 import { EViewOption } from "../enums/view-option.enum.ts";
 
@@ -294,7 +295,7 @@ describe("the pointer on the canvas", () => {
       stage.click(130, 340, { detail: 2 });
 
       expect(selected()).toEqual(["text"]);
-      expect(usePropertiesStore.getState().typing).toBe(true);
+      expect(usePropertiesStore.getState().asked).toBe(EAsk.TEXT);
     });
 
     it("should edit the text that was selected, though its first click reached what lies below", () => {
@@ -311,7 +312,7 @@ describe("the pointer on the canvas", () => {
       stage.click(130, 340, { detail: 2 });
 
       expect(selected()).toEqual(["text"]);
-      expect(usePropertiesStore.getState().typing).toBe(true);
+      expect(usePropertiesStore.getState().asked).toBe(EAsk.TEXT);
     });
 
     it("should edit the text that was reached under another, however long after", () => {
@@ -322,7 +323,7 @@ describe("the pointer on the canvas", () => {
       stage.click(130, 340, { detail: 2, time: 90_200 });
 
       expect(selected()).toEqual(["text"]);
-      expect(usePropertiesStore.getState().typing).toBe(true);
+      expect(usePropertiesStore.getState().asked).toBe(EAsk.TEXT);
     });
 
     it("should leave hold of a text that was reached under another, for a drag to move", () => {
@@ -341,12 +342,26 @@ describe("the pointer on the canvas", () => {
       expect(position("cover")?.x).toBe(90);
     });
 
-    it("should reach the TextDraw below on a sprite, which has no text to edit", () => {
+    it("should ask for what changes the TextDraw, by what it is", () => {
+      useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "box", name: "box", text: "_", useBox: true, position: { x: 500, y: 100 }, letterSize: { x: 0, y: 10 }, textSize: { x: 600, y: 0 } })));
+      useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "model", name: "model", font: EFont.PREVIEW, position: { x: 500, y: 300 }, textSize: { x: 100, y: 100 } })));
+
+      for (const [x, y, id, what] of [[380, 290, "over", EAsk.SPRITE], [550, 150, "box", EAsk.BOX_COLOR], [550, 350, "model", EAsk.MODEL]] as const) {
+        usePropertiesStore.getState().answer();
+        stage.click(x, y);
+        stage.click(x, y, { detail: 2 });
+
+        expect(selected()).toEqual([id]);
+        expect(usePropertiesStore.getState().asked).toBe(what);
+      }
+    });
+
+    it("should reach the TextDraw below with a second click that is slower than a double click", () => {
       stage.click(380, 290);
-      stage.click(380, 290, { detail: 2 });
+      stage.click(380, 290, { detail: 1 });
 
       expect(selected()).toEqual(["b"]);
-      expect(usePropertiesStore.getState().typing).toBe(false);
+      expect(usePropertiesStore.getState().asked).toBeNull();
     });
   });
 

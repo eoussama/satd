@@ -1,0 +1,114 @@
+import type { TNullable } from "@eoussama/core";
+import type { RefObject } from "react";
+
+import type { TAsk } from "../core/enums/ask.enum.ts";
+
+import { useLayoutEffect, useRef, useState } from "react";
+import { usePropertiesStore } from "../state/properties.state.ts";
+
+
+
+/**
+ * @description
+ * How a picker was opened last
+ */
+interface IOpening {
+
+  /**
+   * @description
+   * Whether it is open still
+   */
+  readonly open: boolean;
+
+  /**
+   * @description
+   * How many times it has been opened
+   */
+  readonly turn: number;
+
+  /**
+   * @description
+   * Whether it was opened from elsewhere, and not from its own button
+   */
+  readonly isAsked: boolean;
+
+  /**
+   * @description
+   * The last of what the panel was asked for that it was opened for, by its number, or 0 when it never was
+   */
+  readonly answered: number;
+}
+
+/**
+ * @description
+ * What opens and closes a picker of the properties panel
+ */
+export interface IAskedOpen {
+
+  /**
+   * @description
+   * Whether the picker is open
+   */
+  readonly open: boolean;
+
+  /**
+   * @description
+   * How many times it has been opened, which tells one time from another
+   */
+  readonly turn: number;
+
+  /**
+   * @description
+   * Whether the focus goes back to the button as the picker closes. It does not where the picker was opened from elsewhere,
+   * as from the canvas: the keys are the canvas's again then.
+   */
+  readonly returnsFocus: boolean;
+
+  /**
+   * @description
+   * The button of the picker, which is brought into view when the picker is opened from elsewhere
+   */
+  readonly triggerRef: RefObject<HTMLButtonElement | null>;
+
+  /**
+   * @description
+   * Open the picker or close it, from its own button
+   *
+   * @param open - Whether it is open from now on
+   */
+  readonly setOpen: (open: boolean) => void;
+}
+
+/**
+ * @description
+ * Keep whether a picker of the properties panel is open. It opens from its button, and when the panel is asked for it
+ * from elsewhere, as a double click on a sprite of the canvas asks for what picks its texture.
+ *
+ * @param what - What the panel is asked for to open it, or null for a picker nothing but its button opens
+ * @returns Whether it is open, and what opens and closes it
+ */
+export function useAskedOpen(what: TNullable<TAsk>): IAskedOpen {
+  const [opening, setOpening] = useState<IOpening>({ open: false, turn: 0, isAsked: false, answered: 0 });
+  const asked = usePropertiesStore(state => what !== null && state.asked === what ? state.count : 0);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+
+  // It is open from the render on that hears of it. The panel may have been asked before there was anything to open.
+  if (asked > opening.answered) {
+    setOpening({ open: true, turn: opening.turn + 1, isAsked: true, answered: asked });
+  }
+
+  useLayoutEffect(() => {
+    if (asked > 0) {
+      triggerRef.current?.scrollIntoView({ block: "nearest" });
+      usePropertiesStore.getState().answer();
+    }
+  }, [asked]);
+
+  return {
+    open: opening.open,
+    turn: opening.turn,
+    returnsFocus: !opening.isAsked,
+    triggerRef,
+    setOpen: open => setOpening({ ...opening, open, turn: open ? opening.turn + 1 : opening.turn, isAsked: !open && opening.isAsked }),
+  };
+}

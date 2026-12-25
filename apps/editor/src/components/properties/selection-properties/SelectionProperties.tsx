@@ -11,6 +11,7 @@ import { COLOR_FIELDS, FONT_FIELD, NUMBER_FIELDS, TOGGLE_FIELDS } from "../../..
 import { KINDS } from "../../../core/consts/kind.const.ts";
 import { FONT_OPTIONS, SCOPE_OPTIONS } from "../../../core/consts/options.const.ts";
 import { SCOPE_TITLES } from "../../../core/consts/scope.const.ts";
+import { EAsk } from "../../../core/enums/ask.enum.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { EProperty } from "../../../core/enums/property.enum.ts";
 import { ESide } from "../../../core/enums/side.enum.ts";
@@ -184,7 +185,7 @@ function SelectionProperties(props: ITextDrawsProps): JSX.Element {
         </PropertyRow>
 
         <PropertyRow label="Box color" ignored={ignored(EProperty.BOX_COLOR)}>
-          <ColorProperty textdraws={textdraws} field={COLOR_FIELDS.boxColor} />
+          <ColorProperty textdraws={textdraws} field={COLOR_FIELDS.boxColor} asks={EAsk.BOX_COLOR} />
         </PropertyRow>
 
         <PropertyRow label="Outline" ignored={ignored(EProperty.OUTLINE)}>

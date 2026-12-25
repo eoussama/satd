@@ -12,6 +12,7 @@ import { readTyped } from "../../../core/commands/shortcut.helper.ts";
 import { PICKER_START } from "../../../core/consts/color.const.ts";
 import { isMixed } from "../../../core/properties/mixed.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
+import { useAskedOpen } from "../../../hooks/asked-open.hook.ts";
 import { Input } from "../../ui/input.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "../../ui/popover.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
@@ -53,9 +54,10 @@ interface IDraft {
  * @returns The rendered field
  */
 function ColorField(props: IColorFieldProps): JSX.Element {
-  const { title, value, onSet, onDragStart, onDrag, onDragEnd } = props;
+  const { title, value, asks = null, onSet, onDragStart, onDrag, onDragEnd } = props;
   const [draft, setDraft] = useState<TNullable<IDraft>>(null);
   const [invalid, setInvalid] = useState(false);
+  const { open, setOpen, triggerRef, returnsFocus } = useAskedOpen(asks);
   const draftRef = useRef<TNullable<IDraft>>(null);
   const mixed = isMixed(value);
   const shown = mixed ? "" : formatHexColor(value);
@@ -143,11 +145,12 @@ function ColorField(props: IColorFieldProps): JSX.Element {
 
   return (
     <div className="flex min-w-0 flex-1 items-center gap-1.5" data-slot="color-field">
-      <Popover>
+      <Popover open={open} onOpenChange={setOpen}>
         <Tooltip>
           <TooltipTrigger
             render={(
               <PopoverTrigger
+                ref={triggerRef}
                 aria-label={`Pick the ${title.toLowerCase()}`}
                 className="relative size-6 shrink-0 overflow-hidden rounded-md border border-input bg-checker transition-colors outline-none hover:border-muted-foreground/60 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 data-popup-open:border-ring"
               />
@@ -163,7 +166,7 @@ function ColorField(props: IColorFieldProps): JSX.Element {
           <TooltipContent align="start">{`Pick the ${title.toLowerCase()}`}</TooltipContent>
         </Tooltip>
 
-        <PopoverContent side="left" align="start" sideOffset={12}>
+        <PopoverContent finalFocus={returnsFocus} side="left" align="start" sideOffset={12}>
           <ColorPicker color={mixed ? PICKER_START : value} onStart={onDragStart} onChange={onDrag} onEnd={onDragEnd} onPick={onSet} />
         </PopoverContent>
       </Popover>

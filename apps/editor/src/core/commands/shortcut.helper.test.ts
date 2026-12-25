@@ -7,6 +7,7 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { usePropertiesStore } from "../../state/properties.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { COMMAND_DEFAULTS, KEYMAP } from "../consts/keymap.const.ts";
+import { EAsk } from "../enums/ask.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { watchKeyboard } from "../utils/keyboard.ts";
 import { runCommand } from "./command.helper.ts";
@@ -445,12 +446,12 @@ describe("the shortcuts", () => {
 
     it("should press the button the Tab key brought the focus to", () => {
       expect(pressEnter(true, true)).toBe(false);
-      expect(usePropertiesStore.getState().typing).toBe(false);
+      expect(usePropertiesStore.getState().asked).toBeNull();
     });
 
     it("should be the canvas's on a button a click left the focus on", () => {
       expect(pressEnter(false, true)).toBe(true);
-      expect(usePropertiesStore.getState().typing).toBe(true);
+      expect(usePropertiesStore.getState().asked).toBe(EAsk.TEXT);
     });
 
     it("should press the button when the canvas has no use for it", () => {

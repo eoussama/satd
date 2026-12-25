@@ -19,12 +19,13 @@ import ColorField from "../../generic/color-field/ColorField.tsx";
  * @returns The rendered field
  */
 function ColorProperty(props: IColorPropertyProps): JSX.Element {
-  const { textdraws, field } = props;
+  const { textdraws, field, asks } = props;
   const { title, action, read } = field;
 
   return (
     <ColorField
       title={title}
+      asks={asks}
       value={getShared(textdraws, read)}
       onSet={color => changeSelection(action, toSetEdit(field, color))}
       onDragStart={() => useDocumentStore.getState().beginGesture(action)}

@@ -8,6 +8,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { addTextDraw } from "../../../core/document/document.helper.ts";
+import { EAsk } from "../../../core/enums/ask.enum.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useGameStore } from "../../../state/game.state.ts";
 import { usePropertiesStore } from "../../../state/properties.state.ts";
@@ -79,18 +80,35 @@ describe("the text property", () => {
   it("should take the caret at the end of the text when it is asked to, also before it shows", () => {
     const input = field(["a"]);
 
-    act(() => usePropertiesStore.getState().askText());
+    act(() => usePropertiesStore.getState().ask(EAsk.TEXT));
 
     expect(document.activeElement).toBe(input);
     expect([input.selectionStart, input.selectionEnd]).toEqual([9, 9]);
-    expect(usePropertiesStore.getState().typing).toBe(false);
+    expect(usePropertiesStore.getState().asked).toBeNull();
 
     cleanup();
-    usePropertiesStore.getState().askText();
+    usePropertiesStore.getState().ask(EAsk.TEXT);
 
     const next = field(["b"]);
 
     expect(document.activeElement).toBe(next);
+  });
+
+  it("should take the caret for the name of a sprite where there are no textures to pick from", () => {
+    const input = field(["s"]);
+
+    act(() => usePropertiesStore.getState().ask(EAsk.SPRITE));
+
+    expect(document.activeElement).toBe(input);
+    expect(usePropertiesStore.getState().asked).toBeNull();
+  });
+
+  it("should leave to others what is not about the text", () => {
+    field(["a"]);
+    act(() => usePropertiesStore.getState().ask(EAsk.BOX_COLOR));
+
+    expect(document.activeElement).toBe(document.body);
+    expect(usePropertiesStore.getState().asked).toBe(EAsk.BOX_COLOR);
   });
 
   it("should take the whole of a text that still says what a new text says, for what is typed to take its place", () => {
@@ -98,7 +116,7 @@ describe("the text property", () => {
 
     const input = field(["new"]);
 
-    act(() => usePropertiesStore.getState().askText());
+    act(() => usePropertiesStore.getState().ask(EAsk.TEXT));
 
     expect([input.selectionStart, input.selectionEnd]).toEqual([0, 8]);
   });

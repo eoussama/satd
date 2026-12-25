@@ -1,5 +1,6 @@
 import type { TColor } from "@satd/model";
 
+import type { TAsk } from "../../enums/ask.enum.ts";
 import type { TShared } from "../../properties/mixed.helper.ts";
 
 
@@ -21,6 +22,12 @@ export interface IColorFieldProps {
    * The color the field shows, or the mark that the things it edits do not share one
    */
   value: TShared<TColor>;
+
+  /**
+   * @description
+   * What the properties are asked for to open the picker from elsewhere, nothing unless given
+   */
+  asks?: TAsk | undefined;
 
   /**
    * @description

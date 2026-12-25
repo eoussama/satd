@@ -1,7 +1,7 @@
 import type { JSX } from "react";
 
-import { createTextDraw, EScope } from "@satd/model";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { createTextDraw, EFont, EScope } from "@satd/model";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { addTextDraw } from "../../../core/document/document.helper.ts";
@@ -78,6 +78,29 @@ describe("the edit items", () => {
       "Hide",
       "Lock",
     ]);
+  });
+
+  it("should call changing what one shows by what it is", () => {
+    const kinds = [
+      createTextDraw({ id: "box", name: "box", text: "_", useBox: true }),
+      createTextDraw({ id: "sprite", name: "sprite", font: EFont.SPRITE }),
+      createTextDraw({ id: "preview", name: "preview", font: EFont.PREVIEW }),
+    ];
+
+    useDocumentStore.getState().change("Fill", document => ({ ...document, textdraws: [...document.textdraws, ...kinds] }));
+
+    const titles = kinds.map(({ id }) => {
+      useDocumentStore.getState().select([id]);
+      open();
+
+      const [, , , , , title] = labels();
+
+      cleanup();
+
+      return title;
+    });
+
+    expect(titles).toEqual(["Change box color", "Change sprite", "Change model"]);
   });
 
   it("should say the shortcut of each command that has one", () => {
