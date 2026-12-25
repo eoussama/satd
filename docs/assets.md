@@ -575,19 +575,19 @@ Until then a preview is drawn as its rectangle, filled with its background color
 
 ## Budgets
 
-Measured with plain JavaScript on Node 26, on one core of a 2.3 GHz server processor. Other machines will differ; what matters is the order of magnitude.
+Measured on Node 26, on one core of a 2.3 GHz server processor, with the code of the packages: `parseFontData` of `@satd/fonts`, and `parseTextureDictionary`, `toAlphaMap` and `decodeTexture` of `@satd/assets`. Each step was run 21 times or more in one process, and the time given is the median. The first run of a step, before the engine has compiled the code, takes several times as long: about 2 ms for `fonts.dat`, 30 ms for the font atlases, and 60 to 90 ms for the sprites. Other machines will differ; what matters is the order of magnitude.
 
-| Step                                                 | Input                          | Time       | Result in memory            |
-| ---------------------------------------------------- | ------------------------------ | ---------- | --------------------------- |
-| Parse `fonts.dat`                                    | 3,576 bytes                    | Under 1 ms | 420 numbers                 |
-| Decode both font atlases                             | 524,584 bytes                  | 3.4 ms     | 524,288 bytes as alpha maps |
-| Decode every compressed sprite in the 23 files above | 466 textures, 5,997,744 pixels | 35 ms      | 22.9 MiB as RGBA            |
-| The same 23 files, all 502 textures                  | 4,605,184 bytes                |            | 23.6 MiB as RGBA            |
+| Step                                                 | Input                          | Time   | Result in memory            |
+| ---------------------------------------------------- | ------------------------------ | ------ | --------------------------- |
+| Parse `fonts.dat`                                    | 3,576 bytes                    | 0.3 ms | 420 numbers                 |
+| Read `fonts.txd` and make both alpha maps            | 524,584 bytes                  | 5.5 ms | 524,288 bytes as alpha maps |
+| Decode every compressed sprite in the 23 files above | 466 textures, 5,997,744 pixels | 47 ms  | 22.9 MiB as RGBA            |
+| Read the same 23 files and decode all 502 textures   | 4,605,184 bytes                | 48 ms  | 23.6 MiB as RGBA            |
 
-Decoding runs at about 160 megapixels a second. The conclusions:
+Decoding runs at about 130 megapixels a second. A loop that does nothing but decode blocks, with no check on what it is given, ran at 160 to 180 on the same machine. The conclusions:
 
-- Fonts cost nothing that matters: half a megabyte to keep, a few milliseconds to decode, half a megabyte in memory as two alpha maps, 2 MiB if they are uploaded to the graphics card as RGBA.
-- The stock sprites cost 4.6 megabytes to keep and well under a tenth of a second to decode in full. Decoding does not need a worker for speed, only to keep long lists off the main thread.
+- Fonts cost nothing that matters: half a megabyte to keep, a few milliseconds to decode and about 30 on a first run, half a megabyte in memory as two alpha maps, 2 MiB if they are uploaded to the graphics card as RGBA.
+- The stock sprites cost 4.6 megabytes to keep and under a tenth of a second to decode in full, a first run included. Decoding does not need a worker for speed, only to keep long lists off the main thread.
 - Memory is the one thing to budget. 23.6 MiB for the libraries measured is acceptable, but the loading screens would more than double it. A texture is decoded when a TextDraw first uses it or the picker first shows it, and the picker shows small versions.
 - Compressed data can be given to the graphics card as it is on desktop browsers (the extension `WEBGL_compressed_texture_s3tc`, in Chrome since 26, Firefox since 22, Safari since 8), at a quarter of the memory for DXT3 and an eighth for DXT1. Chrome and Firefox for Android do not have it. So the decoder is always needed and the compressed path is an optimization for later, if memory ever asks for it.
 - Models are a different order of size and are handled one at a time, as their section says.
