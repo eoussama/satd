@@ -264,7 +264,8 @@ Then for each morph target:
 
 followed by a position of 3 float32 for each vertex, when the first of the two says so, and then a normal of 3 float32 for each vertex, when the second does.
 
-- A morph target is one shape of the geometry. Every geometry measured has exactly one. A reader takes the first and skips any other by its size.
+- A morph target is one shape of the geometry. Every geometry measured has exactly one. A reader takes the first and skips any other by its size. The engine reads one even where the header says there is none.
+- A geometry of no vertices holds neither colors, texture coordinates nor triangles, whatever its format and its number of triangles say: the engine reads the three only when there are vertices. No geometry measured is without vertices.
 - A vertex index is 16 bits, and the engine refuses a geometry of 65,536 vertices or more.
 - A geometry written by a RenderWare older than 3.4.0.1 has 12 more bytes after the first 16: three float32 that give its materials their surface values. Of the versions the game accepts only 3.4.0.0 is that old, and a reader skips the 12 bytes for it. The two files of version 3.2.0.0 measured have them.
 - The sphere is not what the preview camera goes by. That is the collision sphere: see [Where the model is put](#where-the-model-is-put).
