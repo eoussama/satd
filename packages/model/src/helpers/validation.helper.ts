@@ -31,6 +31,7 @@ const SEVERITIES: Record<TIssueCode, TSeverity> = {
   [EIssueCode.TILDE_CODE_TOO_LONG]: ESeverity.ERROR,
   [EIssueCode.KEY_TOKEN_IN_LONG_TEXT]: ESeverity.ERROR,
   [EIssueCode.UNKNOWN_KEY_ACTION]: ESeverity.ERROR,
+  [EIssueCode.NEW_LINE_TOKEN_TOO_LONG]: ESeverity.WARNING,
   [EIssueCode.EMPTY_TEXT]: ESeverity.ERROR,
   [EIssueCode.LEADING_ASTERISK]: ESeverity.ERROR,
   [EIssueCode.EMBEDDED_COLOR]: ESeverity.WARNING,
@@ -184,17 +185,29 @@ function removeKeyTokens(text: string): readonly [rest: string, unnamed: number]
  * The client has the game put the names of keys in a text it found a key token in. The game then takes every
  * tilde, small k and tilde for a key token, and one that no name of an action follows is taken out with the
  * character after it: what is left can hold a tilde without its partner, which the game reads past the text for.
+ * The font code then reads each token by the character after its opening tilde alone. One that starts with n,
+ * in either case, is a new line however it goes on, and the game ends the line as if the token were the three
+ * bytes of ~n~. A text left with a tilde that has no partner is not read any further here.
+ * See "What ~n~ does" in docs/rendering/layout.md.
  *
  * @param textdrawId - The id of the TextDraw the text belongs to
  * @param text - The text to check, which the client keeps as it is
  * @returns The issues with the tokens of the text
  */
 function validateTokens(textdrawId: string, text: string): Array<IIssue> {
-  const [, unnamed] = hasKeyToken(text) ? removeKeyTokens(text) : [text, 0];
+  const [printed, unnamed] = hasKeyToken(text) ? removeKeyTokens(text) : [text, 0];
+  const isPaired = printed.split("~").length % 2 === 1;
+  const issues: Array<IIssue> = [];
 
-  return unnamed > 0
-    ? [toIssue(textdrawId, EIssueCode.UNKNOWN_KEY_ACTION, "A key token is not followed by the name of an action the game knows, between tildes. The game takes the token and the byte after it out of the text, and a tilde left without its partner makes it read past the end of the text.")]
-    : [];
+  if (unnamed > 0) {
+    issues.push(toIssue(textdrawId, EIssueCode.UNKNOWN_KEY_ACTION, "A key token is not followed by the name of an action the game knows, between tildes. The game takes the token and the byte after it out of the text, and a tilde left without its partner makes it read past the end of the text."));
+  }
+
+  if (isPaired && findCodes(printed).some(code => /^n./is.test(code))) {
+    issues.push(toIssue(textdrawId, EIssueCode.NEW_LINE_TOKEN_TOO_LONG, "A new line token is written longer than ~n~. The game takes it to be three bytes long where it ends the line, and cuts the line in the wrong place."));
+  }
+
+  return issues;
 }
 
 /**

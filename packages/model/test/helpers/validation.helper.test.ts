@@ -293,6 +293,73 @@ describe("validateTextDraw", () => {
     });
   });
 
+  describe("a new line token", () => {
+    it("should be taken when it is written as three bytes, in either case", () => {
+      for (const text of ["A~n~B", "A~N~B", "~n~A", "A~n~", "A~n~~n~B", "~r~A~n~~h~B"]) {
+        expect(validateTextDraw(make({ text }))).toEqual([]);
+      }
+    });
+
+    it("should be warned about when it is written longer", () => {
+      for (const text of ["A~nn~B", "A~new~B", "A~N1~B", "A~n ~B", "A~nl~B~n~C", "A~n\n~B"]) {
+        const issues = validateTextDraw(make({ text }));
+
+        expect(codesOf(issues)).toEqual([EIssueCode.NEW_LINE_TOKEN_TOO_LONG]);
+        expect(issues[0]?.severity).toBe(ESeverity.WARNING);
+      }
+    });
+
+    it("should tell what the game does with it", () => {
+      const [issue] = validateTextDraw(make({ id: "rules", text: "Rules~new~Be kind" }));
+
+      expect(issue).toEqual({
+        code: EIssueCode.NEW_LINE_TOKEN_TOO_LONG,
+        severity: ESeverity.WARNING,
+        textdrawId: "rules",
+        message: "A new line token is written longer than ~n~. The game takes it to be three bytes long where it ends the line, and cuts the line in the wrong place.",
+      });
+    });
+
+    it("should be told by the character after the tilde that opens it, and by no other", () => {
+      for (const text of ["A~an~B", "A~rn~B", "A~ n~B", "A~~n~~B", "An~r~nB", "A~hnn~B"]) {
+        expect(validateTextDraw(make({ text }))).toEqual([]);
+      }
+    });
+
+    it("should be warned about at the 23 characters a pair can hold, and left to the pair's own rule beyond", () => {
+      expect(codesOf(validateTextDraw(make({ text: `A~n${"x".repeat(22)}~B` })))).toEqual([EIssueCode.NEW_LINE_TOKEN_TOO_LONG]);
+      expect(codesOf(validateTextDraw(make({ text: `A~n${"x".repeat(23)}~B` })))).toEqual([EIssueCode.TILDE_CODE_TOO_LONG]);
+    });
+
+    it("should be told once, however many are written longer", () => {
+      expect(codesOf(validateTextDraw(make({ text: "A~new~B~nl~C" })))).toEqual([EIssueCode.NEW_LINE_TOKEN_TOO_LONG]);
+    });
+
+    it("should not be told of in a text with a tilde left over, which the game replaces first", () => {
+      expect(codesOf(validateTextDraw(make({ text: "A~new~B~" })))).toEqual([EIssueCode.UNMATCHED_TILDE]);
+    });
+
+    it("should not be seen in the name of an action, which the game puts the name of a key in place of", () => {
+      expect(validateTextDraw(make({ text: "~k~~NETWORK_TALK~" }))).toEqual([]);
+      expect(validateTextDraw(make({ text: "Talk: ~k~~NETWORK_TALK~~n~Walk: ~k~~SNEAK_ABOUT~" }))).toEqual([]);
+    });
+
+    it("should be looked for in what the key tokens leave of a text", () => {
+      expect(codesOf(validateTextDraw(make({ text: "~k~~PED_SPRINT~~new~Run" })))).toEqual([EIssueCode.NEW_LINE_TOKEN_TOO_LONG]);
+      expect(codesOf(validateTextDraw(make({ text: "~k~ab~new~" })))).toEqual([EIssueCode.UNKNOWN_KEY_ACTION, EIssueCode.NEW_LINE_TOKEN_TOO_LONG]);
+    });
+
+    it("should not be looked for in a text a key token leaves a tilde without its partner in", () => {
+      expect(codesOf(validateTextDraw(make({ text: "~k~~NOPE~" })))).toEqual([EIssueCode.UNKNOWN_KEY_ACTION]);
+      expect(codesOf(validateTextDraw(make({ text: "~k~~NOPE~~new~" })))).toEqual([EIssueCode.UNKNOWN_KEY_ACTION]);
+    });
+
+    it("should not be looked for in a sprite or a model preview, whose text the game does not print", () => {
+      expect(validateTextDraw(make({ font: EFont.SPRITE, text: "hud:~new~" }))).toEqual([]);
+      expect(validateTextDraw(make({ font: EFont.PREVIEW, text: "A~new~B" }))).toEqual([]);
+    });
+  });
+
   describe("a text that draws nothing", () => {
     it("should refuse an empty text and one of only spaces, for every font that draws text", () => {
       for (const font of TEXT_FONTS) {

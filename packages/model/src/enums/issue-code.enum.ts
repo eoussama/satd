@@ -41,6 +41,14 @@ export const EIssueCode = {
 
   /**
    * @description
+   * A new line token is written longer than ~n~, such as ~new~.
+   * The game reads it as a new line all the same, and takes it to be three bytes long where it ends the line:
+   * the line is cut in the wrong place.
+   */
+  NEW_LINE_TOKEN_TOO_LONG: "new-line-token-too-long",
+
+  /**
+   * @description
    * The text is empty, or is only spaces, which open.mp strips from the end of a text.
    * The game draws nothing of an empty text, the box included.
    */
