@@ -123,6 +123,16 @@ describe("a document", () => {
       expect(validateDocument(document)).toEqual([]);
     });
 
+    it("should name the copies of TextDraws numbered in a row after the last of them, in their order", () => {
+      const names = Array.from({ length: 40 }, (_, index) => `TextDraw${index + 1}`);
+      const { document } = duplicateTextDraws(documentOf(...names), names.map(name => name.toLowerCase()), counter());
+
+      expect(document.textdraws.filter(item => item.id.startsWith("copy-")).map(item => item.name)).toEqual(
+        Array.from({ length: 40 }, (_, index) => `TextDraw${index + 41}`),
+      );
+      expect(validateDocument(document)).toEqual([]);
+    });
+
     it("should put a copy a little down and to the right of what it copies, and change nothing else", () => {
       const before = documentOf("A", "B");
       const { document } = duplicateTextDraws(before, ["b"], counter());

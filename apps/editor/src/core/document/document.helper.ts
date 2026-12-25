@@ -64,6 +64,7 @@ export function removeTextDraws(document: IDocument, ids: ReadonlyArray<string>)
 export function duplicateTextDraws(document: IDocument, ids: ReadonlyArray<string>, createId: () => string): IDuplication {
   const duplicated = new Set(ids);
   const names = new Set(document.textdraws.map(textdraw => textdraw.name));
+  const skips = new Map<string, number>();
   const copies: Array<string> = [];
 
   const textdraws = document.textdraws.flatMap((textdraw) => {
@@ -71,7 +72,7 @@ export function duplicateTextDraws(document: IDocument, ids: ReadonlyArray<strin
       return [textdraw];
     }
 
-    const copy = { ...moveTextDraw(textdraw, DUPLICATE_OFFSET), id: createId(), name: findFreeName(names, textdraw.name) };
+    const copy = { ...moveTextDraw(textdraw, DUPLICATE_OFFSET), id: createId(), name: findFreeName(names, textdraw.name, skips) };
 
     names.add(copy.name);
     copies.push(copy.id);

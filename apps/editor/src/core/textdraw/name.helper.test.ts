@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { findFreeName } from "./name.helper.ts";
 
@@ -42,6 +42,40 @@ describe("a free name", () => {
 
     it("should count only the last nine digits of a name that ends in more", () => {
       expect(findFreeName(new Set(), "A1234567890")).toBe("A1234567891");
+    });
+  });
+
+  describe("for many copies made at once", () => {
+    it("should find the names it finds one search at a time, when the searches share what they found", () => {
+      const likes = ["Line1", "Line2", "Speedo", "Line1", "Line4", "Speedo", "Line2", "Fuel9"];
+      const alone = new Set(["Line1", "Line2", "Line4", "Line5", "Speedo", "Speedo2", "Fuel9"]);
+      const shared = new Set(alone);
+      const skips = new Map<string, number>();
+
+      for (const like of likes) {
+        const name = findFreeName(alone, like);
+
+        expect(findFreeName(shared, like, skips)).toBe(name);
+
+        alone.add(name);
+        shared.add(name);
+      }
+
+      expect([...shared].slice(-likes.length)).toEqual(["Line3", "Line6", "Speedo3", "Line7", "Line8", "Speedo4", "Line9", "Fuel10"]);
+    });
+
+    it("should not walk again the numbers an earlier search found taken", () => {
+      const taken = new Set(Array.from({ length: 1000 }, (_, index) => `TextDraw${index + 1}`));
+      const has = vi.spyOn(taken, "has");
+      const skips = new Map<string, number>();
+
+      for (let number = 1; number <= 1000; number += 1) {
+        taken.add(findFreeName(taken, `TextDraw${number}`, skips));
+      }
+
+      expect(taken.has("TextDraw2000")).toBe(true);
+      expect(taken.size).toBe(2000);
+      expect(has.mock.calls.length).toBeLessThan(10_000);
     });
   });
 });
