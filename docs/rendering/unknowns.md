@@ -260,14 +260,16 @@ TextDrawShowForPlayer(playerid, plain);
 
 Each `X` is white on a black box, and starts at the fifth column of its box: column 300 for the first and column 900 for the second. Open the picture in a program that shows single pixels, and read columns 300 and 301 from row 250 to row 279, then column 900 over the same rows.
 
-| What the picture shows                                                                            | What it means                                                                                   |
-| ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Column 300 is gray over those 30 rows, up to (128, 128, 128). Column 301 and column 900 are black | As the code says: pixel centers are at whole coordinates, and the editor's offset is right      |
-| Columns 300, 301 and 900 are all black                                                            | The game does correct the half pixel. The editor's offset has to become half a pixel            |
-| Column 300 is gray and far fainter than 128                                                       | The pen is not on a whole pixel, or the filter weighs the two texels unevenly. Send the picture |
-| Column 900 is not black                                                                           | The font files are not the stock ones. The picture settles nothing                              |
+| What the picture shows                                                                            | What it means                                                                                         |
+| ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Column 300 is gray over those 30 rows, up to (128, 128, 128). Column 301 and column 900 are black | As the code says: pixel centers are at whole coordinates, and the editor's offset is right            |
+| Columns 300, 301 and 900 are all black                                                            | The game does correct the half pixel, if column 302 says so too. The offset then becomes half a pixel |
+| Column 300 is gray and far fainter than 128                                                       | The pen is not on a whole pixel, or the filter weighs the two texels unevenly. Send the picture       |
+| Column 900 is not black                                                                           | The font files are not the stock ones. The picture settles nothing                                    |
 
-The strokes of the first `X` start at column 302. The picture has to be the full 1920 by 1080: on a screen of another width the pen is at another pixel, and the letter size that draws a texel to a pixel is 629.76 divided by the width. A glyph takes 31.488 texels of its cell across, over a rectangle of `32 * letterX` units. At any other letter size the second outcome is not black: with 0.3333, column 300 comes to 2 of 255.
+Column 302, where the strokes of the first `X` start, tells the same a second way, from the `X` alone. It reaches 68 between rows 277 and 282 if pixel centers are at whole coordinates, and 136 between rows 276 and 281 if they are at halves. If columns 300 and 301 are black and column 302 reaches 68, the half pixel is as the code says, and it is the edge that differs: the card did not draw the pixels whose centers are right on a left edge.
+
+The strokes start at column 302 either way. The picture has to be the full 1920 by 1080: on a screen of another width the pen is at another pixel, and the letter size that draws a texel to a pixel is 629.76 divided by the width. A glyph takes 31.488 texels of its cell across, over a rectangle of `32 * letterX` units. At any other letter size the second outcome is not black: with 0.3333, column 300 comes to 2 of 255.
 
 ### A button token written longer than three bytes
 

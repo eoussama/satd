@@ -91,7 +91,7 @@ No screenshot has confirmed this. The editor's renderer keeps the offset in one 
 
 The rule shows at the left edge of a glyph. The part of the sheet a glyph samples is cut short at its top, its bottom and its right, but not at its left: it starts right on the line between the glyph's cell and the cell before it. See [Text](text.md). A pixel whose center lies less than half a texel from the left edge of the rectangle is filtered from both sides of that line. Right on the edge it is half the last column of texels of the cell to the left and half the first column of the glyph's own.
 
-With pixel centers at whole coordinates, a glyph whose pen is on a whole pixel has its first column of pixels right on that edge.
+With pixel centers at whole coordinates, a glyph whose pen is on a whole pixel has its first column of pixels right on that edge, and a pixel right on a left edge is drawn. See [Edges](#edges).
 
 Most cells end in empty texels, so nothing shows. On the stock sheets three cells have ink in their last column:
 
@@ -105,7 +105,7 @@ Most cells end in empty texels, so nothing shows. On the stock sheets three cell
 
 ### Edges
 
-A box or a sprite ends where its fractional edge falls. Without antialiasing a pixel is either inside or outside. With multisampling switched on, the edge is smoothed. Which of the two a player sees depends on their settings. No measurement was made.
+A box or a sprite ends where its fractional edge falls. Without antialiasing a pixel is either inside or outside: it is drawn when its center lies inside the rectangle. Direct3D takes a center that lies right on the left or the top edge as inside, and one right on the right or the bottom edge as outside, so that two rectangles side by side draw no pixel twice and leave none out. With multisampling switched on, the edge is smoothed. Which of the two a player sees depends on their settings. No measurement was made.
 
 ### Dithering
 
@@ -231,10 +231,11 @@ The same goes the other way. Text drawn from an outline font, or smoothed by the
 | Sprites are drawn with the linear filter                    | source     | `samp-r3` `ScriptAndTasks.cpp`; `samp-r5` `closure_textdraw_native_sprite.cpp`; `gta-r` `rwplcore.h` for the name of the filter |
 | Texture coordinates start at 1/1024                         | source     | `gta-m` `sprite2d.cpp` (`SetVertices`)                                                                                          |
 | Where Direct3D 9 puts a pixel's center                      | derived    | General knowledge of Direct3D 9, not read in these sources                                                                      |
+| Which pixels right on an edge Direct3D 9 draws              | derived    | General knowledge of Direct3D 9, not read in these sources                                                                      |
 | The engine hands rectangles on unchanged                    | source     | `gta-m` `d3d92drend.c` in its RenderWare part, `handy.cpp`, `sprite2d.cpp`                                                      |
 | A glyph is sampled from the left edge of its cell           | source     | `gta-m` `font.cpp` (`PrintChar`)                                                                                                |
 | The cells whose last column of texels has ink               | file       | `stock` `models/fonts.txd`, decoded for this reference                                                                          |
-| The line left of an `X` of font 0                           | derived    | From the two rows above, where Direct3D 9 puts a pixel's center, and the linear filter. Not seen in game                        |
+| The line left of an `X` of font 0                           | derived    | From the two rows above, the two rows on Direct3D 9, and the linear filter. Not seen in game                                    |
 | What sets the read past a texture's edge                    | source     | `gta-m` `hud.cpp` (`Draw`, `DrawAfterFade`), `handy.cpp` (`DefinedState`)                                                       |
 | What the pass after the fade sets                           | source     | `gta-m` `hud.cpp` (`DrawAfterFade`), `Main.cpp` (`Render2dStuffAfterFade`)                                                      |
 | What the text left at the end is drawn under                | derived    | From the row above and `gta-m` `font.cpp` (`RenderFontBuffer`), `sprite2d.cpp` (`RenderVertexBuffer`, `Draw`). Not seen in game |
