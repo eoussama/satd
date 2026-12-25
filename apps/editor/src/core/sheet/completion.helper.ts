@@ -1,0 +1,100 @@
+import type { Completion, CompletionContext, CompletionResult } from "@codemirror/autocomplete";
+import type { Extension } from "@codemirror/state";
+import type { TNullable } from "@eoussama/core";
+
+import type { ISheetKnowledge, ISheetReading, ISheetSuggestion } from "../types/sheet.type.ts";
+
+import { autocompletion } from "@codemirror/autocomplete";
+import { toCssColor } from "../color/color.helper.ts";
+import { readingField } from "./field-state.helper.ts";
+import { suggest } from "./suggest.helper.ts";
+
+
+
+/**
+ * @description
+ * Make an entry of the list of what the text can go on with
+ *
+ * @param suggestion - What it can go on with
+ * @param index - Its place, which it keeps among those that match what is typed as well as it does
+ * @returns The entry
+ */
+function toCompletion(suggestion: ISheetSuggestion, index: number): Completion & { readonly color?: number } {
+  const { back = 0, color, detail, info, insert = suggestion.label, label } = suggestion;
+
+  return {
+    label,
+    detail,
+    info,
+    color,
+    boost: Math.max(-99, 99 - index),
+    apply: (view, completion, from, to) => {
+      view.dispatch({
+        changes: { from, to, insert },
+        selection: { anchor: from + insert.length - back },
+        scrollIntoView: true,
+        userEvent: "input.complete",
+      });
+    },
+  };
+}
+
+/**
+ * @description
+ * List what the text can go on with where the caret is
+ *
+ * @param readKnowledge - Tells what there is to pick from beyond the text
+ * @param readLast - Tells what the text said when it was read last
+ * @returns What the list asks
+ */
+function createSource(readKnowledge: () => ISheetKnowledge, readLast: () => TNullable<ISheetReading>): (context: CompletionContext) => TNullable<CompletionResult> {
+  return (context) => {
+    const reading = context.state.field(readingField) ?? readLast();
+    const found = reading === null ? null : suggest(reading, context.state.doc.toString(), context.pos, context.explicit, readKnowledge());
+
+    return found === null || found.options.length === 0
+      ? null
+      : { from: found.from, options: found.options.map(toCompletion), validFor: /^[@$]?[\w:-]*$/ };
+  };
+}
+
+/**
+ * @description
+ * Make the square of the color of an entry that is a color
+ *
+ * @param completion - The entry
+ * @returns The square, or null for any other entry
+ */
+function renderSwatch(completion: Completion): TNullable<HTMLElement> {
+  const { color } = completion as Completion & { readonly color?: number };
+
+  if (color === undefined) {
+    return null;
+  }
+
+  const [swatch, fill] = [document.createElement("span"), document.createElement("span")];
+
+  swatch.className = "cm-swatch bg-checker";
+  fill.style.backgroundColor = toCssColor(color);
+  swatch.append(fill);
+
+  return swatch;
+}
+
+/**
+ * @description
+ * List what the text can go on with as it is typed, and whenever it is asked for with Ctrl and the space bar.
+ * Once a property is taken from the list what it can be follows.
+ *
+ * @param readKnowledge - Tells what there is to pick from beyond the text
+ * @param readLast - Tells what the text said when it was read last
+ * @returns The extension
+ */
+export function createCompletion(readKnowledge: () => ISheetKnowledge, readLast: () => TNullable<ISheetReading>): Extension {
+  return autocompletion({
+    override: [createSource(readKnowledge, readLast)],
+    icons: false,
+    activateOnCompletion: completion => completion.info !== undefined,
+    addToOptions: [{ position: 20, render: renderSwatch }],
+  });
+}
