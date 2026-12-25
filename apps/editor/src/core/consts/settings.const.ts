@@ -1,6 +1,11 @@
-import type { ISettings } from "../types/settings.type.ts";
+import type { ICanvasSettings, IEditorSettings, ISettings } from "../types/settings.type.ts";
 
+import { EScope } from "@satd/model";
+import { EConfirmation } from "../enums/confirmation.enum.ts";
 import { EPanel } from "../enums/panel.enum.ts";
+import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
+import { ESnapTarget } from "../enums/snap-target.enum.ts";
+import { EWheelAction } from "../enums/wheel-action.enum.ts";
 import { PANEL_DEFAULT_WIDTH } from "./panel.const.ts";
 import { DEFAULT_SCREEN } from "./screen.const.ts";
 import { DEFAULT_VIEW_OPTIONS } from "./view.const.ts";
@@ -22,8 +27,75 @@ export const SETTINGS_STORAGE_KEY = "satd.settings";
 
 /**
  * @description
- * The settings of someone who has changed none: both panels open at their default width,
- * the game's screen laid out at 1920 by 1080, and the view options as they come
+ * What the file the settings are exported to is called
+ */
+export const SETTINGS_FILE_NAME = "satd-settings.json";
+
+/**
+ * @description
+ * The least distance things snap from, in CSS pixels: nearer than a pixel nothing can be told apart
+ */
+export const SNAP_THRESHOLD_MIN = 1;
+
+/**
+ * @description
+ * The greatest distance things snap from, in CSS pixels. Beyond it whatever is moved jumps more than it follows the pointer.
+ */
+export const SNAP_THRESHOLD_MAX = 32;
+
+/**
+ * @description
+ * The smallest step a nudge or a rounding can have, in canvas units: a hundredth, which is finer than a pixel of any screen
+ */
+export const STEP_MIN = 0.01;
+
+/**
+ * @description
+ * The largest step a nudge or a rounding can have, in canvas units
+ */
+export const STEP_MAX = 100;
+
+/**
+ * @description
+ * How the canvas behaves for someone who has changed nothing: things snap from 6 pixels to the grid, the screen and each other,
+ * an arrow key moves by a unit and by ten with Shift, a dragged position is rounded to whole units,
+ * the rulers count in canvas units and the wheel pans
+ */
+export const DEFAULT_CANVAS_SETTINGS: ICanvasSettings = {
+  snapThreshold: 6,
+  snapTargets: {
+    [ESnapTarget.GRID]: true,
+    [ESnapTarget.SCREEN]: true,
+    [ESnapTarget.TEXTDRAWS]: true,
+  },
+  nudge: 1,
+  bigNudge: 10,
+  round: true,
+  roundStep: 1,
+  rulerUnit: ERulerUnit.CANVAS,
+  wheel: EWheelAction.PAN,
+};
+
+/**
+ * @description
+ * What the editor starts new things with for someone who has changed nothing: a project laid out at 1920 by 1080,
+ * a TextDraw that is global. It asks before leaving a file behind and before resetting the settings,
+ * and not before deleting a project, which can be brought back.
+ */
+export const DEFAULT_EDITOR_SETTINGS: IEditorSettings = {
+  screen: DEFAULT_SCREEN,
+  scope: EScope.GLOBAL,
+  confirmations: {
+    [EConfirmation.DELETE_PROJECT]: false,
+    [EConfirmation.LEAVE_FILE]: true,
+    [EConfirmation.RESET_SETTINGS]: true,
+  },
+};
+
+/**
+ * @description
+ * The settings of someone who has changed none: both panels open at their default width, the view options, the canvas
+ * and the editor as they come, and every command with the shortcuts it starts with
  */
 export const DEFAULT_SETTINGS: ISettings = {
   version: SETTINGS_VERSION,
@@ -31,6 +103,8 @@ export const DEFAULT_SETTINGS: ISettings = {
     [EPanel.LAYERS]: { width: PANEL_DEFAULT_WIDTH, collapsed: false },
     [EPanel.PROPERTIES]: { width: PANEL_DEFAULT_WIDTH, collapsed: false },
   },
-  screen: DEFAULT_SCREEN,
   view: DEFAULT_VIEW_OPTIONS,
+  canvas: DEFAULT_CANVAS_SETTINGS,
+  editor: DEFAULT_EDITOR_SETTINGS,
+  shortcuts: {},
 };

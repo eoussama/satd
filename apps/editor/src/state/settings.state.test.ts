@@ -1,10 +1,12 @@
+import { EScope } from "@satd/model";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PANEL_DEFAULT_WIDTH, PANEL_MAX_WIDTH, PANEL_MIN_WIDTH } from "../core/consts/panel.const.ts";
-import { DEFAULT_SCREEN } from "../core/consts/screen.const.ts";
-import { DEFAULT_SETTINGS, SETTINGS_STORAGE_KEY } from "../core/consts/settings.const.ts";
+import { DEFAULT_SETTINGS, SETTINGS_STORAGE_KEY, SNAP_THRESHOLD_MAX } from "../core/consts/settings.const.ts";
 import { DEFAULT_VIEW_OPTIONS } from "../core/consts/view.const.ts";
 import { EPanel } from "../core/enums/panel.enum.ts";
+import { EWheelAction } from "../core/enums/wheel-action.enum.ts";
+import { toSettingsRecord } from "../core/settings/settings.helper.ts";
 import { useSettingsStore } from "./settings.state.ts";
 
 
@@ -36,16 +38,17 @@ describe("the settings store", () => {
 
     it("should start from what the browser kept", async () => {
       const settings = {
-        version: 1,
+        ...DEFAULT_SETTINGS,
         panels: {
           layers: { width: 320, collapsed: true },
           properties: { width: 400, collapsed: false },
         },
-        screen: { width: 2560, height: 1080 },
         view: { grid: true, rulers: false, snapping: true, gridSize: 8 },
+        editor: { ...DEFAULT_SETTINGS.editor, screen: { width: 2560, height: 1080 } },
+        shortcuts: { "edit.undo": [{ mod: true, alt: false, shift: false, key: "u" }] },
       };
 
-      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(toSettingsRecord(settings)));
       vi.resetModules();
 
       const { useSettingsStore: fresh } = await import("./settings.state.ts");
@@ -104,15 +107,13 @@ describe("the settings store", () => {
     it("should keep the new width in the browser", () => {
       useSettingsStore.getState().resizePanel(EPanel.PROPERTIES, 360);
 
-      expect(kept()).toEqual({
-        version: 1,
+      expect(kept()).toEqual(toSettingsRecord({
+        ...DEFAULT_SETTINGS,
         panels: {
           layers: { width: PANEL_DEFAULT_WIDTH, collapsed: false },
           properties: { width: 360, collapsed: false },
         },
-        screen: DEFAULT_SCREEN,
-        view: DEFAULT_VIEW_OPTIONS,
-      });
+      }));
     });
 
     it("should neither tell its listeners nor write when the panel is already that wide", () => {
@@ -142,26 +143,17 @@ describe("the settings store", () => {
     it("should keep the panel collapsed in the browser", () => {
       useSettingsStore.getState().togglePanel(EPanel.PROPERTIES);
 
-      expect(kept()).toEqual({
-        version: 1,
+      expect(kept()).toEqual(toSettingsRecord({
+        ...DEFAULT_SETTINGS,
         panels: {
           layers: { width: PANEL_DEFAULT_WIDTH, collapsed: false },
           properties: { width: PANEL_DEFAULT_WIDTH, collapsed: true },
         },
-        screen: DEFAULT_SCREEN,
-        view: DEFAULT_VIEW_OPTIONS,
-      });
+      }));
     });
   });
 
   describe("keeping the view", () => {
-    it("should keep the target screen, in the settings and in the browser", () => {
-      useSettingsStore.getState().keepScreen({ width: 1024, height: 768 });
-
-      expect(useSettingsStore.getState().settings.screen).toEqual({ width: 1024, height: 768 });
-      expect(kept()).toMatchObject({ screen: { width: 1024, height: 768 } });
-    });
-
     it("should keep the view options, in the settings and in the browser", () => {
       const options = { grid: true, rulers: false, snapping: false, gridSize: 16 };
 
@@ -175,12 +167,75 @@ describe("the settings store", () => {
       const listener = vi.fn();
       const unsubscribe = useSettingsStore.subscribe(listener);
 
-      useSettingsStore.getState().keepScreen({ ...DEFAULT_SCREEN });
       useSettingsStore.getState().keepViewOptions({ ...DEFAULT_VIEW_OPTIONS });
       unsubscribe();
 
       expect(listener).not.toHaveBeenCalled();
       expect(kept()).toBeNull();
+    });
+  });
+
+  describe("the canvas", () => {
+    it("should change how the canvas behaves, in the settings and in the browser", () => {
+      useSettingsStore.getState().setCanvas({ wheel: EWheelAction.ZOOM, nudge: 0.5 });
+
+      expect(useSettingsStore.getState().settings.canvas).toMatchObject({ wheel: EWheelAction.ZOOM, nudge: 0.5 });
+      expect(kept()).toMatchObject({ canvas: { wheel: "zoom", nudge: 0.5 } });
+    });
+
+    it("should keep a number within its limits", () => {
+      useSettingsStore.getState().setCanvas({ snapThreshold: 5000 });
+
+      expect(useSettingsStore.getState().settings.canvas.snapThreshold).toBe(SNAP_THRESHOLD_MAX);
+    });
+
+    it("should neither tell its listeners nor write when nothing differs", () => {
+      const listener = vi.fn();
+      const unsubscribe = useSettingsStore.subscribe(listener);
+
+      useSettingsStore.getState().setCanvas({ nudge: DEFAULT_SETTINGS.canvas.nudge });
+      unsubscribe();
+
+      expect(listener).not.toHaveBeenCalled();
+      expect(kept()).toBeNull();
+    });
+  });
+
+  describe("the editor", () => {
+    it("should change what new things start with, in the settings and in the browser", () => {
+      useSettingsStore.getState().setEditor({ scope: EScope.PLAYER, screen: { width: 1280, height: 720 } });
+
+      expect(useSettingsStore.getState().settings.editor).toMatchObject({ scope: EScope.PLAYER, screen: { width: 1280, height: 720 } });
+      expect(kept()).toMatchObject({ editor: { scope: 1, screen: { width: 1280, height: 720 } } });
+    });
+  });
+
+  describe("the shortcuts", () => {
+    it("should take the user's own shortcuts, and keep them the way the keymap saves them", () => {
+      useSettingsStore.getState().setShortcuts({ "edit.undo": [{ mod: true, alt: false, shift: false, key: "u" }] });
+
+      expect(useSettingsStore.getState().settings.shortcuts).toEqual({ "edit.undo": [{ mod: true, alt: false, shift: false, key: "u" }] });
+      expect(kept()).toMatchObject({ shortcuts: { version: 1, overrides: { "edit.undo": ["mod+u"] } } });
+    });
+  });
+
+  describe("replacing and resetting", () => {
+    it("should take whole settings in place of the current ones, and keep them", () => {
+      const settings = { ...DEFAULT_SETTINGS, canvas: { ...DEFAULT_SETTINGS.canvas, bigNudge: 20 } };
+
+      useSettingsStore.getState().replace(settings);
+
+      expect(useSettingsStore.getState().settings).toBe(settings);
+      expect(kept()).toMatchObject({ canvas: { bigNudge: 20 } });
+    });
+
+    it("should put every setting back to its default", () => {
+      useSettingsStore.getState().togglePanel(EPanel.LAYERS);
+      useSettingsStore.getState().setCanvas({ nudge: 4 });
+      useSettingsStore.getState().reset();
+
+      expect(useSettingsStore.getState().settings).toBe(DEFAULT_SETTINGS);
+      expect(kept()).toEqual(toSettingsRecord(DEFAULT_SETTINGS));
     });
   });
 

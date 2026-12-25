@@ -1,16 +1,24 @@
+import type { TResult } from "@eoussama/core";
+import type { TOverrides } from "@satd/keymap";
 import type { ISize } from "@satd/viewport";
 
 import type { TPanel } from "../enums/panel.enum.ts";
-import type { IPanelSettings, ISettings } from "../types/settings.type.ts";
+import type { ICanvasSettings, IEditorSettings, IPanelSettings, ISettings } from "../types/settings.type.ts";
 import type { IViewOptions } from "../types/view.type.ts";
 
-import { isObject } from "@eoussama/core";
+import { isObject, tryCatchSync } from "@eoussama/core";
+import { parseOverrides, serializeOverrides } from "@satd/keymap";
+import { EScope } from "@satd/model";
 import { PANEL_MAX_WIDTH, PANEL_MIN_WIDTH } from "../consts/panel.const.ts";
-import { DEFAULT_SETTINGS, SETTINGS_VERSION } from "../consts/settings.const.ts";
+import { DEFAULT_SETTINGS, SETTINGS_VERSION, SNAP_THRESHOLD_MAX, SNAP_THRESHOLD_MIN, STEP_MAX, STEP_MIN } from "../consts/settings.const.ts";
+import { EConfirmation } from "../enums/confirmation.enum.ts";
 import { EPanel } from "../enums/panel.enum.ts";
+import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
+import { ESnapTarget } from "../enums/snap-target.enum.ts";
 import { EViewOption } from "../enums/view-option.enum.ts";
+import { EWheelAction } from "../enums/wheel-action.enum.ts";
 import { clampGridSize, isSameViewOptions } from "../view/options.helper.ts";
-import { clampScreen, isSameSize } from "../view/screen.helper.ts";
+import { clampScreen } from "../view/screen.helper.ts";
 
 
 
@@ -23,6 +31,93 @@ import { clampScreen, isSameSize } from "../view/screen.helper.ts";
  */
 export function clampPanelWidth(width: number): number {
   return Math.min(PANEL_MAX_WIDTH, Math.max(PANEL_MIN_WIDTH, Math.round(width)));
+}
+
+/**
+ * @description
+ * Bring a distance to one things can snap from: a whole number of pixels from SNAP_THRESHOLD_MIN to SNAP_THRESHOLD_MAX
+ *
+ * @param threshold - The distance asked for, in CSS pixels
+ * @returns The nearest distance things can snap from, which is the least when the one asked for is not a number
+ */
+export function clampSnapThreshold(threshold: number): number {
+  return Number.isNaN(threshold) ? SNAP_THRESHOLD_MIN : Math.min(SNAP_THRESHOLD_MAX, Math.max(SNAP_THRESHOLD_MIN, Math.round(threshold)));
+}
+
+/**
+ * @description
+ * Bring a step to one a nudge or a rounding can have: hundredths of a canvas unit, from STEP_MIN to STEP_MAX
+ *
+ * @param step - The step asked for, in canvas units
+ * @returns The nearest step there can be, which is the smallest when the one asked for is not a number
+ */
+export function clampStep(step: number): number {
+  return Number.isNaN(step) ? STEP_MIN : Math.min(STEP_MAX, Math.max(STEP_MIN, Math.round(step * 100) / 100));
+}
+
+/**
+ * @description
+ * Check if two values are written the same way by JSON, which tells whether two settings differ in anything
+ *
+ * @param first - A value JSON can write
+ * @param second - Another value JSON can write
+ * @returns True if nothing of them differs, false otherwise
+ */
+function isSame(first: unknown, second: unknown): boolean {
+  return JSON.stringify(first) === JSON.stringify(second);
+}
+
+/**
+ * @description
+ * Read a value that is either on or off, taking the fallback for anything else
+ *
+ * @param value - The value to read
+ * @param fallback - What it is when nothing says otherwise
+ * @returns The value, or the fallback
+ */
+function readBoolean(value: unknown, fallback: boolean): boolean {
+  return typeof value === "boolean" ? value : fallback;
+}
+
+/**
+ * @description
+ * Read a number through what brings it within its limits, taking the fallback for anything that is not a finite number
+ *
+ * @param value - The value to read
+ * @param clamp - Brings a number within the limits of the setting
+ * @param fallback - What it is when nothing says otherwise
+ * @returns The number within its limits, or the fallback
+ */
+function readNumber(value: unknown, clamp: (value: number) => number, fallback: number): number {
+  return typeof value === "number" && Number.isFinite(value) ? clamp(value) : fallback;
+}
+
+/**
+ * @description
+ * Read one of the values of an enum, taking the fallback for anything the enum does not have
+ *
+ * @param values - The enum the value has to be one of
+ * @param value - The value to read
+ * @param fallback - What it is when nothing says otherwise
+ * @returns The value, or the fallback
+ */
+function readValueOf<T extends string | number>(values: Readonly<Record<string, T>>, value: unknown, fallback: T): T {
+  return Object.values(values).find(item => item === value) ?? fallback;
+}
+
+/**
+ * @description
+ * Read values that are each on or off, one for each value of an enum, each by itself
+ *
+ * @param keys - The enum whose values name them
+ * @param value - The value to read
+ * @param fallback - What they are when nothing says otherwise
+ * @returns Each of them, the fallback standing in for those that are missing or are not what the format expects
+ */
+function readFlags<T extends string>(keys: Readonly<Record<string, T>>, value: unknown, fallback: Readonly<Record<T, boolean>>): Readonly<Record<T, boolean>> {
+  const flags = isObject(value) ? value : {};
+
+  return Object.fromEntries(Object.values(keys).map(key => [key, readBoolean(flags[key], fallback[key])])) as Record<T, boolean>;
 }
 
 /**
@@ -85,10 +180,68 @@ function readViewOptions(value: unknown, fallback: IViewOptions): IViewOptions {
 
 /**
  * @description
+ * Read how the canvas behaves, taking the fallback for whatever is not what the format expects
+ *
+ * @param value - The value to read
+ * @param fallback - How the canvas behaves when nothing says otherwise
+ * @returns How the canvas behaves, each number within its limits
+ */
+function readCanvas(value: unknown, fallback: ICanvasSettings): ICanvasSettings {
+  if (!isObject(value)) {
+    return fallback;
+  }
+
+  return {
+    snapThreshold: readNumber(value.snapThreshold, clampSnapThreshold, fallback.snapThreshold),
+    snapTargets: readFlags(ESnapTarget, value.snapTargets, fallback.snapTargets),
+    nudge: readNumber(value.nudge, clampStep, fallback.nudge),
+    bigNudge: readNumber(value.bigNudge, clampStep, fallback.bigNudge),
+    round: readBoolean(value.round, fallback.round),
+    roundStep: readNumber(value.roundStep, clampStep, fallback.roundStep),
+    rulerUnit: readValueOf(ERulerUnit, value.rulerUnit, fallback.rulerUnit),
+    wheel: readValueOf(EWheelAction, value.wheel, fallback.wheel),
+  };
+}
+
+/**
+ * @description
+ * Read what the editor starts new things with and what it asks, taking the fallback for whatever is not what the format expects
+ *
+ * @param value - The value to read
+ * @param fallback - What the editor does when nothing says otherwise
+ * @returns What the editor starts new things with, and what it asks
+ */
+function readEditor(value: unknown, fallback: IEditorSettings): IEditorSettings {
+  if (!isObject(value)) {
+    return fallback;
+  }
+
+  return {
+    screen: readScreen(value.screen, fallback.screen),
+    scope: readValueOf(EScope, value.scope, fallback.scope),
+    confirmations: readFlags(EConfirmation, value.confirmations, fallback.confirmations),
+  };
+}
+
+/**
+ * @description
+ * Read the user's own shortcuts from what the keymap package saves them as.
+ * The package reads them from text alone, so the part of the settings that is theirs is written out again for it.
+ *
+ * @param value - The value to read
+ * @returns The shortcuts, or an error that lists everything wrong with them
+ */
+function readShortcuts(value: unknown): TResult<Error, TOverrides> {
+  return parseOverrides(JSON.stringify(value ?? null));
+}
+
+/**
+ * @description
  * Read the settings from a value that is not trusted, such as what the browser kept.
  * Anything that is not settings in the version this build reads gives the default settings.
  * Within settings of that version each setting is read by itself: one that is missing or is not what the format expects
  * takes its default and leaves the others as they are, and whatever the format does not have is left out.
+ * The shortcuts are the keymap package's to read: if it finds anything wrong with them, every command keeps its defaults.
  *
  * @param value - The value to read
  * @returns The settings, whole and within their limits whatever the value was
@@ -99,6 +252,7 @@ export function readSettings(value: unknown): ISettings {
   }
 
   const panels = isObject(value.panels) ? value.panels : {};
+  const [, shortcuts] = readShortcuts(value.shortcuts);
 
   return {
     version: SETTINGS_VERSION,
@@ -106,9 +260,60 @@ export function readSettings(value: unknown): ISettings {
       [EPanel.LAYERS]: readPanel(panels[EPanel.LAYERS], DEFAULT_SETTINGS.panels[EPanel.LAYERS]),
       [EPanel.PROPERTIES]: readPanel(panels[EPanel.PROPERTIES], DEFAULT_SETTINGS.panels[EPanel.PROPERTIES]),
     },
-    screen: readScreen(value.screen, DEFAULT_SETTINGS.screen),
     view: readViewOptions(value.view, DEFAULT_SETTINGS.view),
+    canvas: readCanvas(value.canvas, DEFAULT_SETTINGS.canvas),
+    editor: readEditor(value.editor, DEFAULT_SETTINGS.editor),
+    shortcuts: shortcuts ?? DEFAULT_SETTINGS.shortcuts,
   };
+}
+
+/**
+ * @description
+ * Make of the settings the plain value they are kept and exported as, which JSON writes as it is.
+ * The shortcuts are in it the way the keymap package saves them, each as its text, such as "mod+shift+z".
+ *
+ * @param settings - The settings to keep
+ * @returns The value to write, which readSettings reads back as the same settings
+ */
+export function toSettingsRecord(settings: ISettings): unknown {
+  return { ...settings, shortcuts: JSON.parse(serializeOverrides(settings.shortcuts)) as unknown };
+}
+
+/**
+ * @description
+ * Write the settings as the JSON text of the file they are exported to, indented by two spaces
+ *
+ * @param settings - The settings to write
+ * @returns The JSON text of the settings
+ */
+export function serializeSettings(settings: ISettings): string {
+  return JSON.stringify(toSettingsRecord(settings), null, 2);
+}
+
+/**
+ * @description
+ * Read the settings from the JSON text of a file someone hands the editor. The text is not trusted.
+ * It has to be JSON, settings in the version this build reads, and its shortcuts ones the keymap package reads:
+ * a file that is none of these is refused, with what is wrong with it, and changes nothing.
+ * Everything else is read the way readSettings reads it, each setting by itself and within its limits.
+ *
+ * @param text - The JSON text to read
+ * @returns The settings, or an error that says why the text is not settings
+ */
+export function parseSettings(text: string): TResult<Error, ISettings> {
+  const [error, value] = tryCatchSync<Error, unknown>(() => JSON.parse(text));
+
+  if (error !== null || !isObject(value)) {
+    return [new Error("The settings cannot be read. expected a JSON object"), null];
+  }
+
+  if (value.version !== SETTINGS_VERSION) {
+    return [new Error(`The settings cannot be read. version: expected ${SETTINGS_VERSION}`), null];
+  }
+
+  const [problem] = value.shortcuts === undefined ? [null] : readShortcuts(value.shortcuts);
+
+  return problem === null ? [null, readSettings(value)] : [problem, null];
 }
 
 /**
@@ -158,20 +363,6 @@ export function togglePanel(settings: ISettings, panel: TPanel): ISettings {
 
 /**
  * @description
- * Keep a target screen in the settings, at a size a screen can have
- *
- * @param settings - The settings to change
- * @param screen - The size of the screen, in pixels
- * @returns The settings with the screen, or the same settings when they already have it
- */
-export function keepScreen(settings: ISettings, screen: ISize): ISettings {
-  const next = clampScreen(screen);
-
-  return isSameSize(next, settings.screen) ? settings : { ...settings, screen: next };
-}
-
-/**
- * @description
  * Keep view options in the settings, with a grid of a size it can have
  *
  * @param settings - The settings to change
@@ -182,4 +373,53 @@ export function keepViewOptions(settings: ISettings, options: IViewOptions): ISe
   const next = { ...options, gridSize: clampGridSize(options.gridSize) };
 
   return isSameViewOptions(next, settings.view) ? settings : { ...settings, view: next };
+}
+
+/**
+ * @description
+ * Change how the canvas behaves, keeping everything else in the settings. Each number is brought within its limits.
+ *
+ * @param settings - The settings to change
+ * @param change - What of the canvas changes
+ * @returns The settings with the canvas changed, or the same settings when nothing of it differs
+ */
+export function changeCanvas(settings: ISettings, change: Partial<ICanvasSettings>): ISettings {
+  const asked = { ...settings.canvas, ...change };
+  const next: ICanvasSettings = {
+    ...asked,
+    snapThreshold: clampSnapThreshold(asked.snapThreshold),
+    nudge: clampStep(asked.nudge),
+    bigNudge: clampStep(asked.bigNudge),
+    roundStep: clampStep(asked.roundStep),
+  };
+
+  return isSame(next, settings.canvas) ? settings : { ...settings, canvas: next };
+}
+
+/**
+ * @description
+ * Change what the editor starts new things with or what it asks, keeping everything else in the settings.
+ * The screen is brought to a size a screen can have.
+ *
+ * @param settings - The settings to change
+ * @param change - What of the editor changes
+ * @returns The settings with the editor changed, or the same settings when nothing of it differs
+ */
+export function changeEditor(settings: ISettings, change: Partial<IEditorSettings>): ISettings {
+  const asked = { ...settings.editor, ...change };
+  const next: IEditorSettings = { ...asked, screen: clampScreen(asked.screen) };
+
+  return isSame(next, settings.editor) ? settings : { ...settings, editor: next };
+}
+
+/**
+ * @description
+ * Take the user's own shortcuts as the ones of the settings, keeping everything else
+ *
+ * @param settings - The settings to change
+ * @param shortcuts - The user's own shortcuts
+ * @returns The settings with the shortcuts, or the same settings when they are the ones they have
+ */
+export function changeShortcuts(settings: ISettings, shortcuts: TOverrides): ISettings {
+  return shortcuts === settings.shortcuts ? settings : { ...settings, shortcuts };
 }

@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 
 import { SCREEN_GROUPS } from "../../../core/consts/screen.const.ts";
 import { formatScreen } from "../../../core/view/screen.helper.ts";
-import { useSettingsStore } from "../../../state/settings.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import ScreenMenu from "./ScreenMenu.tsx";
@@ -53,7 +52,7 @@ describe("the screen menu", () => {
     expect(screen.getByRole("menuitem", { name: "Custom size" }).querySelector("svg")).toBeNull();
   });
 
-  it("should take the screen that is picked as the target screen, fit the view to it and keep it", () => {
+  it("should take the screen that is picked as the target screen, and fit the view to it", () => {
     act(() => useViewStore.getState().resizeStage({ x: 0, y: 0, width: 1000, height: 2000 }));
     open();
 
@@ -61,7 +60,6 @@ describe("the screen menu", () => {
 
     expect(useViewStore.getState().screen).toEqual({ width: 640, height: 480 });
     expect(useViewStore.getState().camera.zoom).toBeCloseTo((1000 - 20 - 64) / 640, 6);
-    expect(useSettingsStore.getState().settings.screen).toEqual({ width: 640, height: 480 });
     expect(screen.getByRole("button", { name: /^Target screen/ }).textContent).toBe("Target screen640 × 4804:3");
   });
 

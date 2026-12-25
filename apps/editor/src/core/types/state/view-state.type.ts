@@ -1,3 +1,4 @@
+import type { TNullable } from "@eoussama/core";
 import type { ICamera, IPoint, IRect, ISize } from "@satd/viewport";
 
 import type { TViewOption } from "../../enums/view-option.enum.ts";
@@ -8,15 +9,15 @@ import type { IViewOptions } from "../view.type.ts";
 /**
  * @description
  * The state of the view: how the document is looked at, apart from what it holds, and the ways to change that.
- * The camera and the stage are for the session. The target screen and the view options are kept in the settings
- * as they change, so the editor opens with them as they were left.
+ * The stage is for the session. The camera and the target screen are the project's, and are saved with it.
+ * The view options are kept in the settings as they change, so the editor opens with them as they were left.
  */
 export interface IViewState {
 
   /**
    * @description
    * The camera the document is looked at from: the world point at the top left corner of the stage, and the zoom.
-   * It is the camera of the document being edited, and is kept for the session only.
+   * It is the camera of the project being edited, and is saved with it.
    */
   camera: ICamera;
 
@@ -31,6 +32,7 @@ export interface IViewState {
    * @description
    * The target screen: the resolution the game's screen is laid out at, in pixels.
    * A unit of the world is one of its pixels, and the game's screen lies in the world from the origin, as large as it.
+   * It is the screen of the project being edited, and is saved with it. A new project starts with the one the settings have.
    */
   screen: ISize;
 
@@ -42,6 +44,13 @@ export interface IViewState {
 
   /**
    * @description
+   * Whether the camera was put where it is: by a fit, or by a project that brought its own.
+   * A camera nobody placed is fitted to the game's screen when the stage is first measured.
+   */
+  placed: boolean;
+
+  /**
+   * @description
    * Whether the hand tool is on, with which a drag pans the canvas in place of anything else it would do
    */
   hand: boolean;
@@ -49,7 +58,7 @@ export interface IViewState {
   /**
    * @description
    * Take where the stage is and how large it is, as measured.
-   * The first time it has a size, the camera is fitted to the game's screen.
+   * The first time it has a size, the camera is fitted to the game's screen, unless a project brought its own.
    * After that the world stays where it is in the window: when a panel opens or is resized,
    * the stage shows more or less of it and nothing slides along with the edge.
    * A stage measured with no room is not taken, so the view is as it was when the room comes back.
@@ -65,6 +74,17 @@ export interface IViewState {
    * @param screen - The size of the screen, in pixels
    */
   setScreen: (screen: ISize) => void;
+
+  /**
+   * @description
+   * Take the target screen and the camera of a project that was opened, in place of the ones in use.
+   * A project without a camera, as a new one is, has the camera fitted to its screen:
+   * at once when the stage has a size, and when it is first measured otherwise.
+   *
+   * @param screen - The size of the screen of the project, in pixels
+   * @param camera - The camera the project was left with, or null when it has none
+   */
+  restore: (screen: ISize, camera: TNullable<ICamera>) => void;
 
   /**
    * @description

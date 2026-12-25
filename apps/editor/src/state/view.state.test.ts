@@ -4,7 +4,7 @@ import { screenToWorld, worldToScreen, worldToScreenRect, ZOOM_MAX, ZOOM_MIN } f
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_SCREEN, SCREEN_MAX, SCREEN_MIN } from "../core/consts/screen.const.ts";
-import { SETTINGS_STORAGE_KEY } from "../core/consts/settings.const.ts";
+import { DEFAULT_SETTINGS, SETTINGS_STORAGE_KEY } from "../core/consts/settings.const.ts";
 import { DEFAULT_VIEW_OPTIONS, FIT_PADDING, GRID_SIZE_MAX, RULER_SIZE } from "../core/consts/view.const.ts";
 import { EViewOption } from "../core/enums/view-option.enum.ts";
 import { useSettingsStore } from "./settings.state.ts";
@@ -42,10 +42,11 @@ describe("the view store", () => {
   });
 
   describe("starting", () => {
-    it("should start with the default camera, a stage that has no size, and the hand tool off", () => {
-      const { camera, stage, hand } = useViewStore.getState();
+    it("should start with the default camera, which nobody placed, a stage that has no size, and the hand tool off", () => {
+      const { camera, stage, hand, placed } = useViewStore.getState();
 
       expect(camera).toEqual({ x: 0, y: 0, zoom: 1 });
+      expect(placed).toBe(false);
       expect(stage).toEqual({ x: 0, y: 0, width: 0, height: 0 });
       expect(hand).toBe(false);
     });
@@ -55,10 +56,10 @@ describe("the view store", () => {
       expect(useViewStore.getState().options).toEqual(DEFAULT_VIEW_OPTIONS);
     });
 
-    it("should start with the screen and the view options the browser kept", async () => {
+    it("should start with the screen a new project has and the view options the browser kept", async () => {
       const view = { grid: true, rulers: false, snapping: false, gridSize: 16 };
 
-      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({ version: 1, screen: { width: 1024, height: 768 }, view }));
+      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({ version: 1, editor: { screen: { width: 1024, height: 768 } }, view }));
       vi.resetModules();
 
       const { useViewStore: fresh } = await import("./view.state.ts");
@@ -168,11 +169,11 @@ describe("the view store", () => {
       expect(useViewStore.getState().screen).toEqual({ width: SCREEN_MIN.width, height: SCREEN_MAX.height });
     });
 
-    it("should keep the screen in the settings, which keep it in the browser", () => {
+    it("should leave the settings alone, since the screen is the project's and not the editor's", () => {
       useViewStore.getState().setScreen({ width: 2560, height: 1080 });
 
-      expect(useSettingsStore.getState().settings.screen).toEqual({ width: 2560, height: 1080 });
-      expect(kept()).toMatchObject({ screen: { width: 2560, height: 1080 } });
+      expect(useSettingsStore.getState().settings).toBe(DEFAULT_SETTINGS);
+      expect(kept()).toBeNull();
     });
 
     it("should leave the camera alone, and tell no listener, when the screen is the one it has", () => {
@@ -196,6 +197,74 @@ describe("the view store", () => {
       useViewStore.getState().resizeStage(STAGE);
 
       expect(shownScreen().width / shownScreen().height).toBeCloseTo(1024 / 768, 6);
+    });
+  });
+
+  describe("a project that is opened", () => {
+    it("should take the screen and the camera of the project", () => {
+      useViewStore.getState().resizeStage(STAGE);
+      useViewStore.getState().restore({ width: 1280, height: 720 }, { x: -40, y: 12, zoom: 2 });
+
+      expect(useViewStore.getState().screen).toEqual({ width: 1280, height: 720 });
+      expect(useViewStore.getState().camera).toEqual({ x: -40, y: 12, zoom: 2 });
+    });
+
+    it("should keep the camera of the project when the stage is measured afterward", () => {
+      useViewStore.getState().restore({ width: 1280, height: 720 }, { x: -40, y: 12, zoom: 2 });
+      useViewStore.getState().resizeStage(STAGE);
+
+      expect(useViewStore.getState().camera).toEqual({ x: -40, y: 12, zoom: 2 });
+      expect(useViewStore.getState().placed).toBe(true);
+    });
+
+    it("should fit the camera to the screen of a project that has no camera", () => {
+      useViewStore.getState().resizeStage(STAGE);
+      useViewStore.getState().panBy({ x: 300, y: -200 });
+      useViewStore.getState().restore({ width: 640, height: 480 }, null);
+
+      expect(shownScreen().width / shownScreen().height).toBeCloseTo(640 / 480, 6);
+      expect(shownScreen().x).toBeCloseTo(RULER_SIZE + FIT_PADDING, 6);
+    });
+
+    it("should leave the fitting for when the stage is measured, for a project without a camera opened before", () => {
+      useViewStore.getState().restore({ width: 1280, height: 720 }, { x: -40, y: 12, zoom: 2 });
+      useViewStore.getState().restore({ width: 640, height: 480 }, null);
+
+      expect(useViewStore.getState().placed).toBe(false);
+
+      useViewStore.getState().resizeStage(STAGE);
+
+      expect(shownScreen().width / shownScreen().height).toBeCloseTo(640 / 480, 6);
+    });
+
+    it("should bring the screen of the project to a size a screen can have", () => {
+      useViewStore.getState().restore({ width: 2, height: 1e7 }, null);
+
+      expect(useViewStore.getState().screen).toEqual({ width: SCREEN_MIN.width, height: SCREEN_MAX.height });
+    });
+  });
+
+  describe("settings that are replaced", () => {
+    it("should take the view options of the settings whenever something else changes them there", () => {
+      const view = { grid: true, rulers: false, snapping: false, gridSize: 32 };
+
+      useSettingsStore.getState().replace({ ...DEFAULT_SETTINGS, view });
+
+      expect(useViewStore.getState().options).toEqual(view);
+
+      useSettingsStore.getState().reset();
+
+      expect(useViewStore.getState().options).toEqual(DEFAULT_VIEW_OPTIONS);
+    });
+
+    it("should tell no listener when the settings change in something else than the view options", () => {
+      const listener = vi.fn();
+      const unsubscribe = useViewStore.subscribe(listener);
+
+      useSettingsStore.getState().setCanvas({ nudge: 3 });
+      unsubscribe();
+
+      expect(listener).not.toHaveBeenCalled();
     });
   });
 

@@ -1,7 +1,7 @@
-import type { ISize } from "@satd/viewport";
+import type { TOverrides } from "@satd/keymap";
 
 import type { TPanel } from "../../enums/panel.enum.ts";
-import type { ISettings } from "../settings.type.ts";
+import type { ICanvasSettings, IEditorSettings, ISettings } from "../settings.type.ts";
 import type { IViewOptions } from "../view.type.ts";
 
 
@@ -38,17 +38,47 @@ export interface ISettingsState {
 
   /**
    * @description
-   * Keep the target screen, for the editor to open with. It is the view store that changes the screen, and calls this as it does.
-   *
-   * @param screen - The size of the screen, in pixels
-   */
-  keepScreen: (screen: ISize) => void;
-
-  /**
-   * @description
    * Keep the view options, for the editor to open with. It is the view store that changes them, and calls this as it does.
    *
    * @param options - The view options
    */
   keepViewOptions: (options: IViewOptions) => void;
+
+  /**
+   * @description
+   * Change how the canvas behaves. A number outside its limits is brought to the nearest one within them.
+   *
+   * @param change - What of the canvas changes
+   */
+  setCanvas: (change: Partial<ICanvasSettings>) => void;
+
+  /**
+   * @description
+   * Change what the editor starts new things with, or what it asks before doing
+   *
+   * @param change - What of the editor changes
+   */
+  setEditor: (change: Partial<IEditorSettings>) => void;
+
+  /**
+   * @description
+   * Take the user's own shortcuts, which the keymap in force is built from at once
+   *
+   * @param shortcuts - The user's own shortcuts
+   */
+  setShortcuts: (shortcuts: TOverrides) => void;
+
+  /**
+   * @description
+   * Take whole settings in place of the current ones, such as the ones read from a file
+   *
+   * @param settings - The settings to take
+   */
+  replace: (settings: ISettings) => void;
+
+  /**
+   * @description
+   * Put every setting back to its default
+   */
+  reset: () => void;
 }

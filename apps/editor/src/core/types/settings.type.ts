@@ -1,6 +1,12 @@
+import type { TOverrides } from "@satd/keymap";
+import type { TScope } from "@satd/model";
 import type { ISize } from "@satd/viewport";
 
+import type { TConfirmation } from "../enums/confirmation.enum.ts";
 import type { TPanel } from "../enums/panel.enum.ts";
+import type { TRulerUnit } from "../enums/ruler-unit.enum.ts";
+import type { TSnapTarget } from "../enums/snap-target.enum.ts";
+import type { TWheelAction } from "../enums/wheel-action.enum.ts";
 import type { IViewOptions } from "./view.type.ts";
 
 
@@ -26,8 +32,91 @@ export interface IPanelSettings {
 
 /**
  * @description
- * The user's settings: how they left the editor, apart from any document.
- * It is one plain object that JSON can write, kept in the browser and read back when the editor opens.
+ * How the canvas behaves under the pointer and the keyboard: what things catch on, how far a key moves them,
+ * what the rulers count in and what the wheel does
+ */
+export interface ICanvasSettings {
+
+  /**
+   * @description
+   * How near something has to come to what it can catch on for it to snap there, in CSS pixels of the display,
+   * from SNAP_THRESHOLD_MIN to SNAP_THRESHOLD_MAX. It is a distance on the display, so it is as far at every zoom.
+   */
+  readonly snapThreshold: number;
+
+  /**
+   * @description
+   * What something that is moved or resized can catch on while snapping is on
+   */
+  readonly snapTargets: Readonly<Record<TSnapTarget, boolean>>;
+
+  /**
+   * @description
+   * How far an arrow key moves what is selected, in canvas units, from STEP_MIN to STEP_MAX
+   */
+  readonly nudge: number;
+
+  /**
+   * @description
+   * How far an arrow key moves what is selected with Shift held, in canvas units, from STEP_MIN to STEP_MAX
+   */
+  readonly bigNudge: number;
+
+  /**
+   * @description
+   * Whether the position of what is dragged is rounded, so that a drag leaves numbers a script can be read with
+   */
+  readonly round: boolean;
+
+  /**
+   * @description
+   * The step a dragged position is rounded to while rounding is on, in canvas units, from STEP_MIN to STEP_MAX
+   */
+  readonly roundStep: number;
+
+  /**
+   * @description
+   * The units the rulers count in
+   */
+  readonly rulerUnit: TRulerUnit;
+
+  /**
+   * @description
+   * What turning the wheel over the canvas does by itself
+   */
+  readonly wheel: TWheelAction;
+}
+
+/**
+ * @description
+ * What the editor starts new things with, and what it asks before doing
+ */
+export interface IEditorSettings {
+
+  /**
+   * @description
+   * The target screen a new project starts with: the resolution the game's screen is laid out at, in pixels.
+   * A project keeps its own from then on.
+   */
+  readonly screen: ISize;
+
+  /**
+   * @description
+   * The scope a new TextDraw starts with
+   */
+  readonly scope: TScope;
+
+  /**
+   * @description
+   * What the editor asks before doing
+   */
+  readonly confirmations: Readonly<Record<TConfirmation, boolean>>;
+}
+
+/**
+ * @description
+ * The user's settings: how they left the editor, apart from any project.
+ * They are kept in the browser as they change, and read back when the editor opens.
  */
 export interface ISettings {
 
@@ -45,14 +134,26 @@ export interface ISettings {
 
   /**
    * @description
-   * The target screen as it was left: the resolution the game's screen is laid out at, in pixels.
-   * The view store holds the one in use, and keeps it here as it changes.
-   */
-  readonly screen: ISize;
-
-  /**
-   * @description
    * The view options as they were left. The view store holds the ones in use, and keeps them here as they change.
    */
   readonly view: IViewOptions;
+
+  /**
+   * @description
+   * How the canvas behaves
+   */
+  readonly canvas: ICanvasSettings;
+
+  /**
+   * @description
+   * What the editor starts new things with, and what it asks before doing
+   */
+  readonly editor: IEditorSettings;
+
+  /**
+   * @description
+   * The user's own shortcuts: every shortcut they left a command with, under the id of each command they changed.
+   * A command that is not there keeps its defaults.
+   */
+  readonly shortcuts: TOverrides;
 }

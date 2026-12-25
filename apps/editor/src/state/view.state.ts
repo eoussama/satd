@@ -1,3 +1,4 @@
+import type { TNullable } from "@eoussama/core";
 import type { ICamera, IPoint, IRect, ISize } from "@satd/viewport";
 
 import type { TViewOption } from "../core/enums/view-option.enum.ts";
@@ -6,7 +7,7 @@ import type { IViewState } from "../core/types/state/view-state.type.ts";
 import { createCamera, panBy, zoomBy, zoomIn, zoomOut, zoomTo } from "@satd/viewport";
 import { create } from "zustand";
 import { fitView, getViewCenter, isSameCamera } from "../core/view/camera.helper.ts";
-import { clampGridSize } from "../core/view/options.helper.ts";
+import { clampGridSize, isSameViewOptions } from "../core/view/options.helper.ts";
 import { clampScreen, isSameSize } from "../core/view/screen.helper.ts";
 import { getScreenRect } from "../core/view/units.helper.ts";
 import { useSettingsStore } from "./settings.state.ts";
@@ -27,7 +28,8 @@ function hasSize(stage: ISize): boolean {
 /**
  * @description
  * State management store for the view: the camera, the stage, the target screen and the view options.
- * It starts with the target screen and the view options the settings kept, and a camera that is fitted once the stage is measured.
+ * It starts with the target screen a new project has and the view options the settings kept,
+ * and a camera that is fitted once the stage is measured.
  */
 export const useViewStore = create<IViewState>((set, get) => {
   /**
@@ -60,13 +62,19 @@ export const useViewStore = create<IViewState>((set, get) => {
      * @description
      * The target screen: the resolution the game's screen is laid out at, in pixels
      */
-    screen: useSettingsStore.getState().settings.screen,
+    screen: useSettingsStore.getState().settings.editor.screen,
 
     /**
      * @description
      * The view options
      */
     options: useSettingsStore.getState().settings.view,
+
+    /**
+     * @description
+     * Whether the camera was put where it is, by a fit or by a project that brought its own
+     */
+    placed: false,
 
     /**
      * @description
@@ -81,7 +89,7 @@ export const useViewStore = create<IViewState>((set, get) => {
      * @param stage - Where the stage is in the window and how large it is, in CSS pixels
      */
     resizeStage(stage: IRect): void {
-      const { stage: previous, camera, screen, options } = get();
+      const { stage: previous, camera, screen, options, placed } = get();
 
       // A stage squeezed to nothing shows nothing: the stage that last had room is kept, and the view with it.
       if (!hasSize(stage) || (stage.x === previous.x && stage.y === previous.y && isSameSize(stage, previous))) {
@@ -89,7 +97,8 @@ export const useViewStore = create<IViewState>((set, get) => {
       }
 
       if (!hasSize(previous)) {
-        set({ stage, camera: fitView(getScreenRect(screen), stage, options) });
+        // A camera a project brought stays where the project left it. Any other is fitted, now that there is something to fit it in.
+        set({ stage, placed: true, camera: placed ? camera : fitView(getScreenRect(screen), stage, options) });
       }
       else {
         // The stage's corner moved in the window by as much as the world has to move back in the stage.
@@ -112,7 +121,28 @@ export const useViewStore = create<IViewState>((set, get) => {
       }
 
       set({ screen: next, camera: hasSize(stage) ? fitView(getScreenRect(next), stage, options) : camera });
-      useSettingsStore.getState().keepScreen(next);
+    },
+
+    /**
+     * @description
+     * Take the target screen and the camera of a project that was opened
+     *
+     * @param screen - The size of the screen of the project, in pixels
+     * @param camera - The camera the project was left with, or null when it has none
+     */
+    restore(screen: ISize, camera: TNullable<ICamera>): void {
+      const { stage, options } = get();
+      const next = clampScreen(screen);
+
+      if (camera !== null) {
+        set({ screen: next, camera, placed: true });
+      }
+      else if (hasSize(stage)) {
+        set({ screen: next, camera: fitView(getScreenRect(next), stage, options), placed: true });
+      }
+      else {
+        set({ screen: next, placed: false });
+      }
     },
 
     /**
@@ -230,4 +260,12 @@ export const useViewStore = create<IViewState>((set, get) => {
       get().fit(getScreenRect(get().screen));
     },
   };
+});
+
+// The settings are where the view options are kept. Whatever changes them there, the settings dialog, a file of settings
+// or a reset, changes the ones in use.
+useSettingsStore.subscribe(({ settings }) => {
+  if (!isSameViewOptions(settings.view, useViewStore.getState().options)) {
+    useViewStore.setState({ options: settings.view });
+  }
 });

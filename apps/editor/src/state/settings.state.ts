@@ -1,13 +1,13 @@
-import type { ISize } from "@satd/viewport";
+import type { TOverrides } from "@satd/keymap";
 
 import type { TPanel } from "../core/enums/panel.enum.ts";
-import type { ISettings } from "../core/types/settings.type.ts";
+import type { ICanvasSettings, IEditorSettings, ISettings } from "../core/types/settings.type.ts";
 import type { ISettingsState } from "../core/types/state/settings-state.type.ts";
 import type { IViewOptions } from "../core/types/view.type.ts";
 
 import { create } from "zustand";
-import { SETTINGS_STORAGE_KEY } from "../core/consts/settings.const.ts";
-import { keepScreen, keepViewOptions, readSettings, resizePanel, togglePanel } from "../core/settings/settings.helper.ts";
+import { DEFAULT_SETTINGS, SETTINGS_STORAGE_KEY } from "../core/consts/settings.const.ts";
+import { changeCanvas, changeEditor, changeShortcuts, keepViewOptions, readSettings, resizePanel, togglePanel, toSettingsRecord } from "../core/settings/settings.helper.ts";
 import { readStorage, writeStorage } from "../core/storage/storage.helper.ts";
 
 
@@ -30,7 +30,7 @@ export const useSettingsStore = create<ISettingsState>((set, get) => {
     }
 
     set({ settings });
-    writeStorage(SETTINGS_STORAGE_KEY, settings);
+    writeStorage(SETTINGS_STORAGE_KEY, toSettingsRecord(settings));
   };
 
   return {
@@ -64,22 +64,60 @@ export const useSettingsStore = create<ISettingsState>((set, get) => {
 
     /**
      * @description
-     * Keep the target screen, for the editor to open with
-     *
-     * @param screen - The size of the screen, in pixels
-     */
-    keepScreen(screen: ISize): void {
-      apply(keepScreen(get().settings, screen));
-    },
-
-    /**
-     * @description
      * Keep the view options, for the editor to open with
      *
      * @param options - The view options
      */
     keepViewOptions(options: IViewOptions): void {
       apply(keepViewOptions(get().settings, options));
+    },
+
+    /**
+     * @description
+     * Change how the canvas behaves
+     *
+     * @param change - What of the canvas changes
+     */
+    setCanvas(change: Partial<ICanvasSettings>): void {
+      apply(changeCanvas(get().settings, change));
+    },
+
+    /**
+     * @description
+     * Change what the editor starts new things with, or what it asks before doing
+     *
+     * @param change - What of the editor changes
+     */
+    setEditor(change: Partial<IEditorSettings>): void {
+      apply(changeEditor(get().settings, change));
+    },
+
+    /**
+     * @description
+     * Take the user's own shortcuts
+     *
+     * @param shortcuts - The user's own shortcuts
+     */
+    setShortcuts(shortcuts: TOverrides): void {
+      apply(changeShortcuts(get().settings, shortcuts));
+    },
+
+    /**
+     * @description
+     * Take whole settings in place of the current ones
+     *
+     * @param settings - The settings to take
+     */
+    replace(settings: ISettings): void {
+      apply(settings);
+    },
+
+    /**
+     * @description
+     * Put every setting back to its default
+     */
+    reset(): void {
+      apply(DEFAULT_SETTINGS);
     },
   };
 });

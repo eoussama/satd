@@ -1,11 +1,76 @@
+import type { ISettings } from "../types/settings.type.ts";
+
+import { EScope } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { PANEL_DEFAULT_WIDTH, PANEL_MAX_WIDTH, PANEL_MIN_WIDTH } from "../consts/panel.const.ts";
 import { DEFAULT_SCREEN, SCREEN_MAX, SCREEN_MIN } from "../consts/screen.const.ts";
-import { DEFAULT_SETTINGS } from "../consts/settings.const.ts";
+import { DEFAULT_CANVAS_SETTINGS, DEFAULT_EDITOR_SETTINGS, DEFAULT_SETTINGS, SNAP_THRESHOLD_MAX, SNAP_THRESHOLD_MIN, STEP_MAX, STEP_MIN } from "../consts/settings.const.ts";
 import { DEFAULT_VIEW_OPTIONS, GRID_SIZE_MAX, GRID_SIZE_MIN } from "../consts/view.const.ts";
 import { EPanel } from "../enums/panel.enum.ts";
-import { clampPanelWidth, keepScreen, keepViewOptions, readSettings, resizePanel, togglePanel } from "./settings.helper.ts";
+import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
+import { EWheelAction } from "../enums/wheel-action.enum.ts";
+import {
+  changeCanvas,
+  changeEditor,
+  changeShortcuts,
+  clampPanelWidth,
+  clampSnapThreshold,
+  clampStep,
+  keepViewOptions,
+  parseSettings,
+  readSettings,
+  resizePanel,
+  serializeSettings,
+  togglePanel,
+  toSettingsRecord,
+} from "./settings.helper.ts";
+
+
+
+/**
+ * @description
+ * Settings in which nothing is as it comes, as the browser keeps them
+ */
+const KEPT = {
+  version: 1,
+  panels: {
+    layers: { width: 320, collapsed: true },
+    properties: { width: 210, collapsed: false },
+  },
+  view: { grid: true, rulers: false, snapping: false, gridSize: 16 },
+  canvas: {
+    snapThreshold: 12,
+    snapTargets: { grid: false, screen: true, textdraws: false },
+    nudge: 0.5,
+    bigNudge: 8,
+    round: false,
+    roundStep: 0.25,
+    rulerUnit: "pixels",
+    wheel: "zoom",
+  },
+  editor: {
+    screen: { width: 1024, height: 768 },
+    scope: 1,
+    confirmations: { deleteProject: true, leaveFile: false, resetSettings: false },
+  },
+  shortcuts: { version: 1, overrides: { "edit.undo": ["mod+u", "alt+backspace"], "edit.redo": [] } },
+};
+
+/**
+ * @description
+ * The same settings as the editor holds them, with each shortcut read
+ */
+const HELD: ISettings = {
+  ...KEPT,
+  version: 1,
+  canvas: { ...KEPT.canvas, rulerUnit: ERulerUnit.PIXELS, wheel: EWheelAction.ZOOM },
+  editor: { ...KEPT.editor, scope: EScope.PLAYER },
+  shortcuts: {
+    "edit.undo": [{ mod: true, alt: false, shift: false, key: "u" }, { mod: false, alt: true, shift: false, key: "backspace" }],
+    "edit.redo": [],
+  },
+};
 
 
 
@@ -27,19 +92,39 @@ describe("the settings", () => {
     });
   });
 
-  describe("reading", () => {
-    it("should read settings as they were written", () => {
-      const settings = {
-        version: 1,
-        panels: {
-          layers: { width: 320, collapsed: true },
-          properties: { width: 210, collapsed: false },
-        },
-        screen: { width: 1024, height: 768 },
-        view: { grid: true, rulers: false, snapping: false, gridSize: 16 },
-      };
+  describe("the distance things snap from", () => {
+    it("should keep a whole number of pixels within its limits", () => {
+      expect(clampSnapThreshold(8)).toBe(8);
+      expect(clampSnapThreshold(7.6)).toBe(8);
+    });
 
-      expect(readSettings(JSON.parse(JSON.stringify(settings)))).toEqual(settings);
+    it("should stop at the least and the greatest distance", () => {
+      expect(clampSnapThreshold(0)).toBe(SNAP_THRESHOLD_MIN);
+      expect(clampSnapThreshold(-4)).toBe(SNAP_THRESHOLD_MIN);
+      expect(clampSnapThreshold(500)).toBe(SNAP_THRESHOLD_MAX);
+      expect(clampSnapThreshold(Number.NaN)).toBe(SNAP_THRESHOLD_MIN);
+    });
+  });
+
+  describe("a step", () => {
+    it("should keep hundredths of a unit within its limits", () => {
+      expect(clampStep(0.25)).toBe(0.25);
+      expect(clampStep(0.126)).toBe(0.13);
+      expect(clampStep(10)).toBe(10);
+    });
+
+    it("should stop at the smallest and the largest step", () => {
+      expect(clampStep(0)).toBe(STEP_MIN);
+      expect(clampStep(-1)).toBe(STEP_MIN);
+      expect(clampStep(0.001)).toBe(STEP_MIN);
+      expect(clampStep(1e6)).toBe(STEP_MAX);
+      expect(clampStep(Number.NaN)).toBe(STEP_MIN);
+    });
+  });
+
+  describe("reading", () => {
+    it("should read settings as they were kept", () => {
+      expect(readSettings(JSON.parse(JSON.stringify(KEPT)))).toEqual(HELD);
     });
 
     it("should give the defaults for what is not settings at all", () => {
@@ -123,17 +208,15 @@ describe("the settings", () => {
       });
 
       expect(settings).toEqual({
-        version: 1,
+        ...DEFAULT_SETTINGS,
         panels: {
           layers: { width: 300, collapsed: false },
           properties: { width: 300, collapsed: false },
         },
-        screen: DEFAULT_SCREEN,
-        view: DEFAULT_VIEW_OPTIONS,
       });
     });
 
-    it("should give settings kept before there was a screen or a view their defaults, and keep the panels", () => {
+    it("should give settings kept before there was more than panels their defaults, and keep the panels", () => {
       const settings = readSettings({
         version: 1,
         panels: {
@@ -143,21 +226,72 @@ describe("the settings", () => {
       });
 
       expect(settings.panels.layers).toEqual({ width: 320, collapsed: true });
-      expect(settings.screen).toEqual(DEFAULT_SCREEN);
       expect(settings.view).toEqual(DEFAULT_VIEW_OPTIONS);
+      expect(settings.canvas).toEqual(DEFAULT_CANVAS_SETTINGS);
+      expect(settings.editor).toEqual(DEFAULT_EDITOR_SETTINGS);
+      expect(settings.shortcuts).toEqual({});
     });
 
-    it("should give a screen that is not a width and a height in numbers the default", () => {
-      expect(readSettings({ version: 1, screen: "1920x1080" }).screen).toEqual(DEFAULT_SCREEN);
-      expect(readSettings({ version: 1, screen: { width: 1024 } }).screen).toEqual(DEFAULT_SCREEN);
-      expect(readSettings({ version: 1, screen: { width: "1024", height: 768 } }).screen).toEqual(DEFAULT_SCREEN);
-      expect(readSettings({ version: 1, screen: { width: Number.NaN, height: 768 } }).screen).toEqual(DEFAULT_SCREEN);
-      expect(readSettings({ version: 1, screen: { width: 1024, height: Number.POSITIVE_INFINITY } }).screen).toEqual(DEFAULT_SCREEN);
+    it("should give a default screen that is not a width and a height in numbers the default", () => {
+      const read = (screen: unknown): unknown => readSettings({ version: 1, editor: { screen } }).editor.screen;
+
+      expect(read("1920x1080")).toEqual(DEFAULT_SCREEN);
+      expect(read({ width: 1024 })).toEqual(DEFAULT_SCREEN);
+      expect(read({ width: "1024", height: 768 })).toEqual(DEFAULT_SCREEN);
+      expect(read({ width: Number.NaN, height: 768 })).toEqual(DEFAULT_SCREEN);
+      expect(read({ width: 1024, height: Number.POSITIVE_INFINITY })).toEqual(DEFAULT_SCREEN);
     });
 
-    it("should bring a screen back to whole pixels within what a screen can be", () => {
-      expect(readSettings({ version: 1, screen: { width: 1023.6, height: 2 } }).screen).toEqual({ width: 1024, height: SCREEN_MIN.height });
-      expect(readSettings({ version: 1, screen: { width: 1e9, height: 1080 } }).screen).toEqual({ width: SCREEN_MAX.width, height: 1080 });
+    it("should bring a default screen back to whole pixels within what a screen can be", () => {
+      expect(readSettings({ version: 1, editor: { screen: { width: 1023.6, height: 2 } } }).editor.screen).toEqual({ width: 1024, height: SCREEN_MIN.height });
+      expect(readSettings({ version: 1, editor: { screen: { width: 1e9, height: 1080 } } }).editor.screen).toEqual({ width: SCREEN_MAX.width, height: 1080 });
+    });
+
+    it("should read each setting of the editor by itself, and give one that is not what the format expects its default", () => {
+      const settings = readSettings({ version: 1, editor: { scope: 7, confirmations: { deleteProject: true, leaveFile: "no", other: true } } });
+
+      expect(settings.editor).toEqual({
+        screen: DEFAULT_SCREEN,
+        scope: DEFAULT_EDITOR_SETTINGS.scope,
+        confirmations: { ...DEFAULT_EDITOR_SETTINGS.confirmations, deleteProject: true },
+      });
+    });
+
+    it("should read each setting of the canvas by itself, and give one that is not what the format expects its default", () => {
+      const settings = readSettings({
+        version: 1,
+        canvas: { snapThreshold: "near", snapTargets: { grid: false, screen: 1 }, nudge: 2, bigNudge: null, round: false, rulerUnit: "inches", wheel: "zoom", guides: true },
+      });
+
+      expect(settings.canvas).toEqual({
+        ...DEFAULT_CANVAS_SETTINGS,
+        snapTargets: { grid: false, screen: true, textdraws: true },
+        nudge: 2,
+        round: false,
+        wheel: EWheelAction.ZOOM,
+      });
+    });
+
+    it("should bring the numbers of the canvas back within their limits", () => {
+      const settings = readSettings({ version: 1, canvas: { snapThreshold: 900, nudge: 0, bigNudge: 1e9, roundStep: 0.004 } });
+
+      expect(settings.canvas.snapThreshold).toBe(SNAP_THRESHOLD_MAX);
+      expect(settings.canvas.nudge).toBe(STEP_MIN);
+      expect(settings.canvas.bigNudge).toBe(STEP_MAX);
+      expect(settings.canvas.roundStep).toBe(STEP_MIN);
+    });
+
+    it("should leave every command its defaults when the shortcuts are not what the keymap saves", () => {
+      expect(readSettings({ version: 1, shortcuts: { "edit.undo": ["mod+u"] } }).shortcuts).toEqual({});
+      expect(readSettings({ version: 1, shortcuts: { version: 1, overrides: { "edit.undo": ["mod+mod+u"] } } }).shortcuts).toEqual({});
+      expect(readSettings({ version: 1, shortcuts: { version: 2, overrides: {} } }).shortcuts).toEqual({});
+      expect(readSettings({ version: 1, shortcuts: "none" }).shortcuts).toEqual({});
+    });
+
+    it("should keep the shortcuts of a command this build does not have, for the build that has it", () => {
+      const settings = readSettings({ version: 1, shortcuts: { version: 1, overrides: { "future.command": ["f9"] } } });
+
+      expect(settings.shortcuts).toEqual({ "future.command": [{ mod: false, alt: false, shift: false, key: "f9" }] });
     });
 
     it("should read each view option by itself, and give one that is not what the format expects its default", () => {
@@ -220,24 +354,6 @@ describe("the settings", () => {
     });
   });
 
-  describe("keeping the target screen", () => {
-    it("should keep the screen and leave everything else alone", () => {
-      const settings = keepScreen(DEFAULT_SETTINGS, { width: 1024, height: 768 });
-
-      expect(settings.screen).toEqual({ width: 1024, height: 768 });
-      expect(settings.panels).toBe(DEFAULT_SETTINGS.panels);
-      expect(settings.view).toBe(DEFAULT_SETTINGS.view);
-    });
-
-    it("should keep the screen at a size a screen can have", () => {
-      expect(keepScreen(DEFAULT_SETTINGS, { width: 10, height: 1e6 }).screen).toEqual({ width: SCREEN_MIN.width, height: SCREEN_MAX.height });
-    });
-
-    it("should return the same settings when they already have the screen", () => {
-      expect(keepScreen(DEFAULT_SETTINGS, { ...DEFAULT_SCREEN })).toBe(DEFAULT_SETTINGS);
-    });
-  });
-
   describe("keeping the view options", () => {
     it("should keep the options and leave everything else alone", () => {
       const options = { grid: true, rulers: false, snapping: false, gridSize: 32 };
@@ -245,7 +361,7 @@ describe("the settings", () => {
 
       expect(settings.view).toEqual(options);
       expect(settings.panels).toBe(DEFAULT_SETTINGS.panels);
-      expect(settings.screen).toBe(DEFAULT_SETTINGS.screen);
+      expect(settings.canvas).toBe(DEFAULT_SETTINGS.canvas);
     });
 
     it("should keep the grid at a size a grid can have", () => {
@@ -254,6 +370,106 @@ describe("the settings", () => {
 
     it("should return the same settings when they already have the options", () => {
       expect(keepViewOptions(DEFAULT_SETTINGS, { ...DEFAULT_VIEW_OPTIONS })).toBe(DEFAULT_SETTINGS);
+    });
+  });
+
+  describe("writing", () => {
+    it("should make the value the settings are kept as, with the shortcuts the way the keymap saves them", () => {
+      expect(toSettingsRecord(HELD)).toEqual(KEPT);
+    });
+
+    it("should write the text of a file that is read back as the same settings", () => {
+      const text = serializeSettings(HELD);
+
+      expect(text).toContain("\n  \"version\": 1");
+      expect(parseSettings(text)).toEqual([null, HELD]);
+    });
+  });
+
+  describe("reading a file", () => {
+    it("should read the settings of a file", () => {
+      expect(parseSettings(JSON.stringify(KEPT))).toEqual([null, HELD]);
+    });
+
+    it("should refuse what is not JSON, and what is not an object", () => {
+      expect(parseSettings("{\"version\":1,")[0]?.message).toBe("The settings cannot be read. expected a JSON object");
+      expect(parseSettings("[1, 2]")[0]?.message).toBe("The settings cannot be read. expected a JSON object");
+      expect(parseSettings("null")[0]?.message).toBe("The settings cannot be read. expected a JSON object");
+    });
+
+    it("should refuse settings in another version, a project among them", () => {
+      expect(parseSettings(JSON.stringify({ ...KEPT, version: 2 }))[0]?.message).toBe("The settings cannot be read. version: expected 1");
+      expect(parseSettings(JSON.stringify({ document: {}, editor: {} }))[0]?.message).toBe("The settings cannot be read. version: expected 1");
+    });
+
+    it("should refuse shortcuts the keymap does not read, and say which", () => {
+      const [error, settings] = parseSettings(JSON.stringify({ ...KEPT, shortcuts: { version: 1, overrides: { "edit.undo": ["hyper+u"] } } }));
+
+      expect(settings).toBeNull();
+      expect(error?.message).toContain("The shortcuts cannot be read. overrides[\"edit.undo\"][0]");
+    });
+
+    it("should give a file without shortcuts the defaults of every command", () => {
+      const { shortcuts: _, ...rest } = KEPT;
+
+      expect(parseSettings(JSON.stringify(rest))[1]?.shortcuts).toEqual({});
+    });
+
+    it("should bring what is out of its limits back within them, and leave out what the format does not have", () => {
+      const [, settings] = parseSettings(JSON.stringify({ version: 1, theme: "light", canvas: { snapThreshold: 4000 } }));
+
+      expect(settings).toEqual({ ...DEFAULT_SETTINGS, canvas: { ...DEFAULT_CANVAS_SETTINGS, snapThreshold: SNAP_THRESHOLD_MAX } });
+    });
+  });
+
+  describe("changing the canvas", () => {
+    it("should change what is given and leave everything else alone", () => {
+      const settings = changeCanvas(DEFAULT_SETTINGS, { nudge: 2, wheel: EWheelAction.ZOOM });
+
+      expect(settings.canvas).toEqual({ ...DEFAULT_CANVAS_SETTINGS, nudge: 2, wheel: EWheelAction.ZOOM });
+      expect(settings.editor).toBe(DEFAULT_SETTINGS.editor);
+      expect(settings.view).toBe(DEFAULT_SETTINGS.view);
+    });
+
+    it("should bring a number within its limits", () => {
+      const settings = changeCanvas(DEFAULT_SETTINGS, { snapThreshold: 0, nudge: 1000, bigNudge: 0.001, roundStep: 0.333 });
+
+      expect(settings.canvas).toMatchObject({ snapThreshold: SNAP_THRESHOLD_MIN, nudge: STEP_MAX, bigNudge: STEP_MIN, roundStep: 0.33 });
+    });
+
+    it("should return the same settings when nothing of the canvas differs", () => {
+      expect(changeCanvas(DEFAULT_SETTINGS, {})).toBe(DEFAULT_SETTINGS);
+      expect(changeCanvas(DEFAULT_SETTINGS, { nudge: DEFAULT_CANVAS_SETTINGS.nudge, snapTargets: { ...DEFAULT_CANVAS_SETTINGS.snapTargets } })).toBe(DEFAULT_SETTINGS);
+    });
+  });
+
+  describe("changing the editor", () => {
+    it("should change what is given and leave everything else alone", () => {
+      const settings = changeEditor(DEFAULT_SETTINGS, { scope: EScope.PLAYER });
+
+      expect(settings.editor).toEqual({ ...DEFAULT_EDITOR_SETTINGS, scope: EScope.PLAYER });
+      expect(settings.canvas).toBe(DEFAULT_SETTINGS.canvas);
+    });
+
+    it("should bring the default screen to a size a screen can have", () => {
+      expect(changeEditor(DEFAULT_SETTINGS, { screen: { width: 10, height: 1e6 } }).editor.screen).toEqual({ width: SCREEN_MIN.width, height: SCREEN_MAX.height });
+    });
+
+    it("should return the same settings when nothing of the editor differs", () => {
+      expect(changeEditor(DEFAULT_SETTINGS, { screen: { ...DEFAULT_SCREEN } })).toBe(DEFAULT_SETTINGS);
+    });
+  });
+
+  describe("changing the shortcuts", () => {
+    it("should take the shortcuts and leave everything else alone", () => {
+      const settings = changeShortcuts(DEFAULT_SETTINGS, HELD.shortcuts);
+
+      expect(settings.shortcuts).toBe(HELD.shortcuts);
+      expect(settings.canvas).toBe(DEFAULT_SETTINGS.canvas);
+    });
+
+    it("should return the same settings when the shortcuts are the ones they have", () => {
+      expect(changeShortcuts(DEFAULT_SETTINGS, DEFAULT_SETTINGS.shortcuts)).toBe(DEFAULT_SETTINGS);
     });
   });
 });
