@@ -15,7 +15,7 @@ export const newBoxCommand: ICommand = {
   id: ECommand.NEW_BOX,
   title: "New box",
   group: ECommandGroup.DOCUMENT,
-  shortcuts: [],
+  shortcuts: ["b"],
   whileTyping: false,
   repeats: false,
   isAvailable: () => true,

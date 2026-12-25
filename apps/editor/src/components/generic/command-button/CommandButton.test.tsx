@@ -140,10 +140,10 @@ describe("the command button", () => {
   });
 
   it("should say only its title for a command without a shortcut", async () => {
-    render(<CommandButton command={ECommand.NEW_TEXTDRAW}><Undo2 /></CommandButton>);
+    render(<CommandButton command={ECommand.TOGGLE_SCOPE}><Undo2 /></CommandButton>);
 
-    fireEvent.focus(screen.getByRole("button", { name: "New text" }));
+    fireEvent.focus(screen.getByRole("button", { name: "Change scope" }));
 
-    expect((await screen.findByText("New text")).querySelector("kbd")).toBeNull();
+    expect((await screen.findByText("Change scope")).querySelector("kbd")).toBeNull();
   });
 });

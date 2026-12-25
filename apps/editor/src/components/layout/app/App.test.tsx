@@ -13,7 +13,7 @@ import App from "./App.tsx";
  */
 function addTextDraw(): void {
   fireEvent.click(screen.getByRole("button", { name: "New" }));
-  fireEvent.click(screen.getByRole("menuitem", { name: "Text" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: /^Text/ }));
 }
 
 describe("the app", () => {

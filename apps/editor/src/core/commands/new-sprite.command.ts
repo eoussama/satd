@@ -15,7 +15,7 @@ export const newSpriteCommand: ICommand = {
   id: ECommand.NEW_SPRITE,
   title: "New sprite",
   group: ECommandGroup.DOCUMENT,
-  shortcuts: [],
+  shortcuts: ["s"],
   whileTyping: false,
   repeats: false,
   isAvailable: () => true,

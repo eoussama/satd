@@ -20,7 +20,7 @@ const PADDING = 32;
  */
 async function addTextDraw(page: Page): Promise<void> {
   await page.getByRole("button", { name: "New", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Text" }).click();
+  await page.getByRole("menuitem", { name: /^Text/ }).click();
   await expect(page.getByRole("menu")).toBeHidden();
 }
 

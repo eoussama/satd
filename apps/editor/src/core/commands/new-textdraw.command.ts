@@ -15,7 +15,7 @@ export const newTextDrawCommand: ICommand = {
   id: ECommand.NEW_TEXTDRAW,
   title: "New text",
   group: ECommandGroup.DOCUMENT,
-  shortcuts: [],
+  shortcuts: ["t"],
   whileTyping: false,
   repeats: false,
   isAvailable: () => true,

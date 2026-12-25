@@ -15,7 +15,7 @@ export const newPreviewCommand: ICommand = {
   id: ECommand.NEW_PREVIEW,
   title: "New model preview",
   group: ECommandGroup.DOCUMENT,
-  shortcuts: [],
+  shortcuts: ["m"],
   whileTyping: false,
   repeats: false,
   isAvailable: () => true,

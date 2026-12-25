@@ -25,10 +25,10 @@ describe("the new menu", () => {
     expect(screen.queryByRole("menu")).toBeNull();
   });
 
-  it("should offer each kind of TextDraw, by its name alone", () => {
+  it("should offer each kind of TextDraw, by its name alone and with the key that adds one", () => {
     open();
 
-    expect(screen.getAllByRole("menuitem").map(item => item.textContent)).toEqual(["Text", "Box", "Sprite", "Model preview"]);
+    expect(screen.getAllByRole("menuitem").map(item => item.textContent)).toEqual(["TextT", "BoxB", "SpriteS", "Model previewM"]);
   });
 
   it("should add a TextDraw of the kind that is clicked, and select it", () => {
@@ -43,7 +43,7 @@ describe("the new menu", () => {
 
     for (const [name] of kinds) {
       fireEvent.click(screen.getByRole("button", { name: "New" }));
-      fireEvent.click(screen.getByRole("menuitem", { name }));
+      fireEvent.click(screen.getByRole("menuitem", { name: new RegExp(`^${name}`) }));
     }
 
     const { history, selection } = useDocumentStore.getState();

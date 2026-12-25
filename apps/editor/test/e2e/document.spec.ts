@@ -14,7 +14,7 @@ import { expect, test } from "@playwright/test";
  */
 async function addTextDraw(page: Page): Promise<void> {
   await page.getByRole("button", { name: "New", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Text" }).click();
+  await page.getByRole("menuitem", { name: /^Text/ }).click();
   await expect(page.getByRole("menu")).toBeHidden();
   await expect(page.getByRole("button", { name: "New", exact: true })).toBeFocused();
 }

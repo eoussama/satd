@@ -34,7 +34,7 @@ describe("useCommand", () => {
   });
 
   it("should give no shortcut for a command nothing runs", () => {
-    const { result } = renderHook(() => useCommand(ECommand.NEW_TEXTDRAW));
+    const { result } = renderHook(() => useCommand(ECommand.TOGGLE_SCOPE));
 
     expect(result.current.shortcut).toBeNull();
   });

@@ -55,7 +55,7 @@ describe("the top bar", () => {
     render(<TopBar />);
 
     fireEvent.click(screen.getByRole("button", { name: "New" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Sprite" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /^Sprite/ }));
 
     expect(count()).toBe(1);
   });
