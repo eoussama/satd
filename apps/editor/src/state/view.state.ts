@@ -1,0 +1,235 @@
+import type { ICamera, IPoint, IRect, ISize } from "@satd/viewport";
+
+import type { TViewOption } from "../core/enums/view-option.enum.ts";
+import type { IViewState } from "../core/types/state/view-state.type.ts";
+
+import { createCamera, panBy, zoomBy, zoomIn, zoomOut, zoomTo } from "@satd/viewport";
+import { create } from "zustand";
+import { fitView, getViewCenter, isSameCamera } from "../core/view/camera.helper.ts";
+import { clampGridSize } from "../core/view/options.helper.ts";
+import { clampScreen, isSameSize } from "../core/view/screen.helper.ts";
+import { getScreenRect } from "../core/view/units.helper.ts";
+import { useSettingsStore } from "./settings.state.ts";
+
+
+
+/**
+ * @description
+ * Check if a stage has been measured and has room to show anything
+ *
+ * @param stage - The stage
+ * @returns True if it is wider and taller than nothing, false otherwise
+ */
+function hasSize(stage: ISize): boolean {
+  return stage.width > 0 && stage.height > 0;
+}
+
+/**
+ * @description
+ * State management store for the view: the camera, the stage, the target screen and the view options.
+ * It starts with the target screen and the view options the settings kept, and a camera that is fitted once the stage is measured.
+ */
+export const useViewStore = create<IViewState>((set, get) => {
+  /**
+   * @description
+   * Take a camera as the current one, unless it shows the world the way the current one does
+   *
+   * @param camera - The camera after a change
+   */
+  const look = (camera: ICamera): void => {
+    if (!isSameCamera(camera, get().camera)) {
+      set({ camera });
+    }
+  };
+
+  return {
+
+    /**
+     * @description
+     * The camera the document is looked at from
+     */
+    camera: createCamera(),
+
+    /**
+     * @description
+     * Where the stage is in the window and how large it is, in CSS pixels
+     */
+    stage: { x: 0, y: 0, width: 0, height: 0 },
+
+    /**
+     * @description
+     * The target screen: the resolution the game's screen is laid out at, in pixels
+     */
+    screen: useSettingsStore.getState().settings.screen,
+
+    /**
+     * @description
+     * The view options
+     */
+    options: useSettingsStore.getState().settings.view,
+
+    /**
+     * @description
+     * Whether the hand tool is on
+     */
+    hand: false,
+
+    /**
+     * @description
+     * Take where the stage is and how large it is, as measured
+     *
+     * @param stage - Where the stage is in the window and how large it is, in CSS pixels
+     */
+    resizeStage(stage: IRect): void {
+      const { stage: previous, camera, screen, options } = get();
+
+      if (stage.x === previous.x && stage.y === previous.y && isSameSize(stage, previous)) {
+        return;
+      }
+
+      if (!hasSize(stage)) {
+        set({ stage });
+      }
+      else if (!hasSize(previous)) {
+        set({ stage, camera: fitView(getScreenRect(screen), stage, options) });
+      }
+      else {
+        // The stage's corner moved in the window by as much as the world has to move back in the stage.
+        set({ stage, camera: panBy(camera, { x: previous.x - stage.x, y: previous.y - stage.y }) });
+      }
+    },
+
+    /**
+     * @description
+     * Set the target screen and fit the camera to the game's screen at its new size
+     *
+     * @param screen - The size of the screen, in pixels
+     */
+    setScreen(screen: ISize): void {
+      const { stage, camera, options, screen: previous } = get();
+      const next = clampScreen(screen);
+
+      if (isSameSize(next, previous)) {
+        return;
+      }
+
+      set({ screen: next, camera: hasSize(stage) ? fitView(getScreenRect(next), stage, options) : camera });
+      useSettingsStore.getState().keepScreen(next);
+    },
+
+    /**
+     * @description
+     * Turn a view option on when it is off, and off when it is on
+     *
+     * @param option - The option to toggle
+     */
+    toggleOption(option: TViewOption): void {
+      const options = { ...get().options, [option]: !get().options[option] };
+
+      set({ options });
+      useSettingsStore.getState().keepViewOptions(options);
+    },
+
+    /**
+     * @description
+     * Set how far apart the lines of the grid are
+     *
+     * @param size - The size of a cell of the grid, in canvas units
+     */
+    setGridSize(size: number): void {
+      const gridSize = clampGridSize(size);
+
+      if (gridSize === get().options.gridSize) {
+        return;
+      }
+
+      const options = { ...get().options, gridSize };
+
+      set({ options });
+      useSettingsStore.getState().keepViewOptions(options);
+    },
+
+    /**
+     * @description
+     * Turn the hand tool on when it is off, and off when it is on
+     */
+    toggleHand(): void {
+      set({ hand: !get().hand });
+    },
+
+    /**
+     * @description
+     * Move what the stage shows by a distance on the screen
+     *
+     * @param distance - How far what is shown moves, in CSS pixels
+     */
+    panBy(distance: IPoint): void {
+      look(panBy(get().camera, distance));
+    },
+
+    /**
+     * @description
+     * Multiply the zoom by a factor, keeping the world point under a place of the stage under it
+     *
+     * @param factor - What the zoom is multiplied by
+     * @param anchor - The place that keeps showing the same world point, in CSS pixels from the stage's corner
+     */
+    zoomBy(factor: number, anchor: IPoint): void {
+      look(zoomBy(get().camera, factor, anchor));
+    },
+
+    /**
+     * @description
+     * Set the zoom, around the middle of the view
+     *
+     * @param zoom - The zoom to set, where 1 is 100%
+     */
+    zoomTo(zoom: number): void {
+      const { camera, stage, options } = get();
+
+      look(zoomTo(camera, zoom, getViewCenter(stage, options)));
+    },
+
+    /**
+     * @description
+     * Step the zoom in to the next stop, around the middle of the view
+     */
+    zoomIn(): void {
+      const { camera, stage, options } = get();
+
+      look(zoomIn(camera, getViewCenter(stage, options)));
+    },
+
+    /**
+     * @description
+     * Step the zoom out to the previous stop, around the middle of the view
+     */
+    zoomOut(): void {
+      const { camera, stage, options } = get();
+
+      look(zoomOut(camera, getViewCenter(stage, options)));
+    },
+
+    /**
+     * @description
+     * Fit the camera to a rectangle of the world
+     *
+     * @param rect - The rectangle to show, in world units
+     */
+    fit(rect: IRect): void {
+      const { stage, options } = get();
+
+      if (hasSize(stage)) {
+        look(fitView(rect, stage, options));
+      }
+    },
+
+    /**
+     * @description
+     * Fit the camera to the game's screen
+     */
+    fitScreen(): void {
+      get().fit(getScreenRect(get().screen));
+    },
+  };
+});

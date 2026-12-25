@@ -1,0 +1,385 @@
+import type { IRect } from "@satd/viewport";
+
+import { screenToWorld, worldToScreen, worldToScreenRect, ZOOM_MAX, ZOOM_MIN } from "@satd/viewport";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { DEFAULT_SCREEN, SCREEN_MAX, SCREEN_MIN } from "../core/consts/screen.const.ts";
+import { SETTINGS_STORAGE_KEY } from "../core/consts/settings.const.ts";
+import { DEFAULT_VIEW_OPTIONS, FIT_PADDING, GRID_SIZE_MAX, RULER_SIZE } from "../core/consts/view.const.ts";
+import { EViewOption } from "../core/enums/view-option.enum.ts";
+import { useSettingsStore } from "./settings.state.ts";
+import { useViewStore } from "./view.state.ts";
+
+
+
+const STAGE: IRect = { x: 248, y: 41, width: 944, height: 834 };
+
+/**
+ * @description
+ * Find where the game's screen shows on the stage, with the camera as the store has it now
+ *
+ * @returns The rectangle of the game's screen, in CSS pixels from the stage's corner
+ */
+function shownScreen(): IRect {
+  const { camera, screen } = useViewStore.getState();
+
+  return worldToScreenRect(camera, { x: 0, y: 0, width: screen.width, height: screen.height });
+}
+
+/**
+ * @description
+ * Read what the browser keeps of the settings
+ *
+ * @returns The kept settings, or null when nothing is kept
+ */
+function kept(): unknown {
+  return JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) ?? "null");
+}
+
+describe("the view store", () => {
+  afterEach(() => {
+    vi.resetModules();
+  });
+
+  describe("starting", () => {
+    it("should start with the default camera, a stage that has no size, and the hand tool off", () => {
+      const { camera, stage, hand } = useViewStore.getState();
+
+      expect(camera).toEqual({ x: 0, y: 0, zoom: 1 });
+      expect(stage).toEqual({ x: 0, y: 0, width: 0, height: 0 });
+      expect(hand).toBe(false);
+    });
+
+    it("should start with the default screen and view options when the browser kept nothing", () => {
+      expect(useViewStore.getState().screen).toEqual(DEFAULT_SCREEN);
+      expect(useViewStore.getState().options).toEqual(DEFAULT_VIEW_OPTIONS);
+    });
+
+    it("should start with the screen and the view options the browser kept", async () => {
+      const view = { grid: true, rulers: false, snapping: false, gridSize: 16 };
+
+      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({ version: 1, screen: { width: 1024, height: 768 }, view }));
+      vi.resetModules();
+
+      const { useViewStore: fresh } = await import("./view.state.ts");
+
+      expect(fresh.getState().screen).toEqual({ width: 1024, height: 768 });
+      expect(fresh.getState().options).toEqual(view);
+    });
+  });
+
+  describe("measuring the stage", () => {
+    it("should fit the camera to the game's screen the first time the stage has a size", () => {
+      useViewStore.getState().resizeStage(STAGE);
+
+      const shown = shownScreen();
+
+      expect(useViewStore.getState().stage).toEqual(STAGE);
+      expect(shown.x).toBeCloseTo(RULER_SIZE + FIT_PADDING, 6);
+      expect(shown.width).toBeCloseTo(STAGE.width - RULER_SIZE - FIT_PADDING * 2, 6);
+      expect(shown.y + shown.height / 2).toBeCloseTo((STAGE.height + RULER_SIZE) / 2, 6);
+    });
+
+    it("should wait for a stage that has a size before it fits", () => {
+      useViewStore.getState().resizeStage({ x: 248, y: 41, width: 0, height: 0 });
+
+      expect(useViewStore.getState().camera).toEqual({ x: 0, y: 0, zoom: 1 });
+
+      useViewStore.getState().resizeStage(STAGE);
+
+      expect(shownScreen().x).toBeCloseTo(RULER_SIZE + FIT_PADDING, 6);
+    });
+
+    it("should leave the camera alone when the stage only gets larger or smaller", () => {
+      useViewStore.getState().resizeStage(STAGE);
+
+      const { camera } = useViewStore.getState();
+
+      useViewStore.getState().resizeStage({ ...STAGE, width: 1192, height: 600 });
+
+      expect(useViewStore.getState().camera).toEqual(camera);
+      expect(useViewStore.getState().stage).toEqual({ ...STAGE, width: 1192, height: 600 });
+    });
+
+    it("should keep the world where it is in the window when the corner of the stage moves", () => {
+      useViewStore.getState().resizeStage(STAGE);
+
+      const { zoom } = useViewStore.getState().camera;
+      const before = worldToScreen(useViewStore.getState().camera, { x: 960, y: 540 });
+
+      // The layers panel collapses: the stage starts 248 pixels further left, and is as much wider.
+      useViewStore.getState().resizeStage({ x: 0, y: 41, width: STAGE.width + 248, height: STAGE.height });
+
+      const after = worldToScreen(useViewStore.getState().camera, { x: 960, y: 540 });
+
+      expect(after.x).toBeCloseTo(before.x + 248, 6);
+      expect(after.y).toBeCloseTo(before.y, 6);
+      expect(useViewStore.getState().camera.zoom).toBe(zoom);
+    });
+
+    it("should tell no listener when the stage is where it was, as large as it was", () => {
+      useViewStore.getState().resizeStage(STAGE);
+
+      const listener = vi.fn();
+      const unsubscribe = useViewStore.subscribe(listener);
+
+      useViewStore.getState().resizeStage({ ...STAGE });
+      unsubscribe();
+
+      expect(listener).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("the target screen", () => {
+    it("should set the screen and fit the camera to the game's screen at its new size", () => {
+      useViewStore.getState().resizeStage(STAGE);
+      useViewStore.getState().panBy({ x: 300, y: -200 });
+      useViewStore.getState().setScreen({ width: 640, height: 480 });
+
+      const shown = shownScreen();
+
+      expect(useViewStore.getState().screen).toEqual({ width: 640, height: 480 });
+      expect(shown.width / shown.height).toBeCloseTo(640 / 480, 6);
+      expect(shown.x).toBeCloseTo(RULER_SIZE + FIT_PADDING, 6);
+      expect(shown.width).toBeCloseTo(STAGE.width - RULER_SIZE - FIT_PADDING * 2, 6);
+    });
+
+    it("should bring the screen to a size a screen can have", () => {
+      useViewStore.getState().setScreen({ width: 12, height: 1e6 });
+
+      expect(useViewStore.getState().screen).toEqual({ width: SCREEN_MIN.width, height: SCREEN_MAX.height });
+    });
+
+    it("should keep the screen in the settings, which keep it in the browser", () => {
+      useViewStore.getState().setScreen({ width: 2560, height: 1080 });
+
+      expect(useSettingsStore.getState().settings.screen).toEqual({ width: 2560, height: 1080 });
+      expect(kept()).toMatchObject({ screen: { width: 2560, height: 1080 } });
+    });
+
+    it("should leave the camera alone, and tell no listener, when the screen is the one it has", () => {
+      useViewStore.getState().resizeStage(STAGE);
+      useViewStore.getState().panBy({ x: 300, y: -200 });
+
+      const listener = vi.fn();
+      const unsubscribe = useViewStore.subscribe(listener);
+
+      useViewStore.getState().setScreen({ ...DEFAULT_SCREEN });
+      unsubscribe();
+
+      expect(listener).not.toHaveBeenCalled();
+    });
+
+    it("should set the screen before the stage is measured, and leave the fitting for then", () => {
+      useViewStore.getState().setScreen({ width: 1024, height: 768 });
+
+      expect(useViewStore.getState().camera).toEqual({ x: 0, y: 0, zoom: 1 });
+
+      useViewStore.getState().resizeStage(STAGE);
+
+      expect(shownScreen().width / shownScreen().height).toBeCloseTo(1024 / 768, 6);
+    });
+  });
+
+  describe("the view options", () => {
+    it.each([EViewOption.GRID, EViewOption.RULERS, EViewOption.SNAPPING])("should toggle %s, and back, leaving the others alone", (option) => {
+      useViewStore.getState().toggleOption(option);
+
+      expect(useViewStore.getState().options).toEqual({ ...DEFAULT_VIEW_OPTIONS, [option]: !DEFAULT_VIEW_OPTIONS[option] });
+
+      useViewStore.getState().toggleOption(option);
+
+      expect(useViewStore.getState().options).toEqual(DEFAULT_VIEW_OPTIONS);
+    });
+
+    it("should keep the options in the settings, which keep them in the browser", () => {
+      useViewStore.getState().toggleOption(EViewOption.GRID);
+
+      expect(useSettingsStore.getState().settings.view.grid).toBe(true);
+      expect(kept()).toMatchObject({ view: { grid: true } });
+    });
+
+    it("should leave the camera alone when the rulers come and go", () => {
+      useViewStore.getState().resizeStage(STAGE);
+
+      const { camera } = useViewStore.getState();
+
+      useViewStore.getState().toggleOption(EViewOption.RULERS);
+
+      expect(useViewStore.getState().camera).toBe(camera);
+    });
+
+    it("should set the size of the grid, within what a grid can be, and keep it", () => {
+      useViewStore.getState().setGridSize(16);
+
+      expect(useViewStore.getState().options.gridSize).toBe(16);
+      expect(useSettingsStore.getState().settings.view.gridSize).toBe(16);
+
+      useViewStore.getState().setGridSize(1e6);
+
+      expect(useViewStore.getState().options.gridSize).toBe(GRID_SIZE_MAX);
+    });
+
+    it("should tell no listener when the grid is already that size", () => {
+      const listener = vi.fn();
+      const unsubscribe = useViewStore.subscribe(listener);
+
+      useViewStore.getState().setGridSize(DEFAULT_VIEW_OPTIONS.gridSize);
+      unsubscribe();
+
+      expect(listener).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("the hand tool", () => {
+    it("should turn on, and off again", () => {
+      useViewStore.getState().toggleHand();
+
+      expect(useViewStore.getState().hand).toBe(true);
+
+      useViewStore.getState().toggleHand();
+
+      expect(useViewStore.getState().hand).toBe(false);
+    });
+
+    it("should be for the session, and keep nothing in the browser", () => {
+      useViewStore.getState().toggleHand();
+
+      expect(kept()).toBeNull();
+    });
+  });
+
+  describe("panning", () => {
+    it("should move what is shown by the distance, at any zoom", () => {
+      useViewStore.getState().resizeStage(STAGE);
+      useViewStore.getState().zoomTo(2);
+
+      const before = worldToScreen(useViewStore.getState().camera, { x: 100, y: 100 });
+
+      useViewStore.getState().panBy({ x: 30, y: -12 });
+
+      const after = worldToScreen(useViewStore.getState().camera, { x: 100, y: 100 });
+
+      expect(after.x).toBeCloseTo(before.x + 30, 6);
+      expect(after.y).toBeCloseTo(before.y - 12, 6);
+    });
+
+    it("should tell no listener when the distance is nothing", () => {
+      const listener = vi.fn();
+      const unsubscribe = useViewStore.subscribe(listener);
+
+      useViewStore.getState().panBy({ x: 0, y: 0 });
+      unsubscribe();
+
+      expect(listener).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("zooming", () => {
+    it("should keep the world point under the anchor under it", () => {
+      useViewStore.getState().resizeStage(STAGE);
+
+      const anchor = { x: 700, y: 123 };
+      const under = screenToWorld(useViewStore.getState().camera, anchor);
+      const { zoom } = useViewStore.getState().camera;
+
+      useViewStore.getState().zoomBy(1.5, anchor);
+
+      const still = screenToWorld(useViewStore.getState().camera, anchor);
+
+      expect(useViewStore.getState().camera.zoom).toBeCloseTo(zoom * 1.5, 10);
+      expect(still.x).toBeCloseTo(under.x, 6);
+      expect(still.y).toBeCloseTo(under.y, 6);
+    });
+
+    it("should stop at the limits of the zoom, and tell no listener once there", () => {
+      useViewStore.getState().zoomBy(1e9, { x: 0, y: 0 });
+
+      expect(useViewStore.getState().camera.zoom).toBe(ZOOM_MAX);
+
+      const listener = vi.fn();
+      const unsubscribe = useViewStore.subscribe(listener);
+
+      useViewStore.getState().zoomBy(2, { x: 10, y: 10 });
+      useViewStore.getState().zoomIn();
+      unsubscribe();
+
+      expect(listener).not.toHaveBeenCalled();
+
+      useViewStore.getState().zoomBy(1e-9, { x: 0, y: 0 });
+
+      expect(useViewStore.getState().camera.zoom).toBe(ZOOM_MIN);
+    });
+
+    it("should set a zoom around the middle of what the rulers leave of the stage", () => {
+      useViewStore.getState().resizeStage(STAGE);
+
+      const middle = { x: (STAGE.width + RULER_SIZE) / 2, y: (STAGE.height + RULER_SIZE) / 2 };
+      const under = screenToWorld(useViewStore.getState().camera, middle);
+
+      useViewStore.getState().zoomTo(1);
+
+      const still = screenToWorld(useViewStore.getState().camera, middle);
+
+      expect(useViewStore.getState().camera.zoom).toBe(1);
+      expect(still.x).toBeCloseTo(under.x, 6);
+      expect(still.y).toBeCloseTo(under.y, 6);
+    });
+
+    it("should step in and out through the stops, around the middle of the view", () => {
+      useViewStore.getState().resizeStage(STAGE);
+      useViewStore.getState().zoomTo(1);
+
+      const middle = { x: (STAGE.width + RULER_SIZE) / 2, y: (STAGE.height + RULER_SIZE) / 2 };
+      const under = screenToWorld(useViewStore.getState().camera, middle);
+
+      useViewStore.getState().zoomIn();
+
+      expect(useViewStore.getState().camera.zoom).toBe(1.5);
+
+      useViewStore.getState().zoomIn();
+
+      expect(useViewStore.getState().camera.zoom).toBe(2);
+
+      useViewStore.getState().zoomOut();
+      useViewStore.getState().zoomOut();
+      useViewStore.getState().zoomOut();
+
+      expect(useViewStore.getState().camera.zoom).toBe(0.75);
+      expect(screenToWorld(useViewStore.getState().camera, middle).x).toBeCloseTo(under.x, 6);
+      expect(screenToWorld(useViewStore.getState().camera, middle).y).toBeCloseTo(under.y, 6);
+    });
+  });
+
+  describe("fitting", () => {
+    it("should fit the camera to a rectangle of the world, clear of the rulers", () => {
+      useViewStore.getState().resizeStage(STAGE);
+      useViewStore.getState().fit({ x: 100, y: 100, width: 50, height: 400 });
+
+      const shown = worldToScreenRect(useViewStore.getState().camera, { x: 100, y: 100, width: 50, height: 400 });
+
+      expect(shown.y).toBeCloseTo(RULER_SIZE + FIT_PADDING, 6);
+      expect(shown.height).toBeCloseTo(STAGE.height - RULER_SIZE - FIT_PADDING * 2, 6);
+      expect(shown.x + shown.width / 2).toBeCloseTo((STAGE.width + RULER_SIZE) / 2, 6);
+    });
+
+    it("should fit the camera to the game's screen again after it was moved", () => {
+      useViewStore.getState().resizeStage(STAGE);
+
+      const { camera } = useViewStore.getState();
+
+      useViewStore.getState().panBy({ x: 140, y: 90 });
+      useViewStore.getState().zoomIn();
+      useViewStore.getState().fitScreen();
+
+      expect(useViewStore.getState().camera).toEqual(camera);
+    });
+
+    it("should do nothing while the stage has no size", () => {
+      useViewStore.getState().fitScreen();
+      useViewStore.getState().fit({ x: 0, y: 0, width: 10, height: 10 });
+
+      expect(useViewStore.getState().camera).toEqual({ x: 0, y: 0, zoom: 1 });
+    });
+  });
+});

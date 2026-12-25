@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { EPanel } from "../core/enums/panel.enum.ts";
+import { useCursorStore } from "./cursor.state.ts";
 import { useDocumentStore } from "./document.state.ts";
 import { useSettingsStore } from "./settings.state.ts";
 import { subscribeToStores } from "./stores.helper.ts";
+import { useViewStore } from "./view.state.ts";
 
 
 
@@ -28,12 +30,33 @@ describe("the stores", () => {
     expect(listener).toHaveBeenCalledTimes(1);
   });
 
+  it("should tell a listener of a change of the view store", () => {
+    const listener = vi.fn();
+    const unsubscribe = subscribeToStores(listener);
+
+    useViewStore.getState().panBy({ x: 10, y: 0 });
+    unsubscribe();
+
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it("should tell a listener nothing of the pointer, which moves all the time and decides nothing", () => {
+    const listener = vi.fn();
+    const unsubscribe = subscribeToStores(listener);
+
+    useCursorStore.getState().move({ x: 10, y: 10 });
+    unsubscribe();
+
+    expect(listener).not.toHaveBeenCalled();
+  });
+
   it("should tell a listener nothing once it has stopped listening", () => {
     const listener = vi.fn();
 
     subscribeToStores(listener)();
     useDocumentStore.getState().change("Rename document", document => ({ ...document, name: "Speedometer" }));
     useSettingsStore.getState().togglePanel(EPanel.LAYERS);
+    useViewStore.getState().panBy({ x: 10, y: 0 });
 
     expect(listener).not.toHaveBeenCalled();
   });

@@ -1,0 +1,140 @@
+import type { ICamera, IPoint, IRect, ISize } from "@satd/viewport";
+
+import type { TViewOption } from "../../enums/view-option.enum.ts";
+import type { IViewOptions } from "../view.type.ts";
+
+
+
+/**
+ * @description
+ * The state of the view: how the document is looked at, apart from what it holds, and the ways to change that.
+ * The camera and the stage are for the session. The target screen and the view options are kept in the settings
+ * as they change, so the editor opens with them as they were left.
+ */
+export interface IViewState {
+
+  /**
+   * @description
+   * The camera the document is looked at from: the world point at the top left corner of the stage, and the zoom.
+   * It is the camera of the document being edited, and is kept for the session only.
+   */
+  camera: ICamera;
+
+  /**
+   * @description
+   * Where the stage is in the window and how large it is, in CSS pixels. It has no size until the stage is first measured.
+   */
+  stage: IRect;
+
+  /**
+   * @description
+   * The target screen: the resolution the game's screen is laid out at, in pixels.
+   * A unit of the world is one of its pixels, and the game's screen lies in the world from the origin, as large as it.
+   */
+  screen: ISize;
+
+  /**
+   * @description
+   * The view options: whether the grid and the rulers are shown, whether things snap, and how large the grid is
+   */
+  options: IViewOptions;
+
+  /**
+   * @description
+   * Whether the hand tool is on, with which a drag pans the canvas in place of anything else it would do
+   */
+  hand: boolean;
+
+  /**
+   * @description
+   * Take where the stage is and how large it is, as measured.
+   * The first time it has a size, the camera is fitted to the game's screen.
+   * After that the world stays where it is in the window: when a panel opens or is resized,
+   * the stage shows more or less of it and nothing slides along with the edge.
+   *
+   * @param stage - Where the stage is in the window and how large it is, in CSS pixels
+   */
+  resizeStage: (stage: IRect) => void;
+
+  /**
+   * @description
+   * Set the target screen, at the nearest size a screen can have, and fit the camera to the game's screen at its new size
+   *
+   * @param screen - The size of the screen, in pixels
+   */
+  setScreen: (screen: ISize) => void;
+
+  /**
+   * @description
+   * Turn a view option on when it is off, and off when it is on
+   *
+   * @param option - The option to toggle
+   */
+  toggleOption: (option: TViewOption) => void;
+
+  /**
+   * @description
+   * Set how far apart the lines of the grid are, at the nearest size a grid can have
+   *
+   * @param size - The size of a cell of the grid, in canvas units
+   */
+  setGridSize: (size: number) => void;
+
+  /**
+   * @description
+   * Turn the hand tool on when it is off, and off when it is on
+   */
+  toggleHand: () => void;
+
+  /**
+   * @description
+   * Move what the stage shows by a distance on the screen, as dragging the canvas by hand does
+   *
+   * @param distance - How far what is shown moves, in CSS pixels
+   */
+  panBy: (distance: IPoint) => void;
+
+  /**
+   * @description
+   * Multiply the zoom by a factor, keeping the world point under a place of the stage under it, as far as the limits of the zoom
+   *
+   * @param factor - What the zoom is multiplied by: above 1 zooms in, below 1 zooms out
+   * @param anchor - The place that keeps showing the same world point, such as the cursor, in CSS pixels from the stage's corner
+   */
+  zoomBy: (factor: number, anchor: IPoint) => void;
+
+  /**
+   * @description
+   * Set the zoom, around the middle of the view, within the limits of the zoom
+   *
+   * @param zoom - The zoom to set, where 1 is 100%
+   */
+  zoomTo: (zoom: number) => void;
+
+  /**
+   * @description
+   * Step the zoom in to the next stop, around the middle of the view
+   */
+  zoomIn: () => void;
+
+  /**
+   * @description
+   * Step the zoom out to the previous stop, around the middle of the view
+   */
+  zoomOut: () => void;
+
+  /**
+   * @description
+   * Fit the camera to a rectangle of the world: show it whole and as large as it goes, in the middle of the view.
+   * Nothing happens while the stage has no size.
+   *
+   * @param rect - The rectangle to show, in world units
+   */
+  fit: (rect: IRect) => void;
+
+  /**
+   * @description
+   * Fit the camera to the game's screen. Nothing happens while the stage has no size.
+   */
+  fitScreen: () => void;
+}

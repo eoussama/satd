@@ -1,18 +1,24 @@
 import { useDocumentStore } from "./document.state.ts";
 import { useSettingsStore } from "./settings.state.ts";
+import { useViewStore } from "./view.state.ts";
 
 
 
 /**
  * @description
- * Listen for a change of any store of the editor.
+ * Listen for a change of any store a command reads: the document, the settings and the view.
  * It is for what reads more than one of them, as a command does to tell whether it is available.
+ * The store of the cursor is left out, which changes with every move of the pointer and decides nothing.
  *
  * @param listener - Called after each change of a store
  * @returns Stops the listening
  */
 export function subscribeToStores(listener: () => void): () => void {
-  const unsubscribes = [useDocumentStore.subscribe(listener), useSettingsStore.subscribe(listener)];
+  const unsubscribes = [
+    useDocumentStore.subscribe(listener),
+    useSettingsStore.subscribe(listener),
+    useViewStore.subscribe(listener),
+  ];
 
   return () => unsubscribes.forEach(unsubscribe => unsubscribe());
 }
