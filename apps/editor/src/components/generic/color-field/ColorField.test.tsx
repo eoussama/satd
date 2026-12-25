@@ -186,6 +186,20 @@ describe("the color field", () => {
 
       expect(onSet).not.toHaveBeenCalled();
     });
+
+    it("should say that nothing is typed in it until something is, and again once the browser's own undo brings its color back", () => {
+      const input = field();
+
+      expect(input.dataset.settled).toBe("");
+
+      type(input, "red");
+
+      expect(input.dataset.settled).toBeUndefined();
+
+      fireEvent.input(input, { target: { value: "0xE1E1E1FF" }, inputType: "historyUndo" });
+
+      expect(input.dataset.settled).toBe("");
+    });
   });
 
   describe("the picker", () => {

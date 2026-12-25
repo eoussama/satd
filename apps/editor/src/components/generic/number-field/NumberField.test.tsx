@@ -232,6 +232,42 @@ describe("the number field", () => {
       expect(onSet).not.toHaveBeenCalled();
     });
 
+    it("should say that nothing is typed in it until something is, and again once that is set", () => {
+      const input = field();
+
+      expect(input.dataset.settled).toBe("");
+
+      type(input, "100");
+
+      expect(input.dataset.settled).toBeUndefined();
+
+      fireEvent.keyDown(input, { key: "Enter" });
+
+      expect(input.dataset.settled).toBe("");
+    });
+
+    it("should take the typing as undone once the browser's own undo brings back the number it shows", () => {
+      const input = field();
+
+      type(input, "100");
+      fireEvent.input(input, { target: { value: "320" }, inputType: "historyUndo" });
+
+      expect(input.dataset.settled).toBe("");
+
+      act(() => input.blur());
+
+      expect(onSet).not.toHaveBeenCalled();
+    });
+
+    it("should still take the number it shows as typed when it is typed again", () => {
+      const input = field();
+
+      type(input, "32");
+      type(input, "320");
+
+      expect(input.dataset.settled).toBeUndefined();
+    });
+
     it("should leave Enter to an input method that is composing what is typed", () => {
       const input = field();
 

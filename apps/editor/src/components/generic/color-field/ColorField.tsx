@@ -8,6 +8,7 @@ import type { IColorFieldProps } from "../../../core/types/props/color-field.pro
 import { formatHexColor } from "@satd/model";
 import { useRef, useState } from "react";
 import { readColor, toCssColor } from "../../../core/color/color.helper.ts";
+import { readTyped } from "../../../core/commands/shortcut.helper.ts";
 import { PICKER_START } from "../../../core/consts/color.const.ts";
 import { isMixed } from "../../../core/properties/mixed.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
@@ -44,7 +45,8 @@ interface IDraft {
  * A color typed in the field is set on Enter and when the field is left. It is read with or without its alpha,
  * after 0x or a #, and as the signed decimal number older editors wrote. What is not a color is said to be wrong on Enter,
  * and given up on when the field is left or on Escape. What is typed is given up too when the color changes under it,
- * as it does when something else is selected.
+ * as it does when something else is selected. While nothing is typed in it the field says so,
+ * and undo and redo then act on the document from it.
  * Colors that differ show as Mixed, with a swatch that says so, and the picker then starts from white.
  *
  * @param props - The color field props
@@ -56,6 +58,7 @@ function ColorField(props: IColorFieldProps): JSX.Element {
   const [invalid, setInvalid] = useState(false);
   const draftRef = useRef<TNullable<IDraft>>(null);
   const mixed = isMixed(value);
+  const shown = mixed ? "" : formatHexColor(value);
   const typed = draft !== null && draft.over === value ? draft.text : null;
 
   /**
@@ -170,10 +173,11 @@ function ColorField(props: IColorFieldProps): JSX.Element {
         aria-invalid={(invalid && typed !== null) || undefined}
         spellCheck={false}
         autoComplete="off"
-        value={typed ?? (mixed ? "" : formatHexColor(value))}
+        data-settled={typed === null ? "" : undefined}
+        value={typed ?? shown}
         placeholder={mixed ? "Mixed" : undefined}
         className="h-6 px-2 text-xs tabular-nums"
-        onChange={(event: ChangeEvent<HTMLInputElement>) => edit(event.target.value)}
+        onChange={(event: ChangeEvent<HTMLInputElement>) => edit(readTyped(event.target.value, shown, (event.nativeEvent as Partial<InputEvent>).inputType))}
         onFocus={(event: FocusEvent<HTMLInputElement>) => event.target.select()}
         onKeyDown={onKeyDown}
         onBlur={onBlur}

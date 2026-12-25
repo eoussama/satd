@@ -94,6 +94,22 @@ describe("the document properties", () => {
       expect(input.value).toBe("Untitled");
     });
 
+    it("should say that nothing is typed in the name until something is, and again once the browser's own undo brings the name back", () => {
+      settings();
+
+      const input = screen.getByRole<HTMLInputElement>("textbox", { name: "Name" });
+
+      expect(input.dataset.settled).toBe("");
+
+      type(input, "Fuel gauge");
+
+      expect(input.dataset.settled).toBeUndefined();
+
+      fireEvent.input(input, { target: { value: "Untitled" }, inputType: "historyUndo" });
+
+      expect(input.dataset.settled).toBe("");
+    });
+
     it("should count the TextDraws of each scope and the pictures, of how many a server and the game hold", () => {
       const textdraws = [
         createTextDraw({ id: "a", name: "a" }),

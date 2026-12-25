@@ -6,6 +6,7 @@ import type { INumberFieldProps } from "../../../core/types/props/number-field.p
 
 import { tidy } from "@satd/snap";
 import { useEffect, useId, useRef, useState } from "react";
+import { readTyped } from "../../../core/commands/shortcut.helper.ts";
 import { isMixed } from "../../../core/properties/mixed.helper.ts";
 import { clampNumber, formatNumber, getStepScale, parseNumber } from "../../../core/properties/number.helper.ts";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
@@ -91,6 +92,7 @@ let bursts = 0;
  * - Typing: a number typed in it is set on Enter and when the field is left, and Escape gives up on it.
  *   What is not a number changes nothing, and a number beyond the limits stops at them.
  *   What is typed is given up when the number changes under it, as it does when something else is selected.
+ *   While nothing is typed in it the field says so, and undo and redo then act on the document from it.
  * - Arrow keys: up and down add and take away a step, ten steps with Shift and a tenth of one with Alt.
  * - Wheel: while the field has the focus, a notch of the wheel is a step.
  *   The panel the field is in does not scroll then. Without the focus the wheel is left alone.
@@ -115,6 +117,8 @@ function NumberField(props: INumberFieldProps): JSX.Element {
   const scrubRef = useRef<TNullable<IScrub>>(null);
   const burstRef = useRef({ time: -Infinity, name: "" });
   const id = useId();
+  const shown = isMixed(value) ? "" : formatNumber(value);
+  const typed = draft !== null && Object.is(draft.over, value) ? draft.text : null;
 
   /**
    * @description
@@ -361,10 +365,11 @@ function NumberField(props: INumberFieldProps): JSX.Element {
         inputMode="decimal"
         spellCheck={false}
         autoComplete="off"
-        value={draft !== null && Object.is(draft.over, value) ? draft.text : isMixed(value) ? "" : formatNumber(value)}
+        data-settled={typed === null ? "" : undefined}
+        value={typed ?? shown}
         placeholder={isMixed(value) ? "Mixed" : undefined}
         className="h-full w-full min-w-0 truncate bg-transparent pr-1 text-foreground tabular-nums outline-none placeholder:text-muted-foreground"
-        onChange={(event: ChangeEvent<HTMLInputElement>) => edit(event.target.value)}
+        onChange={(event: ChangeEvent<HTMLInputElement>) => edit(readTyped(event.target.value, shown, (event.nativeEvent as Partial<InputEvent>).inputType))}
         onFocus={(event: FocusEvent<HTMLInputElement>) => event.target.select()}
         onKeyDown={onKeyDown}
         onBlur={commit}

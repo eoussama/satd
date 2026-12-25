@@ -4,6 +4,7 @@ import type { ChangeEvent, FocusEvent, JSX, KeyboardEvent } from "react";
 import type { INamePropertyProps } from "../../../core/types/props/name-property.props.type.ts";
 
 import { useId, useRef, useState } from "react";
+import { readTyped } from "../../../core/commands/shortcut.helper.ts";
 import { checkName, renameTextDraw } from "../../../core/textdraw/name.helper.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { Input } from "../../ui/input.tsx";
@@ -35,6 +36,7 @@ interface IDraft {
  * A name typed in it is given on Enter and when the field is left, as one step, and Escape gives up on it.
  * A name the TextDraw cannot take, an empty one or the name of another TextDraw, is said to be wrong as it is typed, with why:
  * Enter then keeps the field as it is, and leaving it gives up.
+ * While nothing is typed in it the field says so, and undo and redo then act on the document from it.
  * With several TextDraws selected the field only says how many: a name is given to one.
  *
  * @param props - The name property props
@@ -47,6 +49,7 @@ function NameProperty(props: INamePropertyProps): JSX.Element {
   const [draft, setDraft] = useState<TNullable<IDraft>>(null);
   const draftRef = useRef<TNullable<IDraft>>(null);
   const problemId = useId();
+  const shown = single ? textdraw.name : "";
   const typed = single && draft !== null && draft.id === textdraw.id ? draft.text : null;
   const problem = single && typed !== null && typed !== textdraw.name
     ? checkName(useDocumentStore.getState().history.present.state, textdraw.id, typed)
@@ -134,10 +137,11 @@ function NameProperty(props: INamePropertyProps): JSX.Element {
         spellCheck={false}
         autoComplete="off"
         disabled={!single}
-        value={single ? typed ?? textdraw.name : ""}
+        data-settled={typed === null ? "" : undefined}
+        value={typed ?? shown}
         placeholder={single ? undefined : `${textdraws.length} TextDraws`}
         className="h-6 px-2 text-xs"
-        onChange={(event: ChangeEvent<HTMLInputElement>) => edit(event.target.value)}
+        onChange={(event: ChangeEvent<HTMLInputElement>) => edit(readTyped(event.target.value, shown, (event.nativeEvent as Partial<InputEvent>).inputType))}
         onFocus={(event: FocusEvent<HTMLInputElement>) => event.target.select()}
         onKeyDown={onKeyDown}
         onBlur={onBlur}

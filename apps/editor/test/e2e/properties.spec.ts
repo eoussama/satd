@@ -77,6 +77,61 @@ test.describe("the properties", () => {
     await expect(property(page, "Position X")).toHaveValue(String(before));
   });
 
+  test("undo and redo a number from its own field, once what was typed is set", async ({ page }) => {
+    await addTextDraw(page, "Text");
+
+    const before = (await readTextDraws(page))[0]!.position.x;
+
+    await property(page, "Position X").fill("55");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("ControlOrMeta+z");
+
+    expect((await readTextDraws(page))[0]!.position.x).toBe(before);
+    expect(await readSteps(page)).toBe(1);
+    await expect(property(page, "Position X")).toHaveValue(String(before));
+    await expect(property(page, "Position X")).toBeFocused();
+
+    await page.keyboard.press("ControlOrMeta+Shift+z");
+
+    expect((await readTextDraws(page))[0]!.position.x).toBe(55);
+    await expect(property(page, "Position X")).toHaveValue("55");
+  });
+
+  test("undo what is being typed in a field first, and the document only after it", async ({ page }) => {
+    await addTextDraw(page, "Text");
+    await property(page, "Color").fill("0xFF0000FF");
+    await page.keyboard.press("Enter");
+    await property(page, "Color").pressSequentially("#00FF00");
+    await page.keyboard.press("ControlOrMeta+z");
+
+    await expect(property(page, "Color")).toHaveValue("0xFF0000FF");
+    expect((await readTextDraws(page))[0]!.color).toBe(0xFF0000FF);
+    expect(await readSteps(page)).toBe(2);
+
+    await page.keyboard.press("ControlOrMeta+z");
+
+    await expect(property(page, "Color")).toHaveValue("0xE1E1E1FF");
+    expect(await readSteps(page)).toBe(1);
+  });
+
+  test("keep an undo of typing in the field it is asked in, whatever was typed in the others before", async ({ page }) => {
+    await addTextDraw(page, "Text");
+    await property(page, "Position X").fill("55");
+    await page.keyboard.press("Enter");
+    await property(page, "Text").click();
+    await page.keyboard.press("End");
+    await page.keyboard.type("s");
+
+    for (let press = 0; press < 4; press++) {
+      await page.keyboard.press("ControlOrMeta+z");
+    }
+
+    await expect(property(page, "Text")).toBeFocused();
+    await expect(property(page, "Text")).toHaveValue("TextDraw");
+    await expect(property(page, "Position X")).toHaveValue("55");
+    expect((await readTextDraws(page))[0]!.position.x).toBe(55);
+  });
+
   test("show a number of six characters whole beside another, and cut a longer one with an ellipsis", async ({ page }) => {
     await addTextDraw(page, "Text");
 

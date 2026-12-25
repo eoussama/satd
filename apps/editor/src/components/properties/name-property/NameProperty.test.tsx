@@ -143,6 +143,30 @@ describe("the name property", () => {
     expect(useDocumentStore.getState().history).toBe(history);
   });
 
+  it("should say that nothing is typed in it until something is, and again once the name is given", () => {
+    const input = field(["a"]);
+
+    expect(input.dataset.settled).toBe("");
+
+    type(input, "Dial");
+
+    expect(input.dataset.settled).toBeUndefined();
+
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    expect(input.dataset.settled).toBe("");
+  });
+
+  it("should take the typing as undone once the browser's own undo brings the name back", () => {
+    const input = field(["a"]);
+    const name = input.value;
+
+    type(input, "Dial");
+    fireEvent.input(input, { target: { value: name }, inputType: "historyUndo" });
+
+    expect(input.dataset.settled).toBe("");
+  });
+
   it("should follow the name when it changes elsewhere", () => {
     const input = field(["a"]);
 

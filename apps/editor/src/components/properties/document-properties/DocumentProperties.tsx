@@ -4,6 +4,7 @@ import type { ChangeEvent, FocusEvent, JSX, KeyboardEvent } from "react";
 
 import { EScope, isTextFont, MAX_TEXTURES } from "@satd/model";
 import { useRef, useState } from "react";
+import { readTyped } from "../../../core/commands/shortcut.helper.ts";
 import { SCOPE_LIMITS, SCOPE_TITLES } from "../../../core/consts/scope.const.ts";
 import { SCREEN_MAX, SCREEN_MIN } from "../../../core/consts/screen.const.ts";
 import { GRID_SIZE_MAX, GRID_SIZE_MIN } from "../../../core/consts/view.const.ts";
@@ -117,9 +118,10 @@ function DocumentProperties(): JSX.Element {
             aria-label="Name"
             spellCheck={false}
             autoComplete="off"
+            data-settled={draft === null ? "" : undefined}
             value={draft ?? name}
             className="h-6 px-2 text-xs"
-            onChange={(event: ChangeEvent<HTMLInputElement>) => edit(event.target.value)}
+            onChange={(event: ChangeEvent<HTMLInputElement>) => edit(readTyped(event.target.value, name, (event.nativeEvent as Partial<InputEvent>).inputType))}
             onFocus={(event: FocusEvent<HTMLInputElement>) => event.target.select()}
             onKeyDown={onKeyDown}
             onBlur={commit}
