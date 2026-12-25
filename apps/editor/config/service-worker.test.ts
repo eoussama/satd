@@ -32,6 +32,12 @@ interface IRequest {
 
   /**
    * @description
+   * What else is said of what is asked for
+   */
+  readonly headers: Headers;
+
+  /**
+   * @description
    * How the browser's own cache is to be used for it
    */
   readonly cache?: string;
@@ -176,9 +182,10 @@ interface IWorld {
    *
    * @param url - The address
    * @param method - The method, GET unless given
+   * @param headers - What else is said of what is asked for, nothing unless given
    * @returns How the worker dealt with the request
    */
-  readonly request: (url: string, method?: string) => Promise<IOutcome>;
+  readonly request: (url: string, method?: string, headers?: Record<string, string>) => Promise<IOutcome>;
 }
 
 /**
@@ -274,6 +281,7 @@ function runWorker(source: string, location: string = "https://satd.test/sw.js")
   class Request implements IRequest {
     readonly url: string;
     readonly method = "GET";
+    readonly headers = new Headers();
     readonly cache: string | undefined;
 
     constructor(input: string, init?: { cache?: string }) {
@@ -330,7 +338,7 @@ function runWorker(source: string, location: string = "https://satd.test/sw.js")
     registration,
     state,
     dispatch,
-    request: async (url, method = "GET") => dispatch("fetch", { request: { url, method } }),
+    request: async (url, method = "GET", headers = {}) => dispatch("fetch", { request: { url, method, headers: new Headers(headers) } }),
   };
 }
 
@@ -550,6 +558,11 @@ describe("the service worker of a build", () => {
       expect(await world.request(`${ORIGIN}/assets/index-abc.js`, "HEAD")).toEqual({ answered: false, response: null });
     });
 
+    it("should leave alone a request for a part of a file, which what it kept whole does not answer", async () => {
+      expect(await world.request(`${ORIGIN}/favicon.svg`, "GET", { Range: "bytes=0-9" })).toEqual({ answered: false, response: null });
+      expect(world.asked).toEqual([]);
+    });
+
     it("should leave alone a request for another address", async () => {
       expect((await world.request("https://github.com/eoussama/satd")).answered).toBe(false);
       expect((await world.request("https://another.test/assets/index-abc.js")).answered).toBe(false);
@@ -567,7 +580,7 @@ describe("the service worker of a build", () => {
       world.caches.get("satd-one")?.delete(`${ORIGIN}/favicon.svg?one`);
 
       expect((await world.request(`${ORIGIN}/favicon.svg`)).response?.body).toBe("favicon.svg of one");
-      expect(world.asked).toEqual([{ url: `${ORIGIN}/favicon.svg`, method: "GET" }]);
+      expect(world.asked).toMatchObject([{ url: `${ORIGIN}/favicon.svg`, method: "GET" }]);
       expect(world.caches.get("satd-one")?.has(`${ORIGIN}/favicon.svg?one`)).toBe(false);
     });
 
@@ -575,7 +588,7 @@ describe("the service worker of a build", () => {
       world.state.readable = false;
 
       expect((await world.request(`${ORIGIN}/`)).response?.body).toBe("page of one");
-      expect(world.asked).toEqual([{ url: `${ORIGIN}/`, method: "GET" }]);
+      expect(world.asked).toMatchObject([{ url: `${ORIGIN}/`, method: "GET" }]);
     });
 
     it("should answer from the cache of its own version while another version has one", async () => {
