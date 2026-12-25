@@ -967,7 +967,7 @@ z = zw + upper - (upper - lower + size / 2) * (upper - lower) / (upper - lower +
 
 with `zw` the height of the wheel frames and `size` the size of the wheels, each taken as far between the front one and the rear one as the road wheel is.
 
-A bike and a bicycle have no wheel frames of a car. The game poses one anew each time it draws it, its fork, its swing arm, its two wheels and its chassis, by its suspension and by how far it leans, and a boat has no wheels: see [What is not known](#what-is-not-known).
+A bike and a bicycle have no wheel frames of a car, and a boat has no wheels: see [What the game moves before it draws](#what-the-game-moves-before-it-draws).
 
 #### The handling line
 
@@ -1032,6 +1032,73 @@ The game has a step that was meant to change that. It gives a new vehicle a dirt
 - The client puts a routine of its own in the place of that step, and it changes no texture.
 
 So two previews of one model do not differ in how dirty they are, and each is as dirty as the texture makes it.
+
+#### What the game moves before it draws
+
+The wheels are not all the game moves. Each time it draws a vehicle it first poses some of its frames, by what the vehicle is doing: a rotor, a gun, a hoist, the fork of a bike. A vehicle made for a preview does nothing yet, but it is posed all the same. For most of these parts the game puts a turn of its own in the place of the one in the file. So the turn the file gives such a part is lost, and only its position is kept.
+
+These end up with no turn at all:
+
+| Vehicle                                                                                | Frames                                                                                         |
+| -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Any helicopter                                                                         | `static_rotor`, `static_rotor2`                                                                |
+| Any plane                                                                              | `static_prop`, `static_prop2`                                                                  |
+| Any boat                                                                               | `static_prop`, `static_prop2`, `boat_rudder_hi`, `boat_rearflap_left`, `boat_rearflap_right`   |
+| Any bike                                                                               | `forks_front`, `handlebars`, `wheel_rear`                                                      |
+| Any bicycle                                                                            | `forks_front`, `handlebars`, `wheel_front`, `wheel_rear`, `chainset`, `pedal_l`, `pedal_r`     |
+| A quad bike                                                                            | `handlebars`                                                                                   |
+| A car, a monster truck or a trailer with the handling flag `0x10000000`                | `chassis`                                                                                      |
+| 406, 443, 477, 486, 531: the Dumper, the Packer, the ZR-350, the Dozer and the Tractor | `misc_a`                                                                                       |
+| 544, 610: the Fire Truck with a ladder and the farm trailer                            | `misc_b`                                                                                       |
+| 525, the Towtruck                                                                      | `misc_a`, `misc_b`                                                                             |
+| 532, the Combine Harvester                                                             | `misc_b`, `chassis`                                                                            |
+| 432, the Rhino                                                                         | `bonnet_dummy`, `misc_a`                                                                       |
+| 601, the S.W.A.T. van                                                                  | `misc_a`                                                                                       |
+| 430, 453, 454: the Predator, the Reefer and the Tropic                                 | `boat_moving_hi`                                                                               |
+| 484, the Marquis                                                                       | `boat_flap_left`                                                                               |
+| 476, 553: the Rustler and the Nevada                                                   | `gear_l`, `gear_r`                                                                             |
+| 519, 577: the Shamal and the AT-400                                                    | `gear_l`, `gear_r`, `misc_a`                                                                   |
+| 520, 592: the Hydra and the Andromada                                                  | `gear_l`, `gear_r`, `misc_a`, `misc_b`                                                         |
+
+A few get a turn that is not 0, all about `x`:
+
+- The gun of the Rhino and the one of the S.W.A.T. van, `misc_b`, and the water cannon of the Firetruck, model 407, `misc_a`: 0.05 radians, so they point up a little.
+- The nozzles of the Hydra, which are its middle wheel frames, `wheel_lm_dummy` and `wheel_rm_dummy`: 90 degrees, so they point down.
+- The mixer of the Cement Truck, model 524, `misc_a` and `misc_b`: -10 degrees.
+
+What holds the wheels follows them. `rise` is how much higher a wheel is than its frame, `h - z0`, and is below 0 for one that sank:
+
+- What reaches to an axle is turned about `x` to point to it: `transmission_f` and `transmission_r` of a monster truck, `rear_axle` of a quad bike, `misc_a` and `misc_b` of the Sandking, model 495, `misc_d` of the BF Injection, model 424, and `misc_a` of the Combine Harvester. With `y` the place of the part along the vehicle and `yw` that of the front left wheel frame, or of the rear left one for a part that reaches back:
+
+  ```text
+  angle = -atan2(rise, y - yw)        and half a turn more for a part that reaches forward
+  ```
+
+- An arm that holds one wheel is bent, not turned: the `z` of the row of its matrix along the arm becomes `rise` over the distance from the arm to its wheel along that axis. Those are `misc_a`, `misc_b`, `misc_c` and `misc_d` of the Hotknife and the Bandito, models 434 and 568, for the front left, front right, rear left and rear right wheel, along `x`, and `misc_b` and `misc_c` of the BF Injection for the two front wheels, along `y`.
+- The arms of a quad bike, `suspension_lf` and `suspension_rf`, are turned about `y` by `atan2(rise, |x|)` and the same with the other sign, `x` being that of the front left wheel frame.
+
+A trailer that is not a baggage trailer rests on its supports, which are on `misc_a`. With `top` the greatest corner of its collision box, `s` the share of [Wheels](#wheels), `road` how far its origin is above the road, `front / 2 - h`, and `y` the place of the supports along the trailer:
+
+```text
+foot = top.z - (top.z + road) / (1 - (1 - s) / 3)
+z    = foot * y / top.y - road * (1 - y / top.y)
+```
+
+and the supports are put at that height with no turn, or where the file has them when that is lower.
+
+A bike is posed by its suspension, upright and with its handlebars straight. `zf` and `zr` are the heights of the frames of its two wheels in the space of the model, `rise` is `upper - (upper - lower) * (1 - 1 / (4 * force))`, and the rear wheel would sink from `zr` to `zf + rise + (rear - front) / 2`, which is a rise of its own, `rear rise`:
+
+- `chassis_dummy` loses its turn, and its height becomes 0.
+- `wheel_front` slides along the fork: its height is `zf + rise` less the height of `forks_front` in the model, and its `y` is the one it has in the model less that of `forks_front` and less `rise * tan(a)`, so a wheel that sinks goes ahead as well. `a` is the angle of the fork in degrees. The definition line of a bike gives that angle where a car has its wheel model. `mudguard` is put where the wheel is and keeps its turn.
+- `forks_rear`, the arm of the rear wheel, is turned about `x` by `-asin(rear rise / length)`, with `length` its distance to the rear wheel.
+
+The wheels of the 10 stock bikes measured sink by 0.03 to 0.10 this way.
+
+A bicycle keeps its wheels in its frame, and the frame is moved in their place. `chassis_dummy` gets a height of `k * rear rise + (1 - k) * rise`, with `k` the `y` of the front wheel over the distance between the two, and is turned about `x` by `atan2(rise - rear rise, distance)`. The three stock bicycles measured sink by about 0.01.
+
+Without the poses of this section the stock vehicles measured stand apart from the game's by up to 0.74 units, which is the nozzles of the Hydra, 0.32 for the gun of the Rhino, 0.26 for the propeller of the Dodo and 0.22 for the axles of the Monster.
+
+Four things go by how long the game's last step took, and were left out: the fans and belts of models 424, 434 and 568, which turn all the time, half a degree of the mixer of the Cement Truck, and the skirt of the Vortex and the chassis of the Combine Harvester, which have only begun to lean.
 
 #### Rotors and propellers
 
@@ -1224,6 +1291,9 @@ Skin 0 and custom skins follow the same steps once they have a clump, with one d
 | Which wheels a helicopter and a plane place, and a plane's heights          | source       | `gta-m` `Vehicles/Heli.cpp`, `Planes.cpp` (`PreRender` of each, `CPlane::CPlane`), `ModelInfo/VehicleModelInfo.cpp` (`GetWheelPosn`)                                                                  |
 | The wheels of a monster truck and of a trailer                              | source       | `gta-m` `Vehicles/MonsterTruck.cpp` (`SetupSuspensionLines`, `PreRender`), `Trailer.cpp` (`CTrailer::CTrailer`, `SetupSuspensionLines`)                                                               |
 | The copies of the wheel that are hidden, and the Rhino's road wheels        | source       | `gta-m` `Vehicles/Automobile.cpp` (`CAutomobile::CAutomobile`, `SetupSuspensionLines`, `Render`), `Planes.cpp` (`CPlane::CPlane`)                                                                     |
+| The frames the game poses before it draws                                   | source       | `gta-m` `PreRender` of `Vehicles/Automobile.cpp`, `MonsterTruck.cpp`, `QuadBike.cpp`, `Trailer.cpp`, `Heli.cpp`, `Planes.cpp`, `boat.cpp`, `Bike.cpp` and `Bmx.cpp`, `Vehicles/Vehicle.cpp` (`SetComponentRotation`, `SetTransmissionRotation`) |
+| What each of them goes by on a vehicle that was just made                   | source       | The constructors in the same files; `gta-m` `Control/carctrl.cpp` (`CreateCarForScript`), which leaves the vehicle abandoned, so that a plane keeps its rudder and flaps as the file has them         |
+| How far the poses are from the files                                        | derived, file | The stock vehicle files with the lines of `vehicles/handling.cfg`                                                                                                                                     |
 | A bike is posed anew each time it is drawn                                  | source       | `gta-m` `Vehicles/Bike.cpp` (`CBike::PreRender`)                                                                                                                                                      |
 | The values of a handling line                                               | source, file | `gta-m` `Core/Init_overlay.cpp`, where the line is split and each value taken by its place; `stock` `vehicles/handling.cfg`, whose comments name them                                                 |
 | The flags of a handling line                                                | source       | `gta-m` `Vehicles/handlingMgr.h`                                                                                                                                                                      |
@@ -1589,7 +1659,6 @@ Each preview below is a TextDraw with font 5, a text size of (128, 128), a text 
 | The numbers of the game's two lights | They come from `data/timecyc.dat` by the hour and the weather, through code that was read only as far as its names. The formulas of [Light](#light) hold whatever they are                                                                                                                                                                                                                                                                                                                                                                       |
 | How lit a place is                   | The measure that scales a vehicle's lights and reflections comes from the lamps and the ground near the model, at (0, y, 50) of the game's map. Not worked out                                                                                                                                                                                                                                                                                                                                                                                   |
 | Skin 0                               | It has no model file. The game builds it from the body parts and clothes of `models/player.img`, each a file of three clumps. That code was not read                                                                                                                                                                                                                                                                                                                                                                                             |
-| Vehicles that are not cars           | Their parts follow the rules of [A vehicle](#a-vehicle). What each kind moves before it draws, such as a bike's fork, a rotor or the wheels of a monster truck, was not read. One difference the code shows was not followed further: a boat's windscreen, turning propellers and extras, where one has a material with an alpha below 255, go to a list that only the game's own scene draws, so a preview should have none of them. Of the 7 stock boats measured, only the turning propellers of model 452 and an extra of model 484 are such |
 | Trains                               | The client makes a train on the game's rails for 537, 538 and 449. What the preview shows of it was not worked out                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | Tuning parts and paint jobs          | A preview has no way to ask for either                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | Material effects on an object        | 8 of the 2,187 custom objects measured have an atomic that uses material effects, with an environment map on one to three of its materials. The engine then draws that atomic its own way for effects, a reflection laid over each such material, which was not read. No stock object measured asks for it. [Reflections](#reflections) covers vehicles only                                                                                                                                                                                     |
