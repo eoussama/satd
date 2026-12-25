@@ -92,10 +92,29 @@ const MESH_HEADER_SIZE = 8;
 
 /**
  * @description
- * The flags of meshes that are triangle lists, and of meshes that are triangle strips.
+ * The bits of the flags of meshes by which the engine tells what the indices of a mesh make
+ */
+const MESH_PRIMITIVE_MASK = 0xFF;
+
+/**
+ * @description
+ * What those bits hold for meshes that are triangle lists
+ */
+const MESH_TRIANGLE_LIST = 0;
+
+/**
+ * @description
+ * What those bits hold for meshes that are triangle strips.
  * The engine knows fans, lines and points too, which no model of the game is made of.
  */
-const MESH_FLAGS: ReadonlyArray<number> = [0, 1];
+const MESH_TRIANGLE_STRIP = 1;
+
+/**
+ * @description
+ * The bit of the flags of meshes that the engine draws without their indices, one vertex after the other.
+ * It is the only other bit of the flags the engine looks at.
+ */
+const MESH_UNINDEXED = 0x100;
 
 /**
  * @description
@@ -292,6 +311,8 @@ function readVertices(bytes: Uint8Array, struct: IChunk): TResult<ModelFileError
  * Read the meshes of a geometry from the addition that holds them: flags, two counts, then for each mesh
  * the number of its indices, the index of its material, and the indices, 32 bits each in the file.
  * The engine keeps an index in 16 bits and drops the rest, and so does this.
+ * It tells lists from strips by the low byte of the flags, and looks at one more bit, which is for meshes
+ * drawn without their indices: those are refused here, like the meshes that are not made of triangles.
  * It does not check what a mesh names. Here a mesh that names a material or a vertex its geometry does not have
  * is refused, since nothing can be drawn with what is not there.
  *
@@ -310,8 +331,9 @@ function readMeshes(bytes: Uint8Array, chunk: IChunk, vertexCount: number, mater
   }
 
   const flags = view.getUint32(chunk.start, true);
+  const primitive = flags & MESH_PRIMITIVE_MASK;
 
-  if (!MESH_FLAGS.includes(flags)) {
+  if ((primitive !== MESH_TRIANGLE_LIST && primitive !== MESH_TRIANGLE_STRIP) || (flags & MESH_UNINDEXED) !== 0) {
     return [new ModelFileError(EModelFileErrorCode.UNSUPPORTED_GEOMETRY, `The meshes have the flags 0x${flags.toString(16)}, and only triangle lists and triangle strips are read`, chunk.start), null];
   }
 
@@ -348,7 +370,7 @@ function readMeshes(bytes: Uint8Array, chunk: IChunk, vertexCount: number, mater
     position += MESH_HEADER_SIZE + count * 4;
   }
 
-  return [null, { isStrip: flags === 1, meshes }];
+  return [null, { isStrip: primitive === MESH_TRIANGLE_STRIP, meshes }];
 }
 
 /**

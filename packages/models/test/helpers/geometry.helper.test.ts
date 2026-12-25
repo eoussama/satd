@@ -84,6 +84,16 @@ describe("readGeometry", () => {
     expect(geometry?.meshes).toEqual([{ material: 1, indices: Uint16Array.from([0, 1, 3, 2]) }]);
   });
 
+  it("should tell lists from strips by the low byte of the flags, and not look at the bits the engine has no use for", () => {
+    for (const [flags, isStrip] of [[0x200, false], [0x201, true], [0xFFFFFE00, false], [0xFFFFFE01, true]] as const) {
+      const [error, geometry] = read({ ...SQUARE, additions: [buildMeshes(flags, [[1, [0, 1, 3, 2]]])] });
+
+      expect(error).toBeNull();
+      expect(geometry?.isStrip).toBe(isStrip);
+      expect(geometry?.meshes).toEqual([{ material: 1, indices: Uint16Array.from([0, 1, 3, 2]) }]);
+    }
+  });
+
   it("should keep the meshes in the order of their addition, whatever the order of the materials", () => {
     const [, geometry] = read({ ...SQUARE, additions: [buildMeshes(0, [[1, [0, 2, 3]], [0, [0, 1, 2]], [1, [3, 2, 1]]])] });
 
@@ -410,8 +420,8 @@ describe("readGeometry", () => {
     expect(readGeometry(bytes, openChunk(bytes))[0]?.reason).toBe("There is no chunk of type 0x3");
   });
 
-  it("should refuse meshes that are neither triangle lists nor triangle strips", () => {
-    for (const flags of [2, 4, 0x100, 0x101, 0xFFFFFFFF]) {
+  it("should refuse meshes that are neither triangle lists nor triangle strips, or are drawn without their indices", () => {
+    for (const flags of [2, 4, 8, 0x10, 0x100, 0x101, 0xFF, 0x202, 0xFFFFFFFF]) {
       const [error, geometry] = read({ ...SQUARE, additions: [buildMeshes(flags, [[0, [0, 1, 2]]])] });
 
       expect(error?.code).toBe(EModelFileErrorCode.UNSUPPORTED_GEOMETRY);
