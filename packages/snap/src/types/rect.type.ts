@@ -19,13 +19,13 @@ export interface IRect {
 
   /**
    * @description
-   * How wide it is, which is never negative
+   * How wide it is, which is negative only while a handle drags its left or its right side past the other
    */
   readonly width: number;
 
   /**
    * @description
-   * How tall it is, which is never negative
+   * How tall it is, which is negative only while a handle drags its top or its bottom past the other
    */
   readonly height: number;
 }

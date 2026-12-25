@@ -824,6 +824,39 @@ describe("snapResize", () => {
     expect(snapResize(flat, EHandle.LEFT, upright(200), OPTIONS).lines).toHaveLength(1);
   });
 
+  it("should snap the dragged edge of a rectangle dragged through itself, and leave the edge across from it where it is", () => {
+    const byRight = { x: 200, y: 200, width: -50, height: 30 };
+    const byLeft = { x: 260, y: 200, width: -50, height: 30 };
+    const byBottom = { x: 200, y: 230, width: 50, height: -30 };
+
+    expect(snapResize(byRight, EHandle.RIGHT, upright(147), OPTIONS)).toMatchObject({ rect: { x: 200, y: 200, width: -53, height: 30 }, delta: { x: -3, y: 0 } });
+    expect(snapResize(byRight, EHandle.RIGHT, upright(152), OPTIONS)).toMatchObject({ rect: { x: 200, y: 200, width: -48, height: 30 }, delta: { x: 2, y: 0 } });
+    expect(snapResize(byRight, EHandle.RIGHT, upright(148, 152), OPTIONS).rect.width).toBe(-52);
+    expect(snapResize(byLeft, EHandle.LEFT, upright(263), OPTIONS)).toMatchObject({ rect: { x: 263, y: 200, width: -53, height: 30 }, delta: { x: 3, y: 0 } });
+    expect(snapResize(byBottom, EHandle.BOTTOM, AROUND, OPTIONS)).toMatchObject({ rect: { x: 200, y: 230, width: 50, height: -32 }, delta: { x: 0, y: -2 } });
+    expect(snapResize(byBottom, EHandle.TOP, AROUND, OPTIONS)).toMatchObject({ rect: { x: 200, y: 233, width: 50, height: -33 }, delta: { x: 0, y: 3 } });
+  });
+
+  it("should never snap the edge of a rectangle dragged through itself back onto the edge across from it, or past it", () => {
+    const thin = { x: 200, y: 200, width: -3, height: 30 };
+
+    expect(snapResize(thin, EHandle.RIGHT, upright(200, 201), OPTIONS).rect).toEqual(thin);
+    expect(snapResize(thin, EHandle.RIGHT, upright(193, 200, 201), OPTIONS).rect.width).toBe(-7);
+    expect(snapResize(thin, EHandle.RIGHT, upright(199), OPTIONS).rect.width).toBe(-1);
+    expect(snapResize(thin, EHandle.LEFT, upright(196, 197), OPTIONS).rect).toEqual(thin);
+    expect(snapResize(thin, EHandle.LEFT, upright(196, 197, 204), OPTIONS).rect).toEqual({ x: 204, y: 200, width: -7, height: 30 });
+    expect(snapResize(thin, EHandle.LEFT, upright(198), OPTIONS).rect).toEqual({ x: 198, y: 200, width: -1, height: 30 });
+  });
+
+  it("should stretch a line across a rectangle dragged through itself, from where it ends to where it starts", () => {
+    const result = snapResize({ x: 200, y: 230, width: 50, height: -30 }, EHandle.RIGHT, upright(252), OPTIONS);
+
+    expect(result.lines).toEqual([{ axis: EAxis.X, position: 252, start: 200, end: 230, source: ESnapSource.GUIDE, id: "x252" }]);
+    expect(snapResize({ x: 30, y: 340, width: 68, height: -40 }, EHandle.RIGHT, TARGETS, OPTIONS).lines).toEqual([
+      { axis: EAxis.X, position: 100, start: 100, end: 340, source: ESnapSource.RECT, id: "box" },
+    ]);
+  });
+
   it("should put a dragged left side exactly on the candidate, without the noise of a sum", () => {
     const result = snapResize({ x: 0.1 + 0.1, y: 0, width: 7, height: 1 }, EHandle.LEFT, upright(0.3), OPTIONS);
 
@@ -888,6 +921,14 @@ describe("snapResize", () => {
       expect(snapResize(thin, EHandle.TOP_LEFT, createSnapTargets([]), options).rect).toEqual({ x: 200, y: 200, width: 3, height: 3 });
       expect(snapResize({ x: 205, y: 205, width: 2, height: 2 }, EHandle.TOP_LEFT, createSnapTargets([]), options).rect).toEqual({ x: 205, y: 205, width: 2, height: 2 });
       expect(snapResize({ x: 200, y: 200, width: 4, height: 4 }, EHandle.BOTTOM_RIGHT, createSnapTargets([]), options).rect).toEqual({ x: 200, y: 200, width: 8, height: 8 });
+    });
+
+    it("should send the edge of a rectangle dragged through itself to the grid on the side of the other it was dragged to", () => {
+      const options = { threshold: 5, grid: GRID };
+
+      expect(snapResize({ x: 205, y: 205, width: -4, height: -4 }, EHandle.BOTTOM_RIGHT, createSnapTargets([]), options).rect).toEqual({ x: 205, y: 205, width: -5, height: -5 });
+      expect(snapResize({ x: 200, y: 200, width: -3, height: -3 }, EHandle.BOTTOM_RIGHT, createSnapTargets([]), options).rect).toEqual({ x: 200, y: 200, width: -3, height: -3 });
+      expect(snapResize({ x: 195, y: 195, width: -4, height: -4 }, EHandle.TOP_LEFT, createSnapTargets([]), options).rect).toEqual({ x: 192, y: 192, width: -1, height: -1 });
     });
 
     it("should leave an edge where it is on an axis the grid has no lines on", () => {
@@ -1022,6 +1063,16 @@ describe("snapResize", () => {
       expect(snapResize(rect, EHandle.BOTTOM_RIGHT, none, { threshold: 10, keepRatio: true, grid: { size: { x: 9, y: 22 }, origin: { x: 0, y: 0 } } }).rect).toEqual({ x: 0, y: 0, width: 33, height: 22 });
       expect(snapResize(rect, EHandle.BOTTOM_RIGHT, none, { threshold: 10, keepRatio: true, grid: { size: { x: 9, y: 100 }, origin: { x: 0, y: 0 } } }).rect).toEqual({ x: 0, y: 0, width: 27, height: 18 });
       expect(snapResize(rect, EHandle.BOTTOM_RIGHT, guides(36, null), { threshold: 10, keepRatio: true, grid: { size: { x: 9, y: 22 }, origin: { x: 0, y: 0 } } }).rect).toEqual({ x: 0, y: 0, width: 36, height: 24 });
+    });
+
+    it("should keep the ratio of a rectangle dragged through itself, which stays inside out", () => {
+      const across = snapResize({ x: 200, y: 200, width: -60, height: 30 }, EHandle.BOTTOM_RIGHT, guides(136, null), LOCKED);
+      const both = snapResize({ x: 200, y: 200, width: -60, height: -30 }, EHandle.BOTTOM_RIGHT, guides(null, 168), LOCKED);
+      const bySide = snapResize({ x: 200, y: 200, width: -60, height: 30 }, EHandle.RIGHT, guides(144, null), LOCKED);
+
+      expect(across).toMatchObject({ rect: { x: 200, y: 200, width: -64, height: 32 }, delta: { x: -4, y: 2 } });
+      expect(both).toMatchObject({ rect: { x: 200, y: 200, width: -64, height: -32 }, delta: { x: -4, y: -2 } });
+      expect(bySide).toMatchObject({ rect: { x: 200, y: 201, width: -56, height: 28 }, delta: { x: 4, y: 0 } });
     });
 
     it("should let each edge snap on its own when the rectangle has no width or no height, and so no ratio", () => {

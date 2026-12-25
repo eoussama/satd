@@ -36,6 +36,12 @@ type TSpan = readonly [start: number, size: number];
 
 /**
  * @description
+ * The room a dragged edge has on its axis: the place it has to stay after, and the place it has to stay before
+ */
+type TRoom = readonly [floor: number, ceiling: number];
+
+/**
+ * @description
  * What a moved rectangle has beside it on an axis: its row, the neighbors that share a stretch of the other axis with it
  */
 interface IRow {
@@ -407,6 +413,24 @@ function getEdge(rect: IRect, axis: TAxis, side: number): number {
 
 /**
  * @description
+ * Find the room the edge a handle drags on an axis has: the places on its side of the edge across from it.
+ * The edge a rectangle ends with comes after the one it starts with, and has the places after it.
+ * In a rectangle dragged through itself, whose size is negative, the two have traded places, and each keeps the side it is on.
+ *
+ * @param rect - The rectangle the edge is of
+ * @param axis - The axis the edge is on
+ * @param side - The edge the handle drags: -1 for the one the rectangle starts with, 1 for the one it ends with
+ * @returns The place the edge has to stay after, and the place it has to stay before
+ */
+function getRoom(rect: IRect, axis: TAxis, side: number): TRoom {
+  const size = getSize(rect, axis);
+  const across = getEdge(rect, axis, -side);
+
+  return (size === 0 ? side > 0 : side * size > 0) ? [across, Infinity] : [-Infinity, across];
+}
+
+/**
+ * @description
  * Find the candidate the edge a handle drags on an axis snaps to: the nearest one within the threshold
  * that keeps the edge on its side of the edge across from it, so that the rectangle keeps a size.
  * An edge within the tolerance of the candidate stays exactly where it is.
@@ -424,8 +448,7 @@ function findEdge(axis: TAxis, rect: IRect, side: number, targets: ISnapTargets,
   }
 
   const edge = getEdge(rect, axis, side);
-  const floor = side < 0 ? -Infinity : getStart(rect, axis);
-  const ceiling = side < 0 ? getEnd(rect, axis) : Infinity;
+  const [floor, ceiling] = getRoom(rect, axis, side);
   const nearest = findNearest(targets.candidates[axis], edge, 0, options.threshold, floor, ceiling);
 
   return nearest !== null && Math.abs(nearest - edge) <= SNAP_TOLERANCE ? edge : nearest;
@@ -448,8 +471,9 @@ function findGridEdge(axis: TAxis, rect: IRect, side: number, options: ISnapOpti
   }
 
   const edge = snapToGrid(getEdge(rect, axis, side), options.grid.size[axis], options.grid.origin[axis]);
+  const [floor, ceiling] = getRoom(rect, axis, side);
 
-  return (side < 0 ? edge < getEnd(rect, axis) : edge > getStart(rect, axis)) ? edge : null;
+  return edge > floor && edge < ceiling ? edge : null;
 }
 
 /**
@@ -562,9 +586,12 @@ function resizeLocked(rect: IRect, sides: IPoint, targets: ISnapTargets, options
  */
 function collectEdgeLines(axis: TAxis, rect: IRect, side: number, candidates: ReadonlyArray<ISnapCandidate>, lines: Array<ISnapLine>): void {
   const cross = getCrossAxis(axis);
+  const start = getStart(rect, cross);
+  const end = getEnd(rect, cross);
 
+  // A rectangle dragged through itself ends before it starts.
   if (side !== 0) {
-    collectLines(candidates, getEdge(rect, axis, side), getStart(rect, cross), getEnd(rect, cross), 0, lines);
+    collectLines(candidates, getEdge(rect, axis, side), Math.min(start, end), Math.max(start, end), 0, lines);
   }
 }
 
@@ -574,6 +601,8 @@ function collectEdgeLines(axis: TAxis, rect: IRect, side: number, candidates: Re
  * Only the edges the handle drags snap: one for a handle on a side, two for a handle on a corner.
  * Each goes, on its own, to the nearest candidate within the threshold, the one toward the start of the axis of two as near.
  * An edge never snaps onto the edge across from it or past it, so the rectangle keeps a size.
+ * A rectangle dragged through itself comes with a negative width or height, and stays so: its edges have traded places,
+ * and the dragged one keeps the side of the other it was dragged to.
  *
  * Candidates win over the grid: only an edge with none within the threshold goes to the grid, to its nearest line.
  *
@@ -593,7 +622,7 @@ function collectEdgeLines(axis: TAxis, rect: IRect, side: number, candidates: Re
  */
 export function snapResize(rect: IRect, handle: THandle, targets: ISnapTargets, options: ISnapResizeOptions): ISnapResult {
   const sides = HANDLE_SIDES[handle];
-  const isLocked = options.keepRatio === true && rect.width > 0 && rect.height > 0;
+  const isLocked = options.keepRatio === true && rect.width !== 0 && rect.height !== 0;
   const snapped = isLocked ? resizeLocked(rect, sides, targets, options) : resizeFree(rect, sides, targets, options);
   const lines: Array<ISnapLine> = [];
 
