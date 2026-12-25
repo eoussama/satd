@@ -11,7 +11,7 @@ import StageNotice from "../stage-notice/StageNotice.tsx";
  * It is rendered once, as the element the canvases are put in. What it shows is drawn on them straight from the stores,
  * and the wheel, the pointer and the keys move the view without a component rendering.
  * It takes every gesture of a finger for itself, so that none scrolls or zooms the page.
- * Beside it, over its bottom, stands what the stage has to say once: that it shows the document in outline, and why.
+ * Beside it, over its top, stands what the stage has to say once: that it shows the document in outline, and why.
  * That is no part of the canvas, so that a click on it is not a click on the canvas.
  *
  * @returns The rendered stage
@@ -20,7 +20,7 @@ function Stage(): JSX.Element {
   const ref = useCanvas<HTMLElement>();
 
   return (
-    <div className="relative flex min-w-0 flex-1">
+    <div className="@container relative flex min-w-0 flex-1">
       <main ref={ref} className="relative min-w-0 flex-1 touch-none overflow-hidden bg-stage" />
       <StageNotice />
     </div>

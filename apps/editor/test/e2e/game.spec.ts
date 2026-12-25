@@ -45,6 +45,22 @@ test.describe("the game's files", () => {
       await expect(notice).toHaveCount(0);
     });
 
+    test("the notice of the stage holds its words and its buttons however narrow the stage is", async ({ page }) => {
+      const notice = page.getByRole("note", { name: "Outline view" });
+
+      for (const width of [1440, 1024, 720]) {
+        await page.setViewportSize({ width, height: 700 });
+
+        for (const name of ["Game files", "Dismiss"]) {
+          await expect.poll(async () => {
+            const [outer, inner] = [await notice.boundingBox(), await notice.getByRole("button", { name }).boundingBox()];
+
+            return outer !== null && inner !== null && inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.width <= outer.x + outer.width && inner.y + inner.height <= outer.y + outer.height;
+          }).toBe(true);
+        }
+      }
+    });
+
     test("the settings say why the files are asked for, and offer every way to give them", async ({ page }) => {
       const dialog = await openSettings(page, "Game files");
 

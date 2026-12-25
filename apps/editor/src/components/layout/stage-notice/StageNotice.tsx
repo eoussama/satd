@@ -26,7 +26,7 @@ const TEXTS = {
  * @description
  * What the stage says, once, when it shows the document in outline and the user did not choose that:
  * why, and for want of the game's files the way to hand them over. It lies over the top of the stage, under the ruler,
- * since the toasts come up at the bottom.
+ * since the toasts come up at the bottom. On a stage too narrow for one row the button goes under the words.
  * Sent away, it does not come back, on this visit or the next: the status bar goes on saying which view shows.
  * It says nothing when the user chose the outline view, and nothing in the game view.
  *
@@ -41,15 +41,15 @@ function StageNotice(): JSX.Element | null {
   }
 
   return (
-    <div data-slot="stage-notice" role="note" aria-label="Outline view" className="absolute top-8 left-1/2 z-10 flex w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-2 rounded-md border border-input bg-popover py-1.5 pr-1.5 pl-3 text-xs shadow-md">
+    <div data-slot="stage-notice" role="note" aria-label="Outline view" className="absolute top-8 left-1/2 z-10 grid w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md border border-input bg-popover py-1.5 pr-1.5 pl-3 text-xs shadow-md @md:grid-cols-[minmax(0,1fr)_auto_auto]">
       <p className="max-w-104 text-pretty">{TEXTS[reason]}</p>
 
       {reason === EOutlineReason.NO_GAME && (
-        <Button size="sm" onClick={() => useDialogStore.getState().openSettings(ESettingsSection.GAME)}>Game files</Button>
+        <Button size="sm" className="row-start-2 justify-self-start @md:row-start-auto" onClick={() => useDialogStore.getState().openSettings(ESettingsSection.GAME)}>Game files</Button>
       )}
 
       <Tooltip>
-        <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Dismiss" onClick={() => useNoticeStore.getState().dismiss(reason)} />}>
+        <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Dismiss" className="col-start-2 row-start-1 self-start @md:col-start-auto @md:row-start-auto @md:self-center" onClick={() => useNoticeStore.getState().dismiss(reason)} />}>
           <X className="size-3.5" />
         </TooltipTrigger>
 
