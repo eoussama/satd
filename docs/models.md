@@ -640,6 +640,7 @@ A definition file, with the extension `.ide`, is read line by line the same way.
 - An `objs` or `tobj` line is tried in the form above first. If it does not give all its values, or if its draw distance is below 4, the game reads it in an older form, which has a count of 1 to 3 after the dictionary name, then that many draw distances, then the flags. Two of the 14,205 lines measured are read in the older form, and one of the two stops before its flags.
 - The kind of a vehicle is one of `car`, `mtruck`, `quad`, `heli`, `plane`, `boat`, `train`, `f_heli`, `f_plane`, `bike`, `bmx` and `trailer`.
 - A `cars` line may stop after the component rules: 11 of the 212 stock lines do, all of them vehicles without road wheels. The wheel sizes of such a vehicle are then whatever the game's memory held.
+- The game counts the values of a line only for `hier`, which has to give 3, for `anim`, which has to give 6, and for an object, by the two forms above. A `weap`, `cars`, `peds` or `txdp` line that stops early, or holds a value that is not of the kind the game reads there, is taken all the same, with whatever its memory held in the place of what it did not read. A reader has nothing to put there. It gives no model for a line that stops before what a preview needs of it: the draw distance of a weapon, the animation group of a skin, the component rules of a vehicle.
 
 The flags of an object that bear on a picture:
 
