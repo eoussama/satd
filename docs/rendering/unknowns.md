@@ -150,6 +150,52 @@ Both have a black box 98 pixels wide, from row 238 to row 317, which is three li
 | First box: more or fewer than three lines high                                                                     | The line breaking of two tokens side by side is not what the code says     |
 | Second box: anything but the three lines above                                                                     | The widths or the wrap are not the stock ones. The first box tells nothing |
 
+### The empty first entry of the font buffer
+
+A `~n~` at the very start of a text makes a line with no bytes, which is still written to the font buffer. The code says that the font code prints one glyph too many for such a line, from below the sheet, unless the line is the first thing in the buffer when the buffer is emptied. In font 3 that glyph shows as a bar. See [Inline tokens](tokens.md). The three TextDraws below are the same but for their text and their place, and the first of them is the first text on the screen.
+
+```pawn
+new Text:first = TextDrawCreate(100.0, 60.0, "~n~HELLO");
+TextDrawFont(first, 3);
+TextDrawLetterSize(first, 1.0, 4.0);
+TextDrawTextSize(first, 400.0, 0.0);
+TextDrawColor(first, 0xFFFFFFFF);
+TextDrawSetShadow(first, 0);
+TextDrawUseBox(first, true);
+TextDrawBoxColor(first, 0x000000FF);
+TextDrawShowForPlayer(playerid, first);
+
+new Text:second = TextDrawCreate(100.0, 180.0, "~n~HELLO");
+TextDrawFont(second, 3);
+TextDrawLetterSize(second, 1.0, 4.0);
+TextDrawTextSize(second, 400.0, 0.0);
+TextDrawColor(second, 0xFFFFFFFF);
+TextDrawSetShadow(second, 0);
+TextDrawUseBox(second, true);
+TextDrawBoxColor(second, 0x000000FF);
+TextDrawShowForPlayer(playerid, second);
+
+new Text:third = TextDrawCreate(100.0, 300.0, "HELLO~w~");
+TextDrawFont(third, 3);
+TextDrawLetterSize(third, 1.0, 4.0);
+TextDrawTextSize(third, 400.0, 0.0);
+TextDrawColor(third, 0xFFFFFFFF);
+TextDrawSetShadow(third, 0);
+TextDrawUseBox(third, true);
+TextDrawBoxColor(third, 0x000000FF);
+TextDrawShowForPlayer(playerid, third);
+```
+
+Three black boxes show, each from column 296 to column 1203. The first two are two lines high, with `HELLO` on the second line, and the third is one line high. Look at the top left corner of the first two, above the `H`, and at what follows the `O` in the third.
+
+| What the picture shows                                                                                                                                                   | What it means                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| No bar in the first box. A light gray bar in the second, from column 300 to 325 and from row 434 to 511. The same bar after the `O` of the third, from column 555 to 580 | As the code says: an empty line prints the extra glyph, unless it is first in the buffer                                       |
+| A bar in the first box as well                                                                                                                                           | The first entry of the buffer prints the extra glyph too                                                                       |
+| A bar in the third box only                                                                                                                                              | A line with no bytes prints nothing, wherever it is in the buffer                                                              |
+| No bar in any of the three                                                                                                                                               | The glyph from below the sheet shows nothing: the read of the sheet is not held at its edge, or the sheet is not the stock one |
+| The lower part of a `0` where a bar should be                                                                                                                            | The read of the sheet wraps around to its top                                                                                  |
+
 ## Other clients
 
 Nothing is predicted for these. The same pictures as above, taken on each, would show whether the client draws like the PC 0.3.7 client.
