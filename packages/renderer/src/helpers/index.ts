@@ -3,6 +3,7 @@ export * from "./card-state.helper.ts";
 export * from "./encode.helper.ts";
 export * from "./frame.helper.ts";
 export * from "./limit.helper.ts";
+export * from "./match.helper.ts";
 export * from "./placement.helper.ts";
 export * from "./program.helper.ts";
 export * from "./renderer.helper.ts";
