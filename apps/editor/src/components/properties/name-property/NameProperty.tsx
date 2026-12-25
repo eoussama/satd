@@ -1,0 +1,131 @@
+import type { TNullable } from "@eoussama/core";
+import type { ChangeEvent, FocusEvent, JSX, KeyboardEvent } from "react";
+
+import type { INamePropertyProps } from "../../../core/types/props/name-property.props.type.ts";
+
+import { useId, useRef, useState } from "react";
+import { checkName, renameTextDraw } from "../../../core/textdraw/name.helper.ts";
+import { useDocumentStore } from "../../../state/document.state.ts";
+import { Input } from "../../ui/input.tsx";
+
+
+
+/**
+ * @description
+ * The field of the name of the selected TextDraw, which is the Pawn variable it is exported as.
+ * A name typed in it is given on Enter and when the field is left, as one step, and Escape gives up on it.
+ * A name the TextDraw cannot take, an empty one or the name of another TextDraw, is said to be wrong as it is typed, with why:
+ * Enter then keeps the field as it is, and leaving it gives up.
+ * With several TextDraws selected the field only says how many: a name is given to one.
+ *
+ * @param props - The name property props
+ * @returns The rendered field
+ */
+function NameProperty(props: INamePropertyProps): JSX.Element {
+  const { textdraws } = props;
+  const [textdraw] = textdraws;
+  const single = textdraws.length === 1 && textdraw !== undefined;
+  const [draft, setDraft] = useState<TNullable<string>>(null);
+  const draftRef = useRef<TNullable<string>>(null);
+  const problemId = useId();
+  const problem = single && draft !== null && draft !== textdraw.name
+    ? checkName(useDocumentStore.getState().history.present.state, textdraw.id, draft)
+    : null;
+
+  /**
+   * @description
+   * Take what is typed, or that nothing is being typed anymore
+   *
+   * @param text - What the field holds while it is typed in, or null once it is not
+   */
+  const edit = (text: TNullable<string>): void => {
+    draftRef.current = text;
+    setDraft(text);
+  };
+
+  /**
+   * @description
+   * Give the TextDraw the name that was typed, as one step, unless it cannot take it
+   *
+   * @returns True if nothing was typed or the name was given, false if the TextDraw cannot take the name
+   */
+  const commit = (): boolean => {
+    const typed = draftRef.current;
+
+    if (typed === null || !single) {
+      return true;
+    }
+
+    if (checkName(useDocumentStore.getState().history.present.state, textdraw.id, typed) !== null) {
+      return false;
+    }
+
+    edit(null);
+    useDocumentStore.getState().change("Rename", document => renameTextDraw(document, textdraw.id, typed));
+
+    return true;
+  };
+
+  /**
+   * @description
+   * Give the name on Enter and keep the field, and give up on it on Escape and leave the field
+   *
+   * @param event - The key press
+   */
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
+    if (event.nativeEvent.isComposing || event.keyCode === 229) {
+      return;
+    }
+
+    if (event.key === "Enter") {
+      event.preventDefault();
+
+      if (commit()) {
+        event.currentTarget.select();
+      }
+    }
+    else if (event.key === "Escape") {
+      event.preventDefault();
+      edit(null);
+      event.currentTarget.blur();
+    }
+  };
+
+  /**
+   * @description
+   * Give the name when the field is left, and give up on a name the TextDraw cannot take
+   */
+  const onBlur = (): void => {
+    if (!commit()) {
+      edit(null);
+    }
+  };
+
+  return (
+    <div className="relative min-w-0 flex-1">
+      <Input
+        aria-label="Name"
+        aria-invalid={problem !== null || undefined}
+        aria-describedby={problem === null ? undefined : problemId}
+        spellCheck={false}
+        autoComplete="off"
+        disabled={!single}
+        value={single ? draft ?? textdraw.name : ""}
+        placeholder={single ? undefined : `${textdraws.length} TextDraws`}
+        className="h-6 px-2 text-xs"
+        onChange={(event: ChangeEvent<HTMLInputElement>) => edit(event.target.value)}
+        onFocus={(event: FocusEvent<HTMLInputElement>) => event.target.select()}
+        onKeyDown={onKeyDown}
+        onBlur={onBlur}
+      />
+
+      {problem !== null && (
+        <p id={problemId} role="alert" className="absolute top-full right-0 z-10 mt-1 w-max max-w-full rounded-md border border-destructive/60 bg-popover px-2 py-1 text-xs text-destructive shadow-md">
+          {problem}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export default NameProperty;
