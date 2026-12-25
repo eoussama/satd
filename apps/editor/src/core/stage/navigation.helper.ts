@@ -101,6 +101,7 @@ export function attachNavigation(container: HTMLElement): () => void {
   // the stage can move in the window in the middle of a gesture, when a panel opens, and the pointer has not moved then.
   const touches = new Map<number, IPoint>();
   let drag: TNullable<{ readonly pointer: number; readonly from: IPoint }> = null;
+  let hover: TNullable<IPoint> = null;
   let space = false;
   let pinch = 1;
 
@@ -229,6 +230,7 @@ export function attachNavigation(container: HTMLElement): () => void {
     }
 
     if (event.pointerType !== "touch") {
+      hover = place;
       useCursorStore.getState().move(locate(place));
     }
 
@@ -258,7 +260,26 @@ export function attachNavigation(container: HTMLElement): () => void {
    * Forget where the pointer is once it has left the stage
    */
   const onPointerLeave = (): void => {
+    hover = null;
     useCursorStore.getState().move(null);
+  };
+
+  /**
+   * @description
+   * Tell where the pointer is over the stage again, once the stage has moved or changed size under a pointer that has not moved:
+   * no event tells of that. A pointer the stage is no longer under is forgotten.
+   */
+  const follow = (): void => {
+    if (hover === null) {
+      return;
+    }
+
+    const bounds = container.getBoundingClientRect();
+    const place = { x: hover.x - bounds.x, y: hover.y - bounds.y };
+    const over = place.x >= 0 && place.y >= 0 && place.x < bounds.width && place.y < bounds.height;
+
+    hover = over ? hover : null;
+    useCursorStore.getState().move(over ? place : null);
   };
 
   /**
@@ -336,6 +357,10 @@ export function attachNavigation(container: HTMLElement): () => void {
   const unsubscribe = useViewStore.subscribe((state, previous) => {
     if (state.hand !== previous.hand) {
       refresh();
+    }
+
+    if (state.stage !== previous.stage) {
+      follow();
     }
   });
 

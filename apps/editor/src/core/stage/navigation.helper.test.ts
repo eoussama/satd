@@ -364,6 +364,40 @@ describe("the navigation of the stage", () => {
       expect(useCursorStore.getState().position).toBeNull();
     });
 
+    it("should be told again when the stage moves in the window under it, though it has not moved", () => {
+      pointer("pointermove", 600, 400, { button: -1 });
+
+      // A panel collapses: the stage starts at the left of the window, and is wider.
+      container.getBoundingClientRect = () => new DOMRect(0, 41, 1192, 834);
+      useViewStore.getState().resizeStage({ x: 0, y: 41, width: 1192, height: 834 });
+
+      expect(useCursorStore.getState().position).toEqual({ x: 600, y: 359 });
+    });
+
+    it("should be forgotten when the stage moves out from under it", () => {
+      pointer("pointermove", 300, 400, { button: -1 });
+
+      // A panel twice as wide opens: the pointer is over the panel now.
+      container.getBoundingClientRect = () => new DOMRect(496, 41, 696, 834);
+      useViewStore.getState().resizeStage({ x: 496, y: 41, width: 696, height: 834 });
+
+      expect(useCursorStore.getState().position).toBeNull();
+
+      // The stage coming back under where the pointer was says nothing of where it is now.
+      container.getBoundingClientRect = () => new DOMRect(248, 41, 944, 834);
+      useViewStore.getState().resizeStage({ x: 248, y: 41, width: 944, height: 834 });
+
+      expect(useCursorStore.getState().position).toBeNull();
+    });
+
+    it("should stay forgotten when the stage moves after the pointer has left it", () => {
+      pointer("pointermove", 600, 400, { button: -1 });
+      pointer("pointerleave", 100, 400, { button: -1 });
+      useViewStore.getState().resizeStage({ x: 0, y: 41, width: 1192, height: 834 });
+
+      expect(useCursorStore.getState().position).toBeNull();
+    });
+
     it("should not be told for a finger, which hovers over nothing", () => {
       pointer("pointerdown", 600, 400, { pointerType: "touch" });
       pointer("pointermove", 620, 400, { pointerType: "touch", button: -1 });

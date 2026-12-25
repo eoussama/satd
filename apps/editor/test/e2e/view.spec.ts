@@ -404,6 +404,21 @@ test.describe("the view", () => {
 
       await expect(pixels).not.toHaveText(before ?? "");
     });
+
+    test("says the same place, with the mark of the rulers on it, when a panel collapses beside a pointer that stays where it is", async ({ page }) => {
+      const pixels = page.getByTitle("Cursor position, in pixels of the target screen");
+
+      await page.mouse.move(640, 360);
+
+      const before = await pixels.textContent();
+
+      // The stage starts at the left of the window from here on: the pointer is 248 pixels further into it, over the same place.
+      await page.keyboard.press("ControlOrMeta+Shift+1");
+      await expect.poll(async () => (await readStage(page)).x).toBe(0);
+
+      await expect(pixels).toHaveText(before ?? "");
+      expect(await readPixels(page, "overlay", { x: 640, y: 5, width: 1, height: 1 })).toEqual([0x73, 0x6F, 0xEE, 255]);
+    });
   });
 
   test.describe("what is kept", () => {
