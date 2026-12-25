@@ -372,6 +372,32 @@ describe("the outline painter", () => {
       expect(fills(getRecording(canvas).calls, "screen")).toEqual([[20, 30, 960, 540]]);
     });
 
+    it("should work out what it draws of a TextDraw once, and only place it in the frames that follow", () => {
+      const canvas = document.createElement("canvas");
+      const painter = createOutlinePainter(canvas, THEME);
+      let reads = 0;
+
+      // A TextDraw that counts how many times its text is read.
+      const counted = Object.defineProperty({ ...SPRITE, font: EFont.SUBTITLES }, "text", {
+        get: () => {
+          reads += 1;
+
+          return "Hello";
+        },
+      });
+
+      painter.paint(frame([counted]));
+
+      const first = reads;
+
+      painter.paint(frame([counted], { camera: { x: -30, y: -60, zoom: 0.75 } }));
+      painter.paint(frame([counted]));
+
+      expect(first).toBeGreaterThan(0);
+      expect(reads).toBe(first);
+      expect(texts(getRecording(canvas).calls).filter(call => call.args[0] === "Hello")).toHaveLength(3);
+    });
+
     it("should measure each letter once, however many TextDraws and frames it is in", () => {
       const canvas = document.createElement("canvas");
       const painter = createOutlinePainter(canvas, THEME);
