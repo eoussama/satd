@@ -64,6 +64,12 @@ export const ECommand = {
    * Step the zoom in to the next stop
    */
   ZOOM_IN: "view.zoom-in",
+
+  /**
+   * @description
+   * Step the zoom out to the previous stop
+   */
+  ZOOM_OUT: "view.zoom-out",
 } as const;
 
 export type TCommand = (typeof ECommand)[keyof typeof ECommand];
