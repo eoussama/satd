@@ -1,6 +1,5 @@
 import type { TNullable } from "@eoussama/core";
 import type { TSeverity } from "@satd/model";
-import type { IPawnToken } from "@satd/pawn";
 
 import type { TCodeTone } from "../enums/code-tone.enum.ts";
 
@@ -89,7 +88,7 @@ export interface ICodeBlock {
 
 /**
  * @description
- * Pawn code taken apart to be shown: its pieces, its lines, and the blocks it is shown in
+ * Pawn code taken apart to be shown: its lines, and the blocks it is shown in
  */
 export interface ICode {
 
@@ -98,12 +97,6 @@ export interface ICode {
    * The code itself
    */
   readonly source: string;
-
-  /**
-   * @description
-   * The pieces the code is made of, comments and blanks left out
-   */
-  readonly tokens: ReadonlyArray<IPawnToken>;
 
   /**
    * @description

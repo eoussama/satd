@@ -113,13 +113,12 @@ function toBlocks(source: string, starts: ReadonlyArray<number>, spans: Readonly
  * Take Pawn code apart to show it
  *
  * @param source - The code
- * @returns The code with its pieces, its lines and the blocks it is shown in
+ * @returns The code with its lines and the blocks it is shown in
  */
 export function createCode(source: string): ICode {
-  const pieces = tokenize(source);
   const starts = findLineStarts(source);
 
-  return { source, tokens: pieces.tokens, starts, blocks: toBlocks(source, starts, highlightPawn(pieces)) };
+  return { source, starts, blocks: toBlocks(source, starts, highlightPawn(tokenize(source))) };
 }
 
 /**
