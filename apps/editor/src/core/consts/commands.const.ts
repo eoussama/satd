@@ -3,6 +3,7 @@ import type { ICommand } from "../types/command.type.ts";
 import { deleteCommand } from "../commands/delete.command.ts";
 import { deselectCommand } from "../commands/deselect.command.ts";
 import { duplicateCommand } from "../commands/duplicate.command.ts";
+import { handToolCommand } from "../commands/hand-tool.command.ts";
 import { newTextDrawCommand } from "../commands/new-textdraw.command.ts";
 import { redoCommand } from "../commands/redo.command.ts";
 import { selectAllCommand } from "../commands/select-all.command.ts";
@@ -44,4 +45,5 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   toggleGridCommand,
   toggleRulersCommand,
   toggleSnappingCommand,
+  handToolCommand,
 ];

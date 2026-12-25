@@ -106,6 +106,12 @@ export const ECommand = {
    * Turn snapping on or off
    */
   TOGGLE_SNAPPING: "view.toggle-snapping",
+
+  /**
+   * @description
+   * Turn the hand tool on or off, with which a drag pans the canvas
+   */
+  HAND_TOOL: "tool.hand",
 } as const;
 
 export type TCommand = (typeof ECommand)[keyof typeof ECommand];
