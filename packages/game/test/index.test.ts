@@ -125,6 +125,38 @@ describe("the game", () => {
     expect(Array.from(loaded.cache.files.keys())).toEqual(["data/fonts.dat", "models/fonts.txd", "models/txd/ld_spac.txd", "models/pcbtns.txd"]);
   });
 
+  it("should give problems, and never throw, for files that are cut short anywhere", async () => {
+    const dictionary = buildDictionary([buildTexture({ name: "font1" }), buildTexture({ name: "font2" }), buildTexture({ name: "up" })]);
+    const data = buildFontData();
+    const list = buildDisplayList([
+      createTextDraw({ id: "text", name: "text", text: "Ag ~u~", font: EFont.SUBTITLES }),
+      createTextDraw({ id: "sprite", name: "sprite", text: "hud:font1", font: EFont.SPRITE }),
+    ], APPROXIMATE_FONT_DATA, { width: 640, height: 448 });
+    const codes = new Set<string>();
+
+    for (let length = 0; length < dictionary.length; length += 3) {
+      const cut = dictionary.subarray(0, length);
+      const folder = game.findGameFolder([
+        buildFile("data/fonts.dat", data.subarray(0, Math.floor(data.length * length / dictionary.length))),
+        buildFile("models/fonts.txd", cut),
+        buildFile("models/hud.txd", cut),
+        buildFile("models/pcbtns.txd", cut),
+      ]);
+      const fonts = await game.loadFontData(folder);
+      const library = await game.loadLibrary(folder, "hud", fonts.cache);
+      const loaded = await game.loadTextures(folder, list, library.cache);
+      const restored = game.restoreGameCache(game.storeGameCache(loaded.cache));
+
+      [...fonts.problems, ...library.problems, ...loaded.problems, ...restored.problems].forEach(problem => codes.add(problem.code));
+
+      expect(fonts.data).toBeNull();
+      expect(loaded.textures.sprites.size + loaded.textures.sheets.size + loaded.textures.buttons.size).toBe(0);
+      expect(restored.cache.files.size).toBe(4);
+    }
+
+    expect(Array.from(codes).sort()).toEqual([game.EGameProblemCode.INVALID_DICTIONARY, game.EGameProblemCode.INVALID_FONT_DATA]);
+  });
+
   it("should list the libraries of a game and find the file of each the way the client does", () => {
     const folder = game.findGameFolder([buildFile("models/hud.txd"), buildFile("models/txd/LD_SPAC.txd"), buildFile("SAMP/samaps.txd")]);
     const libraries = game.listLibraries(folder);
