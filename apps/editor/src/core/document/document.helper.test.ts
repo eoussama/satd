@@ -3,7 +3,7 @@ import type { IDocument } from "@satd/model";
 import { createDocument, createTextDraw, MAX_GLOBAL_TEXTDRAWS, MAX_PLAYER_TEXTDRAWS, validateDocument } from "@satd/model";
 import { describe, expect, it, vi } from "vitest";
 
-import { addTextDraw, duplicateTextDraws, removeTextDraws, renameDocument } from "./document.helper.ts";
+import { addTextDraw, duplicateTextDraws, insertTextDraws, removeTextDraws, renameDocument } from "./document.helper.ts";
 
 
 
@@ -82,6 +82,21 @@ describe("a document", () => {
       addTextDraw(document, createTextDraw({ id: "b", name: "B" }));
 
       expect(document.textdraws).toHaveLength(1);
+    });
+  });
+
+  describe("adding TextDraws from elsewhere", () => {
+    it("should put them after the ones the document has, each with an id of its own, and tell the ids in their order", () => {
+      const [document, ids] = insertTextDraws(documentOf("A"), documentOf("C", "B").textdraws, counter());
+
+      expect(document.textdraws.map(textdraw => [textdraw.id, textdraw.name])).toEqual([["a", "A"], ["copy-1", "C"], ["copy-2", "B"]]);
+      expect(ids).toEqual(["copy-1", "copy-2"]);
+    });
+
+    it("should keep each name but one the document has, or one that came before it", () => {
+      const [document] = insertTextDraws(documentOf("Speed1", "Unit"), documentOf("Speed1", "Unit", "Unit", "Needle").textdraws, counter());
+
+      expect(document.textdraws.map(textdraw => textdraw.name)).toEqual(["Speed1", "Unit", "Speed2", "Unit2", "Unit3", "Needle"]);
     });
   });
 

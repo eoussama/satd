@@ -1,5 +1,5 @@
 import type { TNullable, TResult } from "@eoussama/core";
-import type { IDocument, ITextDraw } from "@satd/model";
+import type { ITextDraw } from "@satd/model";
 import type { IPoint } from "@satd/viewport";
 
 import { isObject, tryCatch, tryCatchSync } from "@eoussama/core";
@@ -10,14 +10,13 @@ import { useCursorStore } from "../../state/cursor.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
-import { removeTextDraws } from "../document/document.helper.ts";
+import { insertTextDraws, removeTextDraws } from "../document/document.helper.ts";
 import { findFreeOffset } from "../document/place.helper.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { shiftTextDraw } from "../move/move.helper.ts";
 import { createProject, parseProject, serializeProject } from "../project/project.helper.ts";
 import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
-import { findFreeName } from "../textdraw/name.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { readStep } from "../tool/subject.helper.ts";
 import { createId } from "../utils/id.ts";
@@ -151,30 +150,6 @@ function toPlace(textdraws: ReadonlyArray<ITextDraw>, place: IPoint): IPoint {
 
 /**
  * @description
- * Add TextDraws to a document as new ones, over the others of their scope and in the order they have, each with an id of its own.
- * A name is kept unless the document has it already, as it does when what was cut is put back.
- *
- * @param document - The document
- * @param textdraws - The TextDraws, where they go
- * @returns The document with them, and their ids
- */
-function insert(document: IDocument, textdraws: ReadonlyArray<ITextDraw>): readonly [document: IDocument, ids: ReadonlyArray<string>] {
-  const names = new Set(document.textdraws.map(textdraw => textdraw.name));
-  const skips = new Map<string, number>();
-
-  const added = textdraws.map((textdraw) => {
-    const name = names.has(textdraw.name) ? findFreeName(names, textdraw.name, skips) : textdraw.name;
-
-    names.add(name);
-
-    return { ...textdraw, id: createId(), name };
-  });
-
-  return [{ ...document, textdraws: [...document.textdraws, ...added] }, added.map(textdraw => textdraw.id)];
-}
-
-/**
- * @description
  * Paste the TextDraws a text of the clipboard holds, as one step, and select them.
  * They go with their middle to a place when there is one, and where they were copied otherwise.
  * Either way they are moved on a little for as long as one of them would lie right on a TextDraw that is there.
@@ -203,7 +178,7 @@ export function pasteText(clipboard: string, place: TNullable<IPoint>): void {
   const offset = place === null ? { x: 0, y: 0 } : toPlace(textdraws, place);
   const moved = textdraws.map(textdraw => shiftTextDraw(textdraw, offset));
   const free = findFreeOffset(document.textdraws.map(textdraw => textdraw.position), moved.map(textdraw => textdraw.position), 0);
-  const [next, ids] = insert(document, moved.map(textdraw => shiftTextDraw(textdraw, free)));
+  const [next, ids] = insertTextDraws(document, moved.map(textdraw => shiftTextDraw(textdraw, free)), createId);
 
   change("Paste", () => next, null, ids);
 }

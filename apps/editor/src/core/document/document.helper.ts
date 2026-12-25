@@ -38,6 +38,30 @@ export function addTextDraw(document: IDocument, textdraw: ITextDraw): IDocument
 
 /**
  * @description
+ * Add TextDraws from elsewhere to a document, over the others of their scope and in the order they have, each with an id of its own.
+ * A name is kept unless the document has it already, as it does when what was cut is put back.
+ *
+ * @param document - The document
+ * @param textdraws - The TextDraws, where they go
+ * @param createId - Makes the id of each
+ * @returns The document with them, and the id each was given, in the order they were given in
+ */
+export function insertTextDraws(document: IDocument, textdraws: ReadonlyArray<ITextDraw>, createId: () => string): readonly [document: IDocument, ids: ReadonlyArray<string>] {
+  const names = new Set(document.textdraws.map(textdraw => textdraw.name));
+  const skips = new Map<string, number>();
+  const added = textdraws.map((textdraw) => {
+    const name = names.has(textdraw.name) ? findFreeName(names, textdraw.name, skips) : textdraw.name;
+
+    names.add(name);
+
+    return { ...textdraw, id: createId(), name };
+  });
+
+  return [{ ...document, textdraws: [...document.textdraws, ...added] }, added.map(textdraw => textdraw.id)];
+}
+
+/**
+ * @description
  * Remove TextDraws from a document, keeping the others in their order
  *
  * @param document - The document to remove from
