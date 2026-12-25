@@ -16,13 +16,13 @@ Until the texture exists, the TextDraw has no texture slot and is drawn as text.
 
 The client reads the model number as a signed 16-bit value.
 
-| Model number                | Rendered as                                                           |
-| --------------------------- | --------------------------------------------------------------------- |
-| A skin                      | A ped                                                                 |
-| 400 to 611                  | A vehicle                                                             |
-| 321 to 373, and 615 or more | An object. If the game has no such model, the placeholder model 18631 |
-| Below 0                     | A custom object. If the client has no such model, 18631               |
-| Anything else               | Never rendered. The TextDraw stays in the text path                   |
+| Model number                | Rendered as                                                                               |
+| --------------------------- | ----------------------------------------------------------------------------------------- |
+| A skin                      | A ped. A skin is a number from 0 to 30000 that the game's definition files declare as one |
+| 400 to 611                  | A vehicle                                                                                 |
+| 321 to 373, and 615 or more | An object. If the game has no such model, the placeholder model 18631                     |
+| Below 0                     | A custom object. If the client has no such model, 18631                                   |
+| Anything else               | Never rendered. The TextDraw stays in the text path                                       |
 
 Model numbers of 20000 or more read past the game's model table. Number 20000 crashed the original client when it was tried.
 
@@ -165,6 +165,8 @@ The open points are listed with the screenshot that would settle each in [Still 
 
 The numbers above are enough for the camera. The model's own data is not in this project: the mesh, its textures, and for vehicles and objects the collision sphere that sets the distance. A vehicle's collision data is inside its model file. An object's is in the game's collision archives.
 
+What the game makes of that data before the client draws it is a subject of its own: which of a file's parts are shown, where a vehicle's wheels go, how its paint is chosen, which pose a skin takes. It is in [The models a preview draws](../models.md), with the formats of the files.
+
 ## How this is known
 
 | Rule                                                             | Known from   | Where                                                                                                                                                                           |
@@ -173,6 +175,7 @@ The numbers above are enough for the camera. The model's own data is not in this
 | Freed and rendered again after a device reset                    | source       | `samp-r4` section 14.3a                                                                                                                                                         |
 | Nothing is sent again until the script shows it                  | source       | `omp` `Server/Components/TextDraws/textdraw.hpp`; `samp-2008`                                                                                                                   |
 | Which model numbers render as what                               | source       | `samp-r3` `CTextDraw.cpp`; `samp-r4` section 14.3a                                                                                                                              |
+| What counts as a skin                                            | source       | `samp-r3` `TxdAndPools.cpp` (`IsPedModel`); `samp-r5` `closure_actor_model_valid.cpp`                                                                                           |
 | Number 20000 crashed the client                                  | game         | `samp-r4` section 14.3a, measured on the original client                                                                                                                        |
 | The target, its format and its clear                             | source, game | `samp-r3` `Labels.cpp`, `Snapshot.cpp`; `samp-r5` `closure_preview_renderer_owner.cpp`; `libsamp` trace                                                                         |
 | The camera                                                       | source       | `samp-r3` `Labels.cpp`; `samp-r5` `closure_preview_renderer_owner.cpp`; `samp-r4`; `resamp`                                                                                     |
