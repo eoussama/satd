@@ -66,6 +66,19 @@ describe("createProgram", () => {
     expect(double.live.size).toBe(0);
   });
 
+  it("should say only that it failed when the context says nothing of why", () => {
+    const double = createContextDouble();
+
+    double.failures.add("mute").add("fragment");
+
+    expect(createProgram(double.gl, "", "")[0]?.message).toBe("A shader does not compile.");
+
+    double.failures.delete("fragment");
+    double.failures.add("link");
+
+    expect(createProgram(double.gl, "", "")[0]?.message).toBe("A program does not link.");
+  });
+
   it("should say that the context gave no shader when it gives none", () => {
     const double = createContextDouble();
 

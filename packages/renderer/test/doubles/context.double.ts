@@ -19,9 +19,11 @@ export interface ICall {
 
 /**
  * @description
- * What can be made to go wrong in a context that stands in for a real one
+ * What can be made to go wrong in a context that stands in for a real one: a shader that does not compile,
+ * a program that does not link, no shader at all, a framebuffer that cannot be drawn to,
+ * and a context that says nothing of what went wrong
  */
-export type TFailure = "vertex" | "fragment" | "link" | "shader" | "framebuffer";
+export type TFailure = "vertex" | "fragment" | "link" | "shader" | "framebuffer" | "mute";
 
 /**
  * @description
@@ -159,8 +161,8 @@ export function createContextDouble(): IContextDouble {
     isContextLost: () => double.isLost,
     getShaderParameter: ([shader]) => !double.isLost && !double.failures.has(typeof shader === "object" && shader !== null && kinds.get(shader) === toConstant("VERTEX_SHADER") ? "vertex" : "fragment"),
     getProgramParameter: () => !double.isLost && !double.failures.has("link"),
-    getShaderInfoLog: () => "ERROR: 0:1: the shader is wrong",
-    getProgramInfoLog: () => double.failures.has("link") ? "the program is wrong" : null,
+    getShaderInfoLog: () => double.failures.has("mute") ? null : "ERROR: 0:1: the shader is wrong",
+    getProgramInfoLog: () => double.failures.has("mute") ? null : "the program is wrong",
     getUniformLocation: ([, name]) => ({ uniform: name }),
     checkFramebufferStatus: () => double.isLost ? 0 : toConstant(double.failures.has("framebuffer") ? "FRAMEBUFFER_UNSUPPORTED" : "FRAMEBUFFER_COMPLETE"),
     getParameter: ([name]) => double.isLost ? null : name === toConstant("MAX_TEXTURE_SIZE") ? double.textureSize : Int32Array.from(double.viewport),
