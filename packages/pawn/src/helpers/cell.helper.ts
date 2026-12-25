@@ -33,7 +33,7 @@ export function floatToCell(value: number): number {
 /**
  * @description
  * Read a cell as the float32 its 32 bits make.
- * It is what a script passes when it gives a whole number where a float is expected: 320 is not 320.0 but a
+ * It is what a script passes when it gives a whole number under the tag of floats: Float:320 is not 320.0 but a
  * number next to zero.
  *
  * @param cell - The cell, which is first brought to 32 bits

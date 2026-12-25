@@ -522,19 +522,28 @@ describe("importPawn", () => {
   });
 
   describe("what the compiler passes as it is", () => {
-    it("should read a whole number where a float is taken as the float its bits make, and tell of it", () => {
-      const source = "td = TextDrawCreate(320, 240.0, \"A\");";
+    it("should read a whole number where a float is taken as the float the compiler makes of it, with nothing to tell", () => {
+      const source = "#define HUD_X 320\nenum { HUD_Y = 100 }\ntd = TextDrawCreate(HUD_X, HUD_Y, \"A\");\nTextDrawLetterSize(td, _:1, 'A');\nTextDrawSetPreviewRot(td, -6, 5, 25, 1.0);";
 
-      expect(read(source).position).toEqual({ x: cellToFloat(320), y: 240 });
-      expect(read(source).position.x).not.toBe(320);
+      expect(read(source)).toMatchObject({ position: { x: 320, y: 100 }, letterSize: { x: 1, y: 65 }, preview: { rotation: { x: -6, y: 5, z: 25 }, zoom: 1 } });
+      expect(first(source).verbatim).toEqual({});
+      expect(codes(source)).toEqual([]);
+      expect(read("td = TextDrawCreate(16777217, 0x7FFFFFFF, \"A\");").position).toEqual({ x: 16777216, y: 2147483648 });
+    });
+
+    it("should read a whole number with a tag of its own where a float is taken as the float its bits make, and tell of it", () => {
+      const source = "td = TextDrawCreate(bool:1, 240.0, \"A\");";
+
+      expect(read(source).position).toEqual({ x: cellToFloat(1), y: 240 });
       expect(importPawn(source).issues).toEqual([{
         code: EPawnIssueCode.TAG_MISMATCH,
         severity: ESeverity.WARNING,
         textdrawId: "textdraw-1",
-        range: { start: 20, end: 23 },
+        range: { start: 20, end: 26 },
         isGuess: true,
-        message: `The value of position.x is a whole number where a float is taken: 320. The compiler passes its bits unchanged, which make ${cellToFloat(320)}.`,
+        message: `The value of position.x is a whole number with a tag of its own where a float is taken: bool:1. The compiler passes its bits unchanged, which make ${cellToFloat(1)}.`,
       }]);
+      expect(read("enum E_HUD { HUD_X = 320 }\ntd = TextDrawCreate(HUD_X, true, \"A\");").position).toEqual({ x: cellToFloat(320), y: cellToFloat(1) });
     });
 
     it("should read a float where a whole number is taken as the whole number its bits make, and tell of it", () => {
@@ -620,48 +629,47 @@ describe("importPawn", () => {
     });
 
     it("should lock a float whose bits make no number or an infinite one, leave the TextDraw its default and tell of it", () => {
-      const source = "td = TextDrawCreate(-1, 0x7F800000, \"A\");\nTextDrawSetPreviewRot(td, -6, 5, 25, 1.0);";
+      const source = "td = TextDrawCreate(Float:-1, Float:0x7F800000, \"A\");\nTextDrawSetPreviewRot(td, Float:-6, 5, 25, 1.0);";
       const imported = first(source);
 
       expect(imported.textdraw.position).toEqual(DEFAULT_TEXTDRAW.position);
-      expect(imported.textdraw.preview.rotation).toEqual({ x: 0, y: cellToFloat(5), z: cellToFloat(25) });
-      expect(imported.verbatim).toEqual({ [EPawnArgument.X]: "-1", [EPawnArgument.Y]: "0x7F800000", [EPawnArgument.PREVIEW_ROTATION_X]: "-6" });
+      expect(imported.textdraw.preview.rotation).toEqual({ x: 0, y: 5, z: 25 });
+      expect(imported.verbatim).toEqual({ [EPawnArgument.X]: "Float:-1", [EPawnArgument.Y]: "Float:0x7F800000", [EPawnArgument.PREVIEW_ROTATION_X]: "Float:-6" });
       expect(imported.create.arguments.map(argument => argument.isLocked)).toEqual([true, true, false]);
-      expect(importPawn(source).issues.filter(issue => issue.code !== EPawnIssueCode.TAG_MISMATCH)).toEqual([
+      expect(importPawn(source).issues).toEqual([
         {
           code: EPawnIssueCode.NOT_FINITE,
           severity: ESeverity.ERROR,
           textdrawId: "textdraw-1",
-          range: { start: 20, end: 22 },
+          range: { start: 20, end: 28 },
           isGuess: false,
-          message: "The value of position.x is given as -1, whose bits make no number where a float is taken. No TextDraw holds that, so it is kept as written.",
+          message: "The value of position.x is given as Float:-1, whose bits make no number. No TextDraw holds that, so it is kept as written.",
         },
         {
           code: EPawnIssueCode.NOT_FINITE,
           severity: ESeverity.ERROR,
           textdrawId: "textdraw-1",
-          range: { start: 24, end: 34 },
+          range: { start: 30, end: 46 },
           isGuess: false,
-          message: "The value of position.y is given as 0x7F800000, whose bits make an infinite number where a float is taken. No TextDraw holds that, so it is kept as written.",
+          message: "The value of position.y is given as Float:0x7F800000, whose bits make an infinite number. No TextDraw holds that, so it is kept as written.",
         },
         {
           code: EPawnIssueCode.NOT_FINITE,
           severity: ESeverity.ERROR,
           textdrawId: "textdraw-1",
-          range: { start: 68, end: 70 },
+          range: { start: 80, end: 88 },
           isGuess: false,
-          message: "The value of preview.rotation.x is given as -6, whose bits make no number where a float is taken. No TextDraw holds that, so it is kept as written.",
+          message: "The value of preview.rotation.x is given as Float:-6, whose bits make no number. No TextDraw holds that, so it is kept as written.",
         },
       ]);
     });
 
-    it("should tell once of such a float, also when a tag calls it one, and nothing of one another setter takes the place of", () => {
-      expect(pointed("td = TextDrawCreate(Float:-1, 2.0, \"A\");")).toEqual([[EPawnIssueCode.NOT_FINITE, "Float:-1"]]);
-      expect(codes("td = TextDrawCreate(1.0, 2.0, \"A\");\nTextDrawLetterSize(td, -1, -1);\nTextDrawLetterSize(td, 0.3, 1.2);")).toEqual([]);
+    it("should tell nothing of such a float when another setter takes the place of its own", () => {
+      expect(codes("td = TextDrawCreate(1.0, 2.0, \"A\");\nTextDrawLetterSize(td, Float:-1, Float:-1);\nTextDrawLetterSize(td, 0.3, 1.2);")).toEqual([]);
     });
 
-    it("should give every TextDraw floats a document can hold, whatever whole numbers a script passes for them", () => {
-      for (const cell of ["-1", "-8388608", "-8388607", "0x7F7FFFFF", "0x7F800000", "0x7FFFFFFF", "0x80000000", "0xFFFFFFFF", "2139095040", "cellmin", "cellmax"]) {
+    it("should give every TextDraw floats a document can hold, whatever a script passes for them", () => {
+      for (const cell of ["-1", "0x7FFFFFFF", "Float:-1", "Float:-8388608", "Float:-8388607", "Float:0x7F7FFFFF", "Float:0x7F800000", "Float:0x80000000", "-Float:0xFFFFFFFF", "bool:-1", "99999999999999999999999999999999999999999.0", "cellmin"]) {
         const textdraw = read(`td = TextDrawCreate(${cell}, ${cell}, "A");\nTextDrawLetterSize(td, ${cell}, ${cell});\nTextDrawTextSize(td, ${cell}, ${cell});\nTextDrawSetPreviewRot(td, ${cell}, ${cell}, ${cell}, ${cell});`);
         const numbers = Object.values(EPawnArgument).map(argument => getArgumentValue(textdraw, argument)).filter(value => typeof value === "number");
 
@@ -670,10 +678,10 @@ describe("importPawn", () => {
     });
 
     it("should write such a float back as it was, with the rest of its setter", () => {
-      const { textdraw, explicit, verbatim } = first("td = TextDrawCreate(1.0, 2.0, \"A\");\nTextDrawSetPreviewRot(td, -6, 0.0, 25.0, 1.0);");
+      const { textdraw, explicit, verbatim } = first("td = TextDrawCreate(1.0, 2.0, \"A\");\nTextDrawSetPreviewRot(td, Float:-6, 0.0, 25.0, 1.0);");
       const { code, issues } = exportPawn([textdraw], { explicit: { [textdraw.id]: explicit }, verbatim: { [textdraw.id]: verbatim } });
 
-      expect(code).toContain("TextDrawSetPreviewRot(td, -6, 0.0, 25.0, 1.0);");
+      expect(code).toContain("TextDrawSetPreviewRot(td, Float:-6, 0.0, 25.0, 1.0);");
       expect(issues).toEqual([]);
     });
 

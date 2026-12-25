@@ -269,8 +269,9 @@ function toPlayer(invocation: IPawnInvocation): ReadonlyArray<IPawnToken> {
 /**
  * @description
  * Make the value a TextDraw holds out of what an expression came to, for a parameter that takes a number.
- * A whole number where a float is taken, or the other way around, is passed as its bits by the compiler,
- * and is read here the same way.
+ * A whole number where a float is taken is made that float by the compiler, through an operator the includes of
+ * both servers declare for it, unless it has a tag of its own. Then it is passed as its bits, as is a float
+ * where a whole number is taken, and is read here the same way.
  *
  * @param result - What the expression came to, a number
  * @param parameter - The parameter the expression is passed for
@@ -280,7 +281,9 @@ function toNumber(result: IPawnNumber, parameter: IPawnParameter): readonly [val
   const isFloat = result.kind === EPawnValue.FLOAT;
 
   if (parameter.type === EPawnType.FLOAT) {
-    return [isFloat ? result.value : cellToFloat(result.value), !isFloat];
+    const isPassedAsBits = !isFloat && result.isTagged;
+
+    return [isPassedAsBits ? cellToFloat(result.value) : Math.fround(result.value), isPassedAsBits];
   }
 
   return [isFloat ? floatToCell(result.value) : result.value, isFloat];
@@ -331,13 +334,13 @@ function readArgument(code: ICode, parameter: IPawnParameter, tokens: ReadonlyAr
   const [value, isMismatched] = toNumber(result, parameter);
 
   if (!Number.isFinite(value)) {
-    tell(EPawnIssueCode.NOT_FINITE, `The value of ${argument} is given as ${source}, whose bits make ${Number.isNaN(value) ? "no number" : "an infinite number"} where a float is taken. No TextDraw holds that, so it is kept as written.`);
+    tell(EPawnIssueCode.NOT_FINITE, `The value of ${argument} is given as ${source}, whose bits make ${Number.isNaN(value) ? "no number" : "an infinite number"}. No TextDraw holds that, so it is kept as written.`);
 
     return give(null, true);
   }
 
   if (isMismatched) {
-    tell(EPawnIssueCode.TAG_MISMATCH, `The value of ${argument} is ${type === EPawnType.FLOAT ? "a whole number where a float is taken" : "a float where a whole number is taken"}: ${source}. The compiler passes its bits unchanged, which make ${value}.`);
+    tell(EPawnIssueCode.TAG_MISMATCH, `The value of ${argument} is ${type === EPawnType.FLOAT ? "a whole number with a tag of its own where a float is taken" : "a float where a whole number is taken"}: ${source}. The compiler passes its bits unchanged, which make ${value}.`);
   }
 
   switch (type) {

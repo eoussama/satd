@@ -195,6 +195,26 @@ describe("evaluateExpression", () => {
       expect(cell("bool:0.5")).toBe(floatToCell(0.5));
     });
 
+    it("should tell a whole number that has a tag of its own, by what the compiler gives one to", () => {
+      const definitions = "enum { ANONYMOUS = 7 }\nenum E_HUD { NAMED = 8 }\nenum Tag: { TAGGED = 9 }\nenum _:E_BARE { BARE = 10 }\nconst WHOLE = 11;\nconst bool:SWITCH = true;\n#define MACRO true\n";
+      const isTagged = (expression: string): unknown => {
+        const value = evaluate(expression, definitions);
+
+        return value?.kind === "cell" ? value.isTagged : value;
+      };
+
+      for (const expression of ["320", "-6", "(320)", "'a'", "_:true", "_:1.5", "1 + bool:2", "5 % 3", "~5", "ANONYMOUS", "BARE", "E_BARE", "WHOLE"]) {
+        expect(isTagged(expression), expression).toBe(false);
+      }
+
+      for (const expression of ["true", "TEXT_DRAW_FONT_1", "bool:1", "bool:1.5", "bool:1 + 2", "(bool:1) * 3", "-(bool:1)", "~(bool:1)", "!5", "NAMED", "E_HUD", "TAGGED", "SWITCH", "MACRO"]) {
+        expect(isTagged(expression), expression).toBe(true);
+      }
+
+      expect(evaluate("1.5")).toMatchObject({ kind: "float", isTagged: true });
+      expect(evaluate("Float:320")).toMatchObject({ kind: "float", isTagged: true });
+    });
+
     it("should tag what stands right after the tag, and no more", () => {
       expect(float("Float:1 + 1.5")).toBe(Math.fround(cellToFloat(1) + 1.5));
       expect(cell("_:(1 + 2)")).toBe(3);

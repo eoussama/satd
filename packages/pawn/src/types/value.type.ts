@@ -20,6 +20,14 @@ export interface IPawnNumber {
    * The number: a whole number from -2147483648 to 2147483647, or a float32
    */
   readonly value: number;
+
+  /**
+   * @description
+   * Whether the number has a tag: a float has the one of floats, and a whole number may have one of its own, as
+   * true, bool:1 and the members of an enum with a name do. A whole number without one is made the float of the
+   * same size where a float is taken, and one with a tag of its own is passed as its bits.
+   */
+  readonly isTagged: boolean;
 }
 
 /**

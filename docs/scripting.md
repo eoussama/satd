@@ -215,16 +215,16 @@ What each way of writing an argument does, by mode. "Clean" means no diagnostic;
 | `TextDrawUseBox(td, true)`                      | Clean          | Clean              | Clean         | Clean     | Clean         |
 | `TextDrawColor(td, 0xFF0000FF)`                 | Clean          | 234                | 234           | 234       | Clean         |
 | `TextDrawColour(td, 0xFF0000FF)`                | Does not exist | Clean              | Clean         | Clean     | Clean         |
-| `TextDrawLetterSize(td, 1, 2)`                  | 213            | 213                | 213           | 213       | 213           |
+| `TextDrawLetterSize(td, 1, 2)`                  | Clean          | Clean              | Clean         | Clean     | Clean         |
 | `TextDrawCreate(320.0, 240.0, "text")`          | Clean, or 239  | Clean              | Clean         | Clean     | Clean         |
 
 Three consequences for an exporter:
 
-- One way of writing compiles cleanly in every open.mp mode: `Colour` spellings, the named font and alignment constants, `true` and `false`, and a decimal point in every `Float:` argument.
+- One way of writing compiles cleanly in every open.mp mode: `Colour` spellings, the named font and alignment constants, and `true` and `false`.
 - One way of writing compiles cleanly with the SA-MP includes: `Color` spellings, plain numbers for font and alignment, `1` and `0` or `true` and `false` for the switches. With the compiler that ships with SA-MP nothing else is reported. With the newer community compiler and the original includes, every quoted text draws warning 239, because the original `text[]` parameters are not `const`; includes that add `const` do not have it.
-- An integer in a `Float:` parameter is more than a warning. The cell is passed unchanged, so `TextDrawCreate(320, 240, ...)` hands the server the bit patterns of the integers 320 and 240, which read as floats are almost zero.
+- A whole number in a `Float:` parameter is no mistake. `float.inc`, which both servers' includes bring in, declares `native Float:operator=(oper) = float;`, and the compiler applies it to each argument it passes: `TextDrawCreate(320, 240, ...)` calls `float` on both numbers, and the server receives 320.0 and 240.0. The operator is for numbers without a tag. One with a tag of its own, such as `bool:1` or `true`, is passed as its bits with warning 213, and `Float:320` is those bits called a float with no warning at all: not 320.0 but a number next to zero.
 
-The rows for `NO_TAGS` and `SAMP_COMPAT` with `bool:` follow from the declarations, which keep `bool:` in every mode. The whole table comes from reading the includes and the compiler's source; nothing was compiled for it.
+Every row was compiled in every column, with version 3.10.11 of the community compiler. The rows with `bool:` come out alike in the last four columns because the declarations keep `bool:` in every mode.
 
 ## What a call does
 
@@ -627,6 +627,7 @@ The importer works on statements, not on lines. It must first remove comments fr
 | Comments anywhere                        | `// ...` to the end of the line and `/* ... */`, also between arguments                                                                                                                                               |
 | The message of `#warning` or `#error`    | `#error Don't call TextDrawCreate("here")`: what follows the word on its line is free text. A quote or an apostrophe in it opens no string, a name is no call, and a comment is one even between quotes               |
 | Numbers in every form                    | `320.0`, `-5.5`, `1_000.0`, `1.0e2`, `0xFF0000FF`, `0b101`, `-1`, and the same in parentheses                                                                                                                         |
+| A whole number where a float is taken    | `TextDrawLetterSize(td, 1, 2)` passes 1.0 and 2.0, and `HUD_X` does the same when it is defined as 320                                                                                                                |
 | A tag in front of a value                | `bool:1`, `TEXT_DRAW_FONT:1`, `_:TEXT_DRAW_FONT_1`. A tag changes no bits, so `Float:320` is not 320.0                                                                                                                |
 | `true` and `false`                       | In any argument that is a switch                                                                                                                                                                                      |
 | Arguments left out or passed another way | `TextDrawSetPreviewRot(td, 0.0, 0.0, 30.0)` leaves the zoom at its declared `1.0`; `_` in the place of an argument does the same; `.zoom = 2.0` passes one by name, under the names of the include in use             |
@@ -684,7 +685,7 @@ One statement can be partly computed. `TextDrawLetterSize(td, 0.3, scale * 1.2)`
 A value that is in the file but that a TextDraw has no place for is locked the same way, and written back as it was:
 
 - A font that is none of 0 to 5, and an alignment that is none of 0 to 3.
-- A whole number passed for a float whose bits make no number, or an infinite one. Every whole number from -8388607 to -1 is of that kind, and -8388608 is minus infinity. `TextDrawSetPreviewRot(td, -6, 5, 25, 1.0)`, which stands in a real gamemode, passes no number for the first rotation. The other two are numbers next to zero.
+- A float whose bits make no number, or an infinite one, as `Float:-6` does. The tag has the compiler take the bits of the whole number for those of a float, which every whole number from -8388607 to -1 makes no number of. Without the tag there is nothing to it: `TextDrawSetPreviewRot(td, -6, 5, 25, 1.0)`, which stands in a real gamemode, passes -6.0, 5.0 and 25.0.
 
 ### What it must keep verbatim
 
@@ -924,4 +925,4 @@ The other runtimes:
 
 - [openmultiplayer/open.mp-capi](https://github.com/openmultiplayer/open.mp-capi/tree/d952ccb75511fe50880d9bd1fe0648bb2a172d30) (`apidocs/api.json`), [ikkentim/SampSharp](https://github.com/ikkentim/SampSharp), [Sreyas-Sreelal/omprs-gdk](https://github.com/Sreyas-Sreelal/omprs-gdk), [kodeyeen/omp](https://github.com/kodeyeen/omp), [ompgo-dev/ompgo](https://github.com/ompgo-dev/ompgo), [omp-node/core](https://github.com/omp-node/core), [AmyrAhmady/omp-node](https://github.com/AmyrAhmady/omp-node), [dockfries/infernus](https://github.com/dockfries/infernus), [AmyrAhmady/samp-node](https://github.com/AmyrAhmady/samp-node), [pysamp/PySAMP](https://github.com/pysamp/PySAMP). Dates are those of the last commit in each clone.
 
-Measured for this document, with scripts that are not part of the repository: the float tables (the server's formatter emulated in Python and ported to JavaScript on Node 26, compared with exact truncation), the compiler's literal conversion (emulated in Python), and the gamemode counts.
+Measured for this document, with scripts that are not part of the repository: the float tables (the server's formatter emulated in Python and ported to JavaScript on Node 26, compared with exact truncation), the compiler's literal conversion (emulated in Python), and the gamemode counts. What the compiler warns of and what it makes of an argument was compiled with version 3.10.11 of the community compiler, in the WebAssembly build that pawn-playground ships, against `omp-stdlib` and a copy of the SA-MP includes.

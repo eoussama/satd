@@ -108,16 +108,17 @@ export const EPawnIssueCode = {
 
   /**
    * @description
-   * A whole number is passed where a float is taken, or a float where a whole number is.
-   * The compiler warns and passes the bits unchanged, so 320 arrives as a float next to zero.
+   * A float is passed where a whole number is taken, or a whole number with a tag of its own, such as true, where a
+   * float is. The compiler warns and passes the bits unchanged, so 1.0 arrives as 1065353216.
    * The TextDraw is given what the bits make, as the game is.
+   * A whole number without a tag is no such case: the compiler makes the float 320.0 of 320 where one is taken.
    */
   TAG_MISMATCH: "tag-mismatch",
 
   /**
    * @description
-   * A float is given by bits that make no number, or an infinite one. Every whole number from -8388607 to -1 does,
-   * so a script that passes -6 in the place of -6.0 passes no number at all.
+   * A float is given by bits that make no number, or an infinite one, as Float:-6 is: the tag has the compiler take
+   * the bits of the whole number for those of a float.
    * No TextDraw can hold that. It is left its default, and the argument is to be written back as it is.
    */
   NOT_FINITE: "not-finite",

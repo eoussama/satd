@@ -84,10 +84,11 @@ interface IReading {
  * Make a whole number
  *
  * @param value - The number, which is brought into the 32 bits of a cell
+ * @param isTagged - Whether it has a tag of its own
  * @returns The number as a value
  */
-function toCellValue(value: number): IPawnNumber {
-  return { kind: EPawnValue.CELL, value: value | 0 };
+function toCellValue(value: number, isTagged: boolean = false): IPawnNumber {
+  return { kind: EPawnValue.CELL, value: value | 0, isTagged };
 }
 
 /**
@@ -100,7 +101,7 @@ function toCellValue(value: number): IPawnNumber {
 function toFloatValue(value: number): TNullable<IPawnNumber> {
   const float = Math.fround(value);
 
-  return Number.isFinite(float) ? { kind: EPawnValue.FLOAT, value: float } : null;
+  return Number.isFinite(float) ? { kind: EPawnValue.FLOAT, value: float, isTagged: true } : null;
 }
 
 /**
@@ -171,18 +172,19 @@ const UNARY_OPERATORS: Readonly<Record<string, (value: number) => number>> = {
 
 /**
  * @description
- * Work out an operator between two whole numbers, in the 32 bits of a cell
+ * Work out an operator between two whole numbers, in the 32 bits of a cell.
+ * What it comes to has the tag of the number before the operator, if that has one.
  *
  * @param operator - The operator
  * @param left - The number before it
  * @param right - The number after it
  * @returns What it comes to, or null for a division by 0
  */
-function applyCells(operator: string, left: number, right: number): TNullable<IPawnNumber> {
+function applyCells(operator: string, left: IPawnNumber, right: IPawnNumber): TNullable<IPawnNumber> {
   const isDivision = operator === "/" || operator === "%";
-  const result = isDivision && right === 0 ? undefined : CELL_OPERATORS[operator]?.(left, right);
+  const result = isDivision && right.value === 0 ? undefined : CELL_OPERATORS[operator]?.(left.value, right.value);
 
-  return result === undefined ? null : toCellValue(result);
+  return result === undefined ? null : toCellValue(result, left.isTagged);
 }
 
 /**
@@ -218,14 +220,14 @@ function applyOperator(operator: string, left: TPawnResult, right: TPawnResult):
   }
 
   return left.kind === EPawnValue.CELL && right.kind === EPawnValue.CELL
-    ? applyCells(operator, left.value, right.value)
+    ? applyCells(operator, left, right)
     : applyFloats(operator, left.value, right.value);
 }
 
 /**
  * @description
  * Put a tag on a value. A tag changes no bit: Float: on a whole number gives the float its bits make,
- * and any other tag on a float gives the whole number its bits make.
+ * and any other tag on a float gives the whole number its bits make. The tag _: is that of a whole number without one.
  *
  * @param tag - The tag, without its colon
  * @param value - The value to tag
@@ -237,29 +239,34 @@ function applyTag(tag: string, value: TPawnResult): TNullable<TPawnResult> {
   }
 
   if (tag === "Float") {
-    return value.kind === EPawnValue.FLOAT ? value : { kind: EPawnValue.FLOAT, value: cellToFloat(value.value) };
+    return value.kind === EPawnValue.FLOAT ? value : { kind: EPawnValue.FLOAT, value: cellToFloat(value.value), isTagged: true };
   }
 
-  return value.kind === EPawnValue.CELL ? value : toCellValue(floatToCell(value.value));
+  return toCellValue(value.kind === EPawnValue.CELL ? value.value : floatToCell(value.value), tag !== "_");
 }
 
 /**
  * @description
  * Work out an operator in front of a value.
- * A minus sign takes a float too, and the other two take whole numbers only.
+ * A minus sign takes a float too, and the other two take whole numbers only. The tag of the value stays,
+ * and what an exclamation mark gives has the tag of true and false.
  *
  * @param operator - The operator: a minus sign, an exclamation mark or a tilde
  * @param value - The value after it
  * @returns What it comes to, or null if the operator does not take the value
  */
 function applyUnary(operator: string, value: TPawnResult): TNullable<TPawnResult> {
-  if (value.kind === EPawnValue.FLOAT && operator === "-") {
-    return { kind: EPawnValue.FLOAT, value: -value.value };
+  if (value.kind === EPawnValue.STRING) {
+    return null;
   }
 
-  const result = value.kind === EPawnValue.CELL ? UNARY_OPERATORS[operator]?.(value.value) : undefined;
+  if (value.kind === EPawnValue.FLOAT) {
+    return operator === "-" ? { ...value, value: -value.value } : null;
+  }
 
-  return result === undefined ? null : toCellValue(result);
+  const result = UNARY_OPERATORS[operator]?.(value.value);
+
+  return result === undefined ? null : toCellValue(result, value.isTagged || operator === "!");
 }
 
 /**
@@ -296,7 +303,8 @@ function expandMacros(tokens: ReadonlyArray<IPawnToken>, constants: TPawnConstan
 
 /**
  * @description
- * Work out what a name stands for: what the code gives it, or failing that what the standard libraries do
+ * Work out what a name stands for: what the code gives it, or failing that what the standard libraries do,
+ * where every name for a number has a tag: that of switches, of fonts or of alignments
  *
  * @param reading - The expression being read
  * @param name - The name
@@ -312,7 +320,7 @@ function readName(reading: IReading, name: string): TNullable<TPawnResult> {
     return tokens === null ? null : readAll({ ...reading, tokens, open: [...reading.open, name], position: 0, depth: 0 });
   }
 
-  return standard === undefined ? null : toCellValue(standard);
+  return standard === undefined ? null : toCellValue(standard, true);
 }
 
 /**

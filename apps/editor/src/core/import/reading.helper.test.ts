@@ -55,12 +55,19 @@ describe("what is read of Pawn code", () => {
     expect(textdraws[1]?.read).toEqual({ setters: [], arguments: {} });
   });
 
-  it("should not read a whole number that makes no float, which a document could not hold, and should keep it as written", () => {
-    const { textdraws, unread, guessed } = readScript("car = TextDrawCreate(1.0, 2.0, \"_\");\nTextDrawSetPreviewRot(car, -6, 5, 25.0, 1.0);");
+  it("should read a whole number as the float a script gets for it, with nothing to say of it", () => {
+    const { textdraws, unread, guessed } = readScript("car = TextDrawCreate(20, -1, \"_\");\nTextDrawSetPreviewRot(car, -6, 5, 25, 1.0);");
+
+    expect(textdraws[0]?.textdraw).toMatchObject({ position: { x: 20, y: -1 }, preview: { rotation: { x: -6, y: 5, z: 25 } } });
+    expect([...unread, ...guessed]).toEqual([]);
+  });
+
+  it("should not read a float that is no number, which a document could not hold, and should keep it as written", () => {
+    const { textdraws, unread, guessed } = readScript("car = TextDrawCreate(1.0, 2.0, \"_\");\nTextDrawSetPreviewRot(car, Float:-6, bool:5, 25.0, 1.0);");
 
     expect(textdraws[0]?.textdraw.preview.rotation).toEqual({ x: 0, y: expect.closeTo(0) as number, z: 25 });
-    expect(textdraws[0]?.read.arguments).toEqual({ "preview.rotation.x": { source: "-6", value: 0 } });
-    expect(unread.map(note => note.message)).toEqual([expect.stringMatching(/^The value of preview\.rotation\.x is given as -6.*kept as written\.$/)]);
+    expect(textdraws[0]?.read.arguments).toEqual({ "preview.rotation.x": { source: "Float:-6", value: 0 } });
+    expect(unread.map(note => note.message)).toEqual([expect.stringMatching(/^The value of preview\.rotation\.x is given as Float:-6.*kept as written\.$/)]);
     expect(guessed.map(note => note.message)).toEqual([expect.stringContaining("preview.rotation.y")]);
 
     const document = createDocument({ name: "HUD", textdraws: textdraws.map(found => found.textdraw) });

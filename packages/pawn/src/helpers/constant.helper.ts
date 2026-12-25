@@ -1,3 +1,5 @@
+import type { TNullable } from "@eoussama/core";
+
 import type { IPawnConstant, IPawnToken, TPawnConstants } from "../types/index.ts";
 
 import { EPawnTokenKind, EPawnValue } from "../enums/index.ts";
@@ -107,6 +109,20 @@ function toNumberTokens(value: number, at: IPawnToken): Array<IPawnToken> {
 
 /**
  * @description
+ * Put a tag in front of the pieces of an expression, all of which it is the tag of
+ *
+ * @param tokens - The pieces of the expression, at least one
+ * @param tag - The name of the tag, or null for an expression that is given none
+ * @returns The pieces, with the tag if there is one
+ */
+function withTag(tokens: ReadonlyArray<IPawnToken>, tag: TNullable<string>): ReadonlyArray<IPawnToken> {
+  const at = tokenAt(tokens, 0);
+
+  return tag === null ? tokens : [toToken(tag, at, EPawnTokenKind.IDENTIFIER), toToken(":", at), toToken("(", at), ...tokens, toToken(")", at)];
+}
+
+/**
+ * @description
  * Find where the expression of a constant ends: at a semicolon, at a comma that is not inside brackets,
  * or with its line, when the next line starts something new.
  * Whether a line that starts with an operator goes on with the expression depends on how the compiler is
@@ -183,10 +199,9 @@ function readConst(code: ICode, index: number): void {
   const name = code.tokens[start];
   const end = findExpressionEnd(code, start + 2);
   const expression = code.tokens.slice(start + 2, Math.max(end, start + 2));
-  const [first] = expression;
 
-  if (name?.kind === EPawnTokenKind.IDENTIFIER && tokenAt(code.tokens, start + 1).text === "=" && first !== undefined) {
-    keep(code, name.text, hasTag ? [...code.tokens.slice(index + 1, index + 3), toToken("(", first), ...expression, toToken(")", first)] : expression, false);
+  if (name?.kind === EPawnTokenKind.IDENTIFIER && tokenAt(code.tokens, start + 1).text === "=" && expression.length > 0) {
+    keep(code, name.text, withTag(expression, hasTag ? tokenAt(code.tokens, index + 1).text : null), false);
   }
 }
 
@@ -240,6 +255,7 @@ function readCounting(code: ICode, header: ReadonlyArray<IPawnToken>): readonly 
  * The numbering is the compiler's: a member takes the value it is given or the one that was counted to, and
  * the count then goes on by the step of the enum, or by the size of a member that has one between square
  * brackets. An enum that multiplies has its count multiplied by both.
+ * Each name has the tag in front of the enum, or failing that the name of the enum as its tag.
  * A member whose value the code does not tell ends the reading, since every name after it depends on it.
  *
  * @param code - The code being read
@@ -250,6 +266,7 @@ function readEnum(code: ICode, index: number): void {
   const header = code.tokens.slice(index + 1, open);
   const [step, multiplier] = readCounting(code, header);
   const owner = header.findLast((token, at) => token.kind === EPawnTokenKind.IDENTIFIER && header[at + 1]?.text !== ":" && header.slice(0, at).every(before => before.text !== "("));
+  const tag = (tokenAt(header, 1).text === ":" ? header[0] : owner)?.text ?? null;
   let value = 0;
 
   if (tokenAt(code.tokens, open).text !== "{" || code.partners[open] === -1 || Number.isNaN(step) || Number.isNaN(multiplier)) {
@@ -268,12 +285,12 @@ function readEnum(code: ICode, index: number): void {
       return;
     }
 
-    keep(code, name.text, toNumberTokens(value, name), false);
+    keep(code, name.text, withTag(toNumberTokens(value, name), tag), false);
     value = multiplier === 1 ? (value + size) | 0 : Math.imul(value, Math.imul(size, multiplier));
   }
 
   if (owner !== undefined) {
-    keep(code, owner.text, toNumberTokens(value, owner), false);
+    keep(code, owner.text, withTag(toNumberTokens(value, owner), tag), false);
   }
 }
 

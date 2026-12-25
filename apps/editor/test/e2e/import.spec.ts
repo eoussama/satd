@@ -222,11 +222,12 @@ test.describe("the import from Pawn", () => {
     });
   }
 
-  test("keeps a project that can be opened again when a script passes whole numbers for floats", async ({ page }) => {
+  test("reads whole numbers as the floats a script gets for them, and keeps a project that can be opened again when one is no number", async ({ page }) => {
     await setTextDraws(page, [{ name: "Mine" }]);
     await page.keyboard.press("ControlOrMeta+i");
-    await page.getByRole("textbox", { name: "Pawn code" }).fill("Car = TextDrawCreate(20, -1, \"_\");\nTextDrawFont(Car, 5);\nTextDrawSetPreviewRot(Car, -6, 5, 25, 1.0);");
-    await expect(page.getByRole("list", { name: "Could not be read" }).getByRole("button")).toHaveText([/position\.y.*-1.*kept as written/, /preview\.rotation\.x.*-6.*kept as written/]);
+    await page.getByRole("textbox", { name: "Pawn code" }).fill("Car = TextDrawCreate(20, -1, \"_\");\nTextDrawFont(Car, 5);\nTextDrawSetPreviewRot(Car, Float:-6, 5, 25, 1.0);");
+    await expect(page.getByRole("list", { name: "Could not be read" }).getByRole("button")).toHaveText([/preview\.rotation\.x.*Float:-6.*kept as written/]);
+    await expect(page.getByRole("list", { name: "Guessed" })).toHaveCount(0);
     await bringIn(page, "Add to the document");
     await expect(page.locator("[data-slot=save-status]")).toHaveText(/^Saved/);
 
@@ -235,9 +236,10 @@ test.describe("the import from Pawn", () => {
     await page.reload();
     await expect.poll(async () => readTextDraws(page)).toEqual(before);
     expect(before.map(textdraw => textdraw.name)).toEqual(["Mine", "Car"]);
+    expect(before[1]?.position).toEqual({ x: 20, y: -1 });
 
     await page.keyboard.press("ControlOrMeta+e");
-    await expect(page.getByRole("region", { name: "Exported code" })).toContainText("TextDrawSetPreviewRot(Car, -6,");
+    await expect(page.getByRole("region", { name: "Exported code" })).toContainText("TextDrawSetPreviewRot(Car, Float:-6, 5.0, 25.0, 1.0);");
   });
 
   test("writes what imported code computed back as it was, after the project was opened again too, until the value is changed", async ({ page }) => {
