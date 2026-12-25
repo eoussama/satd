@@ -1,3 +1,4 @@
+export * from "./alpha.helper.ts";
 export * from "./chunk.helper.ts";
 export * from "./color.helper.ts";
 export * from "./dxt.helper.ts";

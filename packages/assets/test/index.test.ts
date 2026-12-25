@@ -107,6 +107,7 @@ describe("the assets", () => {
       "findChunk",
       "findTexture",
       "identifyFonts",
+      "isAlphaTexture",
       "parseTextureDictionary",
       "readChunk",
       "toAlphaMap",
@@ -164,6 +165,12 @@ describe("the assets", () => {
     expect(images[0]?.pixels).toEqual(new Uint8Array(64).fill(255));
     expect(images[1]?.pixels.subarray(0, 16)).toEqual(Uint8Array.from([255, 0, 0, 255, 255, 0, 0, 0, 255, 0, 0, 219, 255, 0, 0, 182]));
     expect(images[2]?.pixels).toEqual(Uint8Array.from([3, 2, 1, 4, 7, 6, 5, 8]));
+  });
+
+  it("should tell which textures of a sprite library the game takes to have alpha", () => {
+    const [, dictionary] = assets.parseTextureDictionary(SPRITES);
+
+    expect((dictionary?.textures ?? []).map(texture => assets.isAlphaTexture(texture))).toEqual([false, true, true]);
   });
 
   it("should change nothing of the bytes it is given", () => {
