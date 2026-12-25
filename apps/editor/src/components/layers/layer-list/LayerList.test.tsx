@@ -1,0 +1,562 @@
+import type { TScope } from "@satd/model";
+
+import { undoLabel } from "@satd/history";
+import { createTextDraw, EIssueCode, EScope, ESeverity } from "@satd/model";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+
+import { addTextDraw } from "../../../core/document/document.helper.ts";
+import { useDocumentStore } from "../../../state/document.state.ts";
+import { useHoverStore } from "../../../state/hover.state.ts";
+import { useIssuesStore } from "../../../state/issues.state.ts";
+import { useLayersStore } from "../../../state/layers.state.ts";
+import { TooltipProvider } from "../../ui/tooltip.tsx";
+import LayerList from "./LayerList.tsx";
+
+
+
+/**
+ * @description
+ * Add TextDraws to the document, each named by its id
+ *
+ * @param ids - The ids, in the order a script creates the TextDraws
+ * @param scope - The scope of the TextDraws
+ */
+function add(ids: ReadonlyArray<string>, scope: TScope = EScope.GLOBAL): void {
+  for (const id of ids) {
+    act(() => useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id, name: id, scope }))));
+  }
+}
+
+/**
+ * @description
+ * Render the list of a document with the global TextDraws a, b and c, and the player's own p and q
+ *
+ * @returns The list
+ */
+function list(): HTMLElement {
+  add(["a", "b", "c"]);
+  add(["p", "q"], EScope.PLAYER);
+  render(<TooltipProvider><LayerList /></TooltipProvider>);
+
+  return screen.getByRole("listbox", { name: "Layers" });
+}
+
+/**
+ * @description
+ * Find the row of a TextDraw
+ *
+ * @param name - The name of the TextDraw
+ * @returns Its row
+ */
+function row(name: string): HTMLElement {
+  return screen.getByRole("option", { name });
+}
+
+/**
+ * @description
+ * Click a row, as a press and a release of the main button
+ *
+ * @param name - The name of the TextDraw of the row
+ * @param keys - The keys held with the click
+ * @param keys.shiftKey - Whether Shift is held
+ * @param keys.ctrlKey - Whether Control is held
+ * @param keys.metaKey - Whether Command is held
+ */
+function click(name: string, keys: { shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean } = {}): void {
+  fireEvent.pointerDown(row(name), { button: 0, pointerId: 1, ...keys });
+  fireEvent.pointerUp(row(name), { button: 0, pointerId: 1, ...keys });
+}
+
+/**
+ * @description
+ * Drag a row to a gap between two rows of the list, and hold it there. The rows are 28 pixels tall from the top of the window.
+ *
+ * @param name - The name of the TextDraw of the row
+ * @param gap - The gap to drag it to: the number of rows above it
+ */
+function dragTo(name: string, gap: number): void {
+  fireEvent.pointerDown(row(name), { button: 0, pointerId: 1, clientX: 50, clientY: 0 });
+  fireEvent.pointerMove(row(name), { pointerId: 1, clientX: 50, clientY: gap * 28 });
+}
+
+/**
+ * @description
+ * Read the selection of the store
+ *
+ * @returns The ids of the selected TextDraws
+ */
+function selection(): ReadonlyArray<string> {
+  return useDocumentStore.getState().selection;
+}
+
+/**
+ * @description
+ * Write the document as letters: the id of a global TextDraw as it is, and of a player's own as a capital
+ *
+ * @returns The letters, in the order of the document
+ */
+function letters(): string {
+  return useDocumentStore.getState().history.present.state.textdraws.map(textdraw => textdraw.scope === EScope.GLOBAL ? textdraw.id : textdraw.id.toUpperCase()).join("");
+}
+
+describe("the layer list", () => {
+  describe("its rows", () => {
+    it("should say that there is no TextDraw yet in an empty document, and where to add one", () => {
+      render(<LayerList />);
+
+      expect(screen.queryByRole("listbox")).toBeNull();
+      expect(screen.getByText("No TextDraws yet")).toBeDefined();
+      expect(screen.getByText(/New menu/)).toBeDefined();
+    });
+
+    it("should list a player's own TextDraws over the global ones, each scope from the one drawn over the others", () => {
+      list();
+
+      expect(screen.getAllByRole("option").map(option => option.getAttribute("aria-label"))).toEqual(["q", "p", "c", "b", "a"]);
+    });
+
+    it("should head each scope with its name and how many TextDraws it has", () => {
+      const listbox = list();
+      const heads = [...listbox.querySelectorAll("[data-scope]")].map(head => head.textContent);
+
+      expect(heads).toEqual(["Per-player2 / 256", "Global3 / 2048"]);
+    });
+
+    it("should put each row under the one before it, 28 pixels apart", () => {
+      list();
+
+      expect(row("q").style.top).toBe("28px");
+      expect(row("p").style.top).toBe("56px");
+      expect(row("c").style.top).toBe("112px");
+    });
+
+    it("should tell each row where it is among the rows of TextDraws", () => {
+      list();
+
+      expect(row("q").getAttribute("aria-posinset")).toBe("1");
+      expect(row("c").getAttribute("aria-posinset")).toBe("3");
+      expect(row("a").getAttribute("aria-setsize")).toBe("5");
+    });
+
+    it("should follow the document", () => {
+      list();
+      add(["d"]);
+
+      expect(screen.getAllByRole("option").map(option => option.getAttribute("aria-label"))).toEqual(["q", "p", "d", "c", "b", "a"]);
+
+      act(() => useDocumentStore.getState().undo());
+
+      expect(screen.queryByRole("option", { name: "d" })).toBeNull();
+    });
+
+    it("should mark the rows of the TextDraws that have issues, with the worst of each", () => {
+      list();
+
+      act(() => useIssuesStore.getState().report([
+        { code: EIssueCode.EMBEDDED_COLOR, severity: ESeverity.WARNING, textdrawId: "b", message: "A color." },
+        { code: EIssueCode.EMPTY_TEXT, severity: ESeverity.ERROR, textdrawId: "b", message: "Empty." },
+        { code: EIssueCode.NOT_CLICKABLE, severity: ESeverity.WARNING, textdrawId: "p", message: "Nothing to click." },
+      ]));
+
+      expect(row("b").querySelector("[data-severity]")?.getAttribute("data-severity")).toBe("error");
+      expect(row("p").querySelector("[data-severity]")?.getAttribute("data-severity")).toBe("warning");
+      expect(row("a").querySelector("[data-severity]")).toBeNull();
+    });
+
+    it("should render only the rows in view of a document as full as a server holds", () => {
+      const textdraws = Array.from({ length: 2304 }, (_, index) => createTextDraw({ id: `t${index}`, name: `T${index}`, scope: index < 256 ? EScope.PLAYER : EScope.GLOBAL }));
+
+      act(() => useDocumentStore.getState().change("Fill", document => ({ ...document, textdraws })));
+      render(<TooltipProvider><LayerList /></TooltipProvider>);
+
+      expect(screen.getAllByRole("option").length).toBeLessThan(40);
+      expect(screen.getAllByRole("option")[0]?.getAttribute("aria-setsize")).toBe("2304");
+    });
+  });
+
+  describe("selecting", () => {
+    it("should be a list that selects several, one stop of the Tab key, where the shortcuts are welcome", () => {
+      const listbox = list();
+
+      expect(listbox.getAttribute("aria-multiselectable")).toBe("true");
+      expect(listbox.getAttribute("tabindex")).toBe("0");
+      expect(listbox.hasAttribute("data-shortcuts")).toBe(true);
+    });
+
+    it("should select the row that is clicked, alone", () => {
+      list();
+      click("b");
+      click("p");
+
+      expect(selection()).toEqual(["p"]);
+      expect(row("p").getAttribute("aria-selected")).toBe("true");
+      expect(row("b").getAttribute("aria-selected")).toBe("false");
+    });
+
+    it("should add a row with Control or Command, and take it out again", () => {
+      list();
+      click("b");
+      click("p", { ctrlKey: true });
+      click("a", { metaKey: true });
+
+      expect(selection()).toEqual(["b", "p", "a"]);
+
+      click("b", { ctrlKey: true });
+
+      expect(selection()).toEqual(["p", "a"]);
+    });
+
+    it("should stretch the selection from the row clicked before with Shift, across the scopes", () => {
+      list();
+      click("p");
+      click("b", { shiftKey: true });
+
+      expect(selection()).toEqual(["p", "c", "b"]);
+    });
+
+    it("should select nothing when the list is pressed off any row", () => {
+      const listbox = list();
+
+      click("b");
+      fireEvent.pointerDown(listbox, { button: 0, pointerId: 1 });
+
+      expect(selection()).toEqual([]);
+    });
+
+    it("should follow a selection made elsewhere", () => {
+      list();
+
+      act(() => useDocumentStore.getState().select(["a", "c"]));
+
+      expect(row("a").getAttribute("aria-selected")).toBe("true");
+      expect(row("c").getAttribute("aria-selected")).toBe("true");
+    });
+
+    it("should keep several selected rows selected while one of them is pressed, and select it alone once it is released", () => {
+      list();
+      click("b");
+      click("c", { ctrlKey: true });
+      fireEvent.pointerDown(row("b"), { button: 0, pointerId: 1 });
+
+      expect(selection()).toEqual(["b", "c"]);
+
+      fireEvent.pointerUp(row("b"), { button: 0, pointerId: 1 });
+
+      expect(selection()).toEqual(["b"]);
+    });
+
+    it("should leave the selection alone when a button of a row is pressed", () => {
+      list();
+      click("b");
+      fireEvent.pointerDown(screen.getByRole("button", { name: "Hide a" }), { button: 0, pointerId: 1 });
+
+      expect(selection()).toEqual(["b"]);
+    });
+  });
+
+  describe("the keyboard", () => {
+    it("should move to the next and the previous row with the arrow keys, and keep the keys from anything else", () => {
+      const listbox = list();
+
+      click("p");
+
+      expect(fireEvent.keyDown(listbox, { key: "ArrowDown" })).toBe(false);
+      expect(selection()).toEqual(["c"]);
+
+      fireEvent.keyDown(listbox, { key: "ArrowUp" });
+      fireEvent.keyDown(listbox, { key: "ArrowUp" });
+
+      expect(selection()).toEqual(["q"]);
+    });
+
+    it("should say which row the keyboard is on", () => {
+      const listbox = list();
+
+      expect(listbox.getAttribute("aria-activedescendant")).toBeNull();
+
+      click("b");
+      fireEvent.keyDown(listbox, { key: "ArrowDown" });
+
+      expect(listbox.getAttribute("aria-activedescendant")).toBe(row("a").id);
+      expect(row("a").hasAttribute("data-active")).toBe(true);
+    });
+
+    it("should stretch the selection with Shift and the arrow keys", () => {
+      const listbox = list();
+
+      click("p");
+      fireEvent.keyDown(listbox, { key: "ArrowDown", shiftKey: true });
+      fireEvent.keyDown(listbox, { key: "ArrowDown", shiftKey: true });
+
+      expect(selection()).toEqual(["p", "c", "b"]);
+
+      fireEvent.keyDown(listbox, { key: "ArrowUp", shiftKey: true });
+
+      expect(selection()).toEqual(["p", "c"]);
+    });
+
+    it("should go to the first and the last row with Home and End", () => {
+      const listbox = list();
+
+      click("c");
+      fireEvent.keyDown(listbox, { key: "End" });
+
+      expect(selection()).toEqual(["a"]);
+
+      fireEvent.keyDown(listbox, { key: "Home" });
+
+      expect(selection()).toEqual(["q"]);
+    });
+
+    it("should start at the top with the arrow down when nothing is selected", () => {
+      const listbox = list();
+
+      fireEvent.keyDown(listbox, { key: "ArrowDown" });
+
+      expect(selection()).toEqual(["q"]);
+    });
+
+    it("should move on from a TextDraw that was selected elsewhere", () => {
+      const listbox = list();
+
+      click("q");
+      act(() => useDocumentStore.getState().select(["b"]));
+      fireEvent.keyDown(listbox, { key: "ArrowDown" });
+
+      expect(selection()).toEqual(["a"]);
+    });
+
+    it("should leave the other keys to the shortcuts of the editor", () => {
+      const listbox = list();
+
+      click("b");
+
+      expect(fireEvent.keyDown(listbox, { key: "Delete" })).toBe(true);
+      expect(fireEvent.keyDown(listbox, { key: "ArrowDown", ctrlKey: true })).toBe(true);
+      expect(selection()).toEqual(["b"]);
+    });
+  });
+
+  describe("renaming", () => {
+    it("should turn the name of the row that is double clicked into a field", () => {
+      list();
+      fireEvent.doubleClick(row("b"));
+
+      expect(useLayersStore.getState().renaming).toBe("b");
+      expect(screen.getByRole<HTMLInputElement>("textbox", { name: "TextDraw name" }).value).toBe("b");
+    });
+
+    it("should rename the TextDraw on Enter, close the field and hand the focus back to the list", () => {
+      const listbox = list();
+
+      fireEvent.doubleClick(row("b"));
+
+      const field = screen.getByRole("textbox", { name: "TextDraw name" });
+
+      fireEvent.change(field, { target: { value: "Needle" } });
+      fireEvent.keyDown(field, { key: "Enter" });
+
+      expect(screen.queryByRole("textbox")).toBeNull();
+      expect(row("Needle")).toBeDefined();
+      expect(useLayersStore.getState().renaming).toBeNull();
+      expect(document.activeElement).toBe(listbox);
+    });
+
+    it("should follow the command that renames, wherever it is run from", () => {
+      list();
+
+      act(() => useLayersStore.getState().rename("p"));
+
+      expect(row("p").contains(screen.getByRole("textbox", { name: "TextDraw name" }))).toBe(true);
+    });
+
+    it("should keep the arrow keys of the field from moving through the list", () => {
+      list();
+      click("b");
+      fireEvent.doubleClick(row("b"));
+      fireEvent.keyDown(screen.getByRole("textbox", { name: "TextDraw name" }), { key: "ArrowDown" });
+
+      expect(selection()).toEqual(["b"]);
+    });
+
+    it("should not rename from a double click on a button of the row", () => {
+      list();
+      fireEvent.doubleClick(screen.getByRole("button", { name: "Lock b" }));
+
+      expect(useLayersStore.getState().renaming).toBeNull();
+    });
+  });
+
+  describe("the menu", () => {
+    it("should open on a right click, about the row that is clicked, which is selected first", () => {
+      list();
+      click("a");
+      fireEvent.contextMenu(row("c"));
+
+      expect(selection()).toEqual(["c"]);
+      expect(screen.getByRole("menuitem", { name: /Rename/ }).getAttribute("aria-disabled")).not.toBe("true");
+    });
+
+    it("should keep the selection when a row of it is right clicked", () => {
+      list();
+      click("a");
+      click("c", { ctrlKey: true });
+      fireEvent.contextMenu(row("a"));
+
+      expect(selection()).toEqual(["a", "c"]);
+      expect(screen.getByRole("menu")).toBeDefined();
+    });
+
+    it("should not open off any row while nothing is selected", () => {
+      const listbox = list();
+
+      fireEvent.contextMenu(listbox);
+
+      expect(screen.queryByRole("menu")).toBeNull();
+    });
+  });
+
+  describe("the pointer over it", () => {
+    it("should tell which TextDraw the pointer is over, and that it is over none once it leaves", () => {
+      const listbox = list();
+
+      fireEvent.pointerOver(row("b"));
+
+      expect(useHoverStore.getState().id).toBe("b");
+
+      fireEvent.pointerOver(listbox.querySelector("[data-scope]")!);
+
+      expect(useHoverStore.getState().id).toBeNull();
+
+      fireEvent.pointerOver(row("p"));
+      fireEvent.pointerLeave(listbox);
+
+      expect(useHoverStore.getState().id).toBeNull();
+    });
+  });
+
+  describe("dragging", () => {
+    // The rows are: the head of the player's, q, p, the head of the global ones, c, b, a. A gap is counted in rows from the top.
+    it("should not drag for a pointer that barely moves", () => {
+      const listbox = list();
+
+      fireEvent.pointerDown(row("a"), { button: 0, pointerId: 1, clientX: 50, clientY: 0 });
+      fireEvent.pointerMove(row("a"), { pointerId: 1, clientX: 52, clientY: 2 });
+
+      expect(listbox.querySelector("[data-drop-line]")).toBeNull();
+    });
+
+    it("should show a line where the row would be dropped, and fade the row", () => {
+      const listbox = list();
+
+      dragTo("a", 4);
+
+      expect((listbox.querySelector("[data-drop-line]") as HTMLElement).style.top).toBe("112px");
+      expect(row("a").classList.contains("opacity-50")).toBe(true);
+      expect(listbox.hasAttribute("data-dragging")).toBe(true);
+    });
+
+    it("should move the row where the line shows when it is dropped, as one step", () => {
+      const listbox = list();
+      const steps = useDocumentStore.getState().history.past.length;
+
+      dragTo("a", 4);
+      fireEvent.pointerUp(row("a"), { pointerId: 1 });
+
+      expect(letters()).toBe("bcaPQ");
+      expect(useDocumentStore.getState().history.past).toHaveLength(steps + 1);
+      expect(undoLabel(useDocumentStore.getState().history)).toBe("Reorder");
+      expect(listbox.querySelector("[data-drop-line]")).toBeNull();
+      expect(screen.getAllByRole("option").map(option => option.getAttribute("aria-label"))).toEqual(["q", "p", "a", "c", "b"]);
+    });
+
+    it("should put the row back where it was with one undo", () => {
+      list();
+      dragTo("a", 4);
+      fireEvent.pointerUp(row("a"), { pointerId: 1 });
+
+      act(() => useDocumentStore.getState().undo());
+
+      expect(letters()).toBe("abcPQ");
+    });
+
+    it("should add no step when the row is dropped where it was", () => {
+      list();
+
+      const { history } = useDocumentStore.getState();
+
+      dragTo("a", 7);
+      fireEvent.pointerUp(row("a"), { pointerId: 1 });
+
+      expect(useDocumentStore.getState().history).toBe(history);
+    });
+
+    it("should carry every selected row when the drag starts on one of them", () => {
+      list();
+      click("a");
+      click("b", { ctrlKey: true });
+      dragTo("a", 4);
+      fireEvent.pointerUp(row("a"), { pointerId: 1 });
+
+      expect(letters()).toBe("cabPQ");
+      expect(selection()).toEqual(["a", "b"]);
+    });
+
+    it("should carry the row alone when the drag starts on a row that is not selected, and select it", () => {
+      list();
+      click("c");
+      dragTo("a", 4);
+      fireEvent.pointerUp(row("a"), { pointerId: 1 });
+
+      expect(letters()).toBe("bcaPQ");
+      expect(selection()).toEqual(["a"]);
+    });
+
+    it("should say that the row takes the other scope before it is dropped there, and say so in the step", () => {
+      const listbox = list();
+
+      dragTo("a", 2);
+
+      expect(listbox.querySelector("[data-drop-line]")?.textContent).toBe("Make per-player");
+
+      fireEvent.pointerUp(row("a"), { pointerId: 1 });
+
+      expect(letters()).toBe("bcPAQ");
+      expect(undoLabel(useDocumentStore.getState().history)).toBe("Move to per-player");
+    });
+
+    it("should say nothing of the scope while the row stays in its own", () => {
+      const listbox = list();
+
+      dragTo("a", 4);
+
+      expect(listbox.querySelector("[data-drop-line]")?.textContent).toBe("");
+    });
+
+    it("should give the drag up on Escape, and keep the key from anything else", () => {
+      const listbox = list();
+
+      const { history } = useDocumentStore.getState();
+
+      dragTo("a", 4);
+
+      expect(fireEvent.keyDown(listbox, { key: "Escape" })).toBe(false);
+      expect(listbox.querySelector("[data-drop-line]")).toBeNull();
+
+      fireEvent.pointerUp(row("a"), { pointerId: 1 });
+
+      expect(useDocumentStore.getState().history).toBe(history);
+    });
+
+    it("should give the drag up when the pointer is taken away", () => {
+      const listbox = list();
+
+      dragTo("a", 4);
+      fireEvent.pointerCancel(listbox, { pointerId: 1 });
+
+      expect(listbox.querySelector("[data-drop-line]")).toBeNull();
+      expect(letters()).toBe("abcPQ");
+    });
+  });
+});
