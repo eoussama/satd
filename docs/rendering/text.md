@@ -194,20 +194,49 @@ On `font2`, for fonts 0 and 2:
 
 On `font1`, for fonts 1 and 3:
 
-| Byte | Character    | Font 1 draws    | Font 3 draws    |
-| ---- | ------------ | --------------- | --------------- |
-| 42   | `*`          | An ampersand    | An ampersand    |
-| 64   | `@`          | ¡               | ¡               |
-| 94   | `^`          | ¡               | ¡               |
-| 123  | `{`          | A question mark | A question mark |
-| 124  | Vertical bar | A degree sign   | A degree sign   |
-| 125  | `}`          | A dollar sign   | A dollar sign   |
+| Byte | Character    | Font 1 draws               | Font 3 draws    |
+| ---- | ------------ | -------------------------- | --------------- |
+| 42   | `*`          | An ampersand               | An ampersand    |
+| 64   | `@`          | ¡, the heavy one of font 3 | ¡               |
+| 94   | `^`          | ¡                          | ¡               |
+| 123  | `{`          | A question mark            | A question mark |
+| 124  | Vertical bar | A degree sign              | A degree sign   |
+| 125  | `}`          | A dollar sign              | A dollar sign   |
 
 In font 3 the parentheses are drawn square too, like brackets.
 
 The empty cells of `font2` are slots 0, 3, 6, 31, 59, 63, 64, 93, 94, 95, 143, 154, 206 and 207. The only empty cell of `font1` is slot 63. Its slot 0 is not empty: it holds the exclamation mark of font 3.
 
 A player who has replaced the font files sees whatever their own sheets hold.
+
+### The inverted exclamation mark
+
+The set has no byte for ¡ among the accented letters. Each sheet holds the mark twice, in the cells of two ASCII characters: slot 32, the cell of `@`, and slot 62, the cell of `^`.
+
+| Byte | Character | Fonts 0 and 1 draw | Fonts 2 and 3 draw         |
+| ---- | --------- | ------------------ | -------------------------- |
+| 64   | `@`       | Slot 32            | Slot 32                    |
+| 94   | `^`       | Slot 62            | Slot 32, through the remap |
+
+Slot 62 holds the mark of the sheet's first font, and slot 32 that of its second. On `font2` the two are much alike. On `font1` they are not: slot 62 is the mark of font 1, a dot over a bar, and slot 32 is the heavy mark of font 3, a short block over a tall one.
+
+So byte 94 draws ¡ in every font, each in its own look. It is the byte the editor writes for ¡. Byte 64 draws ¡ in every font too, but fonts 0 and 1 get the mark of the other font of their sheet. In font 1 that is the heavy mark of font 3, which reads as a solid block among the letters of font 1.
+
+### The game's own table
+
+The game has a table that turns a character of Latin-1 into a byte of this set. It uses it to show the key a player has bound, when that key is a character. The table has 51 entries. 48 of them are the accented letters and the ¿ of bytes 128 to 175. The other three give bytes that the stock sheets draw something else for:
+
+| Character | Byte the table gives | What the stock sheets draw for that byte                                          |
+| --------- | -------------------- | --------------------------------------------------------------------------------- |
+| ¡         | 176                  | Slot 144 in all four fonts, which holds the digit `0` of fonts 2 and 3            |
+| ´         | 177                  | Font 0: nothing. Font 1: a grave accent. Fonts 2 and 3: slot 145, their digit `1` |
+| º         | 95                   | Nothing. Byte 95 is the underscore, which is a blank                              |
+
+Fonts 0 and 1 send byte 177 to slot 64, the cell of the backquote, which is empty on `font2` and holds a grave accent on `font1`.
+
+The editor goes by the sheets and not by these three entries. It writes ¡ as byte 94, and has no byte for ´ and º: such a character is reported and left out of the text. Read back from a script, byte 94 is a `^` and byte 64 an `@`, which is what a script writes them as, and bytes 176 and 177 are not taken for ¡ and ´. That is what `encodeText` and `decodeText` of `@satd/fonts` do.
+
+The table has no entry for the other accented letters of Latin-1, such as Ã, Å, Õ and Ø. The game has no glyph for them.
 
 ## The glyph rectangle
 
@@ -404,6 +433,9 @@ About 31.5 by 37.8 texels are spread over 46.08 by 27 pixels. The glyph is stret
 | What an `id` of 208 or more draws and reads                 | source       | `gta-m` `font.cpp` (`PrintChar`, `GetRenderedCharacterWidth`), `font.h` (the record of 210 bytes, two of them in a row)                                               |
 | Accented letters at bytes 128 to 175, and no other alphabet | source, file | `gta-m` `font.cpp` (the table that maps Latin-1 to these bytes); `stock` `data/fonts.dat` comments and `models/fonts.txd`                                             |
 | Cells that do not hold their character, empty cells         | file         | `stock` `models/fonts.txd`, decoded and read by eye                                                                                                                   |
+| The two cells of ¡, and what bytes 64 and 94 draw           | source, file | `gta-m` `font.cpp` (`FindSubFontCharacter`); `stock` `models/fonts.txd`, decoded and read by eye                                                                      |
+| The 51 entries of the game's table, and where it is used    | source       | `gta-m` `font.cpp` (`foreign_table`, `character_code`), `ControllerConfig.cpp`                                                                                        |
+| What the sheets draw for the three other entries            | source, file | `gta-m` `font.cpp` (`RemapCharacterWithoutGraphic`, `FindSubFontCharacter`); `stock` `models/fonts.txd`, decoded and read by eye                                      |
 | Rectangle size and the sampled part of the cell             | source       | `gta-m` `font.cpp` (`PrintChar`), `font.h`                                                                                                                            |
 | The advance, with and without proportional                  | source       | `gta-m` `font.cpp` (`GetCharacterSize`, `RenderFontBuffer`)                                                                                                           |
 | The pitch                                                   | source       | `gta-m` `font.cpp` (`ProcessCurrentString`), `font.h`                                                                                                                 |
