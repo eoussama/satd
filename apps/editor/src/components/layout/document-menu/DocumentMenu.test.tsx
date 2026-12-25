@@ -128,12 +128,31 @@ describe("the document menu", () => {
       expect(useDocumentStore.getState().history).toBe(history);
     });
 
-    it("should give the focus back to the button once the field is gone", () => {
+    it("should give the focus back to the button when the field is closed from the keyboard", () => {
       render(<DocumentMenu />);
 
       fireEvent.keyDown(rename(), { key: "Enter" });
 
       expect(document.activeElement).toBe(screen.getByRole("button", { name: /^Document/ }));
+
+      fireEvent.keyDown(rename(), { key: "Escape" });
+
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: /^Document/ }));
+    });
+
+    it("should leave the focus where it went when the field is left", () => {
+      render(
+        <>
+          <DocumentMenu />
+          <button type="button">Elsewhere</button>
+        </>,
+      );
+
+      fireEvent.change(rename(), { target: { value: "Fuel gauge" } });
+      act(() => screen.getByRole("button", { name: "Elsewhere" }).focus());
+
+      expect(screen.getByRole("button", { name: "Document Fuel gauge" })).toBeDefined();
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Elsewhere" }));
     });
   });
 });

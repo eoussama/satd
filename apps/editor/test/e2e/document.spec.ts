@@ -165,12 +165,23 @@ test.describe("the document", () => {
     await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
   });
 
-  test("is renamed when its field is left with a click elsewhere", async ({ page }) => {
+  test("is renamed when its field is left with a click elsewhere, where the focus stays", async ({ page }) => {
+    const toggle = page.getByRole("banner").getByRole("button", { name: "Toggle properties panel" });
+
     await startRenaming(page);
     await page.keyboard.type("Fuel gauge");
     await page.getByRole("region", { name: "Game screen" }).click();
 
     await expect(page.getByRole("button", { name: "Document Fuel gauge" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Document Fuel gauge" })).not.toBeFocused();
+
+    await startRenaming(page);
+    await page.keyboard.type("Speedometer");
+    await toggle.click();
+
+    await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeVisible();
+    await expect(page.getByRole("complementary", { name: "Properties" })).toBeHidden();
+    await expect(toggle).toBeFocused();
   });
 
   test("is renamed in a field as wide as its name, so what is beside it stays where it is", async ({ page }) => {

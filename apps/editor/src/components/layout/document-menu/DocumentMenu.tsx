@@ -25,23 +25,25 @@ function DocumentMenu(): JSX.Element {
   const change = useDocumentStore(state => state.change);
   const [renaming, setRenaming] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const renamedRef = useRef(false);
+  const refocusRef = useRef(false);
 
-  // The focus goes back to the name once the field it was renamed in is gone.
+  // The focus goes back to the name once the field that had it is gone.
   useEffect(() => {
-    if (!renaming && renamedRef.current) {
-      renamedRef.current = false;
+    if (!renaming && refocusRef.current) {
+      refocusRef.current = false;
       triggerRef.current?.focus();
     }
   }, [renaming]);
 
   /**
    * @description
-   * Open the field the document is renamed in
+   * Close the field the document is renamed in.
+   * A field closed from the keyboard still has the focus, which goes back to the name.
+   * A field that was left has given the focus to what was clicked, and it stays there.
    */
-  const onRename = (): void => {
-    renamedRef.current = true;
-    setRenaming(true);
+  const onClose = (): void => {
+    refocusRef.current = document.activeElement instanceof HTMLInputElement;
+    setRenaming(false);
   };
 
   /**
@@ -52,11 +54,11 @@ function DocumentMenu(): JSX.Element {
    */
   const onCommit = (next: string): void => {
     change("Rename document", document => renameDocument(document, next));
-    setRenaming(false);
+    onClose();
   };
 
   if (renaming) {
-    return <DocumentName name={name} onCommit={onCommit} onCancel={() => setRenaming(false)} />;
+    return <DocumentName name={name} onCommit={onCommit} onCancel={onClose} />;
   }
 
   return (
@@ -84,7 +86,7 @@ function DocumentMenu(): JSX.Element {
 
         <DropdownMenuSeparator />
 
-        <DropdownMenuItem onClick={onRename}>
+        <DropdownMenuItem onClick={() => setRenaming(true)}>
           <PencilLine />
           Rename
         </DropdownMenuItem>
