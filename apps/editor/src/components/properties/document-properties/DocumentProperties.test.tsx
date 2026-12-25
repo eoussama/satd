@@ -123,15 +123,15 @@ describe("the document properties", () => {
     it("should show the resolution of the target screen and its shape", () => {
       settings();
 
-      expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Screen width" }).value).toBe("1920");
-      expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Screen height" }).value).toBe("1080");
+      expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Width" }).value).toBe("1920");
+      expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Height" }).value).toBe("1080");
       expect(rows("Screen")[1]).toBe("Shape16:9");
     });
 
     it("should set the side that is typed and keep the other, and follow the screen", () => {
       settings();
 
-      const width = screen.getByRole<HTMLInputElement>("textbox", { name: "Screen width" });
+      const width = screen.getByRole<HTMLInputElement>("textbox", { name: "Width" });
 
       type(width, "1024");
       fireEvent.keyDown(width, { key: "Enter" });
@@ -147,7 +147,7 @@ describe("the document properties", () => {
     it("should step a side with the arrow keys, and stop at what a screen can be", () => {
       settings();
 
-      const height = screen.getByRole<HTMLInputElement>("textbox", { name: "Screen height" });
+      const height = screen.getByRole<HTMLInputElement>("textbox", { name: "Height" });
 
       fireEvent.keyDown(height, { key: "ArrowUp", shiftKey: true });
 
@@ -180,7 +180,7 @@ describe("the document properties", () => {
 
       const { history } = useDocumentStore.getState();
 
-      fireEvent.keyDown(screen.getByRole("textbox", { name: "Screen width" }), { key: "ArrowUp" });
+      fireEvent.keyDown(screen.getByRole("textbox", { name: "Width" }), { key: "ArrowUp" });
 
       expect(useDocumentStore.getState().history).toBe(history);
     });

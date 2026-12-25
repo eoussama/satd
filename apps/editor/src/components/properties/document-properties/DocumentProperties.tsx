@@ -139,7 +139,7 @@ function DocumentProperties(): JSX.Element {
             <NumberField
               key={side}
               label={side === "width" ? "W" : "H"}
-              title={side === "width" ? "Screen width" : "Screen height"}
+              title={side === "width" ? "Width" : "Height"}
               hint="The resolution the game's screen is laid out at, in pixels."
               value={screen[side]}
               step={1}
