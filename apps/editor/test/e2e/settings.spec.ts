@@ -245,6 +245,22 @@ test.describe("the settings", () => {
     await expect(toast(page, "Settings imported from satd-settings.json")).toBeVisible();
   });
 
+  test("are brought back from the toast that says they were reset, which stays within reach over the dialog", async ({ page }) => {
+    const dialog = await openSettings(page, "Canvas");
+    const nudge = dialog.getByRole("textbox", { name: "Nudge", exact: true });
+
+    await nudge.fill("4");
+    await nudge.press("Enter");
+    await dialog.getByRole("button", { name: "Reset settings" }).click();
+    await page.getByRole("alertdialog", { name: "Reset all settings?" }).getByRole("button", { name: "Reset settings" }).click();
+    await expect(nudge).toHaveValue("1");
+
+    await toast(page, "Settings reset").getByRole("button", { name: "Undo" }).click();
+
+    await expect(nudge).toHaveValue("4");
+    await expect(dialog).toBeVisible();
+  });
+
   test("refuse a file that is not settings, say why, and change nothing", async ({ page }, testInfo) => {
     const path = testInfo.outputPath("not-settings.json");
     const dialog = await openSettings(page, "Canvas");

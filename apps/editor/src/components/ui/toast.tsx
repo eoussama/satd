@@ -18,7 +18,7 @@ function ToastViewport({
       <ToastPrimitive.Viewport
         data-slot="toast-viewport"
         className={cn(
-          "pointer-events-none fixed bottom-10 left-1/2 isolate z-50 flex w-full max-w-md -translate-x-1/2 flex-col-reverse items-center gap-2 px-4 outline-none",
+          "pointer-events-none fixed bottom-10 left-1/2 isolate z-60 flex w-full max-w-md -translate-x-1/2 flex-col-reverse items-center gap-2 px-4 outline-none",
           className,
         )}
         {...props}
