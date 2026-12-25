@@ -16,6 +16,7 @@ export const TEST_THEME: IStageTheme = {
   label: "label",
   outline: "outline",
   text: "text",
+  shade: "shade",
   grid: "grid",
   ruler: "ruler",
   edge: "edge",

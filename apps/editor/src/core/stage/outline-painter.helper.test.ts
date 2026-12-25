@@ -10,6 +10,7 @@ import { createRecordingContext } from "../../test/context.ts";
 import { layOut } from "../../test/layout.ts";
 import { TEST_THEME } from "../../test/theme.ts";
 import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
+import { EBackground } from "../enums/background.enum.ts";
 import { EViewMode } from "../enums/view-mode.enum.ts";
 import { createOutlinePainter } from "./outline-painter.helper.ts";
 
@@ -101,6 +102,47 @@ const BOX = createTextDraw({ id: "b", name: "Panel", text: "_", useBox: true, po
 const TEXT = createTextDraw({ id: "t", name: "Title", text: "Hello", position: { x: 100, y: 100 }, letterSize: { x: 1, y: 4 }, shadow: 0 });
 
 describe("the outline painter", () => {
+  describe("over what may be as light as its lines", () => {
+    const LIGHT = { background: { kind: EBackground.COLOR, color: 0xFFFFFFFF } } as const;
+
+    it("should lay a dark shade under every line, three times as thick and drawn at once", () => {
+      const calls = paint(frame([SPRITE, BOX, TEXT], LIGHT));
+      const [shade] = calls.filter(call => call.method === "stroke");
+
+      expect(shade?.state).toMatchObject({ strokeStyle: "shade", lineWidth: 3, globalAlpha: 0.4 });
+
+      // The sprite, the box and the line of the text. Each is stroked along the middle of the lines that lie over it.
+      expect(calls.filter(call => call.method === "rect")).toHaveLength(3);
+      expect(numbers(calls.find(call => call.method === "rect"))).toEqual([100.5, 100.5, 63, 63]);
+      expect(calls.indexOf(shade ?? calls[0]!)).toBeLessThan(calls.findIndex(call => call.method === "fillRect"));
+    });
+
+    it("should write every word in the color of text, over a dark edge of its own", () => {
+      const calls = paint(frame([{ ...SPRITE, textSize: { x: 200, y: 64 } }, TEXT], LIGHT));
+      const words = calls.filter(call => call.method === "fillText");
+
+      expect(words.map(call => call.args[0])).toEqual(["Hello", "hud:radardisc", "Logo", "Title"]);
+      expect(words.every(call => call.state.fillStyle === "text")).toBe(true);
+
+      for (const word of words) {
+        const edge = calls[calls.indexOf(word) - 1];
+
+        expect(edge).toMatchObject({ method: "strokeText", args: word.args, state: { strokeStyle: "shade", lineJoin: "round" } });
+      }
+    });
+
+    it("should do so over a checkerboard, a color and a picture, and over whatever the game view painted, but not over black", () => {
+      const isShaded = (change: Partial<IContentFrame>): boolean => paint(frame([SPRITE], change)).some(call => call.method === "strokeText");
+
+      for (const kind of [EBackground.CHECKERBOARD, EBackground.COLOR, EBackground.PICTURE]) {
+        expect(isShaded({ background: { kind, color: 0x000000FF } })).toBe(true);
+      }
+
+      expect(isShaded({ mode: EViewMode.GAME })).toBe(true);
+      expect(isShaded({})).toBe(false);
+    });
+  });
+
   describe("a picture", () => {
     it("should be drawn as the rectangle the layout gives a sprite or a model preview: its four sides, inside its edges", () => {
       for (const font of [EFont.SPRITE, EFont.PREVIEW]) {

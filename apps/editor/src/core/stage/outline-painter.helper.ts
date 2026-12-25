@@ -1,7 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 import type { IRectangle, TLayout } from "@satd/layout";
 import type { ITextDraw, TAlignment } from "@satd/model";
-import type { IRect } from "@satd/viewport";
+import type { ICamera, IRect } from "@satd/viewport";
 
 import type { IContentFrame } from "../types/frame.type.ts";
 import type { IOutlinePainter } from "../types/painter.type.ts";
@@ -11,7 +11,9 @@ import { decodeText } from "@satd/fonts";
 import { ELayoutKind, EPrintKind, normalizeRectangle } from "@satd/layout";
 import { EAlignment, isPreviewFont, isTextFont } from "@satd/model";
 import { snapCamera, worldToDevicePixelRect } from "@satd/viewport";
-import { OUTLINE_MIN_NAME_ROOM, OUTLINE_MIN_TEXT, OUTLINE_TEXT_FILL, STAGE_LABEL_GAP, STAGE_SMALL_TEXT } from "../consts/stage.const.ts";
+import { OUTLINE_MIN_NAME_ROOM, OUTLINE_MIN_TEXT, OUTLINE_TEXT_FILL, STAGE_LABEL_GAP, STAGE_SHADE_ALPHA, STAGE_SHADE_WIDTH, STAGE_SMALL_TEXT } from "../consts/stage.const.ts";
+import { EBackground } from "../enums/background.enum.ts";
+import { EViewMode } from "../enums/view-mode.enum.ts";
 import { getLayoutBounds, toRect } from "../textdraw/bounds.helper.ts";
 import { getLineWidth, toDevicePixels } from "./pixel.helper.ts";
 
@@ -371,10 +373,86 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
     context.fillRect(rect.x + width - line, rect.y, line, height);
   };
 
+  /**
+   * @description
+   * Write a few words, with a dark edge around their letters where what lies behind them may be light
+   *
+   * @param context - The context to write on, which is told how thick the edge is
+   * @param text - The words
+   * @param x - Where they are set across the canvas, by the side the context is told
+   * @param y - Where they are set down the canvas
+   * @param isShaded - Whether they are given the edge
+   */
+  const write = (context: CanvasRenderingContext2D, text: string, x: number, y: number, isShaded: boolean): void => {
+    if (isShaded) {
+      context.strokeText(text, x, y);
+    }
+
+    context.fillText(text, x, y);
+  };
+
+  /**
+   * @description
+   * Add the two diagonals of a rectangle to the path of a context
+   *
+   * @param context - The context to draw on
+   * @param rect - The rectangle, in whole device pixels
+   */
+  const crossRect = (context: CanvasRenderingContext2D, rect: IRect): void => {
+    const { x, y, width, height } = rect;
+
+    context.moveTo(x, y);
+    context.lineTo(x + width, y + height);
+    context.moveTo(x + width, y);
+    context.lineTo(x, y + height);
+  };
+
+  /**
+   * @description
+   * Draw the shade under every line of the TextDraws that show: the same lines, thicker and dark, which stand out
+   * from a light background as the lines themselves stand out from a dark one. They are one path, drawn at once,
+   * so that it is no darker where two of them cross.
+   *
+   * @param context - The context to draw on
+   * @param camera - The camera, on whole device pixels
+   * @param ratio - How many device pixels a CSS pixel takes
+   * @param line - How thick the lines are, in device pixels
+   */
+  const shade = (context: CanvasRenderingContext2D, camera: ICamera, ratio: number, line: number): void => {
+    const add = (rect: IRect): void => {
+      context.rect(rect.x + line / 2, rect.y + line / 2, Math.max(rect.width - line, 0), Math.max(rect.height - line, 0));
+    };
+
+    context.globalAlpha = STAGE_SHADE_ALPHA;
+    context.strokeStyle = theme.shade;
+    context.lineWidth = line * 3;
+    context.beginPath();
+
+    for (const outline of shown) {
+      if (outline.frame !== null) {
+        const rect = worldToDevicePixelRect(camera, ratio, outline.frame);
+
+        add(rect);
+
+        if (outline.isPicture) {
+          crossRect(context, rect);
+        }
+      }
+
+      for (const text of outline.lines) {
+        add(worldToDevicePixelRect(camera, ratio, text.rect));
+      }
+    }
+
+    context.stroke();
+  };
+
   return {
     paint(context: CanvasRenderingContext2D, frame: IContentFrame, isOutlined: (id: string) => boolean = () => true): void {
       const { pixels, ratio } = frame;
       const camera = snapCamera(frame.camera, ratio);
+      // Black alone is sure to be dark. Anything else, and what the game view painted, may be as light as the lines are.
+      const isShaded = frame.mode === EViewMode.GAME || frame.background.kind !== EBackground.BLACK;
       const line = getLineWidth(ratio);
       const label = toDevicePixels(STAGE_SMALL_TEXT + STAGE_LABEL_GAP, ratio);
       let count = 0;
@@ -404,8 +482,12 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
         return;
       }
 
+      if (isShaded) {
+        shade(context, camera, ratio, line);
+      }
+
       context.globalAlpha = 1;
-      context.fillStyle = theme.outline;
+      context.fillStyle = isShaded ? theme.text : theme.outline;
 
       for (const outline of shown) {
         if (outline.frame !== null) {
@@ -415,7 +497,7 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
 
       // The rectangle around a line of text is quieter than a box, and so are the diagonals of a picture.
       context.globalAlpha = QUIET_ALPHA;
-      context.strokeStyle = theme.outline;
+      context.strokeStyle = isShaded ? theme.text : theme.outline;
       context.lineWidth = line;
       context.beginPath();
 
@@ -425,12 +507,7 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
         }
 
         if (outline.isPicture && outline.frame !== null) {
-          const { x, y, width, height } = worldToDevicePixelRect(camera, ratio, outline.frame);
-
-          context.moveTo(x, y);
-          context.lineTo(x + width, y + height);
-          context.moveTo(x + width, y);
-          context.lineTo(x, y + height);
+          crossRect(context, worldToDevicePixelRect(camera, ratio, outline.frame));
         }
       }
 
@@ -441,6 +518,8 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
       // a browser lays a text out anew for each size of font it is asked for, and a zoom asks for another with every frame.
       let side: TNullable<CanvasTextAlign> = null;
 
+      context.strokeStyle = theme.shade;
+      context.lineJoin = "round";
       context.font = textFont;
       context.fillStyle = theme.text;
       context.textBaseline = "middle";
@@ -467,7 +546,8 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
           const anchor = side === "left" ? x : side === "center" ? x + width / 2 : x + width;
 
           context.setTransform(scale * squeeze, 0, 0, scale, anchor, y + height / 2);
-          context.fillText(text.text, 0, 0);
+          context.lineWidth = STAGE_SHADE_WIDTH * ratio / scale;
+          write(context, text.text, 0, 0, isShaded);
         }
       }
 
@@ -476,8 +556,10 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
       const small = STAGE_SMALL_TEXT * ratio;
       const margin = toDevicePixels(CAPTION_MARGIN, ratio);
 
+      // With an edge around them the letters are as light as the lines of the texts are: a quieter color is lost in the edge.
+      context.lineWidth = STAGE_SHADE_WIDTH * ratio;
       context.font = `${small}px ${theme.font}`;
-      context.fillStyle = theme.label;
+      context.fillStyle = isShaded ? theme.text : theme.label;
       context.textAlign = "center";
 
       for (const [index, outline] of shown.entries()) {
@@ -485,7 +567,7 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
 
         // A picture says what it is of where it has the room to.
         if (place !== undefined && outline.caption !== "" && outline.captionWidth * small + margin * 2 <= place.width && small + margin * 2 <= place.height) {
-          context.fillText(outline.caption, place.x + place.width / 2, place.y + place.height / 2);
+          write(context, outline.caption, place.x + place.width / 2, place.y + place.height / 2, isShaded);
         }
       }
 
@@ -507,7 +589,7 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
         const name = outline.nameWidth * small <= place.width ? outline.name : shorten(outline, place.width / small, ellipsis);
 
         if (name !== "") {
-          context.fillText(name, place.x, place.y - rise);
+          write(context, name, place.x, place.y - rise, isShaded);
         }
       }
     },

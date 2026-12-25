@@ -252,19 +252,19 @@ describe("the overlay painter", () => {
     it("should be drawn in outline, where it is, and nothing else of the document", () => {
       const calls = paint(frame({ document, mode: EViewMode.GAME }), new Set(["a"]));
 
-      expect(fills(calls, "outline").map(call => call.args)[0]).toEqual([120, 100, 200, 1]);
-      expect(fills(calls, "outline")).toHaveLength(4);
+      expect(fills(calls, "text").map(call => call.args)[0]).toEqual([120, 100, 200, 1]);
+      expect(fills(calls, "text")).toHaveLength(4);
       expect(calls.filter(call => call.method === "fillText").map(call => call.args[0])).toEqual(["Model 0", "A"]);
     });
 
     it("should be nothing when the game view painted everything, or is not the view that shows", () => {
-      expect(fills(paint(frame({ document, mode: EViewMode.GAME }), new Set()), "outline")).toEqual([]);
-      expect(fills(paint(frame({ document })), "outline")).toEqual([]);
+      expect(fills(paint(frame({ document, mode: EViewMode.GAME }), new Set()), "text")).toEqual([]);
+      expect(fills(paint(frame({ document })), "text")).toEqual([]);
     });
 
     it("should lie under the frames of what is selected, and under the rulers", () => {
       const calls = paint(frame({ document, mode: EViewMode.GAME, selection: ["a"], options: RULERS }), new Set(["a"]));
-      const outlined = calls.findIndex(call => call.state.fillStyle === "outline");
+      const outlined = calls.findIndex(call => call.state.fillStyle === "text");
       const framed = calls.findIndex(call => call.state.fillStyle === "select");
       const cleared = calls.findIndex(call => call.method === "clearRect");
 

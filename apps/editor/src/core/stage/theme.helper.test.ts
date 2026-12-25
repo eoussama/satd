@@ -33,6 +33,7 @@ describe("the theme of the stage", () => {
       label: "#8f99b5",
       outline: "#8f99b5",
       text: "#e8ebf5",
+      shade: "#0e131f",
       grid: "#e8ebf5",
       ruler: "#161d2e",
       edge: "#252f49",

@@ -81,6 +81,19 @@ export const OUTLINE_MIN_NAME_ROOM = 24;
 
 /**
  * @description
+ * How opaque the shade under the lines of the outline view is, where what lies behind them may be light
+ */
+export const STAGE_SHADE_ALPHA = 0.4;
+
+/**
+ * @description
+ * How thick the dark edge around the letters of the outline view is where what lies behind them may be light, in CSS pixels.
+ * Half of it lies under the letters.
+ */
+export const STAGE_SHADE_WIDTH = 3;
+
+/**
+ * @description
  * How far outside its rectangle a TextDraw is still pointed at, in CSS pixels, so that a thin one can be
  */
 export const HOVER_SLACK = 3;

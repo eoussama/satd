@@ -22,6 +22,7 @@ export function readStageTheme(): IStageTheme {
     label: token("--muted-foreground"),
     outline: token("--muted-foreground"),
     text: token("--foreground"),
+    shade: token("--stage"),
     grid: token("--foreground"),
     ruler: token("--panel"),
     edge: token("--border"),

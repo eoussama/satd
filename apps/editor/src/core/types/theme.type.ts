@@ -55,6 +55,12 @@ export interface IStageTheme {
 
   /**
    * @description
+   * The color of the shade under the lines and around the letters of the outline view, where what lies behind them may be light
+   */
+  readonly shade: string;
+
+  /**
+   * @description
    * The color of the lines of the grid, which are drawn mostly transparent
    */
   readonly grid: string;
