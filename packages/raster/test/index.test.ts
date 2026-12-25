@@ -23,6 +23,7 @@ describe("the raster", () => {
   it("should export its constants, enums, errors and helpers, and nothing else", () => {
     expect(Object.keys(raster).sort()).toEqual([
       "BYTES_PER_PIXEL",
+      "CHANNEL_MAX",
       "ERasterErrorCode",
       "ETextureAddress",
       "MAX_SURFACE_SIZE",
@@ -30,11 +31,14 @@ describe("the raster", () => {
       "RasterError",
       "TEXEL_CENTER",
       "addressTexel",
+      "blendChannel",
       "checkSurface",
       "createSurface",
       "filterTexels",
       "getPixelSpan",
       "getTexelPosition",
+      "roundChannel",
+      "tintChannel",
     ]);
   });
 
