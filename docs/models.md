@@ -63,7 +63,7 @@ The game reads the tag and does nothing with it. It does not compare it with `VE
 ### Names
 
 - The game puts a zero byte in the last of the 24 bytes before it looks at a name, so a name has 23 bytes at most.
-- It cuts the name at its first dot. An entry with no dot, or with more than 20 bytes before the dot, is skipped.
+- It cuts the name at its first dot. An entry with no dot, or with more than 20 bytes before the dot, is skipped. A name of 20 bytes before its dot is skipped as well: the 23 bytes leave it two for its extension, which is none the game knows. So the name of a file the game takes has 19 bytes at most before its dot.
 - It tells what the file is by the three bytes after the dot, compared without regard to case: `dff` for a model, `txd` for a texture dictionary, `col` for collision data, `ipl`, `dat`, `ifp`, `rrr` and `scm` for the rest. Any other extension is skipped.
 - What follows the zero byte is not always zero. In the two stock archives measured every one of the 505 names is followed by leftover bytes. A reader that only strips zero bytes from the end reads those as part of the name.
 
