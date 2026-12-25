@@ -1,5 +1,7 @@
 import type { TNullable } from "@eoussama/core";
-import type { IIssue, TSeverity } from "@satd/model";
+import type { TSeverity } from "@satd/model";
+
+import type { IEditorIssue } from "../types/issue.type.ts";
 
 import { ESeverity } from "@satd/model";
 
@@ -12,7 +14,7 @@ import { ESeverity } from "@satd/model";
  * @param issues - The issues with a document
  * @returns The worst severity of each TextDraw that has an issue, by its id
  */
-export function toSeverities(issues: ReadonlyArray<IIssue>): Map<string, TSeverity> {
+export function toSeverities(issues: ReadonlyArray<IEditorIssue>): Map<string, TSeverity> {
   const severities = new Map<string, TSeverity>();
 
   for (const { textdrawId, severity } of issues) {
@@ -31,7 +33,7 @@ export function toSeverities(issues: ReadonlyArray<IIssue>): Map<string, TSeveri
  * @param issues - The issues
  * @returns The worst severity among them, or null when there is no issue
  */
-export function getWorstSeverity(issues: ReadonlyArray<IIssue>): TNullable<TSeverity> {
+export function getWorstSeverity(issues: ReadonlyArray<IEditorIssue>): TNullable<TSeverity> {
   if (issues.length === 0) {
     return null;
   }
@@ -47,7 +49,7 @@ export function getWorstSeverity(issues: ReadonlyArray<IIssue>): TNullable<TSeve
  * @param second - Another list of issues
  * @returns True if nothing tells the two apart, false otherwise
  */
-export function isSameIssues(first: ReadonlyArray<IIssue>, second: ReadonlyArray<IIssue>): boolean {
+export function isSameIssues(first: ReadonlyArray<IEditorIssue>, second: ReadonlyArray<IEditorIssue>): boolean {
   return first.length === second.length && first.every((issue, index) => {
     const other = second[index];
 

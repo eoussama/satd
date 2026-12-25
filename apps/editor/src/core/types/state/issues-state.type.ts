@@ -1,10 +1,12 @@
-import type { IIssue, TSeverity } from "@satd/model";
+import type { TSeverity } from "@satd/model";
+
+import type { IEditorIssue } from "../issue.type.ts";
 
 
 
 /**
  * @description
- * The state of what is wrong with the document: what the model's validation found the last time it ran.
+ * The state of what is wrong with the document: what the validation found the last time it ran.
  * The validation runs a moment after the document stops changing, so this can be a moment behind the document.
  */
 export interface IIssuesState {
@@ -13,7 +15,7 @@ export interface IIssuesState {
    * @description
    * The issues with the document, in the order the model lists them
    */
-  issues: ReadonlyArray<IIssue>;
+  issues: ReadonlyArray<IEditorIssue>;
 
   /**
    * @description
@@ -27,5 +29,5 @@ export interface IIssuesState {
    *
    * @param issues - The issues with the document
    */
-  report: (issues: ReadonlyArray<IIssue>) => void;
+  report: (issues: ReadonlyArray<IEditorIssue>) => void;
 }

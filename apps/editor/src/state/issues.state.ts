@@ -1,5 +1,4 @@
-import type { IIssue } from "@satd/model";
-
+import type { IEditorIssue } from "../core/types/issue.type.ts";
 import type { IIssuesState } from "../core/types/state/issues-state.type.ts";
 
 import { create } from "zustand";
@@ -32,7 +31,7 @@ export const useIssuesStore = create<IIssuesState>((set, get) => ({
    *
    * @param issues - The issues with the document
    */
-  report(issues: ReadonlyArray<IIssue>): void {
+  report(issues: ReadonlyArray<IEditorIssue>): void {
     if (!isSameIssues(issues, get().issues)) {
       set({ issues, severities: toSeverities(issues) });
     }

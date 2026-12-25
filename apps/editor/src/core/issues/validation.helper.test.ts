@@ -3,7 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useIssuesStore } from "../../state/issues.state.ts";
+import { usePreviewStore } from "../../state/preview.state.ts";
 import { addTextDraw } from "../document/document.helper.ts";
+import { EPreviewIssue } from "../enums/preview-issue.enum.ts";
+import { EPreviewLack } from "../enums/preview-lack.enum.ts";
 import { watchIssues } from "./validation.helper.ts";
 
 
@@ -157,5 +160,18 @@ describe("watching the document for issues", () => {
 
       expect(useIssuesStore.getState().issues.filter(issue => issue.textdrawId !== null)).toHaveLength(1);
     });
+  });
+
+  it("should tell what the user's game has to say of a model preview once it was rendered, after what the model finds", () => {
+    stop = watchIssues(150);
+    useDocumentStore.getState().change("Add", document => addTextDraw(document, createTextDraw({ id: "a", name: "A", font: EFont.PREVIEW, preview: { model: 411 } })));
+    vi.advanceTimersByTime(150);
+    expect(codes()).toEqual([]);
+
+    usePreviewStore.getState().note("a", { model: 411, lack: EPreviewLack.AWAY, reasons: ["Out of reach."] });
+    expect(codes()).toEqual([]);
+
+    vi.advanceTimersByTime(150);
+    expect(codes()).toEqual([EPreviewIssue.AWAY]);
   });
 });

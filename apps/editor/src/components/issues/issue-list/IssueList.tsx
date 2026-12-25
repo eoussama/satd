@@ -1,5 +1,6 @@
-import type { IIssue } from "@satd/model";
 import type { JSX } from "react";
+
+import type { IEditorIssue } from "../../../core/types/issue.type.ts";
 
 import { useMemo } from "react";
 import { DOCUMENT_ISSUE_TITLE, ISSUE_ROW_HEIGHT } from "../../../core/consts/issue.const.ts";
@@ -36,7 +37,7 @@ function IssueList(): JSX.Element {
    *
    * @param issue - The issue that is clicked
    */
-  const onPick = (issue: IIssue): void => {
+  const onPick = (issue: IEditorIssue): void => {
     if (issue.textdrawId !== null) {
       useDocumentStore.getState().select([issue.textdrawId]);
     }
