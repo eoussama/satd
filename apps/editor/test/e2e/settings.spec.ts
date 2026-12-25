@@ -263,9 +263,14 @@ test.describe("the settings", () => {
 
   test("refuse a file that is not settings, say why, and change nothing", async ({ page }, testInfo) => {
     const path = testInfo.outputPath("not-settings.json");
+    const project = testInfo.outputPath("project.satd.json");
     const dialog = await openSettings(page, "Canvas");
+    const nudge = dialog.getByRole("textbox", { name: "Nudge", exact: true });
 
-    await writeFile(path, JSON.stringify({ version: 1, shortcuts: { version: 1, overrides: { "edit.undo": ["hyper+z"] } }, canvas: { nudge: 9 } }));
+    await nudge.fill("4");
+    await nudge.press("Enter");
+    await writeFile(path, JSON.stringify({ version: 1, panels: {}, view: {}, canvas: { nudge: 9 }, editor: {}, shortcuts: { version: 1, overrides: { "edit.undo": ["hyper+z"] } } }));
+    await writeFile(project, JSON.stringify({ version: 1, document: { version: 1, name: "Speedometer", textdraws: [] }, editor: { hidden: [], locked: [], screen: { width: 1280, height: 720 }, camera: null } }));
 
     const [chooser] = await Promise.all([page.waitForEvent("filechooser"), dialog.getByRole("button", { name: "Import settings" }).click()]);
 
@@ -273,6 +278,14 @@ test.describe("the settings", () => {
 
     await expect(toast(page, /^not-settings\.json was not imported\. The shortcuts cannot be read\./)).toBeVisible();
     await expect(page.getByRole("alert")).toContainText("not-settings.json was not imported.");
-    await expect(dialog.getByRole("textbox", { name: "Nudge", exact: true })).toHaveValue("1");
+    await expect(nudge).toHaveValue("4");
+
+    // A project has a version too, and none of the settings: taken for settings, it would put every one of them back to its default.
+    const [again] = await Promise.all([page.waitForEvent("filechooser"), dialog.getByRole("button", { name: "Import settings" }).click()]);
+
+    await again.setFiles(project);
+
+    await expect(toast(page, "project.satd.json was not imported. The settings cannot be read. panels: expected an object")).toBeVisible();
+    await expect(nudge).toHaveValue("4");
   });
 });

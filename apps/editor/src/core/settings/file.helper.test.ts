@@ -91,12 +91,13 @@ describe("the file of the settings", () => {
     });
 
     it("should refuse a file that is not settings, say what is wrong with it, and change nothing", async () => {
-      pick("project.satd.json", "{\"version\":4,\"document\":{}}");
+      useSettingsStore.getState().replace(CHANGED);
+      pick("project.satd.json", "{\"version\":1,\"document\":{\"version\":1,\"name\":\"Speedometer\",\"textdraws\":[]},\"editor\":{}}");
 
       await importSettings();
 
-      expect(useSettingsStore.getState().settings).toBe(DEFAULT_SETTINGS);
-      expect(toasts).toMatchObject([{ description: "project.satd.json was not imported. The settings cannot be read. version: expected 1", type: EToastTone.ERROR }]);
+      expect(useSettingsStore.getState().settings).toBe(CHANGED);
+      expect(toasts).toMatchObject([{ description: "project.satd.json was not imported. The settings cannot be read. panels: expected an object", type: EToastTone.ERROR }]);
     });
 
     it("should refuse a file that is cut short", async () => {

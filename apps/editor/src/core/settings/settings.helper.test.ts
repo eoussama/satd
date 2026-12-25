@@ -1,6 +1,6 @@
 import type { ISettings } from "../types/settings.type.ts";
 
-import { EScope } from "@satd/model";
+import { createDocument, EScope } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { PANEL_DEFAULT_WIDTH, PANEL_MAX_WIDTH, PANEL_MIN_WIDTH } from "../consts/panel.const.ts";
@@ -10,6 +10,7 @@ import { DEFAULT_VIEW_OPTIONS, GRID_SIZE_MAX, GRID_SIZE_MIN } from "../consts/vi
 import { EPanel } from "../enums/panel.enum.ts";
 import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
 import { EWheelAction } from "../enums/wheel-action.enum.ts";
+import { createProject, serializeProject } from "../project/project.helper.ts";
 import {
   changeCanvas,
   changeEditor,
@@ -397,9 +398,23 @@ describe("the settings", () => {
       expect(parseSettings("null")[0]?.message).toBe("The settings cannot be read. expected a JSON object");
     });
 
-    it("should refuse settings in another version, a project among them", () => {
+    it("should refuse settings in another version", () => {
       expect(parseSettings(JSON.stringify({ ...KEPT, version: 2 }))[0]?.message).toBe("The settings cannot be read. version: expected 1");
       expect(parseSettings(JSON.stringify({ document: {}, editor: {} }))[0]?.message).toBe("The settings cannot be read. version: expected 1");
+    });
+
+    it("should refuse a project, which has a version and an editor's part of its own, and would reset every setting", () => {
+      const project = serializeProject(createProject(createDocument({ name: "Speedometer" }), { screen: { width: 1280, height: 720 } }));
+
+      expect(parseSettings(project)[0]?.message).toBe("The settings cannot be read. panels: expected an object");
+    });
+
+    it("should refuse a file that lacks a part of the settings, and say which", () => {
+      const { canvas: _, ...rest } = KEPT;
+
+      expect(parseSettings(JSON.stringify(rest))[0]?.message).toBe("The settings cannot be read. canvas: expected an object");
+      expect(parseSettings(JSON.stringify({ ...KEPT, view: [true] }))[0]?.message).toBe("The settings cannot be read. view: expected an object");
+      expect(parseSettings(JSON.stringify({ version: 1 }))[0]?.message).toBe("The settings cannot be read. panels: expected an object");
     });
 
     it("should refuse shortcuts the keymap does not read, and say which", () => {
@@ -409,14 +424,15 @@ describe("the settings", () => {
       expect(error?.message).toContain("The shortcuts cannot be read. overrides[\"edit.undo\"][0]");
     });
 
-    it("should give a file without shortcuts the defaults of every command", () => {
+    it("should refuse a file without shortcuts", () => {
       const { shortcuts: _, ...rest } = KEPT;
 
-      expect(parseSettings(JSON.stringify(rest))[1]?.shortcuts).toEqual({});
+      expect(parseSettings(JSON.stringify(rest))[0]?.message).toBe("The settings cannot be read. shortcuts: expected an object");
     });
 
     it("should bring what is out of its limits back within them, and leave out what the format does not have", () => {
-      const [, settings] = parseSettings(JSON.stringify({ version: 1, theme: "light", canvas: { snapThreshold: 4000 } }));
+      const whole = toSettingsRecord(DEFAULT_SETTINGS) as Record<string, unknown>;
+      const [, settings] = parseSettings(JSON.stringify({ ...whole, theme: "light", canvas: { snapThreshold: 4000 } }));
 
       expect(settings).toEqual({ ...DEFAULT_SETTINGS, canvas: { ...DEFAULT_CANVAS_SETTINGS, snapThreshold: SNAP_THRESHOLD_MAX } });
     });

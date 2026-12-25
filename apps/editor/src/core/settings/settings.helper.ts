@@ -292,10 +292,18 @@ export function serializeSettings(settings: ISettings): string {
 
 /**
  * @description
+ * The parts settings are made of, which a file of settings has each of
+ */
+const SECTIONS = ["panels", "view", "canvas", "editor", "shortcuts"] as const satisfies ReadonlyArray<keyof ISettings>;
+
+/**
+ * @description
  * Read the settings from the JSON text of a file someone hands the editor. The text is not trusted.
- * It has to be JSON, settings in the version this build reads, and its shortcuts ones the keymap package reads:
- * a file that is none of these is refused, with what is wrong with it, and changes nothing.
- * Everything else is read the way readSettings reads it, each setting by itself and within its limits.
+ * It has to be JSON, settings in the version this build reads with each of their parts, and its shortcuts ones
+ * the keymap package reads: a file that is none of these is refused, with what is wrong with it, and changes nothing.
+ * So is a file of something else that has a version too, such as a project, which would otherwise
+ * put every setting back to its default. Within each part a setting is read the way readSettings reads it,
+ * by itself and within its limits.
  *
  * @param text - The JSON text to read
  * @returns The settings, or an error that says why the text is not settings
@@ -311,7 +319,13 @@ export function parseSettings(text: string): TResult<Error, ISettings> {
     return [new Error(`The settings cannot be read. version: expected ${SETTINGS_VERSION}`), null];
   }
 
-  const [problem] = value.shortcuts === undefined ? [null] : readShortcuts(value.shortcuts);
+  const missing = SECTIONS.find(section => !isObject(value[section]));
+
+  if (missing !== undefined) {
+    return [new Error(`The settings cannot be read. ${missing}: expected an object`), null];
+  }
+
+  const [problem] = readShortcuts(value.shortcuts);
 
   return problem === null ? [null, readSettings(value)] : [problem, null];
 }
