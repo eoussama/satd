@@ -10,41 +10,49 @@ export const ECommand = {
    * Undo the last step of the document
    */
   UNDO: "edit.undo",
+
   /**
    * @description
    * Redo the step that was undone last
    */
   REDO: "edit.redo",
+
   /**
    * @description
    * Select every TextDraw of the document
    */
   SELECT_ALL: "edit.select-all",
+
   /**
    * @description
    * Select nothing
    */
   DESELECT: "edit.deselect",
+
   /**
    * @description
    * Delete the selected TextDraws
    */
   DELETE: "edit.delete",
+
   /**
    * @description
    * Duplicate the selected TextDraws
    */
   DUPLICATE: "edit.duplicate",
+
   /**
    * @description
    * Add a text TextDraw to the document
    */
   NEW_TEXTDRAW: "document.new-textdraw",
+
   /**
    * @description
    * Collapse or open the layers panel
    */
   TOGGLE_LAYERS: "view.toggle-layers",
+
   /**
    * @description
    * Collapse or open the properties panel
