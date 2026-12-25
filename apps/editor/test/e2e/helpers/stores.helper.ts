@@ -80,3 +80,26 @@ export async function toWorld(page: Page, point: IPoint): Promise<IPoint> {
 
   return { x: camera.x + (point.x - stage.x) / camera.zoom, y: camera.y + (point.y - stage.y) / camera.zoom };
 }
+
+/**
+ * @description
+ * Read where a TextDraw of the document is placed
+ *
+ * @param page - The page the editor is on
+ * @param index - Which TextDraw, counted from the first of the document, which is 0
+ * @returns Its position, in canvas units
+ */
+export async function readPosition(page: Page, index: number): Promise<IPoint> {
+  return page.evaluate<IPoint>(`window.__SATD__.document.getState().history.present.state.textdraws[${index}].position`);
+}
+
+/**
+ * @description
+ * Read the cursor the stage shows
+ *
+ * @param page - The page the editor is on
+ * @returns The cursor, as CSS names it
+ */
+export async function readStageCursor(page: Page): Promise<string> {
+  return page.evaluate<string>("getComputedStyle(document.querySelector('main')).cursor");
+}

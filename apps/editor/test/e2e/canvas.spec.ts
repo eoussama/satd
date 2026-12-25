@@ -1,13 +1,49 @@
+import type { Page } from "@playwright/test";
+
 import { expect, test } from "@playwright/test";
 
-import { findScreen } from "./helpers/pixels.helper.ts";
-import { readCamera, readScreen, readStage, toWindow } from "./helpers/stores.helper.ts";
+import { findScreen, readPixels } from "./helpers/pixels.helper.ts";
+import { readCamera, readPosition, readScreen, readStage, readStageCursor, toWindow, toWorld } from "./helpers/stores.helper.ts";
 
 
 
 // What the rulers cover of the stage and what a fit leaves free around the screen, in CSS pixels: RULER_SIZE and FIT_PADDING.
 const RULER = 20;
 const PADDING = 32;
+
+/**
+ * @description
+ * Add a TextDraw to the document from the document menu, which puts it in the middle of the game's screen and selects it
+ *
+ * @param page - The page the editor is on
+ * @returns A promise that settles once the TextDraw is added and the menu is gone
+ */
+async function addTextDraw(page: Page): Promise<void> {
+  await page.getByRole("button", { name: /^Document/ }).click();
+  await page.getByRole("menuitem", { name: "New TextDraw" }).click();
+  await expect(page.getByRole("menu")).toBeHidden();
+}
+
+/**
+ * @description
+ * Drag the mouse over the stage
+ *
+ * @param page - The page the editor is on
+ * @param from - Where the button goes down, in the window
+ * @param from.x - Its distance from the left of the window
+ * @param from.y - Its distance from the top of the window
+ * @param distance - How far the pointer goes before the button is released
+ * @param distance.x - How far to the right
+ * @param distance.y - How far down
+ * @param button - The button to drag with
+ * @returns A promise that settles once the button is released
+ */
+async function drag(page: Page, from: { x: number; y: number }, distance: { x: number; y: number }, button: "left" | "middle" = "left"): Promise<void> {
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down({ button });
+  await page.mouse.move(from.x + distance.x, from.y + distance.y, { steps: 6 });
+  await page.mouse.up({ button });
+}
 
 test.describe("the canvas", () => {
   test.beforeEach(async ({ page }) => {
@@ -63,4 +99,329 @@ test.describe("the canvas", () => {
       expect(Math.min(drawn.x - RULER - PADDING, drawn.y - RULER - PADDING)).toBeLessThanOrEqual(1);
     });
   }
+
+  test.describe("the wheel", () => {
+    test("pans the canvas up and down, and sideways", async ({ page }) => {
+      const before = await readCamera(page);
+
+      await page.mouse.move(640, 360);
+      await page.mouse.wheel(0, 120);
+
+      await expect.poll(async () => (await readCamera(page)).y).toBeCloseTo(before.y + 120 / before.zoom, 6);
+
+      await page.mouse.wheel(-45, 0);
+
+      await expect.poll(async () => (await readCamera(page)).x).toBeCloseTo(before.x - 45 / before.zoom, 6);
+      expect((await readCamera(page)).zoom).toBe(before.zoom);
+    });
+
+    test("pans sideways with Shift held", async ({ page }) => {
+      const before = await readCamera(page);
+
+      await page.mouse.move(640, 360);
+      await page.keyboard.down("Shift");
+      await page.mouse.wheel(0, 100);
+
+      await expect.poll(async () => (await readCamera(page)).x).toBeCloseTo(before.x + 100 / before.zoom, 6);
+      await page.keyboard.up("Shift");
+
+      expect((await readCamera(page)).y).toBe(before.y);
+    });
+
+    test("zooms with Control held, and keeps what is under the pointer under it", async ({ page }) => {
+      const pointer = { x: 700, y: 300 };
+      const before = await readCamera(page);
+      const under = await toWorld(page, pointer);
+
+      await page.mouse.move(pointer.x, pointer.y);
+      await page.keyboard.down("Control");
+      await page.mouse.wheel(0, -100);
+      await expect.poll(async () => (await readCamera(page)).zoom).toBeCloseTo(before.zoom * Math.exp(0.2), 8);
+      await page.mouse.wheel(0, -100);
+      await expect.poll(async () => (await readCamera(page)).zoom).toBeCloseTo(before.zoom * Math.exp(0.4), 8);
+
+      const still = await toWorld(page, pointer);
+
+      expect(still.x).toBeCloseTo(under.x, 4);
+      expect(still.y).toBeCloseTo(under.y, 4);
+
+      await page.mouse.wheel(0, 200);
+      await expect.poll(async () => (await readCamera(page)).zoom).toBeCloseTo(before.zoom * Math.exp(0.2), 8);
+      await page.keyboard.up("Control");
+    });
+
+    test("never scrolls the page, however far it turns", async ({ page }) => {
+      await page.mouse.move(640, 360);
+      await page.mouse.wheel(4000, 4000);
+      await expect.poll(async () => (await readCamera(page)).y).toBeGreaterThan(4000);
+
+      expect(await page.evaluate("[window.scrollX, window.scrollY, document.documentElement.scrollTop]")).toEqual([0, 0, 0]);
+    });
+  });
+
+  test.describe("a drag", () => {
+    test("pans with the middle button, a closed hand for as long as it is held", async ({ page }) => {
+      const before = await readCamera(page);
+
+      await page.mouse.move(640, 360);
+      await page.mouse.down({ button: "middle" });
+
+      expect(await readStageCursor(page)).toBe("grabbing");
+
+      await page.mouse.move(700, 320, { steps: 5 });
+      await page.mouse.up({ button: "middle" });
+
+      const after = await readCamera(page);
+
+      expect(after.x).toBeCloseTo(before.x - 60 / before.zoom, 6);
+      expect(after.y).toBeCloseTo(before.y + 40 / before.zoom, 6);
+      expect(await readStageCursor(page)).toBe("auto");
+    });
+
+    test("goes on when the pointer leaves the stage, which keeps it until the button is released", async ({ page }) => {
+      const before = await readCamera(page);
+
+      await page.mouse.move(640, 360);
+      await page.mouse.down({ button: "middle" });
+      await page.mouse.move(60, 20, { steps: 5 });
+
+      const during = await readCamera(page);
+
+      expect(during.x).toBeCloseTo(before.x + 580 / before.zoom, 6);
+      expect(during.y).toBeCloseTo(before.y + 340 / before.zoom, 6);
+
+      await page.mouse.up({ button: "middle" });
+    });
+
+    test("pans with Space held, an open hand before the drag and a closed one during it", async ({ page }) => {
+      const before = await readCamera(page);
+
+      await page.mouse.move(640, 360);
+      await page.keyboard.down("Space");
+
+      expect(await readStageCursor(page)).toBe("grab");
+
+      await page.mouse.down();
+
+      expect(await readStageCursor(page)).toBe("grabbing");
+
+      await page.mouse.move(600, 420, { steps: 5 });
+      await page.mouse.up();
+      await page.keyboard.up("Space");
+
+      const after = await readCamera(page);
+
+      expect(after.x).toBeCloseTo(before.x + 40 / before.zoom, 6);
+      expect(after.y).toBeCloseTo(before.y - 60 / before.zoom, 6);
+      expect(await readStageCursor(page)).toBe("auto");
+    });
+
+    test("pans with Space after a button of the top bar was clicked, and does not click it again", async ({ page }) => {
+      await page.getByRole("button", { name: "Hand tool" }).click();
+      await page.getByRole("button", { name: "Hand tool" }).click();
+      await expect(page.getByRole("button", { name: "Hand tool" })).toHaveAttribute("aria-pressed", "false");
+
+      const before = await readCamera(page);
+
+      await page.keyboard.down("Space");
+      await drag(page, { x: 640, y: 360 }, { x: 50, y: 0 });
+      await page.keyboard.up("Space");
+
+      expect((await readCamera(page)).x).toBeCloseTo(before.x - 50 / before.zoom, 6);
+      await expect(page.getByRole("button", { name: "Hand tool" })).toHaveAttribute("aria-pressed", "false");
+    });
+
+    test("leaves the canvas where it is with the main button alone", async ({ page }) => {
+      const before = await readCamera(page);
+
+      await drag(page, { x: 640, y: 360 }, { x: 80, y: 50 });
+
+      expect(await readCamera(page)).toEqual(before);
+    });
+
+    test("selects no text and drags nothing of the page", async ({ page }) => {
+      await drag(page, { x: 300, y: 200 }, { x: 500, y: 300 }, "middle");
+      await drag(page, { x: 300, y: 200 }, { x: 500, y: 300 });
+
+      expect(await page.evaluate("String(window.getSelection())")).toBe("");
+    });
+  });
+
+  test.describe("the hand tool", () => {
+    test("is turned on with H or from the top bar, and pans with a drag of the main button", async ({ page }) => {
+      const hand = page.getByRole("button", { name: "Hand tool" });
+      const before = await readCamera(page);
+
+      await page.keyboard.press("h");
+
+      await expect(hand).toHaveAttribute("aria-pressed", "true");
+      expect(await readStageCursor(page)).toBe("grab");
+
+      await drag(page, { x: 640, y: 360 }, { x: -70, y: 30 });
+
+      const after = await readCamera(page);
+
+      expect(after.x).toBeCloseTo(before.x + 70 / before.zoom, 6);
+      expect(after.y).toBeCloseTo(before.y - 30 / before.zoom, 6);
+
+      await hand.click();
+
+      await expect(hand).toHaveAttribute("aria-pressed", "false");
+      expect(await readStageCursor(page)).toBe("auto");
+
+      await drag(page, { x: 640, y: 360 }, { x: 80, y: 50 });
+
+      expect(await readCamera(page)).toEqual(after);
+    });
+
+    test("is named in a tooltip, with its shortcut", async ({ page }) => {
+      await page.getByRole("button", { name: "Hand tool" }).hover();
+
+      await expect(page.getByText(/^Hand toolH$/)).toBeVisible();
+    });
+  });
+
+  test.describe("the zoom shortcuts", () => {
+    test("step in and out through the stops, around the middle of the view", async ({ page }) => {
+      const stage = await readStage(page);
+      const middle = { x: stage.x + (stage.width + RULER) / 2, y: stage.y + (stage.height + RULER) / 2 };
+      const under = await toWorld(page, middle);
+
+      await page.keyboard.press("ControlOrMeta+=");
+      await expect.poll(async () => (await readCamera(page)).zoom).toBe(0.5);
+
+      await page.keyboard.press("ControlOrMeta+Shift+Equal");
+      await expect.poll(async () => (await readCamera(page)).zoom).toBe(0.75);
+
+      await page.keyboard.press("ControlOrMeta+-");
+      await page.keyboard.press("ControlOrMeta+-");
+      await expect.poll(async () => (await readCamera(page)).zoom).toBe(0.25);
+
+      const still = await toWorld(page, middle);
+
+      expect(still.x).toBeCloseTo(under.x, 4);
+      expect(still.y).toBeCloseTo(under.y, 4);
+    });
+
+    test("go to 100%, and back to the fit the editor opened with", async ({ page }) => {
+      const fitted = await readCamera(page);
+
+      await page.keyboard.press("ControlOrMeta+0");
+      await expect.poll(async () => (await readCamera(page)).zoom).toBe(1);
+
+      await page.mouse.move(640, 360);
+      await page.mouse.wheel(300, 200);
+      await page.keyboard.press("Shift+1");
+
+      await expect.poll(() => readCamera(page)).toEqual(fitted);
+    });
+
+    test("fit the selection, once there is one", async ({ page }) => {
+      const fitted = await readCamera(page);
+
+      await page.keyboard.press("Shift+2");
+
+      expect(await readCamera(page)).toEqual(fitted);
+
+      await addTextDraw(page);
+      await page.keyboard.press("Shift+2");
+      await expect.poll(async () => (await readCamera(page)).zoom).toBeGreaterThan(fitted.zoom);
+
+      // The new TextDraw is wider than it is tall: its left edge is where a fit starts, and so is its position.
+      const [stage, position] = await Promise.all([readStage(page), readPosition(page, 0)]);
+      const corner = await toWindow(page, { x: position.x * 1920 / 640, y: position.y * 1080 / 448 });
+
+      expect(corner.x).toBeCloseTo(stage.x + RULER + PADDING, 4);
+      expect(corner.y).toBeGreaterThan(stage.y + RULER + PADDING);
+      expect(corner.y).toBeLessThan(stage.y + stage.height / 2 + RULER);
+    });
+
+    test("keep the browser from zooming the interface, even in a field", async ({ page }) => {
+      const ratio = await page.evaluate("window.devicePixelRatio");
+
+      await page.getByRole("textbox", { name: "Zoom" }).click();
+      await page.keyboard.press("ControlOrMeta+=");
+      await page.keyboard.press("ControlOrMeta+=");
+
+      await expect.poll(async () => (await readCamera(page)).zoom).toBe(0.75);
+      expect(await page.evaluate("window.devicePixelRatio")).toBe(ratio);
+      expect(await page.evaluate("window.innerWidth")).toBe(1280);
+    });
+  });
+
+  test.describe("what it shows", () => {
+    test("stays where it is in the window when a panel collapses, and the stage shows more of the canvas", async ({ page }) => {
+      const before = await toWindow(page, { x: 0, y: 0 });
+      const { zoom } = await readCamera(page);
+
+      await page.getByRole("banner").getByRole("button", { name: "Toggle layers panel" }).click();
+      await expect.poll(async () => (await readStage(page)).x).toBe(0);
+
+      const after = await toWindow(page, { x: 0, y: 0 });
+
+      expect(after.x).toBeCloseTo(before.x, 6);
+      expect(after.y).toBeCloseTo(before.y, 6);
+      expect((await readCamera(page)).zoom).toBe(zoom);
+
+      // The pixels agree: the corner of the black screen is where it was in the window, which is further into the wider stage.
+      const stage = await readStage(page);
+      const drawn = await findScreen(page, { x: before.x - stage.x + 100, y: before.y - stage.y + 100 });
+
+      expect(Math.abs(drawn.x - (before.x - stage.x))).toBeLessThanOrEqual(1);
+      expect(Math.abs(drawn.y - (before.y - stage.y))).toBeLessThanOrEqual(1);
+    });
+
+    test("draws the TextDraws of the document in outline, where they are placed", async ({ page }) => {
+      const [stage, center] = await Promise.all([readStage(page), toWindow(page, { x: 960, y: 540 })]);
+      const middle = { x: Math.round(center.x - stage.x) - 60, y: Math.round(center.y - stage.y) - 20, width: 120, height: 40 };
+      const lit = (pixels: Array<number>): number => pixels.filter((value, index) => index % 4 !== 3 && value > 0).length;
+
+      // An empty document leaves the middle of the screen black.
+      expect(lit(await readPixels(page, "content", middle))).toBe(0);
+
+      await addTextDraw(page);
+
+      expect(lit(await readPixels(page, "content", middle))).toBeGreaterThan(0);
+
+      await page.keyboard.press("ControlOrMeta+z");
+
+      expect(lit(await readPixels(page, "content", middle))).toBe(0);
+    });
+
+    test("is drawn again only when something it shows changes: nothing asks for a frame while the editor is idle", async ({ page }) => {
+      // Every frame the page asks for from here on is counted.
+      await page.evaluate(`(() => {
+        const request = window.requestAnimationFrame.bind(window);
+
+        window.__frames = 0;
+        window.requestAnimationFrame = (callback) => {
+          window.__frames += 1;
+
+          return request(callback);
+        };
+      })()`);
+      await page.waitForTimeout(400);
+
+      expect(await page.evaluate("window.__frames")).toBe(0);
+
+      // The pointer coming over the stage moves the marks on the rulers: one frame, and no more after it.
+      await page.mouse.move(640, 360);
+      await expect.poll(() => page.evaluate("window.__frames")).toBe(1);
+
+      // One turn of the wheel is one frame.
+      await page.mouse.wheel(0, 10);
+      await expect.poll(() => page.evaluate("window.__frames")).toBe(2);
+
+      // Twenty turns that come before the next frame are drawn together, in that one frame.
+      await page.evaluate(`(() => {
+        for (let turn = 0; turn < 20; turn++) {
+          document.querySelector("main").dispatchEvent(new WheelEvent("wheel", { deltaY: 10, clientX: 640, clientY: 360, bubbles: true, cancelable: true }));
+        }
+      })()`);
+      await expect.poll(() => page.evaluate("window.__frames")).toBe(3);
+      await page.waitForTimeout(400);
+
+      expect(await page.evaluate("window.__frames")).toBe(3);
+    });
+  });
 });
