@@ -408,6 +408,10 @@ importers:
       '@satd/raster':
         specifier: workspace:*
         version: link:../raster
+    devDependencies:
+      '@satd/fonts':
+        specifier: workspace:*
+        version: link:../fonts
 
   packages/raster:
     dependencies:

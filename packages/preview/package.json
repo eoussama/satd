@@ -20,5 +20,8 @@
     "@satd/model": "workspace:*",
     "@satd/models": "workspace:*",
     "@satd/raster": "workspace:*"
+  },
+  "devDependencies": {
+    "@satd/fonts": "workspace:*"
   }
 }
