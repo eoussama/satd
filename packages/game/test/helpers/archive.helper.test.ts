@@ -200,4 +200,17 @@ describe("bindModels", () => {
 
     expect(bindModels(buildGame(), cache).models.definitions).toBeNull();
   });
+
+  it("should keep nothing when the folder brings definition files that were not kept, as one with SA-MP does", async () => {
+    const plain = buildGame({ "SAMP/samp.ide": null, "SAMP/SAMP.img": null, "SAMP/SAMPCOL.img": null });
+    const { cache } = await loadPreview(plain, buildPreview(1500));
+    const { cache: kept } = await loadPreview(null, buildPreview(1500), { ...EMPTY_GAME_CACHE, files: cache.files });
+    const { cache: lacking, picture } = await loadPreview(null, buildPreview(19000), kept);
+    const folder = buildGame();
+
+    expect(picture).toBeNull();
+    expect(bindModels(plain, lacking).models.definitions).toBe(lacking.models.definitions);
+    expect(bindModels(folder, lacking).models).toEqual({ ...EMPTY_GAME_MODELS, folder });
+    expect((await loadPreview(folder, buildPreview(19000), lacking)).picture).not.toBeNull();
+  });
 });

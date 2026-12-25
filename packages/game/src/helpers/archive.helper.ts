@@ -7,9 +7,9 @@ import { isDefined, isNil } from "@eoussama/core";
 import { EModelFileErrorCode, readArchive, readArchiveEntry } from "@satd/models";
 import { toNameKey } from "@satd/preview";
 
-import { CLIENT_ARCHIVE_PATHS, EMPTY_GAME_CACHE, EMPTY_GAME_MODELS } from "../consts/index.ts";
+import { CLIENT_ARCHIVE_PATHS, CUSTOM_DEFINITIONS_PATH, DEFAULT_LIST_PATH, EMPTY_GAME_CACHE, EMPTY_GAME_MODELS, SAMP_DEFINITIONS_PATH } from "../consts/index.ts";
 import { EGameProblemCode } from "../enums/index.ts";
-import { toSourceFile } from "./file.helper.ts";
+import { hasGameFile, toSourceFile } from "./file.helper.ts";
 import { toPathKey } from "./path.helper.ts";
 
 
@@ -19,6 +19,12 @@ import { toPathKey } from "./path.helper.ts";
  * The archive most models are in, which is the file a problem names when no archive has what was looked for
  */
 const MAIN_ARCHIVE_PATH = "models/gta3.img";
+
+/**
+ * @description
+ * The files that say what model numbers are and that a game can do without, so that nothing tells that they were not kept
+ */
+const OPTIONAL_DEFINITION_PATHS: ReadonlyArray<string> = [DEFAULT_LIST_PATH, SAMP_DEFINITIONS_PATH, CUSTOM_DEFINITIONS_PATH];
 
 /**
  * @description
@@ -65,6 +71,8 @@ function indexArchive(archive: IArchive): IGameArchive {
  * Where a file lies in an archive is of that one archive, so nothing of it holds for another.
  * What was made with no folder at hand is of the files that were kept, and those are not read again
  * from the folder that then comes. So the previews that lacked nothing stay, and the others get another try.
+ * A folder that brings definition files which were not kept, as one with SA-MP does after one without it,
+ * says anew what the model numbers are, and nothing stays.
  *
  * @param folder - The game's folder, or null when there is none to read from
  * @param cache - What was read of the game before
@@ -77,7 +85,9 @@ export function bindModels(folder: TNullable<IGameFolder>, cache: IGameCache): I
     return cache;
   }
 
-  if (isDefined(models.folder) || models.definitions?.problems.length !== 0) {
+  const isExtended = OPTIONAL_DEFINITION_PATHS.some(path => hasGameFile(folder, path, cache) && !cache.files.has(toPathKey(path)));
+
+  if (isDefined(models.folder) || models.definitions?.problems.length !== 0 || isExtended) {
     return { ...cache, models: { ...EMPTY_GAME_MODELS, folder } };
   }
 
