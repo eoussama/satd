@@ -149,7 +149,7 @@ describe("the selection properties", () => {
     it("should put what a model preview is about right after its identity", () => {
       properties({ id: "a", font: EFont.PREVIEW, preview: { model: 411 } });
 
-      expect(screen.getAllByRole("region").map(region => within(region).getByRole("heading").textContent)).toEqual(["Identity", "Model preview", "Text", "Layout", "Text size", "Appearance"]);
+      expect(sections()).toEqual(["Identity", "Model preview", "Layout", "Text size", "Appearance"]);
     });
 
     it("should say what is selected and its kind, on top", () => {
@@ -262,7 +262,7 @@ describe("the selection properties", () => {
     it("should keep the vehicle colors of a vehicle while they are not set, since that is where they are set", () => {
       properties({ id: "a", font: EFont.PREVIEW, preview: { model: 411, vehicleColors: [-1, -1] } });
 
-      expect(sections()).toEqual(["Identity", "Layout", "Text size", "Appearance", "Model preview"]);
+      expect(sections()).toEqual(["Identity", "Model preview", "Layout", "Text size", "Appearance"]);
       expect(screen.getByRole("textbox", { name: "Vehicle color 1" })).toBeDefined();
       expect(screen.getByRole("textbox", { name: "Vehicle color 2" })).toBeDefined();
     });
@@ -277,7 +277,7 @@ describe("the selection properties", () => {
     it("should keep what one of the selected TextDraws reads", () => {
       properties({ id: "a" }, { id: "b", font: EFont.PREVIEW });
 
-      expect(sections()).toEqual(["Identity", "Text", "Layout", "Text size", "Appearance", "Model preview"]);
+      expect(sections()).toEqual(["Identity", "Model preview", "Text", "Layout", "Text size", "Appearance"]);
       expect(screen.queryByRole("textbox", { name: "Vehicle color 1" })).toBeNull();
     });
 
