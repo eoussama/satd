@@ -1,13 +1,13 @@
 import type { TNullable } from "@eoussama/core";
 import type { IVector3 } from "@satd/model";
-import type { IClump, IMatrix, IVehicleDefinition } from "@satd/models";
+import type { IClump, ICollisionBounds, IFrame, IMatrix, IVehicleDefinition, IVehicleWheels } from "@satd/models";
 
 import type { IVehicleHandling } from "../types/index.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
 import { EVehicleKind, parseCollisionFile } from "@satd/models";
 
-import { COMBINE_MODEL, COMBINE_WHEEL_LIFT, COMBINE_WHEEL_SIZE, FRONT_WHEEL_FLAG, IDENTITY_MATRIX, KART_MODEL, KART_WHEEL_WIDTH, MODELED_WHEEL_SIZE, RC_BANDIT_MODEL, RC_BANDIT_RADIUS, REAR_WHEEL_FLAG, VEHICLE_LAYOUTS, WHEEL_WIDTHS } from "../consts/index.ts";
+import { BAGGAGE_TRAILER_MODELS, COMBINE_MODEL, COMBINE_WHEEL_LIFT, COMBINE_WHEEL_SIZE, FRONT_WHEEL_FLAG, IDENTITY_MATRIX, KART_MODEL, KART_WHEEL_WIDTH, MODELED_WHEEL_SIZE, RC_BANDIT_MODEL, RC_BANDIT_RADIUS, REAR_WHEEL_FLAG, VEHICLE_LAYOUTS, WHEEL_WIDTHS } from "../consts/index.ts";
 import { EAxis, ESuspension } from "../enums/index.ts";
 import { toFrameMatrices } from "./frame.helper.ts";
 import { multiplyMatrices, toRotationMatrix, toScaleMatrix, toTranslationMatrix } from "./matrix.helper.ts";
@@ -19,6 +19,12 @@ import { multiplyMatrices, toRotationMatrix, toScaleMatrix, toTranslationMatrix 
  * The name of the frame of the front left wheel, whose height the game takes for the wheels of a vehicle
  */
 const FRONT_LEFT_WHEEL = "wheel_lf_dummy";
+
+/**
+ * @description
+ * The name of the frame of the rear left wheel, which the game goes by with the front one for where a trailer rests
+ */
+const REAR_LEFT_WHEEL = "wheel_lb_dummy";
 
 /**
  * @description
@@ -96,6 +102,19 @@ function findBoxFloor(clump: IClump, definition: IVehicleDefinition, handling: T
 
 /**
  * @description
+ * Read the bounds of the collision model the model file of a vehicle carries
+ *
+ * @param clump - The model file of the vehicle
+ * @returns The box and the sphere of the collision model, or null for a file that carries none that can be read
+ */
+function readBounds(clump: IClump): TNullable<ICollisionBounds> {
+  const [, models] = isDefined(clump.collision) ? parseCollisionFile(clump.collision) : [null, null];
+
+  return models?.[0] ?? null;
+}
+
+/**
+ * @description
  * Find how far a corner of a box lies from the origin
  *
  * @param corner - The corner
@@ -122,8 +141,7 @@ function toLength(corner: IVector3): number {
  * @returns The radius of the sphere
  */
 export function findVehicleRadius(clump: IClump, definition: IVehicleDefinition, handling: TNullable<IVehicleHandling>): number {
-  const [, models] = isDefined(clump.collision) ? parseCollisionFile(clump.collision) : [null, null];
-  const bounds = models?.[0];
+  const bounds = readBounds(clump);
 
   if (definition.id === RC_BANDIT_MODEL) {
     return RC_BANDIT_RADIUS;
@@ -141,34 +159,84 @@ export function findVehicleRadius(clump: IClump, definition: IVehicleDefinition,
 
 /**
  * @description
+ * Find how high the game puts a wheel of a vehicle that was just made, in the parent of its wheel frame.
+ * A car sets every wheel by the frame of its front left wheel: the upper limit of the suspension above that frame,
+ * and then as far down as the suspension gives under the weight of the vehicle, which is all of its travel
+ * but one part in four times its force. A rear wheel sits higher or lower by half of what it is larger or smaller.
+ * A plane does the same in the space of the model, so a wheel whose frame hangs higher or lower than that
+ * of the front left wheel is moved by as much. A monster truck sets all its wheels as a car sets its front ones,
+ * and holds each to the top of its own travel. A trailer rests on its supports as well, which take the weight
+ * off its wheels by how far the supports stand from the wheels, but for the two baggage trailers, which have none.
+ * A wheel the suspension gives no number for stays at the height of its frame.
+ * See "Wheels" in docs/models.md.
+ *
+ * @param clump - The model file of the vehicle
+ * @param frame - The wheel frame
+ * @param definition - The definition of the vehicle, with its wheels
+ * @param wheels - The wheels of the definition
+ * @param handling - The line of the vehicle in the handling file
+ * @returns The height of the wheel
+ */
+function findWheelRest(clump: IClump, frame: IFrame, definition: IVehicleDefinition, wheels: IVehicleWheels, handling: IVehicleHandling): number {
+  const { suspension } = VEHICLE_LAYOUTS[definition.vehicleKind];
+  const { suspensionForce: force, suspensionUpperLimit: upper, suspensionLowerLimit: lower } = handling;
+  const { z } = frame.matrix.position;
+  const find = (name: string): TNullable<IVector3> => clump.frames.find(candidate => candidate.name === name)?.matrix.position ?? null;
+  const front = findWheelHeight(clump) ?? z;
+  const lift = frame.name.endsWith("f_dummy") ? 0 : (wheels.rearSize - wheels.frontSize) / 2;
+  const settle = (share: number): number => upper - (upper - lower) * (1 - share / (4 * force));
+  let rest = z;
+
+  if (suspension === ESuspension.CAR || (suspension === ESuspension.TRAILER && BAGGAGE_TRAILER_MODELS.has(definition.id))) {
+    rest = front + settle(1) + lift;
+  }
+  else if (suspension === ESuspension.PLANE) {
+    const lead = findFramePlace(clump, FRONT_LEFT_WHEEL, true);
+    const own = findFramePlace(clump, frame.name, true);
+
+    rest = z + (isDefined(lead) && isDefined(own) ? lead.z - own.z : 0) + settle(1) + lift;
+  }
+  else if (suspension === ESuspension.MONSTER_TRUCK) {
+    rest = Math.min(front + settle(1), (find(frame.name.replace("m_dummy", "b_dummy"))?.z ?? z) + upper);
+  }
+  else if (suspension === ESuspension.TRAILER) {
+    const support = Math.abs(readBounds(clump)?.max.y ?? Number.NaN);
+
+    rest = front + settle(support / (support + Math.abs((find(FRONT_LEFT_WHEEL)?.y ?? Number.NaN) + (find(REAR_LEFT_WHEEL)?.y ?? Number.NaN)) / 2));
+  }
+
+  return Number.isFinite(rest) ? rest : z;
+}
+
+/**
+ * @description
  * Give the matrix the game places a wheel of a vehicle by, in the parent of its wheel frame. The matrix of the frame
  * itself is not used beyond its position. A wheel is scaled, turned half a turn about z on the left side,
- * which is how one atomic serves both sides, and put at the x and the y of its frame, at a height the suspension gives.
+ * which is how one atomic serves both sides, and put at the x and the y of its frame, at the height the suspension
+ * of its kind gives.
  * With the wheel of the vehicle's own file, a front wheel keeps its size, a rear one is as many times larger
  * as the rear size is the front one, and both are as many times wider as the front size is 0.7.
  * With a wheel model of its own, a wheel has the size of its definition. The handling flags make a wheel narrower
  * or wider, but for a monster truck and a quad bike, whose wheels keep their width. The Kart and the middle wheels
  * of the Combine Harvester have rules of their own. A wheel does not steer, spin or lean: the vehicle was just made.
- * A monster truck and a trailer work the height of a wheel out by rules of their own, which are not followed:
- * their wheels keep the height of their frames.
  * See "Wheels" in docs/models.md.
  *
- * @param frame - Where the wheel frame is in its parent, as the model file has it
- * @param name - The name of the wheel frame, which says on which side and at which end of the vehicle it is
+ * @param clump - The model file of the vehicle
+ * @param frame - The wheel frame, whose name says on which side and at which end of the vehicle it is
  * @param definition - The definition of the vehicle
  * @param handling - The line of the vehicle in the handling file
- * @param frontHeight - How high the frame of the front left wheel is, or null for a model without one
  * @returns Where the wheel is in the parent of its frame, or the matrix of the frame when the definition
  * of the vehicle gives no wheels
  */
-export function toWheelMatrix(frame: IMatrix, name: string, definition: IVehicleDefinition, handling: IVehicleHandling, frontHeight: TNullable<number>): IMatrix {
+export function toWheelMatrix(clump: IClump, frame: IFrame, definition: IVehicleDefinition, handling: IVehicleHandling): IMatrix {
   const { wheels, vehicleKind, id } = definition;
+  const { name } = frame;
 
   if (isNil(wheels)) {
-    return frame;
+    return frame.matrix;
   }
 
-  const { x, y, z } = frame.position;
+  const { x, y } = frame.matrix.position;
   const { frontSize, rearSize } = wheels;
   const isRear = !name.endsWith("f_dummy");
   const isOwn = wheels.model === -1;
@@ -177,11 +245,7 @@ export function toWheelMatrix(frame: IMatrix, name: string, definition: IVehicle
   const widths = WHEEL_WIDTHS.filter((_, index) => (handling.handlingFlags & ((isRear ? REAR_WHEEL_FLAG : FRONT_WHEEL_FLAG) << index)) !== 0);
   const keepsWidth = vehicleKind === EVehicleKind.MONSTER_TRUCK || vehicleKind === EVehicleKind.QUAD;
   const width = (keepsWidth ? 1 : (isOwn ? frontSize / MODELED_WHEEL_SIZE : 1) * (widths[0] ?? 1)) * (id === KART_MODEL ? KART_WHEEL_WIDTH : 1);
-  const { suspensionForce: force, suspensionUpperLimit: upper, suspensionLowerLimit: lower } = handling;
-  const sprung = (frontHeight ?? z) + upper - (upper - lower) * (1 - 1 / (4 * force)) + (isRear ? (rearSize - frontSize) / 2 : 0);
-  const { suspension } = VEHICLE_LAYOUTS[vehicleKind];
-  const rest = (suspension === ESuspension.CAR || suspension === ESuspension.PLANE) && Number.isFinite(sprung) ? sprung : z;
-  const height = rest + (isCombineMiddle ? (COMBINE_WHEEL_SIZE - rearSize) * COMBINE_WHEEL_LIFT : 0);
+  const height = findWheelRest(clump, frame, definition, wheels, handling) + (isCombineMiddle ? (COMBINE_WHEEL_SIZE - rearSize) * COMBINE_WHEEL_LIFT : 0);
   const turn = name.startsWith("wheel_l") ? toRotationMatrix(EAxis.Z, 180) : IDENTITY_MATRIX;
 
   return multiplyMatrices(multiplyMatrices(toScaleMatrix({ x: size * width, y: size, z: size }), turn), toTranslationMatrix({ x, y, z: height }));

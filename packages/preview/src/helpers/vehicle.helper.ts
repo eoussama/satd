@@ -16,7 +16,7 @@ import { findPaint, listVehicleColors, soilTexture, toVehicleMaterial } from "./
 import { listMissingTextures } from "./part.helper.ts";
 import { placeVehicle, toPlacement } from "./place.helper.ts";
 import { findModelTexture } from "./texture.helper.ts";
-import { findVehicleRadius, findWheelHeight, toWheelMatrix } from "./wheel.helper.ts";
+import { findVehicleRadius, toWheelMatrix } from "./wheel.helper.ts";
 
 
 
@@ -346,8 +346,8 @@ function orderAtomics(atomics: ReadonlyArray<IVehicleAtomic>, definition: IVehic
  * The game keeps the place of the vehicle in the root of its clump, so the matrix the file gives that frame
  * is not used. A vehicle stands by its collision sphere, grown as the game grows it, and a boat by its own rule.
  * What the game leaves to chance has one result here: no extra is drawn, and the dirt is the level that is handed in.
- * What each kind of vehicle that is no car moves before it draws was not read: a bike, a boat, a helicopter,
- * a plane and a train are built by the rules all vehicles share, and placed by the frames of their files.
+ * The game poses a bike and a bicycle anew before it draws one, its fork, its swing arm and its two wheels,
+ * which is not followed, and what a train moves was not read: the three are drawn by the frames of their files.
  * Without its handling line a vehicle keeps its wheel frames as its file has them, and that is said.
  * A vehicle's material that is neither lit nor has vertex colors is drawn black, without its texture.
  * See "A vehicle" and "Where a vehicle stands" in docs/models.md.
@@ -369,14 +369,13 @@ export function buildVehicleParts(subject: IPreviewSubject, preview: IPreview, s
   const layout = VEHICLE_LAYOUTS[definition.vehicleKind];
   const place = placeVehicle(findVehicleRadius(clump, definition, handling), preview.zoom, definition.vehicleKind === EVehicleKind.BOAT);
   const placement = toPlacement(place, preview.rotation);
-  const wheels = new Set(layout.placesWheels ? [layout.wheel, ...layout.wheels] : []);
-  const height = findWheelHeight(clump);
+  const wheels = new Set(layout.placed);
   const locals = clump.frames.map((frame) => {
     if (isNil(frame.parent)) {
       return placement;
     }
 
-    return wheels.has(frame.name) && isDefined(handling) ? toWheelMatrix(frame.matrix, frame.name, definition, handling, height) : frame.matrix;
+    return wheels.has(frame.name) && isDefined(handling) ? toWheelMatrix(clump, frame, definition, handling) : frame.matrix;
   });
   const matrices = toFrameMatrices(locals, clump.frames.map(frame => frame.parent));
   const modelFlags = handling?.modelFlags ?? 0;

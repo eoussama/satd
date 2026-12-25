@@ -82,6 +82,7 @@ describe("the preview", () => {
   it("should export its constants, enums and helpers, and nothing else", () => {
     expect(Object.keys(preview).sort()).toEqual([
       "ANIMATION_STEP",
+      "BAGGAGE_TRAILER_MODELS",
       "BOAT_MARGIN",
       "BOAT_RADIUS_SCALE",
       "BOOT_TOP_SHARE",

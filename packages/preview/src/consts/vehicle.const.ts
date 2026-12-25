@@ -183,6 +183,12 @@ export const COMBINE_WHEEL_LIFT = 0.45;
 
 /**
  * @description
+ * The two baggage trailers, which have no supports to rest on: the game sets them on their wheels as it does a car
+ */
+export const BAGGAGE_TRAILER_MODELS: ReadonlySet<number> = new Set([606, 607]);
+
+/**
+ * @description
  * The RC Bandit, whose collision sphere the game gives a radius of its own
  */
 export const RC_BANDIT_MODEL = 441;
@@ -198,6 +204,13 @@ export const RC_BANDIT_RADIUS = 2;
  * The wheel frames everything that is built on a car has beside the one that holds the wheel
  */
 const CAR_WHEELS = ["wheel_rm_dummy", "wheel_rb_dummy", "wheel_lf_dummy", "wheel_lm_dummy", "wheel_lb_dummy"];
+
+/**
+ * @description
+ * The four wheel frames at the corners of what is built on a car, which a helicopter and a plane place anew
+ * each time they are drawn. Any other kind that is built on a car places the two middle ones as well.
+ */
+const CORNER_WHEELS = ["wheel_rf_dummy", "wheel_rb_dummy", "wheel_lf_dummy", "wheel_lb_dummy"];
 
 /**
  * @description
@@ -238,13 +251,13 @@ const BODY_FLAGS: Readonly<Record<string, number>> = {
  * @description
  * What a kind of vehicle that has no wheels of a car and no part that can be damaged is built by: nothing
  */
-const PLAIN: IVehicleLayout = { parts: [], flags: {}, wheel: null, wheels: [], placesWheels: false, suspension: ESuspension.NONE, copy: null };
+const PLAIN: IVehicleLayout = { parts: [], flags: {}, wheel: null, wheels: [], placed: [], suspension: ESuspension.NONE, copy: null };
 
 /**
  * @description
  * What the kinds that are built on a car share: the wheel on the right front frame, copied onto the five others
  */
-const ON_WHEELS: IVehicleLayout = { ...PLAIN, wheel: "wheel_rf_dummy", wheels: CAR_WHEELS, placesWheels: true, suspension: ESuspension.CAR };
+const ON_WHEELS: IVehicleLayout = { ...PLAIN, wheel: "wheel_rf_dummy", wheels: CAR_WHEELS, placed: ["wheel_rf_dummy", ...CAR_WHEELS], suspension: ESuspension.CAR };
 
 /**
  * @description
@@ -273,6 +286,7 @@ export const VEHICLE_LAYOUTS: Readonly<Record<TVehicleKind, IVehicleLayout>> = {
   },
   [EVehicleKind.HELICOPTER]: {
     ...ON_WHEELS,
+    placed: CORNER_WHEELS,
     parts: [...DOORS, "static_rotor", "moving_rotor", "static_rotor2", "moving_rotor2", "rudder", "elevators", "misc_a", "misc_b", "misc_c", "misc_d"],
     flags: {
       door_rf_dummy: EPartFlag.RIGHT | EPartFlag.FRONT_DOOR | EPartFlag.KEPT,
@@ -289,6 +303,7 @@ export const VEHICLE_LAYOUTS: Readonly<Record<TVehicleKind, IVehicleLayout>> = {
   },
   [EVehicleKind.PLANE]: {
     ...ON_WHEELS,
+    placed: CORNER_WHEELS,
     suspension: ESuspension.PLANE,
     parts: [...DOORS, "static_prop", "moving_prop", "static_prop2", "moving_prop2", "rudder", "elevator_l", "elevator_r", "aileron_l", "aileron_r"],
     flags: {

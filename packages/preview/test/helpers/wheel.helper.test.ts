@@ -1,5 +1,8 @@
-import type { IVehicleDefinition } from "@satd/models";
+import type { IClump, IMatrix, IVehicleDefinition } from "@satd/models";
 
+import type { IVehicleHandling } from "../../src/types/source.type.ts";
+
+import { invariant, isDefined } from "@eoussama/core";
 import { EVehicleKind } from "@satd/models";
 import { describe, expect, it } from "vitest";
 
@@ -42,6 +45,21 @@ function round(value: number): number {
 
 /**
  * @description
+ * Place the wheel of a frame of a vehicle the way the game does. The frame stands 0.4 below its parent,
+ * and the small car the vehicle is made from has the frame of its front left wheel 0.35 below.
+ *
+ * @param name - The name of the wheel frame
+ * @param definition - The definition of the vehicle
+ * @param handling - Its handling line
+ * @param clump - The model file of the vehicle
+ * @returns Where the wheel is in the parent of its frame
+ */
+function place(name: string, definition: IVehicleDefinition, handling: IVehicleHandling = HANDLING, clump: IClump = buildCar()): IMatrix {
+  return toWheelMatrix(clump, buildFrame(name, 1, FRAME), definition, handling);
+}
+
+/**
+ * @description
  * Give the three numbers a wheel is scaled by: along its axle, and the two across it
  *
  * @param definition - The definition of the vehicle
@@ -50,9 +68,20 @@ function round(value: number): number {
  * @returns How many times wider the wheel is, and how many times larger
  */
 function toScale(definition: IVehicleDefinition, name: string, handlingFlags: number = 0): ReadonlyArray<number> {
-  const matrix = toWheelMatrix(FRAME, name, definition, { ...HANDLING, handlingFlags }, -0.35);
+  const matrix = place(name, definition, { ...HANDLING, handlingFlags });
 
   return [Math.abs(transformVector({ x: 1, y: 0, z: 0 }, matrix).x), transformVector({ x: 0, y: 0, z: 1 }, matrix).z].map(round);
+}
+
+/**
+ * @description
+ * Find how high the game puts a wheel
+ *
+ * @param matrix - Where the wheel is in the parent of its frame
+ * @returns The height of the wheel, to four decimals
+ */
+function toHeight(matrix: IMatrix): number {
+  return round(transformPoint(ORIGIN, matrix).z);
 }
 
 describe("findWheelHeight", () => {
@@ -164,24 +193,19 @@ describe("findVehicleRadius", () => {
 
 describe("toWheelMatrix", () => {
   it("should put a wheel at the x and the y of its frame, at the height the suspension gives", () => {
-    const matrix = toWheelMatrix(FRAME, "wheel_rf_dummy", buildVehicle(411), HANDLING, -0.35);
-
     // "Wheels" in docs/models.md: h is -0.35 + 0.25 - 0.35 * (1 - 1 / 4.8), which is -0.3771.
-    expect(toList(transformPoint(ORIGIN, matrix)).map(round)).toEqual([1, 1.5, -0.3771]);
+    expect(toList(transformPoint(ORIGIN, place("wheel_rf_dummy", buildVehicle(411)))).map(round)).toEqual([1, 1.5, -0.3771]);
   });
 
   it("should not turn a wheel on the right side, and turn one on the left side half a turn about z", () => {
-    const right = toWheelMatrix(FRAME, "wheel_rf_dummy", buildVehicle(411), HANDLING, -0.35);
-    const left = toWheelMatrix(FRAME, "wheel_lf_dummy", buildVehicle(411), HANDLING, -0.35);
-
-    expect(toList(transformVector({ x: 1, y: 2, z: 3 }, right)).map(round)).toEqual([1, 2, 3]);
-    expect(toList(transformVector({ x: 1, y: 2, z: 3 }, left)).map(round)).toEqual([-1, -2, 3]);
+    expect(toList(transformVector({ x: 1, y: 2, z: 3 }, place("wheel_rf_dummy", buildVehicle(411)))).map(round)).toEqual([1, 2, 3]);
+    expect(toList(transformVector({ x: 1, y: 2, z: 3 }, place("wheel_lf_dummy", buildVehicle(411)))).map(round)).toEqual([-1, -2, 3]);
   });
 
   it("should not use the matrix of the frame beyond its position", () => {
-    const tilted = { ...FRAME, right: { x: 0, y: 1, z: 0 }, up: { x: -1, y: 0, z: 0 } };
+    const tilted = buildFrame("wheel_rf_dummy", 1, { ...FRAME, right: { x: 0, y: 1, z: 0 }, up: { x: -1, y: 0, z: 0 } });
 
-    expect(toWheelMatrix(tilted, "wheel_rf_dummy", buildVehicle(411), HANDLING, -0.35)).toEqual(toWheelMatrix(FRAME, "wheel_rf_dummy", buildVehicle(411), HANDLING, -0.35));
+    expect(toWheelMatrix(buildCar(), tilted, buildVehicle(411), HANDLING)).toEqual(place("wheel_rf_dummy", buildVehicle(411)));
   });
 
   it("should keep the size of a front wheel of the vehicle's own file and make a rear one a tenth wider for model 411", () => {
@@ -199,10 +223,8 @@ describe("toWheelMatrix", () => {
 
   it("should set a rear wheel higher or lower by half of what it is larger or smaller", () => {
     const definition = buildVehicle(500, EVehicleKind.CAR, { model: -1, frontSize: 0.7, rearSize: 0.9 });
-    const front = toWheelMatrix(FRAME, "wheel_rf_dummy", definition, HANDLING, -0.35);
-    const rear = toWheelMatrix(FRAME, "wheel_rb_dummy", definition, HANDLING, -0.35);
 
-    expect(round(transformPoint(ORIGIN, rear).z - transformPoint(ORIGIN, front).z)).toBe(0.1);
+    expect(round(toHeight(place("wheel_rb_dummy", definition)) - toHeight(place("wheel_rf_dummy", definition)))).toBe(0.1);
   });
 
   it("should give a wheel of a wheel model of its own the size of its definition, both ways", () => {
@@ -234,34 +256,102 @@ describe("toWheelMatrix", () => {
 
   it("should give the middle wheels of the Combine Harvester a size and a height of their own", () => {
     const definition = buildVehicle(532, EVehicleKind.CAR, { model: -1, frontSize: 1, rearSize: 1.2 });
-    const middle = toWheelMatrix(FRAME, "wheel_rm_dummy", definition, HANDLING, -0.35);
-    const rear = toWheelMatrix(FRAME, "wheel_rb_dummy", definition, HANDLING, -0.35);
 
     // The size is 1.7 over the front size, and the wheel sits (1.7 - 1.2) * 0.45 higher than a rear wheel.
     expect(toScale(definition, "wheel_rm_dummy")).toEqual([round(1.7 / 0.7), 1.7]);
     expect(toScale(definition, "wheel_rb_dummy")).toEqual([round(1.2 / 0.7), 1.2]);
-    expect(round(transformPoint(ORIGIN, middle).z - transformPoint(ORIGIN, rear).z)).toBe(0.225);
+    expect(round(toHeight(place("wheel_rm_dummy", definition)) - toHeight(place("wheel_rb_dummy", definition)))).toBe(0.225);
   });
 
   it("should take the height of the frame itself when the model has no frame of a front left wheel", () => {
-    const matrix = toWheelMatrix(FRAME, "wheel_rf_dummy", buildVehicle(411), HANDLING, null);
+    const bare = buildClump([buildFrame("cart")], []);
 
-    expect(round(transformPoint(ORIGIN, matrix).z)).toBe(round(-0.4 + 0.25 - 0.35 * (1 - 1 / 4.8)));
+    expect(toHeight(place("wheel_rf_dummy", buildVehicle(411), HANDLING, bare))).toBe(round(-0.4 + 0.25 - 0.35 * (1 - 1 / 4.8)));
   });
 
-  it("should leave the wheels of a monster truck and of a trailer at the height of their frames", () => {
-    for (const kind of [EVehicleKind.MONSTER_TRUCK, EVehicleKind.TRAILER]) {
-      expect(transformPoint(ORIGIN, toWheelMatrix(FRAME, "wheel_rf_dummy", buildVehicle(500, kind), HANDLING, -0.35)).z).toBe(-0.4);
+  it("should set the wheels of a quad bike and of a helicopter as those of a car", () => {
+    for (const kind of [EVehicleKind.QUAD, EVehicleKind.HELICOPTER]) {
+      expect(toHeight(place("wheel_rb_dummy", buildVehicle(500, kind, { model: -1, frontSize: 0.7, rearSize: 0.9 })))).toBe(round(-0.3771 + 0.1));
+    }
+  });
+
+  it("should set every wheel of a monster truck as a car sets its front ones, and hold each to the top of its own travel", () => {
+    const monster = buildVehicle(444, EVehicleKind.MONSTER_TRUCK, { model: -1, frontSize: 1.4, rearSize: 1.8 });
+    const sunk = buildClump([buildFrame("truck"), buildFrame("wheel_lf_dummy", 0, moveTo(-1, 1.5, -0.35)), buildFrame("wheel_rb_dummy", 0, moveTo(1, -1.5, -0.7))], []);
+
+    expect(toHeight(place("wheel_rf_dummy", monster))).toBe(-0.3771);
+    expect(toHeight(place("wheel_rb_dummy", monster))).toBe(-0.3771);
+
+    // The rear frame of this one is 0.7 down, so the top of the travel of a rear wheel, 0.25 above it, is below -0.3771.
+    // A middle wheel goes by the rear one of its side, and a front wheel by its own frame, 0.4 down.
+    expect(toHeight(place("wheel_rb_dummy", monster, HANDLING, sunk))).toBe(-0.45);
+    expect(toHeight(place("wheel_rm_dummy", monster, HANDLING, sunk))).toBe(-0.45);
+    expect(toHeight(place("wheel_rf_dummy", monster, HANDLING, sunk))).toBe(-0.3771);
+    expect(toHeight(place("wheel_lm_dummy", monster, HANDLING, sunk))).toBe(-0.3771);
+  });
+
+  it("should take the weight off the wheels of a trailer by how far its supports stand from them", () => {
+    // The supports stand at the front of the box, 4 from the origin, and the wheels 2 behind it on average:
+    // two thirds of the weight is on the wheels, and h is -0.35 + 0.25 - 0.35 * (1 - (2 / 3) / 4.8), which is -0.4014.
+    const frames = [buildFrame("trailer"), buildFrame("wheel_lf_dummy", 0, moveTo(-1, -1, -0.35)), buildFrame("wheel_lb_dummy", 0, moveTo(-1, -3, -0.35))];
+    const trailer = buildClump(frames, [], [], { collision: buildCollisionBytes({ min: [-1, -5, -1], max: [1, 4, 1], radius: 5 }) });
+    const definition = buildVehicle(435, EVehicleKind.TRAILER, { model: -1, frontSize: 0.7, rearSize: 0.9 });
+
+    expect(toHeight(place("wheel_rf_dummy", definition, HANDLING, trailer))).toBe(-0.4014);
+    expect(toHeight(place("wheel_rb_dummy", definition, HANDLING, trailer))).toBe(-0.4014);
+  });
+
+  it("should set the two baggage trailers on their wheels as a car, and leave a trailer whose supports cannot be placed as its file has it", () => {
+    const rear = { model: -1, frontSize: 0.7, rearSize: 0.9 };
+
+    for (const id of [606, 607]) {
+      expect(toHeight(place("wheel_rf_dummy", buildVehicle(id, EVehicleKind.TRAILER, rear)))).toBe(-0.3771);
+      expect(toHeight(place("wheel_rb_dummy", buildVehicle(id, EVehicleKind.TRAILER, rear)))).toBe(round(-0.3771 + 0.1));
+    }
+
+    // No collision model, and then no frame of a rear left wheel.
+    expect(toHeight(place("wheel_rf_dummy", buildVehicle(435, EVehicleKind.TRAILER), HANDLING, buildCar(null)))).toBe(-0.4);
+    expect(toHeight(place("wheel_rf_dummy", buildVehicle(435, EVehicleKind.TRAILER), HANDLING, { ...buildCar(), frames: buildCar().frames.filter(frame => frame.name !== "wheel_lb_dummy") }))).toBe(-0.4);
+    expect(toHeight(place("wheel_rf_dummy", buildVehicle(435, EVehicleKind.TRAILER), HANDLING, { ...buildCar(), frames: buildCar().frames.filter(frame => frame.name !== "wheel_lf_dummy") }))).toBe(-0.4);
+  });
+
+  it("should move a wheel of a plane by how much higher or lower its frame hangs than that of the front left wheel", () => {
+    // The front left wheel is 0.4 below a nose leg 0.3 down: 0.7 below the origin. A rear wheel is 0.25 below a leg
+    // 0.5 down: 0.75 below. The plane sets both 0.0271 below the height of the front one, in the space of the model,
+    // so the rear wheel comes up by 0.05 in its own leg.
+    const frames = [
+      buildFrame("jet"),
+      buildFrame("gear_n", 0, moveTo(0, 2, -0.3)),
+      buildFrame("wheel_lf_dummy", 1, moveTo(0, 0, -0.4)),
+      buildFrame("gear_r", 0, moveTo(1, -1, -0.5)),
+      buildFrame("wheel_rb_dummy", 3, moveTo(0, 0, -0.25)),
+    ];
+    const jet = buildClump(frames, []);
+    const plane = buildVehicle(519, EVehicleKind.PLANE);
+    const [, , front, , rear] = frames;
+
+    invariant(isDefined(front) && isDefined(rear), "the plane has its two wheel frames");
+
+    expect(toHeight(toWheelMatrix(jet, front, plane, HANDLING))).toBe(-0.4271);
+    expect(toHeight(toWheelMatrix(jet, rear, plane, HANDLING))).toBe(-0.2271);
+    expect(toHeight(toWheelMatrix(jet, rear, buildVehicle(500), HANDLING))).toBe(-0.4271);
+
+    // A plane without the frame of a front left wheel sets a wheel by its own frame.
+    expect(toHeight(toWheelMatrix({ ...jet, frames: frames.map(frame => frame === front ? buildFrame("nose", 1) : frame) }, rear, plane, HANDLING))).toBe(-0.2771);
+  });
+
+  it("should leave a wheel at the height of its frame for a kind the game does not set on its wheels this way", () => {
+    for (const kind of [EVehicleKind.BOAT, EVehicleKind.TRAIN, EVehicleKind.BIKE, EVehicleKind.BMX, EVehicleKind.FAKE_HELICOPTER, EVehicleKind.FAKE_PLANE]) {
+      expect(toHeight(place("wheel_rf_dummy", buildVehicle(500, kind)))).toBe(-0.4);
     }
   });
 
   it("should leave a wheel at the height of its frame when the suspension gives no number", () => {
-    const matrix = toWheelMatrix(FRAME, "wheel_rf_dummy", buildVehicle(411), { ...HANDLING, suspensionForce: 0 }, -0.35);
-
-    expect(transformPoint(ORIGIN, matrix).z).toBe(-0.4);
+    expect(toHeight(place("wheel_rf_dummy", buildVehicle(411), { ...HANDLING, suspensionForce: 0 }))).toBe(-0.4);
+    expect(toHeight(place("wheel_rf_dummy", buildVehicle(444, EVehicleKind.MONSTER_TRUCK), { ...HANDLING, suspensionUpperLimit: Number.NaN }))).toBe(-0.4);
   });
 
   it("should leave a wheel frame as the file has it when the definition gives no wheels", () => {
-    expect(toWheelMatrix(FRAME, "wheel_lf_dummy", buildVehicle(411, EVehicleKind.CAR, null), HANDLING, -0.35)).toBe(FRAME);
+    expect(place("wheel_lf_dummy", buildVehicle(411, EVehicleKind.CAR, null))).toBe(FRAME);
   });
 });

@@ -41,14 +41,16 @@ export interface IVehicleLayout {
 
   /**
    * @description
-   * Whether the game places each wheel anew by the size of the wheels and the flags of the handling line,
-   * as it does for everything that is built on a car
+   * The wheel frames the game places anew each time it draws the vehicle, by the size of the wheels, the suspension
+   * and the flags of the handling line. Everything that is built on a car places its wheels so, and a helicopter
+   * and a plane the four at their corners alone. Any other wheel frame stays as the file has it.
    */
-  readonly placesWheels: boolean;
+  readonly placed: ReadonlyArray<string>;
 
   /**
    * @description
    * How the game sets the kind on its wheels, which says how it grows the collision sphere of the model
+   * and how high it puts the wheels it places
    */
   readonly suspension: TSuspension;
 
