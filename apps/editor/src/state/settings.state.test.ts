@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PANEL_DEFAULT_WIDTH, PANEL_MAX_WIDTH, PANEL_MIN_WIDTH } from "../core/consts/panel.const.ts";
 import { DEFAULT_SETTINGS, SETTINGS_STORAGE_KEY } from "../core/consts/settings.const.ts";
@@ -18,11 +18,6 @@ function kept(): unknown {
 }
 
 describe("the settings store", () => {
-  beforeEach(() => {
-    localStorage.clear();
-    useSettingsStore.setState({ settings: DEFAULT_SETTINGS });
-  });
-
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.resetModules();

@@ -46,10 +46,6 @@ function moveBy(id: string, x: number): (document: IDocument) => IDocument {
 }
 
 describe("the document store", () => {
-  beforeEach(() => {
-    useDocumentStore.setState(useDocumentStore.getInitialState(), true);
-  });
-
   describe("starting", () => {
     it("should start with an empty document that has a name", () => {
       expect(present()).toEqual({ version: 1, name: "Untitled", textdraws: [] });

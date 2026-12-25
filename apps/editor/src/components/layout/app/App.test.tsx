@@ -1,13 +1,11 @@
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
 
 import App from "./App.tsx";
 
 
 
 describe("the app", () => {
-  afterEach(cleanup);
-
   it("should name the editor and say which version it is", () => {
     render(<App />);
 

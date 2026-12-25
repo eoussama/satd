@@ -10,5 +10,6 @@ export default mergeConfig(viteConfig, defineProject({
     name: "editor",
     environment: "happy-dom",
     include: ["src/**/*.test.{ts,tsx}"],
+    setupFiles: ["src/test/setup.ts"],
   },
 }));
