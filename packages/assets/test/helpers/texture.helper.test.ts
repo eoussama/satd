@@ -127,7 +127,7 @@ describe("decodeTexture", () => {
     expect(new Set(decoded).size).toBe(decoders.length);
   });
 
-  it("should decode a paletted texture with its palette, and with the alpha of its colors when they are 8888, whatever its header flags", () => {
+  it("should decode a paletted texture with its palette, and with the alpha of its colors, whatever its header flags", () => {
     for (const hasAlpha of [true, false]) {
       const [error, image] = decodeTexture(makePlain(ETextureFormat.PALETTE_8, { palette: PALETTE, rasterFormat: 0x2500, d3dFormat: 41, hasAlpha }));
 
@@ -137,24 +137,24 @@ describe("decodeTexture", () => {
     }
   });
 
-  it("should decode a paletted texture as opaque when its colors are 888, whatever its header flags", () => {
+  it("should keep the alpha of the colors of an 888 palette too, which the graphics card is handed as the file has it", () => {
     for (const hasAlpha of [true, false]) {
       const [error, image] = decodeTexture(makePlain(ETextureFormat.PALETTE_8, { palette: PALETTE, rasterFormat: 0x2600, d3dFormat: 41, hasAlpha }));
 
       expect(error).toBeNull();
-      expect(image?.pixels).toEqual(decodePalette8(DATA, PALETTE, 2, 2, false)[1]);
-      expect(image?.pixels[3]).toBe(255);
+      expect(image?.pixels).toEqual(decodePalette8(DATA, PALETTE, 2, 2, true)[1]);
+      expect(image?.pixels[3]).not.toBe(255);
     }
   });
 
-  it("should give a paletted texture alpha in its pixels exactly when the game takes it to have alpha", () => {
+  it("should leave it to the flag the game gives a paletted texture, and not to its pixels, to tell whether the game always blends it", () => {
     for (const rasterFormat of [0x2500, 0x2600, 0xA500, 0xA600]) {
       for (const hasAlpha of [true, false]) {
         const texture = makePlain(ETextureFormat.PALETTE_8, { palette: PALETTE, rasterFormat, d3dFormat: 41, hasAlpha });
         const [, image] = decodeTexture(texture);
-        const isOpaque = image?.pixels.every((value, index) => index % 4 !== 3 || value === 255);
 
-        expect(isOpaque).toBe(!isAlphaTexture(texture));
+        expect(image?.pixels).toEqual(decodePalette8(DATA, PALETTE, 2, 2, true)[1]);
+        expect(isAlphaTexture(texture)).toBe((rasterFormat & 0x0F00) === 0x0500);
       }
     }
   });
