@@ -128,6 +128,79 @@ function runsOf(list: IDisplayList): Array<string> {
   return runs.map(([label, count]) => count === 1 ? label : `${label} x${count}`);
 }
 
+/**
+ * @description
+ * A line as the game's font buffer sees it: how many bytes it has, how many copies are printed before it,
+ * and which of the two sheets it is cut from
+ */
+interface IWalkedLine {
+
+  /**
+   * @description
+   * How many bytes the line has, each of which draws a glyph here
+   */
+  readonly size: number;
+
+  /**
+   * @description
+   * How many copies the game prints before the line: none, one for a shadow, eight for an outline
+   */
+  readonly copies: number;
+
+  /**
+   * @description
+   * The sheet the line is cut from, as the number the game keeps for it
+   */
+  readonly sheet: number;
+}
+
+/**
+ * @description
+ * Walk the game's font buffer over lines of text with nothing of this package, by the rule as the game's code has it.
+ * Before the copies of a line, the buffer is emptied if the line is cut from another sheet than the last one.
+ * Before each print, a copy or the line itself, it is emptied if 460 bytes less the bytes of the line, or more,
+ * are in use. A print takes 48 bytes, its text and one byte more, rounded up to a multiple of 4.
+ * What is left is emptied when the frame ends. Emptying a buffer that holds nothing is not counted.
+ *
+ * @param lines - The lines, in the order the game prints them
+ * @returns How many glyphs the buffer held each time it was emptied
+ */
+function walkBuffer(lines: ReadonlyArray<IWalkedLine>): Array<number> {
+  const emptied: Array<number> = [];
+  let used = 0;
+  let glyphs = 0;
+  let sheet = -1;
+
+  const empty = (): void => {
+    if (used > 0) {
+      emptied.push(glyphs);
+    }
+
+    used = 0;
+    glyphs = 0;
+  };
+
+  for (const line of lines) {
+    if (sheet !== line.sheet) {
+      empty();
+      sheet = line.sheet;
+    }
+
+    for (let print = 0; print <= line.copies; print++) {
+      if (used >= 512 - (line.size + 52)) {
+        empty();
+      }
+
+      used += Math.ceil((48 + line.size + 1) / 4) * 4;
+      glyphs += line.size;
+    }
+  }
+
+  empty();
+
+  return emptied;
+}
+
 describe("buildDisplayList", () => {
   describe("for a screen with nothing on it", () => {
     it("should paint nothing, empty nothing and tell of no TextDraw", () => {
@@ -461,6 +534,35 @@ describe("buildDisplayList", () => {
         { cause: EFlushCause.FULL, start: 140, end: 280 },
         { cause: EFlushCause.END, start: 280, end: 320 },
       ]);
+    });
+  });
+
+  describe("against a plain walk of the game's buffer rule", () => {
+    it("should empty the buffer at the same prints, on screens of texts of every length, font, shadow and outline", () => {
+      const fonts = [EFont.GOTHIC, EFont.SUBTITLES, EFont.MENU, EFont.PRICEDOWN];
+      let seed = 2304;
+
+      // A fixed run of numbers that looks random, so that the same screens are made every time.
+      const next = (below: number): number => {
+        seed = (Math.imul(seed, 1103515245) + 12345) & 0x7FFFFFFF;
+
+        return (seed >>> 8) % below;
+      };
+
+      for (let screen = 0; screen < 300; screen++) {
+        const texts = Array.from({ length: 1 + next(12) }, () => ({ size: 1 + next(40), copies: [0, 1, 1, 8][next(4)]!, font: next(4) }));
+        const list = build(texts.map((text, index) => make(`t${index}`, {
+          text: "A".repeat(text.size),
+          font: fonts[text.font]!,
+          shadow: text.copies === 1 ? 2 : 0,
+          outline: text.copies === 8 ? 1 : 0,
+          letterSize: { x: 0.01, y: 0.1 },
+        })));
+
+        // Fonts 0 and 2 are cut from one sheet and fonts 1 and 3 from the other.
+        expect(list.flushes.map(flush => flush.end - flush.start)).toEqual(walkBuffer(texts.map(text => ({ size: text.size, copies: text.copies, sheet: text.font % 2 }))));
+        expect(list.commands).toHaveLength(texts.reduce((sum, text) => sum + text.size * (text.copies + 1), 0));
+      }
     });
   });
 
