@@ -369,6 +369,9 @@ describe("the game service", () => {
       expect(read.added).toEqual(["models/txd/ld_more.txd"]);
       expect(read.report?.root).toBe("GTA San Andreas");
       expect(read.report?.files).toBe(6);
+
+      // The libraries that were kept go on being called as their own files are, in capitals.
+      expect(read.report?.libraries.map(library => library.name)).toEqual(["fonts", "hud", "LD_MORE", "LD_TEST", "ps2btns"]);
     });
 
     it("should take the place of everything when the files are not read over what was kept", async () => {
