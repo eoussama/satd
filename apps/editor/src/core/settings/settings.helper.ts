@@ -7,7 +7,7 @@ import type { ICanvasSettings, IEditorSettings, IPanelSettings, ISettings } from
 import type { IViewOptions } from "../types/view.type.ts";
 
 import { isObject, tryCatchSync } from "@eoussama/core";
-import { parseOverrides, serializeOverrides } from "@satd/keymap";
+import { isSameShortcut, parseOverrides, serializeOverrides } from "@satd/keymap";
 import { EScope } from "@satd/model";
 import { PANEL_MAX_WIDTH, PANEL_MIN_WIDTH } from "../consts/panel.const.ts";
 import { DEFAULT_SETTINGS, SETTINGS_VERSION, SNAP_THRESHOLD_MAX, SNAP_THRESHOLD_MIN, STEP_MAX, STEP_MIN } from "../consts/settings.const.ts";
@@ -227,12 +227,23 @@ function readEditor(value: unknown, fallback: IEditorSettings): IEditorSettings 
  * @description
  * Read the user's own shortcuts from what the keymap package saves them as.
  * The package reads them from text alone, so the part of the settings that is theirs is written out again for it.
+ * A shortcut a command has more than once is kept once.
  *
  * @param value - The value to read
  * @returns The shortcuts, or an error that lists everything wrong with them
  */
 function readShortcuts(value: unknown): TResult<Error, TOverrides> {
-  return parseOverrides(JSON.stringify(value ?? null));
+  const [error, overrides] = parseOverrides(JSON.stringify(value ?? null));
+
+  if (error !== null) {
+    return [error, null];
+  }
+
+  // The keymap package reads a shortcut written twice under a command as two, where nothing it then does to the list keeps both.
+  // A command is listed with each of its shortcuts once, so each is kept once here, where it first was.
+  return [null, Object.fromEntries(Object.entries(overrides).map(([command, shortcuts]) => {
+    return [command, shortcuts.filter((shortcut, index) => shortcuts.findIndex(other => isSameShortcut(other, shortcut)) === index)];
+  }))];
 }
 
 /**

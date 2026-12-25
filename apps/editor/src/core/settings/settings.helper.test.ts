@@ -289,6 +289,15 @@ describe("the settings", () => {
       expect(readSettings({ version: 1, shortcuts: "none" }).shortcuts).toEqual({});
     });
 
+    it("should keep a shortcut a command was written with more than once only once, where it first was", () => {
+      const shortcuts = { version: 1, overrides: { "edit.undo": ["mod+u", "mod+z", "mod+u", "mod+u"], "edit.redo": ["mod+y"] } };
+      const read = readSettings({ ...DEFAULT_SETTINGS, shortcuts }).shortcuts;
+
+      expect(read["edit.undo"]?.map(shortcut => shortcut.key)).toEqual(["u", "z"]);
+      expect(read["edit.redo"]?.map(shortcut => shortcut.key)).toEqual(["y"]);
+      expect(parseSettings(JSON.stringify({ ...DEFAULT_SETTINGS, shortcuts }))[1]?.shortcuts).toEqual(read);
+    });
+
     it("should keep the shortcuts of a command this build does not have, for the build that has it", () => {
       const settings = readSettings({ version: 1, shortcuts: { version: 1, overrides: { "future.command": ["f9"] } } });
 
