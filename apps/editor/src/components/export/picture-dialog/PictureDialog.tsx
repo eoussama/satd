@@ -1,0 +1,38 @@
+import type { JSX } from "react";
+
+import { EDialog } from "../../../core/enums/dialog.enum.ts";
+import { useDialogStore } from "../../../state/dialog.state.ts";
+import { useGameStore } from "../../../state/game.state.ts";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "../../ui/dialog.tsx";
+import PictureExport from "../picture-export/PictureExport.tsx";
+import PictureGate from "../picture-gate/PictureGate.tsx";
+
+
+
+/**
+ * @description
+ * The dialog the game's screen is exported as a picture in, over the editor. Nothing is painted behind a closed dialog.
+ * While the editor knows no files of the user's game it says that there is nothing true to paint, and points at them.
+ * Escape, the button at its corner and a click outside it close it.
+ *
+ * @returns The rendered dialog, or nothing while it is closed
+ */
+function PictureDialog(): JSX.Element {
+  const open = useDialogStore(state => state.dialog === EDialog.EXPORT_PICTURE);
+  const hasGame = useGameStore(state => state.game !== null);
+
+  return (
+    <Dialog open={open} onOpenChange={next => !next && useDialogStore.getState().closeDialog()}>
+      <DialogContent className="flex h-[38rem] max-h-[calc(100%-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[min(68rem,calc(100%-2rem))]">
+        <div className="flex h-12 shrink-0 flex-col justify-center border-b pr-12 pl-4">
+          <DialogTitle>Export as a picture</DialogTitle>
+          <DialogDescription className="truncate text-xs">The game's screen as a player sees it, pixel for pixel. What is hidden in the editor is left out.</DialogDescription>
+        </div>
+
+        {hasGame ? <PictureExport /> : <PictureGate />}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export default PictureDialog;
