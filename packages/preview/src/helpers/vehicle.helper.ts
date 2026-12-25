@@ -1,4 +1,3 @@
-import type { TNullable } from "@eoussama/core";
 import type { IPreview, IVector3 } from "@satd/model";
 import type { IClump, IFrame, IGeometry, IMatrix, IVehicleDefinition, TVehicleKind } from "@satd/models";
 
@@ -10,7 +9,7 @@ import { CHANNEL_MAX } from "@satd/raster";
 
 import { BOOT_TOP_SHARE, CAMERA_POSITION, DIRT_TEXTURE, DOOR_TOP_SHARE, DOUBLE_REAR_WHEELS_FLAG, DOUBLE_WHEEL_OFFSET, EXTRA_FRAMES, FAR_SIDE_SHARE, FAR_SIDE_SQUARED, HIDDEN_WHEELS, HIGH_BOOT_FLAG, IDENTITY_MATRIX, LARGE_FAR_SIDE_SQUARED, LARGE_LOW_DETAIL_SQUARED, LOW_DETAIL_SQUARED, STILL_FRAMES, TURNING_FRAMES, VAN_FLAG, VEHICLE_LAYOUTS, WINDSCREEN_KEY } from "../consts/index.ts";
 import { EPartFlag, EPreviewProblem } from "../enums/index.ts";
-import { toFrameMatrices } from "./frame.helper.ts";
+import { findFrame, toFrameKey, toFrameMatrices } from "./frame.helper.ts";
 import { multiplyMatrices, toTranslationMatrix } from "./matrix.helper.ts";
 import { findPaint, listVehicleColors, soilTexture, toVehicleMaterial } from "./paint.helper.ts";
 import { listMissingTextures } from "./part.helper.ts";
@@ -89,7 +88,7 @@ interface IVehicleAtomic {
 
   /**
    * @description
-   * The name of the frame it hangs on once the game has built the vehicle, which says what part it belongs to
+   * The key of the name of the frame it hangs on once the game has built the vehicle, which says what part it belongs to
    */
   readonly part: string;
 
@@ -98,18 +97,6 @@ interface IVehicleAtomic {
    * Whether it is a wheel or a copy of one, which is drawn at any distance and never held back
    */
   readonly isWheel: boolean;
-}
-
-/**
- * @description
- * Find the place of the first frame of a name among the frames of a clump
- *
- * @param clump - The clump
- * @param name - The name, which the game compares with regard to case
- * @returns The place of the frame, or -1 when the clump has none of that name
- */
-function findFrame(clump: IClump, name: TNullable<string>): number {
-  return clump.frames.findIndex(frame => frame.name === name);
 }
 
 /**
@@ -228,19 +215,25 @@ function listAtomics(clump: IClump, layout: IVehicleLayout, matrices: ReadonlyAr
   const { frames, atomics, geometries } = clump;
   const parts = new Set([...layout.parts, layout.wheel]);
   const [copyFrom = null, copyTo = null] = layout.copy ?? [];
-  const wheel = findFirstAtomic(clump, findFrame(clump, layout.wheel));
-  const copied = findFirstAtomic(clump, findFrame(clump, copyFrom));
+  const wheel = findFirstAtomic(clump, isDefined(layout.wheel) ? findFrame(clump, layout.wheel) : -1);
+  const copied = findFirstAtomic(clump, isDefined(copyFrom) ? findFrame(clump, copyFrom) : -1);
   const toName = (frame: number): string => frames[frame]?.name ?? "";
+  const toKey = (frame: number): string => toFrameKey(toName(frame));
   const built: Array<IVehicleAtomic> = [];
   let unplaced = 0;
 
   atomics.forEach((atomic, index) => {
     const name = toName(atomic.frame);
     const above = listAncestors(clump, atomic.frame);
-    const isTakenOut = [atomic.frame, ...above].some(frame => EXTRA_FRAMES.has(toName(frame)));
+    const isTakenOut = [atomic.frame, ...above].some(frame => EXTRA_FRAMES.has(toKey(frame)));
     const geometry = geometries[atomic.geometry];
 
-    if ((atomic.flags & EAtomicFlag.RENDER) === 0 || name.includes(DAMAGED_MARK) || isTakenOut || TURNING_FRAMES.has(name)) {
+    // The game deletes the frames below a part: what hung on them hangs on the outermost part above them.
+    const hung = above.findLast(frame => parts.has(toKey(frame))) ?? atomic.frame;
+    const part = toKey(hung);
+    const isTurning = TURNING_FRAMES.has(part) && Object.hasOwn(layout.flags, part);
+
+    if ((atomic.flags & EAtomicFlag.RENDER) === 0 || name.includes(DAMAGED_MARK) || isTakenOut || isTurning) {
       return;
     }
 
@@ -250,10 +243,7 @@ function listAtomics(clump: IClump, layout: IVehicleLayout, matrices: ReadonlyAr
       return;
     }
 
-    // The game deletes the frames below a part: what hung on them hangs on the outermost part above them.
-    const hung = above.findLast(frame => parts.has(toName(frame))) ?? atomic.frame;
-
-    built.push({ geometry, matrix: matrices[hung] ?? IDENTITY_MATRIX, name, part: toName(hung), isWheel: index === wheel || index === copied });
+    built.push({ geometry, matrix: matrices[hung] ?? IDENTITY_MATRIX, name, part, isWheel: index === wheel || index === copied });
   });
 
   const source = geometries[atomics[wheel]?.geometry ?? -1];
@@ -275,11 +265,11 @@ function listAtomics(clump: IClump, layout: IVehicleLayout, matrices: ReadonlyAr
 
   if (isDefined(source)) {
     built.push(...roadWheels.map(([frame, matrix]): IVehicleAtomic => {
-      return { geometry: source, matrix: multiplyMatrices(matrix, matrices[frame.parent ?? -1] ?? IDENTITY_MATRIX), name: frame.name, part: frame.name, isWheel: true };
+      return { geometry: source, matrix: multiplyMatrices(matrix, matrices[frame.parent ?? -1] ?? IDENTITY_MATRIX), name: frame.name, part: toFrameKey(frame.name), isWheel: true };
     }));
   }
 
-  const target = matrices[findFrame(clump, copyTo)];
+  const target = isDefined(copyTo) ? matrices[findFrame(clump, copyTo)] : undefined;
 
   if (isDefined(twin) && isDefined(target) && isDefined(copyTo)) {
     built.push({ geometry: twin, matrix: target, name: copyTo, part: copyTo, isWheel: true });
@@ -391,7 +381,7 @@ export function buildVehicleParts(subject: IPreviewSubject, preview: IPreview, s
       return placement;
     }
 
-    return wheels.has(frame.name) && isDefined(handling) ? toWheelMatrix(clump, frame, definition, handling) : frame.matrix;
+    return wheels.has(toFrameKey(frame.name)) && isDefined(handling) ? toWheelMatrix(clump, frame, definition, handling) : frame.matrix;
   });
   const matrices = toFrameMatrices(locals, clump.frames.map(frame => frame.parent));
   const modelFlags = handling?.modelFlags ?? 0;
@@ -414,7 +404,7 @@ export function buildVehicleParts(subject: IPreviewSubject, preview: IPreview, s
   const painted = new Set(drawn.flatMap(atomic => atomic.geometry.materials.map(findPaint)));
   const issues: ReadonlyArray<IPreviewIssue> = [
     ...(unplaced > 0 ? [{ problem: EPreviewProblem.MISSING_PART, subject: definition.modelName }] : []),
-    ...(isNil(handling) && clump.frames.some(frame => wheels.has(frame.name)) ? [{ problem: EPreviewProblem.MISSING_HANDLING, subject: definition.handlingName }] : []),
+    ...(isNil(handling) && clump.frames.some(frame => wheels.has(toFrameKey(frame.name))) ? [{ problem: EPreviewProblem.MISSING_HANDLING, subject: definition.handlingName }] : []),
     ...numbers.flatMap((number, index) => painted.has(index) && isNil(colors[index]) ? [{ problem: EPreviewProblem.MISSING_COLOR, subject: String(number) }] : []),
     ...listMissingTextures(drawn.map(atomic => atomic.geometry), dictionaries),
   ];

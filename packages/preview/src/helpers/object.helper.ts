@@ -8,7 +8,7 @@ import { EAtomicFlag, ECollisionFormat, EModelKind, parseCollisionFile } from "@
 
 import { CAMERA_POSITION, CLUMP_RADIUS, MAX_CUSTOM_COLLISION_SIZE, PLACEHOLDER_MODEL, PLACEHOLDER_TURN, WEAPON_RADIUS } from "../consts/index.ts";
 import { EPreviewProblem } from "../enums/index.ts";
-import { toFrameMatrices } from "./frame.helper.ts";
+import { toFrameKey, toFrameMatrices } from "./frame.helper.ts";
 import { multiplyMatrices } from "./matrix.helper.ts";
 import { listMissingTextures, toScenePart } from "./part.helper.ts";
 import { placeObject, toPlacement } from "./place.helper.ts";
@@ -113,7 +113,7 @@ function listClumpAtomics(clump: IClump, placement: IMatrix, isWeapon: boolean):
   const matrices = toFrameMatrices(frames.map(frame => isNil(frame.parent) ? multiplyMatrices(placement, frame.matrix) : frame.matrix), frames.map(frame => frame.parent));
 
   return atomics
-    .filter(atomic => (atomic.flags & EAtomicFlag.RENDER) !== 0 && !(isWeapon && frames[atomic.frame]?.name === GUNFLASH_FRAME))
+    .filter(atomic => (atomic.flags & EAtomicFlag.RENDER) !== 0 && !(isWeapon && toFrameKey(frames[atomic.frame]?.name ?? "") === GUNFLASH_FRAME))
     .map(atomic => [atomic, matrices[atomic.frame] ?? placement]);
 }
 

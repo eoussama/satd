@@ -225,6 +225,12 @@ describe("buildObjectParts", () => {
       [buildAtomic(2, 0), buildAtomic(1, 1), buildAtomic(3, 2)],
     );
 
+    it("should find the flash of the muzzle without regard to case", () => {
+      const loud = { ...weapon, frames: weapon.frames.map(frame => ({ ...frame, name: frame.name.toUpperCase() })) };
+
+      expect(buildObjectParts(buildSubject(buildWeapon(346)), buildPreview(), buildSource(loud)).parts.map(part => part.geometry)).toEqual([barrel, grip]);
+    });
+
     it("should draw every rendered atomic of a weapon in the order of the file, each placed by its frames", () => {
       const { parts, issues } = buildObjectParts(buildSubject(buildWeapon(346)), buildPreview(), buildSource(weapon));
 

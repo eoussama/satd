@@ -142,6 +142,20 @@ describe("buildVehicleParts", () => {
       expect(toList(transformPoint(ORIGIN, moved?.matrix ?? moveTo(0, 0, 0)))).toEqual([-1, -4.5, 50]);
     });
 
+    it("should find the frames of a kind without regard to case, and the marks inside a name with regard to it", () => {
+      const car = buildCar();
+      const loud = { ...car, frames: car.frames.map(frame => ({ ...frame, name: frame.name.includes("_dummy") || frame.name.startsWith("extra") ? frame.name.toUpperCase() : frame.name })) };
+
+      // The windscreen still hangs on a frame of its own whose name starts with small letters, and is held back for it.
+      expect(build({}, {}, loud).parts).toEqual(build().parts);
+
+      const marks = { ...car, frames: car.frames.map(frame => ({ ...frame, name: frame.name.replace("_dam", "_DAM").replace("_vlo", "_VLO") })) };
+      const { parts } = build({}, {}, marks);
+
+      expect(parts.map(part => part.geometry)).toContain(CAR_GEOMETRIES.doorDamaged);
+      expect(parts.map(part => part.geometry)).toContain(lowDetail);
+    });
+
     it("should leave an atomic that hangs below no part on its own frame", () => {
       const car = buildCar();
       const clump = { ...car, frames: [...car.frames, buildFrame("misc_a", 2, moveTo(0, 0, 1))], atomics: [...car.atomics, buildAtomic(17, 1)] };
@@ -529,16 +543,24 @@ describe("buildVehicleParts", () => {
       }
     });
 
-    it("should not draw a rotor or a propeller that turns", () => {
-      const heli = buildClump(
-        [buildFrame("heli"), buildFrame("chassis", 0), buildFrame("static_rotor", 0, moveTo(0, 0, 2)), buildFrame("moving_rotor", 0), buildFrame("moving_rotor2", 0), buildFrame("moving_prop", 0), buildFrame("moving_prop2", 0)],
-        [chassis, wheel],
-        [buildAtomic(1, 0), buildAtomic(2, 1), buildAtomic(3, 1), buildAtomic(4, 1), buildAtomic(5, 1), buildAtomic(6, 1)],
-      );
-      const { parts } = buildVehicleParts(buildSubject(EVehicleKind.HELICOPTER, 487), buildPreview(), buildSource(heli, { handling: HANDLING }), DEFAULT_GAME_STATE);
+    it("should not draw a rotor or a propeller that turns, nor what its file hangs below its frame", () => {
+      for (const [vehicleKind, model, still, moving] of [[EVehicleKind.HELICOPTER, 487, "static_rotor", "moving_rotor"], [EVehicleKind.PLANE, 593, "static_prop", "moving_prop"]] as const) {
+        const clump = buildClump(
+          [buildFrame("root"), buildFrame("chassis", 0), buildFrame(still, 0, moveTo(0, 0, 2)), buildFrame(moving, 0), buildFrame(`${moving}2`, 0), buildFrame("blades", 3)],
+          [chassis, wheel],
+          [buildAtomic(1, 0), buildAtomic(2, 1), buildAtomic(3, 1), buildAtomic(4, 1), buildAtomic(5, 1)],
+        );
+        const { parts } = buildVehicleParts(buildSubject(vehicleKind, model), buildPreview(), buildSource(clump, { handling: HANDLING }), DEFAULT_GAME_STATE);
 
-      expect(parts.map(part => part.positions)).toEqual([chassis.positions, wheel.positions]);
-      expect(toList(transformPoint(ORIGIN, parts[1]?.matrix ?? moveTo(0, 0, 0)))).toEqual([0, -1, 52]);
+        expect(parts.map(part => part.positions)).toEqual([chassis.positions, wheel.positions]);
+        expect(toList(transformPoint(ORIGIN, parts[1]?.matrix ?? moveTo(0, 0, 0)))).toEqual([0, -1, 52]);
+      }
+    });
+
+    it("should draw what a car has on a frame with the name of a rotor, which is no part of a car", () => {
+      const clump = buildClump([buildFrame("root"), buildFrame("moving_rotor", 0)], [chassis], [buildAtomic(1, 0)]);
+
+      expect(build({}, {}, clump).parts.map(part => part.geometry)).toEqual([chassis]);
     });
 
     it("should make a rotor and a propeller that stand still opaque, in their turn among what is held back, and have their materials tint them", () => {

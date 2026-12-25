@@ -9,7 +9,7 @@ import { EVehicleKind, parseCollisionFile } from "@satd/models";
 
 import { BAGGAGE_TRAILER_MODELS, COMBINE_MODEL, COMBINE_WHEEL_LIFT, COMBINE_WHEEL_SIZE, FRONT_WHEEL_FLAG, IDENTITY_MATRIX, KART_MODEL, KART_WHEEL_WIDTH, MODELED_WHEEL_SIZE, RC_BANDIT_MODEL, RC_BANDIT_RADIUS, REAR_WHEEL_FLAG, RHINO_MODEL, RHINO_ROAD_WHEELS, VEHICLE_LAYOUTS, WHEEL_WIDTHS } from "../consts/index.ts";
 import { EAxis, ESuspension } from "../enums/index.ts";
-import { toFrameMatrices } from "./frame.helper.ts";
+import { findFrame, toFrameKey, toFrameMatrices } from "./frame.helper.ts";
 import { multiplyMatrices, toRotationMatrix, toScaleMatrix, toTranslationMatrix } from "./matrix.helper.ts";
 
 
@@ -53,7 +53,7 @@ const BIKE_FRONT_WHEEL = "wheel_front";
  * @returns The height, or null for a model without that frame
  */
 export function findWheelHeight(clump: IClump): TNullable<number> {
-  return clump.frames.find(frame => frame.name === FRONT_LEFT_WHEEL)?.matrix.position.z ?? null;
+  return clump.frames[findFrame(clump, FRONT_LEFT_WHEEL)]?.matrix.position.z ?? null;
 }
 
 /**
@@ -71,7 +71,7 @@ function findFramePlace(clump: IClump, name: string, isRootCounted: boolean): TN
   const { frames } = clump;
   const matrices = toFrameMatrices(frames.map(frame => isNil(frame.parent) && !isRootCounted ? IDENTITY_MATRIX : frame.matrix), frames.map(frame => frame.parent));
 
-  return matrices[frames.findIndex(frame => frame.name === name)]?.position ?? null;
+  return matrices[findFrame(clump, name)]?.position ?? null;
 }
 
 /**
@@ -193,9 +193,10 @@ function findWheelRest(clump: IClump, frame: IFrame, definition: IVehicleDefinit
   const { suspension } = VEHICLE_LAYOUTS[definition.vehicleKind];
   const { suspensionForce: force, suspensionUpperLimit: upper, suspensionLowerLimit: lower } = handling;
   const { z } = frame.matrix.position;
-  const find = (name: string): TNullable<IVector3> => clump.frames.find(candidate => candidate.name === name)?.matrix.position ?? null;
+  const name = toFrameKey(frame.name);
+  const find = (key: string): TNullable<IVector3> => clump.frames[findFrame(clump, key)]?.matrix.position ?? null;
   const front = findWheelHeight(clump) ?? z;
-  const lift = frame.name.endsWith("f_dummy") ? 0 : (wheels.rearSize - wheels.frontSize) / 2;
+  const lift = name.endsWith("f_dummy") ? 0 : (wheels.rearSize - wheels.frontSize) / 2;
   const settle = (share: number): number => upper - (upper - lower) * (1 - share / (4 * force));
   let rest = z;
 
@@ -204,12 +205,12 @@ function findWheelRest(clump: IClump, frame: IFrame, definition: IVehicleDefinit
   }
   else if (suspension === ESuspension.PLANE) {
     const lead = findFramePlace(clump, FRONT_LEFT_WHEEL, true);
-    const own = findFramePlace(clump, frame.name, true);
+    const own = findFramePlace(clump, name, true);
 
     rest = z + (isDefined(lead) && isDefined(own) ? lead.z - own.z : 0) + settle(1) + lift;
   }
   else if (suspension === ESuspension.MONSTER_TRUCK) {
-    rest = Math.min(front + settle(1), (find(frame.name.replace("m_dummy", "b_dummy"))?.z ?? z) + upper);
+    rest = Math.min(front + settle(1), (find(name.replace("m_dummy", "b_dummy"))?.z ?? z) + upper);
   }
   else if (suspension === ESuspension.TRAILER) {
     const support = Math.abs(readBounds(clump)?.max.y ?? Number.NaN);
@@ -242,7 +243,7 @@ function findWheelRest(clump: IClump, frame: IFrame, definition: IVehicleDefinit
  */
 export function toWheelMatrix(clump: IClump, frame: IFrame, definition: IVehicleDefinition, handling: IVehicleHandling): IMatrix {
   const { wheels, vehicleKind, id } = definition;
-  const { name } = frame;
+  const name = toFrameKey(frame.name);
 
   if (isNil(wheels)) {
     return frame.matrix;
@@ -287,7 +288,7 @@ export function listRoadWheels(clump: IClump, definition: IVehicleDefinition, ha
 
   const { suspensionUpperLimit: upper, suspensionLowerLimit: lower } = handling;
   const share = Math.max(0, (upper - lower) / (upper - lower + wheels.frontSize / 2));
-  const find = (name: string): TNullable<IFrame> => clump.frames.find(frame => frame.name === name) ?? null;
+  const find = (name: string): TNullable<IFrame> => clump.frames[findFrame(clump, name)] ?? null;
 
   return [[FRONT_LEFT_WHEEL, REAR_LEFT_WHEEL], [FRONT_RIGHT_WHEEL, REAR_RIGHT_WHEEL]].flatMap(([frontName = "", rearName = ""]) => {
     const front = find(frontName);
