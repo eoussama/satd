@@ -1,0 +1,211 @@
+import type { TNullable } from "@eoussama/core";
+
+import type { TGamePart } from "../enums/index.ts";
+import type { IGameFile, IGameFolder, IGamePart } from "../types/index.ts";
+
+import { isNil } from "@eoussama/core";
+
+import { GAME_PART_PATHS, LIBRARY_EXTENSION, LIBRARY_FOLDER } from "../consts/index.ts";
+import { EGamePart } from "../enums/index.ts";
+import { splitPath, toPathKey } from "./path.helper.ts";
+
+
+
+/**
+ * @description
+ * What the editor does without each thing it reads, in words to show a user
+ */
+const WITHOUT: Readonly<Record<TGamePart, string>> = {
+  [EGamePart.FONT_DATA]: "Text is laid out with stand-in widths, so it can break its lines elsewhere than in the game. Positions, colors, sprites and Pawn code are exact without the widths.",
+  [EGamePart.FONT_SHEETS]: "Text is drawn with a stand-in font. Where a text sits and where its lines break are the same without the sheets.",
+  [EGamePart.SPRITES]: "A sprite whose library is missing is drawn as its rectangle with its name, at its own place and size.",
+  [EGamePart.BUTTONS]: "The buttons of ~u~, ~d~, ~<~ and ~>~ are drawn without their pictures. The rest of a text is drawn as it is.",
+  [EGamePart.SAMP_SPRITES]: "SA-MP installs them, not the game. A sprite of samaps or vehicleprev is drawn as its rectangle with its name.",
+  [EGamePart.MODELS]: "A model preview is drawn as its rectangle with the number of its model.",
+};
+
+/**
+ * @description
+ * The place of every file the editor knows by its name, in the form paths are compared in
+ */
+const KNOWN_PLACES: ReadonlySet<string> = new Set(Object.values(GAME_PART_PATHS).flat().map(toPathKey));
+
+/**
+ * @description
+ * The place of each of those files under its name alone, which is how a file with no folder is told
+ */
+const LOOSE_PLACES: ReadonlyMap<string, string> = new Map(Array.from(KNOWN_PLACES, place => [place.slice(place.lastIndexOf("/") + 1), place]));
+
+/**
+ * @description
+ * The folder of sprite libraries, in the form paths are compared in, with the slash that parts it from a file
+ */
+const LIBRARY_PLACE = `${toPathKey(LIBRARY_FOLDER)}/`;
+
+/**
+ * @description
+ * A folder of a listing that may be the game's, and how many files speak for it
+ */
+interface ICandidate {
+
+  /**
+   * @description
+   * The names of the path of the folder, as the listing writes them
+   */
+  readonly names: ReadonlyArray<string>;
+
+  /**
+   * @description
+   * How many files of the listing lie under it where the game keeps a file the editor knows
+   */
+  readonly votes: number;
+}
+
+/**
+ * @description
+ * Check if a place in the game's folder is that of the file of a sprite library:
+ * a file right in the folder of libraries, with the extension of a texture dictionary
+ *
+ * @param place - The place, in the form paths are compared in
+ * @returns True if a sprite can name the file as a library, false otherwise
+ */
+function isLibraryPlace(place: string): boolean {
+  return place.startsWith(LIBRARY_PLACE) && place.endsWith(LIBRARY_EXTENSION) && !place.slice(LIBRARY_PLACE.length).includes("/");
+}
+
+/**
+ * @description
+ * Find the folder of a listing that is the game's: the one most files lie under where the game keeps a file
+ * the editor knows. Of two folders with as many files, the one nearer the top of the listing is taken,
+ * and of two that are as near, the one the listing has first.
+ *
+ * @param files - The files of the listing
+ * @returns The names of the path of the folder, none for the top of the listing, or null if no folder is the game's
+ */
+function findRoot(files: ReadonlyArray<IGameFile>): TNullable<ReadonlyArray<string>> {
+  const candidates = new Map<string, ICandidate>();
+
+  for (const file of files) {
+    const names = splitPath(file.path);
+
+    for (let depth = 0; depth < names.length; depth++) {
+      const place = toPathKey(names.slice(depth).join("/"));
+
+      if (KNOWN_PLACES.has(place) || isLibraryPlace(place)) {
+        const root = names.slice(0, depth);
+        const key = toPathKey(root.join("/"));
+        const candidate = candidates.get(key) ?? { names: root, votes: 0 };
+
+        candidates.set(key, { names: candidate.names, votes: candidate.votes + 1 });
+      }
+    }
+  }
+
+  const best = Array.from(candidates.values()).reduce<TNullable<ICandidate>>((kept, candidate) => {
+    const isBetter = isNil(kept) || candidate.votes > kept.votes || (candidate.votes === kept.votes && candidate.names.length < kept.names.length);
+
+    return isBetter ? candidate : kept;
+  }, null);
+
+  return best?.names ?? null;
+}
+
+/**
+ * @description
+ * Find the place of a file that was handed over with no folder, by its name alone: where the game keeps a file
+ * of that name, or the folder of sprite libraries for any other texture dictionary
+ *
+ * @param names - The names of the path of the file, as the listing writes them
+ * @returns The place of the file, or null if it has none: it lies in a folder, or has a name the editor does not know
+ */
+function findLoosePlace(names: ReadonlyArray<string>): TNullable<string> {
+  const [name, ...others] = names.map(part => part.toLowerCase());
+
+  if (isNil(name) || others.length > 0) {
+    return null;
+  }
+
+  return LOOSE_PLACES.get(name) ?? (name.endsWith(LIBRARY_EXTENSION) ? `${LIBRARY_PLACE}${name}` : null);
+}
+
+/**
+ * @description
+ * Find the place of a file in the game's folder: its path from that folder
+ *
+ * @param names - The names of the path of the file, as the listing writes them
+ * @param root - The names of the path of the game's folder
+ * @returns The place of the file, or null if it lies outside the game's folder
+ */
+function findPlace(names: ReadonlyArray<string>, root: ReadonlyArray<string>): TNullable<string> {
+  const isUnder = names.length > root.length && root.every((part, index) => part.toLowerCase() === names[index]?.toLowerCase());
+
+  return isUnder ? toPathKey(names.slice(root.length).join("/")) : null;
+}
+
+/**
+ * @description
+ * Write a list of things the way a sentence names them: a, a and b, or a, b and c
+ *
+ * @param items - The things to name, of which there is at least one
+ * @returns The list
+ */
+function formatList(items: ReadonlyArray<string>): string {
+  return items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
+}
+
+/**
+ * @description
+ * Tell what the game's folder has of one of the things the editor reads
+ *
+ * @param part - The thing to tell about
+ * @param files - The files of the game's folder, each under its place
+ * @returns What the folder has of it, what it lacks, and what the editor does without that
+ */
+function surveyPart(part: TGamePart, files: ReadonlyMap<string, IGameFile>): IGamePart {
+  const paths = GAME_PART_PATHS[part];
+  const libraries = part === EGamePart.SPRITES ? Array.from(files).filter(([place]) => isLibraryPlace(place)) : [];
+  const found = [...paths.flatMap(path => files.get(toPathKey(path)) ?? []), ...libraries.map(([, file]) => file)];
+  const missing = [...paths.filter(path => !files.has(toPathKey(path))), ...(part === EGamePart.SPRITES && libraries.length === 0 ? [LIBRARY_FOLDER] : [])];
+
+  return {
+    part,
+    found: found.map(file => file.path),
+    missing,
+    message: missing.length === 0 ? null : `${formatList(missing)} ${missing.length === 1 ? "was" : "were"} not found. ${WITHOUT[part]}`,
+  };
+}
+
+/**
+ * @description
+ * Find the game in a listing of files, and tell what it has of each thing the editor reads.
+ * The user may have picked the game's folder, a folder above it, or a models or a data folder on its own:
+ * the game's folder is the one most files lie under where the game keeps a file the editor knows,
+ * whatever the case of the letters. Files outside it are left alone.
+ * When no folder of the listing is the game's, the files that were handed over with no folder are taken by their
+ * names: each is put where the game keeps a file of that name, and any other texture dictionary in its folder
+ * of sprite libraries, under the name it has. That is also how a dictionary of the user's own is given a place.
+ * No file is read. A file is known by its name here, and by what it holds once it is read.
+ * See "Which file is for what" and "With no files" in docs/assets.md.
+ *
+ * @param files - The files of the listing
+ * @returns The game's folder: where it is, its files, and what it has and lacks of each thing the editor reads
+ */
+export function findGameFolder(files: ReadonlyArray<IGameFile>): IGameFolder {
+  const root = findRoot(files);
+  const placed = new Map<string, IGameFile>();
+
+  for (const file of files) {
+    const names = splitPath(file.path);
+    const place = isNil(root) ? findLoosePlace(names) : findPlace(names, root);
+
+    if (!isNil(place) && !placed.has(place)) {
+      placed.set(place, file);
+    }
+  }
+
+  return {
+    root: root?.join("/") ?? null,
+    files: placed,
+    parts: Object.values(EGamePart).map(part => surveyPart(part, placed)),
+  };
+}

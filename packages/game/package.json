@@ -1,0 +1,19 @@
+{
+  "name": "@satd/game",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A player's game folder, from its files to what the editor draws with: the widths of the glyphs, the font sheets and the sprites",
+  "license": "MIT",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@eoussama/core": "^0.1.2"
+  }
+}
