@@ -1,0 +1,21 @@
+{
+  "name": "@satd/models",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The game's models, read from their bytes: the archives they are packed in, the model files, and the tables that say which files a model number means",
+  "license": "MIT",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@eoussama/core": "^0.1.2",
+    "@satd/assets": "workspace:*",
+    "@satd/model": "workspace:*"
+  }
+}

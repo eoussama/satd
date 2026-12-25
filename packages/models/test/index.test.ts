@@ -1,0 +1,58 @@
+import type { IArchive, IArchiveEntry, IByteSource, TArchiveEntryKind, TModelFileErrorCode } from "../src/index.ts";
+
+import { describe, expect, it } from "vitest";
+
+import * as models from "../src/index.ts";
+import { buildArchive, toSource } from "./builders/archive.builder.ts";
+
+
+
+/**
+ * @description
+ * Compile-time check that a type is exported, which fails type checking when it is not
+ *
+ * @param _value - A value of the type, which is never given
+ */
+function expectType<T>(_value?: T): void { }
+
+describe("the models", () => {
+  it("should export its constants, enums, errors and helpers, and nothing else", () => {
+    expect(Object.keys(models).sort()).toEqual([
+      "ARCHIVE_ENTRY_SIZE",
+      "ARCHIVE_HEADER_SIZE",
+      "ARCHIVE_NAME_SIZE",
+      "ARCHIVE_SECTOR_SIZE",
+      "ARCHIVE_TAG",
+      "EArchiveEntryKind",
+      "EModelFileErrorCode",
+      "ModelFileError",
+      "findArchiveEntry",
+      "measureArchiveDirectory",
+      "parseArchive",
+      "readArchive",
+      "readArchiveEntry",
+    ]);
+  });
+
+  it("should export its types", () => {
+    expectType<IArchive>();
+    expectType<IArchiveEntry>();
+    expectType<IByteSource>();
+    expectType<TArchiveEntryKind>();
+    expectType<TModelFileErrorCode>();
+  });
+
+  it("should take one file out of an archive by its name, reading its directory and its sectors alone", async () => {
+    const source = toSource(buildArchive([
+      { name: "infernus.txd", content: [1, 2, 3] },
+      { name: "infernus.dff", content: [4, 5, 6, 7] },
+    ]));
+    const [error, archive] = await models.readArchive(source);
+    const entry = models.findArchiveEntry(archive ?? { entries: [] }, "Infernus", models.EArchiveEntryKind.MODEL);
+    const [, bytes] = await models.readArchiveEntry(source, entry ?? { name: "", kind: "dff", offset: 0, size: 0 });
+
+    expect(error).toBeNull();
+    expect(bytes?.subarray(0, 5)).toEqual(Uint8Array.from([4, 5, 6, 7, 0]));
+    expect(source.readings).toEqual([[0, 8], [0, 72], [4096, 2048]]);
+  });
+});

@@ -355,6 +355,18 @@ importers:
         specifier: ^0.1.2
         version: 0.1.2
 
+  packages/models:
+    dependencies:
+      '@eoussama/core':
+        specifier: ^0.1.2
+        version: 0.1.2
+      '@satd/assets':
+        specifier: workspace:*
+        version: link:../assets
+      '@satd/model':
+        specifier: workspace:*
+        version: link:../model
+
   packages/pawn:
     dependencies:
       '@eoussama/core':
