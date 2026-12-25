@@ -26,3 +26,11 @@ export const GAME_FILE_PREFIX = "file:";
  * The key the handle of the game's folder is kept under, in the store of the game, where the browser gave one
  */
 export const GAME_FOLDER_KEY = "folder";
+
+/**
+ * @description
+ * How long the editor waits for what the browser kept of the game before it shows, in milliseconds.
+ * The worker starts, reads the index and the two font files in a small part of that. A browser that takes longer
+ * is not waited for: the editor shows in outline, and takes what was kept when it arrives.
+ */
+export const GAME_RESTORE_WAIT = 1500;

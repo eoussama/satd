@@ -12,11 +12,12 @@ describe("the drop overlay", () => {
     expect(document.querySelector("[data-slot=drop-overlay]")).toBeNull();
   });
 
-  it("should say that the file can be dropped, and what dropping it does", () => {
+  it("should say what can be dropped, and what dropping each does", () => {
     render(<DropOverlay dragging />);
 
-    expect(screen.getByRole("status").textContent).toContain("Drop a project file to open it");
-    expect(screen.getByRole("status").textContent).toContain("The one you are editing stays in this browser.");
+    expect(screen.getByRole("status").textContent).toContain("Drop a project file or your game folder");
+    expect(screen.getByRole("status").textContent).toContain("the one you are editing stays in this browser.");
+    expect(screen.getByRole("status").textContent).toContain("A game folder is read here, and nothing of it leaves this computer.");
   });
 
   it("should take no pointer, so that the drop lands on the window", () => {

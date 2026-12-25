@@ -163,6 +163,18 @@ async function readEntries(folder: FileSystemDirectoryEntry): Promise<Array<File
 
 /**
  * @description
+ * Read what a dropped item is: the entry of a file or of a folder.
+ * Not every browser tells of entries, and an item of one that does not is known as a file alone.
+ *
+ * @param item - The item, as the drop tells of it
+ * @returns Its entry, or null if it is no file or the browser tells of no entries
+ */
+function toEntry(item: DataTransferItem): TNullable<FileSystemEntry> {
+  return item.kind === "file" && typeof item.webkitGetAsEntry === "function" ? item.webkitGetAsEntry() : null;
+}
+
+/**
+ * @description
  * Check if what was dropped on the page is of a game: a folder, or a file with the extension of one the editor reads.
  * It has to be asked while the drop is being told of, which is the only time the browser gives what was dropped.
  *
@@ -170,7 +182,7 @@ async function readEntries(folder: FileSystemDirectoryEntry): Promise<Array<File
  * @returns True if the drop is for the game, false if it is some other file, such as a project
  */
 export function isGameDrop(transfer: DataTransfer): boolean {
-  const hasFolder = Array.from(transfer.items).some(item => item.kind === "file" && item.webkitGetAsEntry()?.isDirectory === true);
+  const hasFolder = Array.from(transfer.items).some(item => toEntry(item)?.isDirectory === true);
 
   return hasFolder || Array.from(transfer.files).some(file => isGameFile(file.name));
 }
@@ -186,7 +198,7 @@ export function isGameDrop(transfer: DataTransfer): boolean {
  * @returns A promise that settles with the files the editor may read, each with its path
  */
 export async function listDrop(transfer: DataTransfer): Promise<Array<IListedFile>> {
-  const entries = Array.from(transfer.items).flatMap(item => (item.kind === "file" ? item.webkitGetAsEntry() : null) ?? []);
+  const entries = Array.from(transfer.items).flatMap(item => toEntry(item) ?? []);
   const loose = Array.from(transfer.files);
   const listed: Array<IListedFile> = [];
   const waiting = entries.filter((entry): entry is FileSystemDirectoryEntry => entry.isDirectory);

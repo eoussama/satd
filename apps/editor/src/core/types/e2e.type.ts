@@ -1,6 +1,7 @@
 import type { useCursorStore } from "../../state/cursor.state.ts";
 import type { useDialogStore } from "../../state/dialog.state.ts";
 import type { useDocumentStore } from "../../state/document.state.ts";
+import type { useGameStore } from "../../state/game.state.ts";
 import type { useHoverStore } from "../../state/hover.state.ts";
 import type { useIssuesStore } from "../../state/issues.state.ts";
 import type { useLayersStore } from "../../state/layers.state.ts";
@@ -70,4 +71,10 @@ export interface IE2eHook {
    * The store of what the editor shows over itself
    */
   readonly dialog: typeof useDialogStore;
+
+  /**
+   * @description
+   * The store of what the editor knows of the user's game
+   */
+  readonly game: typeof useGameStore;
 }

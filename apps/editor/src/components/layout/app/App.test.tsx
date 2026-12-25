@@ -159,7 +159,7 @@ describe("the app", () => {
     Object.defineProperty(event, "dataTransfer", { value: { types: ["Files"], items: [], files: [] } });
     act(() => void window.dispatchEvent(event));
 
-    expect(document.querySelector("[data-slot=drop-overlay]")?.textContent).toContain("Drop a project file to open it");
+    expect(document.querySelector("[data-slot=drop-overlay]")?.textContent).toContain("Drop a project file or your game folder");
   });
 
   it("should say in the status bar whether everything is saved", () => {

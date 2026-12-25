@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 
+import { takeGameDrop } from "../core/game/game.helper.ts";
+import { isGameDrop } from "../core/game/listing.helper.ts";
 import { openDroppedProject } from "../core/project/session.helper.ts";
 
 
@@ -17,7 +19,9 @@ function dragsFile(event: DragEvent): boolean {
 
 /**
  * @description
- * Open the project file that is dropped anywhere on the window, and tell while a file is dragged over it.
+ * Take what is dropped anywhere on the window, and tell while a file is dragged over it.
+ * A project file is opened. A folder is taken for the game's, and so is a file with the extension of one the editor
+ * reads of the game: it is read as the game's files are, in the worker.
  * A file dropped on a page is otherwise opened by the browser in place of the page, which would leave the editor.
  * What is dragged and is no file is left alone: a text dragged into a field still lands in it.
  * It is used once, at the top of the editor.
@@ -72,7 +76,7 @@ export function useFileDrop(): boolean {
 
     /**
      * @description
-     * Open the file that was dropped, and keep the browser from opening it in place of the editor
+     * Take what was dropped, for the game or as a project, and keep the browser from opening it in place of the editor
      *
      * @param event - The drop
      */
@@ -81,7 +85,8 @@ export function useFileDrop(): boolean {
         event.preventDefault();
         depth = 0;
         setDragging(false);
-        void openDroppedProject(event.dataTransfer);
+        // What was dropped is only there to be asked about while the drop is being told of.
+        void (isGameDrop(event.dataTransfer) ? takeGameDrop(event.dataTransfer) : openDroppedProject(event.dataTransfer));
       }
     };
 

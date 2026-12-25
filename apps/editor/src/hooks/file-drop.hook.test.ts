@@ -2,9 +2,15 @@ import { createDocument } from "@satd/model";
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { takeGameDrop } from "../core/game/game.helper.ts";
 import { createProject, serializeProject } from "../core/project/project.helper.ts";
 import { useDocumentStore } from "../state/document.state.ts";
+import { createDrop } from "../test/folder.ts";
 import { useFileDrop } from "./file-drop.hook.ts";
+
+
+
+vi.mock("../core/game/game.helper.ts", () => ({ takeGameDrop: vi.fn(async () => {}) }));
 
 
 
@@ -76,6 +82,28 @@ describe("useFileDrop", () => {
     expect(result.current).toBe(false);
 
     await vi.waitFor(() => expect(useDocumentStore.getState().history.present.state.name).toBe("Speedometer"));
+  });
+
+  it("should take a folder that is dropped for the game's, and open no project of it", () => {
+    const { result } = renderHook(() => useFileDrop());
+    const event = new Event("drop", { bubbles: true, cancelable: true });
+    const transfer = createDrop(new Map([["data/fonts.dat", Uint8Array.from([1])]]));
+
+    Object.defineProperty(event, "dataTransfer", { value: transfer });
+    act(() => void window.dispatchEvent(event));
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(takeGameDrop).toHaveBeenCalledWith(transfer);
+    expect(result.current).toBe(false);
+  });
+
+  it("should take a file of the game that is dropped on its own for the game's too", () => {
+    renderHook(() => useFileDrop());
+    vi.mocked(takeGameDrop).mockClear();
+
+    drag("drop", [new File(["x"], "fonts.txd")]);
+
+    expect(takeGameDrop).toHaveBeenCalledOnce();
   });
 
   it("should stop listening once the editor is gone", () => {
