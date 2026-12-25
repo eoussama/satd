@@ -193,9 +193,15 @@ const PANELS = ["bump_front_dummy", "bump_rear_dummy", "wing_rf_dummy", "wing_lf
 
 /**
  * @description
+ * The frame of the windscreen of what is built on a car, whose atomics the game marks as glass
+ */
+const WINDSCREEN = "windscreen_dummy";
+
+/**
+ * @description
  * What a kind of vehicle that has no wheels of a car and no part that can be damaged is built by: nothing
  */
-const PLAIN: IVehicleLayout = { parts: [], wheel: null, wheels: [], placesWheels: false, hasCarSuspension: false, copy: null };
+const PLAIN: IVehicleLayout = { parts: [], glass: [], wheel: null, wheels: [], placesWheels: false, hasCarSuspension: false, copy: null };
 
 /**
  * @description
@@ -208,12 +214,20 @@ const ON_WHEELS: IVehicleLayout = { ...PLAIN, wheel: "wheel_rf_dummy", wheels: C
  * What the game does with the frames of each kind of vehicle, from the list of frame names it keeps for the kind
  */
 export const VEHICLE_LAYOUTS: Readonly<Record<TVehicleKind, IVehicleLayout>> = {
-  [EVehicleKind.CAR]: { ...ON_WHEELS, parts: [...DOORS, ...PANELS, "exhaust_ok"] },
-  [EVehicleKind.MONSTER_TRUCK]: { ...ON_WHEELS, parts: [...DOORS, ...PANELS, "loadbay", "misc_a"], hasCarSuspension: false },
+  [EVehicleKind.CAR]: { ...ON_WHEELS, parts: [...DOORS, ...PANELS, "exhaust_ok"], glass: [WINDSCREEN] },
+  [EVehicleKind.MONSTER_TRUCK]: { ...ON_WHEELS, parts: [...DOORS, ...PANELS, "loadbay", "misc_a"], glass: [WINDSCREEN], hasCarSuspension: false },
   [EVehicleKind.QUAD]: { ...ON_WHEELS, parts: [...DOORS, "body_front_dummy", "body_rear_dummy", "suspension_rf", "suspension_lf", "rear_axle", "handlebars", "misc_a", "misc_b"] },
-  [EVehicleKind.HELICOPTER]: { ...ON_WHEELS, parts: [...DOORS, "static_rotor", "moving_rotor", "static_rotor2", "moving_rotor2", "rudder", "elevators", "misc_a", "misc_b", "misc_c", "misc_d"] },
-  [EVehicleKind.PLANE]: { ...ON_WHEELS, parts: [...DOORS, "static_prop", "moving_prop", "static_prop2", "moving_prop2", "rudder", "elevator_l", "elevator_r", "aileron_l", "aileron_r"] },
-  [EVehicleKind.BOAT]: PLAIN,
+  [EVehicleKind.HELICOPTER]: {
+    ...ON_WHEELS,
+    parts: [...DOORS, "static_rotor", "moving_rotor", "static_rotor2", "moving_rotor2", "rudder", "elevators", "misc_a", "misc_b", "misc_c", "misc_d"],
+    glass: ["static_rotor", "moving_rotor", "moving_rotor2"],
+  },
+  [EVehicleKind.PLANE]: {
+    ...ON_WHEELS,
+    parts: [...DOORS, "static_prop", "moving_prop", "static_prop2", "moving_prop2", "rudder", "elevator_l", "elevator_r", "aileron_l", "aileron_r"],
+    glass: [...DOORS, "static_prop", "moving_prop", "static_prop2", "moving_prop2"],
+  },
+  [EVehicleKind.BOAT]: { ...PLAIN, glass: ["moving_prop", "moving_prop2", "windscreen_hi_ok"] },
   [EVehicleKind.TRAIN]: {
     ...PLAIN,
     parts: ["door_lf_dummy", "door_rf_dummy"],
@@ -221,11 +235,11 @@ export const VEHICLE_LAYOUTS: Readonly<Record<TVehicleKind, IVehicleLayout>> = {
     wheels: ["wheel_rf2_dummy", "wheel_rf3_dummy", "wheel_rb1_dummy", "wheel_rb2_dummy", "wheel_rb3_dummy", "wheel_lf1_dummy", "wheel_lf2_dummy", "wheel_lf3_dummy", "wheel_lb1_dummy", "wheel_lb2_dummy", "wheel_lb3_dummy"],
     copy: ["bogie_front", "bogie_rear"],
   },
-  [EVehicleKind.FAKE_HELICOPTER]: { ...PLAIN, parts: ["chassis_dummy"] },
-  [EVehicleKind.FAKE_PLANE]: PLAIN,
+  [EVehicleKind.FAKE_HELICOPTER]: { ...PLAIN, parts: ["chassis_dummy"], glass: ["toprotor", "backrotor"] },
+  [EVehicleKind.FAKE_PLANE]: { ...PLAIN, glass: ["propeller"] },
   [EVehicleKind.BIKE]: PLAIN,
   [EVehicleKind.BMX]: PLAIN,
-  [EVehicleKind.TRAILER]: { ...ON_WHEELS, parts: [...DOORS, ...PANELS, "exhaust_ok", "misc_a", "misc_b", "misc_c"], hasCarSuspension: false },
+  [EVehicleKind.TRAILER]: { ...ON_WHEELS, parts: [...DOORS, ...PANELS, "exhaust_ok", "misc_a", "misc_b", "misc_c"], glass: [WINDSCREEN], hasCarSuspension: false },
 };
 
 /**

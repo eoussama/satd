@@ -19,6 +19,13 @@ export interface IVehicleLayout {
 
   /**
    * @description
+   * The frames whose atomics the game marks as glass. When such an atomic is held back, it is drawn just after
+   * the chassis, whichever way it faces. On a boat it goes to a list a preview never draws.
+   */
+  readonly glass: ReadonlyArray<string>;
+
+  /**
+   * @description
    * The frame of the one wheel the model holds, whose atomic the game copies onto the other wheel frames.
    * It is taken like a part: the frames below it are deleted. Null for a kind without such wheels.
    */

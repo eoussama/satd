@@ -90,10 +90,27 @@ describe("the constants of a vehicle", () => {
 
   it("should leave a boat, a bike and a bicycle as their files have them", () => {
     for (const kind of [EVehicleKind.BOAT, EVehicleKind.BIKE, EVehicleKind.BMX, EVehicleKind.FAKE_PLANE]) {
-      expect(VEHICLE_LAYOUTS[kind]).toEqual({ parts: [], wheel: null, wheels: [], placesWheels: false, hasCarSuspension: false, copy: null });
+      expect(VEHICLE_LAYOUTS[kind]).toMatchObject({ parts: [], wheel: null, wheels: [], placesWheels: false, hasCarSuspension: false, copy: null });
     }
 
     expect(VEHICLE_LAYOUTS[EVehicleKind.FAKE_HELICOPTER].parts).toEqual(["chassis_dummy"]);
+  });
+
+  it("should mark as glass the frames the game marks for each kind", () => {
+    expect(Object.fromEntries(Object.values(EVehicleKind).map(kind => [kind, VEHICLE_LAYOUTS[kind].glass]))).toEqual({
+      car: ["windscreen_dummy"],
+      mtruck: ["windscreen_dummy"],
+      quad: [],
+      heli: ["static_rotor", "moving_rotor", "moving_rotor2"],
+      plane: ["door_rf_dummy", "door_rr_dummy", "door_lf_dummy", "door_lr_dummy", "static_prop", "moving_prop", "static_prop2", "moving_prop2"],
+      boat: ["moving_prop", "moving_prop2", "windscreen_hi_ok"],
+      train: [],
+      f_heli: ["toprotor", "backrotor"],
+      f_plane: ["propeller"],
+      bike: [],
+      bmx: [],
+      trailer: ["windscreen_dummy"],
+    });
   });
 
   it("should name the rotors and the propellers that turn", () => {

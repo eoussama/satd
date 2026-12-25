@@ -306,8 +306,9 @@ function listAtomics(clump: IClump, layout: IVehicleLayout, matrices: ReadonlyAr
  * An atomic with a material that is not opaque is held back while the others are drawn, and so is any on a frame
  * whose name starts with windscreen, but for a plane, a train and a boat, which go by the materials alone.
  * The held ones are drawn afterwards from the greatest key to the least: the square of the distance plus the number
- * of the part, as a 32-bit float. A boat's held atomics go to a list that only the game's own scene draws,
- * so a preview has none of them, and the hull of a boat is never held.
+ * of the part, as a 32-bit float, and for an atomic the game marks as glass a hair less than the square alone.
+ * On a boat only what is marked as glass is held, and it goes to a list that only the game's own scene draws,
+ * so a preview has none of it. Whatever else of a boat has a material that is not opaque is drawn in its turn.
  * See "Far and near" and "Alpha" in docs/models.md.
  *
  * @param atomics - The atomics of the vehicle, in the order of the clump's list
@@ -322,6 +323,9 @@ function orderAtomics(atomics: ReadonlyArray<IVehicleAtomic>, definition: IVehic
   const square = away.x * away.x + away.y * away.y + away.z * away.z;
   const limit = LARGE_KINDS.has(vehicleKind) ? LARGE_LOW_DETAIL_SQUARED : LOW_DETAIL_SQUARED;
   const isFar = square >= limit;
+  const isBoat = vehicleKind === EVehicleKind.BOAT;
+  const glass = new Set(VEHICLE_LAYOUTS[vehicleKind].glass);
+  const mark = vehicleKind === EVehicleKind.TRAIN ? 0 : WINDSCREEN_KEY;
   const solid: Array<IVehicleAtomic> = [];
   const held: Array<readonly [number, IVehicleAtomic]> = [];
 
@@ -330,8 +334,9 @@ function orderAtomics(atomics: ReadonlyArray<IVehicleAtomic>, definition: IVehic
     const toPart = { x: x - CAMERA_POSITION.x, y: y - CAMERA_POSITION.y, z: z - CAMERA_POSITION.z };
     const [facing, isDoor] = vehicleKind === EVehicleKind.CAR ? toFacing(atomic.part, toPart, placement, modelFlags) : [0, false];
     const isHidden = !isFar && square > FAR_SIDE_SQUARED && facing > 0 && (isDoor || facing * facing > FAR_SIDE_SHARE * square);
-    const isClear = atomic.geometry.materials.some(material => material.color.alpha < CHANNEL_MAX);
-    const isGlass = atomic.name === BOAT_HULL ? false : isClear || (NAMED_GLASS_KINDS.has(vehicleKind) && atomic.name.startsWith(WINDSCREEN_PREFIX));
+    const isClear = atomic.geometry.materials.some(material => material.color.alpha !== CHANNEL_MAX);
+    const isMarked = glass.has(atomic.part);
+    const isHeld = isBoat ? isClear && atomic.name !== BOAT_HULL : isClear || (NAMED_GLASS_KINDS.has(vehicleKind) && atomic.name.startsWith(WINDSCREEN_PREFIX));
 
     if (atomic.isWheel) {
       solid.push(atomic);
@@ -339,11 +344,11 @@ function orderAtomics(atomics: ReadonlyArray<IVehicleAtomic>, definition: IVehic
     else if (atomic.name.includes(LOW_DETAIL_MARK) !== isFar || isHidden) {
       continue;
     }
-    else if (!isGlass) {
+    else if (!isHeld || (isBoat && !isMarked)) {
       solid.push(atomic);
     }
-    else if (vehicleKind !== EVehicleKind.BOAT) {
-      held.push([Math.fround(square + (atomic.part === WINDSCREEN_PART ? WINDSCREEN_KEY : facing)), atomic]);
+    else if (!isBoat) {
+      held.push([Math.fround(square + (isMarked ? mark : facing)), atomic]);
     }
   }
 

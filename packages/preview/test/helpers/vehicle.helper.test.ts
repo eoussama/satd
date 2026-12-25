@@ -348,23 +348,38 @@ describe("buildVehicleParts", () => {
       expect(held.map(part => part.geometry)).toEqual([glass, glass, windscreen]);
     });
 
-    it("should draw none of the held atomics of a boat, and never hold its hull", () => {
+    it("should draw nothing of what a boat holds back, which is only what the game marks as glass on it", () => {
       const hull = toGlass(buildSquare(3));
-      const rail = buildSquare(1);
+      const cabin = toGlass(buildSquare(1));
+      const screen = toGlass(windscreen);
       const boat = buildClump(
-        [buildFrame("boat"), buildFrame("boat_hi", 0), buildFrame("windscreen_hi_ok", 0), buildFrame("static_prop", 0), buildFrame("boat_vlo", 0)],
-        [hull, windscreen, toGlass(doorOk), rail],
-        [buildAtomic(1, 0), buildAtomic(2, 1), buildAtomic(3, 2), buildAtomic(4, 3)],
+        [buildFrame("boat"), buildFrame("boat_hi", 0), buildFrame("windscreen_hi_ok", 0), buildFrame("static_prop", 0), buildFrame("boat_vlo", 0), buildFrame("cabin", 0)],
+        [hull, screen, doorOk, lowDetail, cabin, windscreen],
+        [buildAtomic(1, 0), buildAtomic(2, 1), buildAtomic(3, 2), buildAtomic(4, 3), buildAtomic(5, 4), buildAtomic(2, 5)],
         { collision: buildCollisionBytes({ radius: 2 }) },
       );
       const { parts } = buildVehicleParts(buildSubject(EVehicleKind.BOAT, 446), buildPreview({ zoom: 3 }), buildSource(boat), DEFAULT_GAME_STATE);
 
-      // The hull is drawn though a material of it is not opaque, and so is the windscreen, whose materials are:
-      // a boat goes by the materials alone. The propeller, which has one that is not, goes to the list a preview never draws.
-      expect(parts.map(part => part.geometry)).toEqual([hull, windscreen]);
+      // The hull and the cabin are drawn in their turn though a material of each is not opaque: neither is marked as glass.
+      // The windscreen whose materials are opaque is drawn too. The one with a material that is not goes to the list
+      // a preview never draws.
+      expect(parts.map(part => part.geometry)).toEqual([hull, doorOk, cabin, windscreen]);
 
       // A boat stands five and a half units and two and a half radii away, whatever the zoom.
       expect(toList(transformPoint(ORIGIN, parts[0]?.matrix ?? moveTo(0, 0, 0)))).toEqual([0, -10.5, 50]);
+    });
+
+    it("should draw what a vehicle other than a car marks as glass just after its chassis", () => {
+      const rotor = toGlass(doorOk);
+      const canopy = toGlass(bumper);
+      const heli = buildClump([buildFrame("heli"), buildFrame("static_rotor", 0), buildFrame("chassis", 0), buildFrame("canopy", 0)], [rotor, chassis, canopy], [buildAtomic(1, 0), buildAtomic(2, 1), buildAtomic(3, 2)]);
+      const order = (kind: TVehicleKind): ReadonlyArray<IGeometry> => buildVehicleParts(buildSubject(kind, 500), buildPreview(), buildSource(heli, { handling: HANDLING }), DEFAULT_GAME_STATE).parts.map(part => part.geometry);
+
+      // The canopy has the key of the chassis and the rotor a hair less: the rotor comes after it, though its atomic comes first.
+      expect(order(EVehicleKind.HELICOPTER)).toEqual([chassis, canopy, rotor]);
+
+      // A train gives what it marks the key of the chassis itself, and marks none of these frames anyway.
+      expect(order(EVehicleKind.TRAIN)).toEqual([chassis, rotor, canopy]);
     });
 
     it("should hold back the atomics of a plane and of a train by their materials alone", () => {
