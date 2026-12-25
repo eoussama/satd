@@ -31,20 +31,6 @@ export const LAMP_TEXTURE = "vehiclelights128";
 
 /**
  * @description
- * The name of the texture the game lays dirt on a vehicle with. A material that uses it gets one of 16 versions
- * of it instead, by how dirty the vehicle is.
- */
-export const DIRT_TEXTURE = "vehiclegrunge256";
-
-/**
- * @description
- * How many versions of the dirt texture the game makes. Version 0 is white, and each next one lets more
- * of the texture through.
- */
-export const DIRT_LEVELS = 16;
-
-/**
- * @description
  * The names of the frames of the extras of a vehicle, which the game takes out of the model.
  * It puts up to two of them back by chance when it makes a vehicle, and none is drawn here.
  */

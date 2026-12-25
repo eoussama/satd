@@ -15,6 +15,6 @@ describe("the state a preview is drawn in", () => {
   });
 
   it("should leave the game's own lights off and a vehicle clean when no state is given", () => {
-    expect(DEFAULT_GAME_STATE).toEqual({ ambient: { red: 0, green: 0, blue: 0 }, sun: null, dirt: 0 });
+    expect(DEFAULT_GAME_STATE).toEqual({ ambient: { red: 0, green: 0, blue: 0 }, sun: null });
   });
 });

@@ -5,9 +5,9 @@ import type { IMaterial } from "@satd/models";
 import type { IModelTexture, IPreviewSource, ISceneMaterial } from "../types/index.ts";
 
 import { isDefined } from "@eoussama/core";
-import { BYTES_PER_PIXEL, CHANNEL_MAX } from "@satd/raster";
+import { CHANNEL_MAX } from "@satd/raster";
 
-import { DIRT_LEVELS, DIRT_TEXTURE, LAMP_MARKERS, LAMP_TEXTURE, PAINT_MARKERS } from "../consts/index.ts";
+import { LAMP_MARKERS, LAMP_TEXTURE, PAINT_MARKERS } from "../consts/index.ts";
 import { toNameKey } from "./table.helper.ts";
 import { findModelTexture } from "./texture.helper.ts";
 
@@ -62,32 +62,6 @@ export function findPaint(material: IMaterial): number {
 
 /**
  * @description
- * Make the version of the dirt texture a vehicle of one dirt level is drawn with. Each color channel of a texel
- * is taken that many sixteenths of the way from white to what the texture holds, each part with its fraction dropped,
- * and its alpha is left as it was. Level 0 is white throughout.
- * See "Dirt" in docs/models.md.
- *
- * @param texture - The dirt texture, as its dictionary holds it
- * @param level - How dirty the vehicle is, from 0 to 15. Anything else is held to that.
- * @returns The texture a material that names the dirt texture is drawn with
- */
-export function soilTexture(texture: IModelTexture, level: number): IModelTexture {
-  const dirt = Math.min(Math.max(Math.trunc(level) || 0, 0), DIRT_LEVELS - 1);
-  const levels = texture.levels.map((image) => {
-    const pixels = image.pixels.map((channel, index) => {
-      return index % BYTES_PER_PIXEL === BYTES_PER_PIXEL - 1
-        ? channel
-        : Math.trunc(channel * dirt / DIRT_LEVELS) + Math.trunc((DIRT_LEVELS - dirt) * CHANNEL_MAX / DIRT_LEVELS);
-    });
-
-    return { ...image, pixels };
-  });
-
-  return { ...texture, levels };
-}
-
-/**
- * @description
  * Give what a mesh of a vehicle is drawn with for a material of its model file, once the game has painted the vehicle.
  * A material that is drawn with the texture of the lamps is made white, whatever its color, and takes no paint:
  * the color of such a material says which lamp it is, and the lamps of a vehicle that was just made are off.
@@ -95,16 +69,14 @@ export function soilTexture(texture: IModelTexture, level: number): IModelTextur
  * of the vehicle and keeps its alpha. A marking color the game has not replaced counts as black when it draws
  * a vehicle: that is what paint whose color the table does not have comes out as, and a material with the color
  * of a lamp that is drawn with another texture or with none.
- * A material that uses the dirt texture gets the version of it for how dirty the vehicle is.
- * See "Colors", "Lights" and "Dirt" in docs/models.md.
+ * See "Colors" and "Lights" in docs/models.md.
  *
  * @param material - The material, as the model file holds it
  * @param dictionaries - The textures of the dictionary all vehicles share and of the vehicle's own, in that order
  * @param colors - The four colors of the vehicle, each null when the table of colors has no entry for its number
- * @param dirt - The version of the dirt texture for the vehicle, or null when its dictionaries do not have the texture
  * @returns The material as a mesh is drawn with it
  */
-export function toVehicleMaterial(material: IMaterial, dictionaries: ReadonlyArray<ReadonlyArray<IModelTexture>>, colors: ReadonlyArray<TNullable<IColorChannels>>, dirt: TNullable<IModelTexture>): ISceneMaterial {
+export function toVehicleMaterial(material: IMaterial, dictionaries: ReadonlyArray<ReadonlyArray<IModelTexture>>, colors: ReadonlyArray<TNullable<IColorChannels>>): ISceneMaterial {
   const { alpha } = material.color;
   const name = material.texture?.name;
   const key = isDefined(name) ? toNameKey(name) : null;
@@ -118,6 +90,6 @@ export function toVehicleMaterial(material: IMaterial, dictionaries: ReadonlyArr
     color: isDefined(paint) ? { red: paint.red, green: paint.green, blue: paint.blue, alpha } : isLamp || isMarked ? { red: shade, green: shade, blue: shade, alpha } : material.color,
     ambient: material.ambient,
     diffuse: material.diffuse,
-    texture: key === toNameKey(DIRT_TEXTURE) && isDefined(texture) ? dirt ?? texture : texture,
+    texture,
   };
 }

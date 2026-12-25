@@ -23,7 +23,7 @@ export const ENTITY_ALPHA_REFERENCE = 1;
 
 /**
  * @description
- * The state of the game a preview is drawn in when none is given: the client's light alone, and a clean vehicle.
+ * The state of the game a preview is drawn in when none is given: the client's light alone.
  * The game's own two lights follow its clock and its weather, through numbers of its data/timecyc.dat that were not
  * worked out, so they are left off here. A skin and an object come out as bright as their textures all the same.
  * A stock vehicle, whose materials give half of the ambient light back or less, comes out at half its paint
@@ -33,5 +33,4 @@ export const ENTITY_ALPHA_REFERENCE = 1;
 export const DEFAULT_GAME_STATE: IGameState = {
   ambient: { red: 0, green: 0, blue: 0 },
   sun: null,
-  dirt: 0,
 };

@@ -75,7 +75,7 @@ describe("renderPreview", () => {
   });
 
   it("should draw the model in the state of the game that is handed in", () => {
-    const state = { ambient: { red: 0.5, green: 0.5, blue: 0.5 }, sun: null, dirt: 0 };
+    const state = { ambient: { red: 0.5, green: 0.5, blue: 0.5 }, sun: null };
     const subject = { kind: EPreviewKind.VEHICLE, model: 411, definition: buildVehicle(411) } as const;
     const command = buildCommand("gCar", { model: 411, zoom: 64 });
     const plain = renderPreview(command, subject, buildSource(CLUMP));

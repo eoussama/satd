@@ -11,7 +11,6 @@ import { buildClump, buildFrame, buildSquare } from "../builders/clump.builder.t
 import { buildObject, buildSkin, buildVehicle } from "../builders/definition.builder.ts";
 import { buildHold, buildLimb, buildSkinClump } from "../builders/skin.builder.ts";
 import { buildSource } from "../builders/source.builder.ts";
-import { buildImage, buildTexture } from "../builders/texture.builder.ts";
 import { buildCar, HANDLING } from "../builders/vehicle.builder.ts";
 
 
@@ -21,9 +20,9 @@ const CRATE = buildSource(buildClump([buildFrame("crate")], [buildSquare(1)]));
 
 /**
  * @description
- * A game at dusk: an orange ambient light, a sun low in the west, and a dirty vehicle
+ * A game at dusk: an orange ambient light and a sun low in the west
  */
-const DUSK: IGameState = { ambient: { red: 0.5, green: 0.25, blue: 0 }, sun: { color: { red: 1, green: 0.5, blue: 0.25 }, direction: { x: -1, y: 0, z: 0 } }, dirt: 8 };
+const DUSK: IGameState = { ambient: { red: 0.5, green: 0.25, blue: 0 }, sun: { color: { red: 1, green: 0.5, blue: 0.25 }, direction: { x: -1, y: 0, z: 0 } } };
 
 describe("buildScene", () => {
   it("should draw nothing for a number the client never renders, and say so", () => {
@@ -70,15 +69,6 @@ describe("buildScene", () => {
     expect(scene.lights).toEqual({ ambient: { red: 1.5, green: 1.25, blue: 1 }, sun: DUSK.sun });
     expect(scene.alphaReference).toBe(1);
     expect(scene.cullsBackFaces).toBe(false);
-  });
-
-  it("should hand the dirt of the game's state to a vehicle", () => {
-    const grime = buildTexture([buildImage(1, [[0, 0, 0, 255]])], { name: "vehiclegrunge256" });
-    const car = buildCar();
-    const dirty = { ...car, geometries: car.geometries.map((geometry, index) => index === 1 ? { ...geometry, materials: [{ ...geometry.materials[0], texture: { name: "vehiclegrunge256", maskName: "" } }] } : geometry) };
-    const scene = buildScene({ kind: EPreviewKind.VEHICLE, model: 411, definition: buildVehicle(411) }, PREVIEW, buildSource(dirty as typeof car, { handling: HANDLING, dictionaries: [[grime]] }), DUSK);
-
-    expect([...(scene.parts[1]?.materials[0]?.texture?.levels[0]?.pixels ?? [])]).toEqual([127, 127, 127, 255]);
   });
 
   it("should draw a skin with the game's sun and an alpha threshold of 1", () => {

@@ -151,8 +151,8 @@ export interface IPreviewSource {
 /**
  * @description
  * What a preview takes from the state of the game at the moment the client renders it, which no file of a model holds.
- * The game's two lights follow its clock and its weather, and how dirty a new vehicle is is left to chance.
- * See "Light" and "Dirt" in docs/models.md.
+ * The game's two lights follow its clock and its weather.
+ * See "Light" in docs/models.md.
  */
 export interface IGameState {
 
@@ -167,12 +167,6 @@ export interface IGameState {
    * The game's sun, or null to leave it out. It lights a skin and a vehicle, which the game switches it on for.
    */
   readonly sun: TNullable<ISun>;
-
-  /**
-   * @description
-   * How dirty a vehicle is, from 0 for clean to 15. The game gives a new vehicle a level from 0 to 14.
-   */
-  readonly dirt: number;
 }
 
 /**
