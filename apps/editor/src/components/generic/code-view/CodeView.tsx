@@ -22,13 +22,12 @@ const NO_MARKS: ReadonlyArray<ICodeMark> = [];
  * Pawn code to read, in colors, with the number of each line before it and a mark beside the lines something is said of.
  * It can be selected like any text, with the keyboard too: the shortcut that selects everything selects the code alone.
  * Some of its lines can be lit, which also brings them into view.
- * What lies over the code, such as the field it is typed in, scrolls with it.
  *
  * @param props - The code view props
  * @returns The rendered code
  */
 function CodeView(props: ICodeViewProps): JSX.Element {
-  const { label, code, marks = NO_MARKS, range = null, children } = props;
+  const { label, code, marks = NO_MARKS, range = null } = props;
   const viewRef = useRef<HTMLDivElement>(null);
   const linesRef = useRef<HTMLDivElement>(null);
   const groups = useMemo(() => groupMarks(marks), [marks]);
@@ -52,13 +51,12 @@ function CodeView(props: ICodeViewProps): JSX.Element {
 
   /**
    * @description
-   * Select the code, and nothing else of the page, with the shortcut that selects everything.
-   * A field that lies over the code selects what it holds by itself.
+   * Select the code, and nothing else of the page, with the shortcut that selects everything
    *
    * @param event - The key press
    */
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
-    if (event.key === "a" && (event.ctrlKey || event.metaKey) && event.target === viewRef.current && linesRef.current !== null) {
+    if (event.key === "a" && (event.ctrlKey || event.metaKey) && linesRef.current !== null) {
       event.preventDefault();
       window.getSelection()?.selectAllChildren(linesRef.current);
     }
@@ -69,15 +67,13 @@ function CodeView(props: ICodeViewProps): JSX.Element {
       ref={viewRef}
       role="region"
       aria-label={label}
-      tabIndex={children === undefined ? 0 : -1}
+      tabIndex={0}
       data-slot="code-view"
       className="relative min-h-0 flex-1 overflow-auto overscroll-contain bg-stage font-mono text-xs outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
       style={{ "--code-gutter": `calc(${digits}ch + 3rem)`, "lineHeight": `${CODE_LINE_HEIGHT}px`, "tabSize": 4 } as CSSProperties}
       onKeyDown={onKeyDown}
     >
-      {/* A field has a line more than the code when the code ends with the end of a line: the one that is typed on next.
-          Without the room for it the field would scroll in itself, and come off the code under it. */}
-      <div className="relative min-h-full w-max min-w-full" style={{ paddingTop: CODE_PADDING, paddingBottom: CODE_PADDING + (children === undefined ? 0 : CODE_LINE_HEIGHT) }}>
+      <div className="relative min-h-full w-max min-w-full" style={{ paddingBlock: CODE_PADDING }}>
         {range !== null && (
           <div
             data-slot="code-range"
@@ -89,8 +85,6 @@ function CodeView(props: ICodeViewProps): JSX.Element {
         <div ref={linesRef}>
           {code.blocks.map(block => <CodeBlock key={block.line} source={code.source} block={block} marks={groups.get(block.line) ?? NO_MARKS} />)}
         </div>
-
-        {children}
       </div>
     </div>
   );

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { READING_DELAY } from "../../../core/consts/import.const.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useImportStore } from "../../../state/import.state.ts";
+import { loadParts, readCode, typeCode } from "../../../test/code.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import PawnImport from "./PawnImport.tsx";
 
@@ -17,12 +18,23 @@ Clock = TextDrawCreate(baseX, 2.0, "b");
 
 /**
  * @description
+ * Show the import, with the field its code is typed in
+ *
+ * @returns A promise that settles once it shows
+ */
+async function show(): Promise<void> {
+  render(<TooltipProvider><PawnImport /></TooltipProvider>);
+  await loadParts();
+}
+
+/**
+ * @description
  * Put code in the field, and let the time pass it takes to be read
  *
  * @param source - The code
  */
 function type(source: string): void {
-  fireEvent.change(screen.getByRole("textbox", { name: "Pawn code" }), { target: { value: source } });
+  act(() => typeCode("Pawn code", source));
   act(() => void vi.advanceTimersByTime(READING_DELAY));
 }
 
@@ -45,16 +57,16 @@ describe("the import from Pawn", () => {
     vi.useRealTimers();
   });
 
-  it("should say what comes of the code while there is none, with nothing to import", () => {
-    render(<TooltipProvider><PawnImport /></TooltipProvider>);
+  it("should say what comes of the code while there is none, with nothing to import", async () => {
+    await show();
 
     expect(screen.getByText(/listed here first/)).toBeDefined();
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "Add to the document" }).disabled).toBe(true);
     expect(screen.queryByRole("button", { name: "Replace the document" })).toBeNull();
   });
 
-  it("should list what was found, what could not be read and what was guessed, and change nothing", () => {
-    render(<TooltipProvider><PawnImport /></TooltipProvider>);
+  it("should list what was found, what could not be read and what was guessed, and change nothing", async () => {
+    await show();
     type(SCRIPT);
 
     expect(within(screen.getByRole("list", { name: "TextDraws that were found" })).getAllByRole("button")).toHaveLength(2);
@@ -64,36 +76,36 @@ describe("the import from Pawn", () => {
     expect(names()).toEqual([]);
   });
 
-  it("should say so when the code creates nothing, and show no list that is empty", () => {
-    render(<TooltipProvider><PawnImport /></TooltipProvider>);
+  it("should say so when the code creates nothing, and show no list that is empty", async () => {
+    await show();
     type("main() {}");
 
     expect(screen.getByText("The code creates no TextDraw that can be read.")).toBeDefined();
     expect(screen.queryByRole("list")).toBeNull();
   });
 
-  it("should light the lines of what is clicked, until the code changes", () => {
-    render(<TooltipProvider><PawnImport /></TooltipProvider>);
+  it("should light the lines of what is clicked, until the code changes", async () => {
+    await show();
     type(SCRIPT);
 
-    const top = (): string | undefined => document.querySelector<HTMLElement>("[data-slot=code-range]")?.style.top;
+    const lit = (): Array<string | null> => Array.from(document.querySelectorAll("[data-slot=code-range]"), line => line.textContent);
 
     fireEvent.click(within(screen.getByRole("list", { name: "TextDraws that were found" })).getByRole("button", { name: /Clock/ }));
 
-    expect(top()).toBe("44px");
+    expect(lit()).toEqual(["Clock = TextDrawCreate(baseX, 2.0, \"b\");"]);
 
     fireEvent.click(within(screen.getByRole("list", { name: "Guessed" })).getByRole("button"));
 
-    expect(top()).toBe("26px");
+    expect(lit()).toEqual(["TextDrawAlignment(Logo, 0);"]);
 
     type(`\n${SCRIPT}`);
 
-    expect(top()).toBeUndefined();
+    expect(lit()).toEqual([]);
   });
 
-  it("should add the TextDraws to the document, and say beforehand whose names are taken", () => {
+  it("should add the TextDraws to the document, and say beforehand whose names are taken", async () => {
     act(() => useDocumentStore.getState().change("Fill", document => ({ ...document, textdraws: [createTextDraw({ id: "a", name: "Logo" })] })));
-    render(<TooltipProvider><PawnImport /></TooltipProvider>);
+    await show();
     type(SCRIPT);
 
     expect(screen.getByText("1 has a name the document has already, and gets another when added.")).toBeDefined();
@@ -103,19 +115,19 @@ describe("the import from Pawn", () => {
     expect(names()).toEqual(["Logo", "Logo2", "Clock"]);
   });
 
-  it("should put them in place of what the document has", () => {
+  it("should put them in place of what the document has", async () => {
     act(() => useDocumentStore.getState().change("Fill", document => ({ ...document, textdraws: [createTextDraw({ id: "a", name: "Old" })] })));
-    render(<TooltipProvider><PawnImport /></TooltipProvider>);
+    await show();
     type(SCRIPT);
     fireEvent.click(screen.getByRole("button", { name: "Replace the document" }));
 
     expect(names()).toEqual(["Logo", "Clock"]);
   });
 
-  it("should import the code as it is, though what was read last is a moment behind", () => {
-    render(<TooltipProvider><PawnImport /></TooltipProvider>);
+  it("should import the code as it is, though what was read last is a moment behind", async () => {
+    await show();
     type(SCRIPT);
-    fireEvent.change(screen.getByRole("textbox", { name: "Pawn code" }), { target: { value: "Late = TextDrawCreate(1.0, 2.0, \"c\");" } });
+    act(() => typeCode("Pawn code", "Late = TextDrawCreate(1.0, 2.0, \"c\");"));
     fireEvent.click(screen.getByRole("button", { name: "Add to the document" }));
 
     expect(names()).toEqual(["Late"]);
@@ -127,12 +139,13 @@ describe("the import from Pawn", () => {
       Object.defineProperty(this, "files", { value: [new File([SCRIPT], "hud.pwn")] });
       this.dispatchEvent(new Event("change"));
     });
-    render(<TooltipProvider><PawnImport /></TooltipProvider>);
+    await show();
     fireEvent.click(screen.getByRole("button", { name: "Open file…" }));
 
     await screen.findByText("hud.pwn");
 
     expect(useImportStore.getState().source).toBe(SCRIPT);
+    expect(readCode("Pawn code")).toBe(SCRIPT);
     vi.restoreAllMocks();
   });
 });

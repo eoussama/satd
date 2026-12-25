@@ -1,18 +1,25 @@
-import type { TNullable } from "@eoussama/core";
-import type { ComponentType, JSX } from "react";
+import type { JSX } from "react";
 
-import { tryCatch } from "@eoussama/core";
 import { Copy, Download } from "lucide-react";
-import { createElement, useEffect, useState } from "react";
+import { createElement } from "react";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { EPanel } from "../../../core/enums/panel.enum.ts";
 import { ESide } from "../../../core/enums/side.enum.ts";
+import { useLoadedComponent } from "../../../hooks/loaded-component.hook.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
 import CommandButton from "../../generic/command-button/CommandButton.tsx";
+import LoadFailure from "../../generic/load-failure/LoadFailure.tsx";
 import Panel from "../../layout/panel/Panel.tsx";
-import { Button } from "../../ui/button.tsx";
 
 
+
+/**
+ * @description
+ * Load the field of the text, with the editor of code it is made with
+ *
+ * @returns A promise that settles with the field
+ */
+const loadField = async (): Promise<typeof import("../sheet-field/SheetField.tsx")> => import("../sheet-field/SheetField.tsx");
 
 /**
  * @description
@@ -24,29 +31,7 @@ import { Button } from "../../ui/button.tsx";
  */
 function SheetPanel(): JSX.Element {
   const collapsed = useSettingsStore(state => state.settings.panels[EPanel.SHEET].collapsed);
-  const [field, setField] = useState<TNullable<ComponentType>>(null);
-  const [asked, setAsked] = useState(0);
-  const [failed, setFailed] = useState(false);
-  const wanted = !collapsed && field === null;
-
-  useEffect(() => {
-    if (!wanted) {
-      return;
-    }
-
-    let stopped = false;
-
-    void tryCatch<Error, { default: ComponentType }>(async () => import("../sheet-field/SheetField.tsx")).then(([error, loaded]) => {
-      if (!stopped) {
-        setFailed(error !== null);
-        setField(() => loaded?.default ?? null);
-      }
-    });
-
-    return () => {
-      stopped = true;
-    };
-  }, [wanted, asked]);
+  const { component, failed, retry } = useLoadedComponent(loadField, !collapsed);
 
   return (
     <Panel
@@ -63,15 +48,8 @@ function SheetPanel(): JSX.Element {
         </>
       )}
     >
-      {field !== null && createElement(field)}
-
-      {field === null && failed && (
-        <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center text-xs text-muted-foreground">
-          <p>The text could not be loaded. Check the connection and try again.</p>
-
-          <Button variant="outline" size="sm" onClick={() => setAsked(asked + 1)}>Try again</Button>
-        </div>
-      )}
+      {component !== null && createElement(component)}
+      {component === null && failed && <LoadFailure what="The text" onRetry={retry} />}
     </Panel>
   );
 }

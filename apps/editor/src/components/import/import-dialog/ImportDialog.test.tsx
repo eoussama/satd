@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { EDialog } from "../../../core/enums/dialog.enum.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
+import { loadParts, readCode, typeCode } from "../../../test/code.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import ImportDialog from "./ImportDialog.tsx";
 
@@ -21,13 +22,16 @@ describe("the dialog of the import from Pawn", () => {
 
     const dialog = screen.getByRole("dialog", { name: "Import from Pawn" });
 
-    fireEvent.change(within(dialog).getByRole("textbox", { name: "Pawn code" }), { target: { value: "x;" } });
+    await loadParts();
+    act(() => typeCode("Pawn code", "x;"));
     fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
 
     expect(useDialogStore.getState().dialog).toBeNull();
 
     act(() => useDialogStore.getState().openDialog(EDialog.IMPORT_PAWN));
 
-    expect((await screen.findByRole<HTMLTextAreaElement>("textbox", { name: "Pawn code" })).value).toBe("x;");
+    await screen.findByRole("textbox", { name: "Pawn code" });
+
+    expect(readCode("Pawn code")).toBe("x;");
   });
 });

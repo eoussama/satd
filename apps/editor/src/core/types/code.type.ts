@@ -191,3 +191,81 @@ export interface ICodeFieldOptions {
    */
   readonly isSettled?: boolean;
 }
+
+/**
+ * @description
+ * What a field Pawn code is typed in is made with
+ */
+export interface IPawnFieldOptions {
+
+  /**
+   * @description
+   * What the code is called, for whoever does not see it
+   */
+  readonly label: string;
+
+  /**
+   * @description
+   * What the field says while it holds nothing
+   */
+  readonly hint: string;
+
+  /**
+   * @description
+   * The code it starts with
+   */
+  readonly source: string;
+
+  /**
+   * @description
+   * Draw the icon of a mark
+   *
+   * @param severity - How much what it stands for matters
+   * @returns The icon
+   */
+  readonly drawMark: (severity: TSeverity) => Node;
+
+  /**
+   * @description
+   * Called with the code each time it is changed in the field
+   *
+   * @param source - The code
+   */
+  readonly onChange: (source: string) => void;
+}
+
+/**
+ * @description
+ * A field Pawn code is typed in, once it stands in the page
+ */
+export interface IPawnFieldView {
+
+  /**
+   * @description
+   * Show some code, unless it is what the field holds already, and mark its lines
+   *
+   * @param source - The code
+   * @param marks - What its lines are marked with
+   */
+  readonly update: (source: string, marks: ReadonlyArray<ICodeMark>) => void;
+
+  /**
+   * @description
+   * Light some lines and bring them into view, or light none
+   *
+   * @param range - The lines, or null for none
+   */
+  readonly light: (range: TNullable<ILineRange>) => void;
+
+  /**
+   * @description
+   * Give the field the focus
+   */
+  readonly focus: () => void;
+
+  /**
+   * @description
+   * Take the field out of the page
+   */
+  readonly dispose: () => void;
+}

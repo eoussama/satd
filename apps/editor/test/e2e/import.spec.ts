@@ -6,6 +6,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { EAlignment, EFont, EScope } from "@satd/model";
 
+import { codeField, readCode } from "./helpers/code.helper.ts";
 import { readSelection, readSteps, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
 import { dropFolder } from "./helpers/game.helper.ts";
 import { openEditor, pickFromDocumentMenu, toast } from "./helpers/project.helper.ts";
@@ -66,7 +67,7 @@ test.describe("the import from Pawn", () => {
     await setTextDraws(page, [{ name: "gLogo" }]);
     await page.evaluate(`navigator.clipboard.writeText(${JSON.stringify(SCRIPT)})`);
     await pickFromDocumentMenu(page, /^Import from Pawn/);
-    await expect(page.getByRole("textbox", { name: "Pawn code" })).toBeFocused();
+    await expect(codeField(page)).toBeFocused();
     await page.keyboard.press("ControlOrMeta+v");
 
     const found = page.getByRole("list", { name: "TextDraws that were found" });
@@ -75,7 +76,7 @@ test.describe("the import from Pawn", () => {
     await expect(page.getByRole("list", { name: "Could not be read" }).getByRole("button")).toHaveText([/hud_1Line 18.*GetHudX\(playerid\)/]);
     await expect(page.getByRole("list", { name: "Guessed" }).getByRole("button")).toHaveText([/gLogoLine 10.*alignment is 0/]);
     await expect(page.getByText("1 has a name the document has already, and gets another when added.")).toBeVisible();
-    await expect(page.locator("pre .text-code-comment")).toHaveText("// the name");
+    await expect(codeField(page).locator(".text-code-comment")).toHaveText("// the name");
     expect(await readTextDraws(page)).toHaveLength(1);
 
     const steps = await readSteps(page);
@@ -122,13 +123,13 @@ test.describe("the import from Pawn", () => {
     await writeFile(path, SCRIPT);
     await dropFolder(page, path);
     await expect(dialog.getByText("hud.pwn")).toBeVisible();
-    await expect(dialog.getByRole("textbox", { name: "Pawn code" })).toHaveValue(SCRIPT);
+    await expect.poll(() => readCode(dialog)).toBe(SCRIPT);
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
 
     // The code is still there when the dialog opens again.
     await pickFromDocumentMenu(page, /^Import from Pawn/);
-    await expect(dialog.getByRole("textbox", { name: "Pawn code" })).toHaveValue(SCRIPT);
+    await expect.poll(() => readCode(dialog)).toBe(SCRIPT);
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
     await expect(page.getByRole("button", { name: /^Document/ })).toBeFocused();
@@ -142,17 +143,17 @@ test.describe("the import from Pawn", () => {
 
   test("lights the line of what is clicked, and brings it into view", async ({ page }) => {
     await page.keyboard.press("ControlOrMeta+i");
-    await page.getByRole("textbox", { name: "Pawn code" }).fill(`${"// a line\n".repeat(300)}${SCRIPT}`);
+    await codeField(page).fill(`${"// a line\n".repeat(300)}${SCRIPT}`);
     await page.getByRole("list", { name: "TextDraws that were found" }).getByRole("button", { name: /^gLogo/ }).click();
 
-    await expect(page.locator("[data-slot=code-range]")).toBeInViewport();
+    await expect(page.locator("[data-slot=code-range]").first()).toBeInViewport();
     await expect(page.getByText("gLogo = TextDrawCreate", { exact: false }).last()).toBeInViewport();
   });
 
   test("keeps the lists off the buttons in a window as low as a zoomed browser leaves, and scrolls to all of them", async ({ page }) => {
     await page.setViewportSize({ width: 720, height: 450 });
     await page.keyboard.press("ControlOrMeta+i");
-    await page.getByRole("textbox", { name: "Pawn code" }).fill(Array.from({ length: 5 }, (_, index) => `t${index} = TextDrawCreate(X, 1.0, "x");\nTextDrawAlignment(t${index}, 0);\n`).join(""));
+    await codeField(page).fill(Array.from({ length: 5 }, (_, index) => `t${index} = TextDrawCreate(X, 1.0, "x");\nTextDrawAlignment(t${index}, 0);\n`).join(""));
 
     const found = page.getByRole("list", { name: "TextDraws that were found" });
     const guessed = page.getByRole("list", { name: "Guessed" });
@@ -168,30 +169,27 @@ test.describe("the import from Pawn", () => {
     await expect(toast(page, "Imported 5 TextDraws")).toBeVisible();
   });
 
-  test("keeps what is typed right over its colors, at the end of a long script too", async ({ page }) => {
-    const field = page.getByRole("textbox", { name: "Pawn code" });
-    const view = page.getByRole("region", { name: "Pawn code, line by line" });
+  test("keeps the caret in view at the end of a long script, and takes back what was typed in it alone", async ({ page }) => {
+    const field = codeField(page);
+    const caret = page.locator("[data-slot=code-field] .cm-cursor-primary");
 
-    /**
-     * @description
-     * Read how far the field is scrolled in itself, where it is never to be, and how much more it could be
-     *
-     * @returns The distance down, the distance across, and what is left to scroll down, in CSS pixels
-     */
-    const readField = async (): Promise<Array<number>> => page.evaluate<Array<number>>("(() => { const { scrollTop, scrollLeft, scrollHeight, clientHeight } = document.activeElement; return [scrollTop, scrollLeft, scrollHeight - clientHeight]; })()");
+    await setTextDraws(page, [{ name: "Kept" }]);
+
+    const steps = await readSteps(page);
 
     await page.keyboard.press("ControlOrMeta+i");
     await field.fill("TextDrawCreate(20.0, 420.0, \"my server\");\n".repeat(100));
     await field.press("ControlOrMeta+End");
-
-    expect(await readField()).toEqual([0, 0, 0]);
+    await expect(page.locator("[data-slot=code-field] .cm-lineNumbers").getByText("101", { exact: true })).toBeInViewport();
 
     await page.keyboard.type(`new Text:${"last".repeat(40)};`);
-    await expect(view.locator("pre").last()).toContainText("new Text:last");
+    await expect(field.locator(".cm-line").last()).toContainText("new Text:last");
+    await expect(caret).toBeInViewport();
+    expect(await page.locator("[data-slot=code-field] .cm-scroller").evaluate(element => element.scrollTop > 0 && element.scrollLeft > 0)).toBe(true);
 
-    // The view follows the caret, and the field stays where it is over the code.
-    expect(await readField()).toEqual([0, 0, 0]);
-    expect(await view.evaluate(element => element.scrollTop > 0 && element.scrollLeft > 0)).toBe(true);
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(field.locator(".cm-line").last()).toHaveText("");
+    expect(await readSteps(page)).toBe(steps);
   });
 
   for (const server of ["open.mp", "SA-MP"]) {
@@ -209,7 +207,7 @@ test.describe("the import from Pawn", () => {
 
       await download.saveAs(path);
       await page.keyboard.press("ControlOrMeta+i");
-      await page.getByRole("textbox", { name: "Pawn code" }).fill(await readFile(path, "utf8"));
+      await codeField(page).fill(await readFile(path, "utf8"));
       await expect(page.getByRole("list", { name: "TextDraws that were found" }).getByRole("button")).toHaveCount(3);
       await expect(page.getByRole("list", { name: "Could not be read" })).toHaveCount(0);
       await expect(page.getByRole("list", { name: "Guessed" })).toHaveCount(0);
@@ -234,7 +232,7 @@ test.describe("the import from Pawn", () => {
     await expect.poll(async () => page.evaluate<string>("navigator.clipboard.readText()")).toContain("TextDrawSetShadow(Needle, 0);");
     await page.keyboard.press("Escape");
     await page.keyboard.press("ControlOrMeta+i");
-    await page.getByRole("textbox", { name: "Pawn code" }).fill(await page.evaluate<string>("navigator.clipboard.readText()"));
+    await codeField(page).fill(await page.evaluate<string>("navigator.clipboard.readText()"));
     await bringIn(page, "Replace the document");
 
     expect((await readTextDraws(page)).map(textdraw => ({ ...textdraw, id: before?.id }))).toEqual([before]);
@@ -244,7 +242,7 @@ test.describe("the import from Pawn", () => {
     const told = page.getByRole("list", { name: "Could not be written as it is" });
 
     await page.keyboard.press("ControlOrMeta+i");
-    await page.getByRole("textbox", { name: "Pawn code" }).fill("Score = TextDrawCreate(10.0, 20.0, \"Score: %d\", score);");
+    await codeField(page).fill("Score = TextDrawCreate(10.0, 20.0, \"Score: %d\", score);");
     await bringIn(page, "Add to the document");
     await page.keyboard.press("ControlOrMeta+e");
     await expect(page.getByRole("region", { name: "Exported code" })).toContainText("TextDrawCreate(10.0, 20.0, \"Score: %d\", score);");
@@ -257,7 +255,7 @@ test.describe("the import from Pawn", () => {
   test("reads whole numbers as the floats a script gets for them, and keeps a project that can be opened again when one is no number", async ({ page }) => {
     await setTextDraws(page, [{ name: "Mine" }]);
     await page.keyboard.press("ControlOrMeta+i");
-    await page.getByRole("textbox", { name: "Pawn code" }).fill("Car = TextDrawCreate(20, -1, \"_\");\nTextDrawFont(Car, 5);\nTextDrawSetPreviewRot(Car, Float:-6, 5, 25, 1.0);");
+    await codeField(page).fill("Car = TextDrawCreate(20, -1, \"_\");\nTextDrawFont(Car, 5);\nTextDrawSetPreviewRot(Car, Float:-6, 5, 25, 1.0);");
     await expect(page.getByRole("list", { name: "Could not be read" }).getByRole("button")).toHaveText([/preview\.rotation\.x.*Float:-6.*kept as written/]);
     await expect(page.getByRole("list", { name: "Guessed" })).toHaveCount(0);
     await bringIn(page, "Add to the document");
@@ -278,7 +276,7 @@ test.describe("the import from Pawn", () => {
     const code = page.getByRole("region", { name: "Exported code" });
 
     await page.keyboard.press("ControlOrMeta+i");
-    await page.getByRole("textbox", { name: "Pawn code" }).fill(SCRIPT);
+    await codeField(page).fill(SCRIPT);
     await expect(page.getByRole("list", { name: "TextDraws that were found" }).getByRole("button")).toHaveCount(3);
     await bringIn(page, "Add to the document");
     await expect(page.locator("[data-slot=save-status]")).toHaveText(/^Saved/);

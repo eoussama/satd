@@ -1,5 +1,4 @@
 import type { TNullable } from "@eoussama/core";
-import type { ReactNode } from "react";
 
 import type { ICode, ICodeMark, ILineRange } from "../code.type.ts";
 
@@ -35,10 +34,4 @@ export interface ICodeViewProps {
    * They are brought into view again each time another range is given, one of the same lines included.
    */
   range?: TNullable<ILineRange>;
-
-  /**
-   * @description
-   * What lies over the code and scrolls with it, such as the field it is typed in. Nothing unless given, and the code is then only read.
-   */
-  children?: ReactNode;
 }
