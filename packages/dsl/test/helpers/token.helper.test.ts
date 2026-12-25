@@ -204,6 +204,14 @@ describe("tokenizeSheet", () => {
       }]);
     });
 
+    it("should tell 300,000 backslashes that escape nothing in one text, each where it stands", () => {
+      const { problems, tokens } = tokenizeSheet(`"${"\\q".repeat(300000)}"`);
+
+      expect(problems).toHaveLength(300000);
+      expect(problems.at(-1)).toMatchObject({ code: "invalid-escape", offset: 599999, line: 1, column: 600000, length: 2 });
+      expect(tokens[0]?.value).toHaveLength(600000);
+    });
+
     it("should tell a text between single quotes as one piece that is no value", () => {
       expect(kindsOf("text: 'Hello world';")).toEqual(["word:text", "punctuation::", "invalid:'Hello world'", "punctuation:;"]);
       expect(problemsOf("text: 'Hello world';")).toEqual(["invalid-text:'Hello world'"]);

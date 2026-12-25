@@ -344,7 +344,10 @@ export function tokenizeSheet(source: string): ISheetTokens {
       const { end, faults, kind, value } = readPiece(source, index, lastClose);
       const place = { start: index, end, line, column: index - lineStart + 1 };
 
-      problems.push(...faults.map(fault => createSheetProblem(fault.code, fault.message, place, fault.start, fault.end)));
+      // One at a time: a text can hold more backslashes that escape nothing than a call takes arguments.
+      for (const fault of faults) {
+        problems.push(createSheetProblem(fault.code, fault.message, place, fault.start, fault.end));
+      }
 
       if (kind !== null) {
         tokens.push({ ...place, kind, breaks, value });
