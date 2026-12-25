@@ -215,6 +215,7 @@ describe("the settings", () => {
       expect(settings).toEqual({
         ...DEFAULT_SETTINGS,
         panels: {
+          ...DEFAULT_SETTINGS.panels,
           layers: { width: 300, collapsed: false },
           properties: { width: 300, collapsed: false },
         },
