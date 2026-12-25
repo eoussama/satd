@@ -523,36 +523,38 @@ The client keeps what it downloads in `Documents\GTA San Andreas User Files\SAMP
 
 ## Models
 
-A model preview is a small 3D rendering of a skin, a vehicle or an object. It is the last thing the editor will draw from real data, and this section only fixes what it will need.
+A model preview is a small 3D rendering of a skin, a vehicle or an object. This section says what it needs and what that costs. The formats, the rules by which the game builds a model from its files and the way the client draws one are in a reference of their own, [The models a preview draws](models.md).
 
 ### What a preview needs
 
-| Input                                        | Where it comes from                                                                                                                                |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The model's shape                            | A DFF file, RenderWare's model format, built from the same chunks as a TXD                                                                         |
-| Its textures                                 | The TXD the model is registered with                                                                                                               |
-| Which DFF and TXD an id means                | The definition files (`.ide`) that `data/gta.dat` lists                                                                                            |
-| Whether it is a skin, a vehicle or an object | The same definition files. The three are placed in front of the camera differently                                                                 |
-| The bounding sphere's radius                 | The model's collision data. The camera distance of a vehicle or an object depends on it; a skin has a fixed distance                               |
-| The bounding sphere's center                 | The same, for objects only                                                                                                                         |
-| A vehicle's two colors                       | `data/carcols.dat` for the palette; the parts to paint are the materials colored (60, 255, 0) for the first color and (255, 0, 175) for the second |
+| Input                                        | Where it comes from                                                                                                                                                                                  |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The model's shape                            | A DFF file, RenderWare's model format, built from the same chunks as a TXD                                                                                                                           |
+| Its textures                                 | The TXD the model is registered with, and for a vehicle `models/generic/vehicle.txd` before it                                                                                                       |
+| Which DFF and TXD an id means                | The definition files (`.ide`) that `data/default.dat` and `data/gta.dat` list, and on a client the ones SA-MP adds                                                                                   |
+| Whether it is a skin, a vehicle or an object | The same definition files. The three are placed in front of the camera differently                                                                                                                   |
+| The bounding sphere's radius                 | The model's collision data. The camera distance of a vehicle or an object depends on it; a skin has a fixed distance                                                                                 |
+| The bounding sphere's center                 | The same, for objects only                                                                                                                                                                           |
+| A vehicle's wheels, and its radius           | Its line in `data/handling.cfg` and its definition line: the game places the wheels itself and grows the sphere to hold them                                                                         |
+| A vehicle's two colors                       | A table of 256 colors in the client, whose first 127 are those of `data/carcols.dat`; the parts to paint are the materials colored (60, 255, 0) for the first color and (255, 0, 175) for the second |
+| A skin's pose                                | `data/animgrp.dat` for the animation and `anim/ped.ifp` for its keys                                                                                                                                 |
 
-Two of these are easy to miss. A vehicle's collision data is inside its DFF, so a vehicle needs nothing more; an object's is in a separate collision file inside the archive. And the client repaints a vehicle only when neither preview color is -1, so the editor should make the user choose both.
+Three of these are easy to miss. A vehicle's collision data is inside its DFF, so a vehicle needs nothing more; an object's is in a separate collision file inside the archive. The client repaints a vehicle only when neither preview color is -1, so the editor should make the user choose both. And the palette is not the game's: `carcols.dat` gives the first 127 colors, all but one, and the other 129 are in the client alone.
 
 ### Where the files are
 
-Models and their textures are packed in archives: `models/gta3.img` for almost everything, `models/gta_int.img` for interiors, and, as another tool reads them, `SAMP/SAMP.img` for the objects SA-MP adds, numbered from 18631.
+Models and their textures are packed in archives: `models/gta3.img` for almost everything, `models/gta_int.img` for interiors, and on a client `SAMP/CUSTOM.img` and `SAMP/SAMP.img` before those two. A file of an earlier archive replaces the one of the same name in a later archive.
 
 An archive of this version starts with the four characters `VER2` and a uint32 count of entries. Each entry is 32 bytes:
 
-| Offset | Size | Field                                           |
-| ------ | ---- | ----------------------------------------------- |
-| 0      | 4    | Where the file starts, in sectors of 2048 bytes |
-| 4      | 2    | Its length in sectors                           |
-| 6      | 2    | Its length in the archive, 0 in practice        |
-| 8      | 24   | Its name with extension, ended by a zero byte   |
+| Offset | Size | Field                                                      |
+| ------ | ---- | ---------------------------------------------------------- |
+| 0      | 4    | Where the file starts, in sectors of 2048 bytes            |
+| 4      | 2    | Its length in sectors                                      |
+| 6      | 2    | A second length, which replaces the first when it is not 0 |
+| 8      | 24   | Its name with extension, ended by a zero byte              |
 
-The archive is far too large to read whole. The browser reads the directory, then one file at a time by slicing the archive at the entry's offset, which costs nothing for the part not read.
+The archive is far too large to read whole. The browser reads the directory, then one file at a time by slicing the archive at the entry's offset, which costs nothing for the part not read. How the game matches an entry to a model is under [The archive](models.md#the-archive).
 
 ### Sizes
 
@@ -563,20 +565,21 @@ The archive is far too large to read whole. The browser reads the directory, the
 | All model textures, by one catalog     | 3,456 dictionaries, 32,216 textures, 1,002,513,984 pixels |
 | The same as uncompressed pixels        | 3.7 GiB                                                   |
 | Models in that catalog                 | 11,336 objects, 312 skins, 212 vehicles                   |
+| `models/generic/vehicle.txd`           | 1,360,296 bytes, 19 textures                              |
+| `anim/ped.ifp`                         | 1,433,248 bytes, 294 animations                           |
 | The picture a preview is rendered into | 256 by 256, so 262,144 bytes                              |
 
 Nothing of this can be loaded ahead of need. A preview loads one model and one dictionary when it is first drawn and renders again only when its model, rotation, zoom or colors change.
 
-### What is deferred
+### What is still open
 
-All of it, until fonts and sprites are done:
+The readers and the renderer are specified. What no file and no code settles is listed in [What is not known](models.md#what-is-not-known), with the screenshot that would settle each point. The three that change a picture most:
 
-- The DFF parser, the definition files, the collision files and the archive reader.
-- The camera, whose numbers are known from the client but have not been checked against screenshots of the game.
-- The pose of a skin, which the client takes from an animation and not from the model's rest pose.
-- The paint of vehicles.
+- A stock vehicle is lit by the game's own lights, which change with its clock and weather. Their numbers were not worked out.
+- A vehicle's dirt, its extra parts and, when no colors are set, its colors are left to chance by the game. No preview of one can match every time.
+- Skin 0 has no model file. The game builds it from parts, by code that was not read.
 
-Until then a preview is drawn as its rectangle, filled with its background color and labeled with its model number, which is exact for layout.
+Until a model's files are given, a preview is drawn as its rectangle, filled with its background color and labeled with its model number, which is exact for layout.
 
 ## Budgets
 
