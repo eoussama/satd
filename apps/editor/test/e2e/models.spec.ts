@@ -12,8 +12,9 @@ import { buildDictionary, buildGameFiles, buildSprite } from "../../src/test/gam
 import { buildModel, buildModelFiles } from "../../src/test/models.ts";
 import { layer, property, readSteps, readTextDraws } from "./helpers/document.helper.ts";
 import { giveDirectoryPicker, giveFolder, playGame, removeFolder, viewStatus, writeFolder } from "./helpers/game.helper.ts";
-import { expectPainted, paintExpected, show } from "./helpers/paint.helper.ts";
+import { expectPainted, SCREEN, show } from "./helpers/paint.helper.ts";
 import { closeSettings, openEditor, openSettings, pickFromDocumentMenu, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
+import { paintReference } from "./helpers/reference.helper.ts";
 
 
 
@@ -72,7 +73,7 @@ function toFile(name: string, bytes: Uint8Array): { name: string; mimeType: stri
 async function expectDocument(page: Page, clip: IRect): Promise<void> {
   await page.evaluate("window.__SATD__.document.getState().select([])");
   await page.mouse.move(8, 8);
-  await expectPainted(page, clip, await paintExpected(await readTextDraws(page), FILES));
+  await expectPainted(page, clip, await paintReference(await readTextDraws(page), SCREEN, { files: FILES }));
 }
 
 /**
@@ -151,7 +152,7 @@ test.describe("the models of the game", () => {
     await playGame(page, game);
 
     const clip = await show(page, [CAR]);
-    const expected = await paintExpected([CAR], FILES);
+    const expected = await paintReference([CAR], SCREEN, { files: FILES });
 
     await expectPainted(page, clip, expected);
 
@@ -265,7 +266,7 @@ test.describe("the models of the game", () => {
 
     const clip = await show(page, [CAR]);
 
-    await expectPainted(page, clip, await paintExpected([CAR], FILES));
+    await expectPainted(page, clip, await paintReference([CAR], SCREEN, { files: FILES }));
     await waitUntilSaved(page);
     // What the document uses is kept a moment after it shows.
     await expect.poll(async () => page.evaluate<number>(`new Promise((resolve) => {
@@ -280,7 +281,7 @@ test.describe("the models of the game", () => {
 
     await page.reload();
     await expect(viewStatus(page)).toHaveText(/^Game/);
-    await expectPainted(page, clip, await paintExpected([CAR], FILES));
+    await expectPainted(page, clip, await paintReference([CAR], SCREEN, { files: FILES }));
 
     await layer(page, "Car").click();
 
@@ -379,7 +380,7 @@ test.describe("the models of the game", () => {
     const chair: ITextDraw = { ...CAR, id: "chair", name: "Chair", preview: { ...CAR.preview, model: -2000 } };
     const logo = createTextDraw({ id: "logo", name: "Logo", font: EFont.SPRITE, text: "mdl-2000:logo", position: { x: 320, y: 40 }, textSize: { x: 128, y: 128 }, color: 0xFFFFFFFF });
     const { cache } = addCustomModel({ model: -2000, base: 1500 }, CHAIR, EMPTY_GAME_CACHE);
-    const expected = await paintExpected([chair, logo], FILES, cache);
+    const expected = await paintReference([chair, logo], SCREEN, { files: FILES, cache });
 
     await playGame(page, game);
 

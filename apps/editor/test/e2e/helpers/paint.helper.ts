@@ -1,22 +1,18 @@
 import type { Page } from "@playwright/test";
-import type { IGameCache } from "@satd/game";
 import type { ITextDraw } from "@satd/model";
 import type { IRect } from "@satd/viewport";
 
 import { expect } from "@playwright/test";
-import { EMPTY_GAME_CACHE, findGameFolder, loadFontData, loadTextures } from "@satd/game";
-import { buildDisplayList } from "@satd/layout";
-import { createSurface, paintDisplayList, toPlainPixels } from "@satd/raster";
 
-import { GAME_FOLDER, readShown } from "./game.helper.ts";
+import { readShown } from "./game.helper.ts";
 import { findScreen } from "./pixels.helper.ts";
 import { readStage } from "./stores.helper.ts";
 
 
 
 /*
- * What the end-to-end tests hold the game view to: the pixels the packages paint for the same document,
- * from the same game files, without a browser.
+ * How the end-to-end tests show a document in the game view, and hold what the window shows
+ * against the pixels the packages paint for it.
  */
 
 /**
@@ -49,54 +45,6 @@ export async function show(page: Page, textdraws: ReadonlyArray<ITextDraw>): Pro
   const board = await findScreen(page, { x: Math.round(stage.width / 2), y: Math.round(stage.height / 2) });
 
   return { x: stage.x + board.x, y: stage.y + board.y, width: board.width, height: board.height };
-}
-
-/**
- * @description
- * Paint a document the way @satd/raster does, with its model previews as @satd/preview renders them, from the game files
- * the tests build: the same files the editor was given
- *
- * @param textdraws - The TextDraws of the document
- * @param files - The bytes of each file of the game folder, by its path from it
- * @param cache - What is at hand beside the folder, such as the custom models of the project, nothing unless given
- * @returns The red, green, blue and alpha of each pixel of the screen, row after row, painted over black
- */
-export async function paintExpected(textdraws: ReadonlyArray<ITextDraw>, files: ReadonlyMap<string, Uint8Array>, cache: IGameCache = EMPTY_GAME_CACHE): Promise<Uint8Array> {
-  const folder = findGameFolder(Array.from(files, ([path, bytes]) => ({
-    path: `${GAME_FOLDER}/${path}`,
-    size: bytes.length,
-    read: async (offset: number = 0, length: number = bytes.length - offset) => bytes.subarray(offset, offset + length),
-  })));
-  const { data } = await loadFontData(folder);
-
-  if (data === null) {
-    throw new Error("The game files of the tests hold no widths");
-  }
-
-  const list = buildDisplayList(textdraws, data, SCREEN);
-  const { textures } = await loadTextures(folder, list, cache);
-  const [failed, surface] = createSurface(SCREEN.width, SCREEN.height, 0x000000FF);
-
-  if (failed !== null) {
-    throw failed;
-  }
-
-  const [unpainted, painting] = paintDisplayList(surface, list, textures);
-
-  if (unpainted !== null) {
-    throw unpainted;
-  }
-
-  const [unread, pixels] = toPlainPixels(painting.surface);
-
-  if (unread !== null) {
-    throw unread;
-  }
-
-  // Every command of the list was painted, so the comparison is of the whole screen.
-  expect(painting.skipped).toEqual([]);
-
-  return pixels;
 }
 
 /**

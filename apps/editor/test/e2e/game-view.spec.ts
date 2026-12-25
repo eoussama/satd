@@ -1,39 +1,20 @@
 import type { Page } from "@playwright/test";
-import type { ITextDraw } from "@satd/model";
 import type { IRect } from "@satd/viewport";
 
 import { writeFile } from "node:fs/promises";
 
 import { expect, test } from "@playwright/test";
-import { createTextDraw, EAlignment, EFont } from "@satd/model";
+import { createTextDraw, EFont } from "@satd/model";
 
-import { buildGameFiles } from "../../src/test/game.ts";
 import { addTextDraw, readSteps, readTextDraws } from "./helpers/document.helper.ts";
 import { buildPng, gameCanvas, giveFolder, playGame, readShown, removeFolder, viewStatus, writeGameFolder } from "./helpers/game.helper.ts";
-import { expectPainted, paintExpected, SCREEN, show } from "./helpers/paint.helper.ts";
+import { expectPainted, SCREEN, show } from "./helpers/paint.helper.ts";
 import { findScreen, readPixels } from "./helpers/pixels.helper.ts";
 import { closeSettings, openEditor, shortcut, waitUntilSaved } from "./helpers/project.helper.ts";
+import { EVERYTHING, paintReference } from "./helpers/reference.helper.ts";
 import { readStage } from "./helpers/stores.helper.ts";
 
 
-
-/**
- * @description
- * A screen of TextDraws that draws on everything the game view paints: a box, text in each of the four fonts
- * with its shadow or its outline, colors changed by a token, and sprites that are solid, see-through and tinted
- */
-const TEXTDRAWS: ReadonlyArray<ITextDraw> = [
-  createTextDraw({ id: "box", name: "Box", text: "_", useBox: true, boxColor: 0x203060C0, position: { x: 40, y: 40 }, textSize: { x: 300, y: 0 }, letterSize: { x: 0.5, y: 14 } }),
-  createTextDraw({ id: "f0", name: "Font0", text: "Vice ~r~city~w~ nights", font: EFont.GOTHIC, position: { x: 50, y: 50 }, letterSize: { x: 0.7, y: 2.6 }, color: 0xFFFFFFFF, shadow: 2 }),
-  createTextDraw({ id: "f1", name: "Font1", text: "A longer line of text that wraps at the text size it is given", font: EFont.SUBTITLES, position: { x: 50, y: 90 }, textSize: { x: 290, y: 0 }, letterSize: { x: 0.32, y: 1.5 }, color: 0xE1E1E1FF, shadow: 1 }),
-  createTextDraw({ id: "f2", name: "Font2", text: "MENU ITEM", font: EFont.MENU, alignment: EAlignment.CENTER, position: { x: 190, y: 130 }, textSize: { x: 0, y: 260 }, letterSize: { x: 0.5, y: 2 }, color: 0xF0C040FF, outline: 1, shadow: 0 }),
-  createTextDraw({ id: "f3", name: "Font3", text: "$1,250,000", font: EFont.PRICEDOWN, alignment: EAlignment.RIGHT, position: { x: 330, y: 160 }, letterSize: { x: 0.6, y: 2.2 }, color: 0x36A82CFF, outline: 2, backgroundColor: 0x000000FF }),
-  createTextDraw({ id: "s0", name: "Disc", text: "hud:radardisc", font: EFont.SPRITE, position: { x: 400, y: 60 }, textSize: { x: 64, y: 64 }, color: 0xFFFFFFFF }),
-  createTextDraw({ id: "s1", name: "Chit", text: "LD_TEST:chit", font: EFont.SPRITE, position: { x: 480, y: 60 }, textSize: { x: 48, y: 48 }, color: 0xFFFFFFC0 }),
-  createTextDraw({ id: "s2", name: "Glow", text: "ld_test:glow", font: EFont.SPRITE, position: { x: 400, y: 140 }, textSize: { x: 80, y: 40 }, color: 0xFFFFFFFF }),
-  createTextDraw({ id: "s3", name: "Tint", text: "LD_TEST:white", font: EFont.SPRITE, position: { x: 500, y: 130 }, textSize: { x: 60, y: 60 }, color: 0x736FEE80 }),
-  createTextDraw({ id: "f4", name: "Over", text: "Over a sprite", font: EFont.SUBTITLES, position: { x: 404, y: 150 }, letterSize: { x: 0.3, y: 1.4 }, color: 0xFFFFFFFF, outline: 1 }),
-];
 
 let game = "";
 
@@ -53,8 +34,8 @@ test.describe("the game view", () => {
   test("paints the same pixels as @satd/raster does from the same display list and the same files", async ({ page }) => {
     await playGame(page, game);
 
-    const clip = await show(page, TEXTDRAWS);
-    const expected = await paintExpected(TEXTDRAWS, buildGameFiles());
+    const clip = await show(page, EVERYTHING);
+    const expected = await paintReference(EVERYTHING, SCREEN);
 
     expect(clip.width).toBe(SCREEN.width);
     expect(clip.height).toBe(SCREEN.height);
@@ -68,8 +49,8 @@ test.describe("the game view", () => {
   test("draws in outline while the browser has taken the graphics context away, and paints again once it is back", async ({ page }) => {
     await playGame(page, game);
 
-    const clip = await show(page, TEXTDRAWS);
-    const expected = await paintExpected(TEXTDRAWS, buildGameFiles());
+    const clip = await show(page, EVERYTHING);
+    const expected = await paintReference(EVERYTHING, SCREEN);
     const stage = await readStage(page);
     const texts = { x: clip.x - stage.x + 40, y: clip.y - stage.y + 40, width: 300, height: 140 };
 
@@ -95,7 +76,7 @@ test.describe("the game view", () => {
   test("is switched with the outline view from the View menu and by the shortcut", async ({ page }) => {
     await playGame(page, game);
 
-    const clip = await show(page, TEXTDRAWS);
+    const clip = await show(page, EVERYTHING);
     const stage = await readStage(page);
 
     // Where the box and the texts of the screen are, in pixels of the canvases of the stage.
