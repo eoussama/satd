@@ -90,9 +90,18 @@ The layer below, the engine's Direct3D 9 driver, blends a rectangle when one of 
 
 When the TextDraws start, the state is on if the game's own 2D pass printed any text, which it does while the HUD is shown. Otherwise it is as the last thing drawn left it.
 
-`LD_SPAC:white`, the usual texture for a flat rectangle, is not flagged: its file stores it with no alpha. A half transparent rectangle made from it should come out solid when a TextDraw with a box and a lower id is on the screen and no text was emptied from the buffer between the two. A model preview is drawn from a texture that the client creates with alpha.
+The engine sets the flag when it reads a texture from its dictionary, and not always from the same place.
 
-This is read from the code. How the engine sets the flag when it loads a texture was not read, and none of this was seen in the game.
+| The texture    | Where its flag comes from                                                                                             |
+| -------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Compressed     | The file: bit 0 of the flags in the texture's header                                                                  |
+| Not compressed | The pixel format the texture is created with. 8888, 4444 and 1555 have alpha. 888, 565, 555 and luminance 8 have none |
+
+So the bit in the header counts for a compressed texture only. A texture stored as 8888 is flagged whatever its header says, and one stored as 888 is not. With a palette, the pixel format is that of the palette's colors, 8888 or 888. A texture whose header names no pixel format is created from its Direct3D format, and flagged by that. The header and its fields are in [The game files the editor reads](../assets.md#the-texture-header).
+
+`LD_SPAC:white`, the usual texture for a flat rectangle, is not flagged: it is compressed, as DXT1, and the bit in its header is off. A half transparent rectangle made from it should come out solid when a TextDraw with a box and a lower id is on the screen and no text was emptied from the buffer between the two. A model preview is drawn from a texture that the client creates with alpha.
+
+This is read from the code. None of it was seen in the game.
 
 ### The edge of a texture
 
@@ -149,7 +158,8 @@ The same goes the other way. Text drawn from an outline font, or smoothed by the
 | What sets the read past a texture's edge                 | source     | `gta-m` `hud.cpp` (`Draw`, `DrawAfterFade`), `handy.cpp` (`DefinedState`)                                                       |
 | Which routines switch blending by vertex alpha           | source     | `gta-m` `sprite2d.cpp` (`DrawRect`, `Draw`), `font.cpp` (`RenderFontBuffer`)                                                    |
 | The driver blends for the state or for a texture's alpha | source     | `gta-m` `d3d9rendst.c`, in its RenderWare part                                                                                  |
-| `LD_SPAC:white` has no alpha                             | file       | `stock` `models/txd/LD_SPAC.txd`, parsed for this reference                                                                     |
+| Where the flag of a texture comes from when it is read   | source     | `gta-m` `d3d9texdic.c` (`_rwD3D9NativeTextureRead`), `d3d9raster.c` (the table of pixel formats)                                |
+| `LD_SPAC:white` is compressed, with the bit off          | file       | `stock` `models/txd/LD_SPAC.txd`, parsed for this reference                                                                     |
 | A sprite with no alpha is solid after a box              | derived    | From the three rows above. Not seen in game                                                                                     |
 
 The keys in the last column are listed in [Sources](sources.md).
