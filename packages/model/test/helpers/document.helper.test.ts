@@ -320,6 +320,38 @@ describe("parseDocument", () => {
     expect(Object.is(document?.textdraws[1]?.position.y, 0)).toBe(true);
   });
 
+  it("should read a whole number and a color written as a zero with a sign as the zero that has none", () => {
+    const text = serializeDocument(DOCUMENT)
+      .replace("\"color\": 4294967295", "\"color\": -0")
+      .replace("\"boxColor\": 102", "\"boxColor\": -0.0")
+      .replace("\"shadow\": -1", "\"shadow\": -0")
+      .replace("\"outline\": 300", "\"outline\": -0e0")
+      .replace("\"backgroundColor\": 2147483648", "\"backgroundColor\": -0")
+      .replace("\"model\": 411", "\"model\": -0")
+      .replace(/3,\s+6/, "-0, -0");
+    const [error, document] = parseDocument(text);
+    const speed = document?.textdraws[1];
+    const car = document?.textdraws[3];
+    const wholes = [speed?.color, speed?.boxColor, speed?.shadow, speed?.outline, speed?.backgroundColor, car?.preview.model, ...(car?.preview.vehicleColors ?? [])];
+
+    expect(text.split("-0")).toHaveLength(9);
+    expect(error).toBeNull();
+    expect(wholes).toHaveLength(8);
+    expect(wholes.filter(value => !Object.is(value, 0))).toEqual([]);
+  });
+
+  it("should read a document whose every zero is written with a sign as one that writes back as it reads", () => {
+    const signed = serializeDocument(DOCUMENT).replace(/(?<![\d.-])0(?![\d.])/g, "-0");
+    const [error, document] = parseDocument(signed);
+    const [, again] = parseDocument(serializeDocument(document ?? DOCUMENT));
+
+    expect(signed).not.toBe(serializeDocument(DOCUMENT));
+    expect(error).toBeNull();
+    expect(document).toEqual(DOCUMENT);
+    expect(again).toEqual(document);
+    expect(serializeDocument(document ?? createDocument({ name: "" }))).toBe(serializeDocument(DOCUMENT));
+  });
+
   it("should take the largest number a float32 holds, and refuse a number too large for one", () => {
     const largest = 3.4028234663852886e38;
     const [error, document] = parseDocument(writeWith({ "textdraws.0.position.x": largest, "textdraws.0.position.y": -largest }));

@@ -87,11 +87,33 @@ describe("createTextDraw", () => {
     expect(createTextDraw(textdraw)).toEqual(textdraw);
   });
 
-  it("should hold a zero without a sign", () => {
-    const textdraw = createTextDraw({ id: "a", name: "gZero", position: { x: -0, y: -1e-60 }, letterSize: { x: -0, y: 0 }, preview: { rotation: { x: -0, y: -0, z: -0 }, zoom: -0 } });
-    const floats = [textdraw.position.x, textdraw.position.y, textdraw.letterSize.x, textdraw.letterSize.y, textdraw.preview.rotation.x, textdraw.preview.rotation.y, textdraw.preview.rotation.z, textdraw.preview.zoom];
+  it("should hold a zero without a sign, in a float, a whole number and a color", () => {
+    const textdraw = createTextDraw({
+      id: "a",
+      name: "gZero",
+      position: { x: -0, y: -1e-60 },
+      letterSize: { x: -0, y: 0 },
+      textSize: { x: -0, y: -0 },
+      color: -0,
+      boxColor: -0,
+      shadow: -0,
+      outline: -0,
+      backgroundColor: -0,
+      preview: { model: -0, rotation: { x: -0, y: -0, z: -0 }, zoom: -0, vehicleColors: [-0, -0] },
+    });
+    const { backgroundColor, boxColor, color, letterSize, outline, position, preview, shadow, textSize } = textdraw;
+    const floats = [position.x, position.y, letterSize.x, letterSize.y, textSize.x, textSize.y, preview.rotation.x, preview.rotation.y, preview.rotation.z, preview.zoom];
+    const wholes = [color, boxColor, shadow, outline, backgroundColor, preview.model, ...preview.vehicleColors];
 
-    expect(floats.filter(value => !Object.is(value, 0))).toEqual([]);
+    expect(floats).toHaveLength(10);
+    expect(wholes).toHaveLength(8);
+    expect([...floats, ...wholes].filter(value => !Object.is(value, 0))).toEqual([]);
+  });
+
+  it("should hold a zero it is not given a sign for as it is", () => {
+    const textdraw = createTextDraw({ id: "a", name: "gZero", color: 0, shadow: 0, preview: { model: 0, vehicleColors: [0, 0] } });
+
+    expect([textdraw.color, textdraw.shadow, textdraw.preview.model, ...textdraw.preview.vehicleColors].filter(value => !Object.is(value, 0))).toEqual([]);
   });
 
   it("should leave the whole numbers as they are given, also where the game cannot hold them", () => {

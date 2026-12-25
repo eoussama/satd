@@ -292,7 +292,8 @@ function readPreview(value: unknown, path: string, problems: Array<IParseProblem
 
 /**
  * @description
- * Read a TextDraw, keeping the fields of the record and nothing else
+ * Read a TextDraw, keeping the fields of the record and nothing else.
+ * What is read is handed to createTextDraw, which brings every number to what a TextDraw holds.
  *
  * @param value - The value to read
  * @param path - Where the value is in the document
@@ -305,7 +306,7 @@ function readTextDraw(value: unknown, path: string, problems: Array<IParseProble
     return reject(problems, path, "an object", createTextDraw({ id: "", name: "" }));
   }
 
-  return {
+  return createTextDraw({
     id: readId(value.id, `${path}.id`, problems, ids),
     name: readString(value.name, `${path}.name`, problems),
     scope: readValueOf(EScope, value.scope, `${path}.scope`, problems, DEFAULT_TEXTDRAW.scope),
@@ -324,7 +325,7 @@ function readTextDraw(value: unknown, path: string, problems: Array<IParseProble
     proportional: readBoolean(value.proportional, `${path}.proportional`, problems),
     selectable: readBoolean(value.selectable, `${path}.selectable`, problems),
     preview: readPreview(value.preview, `${path}.preview`, problems),
-  };
+  });
 }
 
 /**
@@ -377,6 +378,8 @@ function isNonEmpty<T>(items: Array<T>): items is TNonEmptyArray<T> {
  * written, which is how the game holds them, so 0.48 is read as the same number a TextDraw is created with.
  * One too large for a float32 is refused. The whole numbers are read as they are written: the shadow, the outline,
  * and the model and the vehicle colors of a model preview.
+ * A zero written with a sign is read as the zero that has none, in every number and color: it is what the document
+ * writes back, so what is read is what is saved.
  * Whatever the record does not hold is left out. What the game would make of the values is not checked here.
  *
  * @param text - The JSON text to read

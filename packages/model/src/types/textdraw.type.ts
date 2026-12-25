@@ -14,7 +14,7 @@ import type { IVector2 } from "./vector.type.ts";
  * A box, a sprite and a model preview are this same record with other values.
  * The game holds its position, its letter size, its text size, and the rotation and the zoom of its model preview
  * as 32-bit floats. A TextDraw that is created or read from a document holds each as that float32,
- * which formatFloat32 writes as the decimal it stands for.
+ * which formatFloat32 writes as the decimal it stands for, and holds no number as a zero with a sign.
  */
 export interface ITextDraw {
 

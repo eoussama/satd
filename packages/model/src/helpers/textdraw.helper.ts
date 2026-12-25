@@ -29,8 +29,23 @@ function toFloatVector3(vector: IVector3): IVector3 {
 
 /**
  * @description
+ * Give a whole number or a color as a TextDraw holds it: a zero comes back without a sign.
+ * Every other number comes back as it is given, one the game cannot hold and one that is not finite included.
+ * Neither a saved document nor a sheet nor Pawn code tells the two zeros apart, so a TextDraw holds the one they write.
+ *
+ * @param value - The number
+ * @returns The number, which is never the zero that has a sign
+ */
+function toHeldNumber(value: number): number {
+  // Adding zero turns the zero that has a sign into the one that has none.
+  return value + 0;
+}
+
+/**
+ * @description
  * Fill what a model preview is not given from the defaults.
- * Its rotation and its zoom are brought to 32-bit floats, and its model and its vehicle colors are left as they are given.
+ * Its rotation and its zoom are brought to 32-bit floats. Its model and its vehicle colors are left as they are given,
+ * but for a zero, which is held without a sign.
  *
  * @param init - The parts of the preview that differ from the defaults
  * @returns The whole preview
@@ -40,10 +55,10 @@ function createPreview(init: Partial<IPreview> = {}): IPreview {
   const [primary, secondary] = init.vehicleColors ?? preview.vehicleColors;
 
   return {
-    model: init.model ?? preview.model,
+    model: toHeldNumber(init.model ?? preview.model),
     rotation: toFloatVector3(init.rotation ?? preview.rotation),
     zoom: toFloat32(init.zoom ?? preview.zoom),
-    vehicleColors: [primary, secondary],
+    vehicleColors: [toHeldNumber(primary), toHeldNumber(secondary)],
   };
 }
 
@@ -54,11 +69,13 @@ function createPreview(init: Partial<IPreview> = {}): IPreview {
  * The game holds a position, a letter size, a text size, a rotation and a zoom as 32-bit floats.
  * Each is brought to the float32 nearest to what is given, so the TextDraw holds what a script hands the game:
  * a letter size given as 0.48 is 0.47999998927116394, as it is when it is read from code.
- * A number that is too large for a float32 becomes one that is not finite, which validateTextDraw tells of,
- * and a zero is held without a sign.
+ * A number that is too large for a float32 becomes one that is not finite, which validateTextDraw tells of.
  * The whole numbers are left as they are given: the shadow, the outline, the model and the vehicle colors of
  * a model preview, and the three colors. The game holds each in fewer bits, and one that does not fit is not
  * brought in here, where a mistake would go unseen: validateTextDraw tells of it.
+ * No number is held as a zero with a sign, a float or a whole one: a saved document, a sheet and Pawn code all
+ * write that zero as 0, so a TextDraw that kept the sign would not read back as it was written.
+ * This is the one place a TextDraw's numbers are brought to what it holds, and parseDocument reads through it.
  *
  * @param init - The id and name of the TextDraw, and whatever differs from the defaults
  * @returns The whole TextDraw
@@ -73,12 +90,12 @@ export function createTextDraw(init: TTextDrawInit): ITextDraw {
     letterSize: toFloatVector2(init.letterSize ?? DEFAULT_TEXTDRAW.letterSize),
     textSize: toFloatVector2(init.textSize ?? DEFAULT_TEXTDRAW.textSize),
     alignment: init.alignment ?? DEFAULT_TEXTDRAW.alignment,
-    color: init.color ?? DEFAULT_TEXTDRAW.color,
+    color: toHeldNumber(init.color ?? DEFAULT_TEXTDRAW.color),
     useBox: init.useBox ?? DEFAULT_TEXTDRAW.useBox,
-    boxColor: init.boxColor ?? DEFAULT_TEXTDRAW.boxColor,
-    shadow: init.shadow ?? DEFAULT_TEXTDRAW.shadow,
-    outline: init.outline ?? DEFAULT_TEXTDRAW.outline,
-    backgroundColor: init.backgroundColor ?? DEFAULT_TEXTDRAW.backgroundColor,
+    boxColor: toHeldNumber(init.boxColor ?? DEFAULT_TEXTDRAW.boxColor),
+    shadow: toHeldNumber(init.shadow ?? DEFAULT_TEXTDRAW.shadow),
+    outline: toHeldNumber(init.outline ?? DEFAULT_TEXTDRAW.outline),
+    backgroundColor: toHeldNumber(init.backgroundColor ?? DEFAULT_TEXTDRAW.backgroundColor),
     font: init.font ?? DEFAULT_TEXTDRAW.font,
     proportional: init.proportional ?? DEFAULT_TEXTDRAW.proportional,
     selectable: init.selectable ?? DEFAULT_TEXTDRAW.selectable,
