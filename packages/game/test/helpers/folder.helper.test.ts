@@ -130,6 +130,10 @@ describe("findGameFolder", () => {
     expect(find(["My Games/GTA/models/fonts.txd", "my games/gta/DATA/FONTS.DAT"]).root).toBe("My Games/GTA");
   });
 
+  it("should write the game's folder with a slash between its names, whichever way the listing leans its own", () => {
+    expect(find(["D:\\Games\\GTA San Andreas\\models\\fonts.txd"]).root).toBe("D:/Games/GTA San Andreas");
+  });
+
   it("should find a game that lies in a folder named like one of its own", () => {
     const folder = find(["a/models/txd/models/hud.txd", "a/models/txd/models/fonts.txd", "a/models/fonts.txd"]);
 

@@ -46,8 +46,9 @@ export interface IGameFolder {
 
   /**
    * @description
-   * The path of the game's folder in the listing, as the listing writes it. It is empty when the listing starts
-   * in the game's folder, as it does for a models or a data folder that was handed over on its own.
+   * The path of the game's folder in the listing: its names as the listing first writes them, with a slash
+   * between them whichever way the listing leans its own. It is empty when the listing starts in the game's folder,
+   * as it does for a models or a data folder that was handed over on its own.
    * It is null when no folder of the listing is the game's: its files are then taken by their names alone.
    */
   readonly root: TNullable<string>;
