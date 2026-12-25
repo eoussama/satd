@@ -14,12 +14,14 @@ import { buildFile } from "../builders/file.builder.ts";
 
 /**
  * @description
- * A small library: two textures of one name, a red one before a blue one, and one whose level is cut short
+ * A small library: two textures of one name, a red one before a blue one, one whose level is cut short,
+ * and one in a format only a graphics card can read
  */
 const LIBRARY = buildDictionary([
   buildTexture({ name: "Logo", level: buildDxt3Block(15, 0xF800) }),
   buildTexture({ name: "LOGO", level: buildDxt3Block(15, 0x001F) }),
-  buildTexture({ name: "torn", level: [1, 2, 3] }),
+  buildTexture({ name: "torn", level: [0x33, 0x33, 0x33] }),
+  buildTexture({ name: "other", d3dFormat: 0x32495441 }),
 ]);
 
 /**
@@ -36,7 +38,7 @@ describe("loadDictionary", () => {
   it("should read a texture dictionary of the game's folder, with its textures as the file stores them", async () => {
     const loaded = await loadDictionary(findGameFolder([buildFile("models/txd/LD_TEST.txd", LIBRARY)]), "models/txd/ld_test.txd");
 
-    expect(loaded.dictionary?.textures.map(texture => texture.name)).toEqual(["Logo", "LOGO", "torn"]);
+    expect(loaded.dictionary?.textures.map(texture => texture.name)).toEqual(["Logo", "LOGO", "torn", "other"]);
     expect(loaded.problems).toEqual([]);
     expect(Array.from(loaded.cache.files.keys())).toEqual(["models/txd/ld_test.txd"]);
   });
@@ -163,14 +165,30 @@ describe("decodeNamedTexture", () => {
   });
 
   it("should give a problem and nothing for a texture that cannot be decoded", () => {
-    expect(decodeNamedTexture(parse(), "models/txd/ld_test.txd", "torn", decodeTexture)).toEqual({
+    expect(decodeNamedTexture(parse(), "models/txd/ld_test.txd", "other", decodeTexture)).toEqual({
       value: null,
       problems: [{
         code: EGameProblemCode.INVALID_TEXTURE,
         path: "models/txd/ld_test.txd",
-        message: "models/txd/ld_test.txd: Level 0 of texture \"torn\" cannot be decoded. A level of 4 by 4 takes 16 bytes, and 3 are there.",
+        message: "models/txd/ld_test.txd: Level 0 of texture \"other\" cannot be decoded. Its header names no layout that is decoded here: raster format 0x300, Direct3D format 0x32495441, flagged as compressed.",
       }],
     });
+  });
+
+  it("should decode a texture whose level is cut short as far as it goes, as the game shows it, with no problem", () => {
+    const decoded = decodeNamedTexture(parse(), "models/txd/ld_test.txd", "torn", decodeTexture);
+
+    expect(decoded.problems).toEqual([]);
+    expect(Array.from(decoded.value?.pixels.filter((_, index) => index % 4 === 3) ?? [])).toEqual([51, 51, 51, 51, 51, 51, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  });
+
+  it("should decode a texture whose file holds no level as the blank one the game shows, with no problem", () => {
+    const [, dictionary] = parseTextureDictionary(buildDictionary([buildTexture({ name: "empty", levelCount: 0 })]));
+    const decoded = decodeNamedTexture(dictionary ?? { textures: [] }, "models/txd/ld_test.txd", "empty", decodeTexture);
+
+    expect(dictionary?.textures[0]?.levels).toEqual([]);
+    expect(decoded.problems).toEqual([]);
+    expect(decoded.value).toEqual({ width: 4, height: 4, pixels: new Uint8Array(64) });
   });
 
   it("should decode a texture of another layout than the test library has", () => {

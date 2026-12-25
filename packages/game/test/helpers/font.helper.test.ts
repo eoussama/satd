@@ -207,7 +207,7 @@ describe("loadFontSheets", () => {
   });
 
   it("should give the sheet that can be decoded when the other cannot, with a problem for that one", async () => {
-    const bytes = buildDictionary([buildTexture({ name: "font2", level: [1, 2, 3, 4] }), buildTexture({ name: "font1" })]);
+    const bytes = buildDictionary([buildTexture({ name: "font2", d3dFormat: 0x32495441 }), buildTexture({ name: "font1" })]);
     const loaded = await loadFontSheets(findGameFolder([buildFile("models/fonts.txd", bytes)]), SHEETS);
 
     expect(Array.from(loaded.sheets.keys())).toEqual([EFontSheet.FONT1]);
@@ -215,8 +215,17 @@ describe("loadFontSheets", () => {
     expect(loaded.problems).toEqual([{
       code: EGameProblemCode.INVALID_TEXTURE,
       path: "models/fonts.txd",
-      message: "models/fonts.txd: Level 0 of texture \"font2\" cannot be decoded. A level of 4 by 4 takes 16 bytes, and 4 are there.",
+      message: "models/fonts.txd: Level 0 of texture \"font2\" cannot be decoded. Its header names no layout that is decoded here: raster format 0x300, Direct3D format 0x32495441, flagged as compressed.",
     }]);
+  });
+
+  it("should give a sheet whose file holds less than its layout takes as the game shows it, with no problem", async () => {
+    const bytes = buildDictionary([buildTexture({ name: "font2", level: [1, 2, 3, 4] }), buildTexture({ name: "font1", levelCount: 0 })]);
+    const loaded = await loadFontSheets(findGameFolder([buildFile("models/fonts.txd", bytes)]), SHEETS);
+
+    expect(Array.from(loaded.sheets.keys()).sort()).toEqual([EFontSheet.FONT1, EFontSheet.FONT2].sort());
+    expect(loaded.problems).toEqual([]);
+    expect(loaded.sheets.get(EFontSheet.FONT1)?.alpha).toEqual(new Uint8Array(16));
   });
 
   it("should give no sheet and a problem when the folder has no models/fonts.txd", async () => {

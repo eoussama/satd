@@ -103,6 +103,7 @@ describe("the assets", () => {
       "decodeLuminance8",
       "decodePalette8",
       "decodeTexture",
+      "fillLevel",
       "findChunk",
       "findTexture",
       "identifyFonts",

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { EAssetErrorCode } from "../../src/enums/asset-error-code.enum.ts";
 import { AssetError } from "../../src/errors/asset.error.ts";
-import { checkLevel } from "../../src/helpers/level.helper.ts";
+import { checkLevel, fillLevel } from "../../src/helpers/level.helper.ts";
 
 
 
@@ -43,5 +43,50 @@ describe("checkLevel", () => {
 
   it("should look at the size before the data", () => {
     expect(checkLevel(new Uint8Array(0), 0, 2, 16)?.code).toBe(EAssetErrorCode.INVALID_SIZE);
+  });
+});
+
+describe("fillLevel", () => {
+  it("should give back a level that holds every byte its size takes, as it is", () => {
+    const data = Uint8Array.from([1, 2, 3, 4]);
+
+    expect(fillLevel(data, 2, 2, 4)).toBe(data);
+  });
+
+  it("should give back a level that holds more than its size takes, as it is", () => {
+    const data = Uint8Array.from([1, 2, 3, 4, 5]);
+
+    expect(fillLevel(data, 2, 2, 4)).toBe(data);
+  });
+
+  it("should put a zero behind a level for each byte it lacks", () => {
+    expect(fillLevel(Uint8Array.from([1, 2, 3]), 2, 4, 8)).toEqual(Uint8Array.from([1, 2, 3, 0, 0, 0, 0, 0]));
+  });
+
+  it("should give a level of zeros for a level the file holds nothing of", () => {
+    expect(fillLevel(new Uint8Array(0), 4, 4, 16)).toEqual(new Uint8Array(16));
+  });
+
+  it("should leave the bytes it is given as they are, and fill bytes of its own", () => {
+    const data = Uint8Array.from([9, 9, 1, 2, 9]).subarray(2, 4);
+    const whole = fillLevel(data, 2, 2, 4);
+
+    expect(whole).toEqual(Uint8Array.from([1, 2, 0, 0]));
+    expect(whole.buffer).not.toBe(data.buffer);
+    expect(data).toEqual(Uint8Array.from([1, 2]));
+  });
+
+  it("should give back a level whose size no texture can have as it is, for the decoder to refuse", () => {
+    const data = Uint8Array.from([1, 2]);
+
+    for (const [width, height] of [[0, 4], [4, 0], [-1, 4], [2.5, 4], [16385, 1], [1, 16385], [Number.NaN, 4], [4, Number.POSITIVE_INFINITY]] as const) {
+      expect(fillLevel(data, width, height, 1e12)).toBe(data);
+    }
+  });
+
+  it("should give back a level as it is when its layout is not known, which takes no byte", () => {
+    const data = new Uint8Array(0);
+
+    expect(fillLevel(data, 4, 4, 0)).toBe(data);
   });
 });

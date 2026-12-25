@@ -187,42 +187,112 @@ describe("decodeTexture", () => {
     }
   });
 
-  it("should return an error for a texture that has no level at all", () => {
-    const [error, image] = decodeTexture(make(ETextureFormat.DXT1, { levels: [] }));
+  it("should decode a texture that has no level at all as the blank one the game shows, at the size of its header", () => {
+    const [error, image] = decodeTexture(make(ETextureFormat.DXT3, { width: 8, height: 4, levels: [] }));
+
+    expect(error).toBeNull();
+    expect(image).toEqual({ width: 8, height: 4, pixels: new Uint8Array(8 * 4 * 4) });
+  });
+
+  it("should decode a blank texture as its layout shows zeros: black, without alpha where every pixel has an alpha of its own", () => {
+    const transparent = [ETextureFormat.DXT2, ETextureFormat.DXT3, ETextureFormat.DXT4, ETextureFormat.DXT5, ETextureFormat.RGBA_8888, ETextureFormat.RGBA_4444, ETextureFormat.RGBA_1555];
+    const opaque = [ETextureFormat.DXT1, ETextureFormat.RGB_888, ETextureFormat.RGB_565, ETextureFormat.RGB_555, ETextureFormat.LUMINANCE_8];
+
+    for (const format of transparent) {
+      expect(decodeTexture(make(format, { levels: [] }))[1]?.pixels, format).toEqual(new Uint8Array(64));
+    }
+
+    for (const format of opaque) {
+      expect(decodeTexture(make(format, { levels: [] }))[1]?.pixels, format).toEqual(Uint8Array.from({ length: 64 }, (_, index) => index % 4 === 3 ? 255 : 0));
+    }
+  });
+
+  it("should decode a blank paletted texture as the first color of its palette", () => {
+    const [error, image] = decodeTexture(makePlain(ETextureFormat.PALETTE_8, { palette: PALETTE, rasterFormat: 0x2500, d3dFormat: 41, levels: [] }));
+
+    expect(error).toBeNull();
+    expect(image?.width).toBe(2);
+    expect(image?.pixels).toEqual(Uint8Array.from([...PALETTE.subarray(0, 4), ...PALETTE.subarray(0, 4), ...PALETTE.subarray(0, 4), ...PALETTE.subarray(0, 4)]));
+  });
+
+  it("should give the same blank picture as a level of zeros in every layout", () => {
+    for (const format of Object.values(ETextureFormat)) {
+      const blank = decodeTexture(make(format, { palette: PALETTE, levels: [] }));
+      const zeros = decodeTexture(make(format, { palette: PALETTE, levels: [{ width: 4, height: 4, data: new Uint8Array(64) }] }));
+
+      expect(blank[0], format).toBeNull();
+      expect(blank, format).toEqual(zeros);
+    }
+  });
+
+  it("should return an error for a level below full size that the texture does not have, blank or not", () => {
+    const [error, image] = decodeTexture(make(ETextureFormat.DXT1, { levels: [] }), 1);
 
     expect(error?.code).toBe(EAssetErrorCode.MISSING_LEVEL);
-    expect(error?.message).toBe("Texture \"sprite\" has 0 levels, and level 0 was asked for");
+    expect(error?.message).toBe("Texture \"sprite\" has 0 levels, and level 1 was asked for");
     expect(image).toBeNull();
+    expect(decodeTexture(make(ETextureFormat.DXT1), 1)[0]?.code).toBe(EAssetErrorCode.MISSING_LEVEL);
+    expect(decodeTexture(make(ETextureFormat.DXT1, { levels: [] }), -1)[0]?.code).toBe(EAssetErrorCode.MISSING_LEVEL);
+    expect(decodeTexture(make(ETextureFormat.DXT1, { levels: [] }), 0.5)[0]?.code).toBe(EAssetErrorCode.MISSING_LEVEL);
+  });
+
+  it("should decode a level that is shorter than its layout takes as far as it goes, and take zero for the rest", () => {
+    const [error, image] = decodeTexture(makePlain(ETextureFormat.RGBA_8888, { levels: [{ width: 2, height: 2, data: DATA.subarray(0, 6) }] }));
+
+    expect(error).toBeNull();
+    expect(image?.pixels).toEqual(decode8888(Uint8Array.from([...DATA.subarray(0, 6), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), 2, 2)[1]);
+    expect(image?.pixels.subarray(0, 4)).toEqual(decode8888(DATA, 1, 1)[1]);
+    expect(image?.pixels.subarray(8)).toEqual(new Uint8Array(8));
+  });
+
+  it("should decode a short level of every layout as that level with zeros behind it", () => {
+    for (const format of Object.values(ETextureFormat)) {
+      const short = decodeTexture(make(format, { palette: PALETTE, levels: [{ width: 4, height: 4, data: DATA.subarray(0, 5) }] }));
+      const whole = decodeTexture(make(format, { palette: PALETTE, levels: [{ width: 4, height: 4, data: Uint8Array.from([...DATA.subarray(0, 5), ...new Uint8Array(59)]) }] }));
+
+      expect(short[0], format).toBeNull();
+      expect(short, format).toEqual(whole);
+    }
+  });
+
+  it("should leave a short level as the file has it, and decode it into bytes of its own", () => {
+    const data = DATA.slice(0, 3);
+    const texture = make(ETextureFormat.DXT5, { levels: [{ width: 4, height: 4, data }] });
+
+    decodeTexture(texture);
+
+    expect(texture.levels[0]?.data).toBe(data);
+    expect(data).toEqual(DATA.subarray(0, 3));
   });
 
   it("should return an error for a texture whose header names no layout the game reads", () => {
     const [error, image] = decodeTexture(make(null, { isCompressed: false }));
 
     expect(error?.code).toBe(EAssetErrorCode.UNSUPPORTED_FORMAT);
-    expect(error?.message).toBe("Level 0 of texture \"sprite\" cannot be decoded. Its header names no layout the game reads: raster format 0x300, Direct3D format 0x33545844, not flagged as compressed");
+    expect(error?.message).toBe("Level 0 of texture \"sprite\" cannot be decoded. Its header names no layout that is decoded here: raster format 0x300, Direct3D format 0x33545844, not flagged as compressed");
     expect(image).toBeNull();
   });
 
   it("should say of a texture it cannot decode whether it is flagged as compressed", () => {
     const [error] = decodeTexture(make(null, { rasterFormat: 0x0200, d3dFormat: 23 }));
 
-    expect(error?.message).toBe("Level 0 of texture \"sprite\" cannot be decoded. Its header names no layout the game reads: raster format 0x200, Direct3D format 0x17, flagged as compressed");
+    expect(error?.message).toBe("Level 0 of texture \"sprite\" cannot be decoded. Its header names no layout that is decoded here: raster format 0x200, Direct3D format 0x17, flagged as compressed");
   });
 
   it("should return the error of the decoder, with the name of the texture and the level before it", () => {
-    const texture = make(ETextureFormat.DXT3, { name: "font1", levels: [{ width: 4, height: 4, data: DATA }, { width: 2, height: 2, data: DATA.subarray(1) }] });
+    const texture = make(ETextureFormat.DXT3, { name: "font1", levels: [{ width: 4, height: 4, data: DATA }, { width: 2.5, height: 2, data: DATA }] });
     const [error, image] = decodeTexture(texture, 1);
 
-    expect(error?.code).toBe(EAssetErrorCode.TRUNCATED);
-    expect(error?.message).toBe("Level 1 of texture \"font1\" cannot be decoded. A level of 2 by 2 takes 16 bytes, and 15 are there");
+    expect(error?.code).toBe(EAssetErrorCode.INVALID_SIZE);
+    expect(error?.message).toBe(`Level 1 of texture "font1" cannot be decoded. ${decodeDxt3(DATA, 2.5, 2)[0]?.message}`);
     expect(image).toBeNull();
   });
 
   it("should return the error of the decoder for a level whose color was multiplied by its alpha, too", () => {
     for (const format of [ETextureFormat.DXT2, ETextureFormat.DXT4]) {
-      const [error, image] = decodeTexture(make(format, { levels: [{ width: 4, height: 4, data: DATA.subarray(1) }] }));
+      const [error, image] = decodeTexture(make(format, { levels: [{ width: 4, height: 20000, data: DATA }] }));
 
-      expect(error?.code, format).toBe(EAssetErrorCode.TRUNCATED);
+      expect(error?.code, format).toBe(EAssetErrorCode.INVALID_SIZE);
       expect(image).toBeNull();
     }
   });

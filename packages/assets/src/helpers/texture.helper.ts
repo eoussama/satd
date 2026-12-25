@@ -1,5 +1,6 @@
 import type { TResult } from "@eoussama/core";
 
+import type { TTextureFormat } from "../enums/index.ts";
 import type { IImage, IMipLevel, ITexture } from "../types/index.ts";
 
 import { isNil } from "@eoussama/core";
@@ -8,9 +9,50 @@ import { EAssetErrorCode, ETextureFormat } from "../enums/index.ts";
 import { AssetError } from "../errors/index.ts";
 import { isAlphaTexture } from "./alpha.helper.ts";
 import { decodeDxt1, decodeDxt3, decodeDxt5, unpremultiply } from "./dxt.helper.ts";
+import { fillLevel } from "./level.helper.ts";
 import { decode555, decode565, decode888, decode1555, decode4444, decode8888, decodeLuminance8, decodePalette8 } from "./pixel.helper.ts";
 
 
+
+/**
+ * @description
+ * What each layout stores a level in: squares of pixels, 4 on a side in the compressed layouts and single pixels
+ * in the others, and how many bytes one square takes
+ */
+const UNITS: Readonly<Record<TTextureFormat, readonly [side: number, size: number]>> = {
+  [ETextureFormat.DXT1]: [4, 8],
+  [ETextureFormat.DXT2]: [4, 16],
+  [ETextureFormat.DXT3]: [4, 16],
+  [ETextureFormat.DXT4]: [4, 16],
+  [ETextureFormat.DXT5]: [4, 16],
+  [ETextureFormat.RGBA_8888]: [1, 4],
+  [ETextureFormat.RGB_888]: [1, 4],
+  [ETextureFormat.RGB_565]: [1, 2],
+  [ETextureFormat.RGB_555]: [1, 2],
+  [ETextureFormat.RGBA_1555]: [1, 2],
+  [ETextureFormat.RGBA_4444]: [1, 2],
+  [ETextureFormat.LUMINANCE_8]: [1, 1],
+  [ETextureFormat.PALETTE_8]: [1, 1],
+};
+
+/**
+ * @description
+ * Tell how many bytes a level takes in the layout of its texture
+ *
+ * @param format - The layout the texture is in, or null when its header names none that is decoded
+ * @param width - How many pixels wide the level is
+ * @param height - How many pixels tall the level is
+ * @returns The length of the level in bytes, 0 when the layout is not known
+ */
+function getLevelLength(format: ITexture["format"], width: number, height: number): number {
+  if (isNil(format)) {
+    return 0;
+  }
+
+  const [side, size] = UNITS[format];
+
+  return Math.ceil(width / side) * Math.ceil(height / side) * size;
+}
 
 /**
  * @description
@@ -33,7 +75,7 @@ function toPlain(result: TResult<AssetError, Uint8Array<ArrayBuffer>>): TResult<
  *
  * @param texture - The texture the level is of
  * @param level - The level to decode
- * @returns The pixels of the level, or an error if the layout is one the game does not read or the level cannot be decoded
+ * @returns The pixels of the level, or an error if the texture has no layout that is decoded here or the level cannot be decoded
  */
 function decodeLevel(texture: ITexture, level: IMipLevel): TResult<AssetError, Uint8Array<ArrayBuffer>> {
   const { data, width, height } = level;
@@ -79,13 +121,24 @@ function decodeLevel(texture: ITexture, level: IMipLevel): TResult<AssetError, U
       return decodePalette8(data, texture.palette ?? new Uint8Array(0), width, height, isAlphaTexture(texture));
 
     default:
-      return [new AssetError(EAssetErrorCode.UNSUPPORTED_FORMAT, `Its header names no layout the game reads: raster format 0x${texture.rasterFormat.toString(16)}, Direct3D format 0x${texture.d3dFormat.toString(16)}, ${texture.isCompressed ? "" : "not "}flagged as compressed`), null];
+      return [new AssetError(EAssetErrorCode.UNSUPPORTED_FORMAT, `Its header names no layout that is decoded here: raster format 0x${texture.rasterFormat.toString(16)}, Direct3D format 0x${texture.d3dFormat.toString(16)}, ${texture.isCompressed ? "" : "not "}flagged as compressed`), null];
   }
 }
 
 /**
  * @description
- * Decode a level of a texture to red, green, blue and alpha.
+ * Decode a level of a texture to red, green, blue and alpha, as the game shows it.
+ * The game makes a texture of the size the header gives, then reads each level into it: as many bytes as the file
+ * says the level has. What the file does not hold is left as the texture was. So a texture whose file holds no level
+ * at all is one the game takes and shows, and so is a level that is shorter than its layout takes. Neither is an
+ * error here: every byte the file lacks is taken as zero. A level of zeros is black, without alpha in the layouts
+ * whose every pixel has an alpha of its own (DXT3, DXT5, 8888, 4444 and 1555), opaque in the others, DXT1 among them,
+ * and the first color of the palette where there is one.
+ * That is what a texture shows that nothing was written into. Direct3D does not say what a new texture holds, and
+ * the game can hand out again a texture it let go of, with the picture that one had: what shows then cannot be
+ * told from the file.
+ * The level at full size can therefore always be decoded when the layout is known. Any other level the texture
+ * does not have is an error. What follows the bytes a level takes is ignored.
  * Nothing is decoded before this is asked, and nothing is kept: asking twice decodes twice.
  *
  * @param texture - The texture to decode
@@ -93,13 +146,15 @@ function decodeLevel(texture: ITexture, level: IMipLevel): TResult<AssetError, U
  * @returns The image, or an error that names the texture and says why the level cannot be decoded
  */
 export function decodeTexture(texture: ITexture, level: number = 0): TResult<AssetError, IImage> {
-  const mip = texture.levels[level];
+  const blank: IMipLevel = { width: texture.width, height: texture.height, data: new Uint8Array(0) };
+  const mip = texture.levels[level] ?? (level === 0 ? blank : null);
 
   if (isNil(mip)) {
     return [new AssetError(EAssetErrorCode.MISSING_LEVEL, `Texture "${texture.name}" has ${texture.levels.length} levels, and level ${level} was asked for`), null];
   }
 
-  const [error, pixels] = decodeLevel(texture, mip);
+  const data = fillLevel(mip.data, mip.width, mip.height, getLevelLength(texture.format, mip.width, mip.height));
+  const [error, pixels] = decodeLevel(texture, { ...mip, data });
 
   return error === null
     ? [null, { width: mip.width, height: mip.height, pixels }]

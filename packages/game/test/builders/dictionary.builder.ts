@@ -57,6 +57,13 @@ export interface ITextureInit {
    * The bytes of each smaller level that follows, none when left out
    */
   readonly mips?: ReadonlyArray<ArrayLike<number>>;
+
+  /**
+   * @description
+   * How many levels its header says it holds, which is as many as it is given when left out.
+   * With 0 the texture is one the game reads no level of.
+   */
+  readonly levelCount?: number;
 }
 
 /**
@@ -144,7 +151,7 @@ export function buildTexture(init: ITextureInit): Uint8Array<ArrayBuffer> {
     toBytes(init.d3dFormat ?? 0x33545844, 4),
     toBytes(init.width ?? 4, 2),
     toBytes(init.height ?? 4, 2),
-    [16, levels.length, 4, init.flags ?? 0x09],
+    [16, init.levelCount ?? levels.length, 4, init.flags ?? 0x09],
     ...levels.flatMap(level => [toBytes(level.length, 4), level]),
   );
 

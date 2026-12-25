@@ -146,11 +146,24 @@ describe("loadPicture", () => {
   });
 
   it("should give a problem and no picture for a texture that cannot be decoded", async () => {
-    const loaded = await loadPicture(findGameFolder([buildFile("models/hud.txd", LIBRARY)]), "models/hud.txd", "torn");
+    const bytes = buildDictionary([buildTexture({ name: "card", d3dFormat: 0x32495441 })]);
+    const loaded = await loadPicture(findGameFolder([buildFile("models/hud.txd", bytes)]), "models/hud.txd", "card");
 
     expect(loaded.picture).toBeNull();
     expect(loaded.cache.pictures.size).toBe(0);
     expect(loaded.problems.map(problem => problem.code)).toEqual([EGameProblemCode.INVALID_TEXTURE]);
+  });
+
+  it("should give the picture the game shows of a texture whose level is cut short, and of one whose file holds no level, with no problem", async () => {
+    const bytes = buildDictionary([buildTexture({ name: "blank", levelCount: 0 })]);
+    const torn = await loadPicture(findGameFolder([buildFile("models/hud.txd", LIBRARY)]), "models/hud.txd", "torn");
+    const blank = await loadPicture(findGameFolder([buildFile("models/txd/ld_none.txd", bytes)]), "models/txd/ld_none.txd", "blank");
+
+    expect(torn.problems).toEqual([]);
+    expect([torn.picture?.width, torn.picture?.height]).toEqual([4, 4]);
+    expect(blank.problems).toEqual([]);
+    expect([blank.picture?.width, blank.picture?.height, blank.picture?.hasAlpha]).toEqual([4, 4, true]);
+    expect(blank.picture?.pixels).toEqual(new Uint8Array(64));
   });
 });
 
@@ -220,7 +233,7 @@ describe("loadLibrary", () => {
     const folder = findGameFolder([buildFile("models/hud.txd", LIBRARY)]);
     const { textures, cache } = await loadLibrary(folder, "hud");
 
-    for (const texture of textures.filter(entry => entry.name !== "torn")) {
+    for (const texture of textures) {
       const { picture } = await loadSprite(folder, "hud", texture.name, cache);
 
       expect([picture?.width, picture?.height, picture?.hasAlpha]).toEqual([texture.width, texture.height, texture.hasAlpha]);

@@ -5,7 +5,8 @@
 export const EAssetErrorCode = {
   /**
    * @description
-   * The bytes end before something of a known size does, such as a header or the pixels of a level
+   * The bytes end before something of a known size does, such as a header or the bytes a decoder is given for a level.
+   * A level of a texture that is shorter than its layout takes is not this: the game reads what is there.
    */
   TRUNCATED: "truncated",
 
@@ -49,7 +50,8 @@ export const EAssetErrorCode = {
 
   /**
    * @description
-   * A texture does not have the level that was asked for
+   * A texture does not have the level that was asked for.
+   * The level at full size is never missing: the game shows a texture whose file holds no level, blank.
    */
   MISSING_LEVEL: "missing-level",
 

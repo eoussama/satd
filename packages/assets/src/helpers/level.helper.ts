@@ -40,3 +40,29 @@ export function checkLevel(data: Uint8Array, width: number, height: number, leng
 
   return null;
 }
+
+/**
+ * @description
+ * Give the bytes of a level in full: those the file holds of it, and a zero for each one its layout takes beyond them.
+ * The game reads as many bytes into a texture as the file says the level has, and leaves the rest of the texture
+ * as it was. A zero stands for a byte nothing was read into.
+ * A level that is long enough comes back as it is, and so does one whose size no texture can have,
+ * which is left for the decoder to refuse.
+ *
+ * @param data - The bytes the file holds of the level, which may be none
+ * @param width - How many pixels wide the level is
+ * @param height - How many pixels tall the level is
+ * @param length - How many bytes a level of that size takes in its format
+ * @returns The same bytes when nothing is missing, or bytes of their own that end in zeros
+ */
+export function fillLevel(data: Uint8Array, width: number, height: number, length: number): Uint8Array {
+  if (data.length >= length || !isSide(width) || !isSide(height)) {
+    return data;
+  }
+
+  const whole = new Uint8Array(length);
+
+  whole.set(data);
+
+  return whole;
+}

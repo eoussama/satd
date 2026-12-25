@@ -134,12 +134,22 @@ describe("toAlphaMap", () => {
   });
 
   it("should return the error of a sheet that cannot be decoded", () => {
-    const [error, map] = toAlphaMap(makeSmall(ETextureFormat.DXT3, 8, 4, WHITE_BLOCK));
+    const [error, map] = toAlphaMap(makeSmall(ETextureFormat.DXT3, 0, 4, WHITE_BLOCK));
 
-    expect(error?.code).toBe(EAssetErrorCode.TRUNCATED);
+    expect(error?.code).toBe(EAssetErrorCode.INVALID_SIZE);
     expect(map).toBeNull();
     expect(toAlphaMap(makeSmall(null, 4, 4, WHITE_BLOCK))[0]?.code).toBe(EAssetErrorCode.UNSUPPORTED_FORMAT);
-    expect(toAlphaMap(makeSheet("font1", { levels: [] }))[0]?.code).toBe(EAssetErrorCode.MISSING_LEVEL);
+  });
+
+  it("should make the map of a sheet whose file holds less than its layout takes, with no alpha where nothing was read", () => {
+    const [, short] = toAlphaMap(makeSmall(ETextureFormat.DXT3, 8, 4, WHITE_BLOCK));
+    const [, blank] = toAlphaMap(makeSheet("font1", { format: ETextureFormat.DXT3, width: 8, height: 4, levels: [] }));
+    const [, whole] = toAlphaMap(makeSmall(ETextureFormat.DXT3, 4, 4, WHITE_BLOCK));
+
+    expect(short?.alpha).toHaveLength(32);
+    expect(Array.from({ length: 4 }, (_, row) => [...(short?.alpha.subarray(row * 8, row * 8 + 4) ?? [])]).flat()).toEqual([...(whole?.alpha ?? [])]);
+    expect(Array.from({ length: 4 }, (_, row) => [...(short?.alpha.subarray(row * 8 + 4, row * 8 + 8) ?? [])]).flat()).toEqual(Array.from<number>({ length: 16 }).fill(0));
+    expect(blank?.alpha).toEqual(new Uint8Array(32));
   });
 });
 

@@ -343,7 +343,11 @@ The file holds as many levels as the count at offset 85 says, with one exception
 
 The game itself goes by what it can do. It has the card make the levels of a texture whose raster format has both `0x8000` and `0x1000`, when the card can do that for the texture's format, and then reads one level. It refuses a texture that has the bit and that it cannot treat that way.
 
-Every one of the 504 font and sprite textures examined has exactly one level.
+The count can be zero, and a level can be stored shorter than its layout takes. The game refuses neither. It makes the texture from the header before it reads a level, then reads into it as many bytes as each stored length says, and a texture with no level is given nothing at all. What the file does not hold is left as the texture's memory was. Direct3D does not say what a new texture holds, and the game keeps the textures it lets go of to hand one out again for a new texture of the same format and size, so what shows can be nothing or an older picture. Neither can be told from the file.
+
+A parser reads such a texture as the game does, and decodes it with zero for every byte the file lacks: black, without alpha in the layouts where every pixel has an alpha of its own (DXT3, DXT5, 8888, 4444 and 1555), opaque in the others, DXT1 among them, and the first entry of a palette. A stored length that is longer than the layout takes is not something to copy from the game, which writes past the texture: a parser ignores the bytes beyond what the level takes.
+
+Every one of the 504 font and sprite textures examined has exactly one level, of the length its layout takes.
 
 ### DXT blocks
 
@@ -397,7 +401,7 @@ No stock file uses DXT5, so this part could not be compared with real data. It a
 
 **DXT2 and DXT4** are DXT3 and DXT5 whose color was multiplied by alpha when the file was made. To give back plain color, a pixel whose alpha is from 1 to 254 has each color channel multiplied by 255, divided by that alpha, rounded and held to 255. No stock file examined uses them either; this is how the same library reads them.
 
-Length check before decoding: a level of DXT1 has `blocks * 8` bytes and a level of DXT3 or DXT5 has `blocks * 16`. A level whose stored length is shorter is refused, not padded.
+A level of DXT1 takes `blocks * 8` bytes and a level of DXT3 or DXT5 takes `blocks * 16`. A decoder that is handed bytes alone refuses fewer than that. A level of a texture whose stored length is shorter is another matter, since the game shows it: see [Mip levels](#mip-levels).
 
 ### What a parser returns
 
