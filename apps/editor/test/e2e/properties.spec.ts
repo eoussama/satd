@@ -44,6 +44,21 @@ test.describe("the properties", () => {
     await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeVisible();
   });
 
+  test("keep the focus when what is selected is deleted from the panel, so that the keyboard goes on from there", async ({ page }) => {
+    await addTextDraw(page, "Text");
+
+    const panel = page.getByRole("complementary", { name: "Properties" });
+
+    await panel.getByRole("button", { name: "Delete" }).focus();
+    await page.keyboard.press("Enter");
+
+    await expect(panel.getByRole("region", { name: "Document" })).toBeVisible();
+
+    await page.keyboard.press("Tab");
+
+    await expect(panel.getByRole("textbox", { name: "Name", exact: true })).toBeFocused();
+  });
+
   test("are the values of the selected TextDraw, and the settings again once nothing is selected", async ({ page }) => {
     await addTextDraw(page, "Sprite");
 

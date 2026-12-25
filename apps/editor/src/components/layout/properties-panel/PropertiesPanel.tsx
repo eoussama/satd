@@ -1,7 +1,9 @@
 import type { JSX } from "react";
 
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { EPanel } from "../../../core/enums/panel.enum.ts";
 import { useSelectedTextDraws } from "../../../hooks/selected-textdraws.hook.ts";
+import { useDocumentStore } from "../../../state/document.state.ts";
 import DocumentProperties from "../../properties/document-properties/DocumentProperties.tsx";
 import SelectionProperties from "../../properties/selection-properties/SelectionProperties.tsx";
 import Panel from "../panel/Panel.tsx";
@@ -14,17 +16,36 @@ import Panel from "../panel/Panel.tsx";
  * and the settings of the document and of the screen while nothing is selected.
  * The fields stay as they are from one selection to the next, which costs a fraction of making them anew:
  * each gives up what was half typed in it once it shows the value of something else.
+ * When what has the focus goes away with the properties it was among, as the button that deletes does with what it deleted,
+ * the focus stays in the panel, on what it shows in their place.
  *
  * @returns The rendered panel
  */
 function PropertiesPanel(): JSX.Element {
   const textdraws = useSelectedTextDraws();
+  const ref = useRef<HTMLDivElement>(null);
+  const heldRef = useRef(false);
+  const empty = textdraws.length === 0;
+
+  // The store tells of a change before the panel shows it, while what has the focus is still there.
+  useEffect(() => useDocumentStore.subscribe(() => {
+    heldRef.current = ref.current?.contains(document.activeElement) === true;
+  }), []);
+
+  // Left alone, the focus would go with what had it, and the keyboard would start over from the top of the window.
+  useLayoutEffect(() => {
+    if (heldRef.current && ref.current?.contains(document.activeElement) !== true) {
+      ref.current?.focus();
+    }
+  }, [empty]);
 
   return (
     <Panel panel={EPanel.PROPERTIES}>
-      {textdraws.length === 0
-        ? <DocumentProperties />
-        : <SelectionProperties textdraws={textdraws} />}
+      <div ref={ref} tabIndex={-1} className="flex flex-col outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset">
+        {empty
+          ? <DocumentProperties />
+          : <SelectionProperties textdraws={textdraws} />}
+      </div>
     </Panel>
   );
 }

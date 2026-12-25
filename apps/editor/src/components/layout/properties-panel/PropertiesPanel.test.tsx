@@ -82,6 +82,48 @@ describe("the properties panel", () => {
     expect(screen.getByRole("region", { name: "Document" })).toBeDefined();
   });
 
+  it("should keep the focus in the panel when what has it goes away with the properties it was among", () => {
+    panel();
+
+    act(() => useDocumentStore.getState().select(["a"]));
+
+    const button = screen.getByRole("button", { name: "Delete" });
+
+    act(() => button.focus());
+    fireEvent.click(button);
+
+    expect(screen.getByRole("complementary", { name: "Properties" }).contains(document.activeElement)).toBe(true);
+    expect(document.activeElement).not.toBe(document.body);
+    expect(document.activeElement?.contains(screen.getByRole("region", { name: "Document" }))).toBe(true);
+  });
+
+  it("should leave the focus where it is when it is not in the panel", () => {
+    panel();
+
+    const outside = document.body.appendChild(document.createElement("button"));
+
+    act(() => useDocumentStore.getState().select(["a"]));
+    act(() => outside.focus());
+    act(() => useDocumentStore.getState().select([]));
+
+    expect(document.activeElement).toBe(outside);
+
+    outside.remove();
+  });
+
+  it("should leave the focus on a field that stays from one selection to the next", () => {
+    panel();
+
+    act(() => useDocumentStore.getState().select(["a"]));
+
+    const field = screen.getByRole("textbox", { name: "Position X" });
+
+    act(() => field.focus());
+    act(() => useDocumentStore.getState().select(["b"]));
+
+    expect(document.activeElement).toBe(field);
+  });
+
   it("should collapse as any panel does", () => {
     panel();
 
