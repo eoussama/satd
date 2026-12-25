@@ -49,8 +49,8 @@ describe("readSheetText", () => {
     expect(readSheetText(String.raw`"C:\Users"`, 0)).toEqual({ end: 10, value: "C:\\Users", closed: true, invalid: [{ start: 3, end: 5 }] });
   });
 
-  it("should take a code point past the last one, braces left open and other escapes of other languages for no escape", () => {
-    for (const escape of [String.raw`\u{110000}`, String.raw`\u{}`, String.raw`\u{12`, String.raw`\u0041`, String.raw`\x41`, String.raw`\a`, String.raw`\'`, String.raw`\u{1234567}`]) {
+  it("should take a code point past the last one, braces left open, a capital letter and other escapes of other languages for no escape", () => {
+    for (const escape of [String.raw`\u{110000}`, String.raw`\u{}`, String.raw`\u{12`, String.raw`\u0041`, String.raw`\x41`, String.raw`\a`, String.raw`\'`, String.raw`\u{1234567}`, String.raw`\U{41}`, String.raw`\N`, String.raw`\T`]) {
       const { invalid, value } = readSheetText(`"${escape}"`, 0);
 
       expect(value, escape).toBe(escape);

@@ -35,7 +35,7 @@ function readEscape(source: string, start: number): readonly [value: string, end
     return [ESCAPES[letter] ?? "", start + 2];
   }
 
-  const digits = /^u\{([\da-f]{1,6})\}/i.exec(source.slice(start + 1, start + 10));
+  const digits = /^u\{([\da-fA-F]{1,6})\}/.exec(source.slice(start + 1, start + 10));
   const code = Number.parseInt(digits?.[1] ?? "", 16);
 
   return digits !== null && code <= LAST_CODE_POINT ? [String.fromCodePoint(code), start + 1 + digits[0].length] : null;
@@ -46,7 +46,8 @@ function readEscape(source: string, start: number): readonly [value: string, end
  * Read a text of a sheet, from its opening quote.
  * A text holds any character as it is but a double quote, a backslash and a line end. A backslash starts an escape:
  * a quote, a backslash, n, r, t, or u and a code point in braces, of which one from D800 to DFFF gives that one
- * code unit. A backslash before anything else is told and kept as a backslash.
+ * code unit. The letter is a small one, and the digits of the code point are either case.
+ * A backslash before anything else is told and kept as a backslash.
  * A text ends with its line: one that has no closing quote holds what stands up to there.
  * See "Texts" in docs/dsl.md.
  *
