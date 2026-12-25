@@ -340,7 +340,9 @@ function reconcileRule(source: string, sheet: ISheet, index: number, rule: IShee
     else if (changed.length > 0 && isDefined(last)) {
       // A declaration that was read whole has the values that changed replaced, each where it stands, and a color
       // that replaces one written after 0x stays one written after 0x. One that could not be read whole is mended:
-      // everything after its colon gives way to the values.
+      // everything after its colon gives way to the values. Where it runs into what follows it, with neither
+      // a semicolon nor a blank between the two, it is given its semicolon, so that the values end where they end.
+      const isJoined = source.charAt(last.end - 1) !== ";" && /^[^ \t\r\n;}]/.test(source.charAt(last.end));
       const replaced = isWhole(last.values, count) ? changed.map(component => last.values[component]).filter(isDefined) : last.values;
       const written = isWhole(last.values, count)
         ? changed.map(component => ({
@@ -348,7 +350,7 @@ function reconcileRule(source: string, sheet: ISheet, index: number, rule: IShee
             end: last.values[component]?.end ?? last.end,
             text: kind === ESheetPropertyKind.COLOR && source.startsWith("0x", last.values[component]?.start) ? `${spelled[component]}`.replace("#", "0x") : `${spelled[component]}`,
           }))
-        : [{ start: source.indexOf(":", last.name.end) + 1, end: last.end - (source.charAt(last.end - 1) === ";" ? 1 : 0), text: ` ${spelled.join(" ")}` }];
+        : [{ start: source.indexOf(":", last.name.end) + 1, end: last.end - (source.charAt(last.end - 1) === ";" ? 1 : 0), text: ` ${spelled.join(" ")}${isJoined ? ";" : ""}` }];
       const differing = written.filter(change => source.slice(change.start, change.end) !== change.text);
 
       changes.push(...differing);

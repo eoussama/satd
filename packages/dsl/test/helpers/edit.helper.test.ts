@@ -215,6 +215,15 @@ describe("editSheet", () => {
       expect(write("a { position: 1 2 3; }", "a", { position: { x: 5, y: 2 } })).toBe("a { position: 5 2; }");
     });
 
+    it("should end a declaration it mends with a semicolon when the next one runs into it", () => {
+      const joined = edit("// stays\na {\n  position:outline: 1;\n}\n", [set("a", { position: { x: 5, y: 6 } })]);
+      const run = edit("// stays\na {\n  position: 40 30text-size: 48 48;\n}\n", [set("a", { position: { x: 41, y: 30 } })]);
+
+      expect(joined).toMatchObject({ source: "// stays\na {\n  position: 5 6;outline: 1;\n}\n", reprinted: false });
+      expect(joined.sheet.document.textdraws[0]).toMatchObject({ position: { x: 5, y: 6 }, outline: 1 });
+      expect(run).toMatchObject({ source: "// stays\na {\n  position: 41 30;size: 48 48;\n}\n", reprinted: false });
+    });
+
     it("should leave a declaration that could not be read alone when the TextDraw has the value all the same", () => {
       expect(write("a {\n  position: 320 ;\n  outline: 1;\n}\n", "a", { position: { x: 320, y: 0 }, outline: 2 })).toBe("a {\n  position: 320 ;\n  outline: 2;\n}\n");
     });
