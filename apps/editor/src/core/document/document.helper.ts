@@ -1,4 +1,4 @@
-import type { IDocument, ITextDraw } from "@satd/model";
+import type { IDocument, ITextDraw, IVector2 } from "@satd/model";
 
 import type { IDuplication } from "../types/duplication.type.ts";
 
@@ -59,9 +59,10 @@ export function removeTextDraws(document: IDocument, ids: ReadonlyArray<string>)
  * @param document - The document to duplicate in
  * @param ids - The ids of the TextDraws to duplicate
  * @param createId - Makes the id of each copy
+ * @param offset - How far each copy is from what it is a copy of, in canvas units
  * @returns The document with the copies and their ids, or the same document and no id when it has none of the TextDraws
  */
-export function duplicateTextDraws(document: IDocument, ids: ReadonlyArray<string>, createId: () => string): IDuplication {
+export function duplicateTextDraws(document: IDocument, ids: ReadonlyArray<string>, createId: () => string, offset: IVector2 = DUPLICATE_OFFSET): IDuplication {
   const duplicated = new Set(ids);
   const names = new Set(document.textdraws.map(textdraw => textdraw.name));
   const skips = new Map<string, number>();
@@ -72,7 +73,7 @@ export function duplicateTextDraws(document: IDocument, ids: ReadonlyArray<strin
       return [textdraw];
     }
 
-    const copy = { ...moveTextDraw(textdraw, DUPLICATE_OFFSET), id: createId(), name: findFreeName(names, textdraw.name, skips) };
+    const copy = { ...moveTextDraw(textdraw, offset), id: createId(), name: findFreeName(names, textdraw.name, skips) };
 
     names.add(copy.name);
     copies.push(copy.id);
