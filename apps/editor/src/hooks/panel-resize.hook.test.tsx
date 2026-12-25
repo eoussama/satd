@@ -74,6 +74,17 @@ describe("usePanelResize", () => {
       expect(widthOf(EPanel.LAYERS)).toBe(PANEL_DEFAULT_WIDTH);
     });
 
+    it("should keep the pointer for itself from the press, so the drag goes on wherever the pointer goes", () => {
+      render(<Edge panel={EPanel.LAYERS} />);
+
+      const edge = screen.getByTestId("edge");
+      const capture = vi.spyOn(edge, "setPointerCapture");
+
+      fireEvent.pointerDown(edge, { button: 0, pointerId: 7, clientX: 248 });
+
+      expect(capture).toHaveBeenCalledExactlyOnceWith(7);
+    });
+
     it("should tell that the edge is being dragged, from the press to the release", () => {
       render(<Edge panel={EPanel.LAYERS} />);
 

@@ -94,6 +94,19 @@ describe("the settings", () => {
       expect(settings.panels.properties.width).toBe(PANEL_MAX_WIDTH);
     });
 
+    it("should give a width that is no number at all its default", () => {
+      const settings = readSettings({
+        version: 1,
+        panels: {
+          layers: { width: Number.NaN, collapsed: true },
+          properties: { width: Number.POSITIVE_INFINITY, collapsed: false },
+        },
+      });
+
+      expect(settings.panels.layers).toEqual({ width: PANEL_DEFAULT_WIDTH, collapsed: true });
+      expect(settings.panels.properties).toEqual({ width: PANEL_DEFAULT_WIDTH, collapsed: false });
+    });
+
     it("should leave out what the format does not have", () => {
       const settings = readSettings({
         version: 1,

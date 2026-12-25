@@ -53,6 +53,33 @@ describe("useCommand", () => {
     expect(result.current.available).toBe(false);
   });
 
+  it("should follow a command that has nothing else to show than whether it is available", () => {
+    const { result } = renderHook(() => useCommand(ECommand.DELETE));
+
+    expect(result.current.available).toBe(false);
+
+    act(() => void runCommand(ECommand.NEW_TEXTDRAW));
+
+    expect(result.current.available).toBe(true);
+
+    act(() => useDocumentStore.getState().select([]));
+
+    expect(result.current.available).toBe(false);
+  });
+
+  it("should follow what the command would act on while the command stays available", () => {
+    const { result } = renderHook(() => useCommand(ECommand.UNDO));
+
+    act(() => void runCommand(ECommand.NEW_TEXTDRAW));
+
+    expect(result.current.detail).toBe("Add TextDraw");
+
+    act(() => useDocumentStore.getState().change("Rename document", document => ({ ...document, name: "Speedometer" })));
+
+    expect(result.current.available).toBe(true);
+    expect(result.current.detail).toBe("Rename document");
+  });
+
   it("should tell what the command would act on, and nothing for a command that says none", () => {
     const undo = renderHook(() => useCommand(ECommand.UNDO));
     const remove = renderHook(() => useCommand(ECommand.DELETE));
