@@ -6,7 +6,7 @@ import { VEHICLE_COLORS } from "@satd/catalog";
 import { useRef, useState } from "react";
 import { toCssColor } from "../../../core/color/color.helper.ts";
 import { NO_COLOR_HINT, NO_VEHICLE_COLOR } from "../../../core/consts/vehicle.const.ts";
-import { getVehicleColor, isLightColor, movePaletteColor } from "../../../core/model/vehicle-color.helper.ts";
+import { getVehicleColor, isLightColor, movePaletteColor, toPaletteNumber } from "../../../core/model/vehicle-color.helper.ts";
 import { isMixed } from "../../../core/properties/mixed.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
 import { Button } from "../../ui/button.tsx";
@@ -28,7 +28,8 @@ function VehiclePalette(props: IVehiclePaletteProps): JSX.Element {
   const { title, value, onPick } = props;
   const set = isMixed(value) ? null : value;
   const [pointed, setPointed] = useState<number | null>(null);
-  const [focused, setFocused] = useState(Math.min(Math.max(set ?? 0, 0), VEHICLE_COLORS.length - 1));
+  const marked = set === null ? null : toPaletteNumber(set);
+  const [focused, setFocused] = useState(marked ?? 0);
   const ref = useRef<HTMLDivElement>(null);
   const told = pointed ?? set;
   const color = told === null ? null : getVehicleColor(told);
@@ -82,12 +83,12 @@ function VehiclePalette(props: IVehiclePaletteProps): JSX.Element {
             type="button"
             role="option"
             data-color={number}
-            aria-selected={number === set}
+            aria-selected={number === marked}
             tabIndex={number === focused ? 0 : -1}
             className={cn(
               "relative h-5 w-6 rounded-xs text-[0.5625rem] leading-5 tabular-nums outline-none hover:z-10 hover:ring-2 hover:ring-foreground/70 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-foreground",
               isLightColor(shown) ? "text-black/80" : "text-white/90",
-              number === set && "z-10 ring-2 ring-primary ring-offset-1 ring-offset-popover",
+              number === marked && "z-10 ring-2 ring-primary ring-offset-1 ring-offset-popover",
             )}
             style={{ backgroundColor: toCssColor(shown) }}
             onClick={() => {

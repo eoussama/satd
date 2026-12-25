@@ -22,13 +22,27 @@ const STEPS: Readonly<Record<string, number>> = {
 
 /**
  * @description
+ * Tell which color of the palette a number paints a vehicle with. The client takes a number as one byte,
+ * so 300 paints what 44 does, and only -1 is none (docs/rendering/previews.md, "Vehicle colors").
+ *
+ * @param number - The number
+ * @returns The number of the color in the palette, or null for -1
+ */
+export function toPaletteNumber(number: number): TNullable<number> {
+  return number === NO_VEHICLE_COLOR ? null : number & 0xFF;
+}
+
+/**
+ * @description
  * Find the color a number paints a vehicle with, in the table SA-MP and open.mp share
  *
  * @param number - The number
- * @returns The color, or null for a number that is none, as -1 is
+ * @returns The color, or null for -1, which is none
  */
 export function getVehicleColor(number: number): TNullable<TColor> {
-  return VEHICLE_COLORS[number] ?? null;
+  const place = toPaletteNumber(number);
+
+  return place === null ? null : VEHICLE_COLORS[place] ?? null;
 }
 
 /**

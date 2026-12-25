@@ -28,6 +28,13 @@ describe("the palette of vehicle colors", () => {
     expect(told()).toBe("3 · #840410");
   });
 
+  it("should mark the color a number past the table paints with", () => {
+    render(<VehiclePalette title="Vehicle color 1" value={259} onPick={() => {}} />);
+
+    expect(screen.getAllByRole("option", { selected: true }).map(option => option.textContent)).toEqual(["3"]);
+    expect(told()).toBe("259 · #840410");
+  });
+
   it("should pick a color, and none", () => {
     const onPick = vi.fn();
 

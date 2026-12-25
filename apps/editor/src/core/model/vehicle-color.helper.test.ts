@@ -5,9 +5,13 @@ import { getVehicleColor, isLightColor, movePaletteColor } from "./vehicle-color
 
 
 describe("the colors of a vehicle", () => {
-  it("should be found by their numbers, and be none for any other number", () => {
+  it("should be found by their numbers, and be none for -1 alone", () => {
     expect([0, 1, 3, 255].map(getVehicleColor)).toEqual([0x000000FF, 0xF5F5F5FF, 0x840410FF, expect.any(Number)]);
-    expect([-1, 256, 1000].map(getVehicleColor)).toEqual([null, null, null]);
+    expect(getVehicleColor(-1)).toBeNull();
+  });
+
+  it("should be the ones the client paints with for a number past the table, of which it takes one byte", () => {
+    expect([256, 259, -253].map(getVehicleColor)).toEqual([0x000000FF, 0x840410FF, 0x840410FF]);
   });
 
   it("should tell which ones dark letters are read on", () => {
