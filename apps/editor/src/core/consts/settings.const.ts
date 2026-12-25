@@ -79,12 +79,13 @@ export const DEFAULT_CANVAS_SETTINGS: ICanvasSettings = {
 /**
  * @description
  * What the editor starts new things with for someone who has changed nothing: a project laid out at 1920 by 1080,
- * a TextDraw that is global. It asks before deleting a project, before leaving a file behind
- * and before resetting the settings.
+ * a TextDraw that is global. The properties the game ignores are left out of the panel.
+ * It asks before deleting a project, before leaving a file behind and before resetting the settings.
  */
 export const DEFAULT_EDITOR_SETTINGS: IEditorSettings = {
   screen: DEFAULT_SCREEN,
   scope: EScope.GLOBAL,
+  showIgnored: false,
   confirmations: {
     [EConfirmation.DELETE_PROJECT]: true,
     [EConfirmation.LEAVE_FILE]: true,

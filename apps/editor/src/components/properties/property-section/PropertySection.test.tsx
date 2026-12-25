@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { useSettingsStore } from "../../../state/settings.state.ts";
 import PropertySection from "./PropertySection.tsx";
 
 
@@ -21,7 +22,14 @@ describe("the property section", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("should mark a section the game ignores as a whole, with why", () => {
+  it("should leave out a section the game ignores as a whole", () => {
+    const { container } = render(<PropertySection title="Model preview" ignored="Only a model preview reads it."><p>Rows</p></PropertySection>);
+
+    expect(container.firstElementChild).toBeNull();
+  });
+
+  it("should mark a section the game ignores as a whole, with why, when the settings have it shown", () => {
+    useSettingsStore.getState().setEditor({ showIgnored: true });
     render(<PropertySection title="Model preview" ignored="Only a model preview reads it."><p>Rows</p></PropertySection>);
 
     expect(screen.getByRole("button").getAttribute("aria-label")).toBe("Model preview: ignored by the game. Only a model preview reads it.");

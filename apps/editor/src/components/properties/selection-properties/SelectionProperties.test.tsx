@@ -4,10 +4,11 @@ import type { JSX } from "react";
 import { undoLabel } from "@satd/history";
 import { createTextDraw, EAlignment, EFont, EScope } from "@satd/model";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { addTextDraw } from "../../../core/document/document.helper.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
+import { useSettingsStore } from "../../../state/settings.state.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import SelectionProperties from "./SelectionProperties.tsx";
 
@@ -77,12 +78,31 @@ function pick(name: string): void {
   fireEvent.click(option);
 }
 
+/**
+ * @description
+ * Have the panel show, grayed out, what the game ignores for what is selected
+ */
+function showIgnored(): void {
+  useSettingsStore.getState().setEditor({ showIgnored: true });
+}
+
+/**
+ * @description
+ * Read what the sections of the panel are called
+ *
+ * @returns The headings, from the top
+ */
+function sections(): Array<string> {
+  return screen.getAllByRole("region").map(region => within(region).getByRole("heading").textContent);
+}
+
 describe("the selection properties", () => {
   describe("what they show", () => {
     it("should group the properties as a scripter thinks of them", () => {
+      showIgnored();
       properties({ id: "a" });
 
-      expect(screen.getAllByRole("region").map(region => within(region).getByRole("heading").textContent)).toEqual([
+      expect(sections()).toEqual([
         "Identity",
         "Text",
         "Layout",
@@ -93,6 +113,7 @@ describe("the selection properties", () => {
     });
 
     it("should have a field for every property of a TextDraw", () => {
+      showIgnored();
       properties({ id: "a" });
 
       const fields = [...screen.getAllByRole("textbox"), ...screen.getAllByRole("switch"), ...screen.getAllByRole("combobox")].map(field => field.getAttribute("aria-label"));
@@ -205,7 +226,72 @@ describe("the selection properties", () => {
     });
   });
 
-  describe("what the game ignores", () => {
+  describe("what the game ignores, as the settings start", () => {
+    it("should leave out for text what only a model preview reads, and the color of a box until the box is on", () => {
+      properties({ id: "a" });
+
+      expect(ignored()).toEqual([]);
+      expect(sections()).toEqual(["Identity", "Text", "Layout", "Text size", "Appearance"]);
+      expect(screen.queryByRole("textbox", { name: "Box color" })).toBeNull();
+
+      fireEvent.click(screen.getByRole("switch", { name: "Use box" }));
+
+      expect(screen.getByRole("textbox", { name: "Box color" })).toBeDefined();
+    });
+
+    it("should leave out for a sprite every property of letters", () => {
+      properties({ id: "a", font: EFont.SPRITE, text: "hud:radardisc" });
+
+      expect(sections()).toEqual(["Identity", "Text", "Layout", "Text size", "Appearance"]);
+      expect([...document.querySelectorAll("[data-slot='property-row']")].map(row => row.firstElementChild?.textContent)).toEqual([
+        "Name",
+        "Scope",
+        "Font",
+        "Position",
+        "Width",
+        "Height",
+        "Selectable",
+        "Color",
+      ]);
+    });
+
+    it("should keep the vehicle colors of a vehicle while they are not set, since that is where they are set", () => {
+      properties({ id: "a", font: EFont.PREVIEW, preview: { model: 411, vehicleColors: [-1, -1] } });
+
+      expect(sections()).toEqual(["Identity", "Layout", "Text size", "Appearance", "Model preview"]);
+      expect(screen.getByRole("textbox", { name: "Vehicle color 1" })).toBeDefined();
+      expect(screen.getByRole("textbox", { name: "Vehicle color 2" })).toBeDefined();
+    });
+
+    it("should leave out the vehicle colors of a model that is no vehicle", () => {
+      properties({ id: "a", font: EFont.PREVIEW, preview: { model: 0 } });
+
+      expect(screen.getByRole("textbox", { name: "Model" })).toBeDefined();
+      expect(screen.queryByRole("textbox", { name: "Vehicle color 1" })).toBeNull();
+    });
+
+    it("should keep what one of the selected TextDraws reads", () => {
+      properties({ id: "a" }, { id: "b", font: EFont.PREVIEW });
+
+      expect(sections()).toEqual(["Identity", "Text", "Layout", "Text size", "Appearance", "Model preview"]);
+      expect(screen.queryByRole("textbox", { name: "Vehicle color 1" })).toBeNull();
+    });
+
+    it("should show and leave out as the setting is turned on and off", () => {
+      properties({ id: "a" });
+      act(showIgnored);
+
+      expect(ignored()).toEqual(["Box color", "Model preview"]);
+
+      act(() => useSettingsStore.getState().setEditor({ showIgnored: false }));
+
+      expect(sections()).not.toContain("Model preview");
+    });
+  });
+
+  describe("what the game ignores, when the settings have it shown", () => {
+    beforeEach(showIgnored);
+
     it("should mark for text what only a model preview reads, and the color of a box that is off", () => {
       properties({ id: "a" });
 
@@ -264,7 +350,7 @@ describe("the selection properties", () => {
       fireEvent.keyDown(screen.getByRole("textbox", { name: "Outline" }), { key: "ArrowUp" });
 
       expect(screen.getByText(/^The outline is in effect\./)).toBeDefined();
-      expect(ignored()).toContain("Shadow");
+      expect(screen.queryByRole("textbox", { name: "Shadow" })).toBeNull();
     });
 
     it("should say nothing of them for a sprite, which has neither", () => {
@@ -291,7 +377,7 @@ describe("the selection properties", () => {
 
       expect(textdraws()[0]?.font).toBe(EFont.SPRITE);
       expect(undoLabel(useDocumentStore.getState().history)).toBe("Change font");
-      expect(ignored()).toContain("Letter size");
+      expect(screen.queryByRole("textbox", { name: "Letter size X" })).toBeNull();
     });
 
     it("should apply an edit to every selected TextDraw", () => {

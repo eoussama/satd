@@ -51,7 +51,8 @@ import ToggleProperty from "../toggle-property/ToggleProperty.tsx";
  * - Model preview: the model, how it is turned, how far the camera stands, and the colors of a vehicle.
  *
  * A value several TextDraws share shows, values that differ show as Mixed, and an edit applies to all of them.
- * A property the game does not read for what is selected is marked as ignored, with why, and can still be edited.
+ * A property the game does not read for what is selected is left out, or marked as ignored, with why, when the settings
+ * have it shown. It can then still be edited.
  *
  * @param props - The selection properties props
  * @returns The rendered properties

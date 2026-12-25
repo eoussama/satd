@@ -73,6 +73,19 @@ describe("the editor section of the settings", () => {
     expect(useSettingsStore.getState().settings.editor.scope).toBe(EScope.PLAYER);
   });
 
+  it("should leave out of the properties what the game ignores until it is asked to show it", () => {
+    mount();
+
+    const shown = screen.getByRole("switch", { name: "Show what the game ignores" });
+
+    expect(shown.getAttribute("aria-checked")).toBe("false");
+
+    fireEvent.click(shown);
+
+    expect(useSettingsStore.getState().settings.editor.showIgnored).toBe(true);
+    expect(shown.getAttribute("aria-checked")).toBe("true");
+  });
+
   it("should show what the editor asks before doing, and turn each on and off by itself", () => {
     mount();
 

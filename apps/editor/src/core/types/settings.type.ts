@@ -89,7 +89,7 @@ export interface ICanvasSettings {
 
 /**
  * @description
- * What the editor starts new things with, and what it asks before doing
+ * What the editor starts new things with, what its panels show, and what it asks before doing
  */
 export interface IEditorSettings {
 
@@ -105,6 +105,13 @@ export interface IEditorSettings {
    * The scope a new TextDraw starts with
    */
   readonly scope: TScope;
+
+  /**
+   * @description
+   * Whether the properties panel shows, grayed out, the properties the game ignores for what is selected.
+   * They are left out of it otherwise.
+   */
+  readonly showIgnored: boolean;
 
   /**
    * @description

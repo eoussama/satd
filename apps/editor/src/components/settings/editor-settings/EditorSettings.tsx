@@ -25,11 +25,12 @@ const SIDES: ReadonlyArray<readonly [side: keyof ISize, unit: string, title: str
 
 /**
  * @description
- * The editor section of the settings: what new things start with, and what the editor asks before doing.
+ * The editor section of the settings: what new things start with, what the panels show, and what the editor asks before doing.
  *
  * - New projects: the target screen a new project is laid out at. A project keeps its own from then on,
  *   which the top bar changes, so this changes nothing of the project that is open.
  * - New TextDraws: whether one is made for the server or for each player.
+ * - Properties: whether the panel shows what the game ignores for what is selected, or leaves it out.
  * - Confirmations: each thing the editor can ask before doing, on or off.
  *
  * Every change is kept in the settings as it is made.
@@ -65,6 +66,16 @@ function EditorSettings(): JSX.Element {
           <div className="flex w-32">
             <SelectProperty title="Scope" value={editor.scope} options={SCOPE_OPTIONS} onChange={scope => setEditor({ scope })} />
           </div>
+        </SettingRow>
+      </SettingGroup>
+
+      <SettingGroup title="Properties">
+        <SettingRow label="Show what the game ignores" hint="Grayed out, with why. When this is off, only the properties the game reads for what is selected are in the panel.">
+          <Switch
+            aria-label="Show what the game ignores"
+            checked={editor.showIgnored}
+            onCheckedChange={showIgnored => setEditor({ showIgnored })}
+          />
         </SettingRow>
       </SettingGroup>
 

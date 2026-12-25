@@ -53,6 +53,7 @@ const KEPT = {
   editor: {
     screen: { width: 1024, height: 768 },
     scope: 1,
+    showIgnored: true,
     confirmations: { deleteProject: true, leaveFile: false, resetSettings: false },
   },
   shortcuts: { version: 1, overrides: { "edit.undo": ["mod+u", "alt+backspace"], "edit.redo": [] } },
@@ -249,13 +250,18 @@ describe("the settings", () => {
     });
 
     it("should read each setting of the editor by itself, and give one that is not what the format expects its default", () => {
-      const settings = readSettings({ version: 1, editor: { scope: 7, confirmations: { deleteProject: true, leaveFile: "no", other: true } } });
+      const settings = readSettings({ version: 1, editor: { scope: 7, showIgnored: "yes", confirmations: { deleteProject: true, leaveFile: "no", other: true } } });
 
       expect(settings.editor).toEqual({
         screen: DEFAULT_SCREEN,
         scope: DEFAULT_EDITOR_SETTINGS.scope,
+        showIgnored: DEFAULT_EDITOR_SETTINGS.showIgnored,
         confirmations: { ...DEFAULT_EDITOR_SETTINGS.confirmations, deleteProject: true },
       });
+    });
+
+    it("should leave out what the game ignores for settings kept before that could be chosen", () => {
+      expect(readSettings({ version: 1, editor: { scope: 1 } }).editor.showIgnored).toBe(false);
     });
 
     it("should read each setting of the canvas by itself, and give one that is not what the format expects its default", () => {

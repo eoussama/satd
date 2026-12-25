@@ -1,8 +1,10 @@
+import type { TNullable } from "@eoussama/core";
 import type { JSX } from "react";
 
 import type { IPropertySectionProps } from "../../../core/types/props/property-section.props.type.ts";
 
 import { useId } from "react";
+import { useSettingsStore } from "../../../state/settings.state.ts";
 import IgnoredMark from "../ignored-mark/IgnoredMark.tsx";
 
 
@@ -10,14 +12,20 @@ import IgnoredMark from "../ignored-mark/IgnoredMark.tsx";
 /**
  * @description
  * A section of the properties panel: properties that belong together, under a heading that names them.
- * A section the game ignores as a whole for what is selected is marked beside its heading, with why.
+ * A section the game ignores as a whole for what is selected is left out, unless the settings have it shown.
+ * It is then marked beside its heading, with why.
  *
  * @param props - The property section props
- * @returns The rendered section
+ * @returns The rendered section, or null when it is left out
  */
-function PropertySection(props: IPropertySectionProps): JSX.Element {
+function PropertySection(props: IPropertySectionProps): TNullable<JSX.Element> {
   const { title, ignored = null, children } = props;
   const id = useId();
+  const shown = useSettingsStore(state => ignored === null || state.settings.editor.showIgnored);
+
+  if (!shown) {
+    return null;
+  }
 
   return (
     <section aria-labelledby={id} data-ignored={ignored === null ? undefined : ""} className="flex flex-col gap-1.5 border-b px-3 py-2.5">

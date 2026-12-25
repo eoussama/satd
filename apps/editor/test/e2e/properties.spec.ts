@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { addTextDraw, layer, property, readSteps, readTextDraws, scrubHandle } from "./helpers/document.helper.ts";
+import { closeSettings, openSettings } from "./helpers/project.helper.ts";
 
 
 
@@ -394,8 +395,44 @@ test.describe("the properties", () => {
     expect((await readTextDraws(page))[0]!.font).toBe(4);
   });
 
-  test("mark what the game ignores for the kind that is selected, say why, and still take an edit of it", async ({ page }) => {
+  test("show what the game reads for what is selected, and leave the rest out", async ({ page }) => {
     const panel = page.getByRole("complementary", { name: "Properties" });
+
+    await addTextDraw(page, "Text");
+
+    await expect(property(page, "Letter size X")).toBeVisible();
+    await expect(property(page, "Box color")).toBeHidden();
+    await expect(panel.getByRole("region", { name: "Model preview" })).toBeHidden();
+
+    await panel.getByRole("switch", { name: "Use box" }).click();
+
+    await expect(property(page, "Box color")).toBeVisible();
+
+    await panel.getByRole("combobox", { name: "Font" }).click();
+    await page.getByRole("option", { name: "5 · Model preview" }).click();
+
+    await expect(property(page, "Letter size X")).toBeHidden();
+    await expect(property(page, "Box color")).toBeHidden();
+    await expect(property(page, "Model")).toBeVisible();
+
+    await property(page, "Model").fill("411");
+    await page.keyboard.press("Enter");
+
+    await expect(property(page, "Vehicle color 1")).toBeVisible();
+    await expect(panel.getByRole("button", { name: /ignored by the game/ })).toHaveCount(0);
+
+    await property(page, "Model").fill("0");
+    await page.keyboard.press("Enter");
+
+    await expect(property(page, "Vehicle color 1")).toBeHidden();
+  });
+
+  test("mark what the game ignores, say why, and still take an edit of it, once the settings have it shown", async ({ page }) => {
+    const panel = page.getByRole("complementary", { name: "Properties" });
+    const dialog = await openSettings(page, "Editor");
+
+    await dialog.getByRole("switch", { name: "Show what the game ignores" }).click();
+    await closeSettings(page);
 
     await addTextDraw(page, "Sprite");
 
@@ -425,7 +462,7 @@ test.describe("the properties", () => {
     await page.keyboard.press("Enter");
 
     await expect(panel.getByText(/^The outline is in effect\./)).toBeVisible();
-    await expect(panel.getByRole("button", { name: /^Shadow: ignored by the game/ })).toBeVisible();
+    await expect(property(page, "Shadow")).toBeHidden();
   });
 
   test("give what was typed to the TextDraw it was typed for when another is clicked in the list", async ({ page }) => {

@@ -206,11 +206,11 @@ function readCanvas(value: unknown, fallback: ICanvasSettings): ICanvasSettings 
 
 /**
  * @description
- * Read what the editor starts new things with and what it asks, taking the fallback for whatever is not what the format expects
+ * Read what the editor starts new things with, what its panels show and what it asks, taking the fallback for whatever is not what the format expects
  *
  * @param value - The value to read
  * @param fallback - What the editor does when nothing says otherwise
- * @returns What the editor starts new things with, and what it asks
+ * @returns What the editor starts new things with, what its panels show, and what it asks
  */
 function readEditor(value: unknown, fallback: IEditorSettings): IEditorSettings {
   if (!isObject(value)) {
@@ -220,6 +220,7 @@ function readEditor(value: unknown, fallback: IEditorSettings): IEditorSettings 
   return {
     screen: readScreen(value.screen, fallback.screen),
     scope: readValueOf(EScope, value.scope, fallback.scope),
+    showIgnored: readBoolean(value.showIgnored, fallback.showIgnored),
     confirmations: readFlags(EConfirmation, value.confirmations, fallback.confirmations),
   };
 }
