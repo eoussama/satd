@@ -80,7 +80,7 @@ describe("the layout of the document being edited", () => {
 
     const before = readScreenLayout();
 
-    useGameStore.getState().setData(TEST_FONT_DATA);
+    useGameStore.setState({ data: TEST_FONT_DATA });
 
     const { textdraws } = useDocumentStore.getState().history.present.state;
 
