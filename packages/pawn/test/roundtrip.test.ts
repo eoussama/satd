@@ -1,6 +1,6 @@
 import type { IPawnImport } from "../src/types/import.type.ts";
 
-import { createTextDraw, EAlignment, EFont, EScope, validateDocument } from "@satd/model";
+import { createTextDraw, DEFAULT_TEXTDRAW, EAlignment, EFont, EScope, validateDocument } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { EAccentStyle, EColorStyle, EFloatStyle, ELineEnding, EPawnIssueCode, EPawnTarget, ESetterPolicy, EVariableShape, exportPawn, importPawn } from "../src/index.ts";
@@ -257,7 +257,7 @@ describe("the round trip", () => {
     const [, sprite] = importPawn(WEB_DESIGNER).textdraws.map(({ textdraw }) => textdraw);
 
     expect(usebox).toMatchObject({ backgroundColor: 0x000000FF, proportional: true });
-    expect(sprite).toMatchObject({ font: EFont.SPRITE, shadow: 2, proportional: true, letterSize: { x: 0.48, y: 1.12 } });
+    expect(sprite).toMatchObject({ font: EFont.SPRITE, shadow: 2, proportional: true, letterSize: DEFAULT_TEXTDRAW.letterSize });
   });
 
   it("should take the scope from the function that creates, whatever tag the variable is declared with", () => {
