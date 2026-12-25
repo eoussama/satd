@@ -199,7 +199,7 @@ function pointQuads(gl: WebGL2RenderingContext, first: number): void {
  * when it is opaque. Nothing at all if not given.
  * @param state - What the game's own drawing leaves set when the TextDraws start. A frame that shows the HUD if not given.
  * @returns How many quads and draw calls the list took and what was skipped, or an error if the renderer
- * cannot draw or the screen is not one of its own
+ * cannot draw, the screen is not one of its own, or the context was lost while the list was painted
  */
 export function paintScreen(renderer: IRenderer, screen: IScreen, list: IDisplayList, clear: TColor = 0x00000000, state: IFrameState = DEFAULT_FRAME_STATE): TResult<RendererError, IEncoding> {
   const { gl, frame } = renderer;
@@ -270,7 +270,10 @@ export function paintScreen(renderer: IRenderer, screen: IScreen, list: IDisplay
   gl.bindVertexArray(null);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 
-  return [null, encoding];
+  // A context that is lost on the way drops what it is asked to paint from then on, without a word.
+  const [lost] = takeResources(renderer);
+
+  return lost === null ? [null, encoding] : [lost, null];
 }
 
 /**
@@ -285,7 +288,7 @@ export function paintScreen(renderer: IRenderer, screen: IScreen, list: IDisplay
  * @param screen - The screen to read
  * @param area - The part to read, in whole pixels from the top left corner of the screen. All of it if not given.
  * @returns The pixels of the part, row by row from the top left, or an error if the renderer cannot draw,
- * the screen is not one of its own, or the part does not lie on the screen
+ * the screen is not one of its own, the part does not lie on the screen, or the context was lost while it was read
  */
 export function readScreen(renderer: IRenderer, screen: IScreen, area: IRectangle = { left: 0, top: 0, right: screen.width, bottom: screen.height }): TResult<RendererError, ISurface> {
   const { gl } = renderer;
@@ -309,5 +312,8 @@ export function readScreen(renderer: IRenderer, screen: IScreen, area: IRectangl
   gl.readPixels(left, top, right - left, bottom - top, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 
-  return [null, { width: right - left, height: bottom - top, pixels }];
+  // A context that is lost hands no pixel over, and what was made to take them would pass for an empty screen.
+  const [lost] = takeResources(renderer);
+
+  return lost === null ? [null, { width: right - left, height: bottom - top, pixels }] : [lost, null];
 }

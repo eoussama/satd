@@ -56,7 +56,8 @@ export function toCanvasColor(color: TColor): readonly [number, number, number, 
  *
  * @param renderer - The renderer
  * @param view - What to draw: the camera, the background, and the screens with where each sits in the world
- * @returns Null when the canvas is drawn, or an error if the renderer cannot draw or a screen is not one of its own
+ * @returns Null when the canvas is drawn, or an error if the renderer cannot draw, a screen is not one of its own,
+ * or the context was lost while the canvas was drawn
  */
 export function drawView(renderer: IRenderer, view: IView): TNullable<RendererError> {
   const { gl, screens, places } = renderer;
@@ -137,5 +138,6 @@ export function drawView(renderer: IRenderer, view: IView): TNullable<RendererEr
 
   gl.bindVertexArray(null);
 
-  return null;
+  // A context that is lost on the way drops what it is asked to draw from then on, without a word.
+  return takeResources(renderer)[0];
 }

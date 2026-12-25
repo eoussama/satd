@@ -55,7 +55,8 @@ function dropTexture<TName>(renderer: IRenderer, table: Map<TName, ITexture>, na
  * @param data - Its texels row by row from the top left
  * @param channels - How many bytes a texel takes: 1 for an alpha map, 4 for red, green, blue and alpha
  * @param hasAlpha - Whether the game flags the texture as having alpha
- * @returns Null when the texture is held, or an error if the renderer cannot draw or the texture cannot be taken
+ * @returns Null when the texture is held, or an error if the renderer cannot draw, the texture cannot be taken,
+ * or the context was lost while it was handed over
  */
 function putTexture<TName>(renderer: IRenderer, table: Map<TName, ITexture>, name: TName, width: number, height: number, data: Uint8Array, channels: number, hasAlpha: boolean): TNullable<RendererError> {
   const { gl, limits } = renderer;
@@ -87,23 +88,23 @@ function putTexture<TName>(renderer: IRenderer, table: Map<TName, ITexture>, nam
     gl.bindTexture(gl.TEXTURE_2D, held.handle);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, width, height, format, gl.UNSIGNED_BYTE, data);
     table.set(name, { ...held, hasAlpha });
+  }
+  else {
+    const handle = gl.createTexture();
 
-    return null;
+    gl.bindTexture(gl.TEXTURE_2D, handle);
+    gl.texImage2D(gl.TEXTURE_2D, 0, isAlphaMap ? gl.R8 : gl.RGBA8, width, height, 0, format, gl.UNSIGNED_BYTE, data);
+    prepareTexture(gl);
+
+    if (isDefined(held)) {
+      gl.deleteTexture(held.handle);
+    }
+
+    table.set(name, { handle, width, height, isAlphaMap, hasAlpha });
   }
 
-  const handle = gl.createTexture();
-
-  gl.bindTexture(gl.TEXTURE_2D, handle);
-  gl.texImage2D(gl.TEXTURE_2D, 0, isAlphaMap ? gl.R8 : gl.RGBA8, width, height, 0, format, gl.UNSIGNED_BYTE, data);
-  prepareTexture(gl);
-
-  if (isDefined(held)) {
-    gl.deleteTexture(held.handle);
-  }
-
-  table.set(name, { handle, width, height, isAlphaMap, hasAlpha });
-
-  return null;
+  // A context that is lost on the way takes no texel, and the renderer then holds no texture at all.
+  return takeResources(renderer)[0];
 }
 
 /**

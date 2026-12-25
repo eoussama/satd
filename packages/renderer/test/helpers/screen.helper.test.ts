@@ -417,6 +417,24 @@ describe("paintScreen", () => {
     expect(paintScreen(renderer, screen, listOf([]))[0]?.code).toBe(ERendererErrorCode.DISPOSED);
     expect(callsOf(double, "drawArraysInstanced")).toEqual([]);
   });
+
+  it("should not say a list is painted when the context is lost while it is, and forget what the context held", () => {
+    for (const last of ["clear", "bufferSubData", "drawArraysInstanced"]) {
+      const { double, renderer, screen } = setUp();
+
+      double.onCall = ({ name }) => {
+        double.isLost ||= name === last;
+      };
+
+      const [error, encoding] = paintScreen(renderer, screen, listOf([boxOf(SQUARE, WHITE), glyphOf(SQUARE)]));
+
+      expect(error?.code).toBe(ERendererErrorCode.CONTEXT_LOST);
+      expect(encoding).toBeNull();
+      expect(renderer.resources).toBeNull();
+      expect(renderer.textures.sheets.size).toBe(0);
+      expect(screen.target).toBeNull();
+    }
+  });
 });
 
 describe("readScreen", () => {
@@ -475,5 +493,19 @@ describe("readScreen", () => {
     double.isLost = true;
 
     expect(readScreen(renderer, screen)[0]?.code).toBe(ERendererErrorCode.CONTEXT_LOST);
+  });
+
+  it("should hand no pixels over when the context is lost while they are read, where they would pass for an empty screen", () => {
+    const { double, renderer, screen } = setUp();
+
+    double.onCall = ({ name }) => {
+      double.isLost ||= name === "readPixels";
+    };
+
+    const [error, surface] = readScreen(renderer, screen);
+
+    expect(error?.code).toBe(ERendererErrorCode.CONTEXT_LOST);
+    expect(surface).toBeNull();
+    expect(screen.target).toBeNull();
   });
 });

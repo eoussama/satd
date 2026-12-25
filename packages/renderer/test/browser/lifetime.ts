@@ -36,8 +36,8 @@ function waitFor(canvas: HTMLCanvasElement, event: "webglcontextlost" | "webglco
 
 /**
  * @description
- * Take the context of the renderer away and bring it back, the way a browser does when the graphics card is
- * taken from the page, and see what the renderer answers on the way
+ * Take the context of the renderer away in the middle of a paint and bring it back, the way a browser does
+ * when the graphics card is taken from the page, and see what the renderer answers on the way
  *
  * @param renderer - The renderer
  * @param canvas - The canvas the renderer draws on
@@ -59,8 +59,18 @@ export async function loseContext(renderer: IRenderer, canvas: HTMLCanvasElement
   const [, before] = readScreen(renderer, screen);
   const shownBefore = readCanvas(renderer.gl);
   const lost = waitFor(canvas, "webglcontextlost");
+  const { gl } = renderer;
+  const draw = gl.drawArraysInstanced.bind(gl);
 
-  loser.loseContext();
+  // The context is taken away in the middle of a paint, right before its first draw call.
+  gl.drawArraysInstanced = (...call) => {
+    loser.loseContext();
+    draw(...call);
+  };
+
+  const midway = String(paintScreen(renderer, screen, scene.list, scene.clear, scene.state)[0]?.code);
+
+  Reflect.deleteProperty(gl, "drawArraysInstanced");
   await lost;
 
   const whileLost = [
@@ -89,6 +99,7 @@ export async function loseContext(renderer: IRenderer, canvas: HTMLCanvasElement
   invariant(isDefined(before) && isDefined(kept) && isDefined(bare) && isDefined(after), `the renderer draws again once it is restored: ${error?.message}`);
 
   return {
+    midway,
     whileLost,
     beforeRestore,
     restored: String(error?.message),

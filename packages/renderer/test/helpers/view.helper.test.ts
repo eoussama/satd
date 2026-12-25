@@ -265,4 +265,18 @@ describe("drawView", () => {
     expect(drawView(renderer, view)?.code).toBe(ERendererErrorCode.DISPOSED);
     expect(callsOf(double, "drawArrays")).toEqual([]);
   });
+
+  it("should not say the canvas is drawn when the context is lost while it is", () => {
+    for (const last of ["clear", "drawArrays"]) {
+      const { double, renderer, screen } = setUp();
+
+      double.onCall = ({ name }) => {
+        double.isLost ||= name === last;
+      };
+
+      expect(drawView(renderer, viewOf(screen))?.code).toBe(ERendererErrorCode.CONTEXT_LOST);
+      expect(renderer.resources).toBeNull();
+      expect(screen.target).toBeNull();
+    }
+  });
 });

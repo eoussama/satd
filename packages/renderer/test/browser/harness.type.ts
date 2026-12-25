@@ -362,6 +362,12 @@ export interface ILossOutcome {
 
   /**
    * @description
+   * The code of the error the paint came back with that the context was taken away in the middle of
+   */
+  readonly midway: string;
+
+  /**
+   * @description
    * The code of the error each thing it was asked while the context was lost came back with:
    * to paint a screen, to read it, to upload a texture, to create a screen and to draw a view
    */

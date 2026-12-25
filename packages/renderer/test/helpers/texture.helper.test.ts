@@ -154,6 +154,21 @@ describe("uploadSheet", () => {
     expect(uploadSheet(renderer, EFontSheet.FONT1, SHEET)?.code).toBe(ERendererErrorCode.DISPOSED);
     expect(callsOf(double, "texImage2D")).toEqual([]);
   });
+
+  it("should not say a sheet is held when the context is lost while it is handed over, new or written over in place", () => {
+    for (const last of ["texImage2D", "texSubImage2D"]) {
+      const { double, renderer } = setUp();
+
+      uploadSheet(renderer, EFontSheet.FONT2, SHEET);
+      double.onCall = ({ name }) => {
+        double.isLost ||= name === last;
+      };
+
+      expect(uploadSheet(renderer, last === "texImage2D" ? EFontSheet.FONT1 : EFontSheet.FONT2, SHEET)?.code).toBe(ERendererErrorCode.CONTEXT_LOST);
+      expect(renderer.textures.sheets.size).toBe(0);
+      expect(renderer.resources).toBeNull();
+    }
+  });
 });
 
 describe("uploadSprite", () => {

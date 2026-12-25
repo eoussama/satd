@@ -8,6 +8,12 @@ test.describe("the lifetime of the renderer", () => {
     await page.waitForFunction(() => "harness" in window);
   });
 
+  test("does not say a screen is painted when its context is taken away in the middle of the paint", async ({ page }) => {
+    const outcome = await page.evaluate(() => window.harness.lose());
+
+    expect(outcome.midway).toBe("context-lost");
+  });
+
   test("refuses to draw while its context is lost, and until it is restored once the context is back", async ({ page }) => {
     const outcome = await page.evaluate(() => window.harness.lose());
 
