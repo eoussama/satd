@@ -1,4 +1,4 @@
-import { createDocument, createTextDraw, EAlignment, EScope, ESeverity } from "@satd/model";
+import { createDocument, createTextDraw, EAlignment, EScope, ESeverity, parseDocument, serializeDocument } from "@satd/model";
 import { EPawnIssueCode, EPawnProperty, exportPawn } from "@satd/pawn";
 import { describe, expect, it } from "vitest";
 
@@ -54,6 +54,19 @@ describe("what is read of Pawn code", () => {
       arguments: { "position.x": { source: "baseX", value: 0 } },
     });
     expect(textdraws[1]?.read).toEqual({ setters: [], arguments: {} });
+  });
+
+  it("should not read a whole number that makes no float, which a document could not hold, and should keep it as written", () => {
+    const { textdraws, unread, guessed } = readScript("car = TextDrawCreate(1.0, 2.0, \"_\");\nTextDrawSetPreviewRot(car, -6, 5, 25.0, 1.0);");
+
+    expect(textdraws[0]?.textdraw.preview.rotation).toEqual({ x: 0, y: expect.closeTo(0) as number, z: 25 });
+    expect(textdraws[0]?.read.arguments).toEqual({ "preview.rotation.x": { source: "-6", value: 0 } });
+    expect(unread.map(note => note.message)).toEqual([expect.stringMatching(/make NaN\. No TextDraw holds that, so it is kept as written\.$/)]);
+    expect(guessed.map(note => note.message)).toEqual([expect.stringContaining("preview.rotation.y")]);
+
+    const document = createDocument({ name: "HUD", textdraws: textdraws.map(found => found.textdraw) });
+
+    expect(parseDocument(serializeDocument(document))).toEqual([null, document]);
   });
 
   it("should give everything the package says a place among the two", () => {

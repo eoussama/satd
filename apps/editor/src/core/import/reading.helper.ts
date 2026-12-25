@@ -9,6 +9,7 @@ import { findLineStarts, toLineRange } from "../code/code.helper.ts";
 import { GUESSES } from "../consts/import.const.ts";
 import { readArgument } from "../export/argument.helper.ts";
 import { toSeverities } from "../issues/issue.helper.ts";
+import { fillLostNumbers, findLostNumbers } from "./number.helper.ts";
 
 
 
@@ -33,14 +34,23 @@ function toRead(imported: IPawnImported): IReadTextDraw {
 
 /**
  * @description
+ * What is said, after what the package says, of an argument that comes to no number
+ */
+const LOST = "No TextDraw holds that, so it is kept as written.";
+
+/**
+ * @description
  * Read the TextDraws some Pawn code creates, and sort what the pawn package says of the code: what it could not read,
  * and what it read as something the code does not plainly say. Nothing of the document changes.
+ * What comes to no number was not read either, whatever the package says of it.
  *
  * @param source - The code
  * @returns What was read
  */
 export function readScript(source: string): IReading {
   const { textdraws, issues } = importPawn(source);
+  const lost = textdraws.map(imported => findLostNumbers(imported));
+  const lostPlaces = new Set(lost.flat().map(({ range }) => range.start));
   const starts = findLineStarts(source);
   const severities = toSeverities(issues);
   const names = new Map(textdraws.map(({ textdraw }) => [textdraw.id, textdraw.name]));
@@ -63,16 +73,16 @@ export function readScript(source: string): IReading {
       severity: issue.severity,
       title: names.get(issue.textdrawId ?? "") ?? written.trim(),
       place: `Line ${range.start + 1}`,
-      message: issue.message,
+      message: lostPlaces.has(issue.range.start) ? `${issue.message} ${LOST}` : issue.message,
       range,
     };
   };
 
-  const notes = issues.map((issue, index) => [GUESSES.has(issue.code), toNote(issue, index)] as const);
+  const notes = issues.map((issue, index) => [GUESSES.has(issue.code) && !lostPlaces.has(issue.range.start), toNote(issue, index)] as const);
 
   return {
     source,
-    textdraws: textdraws.map(imported => ({
+    textdraws: textdraws.map((imported, index) => fillLostNumbers(imported, lost[index] ?? [])).map(imported => ({
       textdraw: imported.textdraw,
       handle: imported.handle.text,
       range: toLineRange(starts, imported.create.range),
