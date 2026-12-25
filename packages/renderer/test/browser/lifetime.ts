@@ -23,7 +23,7 @@ import { readCanvas } from "./view.ts";
  * @param event - What it is to say: that its context is lost, or that it is restored
  * @returns A promise that settles when it says so
  */
-function waitFor(canvas: HTMLCanvasElement, event: "webglcontextlost" | "webglcontextrestored"): Promise<void> {
+export function waitFor(canvas: HTMLCanvasElement, event: "webglcontextlost" | "webglcontextrestored"): Promise<void> {
   return new Promise((resolve) => {
     canvas.addEventListener(event, (told) => {
       // A canvas whose lost context is left to the browser never gets it back.
@@ -68,7 +68,8 @@ export async function loseContext(renderer: IRenderer, canvas: HTMLCanvasElement
     draw(...call);
   };
 
-  const midway = String(paintScreen(renderer, screen, scene.list, scene.clear, scene.state)[0]?.code);
+  // Painted from another color, the whole screen is painted again: the same picture would take no draw call.
+  const midway = String(paintScreen(renderer, screen, scene.list, 0x112233FF, scene.state)[0]?.code);
 
   Reflect.deleteProperty(gl, "drawArraysInstanced");
   await lost;

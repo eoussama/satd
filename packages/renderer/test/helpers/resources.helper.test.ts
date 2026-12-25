@@ -2,7 +2,6 @@ import { invariant, isDefined } from "@eoussama/core";
 import { describe, expect, it } from "vitest";
 
 import { SAMPLER_NAMES, TEXTURE_UNITS } from "../../src/consts/index.ts";
-import { EPaintAttribute } from "../../src/enums/paint-attribute.enum.ts";
 import { ERendererErrorCode } from "../../src/enums/renderer-error-code.enum.ts";
 import { createResources, deleteResources, prepareTexture } from "../../src/helpers/resources.helper.ts";
 import { callsOf, createContextDouble } from "../doubles/context.double.ts";
@@ -26,15 +25,14 @@ describe("prepareTexture", () => {
 });
 
 describe("createResources", () => {
-  it("should make two programs, two buffers, two vertex arrays and a texture", () => {
+  it("should make two programs, a buffer, a vertex array and a texture", () => {
     const double = createContextDouble();
     const [error, resources] = createResources(double.gl);
 
     invariant(isDefined(resources), `the resources are made: ${error?.message}`);
 
-    expect(new Set([resources.paintProgram, resources.viewProgram, resources.corners, resources.quads, resources.paintArray, resources.viewArray, resources.blank])).toEqual(double.live);
-    expect(double.live.size).toBe(7);
-    expect(resources.quadBytes).toBe(0);
+    expect(new Set([resources.paintProgram, resources.viewProgram, resources.corners, resources.viewArray, resources.blank])).toEqual(double.live);
+    expect(double.live.size).toBe(5);
   });
 
   it("should point each texture of the program that paints at the unit of its number", () => {
@@ -57,15 +55,6 @@ describe("createResources", () => {
     expect(callsOf(double, "bindBuffer").at(0)).toEqual([double.gl.ARRAY_BUFFER, resources?.corners]);
     expect([target, usage]).toEqual([double.gl.ARRAY_BUFFER, double.gl.STATIC_DRAW]);
     expect(data).toEqual(new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]));
-  });
-
-  it("should read what is the same for the four corners of a quad once for each quad", () => {
-    const double = createContextDouble();
-
-    createResources(double.gl);
-
-    expect(callsOf(double, "vertexAttribDivisor")).toEqual([EPaintAttribute.SPAN, EPaintAttribute.ACROSS, EPaintAttribute.DOWN, EPaintAttribute.SLANT, EPaintAttribute.TINT, EPaintAttribute.MODE].map(attribute => [attribute, 1]));
-    expect(callsOf(double, "enableVertexAttribArray").map(([attribute]) => attribute)).toEqual([0, 0, 1, 2, 3, 4, 5, 6]);
   });
 
   it("should make its blank texture one texel that holds nothing", () => {

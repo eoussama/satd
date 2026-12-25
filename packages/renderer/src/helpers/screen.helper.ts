@@ -8,21 +8,15 @@ import type { IEncoding, IRenderer, IResources, IScreen, IScreenTarget } from ".
 import { isNil } from "@eoussama/core";
 import { blendChannel, BYTES_PER_PIXEL, CHANNEL_MAX, DEFAULT_FRAME_STATE } from "@satd/raster";
 
-import { ACROSS_OFFSET, DOWN_OFFSET, MODE_OFFSET, QUAD_BYTES, SLANT_OFFSET, SPAN_OFFSET, TEXTURE_UNITS, TINT_OFFSET } from "../consts/index.ts";
-import { EPaintAttribute, ERendererErrorCode } from "../enums/index.ts";
+import { ERendererErrorCode } from "../enums/index.ts";
 import { RendererError } from "../errors/index.ts";
-import { encodeDisplayList } from "./encode.helper.ts";
+import { drawBlocks, dropBlock, sendBlock } from "./block.helper.ts";
 import { checkScreenSize } from "./limit.helper.ts";
+import { createPainting, describePainting, updatePainting } from "./painting.helper.ts";
 import { takeResources } from "./renderer.helper.ts";
 import { createTarget, deleteTarget } from "./target.helper.ts";
 
 
-
-/**
- * @description
- * How many bytes a number of a quad takes
- */
-const FLOAT_BYTES = 4;
 
 /**
  * @description
@@ -79,7 +73,7 @@ export function createScreen(renderer: IRenderer, width: number, height: number)
     return [targetError, null];
   }
 
-  const screen: IScreen = { width, height, target };
+  const screen: IScreen = { width, height, target, painting: createPainting() };
 
   renderer.screens.add(screen);
 
@@ -122,6 +116,9 @@ export function resizeScreen(renderer: IRenderer, screen: IScreen, width: number
 
     deleteTarget(renderer.gl, taken[1]);
 
+    // Which pixels a quad covers was worked out for the size the screen had.
+    dropPainting(renderer.gl, screen);
+
     screen.target = target;
     screen.width = width;
     screen.height = height;
@@ -143,6 +140,7 @@ export function disposeScreen(renderer: IRenderer, screen: IScreen): void {
 
   if (!isNil(taken)) {
     deleteTarget(renderer.gl, taken[1]);
+    dropPainting(renderer.gl, screen);
   }
 
   if (renderer.screens.delete(screen)) {
@@ -152,22 +150,55 @@ export function disposeScreen(renderer: IRenderer, screen: IScreen): void {
 
 /**
  * @description
- * Say where in the buffer of quads the graphics card reads what is the same for the four corners of a quad,
- * from a quad on. WebGL2 has no way to start a draw call at a quad other than the first that is read.
+ * Forget what a screen was painted from, and take what the graphics card holds of it off it
  *
  * @param gl - The context
- * @param first - The first quad that is read
+ * @param screen - The screen
  */
-function pointQuads(gl: WebGL2RenderingContext, first: number): void {
-  const start = first * QUAD_BYTES;
+function dropPainting(gl: WebGL2RenderingContext, screen: IScreen): void {
+  screen.painting.blocks.forEach(block => dropBlock(gl, block));
+  screen.painting = createPainting();
+}
 
-  gl.vertexAttribPointer(EPaintAttribute.SPAN, 4, gl.FLOAT, false, QUAD_BYTES, start + SPAN_OFFSET * FLOAT_BYTES);
-  gl.vertexAttribPointer(EPaintAttribute.ACROSS, 4, gl.FLOAT, false, QUAD_BYTES, start + ACROSS_OFFSET * FLOAT_BYTES);
-  gl.vertexAttribPointer(EPaintAttribute.DOWN, 4, gl.FLOAT, false, QUAD_BYTES, start + DOWN_OFFSET * FLOAT_BYTES);
-  gl.vertexAttribPointer(EPaintAttribute.SLANT, 4, gl.FLOAT, false, QUAD_BYTES, start + SLANT_OFFSET * FLOAT_BYTES);
-  gl.vertexAttribPointer(EPaintAttribute.TINT, 4, gl.UNSIGNED_BYTE, false, QUAD_BYTES, start + TINT_OFFSET);
-  // The four bytes that say how a quad is painted are small whole numbers, which the shader takes as they are.
-  gl.vertexAttribIPointer(EPaintAttribute.MODE, 4, gl.BYTE, QUAD_BYTES, start + MODE_OFFSET);
+/**
+ * @description
+ * Set the pixels of a screen that are to be painted to the color the screen starts from, and keep every other one from being painted.
+ * One part of a screen is held by a scissor. Several are marked in the stencil that lies beside the pixels, so that
+ * all of them are painted at once, and pixels between them, which may be most of the screen, cost next to nothing.
+ *
+ * @param gl - The context, which draws to the screen
+ * @param areas - The parts that are to be painted, or null for the whole screen
+ */
+function startAreas(gl: WebGL2RenderingContext, areas: TNullable<ReadonlyArray<IRectangle>>): void {
+  if (isNil(areas)) {
+    gl.clear(gl.COLOR_BUFFER_BIT);
+
+    return;
+  }
+
+  const isMarked = areas.length > 1;
+
+  if (isMarked) {
+    gl.stencilMask(0xFF);
+    gl.clearStencil(0);
+    gl.clear(gl.STENCIL_BUFFER_BIT);
+    gl.clearStencil(1);
+  }
+
+  // A row of the screen is the row of the same number of the framebuffer.
+  gl.enable(gl.SCISSOR_TEST);
+
+  for (const { left, top, right, bottom } of areas) {
+    gl.scissor(left, top, right - left, bottom - top);
+    gl.clear(isMarked ? gl.COLOR_BUFFER_BIT | gl.STENCIL_BUFFER_BIT : gl.COLOR_BUFFER_BIT);
+  }
+
+  if (isMarked) {
+    gl.disable(gl.SCISSOR_TEST);
+    gl.enable(gl.STENCIL_TEST);
+    gl.stencilFunc(gl.EQUAL, 1, 0xFF);
+    gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
+  }
 }
 
 /**
@@ -189,8 +220,13 @@ function pointQuads(gl: WebGL2RenderingContext, first: number): void {
  * one level off where its exact value lies within a ten-thousandth of a level of halfway between two levels,
  * or within a thousandth where the texture or the screen is thousands of pixels a side.
  * A command whose texture is not held is skipped and reported, and the rest is painted.
- * Painting a list again writes over the buffers the last one was written into: no buffer is made,
- * here or on the graphics card, unless the list takes more quads than any before it.
+ * Painting a screen again costs what is no longer the same: the runs of the list, as getRuns of @satd/layout tells them,
+ * that are not the ones the screen was painted from the last time, or that read another texture now, or that are painted
+ * under other settings. Only their quads are worked out and handed to the graphics card, and only the pixels they cover
+ * and covered are painted, from the color the screen starts from up, with every quad that reaches into them.
+ * Any other pixel is covered by the same quads in the same order as before. What the graphics card makes of a pixel follows
+ * from those alone, so it holds already what painting the whole screen would give it, to the last bit.
+ * A list that is changed in place, and not made anew, is not seen to be another.
  * See docs/rendering/sampling.md, and docs/rendering/order.md for the order of the list.
  *
  * @param renderer - The renderer
@@ -199,11 +235,12 @@ function pointQuads(gl: WebGL2RenderingContext, first: number): void {
  * @param clear - The color the screen starts from, alpha included: the frame the game has drawn before the TextDraws
  * when it is opaque. Nothing at all if not given.
  * @param state - What the game's own drawing leaves set when the TextDraws start. A frame that shows the HUD if not given.
- * @returns How many quads and draw calls the list took and what was skipped, or an error if the renderer
+ * @returns How many quads and draw calls the list takes and what was skipped, or an error if the renderer
  * cannot draw, the screen is not one of its own, or the context was lost while the list was painted
  */
 export function paintScreen(renderer: IRenderer, screen: IScreen, list: IDisplayList, clear: TColor = 0x00000000, state: IFrameState = DEFAULT_FRAME_STATE): TResult<RendererError, IEncoding> {
-  const { gl, frame } = renderer;
+  const { gl } = renderer;
+  const { width, height, painting } = screen;
   const [error, taken] = takeScreen(renderer, screen);
 
   if (error !== null) {
@@ -211,70 +248,55 @@ export function paintScreen(renderer: IRenderer, screen: IScreen, list: IDisplay
   }
 
   const [resources, target] = taken;
-  const encoding = encodeDisplayList(frame, list, renderer.textures, screen.width, screen.height, state);
-  const alpha = clear & CHANNEL_MAX;
+  const change = updatePainting(painting, renderer.spare, list, renderer.textures, width, height, state);
+  const isKept = painting.target === target && painting.clear === clear;
 
-  gl.bindFramebuffer(gl.FRAMEBUFFER, target.framebuffer);
-  gl.viewport(0, 0, screen.width, screen.height);
-  gl.disable(gl.SCISSOR_TEST);
-  gl.disable(gl.DEPTH_TEST);
-  gl.disable(gl.STENCIL_TEST);
-  gl.disable(gl.CULL_FACE);
-  gl.disable(gl.DITHER);
-  gl.disable(gl.RASTERIZER_DISCARD);
-  gl.disable(gl.SAMPLE_COVERAGE);
-  gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
-  gl.colorMask(true, true, true, true);
+  renderer.spare = change.spare;
+  painting.target = target;
+  painting.clear = clear;
+  change.dropped.forEach(block => dropBlock(gl, block));
+  painting.blocks.forEach(block => sendBlock(gl, resources, block));
 
-  // A screen holds its colors multiplied by its alpha, each rounded as a surface of @satd/raster rounds it.
-  gl.clearColor(blendChannel(clear >>> 24, 0, alpha) / CHANNEL_MAX, blendChannel((clear >>> 16) & CHANNEL_MAX, 0, alpha) / CHANNEL_MAX, blendChannel((clear >>> 8) & CHANNEL_MAX, 0, alpha) / CHANNEL_MAX, alpha / CHANNEL_MAX);
-  gl.clear(gl.COLOR_BUFFER_BIT);
+  // A list that covers the same pixels with the same quads leaves the picture as it is.
+  if (!isKept || change.areas === null || change.areas.length > 0) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target.framebuffer);
+    gl.viewport(0, 0, width, height);
+    gl.disable(gl.SCISSOR_TEST);
+    gl.disable(gl.DEPTH_TEST);
+    gl.disable(gl.STENCIL_TEST);
+    gl.disable(gl.CULL_FACE);
+    gl.disable(gl.DITHER);
+    gl.disable(gl.RASTERIZER_DISCARD);
+    gl.disable(gl.SAMPLE_COVERAGE);
+    gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
+    gl.colorMask(true, true, true, true);
 
-  // The alpha of a pixel ends as how much the pixel hides of what lies behind the screen, as in blendPixel of @satd/raster.
-  gl.enable(gl.BLEND);
-  gl.blendEquation(gl.FUNC_ADD);
-  gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    // The alpha of a pixel ends as how much the pixel hides of what lies behind the screen, as in blendPixel of @satd/raster.
+    gl.enable(gl.BLEND);
+    gl.blendEquation(gl.FUNC_ADD);
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
-  gl.useProgram(resources.paintProgram);
-  gl.uniform2f(resources.paintSize, screen.width, screen.height);
-  gl.bindVertexArray(resources.paintArray);
-  gl.bindBuffer(gl.ARRAY_BUFFER, resources.quads);
+    // A screen holds its colors multiplied by its alpha, each rounded as a surface of @satd/raster rounds it.
+    const alpha = clear & CHANNEL_MAX;
 
-  if (resources.quadBytes < frame.data.byteLength) {
-    gl.bufferData(gl.ARRAY_BUFFER, frame.data.byteLength, gl.DYNAMIC_DRAW);
-    resources.quadBytes = frame.data.byteLength;
+    gl.clearColor(blendChannel(clear >>> 24, 0, alpha) / CHANNEL_MAX, blendChannel((clear >>> 16) & CHANNEL_MAX, 0, alpha) / CHANNEL_MAX, blendChannel((clear >>> 8) & CHANNEL_MAX, 0, alpha) / CHANNEL_MAX, alpha / CHANNEL_MAX);
+
+    gl.useProgram(resources.paintProgram);
+    gl.uniform2f(resources.paintSize, width, height);
+
+    const areas = isKept ? change.areas : null;
+
+    startAreas(gl, areas);
+    drawBlocks(gl, resources, painting.blocks, areas);
+    gl.disable(gl.SCISSOR_TEST);
+    gl.disable(gl.STENCIL_TEST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
-
-  // A length of zero would hand over every byte of the buffers, not none.
-  if (encoding.quads > 0) {
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, frame.bytes, 0, encoding.quads * QUAD_BYTES);
-  }
-
-  // No unit is left with a texture that was dropped, or with a screen that is being painted.
-  for (let unit = 0; unit < TEXTURE_UNITS; unit++) {
-    gl.activeTexture(gl.TEXTURE0 + unit);
-    gl.bindTexture(gl.TEXTURE_2D, resources.blank);
-  }
-
-  frame.batches.forEach((batch, index) => {
-    if (index < encoding.batches) {
-      batch.textures.forEach((texture, unit) => {
-        gl.activeTexture(gl.TEXTURE0 + unit);
-        gl.bindTexture(gl.TEXTURE_2D, texture.handle);
-      });
-
-      pointQuads(gl, batch.first);
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, batch.count);
-    }
-  });
-
-  gl.bindVertexArray(null);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 
   // A context that is lost on the way drops what it is asked to paint from then on, without a word.
   const [lost] = takeResources(renderer);
 
-  return lost === null ? [null, encoding] : [lost, null];
+  return lost === null ? [null, describePainting(painting)] : [lost, null];
 }
 
 /**

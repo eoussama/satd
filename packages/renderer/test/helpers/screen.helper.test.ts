@@ -61,7 +61,7 @@ describe("createScreen", () => {
     expect(error).toBeNull();
     expect(screen).toMatchObject({ width: 1920, height: 1080 });
     expect(screen?.target).not.toBeNull();
-    expect(renderer.screens.has(screen ?? { width: 0, height: 0, target: null })).toBe(true);
+    expect(isDefined(screen) && renderer.screens.has(screen)).toBe(true);
     expect(callsOf(double, "texImage2D").at(0)?.slice(3, 5)).toEqual([1920, 1080]);
   });
 
@@ -272,7 +272,7 @@ describe("paintScreen", () => {
 
     paintScreen(renderer, screen, listOf([]));
 
-    expect(callsOf(double, "disable").map(([what]) => what)).toEqual([gl.SCISSOR_TEST, gl.DEPTH_TEST, gl.STENCIL_TEST, gl.CULL_FACE, gl.DITHER, gl.RASTERIZER_DISCARD, gl.SAMPLE_COVERAGE, gl.SAMPLE_ALPHA_TO_COVERAGE]);
+    expect(callsOf(double, "disable").map(([what]) => what)).toEqual([gl.SCISSOR_TEST, gl.DEPTH_TEST, gl.STENCIL_TEST, gl.CULL_FACE, gl.DITHER, gl.RASTERIZER_DISCARD, gl.SAMPLE_COVERAGE, gl.SAMPLE_ALPHA_TO_COVERAGE, gl.SCISSOR_TEST, gl.STENCIL_TEST]);
     expect(callsOf(double, "colorMask")).toEqual([[true, true, true, true]]);
     expect(callsOf(double, "enable")).toEqual([[gl.BLEND]]);
     expect(callsOf(double, "blendEquation")).toEqual([[gl.FUNC_ADD]]);
@@ -304,22 +304,21 @@ describe("paintScreen", () => {
     const [, encoding] = paintScreen(renderer, screen, listOf([boxOf(SQUARE, WHITE), glyphOf(SQUARE), boxOf(rectangleOf(900, 0, 950, 4), WHITE)]));
 
     expect(encoding).toEqual({ quads: 2, batches: 1, skipped: [], unpainted: new Set() });
-    expect(callsOf(double, "bufferSubData")).toEqual([[gl.ARRAY_BUFFER, 0, renderer.frame.bytes, 0, 2 * QUAD_BYTES]]);
+    expect(callsOf(double, "bufferSubData")).toEqual([[gl.ARRAY_BUFFER, 0, screen.painting.blocks[0]?.frame.bytes, 0, 2 * QUAD_BYTES]]);
   });
 
   it("should give the graphics card room for the quads once, and again only when a list outgrows it", () => {
     const { double, renderer, screen } = setUp();
-    const short = listOf(Array.from({ length: 10 }, () => boxOf(SQUARE, WHITE)));
-    const long = listOf(Array.from({ length: 3000 }, () => boxOf(SQUARE, WHITE)));
+    const boxes = Array.from({ length: 2000 }, () => boxOf(SQUARE, WHITE));
 
-    paintScreen(renderer, screen, short);
-    paintScreen(renderer, screen, short);
-    paintScreen(renderer, screen, long);
-    paintScreen(renderer, screen, long);
-    paintScreen(renderer, screen, short);
+    paintScreen(renderer, screen, listOf(boxes.slice(0, 1500)));
+    paintScreen(renderer, screen, listOf(boxes));
+    paintScreen(renderer, screen, listOf(boxes.slice(0, 1200)));
+    paintScreen(renderer, screen, listOf(boxes));
 
-    expect(callsOf(double, "bufferData").map(([, bytes]) => bytes)).toEqual([1024 * QUAD_BYTES, 4096 * QUAD_BYTES]);
-    expect(callsOf(double, "bufferSubData")).toHaveLength(5);
+    // A block that outgrows its buffers is written into the spare ones, which grow to twice what they hold.
+    expect(callsOf(double, "bufferData").map(([, bytes]) => bytes)).toEqual([1500 * QUAD_BYTES, 2048 * QUAD_BYTES]);
+    expect(callsOf(double, "bufferSubData").map(call => call.slice(-2))).toEqual([[0, 1500 * QUAD_BYTES], [0, 2000 * QUAD_BYTES], [1200 * QUAD_BYTES, 800 * QUAD_BYTES]]);
   });
 
   it("should draw the quads of a list in one draw call when they read from few textures", () => {
@@ -356,16 +355,6 @@ describe("paintScreen", () => {
     expect(callsOf(double, "vertexAttribPointer").filter(([attribute]) => attribute === EPaintAttribute.SPAN).map(call => call.at(-1))).toEqual([0, 8 * QUAD_BYTES, 16 * QUAD_BYTES]);
   });
 
-  it("should read the color of a quad as four bytes and how it is painted as four whole numbers", () => {
-    const { double, renderer, screen } = setUp();
-    const { gl } = double;
-
-    paintScreen(renderer, screen, listOf([boxOf(SQUARE, WHITE)]));
-
-    expect(callsOf(double, "vertexAttribPointer").at(-1)).toEqual([EPaintAttribute.TINT, 4, gl.UNSIGNED_BYTE, false, QUAD_BYTES, 64]);
-    expect(callsOf(double, "vertexAttribIPointer")).toEqual([[EPaintAttribute.MODE, 4, gl.BYTE, QUAD_BYTES, 68]]);
-  });
-
   it("should draw nothing for an empty list, and still start the screen over", () => {
     const { double, renderer, screen } = setUp();
 
@@ -398,7 +387,114 @@ describe("paintScreen", () => {
     paintScreen(renderer, screen, listOf([boxOf(SQUARE, WHITE), spriteOf(SQUARE, WHITE, "picture0")]), 0x00000000, { blending: false, address: ETextureAddress.WRAP });
 
     // How the second quad reads its texture, in the third of the four bytes that say how it is painted.
-    expect(renderer.frame.bytes.at(QUAD_BYTES + 70)).toBe(2);
+    expect(screen.painting.blocks[0]?.frame.bytes.at(QUAD_BYTES + 70)).toBe(2);
+  });
+
+  describe("again", () => {
+    const beside = boxOf(rectangleOf(100, 50, 140, 60), 0x112233FF);
+    const under = boxOf(rectangleOf(0, 0, 30, 30), WHITE);
+
+    it("should touch no pixel for a list that paints the same", () => {
+      const { double, renderer, screen } = setUp();
+
+      paintScreen(renderer, screen, listOf([under, beside]));
+      double.calls.length = 0;
+
+      expect(paintScreen(renderer, screen, listOf([under, beside]))).toEqual([null, { quads: 2, batches: 1, skipped: [], unpainted: new Set() }]);
+      expect(double.calls.map(call => call.name).filter(name => name !== "isContextLost")).toEqual([]);
+    });
+
+    it("should paint the pixels a change covers and no others, with every quad that reaches into them", () => {
+      const { double, renderer, screen } = setUp();
+      const { gl } = double;
+
+      paintScreen(renderer, screen, listOf([under, beside, boxOf(rectangleOf(4, 4, 8, 8), WHITE)]));
+      double.calls.length = 0;
+      paintScreen(renderer, screen, listOf([under, beside, boxOf(rectangleOf(6, 4, 10, 8), WHITE)]), 0x00000000);
+
+      expect(callsOf(double, "scissor")).toEqual([[4, 4, 6, 4]]);
+      expect(callsOf(double, "clear")).toEqual([[gl.COLOR_BUFFER_BIT]]);
+      expect(callsOf(double, "enable").map(([what]) => what)).toEqual([gl.BLEND, gl.SCISSOR_TEST]);
+      expect(callsOf(double, "drawArraysInstanced")).toEqual([[gl.TRIANGLE_STRIP, 0, 4, 3]]);
+      expect(callsOf(double, "bufferSubData").map(call => call.slice(-2))).toEqual([[2 * QUAD_BYTES, QUAD_BYTES]]);
+    });
+
+    it("should mark the pixels of changes far apart, and paint them all at once", () => {
+      const { double, renderer, screen } = setUp();
+      const { gl } = double;
+
+      paintScreen(renderer, screen, listOf([under, beside]));
+      double.calls.length = 0;
+      paintScreen(renderer, screen, listOf([{ ...under, color: 0x445566FF }, { ...beside, color: 0x445566FF }]));
+
+      // The marks are taken off the whole screen first, and set where something changed.
+      expect(callsOf(double, "clearStencil")).toEqual([[0], [1]]);
+      expect(callsOf(double, "clear")).toEqual([[gl.STENCIL_BUFFER_BIT], [gl.COLOR_BUFFER_BIT | gl.STENCIL_BUFFER_BIT], [gl.COLOR_BUFFER_BIT | gl.STENCIL_BUFFER_BIT]]);
+      expect(callsOf(double, "scissor")).toEqual([[0, 0, 30, 30], [100, 50, 40, 10]]);
+      expect(callsOf(double, "stencilFunc")).toEqual([[gl.EQUAL, 1, 0xFF]]);
+      expect(callsOf(double, "stencilOp")).toEqual([[gl.KEEP, gl.KEEP, gl.KEEP]]);
+      expect(callsOf(double, "drawArraysInstanced")).toEqual([[gl.TRIANGLE_STRIP, 0, 4, 2]]);
+      expect(callsOf(double, "disable").slice(-2)).toEqual([[gl.SCISSOR_TEST], [gl.STENCIL_TEST]]);
+    });
+
+    it("should paint the whole screen when it starts from another color, or was given another size in between", () => {
+      const { double, renderer, screen } = setUp();
+      const list = listOf([under, beside]);
+
+      paintScreen(renderer, screen, list);
+
+      for (const prepare of [() => {}, () => resizeScreen(renderer, screen, 800, 600)]) {
+        prepare();
+        double.calls.length = 0;
+        paintScreen(renderer, screen, list, 0xFF0000FF);
+
+        expect(callsOf(double, "scissor")).toEqual([]);
+        expect(callsOf(double, "drawArraysInstanced")).toEqual([[double.gl.TRIANGLE_STRIP, 0, 4, 2]]);
+      }
+    });
+
+    it("should paint what reads a texture that was uploaded again, though the list is the same", () => {
+      const { double, renderer, screen } = setUp();
+      const list = listOf([under, spriteOf(rectangleOf(200, 200, 210, 210), WHITE, "picture1")]);
+
+      paintScreen(renderer, screen, list);
+      uploadSprite(renderer, "test:picture1", pictureOf(1, 1, [9, 9, 9, 255]));
+      double.calls.length = 0;
+      paintScreen(renderer, screen, list);
+
+      expect(callsOf(double, "scissor")).toEqual([[200, 200, 10, 10]]);
+    });
+
+    it("should go by what each screen was painted from itself", () => {
+      const { double, renderer, screen } = setUp();
+      const [, other] = createScreen(renderer, 640, 448);
+
+      invariant(isDefined(other), "the other screen is created");
+      paintScreen(renderer, screen, listOf([under]));
+      paintScreen(renderer, other, listOf([beside]));
+      double.calls.length = 0;
+      paintScreen(renderer, screen, listOf([under]));
+      paintScreen(renderer, other, listOf([beside]));
+
+      expect(callsOf(double, "drawArraysInstanced")).toEqual([]);
+    });
+
+    it("should leave nothing on the graphics card of a screen that is disposed of, nor of its blocks", () => {
+      const { double, renderer, screen } = setUp();
+      const before = double.live.size;
+
+      paintScreen(renderer, screen, listOf(Array.from<typeof under>({ length: 9000 }).fill(under)));
+
+      expect(double.live.size).toBe(before + 2 * 4);
+
+      paintScreen(renderer, screen, listOf([under]));
+
+      expect(double.live.size).toBe(before + 2);
+
+      disposeScreen(renderer, screen);
+
+      expect(double.live.size).toBe(before - 3);
+    });
   });
 
   it("should refuse a screen of another renderer, while the context is lost, and after the renderer is disposed of", () => {

@@ -6,8 +6,10 @@ import { isNil } from "@eoussama/core";
 
 import { ERendererErrorCode } from "../enums/index.ts";
 import { RendererError } from "../errors/index.ts";
+import { dropBlock } from "./block.helper.ts";
 import { createFrame } from "./frame.helper.ts";
 import { toLimits } from "./limit.helper.ts";
+import { createPainting } from "./painting.helper.ts";
 import { createResources, deleteResources } from "./resources.helper.ts";
 import { createTarget, deleteTarget } from "./target.helper.ts";
 
@@ -46,6 +48,7 @@ function forgetResources(renderer: IRenderer): void {
 
   for (const screen of renderer.screens) {
     screen.target = null;
+    screen.painting = createPainting();
   }
 }
 
@@ -69,6 +72,8 @@ function releaseResources(renderer: IRenderer): void {
       if (!isNil(screen.target)) {
         deleteTarget(gl, screen.target);
       }
+
+      screen.painting.blocks.forEach(block => dropBlock(gl, block));
     }
 
     deleteResources(gl, resources);
@@ -108,7 +113,7 @@ export function createRenderer(gl: TNullable<WebGL2RenderingContext> | undefined
   return [null, {
     gl,
     limits: readLimits(gl),
-    frame: createFrame(),
+    spare: createFrame(),
     places: new Float32Array(8),
     textures: { sheets: new Map(), sprites: new Map(), previews: new Map(), buttons: new Map() },
     screens: new Set(),

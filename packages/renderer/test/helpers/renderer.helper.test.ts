@@ -6,6 +6,7 @@ import { EFontSheet } from "@satd/fonts";
 import { describe, expect, it } from "vitest";
 
 import { ERendererErrorCode } from "../../src/enums/renderer-error-code.enum.ts";
+import { createPainting } from "../../src/helpers/painting.helper.ts";
 import { createRenderer, disposeRenderer, restoreRenderer, takeResources } from "../../src/helpers/renderer.helper.ts";
 import { createTarget } from "../../src/helpers/target.helper.ts";
 import { callsOf, createContextDouble } from "../doubles/context.double.ts";
@@ -33,7 +34,7 @@ function setUp(): { double: IContextDouble; renderer: IRenderer } {
 
     invariant(isDefined(target), "what the screen is painted into is made");
 
-    renderer.screens.add({ width, height, target });
+    renderer.screens.add({ width, height, target, painting: createPainting() });
   }
 
   return { double, renderer };
@@ -84,7 +85,7 @@ describe("createRenderer", () => {
     expect(renderer?.isDisposed).toBe(false);
     expect(renderer?.screens.size).toBe(0);
     expect([renderer?.textures.sheets.size, renderer?.textures.sprites.size, renderer?.textures.previews.size, renderer?.textures.buttons.size]).toEqual([0, 0, 0, 0]);
-    expect(renderer?.frame.capacity).toBe(1024);
+    expect(renderer?.spare.capacity).toBe(1024);
     expect(renderer?.places).toEqual(new Float32Array(8));
   });
 

@@ -31,9 +31,9 @@ export interface IRenderer {
 
   /**
    * @description
-   * The buffers a display list is written into before it is drawn
+   * Buffers to spare, which the quads of a block are written into that changes, while the ones it had are copied from
    */
-  readonly frame: IFrame;
+  spare: IFrame;
 
   /**
    * @description

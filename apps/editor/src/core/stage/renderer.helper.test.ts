@@ -1,4 +1,5 @@
 import type { TNullable } from "@eoussama/core";
+import type { ISpritePicture } from "@satd/raster";
 
 import type { IContextCall } from "../../test/context.ts";
 import type { IFakeGl } from "../../test/webgl.ts";
@@ -19,6 +20,7 @@ import { createFakeGl } from "../../test/webgl.ts";
 import { addTextDraw, renameDocument } from "../document/document.helper.ts";
 import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
 import { EViewOption } from "../enums/view-option.enum.ts";
+import { TEXTURES } from "../game/textures.helper.ts";
 import { createRenderer } from "./renderer.helper.ts";
 
 
@@ -634,6 +636,8 @@ describe("the renderer of the stage", () => {
 
       const painted = count("drawArraysInstanced");
 
+      // The picture of the sprite is another one now, as when the user points the editor at other files.
+      (TEXTURES.sprites as Map<string, ISpritePicture>).set("hud:radardisc", { width: 2, height: 2, pixels: new Uint8Array(16), hasAlpha: true });
       useGameStore.getState().bump();
       runFrames();
 

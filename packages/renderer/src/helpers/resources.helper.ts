@@ -3,7 +3,7 @@ import type { TResult } from "@eoussama/core";
 import type { IResources } from "../types/index.ts";
 
 import { CORNERS, PAINT_FRAGMENT_SHADER, PAINT_VERTEX_SHADER, SAMPLER_NAMES, VIEW_CORNER_ATTRIBUTE, VIEW_FRAGMENT_SHADER, VIEW_VERTEX_SHADER } from "../consts/index.ts";
-import { EPaintAttribute, ERendererErrorCode } from "../enums/index.ts";
+import { ERendererErrorCode } from "../enums/index.ts";
 import { RendererError } from "../errors/index.ts";
 import { createProgram } from "./program.helper.ts";
 
@@ -27,7 +27,7 @@ export function prepareTexture(gl: WebGL2RenderingContext): void {
 /**
  * @description
  * Make what the renderer keeps on the graphics card besides textures and screens: its two programs,
- * the corners every quad is drawn from, the buffer of quads, and a texture that holds nothing.
+ * the corners every quad is drawn from, and a texture that holds nothing.
  * Nothing is left on the graphics card when a program fails.
  *
  * @param gl - The context
@@ -49,8 +49,6 @@ export function createResources(gl: WebGL2RenderingContext): TResult<RendererErr
   }
 
   const corners = gl.createBuffer();
-  const quads = gl.createBuffer();
-  const paintArray = gl.createVertexArray();
   const viewArray = gl.createVertexArray();
   const blank = gl.createTexture();
 
@@ -66,17 +64,6 @@ export function createResources(gl: WebGL2RenderingContext): TResult<RendererErr
   gl.bindVertexArray(viewArray);
   gl.enableVertexAttribArray(VIEW_CORNER_ATTRIBUTE);
   gl.vertexAttribPointer(VIEW_CORNER_ATTRIBUTE, 2, gl.FLOAT, false, 0, 0);
-
-  // What is the same for the four corners of a quad is read once for each quad.
-  // Where in the buffer of quads it is read from is set for each draw call.
-  gl.bindVertexArray(paintArray);
-  gl.enableVertexAttribArray(EPaintAttribute.CORNER);
-  gl.vertexAttribPointer(EPaintAttribute.CORNER, 2, gl.FLOAT, false, 0, 0);
-
-  for (const attribute of [EPaintAttribute.SPAN, EPaintAttribute.ACROSS, EPaintAttribute.DOWN, EPaintAttribute.SLANT, EPaintAttribute.TINT, EPaintAttribute.MODE]) {
-    gl.enableVertexAttribArray(attribute);
-    gl.vertexAttribDivisor(attribute, 1);
-  }
 
   gl.bindVertexArray(null);
 
@@ -107,9 +94,6 @@ export function createResources(gl: WebGL2RenderingContext): TResult<RendererErr
       grid: gl.getUniformLocation(viewProgram, "u_grid"),
     },
     corners,
-    quads,
-    quadBytes: 0,
-    paintArray,
     viewArray,
     blank,
   }];
@@ -126,8 +110,6 @@ export function deleteResources(gl: WebGL2RenderingContext, resources: IResource
   gl.deleteProgram(resources.paintProgram);
   gl.deleteProgram(resources.viewProgram);
   gl.deleteBuffer(resources.corners);
-  gl.deleteBuffer(resources.quads);
-  gl.deleteVertexArray(resources.paintArray);
   gl.deleteVertexArray(resources.viewArray);
   gl.deleteTexture(resources.blank);
 }

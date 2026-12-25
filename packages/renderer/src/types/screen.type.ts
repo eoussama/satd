@@ -1,5 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 
+import type { IPainting } from "./painting.type.ts";
+
 
 
 /**
@@ -19,6 +21,12 @@ export interface IScreenTarget {
    * The texture behind it, which holds the pixels of the screen
    */
   readonly texture: WebGLTexture;
+
+  /**
+   * @description
+   * One byte for each pixel beside it, where the pixels are marked that are painted when others are to stay as they are
+   */
+  readonly marks: WebGLRenderbuffer;
 }
 
 /**
@@ -46,4 +54,10 @@ export interface IScreen {
    * What it is painted into. It is null once the screen is disposed of, and while the context is lost.
    */
   target: TNullable<IScreenTarget>;
+
+  /**
+   * @description
+   * What it was painted from the last time. The next paint of it works out only what is no longer the same.
+   */
+  painting: IPainting;
 }

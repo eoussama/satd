@@ -216,15 +216,21 @@ describe("the painter of the game view", () => {
       expect(count("drawArraysInstanced")).toBeGreaterThan(painted);
     });
 
-    it("should paint the screen again once textures have arrived", () => {
+    it("should paint the screen again once a texture it reads has arrived, and touch no pixel when none has", () => {
       const painter = create();
-      const first = frame([TEXT]);
+      const first = frame([TEXT, SPRITE]);
 
+      SPRITES.clear();
       painter.paint(first);
 
       const painted = count("drawArraysInstanced");
 
       painter.paint({ ...first, revision: 1 });
+
+      expect(count("drawArraysInstanced")).toBe(painted);
+
+      SPRITES.set("hud:radardisc", PICTURE);
+      painter.paint({ ...first, revision: 2 });
 
       expect(count("drawArraysInstanced")).toBeGreaterThan(painted);
     });

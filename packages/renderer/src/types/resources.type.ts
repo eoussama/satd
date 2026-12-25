@@ -114,24 +114,6 @@ export interface IResources {
 
   /**
    * @description
-   * The quads of the frame that is being painted
-   */
-  readonly quads: WebGLBuffer;
-
-  /**
-   * @description
-   * How many bytes of quads the graphics card has room for. It is given more when a frame takes more.
-   */
-  quadBytes: number;
-
-  /**
-   * @description
-   * How the program that paints a screen reads the two buffers
-   */
-  readonly paintArray: WebGLVertexArrayObject;
-
-  /**
-   * @description
    * How the program that shows a screen reads the corners
    */
   readonly viewArray: WebGLVertexArrayObject;

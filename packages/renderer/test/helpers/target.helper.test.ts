@@ -7,15 +7,17 @@ import { callsOf, createContextDouble } from "../doubles/context.double.ts";
 
 
 describe("createTarget", () => {
-  it("should make a texture of exactly the size of the screen, and a framebuffer that draws to it", () => {
+  it("should make a texture of exactly the size of the screen, a stencil beside it, and a framebuffer that draws to both", () => {
     const double = createContextDouble();
     const { gl } = double;
     const [error, target] = createTarget(gl, 640, 448);
 
     expect(error).toBeNull();
-    expect(new Set([target?.framebuffer, target?.texture])).toEqual(double.live);
+    expect(new Set([target?.framebuffer, target?.texture, target?.marks])).toEqual(double.live);
     expect(callsOf(double, "texImage2D")).toEqual([[gl.TEXTURE_2D, 0, gl.RGBA8, 640, 448, 0, gl.RGBA, gl.UNSIGNED_BYTE, null]]);
     expect(callsOf(double, "framebufferTexture2D")).toEqual([[gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, target?.texture, 0]]);
+    expect(callsOf(double, "renderbufferStorage")).toEqual([[gl.RENDERBUFFER, gl.STENCIL_INDEX8, 640, 448]]);
+    expect(callsOf(double, "framebufferRenderbuffer")).toEqual([[gl.FRAMEBUFFER, gl.STENCIL_ATTACHMENT, gl.RENDERBUFFER, target?.marks]]);
   });
 
   it("should leave the canvas as what is drawn to", () => {
@@ -52,13 +54,13 @@ describe("createTarget", () => {
 });
 
 describe("deleteTarget", () => {
-  it("should take the framebuffer and its texture off the graphics card", () => {
+  it("should take the framebuffer, its texture and its stencil off the graphics card", () => {
     const double = createContextDouble();
     const [, target] = createTarget(double.gl, 640, 448);
 
-    expect(double.live.size).toBe(2);
+    expect(double.live.size).toBe(3);
 
-    deleteTarget(double.gl, target ?? { framebuffer: {}, texture: {} });
+    deleteTarget(double.gl, target ?? { framebuffer: {}, texture: {}, marks: {} });
 
     expect(double.live.size).toBe(0);
   });

@@ -47,7 +47,7 @@ export interface IContextDouble {
 
   /**
    * @description
-   * What was made on it and not deleted since: shaders, programs, buffers, textures, framebuffers and vertex arrays
+   * What was made on it and not deleted since: shaders, programs, buffers, textures, framebuffers, renderbuffers and vertex arrays
    */
   readonly live: Set<object>;
 
@@ -93,13 +93,13 @@ export interface IContextDouble {
  * @description
  * The names of the calls that make something on a context
  */
-const MAKERS = new Set(["createShader", "createProgram", "createBuffer", "createTexture", "createFramebuffer", "createVertexArray"]);
+const MAKERS = new Set(["createShader", "createProgram", "createBuffer", "createTexture", "createFramebuffer", "createRenderbuffer", "createVertexArray"]);
 
 /**
  * @description
  * The names of the calls that delete something from a context
  */
-const DELETERS = new Set(["deleteShader", "deleteProgram", "deleteBuffer", "deleteTexture", "deleteFramebuffer", "deleteVertexArray"]);
+const DELETERS = new Set(["deleteShader", "deleteProgram", "deleteBuffer", "deleteTexture", "deleteFramebuffer", "deleteRenderbuffer", "deleteVertexArray"]);
 
 /**
  * @description
