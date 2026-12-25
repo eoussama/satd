@@ -6,6 +6,7 @@ import { readFile } from "node:fs/promises";
 
 import { expect, test } from "@playwright/test";
 
+import { openText } from "./helpers/code.helper.ts";
 import { addTextDraw } from "./helpers/document.helper.ts";
 import { closeSettings, openRecent, openSettings, pickFromDocumentMenu, recordShortcut, renameDocument, saveStatus, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
 import { serveSite } from "./helpers/site.helper.ts";
@@ -243,6 +244,10 @@ test.describe("the editor as an app", () => {
     await waitUntilSaved(page);
     await openRecent(page, "Speedometer");
     await expect(page.getByRole("status")).toHaveText("2 TextDraws");
+
+    // What is loaded the first time it is asked for is kept as well.
+    await openText(page);
+    await page.keyboard.press("ControlOrMeta+j");
 
     await reload(page);
     await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeVisible();

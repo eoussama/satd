@@ -1,5 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 
+import { expect } from "@playwright/test";
+
 
 
 /**
@@ -24,4 +26,38 @@ export function codeField(scope: Page | Locator, label: string = "Pawn code"): L
  */
 export async function readCode(scope: Page | Locator, label: string = "Pawn code"): Promise<string> {
   return (await codeField(scope, label).locator(".cm-line").allTextContents()).join("\n");
+}
+
+/**
+ * @description
+ * What the field of the text of the document is called
+ */
+export const TEXT_FIELD = "Text of the document";
+
+/**
+ * @description
+ * Open the panel that shows the document as text, with its shortcut
+ *
+ * @param page - The page the editor is on
+ * @returns A promise that settles with its field, once it shows the document
+ */
+export async function openText(page: Page): Promise<Locator> {
+  await page.keyboard.press("ControlOrMeta+j");
+
+  const field = codeField(page, TEXT_FIELD);
+
+  await expect(field).toContainText("@name");
+
+  return field;
+}
+
+/**
+ * @description
+ * Read the text of the document as the editor has it, whole
+ *
+ * @param page - The page the editor is on
+ * @returns A promise that settles with the text
+ */
+export async function readText(page: Page): Promise<string> {
+  return page.evaluate<string>("(() => { const { draft, said } = window.__SATD__.sheet.getState(); return draft?.source ?? said?.reading.source ?? ''; })()");
 }
