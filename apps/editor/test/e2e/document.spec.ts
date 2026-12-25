@@ -1,0 +1,228 @@
+import type { Page } from "@playwright/test";
+
+import { expect, test } from "@playwright/test";
+
+
+
+/**
+ * @description
+ * Add a TextDraw to the document from the document menu, and wait for the menu to be gone:
+ * while it is open the keys are its own.
+ *
+ * @param page - The page the editor is on
+ * @returns A promise that settles once the TextDraw is added and the menu is gone
+ */
+async function addTextDraw(page: Page): Promise<void> {
+  await page.getByRole("button", { name: /^Document/ }).click();
+  await page.getByRole("menuitem", { name: "New TextDraw" }).click();
+  await expect(page.getByRole("menu")).toBeHidden();
+  await expect(page.getByRole("button", { name: /^Document/ })).toBeFocused();
+}
+
+/**
+ * @description
+ * Open the field the document is renamed in, from the document menu
+ *
+ * @param page - The page the editor is on
+ * @returns A promise that settles once the item of the menu is clicked
+ */
+async function startRenaming(page: Page): Promise<void> {
+  await page.getByRole("button", { name: /^Document/ }).click();
+  await page.getByRole("menuitem", { name: "Rename" }).click();
+}
+
+test.describe("the document", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("status")).toBeVisible();
+  });
+
+  test("is given a TextDraw from its menu, which is counted and selected", async ({ page }) => {
+    await addTextDraw(page);
+
+    await expect(page.getByRole("status")).toHaveText("1 TextDraw, 1 selected");
+
+    await addTextDraw(page);
+    await addTextDraw(page);
+
+    await expect(page.getByRole("status")).toHaveText("3 TextDraws, 1 selected");
+  });
+
+  test("has a TextDraw undone and redone with the buttons of the top bar", async ({ page }) => {
+    const undo = page.getByRole("button", { name: "Undo" });
+    const redo = page.getByRole("button", { name: "Redo" });
+
+    await addTextDraw(page);
+
+    await expect(undo).toBeEnabled();
+    await expect(redo).toBeDisabled();
+
+    await undo.click();
+
+    await expect(page.getByRole("status")).toHaveText("0 TextDraws");
+    await expect(undo).toBeDisabled();
+    await expect(redo).toBeEnabled();
+
+    await redo.click();
+
+    await expect(page.getByRole("status")).toHaveText("1 TextDraw");
+    await expect(undo).toBeEnabled();
+    await expect(redo).toBeDisabled();
+  });
+
+  test("has a TextDraw undone and redone with the shortcuts", async ({ page }) => {
+    await addTextDraw(page);
+    await addTextDraw(page);
+
+    await page.keyboard.press("ControlOrMeta+z");
+
+    await expect(page.getByRole("status")).toHaveText("1 TextDraw");
+
+    await page.keyboard.press("ControlOrMeta+z");
+
+    await expect(page.getByRole("status")).toHaveText("0 TextDraws");
+
+    await page.keyboard.press("ControlOrMeta+Shift+z");
+
+    await expect(page.getByRole("status")).toHaveText("1 TextDraw");
+
+    await page.keyboard.press("ControlOrMeta+y");
+
+    await expect(page.getByRole("status")).toHaveText("2 TextDraws");
+    await expect(page.getByRole("button", { name: "Redo" })).toBeDisabled();
+  });
+
+  test("says in the tooltip of undo which step it would take back", async ({ page }) => {
+    await addTextDraw(page);
+    await page.getByRole("button", { name: "Undo" }).hover();
+
+    await expect(page.getByText(/^Undo Add TextDraw(Ctrl\+Z|⌘Z)$/)).toBeVisible();
+  });
+
+  test("has its TextDraws selected, duplicated and deleted with the shortcuts", async ({ page }) => {
+    await addTextDraw(page);
+    await addTextDraw(page);
+
+    await page.keyboard.press("ControlOrMeta+a");
+
+    await expect(page.getByRole("status")).toHaveText("2 TextDraws, 2 selected");
+
+    await page.keyboard.press("ControlOrMeta+d");
+
+    await expect(page.getByRole("status")).toHaveText("4 TextDraws, 2 selected");
+
+    await page.keyboard.press("Delete");
+
+    await expect(page.getByRole("status")).toHaveText("2 TextDraws");
+
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.press("Escape");
+
+    await expect(page.getByRole("status")).toHaveText("2 TextDraws");
+
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.press("Backspace");
+
+    await expect(page.getByRole("status")).toHaveText("0 TextDraws");
+
+    await page.keyboard.press("ControlOrMeta+z");
+
+    await expect(page.getByRole("status")).toHaveText("2 TextDraws");
+  });
+
+  test("is renamed in place, as a step that undo takes back", async ({ page }) => {
+    await startRenaming(page);
+
+    const field = page.getByRole("textbox", { name: "Document name" });
+
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue("Untitled");
+
+    await page.keyboard.type("Speedometer");
+    await page.keyboard.press("Enter");
+
+    await expect(field).toBeHidden();
+    await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeFocused();
+    await expect(page.getByRole("menu")).toBeHidden();
+
+    await page.getByRole("button", { name: "Undo" }).click();
+
+    await expect(page.getByRole("button", { name: "Document Untitled" })).toBeVisible();
+  });
+
+  test("keeps its name when renaming is given up with Escape, or leaves nothing typed", async ({ page }) => {
+    await startRenaming(page);
+    await page.keyboard.type("Speedometer");
+    await page.keyboard.press("Escape");
+
+    await expect(page.getByRole("button", { name: "Document Untitled" })).toBeVisible();
+
+    await startRenaming(page);
+    await page.keyboard.press("Backspace");
+    await page.keyboard.press("Enter");
+
+    await expect(page.getByRole("button", { name: "Document Untitled" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
+  });
+
+  test("is renamed when its field is left with a click elsewhere", async ({ page }) => {
+    await startRenaming(page);
+    await page.keyboard.type("Fuel gauge");
+    await page.getByRole("region", { name: "Game screen" }).click();
+
+    await expect(page.getByRole("button", { name: "Document Fuel gauge" })).toBeVisible();
+  });
+
+  test("is left alone by the shortcuts while its name is typed", async ({ page }) => {
+    await addTextDraw(page);
+    await addTextDraw(page);
+    await startRenaming(page);
+
+    const field = page.getByRole("textbox", { name: "Document name" });
+
+    await page.keyboard.type("HUDS");
+
+    // Each of these is a shortcut on the stage, and belongs to the field here.
+    await page.keyboard.press("Backspace");
+    await expect(field).toHaveValue("HUD");
+
+    await page.keyboard.press("Delete");
+    await page.keyboard.press("ControlOrMeta+d");
+    await page.keyboard.press("ControlOrMeta+a");
+    await expect(page.getByRole("status")).toHaveText("2 TextDraws, 1 selected");
+
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(page.getByRole("status")).toHaveText("2 TextDraws, 1 selected");
+    await expect(field).toBeFocused();
+
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.type("Speedometer");
+    await page.keyboard.press("Enter");
+
+    await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeVisible();
+    await expect(page.getByRole("status")).toHaveText("2 TextDraws, 1 selected");
+  });
+
+  test("lets the shortcuts that do not type run while its name is typed", async ({ page }) => {
+    await startRenaming(page);
+    await page.keyboard.type("Speedo");
+    await page.keyboard.press("ControlOrMeta+Shift+1");
+
+    await expect(page.getByRole("complementary", { name: "Layers" })).toBeHidden();
+    await expect(page.getByRole("textbox", { name: "Document name" })).toBeFocused();
+    await expect(page.getByRole("textbox", { name: "Document name" })).toHaveValue("Speedo");
+  });
+
+  test("keeps its selection when Escape closes its menu", async ({ page }) => {
+    await addTextDraw(page);
+    await page.getByRole("button", { name: /^Document/ }).click();
+
+    await expect(page.getByRole("menu")).toBeVisible();
+    await expect(page.getByRole("menu")).toBeFocused();
+
+    await page.keyboard.press("Escape");
+
+    await expect(page.getByRole("menu")).toBeHidden();
+    await expect(page.getByRole("status")).toHaveText("1 TextDraw, 1 selected");
+  });
+});
