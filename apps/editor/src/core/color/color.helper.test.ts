@@ -17,8 +17,20 @@ describe("a color", () => {
       expect(readColor("ff8000")).toEqual([null, 0xFF8000FF]);
     });
 
-    it("should take a # for 0x, with or without the alpha", () => {
+    it("should take a # as a style sheet writes a color, with or without the alpha", () => {
       expect(readColor("#11223344")).toEqual([null, 0x11223344]);
+      expect(readColor("#ff8000")).toEqual([null, 0xFF8000FF]);
+    });
+
+    it("should take three or four digits after a # as the short way a style sheet writes six or eight", () => {
+      expect(readColor("#F00")).toEqual([null, 0xFF0000FF]);
+      expect(readColor("#0f08")).toEqual([null, 0x00FF0088]);
+    });
+
+    it("should refuse any other count of digits after a #, which no style sheet writes", () => {
+      for (const text of ["#F", "#F0", "#F0000", "#F000000", "#F00000000"]) {
+        expect(readColor(text)[0]).toBeInstanceOf(Error);
+      }
     });
 
     it("should read eight digits with nothing before them when one of them is a letter", () => {
@@ -38,6 +50,8 @@ describe("a color", () => {
 
     it("should read the short hexadecimal numbers the model reads, as they are", () => {
       expect(readColor("0xFF")).toEqual([null, 0xFF]);
+      expect(readColor("0xF00")).toEqual([null, 0xF00]);
+      expect(readColor("0X1234567")).toEqual([null, 0x1234567]);
     });
 
     it("should ignore the spaces around it", () => {

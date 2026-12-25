@@ -11,21 +11,29 @@ import { parseColor, toChannels, toColor } from "@satd/model";
  * @description
  * Read a color from what is typed in a field. It is read by the model, which takes 0xRRGGBBAA as Pawn writes it
  * and a decimal number, signed or not. Before that, what the model would misread or refuse is put in its words:
- * six hexadecimal digits are a color without its alpha, which is then solid, and a # stands for 0x, as does nothing at all
- * before six or eight digits of which one is a letter.
+ *
+ * - six hexadecimal digits are a color without its alpha, which is then solid;
+ * - a # is how a style sheet writes a color, with six or eight digits, or with three or four that each stand for two:
+ *   #F00 is red, and no other count of digits after a # is a color;
+ * - nothing at all before six or eight digits of which one is a letter stands for 0x.
+ *
+ * After 0x any other count of digits is the number Pawn reads, so 0xF00 is 0x00000F00.
  *
  * @param text - The text to read
  * @returns The color, or an error if the text is not one
  */
 export function readColor(text: string): TResult<Error, TColor> {
   const trimmed = text.trim();
-  const [, digits] = /^(?:0x|#)([\da-f]+)$/i.exec(trimmed) ?? /^((?=\d*[a-f])(?:[\da-f]{6}|[\da-f]{8}))$/i.exec(trimmed) ?? [];
+  const [, sign = "", written = ""] = /^(0x|#)?([\da-f]+)$/i.exec(trimmed) ?? [];
+  const digits = sign === "#" && written.length < 6 ? written.replace(/./g, "$&$&") : written;
+  const isWhole = digits.length === 6 || digits.length === 8;
 
-  if (digits === undefined) {
+  // What the model reads as it is: a decimal number, and 0x before any other count of digits than six.
+  if (sign === "" ? !(isWhole && /[a-f]/i.test(digits)) : sign !== "#" && digits.length !== 6) {
     return parseColor(trimmed);
   }
 
-  return parseColor(`0x${digits.length === 6 ? `${digits}FF` : digits}`);
+  return isWhole ? parseColor(`0x${digits.padEnd(8, "F")}`) : [new Error(`"${text}" is not a color`), null];
 }
 
 /**
