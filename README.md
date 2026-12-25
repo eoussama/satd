@@ -15,7 +15,7 @@
 
 ## Description
 
-SATD, the San Andreas Textdraw Editor, is a browser editor for the TextDraws of [SA-MP](https://www.sa-mp.mp) and [open.mp](https://open.mp) servers. Lay a screen out on a canvas, see it the way the game draws it, and export the Pawn code, with nothing to install in the game or outside it. It builds to a static site, which each published release deploys to [satd.ouss.es](https://satd.ouss.es).
+SATD, the San Andreas Textdraw Editor, is a browser editor for the TextDraws of [SA-MP](https://www.sa-mp.mp) and [open.mp](https://open.mp) servers. Lay a screen out on a canvas, see it the way the game draws it, and export the Pawn code, with nothing to install in the game or outside it. It can be installed as an app from the browser, and once opened it works with no network. It builds to a static site, which each published release deploys to [satd.ouss.es](https://satd.ouss.es).
 
 Version 0.1.0 is a rewrite, and it is in progress. The concept it replaces, from when the project was called EO TextDraw Editor, is kept under the [`v0.0.0`](https://github.com/eoussama/satd/tree/v0.0.0) tag.
 
