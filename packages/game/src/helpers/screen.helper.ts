@@ -3,7 +3,7 @@ import type { TFontSheet } from "@satd/fonts";
 import type { IDisplayList, ISpriteName, TButton } from "@satd/layout";
 import type { IPicture, ISheet, ISpritePicture } from "@satd/raster";
 
-import type { IGameCache, IGameFolder, IGameProblem, ILoadedTextures, IScreenNeeds } from "../types/index.ts";
+import type { IGameCache, IGameFolder, IGameProblem, ILoadedPicture, ILoadedTextures, IScreenNeeds } from "../types/index.ts";
 
 import { isNil } from "@eoussama/core";
 import { ECommandKind } from "@satd/layout";
@@ -11,6 +11,8 @@ import { toSpriteKey } from "@satd/raster";
 
 import { BUTTON_TEXTURES, BUTTONS_PATH, EMPTY_GAME_CACHE } from "../consts/index.ts";
 import { loadFontSheets } from "./font.helper.ts";
+import { getLibraryPath } from "./library.helper.ts";
+import { toPathKey } from "./path.helper.ts";
 import { loadPicture, loadSprite } from "./picture.helper.ts";
 
 
@@ -58,6 +60,7 @@ export function getScreenNeeds(list: IDisplayList): IScreenNeeds {
  * and a screen that needs nothing new reads nothing and gives the same pictures back.
  * A library is found the way the client finds it. Whatever cannot be read is left out and comes back as a problem,
  * once however many TextDraws need it, and the rest of the screen is read all the same.
+ * A dictionary that could not be read is tried once in a reading, not once for each picture the screen takes from it.
  * Model previews are not read here: rendering a model is not done yet, so the previews of what comes back are
  * always empty, and a paint skips the preview of every TextDraw that has one.
  *
@@ -72,7 +75,28 @@ export async function loadTextures(folder: TNullable<IGameFolder>, list: IDispla
   const sprites = new Map<string, ISpritePicture>();
   const buttons = new Map<TButton, IPicture>();
   const problems: Array<IGameProblem> = [];
+  const unread = new Set<string>();
   let read = cache;
+
+  // Read a picture of a dictionary, unless the dictionary could not be read for an earlier picture of this reading.
+  const take = async (path: string, load: (from: IGameCache) => Promise<ILoadedPicture>): Promise<TNullable<ISpritePicture>> => {
+    const place = toPathKey(path);
+
+    if (unread.has(place)) {
+      return null;
+    }
+
+    const loaded = await load(read);
+
+    read = loaded.cache;
+    problems.push(...loaded.problems);
+
+    if (isNil(loaded.picture) && !read.dictionaries.has(place)) {
+      unread.add(place);
+    }
+
+    return loaded.picture;
+  };
 
   if (needs.sheets.some(sheet => !read.sheets.has(sheet))) {
     const loaded = await loadFontSheets(folder, needs.sheets, read);
@@ -90,25 +114,19 @@ export async function loadTextures(folder: TNullable<IGameFolder>, list: IDispla
   }
 
   for (const sprite of needs.sprites) {
-    const loaded = await loadSprite(folder, sprite.library, sprite.texture, read);
+    const picture = await take(getLibraryPath(sprite.library), async from => loadSprite(folder, sprite.library, sprite.texture, from));
 
-    read = loaded.cache;
-    problems.push(...loaded.problems);
-
-    if (!isNil(loaded.picture)) {
-      sprites.set(toSpriteKey(sprite), loaded.picture);
+    if (!isNil(picture)) {
+      sprites.set(toSpriteKey(sprite), picture);
     }
   }
 
   for (const [button, texture] of BUTTON_TEXTURES) {
     if (needs.buttons.includes(button)) {
-      const loaded = await loadPicture(folder, BUTTONS_PATH, texture, read);
+      const picture = await take(BUTTONS_PATH, async from => loadPicture(folder, BUTTONS_PATH, texture, from));
 
-      read = loaded.cache;
-      problems.push(...loaded.problems);
-
-      if (!isNil(loaded.picture)) {
-        buttons.set(button, loaded.picture);
+      if (!isNil(picture)) {
+        buttons.set(button, picture);
       }
     }
   }

@@ -276,18 +276,50 @@ describe("loadTextures", () => {
     ]);
   });
 
-  it("should give a problem once, however many TextDraws it keeps from being drawn", async () => {
+  it("should give a problem once, however many TextDraws it keeps from being drawn and however they write its library", async () => {
     const folder = findGameFolder([buildFile("models/hud.txd", one("radardisc", 5))]);
     const list = listOf(sprite("LD_SPAC:white"), sprite("LD_SPAC:black"), sprite("ld_spac:white"), button(EButton.UP), button(EButton.DOWN), button(EButton.LEFT), sprite("hud:a"), sprite("hud:a"), sprite("hud:b"));
     const loaded = await loadTextures(folder, list);
 
     expect(loaded.problems).toEqual([
       { code: EGameProblemCode.MISSING_FILE, path: "models/txd/LD_SPAC.txd", message: "models/txd/LD_SPAC.txd is not in the game folder." },
-      { code: EGameProblemCode.MISSING_FILE, path: "models/txd/ld_spac.txd", message: "models/txd/ld_spac.txd is not in the game folder." },
       { code: EGameProblemCode.MISSING_TEXTURE, path: "models/hud.txd", message: "models/hud.txd has no texture named a." },
       { code: EGameProblemCode.MISSING_TEXTURE, path: "models/hud.txd", message: "models/hud.txd has no texture named b." },
       { code: EGameProblemCode.MISSING_FILE, path: "models/pcbtns.txd", message: "models/pcbtns.txd is not in the game folder." },
     ]);
+  });
+
+  it("should try a dictionary that cannot be read once in a reading, however many pictures the screen takes from it", async () => {
+    const attempts: Array<string> = [];
+    const folder = findGameFolder(["models/txd/ld_beat.txd", "models/pcbtns.txd"].map(path => ({
+      path,
+      size: 1,
+      read: async () => {
+        attempts.push(path);
+
+        throw new Error("Busy.");
+      },
+    })));
+    const list = listOf(sprite("ld_beat:up"), sprite("LD_BEAT:down"), sprite("ld_beat:left"), button(EButton.UP), button(EButton.DOWN), button(EButton.LEFT));
+    const first = await loadTextures(folder, list);
+    const second = await loadTextures(folder, list, first.cache);
+
+    expect(first.problems.map(problem => [problem.code, problem.path])).toEqual([
+      [EGameProblemCode.UNREADABLE_FILE, "models/txd/ld_beat.txd"],
+      [EGameProblemCode.UNREADABLE_FILE, "models/pcbtns.txd"],
+    ]);
+    expect(first.textures.sprites.size + first.textures.buttons.size).toBe(0);
+    expect(attempts).toEqual(["models/txd/ld_beat.txd", "models/pcbtns.txd", "models/txd/ld_beat.txd", "models/pcbtns.txd"]);
+    expect(second.problems).toEqual(first.problems);
+  });
+
+  it("should walk the headers of a dictionary the game cannot read once in a reading, and still tell of each texture a sound one lacks", async () => {
+    const broken = buildDictionary([buildTexture({ name: "up" }), buildTexture({ name: "torn", width: 0 })]);
+    const folder = findGameFolder([buildFile("models/txd/ld_beat.txd", broken), buildFile("models/hud.txd", one("fist", 6))]);
+    const loaded = await loadTextures(folder, listOf(sprite("ld_beat:up"), sprite("ld_beat:down"), sprite("hud:fist"), sprite("hud:nothing"), sprite("hud:nobody")));
+
+    expect(Array.from(loaded.textures.sprites.keys())).toEqual(["hud:fist"]);
+    expect(loaded.problems.map(problem => problem.code)).toEqual([EGameProblemCode.INVALID_DICTIONARY, EGameProblemCode.MISSING_TEXTURE, EGameProblemCode.MISSING_TEXTURE]);
   });
 
   it("should give the sheet a dictionary has and a problem for the one it lacks", async () => {
