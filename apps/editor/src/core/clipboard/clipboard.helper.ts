@@ -3,7 +3,7 @@ import type { ITextDraw } from "@satd/model";
 import type { IPoint } from "@satd/viewport";
 
 import { isObject, tryCatch, tryCatchSync } from "@eoussama/core";
-import { createDocument, parseDocument } from "@satd/model";
+import { createDocument, readDocument } from "@satd/model";
 import { getBounds, roundToStep } from "@satd/snap";
 import { screenToWorld } from "@satd/viewport";
 import { useCursorStore } from "../../state/cursor.state.ts";
@@ -17,7 +17,7 @@ import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { openScriptText } from "../import/source.helper.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { shiftTextDraw } from "../move/move.helper.ts";
-import { createProject, parseProject, serializeProject } from "../project/project.helper.ts";
+import { createProject, readProjectValue, serializeProject } from "../project/project.helper.ts";
 import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { readStep } from "../tool/subject.helper.ts";
@@ -52,13 +52,13 @@ export function readTextDraws(text: string): TResult<Error, ReadonlyArray<ITextD
   const [, value] = tryCatchSync<Error, unknown>(() => JSON.parse(text));
 
   if (isObject(value) && "document" in value) {
-    const [error, project] = parseProject(text);
+    const [error, project] = readProjectValue(value);
 
     return error === null ? [null, project.document.textdraws] : [error, null];
   }
 
   if (isObject(value) && "textdraws" in value) {
-    const [error, document] = parseDocument(text);
+    const [error, document] = readDocument(value);
 
     return error === null ? [null, document.textdraws] : [error, null];
   }

@@ -7,7 +7,7 @@ import type { IExportSettings } from "../types/export.type.ts";
 import type { IEditorInit, IProject } from "../types/project.type.ts";
 
 import { isObject, tryCatchSync } from "@eoussama/core";
-import { parseDocument } from "@satd/model";
+import { readDocument } from "@satd/model";
 import { createCamera } from "@satd/viewport";
 import { CAMERA_REACH, PROJECT_VERSION } from "../consts/project.const.ts";
 import { readCustomEntries } from "../custom/entry.helper.ts";
@@ -164,19 +164,18 @@ export function serializeProject(project: IProject): string {
 
 /**
  * @description
- * Read a project from the JSON text the editor saves. The text is not trusted.
- * Its document is read by the model, which says everything wrong with it, and a project whose document cannot be read is not read.
+ * Read a project from a value that is already read, such as what JSON.parse gives of the text the editor saves.
+ * The value is not trusted. Its document is read by the model, which says everything wrong with it,
+ * and a project whose document cannot be read is not read.
  * What the editor keeps beside the document is read leniently: whatever of it is missing or is not what the format expects
  * is taken as nothing hidden, nothing locked, no screen, no camera, no background, no custom model and nothing said of how it is exported,
  * since none of it is worth refusing a project for.
  *
- * @param text - The JSON text to read
- * @returns The project, or an error that says why the text is not one
+ * @param value - The value to read
+ * @returns The project, or an error that says why the value is not one
  */
-export function parseProject(text: string): TResult<Error, IProject> {
-  const [error, value] = tryCatchSync<Error, unknown>(() => JSON.parse(text));
-
-  if (error !== null || !isObject(value)) {
+export function readProjectValue(value: unknown): TResult<Error, IProject> {
+  if (!isObject(value)) {
     return [new Error("The project cannot be read. expected a JSON object"), null];
   }
 
@@ -184,8 +183,7 @@ export function parseProject(text: string): TResult<Error, IProject> {
     return [new Error(`The project cannot be read. version: expected ${PROJECT_VERSION}`), null];
   }
 
-  // The model reads a document from text alone, so the part of the project that is the document is written out again for it.
-  const [problem, document] = parseDocument(JSON.stringify(value.document ?? null));
+  const [problem, document] = readDocument(value.document);
 
   if (problem !== null) {
     return [problem, null];
@@ -202,4 +200,18 @@ export function parseProject(text: string): TResult<Error, IProject> {
     customs: readCustomEntries(editor.customs),
     export: readExportSettings(editor.export),
   })];
+}
+
+/**
+ * @description
+ * Read a project from the JSON text the editor saves.
+ * The text is not trusted: it has to be JSON, and what it holds is read as readProjectValue reads a value.
+ *
+ * @param text - The JSON text to read
+ * @returns The project, or an error that says why the text is not one
+ */
+export function parseProject(text: string): TResult<Error, IProject> {
+  const [, value] = tryCatchSync<Error, unknown>(() => JSON.parse(text));
+
+  return readProjectValue(value);
 }
