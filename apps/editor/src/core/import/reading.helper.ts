@@ -4,10 +4,9 @@ import type { IPawnImported, IPawnLocatedIssue } from "@satd/pawn";
 import type { IReadArgument, IReadTextDraw } from "../types/export.type.ts";
 import type { IReading, IReadNote } from "../types/reading.type.ts";
 
-import { EPawnArgument, importPawn } from "@satd/pawn";
+import { EPawnArgument, getArgumentValue, importPawn } from "@satd/pawn";
 import { findLineStarts, toLineRange } from "../code/code.helper.ts";
 import { GUESSES } from "../consts/import.const.ts";
-import { readArgument } from "../export/argument.helper.ts";
 import { toSeverities } from "../issues/issue.helper.ts";
 import { fillLostNumbers, findLostNumbers } from "./number.helper.ts";
 
@@ -26,7 +25,7 @@ function toRead(imported: IPawnImported): IReadTextDraw {
   const known = Object.values(EPawnArgument).flatMap((argument): Array<readonly [string, IReadArgument]> => {
     const source = verbatim[argument];
 
-    return source === undefined ? [] : [[argument, { source, value: readArgument(textdraw, argument) }]];
+    return source === undefined ? [] : [[argument, { source, value: getArgumentValue(textdraw, argument) }]];
   });
 
   return { setters: explicit, arguments: Object.fromEntries(known) };

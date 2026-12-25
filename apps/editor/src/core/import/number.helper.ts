@@ -2,7 +2,7 @@ import type { IPawnArgument, IPawnImported } from "@satd/pawn";
 import type { IPoint } from "@satd/viewport";
 
 import { DEFAULT_TEXTDRAW } from "@satd/model";
-import { readArgument } from "../export/argument.helper.ts";
+import { getArgumentValue } from "@satd/pawn";
 
 
 
@@ -23,7 +23,7 @@ export function findLostNumbers(imported: IPawnImported): Array<IPawnArgument> {
   const { textdraw, create, calls } = imported;
 
   return [create, ...calls].filter(call => call.isApplied).flatMap(call => call.arguments).filter(({ argument, isLocked }) => {
-    const value = readArgument(textdraw, argument);
+    const value = getArgumentValue(textdraw, argument);
 
     return !isLocked && typeof value === "number" && !Number.isFinite(value);
   });

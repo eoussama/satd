@@ -3,8 +3,7 @@ import type { TPawnArgument, TPawnExportInit } from "@satd/pawn";
 
 import type { IExportSettings, IReadTextDraw } from "../types/export.type.ts";
 
-import { EPawnArgument } from "@satd/pawn";
-import { readArgument } from "./argument.helper.ts";
+import { EPawnArgument, getArgumentValue } from "@satd/pawn";
 
 
 
@@ -23,7 +22,7 @@ export function findKeptArguments(textdraw: ITextDraw, read: IReadTextDraw): Par
   for (const argument of Object.values(EPawnArgument)) {
     const known = read.arguments[argument];
 
-    if (known !== undefined && known.value === readArgument(textdraw, argument)) {
+    if (known !== undefined && known.value === getArgumentValue(textdraw, argument)) {
       kept[argument] = known.source;
     }
   }
