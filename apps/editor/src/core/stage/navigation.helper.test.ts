@@ -246,6 +246,17 @@ describe("the navigation of the stage", () => {
       expect(camera()).toEqual({ x: 0, y: 0, zoom: 1 });
     });
 
+    it("should keep what was grabbed under the pointer when the stage moves in the window during the drag", () => {
+      pointer("pointerdown", 600, 400, { button: 1 });
+      pointer("pointermove", 620, 400, { button: -1 });
+
+      // A panel collapses: the stage starts further left in the window, and the pointer has not moved.
+      container.getBoundingClientRect = () => new DOMRect(0, 41, 1192, 834);
+      pointer("pointermove", 630, 410, { button: -1 });
+
+      expect(camera()).toEqual({ x: -30, y: -10, zoom: 1 });
+    });
+
     it("should keep the middle button from starting the browser's own scrolling", () => {
       const middle = new MouseEvent("mousedown", { button: 1, bubbles: true, cancelable: true });
       const main = new MouseEvent("mousedown", { button: 0, bubbles: true, cancelable: true });
@@ -395,6 +406,24 @@ describe("the navigation of the stage", () => {
 
       pointer("pointerdown", 600, 400, { pointerType: "touch", pointerId: 1 });
       pointer("pointerdown", 700, 400, { pointerType: "touch", pointerId: 2 });
+      pointer("pointermove", 550, 400, { pointerType: "touch", pointerId: 1, button: -1 });
+      pointer("pointermove", 750, 400, { pointerType: "touch", pointerId: 2, button: -1 });
+
+      expect(camera().zoom).toBeCloseTo(2, 10);
+      expect(screenToWorld(camera(), middle).x).toBeCloseTo(under.x, 6);
+      expect(screenToWorld(camera(), middle).y).toBeCloseTo(under.y, 6);
+    });
+
+    it("should zoom around the place between the fingers where the stage is now, and pan by what they moved in the window", () => {
+      pointer("pointerdown", 600, 400, { pointerType: "touch", pointerId: 1 });
+      pointer("pointerdown", 700, 400, { pointerType: "touch", pointerId: 2 });
+
+      // A panel collapses under the fingers, which have not moved.
+      container.getBoundingClientRect = () => new DOMRect(0, 41, 1192, 834);
+
+      const middle = { x: 650, y: 400 - 41 };
+      const under = screenToWorld(camera(), middle);
+
       pointer("pointermove", 550, 400, { pointerType: "touch", pointerId: 1, button: -1 });
       pointer("pointermove", 750, 400, { pointerType: "touch", pointerId: 2, button: -1 });
 

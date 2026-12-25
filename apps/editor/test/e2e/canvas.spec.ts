@@ -193,6 +193,26 @@ test.describe("the canvas", () => {
       await page.mouse.up({ button: "middle" });
     });
 
+    test("keeps what was grabbed under the pointer when a panel collapses in the middle of it", async ({ page }) => {
+      await page.mouse.move(640, 360);
+      await page.mouse.down({ button: "middle" });
+      await page.mouse.move(660, 380, { steps: 2 });
+
+      const grabbed = await toWorld(page, { x: 660, y: 380 });
+
+      // The stage starts further left in the window from here on, and the pointer has not moved.
+      await page.keyboard.press("ControlOrMeta+Shift+1");
+      await expect.poll(async () => (await readStage(page)).x).toBe(0);
+      await page.mouse.move(700, 400, { steps: 4 });
+
+      const under = await toWorld(page, { x: 700, y: 400 });
+
+      expect(under.x).toBeCloseTo(grabbed.x, 6);
+      expect(under.y).toBeCloseTo(grabbed.y, 6);
+
+      await page.mouse.up({ button: "middle" });
+    });
+
     test("pans with Space held, an open hand before the drag and a closed one during it", async ({ page }) => {
       const before = await readCamera(page);
 

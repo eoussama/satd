@@ -47,6 +47,19 @@ const MIDDLE_BUTTON = 1;
 
 /**
  * @description
+ * Find where an event happened in the window
+ *
+ * @param event - The event, which says where it happened
+ * @param event.clientX - The x of that place, in CSS pixels
+ * @param event.clientY - The y of that place, in CSS pixels
+ * @returns The place, in CSS pixels from the window's top left corner
+ */
+function getPlace(event: { readonly clientX: number; readonly clientY: number }): IPoint {
+  return { x: event.clientX, y: event.clientY };
+}
+
+/**
+ * @description
  * Find how far apart two places are
  *
  * @param first - A place
@@ -84,6 +97,8 @@ function getMiddle(first: IPoint, second: IPoint): IPoint {
  * @returns Stops the listening
  */
 export function attachNavigation(container: HTMLElement): () => void {
+  // Where each finger and the pointer of a drag were last, in the window and not over the stage:
+  // the stage can move in the window in the middle of a gesture, when a panel opens, and the pointer has not moved then.
   const touches = new Map<number, IPoint>();
   let drag: TNullable<{ readonly pointer: number; readonly from: IPoint }> = null;
   let space = false;
@@ -91,17 +106,15 @@ export function attachNavigation(container: HTMLElement): () => void {
 
   /**
    * @description
-   * Find where an event happened over the stage
+   * Find the place of the stage a place of the window is over, with the stage where it is now
    *
-   * @param event - The event, which says where it happened in the window
-   * @param event.clientX - The x of that place, in CSS pixels
-   * @param event.clientY - The y of that place, in CSS pixels
-   * @returns The place, in CSS pixels from the stage's top left corner
+   * @param place - The place, in CSS pixels from the window's top left corner
+   * @returns The same place, in CSS pixels from the stage's top left corner
    */
-  const locate = (event: { readonly clientX: number; readonly clientY: number }): IPoint => {
+  const locate = (place: IPoint): IPoint => {
     const bounds = container.getBoundingClientRect();
 
-    return { x: event.clientX - bounds.x, y: event.clientY - bounds.y };
+    return { x: place.x - bounds.x, y: place.y - bounds.y };
   };
 
   /**
@@ -128,7 +141,7 @@ export function attachNavigation(container: HTMLElement): () => void {
 
     if (event.ctrlKey || event.metaKey) {
       // A browser tells the pinch of a trackpad as a wheel with Control held, in finer steps than a wheel has.
-      zoomBy(toZoomFactor(event.deltaY, mode, event.ctrlKey), locate(event));
+      zoomBy(toZoomFactor(event.deltaY, mode, event.ctrlKey), locate(getPlace(event)));
 
       return;
     }
@@ -147,7 +160,7 @@ export function attachNavigation(container: HTMLElement): () => void {
    * @param event - The pointer going down
    */
   const onPointerDown = (event: PointerEvent): void => {
-    const place = locate(event);
+    const place = getPlace(event);
 
     if (event.pointerType === "touch") {
       touches.set(event.pointerId, place);
@@ -170,7 +183,7 @@ export function attachNavigation(container: HTMLElement): () => void {
    * Move two fingers on: the canvas goes with the place between them, and zooms as they spread or close
    *
    * @param pointer - The finger that moved
-   * @param place - Where it is now
+   * @param place - Where it is now, in the window
    */
   const onPinch = (pointer: number, place: IPoint): void => {
     const [[firstId, first] = [], [, second] = []] = [...touches];
@@ -188,7 +201,7 @@ export function attachNavigation(container: HTMLElement): () => void {
     panBy({ x: to.x - from.x, y: to.y - from.y });
 
     if (spread > 0) {
-      zoomBy(getDistance(...next) / spread, to);
+      zoomBy(getDistance(...next) / spread, locate(to));
     }
   };
 
@@ -199,7 +212,7 @@ export function attachNavigation(container: HTMLElement): () => void {
    * @param event - The pointer moving
    */
   const onPointerMove = (event: PointerEvent): void => {
-    const place = locate(event);
+    const place = getPlace(event);
     const touch = touches.get(event.pointerId);
 
     if (touch !== undefined) {
@@ -216,7 +229,7 @@ export function attachNavigation(container: HTMLElement): () => void {
     }
 
     if (event.pointerType !== "touch") {
-      useCursorStore.getState().move(place);
+      useCursorStore.getState().move(locate(place));
     }
 
     if (drag?.pointer === event.pointerId) {
@@ -316,7 +329,7 @@ export function attachNavigation(container: HTMLElement): () => void {
     const gesture = event as IGestureEvent;
 
     event.preventDefault();
-    useViewStore.getState().zoomBy(gesture.scale / pinch, locate(gesture));
+    useViewStore.getState().zoomBy(gesture.scale / pinch, locate(getPlace(gesture)));
     pinch = gesture.scale;
   };
 
