@@ -92,6 +92,24 @@ describe("the document name field", () => {
     expect(onCommit).not.toHaveBeenCalled();
   });
 
+  it("should leave Enter and Escape to an input method that is composing, and answer nothing", () => {
+    const onCommit = vi.fn();
+    const onCancel = vi.fn();
+
+    render(<DocumentName name="Untitled" onCommit={onCommit} onCancel={onCancel} />);
+
+    const field = screen.getByRole("textbox", { name: "Document name" });
+
+    expect(fireEvent.keyDown(field, { key: "Enter", isComposing: true })).toBe(true);
+    expect(fireEvent.keyDown(field, { key: "Escape", isComposing: true })).toBe(true);
+    expect(onCommit).not.toHaveBeenCalled();
+    expect(onCancel).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(field, { key: "Enter" });
+
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith("Untitled");
+  });
+
   it("should leave every other key to the field", () => {
     const onCommit = vi.fn();
 

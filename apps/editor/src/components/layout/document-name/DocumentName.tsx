@@ -60,10 +60,15 @@ function DocumentName(props: IDocumentNameProps): JSX.Element {
    * @description
    * Keep the name on Enter, and give up on it on Escape.
    * Either key ends here: Enter would otherwise go on to click whatever takes the focus once the field is gone.
+   * A key that only settles what an input method is composing is neither: it belongs to the letters being written.
    *
    * @param event - The key press
    */
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
+    if (event.nativeEvent.isComposing) {
+      return;
+    }
+
     if (event.key === "Enter") {
       event.preventDefault();
       finish(() => onCommit(value));
