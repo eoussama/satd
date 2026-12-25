@@ -8,20 +8,24 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
+import { usePictureStore } from "../../state/picture.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { recordToasts } from "../../test/toasts.ts";
+import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
 import { DEFAULT_EDITOR_SETTINGS } from "../consts/settings.const.ts";
 import { DATABASE_NAME, PENDING_STORAGE_KEY, PROJECT_STORAGE_KEY, PROJECTS_STORE } from "../consts/storage.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
+import { EBackground } from "../enums/background.enum.ts";
 import { EConfirmation } from "../enums/confirmation.enum.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { closeDatabase, openDatabase } from "../storage/database.helper.ts";
+import { readPicture, writePicture } from "../storage/pictures.helper.ts";
 import { toProjectRecord, writeProject } from "../storage/projects.helper.ts";
 import { hasUnkeptChanges, keepProject } from "./autosave.helper.ts";
 import { readProjectMark } from "./mark.helper.ts";
@@ -34,6 +38,8 @@ const SPEEDOMETER = createProject(
   createDocument({ name: "Speedometer", textdraws: [createTextDraw({ id: "a", name: "Frame" }), createTextDraw({ id: "b", name: "Needle" })] }),
   { hidden: ["b"], locked: ["a"], screen: { width: 1280, height: 720 }, camera: { x: -40, y: 12, zoom: 2 } },
 );
+
+const PICTURE = { name: "server.png", type: "image/png", bytes: Uint8Array.from([137, 80, 78, 71]) };
 
 const MENU = createProject(createDocument({ name: "Menu", textdraws: [createTextDraw({ id: "m", name: "Title" })] }));
 
@@ -108,6 +114,7 @@ describe("the session of the editor", () => {
   beforeEach(() => {
     fake = createFakeIndexedDb();
     vi.stubGlobal("indexedDB", fake.factory);
+    vi.stubGlobal("createImageBitmap", vi.fn(async () => ({ width: 640, height: 448 })));
     ({ toasts, stop } = recordToasts());
   });
 
@@ -167,6 +174,41 @@ describe("the session of the editor", () => {
       showProject("one", SPEEDOMETER, { name: "speedometer.satd.json", text: "", handle: null });
 
       expect(useProjectStore.getState().file).toEqual({ name: "speedometer.satd.json", handle: null, mark: readProjectMark() });
+    });
+
+    it("should show the project over what it says is behind its TextDraws, and over black when it says nothing", () => {
+      const background = { kind: EBackground.CHECKERBOARD, color: 0x112233FF };
+
+      showProject("one", createProject(SPEEDOMETER.document, { background }));
+
+      expect(useViewStore.getState().background).toEqual(background);
+
+      showProject("two", MENU);
+
+      expect(useViewStore.getState().background).toBe(DEFAULT_BACKGROUND);
+    });
+
+    it("should show the picture the browser keeps for a project that is laid over one", async () => {
+      await writePicture("one", PICTURE);
+
+      showProject("one", createProject(SPEEDOMETER.document, { background: { kind: EBackground.PICTURE, color: 0 } }));
+
+      await vi.waitFor(() => expect(usePictureStore.getState().picture?.name).toBe("server.png"));
+    });
+
+    it("should no longer show the picture of the project that was left", () => {
+      usePictureStore.getState().show({ name: "other.png", width: 1, height: 1, image: {} as CanvasImageSource });
+
+      showProject("two", MENU);
+
+      expect(usePictureStore.getState().picture).toBeNull();
+    });
+
+    it("should count a project as changed once it shows something else behind its TextDraws", () => {
+      showProject("one", SPEEDOMETER);
+      useViewStore.getState().setBackground({ kind: EBackground.COLOR, color: 0x112233FF });
+
+      expect(hasUnkeptChanges()).toBe(true);
     });
 
     it("should start a new project empty, under the default name and an id of its own", () => {
@@ -479,6 +521,16 @@ describe("the session of the editor", () => {
       expect(kept(useProjectStore.getState().id)?.count).toBe(3);
     });
 
+    it("should lay the copy over a copy of the picture the project is laid over", async () => {
+      await seed("one");
+      await writePicture("one", PICTURE);
+
+      await duplicateProject();
+
+      expect((await readPicture(useProjectStore.getState().id))[1]).toEqual(PICTURE);
+      expect((await readPicture("one"))[1]).toEqual(PICTURE);
+    });
+
     it("should stay on the project being edited when the copy cannot be kept, and say so", async () => {
       await seed("one");
       fake.full = true;
@@ -533,6 +585,20 @@ describe("the session of the editor", () => {
       expect(useDocumentStore.getState().history.present.state.textdraws).toHaveLength(3);
       expect(kept("one")?.count).toBe(3);
       expect(useProjectStore.getState().projects.map(project => project.id).toSorted()).toEqual(["one", "two"]);
+    });
+
+    it("should take the picture the project was laid over out of the browser with it, and bring it back with it", async () => {
+      await seed("one");
+      await writePicture("one", PICTURE);
+
+      await removeProject();
+
+      expect((await readPicture("one"))[1]).toBeNull();
+
+      toasts[0]?.actionProps?.onClick();
+      await vi.waitFor(() => expect(shown()).toBe("Speedometer"));
+
+      expect((await readPicture("one"))[1]).toEqual(PICTURE);
     });
 
     it("should not write the project back once it is gone, whatever was waiting to be kept", async () => {

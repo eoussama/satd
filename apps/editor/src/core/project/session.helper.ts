@@ -1,14 +1,17 @@
 import type { TNullable } from "@eoussama/core";
 
 import type { IOpenedFile } from "../types/file.type.ts";
+import type { IPictureRecord } from "../types/picture.type.ts";
 import type { IProject } from "../types/project.type.ts";
 import type { IProjectRecord } from "../types/storage.type.ts";
 
 import { createDocument } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
+import { usePictureStore } from "../../state/picture.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { copyPicture, loadPicture, takePicture } from "../background/picture.helper.ts";
 import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
 import { DEFAULT_DOCUMENT_NAME } from "../consts/document.const.ts";
 import { PROJECT_FILE } from "../consts/file.const.ts";
@@ -17,11 +20,13 @@ import { PENDING_STORAGE_KEY, PROJECT_STORAGE_KEY } from "../consts/storage.cons
 import { askFirst } from "../dialog/question.helper.ts";
 import { renameDocument } from "../document/document.helper.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
+import { EBackground } from "../enums/background.enum.ts";
 import { EConfirmation } from "../enums/confirmation.enum.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { openFile, readDroppedFile, readLaunchedFile } from "../file/file.helper.ts";
+import { writePicture } from "../storage/pictures.helper.ts";
 import { deleteProject, listProjects, parseAsideProject, readProject, toProjectRecord, writeProject, writeProjectRecord } from "../storage/projects.helper.ts";
 import { readStorage, removeStorage, writeStorage } from "../storage/storage.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
@@ -53,6 +58,7 @@ function readId(value: unknown): TNullable<string> {
  * is shown whole, and one that says nothing of what is behind its TextDraws is shown over black.
  * The browser is told which project is open, so that the editor opens with it the next time.
  * Whatever was said of the saving of the project that was there is no longer said: it is not this one's.
+ * A project that is laid over a picture has the one the browser keeps for it shown behind its TextDraws once it is read.
  *
  * @param id - The id of the project
  * @param project - The project
@@ -71,6 +77,14 @@ export function showProject(id: string, project: IProject, file: TNullable<IOpen
 
   settle(mark, file === null ? null : { name: file.name, handle: file.handle, mark });
   writeStorage(PROJECT_STORAGE_KEY, id);
+
+  // The picture a project is laid over is not in the project: it is read from the browser, and shows when it arrives.
+  if (editor.background?.kind === EBackground.PICTURE) {
+    void loadPicture(id);
+  }
+  else {
+    usePictureStore.getState().show(null);
+  }
 }
 
 /**
@@ -322,6 +336,7 @@ export async function openDroppedProject(transfer: DataTransfer): Promise<void> 
 /**
  * @description
  * Make a copy of the project being edited, under its name followed by "copy", and show the copy.
+ * A picture the project is laid over is copied with it.
  * The copy is kept in the browser first: when it cannot be, the project being edited stays and that is said.
  * The copy is tied to no file, so the file of the project being left is settled first.
  *
@@ -343,6 +358,9 @@ export async function duplicateProject(): Promise<void> {
     return;
   }
 
+  // The copy is laid over a copy of the picture, which is kept before the copy is shown and looks for it.
+  await copyPicture(useProjectStore.getState().id, id);
+
   useProjectStore.getState().keep(summary, null);
   showProject(id, copy);
   notify(`Duplicated as ${copy.document.name}`);
@@ -350,12 +368,14 @@ export async function duplicateProject(): Promise<void> {
 
 /**
  * @description
- * Bring back a project that was deleted, from the record that was made of it as it went, and show it
+ * Bring back a project that was deleted, from the record that was made of it as it went, and show it.
+ * The picture it was laid over comes back with it.
  *
  * @param record - The record of the project
+ * @param picture - The picture that was taken out of the browser with the project, or null when it had none
  * @returns A promise that settles once the project is shown
  */
-async function undeleteProject(record: IProjectRecord): Promise<void> {
+async function undeleteProject(record: IProjectRecord, picture: TNullable<IPictureRecord>): Promise<void> {
   const [problem, project] = parseProject(record.project);
 
   if (problem !== null) {
@@ -373,6 +393,10 @@ async function undeleteProject(record: IProjectRecord): Promise<void> {
     useProjectStore.getState().keep(summary, null);
   }
 
+  if (picture !== null) {
+    await writePicture(record.id, picture);
+  }
+
   showProject(record.id, project);
 }
 
@@ -380,7 +404,8 @@ async function undeleteProject(record: IProjectRecord): Promise<void> {
  * @description
  * Delete the project being edited: take it out of the browser, and show in its place the project that was edited last
  * before it, or a new one when there is no other. The settings may have the editor ask first.
- * Either way a toast offers to bring the project back for a moment, as it was. A file it was saved to stays where it is.
+ * Either way a toast offers to bring the project back for a moment, as it was, with the picture it was laid over.
+ * A file it was saved to stays where it is.
  * A project that could not be taken out of the browser stays, and that is said.
  *
  * @returns A promise that settles once the project is deleted, or was not
@@ -423,6 +448,7 @@ export async function removeProject(): Promise<void> {
   }
 
   const [next] = projects.filter(item => item.id !== id);
+  const picture = await takePicture(id);
 
   forget(id);
 
@@ -431,6 +457,6 @@ export async function removeProject(): Promise<void> {
   }
 
   if (kept || project.document.textdraws.length > 0) {
-    notify(`Deleted ${name}`, { action: { label: "Undo", run: () => void undeleteProject(record) } });
+    notify(`Deleted ${name}`, { action: { label: "Undo", run: () => void undeleteProject(record, picture) } });
   }
 }
