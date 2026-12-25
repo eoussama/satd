@@ -4,6 +4,7 @@ import type { TTextDrawInit } from "@satd/model";
 import type {
   IBox,
   ICheckedText,
+  IFontBuffer,
   IFontState,
   ILine,
   IPlacedButton,
@@ -135,9 +136,11 @@ describe("the layout", () => {
       "EButton",
       "EKeyAction",
       "ELayoutKind",
+      "EMPTY_FONT_BUFFER",
       "EPrintKind",
       "ESpriteSource",
       "ETokenKind",
+      "FONT_BUFFER_ROOM",
       "LIGHTER_SCALE",
       "LIGHTER_TOKEN",
       "LINE_GAP",
@@ -145,6 +148,8 @@ describe("the layout", () => {
       "MAX_MEASURED_LENGTH",
       "NEW_LINE_TOKEN",
       "OUTLINE_DIRECTIONS",
+      "PRINT_ALIGNMENT",
+      "PRINT_STATE_SIZE",
       "RIGHT_JUSTIFY_WRAP",
       "SHADOW_DIRECTIONS",
       "SMALL_ONLY_TOKEN",
@@ -164,6 +169,7 @@ describe("the layout", () => {
       "getLinePitch",
       "getPixelsPerUnit",
       "insertKeyNames",
+      "isFontBufferEmptied",
       "layoutTextDraw",
       "measurePiece",
       "parseSpriteName",
@@ -174,12 +180,14 @@ describe("the layout", () => {
       "toSpriteRectangle",
       "toTextPosition",
       "toTextWidth",
+      "writeFontBuffer",
     ]);
   });
 
   it("should export its types", () => {
     expectType<IBox>();
     expectType<ICheckedText>();
+    expectType<IFontBuffer>();
     expectType<IFontState>();
     expectType<ILine>();
     expectType<IPlacedButton>();

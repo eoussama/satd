@@ -1,5 +1,6 @@
 export * from "./box.type.ts";
 export * from "./checked-text.type.ts";
+export * from "./font-buffer.type.ts";
 export * from "./font-state.type.ts";
 export * from "./key-names.type.ts";
 export * from "./layout.type.ts";

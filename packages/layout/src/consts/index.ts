@@ -1,4 +1,5 @@
 export * from "./box.const.ts";
+export * from "./buffer.const.ts";
 export * from "./print.const.ts";
 export * from "./screen.const.ts";
 export * from "./sprite.const.ts";
