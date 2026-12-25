@@ -2,7 +2,7 @@ import type { TNullable } from "@eoussama/core";
 
 import type { IGameCache, IGameFolder, ILoadedFile, ISourceFile } from "../types/index.ts";
 
-import { isNil, tryCatch } from "@eoussama/core";
+import { isNil, toError, tryCatch } from "@eoussama/core";
 
 import { EMPTY_GAME_CACHE } from "../consts/index.ts";
 import { EGameProblemCode } from "../enums/index.ts";
@@ -28,6 +28,7 @@ function toOwnBuffer(bytes: Uint8Array): Uint8Array {
  * Read a file of the game, whole. A file that was read before is not read again: it is taken from what was read.
  * Any other is read from the game's folder, and comes back with its size and the hash of its bytes.
  * A file that is not there, or that cannot be read, gives a problem and no file. It never throws.
+ * A reading can fail with anything, not only with an error, and the problem says what it failed with all the same.
  *
  * @param folder - The game's folder, or null when there is none to read from and only what was read before is at hand
  * @param path - The place of the file in the game's folder, in any letter case
@@ -53,7 +54,7 @@ export async function loadGameFile(folder: TNullable<IGameFolder>, path: string,
   const [error, bytes] = await tryCatch<Error, Uint8Array>(() => file.read());
 
   if (error !== null) {
-    return { file: null, cache, problems: [{ code: EGameProblemCode.UNREADABLE_FILE, path, message: `${path} could not be read. ${error.message}` }] };
+    return { file: null, cache, problems: [{ code: EGameProblemCode.UNREADABLE_FILE, path, message: `${path} could not be read. ${toError(error).message}` }] };
   }
 
   const source: ISourceFile = { path: place, size: bytes.length, hash: hashBytes(bytes), bytes: toOwnBuffer(bytes) };

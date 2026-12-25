@@ -102,6 +102,20 @@ describe("loadGameFile", () => {
     expect(loaded.problems).toEqual([{ code: EGameProblemCode.UNREADABLE_FILE, path: "data/fonts.dat", message: "data/fonts.dat could not be read. No permission." }]);
   });
 
+  it("should say what a reading failed with when that is not an error", async () => {
+    const reasons: ReadonlyArray<unknown> = ["The disk was taken out.", { code: 8 }];
+    const folder = findGameFolder(["data/fonts.dat", "models/fonts.txd"].map((path, index): IGameFile => ({
+      path,
+      size: 5,
+      read: async () => {
+        throw reasons[index];
+      },
+    })));
+
+    expect((await loadGameFile(folder, "data/fonts.dat")).problems).toEqual([{ code: EGameProblemCode.UNREADABLE_FILE, path: "data/fonts.dat", message: "data/fonts.dat could not be read. The disk was taken out." }]);
+    expect((await loadGameFile(folder, "models/fonts.txd")).problems).toEqual([{ code: EGameProblemCode.UNREADABLE_FILE, path: "models/fonts.txd", message: "models/fonts.txd could not be read. {\"code\":8}" }]);
+  });
+
   it("should read the file again once its reading works", async () => {
     let attempts = 0;
     const flaky: IGameFile = {
