@@ -23,6 +23,7 @@ function toFillingZoom(room: number, length: number): number {
  * @description
  * Find what is left of a side of the viewport that is covered from both of its ends.
  * What covers more of the side than it has leaves nothing of it, and not less than nothing.
+ * A side that is given below nothing is only taken from, as when nothing covers it.
  *
  * @param length - The width or the height of the viewport, in screen pixels
  * @param near - How far the side is covered from where it starts
