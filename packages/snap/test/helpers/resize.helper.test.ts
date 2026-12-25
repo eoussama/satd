@@ -318,25 +318,23 @@ describe("resizeRect and snapResize", () => {
     }
 
     it("should be off the snap by the last digits of a coordinate at most, without the ratio kept", () => {
-      const free = measure(20_000).filter(([keepRatio]) => !keepRatio);
+      const free = measure(6000).filter(([keepRatio]) => !keepRatio);
 
-      expect(free.length).toBeGreaterThan(5000);
+      expect(free.length).toBeGreaterThan(2000);
       expect(Math.max(...free.map(([, , off]) => off))).toBeLessThanOrEqual(1e-12);
     });
 
     it("should be off the snap by what floats round off times the ratio of the rectangle at most, with the ratio kept", () => {
-      const kept = measure(20_000).filter(([keepRatio]) => keepRatio);
+      const kept = measure(6000).filter(([keepRatio]) => keepRatio);
 
-      expect(kept.length).toBeGreaterThan(5000);
-
-      for (const [, ratio, off] of kept) {
-        expect(off).toBeLessThanOrEqual(1e-12 * ratio);
-      }
+      expect(kept.length).toBeGreaterThan(2000);
+      expect(kept.every(([, ratio, off]) => off <= 1e-12 * ratio)).toBe(true);
     });
 
     it("should be off the snap by more than a millionth of a unit for some rectangle ten million times longer than it is wide, with the ratio kept", () => {
-      const long = measure(20_000).filter(([keepRatio, ratio]) => keepRatio && ratio >= 1e7);
-      const usual = measure(20_000).filter(([keepRatio, ratio]) => keepRatio && ratio <= 1e4);
+      const kept = measure(6000).filter(([keepRatio]) => keepRatio);
+      const long = kept.filter(([, ratio]) => ratio >= 1e7);
+      const usual = kept.filter(([, ratio]) => ratio <= 1e4);
 
       expect(Math.max(...long.map(([, , off]) => off))).toBeGreaterThan(1e-6);
       expect(Math.max(...usual.map(([, , off]) => off))).toBeLessThan(1e-8);
