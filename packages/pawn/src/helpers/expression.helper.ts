@@ -187,15 +187,16 @@ function applyCells(operator: string, left: number, right: number): TNullable<IP
 
 /**
  * @description
- * Work out an operator between two floats, in float32 as the server's float functions do
+ * Work out an operator between two floats, in float32 as the server's float functions do.
+ * A whole number is made a float32 first, which is what float() makes of it, and only then worked with.
  *
  * @param operator - The operator
- * @param left - The float before it
- * @param right - The float after it
+ * @param left - The number before it
+ * @param right - The number after it
  * @returns What it comes to, or null for an operator that takes no float or a result that is not finite
  */
 function applyFloats(operator: string, left: number, right: number): TNullable<IPawnNumber> {
-  const result = FLOAT_OPERATORS[operator]?.(left, right);
+  const result = FLOAT_OPERATORS[operator]?.(Math.fround(left), Math.fround(right));
 
   return result === undefined ? null : toFloatValue(result);
 }

@@ -271,6 +271,12 @@ describe("evaluateExpression", () => {
       expect(float("640.0 / 2")).toBe(320);
     });
 
+    it("should make a whole number the float32 that float() makes of it before it works with it", () => {
+      expect(float("16777217 + 1.0")).toBe(16777216);
+      expect(float("1.0 + 16777217")).toBe(16777216);
+      expect(float("16777217 * 1.0")).toBe(16777216);
+    });
+
     it("should refuse the operators that take no float", () => {
       expect(evaluate("1.5 % 2.0")).toBeNull();
       expect(evaluate("1.5 | 1")).toBeNull();
