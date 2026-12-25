@@ -11,7 +11,7 @@ import { usePictureStore } from "../../state/picture.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
-import { copyPicture, loadPicture, takePicture } from "../background/picture.helper.ts";
+import { copyPicture, keepPicture, loadPicture, takePicture } from "../background/picture.helper.ts";
 import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
 import { DEFAULT_DOCUMENT_NAME } from "../consts/document.const.ts";
 import { PROJECT_FILE } from "../consts/file.const.ts";
@@ -26,7 +26,6 @@ import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { openFile, readDroppedFile, readLaunchedFile } from "../file/file.helper.ts";
-import { writePicture } from "../storage/pictures.helper.ts";
 import { deleteProject, listProjects, parseAsideProject, readProject, toProjectRecord, writeProject, writeProjectRecord } from "../storage/projects.helper.ts";
 import { readStorage, removeStorage, writeStorage } from "../storage/storage.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
@@ -394,7 +393,7 @@ async function undeleteProject(record: IProjectRecord, picture: TNullable<IPictu
   }
 
   if (picture !== null) {
-    await writePicture(record.id, picture);
+    await keepPicture(record.id, picture);
   }
 
   showProject(record.id, project);

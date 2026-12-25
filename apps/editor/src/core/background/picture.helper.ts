@@ -142,6 +142,23 @@ export async function choosePicture(): Promise<void> {
 
 /**
  * @description
+ * Keep the picture of a project that is not the one being edited yet, as it is copied or brought back,
+ * and say so when the browser does not
+ *
+ * @param id - The id of the project
+ * @param record - The picture
+ * @returns A promise that settles once the picture is kept, or was said not to be
+ */
+export async function keepPicture(id: string, record: IPictureRecord): Promise<void> {
+  const [unkept] = await writePicture(id, record);
+
+  if (unkept !== null) {
+    notify(`The picture could not be kept with the project. ${unkept.message}`, { tone: EToastTone.ERROR });
+  }
+}
+
+/**
+ * @description
  * Copy the picture one project is laid over to another, as a project is duplicated. A project with no picture copies none.
  *
  * @param from - The id of the project that has the picture
@@ -152,7 +169,7 @@ export async function copyPicture(from: string, to: string): Promise<void> {
   const [, record] = await readPicture(from);
 
   if (record !== null) {
-    await writePicture(to, record);
+    await keepPicture(to, record);
   }
 }
 

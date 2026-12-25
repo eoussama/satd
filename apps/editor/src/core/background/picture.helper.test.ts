@@ -233,6 +233,14 @@ describe("the picture a project is laid over", () => {
       expect((await readPicture("one"))[1]).toEqual(RECORD);
     });
 
+    it("should say so when the browser has no room for the copy", async () => {
+      await writePicture("one", RECORD);
+      fake.full = true;
+      await copyPicture("one", "two");
+
+      expect(toasts()).toEqual([[expect.stringMatching(/^The picture could not be kept with the project\. The storage of this browser is full\./), "error"]]);
+    });
+
     it("should copy nothing from a project that has none", async () => {
       await copyPicture("one", "two");
 
