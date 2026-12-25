@@ -1,0 +1,91 @@
+import { createTextDraw } from "@satd/model";
+import { describe, expect, it } from "vitest";
+
+import { COLOR_FIELDS, FONT_TITLES, NUMBER_FIELDS, TOGGLE_FIELDS } from "./fields.const.ts";
+
+
+
+const TEXTDRAW = createTextDraw({
+  id: "a",
+  name: "A",
+  position: { x: 1, y: 2 },
+  letterSize: { x: 3, y: 4 },
+  textSize: { x: 5, y: 6 },
+  outline: 7,
+  shadow: 8,
+  color: 0x11111111,
+  boxColor: 0x22222222,
+  backgroundColor: 0x33333333,
+  preview: { model: 9, rotation: { x: 10, y: 11, z: 12 }, zoom: 13, vehicleColors: [14, 15] },
+});
+
+describe("the fields of a TextDraw", () => {
+  it("should read each number from its own place", () => {
+    const values = Object.values(NUMBER_FIELDS).map(field => field.read(TEXTDRAW));
+
+    expect(values).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
+  });
+
+  it("should write each number to the place it reads from, and change nothing else", () => {
+    for (const field of Object.values(NUMBER_FIELDS)) {
+      const written = field.write(TEXTDRAW, 99);
+      const others = Object.values(NUMBER_FIELDS).filter(other => other !== field);
+
+      expect(field.read(written)).toBe(99);
+      expect(others.map(other => other.read(written))).toEqual(others.map(other => other.read(TEXTDRAW)));
+      expect(field.write(written, field.read(TEXTDRAW))).toEqual(TEXTDRAW);
+    }
+  });
+
+  it("should leave the TextDraw it writes from as it was", () => {
+    NUMBER_FIELDS.rotationZ.write(TEXTDRAW, 99);
+    NUMBER_FIELDS.vehicleColor1.write(TEXTDRAW, 99);
+
+    expect(TEXTDRAW.preview.rotation.z).toBe(12);
+    expect(TEXTDRAW.preview.vehicleColors).toEqual([14, 15]);
+  });
+
+  it("should keep the shadow and the outline to the whole numbers 8 bits hold, and the model and vehicle colors to those 16 hold", () => {
+    for (const field of [NUMBER_FIELDS.shadow, NUMBER_FIELDS.outline]) {
+      expect(field).toMatchObject({ min: -128, max: 127, integer: true });
+    }
+
+    for (const field of [NUMBER_FIELDS.model, NUMBER_FIELDS.vehicleColor1, NUMBER_FIELDS.vehicleColor2]) {
+      expect(field).toMatchObject({ min: -32768, max: 32767, integer: true });
+    }
+  });
+
+  it("should step the letter size by a hundredth, and a position by a unit", () => {
+    expect(NUMBER_FIELDS.letterX.step).toBe(0.01);
+    expect(NUMBER_FIELDS.positionX.step).toBe(1);
+  });
+
+  it("should read and write each color", () => {
+    expect(Object.values(COLOR_FIELDS).map(field => field.read(TEXTDRAW))).toEqual([0x11111111, 0x22222222, 0x33333333]);
+
+    for (const field of Object.values(COLOR_FIELDS)) {
+      expect(field.read(field.write(TEXTDRAW, 0xABCDEF01))).toBe(0xABCDEF01);
+      expect(field.write(field.write(TEXTDRAW, 0xABCDEF01), field.read(TEXTDRAW))).toEqual(TEXTDRAW);
+    }
+  });
+
+  it("should read and write what is on or off", () => {
+    for (const field of Object.values(TOGGLE_FIELDS)) {
+      const flipped = field.write(TEXTDRAW, !field.read(TEXTDRAW));
+
+      expect(field.read(flipped)).toBe(!field.read(TEXTDRAW));
+      expect(field.write(flipped, field.read(TEXTDRAW))).toEqual(TEXTDRAW);
+    }
+  });
+
+  it("should name a field in full, and a change of it", () => {
+    for (const field of [...Object.values(NUMBER_FIELDS), ...Object.values(COLOR_FIELDS), ...Object.values(TOGGLE_FIELDS)]) {
+      expect(field.title).not.toBe("");
+      expect(field.action).not.toBe("");
+    }
+  });
+
+  it("should call the four fonts that draw text by the names open.mp gives them", () => {
+    expect(Object.values(FONT_TITLES)).toEqual(["Beckett Regular", "Aharoni Bold", "Bank Gothic", "Pricedown", "Sprite", "Model preview"]);
+  });
+});
