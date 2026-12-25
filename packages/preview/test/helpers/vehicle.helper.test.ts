@@ -1,0 +1,446 @@
+import type { IPreview } from "@satd/model";
+import type { IClump, IGeometry, TVehicleKind } from "@satd/models";
+
+import type { IPreviewSubject } from "../../src/types/model-table.type.ts";
+import type { IPreviewSource } from "../../src/types/source.type.ts";
+
+import { EAtomicFlag, EGeometryFlag, EVehicleKind } from "@satd/models";
+import { describe, expect, it } from "vitest";
+
+import { DEFAULT_GAME_STATE } from "../../src/consts/state.const.ts";
+import { EPreviewKind } from "../../src/enums/preview-kind.enum.ts";
+import { EPreviewProblem } from "../../src/enums/preview-problem.enum.ts";
+import { transformPoint, transformVector } from "../../src/helpers/matrix.helper.ts";
+import { buildVehicleParts } from "../../src/helpers/vehicle.helper.ts";
+import { buildAtomic, buildClump, buildFrame, buildMaterial, buildSquare, buildTexturedMaterial } from "../builders/clump.builder.ts";
+import { buildObject, buildVehicle } from "../builders/definition.builder.ts";
+import { moveTo, toList } from "../builders/matrix.builder.ts";
+import { buildCollisionBytes, buildSource } from "../builders/source.builder.ts";
+import { buildImage, buildTexture } from "../builders/texture.builder.ts";
+import { buildCar, CAR_GEOMETRIES, HANDLING } from "../builders/vehicle.builder.ts";
+
+
+
+const ORIGIN = { x: 0, y: 0, z: 0 };
+const { wheel, chassis, doorOk, windscreen, lowDetail, bumper } = CAR_GEOMETRIES;
+
+/**
+ * @description
+ * Round the numbers of a list to four decimals
+ *
+ * @param values - The numbers
+ * @returns The rounded numbers
+ */
+function round(values: ReadonlyArray<number>): ReadonlyArray<number> {
+  return values.map(value => Math.round(value * 1e4) / 1e4 + 0);
+}
+
+/**
+ * @description
+ * Build what a preview of a vehicle shows: no rotation, a zoom of 1 and no colors, unless told otherwise
+ *
+ * @param values - What differs from that
+ * @returns The preview
+ */
+function buildPreview(values: Partial<IPreview> = {}): IPreview {
+  return { model: 411, rotation: ORIGIN, zoom: 1, vehicleColors: [-1, -1], ...values };
+}
+
+/**
+ * @description
+ * Build what the client draws for a vehicle
+ *
+ * @param vehicleKind - The kind of vehicle
+ * @param model - Its model number
+ * @returns The subject
+ */
+function buildSubject(vehicleKind: TVehicleKind = EVehicleKind.CAR, model: number = 411): IPreviewSubject {
+  return { kind: EPreviewKind.VEHICLE, model, definition: buildVehicle(model, vehicleKind) };
+}
+
+/**
+ * @description
+ * Build the parts of the car of the tests
+ *
+ * @param preview - What differs from a preview with no rotation at a zoom of 1
+ * @param source - What differs from the car with its handling line
+ * @param clump - The model file, when it is not the car as it is built
+ * @returns What the client draws
+ */
+function build(preview: Partial<IPreview> = {}, source: Partial<IPreviewSource> = {}, clump: IClump = buildCar()): ReturnType<typeof buildVehicleParts> {
+  return buildVehicleParts(buildSubject(), buildPreview(preview), buildSource(clump, { handling: HANDLING, ...source }), DEFAULT_GAME_STATE);
+}
+
+/**
+ * @description
+ * Give a geometry a material that is not opaque
+ *
+ * @param geometry - The geometry
+ * @returns The same geometry, as glass
+ */
+function toGlass(geometry: IGeometry): IGeometry {
+  return { ...geometry, materials: [buildMaterial({ color: { red: 255, green: 255, blue: 255, alpha: 100 } })] };
+}
+
+describe("buildVehicleParts", () => {
+  describe("the parts", () => {
+    it("should draw the whole versions of the parts, then the copies of the wheel, then what is held back like glass", () => {
+      const { parts, issues } = build();
+
+      expect(issues).toEqual([]);
+      expect(parts.map(part => part.geometry)).toEqual([wheel, chassis, doorOk, bumper, wheel, wheel, wheel, windscreen]);
+    });
+
+    it("should hide a damaged version, an extra and the low detail body", () => {
+      const geometries = build().parts.map(part => part.geometry);
+
+      expect(geometries).not.toContain(CAR_GEOMETRIES.doorDamaged);
+      expect(geometries).not.toContain(CAR_GEOMETRIES.extra);
+      expect(geometries).not.toContain(lowDetail);
+    });
+
+    it("should hide what hangs below an extra with it", () => {
+      const car = buildCar();
+      const clump = { ...car, frames: [...car.frames, buildFrame("rack", 13)], atomics: [...car.atomics, buildAtomic(17, 1)] };
+
+      expect(build({}, {}, clump).parts.filter(part => part.geometry === chassis)).toHaveLength(1);
+    });
+
+    it("should leave out an atomic that is not flagged as rendered", () => {
+      const car = buildCar();
+      const clump = { ...car, atomics: car.atomics.map((atomic, index) => index === 1 ? { ...atomic, flags: EAtomicFlag.COLLISION_TEST } : atomic) };
+
+      expect(build({}, {}, clump).parts.map(part => part.geometry)).not.toContain(chassis);
+    });
+
+    it("should stand the vehicle by its collision sphere, and not use the matrix its file gives the root", () => {
+      const { parts } = build();
+
+      // A radius of 2 puts the origin 5 units away. The chassis hangs below the root with no matrix of its own.
+      expect(toList(transformPoint(ORIGIN, parts[1]?.matrix ?? moveTo(0, 0, 0)))).toEqual([0, -5, 50]);
+    });
+
+    it("should turn the vehicle about its own origin and multiply its distance by the zoom", () => {
+      const { parts } = build({ rotation: { x: 0, y: 0, z: 90 }, zoom: 2 });
+
+      expect(toList(transformPoint({ x: 0, y: 1, z: 0 }, parts[1]?.matrix ?? moveTo(0, 0, 0)))).toEqual([-1, -10, 50]);
+    });
+
+    it("should hang what is below a part that can be damaged on the frame of the part, and lose the matrix of its own frame", () => {
+      const { parts } = build();
+
+      // The frame of the whole door is 0.05 above that of the door, which is at (-1, 0.5, 0): the lift is gone.
+      expect(toList(transformPoint(ORIGIN, parts[2]?.matrix ?? moveTo(0, 0, 0)))).toEqual([-1, -4.5, 50]);
+    });
+
+    it("should hang an atomic on the outermost part above it", () => {
+      const car = buildCar();
+      const clump = { ...car, frames: [...car.frames, buildFrame("exhaust_ok", 9, moveTo(5, 5, 5))], atomics: [...car.atomics, buildAtomic(17, 1)] };
+      const { parts } = build({}, {}, clump);
+      const moved = parts.filter(part => part.geometry === chassis)[1];
+
+      expect(toList(transformPoint(ORIGIN, moved?.matrix ?? moveTo(0, 0, 0)))).toEqual([-1, -4.5, 50]);
+    });
+
+    it("should leave an atomic that hangs below no part on its own frame", () => {
+      const car = buildCar();
+      const clump = { ...car, frames: [...car.frames, buildFrame("misc_a", 2, moveTo(0, 0, 1))], atomics: [...car.atomics, buildAtomic(17, 1)] };
+      const { parts } = build({}, {}, clump);
+
+      expect(toList(transformPoint(ORIGIN, parts.filter(part => part.geometry === chassis)[1]?.matrix ?? moveTo(0, 0, 0)))).toEqual([0, -5, 51]);
+    });
+
+    it("should leave out an atomic whose geometry the clump does not have, and say so", () => {
+      const car = buildCar();
+      const { parts, issues } = build({}, {}, { ...car, atomics: [...car.atomics, buildAtomic(2, 99)] });
+
+      expect(parts).toHaveLength(8);
+      expect(issues).toEqual([{ problem: EPreviewProblem.MISSING_PART, subject: "cart" }]);
+    });
+
+    it("should draw nothing for a subject that is no vehicle", () => {
+      const state = DEFAULT_GAME_STATE;
+
+      expect(buildVehicleParts({ kind: EPreviewKind.VEHICLE, model: 411, definition: null }, buildPreview(), buildSource(buildCar()), state)).toEqual({ parts: [], issues: [] });
+      expect(buildVehicleParts({ kind: EPreviewKind.VEHICLE, model: 411, definition: buildObject(411) }, buildPreview(), buildSource(buildCar()), state)).toEqual({ parts: [], issues: [] });
+    });
+  });
+
+  describe("the wheels", () => {
+    it("should put the one wheel of the file in four places", () => {
+      const wheels = build().parts.filter(part => part.geometry === wheel);
+      const places = wheels.map(part => round(toList(transformPoint(ORIGIN, part.matrix))));
+
+      // The wheel of the file on the right front frame, then its copies on the right rear, the left front and the left rear one.
+      // All four are at the height the suspension gives the front left frame: -0.35 + 0.25 - 0.35 * (1 - 1 / 4.8).
+      expect(places).toEqual([[1, -3.5, 49.6229], [1, -6.5, 49.6229], [-1, -3.5, 49.6229], [-1, -6.5, 49.6229]]);
+    });
+
+    it("should turn the wheels on the left side round, and make the rear ones wider by the handling flags", () => {
+      const wheels = build().parts.filter(part => part.geometry === wheel);
+
+      expect(wheels.map(part => round(toList(transformVector({ x: 1, y: 0, z: 0 }, part.matrix))))).toEqual([[1, 0, 0], [1.1, 0, 0], [-1, 0, 0], [-1.1, 0, 0]]);
+    });
+
+    it("should lose the matrix of the frame the wheel was on below its wheel frame", () => {
+      const first = build().parts[0];
+
+      expect(round(toList(transformPoint(ORIGIN, first?.matrix ?? moveTo(0, 0, 0))))[0]).toBe(1);
+    });
+
+    it("should give a second wheel to every wheel frame but the two front ones on a vehicle with double rear wheels", () => {
+      const wheels = build({}, { handling: { ...HANDLING, modelFlags: 0x20000000 } }).parts.filter(part => part.geometry === wheel);
+      const places = wheels.map(part => Math.round(transformPoint(ORIGIN, part.matrix).x * 1e3) / 1e3);
+
+      // The second wheel sits 0.2875 back along the x of its frame: inward on either side, since a left wheel is turned round,
+      // and 1.1 times as far on a rear wheel that is that much wider, which is 0.316.
+      expect(places).toEqual([1, 1, 0.684, -1, -1, -0.684]);
+    });
+
+    it("should copy the wheel of the right front frame itself when it hangs there", () => {
+      const car = buildCar();
+      const clump = { ...car, atomics: car.atomics.map((atomic, index) => index === 0 ? buildAtomic(3, 0) : atomic) };
+
+      expect(build({}, {}, clump).parts.filter(part => part.geometry === wheel)).toHaveLength(4);
+    });
+
+    it("should copy no wheel for a model whose wheel frame holds none", () => {
+      const car = buildCar();
+
+      expect(build({}, {}, { ...car, atomics: car.atomics.slice(1) }).parts.map(part => part.geometry)).not.toContain(wheel);
+    });
+
+    it("should leave the wheel frames as the file has them without the handling line, and say so", () => {
+      const { parts, issues } = build({}, { handling: null });
+      const wheels = parts.filter(part => part.geometry === wheel);
+
+      expect(wheels.map(part => round(toList(transformPoint(ORIGIN, part.matrix))))).toEqual([[1, -3.5, 49.65], [1, -6.5, 49.7], [-1, -3.5, 49.65], [-1, -6.5, 49.7]]);
+      expect(wheels.map(part => toList(transformVector({ x: 1, y: 0, z: 0 }, part.matrix)))).toEqual([[1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0]]);
+      expect(issues).toEqual([{ problem: EPreviewProblem.MISSING_HANDLING, subject: "CART" }]);
+    });
+
+    it("should not ask for the handling line of a vehicle that has no wheels of a car", () => {
+      const boat = buildClump([buildFrame("boat"), buildFrame("boat_hi", 0)], [chassis], [buildAtomic(1, 0)]);
+
+      expect(buildVehicleParts(buildSubject(EVehicleKind.BOAT, 446), buildPreview(), buildSource(boat), DEFAULT_GAME_STATE).issues).toEqual([]);
+    });
+
+    it("should copy the wheels of a train and its second bogie, and place none of them anew", () => {
+      const bogie = buildSquare(1.5);
+      const train = buildClump(
+        [buildFrame("train"), buildFrame("wheel_rf1_dummy", 0, moveTo(1, 3, 0)), buildFrame("wheel_lb3_dummy", 0, moveTo(-1, -3, 0)), buildFrame("bogie_front", 0, moveTo(0, 3, 0)), buildFrame("bogie_rear", 0, moveTo(0, -3, 0))],
+        [wheel, bogie],
+        [buildAtomic(1, 0), buildAtomic(3, 1)],
+      );
+      const { parts, issues } = buildVehicleParts(buildSubject(EVehicleKind.TRAIN, 538), buildPreview(), buildSource(train), DEFAULT_GAME_STATE);
+
+      expect(issues).toEqual([]);
+      expect(parts.map(part => part.geometry)).toEqual([wheel, bogie, wheel, bogie]);
+      expect(parts.map(part => toList(transformPoint(ORIGIN, part.matrix)))).toEqual([[1, 2, 50], [0, 2, 50], [-1, -4, 50], [0, -4, 50]]);
+    });
+  });
+
+  describe("far and near", () => {
+    it("should draw the low detail body and the wheels alone from 99 units on", () => {
+      // The car stands 5 units away at a zoom of 1: 19.7 times that is 98.5 units, and 19.8 times is 99.
+      expect(build({ zoom: 19.7 }).parts.map(part => part.geometry)).not.toContain(lowDetail);
+      expect(build({ zoom: 19.8 }).parts.map(part => part.geometry)).toEqual([wheel, lowDetail, wheel, wheel, wheel]);
+    });
+
+    it("should draw the parts of a plane out to 212 units", () => {
+      const parts = (zoom: number): ReadonlyArray<IGeometry> => buildVehicleParts(buildSubject(EVehicleKind.PLANE, 593), buildPreview({ zoom }), buildSource(buildCar(), { handling: HANDLING }), DEFAULT_GAME_STATE).parts.map(part => part.geometry);
+
+      expect(parts(42)).toContain(chassis);
+      expect(parts(42.5)).not.toContain(chassis);
+      expect(parts(42.5)).toContain(lowDetail);
+    });
+
+    it("should leave nothing out up to 20 units", () => {
+      expect(build({ zoom: 4, rotation: { x: 0, y: 0, z: 180 } }).parts.map(part => part.geometry)).toEqual([wheel, chassis, doorOk, bumper, wheel, wheel, wheel, windscreen]);
+    });
+
+    it("should leave out a door that faces away beyond 20 units", () => {
+      // The left door is on the far side when the front swings to the right, and on the near side when it swings to the left.
+      expect(build({ zoom: 5, rotation: { x: 0, y: 0, z: 90 } }).parts.map(part => part.geometry)).not.toContain(doorOk);
+      expect(build({ zoom: 5, rotation: { x: 0, y: 0, z: -90 } }).parts.map(part => part.geometry)).toContain(doorOk);
+    });
+
+    it("should leave out the front bumper and the windscreen of a car that is seen from behind, beyond 20 units", () => {
+      const behind = build({ zoom: 5, rotation: { x: 0, y: 0, z: 180 } }).parts.map(part => part.geometry);
+      const ahead = build({ zoom: 5 }).parts.map(part => part.geometry);
+
+      expect(behind).not.toContain(bumper);
+      expect(behind).not.toContain(windscreen);
+      expect(ahead).toContain(bumper);
+      expect(ahead).toContain(windscreen);
+    });
+
+    it("should leave out a rear bumper, an exhaust and a boot of a car that is seen from the front, beyond 20 units", () => {
+      const car = buildCar();
+      const frames = [...car.frames, buildFrame("bump_rear_dummy", 1, moveTo(0, -2, 0)), buildFrame("exhaust_ok", 1, moveTo(0, -2, 0)), buildFrame("boot_dummy", 1, moveTo(0, -2, 0))];
+      const clump = { ...car, frames, atomics: [...car.atomics, buildAtomic(17, 1), buildAtomic(18, 1), buildAtomic(19, 1)] };
+      const count = (preview: Partial<IPreview>): number => build(preview, {}, clump).parts.filter(part => part.geometry === chassis).length;
+
+      expect(count({ zoom: 5 })).toBe(1);
+      expect(count({ zoom: 5, rotation: { x: 0, y: 0, z: 180 } })).toBe(4);
+    });
+
+    it("should count the height of the camera over the boot of a vehicle whose handling line asks for it", () => {
+      const car = buildCar();
+      const clump = { ...car, frames: [...car.frames, buildFrame("boot_dummy", 1, moveTo(0, -2, 0))], atomics: [...car.atomics, buildAtomic(17, 1)] };
+      const high = { ...HANDLING, modelFlags: 0x80000000 };
+      const count = (handling: typeof HANDLING): number => build({ zoom: 5, rotation: { x: 80, y: 0, z: 180 } }, { handling }, clump).parts.filter(part => part.geometry === chassis).length;
+
+      // Seen from behind and from well below, the boot faces the camera by its rear and away by its top.
+      expect(count(HANDLING)).toBe(2);
+      expect(count(high)).toBe(1);
+    });
+
+    it("should take the rear doors of a van to face the rear", () => {
+      const car = buildCar();
+      const clump = { ...car, frames: [...car.frames, buildFrame("door_lr_dummy", 1, moveTo(-1, -1, 0))], atomics: [...car.atomics, buildAtomic(17, 1)] };
+      const count = (modelFlags: number, z: number): number => build({ zoom: 5, rotation: { x: 0, y: 0, z } }, { handling: { ...HANDLING, modelFlags } }, clump).parts.filter(part => part.geometry === chassis).length;
+
+      // Seen from behind, the left rear door of a car is on edge and counts as facing away. That of a van faces the camera.
+      expect(count(0, 180)).toBe(1);
+      expect(count(0x1, 180)).toBe(2);
+
+      // Seen from the left, the door of a car faces the camera. That of a van, which lies toward the rear, faces away.
+      expect(count(0, -90)).toBe(2);
+      expect(count(0x1, -90)).toBe(1);
+    });
+
+    it("should leave no part of a vehicle that is no car out for facing away", () => {
+      const parts = buildVehicleParts(buildSubject(EVehicleKind.TRAILER, 435), buildPreview({ zoom: 5, rotation: { x: 0, y: 0, z: 90 } }), buildSource(buildCar(), { handling: HANDLING }), DEFAULT_GAME_STATE).parts;
+
+      expect(parts.map(part => part.geometry)).toContain(doorOk);
+    });
+  });
+
+  describe("what is held back", () => {
+    it("should hold back an atomic on a frame whose name starts with windscreen, and one with a material that is not opaque", () => {
+      const car = buildCar();
+      const clump = { ...car, geometries: car.geometries.map(geometry => geometry === doorOk ? toGlass(doorOk) : geometry) };
+      const names = build({}, {}, clump).parts.map(part => part.geometry.positions[0]);
+
+      // The door now comes after the bumper and the copies of the wheel.
+      expect(names.slice(0, 6)).toEqual([wheel, chassis, bumper, wheel, wheel, wheel].map(geometry => geometry.positions[0]));
+      expect(names.slice(6).sort()).toEqual([doorOk.positions[0], windscreen.positions[0]].sort());
+    });
+
+    it("should draw a held door that faces away before the windscreen, and one that faces the camera after it", () => {
+      const car = buildCar();
+      const glass = toGlass(doorOk);
+      const clump = { ...car, geometries: car.geometries.map(geometry => geometry === doorOk ? glass : geometry) };
+      const order = (z: number): ReadonlyArray<IGeometry> => build({ rotation: { x: 0, y: 0, z } }, {}, clump).parts.slice(6).map(part => part.geometry);
+
+      expect(order(90)).toEqual([glass, windscreen]);
+      expect(order(-90)).toEqual([windscreen, glass]);
+    });
+
+    it("should draw held atomics with the same key in the order of the clump's list", () => {
+      const car = buildCar();
+      const glass = toGlass(chassis);
+      const clump = { ...car, geometries: [...car.geometries, glass], frames: [...car.frames, buildFrame("misc_a", 1), buildFrame("misc_b", 1)], atomics: [...car.atomics, buildAtomic(17, 8), buildAtomic(18, 8)] };
+      const held = build({}, {}, clump).parts.slice(7);
+
+      // Two atomics on frames the game has no number for have the key of the chassis, above that of the windscreen.
+      expect(held.map(part => part.geometry)).toEqual([glass, glass, windscreen]);
+    });
+
+    it("should draw none of the held atomics of a boat", () => {
+      const hull = buildSquare(3);
+      const boat = buildClump(
+        [buildFrame("boat"), buildFrame("boat_hi", 0), buildFrame("windscreen_hi_ok", 0), buildFrame("static_prop", 0)],
+        [hull, windscreen, toGlass(doorOk)],
+        [buildAtomic(1, 0), buildAtomic(2, 1), buildAtomic(3, 2)],
+        { collision: buildCollisionBytes({ radius: 2 }) },
+      );
+      const { parts } = buildVehicleParts(buildSubject(EVehicleKind.BOAT, 446), buildPreview({ zoom: 3 }), buildSource(boat), DEFAULT_GAME_STATE);
+
+      expect(parts.map(part => part.geometry)).toEqual([hull]);
+
+      // A boat stands five and a half units and two and a half radii away, whatever the zoom.
+      expect(toList(transformPoint(ORIGIN, parts[0]?.matrix ?? moveTo(0, 0, 0)))).toEqual([0, -10.5, 50]);
+    });
+
+    it("should not draw a rotor or a propeller that turns", () => {
+      const heli = buildClump(
+        [buildFrame("heli"), buildFrame("chassis", 0), buildFrame("static_rotor", 0, moveTo(0, 0, 2)), buildFrame("moving_rotor", 0), buildFrame("moving_rotor2", 0), buildFrame("moving_prop", 0), buildFrame("moving_prop2", 0)],
+        [chassis, wheel],
+        [buildAtomic(1, 0), buildAtomic(2, 1), buildAtomic(3, 1), buildAtomic(4, 1), buildAtomic(5, 1), buildAtomic(6, 1)],
+      );
+      const { parts } = buildVehicleParts(buildSubject(EVehicleKind.HELICOPTER, 487), buildPreview(), buildSource(heli, { handling: HANDLING }), DEFAULT_GAME_STATE);
+
+      expect(parts.map(part => part.geometry)).toEqual([chassis, wheel]);
+      expect(toList(transformPoint(ORIGIN, parts[1]?.matrix ?? moveTo(0, 0, 0)))).toEqual([0, -1, 52]);
+    });
+  });
+
+  describe("the paint", () => {
+    const painted = buildSquare(2, {
+      flags: EGeometryFlag.LIGHT | EGeometryFlag.MODULATE,
+      materials: [
+        buildMaterial({ color: { red: 60, green: 255, blue: 0, alpha: 255 } }),
+        buildMaterial({ color: { red: 255, green: 0, blue: 175, alpha: 255 } }),
+        buildMaterial({ color: { red: 0, green: 255, blue: 255, alpha: 255 } }),
+        buildTexturedMaterial("vehiclegrunge256"),
+        buildTexturedMaterial("badge"),
+      ],
+    });
+    const body = buildClump([buildFrame("cart"), buildFrame("chassis", 0)], [painted], [buildAtomic(1, 0)]);
+    const palette = [{ red: 0, green: 0, blue: 0, alpha: 255 }, { red: 245, green: 245, blue: 245, alpha: 255 }, { red: 42, green: 119, blue: 161, alpha: 255 }];
+    const grime = buildTexture([buildImage(1, [[100, 100, 100, 255]])], { name: "vehiclegrunge256" });
+
+    it("should paint the vehicle with the two colors of the preview", () => {
+      const { parts, issues } = build({ vehicleColors: [1, 2] }, { palette, dictionaries: [[grime], []] }, body);
+      const colors = parts[0]?.materials.map(material => material.color) ?? [];
+
+      expect(colors.slice(0, 3)).toEqual([palette[1], palette[2], palette[0]]);
+      expect(issues).toEqual([{ problem: EPreviewProblem.MISSING_TEXTURE, subject: "badge" }]);
+    });
+
+    it("should keep the colors the game gave the vehicle when the preview sets none", () => {
+      const { parts } = build({}, { palette, paint: [2, 1, 1, 0] }, body);
+
+      expect(parts[0]?.materials.map(material => material.color).slice(0, 3)).toEqual([palette[2], palette[1], palette[1]]);
+    });
+
+    it("should make paint black whose color the table does not have, and say which number it is", () => {
+      const { parts, issues } = build({ vehicleColors: [130, 1] }, { palette }, body);
+
+      expect(parts[0]?.materials[0]?.color).toEqual({ red: 0, green: 0, blue: 0, alpha: 255 });
+      expect(issues.filter(issue => issue.problem === EPreviewProblem.MISSING_COLOR)).toEqual([{ problem: EPreviewProblem.MISSING_COLOR, subject: "130" }]);
+    });
+
+    it("should not ask for a color no part of the vehicle takes", () => {
+      // The fourth color is 0 and the table is empty, but no material of the vehicle marks the fourth color.
+      const issues = build({ vehicleColors: [1, 2] }, { palette: [] }, body).issues.filter(issue => issue.problem === EPreviewProblem.MISSING_COLOR);
+
+      expect(issues.map(issue => issue.subject)).toEqual(["1", "2", "0"]);
+    });
+
+    it("should draw a clean vehicle with a white dirt texture, and a dirty one with more of the texture", () => {
+      const source = buildSource(body, { handling: HANDLING, palette, dictionaries: [[grime], []] });
+      const clean = buildVehicleParts(buildSubject(), buildPreview(), source, DEFAULT_GAME_STATE);
+      const dirty = buildVehicleParts(buildSubject(), buildPreview(), source, { ...DEFAULT_GAME_STATE, dirt: 8 });
+
+      expect([...(clean.parts[0]?.materials[3]?.texture?.levels[0]?.pixels ?? [])]).toEqual([255, 255, 255, 255]);
+      expect([...(dirty.parts[0]?.materials[3]?.texture?.levels[0]?.pixels ?? [])]).toEqual([177, 177, 177, 255]);
+    });
+
+    it("should give a geometry with nothing to light it no texture", () => {
+      const unlit = { ...painted, flags: EGeometryFlag.POSITIONS | EGeometryFlag.TEXTURED };
+      const { parts } = build({}, { palette, dictionaries: [[grime], []] }, { ...body, geometries: [unlit] });
+
+      expect(parts[0]?.materials.map(material => material.texture)).toEqual([null, null, null, null, null]);
+    });
+
+    it("should keep the textures of a geometry that is not lit and has vertex colors", () => {
+      const prelit = { ...painted, flags: EGeometryFlag.POSITIONS | EGeometryFlag.TEXTURED | EGeometryFlag.PRELIT, colors: new Uint8Array(16).fill(255) };
+      const { parts } = build({}, { palette, dictionaries: [[grime], []] }, { ...body, geometries: [prelit] });
+
+      expect(parts[0]?.materials[3]?.texture).not.toBeNull();
+    });
+  });
+});

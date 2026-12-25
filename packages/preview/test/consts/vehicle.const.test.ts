@@ -1,0 +1,102 @@
+import { EVehicleKind } from "@satd/models";
+import { describe, expect, it } from "vitest";
+
+import { COMBINE_MODEL, COMBINE_WHEEL_LIFT, COMBINE_WHEEL_SIZE, DIRT_LEVELS, DIRT_TEXTURE, DOUBLE_REAR_WHEELS_FLAG, DOUBLE_WHEEL_OFFSET, EXTRA_FRAMES, FAR_SIDE_SHARE, FAR_SIDE_SQUARED, FRONT_WHEEL_FLAG, HIGH_BOOT_FLAG, KART_MODEL, KART_WHEEL_WIDTH, LAMP_MARKERS, LAMP_TEXTURE, LARGE_LOW_DETAIL_SQUARED, LOW_DETAIL_SQUARED, MODELED_WHEEL_SIZE, PAINT_MARKERS, RC_BANDIT_MODEL, RC_BANDIT_RADIUS, REAR_WHEEL_FLAG, TURNING_FRAMES, VAN_FLAG, VEHICLE_LAYOUTS, WHEEL_WIDTHS, WINDSCREEN_KEY } from "../../src/consts/vehicle.const.ts";
+
+
+
+describe("the constants of a vehicle", () => {
+  it("should mark the four colors of the paint", () => {
+    expect(PAINT_MARKERS).toEqual([[60, 255, 0], [255, 0, 175], [0, 255, 255], [255, 0, 255]]);
+  });
+
+  it("should mark the four lamps on the texture of the lamps", () => {
+    expect(LAMP_MARKERS).toEqual([[255, 175, 0], [0, 255, 200], [185, 255, 0], [255, 60, 0]]);
+    expect(LAMP_TEXTURE).toBe("vehiclelights128");
+  });
+
+  it("should have 16 versions of the dirt texture", () => {
+    expect(DIRT_TEXTURE).toBe("vehiclegrunge256");
+    expect(DIRT_LEVELS).toBe(16);
+  });
+
+  it("should name the six extras", () => {
+    expect([...EXTRA_FRAMES]).toEqual(["extra1", "extra2", "extra3", "extra4", "extra5", "extra6"]);
+  });
+
+  it("should draw the low detail body from 99 units, and from 212 for a plane and a train", () => {
+    expect(Math.sqrt(LOW_DETAIL_SQUARED)).toBeCloseTo(98.99, 2);
+    expect(Math.sqrt(LARGE_LOW_DETAIL_SQUARED)).toBeCloseTo(212.13, 2);
+  });
+
+  it("should leave far side parts out beyond 20 units, by a tenth of the square of the distance", () => {
+    expect(FAR_SIDE_SQUARED).toBe(400);
+    expect(FAR_SIDE_SHARE).toBe(0.1);
+  });
+
+  it("should put the windscreen just after the chassis", () => {
+    expect(WINDSCREEN_KEY).toBe(-0.0001);
+  });
+
+  it("should hold the numbers of a wheel", () => {
+    expect(MODELED_WHEEL_SIZE).toBe(0.7);
+    expect(DOUBLE_WHEEL_OFFSET).toBeCloseTo(-0.2875, 10);
+    expect(WHEEL_WIDTHS).toEqual([0.65, 0.8, 1.1, 1.25]);
+    expect(FRONT_WHEEL_FLAG).toBe(0x100);
+    expect(REAR_WHEEL_FLAG).toBe(0x1000);
+  });
+
+  it("should hold the model flags a preview goes by", () => {
+    expect(VAN_FLAG).toBe(0x1);
+    expect(DOUBLE_REAR_WHEELS_FLAG).toBe(0x20000000);
+    expect(HIGH_BOOT_FLAG).toBe(0x80000000);
+  });
+
+  it("should hold the three models with rules of their own", () => {
+    expect([KART_MODEL, KART_WHEEL_WIDTH]).toEqual([571, 3]);
+    expect([COMBINE_MODEL, COMBINE_WHEEL_SIZE, COMBINE_WHEEL_LIFT]).toEqual([532, 1.7, 0.45]);
+    expect([RC_BANDIT_MODEL, RC_BANDIT_RADIUS]).toEqual([441, 2]);
+  });
+
+  it("should have a layout for each of the twelve kinds of vehicle", () => {
+    expect(Object.keys(VEHICLE_LAYOUTS).sort()).toEqual(Object.values(EVehicleKind).sort());
+  });
+
+  it("should copy the wheel of the right front frame onto the five others for what is built on a car", () => {
+    for (const kind of [EVehicleKind.CAR, EVehicleKind.MONSTER_TRUCK, EVehicleKind.QUAD, EVehicleKind.HELICOPTER, EVehicleKind.PLANE, EVehicleKind.TRAILER]) {
+      expect(VEHICLE_LAYOUTS[kind].wheel).toBe("wheel_rf_dummy");
+      expect(VEHICLE_LAYOUTS[kind].wheels).toEqual(["wheel_rm_dummy", "wheel_rb_dummy", "wheel_lf_dummy", "wheel_lm_dummy", "wheel_lb_dummy"]);
+      expect(VEHICLE_LAYOUTS[kind].placesWheels).toBe(true);
+      expect(VEHICLE_LAYOUTS[kind].parts).toContain("door_lf_dummy");
+    }
+  });
+
+  it("should follow the suspension of a car for a car, a quad bike, a helicopter and a plane", () => {
+    const sprung = Object.values(EVehicleKind).filter(kind => VEHICLE_LAYOUTS[kind].hasCarSuspension);
+
+    expect(sprung.sort()).toEqual([EVehicleKind.CAR, EVehicleKind.HELICOPTER, EVehicleKind.PLANE, EVehicleKind.QUAD].sort());
+  });
+
+  it("should take the parts of a car that can be damaged", () => {
+    expect(VEHICLE_LAYOUTS[EVehicleKind.CAR].parts).toEqual(["door_rf_dummy", "door_rr_dummy", "door_lf_dummy", "door_lr_dummy", "bump_front_dummy", "bump_rear_dummy", "wing_rf_dummy", "wing_lf_dummy", "bonnet_dummy", "boot_dummy", "windscreen_dummy", "exhaust_ok"]);
+  });
+
+  it("should give a train twelve wheels and a second bogie", () => {
+    expect(VEHICLE_LAYOUTS[EVehicleKind.TRAIN].wheel).toBe("wheel_rf1_dummy");
+    expect(VEHICLE_LAYOUTS[EVehicleKind.TRAIN].wheels).toHaveLength(11);
+    expect(VEHICLE_LAYOUTS[EVehicleKind.TRAIN].copy).toEqual(["bogie_front", "bogie_rear"]);
+    expect(VEHICLE_LAYOUTS[EVehicleKind.TRAIN].placesWheels).toBe(false);
+  });
+
+  it("should leave a boat, a bike and a bicycle as their files have them", () => {
+    for (const kind of [EVehicleKind.BOAT, EVehicleKind.BIKE, EVehicleKind.BMX, EVehicleKind.FAKE_PLANE]) {
+      expect(VEHICLE_LAYOUTS[kind]).toEqual({ parts: [], wheel: null, wheels: [], placesWheels: false, hasCarSuspension: false, copy: null });
+    }
+
+    expect(VEHICLE_LAYOUTS[EVehicleKind.FAKE_HELICOPTER].parts).toEqual(["chassis_dummy"]);
+  });
+
+  it("should name the rotors and the propellers that turn", () => {
+    expect([...TURNING_FRAMES]).toEqual(["moving_rotor", "moving_rotor2", "moving_prop", "moving_prop2"]);
+  });
+});

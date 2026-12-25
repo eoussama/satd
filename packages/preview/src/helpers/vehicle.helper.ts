@@ -1,0 +1,395 @@
+import type { TNullable } from "@eoussama/core";
+import type { IPreview, IVector3 } from "@satd/model";
+import type { IClump, IGeometry, IMatrix, IVehicleDefinition } from "@satd/models";
+
+import type { IGameState, IPreviewIssue, IPreviewSource, IPreviewSubject, IScenePart, ISceneParts, IVehicleLayout } from "../types/index.ts";
+
+import { isDefined, isNil } from "@eoussama/core";
+import { EAtomicFlag, EGeometryFlag, EModelKind, EVehicleKind } from "@satd/models";
+import { CHANNEL_MAX } from "@satd/raster";
+
+import { CAMERA_POSITION, DIRT_TEXTURE, DOUBLE_REAR_WHEELS_FLAG, DOUBLE_WHEEL_OFFSET, EXTRA_FRAMES, FAR_SIDE_SHARE, FAR_SIDE_SQUARED, HIGH_BOOT_FLAG, IDENTITY_MATRIX, LARGE_LOW_DETAIL_SQUARED, LOW_DETAIL_SQUARED, TURNING_FRAMES, VAN_FLAG, VEHICLE_LAYOUTS, WINDSCREEN_KEY } from "../consts/index.ts";
+import { EPreviewProblem } from "../enums/index.ts";
+import { toFrameMatrices } from "./frame.helper.ts";
+import { multiplyMatrices, toTranslationMatrix } from "./matrix.helper.ts";
+import { findPaint, listVehicleColors, soilTexture, toVehicleMaterial } from "./paint.helper.ts";
+import { listMissingTextures } from "./part.helper.ts";
+import { placeVehicle, toPlacement } from "./place.helper.ts";
+import { findModelTexture } from "./texture.helper.ts";
+import { findVehicleRadius, findWheelHeight, toWheelMatrix } from "./wheel.helper.ts";
+
+
+
+/**
+ * @description
+ * What marks the name of the frame of the damaged version of a part
+ */
+const DAMAGED_MARK = "_dam";
+
+/**
+ * @description
+ * What marks the name of the frame of the low detail body
+ */
+const LOW_DETAIL_MARK = "_vlo";
+
+/**
+ * @description
+ * How the name of a frame starts when its atomic is held back like glass, whatever its materials
+ */
+const WINDSCREEN_PREFIX = "windscreen";
+
+/**
+ * @description
+ * The frame of the windscreen of a car
+ */
+const WINDSCREEN_PART = "windscreen_dummy";
+
+/**
+ * @description
+ * The name of the frame of the front left wheel, which gets no second wheel on a vehicle with double rear wheels
+ */
+const FRONT_LEFT_WHEEL = "wheel_lf_dummy";
+
+/**
+ * @description
+ * The frames of the four doors of a car
+ */
+const DOOR_PARTS: ReadonlySet<string> = new Set(["door_rf_dummy", "door_rr_dummy", "door_lf_dummy", "door_lr_dummy"]);
+
+/**
+ * @description
+ * The frames of the parts at the front of a car
+ */
+const FRONT_PARTS: ReadonlySet<string> = new Set(["bump_front_dummy", WINDSCREEN_PART]);
+
+/**
+ * @description
+ * The frames of the parts at the rear of a car, beside its boot
+ */
+const REAR_PARTS: ReadonlySet<string> = new Set(["bump_rear_dummy", "exhaust_ok"]);
+
+/**
+ * @description
+ * The frame of the boot of a car
+ */
+const BOOT_PART = "boot_dummy";
+
+/**
+ * @description
+ * An atomic of a vehicle the game has built
+ */
+interface IVehicleAtomic {
+
+  /**
+   * @description
+   * Its geometry
+   */
+  readonly geometry: IGeometry;
+
+  /**
+   * @description
+   * Where it stands in the world
+   */
+  readonly matrix: IMatrix;
+
+  /**
+   * @description
+   * The name of the frame its file put it on, which says what it is
+   */
+  readonly name: string;
+
+  /**
+   * @description
+   * The name of the frame it hangs on once the game has built the vehicle, which says what part it belongs to
+   */
+  readonly part: string;
+
+  /**
+   * @description
+   * Whether it is a wheel or a copy of one, which is drawn at any distance and never held back
+   */
+  readonly isWheel: boolean;
+}
+
+/**
+ * @description
+ * Find the place of the first frame of a name among the frames of a clump
+ *
+ * @param clump - The clump
+ * @param name - The name, which the game compares with regard to case
+ * @returns The place of the frame, or -1 when the clump has none of that name
+ */
+function findFrame(clump: IClump, name: TNullable<string>): number {
+  return clump.frames.findIndex(frame => frame.name === name);
+}
+
+/**
+ * @description
+ * List the frames above a frame, from its parent up to the root
+ *
+ * @param clump - The clump
+ * @param frame - The place of the frame among the frames
+ * @returns The places of the frames above it. A parent that does not come before its child ends the list.
+ */
+function listAncestors(clump: IClump, frame: number): ReadonlyArray<number> {
+  const above: Array<number> = [];
+  let parent = clump.frames[frame]?.parent;
+
+  while (isDefined(parent) && parent < (above.at(-1) ?? frame)) {
+    above.push(parent);
+    parent = clump.frames[parent]?.parent;
+  }
+
+  return above;
+}
+
+/**
+ * @description
+ * Find the atomic the game copies from a frame: the one on the frame itself, or on the first frame below it
+ * that has one. The engine keeps the children of a frame and the atomics on it with the last one first.
+ *
+ * @param clump - The clump
+ * @param frame - The place of the frame among the frames, or -1 for none
+ * @returns The place of the atomic among the atomics, or -1 when there is none
+ */
+function findFirstAtomic(clump: IClump, frame: number): number {
+  let current = frame;
+
+  while (current >= 0) {
+    const here = current;
+    const atomic = clump.atomics.findLastIndex(candidate => candidate.frame === here);
+
+    if (atomic >= 0) {
+      return atomic;
+    }
+
+    current = clump.frames.findLastIndex((candidate, index) => candidate.parent === here && index > here);
+  }
+
+  return -1;
+}
+
+/**
+ * @description
+ * Work out the number the game gives an atomic of a car for the part it belongs to: how far the part faces away
+ * from the camera. A part that faces away is drawn before the chassis when it is held back, and left out
+ * beyond 20 units.
+ * See "Far and near" in docs/models.md.
+ *
+ * @param part - The name of the frame the atomic hangs on
+ * @param toPart - The vector from the camera to the origin of that frame
+ * @param placement - Where the vehicle stands, whose three axes are its right, its front and its top
+ * @param modelFlags - The model flags of the handling line
+ * @returns The number, which is 0 for a part the game has no rule for, and whether the part is a door
+ */
+function toFacing(part: string, toPart: IVector3, placement: IMatrix, modelFlags: number): readonly [number, boolean] {
+  const along = (axis: IVector3): number => toPart.x * axis.x + toPart.y * axis.y + toPart.z * axis.z;
+  const right = along(placement.right);
+  const front = along(placement.up);
+  const top = along(placement.at);
+
+  if (DOOR_PARTS.has(part)) {
+    const isRear = part.endsWith("r_dummy");
+    const side = isRear && (modelFlags & VAN_FLAG) !== 0 ? -front : part.startsWith("door_l") ? -right : right;
+    const first = side + 0.25 * top;
+    const second = isRear ? -front : front;
+
+    return [(first > 0 && second > 0) || (first < 0 && second < 0) ? first + second : first, true];
+  }
+
+  if (FRONT_PARTS.has(part)) {
+    return [front, false];
+  }
+
+  if (REAR_PARTS.has(part)) {
+    return [-front, false];
+  }
+
+  return [part === BOOT_PART ? -front + ((modelFlags & HIGH_BOOT_FLAG) !== 0 ? 2.5 * top : 0) : 0, false];
+}
+
+/**
+ * @description
+ * List the atomics of a vehicle as the game builds them from its model file, in the order of the clump's list:
+ * those of the file in the file's order, then the copies of the wheel.
+ * A damaged version is hidden, an extra is taken out with what hangs below it, and a rotor or a propeller
+ * that turns is clear on a vehicle that stands still. The atomics below a part that can be damaged hang on the frame
+ * of the part itself, and so does the wheel. Each other wheel frame gets a copy of the wheel, and with double
+ * rear wheels a second one beside it on every wheel frame but the two front ones.
+ * See "Parts and their names" and "Wheels" in docs/models.md.
+ *
+ * @param clump - The model file of the vehicle
+ * @param layout - What the game does with the frames of this kind of vehicle
+ * @param matrices - Where each frame stands in the world
+ * @param hasDoubleWheels - Whether the vehicle has double rear wheels
+ * @returns The atomics, with the number of those that name a geometry the clump does not have
+ */
+function listAtomics(clump: IClump, layout: IVehicleLayout, matrices: ReadonlyArray<IMatrix>, hasDoubleWheels: boolean): readonly [ReadonlyArray<IVehicleAtomic>, number] {
+  const { frames, atomics, geometries } = clump;
+  const parts = new Set([...layout.parts, layout.wheel]);
+  const wheel = findFirstAtomic(clump, findFrame(clump, layout.wheel));
+  const copied = isDefined(layout.copy) ? findFirstAtomic(clump, findFrame(clump, layout.copy[0])) : -1;
+  const built: Array<IVehicleAtomic> = [];
+  let unplaced = 0;
+
+  atomics.forEach((atomic, index) => {
+    const name = frames[atomic.frame]?.name ?? "";
+    const above = listAncestors(clump, atomic.frame);
+    const isTakenOut = [atomic.frame, ...above].some(frame => EXTRA_FRAMES.has(frames[frame]?.name ?? ""));
+    const geometry = geometries[atomic.geometry];
+
+    if ((atomic.flags & EAtomicFlag.RENDER) === 0 || name.includes(DAMAGED_MARK) || isTakenOut || TURNING_FRAMES.has(name)) {
+      return;
+    }
+
+    if (isNil(geometry)) {
+      unplaced++;
+
+      return;
+    }
+
+    // The game deletes the frames below a part: what hung on them hangs on the outermost part above them.
+    const hung = above.findLast(frame => parts.has(frames[frame]?.name ?? "")) ?? atomic.frame;
+
+    built.push({ geometry, matrix: matrices[hung] ?? IDENTITY_MATRIX, name, part: frames[hung]?.name ?? "", isWheel: index === wheel || index === copied });
+  });
+
+  const source = geometries[atomics[wheel]?.geometry ?? -1];
+  const twin = geometries[atomics[copied]?.geometry ?? -1];
+
+  for (const name of isDefined(source) ? layout.wheels : []) {
+    const matrix = matrices[findFrame(clump, name)];
+
+    if (isDefined(matrix) && isDefined(source)) {
+      built.push({ geometry: source, matrix, name, part: name, isWheel: true });
+
+      if (hasDoubleWheels && name !== FRONT_LEFT_WHEEL) {
+        built.push({ geometry: source, matrix: multiplyMatrices(toTranslationMatrix({ x: DOUBLE_WHEEL_OFFSET, y: 0, z: 0 }), matrix), name, part: name, isWheel: true });
+      }
+    }
+  }
+
+  const target = matrices[findFrame(clump, layout.copy?.[1] ?? null)];
+
+  if (isDefined(twin) && isDefined(target)) {
+    built.push({ geometry: twin, matrix: target, name: layout.copy?.[1] ?? "", part: layout.copy?.[1] ?? "", isWheel: true });
+  }
+
+  return [built, unplaced];
+}
+
+/**
+ * @description
+ * Choose the atomics the game draws of a vehicle at its distance, and put them in the order it draws them in.
+ * Up to 99 units the parts are drawn and the low detail body is not, and from there on it is the other way round,
+ * with the wheels drawn at any distance. For a plane and a train that distance is 212 units.
+ * Beyond 20 units the game leaves out the parts of a car that face away from the camera.
+ * An atomic with a material that is not opaque, and any on a frame whose name starts with windscreen, is held back
+ * while the others are drawn, and the held ones are drawn afterwards from the greatest key to the least:
+ * the square of the distance plus the number of the part, as a 32-bit float. A boat's held atomics go to a list
+ * that only the game's own scene draws, so a preview has none of them.
+ * See "Far and near" and "Alpha" in docs/models.md.
+ *
+ * @param atomics - The atomics of the vehicle, in the order of the clump's list
+ * @param definition - The definition of the vehicle
+ * @param placement - Where the vehicle stands
+ * @param modelFlags - The model flags of the handling line
+ * @returns The atomics that are drawn, in the order they are drawn in
+ */
+function orderAtomics(atomics: ReadonlyArray<IVehicleAtomic>, definition: IVehicleDefinition, placement: IMatrix, modelFlags: number): ReadonlyArray<IVehicleAtomic> {
+  const { vehicleKind } = definition;
+  const away = { x: placement.position.x - CAMERA_POSITION.x, y: placement.position.y - CAMERA_POSITION.y, z: placement.position.z - CAMERA_POSITION.z };
+  const square = away.x * away.x + away.y * away.y + away.z * away.z;
+  const limit = vehicleKind === EVehicleKind.PLANE || vehicleKind === EVehicleKind.TRAIN ? LARGE_LOW_DETAIL_SQUARED : LOW_DETAIL_SQUARED;
+  const isFar = square >= limit;
+  const solid: Array<IVehicleAtomic> = [];
+  const held: Array<readonly [number, IVehicleAtomic]> = [];
+
+  for (const atomic of atomics) {
+    const { x, y, z } = atomic.matrix.position;
+    const toPart = { x: x - CAMERA_POSITION.x, y: y - CAMERA_POSITION.y, z: z - CAMERA_POSITION.z };
+    const [facing, isDoor] = vehicleKind === EVehicleKind.CAR ? toFacing(atomic.part, toPart, placement, modelFlags) : [0, false];
+    const isHidden = !isFar && square > FAR_SIDE_SQUARED && facing > 0 && (isDoor || facing * facing > FAR_SIDE_SHARE * square);
+    const isGlass = atomic.name.startsWith(WINDSCREEN_PREFIX) || atomic.geometry.materials.some(material => material.color.alpha < CHANNEL_MAX);
+
+    if (atomic.isWheel) {
+      solid.push(atomic);
+    }
+    else if (atomic.name.includes(LOW_DETAIL_MARK) !== isFar || isHidden) {
+      continue;
+    }
+    else if (!isGlass) {
+      solid.push(atomic);
+    }
+    else if (vehicleKind !== EVehicleKind.BOAT) {
+      held.push([Math.fround(square + (atomic.part === WINDSCREEN_PART ? WINDSCREEN_KEY : facing)), atomic]);
+    }
+  }
+
+  return [...solid, ...held.toSorted(([first], [second]) => second - first).map(([, atomic]) => atomic)];
+}
+
+/**
+ * @description
+ * Build what the client draws for a vehicle, as the game makes one from its model file: the parts that are shown
+ * near or far, the wheel copied onto its frames and placed by the suspension, the paint of the four colors,
+ * lamps that are off and the dirt of one level, in the order the game draws them.
+ * The game keeps the place of the vehicle in the root of its clump, so the matrix the file gives that frame
+ * is not used. A vehicle stands by its collision sphere, grown as the game grows it, and a boat by its own rule.
+ * What the game leaves to chance has one result here: no extra is drawn, and the dirt is the level that is handed in.
+ * What each kind of vehicle that is no car moves before it draws was not read: a bike, a boat, a helicopter,
+ * a plane and a train are built by the rules all vehicles share, and placed by the frames of their files.
+ * Without its handling line a vehicle keeps its wheel frames as its file has them, and that is said.
+ * A vehicle's material that is neither lit nor has vertex colors is drawn black, without its texture.
+ * See "A vehicle" and "Where a vehicle stands" in docs/models.md.
+ *
+ * @param subject - What the client draws: a vehicle
+ * @param preview - What the preview shows
+ * @param source - What was read for the vehicle
+ * @param state - What the preview takes from the state of the game
+ * @returns The atomics that are drawn, with what kept them from being what the client draws
+ */
+export function buildVehicleParts(subject: IPreviewSubject, preview: IPreview, source: IPreviewSource, state: IGameState): ISceneParts {
+  const { definition } = subject;
+
+  if (isNil(definition) || definition.kind !== EModelKind.VEHICLE) {
+    return { parts: [], issues: [] };
+  }
+
+  const { clump, dictionaries, handling, palette } = source;
+  const layout = VEHICLE_LAYOUTS[definition.vehicleKind];
+  const place = placeVehicle(findVehicleRadius(clump, definition, handling), preview.zoom, definition.vehicleKind === EVehicleKind.BOAT);
+  const placement = toPlacement(place, preview.rotation);
+  const wheels = new Set(layout.placesWheels ? [layout.wheel, ...layout.wheels] : []);
+  const height = findWheelHeight(clump);
+  const locals = clump.frames.map((frame) => {
+    if (isNil(frame.parent)) {
+      return placement;
+    }
+
+    return wheels.has(frame.name) && isDefined(handling) ? toWheelMatrix(frame.matrix, frame.name, definition, handling, height) : frame.matrix;
+  });
+  const matrices = toFrameMatrices(locals, clump.frames.map(frame => frame.parent));
+  const modelFlags = handling?.modelFlags ?? 0;
+  const [built, unplaced] = listAtomics(clump, layout, matrices, (modelFlags & DOUBLE_REAR_WHEELS_FLAG) !== 0);
+  const drawn = orderAtomics(built, definition, placement, modelFlags);
+  const numbers = listVehicleColors(preview, source);
+  const colors = numbers.map(number => palette[number] ?? null);
+  const grime = findModelTexture(dictionaries, DIRT_TEXTURE);
+  const dirt = isDefined(grime) ? soilTexture(grime, state.dirt) : null;
+  const parts = drawn.map(({ geometry, matrix }): IScenePart => {
+    const isShown = (geometry.flags & EGeometryFlag.LIGHT) !== 0 || ((geometry.flags & EGeometryFlag.PRELIT) !== 0 && isDefined(geometry.colors));
+    const materials = geometry.materials.map(material => toVehicleMaterial(material, isShown ? dictionaries : [], colors, dirt));
+
+    return { geometry, positions: geometry.positions, normals: geometry.normals, matrix, materials };
+  });
+  const painted = new Set(drawn.flatMap(atomic => atomic.geometry.materials.map(findPaint)));
+  const issues: ReadonlyArray<IPreviewIssue> = [
+    ...(unplaced > 0 ? [{ problem: EPreviewProblem.MISSING_PART, subject: definition.modelName }] : []),
+    ...(isNil(handling) && clump.frames.some(frame => wheels.has(frame.name)) ? [{ problem: EPreviewProblem.MISSING_HANDLING, subject: definition.handlingName }] : []),
+    ...numbers.flatMap((number, index) => painted.has(index) && isNil(colors[index]) ? [{ problem: EPreviewProblem.MISSING_COLOR, subject: String(number) }] : []),
+    ...listMissingTextures(drawn.map(atomic => atomic.geometry), dictionaries),
+  ];
+
+  return { parts, issues };
+}
