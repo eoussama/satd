@@ -3,6 +3,7 @@ import type { IDocument } from "@satd/model";
 
 import { EIssueCode, MAX_NAME_LENGTH, validateName } from "@satd/model";
 import { TEXTDRAW_NAME_STEM } from "../consts/document.const.ts";
+import { listIds, toRenamedId } from "../document/id.helper.ts";
 
 
 
@@ -85,20 +86,28 @@ export function checkName(document: IDocument, id: string, name: string): TNulla
 
 /**
  * @description
- * Give a TextDraw of a document another name, without the spaces around it
+ * Give a TextDraw of a document another name, without the spaces around it.
+ * A TextDraw that has the id its name gives has the one its new name gives from then on.
  *
  * @param document - The document the TextDraw is in
  * @param id - The id of the TextDraw to rename
  * @param name - The new name
- * @returns The document with the TextDraw renamed, or the same document when the TextDraw cannot take the name or has it already
+ * @returns The document with the TextDraw renamed and the id it has there, or the same document and the same id
+ * when the TextDraw cannot take the name or has it already
  */
-export function renameTextDraw(document: IDocument, id: string, name: string): IDocument {
+export function renameTextDraw(document: IDocument, id: string, name: string): readonly [document: IDocument, id: string] {
   const trimmed = name.trim();
   const current = document.textdraws.find(textdraw => textdraw.id === id);
 
   if (current === undefined || current.name === trimmed || checkName(document, id, trimmed) !== null) {
-    return document;
+    return [document, id];
   }
 
-  return { ...document, textdraws: document.textdraws.map(textdraw => textdraw === current ? { ...textdraw, name: trimmed } : textdraw) };
+  const taken = listIds(document);
+
+  taken.delete(id);
+
+  const renamed = { ...current, id: toRenamedId(id, current.name, trimmed, taken), name: trimmed };
+
+  return [{ ...document, textdraws: document.textdraws.map(textdraw => textdraw === current ? renamed : textdraw) }, renamed.id];
 }

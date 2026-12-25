@@ -5,7 +5,8 @@ import type { INamePropertyProps } from "../../../core/types/props/name-property
 
 import { useId, useRef, useState } from "react";
 import { readTyped } from "../../../core/commands/shortcut.helper.ts";
-import { checkName, renameTextDraw } from "../../../core/textdraw/name.helper.ts";
+import { giveName } from "../../../core/document/rename.helper.ts";
+import { checkName } from "../../../core/textdraw/name.helper.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { Input } from "../../ui/input.tsx";
 
@@ -88,7 +89,7 @@ function NameProperty(props: INamePropertyProps): JSX.Element {
     }
 
     edit(null);
-    useDocumentStore.getState().change("Rename", document => renameTextDraw(document, textdraw.id, current.text));
+    giveName(textdraw.id, current.text);
 
     return true;
   };

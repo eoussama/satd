@@ -140,20 +140,32 @@ describe("the name a TextDraw would take", () => {
 
 describe("renaming a TextDraw", () => {
   it("should give it the name, without the spaces around it, and leave the others as they are", () => {
-    const renamed = renameTextDraw(DOCUMENT, "b", " Hand ");
+    const [renamed, id] = renameTextDraw(DOCUMENT, "b", " Hand ");
 
     expect(renamed.textdraws.map(textdraw => textdraw.name)).toEqual(["Frame", "Hand", "Speed"]);
     expect(renamed.textdraws[0]).toBe(DOCUMENT.textdraws[0]);
     expect(renamed.textdraws[2]).toBe(DOCUMENT.textdraws[2]);
+    expect(id).toBe("b");
+  });
+
+  it("should give it the id the new name gives when it had the one the old name gave", () => {
+    const document = createDocument({ name: "Untitled", textdraws: [createTextDraw({ id: "Needle", name: "Needle" }), createTextDraw({ id: "Hand", name: "Dial" })] });
+    const [renamed, id] = renameTextDraw(document, "Needle", "Speed");
+    const [taken, other] = renameTextDraw(document, "Needle", "Hand");
+
+    expect(renamed.textdraws.map(textdraw => textdraw.id)).toEqual(["Speed", "Hand"]);
+    expect(id).toBe("Speed");
+    expect(taken.textdraws.map(textdraw => textdraw.id)).toEqual(["Hand#2", "Hand"]);
+    expect(other).toBe("Hand#2");
   });
 
   it("should be the same document when the name is refused", () => {
-    expect(renameTextDraw(DOCUMENT, "b", "Speed")).toBe(DOCUMENT);
-    expect(renameTextDraw(DOCUMENT, "b", " ")).toBe(DOCUMENT);
+    expect(renameTextDraw(DOCUMENT, "b", "Speed")).toEqual([DOCUMENT, "b"]);
+    expect(renameTextDraw(DOCUMENT, "b", " ")[0]).toBe(DOCUMENT);
   });
 
   it("should be the same document when the TextDraw has the name already, or is not in the document", () => {
-    expect(renameTextDraw(DOCUMENT, "b", "Needle")).toBe(DOCUMENT);
-    expect(renameTextDraw(DOCUMENT, "z", "Dial")).toBe(DOCUMENT);
+    expect(renameTextDraw(DOCUMENT, "b", "Needle")[0]).toBe(DOCUMENT);
+    expect(renameTextDraw(DOCUMENT, "z", "Dial")[0]).toBe(DOCUMENT);
   });
 });

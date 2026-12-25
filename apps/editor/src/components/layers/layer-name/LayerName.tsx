@@ -3,7 +3,8 @@ import type { ChangeEvent, FocusEvent, JSX, KeyboardEvent } from "react";
 import type { ILayerNameProps } from "../../../core/types/props/layer-name.props.type.ts";
 
 import { useId, useRef, useState } from "react";
-import { checkName, renameTextDraw } from "../../../core/textdraw/name.helper.ts";
+import { giveName } from "../../../core/document/rename.helper.ts";
+import { checkName } from "../../../core/textdraw/name.helper.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { Input } from "../../ui/input.tsx";
 
@@ -42,7 +43,7 @@ function LayerName(props: ILayerNameProps): JSX.Element {
     doneRef.current = true;
 
     if (keep) {
-      useDocumentStore.getState().change("Rename", document => renameTextDraw(document, id, value));
+      giveName(id, value);
     }
 
     onClose(left);
