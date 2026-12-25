@@ -2,6 +2,8 @@ import type { TNullable } from "@eoussama/core";
 
 import type { TFloatStyle } from "../enums/index.ts";
 
+import { isDefined } from "@eoussama/core";
+
 import { CLASSIC_DECIMALS, FLOAT32_DIGITS, MAX_FIXED_DECIMALS } from "../consts/index.ts";
 import { EFloatStyle } from "../enums/index.ts";
 
@@ -78,17 +80,23 @@ function toPrecise(value: number, precision: number): string {
 
 /**
  * @description
- * Write a positive float32 as the shortest decimal the compiler reads back as the same float32
+ * Write a positive float32 as the shortest decimal the compiler reads back as the same float32.
+ * With each number of digits, two decimals lie next to the float32, one on either side. The nearer one is tried
+ * first, and the other one too, since next to a power of two a float32 has more room on one side than on the other:
+ * 2 to the power of 87 is read back from 8 digits that lie above it, and not from the 8 nearest to it.
  *
  * @param value - The float32 to write, above zero
  * @returns The shortest decimal that is the number to the compiler
  */
 function toShortest(value: number): string {
   for (let precision = 1; precision < FLOAT32_DIGITS; precision++) {
-    const text = toPrecise(value, precision);
+    const nearest = toPrecise(value, precision);
+    const step = Number(`1e${Number(value.toExponential(precision - 1).split("e")[1]) - (precision - 1)}`);
+    const other = toPrecise(Number(nearest) > value ? Number(nearest) - step : Number(nearest) + step, precision);
+    const found = [nearest, other].find(text => parseFloatLiteral(text) === value);
 
-    if (parseFloatLiteral(text) === value) {
-      return text;
+    if (isDefined(found)) {
+      return found;
     }
   }
 

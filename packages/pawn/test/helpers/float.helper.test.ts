@@ -1,3 +1,4 @@
+import { formatFloat32 } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { EFloatStyle } from "../../src/enums/float-style.enum.ts";
@@ -227,6 +228,30 @@ describe("formatFloat", () => {
 
     for (const value of values) {
       expect(Math.fround(Number(value.toPrecision(countDigits(formatFloat(value)) - 1)))).not.toBe(value);
+    }
+  });
+
+  it("should write a power of two from the side it has more room on, where that takes a digit fewer", () => {
+    expect(formatFloat(2 ** 87)).toBe("154742510000000000000000000.0");
+    expect(formatFloat(2 ** 90)).toBe("1237940100000000000000000000.0");
+    expect(formatFloat(-(2 ** -96))).toBe("-0.000000000000000000000000000012621775");
+
+    for (const value of [2 ** 87, 2 ** 90, 2 ** -96]) {
+      expect(parseFloatLiteral(formatFloat(value))).toBe(value);
+    }
+
+    // The eight digits nearest to it lie below it, where the float32 before it is the nearer one.
+    expect((2 ** 87).toExponential(7)).toBe("1.5474250e+26");
+    expect(parseFloatLiteral("154742500000000000000000000.0")).not.toBe(2 ** 87);
+  });
+
+  it("should write in the shortest style what the model writes for the same float32, with a digit after the point", () => {
+    const powers = Array.from({ length: 254 }, (_, index) => 2 ** (index - 126));
+
+    for (const value of [...sample(20000, -30, 30), ...powers]) {
+      const shown = formatFloat32(value);
+
+      expect(formatFloat(value)).toBe(shown.includes(".") ? shown : `${shown}.0`);
     }
   });
 
