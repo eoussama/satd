@@ -251,12 +251,12 @@ The struct inside a texture native starts with an 88-byte header. Offsets are fr
 | 84     | 1    | uint8  | Depth in bits per pixel: 16 for compressed textures, 32 for the uncompressed ones examined, 8 or 4 with a palette |
 | 85     | 1    | uint8  | Number of mip levels                                                                                              |
 | 86     | 1    | uint8  | Raster type. 4, a texture                                                                                         |
-| 87     | 1    | uint8  | Flags: bit 0 has alpha, bit 1 cube map, bit 2 mip levels are generated, bit 3 compressed                          |
+| 87     | 1    | uint8  | Flags: bit 0 has alpha, bit 1 cube map, bit 2 the graphics card makes the mip levels, bit 3 compressed            |
 
 Then, in order:
 
 1. A palette, only when the raster format says so. An 8-bit palette is 256 entries of 4 bytes: red, green, blue, alpha. A 4-bit palette is 32 entries of the same 4 bytes, whatever the depth: that is what the game's own code writes and would read, and it looks at the 4-bit flag first. No stock file examined has a palette.
-2. For each mip level: a uint32 giving the length of the level's data in bytes, then the data.
+2. For each mip level the file holds: a uint32 giving the length of the level's data in bytes, then the data. How many it holds is under [Mip levels](#mip-levels).
 
 A name is the bytes up to the first zero byte, and what follows that byte is not always zero. In the 504 stock textures examined the name fields are clean, but 308 of the mask fields start with a zero byte and then hold leftover bytes. A parser that only strips zero bytes from the end reads those as names. A name that fills its 32 bytes with no zero byte among them is cut by the game at 31 characters.
 
@@ -333,6 +333,10 @@ So DXT1, DXT3 and three uncompressed layouts cover the game's own files. DXT5 ap
 ### Mip levels
 
 Level 0 is the full size. Level n is `max(1, width >> n)` by `max(1, height >> n)`. Each level is stored whole, with its own length in front. The editor only ever needs level 0, and skips the rest by their lengths.
+
+The file holds as many levels as the count at offset 85 says, with one exception. A texture whose levels the graphics card makes holds level 0 alone, whatever its count: the game writes the count the texture has on the card, and stops after the first level. Bit 2 of the flags at offset 87 marks such a texture, and a parser goes by that bit.
+
+The game itself goes by what it can do. It has the card make the levels of a texture whose raster format has both `0x8000` and `0x1000`, when the card can do that for the texture's format, and then reads one level. It refuses a texture that has the bit and that it cannot treat that way.
 
 Every one of the 504 font and sprite textures examined has exactly one level.
 
