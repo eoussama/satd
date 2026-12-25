@@ -1,6 +1,6 @@
 # TextDraws from the script's side
 
-This is the reference for the package that will write Pawn code for a design and read existing code back. It says what the scripting interface is on each server, what a call does, what the engine assumes when a call is missing, what the server and the client reject, what code scripters expect to receive, and what real code looks like when it has to be read.
+This is the reference for `@satd/pawn`, the package that writes Pawn code for a design and reads existing code back. It says what the scripting interface is on each server, what a call does, what the engine assumes when a call is missing, what the server and the client reject, what code scripters expect to receive, and what real code looks like when it has to be read.
 
 Every statement here was checked against the source it names in [Sources](#sources). Where a source could not be read, or where two disagree, the text says so.
 
