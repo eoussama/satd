@@ -23,10 +23,14 @@ Version 0.1.0 is a rewrite, and it is in progress. The concept it replaces, from
 
 The editor is a [pnpm](https://pnpm.io) workspace. Each package tests itself and is used only through what it exports, and the app brings them together.
 
-| Package                             | Description                                                 |
-| ----------------------------------- | ----------------------------------------------------------- |
-| [`@satd/model`](packages/model) | What a TextDraw is: its properties, in the game's own units |
-| [`@satd/editor`](apps/editor)   | The editor itself, where the packages come together         |
+| Package                               | Description                                                                                                     |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| [`@satd/model`](packages/model)       | What a TextDraw is: its properties, in the game's own units                                                     |
+| [`@satd/viewport`](packages/viewport) | The camera of the infinite canvas: what it shows of the world, and how it pans and zooms                        |
+| [`@satd/history`](packages/history)   | Undo and redo: a timeline of states, each kept as it was                                                        |
+| [`@satd/snap`](packages/snap)         | What a rectangle catches on as it is moved or resized, and how several are aligned and spread, as pure geometry |
+| [`@satd/keymap`](packages/keymap)     | Keyboard shortcuts the user can change: what one is, how a key press makes one, and which command it runs       |
+| [`@satd/editor`](apps/editor)         | The editor itself, where the packages come together                                                             |
 
 ## Documentation
 
