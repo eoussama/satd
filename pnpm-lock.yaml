@@ -251,6 +251,9 @@ importers:
       '@satd/preview':
         specifier: workspace:*
         version: link:../../packages/preview
+      '@satd/pawn':
+        specifier: workspace:*
+        version: link:../../packages/pawn
       '@satd/raster':
         specifier: workspace:*
         version: link:../../packages/raster
