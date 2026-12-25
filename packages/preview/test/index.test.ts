@@ -3,6 +3,7 @@ import type { ITextures } from "@satd/raster";
 import type {
   IAnimationKey,
   IAnimationTrack,
+  IAxlePart,
   IBonePose,
   IClipPoint,
   IDrawState,
@@ -25,9 +26,11 @@ import type {
   ISceneParts,
   ISun,
   ITarget,
+  ITurnedPart,
   IVehicleHandling,
   IVehicleLayout,
   IVertex,
+  IWheelArm,
   TAxis,
   TPartFlag,
   TPreviewKind,
@@ -82,6 +85,8 @@ describe("the preview", () => {
   it("should export its constants, enums and helpers, and nothing else", () => {
     expect(Object.keys(preview).sort()).toEqual([
       "ANIMATION_STEP",
+      "AXLE_PARTS_BY_KIND",
+      "AXLE_PARTS_BY_MODEL",
       "BAGGAGE_TRAILER_MODELS",
       "BOAT_MARGIN",
       "BOAT_RADIUS_SCALE",
@@ -147,6 +152,10 @@ describe("the preview", () => {
       "SKIN_HEIGHT",
       "SKIN_LIMIT_SQUARED",
       "STILL_FRAMES",
+      "SUPPORT_FORCE",
+      "SWINGING_CHASSIS_FLAG",
+      "TURNED_PARTS_BY_KIND",
+      "TURNED_PARTS_BY_MODEL",
       "TURNING_FRAMES",
       "VAN_FLAG",
       "VEHICLE_DICTIONARY",
@@ -154,6 +163,7 @@ describe("the preview", () => {
       "VEHICLE_MARGIN",
       "VIEW_WINDOW",
       "WEAPON_RADIUS",
+      "WHEEL_ARMS",
       "WHEEL_WIDTHS",
       "WINDSCREEN_KEY",
       "buildObjectParts",
@@ -165,10 +175,13 @@ describe("the preview", () => {
       "createTarget",
       "drawTriangle",
       "findFrame",
+      "findFramePlace",
       "findModelTexture",
       "findPaint",
+      "findStance",
       "findVehicleRadius",
       "findWheelHeight",
+      "findWheelShare",
       "hasTextureAlpha",
       "invertMatrix",
       "lightVertex",
@@ -181,6 +194,7 @@ describe("the preview", () => {
       "placeSkin",
       "placeVehicle",
       "poseSkin",
+      "readVehicleBounds",
       "renderPreview",
       "renderScene",
       "resolvePreview",
@@ -213,6 +227,7 @@ describe("the preview", () => {
   it("should export its types", () => {
     expectType<IAnimationKey>();
     expectType<IAnimationTrack>();
+    expectType<IAxlePart>();
     expectType<IBonePose>();
     expectType<IClipPoint>();
     expectType<IDrawState>();
@@ -235,9 +250,11 @@ describe("the preview", () => {
     expectType<ISceneParts>();
     expectType<ISun>();
     expectType<ITarget>();
+    expectType<ITurnedPart>();
     expectType<IVehicleHandling>();
     expectType<IVehicleLayout>();
     expectType<IVertex>();
+    expectType<IWheelArm>();
     expectType<TAxis>();
     expectType<TPartFlag>();
     expectType<TPreviewKind>();

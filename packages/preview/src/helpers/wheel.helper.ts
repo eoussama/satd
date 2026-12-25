@@ -63,11 +63,11 @@ export function findWheelHeight(clump: IClump): TNullable<number> {
  * so the root counts only where the game reads the model before it makes a vehicle of it.
  *
  * @param clump - The model file of the vehicle
- * @param name - The name of the frame
+ * @param name - The key of the name of the frame
  * @param isRootCounted - Whether the matrix the file gives the root is gone through as well
  * @returns The place of the origin of the frame, or null for a model without a frame of that name
  */
-function findFramePlace(clump: IClump, name: string, isRootCounted: boolean): TNullable<IVector3> {
+export function findFramePlace(clump: IClump, name: string, isRootCounted: boolean): TNullable<IVector3> {
   const { frames } = clump;
   const matrices = toFrameMatrices(frames.map(frame => isNil(frame.parent) && !isRootCounted ? IDENTITY_MATRIX : frame.matrix), frames.map(frame => frame.parent));
 
@@ -119,7 +119,7 @@ function findBoxFloor(clump: IClump, definition: IVehicleDefinition, handling: T
  * @param clump - The model file of the vehicle
  * @returns The box and the sphere of the collision model, or null for a file that carries none that can be read
  */
-function readBounds(clump: IClump): TNullable<ICollisionBounds> {
+export function readVehicleBounds(clump: IClump): TNullable<ICollisionBounds> {
   const [, models] = isDefined(clump.collision) ? parseCollisionFile(clump.collision) : [null, null];
 
   return models?.[0] ?? null;
@@ -153,7 +153,7 @@ function toLength(corner: IVector3): number {
  * @returns The radius of the sphere
  */
 export function findVehicleRadius(clump: IClump, definition: IVehicleDefinition, handling: TNullable<IVehicleHandling>): number {
-  const bounds = readBounds(clump);
+  const bounds = readVehicleBounds(clump);
 
   if (definition.id === RC_BANDIT_MODEL) {
     return RC_BANDIT_RADIUS;
@@ -167,6 +167,22 @@ export function findVehicleRadius(clump: IClump, definition: IVehicleDefinition,
   const bottom = isDefined(floor) && floor < bounds.min.z ? floor : bounds.min.z;
 
   return Math.max(bounds.radius, toLength({ ...bounds.min, z: bottom }), toLength(bounds.max));
+}
+
+/**
+ * @description
+ * Find how much of the weight of a trailer its wheels carry, where the rest is on the supports it stands on
+ * at the front of its collision box: the nearer the wheels are to the middle, the more is on them.
+ * See "Wheels" in docs/models.md.
+ *
+ * @param clump - The model file of the trailer
+ * @returns The share of the weight, from 0 to 1, or what is not a number for a file without the box or the wheel frames
+ */
+export function findWheelShare(clump: IClump): number {
+  const find = (key: string): number => clump.frames[findFrame(clump, key)]?.matrix.position.y ?? Number.NaN;
+  const support = Math.abs(readVehicleBounds(clump)?.max.y ?? Number.NaN);
+
+  return support / (support + Math.abs(find(FRONT_LEFT_WHEEL) + find(REAR_LEFT_WHEEL)) / 2);
 }
 
 /**
@@ -213,9 +229,7 @@ function findWheelRest(clump: IClump, frame: IFrame, definition: IVehicleDefinit
     rest = Math.min(front + settle(1), (find(name.replace("m_dummy", "b_dummy"))?.z ?? z) + upper);
   }
   else if (suspension === ESuspension.TRAILER) {
-    const support = Math.abs(readBounds(clump)?.max.y ?? Number.NaN);
-
-    rest = front + settle(support / (support + Math.abs((find(FRONT_LEFT_WHEEL)?.y ?? Number.NaN) + (find(REAR_LEFT_WHEEL)?.y ?? Number.NaN)) / 2));
+    rest = front + settle(findWheelShare(clump));
   }
 
   return Number.isFinite(rest) ? rest : z;
