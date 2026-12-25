@@ -6,6 +6,12 @@ export const ECommandGroup = {
 
   /**
    * @description
+   * Commands that open, save and create projects, and the one that opens the settings
+   */
+  FILE: "file",
+
+  /**
+   * @description
    * Commands that act on the document as a whole
    */
   DOCUMENT: "document",
