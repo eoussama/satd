@@ -17,7 +17,11 @@ export const OBJECT_ALPHA_REFERENCE = 0;
 
 /**
  * @description
- * The threshold of the alpha test for a vehicle and for a skin, which the game sets while it draws either
+ * The threshold of the alpha test for a vehicle and for a skin, which the game sets while it draws a skin, a car or a bike.
+ * It sets none for a helicopter, a plane, a boat and a train, nor for what any vehicle holds back, its glass.
+ * Those are drawn with the threshold that was left, 0 or 2, and this one stands for it: the difference is a pixel
+ * with an alpha of 1 or 2 out of 255.
+ * See "Alpha" in docs/models.md.
  */
 export const ENTITY_ALPHA_REFERENCE = 1;
 

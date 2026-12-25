@@ -293,6 +293,15 @@ describe("buildVehicleParts", () => {
       expect(bare.parts.map(part => part.geometry)).not.toContain(wheel);
     });
 
+    it("should stand the road wheels of a Rhino whose wheel frames hang on no other where the world begins", () => {
+      const car = buildCar();
+      const loose = { ...car, frames: car.frames.map(frame => frame.name === "wheel_lb_dummy" ? { ...frame, parent: null } : frame) };
+      const { parts } = buildVehicleParts(buildSubject(EVehicleKind.CAR, 432), buildPreview(), buildSource(loose, { handling: HANDLING }));
+      const [first] = parts.filter(part => part.geometry === wheel).slice(4);
+
+      expect(round(toList(transformPoint(ORIGIN, first?.matrix ?? moveTo(0, 0, 0))))).toEqual([-1, 0.9, -0.44]);
+    });
+
     it("should copy the wheels of a train and its second bogie, and place none of them anew", () => {
       const bogie = buildSquare(1.5);
       const train = buildClump(

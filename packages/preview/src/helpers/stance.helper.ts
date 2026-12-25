@@ -134,10 +134,11 @@ function listWheelParts(clump: IClump, definition: IVehicleDefinition, handling:
 function listSupports(clump: IClump, definition: IVehicleDefinition, wheels: IVehicleWheels, handling: IVehicleHandling): ReadonlyArray<TMovedFrame> {
   const name = "misc_a";
   const place = clump.frames[findFrame(clump, name)]?.matrix.position;
+  const start = findFramePlace(clump, name, false);
   const top = readVehicleBounds(clump)?.max;
   const front = findRise(clump, FRONT_LEFT_WHEEL, definition, handling);
 
-  if (definition.vehicleKind !== EVehicleKind.TRAILER || BAGGAGE_TRAILER_MODELS.has(definition.id) || isNil(place) || isNil(top) || isNil(front)) {
+  if (definition.vehicleKind !== EVehicleKind.TRAILER || BAGGAGE_TRAILER_MODELS.has(definition.id) || isNil(place) || isNil(start) || isNil(top) || isNil(front)) {
     return [];
   }
 
@@ -145,7 +146,7 @@ function listSupports(clump: IClump, definition: IVehicleDefinition, wheels: IVe
   const foot = top.z - (top.z + height) / (1 - (1 - findWheelShare(clump)) / (2 * SUPPORT_FORCE));
   const along = place.y / top.y;
 
-  return [[name, toTranslationMatrix({ ...place, z: Math.min(along * foot - (1 - along) * height, findFramePlace(clump, name, false)?.z ?? place.z) })]];
+  return [[name, toTranslationMatrix({ ...place, z: Math.min(along * foot - (1 - along) * height, start.z) })]];
 }
 
 /**
@@ -166,9 +167,10 @@ function poseBike(clump: IClump, definition: IVehicleDefinition, wheels: IVehicl
   const front = findFramePlace(clump, "wheel_front", false);
   const rear = findFramePlace(clump, "wheel_rear", false);
   const fork = findFramePlace(clump, "forks_front", false);
+  const wheel = clump.frames[findFrame(clump, "wheel_front")]?.matrix.position;
   const chassis = clump.frames[findFrame(clump, "chassis_dummy")]?.matrix.position;
 
-  if (isNil(front) || isNil(rear) || isNil(fork) || isNil(chassis)) {
+  if (isNil(front) || isNil(rear) || isNil(fork) || isNil(wheel) || isNil(chassis)) {
     return [];
   }
 
@@ -183,10 +185,8 @@ function poseBike(clump: IClump, definition: IVehicleDefinition, wheels: IVehicl
   }
 
   const swing = findFramePlace(clump, "forks_rear", false);
-  const slide = { y: front.y - fork.y - rise * Math.tan(wheels.model / DEGREES), z: front.z + rise - fork.z };
-  const wheel = clump.frames[findFrame(clump, "wheel_front")]?.matrix.position ?? front;
   const mudguard = clump.frames[findFrame(clump, "mudguard")]?.matrix;
-  const place = { x: wheel.x, ...slide };
+  const place = { x: wheel.x, y: front.y - fork.y - rise * Math.tan(wheels.model / DEGREES), z: front.z + rise - fork.z };
 
   return [
     ["chassis_dummy", toTranslationMatrix({ ...chassis, z: 0 })],
