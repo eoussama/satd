@@ -10,7 +10,7 @@ import { EXACT_SCENES, HALFWAY_SCENES, TEXTURED_SCENES } from "../browser/names.
  * @description
  * The most channels of a scene that reads textures may come out one level off, as a share of all its channels.
  * A graphics card weighs and blends in floats of 32 bits where the software paint has doubles, so a channel
- * whose exact value lies within a few millionths of halfway between two levels can land on either.
+ * whose exact value lies within a ten-thousandth of a level of halfway between two levels can land on either.
  */
 const SHARE_OFF = 1e-4;
 

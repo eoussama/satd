@@ -186,10 +186,11 @@ function pointQuads(gl: WebGL2RenderingContext, first: number): void {
  * What comes out equals the software paint wherever the arithmetic is exact: where pixels are covered,
  * flat colors, whole alphas, and what replaces what lies behind it. Where a texel is weighed between its
  * neighbors and blended, floats of 32 bits stand where the software paint has doubles, and a channel can come out
- * one level off where its exact value lies within a few millionths of halfway between two levels.
+ * one level off where its exact value lies within a ten-thousandth of a level of halfway between two levels,
+ * or within a thousandth where the texture or the screen is thousands of pixels a side.
  * A command whose texture is not held is skipped and reported, and the rest is painted.
  * Painting a list again writes over the buffers the last one was written into: no buffer is made,
- * here or on the graphics card, unless the list is longer than any before it.
+ * here or on the graphics card, unless the list takes more quads than any before it.
  * See docs/rendering/sampling.md, and docs/rendering/order.md for the order of the list.
  *
  * @param renderer - The renderer
