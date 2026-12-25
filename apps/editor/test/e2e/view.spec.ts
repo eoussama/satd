@@ -399,10 +399,11 @@ test.describe("the view", () => {
       const larger = page.getByTitle("Size of the selection, in pixels of the target screen");
       const units = page.getByTitle("Cursor position, in canvas units");
       const pixels = page.getByTitle("Cursor position, in pixels of the target screen");
+      const name = page.getByTitle("Selection", { exact: true }).locator("span");
 
       await addTextDraw(page, "Text");
 
-      for (const [width, shown] of [[1280, 3], [1024, 2], [900, 1], [720, 0]] as const) {
+      for (const [width, shown] of [[1280, 2], [1024, 1], [900, 1], [720, 0]] as const) {
         await page.setViewportSize({ width, height: 450 });
         await page.mouse.move(width / 2 - 20, 200);
         await page.mouse.move(width / 2, 220);
@@ -410,7 +411,12 @@ test.describe("the view", () => {
         await expect(units).toBeVisible({ visible: shown > 0 });
         await expect(size).toBeVisible({ visible: shown > 0 });
         await expect(larger).toBeVisible({ visible: shown > 1 });
-        await expect(pixels).toBeVisible({ visible: shown > 2 });
+        await expect(pixels).toBeVisible({ visible: shown > 1 });
+
+        // The name of what is selected can be read whole for as long as there is a window to work in.
+        if (width >= 1024) {
+          expect(await name.evaluate(element => element.scrollWidth - element.clientWidth)).toBe(0);
+        }
 
         const [left, right] = await page.getByRole("contentinfo").locator("> div").evaluateAll(groups => groups.map((group) => {
           const inner = [...group.children].map(child => child.getBoundingClientRect()).filter(box => box.width > 0);
