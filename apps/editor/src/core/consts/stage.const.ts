@@ -97,3 +97,57 @@ export const STAGE_SHADE_WIDTH = 3;
  * How far outside its rectangle a TextDraw is still pointed at, in CSS pixels, so that a thin one can be
  */
 export const HOVER_SLACK = 3;
+
+/**
+ * @description
+ * How large a handle is drawn, in CSS pixels
+ */
+export const HANDLE_SIZE = 7;
+
+/**
+ * @description
+ * How far from its middle a handle is still grabbed, in CSS pixels, which is more than shows of it
+ */
+export const HANDLE_REACH = 7;
+
+/**
+ * @description
+ * How far from its middle a handle is still grabbed by a finger, in CSS pixels
+ */
+export const HANDLE_TOUCH_REACH = 18;
+
+/**
+ * @description
+ * The shortest a side is that has a handle in its middle, in CSS pixels. On a shorter one it would lie on the handles of the corners.
+ */
+export const HANDLE_MIN_SIDE = 26;
+
+/**
+ * @description
+ * How far the pointer has to go with the button down for a press to become a drag, in CSS pixels
+ */
+export const DRAG_SLOP = 3;
+
+/**
+ * @description
+ * How far apart two clicks may be and still be on the same place, in CSS pixels
+ */
+export const CLICK_SLOP = 4;
+
+/**
+ * @description
+ * How opaque the rectangle a marquee draws is filled
+ */
+export const MARQUEE_ALPHA = 0.14;
+
+/**
+ * @description
+ * How opaque the frame around several selected TextDraws is, which is quieter than the frame of each
+ */
+export const GROUP_ALPHA = 0.5;
+
+/**
+ * @description
+ * How large the words that tell the numbers of a drag are, in CSS pixels
+ */
+export const READOUT_TEXT = 11;
