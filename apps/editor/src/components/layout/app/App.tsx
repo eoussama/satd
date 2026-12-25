@@ -10,20 +10,20 @@ import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@satd/model";
  */
 function App() {
   return (
-    <div className="app">
-      <header className="app__header">
-        <img className="app__logo" src="./favicon.svg" alt="" width="24" height="24" />
-        <h1 className="app__title">SATD</h1>
-        <span className="app__version">{`v${__APP_VERSION__}`}</span>
+    <div className="grid h-full grid-rows-[auto_1fr]">
+      <header className="flex h-10 items-center gap-2 border-b bg-panel px-3">
+        <img className="block size-5" src="./favicon.svg" alt="" width="20" height="20" />
+        <h1 className="text-ui font-semibold">SATD</h1>
+        <span className="text-xs text-muted-foreground tabular-nums">{`v${__APP_VERSION__}`}</span>
       </header>
 
-      <main className="app__stage">
+      <main className="grid min-h-0 place-items-center bg-stage p-8">
         <section
-          className="app__screen"
+          className="grid max-h-full w-[min(100%,960px)] place-items-center border bg-black"
           aria-label="Game screen"
           style={{ aspectRatio: `${CANVAS_WIDTH} / ${CANVAS_HEIGHT}` }}
         >
-          <p className="app__note">{`${CANVAS_WIDTH} × ${CANVAS_HEIGHT}`}</p>
+          <p className="text-xs text-muted-foreground tabular-nums">{`${CANVAS_WIDTH} × ${CANVAS_HEIGHT}`}</p>
         </section>
       </main>
     </div>

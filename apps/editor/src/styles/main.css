@@ -1,75 +1,132 @@
+/*
+ * The editor's design system: Tailwind, the interface font, and the tokens everything is drawn with.
+ *
+ * A color is set once, on `:root`, and nothing else in the app names one. The names are the ones
+ * shadcn/ui's components expect, mapped onto the brand's navy and periwinkle, and a few of the
+ * editor's own: the stage the canvas lies on, and the panels around it.
+ */
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+
 :root {
-  --color-surface: #15161c;
-  --color-panel: #1d1f27;
-  --color-line: #2c2f3a;
-  --color-text: #e6e7ec;
-  --color-muted: #8b8fa0;
-  --color-accent: #8f8cf5;
-
   color-scheme: dark;
-  font-family: system-ui, sans-serif;
+
+  --radius: 0.375rem;
+
+  /* Surfaces, from the darkest: what surrounds the canvas, the bars and panels, what floats over them */
+  --stage: #0e131f;
+  --background: #161d2e;
+  --foreground: #e8ebf5;
+  --panel: #161d2e;
+  --panel-foreground: #e8ebf5;
+  --card: #1b2337;
+  --card-foreground: #e8ebf5;
+  --popover: #1b2337;
+  --popover-foreground: #e8ebf5;
+
+  /* The periwinkle of the logo: selection, focus and what is done first */
+  --primary: #736fee;
+  --primary-foreground: #ffffff;
+
+  /* Fills of what is hovered, pressed or on, each a step lighter than the panels */
+  --secondary: #1e2740;
+  --secondary-foreground: #e8ebf5;
+  --muted: #1e2740;
+  --muted-foreground: #8f99b5;
+  --accent: #26314f;
+  --accent-foreground: #ffffff;
+
+  --destructive: #f2616b;
+
+  --border: #252f49;
+  --input: #303c5c;
+  --ring: #736fee;
 }
 
-html,
-body,
-#root {
-  height: 100%;
-  margin: 0;
+@theme inline {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+
+  /* The size of the interface's text, between Tailwind's xs and sm */
+  --text-ui: 0.8125rem;
+  --text-ui--line-height: 1.125rem;
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+
+  /* The one shadow, for what floats: menus and tooltips */
+  --shadow-floating: 0 8px 24px rgb(0 0 0 / 45%), 0 1px 2px rgb(0 0 0 / 30%);
+
+  --color-stage: var(--stage);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-panel: var(--panel);
+  --color-panel-foreground: var(--panel-foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
 }
 
-body {
-  background: var(--color-surface);
-  color: var(--color-text);
-}
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
 
-.app {
-  display: grid;
-  grid-template-rows: auto 1fr;
-  height: 100%;
-}
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
 
-.app__header {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem 1rem;
-  border-bottom: 1px solid var(--color-line);
-  background: var(--color-panel);
-}
+  /* The editor fills the window and never scrolls as a page: each of its parts scrolls by itself */
+  body {
+    @apply bg-background font-sans text-ui text-foreground antialiased;
+    margin: 0;
+    overflow: hidden;
+    user-select: none;
+  }
 
-.app__logo {
-  display: block;
-}
+  /* Tailwind leaves buttons with the default cursor: whatever can be clicked shows it can */
+  button:not(:disabled),
+  a[href],
+  [role="button"]:not([aria-disabled="true"]),
+  [role="menuitem"]:not([data-disabled]),
+  [role="menuitemcheckbox"]:not([data-disabled]),
+  [role="menuitemradio"]:not([data-disabled]) {
+    cursor: pointer;
+  }
 
-.app__title {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 600;
-}
+  /* Text is selected only where it is typed */
+  input,
+  textarea {
+    cursor: text;
+    user-select: text;
+  }
 
-.app__version {
-  color: var(--color-muted);
-  font-size: 0.8125rem;
-}
+  ::selection {
+    @apply bg-primary/40;
+  }
 
-.app__stage {
-  display: grid;
-  place-items: center;
-  min-height: 0;
-  padding: 2rem;
-}
-
-.app__screen {
-  display: grid;
-  place-items: center;
-  width: min(100%, 960px);
-  max-height: 100%;
-  border: 1px solid var(--color-line);
-  background: #000;
-}
-
-.app__note {
-  margin: 0;
-  color: var(--color-muted);
-  font-variant-numeric: tabular-nums;
+  /* Nothing moves for whoever asked the system for less motion */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      transition-duration: 0s !important;
+      animation-duration: 0s !important;
+    }
+  }
 }

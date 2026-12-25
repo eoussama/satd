@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@eoussama/core": "^0.1.2",
+    "@fontsource-variable/inter": "^5.3.2",
     "@satd/history": "workspace:*",
     "@satd/keymap": "workspace:*",
     "@satd/model": "workspace:*",
@@ -25,11 +26,13 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
+    "@tailwindcss/vite": "^4.3.5",
     "@testing-library/react": "^16.3.3",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
     "happy-dom": "^21.0.4",
+    "tailwindcss": "^4.3.5",
     "vite": "^8.4.5"
   }
 }
