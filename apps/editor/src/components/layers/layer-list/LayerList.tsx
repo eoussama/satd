@@ -217,6 +217,12 @@ function LayerList(): JSX.Element {
       return;
     }
 
+    // A field that is being typed in is left first, so that what was typed goes to the TextDraws it was typed for
+    // and not to the ones this press selects.
+    if (document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement) {
+      document.activeElement.blur();
+    }
+
     const id = findRow(event.target);
 
     if (id === null) {

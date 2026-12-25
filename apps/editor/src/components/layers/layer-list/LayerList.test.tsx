@@ -246,6 +246,23 @@ describe("the layer list", () => {
       expect(selection()).toEqual(["b"]);
     });
 
+    it("should leave a field that is being typed in before it selects, so that what was typed goes to what it was typed for", () => {
+      list();
+      click("b");
+
+      const typed: Array<ReadonlyArray<string>> = [];
+      const field = document.createElement("input");
+
+      field.addEventListener("blur", () => typed.push(selection()));
+      document.body.append(field);
+      act(() => field.focus());
+      click("a");
+      field.remove();
+
+      expect(typed).toEqual([["b"]]);
+      expect(selection()).toEqual(["a"]);
+    });
+
     it("should leave the selection alone when a button of a row is pressed", () => {
       list();
       click("b");
