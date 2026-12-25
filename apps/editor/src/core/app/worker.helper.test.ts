@@ -243,6 +243,28 @@ describe("the service worker of the editor", () => {
       expect(container.registration.updates).toBe(2);
     });
 
+    it("should be looked for each time the window comes back until the server answers, when there was no network", async () => {
+      container.serve();
+      container.registration.unreachable = true;
+      stop = watchWorker();
+      await settle();
+
+      show("hidden");
+      show("visible");
+      await settle();
+
+      expect(container.registration.updates).toBe(2);
+
+      container.registration.unreachable = false;
+      show("hidden");
+      show("visible");
+      await settle();
+      show("hidden");
+      show("visible");
+
+      expect(container.registration.updates).toBe(3);
+    });
+
     it("should be looked for when the window comes back long after the first visit began", async () => {
       vi.useFakeTimers({ toFake: ["Date"] });
       stop = watchWorker();

@@ -124,12 +124,19 @@ export function watchWorker(): () => void {
   /**
    * @description
    * Look for a new version of the editor, in the background. The browser tells the registration of one it finds.
+   * A look that got no answer does not count: a computer that wakes up has its window back before its network.
    *
    * @param found - The registration of the worker
+   * @returns A promise that settles once the server was asked, or could not be
    */
-  const look = (found: ServiceWorkerRegistration): void => {
+  const look = async (found: ServiceWorkerRegistration): Promise<void> => {
     looked = Date.now();
-    void tryCatch<Error, unknown>(async () => found.update());
+
+    const [error] = await tryCatch<Error, unknown>(async () => found.update());
+
+    if (error !== null) {
+      looked = 0;
+    }
   };
 
   /**
@@ -200,12 +207,12 @@ export function watchWorker(): () => void {
       looked = Date.now();
     }
     else {
-      look(found);
+      void look(found);
     }
 
     listen(document, "visibilitychange", () => {
       if (document.visibilityState === "visible" && Date.now() - looked >= UPDATE_LOOK_INTERVAL) {
-        look(found);
+        void look(found);
       }
     });
 
