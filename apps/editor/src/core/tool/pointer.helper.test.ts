@@ -387,12 +387,12 @@ describe("the pointer on the canvas", () => {
       expect(position("a")).toEqual({ x: 150, y: 120 });
     });
 
-    it("should be given up when the stage loses the pointer and its release", () => {
+    it("should end where it is when the stage loses the pointer with the button up", () => {
       stage.pointer("pointerdown", 150, 150);
       stage.pointer("pointermove", 190, 170);
       stage.pointer("lostpointercapture", 190, 170, { buttons: 0 });
 
-      expect(position("a")).toEqual({ x: 100, y: 100 });
+      expect(position("a")).toEqual({ x: 140, y: 120 });
       expect(useDocumentStore.getState().history.gesture).toBeNull();
       expect(useToolStore.getState().held).toBeNull();
     });

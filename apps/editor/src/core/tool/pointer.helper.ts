@@ -435,7 +435,7 @@ export function attachPointer(container: HTMLElement): () => void {
   /**
    * @description
    * Take hold again of a pointer the stage lost with its button still down, as it does once another button was pressed and let go of.
-   * One whose button is up by then was let go of where the stage could not hear, and what it was doing is given up.
+   * One whose button is up by then was let go of where the stage could not hear, and what it did is kept as after any release.
    *
    * @param event - The stage losing hold of the pointer, which it does after each release too
    */
@@ -445,7 +445,7 @@ export function attachPointer(container: HTMLElement): () => void {
     }
 
     if ((event.buttons & MAIN_BUTTON_HELD) === 0) {
-      release(false);
+      release(true);
     }
     else {
       container.setPointerCapture(event.pointerId);
