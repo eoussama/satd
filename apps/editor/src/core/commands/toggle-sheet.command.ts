@@ -1,4 +1,3 @@
-import type { TPanel } from "../enums/panel.enum.ts";
 import type { ICommand } from "../types/command.type.ts";
 
 import { useSettingsStore } from "../../state/settings.state.ts";
@@ -6,17 +5,10 @@ import { useViewStore } from "../../state/view.state.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { EPanel } from "../enums/panel.enum.ts";
-import { findCrowding } from "../panel/panel.helper.ts";
 import { fitView, isSameCamera } from "../view/camera.helper.ts";
 import { getScreenRect } from "../view/units.helper.ts";
 
 
-
-/**
- * @description
- * The panels that made room for the text as it opened, which come back once it closes
- */
-let displaced: ReadonlyArray<TPanel> = [];
 
 /**
  * @description
@@ -27,9 +19,14 @@ function keepFitted(): void {
   const { camera, options, screen, stage } = useViewStore.getState();
 
   if (stage.width > 0 && stage.height > 0 && isSameCamera(camera, fitView(getScreenRect(screen), stage, options))) {
-    const stop = useViewStore.subscribe((state) => {
-      if (state.stage !== stage) {
-        stop();
+    const stop = useViewStore.subscribe((state, before) => {
+      if (state.stage === stage) {
+        return;
+      }
+
+      stop();
+
+      if (before.camera === camera) {
         state.fitScreen();
       }
     });
@@ -39,8 +36,6 @@ function keepFitted(): void {
 /**
  * @description
  * Collapse the panel that shows the document as text when it is open, and open it when it is collapsed.
- * In a window that has no room for it beside the others it takes the place of the layers, and of the properties too where that is not enough,
- * and gives it back as it closes.
  */
 export const toggleSheetCommand: ICommand = {
   id: ECommand.TOGGLE_SHEET,
@@ -52,15 +47,7 @@ export const toggleSheetCommand: ICommand = {
   isAvailable: () => true,
   isActive: () => !useSettingsStore.getState().settings.panels[EPanel.SHEET].collapsed,
   run: () => {
-    const { settings, togglePanel } = useSettingsStore.getState();
-
     keepFitted();
-
-    const opens = settings.panels[EPanel.SHEET].collapsed;
-    const others = opens ? findCrowding(settings, window.innerWidth) : displaced.filter(panel => settings.panels[panel].collapsed);
-
-    displaced = opens ? others : [];
-    others.forEach(togglePanel);
-    togglePanel(EPanel.SHEET);
+    useSettingsStore.getState().togglePanel(EPanel.SHEET);
   },
 };

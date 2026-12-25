@@ -3,10 +3,9 @@ import type { TResult } from "@eoussama/core";
 import type { IOpenedFile } from "../types/file.type.ts";
 import type { IProject } from "../types/project.type.ts";
 
-import { useSettingsStore } from "../../state/settings.state.ts";
+import { toggleSheetCommand } from "../commands/toggle-sheet.command.ts";
 import { SHEET_FILE } from "../consts/file.const.ts";
 import { SHEET_MAX_LENGTH } from "../consts/sheet.const.ts";
-import { EPanel } from "../enums/panel.enum.ts";
 import { createProject } from "../project/project.helper.ts";
 import { loadEngine } from "./engine.helper.ts";
 
@@ -49,9 +48,7 @@ export async function readSheetFile(file: Pick<IOpenedFile, "name" | "text">): P
  * Show the text of the document, which is what was just opened, in its panel
  */
 export function showText(): void {
-  const { settings, togglePanel } = useSettingsStore.getState();
-
-  if (settings.panels[EPanel.SHEET].collapsed) {
-    togglePanel(EPanel.SHEET);
+  if (toggleSheetCommand.isActive?.() === false) {
+    toggleSheetCommand.run();
   }
 }

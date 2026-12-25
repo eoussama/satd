@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
-import { EPanel } from "../enums/panel.enum.ts";
 import { fitView, isSameCamera } from "../view/camera.helper.ts";
 import { getScreenRect } from "../view/units.helper.ts";
 import { toggleSheetCommand } from "./toggle-sheet.command.ts";
@@ -39,26 +38,6 @@ describe("the toggle text panel command", () => {
     toggleSheetCommand.run();
 
     expect(collapsed()).toEqual({ layers: false, sheet: true, properties: false });
-  });
-
-  it("should take the place of the panels a narrow window has no room for beside it, and give it back", () => {
-    vi.stubGlobal("innerWidth", 1024);
-    toggleSheetCommand.run();
-
-    expect(collapsed()).toEqual({ layers: true, sheet: false, properties: false });
-
-    toggleSheetCommand.run();
-
-    expect(collapsed()).toEqual({ layers: false, sheet: true, properties: false });
-  });
-
-  it("should leave a panel closed that the user had closed", () => {
-    vi.stubGlobal("innerWidth", 1024);
-    useSettingsStore.getState().togglePanel(EPanel.LAYERS);
-    toggleSheetCommand.run();
-    toggleSheetCommand.run();
-
-    expect(collapsed()).toEqual({ layers: true, sheet: true, properties: false });
   });
 
   it("should keep a view that shows the whole screen so as the stage changes, and leave one the user moved", () => {

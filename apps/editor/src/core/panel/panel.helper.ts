@@ -2,7 +2,7 @@ import type { TPanel } from "../enums/panel.enum.ts";
 import type { TSide } from "../enums/side.enum.ts";
 import type { ISettings } from "../types/settings.type.ts";
 
-import { PANELS, SHEET_PANEL_WIDTHS, STAGE_MIN_WIDTH } from "../consts/panel.const.ts";
+import { PANEL_WIDTHS, PANELS, SHEET_PANEL_WIDTHS, STAGE_MIN_WIDTH } from "../consts/panel.const.ts";
 import { EPanel } from "../enums/panel.enum.ts";
 import { ESide } from "../enums/side.enum.ts";
 
@@ -83,8 +83,8 @@ export function getMaxPanelWidth(settings: ISettings, panel: TPanel, windowWidth
 
 /**
  * @description
- * Find the panels to close for the text to open in a window that has no room for it beside them, even at its narrowest:
- * the layers first, whose TextDraws the text lists as well, and then the properties
+ * Find the panels to close for the text to open in a window that has no room for it beside them, even with it and the layers
+ * at their narrowest: the layers first, whose TextDraws the text lists as well, and then the properties
  *
  * @param settings - The settings, which tell how the other panels were left
  * @param windowWidth - How wide the window is, in CSS pixels
@@ -92,12 +92,13 @@ export function getMaxPanelWidth(settings: ISettings, panel: TPanel, windowWidth
  */
 export function findCrowding(settings: ISettings, windowWidth: number): Array<TPanel> {
   const others = listOpen(settings).filter(panel => panel !== EPanel.SHEET);
-  let over = others.reduce((sum, panel) => sum + settings.panels[panel].width, 0) + SHEET_PANEL_WIDTHS.min + STAGE_MIN_WIDTH - windowWidth;
+  const need = (panel: TPanel): number => panel === EPanel.LAYERS ? PANEL_WIDTHS.min : settings.panels[panel].width;
+  let over = others.reduce((sum, panel) => sum + need(panel), 0) + SHEET_PANEL_WIDTHS.min + STAGE_MIN_WIDTH - windowWidth;
 
   return others.filter((panel) => {
     const isCrowding = over > 0;
 
-    over -= isCrowding ? settings.panels[panel].width : 0;
+    over -= isCrowding ? need(panel) : 0;
 
     return isCrowding;
   });
