@@ -36,10 +36,36 @@ It runs the dependency audit, type check, lint, unit tests, build and end-to-end
 ## Conventions
 
 - The project is a pnpm workspace. A package under `packages/` stands alone: it declares what it depends on, tests itself, and is used only through the barrel at its `src/index.ts`. The app under `apps/` brings the packages together.
-- A folder holds one kind of thing, and its `index.ts` exports all of it: `consts/`, `enums/`, `types/`, `helpers/`, `errors/`.
-- A file's name says what it holds: `*.const.ts`, `*.enum.ts`, `*.type.ts`, `*.helper.ts`, `*.error.ts`, and in the app `*.hook.ts`, `*.state.ts`, and `PascalCase.tsx` for a component.
+- In a package, a folder holds one kind of thing, and its `index.ts` exports all of it: `consts/`, `enums/`, `types/`, `helpers/`, `errors/`. Its tests are under `test/`, which mirrors `src/`.
+- A file's name says what it holds: `*.const.ts`, `*.enum.ts`, `*.type.ts`, `*.helper.ts`, `*.error.ts`. The app has more of them, listed below.
 - Type aliases start with `T` and interfaces with `I`. An enum is an `as const` object that starts with `E`, beside the `T` type of its values.
 - Whatever is exported is documented with a `@description` block, and with `@param` and `@returns` where they apply.
+
+### The app
+
+The editor, under `apps/editor`, follows the same conventions, and these of its own.
+
+- `src/` is split by what a file is to React. `components/` holds the components, `hooks/` the hooks, `state/` the stores, and `core/` everything that knows nothing of React. `styles/` holds the style sheet, and `test/` what sets the unit tests up.
+- `core/` has a folder for each subject, such as `commands/`, `stage/` and `view/`, which holds the helpers of that subject. What the subjects share lies by kind: `consts/`, `enums/`, `types/`, and `utils/` for small tools under plain names.
+- The app has no barrels. A file is imported by its own path, with its extension, and a package by its name.
+
+A file's name says what it holds, as in a package:
+
+| File                                         | Holds                                                    | For example                                             |
+| -------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------- |
+| `PascalCase.tsx`                             | One component                                            | `CommandButton` in `CommandButton.tsx`                  |
+| `*.props.type.ts`, under `core/types/props/` | The props of a component                                 | `ICommandButtonProps` in `command-button.props.type.ts` |
+| `*.hook.ts`, under `hooks/`                  | One hook                                                 | `useCommand` in `command.hook.ts`                       |
+| `*.state.ts`, under `state/`                 | One store                                                | `useViewStore` in `view.state.ts`                       |
+| `*-state.type.ts`, under `core/types/state/` | What a store holds, with the functions that change it    | `IViewState` in `view-state.type.ts`                    |
+| `*.command.ts`, under `core/commands/`       | One command, which `core/consts/commands.const.ts` lists | `zoomInCommand` in `zoom-in.command.ts`                 |
+| `*.test.ts`, `*.test.tsx`                    | The unit tests of the file beside it                     | `zoom-in.command.test.ts`                               |
+| `*.spec.ts`, under `apps/editor/test/e2e/`   | End-to-end tests, with what they share in `helpers/`     | `canvas.spec.ts`                                        |
+
+- A component has a folder of its own, named in kebab-case, under the part of the editor it belongs to: `components/generic/command-button/CommandButton.tsx`. It is a function named as its file, which takes its props as one `props` and is the default export of the file. Nothing else is exported from it.
+- A store is made with zustand, and holds its values and the functions that change them in one object. Code outside React reads it with `getState()`.
+- One thing the editor can do is one command. A button, a menu item and a shortcut that do the same thing run that command, so none of them does what the others would not.
+- The components under `components/ui` are shadcn/ui's, copied in from its registry as `components.json` sets it up. They are left the way the registry writes them: file names in kebab-case, named exports, imports through the `@/` alias, and no `@description` blocks, which the linter does not ask of that folder. Only their looks are changed there. What the editor adds is built on them in the other folders.
 
 ## How to Contribute
 
