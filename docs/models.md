@@ -485,6 +485,22 @@ The chunk `0x0253F2FA` in the extension of a clump holds a collision model, the 
 
 The chunk `0x0253F2FF` is SA-MP's. 1,300 of the 2,187 custom objects measured carry it in the extension of their clump: a collision model named `samp`. The game does not know the type and skips it; the client reads it for the models a server hands out. See [Custom models](#custom-models).
 
+### What a reader may skip
+
+Every chunk is stepped over by its size, so skipping costs nothing. A reader for previews need not look inside:
+
+- The lights and the cameras of a clump.
+- The triangle list of a geometry that has its meshes, and the sphere of its morph target. What is drawn is the meshes.
+- The name of a texture's mask and the Extension of a Texture chunk.
+- The split at the end of a skin.
+- In the extension of a geometry, the effects and the pieces it breaks into.
+- In the extension of an atomic, the chunk `0x1F` and the flag of the material effects.
+- In the extension of a material, the animation of texture coordinates.
+- A collision chunk beyond its first 72 bytes.
+- Any type the table above does not have.
+
+It reads the reflection chunks of a material only when it draws reflections, the bones and the skin only for a skin, and a collision chunk only for a vehicle or a custom object.
+
 ### What a reader returns
 
 For a preview a reader gives back:
