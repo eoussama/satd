@@ -2,10 +2,17 @@ import type { TNullable } from "@eoussama/core";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { FakeFileHandle } from "../../test/file.ts";
 import { PROJECT_FILE, SETTINGS_FILE } from "../consts/file.const.ts";
-import { downloadFile, hasFilePickers, openFile, readDroppedFile, readLaunchedFile, saveFile, toFileName } from "./file.helper.ts";
+import { canWriteFile, downloadFile, hasFilePickers, openFile, readDroppedFile, readFile, saveFile, toFileName } from "./file.helper.ts";
 
 
+
+/**
+ * @description
+ * When a file was changed, whenever that was
+ */
+const ANY_TIME: unknown = expect.any(Number);
 
 /**
  * @description
@@ -147,7 +154,7 @@ describe("the files of the editor", () => {
 
       stubPickers(open, vi.fn());
 
-      expect(await openFile(PROJECT_FILE)).toEqual([null, { name: "hud.satd.json", text: "{\"version\":1}", handle }]);
+      expect(await openFile(PROJECT_FILE)).toEqual([null, { name: "hud.satd.json", text: "{\"version\":1}", modifiedAt: ANY_TIME, handle }]);
       expect(open).toHaveBeenCalledExactlyOnceWith({ types: [{ description: "SATD project", accept: { "application/json": [".json"] } }], suggestedName: undefined });
     });
 
@@ -192,7 +199,7 @@ describe("the files of the editor", () => {
         input.dispatchEvent(new Event("change"));
       });
 
-      expect(await openFile(PROJECT_FILE)).toEqual([null, { name: "hud.satd.json", text: "{\"version\":1}", handle: null }]);
+      expect(await openFile(PROJECT_FILE)).toEqual([null, { name: "hud.satd.json", text: "{\"version\":1}", modifiedAt: ANY_TIME, handle: null }]);
       expect(clicked).toHaveLength(1);
       expect(clicked[0]?.type).toBe("file");
       expect(clicked[0]?.accept).toBe(".satd.json,application/json");
@@ -210,14 +217,14 @@ describe("the files of the editor", () => {
       const { handle } = fakeHandle("hud.satd.json");
       const file = new File(["{}"], "hud.satd.json");
 
-      expect(await readDroppedFile(transfer(file, async () => handle))).toEqual([null, { name: "hud.satd.json", text: "{}", handle }]);
+      expect(await readDroppedFile(transfer(file, async () => handle))).toEqual([null, { name: "hud.satd.json", text: "{}", modifiedAt: ANY_TIME, handle }]);
     });
 
     it("should read the file alone where the browser gives no way back to it", async () => {
       const file = new File(["{}"], "hud.satd.json");
 
-      expect(await readDroppedFile(transfer(file))).toEqual([null, { name: "hud.satd.json", text: "{}", handle: null }]);
-      expect(await readDroppedFile(transfer(file, async () => Promise.reject(new Error("No handle"))))).toEqual([null, { name: "hud.satd.json", text: "{}", handle: null }]);
+      expect(await readDroppedFile(transfer(file))).toEqual([null, { name: "hud.satd.json", text: "{}", modifiedAt: ANY_TIME, handle: null }]);
+      expect(await readDroppedFile(transfer(file, async () => Promise.reject(new Error("No handle"))))).toEqual([null, { name: "hud.satd.json", text: "{}", modifiedAt: ANY_TIME, handle: null }]);
     });
 
     it("should take no folder for a way back to a file", async () => {
@@ -236,19 +243,44 @@ describe("the files of the editor", () => {
     it("should read the file, with what writes back to it", async () => {
       const { handle } = fakeHandle("hud.satd.json", "{\"version\":1}");
 
-      expect(await readLaunchedFile(handle)).toEqual([null, { name: "hud.satd.json", text: "{\"version\":1}", handle }]);
+      expect(await readFile(handle)).toEqual([null, { name: "hud.satd.json", text: "{\"version\":1}", modifiedAt: ANY_TIME, handle }]);
     });
 
     it("should read nothing of what is no file", async () => {
-      expect(await readLaunchedFile({ kind: "directory", name: "huds" } as unknown as FileSystemHandle)).toEqual([null, null]);
+      expect(await readFile({ kind: "directory", name: "huds" } as unknown as FileSystemHandle)).toEqual([null, null]);
     });
 
     it("should say why a file could not be read", async () => {
       const gone = { kind: "file", name: "hud.satd.json", getFile: async () => Promise.reject(new Error("The file is gone")) } as unknown as FileSystemHandle;
-      const [error, file] = await readLaunchedFile(gone);
+      const [error, file] = await readFile(gone);
 
       expect(error?.message).toBe("The file is gone");
       expect(file).toBeNull();
+    });
+  });
+
+  describe("writing to a file again", () => {
+    it("should be allowed without asking where the browser knows the answer, and where it knows of no asking", async () => {
+      const file = new FakeFileHandle("hud.satd.json");
+      const ask = vi.spyOn(file, "requestPermission");
+
+      expect(await canWriteFile(file.asHandle())).toBe(true);
+      expect(await canWriteFile(fakeHandle("hud.satd.json").handle)).toBe(true);
+      expect(ask).not.toHaveBeenCalled();
+    });
+
+    it("should have the browser ask when it does not know, and take a refusal or a failure for a no", async () => {
+      const file = new FakeFileHandle("hud.satd.json");
+
+      file.permission = "prompt";
+      expect(await canWriteFile(file.asHandle())).toBe(true);
+
+      file.permission = "prompt";
+      file.answer = "denied";
+      expect(await canWriteFile(file.asHandle())).toBe(false);
+
+      vi.spyOn(file, "queryPermission").mockRejectedValue(new Error("no"));
+      expect(await canWriteFile(file.asHandle())).toBe(false);
     });
   });
 
@@ -259,7 +291,7 @@ describe("the files of the editor", () => {
 
       stubPickers(vi.fn(), save);
 
-      expect(await saveFile(PROJECT_FILE, "Renamed.satd.json", "{\"a\":1}", handle)).toEqual([null, { name: "hud.satd.json", handle }]);
+      expect(await saveFile(PROJECT_FILE, "Renamed.satd.json", "{\"a\":1}", handle)).toEqual([null, { name: "hud.satd.json", modifiedAt: ANY_TIME, handle }]);
       expect(written).toEqual(["{\"a\":1}"]);
       expect(save).not.toHaveBeenCalled();
     });
@@ -270,7 +302,7 @@ describe("the files of the editor", () => {
 
       stubPickers(vi.fn(), save);
 
-      expect(await saveFile(PROJECT_FILE, "hud.satd.json", "{}", null)).toEqual([null, { name: "elsewhere.satd.json", handle }]);
+      expect(await saveFile(PROJECT_FILE, "hud.satd.json", "{}", null)).toEqual([null, { name: "elsewhere.satd.json", modifiedAt: ANY_TIME, handle }]);
       expect(save).toHaveBeenCalledExactlyOnceWith({ types: [{ description: "SATD project", accept: { "application/json": [".json"] } }], suggestedName: "hud.satd.json" });
       expect(written).toEqual(["{}"]);
     });
@@ -294,7 +326,7 @@ describe("the files of the editor", () => {
       const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
       const create = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:satd");
 
-      expect(await saveFile(PROJECT_FILE, "hud.satd.json", "{\"a\":1}", null)).toEqual([null, { name: "hud.satd.json", handle: null }]);
+      expect(await saveFile(PROJECT_FILE, "hud.satd.json", "{\"a\":1}", null)).toEqual([null, { name: "hud.satd.json", modifiedAt: ANY_TIME, handle: null }]);
       expect(click).toHaveBeenCalledOnce();
       expect(await (create.mock.calls[0]?.[0] as Blob).text()).toBe("{\"a\":1}");
     });

@@ -48,6 +48,18 @@ function toPickerOptions(kind: IFileKind, name?: string): IFilePickerOptions {
 
 /**
  * @description
+ * Read a file the browser handed over, as text
+ *
+ * @param file - The file
+ * @param handle - What the browser gave to write back to it with, or null
+ * @returns A promise that settles with the file, or rejects when it cannot be read
+ */
+async function readText(file: File, handle: TNullable<FileSystemFileHandle>): Promise<IOpenedFile> {
+  return { name: file.name, text: await file.text(), modifiedAt: file.lastModified, handle };
+}
+
+/**
+ * @description
  * Check if the browser can open a file and write back to it, with the File System Access API.
  * Where it cannot, a file is opened through a file input and saved as a download.
  *
@@ -119,7 +131,7 @@ export async function openFile(kind: IFileKind): Promise<TResult<Error, TNullabl
     const [handle = null] = pick === undefined ? [] : await pick(toPickerOptions(kind));
     const file = handle === null ? await pickWithInput(kind) : await handle.getFile();
 
-    return file === null ? null : { name: file.name, text: await file.text(), handle };
+    return file === null ? null : readText(file, handle);
   });
 
   if (error !== null) {
@@ -152,28 +164,42 @@ export async function readDroppedFile(transfer: DataTransfer): Promise<TResult<E
     const [, found] = await tryCatch<Error, TNullable<FileSystemHandle>>(asked ?? Promise.resolve(null));
     const handle = found?.kind === "file" ? found as FileSystemFileHandle : null;
 
-    return { name: file.name, text: await file.text(), handle };
+    return readText(file, handle);
   });
 }
 
 /**
  * @description
- * Read a file the installed editor was launched with, as text. It comes with what writes back to it.
- * What the editor is launched with and is no file, such as a folder, is nothing to read.
+ * Read a file from what the browser gave of it, as text: one the installed editor was launched with, or one a project is tied to.
+ * It comes with what writes back to it. What is no file, such as a folder, is nothing to read.
  *
  * @param handle - What the browser gave of the file
  * @returns A promise that settles with the file, with null if it is no file, or with the error that kept it from being read
  */
-export async function readLaunchedFile(handle: FileSystemHandle): Promise<TResult<Error, TNullable<IOpenedFile>>> {
+export async function readFile(handle: FileSystemHandle): Promise<TResult<Error, TNullable<IOpenedFile>>> {
   if (handle.kind !== "file") {
     return [null, null];
   }
 
-  return tryCatch<Error, TNullable<IOpenedFile>>(async () => {
-    const file = await (handle as FileSystemFileHandle).getFile();
+  return tryCatch<Error, TNullable<IOpenedFile>>(async () => readText(await (handle as FileSystemFileHandle).getFile(), handle as FileSystemFileHandle));
+}
 
-    return { name: file.name, text: await file.text(), handle: handle as FileSystemFileHandle };
+/**
+ * @description
+ * Check if the editor may write to a file, and have the browser ask the user when it is not known: a browser forgets
+ * from one visit to the next that it was allowed. It has to be called while the user is clicking or pressing something.
+ *
+ * @param handle - What writes back to the file
+ * @returns A promise that settles with whether the file can be written to
+ */
+export async function canWriteFile(handle: FileSystemFileHandle): Promise<boolean> {
+  const [error, state] = await tryCatch<Error, PermissionState>(async () => {
+    const known = await handle.queryPermission?.({ mode: "readwrite" }) ?? "granted";
+
+    return known === "prompt" ? await handle.requestPermission?.({ mode: "readwrite" }) ?? "granted" : known;
   });
+
+  return error === null && state === "granted";
 }
 
 /**
@@ -212,7 +238,7 @@ export async function saveFile(kind: IFileKind, name: string, text: string, hand
   if (handle === null && pick === undefined) {
     const [error] = await tryCatch<Error, void>(() => downloadFile(kind, name, text));
 
-    return error === null ? [null, { name, handle: null }] : [error, null];
+    return error === null ? [null, { name, modifiedAt: Date.now(), handle: null }] : [error, null];
   }
 
   const [error, saved] = await tryCatch<Error, TNullable<ISavedFile>>(async () => {
@@ -227,7 +253,10 @@ export async function saveFile(kind: IFileKind, name: string, text: string, hand
     await writable.write(text);
     await writable.close();
 
-    return { name: target.name, handle: target };
+    // When the file was written is told by the file, whose clock need not be the page's.
+    const [, file] = await tryCatch<Error, File>(async () => target.getFile());
+
+    return { name: target.name, modifiedAt: file?.lastModified ?? Date.now(), handle: target };
   });
 
   if (error !== null) {

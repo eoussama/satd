@@ -11,6 +11,7 @@ import { useAppStore } from "../../state/app.state.ts";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
+import { createProjectFile } from "../../test/file.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { recordToasts } from "../../test/toasts.ts";
 import { FakeContainer } from "../../test/workers.ts";
@@ -20,7 +21,6 @@ import { EAnswer } from "../enums/answer.enum.ts";
 import { EOfflineStatus } from "../enums/offline-status.enum.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { isLeavingUnsafe, keepProject } from "../project/autosave.helper.ts";
-import { readProjectMark } from "../project/mark.helper.ts";
 import { startProject } from "../project/session.helper.ts";
 import { closeDatabase } from "../storage/database.helper.ts";
 import { reloadIntoUpdate, watchWorker } from "./worker.helper.ts";
@@ -317,7 +317,7 @@ describe("the service worker of the editor", () => {
      * Tie the project to a file, and edit the project so that the file is behind
      */
     const leaveFileBehind = (): void => {
-      useProjectStore.getState().attach({ name: "hud.satd.json", handle: null, mark: readProjectMark() });
+      useProjectStore.getState().attach(createProjectFile());
       useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "a", name: "A" })));
     };
 
@@ -459,7 +459,7 @@ describe("the service worker of the editor", () => {
       expect(waiting.messages).toEqual([TAKE_OVER_MESSAGE]);
     });
 
-    it("should let go of a file the user chose to leave behind as the page reloads, so that the browser does not ask again", async () => {
+    it("should not have the browser ask again about a file the user chose to leave behind, which the project stays tied to", async () => {
       await wait();
       leaveFileBehind();
 
@@ -468,14 +468,12 @@ describe("the service worker of the editor", () => {
       useDialogStore.getState().answer(EAnswer.ALTERNATIVE);
       await reloading;
 
-      expect(useProjectStore.getState().file?.name).toBe("hud.satd.json");
-      expect(isLeavingUnsafe()).toBe(true);
+      expect(isLeavingUnsafe()).toBe(false);
 
       container.registration.activate();
 
       expect(reload).toHaveBeenCalledTimes(1);
-      expect(useProjectStore.getState().file).toBeNull();
-      expect(isLeavingUnsafe()).toBe(false);
+      expect(useProjectStore.getState().file?.name).toBe("hud.satd.json");
     });
 
     it("should not reload over a project the browser could not keep and no file has, and say so", async () => {
@@ -497,7 +495,7 @@ describe("the service worker of the editor", () => {
 
       fake.full = true;
       useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "a", name: "A" })));
-      useProjectStore.getState().attach({ name: "hud.satd.json", handle: null, mark: readProjectMark() });
+      useProjectStore.getState().attach(createProjectFile());
       await reloadIntoUpdate();
 
       expect(waiting.messages).toEqual([TAKE_OVER_MESSAGE]);

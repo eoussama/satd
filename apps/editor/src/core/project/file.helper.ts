@@ -1,3 +1,8 @@
+import type { TNullable } from "@eoussama/core";
+
+import type { TAnswer } from "../enums/answer.enum.ts";
+import type { IProjectFile } from "../types/project.type.ts";
+
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
@@ -5,13 +10,51 @@ import { PROJECT_FILE } from "../consts/file.const.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
 import { EConfirmation } from "../enums/confirmation.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
-import { saveFile, toFileName } from "../file/file.helper.ts";
+import { canWriteFile, readFile, saveFile, toFileName } from "../file/file.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
+import { hashText, serializeFile } from "./content.helper.ts";
 import { readProjectMark } from "./mark.helper.ts";
-import { serializeProject } from "./project.helper.ts";
-import { isFileBehind, snapshotProject } from "./snapshot.helper.ts";
+import { isFileUnsettled, snapshotProject } from "./snapshot.helper.ts";
+import { keepTie, toFileTie } from "./tie.helper.ts";
+import { formatAge } from "./time.helper.ts";
 
 
+
+/**
+ * @description
+ * What a browser calls the error of a file that is no longer where it was
+ */
+const GONE = "NotFoundError";
+
+/**
+ * @description
+ * Look at the file the project is tied to before it is written over: something else may have changed it since it was last
+ * read or written, as another computer does that shares the folder, and what it holds now would be lost without a word.
+ * The user is asked then. A file that cannot be looked at is left to the writing, which says what is wrong with it.
+ *
+ * @param file - The file the project is tied to
+ * @param handle - What writes back to it
+ * @returns A promise that settles with the answer: to write it when nothing was asked, or with null when the file is gone
+ */
+async function lookAtFile(file: IProjectFile, handle: FileSystemFileHandle): Promise<TNullable<TAnswer>> {
+  const [error, now] = await readFile(handle);
+
+  if (error !== null || now === null) {
+    return error?.name === GONE ? null : EAnswer.CONFIRM;
+  }
+
+  if (now.modifiedAt === file.modifiedAt || hashText(now.text) === file.text) {
+    return EAnswer.CONFIRM;
+  }
+
+  return useDialogStore.getState().ask({
+    title: `Save over ${file.name}?`,
+    message: `Something else changed the file ${formatAge(now.modifiedAt, Date.now())}, after SATD last had it. Saving puts this project in place of what the file holds now, which cannot be brought back.`,
+    confirm: "Save over it",
+    destructive: true,
+    alternative: "Save as a new file",
+  });
+}
 
 /**
  * @description
@@ -22,19 +65,44 @@ import { isFileBehind, snapshotProject } from "./snapshot.helper.ts";
  * - Otherwise the user is asked where to save where the browser can ask, and the file is downloaded elsewhere:
  *   under the name of the file the project is tied to, or under the name of the project when it has none.
  * - Saving anew forgets the file the project is tied to first, so the user is asked, or handed a file named after the project.
+ * - A file that something else changed meanwhile is written over only when the user says so, and one that is gone is asked for again.
  *
  * A file that cannot be written is said so, and the project stays tied to what it was tied to.
+ * The browser keeps what ties the two, so that the project and the file find each other on a later visit.
  *
  * @param anew - Whether to save somewhere new whatever file the project is tied to, which it is not unless given
  * @returns A promise that settles with whether the project was saved, which it was not if the user gave up or the writing failed
  */
 export async function saveProjectFile(anew: boolean = false): Promise<boolean> {
-  const { file } = useProjectStore.getState();
+  const { id, file } = useProjectStore.getState();
   const tied = anew ? null : file;
   const project = snapshotProject();
   const mark = readProjectMark();
   const name = toFileName(tied?.name ?? project.document.name, PROJECT_FILE);
-  const [error, saved] = await saveFile(PROJECT_FILE, name, serializeProject(project), tied?.handle ?? null);
+  const text = serializeFile(project, id);
+  let handle = tied?.handle ?? null;
+
+  if (tied !== null && handle !== null) {
+    if (!await canWriteFile(handle)) {
+      notify(`${name} was not saved. The browser did not let SATD write to it.`, { tone: EToastTone.ERROR, action: { label: "Save as a new file", run: () => void saveProjectFile(true) } });
+
+      return false;
+    }
+
+    const answer = await lookAtFile(tied, handle);
+
+    if (answer === EAnswer.CANCEL) {
+      return false;
+    }
+
+    if (answer === EAnswer.ALTERNATIVE) {
+      return saveProjectFile(true);
+    }
+
+    handle = answer === null ? null : handle;
+  }
+
+  const [error, saved] = await saveFile(PROJECT_FILE, name, text, handle);
 
   if (error !== null) {
     notify(`${name} could not be saved. ${error.message}`, { tone: EToastTone.ERROR });
@@ -46,7 +114,14 @@ export async function saveProjectFile(anew: boolean = false): Promise<boolean> {
     return false;
   }
 
-  useProjectStore.getState().attach({ name: saved.name, handle: saved.handle, mark });
+  const tie = toFileTie({ ...saved, text }, project);
+
+  // The project may have been left for another while the file was written.
+  if (useProjectStore.getState().id === id) {
+    useProjectStore.getState().attach({ ...tie, mark, left: null });
+  }
+
+  await keepTie(id, tie);
   notify(`Saved to ${saved.name}`);
 
   return true;
@@ -57,6 +132,7 @@ export async function saveProjectFile(anew: boolean = false): Promise<boolean> {
  * Make sure the file of the project being edited is not left behind without the user knowing, before the project is left.
  * When the file is behind and the settings have the editor ask, the user is asked whether to save it first:
  * saving goes on once the file is written, not saving goes on at once, and canceling stays.
+ * One who chose not to save it is not asked again until the project changes.
  * Whatever the answer, the browser keeps the project as it is: only the file is at stake.
  *
  * @returns A promise that settles with whether the project can be left
@@ -65,7 +141,7 @@ export async function settleFile(): Promise<boolean> {
   const { file } = useProjectStore.getState();
   const { confirmations } = useSettingsStore.getState().settings.editor;
 
-  if (file === null || !isFileBehind() || !confirmations[EConfirmation.LEAVE_FILE]) {
+  if (file === null || !isFileUnsettled() || !confirmations[EConfirmation.LEAVE_FILE]) {
     return true;
   }
 
@@ -79,6 +155,10 @@ export async function settleFile(): Promise<boolean> {
 
   if (answer === EAnswer.CONFIRM) {
     return saveProjectFile();
+  }
+
+  if (answer === EAnswer.ALTERNATIVE) {
+    useProjectStore.getState().attach({ ...file, left: readProjectMark() });
   }
 
   return answer === EAnswer.ALTERNATIVE;

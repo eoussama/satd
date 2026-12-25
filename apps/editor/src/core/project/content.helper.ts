@@ -1,0 +1,115 @@
+import type { TNullable, TResult } from "@eoussama/core";
+import type { ISize } from "@satd/viewport";
+
+import type { IFiledProject, IProject } from "../types/project.type.ts";
+
+import { isObject, tryCatchSync } from "@eoussama/core";
+import { hashBytes } from "@satd/game";
+import { readDocument, serializeDocument } from "@satd/model";
+import { useSettingsStore } from "../../state/settings.state.ts";
+import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
+import { readProjectValue } from "./project.helper.ts";
+
+
+
+/**
+ * @description
+ * What the id of a project looks like in a file. The file is not trusted, and the id becomes a key the browser keeps things under.
+ */
+const ID = /^[\w-]{1,64}$/;
+
+/**
+ * @description
+ * Write a project as the text of a project file: the project, with its id, which tells later which project of the browser the file is of,
+ * and with each number of its document as the decimal a person would write
+ *
+ * @param project - The project
+ * @param id - The id of the project, or null for one that is of no project of the browser
+ * @returns The JSON text of the file, indented by two spaces
+ */
+export function serializeFile(project: IProject, id: TNullable<string>): string {
+  const { version, ...rest } = project;
+  const document: unknown = JSON.parse(serializeDocument(project.document));
+
+  return JSON.stringify({ version, ...(id === null ? {} : { id }), ...rest, document }, null, 2);
+}
+
+/**
+ * @description
+ * Read the text of a project file. The text is not trusted: the project in it is read as readProjectValue reads one,
+ * and an id that is none is taken as not being there, as in a file that was written by hand.
+ *
+ * @param text - The text of the file
+ * @returns The project with the id the file says it has, or an error that says why the file is not one
+ */
+export function parseFile(text: string): TResult<Error, IFiledProject> {
+  const [, value] = tryCatchSync<Error, unknown>(() => JSON.parse(text));
+  const [error, project] = readProjectValue(value);
+
+  if (error !== null) {
+    return [error, null];
+  }
+
+  return [null, { id: isObject(value) && typeof value.id === "string" && ID.test(value.id) ? value.id : null, project }];
+}
+
+/**
+ * @description
+ * Take the hash of a text
+ *
+ * @param text - The text
+ * @returns The hash, which another text has as good as never
+ */
+export function hashText(text: string): string {
+  return hashBytes(new TextEncoder().encode(text));
+}
+
+/**
+ * @description
+ * Write what a project holds as a text that is the same for two projects that hold the same. Where a project is looked at from is left out.
+ * What a project does not say is written as what it is shown with: the document is brought to the order the model reads one in,
+ * and the custom models to that of their numbers.
+ *
+ * @param project - The project
+ * @param screen - The target screen of a project that says none
+ * @returns The text
+ */
+function writeContent(project: IProject, screen: ISize): string {
+  const { document, editor } = project;
+  const [, read] = readDocument(document);
+
+  return JSON.stringify([read ?? document, {
+    ...editor,
+    screen: editor.screen ?? screen,
+    camera: null,
+    background: editor.background ?? DEFAULT_BACKGROUND,
+    customs: editor.customs.toSorted((first, second) => first.model - second.model),
+  }]);
+}
+
+/**
+ * @description
+ * Take the hash of what a project holds, apart from where it is looked at from. A project that says no target screen
+ * has the one it would be shown at, which is the one the settings start a project with.
+ *
+ * @param project - The project
+ * @returns The hash, which another project has only when it holds the same
+ */
+export function hashContent(project: IProject): string {
+  return hashText(writeContent(project, useSettingsStore.getState().settings.editor.screen));
+}
+
+/**
+ * @description
+ * Check if two projects hold the same, apart from where they are looked at from.
+ * One that says no target screen is taken to have the one the other says.
+ *
+ * @param first - A project
+ * @param second - Another
+ * @returns True if nothing but the camera differs, false otherwise
+ */
+export function isSameProject(first: IProject, second: IProject): boolean {
+  const screen = first.editor.screen ?? second.editor.screen ?? useSettingsStore.getState().settings.editor.screen;
+
+  return writeContent(first, screen) === writeContent(second, screen);
+}

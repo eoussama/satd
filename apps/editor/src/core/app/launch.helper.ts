@@ -1,4 +1,4 @@
-import { openLaunchedProject } from "../project/session.helper.ts";
+import { openLaunchedProject } from "../project/opening.helper.ts";
 
 
 

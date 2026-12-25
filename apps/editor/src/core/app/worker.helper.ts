@@ -31,16 +31,6 @@ let reloading = false;
 
 /**
  * @description
- * Reload the page. The file the project is tied to was settled before this is called, and the tie does not outlive a reload:
- * it is let go of first, so that the browser does not ask about the file again as the page leaves.
- */
-function reload(): void {
-  useProjectStore.getState().attach(null);
-  window.location.reload();
-}
-
-/**
- * @description
  * Reload the editor into the new version that waits, which is the one way a new version takes over while the editor is open.
  *
  * - The project is settled first, as before any leaving: its file, which the user may stop at, and what the browser
@@ -68,7 +58,7 @@ export async function reloadIntoUpdate(): Promise<void> {
   const waiting = registration?.waiting ?? null;
 
   if (waiting === null) {
-    reload();
+    window.location.reload();
 
     return;
   }
@@ -228,7 +218,7 @@ export function watchWorker(): () => void {
     // A worker also takes over the first time the editor opens, and when another window had it do so: neither reloads this one.
     listen(navigator.serviceWorker, "controllerchange", () => {
       if (reloading) {
-        reload();
+        window.location.reload();
       }
     });
 

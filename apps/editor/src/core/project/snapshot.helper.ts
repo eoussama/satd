@@ -57,3 +57,16 @@ export function isFileBehind(): boolean {
 
   return file !== null && !isSameContent(readProjectMark(), file.mark);
 }
+
+/**
+ * @description
+ * Check if there is still something to ask about the file the project is tied to: it is behind,
+ * and the user did not choose to leave it so with the project as it is now
+ *
+ * @returns True if leaving the project would leave the file behind without the user having said so, false otherwise
+ */
+export function isFileUnsettled(): boolean {
+  const { file } = useProjectStore.getState();
+
+  return isFileBehind() && !(file !== null && file.left !== null && isSameContent(readProjectMark(), file.left));
+}

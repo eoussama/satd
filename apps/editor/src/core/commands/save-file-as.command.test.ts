@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useProjectStore } from "../../state/project.state.ts";
-import { readProjectMark } from "../project/mark.helper.ts";
+import { createProjectFile } from "../../test/file.ts";
 import { saveFileAsCommand } from "./save-file-as.command.ts";
 
 
@@ -22,7 +22,7 @@ describe("the save file as command", () => {
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
       names.push(this.download);
     });
-    useProjectStore.getState().attach({ name: "old.satd.json", handle: null, mark: readProjectMark() });
+    useProjectStore.getState().attach(createProjectFile({ name: "old.satd.json" }));
     saveFileAsCommand.run();
 
     await vi.waitFor(() => expect(useProjectStore.getState().file?.name).toBe("Untitled.satd.json"));

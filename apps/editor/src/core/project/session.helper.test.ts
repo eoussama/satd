@@ -15,6 +15,7 @@ import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { createCustom } from "../../test/custom.ts";
+import { createProjectFile } from "../../test/file.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { recordToasts } from "../../test/toasts.ts";
 import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
@@ -31,10 +32,13 @@ import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { closeDatabase, openDatabase } from "../storage/database.helper.ts";
 import { readPicture, writePicture } from "../storage/pictures.helper.ts";
 import { toProjectRecord, writeProject } from "../storage/projects.helper.ts";
+import { readTie } from "../storage/ties.helper.ts";
 import { hasUnkeptChanges, keepProject } from "./autosave.helper.ts";
 import { readProjectMark } from "./mark.helper.ts";
 import { createProject, serializeProject } from "./project.helper.ts";
-import { duplicateProject, newProject, openDroppedProject, openLaunchedProject, openProjectFile, removeProject, restoreSession, showProject, startProject, switchProject } from "./session.helper.ts";
+import { duplicateProject, newProject, removeProject, restoreSession, showProject, startProject, switchProject } from "./session.helper.ts";
+import { isFileBehind, isFileUnsettled } from "./snapshot.helper.ts";
+import { keepTie, toFileTie } from "./tie.helper.ts";
 
 
 
@@ -100,20 +104,6 @@ async function seed(open: string | null = "one"): Promise<void> {
   await restoreSession();
 }
 
-/**
- * @description
- * Have every file input the editor asks through answer with a file, as the user picking it would
- *
- * @param name - What the file is called
- * @param text - What the file holds
- */
-function pick(name: string, text: string): void {
-  vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(function (this: HTMLInputElement) {
-    Object.defineProperty(this, "files", { value: [new File([text], name)] });
-    this.dispatchEvent(new Event("change"));
-  });
-}
-
 describe("the session of the editor", () => {
   beforeEach(() => {
     fake = createFakeIndexedDb();
@@ -174,10 +164,24 @@ describe("the session of the editor", () => {
       expect(localStorage.getItem(PROJECT_STORAGE_KEY)).toBe("\"one\"");
     });
 
-    it("should tie the project to the file it was read from", () => {
-      showProject("one", SPEEDOMETER, { name: "speedometer.satd.json", text: "", handle: null });
+    it("should tie the project to its file, which has it as it is", () => {
+      const tie = toFileTie({ name: "speedometer.satd.json", text: serializeProject(SPEEDOMETER), modifiedAt: 1000, handle: null }, SPEEDOMETER);
 
-      expect(useProjectStore.getState().file).toEqual({ name: "speedometer.satd.json", handle: null, mark: readProjectMark() });
+      showProject("one", SPEEDOMETER, tie);
+
+      expect(useProjectStore.getState().file).toEqual({ ...tie, mark: readProjectMark(), left: null });
+      expect(isFileBehind()).toBe(false);
+    });
+
+    it("should say from the start that a file is behind that was left so, and ask nothing of it until the project changes", () => {
+      showProject("one", SPEEDOMETER, toFileTie({ name: "speedometer.satd.json", text: serializeProject(MENU), modifiedAt: 1000, handle: null }, MENU));
+
+      expect(isFileBehind()).toBe(true);
+      expect(isFileUnsettled()).toBe(false);
+
+      add("z");
+
+      expect(isFileUnsettled()).toBe(true);
     });
 
     it("should show the project over what it says is behind its TextDraws, and over black when it says nothing", () => {
@@ -624,6 +628,26 @@ describe("the session of the editor", () => {
       expect((await readPicture("one"))[1]).toEqual(PICTURE);
     });
 
+    it("should let go of what tied the project to its file, and tie the two again as it is brought back", async () => {
+      const tie = toFileTie({ name: "speedometer.satd.json", text: "", modifiedAt: 1000, handle: null }, SPEEDOMETER);
+
+      await writeProject("one", SPEEDOMETER, 1000);
+      await keepTie("one", tie);
+      await seed("one");
+
+      expect(useProjectStore.getState().file?.name).toBe("speedometer.satd.json");
+
+      await removeProject();
+
+      expect(await readTie("one")).toEqual([null, null]);
+      expect(useProjectStore.getState().file).toBeNull();
+
+      toasts[0]?.actionProps?.onClick();
+      await vi.waitFor(async () => expect(await readTie("one")).toEqual([null, tie]));
+
+      expect(useProjectStore.getState().file?.name).toBe("speedometer.satd.json");
+    });
+
     it("should not write the project back once it is gone, whatever was waiting to be kept", async () => {
       await seed("one");
       add("c");
@@ -688,160 +712,10 @@ describe("the session of the editor", () => {
     });
   });
 
-  describe("a project file", () => {
-    it("should show the project of the file as a project of its own, tied to the file, and keep it at once", async () => {
-      await seed("one");
-      pick("menu.satd.json", serializeProject(MENU));
-
-      await openProjectFile();
-
-      const { id, file, projects } = useProjectStore.getState();
-
-      expect(shown()).toBe("Menu");
-      expect(id).not.toBe("one");
-      expect(id).not.toBe("two");
-      expect(file).toMatchObject({ name: "menu.satd.json", handle: null });
-      expect(kept(id)).toMatchObject({ name: "Menu", count: 1 });
-      expect(projects).toHaveLength(3);
-      expect(hasUnkeptChanges()).toBe(false);
-      expect(toasts).toEqual([]);
-    });
-
-    it("should still have to keep what changes while the browser keeps the project of the file", async () => {
-      await seed("one");
-      pick("menu.satd.json", serializeProject(MENU));
-
-      fake.onWrite = () => {
-        fake.onWrite = null;
-        add("late");
-      };
-
-      await openProjectFile();
-
-      expect(shown()).toBe("Menu");
-      expect(kept(useProjectStore.getState().id)?.count).toBe(1);
-      expect(hasUnkeptChanges()).toBe(true);
-
-      await keepProject();
-
-      expect(kept(useProjectStore.getState().id)?.count).toBe(2);
-    });
-
-    it("should keep what the browser has yet to keep of the project being left", async () => {
-      await seed("one");
-      add("c");
-      pick("menu.satd.json", serializeProject(MENU));
-
-      await openProjectFile();
-
-      expect(kept("one")?.count).toBe(3);
-    });
-
-    it("should refuse a file that is not a project, say what is wrong with it, and change nothing", async () => {
-      await seed("one");
-      add("c");
-      pick("broken.satd.json", JSON.stringify({ version: 1, document: { version: 1, name: "Broken", textdraws: [{ id: "a" }] } }));
-
-      await openProjectFile();
-
-      expect(shown()).toBe("Speedometer");
-      expect(useProjectStore.getState().id).toBe("one");
-      expect(useDocumentStore.getState().history.past).toHaveLength(1);
-      expect(useProjectStore.getState().projects).toHaveLength(2);
-      expect(toasts).toMatchObject([{ type: EToastTone.ERROR }]);
-      expect(toasts[0]?.description).toContain("broken.satd.json was not opened. The document cannot be read. textdraws[0].name: expected a string");
-    });
-
-    it("should refuse a file that is cut short, and one that is something else", async () => {
-      await seed("one");
-      pick("cut.satd.json", "{\"version\":1,\"docum");
-      await openProjectFile();
-      pick("settings.json", JSON.stringify({ version: 3, panels: {} }));
-      await openProjectFile();
-
-      expect(shown()).toBe("Speedometer");
-      expect(toasts.map(toast => toast.description)).toEqual([
-        "cut.satd.json was not opened. The project cannot be read. expected a JSON object",
-        "settings.json was not opened. The project cannot be read. version: expected 1",
-      ]);
-    });
-
-    it("should do nothing when the user picks no file", async () => {
-      await seed("one");
-      vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(function (this: HTMLInputElement) {
-        this.dispatchEvent(new Event("cancel"));
-      });
-
-      await openProjectFile();
-
-      expect(shown()).toBe("Speedometer");
-      expect(toasts).toEqual([]);
-    });
-
-    it("should show the project of a file dropped on the window", async () => {
-      await seed("one");
-
-      const file = new File([serializeProject(MENU)], "dropped.satd.json");
-
-      await openDroppedProject({ items: [{ kind: "file", getAsFile: () => file }], files: [file] } as unknown as DataTransfer);
-
-      expect(shown()).toBe("Menu");
-      expect(useProjectStore.getState().file?.name).toBe("dropped.satd.json");
-    });
-
-    it("should change nothing when what was dropped is no file", async () => {
-      await seed("one");
-
-      await openDroppedProject({ items: [{ kind: "string", getAsFile: () => null }], files: [] } as unknown as DataTransfer);
-
-      expect(shown()).toBe("Speedometer");
-      expect(toasts).toEqual([]);
-    });
-
-    it("should show the project of a file the installed editor is launched with, tied to the file and to what writes back to it", async () => {
-      await seed("one");
-
-      const handle = { kind: "file", name: "launched.satd.json", getFile: async () => new File([serializeProject(MENU)], "launched.satd.json") } as unknown as FileSystemFileHandle;
-
-      await openLaunchedProject(handle);
-
-      expect(shown()).toBe("Menu");
-      expect(useProjectStore.getState().file).toMatchObject({ name: "launched.satd.json", handle });
-      expect(kept(useProjectStore.getState().id)).toMatchObject({ name: "Menu", count: 1 });
-      expect(useProjectStore.getState().projects).toHaveLength(3);
-    });
-
-    it("should refuse a file the editor is launched with that is not a project, and say why one could not be read", async () => {
-      await seed("one");
-
-      await openLaunchedProject({ kind: "file", name: "package.json", getFile: async () => new File(["{\"name\":\"satd\"}"], "package.json") } as unknown as FileSystemHandle);
-      await openLaunchedProject({ kind: "file", name: "gone.satd.json", getFile: async () => Promise.reject(new Error("The file is gone")) } as unknown as FileSystemHandle);
-      await openLaunchedProject({ kind: "directory", name: "huds" } as unknown as FileSystemHandle);
-
-      expect(shown()).toBe("Speedometer");
-      expect(useProjectStore.getState().projects).toHaveLength(2);
-      expect(toasts.map(toast => toast.description)).toEqual([
-        "package.json was not opened. The project cannot be read. version: expected 1",
-        "The file could not be read. The file is gone",
-      ]);
-    });
-
-    it("should say that the browser did not keep the project of the file, and show it all the same", async () => {
-      await seed("one");
-      fake.full = true;
-      pick("menu.satd.json", serializeProject(MENU));
-
-      await openProjectFile();
-
-      expect(shown()).toBe("Menu");
-      expect(useProjectStore.getState()).toMatchObject({ status: ESaveStatus.FAILED, failure: EStorageFailure.FULL });
-    });
-  });
-
   describe("leaving a project whose file is behind", () => {
     beforeEach(async () => {
       await seed("one");
-      useProjectStore.getState().attach({ name: "speedometer.satd.json", handle: null, mark: readProjectMark() });
+      useProjectStore.getState().attach(createProjectFile({ name: "speedometer.satd.json" }));
       add("c");
     });
 
@@ -883,31 +757,6 @@ describe("the session of the editor", () => {
       expect(shown()).toBe("Speedometer copy");
     });
 
-    it("should ask before the file of a project is opened over it, and open nothing when the answer is to cancel", async () => {
-      pick("menu.satd.json", serializeProject(MENU));
-
-      const opening = openProjectFile();
-
-      await vi.waitFor(() => expect(useDialogStore.getState().question).not.toBeNull());
-      useDialogStore.getState().answer(EAnswer.CANCEL);
-      await opening;
-
-      expect(shown()).toBe("Speedometer");
-      expect(useProjectStore.getState().projects).toHaveLength(2);
-    });
-
-    it("should ask before a file the editor is launched with is opened over it, and open nothing when the answer is to cancel", async () => {
-      const opening = openLaunchedProject({ kind: "file", name: "launched.satd.json", getFile: async () => new File([serializeProject(MENU)], "launched.satd.json") } as unknown as FileSystemHandle);
-
-      await vi.waitFor(() => expect(useDialogStore.getState().question).toMatchObject({ title: "Save the changes to speedometer.satd.json?" }));
-      useDialogStore.getState().answer(EAnswer.CANCEL);
-      await opening;
-
-      expect(shown()).toBe("Speedometer");
-      expect(useProjectStore.getState().file?.name).toBe("speedometer.satd.json");
-      expect(useProjectStore.getState().projects).toHaveLength(2);
-    });
-
     it("should leave without asking when the settings have the editor not ask", async () => {
       useSettingsStore.getState().setEditor({ confirmations: { ...DEFAULT_EDITOR_SETTINGS.confirmations, [EConfirmation.LEAVE_FILE]: false } });
 
@@ -918,7 +767,7 @@ describe("the session of the editor", () => {
     });
 
     it("should leave without asking once the file has the project as it is", async () => {
-      useProjectStore.getState().attach({ name: "speedometer.satd.json", handle: null, mark: readProjectMark() });
+      useProjectStore.getState().attach(createProjectFile({ name: "speedometer.satd.json" }));
 
       await newProject();
 

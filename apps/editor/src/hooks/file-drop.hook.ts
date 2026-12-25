@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { takeGameDrop } from "../core/game/game.helper.ts";
 import { isGameDrop } from "../core/game/listing.helper.ts";
 import { findDroppedScript, openDroppedScript } from "../core/import/source.helper.ts";
-import { openDroppedProject } from "../core/project/session.helper.ts";
+import { openDroppedProject } from "../core/project/opening.helper.ts";
 import { useDialogStore } from "../state/dialog.state.ts";
 
 

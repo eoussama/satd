@@ -1,9 +1,9 @@
 import type { TNullable } from "@eoussama/core";
 
-import type { IOpenedFile } from "../types/file.type.ts";
 import type { IPictureRecord } from "../types/picture.type.ts";
 import type { IProject } from "../types/project.type.ts";
 import type { IProjectRecord } from "../types/storage.type.ts";
+import type { IFileTie } from "../types/tie.type.ts";
 
 import { createDocument } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -15,7 +15,6 @@ import { useViewStore } from "../../state/view.state.ts";
 import { copyPicture, keepPicture, loadPicture, takePicture } from "../background/picture.helper.ts";
 import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
 import { DEFAULT_DOCUMENT_NAME } from "../consts/document.const.ts";
-import { PROJECT_FILE } from "../consts/file.const.ts";
 import { COPY_SUFFIX } from "../consts/project.const.ts";
 import { PENDING_STORAGE_KEY, PROJECT_STORAGE_KEY } from "../consts/storage.const.ts";
 import { openCustoms } from "../custom/custom.helper.ts";
@@ -27,9 +26,9 @@ import { EConfirmation } from "../enums/confirmation.enum.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
-import { openFile, readDroppedFile, readLaunchedFile } from "../file/file.helper.ts";
 import { deleteProject, listProjects, parseAsideProject, readProject, toProjectRecord, writeProject, writeProjectRecord } from "../storage/projects.helper.ts";
 import { readStorage, removeStorage, writeStorage } from "../storage/storage.helper.ts";
+import { deleteTie, readTie } from "../storage/ties.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { createId } from "../utils/id.ts";
 import { keepProject } from "./autosave.helper.ts";
@@ -37,6 +36,7 @@ import { settleFile } from "./file.helper.ts";
 import { readProjectMark } from "./mark.helper.ts";
 import { createProject, parseProject } from "./project.helper.ts";
 import { isProjectKept, snapshotProject } from "./snapshot.helper.ts";
+import { keepTie, toProjectFile } from "./tie.helper.ts";
 
 
 
@@ -60,12 +60,13 @@ function readId(value: unknown): TNullable<string> {
  * The browser is told which project is open, so that the editor opens with it the next time.
  * Whatever was said of the saving of the project that was there is no longer said: it is not this one's.
  * A project that is laid over a picture has the one the browser keeps for it shown behind its TextDraws once it is read.
+ * One that is tied to a file says from the start whether the file has it as it is.
  *
  * @param id - The id of the project
  * @param project - The project
- * @param file - The file it was read from, or null when it was not read from one
+ * @param tie - What ties it to a file, or null when it has none
  */
-export function showProject(id: string, project: IProject, file: TNullable<IOpenedFile> = null): void {
+export function showProject(id: string, project: IProject, tie: TNullable<IFileTie> = null): void {
   const { open, settle, report } = useProjectStore.getState();
   const { document, editor } = project;
 
@@ -77,9 +78,7 @@ export function showProject(id: string, project: IProject, file: TNullable<IOpen
   useViewStore.getState().restore(editor.screen ?? useSettingsStore.getState().settings.editor.screen, editor.camera, editor.background ?? DEFAULT_BACKGROUND);
   useExportStore.getState().open(editor.export);
 
-  const mark = readProjectMark();
-
-  settle(mark, file === null ? null : { name: file.name, handle: file.handle, mark });
+  settle(readProjectMark(), tie === null ? null : toProjectFile(tie));
   writeStorage(PROJECT_STORAGE_KEY, id);
 
   // The picture a project is laid over is not in the project: it is read from the browser, and shows when it arrives.
@@ -109,10 +108,12 @@ export function startProject(id: string = createId()): void {
  *
  * @param id - The id of the project
  * @param name - What the project is called, to say which could not be opened
+ * @param given - What ties the project to its file, which is what the browser keeps of that unless given
  * @returns A promise that settles with whether the project is shown
  */
-async function showKept(id: string, name: string): Promise<boolean> {
+export async function showKept(id: string, name: string, given: TNullable<IFileTie> = null): Promise<boolean> {
   const [error, kept] = await readProject(id);
+  const [, tie] = given === null ? await readTie(id) : [null, given];
 
   if (error !== null) {
     notify(`${name} could not be opened. ${error.message}`, { tone: EToastTone.ERROR });
@@ -129,7 +130,7 @@ async function showKept(id: string, name: string): Promise<boolean> {
 
   // The project may have been kept by another window since it was listed: what the lists show of it is what was just read.
   useProjectStore.getState().keep(kept.summary, null);
-  showProject(id, kept.project);
+  showProject(id, kept.project, tie);
 
   return true;
 }
@@ -245,100 +246,6 @@ export async function switchProject(id: string): Promise<void> {
 
 /**
  * @description
- * Show the project of a file the user handed the editor, as a project of its own among those the browser keeps,
- * tied to the file. The file is not trusted: one that is not a project is refused, with what is wrong with it,
- * and nothing changes. The project being edited is left only once the file was read, and is settled and kept first.
- *
- * @param file - The file, as it was read
- * @returns A promise that settles once the project is shown, was refused, or the user chose to stay
- */
-async function showFile(file: IOpenedFile): Promise<void> {
-  const [problem, project] = parseProject(file.text);
-
-  if (problem !== null) {
-    notify(`${file.name} was not opened. ${problem.message}`, { tone: EToastTone.ERROR });
-
-    return;
-  }
-
-  if (!await leaveProject()) {
-    return;
-  }
-
-  const id = createId();
-
-  showProject(id, project, file);
-
-  // The project is kept at once and not at its first change: it is someone's work, already.
-  // What it holds is noted before the browser is asked, so that what changes while the browser writes is still to be kept.
-  const mark = readProjectMark();
-  const [error, summary] = await writeProject(id, snapshotProject(), Date.now());
-
-  if (error === null) {
-    useProjectStore.getState().keep(summary, mark);
-  }
-  else {
-    useProjectStore.getState().report(ESaveStatus.FAILED, error.failure);
-  }
-}
-
-/**
- * @description
- * Ask the user for a project file, and show its project. A file that cannot be read is said so.
- *
- * @returns A promise that settles once the project is shown, the file was refused, or the user gave up
- */
-export async function openProjectFile(): Promise<void> {
-  const [error, file] = await openFile(PROJECT_FILE);
-
-  if (error !== null) {
-    notify(`The file could not be read. ${error.message}`, { tone: EToastTone.ERROR });
-  }
-  else if (file !== null) {
-    await showFile(file);
-  }
-}
-
-/**
- * @description
- * Show the project of a file the installed editor was launched with, as when a project file is opened with it from the system.
- * It goes the way of a file that is picked: one that is not a project is refused, and the project being edited is settled and kept first.
- *
- * @param handle - What the browser gave of the file
- * @returns A promise that settles once the project is shown, the file was refused, or the user chose to stay
- */
-export async function openLaunchedProject(handle: FileSystemHandle): Promise<void> {
-  const [error, file] = await readLaunchedFile(handle);
-
-  if (error !== null) {
-    notify(`The file could not be read. ${error.message}`, { tone: EToastTone.ERROR });
-  }
-  else if (file !== null) {
-    await showFile(file);
-  }
-}
-
-/**
- * @description
- * Show the project of a file that was dropped on the window. It has to be called while the drop is being told of,
- * which is the only time the browser gives what was dropped.
- *
- * @param transfer - What was dropped, as the drop tells of it
- * @returns A promise that settles once the project is shown, the file was refused, or nothing that is a file was dropped
- */
-export async function openDroppedProject(transfer: DataTransfer): Promise<void> {
-  const [error, file] = await readDroppedFile(transfer);
-
-  if (error !== null) {
-    notify(`The file could not be read. ${error.message}`, { tone: EToastTone.ERROR });
-  }
-  else if (file !== null) {
-    await showFile(file);
-  }
-}
-
-/**
- * @description
  * Make a copy of the project being edited, under its name followed by "copy", and show the copy.
  * A picture the project is laid over is copied with it.
  * The copy is kept in the browser first: when it cannot be, the project being edited stays and that is said.
@@ -372,14 +279,15 @@ export async function duplicateProject(): Promise<void> {
 
 /**
  * @description
- * Bring back a project that was deleted, from the record that was made of it as it went, and show it.
- * The picture it was laid over comes back with it.
+ * Bring a project back from the record that was made of it as it went, deleted or replaced by another version, and show it.
+ * The picture it was laid over comes back with it, and so does what tied it to its file.
  *
  * @param record - The record of the project
- * @param picture - The picture that was taken out of the browser with the project, or null when it had none
+ * @param tie - What tied it to its file, or null when it had none
+ * @param picture - The picture that was taken out of the browser with the project, or null when it had none or still has it
  * @returns A promise that settles once the project is shown
  */
-async function undeleteProject(record: IProjectRecord, picture: TNullable<IPictureRecord>): Promise<void> {
+export async function bringProjectBack(record: IProjectRecord, tie: TNullable<IFileTie>, picture: TNullable<IPictureRecord>): Promise<void> {
   const [problem, project] = parseProject(record.project);
 
   if (problem !== null) {
@@ -401,7 +309,11 @@ async function undeleteProject(record: IProjectRecord, picture: TNullable<IPictu
     await keepPicture(record.id, picture);
   }
 
-  showProject(record.id, project);
+  showProject(record.id, project, tie);
+
+  if (tie !== null) {
+    await keepTie(record.id, tie);
+  }
 }
 
 /**
@@ -454,6 +366,7 @@ export async function removeProject(): Promise<void> {
   const [next] = projects.filter(item => item.id !== id);
   const picture = await takePicture(id);
 
+  await deleteTie(id);
   forget(id);
 
   if (next === undefined || !await showKept(next.id, next.name)) {
@@ -461,6 +374,6 @@ export async function removeProject(): Promise<void> {
   }
 
   if (kept || project.document.textdraws.length > 0) {
-    notify(`Deleted ${name}`, { action: { label: "Undo", run: () => void undeleteProject(record, picture) } });
+    notify(`Deleted ${name}`, { action: { label: "Undo", run: () => void bringProjectBack(record, file, picture) } });
   }
 }

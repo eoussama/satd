@@ -47,6 +47,12 @@ export interface IOpenedFile {
 
   /**
    * @description
+   * When the file was last changed, in milliseconds since the first of January 1970
+   */
+  readonly modifiedAt: number;
+
+  /**
+   * @description
    * What the browser gave to write back to the file with, or null where it gives nothing of the kind
    */
   readonly handle: TNullable<FileSystemFileHandle>;
@@ -63,6 +69,12 @@ export interface ISavedFile {
    * What the file is called, with its extension
    */
   readonly name: string;
+
+  /**
+   * @description
+   * When the file was written, in milliseconds since the first of January 1970
+   */
+  readonly modifiedAt: number;
 
   /**
    * @description

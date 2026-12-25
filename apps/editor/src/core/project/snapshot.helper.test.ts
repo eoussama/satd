@@ -5,8 +5,8 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useExportStore } from "../../state/export.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { createProjectFile } from "../../test/file.ts";
 import { addTextDraw } from "../document/document.helper.ts";
-import { readProjectMark } from "./mark.helper.ts";
 import { isFileBehind, isProjectKept, snapshotProject } from "./snapshot.helper.ts";
 
 
@@ -76,7 +76,7 @@ describe("the project as it is now", () => {
     });
 
     it("should be behind once the project changes, and no longer once the change is undone", () => {
-      useProjectStore.getState().attach({ name: "hud.satd.json", handle: null, mark: readProjectMark() });
+      useProjectStore.getState().attach(createProjectFile());
 
       expect(isFileBehind()).toBe(false);
 
@@ -91,19 +91,19 @@ describe("the project as it is now", () => {
 
     it("should be behind once the screen or what is hidden changes", () => {
       add("a");
-      useProjectStore.getState().attach({ name: "hud.satd.json", handle: null, mark: readProjectMark() });
+      useProjectStore.getState().attach(createProjectFile());
       useViewStore.getState().setScreen({ width: 1280, height: 720 });
 
       expect(isFileBehind()).toBe(true);
 
-      useProjectStore.getState().attach({ name: "hud.satd.json", handle: null, mark: readProjectMark() });
+      useProjectStore.getState().attach(createProjectFile());
       useDocumentStore.getState().setHidden(["a"], true);
 
       expect(isFileBehind()).toBe(true);
     });
 
     it("should not be behind because the project was panned across", () => {
-      useProjectStore.getState().attach({ name: "hud.satd.json", handle: null, mark: readProjectMark() });
+      useProjectStore.getState().attach(createProjectFile());
       useViewStore.getState().panBy({ x: 40, y: 0 });
 
       expect(isFileBehind()).toBe(false);

@@ -10,6 +10,7 @@ import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { createProjectFile } from "../../test/file.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { DEFAULT_EDITOR_SETTINGS } from "../consts/settings.const.ts";
 import { DATABASE_NAME, PENDING_STORAGE_KEY, PROJECTS_STORE } from "../consts/storage.const.ts";
@@ -21,7 +22,6 @@ import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 import { closeDatabase, openDatabase } from "../storage/database.helper.ts";
 import { parseAsideProject, toProjectRecord } from "../storage/projects.helper.ts";
 import { hasUnkeptChanges, isLeavingUnsafe, keepProject, watchProject } from "./autosave.helper.ts";
-import { readProjectMark } from "./mark.helper.ts";
 import { createProject, parseProject } from "./project.helper.ts";
 import { startProject } from "./session.helper.ts";
 
@@ -526,7 +526,7 @@ describe("keeping the project in the browser", () => {
       fake.full = true;
       add("a");
       await pass();
-      useProjectStore.getState().attach({ name: "hud.satd.json", handle: null, mark: readProjectMark() });
+      useProjectStore.getState().attach(createProjectFile());
 
       expect(useProjectStore.getState().status).toBe(ESaveStatus.FAILED);
       expect(isLeavingUnsafe()).toBe(false);
@@ -553,7 +553,7 @@ describe("keeping the project in the browser", () => {
     });
 
     it("should have the browser ask when the file of the project is behind", async () => {
-      useProjectStore.getState().attach({ name: "hud.satd.json", handle: null, mark: readProjectMark() });
+      useProjectStore.getState().attach(createProjectFile());
       add("a");
       await pass();
 
@@ -562,7 +562,7 @@ describe("keeping the project in the browser", () => {
 
     it("should let the window close over a file that is behind when the settings have the editor not ask", async () => {
       useSettingsStore.getState().setEditor({ confirmations: { ...DEFAULT_EDITOR_SETTINGS.confirmations, [EConfirmation.LEAVE_FILE]: false } });
-      useProjectStore.getState().attach({ name: "hud.satd.json", handle: null, mark: readProjectMark() });
+      useProjectStore.getState().attach(createProjectFile());
       add("a");
       await pass();
 

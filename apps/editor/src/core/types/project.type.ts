@@ -5,6 +5,7 @@ import type { ICamera, ISize } from "@satd/viewport";
 import type { IBackground } from "./background.type.ts";
 import type { ICustomEntry } from "./custom.type.ts";
 import type { IExportSettings } from "./export.type.ts";
+import type { IFileTie } from "./tie.type.ts";
 
 
 
@@ -197,26 +198,41 @@ export interface IProjectMark {
 
 /**
  * @description
- * The file a project was opened from or saved to last. It is known for as long as the project stays open, and no longer.
+ * A project as a project file holds it
  */
-export interface IProjectFile {
+export interface IFiledProject {
 
   /**
    * @description
-   * What the file is called, with its extension
+   * The id the project had in the browser that wrote the file, or null in a file that does not say
    */
-  readonly name: string;
+  readonly id: TNullable<string>;
 
   /**
    * @description
-   * What the browser gave to write back to the file with, or null where it gives nothing of the kind,
-   * in which case saving hands the file to the user anew
+   * The project
    */
-  readonly handle: TNullable<FileSystemFileHandle>;
+  readonly project: IProject;
+}
+
+/**
+ * @description
+ * The file the project being edited was opened from or saved to last: what ties the project to it, as the browser keeps that,
+ * and what the project held when the two were the same
+ */
+export interface IProjectFile extends IFileTie {
 
   /**
    * @description
-   * What the project held when the file was last read or written, which tells whether the file is behind
+   * What the project held when the file was last read or written, which tells whether the file is behind.
+   * For a file that was behind already as the project was opened it is what no project holds.
    */
   readonly mark: IProjectMark;
+
+  /**
+   * @description
+   * What the project held when the user last chose to leave the file behind, or null when they did not.
+   * They are not asked about the file again until the project changes.
+   */
+  readonly left: TNullable<IProjectMark>;
 }

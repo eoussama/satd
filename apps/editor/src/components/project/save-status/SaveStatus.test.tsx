@@ -3,9 +3,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ESaveStatus } from "../../../core/enums/save-status.enum.ts";
 import { EStorageFailure } from "../../../core/enums/storage-failure.enum.ts";
-import { readProjectMark } from "../../../core/project/mark.helper.ts";
 import { useProjectStore } from "../../../state/project.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
+import { createProjectFile } from "../../../test/file.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import SaveStatus from "./SaveStatus.tsx";
 
@@ -60,7 +60,7 @@ describe("the saving in the status bar", () => {
 
   it("should name the file the project is saved to", () => {
     mount();
-    act(() => useProjectStore.getState().attach({ name: "hud.satd.json", handle: null, mark: readProjectMark() }));
+    act(() => useProjectStore.getState().attach(createProjectFile()));
 
     expect(document.querySelector("[data-slot=save-status]")?.textContent).toBe("Saved to hud.satd.json");
   });
@@ -70,7 +70,7 @@ describe("the saving in the status bar", () => {
 
     vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:satd");
     mount();
-    act(() => useProjectStore.getState().attach({ name: "hud.satd.json", handle: null, mark: readProjectMark() }));
+    act(() => useProjectStore.getState().attach(createProjectFile()));
     act(() => useViewStore.getState().setScreen({ width: 1280, height: 720 }));
 
     expect(document.querySelector("[data-slot=save-status]")?.textContent).toBe("hud.satd.json has unsaved changes");
