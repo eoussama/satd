@@ -13,7 +13,8 @@ export const EPawnIssueCode = {
   /**
    * @description
    * A number cannot be written as it is: it is not finite, it is not whole where a whole number is taken,
-   * or it is not a color. What is written in its place is told in the message.
+   * it is not a color, or it is a font or an alignment the game does not have.
+   * What is written in its place is told in the message.
    */
   INVALID_NUMBER: "invalid-number",
 

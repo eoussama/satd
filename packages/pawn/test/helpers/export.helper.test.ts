@@ -655,6 +655,32 @@ describe("exportPawn", () => {
     });
   });
 
+  describe("what the game has none of", () => {
+    const unknown = { ...make("td"), font: 9, alignment: 0 } as unknown as ITextDraw;
+
+    it("should write the engine's default for a font or an alignment the game does not have, and tell of it", () => {
+      const { code, issues } = exportPawn([unknown]);
+
+      expect(code).toContain("TextDrawAlignment(td, TEXT_DRAW_ALIGN_LEFT);");
+      expect(code).toContain("TextDrawFont(td, TEXT_DRAW_FONT_1);");
+      expect(issues.map(issue => [issue.code, issue.severity, issue.message])).toEqual([
+        [EPawnIssueCode.INVALID_NUMBER, ESeverity.ERROR, "The value of alignment is 0, which is not one the game has. It is written as TEXT_DRAW_ALIGN_LEFT."],
+        [EPawnIssueCode.INVALID_NUMBER, ESeverity.ERROR, "The value of font is 9, which is not one the game has. It is written as TEXT_DRAW_FONT_1."],
+      ]);
+    });
+
+    it("should write the same default as a number for SA-MP", () => {
+      const { code, issues } = exportPawn([unknown], { target: EPawnTarget.SAMP });
+
+      expect(code).toContain("TextDrawAlignment(td, 1);");
+      expect(code).toContain("TextDrawFont(td, 1);");
+      expect(issues.map(issue => issue.message)).toEqual([
+        "The value of alignment is 0, which is not one the game has. It is written as 1.",
+        "The value of font is 9, which is not one the game has. It is written as 1.",
+      ]);
+    });
+  });
+
   describe("the floats a style does not hold", () => {
     const textdraw = make("td", { position: { x: 12.860364, y: 0.48 }, letterSize: { x: 0.3, y: 1.8 }, textSize: { x: 317.8, y: 0.123456789 } });
 

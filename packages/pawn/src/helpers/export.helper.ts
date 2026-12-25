@@ -5,7 +5,7 @@ import type { TPawnArgument, TPawnProperty } from "../enums/index.ts";
 import type { IPawnExport, IPawnExportOptions, IPawnIssue, IPawnParameter, TPawnExportInit } from "../types/index.ts";
 
 import { isDefined } from "@eoussama/core";
-import { DEFAULT_TEXTDRAW, EScope, formatDecimalColor, formatHexColor, isSpriteFont, isTextFont } from "@satd/model";
+import { DEFAULT_TEXTDRAW, EScope, formatDecimalColor, formatHexColor, isPreviewFont, isSpriteFont } from "@satd/model";
 
 import {
   ALIGNMENT_NAMES,
@@ -112,17 +112,18 @@ interface IBlock {
 
 /**
  * @description
- * Tell which properties the game reads of a TextDraw, by what its font makes it
+ * Tell which properties the game reads of a TextDraw, by what its font makes it.
+ * A font the game does not have is written as the engine's default, which draws text.
  *
  * @param font - The font of the TextDraw
  * @returns The properties a text, a sprite or a model preview is drawn from
  */
 function toReadProperties(font: TFont): ReadonlyArray<TPawnProperty> {
-  if (isTextFont(font)) {
-    return TEXT_PROPERTIES;
+  if (isSpriteFont(font)) {
+    return SPRITE_PROPERTIES;
   }
 
-  return isSpriteFont(font) ? SPRITE_PROPERTIES : PREVIEW_PROPERTIES;
+  return isPreviewFont(font) ? PREVIEW_PROPERTIES : TEXT_PROPERTIES;
 }
 
 /**
@@ -248,6 +249,33 @@ function writeColor(value: number, label: string, textdraw: ITextDraw, options: 
 
 /**
  * @description
+ * Write a font or an alignment: its number for SA-MP, and its name for open.mp.
+ * One the game does not have has no name, and no place in a TextDraw. The engine's default is written in
+ * its place, and told of.
+ *
+ * @param value - The font or the alignment to write
+ * @param names - The name open.mp code gives each one the game has
+ * @param initial - The one the engine gives a TextDraw before any setter is called
+ * @param label - What the value is, for the message
+ * @param textdraw - The TextDraw the value is of
+ * @param options - How it is written
+ * @param issues - The issues found so far, which a new one is added to
+ * @returns The font or the alignment as Pawn code
+ */
+function writeNamed<T extends number>(value: number, names: Readonly<Record<T, string>>, initial: T, label: string, textdraw: ITextDraw, options: IPawnExportOptions, issues: Array<IPawnIssue>): string {
+  const isKnown = (candidate: number): candidate is T => Object.hasOwn(names, candidate);
+  const written = isKnown(value) ? value : initial;
+  const text = options.target === EPawnTarget.OPEN_MP ? names[written] : String(written);
+
+  if (written !== value) {
+    issues.push(createPawnIssue(EPawnIssueCode.INVALID_NUMBER, `The value of ${label} is ${value}, which is not one the game has. It is written as ${text}.`, textdraw.id));
+  }
+
+  return text;
+}
+
+/**
+ * @description
  * Write a text as a string, and tell of the characters the game has no byte for
  *
  * @param value - The text to write
@@ -298,10 +326,10 @@ function writeArgument(textdraw: ITextDraw, parameter: IPawnParameter, options: 
       return isOpenMp ? String(value === true) : String(Number(value === true));
 
     case EPawnType.FONT:
-      return isOpenMp ? FONT_NAMES[textdraw.font] : String(textdraw.font);
+      return writeNamed(Number(value), FONT_NAMES, DEFAULT_TEXTDRAW.font, argument, textdraw, options, issues);
 
     case EPawnType.ALIGNMENT:
-      return isOpenMp ? ALIGNMENT_NAMES[textdraw.alignment] : String(textdraw.alignment);
+      return writeNamed(Number(value), ALIGNMENT_NAMES, DEFAULT_TEXTDRAW.alignment, argument, textdraw, options, issues);
 
     case EPawnType.STRING:
       return writeText(String(value), textdraw, options, issues);
