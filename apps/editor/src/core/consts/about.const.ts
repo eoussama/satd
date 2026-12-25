@@ -31,6 +31,18 @@ export const REPOSITORY_URL = "https://github.com/eoussama/satd";
 
 /**
  * @description
+ * Where the author of the editor is left a tip
+ */
+export const TIP_URL = "https://to.ouss.es/tip";
+
+/**
+ * @description
+ * Where the author of the editor is sponsored on GitHub
+ */
+export const SPONSOR_URL = "https://github.com/sponsors/eoussama";
+
+/**
+ * @description
  * The license the editor is under, as it is known
  */
 export const LICENSE_NAME = "MIT License";

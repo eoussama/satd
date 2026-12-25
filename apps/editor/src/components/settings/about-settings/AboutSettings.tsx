@@ -1,7 +1,7 @@
 import type { JSX } from "react";
 
-import { ExternalLink } from "lucide-react";
-import { LICENSE_NAME, LICENSE_URL, REFERENCE_LINKS, REPOSITORY_URL } from "../../../core/consts/about.const.ts";
+import { Coffee, ExternalLink, Heart } from "lucide-react";
+import { LICENSE_NAME, LICENSE_URL, REFERENCE_LINKS, REPOSITORY_URL, SPONSOR_URL, TIP_URL } from "../../../core/consts/about.const.ts";
 import SettingGroup from "../setting-group/SettingGroup.tsx";
 
 
@@ -14,8 +14,14 @@ const LINK_CLASS = "inline-flex w-fit items-center gap-1 rounded-sm underline de
 
 /**
  * @description
+ * What a way to support the author is styled with: a link that looks like a small outlined button
+ */
+const SUPPORT_CLASS = "inline-flex h-6 shrink-0 items-center justify-center gap-1 rounded-md border border-input px-2 text-xs font-medium whitespace-nowrap transition-colors outline-none select-none hover:bg-muted active:bg-accent focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground";
+
+/**
+ * @description
  * The about section of the settings: what the editor is, its version and its license, where its code and the references
- * it is built from are read, and what it does with the game's files. It ships none of them: nothing of the game is in it,
+ * it is built from are read, how its author is supported, and what it does with the game's files. It ships none of them: nothing of the game is in it,
  * and what it shows of the game it reads from the user's own copy, in the browser, where the files stay.
  * Every link opens in a tab of its own.
  *
@@ -59,6 +65,22 @@ function AboutSettings(): JSX.Element {
           </a>
 
           <span className="text-xs text-muted-foreground">The code of the editor and of its packages, on GitHub.</span>
+        </div>
+      </SettingGroup>
+
+      <SettingGroup title="Support">
+        <p className="py-1 text-pretty text-muted-foreground">
+          SATD is free, and its code is open. If it is of use to you, you can support the work on it.
+        </p>
+        <div className="flex flex-wrap gap-2 py-1">
+          <a className={SUPPORT_CLASS} href={TIP_URL} target="_blank" rel="noreferrer">
+            <Coffee />
+            Leave a tip
+          </a>
+          <a className={SUPPORT_CLASS} href={SPONSOR_URL} target="_blank" rel="noreferrer">
+            <Heart />
+            Sponsor on GitHub
+          </a>
         </div>
       </SettingGroup>
 

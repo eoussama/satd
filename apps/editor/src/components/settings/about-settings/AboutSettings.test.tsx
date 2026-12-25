@@ -13,7 +13,7 @@ describe("the about section of the settings", () => {
     expect(screen.getByText(__APP_VERSION__)).toBeDefined();
   });
 
-  it("should link to the license, the repository and the three references, each in a tab of its own", () => {
+  it("should link to the license, the repository, the two ways to support the author and the three references, each in a tab of its own", () => {
     render(<AboutSettings />);
 
     const links = screen.getAllByRole<HTMLAnchorElement>("link");
@@ -21,6 +21,8 @@ describe("the about section of the settings", () => {
     expect(links.map(link => [link.textContent, link.href])).toEqual([
       ["MIT License", "https://github.com/eoussama/satd/blob/master/LICENSE"],
       ["Repository", "https://github.com/eoussama/satd"],
+      ["Leave a tip", "https://to.ouss.es/tip"],
+      ["Sponsor on GitHub", "https://github.com/sponsors/eoussama"],
       ["How the game draws a TextDraw", "https://github.com/eoussama/satd/blob/master/docs/rendering.md"],
       ["TextDraws from the script's side", "https://github.com/eoussama/satd/blob/master/docs/scripting.md"],
       ["The game files the editor reads", "https://github.com/eoussama/satd/blob/master/docs/assets.md"],
