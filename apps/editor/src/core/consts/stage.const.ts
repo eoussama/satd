@@ -124,6 +124,13 @@ export const HANDLE_MIN_SIDE = 26;
 
 /**
  * @description
+ * The least room there is between the middles of two corner handles, in CSS pixels. Around something smaller they stand outside it,
+ * where they would lie on one another and hide all of it.
+ */
+export const HANDLE_ROOM = 16;
+
+/**
+ * @description
  * How far into its rectangle a handle that is not drawn is still grabbed, in CSS pixels: as far as the line of the frame is thick,
  * so that what is inside is there to be moved by
  */

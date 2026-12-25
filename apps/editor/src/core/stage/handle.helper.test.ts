@@ -54,6 +54,21 @@ describe("the handles on the stage", () => {
     expect(findHandleAt(RECT, [EHandle.TOP], { x: 180, y: 90 }, 7)).toBeNull();
   });
 
+  it("should stand outside something so small that they would lie on one another, about its middle", () => {
+    const tiny = { x: 100, y: 50, width: 4, height: 60 };
+
+    expect(placeHandles(tiny, EVERY).filter(placed => !placed.crowded).map(({ handle, x, y }) => [handle, x, y])).toEqual([
+      [EHandle.TOP_LEFT, 94, 50],
+      [EHandle.TOP_RIGHT, 110, 50],
+      [EHandle.RIGHT, 110, 80],
+      [EHandle.BOTTOM_RIGHT, 110, 110],
+      [EHandle.BOTTOM_LEFT, 94, 110],
+      [EHandle.LEFT, 94, 80],
+    ]);
+    expect(findHandleAt(tiny, EVERY, { x: 102, y: 70 }, 7)).toBeNull();
+    expect(findHandleAt(tiny, EVERY, { x: 109, y: 82 }, 7)).toBe(EHandle.RIGHT);
+  });
+
   it("should leave the middle of a small TextDraw to be moved by", () => {
     const small = { x: 100, y: 50, width: 12, height: 12 };
 

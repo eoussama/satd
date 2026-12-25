@@ -7,7 +7,7 @@ import type { IPlacedHandle } from "../types/tool.type.ts";
 
 import { EHandle, HANDLE_SIDES } from "@satd/snap";
 import { worldToScreenRect } from "@satd/viewport";
-import { HANDLE_LINE_REACH, HANDLE_MIN_SIDE } from "../consts/stage.const.ts";
+import { HANDLE_LINE_REACH, HANDLE_MIN_SIDE, HANDLE_ROOM } from "../consts/stage.const.ts";
 import { EViewMode } from "../enums/view-mode.enum.ts";
 import { toPaintedRect } from "../textdraw/bounds.helper.ts";
 
@@ -43,6 +43,21 @@ export function getShownRect(rect: IRect, mode: TViewMode): IRect {
 
 /**
  * @description
+ * Tell the rectangle the handles of a frame stand on: the one the frame is drawn around, or a larger one about the same middle
+ * where the handles would lie on one another
+ *
+ * @param rect - The rectangle the frame is drawn around, on the stage, in CSS pixels
+ * @returns The rectangle, with room for the handles on it
+ */
+function toRoomy(rect: IRect): IRect {
+  const width = Math.max(rect.width, HANDLE_ROOM);
+  const height = Math.max(rect.height, HANDLE_ROOM);
+
+  return { x: rect.x - (width - rect.width) / 2, y: rect.y - (height - rect.height) / 2, width, height };
+}
+
+/**
+ * @description
  * Place the handles of a frame on the stage: at the corners and in the middle of the sides of its rectangle.
  * On a side too short to have one between the handles of its corners it is crowded, and not drawn. It is still there to be taken:
  * a line of text is less tall than that at most zooms, and its sides move the edge it wraps at, which no corner does by itself.
@@ -52,7 +67,7 @@ export function getShownRect(rect: IRect, mode: TViewMode): IRect {
  * @returns The middle of each handle
  */
 export function placeHandles(rect: IRect, handles: ReadonlyArray<THandle>): Array<IPlacedHandle> {
-  const { x, y, width, height } = rect;
+  const { x, y, width, height } = toRoomy(rect);
   const has = (handle: THandle): boolean => handles.includes(handle);
 
   return handles.map((handle) => {
@@ -100,13 +115,14 @@ function getDistance(offset: number, side: number, size: number, reach: number, 
  * @returns The handle, or null when the place is on none
  */
 export function findHandleAt(rect: IRect, handles: ReadonlyArray<THandle>, point: IPoint, reach: number): TNullable<THandle> {
+  const { width, height } = toRoomy(rect);
   let found: TNullable<THandle> = null;
   let nearest = Infinity;
 
   for (const { handle, x, y, crowded } of placeHandles(rect, handles)) {
     const sides = HANDLE_SIDES[handle];
-    const across = getDistance(point.x - x, sides.x, rect.width, reach, crowded);
-    const down = getDistance(point.y - y, sides.y, rect.height, reach, crowded);
+    const across = getDistance(point.x - x, sides.x, width, reach, crowded);
+    const down = getDistance(point.y - y, sides.y, height, reach, crowded);
     const distance = Math.hypot(across, down);
 
     if (across <= 1 && down <= 1 && distance < nearest) {
