@@ -270,8 +270,8 @@ The documentation puts this as color codes beyond the 255th character. The rule 
 | The filter a button is read with on each kind of frame         | derived      | From the row above and `gta-m` `Main.cpp` (`Render2dStuff`). Not seen in game                 |
 | The buttons of the text left at the end are read nearest       | derived      | From `gta-m` `hud.cpp` (`DrawAfterFade`) and the rows above. Not seen in game                 |
 | A button is drawn at once, glyphs 384 at a time and at the end | source       | `gta-m` `font.cpp` (`PrintChar`), `sprite2d.cpp` (`Draw`, `AddToBuffer`), `Sprite.h`          |
-| Only four button pictures are loaded on PC                     | source       | `gta-m` `font.cpp` (`Shutdown`); `gta-r` `Font.cpp` (`Initialise`)                            |
-| The file the four pictures come from, and their names          | source       | `gta-r` `Font.cpp` (`Initialise`). The file itself was not examined                           |
+| Only four button pictures are loaded on PC                     | source       | `gta-m` `Init_overlay.cpp` (`CFont::Initialise`), `font.cpp` (`Shutdown`); `gta-r` `Font.cpp` |
+| The file the four pictures come from, and their names          | source       | `gta-m` `Init_overlay.cpp` (`CFont::Initialise`); `gta-r` `Font.cpp`. The file was not read   |
 | The other buttons are white squares                            | derived      | From `gta-m` `sprite2d.cpp`. Not seen in game                                                 |
 | Unknown tokens are skipped, a tilde cannot be shown            | source       | `gta-m` `font.cpp` (`ParseToken`)                                                             |
 | Numbers are never filled in                                    | source       | `samp-dashr` `saco/game/font.cpp`; `samp-r3` `FontMenuPad.cpp`                                |
