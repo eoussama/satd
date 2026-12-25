@@ -3,6 +3,8 @@ import type { TNullable } from "@eoussama/core";
 import type { TIssueCode, TSeverity } from "../enums/index.ts";
 import type { IDocument, IIssue, ITextDraw } from "../types/index.ts";
 
+import { isDefined, isNil } from "@eoussama/core";
+
 import {
   MAX_GLOBAL_TEXTDRAWS,
   MAX_KEY_TOKEN_TEXT_LENGTH,
@@ -15,6 +17,7 @@ import {
 } from "../consts/index.ts";
 import { EAlignment, EIssueCode, EScope, ESeverity } from "../enums/index.ts";
 import { isPreviewFont, isSpriteFont, isTextFont } from "./font.helper.ts";
+import { splitSpriteText } from "./sprite.helper.ts";
 
 
 
@@ -44,12 +47,6 @@ const SEVERITIES: Record<TIssueCode, TSeverity> = {
   [EIssueCode.TOO_MANY_PLAYER_TEXTDRAWS]: ESeverity.ERROR,
   [EIssueCode.TOO_MANY_TEXTURES]: ESeverity.WARNING,
 };
-
-/**
- * @description
- * The one library the game knows by its whole name, though that name is longer than what it tells libraries apart by
- */
-const VEHICLE_PREVIEW_LIBRARY = "vehicleprev";
 
 /**
  * @description
@@ -146,6 +143,7 @@ function validateText(textdraw: ITextDraw): Array<IIssue> {
 /**
  * @description
  * Check the text of a sprite, which names a texture as library:texture, against what the game loads.
+ * A library is too long when the game keeps its dictionary under less than its whole name.
  * Whether the library and the texture exist is not known here.
  *
  * @param textdraw - The TextDraw to check
@@ -153,14 +151,14 @@ function validateText(textdraw: ITextDraw): Array<IIssue> {
  */
 function validateSprite(textdraw: ITextDraw): Array<IIssue> {
   const { font, id, text } = textdraw;
-  const separator = text.indexOf(":");
+  const name = splitSpriteText(text);
   const issues: Array<IIssue> = [];
 
   if (!isSpriteFont(font)) {
     return issues;
   }
 
-  if (separator === -1) {
+  if (isNil(name)) {
     issues.push(toIssue(id, EIssueCode.SPRITE_WITHOUT_COLON, "A sprite's text names its texture as library:texture, and this one has no colon. The game loads no texture, and the sprite is not drawn."));
   }
 
@@ -172,7 +170,7 @@ function validateSprite(textdraw: ITextDraw): Array<IIssue> {
     issues.push(toIssue(id, EIssueCode.SPRITE_WITH_SLASH, "A sprite's text cannot hold a slash or a backslash. The game loads no texture, and the sprite is not drawn."));
   }
 
-  if (separator > MAX_SPRITE_LIBRARY_LENGTH && text.slice(0, separator) !== VEHICLE_PREVIEW_LIBRARY) {
+  if (isDefined(name) && name.dictionary !== name.library) {
     issues.push(toIssue(id, EIssueCode.SPRITE_LIBRARY_TOO_LONG, `The game tells sprite libraries apart by their first ${MAX_SPRITE_LIBRARY_LENGTH} characters, and this library's name is longer. Another library that starts the same is the same one to the game.`));
   }
 
