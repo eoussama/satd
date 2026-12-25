@@ -77,6 +77,21 @@ test.describe("the editor", () => {
     await expect(banner.getByRole("button", { name: "Redo" })).toBeFocused();
 
     await page.keyboard.press("Tab");
+    await expect(banner.getByRole("button", { name: "Hand tool" })).toBeFocused();
+
+    await page.keyboard.press("Tab");
+    await expect(banner.getByRole("button", { name: "View" })).toBeFocused();
+
+    await page.keyboard.press("Tab");
+    await expect(banner.getByRole("button", { name: /^Target screen/ })).toBeFocused();
+
+    await page.keyboard.press("Tab");
+    await expect(banner.getByRole("textbox", { name: "Zoom" })).toBeFocused();
+
+    await page.keyboard.press("Tab");
+    await expect(banner.getByRole("button", { name: "Zoom menu" })).toBeFocused();
+
+    await page.keyboard.press("Tab");
     await expect(banner.getByRole("button", { name: "Toggle layers panel" })).toBeFocused();
 
     await page.keyboard.press("Enter");

@@ -1,25 +1,29 @@
 import type { JSX } from "react";
 
-import { PanelLeft, PanelRight, Redo2, Undo2 } from "lucide-react";
+import { Hand, PanelLeft, PanelRight, Redo2, Undo2 } from "lucide-react";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { ESide } from "../../../core/enums/side.enum.ts";
 import CommandButton from "../../generic/command-button/CommandButton.tsx";
 import { Separator } from "../../ui/separator.tsx";
 import DocumentMenu from "../document-menu/DocumentMenu.tsx";
+import ScreenMenu from "../screen-menu/ScreenMenu.tsx";
+import ViewMenu from "../view-menu/ViewMenu.tsx";
+import ZoomControl from "../zoom-control/ZoomControl.tsx";
 
 
 
 /**
  * @description
  * The top bar, along the top of the window. At its start are the editor's logo and name,
- * the document's name with its menu, and undo and redo. At its end are the buttons that toggle the panels.
- * What stands between them is free for the tools, and the end for what controls the view.
+ * the document's name with its menu, and undo and redo. In its middle are the tools, of which the hand is the first.
+ * At its end is what controls the view, the view menu, the target screen and the zoom, and the buttons that toggle the panels.
+ * The middle stays in the middle of the window for as long as the two ends leave it room.
  *
  * @returns The rendered top bar
  */
 function TopBar(): JSX.Element {
   return (
-    <header className="box-content flex h-10 shrink-0 items-center justify-between gap-2 border-b bg-panel px-1.5">
+    <header className="box-content grid h-10 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 border-b bg-panel px-1.5">
       <div className="flex min-w-0 items-center gap-1">
         <div className="flex items-center gap-2 pr-2 pl-1.5">
           <img className="block size-5" src="./favicon.svg" alt="" width="20" height="20" draggable={false} />
@@ -42,6 +46,18 @@ function TopBar(): JSX.Element {
       </div>
 
       <div className="flex items-center gap-1">
+        <CommandButton command={ECommand.HAND_TOOL}>
+          <Hand />
+        </CommandButton>
+      </div>
+
+      <div className="flex items-center gap-1 justify-self-end">
+        <ViewMenu />
+        <ScreenMenu />
+        <ZoomControl />
+
+        <Separator orientation="vertical" className="mx-1 data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center" />
+
         <CommandButton command={ECommand.TOGGLE_LAYERS} align={ESide.RIGHT}>
           <PanelLeft />
         </CommandButton>

@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { useDocumentStore } from "../../../state/document.state.ts";
+import { useViewStore } from "../../../state/view.state.ts";
 import App from "./App.tsx";
 
 
@@ -128,7 +129,53 @@ describe("the app", () => {
 
     fireEvent.keyDown(screen.getByRole("textbox", { name: "Document name" }), { key: "Escape", code: "Escape" });
 
-    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "Document name" })).toBeNull();
     expect(screen.getByRole("status").textContent).toBe("1 TextDraw, 1 selected");
+  });
+
+  it("should zoom with the shortcuts, and say the zoom in the top bar and in the status bar", () => {
+    render(<App />);
+
+    fireEvent.keyDown(document.body, { key: "=", code: "Equal", ctrlKey: true });
+
+    expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Zoom" }).value).toBe("150%");
+    expect(screen.getByTitle("Zoom").textContent).toBe("150%");
+
+    fireEvent.keyDown(document.body, { key: "+", code: "Equal", ctrlKey: true, shiftKey: true });
+    fireEvent.keyDown(document.body, { key: "-", code: "Minus", ctrlKey: true });
+    fireEvent.keyDown(document.body, { key: "-", code: "Minus", ctrlKey: true });
+
+    expect(useViewStore.getState().camera.zoom).toBe(1);
+
+    fireEvent.keyDown(document.body, { key: "-", code: "Minus", ctrlKey: true });
+    fireEvent.keyDown(document.body, { key: "0", code: "Digit0", ctrlKey: true });
+
+    expect(screen.getByTitle("Zoom").textContent).toBe("100%");
+  });
+
+  it("should keep the browser from zooming the interface with those shortcuts, even while a name is typed", () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /^Document/ }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Rename" }));
+
+    const field = screen.getByRole("textbox", { name: "Document name" });
+
+    expect(fireEvent.keyDown(field, { key: "=", code: "Equal", ctrlKey: true })).toBe(false);
+    expect(fireEvent.keyDown(field, { key: "-", code: "Minus", ctrlKey: true })).toBe(false);
+    expect(fireEvent.keyDown(field, { key: "0", code: "Digit0", ctrlKey: true })).toBe(false);
+    expect(useViewStore.getState().camera.zoom).toBe(1);
+  });
+
+  it("should toggle the grid, the rulers, snapping and the hand tool with their shortcuts", () => {
+    render(<App />);
+
+    fireEvent.keyDown(document.body, { key: "'", code: "Quote", ctrlKey: true });
+    fireEvent.keyDown(document.body, { key: "R", code: "KeyR", shiftKey: true });
+    fireEvent.keyDown(document.body, { key: ";", code: "Semicolon", ctrlKey: true });
+    fireEvent.keyDown(document.body, { key: "h", code: "KeyH" });
+
+    expect(useViewStore.getState().options).toMatchObject({ grid: true, rulers: false, snapping: false });
+    expect(useViewStore.getState().hand).toBe(true);
+    expect(screen.getByRole("button", { name: "Hand tool" }).getAttribute("aria-pressed")).toBe("true");
   });
 });

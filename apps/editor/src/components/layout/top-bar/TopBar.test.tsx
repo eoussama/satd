@@ -5,6 +5,7 @@ import { runCommand } from "../../../core/commands/command.helper.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
+import { useViewStore } from "../../../state/view.state.ts";
 import TopBar from "./TopBar.tsx";
 
 
@@ -90,5 +91,52 @@ describe("the top bar", () => {
     fireEvent.click(properties);
 
     expect(properties.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("should turn the hand tool on and off from its button, which shows whether it is on", () => {
+    render(<TopBar />);
+
+    const hand = screen.getByRole("button", { name: "Hand tool" });
+
+    expect(hand.getAttribute("aria-pressed")).toBe("false");
+
+    fireEvent.click(hand);
+
+    expect(useViewStore.getState().hand).toBe(true);
+    expect(hand.getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.click(hand);
+
+    expect(useViewStore.getState().hand).toBe(false);
+  });
+
+  it("should hold what controls the view: the view menu, the target screen and the zoom", () => {
+    render(<TopBar />);
+
+    const banner = screen.getByRole("banner");
+
+    expect(banner.contains(screen.getByRole("button", { name: "View" }))).toBe(true);
+    expect(banner.contains(screen.getByRole("button", { name: /^Target screen/ }))).toBe(true);
+    expect(banner.contains(screen.getByRole("textbox", { name: "Zoom" }))).toBe(true);
+    expect(banner.contains(screen.getByRole("button", { name: "Zoom menu" }))).toBe(true);
+  });
+
+  it("should put the tools between the document and the view, in the order they are reached", () => {
+    render(<TopBar />);
+
+    const names = [...screen.getByRole("banner").querySelectorAll("button, input")].map(control => control.getAttribute("aria-label") ?? control.textContent);
+
+    expect(names).toEqual([
+      "DocumentUntitled",
+      "Undo",
+      "Redo",
+      "Hand tool",
+      "View",
+      "Target screen1920 × 108016:9",
+      "Zoom",
+      "Zoom menu",
+      "Toggle layers panel",
+      "Toggle properties panel",
+    ]);
   });
 });
