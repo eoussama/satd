@@ -1,6 +1,7 @@
 import type { ICanvasSettings, IEditorSettings, ISettings } from "../types/settings.type.ts";
 
 import { EScope } from "@satd/model";
+import { EAlignTarget } from "../enums/align-target.enum.ts";
 import { EConfirmation } from "../enums/confirmation.enum.ts";
 import { EPanel } from "../enums/panel.enum.ts";
 import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
@@ -59,7 +60,7 @@ export const STEP_MAX = 100;
  * @description
  * How the canvas behaves for someone who has changed nothing: things snap from 6 pixels to the grid, the screen and each other,
  * an arrow key moves by a unit and by ten with Shift, a dragged position is rounded to whole units,
- * the rulers count in canvas units and the wheel pans
+ * several TextDraws are aligned among themselves, the rulers count in canvas units and the wheel pans
  */
 export const DEFAULT_CANVAS_SETTINGS: ICanvasSettings = {
   snapThreshold: 6,
@@ -72,6 +73,7 @@ export const DEFAULT_CANVAS_SETTINGS: ICanvasSettings = {
   bigNudge: 10,
   round: true,
   roundStep: 1,
+  alignTo: EAlignTarget.SELECTION,
   rulerUnit: ERulerUnit.CANVAS,
   wheel: EWheelAction.PAN,
 };

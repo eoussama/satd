@@ -2,6 +2,7 @@ import type { TOverrides } from "@satd/keymap";
 import type { TScope } from "@satd/model";
 import type { ISize } from "@satd/viewport";
 
+import type { TAlignTarget } from "../enums/align-target.enum.ts";
 import type { TConfirmation } from "../enums/confirmation.enum.ts";
 import type { TPanel } from "../enums/panel.enum.ts";
 import type { TRulerUnit } from "../enums/ruler-unit.enum.ts";
@@ -73,6 +74,12 @@ export interface ICanvasSettings {
    * The step a dragged position is rounded to while rounding is on, in canvas units, from STEP_MIN to STEP_MAX
    */
   readonly roundStep: number;
+
+  /**
+   * @description
+   * What several selected TextDraws are aligned to and spread over
+   */
+  readonly alignTo: TAlignTarget;
 
   /**
    * @description

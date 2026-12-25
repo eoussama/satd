@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { SNAP_THRESHOLD_MAX } from "../../../core/consts/settings.const.ts";
 import { DEFAULT_VIEW_OPTIONS } from "../../../core/consts/view.const.ts";
+import { EAlignTarget } from "../../../core/enums/align-target.enum.ts";
 import { ERulerUnit } from "../../../core/enums/ruler-unit.enum.ts";
 import { EWheelAction } from "../../../core/enums/wheel-action.enum.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
@@ -135,6 +136,13 @@ describe("the canvas section of the settings", () => {
     type("Rounding step", "0.25");
 
     expect(canvas()).toMatchObject({ round: false, roundStep: 0.25 });
+  });
+
+  it("should have several TextDraws aligned to the screen", () => {
+    mount();
+    pickOption("Align to", "Screen");
+
+    expect(canvas().alignTo).toBe(EAlignTarget.SCREEN);
   });
 
   it("should have the rulers count in the pixels of the screen", () => {

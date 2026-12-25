@@ -7,6 +7,7 @@ import { PANEL_DEFAULT_WIDTH, PANEL_MAX_WIDTH, PANEL_MIN_WIDTH } from "../consts
 import { DEFAULT_SCREEN, SCREEN_MAX, SCREEN_MIN } from "../consts/screen.const.ts";
 import { DEFAULT_CANVAS_SETTINGS, DEFAULT_EDITOR_SETTINGS, DEFAULT_SETTINGS, SNAP_THRESHOLD_MAX, SNAP_THRESHOLD_MIN, STEP_MAX, STEP_MIN } from "../consts/settings.const.ts";
 import { DEFAULT_VIEW_OPTIONS, GRID_SIZE_MAX, GRID_SIZE_MIN } from "../consts/view.const.ts";
+import { EAlignTarget } from "../enums/align-target.enum.ts";
 import { EPanel } from "../enums/panel.enum.ts";
 import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
 import { EWheelAction } from "../enums/wheel-action.enum.ts";
@@ -47,6 +48,7 @@ const KEPT = {
     bigNudge: 8,
     round: false,
     roundStep: 0.25,
+    alignTo: "screen",
     rulerUnit: "pixels",
     wheel: "zoom",
   },
@@ -66,7 +68,7 @@ const KEPT = {
 const HELD: ISettings = {
   ...KEPT,
   version: 1,
-  canvas: { ...KEPT.canvas, rulerUnit: ERulerUnit.PIXELS, wheel: EWheelAction.ZOOM },
+  canvas: { ...KEPT.canvas, alignTo: EAlignTarget.SCREEN, rulerUnit: ERulerUnit.PIXELS, wheel: EWheelAction.ZOOM },
   editor: { ...KEPT.editor, scope: EScope.PLAYER },
   shortcuts: {
     "edit.undo": [{ mod: true, alt: false, shift: false, key: "u" }, { mod: false, alt: true, shift: false, key: "backspace" }],

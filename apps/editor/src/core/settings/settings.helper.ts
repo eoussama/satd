@@ -11,6 +11,7 @@ import { isSameShortcut, parseOverrides, serializeOverrides } from "@satd/keymap
 import { EScope } from "@satd/model";
 import { PANEL_MAX_WIDTH, PANEL_MIN_WIDTH } from "../consts/panel.const.ts";
 import { DEFAULT_SETTINGS, SETTINGS_VERSION, SNAP_THRESHOLD_MAX, SNAP_THRESHOLD_MIN, STEP_MAX, STEP_MIN } from "../consts/settings.const.ts";
+import { EAlignTarget } from "../enums/align-target.enum.ts";
 import { EConfirmation } from "../enums/confirmation.enum.ts";
 import { EPanel } from "../enums/panel.enum.ts";
 import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
@@ -199,6 +200,7 @@ function readCanvas(value: unknown, fallback: ICanvasSettings): ICanvasSettings 
     bigNudge: readNumber(value.bigNudge, clampStep, fallback.bigNudge),
     round: readBoolean(value.round, fallback.round),
     roundStep: readNumber(value.roundStep, clampStep, fallback.roundStep),
+    alignTo: readValueOf(EAlignTarget, value.alignTo, fallback.alignTo),
     rulerUnit: readValueOf(ERulerUnit, value.rulerUnit, fallback.rulerUnit),
     wheel: readValueOf(EWheelAction, value.wheel, fallback.wheel),
   };

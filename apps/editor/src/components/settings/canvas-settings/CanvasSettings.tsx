@@ -3,7 +3,7 @@ import type { JSX } from "react";
 import type { ICanvasSettings } from "../../../core/types/settings.type.ts";
 
 import { EPlatform } from "@satd/keymap";
-import { RULER_UNIT_OPTIONS, SNAP_TARGET_TITLES, WHEEL_ACTION_OPTIONS } from "../../../core/consts/setting-options.const.ts";
+import { ALIGN_TARGET_OPTIONS, RULER_UNIT_OPTIONS, SNAP_TARGET_TITLES, WHEEL_ACTION_OPTIONS } from "../../../core/consts/setting-options.const.ts";
 import { SNAP_THRESHOLD_MAX, SNAP_THRESHOLD_MIN, STEP_MAX, STEP_MIN } from "../../../core/consts/settings.const.ts";
 import { GRID_SIZE_MAX, GRID_SIZE_MIN } from "../../../core/consts/view.const.ts";
 import { EViewOption } from "../../../core/enums/view-option.enum.ts";
@@ -24,7 +24,8 @@ import SettingRow from "../setting-row/SettingRow.tsx";
  *
  * - Grid: whether it shows, and how large its cells are.
  * - Snapping: whether things snap, from how near, and to what.
- * - Moving: how far an arrow key moves what is selected, alone and with Shift, and what a dragged position is rounded to.
+ * - Moving: how far an arrow key moves what is selected, alone and with Shift, what a dragged position is rounded to,
+ *   and what several TextDraws are aligned to.
  * - Rulers: whether they show, and what they count in.
  * - Wheel: whether it pans or zooms by itself.
  *
@@ -85,12 +86,18 @@ function CanvasSettings(): JSX.Element {
           <NumberSetting unit="U" title="Big nudge" value={canvas.bigNudge} step={1} min={STEP_MIN} max={STEP_MAX} onChange={bigNudge => set({ bigNudge })} />
         </SettingRow>
 
-        <SettingRow label="Round positions" hint="A drag leaves a position on a multiple of the step, which reads well in a script.">
+        <SettingRow label="Round positions" hint="What a drag moves or resizes lands on a multiple of the step, which reads well in a script. What catches on something lands right on it.">
           <Switch aria-label="Round positions" checked={canvas.round} onCheckedChange={round => set({ round })} />
         </SettingRow>
 
-        <SettingRow label="Rounding step" hint="What a dragged position is rounded to, in canvas units.">
+        <SettingRow label="Rounding step" hint="What a dragged position or size is rounded to, in canvas units.">
           <NumberSetting unit="U" title="Rounding step" value={canvas.roundStep} step={0.25} min={STEP_MIN} max={STEP_MAX} onChange={roundStep => set({ roundStep })} />
+        </SettingRow>
+
+        <SettingRow label="Align to" hint="What several selected TextDraws are aligned to and spread over. One alone is aligned to the screen.">
+          <div className="flex w-32">
+            <SelectProperty title="Align to" value={canvas.alignTo} options={ALIGN_TARGET_OPTIONS} onChange={alignTo => set({ alignTo })} />
+          </div>
         </SettingRow>
       </SettingGroup>
 
