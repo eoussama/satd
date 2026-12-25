@@ -12,6 +12,7 @@ export const COMMAND_GROUP_TITLES: Readonly<Record<TCommandGroup, string>> = {
   [ECommandGroup.FILE]: "File",
   [ECommandGroup.DOCUMENT]: "Document",
   [ECommandGroup.EDIT]: "Edit",
+  [ECommandGroup.ARRANGE]: "Arrange",
   [ECommandGroup.VIEW]: "View",
   [ECommandGroup.TOOL]: "Tools",
 };

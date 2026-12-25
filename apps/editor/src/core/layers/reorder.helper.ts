@@ -3,6 +3,7 @@ import type { IDocument, ITextDraw, TScope } from "@satd/model";
 
 import type { IDropPlace, IStackTarget, TLayerRow } from "../types/layer.type.ts";
 
+import { EScope } from "@satd/model";
 import { LAYER_SCROLL_EDGE, LAYER_SCROLL_MOST, LAYER_SCROLL_RAMP, LAYER_SCROLL_SPEED } from "../consts/layers.const.ts";
 
 
@@ -88,6 +89,70 @@ export function sendToBack(document: IDocument, ids: ReadonlyArray<string>): IDo
 
     return moveTextDraws(reordered, members.map(textdraw => textdraw.id), { scope, above: null });
   }, document);
+}
+
+/**
+ * @description
+ * Move TextDraws one place on in the order of their scope, each past the one next to it, unless that one moves too.
+ * One that is at the end already stays, and so do the ones that are lined up behind it, so that they keep their order.
+ *
+ * @param document - The document to reorder
+ * @param ids - The ids of the TextDraws to move
+ * @param step - Which way they go: 1 toward the front, over the next one, and -1 toward the back
+ * @returns The reordered document, or the same document when none of them can move
+ */
+function stepInOrder(document: IDocument, ids: ReadonlyArray<string>, step: 1 | -1): IDocument {
+  const picked = new Set(ids);
+  const textdraws = [...document.textdraws];
+
+  for (const scope of [EScope.GLOBAL, EScope.PLAYER]) {
+    // The places the scope has in the document stay its own, and its TextDraws trade them among themselves.
+    // They are gone through from the end they move toward, where the first ones have nowhere further to go.
+    const members = document.textdraws.filter(textdraw => textdraw.scope === scope);
+    const toward = step === 1 ? members.reverse() : members;
+    const stepped: Array<ITextDraw> = [];
+
+    for (const textdraw of toward) {
+      const ahead = stepped.at(-1);
+      const passes = ahead !== undefined && picked.has(textdraw.id) && !picked.has(ahead.id);
+
+      stepped.splice(passes ? -1 : stepped.length, 0, textdraw);
+    }
+
+    const next = step === 1 ? stepped.reverse() : stepped;
+
+    document.textdraws.forEach((textdraw, index) => {
+      if (textdraw.scope === scope) {
+        textdraws[index] = next.shift() ?? textdraw;
+      }
+    });
+  }
+
+  return withTextDraws(document, textdraws);
+}
+
+/**
+ * @description
+ * Move TextDraws over the next one of their scope, so that the game draws them after it. Each stays in its scope.
+ *
+ * @param document - The document to reorder
+ * @param ids - The ids of the TextDraws to bring forward
+ * @returns The reordered document, or the same document when they are at the front already
+ */
+export function bringForward(document: IDocument, ids: ReadonlyArray<string>): IDocument {
+  return stepInOrder(document, ids, 1);
+}
+
+/**
+ * @description
+ * Move TextDraws under the one before them in their scope, so that the game draws them before it. Each stays in its scope.
+ *
+ * @param document - The document to reorder
+ * @param ids - The ids of the TextDraws to send backward
+ * @returns The reordered document, or the same document when they are at the back already
+ */
+export function sendBackward(document: IDocument, ids: ReadonlyArray<string>): IDocument {
+  return stepInOrder(document, ids, -1);
 }
 
 /**

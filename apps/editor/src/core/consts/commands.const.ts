@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { bringForwardCommand } from "../commands/bring-forward.command.ts";
 import { bringToFrontCommand } from "../commands/bring-to-front.command.ts";
 import { deleteCommand } from "../commands/delete.command.ts";
 import { deselectCommand } from "../commands/deselect.command.ts";
@@ -18,6 +19,7 @@ import { renameCommand } from "../commands/rename.command.ts";
 import { saveFileAsCommand } from "../commands/save-file-as.command.ts";
 import { saveFileCommand } from "../commands/save-file.command.ts";
 import { selectAllCommand } from "../commands/select-all.command.ts";
+import { sendBackwardCommand } from "../commands/send-backward.command.ts";
 import { sendToBackCommand } from "../commands/send-to-back.command.ts";
 import { settingsCommand } from "../commands/settings.command.ts";
 import { toggleGridCommand } from "../commands/toggle-grid.command.ts";
@@ -63,11 +65,13 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   deleteCommand,
   editTextCommand,
   renameCommand,
-  bringToFrontCommand,
-  sendToBackCommand,
   toggleScopeCommand,
   toggleHiddenCommand,
   toggleLockedCommand,
+  bringForwardCommand,
+  sendBackwardCommand,
+  bringToFrontCommand,
+  sendToBackCommand,
   toggleLayersCommand,
   togglePropertiesCommand,
   zoomInCommand,

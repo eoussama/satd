@@ -7,7 +7,7 @@ import { createDocument, createTextDraw, EScope } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { LAYER_SCROLL_MOST, LAYER_SCROLL_SPEED } from "../consts/layers.const.ts";
-import { bringToFront, findDropPlace, getDragScrollSpeed, moveTextDraws, sendToBack, setScope } from "./reorder.helper.ts";
+import { bringForward, bringToFront, findDropPlace, getDragScrollSpeed, moveTextDraws, sendBackward, sendToBack, setScope } from "./reorder.helper.ts";
 import { toLayerRows } from "./rows.helper.ts";
 
 
@@ -195,6 +195,38 @@ describe("reordering TextDraws", () => {
   });
 
   // The list is 400 pixels tall, from 100 to 500 down the window, and scrolls within 24 pixels of either end.
+  describe("bringing forward and sending backward", () => {
+    it("should move a TextDraw past the next one of its scope", () => {
+      expect(lettersOf(bringForward(documentOf("abcd"), ["b"]))).toBe("acbd");
+      expect(lettersOf(sendBackward(documentOf("abcd"), ["c"]))).toBe("acbd");
+    });
+
+    it("should move several by one place each, in the order they have", () => {
+      expect(lettersOf(bringForward(documentOf("abcde"), ["a", "b"]))).toBe("cabde");
+      expect(lettersOf(bringForward(documentOf("abcde"), ["a", "d"]))).toBe("baced");
+      expect(lettersOf(sendBackward(documentOf("abcde"), ["b", "e"]))).toBe("baced");
+    });
+
+    it("should keep those that are at the end already, and what is lined up behind them, in their order", () => {
+      const document = documentOf("abcd");
+
+      expect(bringForward(document, ["c", "d"])).toBe(document);
+      expect(sendBackward(document, ["a"])).toBe(document);
+      expect(lettersOf(bringForward(document, ["b", "d"]))).toBe("acbd");
+    });
+
+    it("should pass over what is of the other scope, which has an order of its own", () => {
+      expect(lettersOf(bringForward(documentOf("aXbY"), ["a"]))).toBe("bXaY");
+      expect(lettersOf(sendBackward(documentOf("aXbY"), ["y", "b"]))).toBe("bYaX");
+    });
+
+    it("should change nothing for no TextDraw", () => {
+      const document = documentOf("abc");
+
+      expect(bringForward(document, [])).toBe(document);
+    });
+  });
+
   describe("how fast the list scrolls under a drag", () => {
     it("should not scroll while the pointer is in the middle of the list", () => {
       expect(getDragScrollSpeed(300, 100, 500, 0)).toBe(0);

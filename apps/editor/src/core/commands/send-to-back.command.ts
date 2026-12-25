@@ -14,7 +14,7 @@ import { sendToBack } from "../layers/reorder.helper.ts";
 export const sendToBackCommand: ICommand = {
   id: ECommand.SEND_TO_BACK,
   title: "Send to back",
-  group: ECommandGroup.EDIT,
+  group: ECommandGroup.ARRANGE,
   shortcuts: ["["],
   whileTyping: false,
   repeats: false,

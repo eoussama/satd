@@ -24,6 +24,12 @@ export const ECommandGroup = {
 
   /**
    * @description
+   * Commands that change where the selected TextDraws are: in the order the game draws them, and on the canvas
+   */
+  ARRANGE: "arrange",
+
+  /**
+   * @description
    * Commands that change how the editor is laid out and how the document is looked at, and nothing of the document
    */
   VIEW: "view",

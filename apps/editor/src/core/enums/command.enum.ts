@@ -91,6 +91,18 @@ export const ECommand = {
 
   /**
    * @description
+   * Move the selected TextDraws over the next one of their scope
+   */
+  BRING_FORWARD: "arrange.bring-forward",
+
+  /**
+   * @description
+   * Move the selected TextDraws under the one before them in their scope
+   */
+  SEND_BACKWARD: "arrange.send-backward",
+
+  /**
+   * @description
    * Move the selected TextDraws over all the others of their scope
    */
   BRING_TO_FRONT: "edit.bring-to-front",
