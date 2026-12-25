@@ -1,10 +1,12 @@
 import type {
+  IAnimatedClumpDefinition,
   IArchive,
   IArchiveEntry,
   IAtomic,
   IBone,
   IByteSource,
   IClump,
+  IClumpDefinition,
   ICollisionBounds,
   IDefinitionFile,
   IDictionaryParent,
@@ -20,11 +22,16 @@ import type {
   IMaterial,
   IMatrix,
   IMesh,
+  IObjectDefinition,
   IReflection,
   ISkin,
+  ISkinDefinition,
   ITextureName,
   IVehicleColorList,
   IVehicleColors,
+  IVehicleDefinition,
+  IVehicleWheels,
+  IWeaponDefinition,
   TArchiveEntryKind,
   TAtomicFlag,
   TAtomicPipeline,
@@ -133,12 +140,14 @@ describe("the models", () => {
   });
 
   it("should export its types", () => {
+    expectType<IAnimatedClumpDefinition>();
     expectType<IArchive>();
     expectType<IArchiveEntry>();
     expectType<IAtomic>();
     expectType<IBone>();
     expectType<IByteSource>();
     expectType<IClump>();
+    expectType<IClumpDefinition>();
     expectType<ICollisionBounds>();
     expectType<IDefinitionFile>();
     expectType<IDictionaryParent>();
@@ -154,11 +163,16 @@ describe("the models", () => {
     expectType<IMaterial>();
     expectType<IMatrix>();
     expectType<IMesh>();
+    expectType<IObjectDefinition>();
     expectType<IReflection>();
     expectType<ISkin>();
+    expectType<ISkinDefinition>();
     expectType<ITextureName>();
     expectType<IVehicleColorList>();
     expectType<IVehicleColors>();
+    expectType<IVehicleDefinition>();
+    expectType<IVehicleWheels>();
+    expectType<IWeaponDefinition>();
     expectType<TArchiveEntryKind>();
     expectType<TAtomicFlag>();
     expectType<TAtomicPipeline>();
@@ -167,8 +181,8 @@ describe("the models", () => {
     expectType<TGeometryFlag>();
     expectType<TListedFileKind>();
     expectType<TModelChunkType>();
-    expectType<TModelExtensionType>();
     expectType<TModelDefinition>();
+    expectType<TModelExtensionType>();
     expectType<TModelFileErrorCode>();
     expectType<TModelKind>();
     expectType<TObjectFlag>();
