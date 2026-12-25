@@ -15,5 +15,6 @@
   ],
   "file_handlers": [
     { "action": ".", "accept": { "application/json": [".json"] } }
-  ]
+  ],
+  "launch_handler": { "client_mode": "focus-existing" }
 }
