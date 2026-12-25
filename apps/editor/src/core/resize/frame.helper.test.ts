@@ -86,6 +86,7 @@ describe("the frame of a TextDraw", () => {
         { font: EFont.SPRITE, position: { x: 90, y: 20 }, textSize: { x: -40, y: 30 } },
         BOX,
         { ...BOX, textSize: { x: 20, y: 0 } },
+        { ...BOX, text: "box" },
         { ...BOX, letterSize: { x: 0, y: -3 } },
         { ...LABEL, textSize: { x: 400, y: 0 } },
         { ...LABEL, alignment: EAlignment.CENTER, position: { x: 320, y: 50 }, textSize: { x: 0, y: 300 } },

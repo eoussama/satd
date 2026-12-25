@@ -9,7 +9,7 @@ import type { IScreenLayout } from "../types/layout.type.ts";
 import { ELayoutKind, layoutTextDraw, normalizeRectangle, toSpriteRectangle, toTextPosition } from "@satd/layout";
 import { isTextFont } from "@satd/model";
 import { PIXEL_CENTER } from "@satd/raster";
-import { toDrawnRectangles, unite } from "./letters.helper.ts";
+import { takesRoom, toDrawnRectangles, unite } from "./letters.helper.ts";
 
 
 
@@ -57,7 +57,8 @@ export function toPaintedRect(rect: IRect): IRect {
 /**
  * @description
  * Tell the rectangle a text takes on a screen: around its box, its letters with their shadow or outline, and its buttons.
- * A letter counts as wide as it is, and not as wide as the cell it is cut from.
+ * A letter counts as wide as it is, and not as wide as the cell it is cut from. Letters with no width, which scripts write
+ * a box alone with, reach past the box and show nothing: they count only where there is nothing else.
  *
  * @param textdraw - The TextDraw
  * @param layout - Where the game puts its text
@@ -71,10 +72,9 @@ function getTextBounds(textdraw: ITextDraw, layout: ITextLayout, data: IFontData
     return known;
   }
 
-  const bounds = unite([
-    ...(layout.box === null ? [] : [layout.box.rectangle]),
-    ...layout.prints.flatMap(print => toDrawnRectangles(print, textdraw.font, data)),
-  ]);
+  const box = layout.box === null ? [] : [layout.box.rectangle];
+  const drawn = layout.prints.flatMap(print => toDrawnRectangles(print, textdraw.font, data));
+  const bounds = unite([...box, ...drawn.filter(takesRoom)]) ?? unite(drawn);
 
   texts.set(layout, bounds);
 

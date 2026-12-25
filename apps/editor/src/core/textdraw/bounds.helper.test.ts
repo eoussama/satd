@@ -157,6 +157,14 @@ describe("the bounds of a TextDraw", () => {
       expect(bounds.x + bounds.width).toBeCloseTo(200 * UNIT.x + 4, 3);
     });
 
+    it("should be the box alone where the letters have no width, however far down they would reach", () => {
+      const box = createTextDraw({ id: "a", name: "A", text: "box", useBox: true, position: { x: 100, y: 50 }, letterSize: { x: 0, y: 12 }, textSize: { x: 200, y: 0 } });
+      const { y, height } = getTextDrawBounds(box, layOut([box]));
+
+      expect(y).toBeCloseTo(50 * UNIT.y - 4, 2);
+      expect(height).toBeCloseTo(12 * 9 * UNIT.y + 8, 2);
+    });
+
     it("should be a point where the pen would start, for a text the game draws nothing of", () => {
       const empty = createTextDraw({ id: "a", name: "A", text: "", position: { x: 100, y: 50 } });
       const pen = toTextPosition(empty.position, SCREEN);

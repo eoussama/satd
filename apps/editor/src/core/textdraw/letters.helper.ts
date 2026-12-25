@@ -69,3 +69,15 @@ export function trimGlyph(glyph: IPlacedGlyph, font: TFont, data: IFontData): IR
 export function toDrawnRectangles(print: IPrint, font: TFont, data: IFontData): Array<IRectangle> {
   return [...print.glyphs.map(glyph => trimGlyph(glyph, font, data)), ...print.buttons.map(button => button.rectangle)];
 }
+
+/**
+ * @description
+ * Check if a rectangle takes any room. One with no width or no height does not, and the game fills no pixel for it,
+ * as for every letter of a text whose letter size is 0 across.
+ *
+ * @param rectangle - The rectangle, by its four edges
+ * @returns True if something of it can show, false otherwise
+ */
+export function takesRoom(rectangle: IRectangle): boolean {
+  return rectangle.left !== rectangle.right && rectangle.top !== rectangle.bottom;
+}

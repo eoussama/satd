@@ -232,6 +232,14 @@ describe("the outline painter", () => {
       expect(left).toEqual([96, 96, 1, 53]);
     });
 
+    it("should be its box alone where its letters have no width, which would stick out of it as a line", () => {
+      const calls = paint(frame([{ ...BOX, text: "box", letterSize: { x: 0, y: 5 } }]));
+
+      expect(rects(calls)).toHaveLength(4);
+      expect(rects(calls, 0.5)).toEqual([]);
+      expect(texts(calls, "text")).toEqual([]);
+    });
+
     it("should have a quiet rectangle around the glyphs of each line the game draws something of, and no other rectangle", () => {
       const calls = paint(frame([TEXT]));
 

@@ -277,7 +277,8 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
       const rect = print.kind === EPrintKind.LINE ? unite(toDrawnRectangles(print, font, data)) : null;
       const text = decodeText(layout.lines[print.line]?.bytes ?? []).replace(TOKEN, "").trim();
 
-      if (rect !== null) {
+      // Letters with no width show nothing beside the box they come with.
+      if (rect !== null && (rect.width > 0 || layout.box === null)) {
         lines.push({ rect, text, width: measure(context, text, textFont, textAdvances) });
       }
     }
