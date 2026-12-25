@@ -1,0 +1,699 @@
+import type { TNullable } from "@eoussama/core";
+import type { ITextDraw, TAlignment, TFont } from "@satd/model";
+
+import type { TPawnArgument, TPawnIssueCode, TPawnProperty } from "../enums/index.ts";
+import type {
+  IPawnArgument,
+  IPawnCall,
+  IPawnDeclaration,
+  IPawnHandle,
+  IPawnImport,
+  IPawnImported,
+  IPawnInvocation,
+  IPawnIssue,
+  IPawnNumber,
+  IPawnParameter,
+  IPawnRange,
+  IPawnToken,
+  TPawnConstants,
+  TPawnImportInit,
+} from "../types/index.ts";
+
+import { createTextDraw, EAlignment, EFont, EScope } from "@satd/model";
+
+import { DEFAULT_IMPORT_OPTIONS } from "../consts/index.ts";
+import { EPawnArgument, EPawnCall, EPawnIssueCode, EPawnType, EPawnValue, ETokenKind } from "../enums/index.ts";
+import { findCalls } from "./call.helper.ts";
+import { cellToFloat, floatToCell } from "./cell.helper.ts";
+import { decodeText } from "./charset.helper.ts";
+import { readConstants } from "./constant.helper.ts";
+import { evaluateExpression } from "./expression.helper.ts";
+import { createPawnIssue } from "./issue.helper.ts";
+import { toPawnNames } from "./name.helper.ts";
+import { findDirectives, findPartners, findStatementStart } from "./syntax.helper.ts";
+import { tokenize } from "./token.helper.ts";
+
+
+
+/**
+ * @description
+ * What a TextDraw holds for one of the values a script passes
+ */
+type TValue = number | boolean | string;
+
+/**
+ * @description
+ * How each value a script passes is put into a TextDraw, which is not changed: a new one comes back
+ */
+const ARGUMENT_WRITERS: Readonly<Record<TPawnArgument, (textdraw: ITextDraw, value: TValue) => ITextDraw>> = {
+  [EPawnArgument.X]: (textdraw, value) => ({ ...textdraw, position: { ...textdraw.position, x: Number(value) } }),
+  [EPawnArgument.Y]: (textdraw, value) => ({ ...textdraw, position: { ...textdraw.position, y: Number(value) } }),
+  [EPawnArgument.TEXT]: (textdraw, value) => ({ ...textdraw, text: String(value) }),
+  [EPawnArgument.LETTER_WIDTH]: (textdraw, value) => ({ ...textdraw, letterSize: { ...textdraw.letterSize, x: Number(value) } }),
+  [EPawnArgument.LETTER_HEIGHT]: (textdraw, value) => ({ ...textdraw, letterSize: { ...textdraw.letterSize, y: Number(value) } }),
+  [EPawnArgument.TEXT_WIDTH]: (textdraw, value) => ({ ...textdraw, textSize: { ...textdraw.textSize, x: Number(value) } }),
+  [EPawnArgument.TEXT_HEIGHT]: (textdraw, value) => ({ ...textdraw, textSize: { ...textdraw.textSize, y: Number(value) } }),
+  [EPawnArgument.ALIGNMENT]: (textdraw, value) => ({ ...textdraw, alignment: value as TAlignment }),
+  [EPawnArgument.COLOR]: (textdraw, value) => ({ ...textdraw, color: Number(value) }),
+  [EPawnArgument.USE_BOX]: (textdraw, value) => ({ ...textdraw, useBox: value === true }),
+  [EPawnArgument.BOX_COLOR]: (textdraw, value) => ({ ...textdraw, boxColor: Number(value) }),
+  [EPawnArgument.SHADOW]: (textdraw, value) => ({ ...textdraw, shadow: Number(value) }),
+  [EPawnArgument.OUTLINE]: (textdraw, value) => ({ ...textdraw, outline: Number(value) }),
+  [EPawnArgument.BACKGROUND_COLOR]: (textdraw, value) => ({ ...textdraw, backgroundColor: Number(value) }),
+  [EPawnArgument.FONT]: (textdraw, value) => ({ ...textdraw, font: value as TFont }),
+  [EPawnArgument.PROPORTIONAL]: (textdraw, value) => ({ ...textdraw, proportional: value === true }),
+  [EPawnArgument.SELECTABLE]: (textdraw, value) => ({ ...textdraw, selectable: value === true }),
+  [EPawnArgument.PREVIEW_MODEL]: (textdraw, value) => ({ ...textdraw, preview: { ...textdraw.preview, model: Number(value) } }),
+  [EPawnArgument.PREVIEW_ROTATION_X]: (textdraw, value) => ({ ...textdraw, preview: { ...textdraw.preview, rotation: { ...textdraw.preview.rotation, x: Number(value) } } }),
+  [EPawnArgument.PREVIEW_ROTATION_Y]: (textdraw, value) => ({ ...textdraw, preview: { ...textdraw.preview, rotation: { ...textdraw.preview.rotation, y: Number(value) } } }),
+  [EPawnArgument.PREVIEW_ROTATION_Z]: (textdraw, value) => ({ ...textdraw, preview: { ...textdraw.preview, rotation: { ...textdraw.preview.rotation, z: Number(value) } } }),
+  [EPawnArgument.PREVIEW_ZOOM]: (textdraw, value) => ({ ...textdraw, preview: { ...textdraw.preview, zoom: Number(value) } }),
+  [EPawnArgument.VEHICLE_COLOR_1]: (textdraw, value) => ({ ...textdraw, preview: { ...textdraw.preview, vehicleColors: [Number(value), textdraw.preview.vehicleColors[1]] } }),
+  [EPawnArgument.VEHICLE_COLOR_2]: (textdraw, value) => ({ ...textdraw, preview: { ...textdraw.preview, vehicleColors: [textdraw.preview.vehicleColors[0], Number(value)] } }),
+};
+
+/**
+ * @description
+ * The words a variable is declared behind
+ */
+const DECLARATORS: ReadonlyArray<string> = ["new", "static", "stock", "const", "public"];
+
+/**
+ * @description
+ * What stands in a handle in the place of the index that is the player, so that hud[playerid][3] and
+ * hud[i][3] are one handle when each is used with its own player
+ */
+const PLAYER_INDEX = "*";
+
+/**
+ * @description
+ * A piece of code as it is being read for its TextDraws
+ */
+interface ICode {
+
+  /**
+   * @description
+   * The code itself
+   */
+  readonly source: string;
+
+  /**
+   * @description
+   * The pieces of the code
+   */
+  readonly tokens: ReadonlyArray<IPawnToken>;
+
+  /**
+   * @description
+   * The names the code gives values to
+   */
+  readonly constants: TPawnConstants;
+}
+
+/**
+ * @description
+ * What an argument gives a TextDraw: the value to put in it, if there is one, and the argument as written,
+ * if it was written and not left to the value the includes give it
+ */
+interface IAssignment {
+
+  /**
+   * @description
+   * The value of the TextDraw the argument gives
+   */
+  readonly argument: TPawnArgument;
+
+  /**
+   * @description
+   * What to put in the TextDraw, or null if the TextDraw is to keep what it has
+   */
+  readonly value: TNullable<TValue>;
+
+  /**
+   * @description
+   * The argument as it was written, or null if the call leaves it to the value the includes give it
+   */
+  readonly written: TNullable<IPawnArgument>;
+}
+
+/**
+ * @description
+ * A handle taken apart: what it is called, and what tells it from every other handle
+ */
+interface IHandle extends IPawnHandle {
+
+  /**
+   * @description
+   * The handle without its spaces, with the index that is the player replaced, which is what two calls
+   * for the same TextDraw have in common
+   */
+  readonly key: string;
+}
+
+/**
+ * @description
+ * A TextDraw on its way out of the code: the call that creates it and the calls that name its handle
+ */
+interface IDraft {
+
+  /**
+   * @description
+   * The id the TextDraw gets
+   */
+  readonly id: string;
+
+  /**
+   * @description
+   * Where the call that creates it stands among the calls of the code
+   */
+  readonly order: number;
+
+  /**
+   * @description
+   * The call that creates it
+   */
+  readonly invocation: IPawnInvocation;
+
+  /**
+   * @description
+   * Its handle
+   */
+  readonly handle: IHandle;
+
+  /**
+   * @description
+   * The other calls that name its handle, each with where it stands among the calls of the code
+   */
+  readonly calls: Array<readonly [invocation: IPawnInvocation, order: number]>;
+}
+
+/**
+ * @description
+ * Tell where a run of pieces stands in the code
+ *
+ * @param tokens - The pieces, at least one
+ * @returns Where the first one starts and the last one ends
+ */
+function toRange(tokens: ReadonlyArray<IPawnToken>): IPawnRange {
+  return { start: tokens[0]?.start ?? 0, end: tokens.at(-1)?.end ?? 0 };
+}
+
+/**
+ * @description
+ * Write pieces without anything between them, which is how two ways of spacing one expression are told to be one
+ *
+ * @param tokens - The pieces
+ * @returns The pieces, joined
+ */
+function toKey(tokens: ReadonlyArray<IPawnToken>): string {
+  return tokens.map(token => token.text).join("");
+}
+
+/**
+ * @description
+ * Take a handle apart: a variable, and behind it any number of indexes between square brackets.
+ * A tag in front of it is stepped over.
+ *
+ * @param code - The code being read
+ * @param written - The pieces of the handle
+ * @param player - The pieces of the player the call is for, if it is for one
+ * @returns The handle, or null if the pieces are not a variable with indexes
+ */
+function readHandle(code: ICode, written: ReadonlyArray<IPawnToken>, player: ReadonlyArray<IPawnToken>): TNullable<IHandle> {
+  const tokens = written[1]?.text === ":" ? written.slice(2) : written;
+  const [variable, ...rest] = tokens;
+  const partners = findPartners(rest);
+  const indexes: Array<ReadonlyArray<IPawnToken>> = [];
+  let index = 0;
+
+  while (rest[index]?.text === "[" && (partners[index] ?? -1) !== -1) {
+    indexes.push(rest.slice(index + 1, partners[index]));
+    index = (partners[index] ?? index) + 1;
+  }
+
+  if (variable?.kind !== ETokenKind.IDENTIFIER || index !== rest.length) {
+    return null;
+  }
+
+  return {
+    text: code.source.slice(variable.start, toRange(tokens).end),
+    variable: variable.text,
+    indexes: indexes.map(inner => inner.length === 0 ? "" : code.source.slice(toRange(inner).start, toRange(inner).end)),
+    range: toRange(tokens),
+    key: `${variable.text}${indexes.map(inner => `[${player.length > 0 && toKey(inner) === toKey(player) ? PLAYER_INDEX : toKey(inner)}]`).join("")}`,
+  };
+}
+
+/**
+ * @description
+ * Tell which pieces stand for the player in a call to a per-player function: its first argument
+ *
+ * @param invocation - The call
+ * @returns The pieces of the player, none for a call to a global function
+ */
+function toPlayer(invocation: IPawnInvocation): ReadonlyArray<IPawnToken> {
+  return invocation.native.scope === EScope.PLAYER ? invocation.arguments[0] ?? [] : [];
+}
+
+/**
+ * @description
+ * Make the value a TextDraw holds out of what an expression came to, for a parameter that takes a number.
+ * A whole number where a float is taken, or the other way around, is passed as its bits by the compiler,
+ * and is read here the same way.
+ *
+ * @param result - What the expression came to, a number
+ * @param parameter - The parameter the expression is passed for
+ * @returns The number as the function receives it, and whether its bits were read as another kind of number
+ */
+function toNumber(result: IPawnNumber, parameter: IPawnParameter): readonly [value: number, isMismatched: boolean] {
+  const isFloat = result.kind === EPawnValue.FLOAT;
+
+  if (parameter.type === EPawnType.FLOAT) {
+    return [isFloat ? result.value : cellToFloat(result.value), !isFloat];
+  }
+
+  return [isFloat ? floatToCell(result.value) : result.value, isFloat];
+}
+
+/**
+ * @description
+ * Read one argument of a call: work out what it comes to, and make of it what the TextDraw holds for it.
+ * Whatever cannot be read from the code alone, or that the TextDraw has no place for, is locked and told of.
+ *
+ * @param code - The code being read
+ * @param parameter - The parameter the argument is passed for
+ * @param tokens - The pieces of the argument, at least one
+ * @param textdrawId - The id of the TextDraw the call is for, if it is for one
+ * @param issues - The issues found so far, which new ones are added to
+ * @returns What the argument gives the TextDraw
+ */
+function readArgument(code: ICode, parameter: IPawnParameter, tokens: ReadonlyArray<IPawnToken>, textdrawId: TNullable<string>, issues: Array<IPawnIssue>): IAssignment {
+  const { argument, type } = parameter;
+  const range = toRange(tokens);
+  const source = code.source.slice(range.start, range.end);
+  const result = evaluateExpression(tokens, code.source, code.constants);
+  const tell = (issue: TPawnIssueCode, message: string): number => issues.push(createPawnIssue(issue, message, textdrawId, range));
+  const give = (value: TNullable<TValue>, isLocked: boolean = false): IAssignment => ({ argument, value, written: { argument, source, range, isLocked } });
+
+  if (result === null || (result.kind === EPawnValue.STRING) !== (type === EPawnType.STRING)) {
+    tell(EPawnIssueCode.COMPUTED_ARGUMENT, `The value of ${argument} is not in the code: it is given as ${source}. It is kept as written.`);
+
+    return give(null, true);
+  }
+
+  if (tokens.some(token => token.kind === ETokenKind.NUMBER && /^\d[\d_]*\.[\d_]+e(?:-|\d{2}|[5-9])/.test(token.text))) {
+    tell(EPawnIssueCode.UNRELIABLE_EXPONENT, `The value of ${argument} is written with an exponent that not every build of the compiler raises alike: ${source}. It is read as the number it stands for.`);
+  }
+
+  if (result.kind === EPawnValue.STRING) {
+    const { rejected, text } = decodeText(result.bytes);
+
+    if (rejected.length > 0) {
+      tell(EPawnIssueCode.UNKNOWN_BYTE, `The text holds ${rejected.length === 1 ? "a byte" : "bytes"} the game's fonts have no character for: ${rejected.join(", ")}. A question mark is shown in the place of each, and the text is kept as written.`);
+    }
+
+    return give(text, rejected.length > 0);
+  }
+
+  const [value, isMismatched] = toNumber(result, parameter);
+
+  if (isMismatched) {
+    tell(EPawnIssueCode.TAG_MISMATCH, `The value of ${argument} is ${type === EPawnType.FLOAT ? "a whole number where a float is taken" : "a float where a whole number is taken"}: ${source}. The compiler passes its bits unchanged, which make ${value}.`);
+  }
+
+  switch (type) {
+    case EPawnType.BOOLEAN:
+      return give(value !== 0);
+
+    case EPawnType.COLOR:
+      return give(value >>> 0);
+
+    case EPawnType.FONT:
+      if (!Object.values<number>(EFont).includes(value)) {
+        tell(EPawnIssueCode.UNSUPPORTED_FONT, `The font is ${value}, and the game has the fonts 0 to 5. It is kept as written.`);
+
+        return give(null, true);
+      }
+
+      return give(value);
+
+    case EPawnType.ALIGNMENT:
+      if (value === 0) {
+        tell(EPawnIssueCode.ALIGNMENT_NOT_SET, "The alignment is 0, which is what a TextDraw has before any is set. The game draws it as left, and so it is read.");
+
+        return give(EAlignment.LEFT);
+      }
+
+      if (!Object.values<number>(EAlignment).includes(value)) {
+        tell(EPawnIssueCode.UNSUPPORTED_ALIGNMENT, `The alignment is ${value}, and the game has the alignments 1, 2 and 3. It is kept as written.`);
+
+        return give(null, true);
+      }
+
+      return give(value);
+
+    default:
+      return give(value);
+  }
+}
+
+/**
+ * @description
+ * Read a text that is followed by format arguments, which only open.mp takes.
+ * The server fills the text in while it runs, so the text is locked: it is shown as it is written when it
+ * can be read, and it is kept with its arguments.
+ *
+ * @param code - The code being read
+ * @param parameter - The parameter the text is passed for
+ * @param passed - The pieces of the text and of every argument after it
+ * @param textdrawId - The id of the TextDraw the call is for, if it is for one
+ * @param issues - The issues found so far, which a new one is added to
+ * @returns What the text gives the TextDraw
+ */
+function readFormat(code: ICode, parameter: IPawnParameter, passed: ReadonlyArray<ReadonlyArray<IPawnToken>>, textdrawId: TNullable<string>, issues: Array<IPawnIssue>): IAssignment {
+  const range = toRange(passed.flat());
+  const source = code.source.slice(range.start, range.end);
+  const result = evaluateExpression(passed[0] ?? [], code.source, code.constants);
+  const shown = result?.kind === EPawnValue.STRING ? decodeText(result.bytes).text : null;
+
+  issues.push(createPawnIssue(EPawnIssueCode.COMPUTED_ARGUMENT, `The text is followed by format arguments, which the server fills in while it runs: ${source}. It is kept as written.`, textdrawId, range));
+
+  return { argument: parameter.argument, value: shown, written: { argument: parameter.argument, source, range, isLocked: true } };
+}
+
+/**
+ * @description
+ * Read what a call passes for the parameters of its function.
+ * An argument may be passed in its place, by the name either include gives its parameter, or left out with
+ * an underscore or with nothing, in which case the parameter takes the value the includes give it.
+ *
+ * @param code - The code being read
+ * @param invocation - The call
+ * @param textdrawId - The id of the TextDraw the call is for, if it is for one
+ * @param issues - The issues found so far, which new ones are added to
+ * @returns What each parameter gives the TextDraw, in the order of the parameters
+ */
+function readAssignments(code: ICode, invocation: IPawnInvocation, textdrawId: TNullable<string>, issues: Array<IPawnIssue>): Array<IAssignment> {
+  const { native, range } = invocation;
+  const { extras, parameters } = native;
+  const passed = invocation.arguments.slice(native.first);
+  const isNamed = (tokens: ReadonlyArray<IPawnToken>): boolean => tokens[0]?.text === "." && tokens[2]?.text === "=";
+  const firstNamed = passed.findIndex(isNamed);
+  const placed = firstNamed === -1 ? passed : passed.slice(0, firstNamed);
+  const named = new Map(passed.filter(isNamed).map(tokens => [tokens[1]?.text ?? "", tokens.slice(3)]));
+  const isFormatted = parameters.at(-1)?.type === EPawnType.STRING && extras === 0 && named.size === 0 && placed.length > parameters.length;
+  const known = parameters.flatMap(parameter => parameter.names);
+  const unknown = [...named.keys()].filter(name => !known.includes(name));
+
+  if (unknown.length > 0) {
+    issues.push(createPawnIssue(EPawnIssueCode.UNEXPECTED_ARGUMENT, `The function has no parameter named ${unknown.join(", ")}. What is passed under that name is not read.`, textdrawId, range));
+  }
+
+  if (!isFormatted && placed.length > parameters.length + extras) {
+    issues.push(createPawnIssue(EPawnIssueCode.UNEXPECTED_ARGUMENT, `The call passes ${placed.length} arguments where the function takes ${parameters.length + extras}. The ones beyond are not read.`, textdrawId, range));
+  }
+
+  return parameters.flatMap((parameter, index): Array<IAssignment> => {
+    const name = parameter.names.find(candidate => named.has(candidate)) ?? "";
+    const tokens = named.get(name) ?? placed[index] ?? [];
+    const isLeftOut = tokens.length === 0 || (tokens.length === 1 && tokens[0]?.text === "_");
+
+    if (isFormatted && index === parameters.length - 1) {
+      return [readFormat(code, parameter, placed.slice(index), textdrawId, issues)];
+    }
+
+    if (!isLeftOut) {
+      return [readArgument(code, parameter, tokens, textdrawId, issues)];
+    }
+
+    if (parameter.fallback === null) {
+      issues.push(createPawnIssue(EPawnIssueCode.MISSING_ARGUMENT, `The call passes nothing for ${parameter.argument}, which the function has no value of its own for. It does not compile.`, textdrawId, range));
+
+      return [];
+    }
+
+    return [{ argument: parameter.argument, value: parameter.fallback, written: null }];
+  });
+}
+
+/**
+ * @description
+ * Describe a call as it was read
+ *
+ * @param invocation - The call as it stands in the code
+ * @param assignments - What its arguments give the TextDraw
+ * @param isApplied - Whether the TextDraw took its values from it
+ * @returns The call
+ */
+function toCall(invocation: IPawnInvocation, assignments: ReadonlyArray<IAssignment>, isApplied: boolean): IPawnCall {
+  return {
+    call: invocation.native.call,
+    property: invocation.native.property,
+    name: invocation.name,
+    range: invocation.range,
+    arguments: assignments.flatMap(assignment => assignment.written === null ? [] : [assignment.written]),
+    isApplied,
+  };
+}
+
+/**
+ * @description
+ * Find where variables are declared: the first place the name of each stands behind new, static, stock or
+ * const, with or without a tag, or behind a comma in a statement that starts with one of them
+ *
+ * @param code - The code being read
+ * @param variables - The names of the variables to find
+ * @returns The declaration of each variable the code declares, by its name
+ */
+function findDeclarations(code: ICode, variables: ReadonlySet<string>): Map<string, IPawnDeclaration> {
+  const partners = findPartners(code.tokens);
+  const directives = findDirectives(code.tokens);
+  const declarations = new Map<string, IPawnDeclaration>();
+
+  code.tokens.forEach((token, index) => {
+    if (token.kind !== ETokenKind.IDENTIFIER || !variables.has(token.text) || declarations.has(token.text) || directives[index] === true) {
+      return;
+    }
+
+    const isTagged = code.tokens[index - 1]?.text === ":" && code.tokens[index - 2]?.kind === ETokenKind.IDENTIFIER;
+    const before = code.tokens[index - (isTagged ? 3 : 1)]?.text ?? "";
+    const statement = findStatementStart(code.tokens, partners, directives, index);
+    const isFirst = DECLARATORS.includes(before);
+    const isNext = before === "," && DECLARATORS.includes(code.tokens[statement]?.text ?? "");
+    let last = index;
+
+    while (code.tokens[last + 1]?.text === "[" && (partners[last + 1] ?? -1) !== -1) {
+      last = partners[last + 1] ?? last;
+    }
+
+    if (isFirst || isNext) {
+      const range = toRange(code.tokens.slice(isFirst ? statement : index - (isTagged ? 2 : 0), last + 1));
+
+      declarations.set(token.text, { text: code.source.slice(range.start, range.end), tag: isTagged ? code.tokens[index - 2]?.text ?? null : null, range });
+    }
+  });
+
+  return declarations;
+}
+
+/**
+ * @description
+ * Name a TextDraw after its handle: its variable, and behind it every index that is not the player
+ *
+ * @param draft - The TextDraw on its way out of the code
+ * @returns The name, which may not be a valid symbol yet
+ */
+function toName(draft: IDraft): string {
+  const player = toKey(toPlayer(draft.invocation));
+
+  return [draft.handle.variable, ...draft.handle.indexes.filter(index => index.replaceAll(/\s/g, "") !== player || player === "")].join("_");
+}
+
+/**
+ * @description
+ * Tell which of the calls that name a handle give the TextDraw its values.
+ * In the function that creates it, and until it is shown there, every setter counts and the last one of a
+ * property wins, as it does in the game. Anywhere else a setter changes a TextDraw that may be on screen
+ * already, so it counts only for a property nothing set before, and the text and the position are the
+ * create's.
+ *
+ * @param draft - The TextDraw on its way out of the code
+ * @returns The calls that give the TextDraw its values
+ */
+function findApplied(draft: IDraft): Set<IPawnInvocation> {
+  const { block } = draft.invocation;
+  const isSetting = (invocation: IPawnInvocation): boolean => ([EPawnCall.SETTER, EPawnCall.STRING, EPawnCall.POSITION] as Array<string>).includes(invocation.native.call);
+  const slot = (invocation: IPawnInvocation): string => invocation.native.property ?? invocation.native.call;
+  const shown = draft.calls.find(([invocation, order]) => invocation.native.call === EPawnCall.SHOW && invocation.block === block && order > draft.order)?.[1] ?? Number.POSITIVE_INFINITY;
+  const isFirst = ([invocation, order]: readonly [IPawnInvocation, number]): boolean => invocation.block === block && order > draft.order && order < shown;
+  const first = new Map(draft.calls.filter(([invocation]) => isSetting(invocation)).filter(isFirst).map(([invocation]) => [slot(invocation), invocation]));
+  const later = new Map<string, IPawnInvocation>();
+
+  for (const [invocation] of draft.calls.filter(call => isSetting(call[0]) && !isFirst(call))) {
+    if (invocation.native.call === EPawnCall.SETTER && !first.has(slot(invocation)) && !later.has(slot(invocation))) {
+      later.set(slot(invocation), invocation);
+    }
+  }
+
+  return new Set([...first.values(), ...later.values()]);
+}
+
+/**
+ * @description
+ * Build a TextDraw from the call that creates it and the calls that name its handle
+ *
+ * @param code - The code being read
+ * @param draft - The TextDraw on its way out of the code
+ * @param name - The name the TextDraw gets
+ * @param declaration - How its variable is declared, if the code declares it
+ * @param issues - The issues found so far, which new ones are added to
+ * @returns The TextDraw, with where everything about it stands in the code
+ */
+function readTextDraw(code: ICode, draft: IDraft, name: string, declaration: TNullable<IPawnDeclaration>, issues: Array<IPawnIssue>): IPawnImported {
+  const { handle, id, invocation } = draft;
+  const applied = findApplied(draft);
+  const written = new Map<TPawnArgument, IPawnArgument>();
+  const explicit: Array<TPawnProperty> = [];
+  let textdraw = createTextDraw({ id, name, scope: invocation.native.scope });
+  const apply = (assignments: ReadonlyArray<IAssignment>): void => {
+    for (const assignment of assignments) {
+      textdraw = assignment.value === null ? textdraw : ARGUMENT_WRITERS[assignment.argument](textdraw, assignment.value);
+
+      if (assignment.written === null) {
+        written.delete(assignment.argument);
+      }
+      else {
+        written.set(assignment.argument, assignment.written);
+      }
+    }
+  };
+  const created = readAssignments(code, invocation, id, issues);
+
+  apply(created);
+
+  if (invocation.isLooped) {
+    issues.push(createPawnIssue(EPawnIssueCode.CREATE_IN_LOOP, `${handle.text} is created in a loop, so the one statement makes several TextDraws. It is read as one.`, id, invocation.range));
+  }
+
+  if (invocation.isConditional) {
+    issues.push(createPawnIssue(EPawnIssueCode.CONDITIONAL_CREATE, `${handle.text} is created under a condition the script decides while it runs, so it is not always made.`, id, invocation.range));
+  }
+
+  const calls = draft.calls.map(([other]) => {
+    const isApplied = applied.has(other);
+    const assignments = readAssignments(code, other, id, isApplied ? issues : []);
+
+    if (isApplied) {
+      apply(assignments);
+    }
+
+    if (isApplied && other.native.property !== null && !explicit.includes(other.native.property)) {
+      explicit.push(other.native.property);
+    }
+
+    return toCall(other, assignments, isApplied);
+  });
+
+  return {
+    textdraw,
+    handle: { text: handle.text, variable: handle.variable, indexes: handle.indexes, range: handle.range },
+    declaration,
+    create: toCall(invocation, created, true),
+    calls,
+    explicit,
+    verbatim: Object.fromEntries([...written].filter(([, argument]) => argument.isLocked).map(([argument, { source }]) => [argument, source])),
+  };
+}
+
+/**
+ * @description
+ * Check if code changes the compiler's escape character, which makes its strings other than they look
+ *
+ * @param tokens - The pieces of the code
+ * @returns Where the order that changes it is, or null if the code has none
+ */
+function findEscapeChange(tokens: ReadonlyArray<IPawnToken>): TNullable<IPawnRange> {
+  const directives = findDirectives(tokens);
+  const index = tokens.findIndex((token, at) => directives[at] === true && token.text === "ctrlchar" && tokens[at - 1]?.text === "pragma" && tokens[at - 2]?.text === "#");
+
+  return index === -1 ? null : toRange(tokens.slice(index - 2, index + 1));
+}
+
+/**
+ * @description
+ * Read the TextDraws a piece of Pawn code creates, for SA-MP or for open.mp.
+ * The code is read as the compiler reads it, statement by statement and not line by line: comments, strings,
+ * calls that run over lines and several calls on a line are all the same to it. It finds every call that
+ * creates a TextDraw, follows the handle to the calls that set it wherever they stand, and gives each
+ * TextDraw the engine's defaults for whatever the code does not set.
+ * It works out what the code alone tells: numbers, colors, true and false, the named constants of both
+ * standard libraries, and the constants the code defines. Whatever else an argument is, it is not guessed:
+ * it is locked, kept as written and told of.
+ * Nothing makes it fail. Code that is not Pawn gives no TextDraw.
+ *
+ * @param source - The code to read
+ * @param init - Whatever differs from the default options
+ * @returns The TextDraws with where they stand in the code, the calls that belong to none, and the issues
+ */
+export function importPawn(source: string, init: TPawnImportInit = {}): IPawnImport {
+  const { idPrefix } = { ...DEFAULT_IMPORT_OPTIONS, ...init };
+  const tokenized = tokenize(source);
+  const { tokens } = tokenized;
+  const issues: Array<IPawnIssue> = [...tokenized.issues];
+  const escape = findEscapeChange(tokens);
+
+  if (escape !== null) {
+    return { textdraws: [], unattributed: [], issues: [createPawnIssue(EPawnIssueCode.ESCAPE_CHARACTER_CHANGED, "The code changes the compiler's escape character with #pragma ctrlchar, so its strings cannot be told apart without guessing. Nothing of it is read.", null, escape)] };
+  }
+
+  const code: ICode = { source, tokens, constants: readConstants(tokens, source) };
+  const { invocations, unbalanced } = findCalls(tokens);
+  const drafts: Array<IDraft> = [];
+  const byKey = new Map<string, Array<IDraft>>();
+  const unattributed: Array<IPawnCall> = [];
+  const leave = (invocation: IPawnInvocation, message: string): void => {
+    unattributed.push(toCall(invocation, readAssignments(code, invocation, null, []), false));
+    issues.push(createPawnIssue(EPawnIssueCode.UNATTRIBUTED_CALL, message, null, invocation.range));
+  };
+
+  for (const token of unbalanced) {
+    issues.push(createPawnIssue(EPawnIssueCode.UNBALANCED_CALL, `The parenthesis that ${token.text} opens is never closed, so the call is not read.`, null, { start: token.start, end: token.end }));
+  }
+
+  invocations.forEach((invocation, order) => {
+    const handle = invocation.native.call === EPawnCall.CREATE ? readHandle(code, invocation.target, toPlayer(invocation)) : null;
+
+    if (handle !== null) {
+      const draft: IDraft = { id: `${idPrefix}${drafts.length + 1}`, order, invocation, handle, calls: [] };
+
+      drafts.push(draft);
+      byKey.set(handle.key, [...byKey.get(handle.key) ?? [], draft]);
+    }
+  });
+
+  invocations.forEach((invocation, order) => {
+    const isCreate = invocation.native.call === EPawnCall.CREATE;
+    const handle = readHandle(code, isCreate ? invocation.target : invocation.arguments[invocation.native.handle ?? 0] ?? [], toPlayer(invocation));
+    const owners = byKey.get(handle?.key ?? "") ?? [];
+    const owner = owners.findLast(draft => draft.invocation.block === invocation.block && draft.order < order) ?? owners.at(-1);
+
+    if (isCreate && handle === null) {
+      leave(invocation, `${invocation.name} creates a TextDraw and keeps its handle in no variable the code shows, so no call can be told to be for it.`);
+    }
+    else if (!isCreate && handle === null) {
+      leave(invocation, `${invocation.name} is not given a variable for a handle, so the TextDraw it is for cannot be told.`);
+    }
+    else if (!isCreate && handle !== null && owner === undefined) {
+      leave(invocation, `${invocation.name} is for ${handle.text}, which the code does not create.`);
+    }
+    else if (!isCreate) {
+      owner?.calls.push([invocation, order]);
+    }
+  });
+
+  const names = toPawnNames(drafts.map(toName));
+  const declarations = findDeclarations(code, new Set(drafts.map(draft => draft.handle.variable)));
+  const textdraws = drafts.map((draft, index) => readTextDraw(code, draft, names[index] ?? draft.handle.variable, declarations.get(draft.handle.variable) ?? null, issues));
+
+  return { textdraws, unattributed, issues: issues.toSorted((left, right) => (left.range?.start ?? 0) - (right.range?.start ?? 0)) };
+}

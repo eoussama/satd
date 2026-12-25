@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { findDirectives, findPartners } from "../../src/helpers/syntax.helper.ts";
+import { findDirectives, findPartners, findStatementStart } from "../../src/helpers/syntax.helper.ts";
 import { tokenize } from "../../src/helpers/token.helper.ts";
 
 
@@ -44,5 +44,49 @@ describe("findDirectives", () => {
 
   it("should give nothing for no code", () => {
     expect(findDirectives([])).toEqual([]);
+  });
+});
+
+describe("findStatementStart", () => {
+  /**
+   * @description
+   * Find where the statement of the last piece of a piece of code starts
+   *
+   * @param source - The code
+   * @returns The text of the first piece of the statement
+   */
+  function start(source: string): string | undefined {
+    const { tokens } = tokenize(source);
+
+    return tokens[findStatementStart(tokens, findPartners(tokens), findDirectives(tokens), tokens.length - 1)]?.text;
+  }
+
+  it("should go back to the piece after a semicolon or a brace", () => {
+    expect(start("a = 1; b = c")).toBe("b");
+    expect(start("f() { b = c")).toBe("b");
+    expect(start("if (x) {} else b = c")).toBe("else");
+  });
+
+  it("should step over the brackets that are closed on the way", () => {
+    expect(start("for (new i; i < 5; i++) td[i] = c")).toBe("for");
+    expect(start("a = 1; hud[f(x; y)][3] = c")).toBe("hud");
+  });
+
+  it("should stop at a bracket the piece is inside of", () => {
+    expect(start("f(a, b = c")).toBe("a");
+    expect(start("x[a + c")).toBe("a");
+  });
+
+  it("should stop at a line that gives the compiler an order", () => {
+    expect(start("#if defined X\nb = c")).toBe("b");
+  });
+
+  it("should go back to the start of the code when nothing stops it", () => {
+    expect(start("b = c")).toBe("b");
+    expect(start("c")).toBe("c");
+  });
+
+  it("should step back over a bracket that closes nothing", () => {
+    expect(start("a ) b")).toBe("a");
   });
 });

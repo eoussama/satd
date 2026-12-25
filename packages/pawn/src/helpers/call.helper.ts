@@ -4,7 +4,7 @@ import type { IPawnInvocation, IPawnInvocations, IPawnNative, IPawnToken } from 
 
 import { PAWN_NATIVES } from "../consts/index.ts";
 import { EPawnCall, ETokenKind } from "../enums/index.ts";
-import { findDirectives, findPartners } from "./syntax.helper.ts";
+import { findDirectives, findPartners, findStatementStart } from "./syntax.helper.ts";
 
 
 
@@ -93,33 +93,6 @@ interface ISurroundings {
  */
 export function findNative(name: string): TNullable<IPawnNative> {
   return PAWN_NATIVES[NATIVE_NAME.exec(name)?.[1] ?? ""] ?? null;
-}
-
-/**
- * @description
- * Find where the statement a piece belongs to starts, going back to a semicolon, a brace, a line that gives
- * the compiler an order, or a bracket that the piece is inside of. Brackets that are closed on the way are
- * stepped over whole.
- *
- * @param code - The code being read
- * @param index - The place of the piece
- * @returns The place of the first piece of the statement
- */
-function findStatementStart(code: ICode, index: number): number {
-  let start = index;
-
-  while (start > 0) {
-    const before = code.tokens[start - 1]?.text ?? "";
-    const partner = code.partners[start - 1] ?? -1;
-
-    if ([";", "{", "}", "(", "["].includes(before) || code.directives[start - 1] === true) {
-      break;
-    }
-
-    start = (before === ")" || before === "]") && partner !== -1 ? partner : start - 1;
-  }
-
-  return start;
 }
 
 /**
@@ -244,7 +217,7 @@ function readInvocation(code: ICode, index: number, native: IPawnNative, surroun
   const name = code.tokens[index];
   const close = code.tokens[code.partners[index + 1] ?? -1];
   const target = native.call === EPawnCall.CREATE ? findTarget(code, index) : null;
-  const start = findStatementStart(code, target === null ? index : target[0]);
+  const start = findStatementStart(code.tokens, code.partners, code.directives, target === null ? index : target[0]);
   const prefix = code.tokens.slice(start, index).map(token => token.text);
 
   return {

@@ -62,7 +62,7 @@ export const EPawnIssueCode = {
    * @description
    * An argument is computed: its value is not in the text. It is a variable, a call, arithmetic on either,
    * or a text with format arguments after it.
-   * The TextDraw keeps the value it had for it, and the argument is to be written back as it is.
+   * The TextDraw is left its default for it, and the argument is to be written back as it is.
    */
   COMPUTED_ARGUMENT: "computed-argument",
 
@@ -83,14 +83,15 @@ export const EPawnIssueCode = {
   /**
    * @description
    * A call sets an alignment that is none of 0, 1, 2 and 3.
-   * The server sends flags nobody set for it. The TextDraw keeps the alignment it had.
+   * The server sends flags nobody set for it. The TextDraw is left its default, and the argument is to be
+   * written back as it is.
    */
   UNSUPPORTED_ALIGNMENT: "unsupported-alignment",
 
   /**
    * @description
    * A call sets a font that is none of 0 to 5.
-   * The game has no such font. The TextDraw keeps the font it had.
+   * The game has no such font. The TextDraw is left its default, and the argument is to be written back as it is.
    */
   UNSUPPORTED_FONT: "unsupported-font",
 
