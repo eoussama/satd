@@ -37,7 +37,9 @@
   --accent: #26314f;
   --accent-foreground: #ffffff;
 
+  /* What says something is wrong: an error, and a warning, which is less */
   --destructive: #f2616b;
+  --warning: #e5b454;
 
   --border: #252f49;
   --input: #303c5c;
@@ -77,6 +79,7 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-warning: var(--warning);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
