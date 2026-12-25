@@ -13,6 +13,12 @@ export const CACHE_PREFIX = "satd-";
 
 /**
  * @description
+ * What a window that no worker serves tells the one that serves the editor, to be served by it like every other window
+ */
+export const SERVE_MESSAGE = "satd:serve";
+
+/**
+ * @description
  * What a window tells the worker that waits, to have it take over from the one that serves the editor
  */
 export const TAKE_OVER_MESSAGE = "satd:take-over";

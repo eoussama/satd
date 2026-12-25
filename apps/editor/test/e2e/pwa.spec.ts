@@ -287,6 +287,27 @@ test.describe("the editor as an app", () => {
     await expect.poll(async () => readCaches(page)).toHaveLength(1);
   });
 
+  test("keeps a new version waiting for a window that was reloaded past the worker too", async ({ page, context }) => {
+    await open(page);
+    await waitForWorker(page);
+
+    // What a browser does for Shift and reload: everything is asked of the server, and no worker serves the page.
+    const session = await context.newCDPSession(page);
+
+    await Promise.all([page.waitForEvent("load"), session.send("Page.reload", { ignoreCache: true })]);
+    await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
+    await waitForWorker(page);
+
+    await site.publish("second");
+    await page.evaluate("navigator.serviceWorker.getRegistration().then(found => found.update()).then(() => undefined)");
+    await expect(toast(page, "A new version of SATD is ready")).toBeVisible();
+
+    // The files of the version that shows are still there, for what the window has yet to load.
+    expect(await readCaches(page)).toHaveLength(2);
+    expect(await page.evaluate<boolean>("navigator.serviceWorker.getRegistration().then(found => found.waiting !== null)")).toBe(true);
+    expect(await readVersion(page)).toBeNull();
+  });
+
   test("hands over by itself once its last window is closed, so that the editor opens in the new version", async ({ page, context }) => {
     await open(page);
     await waitForWorker(page);

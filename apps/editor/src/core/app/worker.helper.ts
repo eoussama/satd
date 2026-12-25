@@ -3,7 +3,7 @@ import type { TNullable } from "@eoussama/core";
 import { isNil, tryCatch } from "@eoussama/core";
 import { useAppStore } from "../../state/app.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
-import { HELD_MESSAGE, TAKE_OVER_MESSAGE, UPDATE_LOOK_INTERVAL, WORKER_FILE } from "../consts/worker.const.ts";
+import { HELD_MESSAGE, SERVE_MESSAGE, TAKE_OVER_MESSAGE, UPDATE_LOOK_INTERVAL, WORKER_FILE } from "../consts/worker.const.ts";
 import { EOfflineStatus } from "../enums/offline-status.enum.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
@@ -81,6 +81,8 @@ export async function reloadIntoUpdate(): Promise<void> {
  * - The service worker of the build is registered. Only the editor as it is published has one:
  *   the development server serves files that change with every edit.
  * - Once a worker serves the page the browser keeps the editor, which the first time is said in a toast, quietly.
+ * - A page the browser loaded past the worker, as it does when the user has it reload everything, asks to be served by it:
+ *   a new version waits only for the windows a worker serves, and would take the files of this one with it.
  * - A new version is looked for in the background as the editor opens, and again when its window comes back
  *   after a long time. One that is found is kept beside the one that shows, and waits: that is said once,
  *   in the app store and in a toast that offers to reload. With no network there is nothing to find, and nothing is said.
@@ -173,6 +175,10 @@ export function watchWorker(): () => void {
     const first = found.active === null;
 
     registration = found;
+
+    if (navigator.serviceWorker.controller === null) {
+      found.active?.postMessage(SERVE_MESSAGE);
+    }
 
     listen(found, "updatefound", () => {
       if (found.installing !== null) {

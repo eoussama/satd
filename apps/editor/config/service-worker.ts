@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join, relative, resolve, sep } from "node:path";
 
-import { CACHE_PREFIX, HELD_MESSAGE, TAKE_OVER_MESSAGE, WORKER_FILE } from "../src/core/consts/worker.const.ts";
+import { CACHE_PREFIX, HELD_MESSAGE, SERVE_MESSAGE, TAKE_OVER_MESSAGE, WORKER_FILE } from "../src/core/consts/worker.const.ts";
 
 
 
@@ -31,6 +31,8 @@ const VERSION_LENGTH = 12;
  *   of the build before for a while, and a page of one build kept with the scripts of another would not open.
  * - It takes over when a window asks it to and no other window of the editor is open, or once they are all closed.
  *   Only then do the caches of the other versions go, so that no window loses the files it has yet to load.
+ * - A window the browser loaded past the worker, as it does when everything is to be reloaded, is served by it once it asks to be.
+ *   The browser holds a new version back only for the windows a worker serves.
  * - It answers a GET for a file of the build with what it kept, whether there is a network or not, the page included.
  *   Every other request is left alone, one for a part of a file among them, and nothing is added to the cache after the worker is installed.
  *   A file the browser lost, or cannot read back, is asked of the server as if there were no worker.
@@ -56,6 +58,13 @@ const KEPT = new Set(URLS.map(url => new URL(url, ROOT).href));
 // One that is missing fails them all. The worker then waits: it does not take the place of one that serves a window that is open.
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(URLS.map(url => new Request(url + VERSION, { cache: "reload" })))));
+});
+
+// A window that no worker serves asks to be served by this one, which is there already.
+self.addEventListener("message", (event) => {
+  if (event.data === ${JSON.stringify(SERVE_MESSAGE)}) {
+    event.waitUntil(self.clients.claim());
+  }
 });
 
 // A window asks the worker to take over. It does when that window is the only one of the editor that is open:

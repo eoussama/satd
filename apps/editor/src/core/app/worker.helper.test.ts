@@ -14,7 +14,7 @@ import { useProjectStore } from "../../state/project.state.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { recordToasts } from "../../test/toasts.ts";
 import { FakeContainer } from "../../test/workers.ts";
-import { HELD_MESSAGE, TAKE_OVER_MESSAGE, UPDATE_LOOK_INTERVAL } from "../consts/worker.const.ts";
+import { HELD_MESSAGE, SERVE_MESSAGE, TAKE_OVER_MESSAGE, UPDATE_LOOK_INTERVAL } from "../consts/worker.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
 import { EOfflineStatus } from "../enums/offline-status.enum.ts";
@@ -88,6 +88,25 @@ describe("the service worker of the editor", () => {
 
       expect(useAppStore.getState().offline).toBe(EOfflineStatus.READY);
       expect(recording.toasts.map(toast => [toast.description, toast.type])).toEqual([["SATD now works with no network", "info"]]);
+    });
+
+    it("should be asked to serve a page the browser loaded past it, so that a new version waits for that page too", async () => {
+      const worker = container.serve();
+
+      container.controller = null;
+      stop = watchWorker();
+      await settle();
+
+      expect(worker.messages).toEqual([SERVE_MESSAGE]);
+    });
+
+    it("should be asked nothing by a page it serves already", async () => {
+      const worker = container.serve();
+
+      stop = watchWorker();
+      await settle();
+
+      expect(worker.messages).toEqual([]);
     });
 
     it("should say so with no toast on every visit after the first", async () => {

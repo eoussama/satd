@@ -7,7 +7,7 @@ import { runInNewContext } from "node:vm";
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { HELD_MESSAGE, TAKE_OVER_MESSAGE, WORKER_FILE } from "../src/core/consts/worker.const.ts";
+import { HELD_MESSAGE, SERVE_MESSAGE, TAKE_OVER_MESSAGE, WORKER_FILE } from "../src/core/consts/worker.const.ts";
 import { createServiceWorker, hashFiles, listFiles, serviceWorker, writeServiceWorker } from "./service-worker.ts";
 
 
@@ -434,6 +434,16 @@ describe("the service worker of a build", () => {
     });
   });
 
+  describe("when a window asks to be served by it", () => {
+    it("should take the windows that are open for its own, and go on as it was", async () => {
+      const world = runBuild();
+
+      await world.dispatch("message", { data: SERVE_MESSAGE, source: openWindow(world, "a", `${ORIGIN}/`) });
+
+      expect(world.state).toMatchObject({ claimed: true, skipped: false });
+    });
+  });
+
   describe("when a window asks it to take over", () => {
     it("should take over when that window is the only one open", async () => {
       const world = runBuild();
@@ -474,7 +484,7 @@ describe("the service worker of a build", () => {
       await world.dispatch("message", { data: "satd:anything", source });
       await world.dispatch("message", { data: { type: TAKE_OVER_MESSAGE }, source });
 
-      expect(world.state.skipped).toBe(false);
+      expect(world.state).toMatchObject({ claimed: false, skipped: false });
       expect(source.messages).toEqual([]);
     });
   });
