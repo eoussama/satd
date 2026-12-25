@@ -150,7 +150,7 @@ test.describe("the editor as an app", () => {
       display: "standalone",
       background_color: "#161d2e",
       theme_color: "#161d2e",
-      file_handlers: [{ action: ".", accept: { "application/json": [".json"] } }],
+      file_handlers: [{ action: ".", accept: { "application/json": [".json"], "text/plain": [".tds"] } }],
       launch_handler: { client_mode: "focus-existing" },
     });
     expect(manifest.description).toBe(await page.locator("meta[name=description]").getAttribute("content"));

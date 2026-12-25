@@ -25,6 +25,12 @@ export interface IFileKind {
    * What files of the kind are to a browser, such as "application/json"
    */
   readonly mime: string;
+
+  /**
+   * @description
+   * The other kind of file that is opened where one of this kind is, if any. None is saved as it there.
+   */
+  readonly also?: IFileKind;
 }
 
 /**

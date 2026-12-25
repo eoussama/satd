@@ -1,4 +1,4 @@
-import type { TResult } from "@eoussama/core";
+import type { TNullable, TResult } from "@eoussama/core";
 
 import type { TAdding } from "../enums/adding.enum.ts";
 import type { IOpenedFile } from "../types/file.type.ts";
@@ -13,6 +13,7 @@ import { holdUntilGone } from "../cleaning/clean.helper.ts";
 import { listProjectUses } from "../cleaning/uses.helper.ts";
 import { EAdding } from "../enums/adding.enum.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
+import { isSheetFile } from "../sheet/open.helper.ts";
 import { hasProject, readProjectRecord, toProjectRecord, writeProject } from "../storage/projects.helper.ts";
 import { dismissToast, notify } from "../toast/toast.helper.ts";
 import { createId } from "../utils/id.ts";
@@ -45,15 +46,28 @@ async function chooseId(filed: IFiledProject): Promise<string> {
 
 /**
  * @description
+ * Tell what ties a project to the file it is opened from. A file of text ties it to nothing:
+ * saving the project would write a project where the text was.
+ *
+ * @param file - The file, as it was read
+ * @param project - The project the file holds
+ * @returns What ties the two, or null for a file of text
+ */
+function tieTo(file: IOpenedFile, project: IProject): TNullable<IFileTie> {
+  return isSheetFile(file.name) ? null : toFileTie(file, project);
+}
+
+/**
+ * @description
  * Show the project of a file under an id, tied to the file, and keep it at once and not at its first change:
  * it is someone's work, already
  *
  * @param id - The id of the project
  * @param project - The project the file holds
- * @param tie - What ties the two
+ * @param tie - What ties the two, or null when nothing does
  * @returns A promise that settles once the browser has kept the project, or was said not to have
  */
-async function showFiled(id: string, project: IProject, tie: IFileTie): Promise<void> {
+async function showFiled(id: string, project: IProject, tie: TNullable<IFileTie>): Promise<void> {
   showProject(id, project, tie);
 
   // What the project holds is noted before the browser is asked, so that what changes while the browser writes is still to be kept.
@@ -62,7 +76,10 @@ async function showFiled(id: string, project: IProject, tie: IFileTie): Promise<
 
   if (error === null) {
     useProjectStore.getState().keep(summary, mark);
-    await keepTie(id, tie);
+
+    if (tie !== null) {
+      await keepTie(id, tie);
+    }
   }
   else {
     announceUnkept(error.failure);
@@ -73,28 +90,33 @@ async function showFiled(id: string, project: IProject, tie: IFileTie): Promise<
  * @description
  * Go back to a project this browser has, from a file that is of it, and tie the project to that file.
  * The way back to the file is not given up for one that came without: as far as anyone can tell it is the same file.
+ * A file of text ties nothing, and the project stays tied to what it was.
  * With the project open already there is nothing to leave, and that it is open is said.
  *
  * @param known - The project
- * @param file - What ties it to the file
+ * @param file - What ties it to the file, or null when nothing does
  * @returns A promise that settles with whether the project shows, which it does not when the user chose to stay with the one that is open
  */
-async function goBack(known: IKnownProject, file: IFileTie): Promise<boolean> {
+async function goBack(known: IKnownProject, file: TNullable<IFileTie>): Promise<boolean> {
   const { id, project: { document: { name } } } = known;
-  const tie = file.handle === null && known.tie?.name === file.name && known.tie.text === file.text ? known.tie : file;
+  const tie = file?.handle === null && known.tie?.name === file.name && known.tie.text === file.text ? known.tie : file;
 
   if (id !== useProjectStore.getState().id) {
     if (!await leaveProject() || !await claimProject(id, name)) {
       return false;
     }
 
-    await keepTie(id, tie);
+    if (tie !== null) {
+      await keepTie(id, tie);
+    }
 
     return showKept(id, name, tie);
   }
 
-  useProjectStore.getState().attach(toProjectFile(tie));
-  await keepTie(id, tie);
+  if (tie !== null) {
+    useProjectStore.getState().attach(toProjectFile(tie));
+    await keepTie(id, tie);
+  }
 
   return true;
 }
@@ -147,6 +169,8 @@ async function takeFiled(known: IKnownProject, file: IOpenedFile, project: IProj
  * - A file of a project this browser has goes back to that project when the two hold the same.
  * - When they do not, the user is asked which goes on. Either stays where it is until then, and they can have both.
  *
+ * A file of text makes a project that is tied to no file. It goes back to the one it made before while that is as the file has it.
+ *
  * The project being edited is left only once all of this is known, and is settled and kept first.
  *
  * @param file - The file, as it was read
@@ -155,7 +179,7 @@ async function takeFiled(known: IKnownProject, file: IOpenedFile, project: IProj
  */
 export async function showFile(file: IOpenedFile, filed: IFiledProject): Promise<boolean> {
   const known = await findKnownProject(file, filed);
-  const tie = toFileTie(file, filed.project);
+  const tie = tieTo(file, filed.project);
 
   if (known === null) {
     const id = await chooseId(filed);
@@ -224,7 +248,7 @@ export async function showFile(file: IOpenedFile, filed: IFiledProject): Promise
  */
 export async function addFile(file: IOpenedFile, filed: IFiledProject): Promise<TResult<Error, TAdding>> {
   const known = await findKnownProject(file, filed);
-  const tie = toFileTie(file, filed.project);
+  const tie = tieTo(file, filed.project);
 
   if (known !== null) {
     return [null, isSameProject(known.project, filed.project) ? EAdding.PRESENT : EAdding.DIFFERENT];
@@ -238,7 +262,10 @@ export async function addFile(file: IOpenedFile, filed: IFiledProject): Promise<
   }
 
   useProjectStore.getState().keep(summary, null);
-  await keepTie(id, tie);
+
+  if (tie !== null) {
+    await keepTie(id, tie);
+  }
 
   return [null, EAdding.ADDED];
 }

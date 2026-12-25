@@ -1,3 +1,5 @@
+import type { TNullable } from "@eoussama/core";
+
 import type { IFakeIndexedDb } from "../../test/indexeddb.ts";
 import type { IAskedToast } from "../../test/toasts.ts";
 import type { IHandedFile } from "../types/file.type.ts";
@@ -10,6 +12,8 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useImportStore } from "../../state/import.state.ts";
 import { usePictureStore } from "../../state/picture.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
+import { useSettingsStore } from "../../state/settings.state.ts";
+import { useSheetStore } from "../../state/sheet.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { createDrop, FakeFileHandle } from "../../test/file.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
@@ -62,6 +66,19 @@ function other(name: string, type: string = ""): IHandedFile {
 
 /**
  * @description
+ * Make a file of text
+ *
+ * @param name - What it is called, without its extension
+ * @param source - The text
+ * @param handle - What writes back to it, nothing unless given
+ * @returns The file, as it is handed over
+ */
+function text(name: string, source: string, handle: TNullable<FakeFileHandle> = null): IHandedFile {
+  return { file: new File([source], `${name}.tds`), handle: handle as TNullable<FileSystemFileHandle> };
+}
+
+/**
+ * @description
  * Read what the toasts said so far
  *
  * @returns What each says, in order
@@ -103,6 +120,43 @@ describe("several files at once", () => {
     expect(useProjectStore.getState().projects.map(({ name, count }) => [name, count]).toSorted()).toEqual([["Hud", 1], ["Menu", 2], ["Radar", 3]]);
     expect(await readTie("Menu")).toMatchObject([null, { name: "Menu.satd.json" }]);
     expect(said()).toEqual(["Added Menu and Radar to your projects. They are under Open recent in the document menu."]);
+  });
+
+  it("should make projects of files of text that keep it and are tied to no file, and show the text of the one that is opened", async () => {
+    const handle = new FakeFileHandle("bank.tds", "");
+
+    await openFiles([text("bank", "// Mine\na { shadow: 1; }", handle), text("shop", "b { }")]);
+
+    const { id, file, projects } = useProjectStore.getState();
+
+    expect(shown()).toBe("bank");
+    expect(useSheetStore.getState().kept).toBe("// Mine\na { shadow: 1; }");
+    expect(useSettingsStore.getState().settings.panels.sheet.collapsed).toBe(false);
+    expect(file).toBeNull();
+    expect(await readTie(id)).toEqual([null, null]);
+    expect(projects.map(({ name }) => name).toSorted()).toEqual(["bank", "shop"]);
+    expect(said()).toEqual(["Added shop to your projects. It is under Open recent in the document menu."]);
+  });
+
+  it("should go back to the project a file of text made before, for as long as the two are the same", async () => {
+    await openFiles([text("bank", "a { shadow: 1; }")]);
+
+    const { id } = useProjectStore.getState();
+
+    await openFiles([project("Hud")]);
+    await openFiles([text("bank", "a { shadow: 1; }")]);
+
+    expect(useProjectStore.getState()).toMatchObject({ id, file: null });
+    expect(useProjectStore.getState().projects).toHaveLength(2);
+
+    await openFiles([text("bank", "a { shadow: 1; }")]);
+
+    expect(said().at(-1)).toBe("bank is open already, just as bank.tds has it");
+
+    await openFiles([text("bank", "a { shadow: 2; }")]);
+
+    expect(useProjectStore.getState().id).not.toBe(id);
+    expect(useProjectStore.getState().projects).toHaveLength(3);
   });
 
   it("should add no project twice, and say which were there already", async () => {

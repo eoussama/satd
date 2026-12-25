@@ -1,4 +1,4 @@
-import type { TNullable } from "@eoussama/core";
+import type { TNullable, TResult } from "@eoussama/core";
 
 import type { IHandedFile, IOpenedFile } from "../types/file.type.ts";
 import type { IFiledProject } from "../types/project.type.ts";
@@ -10,6 +10,7 @@ import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { askForFiles, readHandedFile, takeDroppedFiles, takeFile } from "../file/file.helper.ts";
 import { describeFileError } from "../file/problem.helper.ts";
 import { isScriptFile, openScriptFile } from "../import/source.helper.ts";
+import { isSheetFile, readSheetFile, showText } from "../sheet/open.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { joinNames } from "../utils/names.ts";
 import { parseFile } from "./content.helper.ts";
@@ -38,7 +39,21 @@ interface IProjectOfFile {
 
 /**
  * @description
+ * Read a file of text as the project it makes, which has no id: a text says of which project it is by nothing
+ *
+ * @param file - The file, as it was read
+ * @returns A promise that settles with the project, or with an error that says why there is none
+ */
+async function readTextOf(file: IOpenedFile): Promise<TResult<Error, IFiledProject>> {
+  const [error, project] = await readSheetFile(file);
+
+  return error === null ? [null, { id: null, project }] : [error, null];
+}
+
+/**
+ * @description
  * Read a file as a project, and say why when it cannot be. The file is not trusted.
+ * A file of text makes a project that keeps the text, and is of no project of this browser.
  *
  * @param handed - The file
  * @returns A promise that settles with the file and its project, or with null when it was refused
@@ -52,7 +67,7 @@ async function readProjectOf(handed: IHandedFile): Promise<TNullable<IProjectOfF
     return null;
   }
 
-  const [problem, filed] = parseFile(file.text);
+  const [problem, filed] = isSheetFile(file.name) ? await readTextOf(file) : parseFile(file.text);
 
   if (problem !== null) {
     notify(`${file.name} was not opened. ${problem.message}`, { tone: EToastTone.ERROR });
@@ -112,6 +127,7 @@ async function addProjects(files: ReadonlyArray<IProjectOfFile>): Promise<void> 
  * Open files the user handed over, each for what it is:
  *
  * - The first that holds a project is opened, and the projects of the others are added to those of this browser.
+ *   When it is a file of text, its text is shown beside the canvas.
  * - A picture is laid behind the TextDraws of the project that shows then.
  * - The code of a script is shown in the dialog that imports, over that project.
  *
@@ -128,6 +144,10 @@ export async function openFiles(files: ReadonlyArray<IHandedFile>): Promise<void
   const projects = (await Promise.all(others.map(readProjectOf))).filter(project => project !== null);
   const [project, ...rest] = projects;
   const isShown = project === undefined ? others.length === 0 : await showFile(project.file, project.filed);
+
+  if (project !== undefined && isShown && isSheetFile(project.file.name)) {
+    showText();
+  }
 
   await addProjects(rest);
 

@@ -132,14 +132,14 @@ describe("the files of the editor", () => {
   });
 
   describe("opening a file with the picker", () => {
-    it("should read the file that is picked, and keep what writes back to it", async () => {
+    it("should read the file that is picked, which a file of text can be too, and keep what writes back to it", async () => {
       const { handle } = fakeHandle("hud.satd.json", "{\"version\":1}");
       const open = vi.fn(async () => [handle]);
 
       stubPickers(open, vi.fn());
 
       expect(await openFile(PROJECT_FILE)).toEqual([null, { name: "hud.satd.json", text: "{\"version\":1}", modifiedAt: ANY_TIME, handle }]);
-      expect(open).toHaveBeenCalledExactlyOnceWith({ types: [{ description: "SATD project", accept: { "application/json": [".json"] } }], suggestedName: undefined });
+      expect(open).toHaveBeenCalledExactlyOnceWith({ types: [{ description: "SATD project", accept: { "application/json": [".json"], "text/plain": [".tds"] } }], suggestedName: undefined });
     });
 
     it("should open nothing, and fail at nothing, when the user gives up", async () => {
@@ -186,7 +186,7 @@ describe("the files of the editor", () => {
       expect(await openFile(PROJECT_FILE)).toEqual([null, { name: "hud.satd.json", text: "{\"version\":1}", modifiedAt: ANY_TIME, handle: null }]);
       expect(clicked).toHaveLength(1);
       expect(clicked[0]?.type).toBe("file");
-      expect(clicked[0]?.accept).toBe(".satd.json,application/json");
+      expect(clicked[0]?.accept).toBe(".satd.json,application/json,.tds");
     });
 
     it("should open nothing when the user gives up", async () => {

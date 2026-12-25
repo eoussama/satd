@@ -34,16 +34,40 @@ function isAbort(error: Error): boolean {
 
 /**
  * @description
+ * Tell the last extension of the names of the files of a kind, which is the one a picker goes by
+ *
+ * @param kind - The kind of file
+ * @returns The extension, with its dot
+ */
+function toExtension(kind: IFileKind): string {
+  return kind.extension.slice(kind.extension.lastIndexOf("."));
+}
+
+/**
+ * @description
  * Tell a picker of a kind of file. A picker goes by the last extension of a name alone, so it is told of that one.
+ * One that opens is told of the files that are opened in the same place too.
  *
  * @param kind - The kind of file
  * @param name - What the picker that saves proposes to call the file, nothing unless given
  * @returns What the picker is told
  */
 function toPickerOptions(kind: IFileKind, name?: string): IFilePickerOptions {
-  const extension = kind.extension.slice(kind.extension.lastIndexOf("."));
+  const other = name === undefined ? kind.also : undefined;
+  const accept = { [kind.mime]: [toExtension(kind)], ...other !== undefined && { [other.mime]: [toExtension(other)] } };
 
-  return { types: [{ description: kind.description, accept: { [kind.mime]: [extension] } }], suggestedName: name };
+  return { types: [{ description: kind.description, accept }], suggestedName: name };
+}
+
+/**
+ * @description
+ * Tell a file input of a kind of file, and of the files that are opened in the same place too
+ *
+ * @param kind - The kind of file
+ * @returns What the input is told
+ */
+function toAccept(kind: IFileKind): string {
+  return [kind.extension, kind.mime, ...kind.also === undefined ? [] : [kind.also.extension]].join(",");
 }
 
 /**
@@ -134,7 +158,7 @@ export async function askForFiles(kind: IFileKind, multiple: boolean = false): P
   const pick = hasFilePickers() ? window.showOpenFilePicker : undefined;
 
   if (pick === undefined) {
-    return [null, (await pickFiles(`${kind.extension},${kind.mime}`, multiple)).map(file => ({ file, handle: null }))];
+    return [null, (await pickFiles(toAccept(kind), multiple)).map(file => ({ file, handle: null }))];
   }
 
   const [error, picked] = await tryCatch<Error, Array<IHandedFile>>(async () => {

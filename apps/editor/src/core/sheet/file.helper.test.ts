@@ -26,7 +26,7 @@ describe("the text of the document on its way out", () => {
   });
 
   it("should be saved as a file named after the document, that nothing is tied to", async () => {
-    const save = vi.spyOn(files, "saveFile").mockResolvedValue([null, { name: "Bank- 1.tds", handle: null }]);
+    const save = vi.spyOn(files, "saveFile").mockResolvedValue([null, { name: "Bank- 1.tds", modifiedAt: 0, handle: null }]);
 
     await saveAsText();
 

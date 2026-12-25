@@ -11,8 +11,9 @@ export const SHEET_FILE: IFileKind = { description: "TextDraws as text", extensi
 /**
  * @description
  * The files projects are saved as: JSON, under a name that says whose it is.
+ * A file of text is opened where one of them is, and makes a project of its own.
  */
-export const PROJECT_FILE: IFileKind = { description: "SATD project", extension: ".satd.json", mime: "application/json" };
+export const PROJECT_FILE: IFileKind = { description: "SATD project", extension: ".satd.json", mime: "application/json", also: SHEET_FILE };
 
 /**
  * @description
