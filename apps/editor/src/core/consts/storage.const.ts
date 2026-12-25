@@ -4,15 +4,17 @@ import type { IProjectRecord } from "../types/storage.type.ts";
 
 /**
  * @description
- * What the database the editor keeps its projects in is called in the browser
+ * What the database the editor keeps its projects in is called in the browser.
+ * It keeps what was read of the user's game there too, and the picture a project is laid over.
  */
 export const DATABASE_NAME = "satd";
 
 /**
  * @description
- * The version of the database, which goes up when its stores change
+ * The version of the database, which goes up when its stores change.
+ * Version 1 had the store of the projects alone. Version 2 added the store of the game and the store of the pictures.
  */
-export const DATABASE_VERSION = 1;
+export const DATABASE_VERSION = 2;
 
 /**
  * @description
@@ -25,6 +27,31 @@ export const PROJECTS_STORE = "projects";
  * The field of a record of a project that is its key in the store
  */
 export const PROJECTS_KEY = "id";
+
+/**
+ * @description
+ * The store of the database that holds what was read of the user's game: its files as they were given,
+ * each under its place in the game's folder, and beside them what tells of them all.
+ * It is a cache: a browser may empty it, and the editor then asks for the files again.
+ */
+export const GAME_STORE = "game";
+
+/**
+ * @description
+ * The store of the database that holds the picture a project is laid over, under the id of the project
+ */
+export const PICTURES_STORE = "pictures";
+
+/**
+ * @description
+ * The stores of the database, each with the field of a record that is its key in the store,
+ * or null for a store whose records are given their key as they are written
+ */
+export const DATABASE_STORES: ReadonlyArray<readonly [store: string, key: string | null]> = [
+  [PROJECTS_STORE, PROJECTS_KEY],
+  [GAME_STORE, null],
+  [PICTURES_STORE, null],
+];
 
 /**
  * @description

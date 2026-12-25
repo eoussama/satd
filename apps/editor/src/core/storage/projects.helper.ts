@@ -4,7 +4,7 @@ import type { IProject } from "../types/project.type.ts";
 import type { IAsideProject, IKeptProject, IProjectRecord, IProjectSummary } from "../types/storage.type.ts";
 
 import { isObject } from "@eoussama/core";
-import { RECORD_VERSION } from "../consts/storage.const.ts";
+import { PROJECTS_STORE, RECORD_VERSION } from "../consts/storage.const.ts";
 import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 import { StorageError } from "../errors/storage.error.ts";
 import { parseProject, serializeProject } from "../project/project.helper.ts";
@@ -90,7 +90,7 @@ export function toProjectRecord(id: string, project: IProject, time: number): IP
  * @returns A promise that settles with what the lists show of each project, or with the error that says why they cannot be listed
  */
 export async function listProjects(): Promise<TResult<StorageError, ReadonlyArray<IProjectSummary>>> {
-  const [error, kept] = await transact("readonly", store => store.getAll());
+  const [error, kept] = await transact(PROJECTS_STORE, "readonly", store => store.getAll());
 
   if (error !== null) {
     return [error, null];
@@ -110,7 +110,7 @@ export async function listProjects(): Promise<TResult<StorageError, ReadonlyArra
  * @returns A promise that settles with the record, with null if the browser keeps no project under the id, or with the error
  */
 export async function readProjectRecord(id: string): Promise<TResult<StorageError, TNullable<IProjectRecord>>> {
-  const [error, kept] = await transact<unknown>("readonly", store => store.get(id));
+  const [error, kept] = await transact<unknown>(PROJECTS_STORE, "readonly", store => store.get(id));
 
   return error === null ? [null, parseProjectRecord(kept)] : [error, null];
 }
@@ -153,14 +153,14 @@ export async function readProject(id: string): Promise<TResult<StorageError, TNu
  */
 export async function writeProjectRecord(record: IProjectRecord, since: TNullable<number> = null): Promise<TResult<StorageError, IProjectSummary>> {
   if (since === null) {
-    const [error] = await transact("readwrite", store => store.put(record));
+    const [error] = await transact(PROJECTS_STORE, "readwrite", store => store.put(record));
 
     return error === null ? [null, toSummary(record)] : [error, null];
   }
 
   let elsewhere = false;
 
-  const [error] = await transact<unknown>("readwrite", (store) => {
+  const [error] = await transact<unknown>(PROJECTS_STORE, "readwrite", (store) => {
     const kept: IDBRequest<unknown> = store.get(record.id);
 
     kept.addEventListener("success", () => {
@@ -205,7 +205,7 @@ export async function writeProject(id: string, project: IProject, time: number, 
  * @returns A promise that settles once the project is gone, or with the error that says why it is not
  */
 export async function deleteProject(id: string): Promise<TResult<StorageError, null>> {
-  const [error] = await transact("readwrite", store => store.delete(id));
+  const [error] = await transact(PROJECTS_STORE, "readwrite", store => store.delete(id));
 
   return error === null ? [null, null] : [error, null];
 }

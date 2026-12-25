@@ -48,6 +48,12 @@ export interface IFakeIndexedDb {
 
   /**
    * @description
+   * The version each database was last opened at, by its name. A database opened at a later version is asked for its stores anew.
+   */
+  readonly versions: Map<string, number>;
+
+  /**
+   * @description
    * The error opening a database fails with, or null while it opens
    */
   refused: TNullable<Error>;
@@ -91,10 +97,11 @@ export interface IFakeIndexedDb {
  * @returns The stand-in, with what a test reads of it and makes it do
  */
 export function createFakeIndexedDb(): IFakeIndexedDb {
-  const keyPaths = new Map<TFakeStore, string>();
+  const keyPaths = new Map<TFakeStore, TNullable<string>>();
   const fake: IFakeIndexedDb = {
     factory: { open } as unknown as IDBFactory,
     databases: new Map(),
+    versions: new Map(),
     refused: null,
     silent: false,
     full: false,
@@ -204,8 +211,11 @@ export function createFakeIndexedDb(): IFakeIndexedDb {
       objectStore: () => ({
         get: (key: IDBValidKey) => ask(() => structuredClone(staged.get(key))),
         getAll: () => ask(() => [...staged.values()].map(value => structuredClone(value))),
-        put: (value: Record<string, IDBValidKey>) => ask(() => write(() => {
-          const key = value[keyPaths.get(store) ?? ""];
+        getAllKeys: () => ask(() => [...staged.keys()]),
+        put: (value: unknown, given?: IDBValidKey) => ask(() => write(() => {
+          // A store whose records hold their key reads it from the record, and any other takes the key it is given.
+          const path = keyPaths.get(store) ?? null;
+          const key = path === null ? given : (value as Record<string, IDBValidKey>)[path];
 
           if (key === undefined) {
             throw new DOMException("The record has no key.", "DataError");
@@ -216,6 +226,7 @@ export function createFakeIndexedDb(): IFakeIndexedDb {
           return key;
         })),
         delete: (key: IDBValidKey) => ask(() => write(() => void staged.delete(key))),
+        clear: () => ask(() => write(() => staged.clear())),
       }),
     });
 
@@ -226,12 +237,14 @@ export function createFakeIndexedDb(): IFakeIndexedDb {
 
   /**
    * @description
-   * Open a database, which is created with nothing in it the first time and asks then to be given its stores
+   * Open a database, which is created with nothing in it the first time. It asks to be given its stores then,
+   * and whenever it is opened at a later version than it was before.
    *
    * @param name - What the database is called
+   * @param version - The version to open it at
    * @returns The request, which is answered a moment later, fails, or is never answered, as the test has it
    */
-  function open(name: string): FakeRequest {
+  function open(name: string, version: number = 1): FakeRequest {
     const request = new FakeRequest();
 
     queueMicrotask(() => {
@@ -246,17 +259,18 @@ export function createFakeIndexedDb(): IFakeIndexedDb {
         return;
       }
 
-      const created = !fake.databases.has(name);
+      const upgraded = (fake.versions.get(name) ?? 0) < version;
       const stores = fake.databases.get(name) ?? new Map<string, TFakeStore>();
 
       fake.databases.set(name, stores);
+      fake.versions.set(name, Math.max(fake.versions.get(name) ?? 0, version));
       request.result = Object.assign(new EventTarget(), {
         objectStoreNames: { contains: (store: string) => stores.has(store) },
-        createObjectStore: (store: string, options: { keyPath: string }) => {
+        createObjectStore: (store: string, options?: { keyPath: string }) => {
           const records: TFakeStore = new Map();
 
           stores.set(store, records);
-          keyPaths.set(records, options.keyPath);
+          keyPaths.set(records, options?.keyPath ?? null);
         },
         transaction: (store: string) => {
           const records = stores.get(store);
@@ -270,7 +284,7 @@ export function createFakeIndexedDb(): IFakeIndexedDb {
         close: () => {},
       });
 
-      if (created) {
+      if (upgraded) {
         request.dispatchEvent(new Event("upgradeneeded"));
       }
 

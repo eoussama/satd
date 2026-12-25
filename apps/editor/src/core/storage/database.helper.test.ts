@@ -3,7 +3,7 @@ import type { IFakeIndexedDb } from "../../test/indexeddb.ts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
-import { DATABASE_NAME, DATABASE_TIMEOUT, PROJECTS_STORE } from "../consts/storage.const.ts";
+import { DATABASE_NAME, DATABASE_TIMEOUT, GAME_STORE, PICTURES_STORE, PROJECTS_STORE } from "../consts/storage.const.ts";
 import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 import { closeDatabase, openDatabase, transact } from "./database.helper.ts";
 
@@ -24,12 +24,25 @@ describe("the database of the editor", () => {
   });
 
   describe("opening", () => {
-    it("should open the database, and give it the store of the projects the first time", async () => {
+    it("should open the database, and give it its stores the first time", async () => {
       const [error, database] = await openDatabase();
 
       expect(error).toBeNull();
       expect(database?.objectStoreNames.contains(PROJECTS_STORE)).toBe(true);
+      expect(database?.objectStoreNames.contains(GAME_STORE)).toBe(true);
+      expect(database?.objectStoreNames.contains(PICTURES_STORE)).toBe(true);
       expect([...fake.databases.keys()]).toEqual([DATABASE_NAME]);
+    });
+
+    it("should give a database an older version of the editor made the stores it lacks, and keep what it holds", async () => {
+      fake.databases.set(DATABASE_NAME, new Map([[PROJECTS_STORE, new Map([["a", { id: "a", name: "Speedometer" }]])]]));
+      fake.versions.set(DATABASE_NAME, 1);
+
+      const [, database] = await openDatabase();
+
+      expect(database?.objectStoreNames.contains(GAME_STORE)).toBe(true);
+      expect(database?.objectStoreNames.contains(PICTURES_STORE)).toBe(true);
+      expect(await transact(PROJECTS_STORE, "readonly", store => store.get("a"))).toEqual([null, { id: "a", name: "Speedometer" }]);
     });
 
     it("should hand back the database that is open, and open it once", async () => {
@@ -42,10 +55,10 @@ describe("the database of the editor", () => {
     });
 
     it("should keep what the database holds from one opening to the next", async () => {
-      await transact("readwrite", store => store.put({ id: "a", name: "Speedometer" }));
+      await transact(PROJECTS_STORE, "readwrite", store => store.put({ id: "a", name: "Speedometer" }));
       closeDatabase();
 
-      expect(await transact("readonly", store => store.get("a"))).toEqual([null, { id: "a", name: "Speedometer" }]);
+      expect(await transact(PROJECTS_STORE, "readonly", store => store.get("a"))).toEqual([null, { id: "a", name: "Speedometer" }]);
     });
 
     it("should say the browser keeps nothing when it has no database at all", async () => {
@@ -100,72 +113,117 @@ describe("the database of the editor", () => {
     it("should write a record whole, and read back a copy of it", async () => {
       const record = { id: "a", name: "Speedometer", nested: { count: 3 } };
 
-      expect(await transact("readwrite", store => store.put(record))).toEqual([null, "a"]);
+      expect(await transact(PROJECTS_STORE, "readwrite", store => store.put(record))).toEqual([null, "a"]);
 
-      const [, read] = await transact("readonly", store => store.get("a"));
+      const [, read] = await transact(PROJECTS_STORE, "readonly", store => store.get("a"));
 
       expect(read).toEqual(record);
       expect(read).not.toBe(record);
     });
 
     it("should give nothing for a key the store does not have", async () => {
-      expect(await transact("readonly", store => store.get("missing"))).toEqual([null, undefined]);
+      expect(await transact(PROJECTS_STORE, "readonly", store => store.get("missing"))).toEqual([null, undefined]);
     });
 
     it("should list every record of the store", async () => {
-      await transact("readwrite", store => store.put({ id: "a" }));
-      await transact("readwrite", store => store.put({ id: "b" }));
+      await transact(PROJECTS_STORE, "readwrite", store => store.put({ id: "a" }));
+      await transact(PROJECTS_STORE, "readwrite", store => store.put({ id: "b" }));
 
-      expect((await transact("readonly", store => store.getAll()))[1]).toEqual([{ id: "a" }, { id: "b" }]);
+      expect((await transact(PROJECTS_STORE, "readonly", store => store.getAll()))[1]).toEqual([{ id: "a" }, { id: "b" }]);
     });
 
     it("should write a record over the one of the same key, and delete one", async () => {
-      await transact("readwrite", store => store.put({ id: "a", name: "One" }));
-      await transact("readwrite", store => store.put({ id: "a", name: "Two" }));
+      await transact(PROJECTS_STORE, "readwrite", store => store.put({ id: "a", name: "One" }));
+      await transact(PROJECTS_STORE, "readwrite", store => store.put({ id: "a", name: "Two" }));
 
-      expect((await transact("readonly", store => store.get("a")))[1]).toEqual({ id: "a", name: "Two" });
+      expect((await transact(PROJECTS_STORE, "readonly", store => store.get("a")))[1]).toEqual({ id: "a", name: "Two" });
 
-      await transact("readwrite", store => store.delete("a"));
+      await transact(PROJECTS_STORE, "readwrite", store => store.delete("a"));
 
-      expect((await transact("readonly", store => store.getAll()))[1]).toEqual([]);
+      expect((await transact(PROJECTS_STORE, "readonly", store => store.getAll()))[1]).toEqual([]);
     });
 
     it("should say that there is no room left, and keep the record that was there as it was", async () => {
-      await transact("readwrite", store => store.put({ id: "a", name: "One" }));
+      await transact(PROJECTS_STORE, "readwrite", store => store.put({ id: "a", name: "One" }));
       fake.full = true;
 
-      const [error, key] = await transact("readwrite", store => store.put({ id: "a", name: "Two" }));
+      const [error, key] = await transact(PROJECTS_STORE, "readwrite", store => store.put({ id: "a", name: "Two" }));
 
       expect(key).toBeNull();
       expect(error?.failure).toBe(EStorageFailure.FULL);
 
       fake.full = false;
 
-      expect((await transact("readonly", store => store.get("a")))[1]).toEqual({ id: "a", name: "One" });
+      expect((await transact(PROJECTS_STORE, "readonly", store => store.get("a")))[1]).toEqual({ id: "a", name: "One" });
     });
 
     it("should count on nothing a transaction wrote until it is kept, and say so when the browser finds no room only then", async () => {
-      await transact("readwrite", store => store.put({ id: "a", name: "One" }));
+      await transact(PROJECTS_STORE, "readwrite", store => store.put({ id: "a", name: "One" }));
       fake.late = true;
 
-      const [error, written] = await transact("readwrite", store => store.put({ id: "a", name: "Two" }));
+      const [error, written] = await transact(PROJECTS_STORE, "readwrite", store => store.put({ id: "a", name: "Two" }));
 
       expect(written).toBeNull();
       expect(error?.failure).toBe(EStorageFailure.FULL);
 
       fake.late = false;
 
-      expect((await transact("readonly", store => store.get("a")))[1]).toEqual({ id: "a", name: "One" });
+      expect((await transact(PROJECTS_STORE, "readonly", store => store.get("a")))[1]).toEqual({ id: "a", name: "One" });
     });
 
     it("should say that the browser keeps nothing when the database does not open", async () => {
       fake.refused = new DOMException("The operation is insecure.", "SecurityError");
 
-      expect((await transact("readonly", store => store.getAll()))[0]?.failure).toBe(EStorageFailure.UNAVAILABLE);
+      expect((await transact(PROJECTS_STORE, "readonly", store => store.getAll()))[0]?.failure).toBe(EStorageFailure.UNAVAILABLE);
+    });
+
+    it("should keep the records of each store apart", async () => {
+      await transact(PROJECTS_STORE, "readwrite", store => store.put({ id: "a" }));
+      await transact(GAME_STORE, "readwrite", store => store.put({ size: 4 }, "a"));
+
+      expect((await transact(PROJECTS_STORE, "readonly", store => store.get("a")))[1]).toEqual({ id: "a" });
+      expect((await transact(GAME_STORE, "readonly", store => store.get("a")))[1]).toEqual({ size: 4 });
+    });
+
+    it("should write a record under the key it is given, in a store whose records do not hold their key", async () => {
+      await transact(GAME_STORE, "readwrite", store => store.put(new Uint8Array([1, 2, 3]), "bytes"));
+
+      expect((await transact(GAME_STORE, "readonly", store => store.get("bytes")))[1]).toEqual(new Uint8Array([1, 2, 3]));
+      expect((await transact(GAME_STORE, "readonly", store => store.getAllKeys()))[1]).toEqual(["bytes"]);
+    });
+
+    it("should write everything one transaction is asked to, or none of it", async () => {
+      await transact(GAME_STORE, "readwrite", (store) => {
+        store.put(1, "one");
+
+        return store.put(2, "two");
+      });
+
+      expect((await transact(GAME_STORE, "readonly", store => store.getAllKeys()))[1]).toEqual(["one", "two"]);
+
+      fake.late = true;
+
+      const [error] = await transact(GAME_STORE, "readwrite", (store) => {
+        store.clear();
+
+        return store.put(3, "three");
+      });
+
+      fake.late = false;
+
+      expect(error?.failure).toBe(EStorageFailure.FULL);
+      expect((await transact(GAME_STORE, "readonly", store => store.getAllKeys()))[1]).toEqual(["one", "two"]);
+    });
+
+    it("should empty a store", async () => {
+      await transact(GAME_STORE, "readwrite", store => store.put(1, "one"));
+      await transact(GAME_STORE, "readwrite", store => store.clear());
+
+      expect((await transact(GAME_STORE, "readonly", store => store.getAllKeys()))[1]).toEqual([]);
     });
 
     it("should say that the storage failed when the record cannot be written", async () => {
-      const [error] = await transact("readwrite", store => store.put({ name: "No key" }));
+      const [error] = await transact<IDBValidKey>(PROJECTS_STORE, "readwrite", store => store.put({ name: "No key" }));
 
       expect(error?.failure).toBe(EStorageFailure.FAILED);
       expect(error?.message).toContain("The record has no key.");

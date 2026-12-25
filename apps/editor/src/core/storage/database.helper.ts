@@ -3,7 +3,7 @@ import type { TNullable, TResult } from "@eoussama/core";
 import type { StorageError } from "../errors/storage.error.ts";
 
 import { toError, tryCatch, withTimeout } from "@eoussama/core";
-import { DATABASE_NAME, DATABASE_TIMEOUT, DATABASE_VERSION, PROJECTS_KEY, PROJECTS_STORE } from "../consts/storage.const.ts";
+import { DATABASE_NAME, DATABASE_STORES, DATABASE_TIMEOUT, DATABASE_VERSION } from "../consts/storage.const.ts";
 import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 import { toStorageError } from "../errors/storage.error.ts";
 
@@ -47,8 +47,9 @@ async function finish(transaction: IDBTransaction): Promise<void> {
 
 /**
  * @description
- * Open the database, and give it its store the first time. A browser without a database, one that refuses to open it
- * and one that does not answer in time all reject.
+ * Open the database, and give it the stores it lacks: all of them the first time, and the ones a newer version adds
+ * when a browser kept the database of an older one. What the stores it had hold stays as it was.
+ * A browser without a database, one that refuses to open it and one that does not answer in time all reject.
  *
  * @returns A promise that settles with the open database
  */
@@ -56,8 +57,10 @@ async function connect(): Promise<IDBDatabase> {
   const request = indexedDB.open(DATABASE_NAME, DATABASE_VERSION);
 
   request.addEventListener("upgradeneeded", () => {
-    if (!request.result.objectStoreNames.contains(PROJECTS_STORE)) {
-      request.result.createObjectStore(PROJECTS_STORE, { keyPath: PROJECTS_KEY });
+    for (const [store, key] of DATABASE_STORES) {
+      if (!request.result.objectStoreNames.contains(store)) {
+        request.result.createObjectStore(store, key === null ? undefined : { keyPath: key });
+      }
     }
   });
 
@@ -83,7 +86,7 @@ export function closeDatabase(): void {
 
 /**
  * @description
- * Open the database the editor keeps its projects in, or hand back the one that is open already
+ * Open the database the editor keeps things in, or hand back the one that is open already
  *
  * @returns A promise that settles with the database, or with the error that says the browser keeps nothing
  */
@@ -103,14 +106,17 @@ export async function openDatabase(): Promise<TResult<StorageError, IDBDatabase>
 
 /**
  * @description
- * Do one thing to the store of the projects, in a transaction of its own, and wait for the transaction to be kept:
+ * Do one thing to a store of the database, in a transaction of its own, and wait for the transaction to be kept:
  * what it wrote is then all there, and when it fails none of it is.
+ * The one thing may ask the store for more than it answers with: every request it makes is of the one transaction,
+ * so several records are written together or not at all.
  *
+ * @param name - The store to do it to
  * @param mode - Whether the store is only read from, or written to
- * @param work - Asks the store for the one thing
+ * @param work - Asks the store for the one thing, and gives the request whose answer is wanted
  * @returns A promise that settles with what the store answered, or with the error that says why it did not
  */
-export async function transact<T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) => IDBRequest<T>): Promise<TResult<StorageError, T>> {
+export async function transact<T>(name: string, mode: IDBTransactionMode, work: (store: IDBObjectStore) => IDBRequest<T>): Promise<TResult<StorageError, T>> {
   const [unavailable, database] = await openDatabase();
 
   if (unavailable !== null) {
@@ -118,8 +124,8 @@ export async function transact<T>(mode: IDBTransactionMode, work: (store: IDBObj
   }
 
   const [error, result] = await tryCatch<Error, T>(async () => {
-    const transaction = database.transaction(PROJECTS_STORE, mode);
-    const [answer] = await Promise.all([settle(work(transaction.objectStore(PROJECTS_STORE))), finish(transaction)]);
+    const transaction = database.transaction(name, mode);
+    const [answer] = await Promise.all([settle(work(transaction.objectStore(name))), finish(transaction)]);
 
     return answer;
   });
