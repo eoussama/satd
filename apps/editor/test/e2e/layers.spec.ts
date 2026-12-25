@@ -1,0 +1,430 @@
+import type { Page } from "@playwright/test";
+
+import { expect, test } from "@playwright/test";
+
+import { addTextDraw, canvasToWindow, layer, readSelection, readSteps, readTextDraws } from "./helpers/document.helper.ts";
+import { readPixels, waitForDrawing } from "./helpers/pixels.helper.ts";
+import { readStage } from "./helpers/stores.helper.ts";
+
+
+
+// How tall a row of the list is, in CSS pixels: LAYER_ROW_HEIGHT.
+const ROW = 28;
+
+/**
+ * @description
+ * Read the names of the rows of the list, from its top
+ *
+ * @param page - The page the editor is on
+ * @returns The name of the TextDraw of each row
+ */
+async function names(page: Page): Promise<Array<string>> {
+  return page.getByRole("option").evaluateAll(rows => rows.map(row => row.getAttribute("aria-label") ?? ""));
+}
+
+/**
+ * @description
+ * Drag a row of the list to a gap between two rows, with the mouse, and hold it there
+ *
+ * @param page - The page the editor is on
+ * @param name - The name of the TextDraw of the row
+ * @param gap - The gap to drag it to: the number of rows above it, the heads of the scopes included
+ * @returns A promise that settles once the mouse is over the gap, with its button still down
+ */
+async function dragTo(page: Page, name: string, gap: number): Promise<void> {
+  const list = (await page.getByRole("listbox", { name: "Layers" }).boundingBox())!;
+  const row = (await layer(page, name).boundingBox())!;
+
+  await page.mouse.move(row.x + 60, row.y + row.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(row.x + 60, list.y + gap * ROW, { steps: 8 });
+}
+
+/**
+ * @description
+ * Read the color of the pixel of a canvas of the stage at a place of the game's canvas
+ *
+ * @param page - The page the editor is on
+ * @param layerName - Which canvas to read
+ * @param x - The place across the game's canvas, in canvas units
+ * @param y - The place down the game's canvas, in canvas units
+ * @returns The red, green, blue and alpha of the pixel
+ */
+async function pixelAt(page: Page, layerName: "content" | "overlay", x: number, y: number): Promise<Array<number>> {
+  const stage = await readStage(page);
+  const place = await canvasToWindow(page, { x, y });
+
+  return readPixels(page, layerName, { x: Math.round(place.x - stage.x), y: Math.round(place.y - stage.y), width: 1, height: 1 });
+}
+
+test.describe("the layers", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("status")).toBeVisible();
+  });
+
+  test("say that there is no TextDraw yet in an empty document", async ({ page }) => {
+    await expect(page.getByRole("complementary", { name: "Layers" }).getByText("No TextDraws yet")).toBeVisible();
+  });
+
+  test("list the TextDraws as the game stacks them: the one created last on top, under the head of its scope", async ({ page }) => {
+    await addTextDraw(page, "Text");
+    await addTextDraw(page, "Box");
+    await addTextDraw(page, "Sprite");
+
+    expect(await names(page)).toEqual(["TextDraw3", "TextDraw2", "TextDraw1"]);
+    await expect(page.getByRole("listbox", { name: "Layers" })).toContainText("Per-player0 / 256");
+    await expect(page.getByRole("listbox", { name: "Layers" })).toContainText("Global3 / 2048");
+    await expect(layer(page, "TextDraw3")).toContainText("hud:radardisc");
+  });
+
+  test("select with a click, add with Control or Command, and stretch with Shift", async ({ page }) => {
+    for (let count = 0; count < 4; count++) {
+      await addTextDraw(page, "Text");
+    }
+
+    await layer(page, "TextDraw1").click();
+
+    expect(await readSelection(page)).toEqual(["TextDraw1"]);
+    await expect(layer(page, "TextDraw1")).toHaveAttribute("aria-selected", "true");
+
+    await layer(page, "TextDraw3").click({ modifiers: ["ControlOrMeta"] });
+
+    expect(await readSelection(page)).toEqual(["TextDraw1", "TextDraw3"]);
+
+    await layer(page, "TextDraw4").click();
+    await layer(page, "TextDraw2").click({ modifiers: ["Shift"] });
+
+    expect(await readSelection(page)).toEqual(["TextDraw4", "TextDraw3", "TextDraw2"]);
+    await expect(page.getByRole("status")).toHaveText("4 TextDraws, 3 selected");
+  });
+
+  test("move through the list with the arrow keys, and take the shortcuts of the editor", async ({ page }) => {
+    for (let count = 0; count < 3; count++) {
+      await addTextDraw(page, "Text");
+    }
+
+    await layer(page, "TextDraw3").click();
+    await page.keyboard.press("ArrowDown");
+
+    expect(await readSelection(page)).toEqual(["TextDraw2"]);
+
+    await page.keyboard.press("Shift+ArrowDown");
+
+    expect(await readSelection(page)).toEqual(["TextDraw2", "TextDraw1"]);
+
+    await page.keyboard.press("Home");
+
+    expect(await readSelection(page)).toEqual(["TextDraw3"]);
+
+    await page.keyboard.press("Delete");
+
+    expect(await names(page)).toEqual(["TextDraw2", "TextDraw1"]);
+
+    await page.keyboard.press("ControlOrMeta+z");
+
+    expect(await names(page)).toEqual(["TextDraw3", "TextDraw2", "TextDraw1"]);
+
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.press("ControlOrMeta+d");
+
+    await expect(page.getByRole("status")).toHaveText("6 TextDraws, 3 selected");
+  });
+
+  test("rename a TextDraw with F2, in its row, as one step", async ({ page }) => {
+    await addTextDraw(page, "Text");
+    await layer(page, "TextDraw1").click();
+    await page.keyboard.press("F2");
+
+    const field = page.getByRole("textbox", { name: "TextDraw name" });
+
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue("TextDraw1");
+
+    await page.keyboard.type("Speed");
+    await page.keyboard.press("Enter");
+
+    await expect(field).toBeHidden();
+    await expect(layer(page, "Speed")).toBeVisible();
+    await expect(page.getByRole("listbox", { name: "Layers" })).toBeFocused();
+    expect((await readTextDraws(page))[0]!.name).toBe("Speed");
+
+    await page.keyboard.press("ControlOrMeta+z");
+
+    await expect(layer(page, "TextDraw1")).toBeVisible();
+  });
+
+  test("rename a TextDraw with a double click, and refuse the name of another", async ({ page }) => {
+    await addTextDraw(page, "Text");
+    await addTextDraw(page, "Text");
+    await layer(page, "TextDraw2").dblclick();
+
+    const field = page.getByRole("textbox", { name: "TextDraw name" });
+
+    await page.keyboard.type("TextDraw1");
+
+    await expect(field).toHaveAttribute("aria-invalid", "true");
+    await expect(page.getByRole("alert")).toHaveText("Another TextDraw is named TextDraw1.");
+
+    await page.keyboard.press("Enter");
+
+    await expect(field).toBeVisible();
+
+    await page.keyboard.press("Escape");
+
+    await expect(field).toBeHidden();
+    expect((await readTextDraws(page)).map(textdraw => textdraw.name)).toEqual(["TextDraw1", "TextDraw2"]);
+    expect(await readSteps(page)).toBe(2);
+  });
+
+  test("rename from the menu of a row, whose field keeps the focus when the menu closes", async ({ page }) => {
+    await addTextDraw(page, "Text");
+    await layer(page, "TextDraw1").click({ button: "right" });
+    await page.getByRole("menuitem", { name: /^Rename/ }).click();
+
+    const field = page.getByRole("textbox", { name: "TextDraw name" });
+
+    await expect(field).toBeFocused();
+
+    await page.keyboard.type("Score");
+    await page.keyboard.press("Enter");
+
+    await expect(layer(page, "Score")).toBeVisible();
+  });
+
+  test("reorder by a drag, as one step, with a line that shows where the row goes", async ({ page }) => {
+    for (let count = 0; count < 3; count++) {
+      await addTextDraw(page, "Text");
+    }
+
+    // The rows are the two heads, then TextDraw3, TextDraw2 and TextDraw1. The gap under the second head is the top of its scope.
+    const steps = await readSteps(page);
+
+    await dragTo(page, "TextDraw1", 2);
+
+    await expect(page.locator("[data-drop-line]")).toBeVisible();
+
+    await page.mouse.up();
+
+    expect(await names(page)).toEqual(["TextDraw1", "TextDraw3", "TextDraw2"]);
+    expect((await readTextDraws(page)).map(textdraw => textdraw.name)).toEqual(["TextDraw2", "TextDraw3", "TextDraw1"]);
+    expect(await readSteps(page)).toBe(steps + 1);
+    await expect(page.locator("[data-drop-line]")).toBeHidden();
+
+    await page.getByRole("button", { name: "Undo" }).hover();
+    await expect(page.getByText(/^Undo Reorder/)).toBeVisible();
+    await page.getByRole("button", { name: "Undo" }).click();
+
+    expect(await names(page)).toEqual(["TextDraw3", "TextDraw2", "TextDraw1"]);
+  });
+
+  test("give a row dragged under the other head the other scope, and say so before the drop", async ({ page }) => {
+    await addTextDraw(page, "Text");
+    await addTextDraw(page, "Text");
+    await dragTo(page, "TextDraw1", 1);
+
+    await expect(page.locator("[data-drop-line]")).toHaveText("Make per-player");
+
+    await page.mouse.up();
+
+    const [, moved] = await readTextDraws(page);
+
+    expect(moved).toMatchObject({ name: "TextDraw1", scope: 1 });
+    expect(await names(page)).toEqual(["TextDraw1", "TextDraw2"]);
+    await expect(page.getByRole("listbox", { name: "Layers" })).toContainText("Per-player1 / 256");
+
+    await page.getByRole("button", { name: "Undo" }).hover();
+    await expect(page.getByText(/^Undo Move to per-player/)).toBeVisible();
+  });
+
+  test("give a drag up on Escape, and keep what was selected", async ({ page }) => {
+    await addTextDraw(page, "Text");
+    await addTextDraw(page, "Text");
+
+    const steps = await readSteps(page);
+
+    await dragTo(page, "TextDraw1", 2);
+    await page.keyboard.press("Escape");
+    await page.mouse.up();
+
+    expect(await names(page)).toEqual(["TextDraw2", "TextDraw1"]);
+    expect(await readSteps(page)).toBe(steps);
+    expect(await readSelection(page)).toEqual(["TextDraw1"]);
+  });
+
+  test("do what the menu of a row offers: to the front, to the back, the other scope, duplicate and delete", async ({ page }) => {
+    for (let count = 0; count < 3; count++) {
+      await addTextDraw(page, "Text");
+    }
+
+    await layer(page, "TextDraw1").click({ button: "right" });
+
+    expect(await readSelection(page)).toEqual(["TextDraw1"]);
+
+    await page.getByRole("menuitem", { name: /^Bring to front/ }).click();
+
+    expect(await names(page)).toEqual(["TextDraw1", "TextDraw3", "TextDraw2"]);
+
+    await layer(page, "TextDraw3").click({ button: "right" });
+    await page.getByRole("menuitem", { name: /^Send to back/ }).click();
+
+    expect(await names(page)).toEqual(["TextDraw1", "TextDraw2", "TextDraw3"]);
+
+    await layer(page, "TextDraw2").click({ button: "right" });
+    await page.getByRole("menuitem", { name: "Make per-player" }).click();
+
+    expect((await readTextDraws(page)).find(textdraw => textdraw.name === "TextDraw2")?.scope).toBe(1);
+    expect(await names(page)).toEqual(["TextDraw2", "TextDraw1", "TextDraw3"]);
+
+    await layer(page, "TextDraw2").click({ button: "right" });
+    await page.getByRole("menuitem", { name: /^Duplicate/ }).click();
+
+    await expect(page.getByRole("status")).toHaveText("4 TextDraws, 1 selected");
+
+    await layer(page, "TextDraw4").click({ button: "right" });
+    await page.getByRole("menuitem", { name: /^Delete/ }).click();
+
+    await expect(page.getByRole("status")).toHaveText("3 TextDraws");
+  });
+
+  test("bring to the front and send to the back with their keys", async ({ page }) => {
+    for (let count = 0; count < 3; count++) {
+      await addTextDraw(page, "Text");
+    }
+
+    await layer(page, "TextDraw1").click();
+    await page.keyboard.press("]");
+
+    expect(await names(page)).toEqual(["TextDraw1", "TextDraw3", "TextDraw2"]);
+
+    await page.keyboard.press("[");
+
+    expect(await names(page)).toEqual(["TextDraw3", "TextDraw2", "TextDraw1"]);
+  });
+
+  test("hide a TextDraw in the editor, which the canvas then leaves out, and show it again", async ({ page }) => {
+    await addTextDraw(page, "Sprite");
+
+    const [sprite] = await readTextDraws(page);
+    const { x, y } = sprite!.position;
+    const drawn = await pixelAt(page, "content", x, y);
+
+    // The corner of the sprite is on its outline, which is not the black of the game's screen.
+    expect(drawn.slice(0, 3)).not.toEqual([0, 0, 0]);
+
+    await layer(page, "TextDraw1").hover();
+    await layer(page, "TextDraw1").getByRole("button", { name: "Hide TextDraw1" }).click();
+    await page.mouse.move(600, 500);
+
+    await expect(layer(page, "TextDraw1").getByRole("button", { name: "Hide TextDraw1" })).toHaveAttribute("aria-pressed", "true");
+    expect((await pixelAt(page, "content", x, y)).slice(0, 3)).toEqual([0, 0, 0]);
+    expect((await readTextDraws(page))).toHaveLength(1);
+    expect(await readSteps(page)).toBe(1);
+
+    await layer(page, "TextDraw1").click();
+    await page.keyboard.press("ControlOrMeta+Shift+h");
+    await page.mouse.move(600, 500);
+
+    expect(await pixelAt(page, "content", x, y)).toEqual(drawn);
+  });
+
+  test("light the row of the TextDraw the pointer is over on the canvas, and frame on the canvas the one whose row it is over", async ({ page }) => {
+    await addTextDraw(page, "Sprite");
+    await page.keyboard.press("Escape");
+
+    const [sprite] = await readTextDraws(page);
+    const middle = await canvasToWindow(page, { x: sprite!.position.x + 32, y: sprite!.position.y + 32 });
+
+    await page.mouse.move(middle.x, middle.y);
+
+    await expect(layer(page, "TextDraw1")).toHaveAttribute("data-hovered", "true");
+
+    await page.mouse.move(middle.x + 300, middle.y + 200);
+
+    await expect(layer(page, "TextDraw1")).not.toHaveAttribute("data-hovered");
+    expect((await pixelAt(page, "overlay", sprite!.position.x, sprite!.position.y))[3]).toBe(0);
+
+    await layer(page, "TextDraw1").hover();
+    await waitForDrawing(page);
+
+    // The frame is drawn in the accent, which is opaque, on the corner of the sprite.
+    expect((await pixelAt(page, "overlay", sprite!.position.x, sprite!.position.y))[3]).toBe(255);
+  });
+
+  test("lock a TextDraw in the editor, which the pointer then leaves alone on the canvas, and unlock it", async ({ page }) => {
+    await addTextDraw(page, "Sprite");
+
+    const [sprite] = await readTextDraws(page);
+    const middle = await canvasToWindow(page, { x: sprite!.position.x + 32, y: sprite!.position.y + 32 });
+
+    await layer(page, "TextDraw1").hover();
+    await layer(page, "TextDraw1").getByRole("button", { name: "Lock TextDraw1" }).click();
+    await page.mouse.move(middle.x, middle.y);
+    await page.mouse.move(middle.x + 2, middle.y + 2);
+
+    await expect(layer(page, "TextDraw1")).toHaveAttribute("data-locked", "true");
+    await expect(layer(page, "TextDraw1")).not.toHaveAttribute("data-hovered");
+
+    await layer(page, "TextDraw1").click({ button: "right" });
+    await page.getByRole("menuitem", { name: /^Unlock/ }).click();
+    await page.mouse.move(middle.x, middle.y);
+    await page.mouse.move(middle.x + 2, middle.y + 2);
+
+    await expect(layer(page, "TextDraw1")).toHaveAttribute("data-hovered", "true");
+  });
+
+  test("stay instant with as many TextDraws as a server holds, of which only the rows in view are rendered", async ({ page }) => {
+    await page.evaluate(`(() => {
+      const textdraws = Array.from({ length: 2304 }, (_, index) => ({
+        id: "t" + index,
+        name: "T" + index,
+        scope: index < 2048 ? 0 : 1,
+        text: "Row " + index,
+        position: { x: index % 640, y: index % 448 },
+        letterSize: { x: 0.48, y: 1.12 },
+        textSize: { x: 1280, y: 1280 },
+        alignment: 1,
+        color: 0xE1E1E1FF,
+        useBox: false,
+        boxColor: 0x80808080,
+        shadow: 2,
+        outline: 0,
+        backgroundColor: 0x000000FF,
+        font: 1,
+        proportional: true,
+        selectable: false,
+        preview: { model: 0, rotation: { x: 0, y: 0, z: 0 }, zoom: 1, vehicleColors: [-1, -1] },
+      }));
+
+      window.__SATD__.document.getState().change("Fill", document => ({ ...document, textdraws }));
+    })()`);
+
+    const list = page.getByRole("listbox", { name: "Layers" });
+
+    await expect(page.getByRole("status")).toHaveText("2304 TextDraws");
+    await expect(list).toContainText("Per-player256 / 256");
+    await expect(layer(page, "T2303")).toBeVisible();
+    expect(await page.getByRole("option").count()).toBeLessThan(60);
+
+    // The whole list is scrolled through, and each place shows its rows within a frame or two.
+    const started = Date.now();
+
+    for (const top of [20000, 40000, 64000]) {
+      await list.evaluate((element, value) => {
+        element.scrollTop = value;
+      }, top);
+      await waitForDrawing(page);
+      expect(await page.getByRole("option").count()).toBeGreaterThan(10);
+    }
+
+    await expect(layer(page, "T0")).toBeVisible();
+    await expect(list).toContainText("T0Row 0");
+    expect(Date.now() - started).toBeLessThan(2000);
+
+    await layer(page, "T0").click();
+    await page.keyboard.press("ArrowUp");
+
+    expect(await readSelection(page)).toEqual(["T1"]);
+    await expect(page.getByRole("complementary", { name: "Properties" }).getByRole("textbox", { name: "Name", exact: true })).toHaveValue("T1");
+  });
+});
