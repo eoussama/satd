@@ -68,6 +68,14 @@ describe("the layer row", () => {
     expect(option.textContent).toContain("~y~Score: 100");
   });
 
+  it("should say its name and its text whole in their tooltips, since what is too long for the row is cut", () => {
+    const option = row(createTextDraw({ id: "a", name: "Speedometer_needle", text: "~r~A long text that the row cuts" }));
+
+    expect(screen.getByText("Speedometer_needle").title).toBe("Speedometer_needle");
+    expect(screen.getByText("~r~A long text that the row cuts").title).toBe("~r~A long text that the row cuts");
+    expect(option.title).toBe("");
+  });
+
   it("should show the icon of the kind of its TextDraw", () => {
     const option = row(createTextDraw({ id: "s", name: "Logo", font: EFont.SPRITE, text: "hud:radardisc" }));
 

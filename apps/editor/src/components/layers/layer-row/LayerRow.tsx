@@ -34,6 +34,7 @@ const ACTION_CLASS = "size-5 rounded-sm opacity-0 group-hover/row:opacity-100 gr
  * would refuse or distort something of it, and the buttons that lock it and hide it in the editor.
  * It is lit while the TextDraw is selected, and lighter while the pointer is over it, here or on the canvas.
  * A hidden TextDraw is written fainter. Its name is a field while it is renamed.
+ * A name or a text too long for the row is cut, and whole in its tooltip.
  * The row listens to nothing itself but its buttons: the list picks, drags and renames by where the pointer is.
  * It renders again only when something it shows changes, so that an edit of one TextDraw, or a row scrolled into view,
  * leaves the other rows of the list as they are.
@@ -47,6 +48,7 @@ function LayerRow(props: ILayerRowProps): JSX.Element {
   const hidden = useDocumentStore(state => state.hidden.has(id));
   const locked = useDocumentStore(state => state.locked.has(id));
   const hovered = useHoverStore(state => state.id === id);
+  const preview = getLayerPreview(textdraw);
 
   /**
    * @description
@@ -85,8 +87,8 @@ function LayerRow(props: ILayerRowProps): JSX.Element {
         ? <LayerName id={id} name={name} onClose={onRenamed} />
         : (
             <>
-              <span data-layer-name className={cn("max-w-[60%] shrink-0 truncate font-medium", hidden && "text-muted-foreground")}>{name}</span>
-              <span className={cn("min-w-0 flex-1 truncate text-muted-foreground", hidden && "opacity-60")}>{getLayerPreview(textdraw)}</span>
+              <span data-layer-name title={name} className={cn("max-w-[60%] shrink-0 truncate font-medium", hidden && "text-muted-foreground")}>{name}</span>
+              <span title={preview} className={cn("min-w-0 flex-1 truncate text-muted-foreground", hidden && "opacity-60")}>{preview}</span>
             </>
           )}
 
