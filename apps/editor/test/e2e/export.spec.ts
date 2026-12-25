@@ -167,6 +167,22 @@ test.describe("the export to Pawn", () => {
     await expect.poll(async () => page.evaluate<string>("navigator.clipboard.readText()")).toBe(exportPawn(textdraws).code.trimEnd());
   });
 
+  test("gives the focus back to what had it, after another dialog took its place too", async ({ page }) => {
+    const layers = page.getByRole("listbox", { name: "Layers" });
+
+    await layers.focus();
+    await page.keyboard.press("ControlOrMeta+e");
+    await expect(page.getByRole("button", { name: "Copy", exact: true })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(layers).toBeFocused();
+
+    await page.keyboard.press("ControlOrMeta+e");
+    await page.keyboard.press("ControlOrMeta+i");
+    await expect(page.getByRole("textbox", { name: "Pawn code" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(layers).toBeFocused();
+  });
+
   test("opens and closes with its shortcut, which the user can change", async ({ page }) => {
     const dialog = page.getByRole("dialog", { name: "Export to Pawn" });
 

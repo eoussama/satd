@@ -14,7 +14,7 @@ describe("the field code is typed in", () => {
 
     expect(field.value).toBe("new Text:a;\n");
     expect(field.placeholder).toBe("Paste it here");
-    expect(document.activeElement).toBe(field);
+    expect("firstFocus" in field.dataset).toBe(true);
     expect(document.querySelector("pre")?.textContent).toBe("new Text:a;\n");
     expect(document.querySelector(".text-code-keyword")?.textContent).toBe("new");
   });

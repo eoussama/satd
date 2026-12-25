@@ -148,7 +148,7 @@ function PictureExport(): JSX.Element {
           Download
         </Button>
 
-        <Button autoFocus disabled={!isReady} focusableWhenDisabled onClick={() => shot !== null && void copyFile(shot.file, "Copied the picture")}>
+        <Button data-first-focus disabled={!isReady} focusableWhenDisabled onClick={() => shot !== null && void copyFile(shot.file, "Copied the picture")}>
           <Copy className="size-3.5" />
           Copy
         </Button>

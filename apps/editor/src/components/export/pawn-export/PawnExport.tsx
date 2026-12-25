@@ -196,7 +196,7 @@ function PawnExport(): JSX.Element {
           Download
         </Button>
 
-        <Button autoFocus disabled={isEmpty} onClick={() => void copyText(readSource(), `Copied the code of ${formatCount(textdraws.length)}`)}>
+        <Button data-first-focus disabled={isEmpty} onClick={() => void copyText(readSource(), `Copied the code of ${formatCount(textdraws.length)}`)}>
           <Copy className="size-3.5" />
           Copy
         </Button>

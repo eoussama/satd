@@ -21,7 +21,7 @@ function PictureGate(): JSX.Element {
         A picture is painted with the fonts and the sprites of your own copy of the game, and SATD ships none of them.
         Give it your game folder first. The outline view is not what a player sees, so it is not exported.
       </p>
-      <Button autoFocus className="mt-3" onClick={() => useDialogStore.getState().openSettings(ESettingsSection.GAME)}>Game files</Button>
+      <Button data-first-focus className="mt-3" onClick={() => useDialogStore.getState().openSettings(ESettingsSection.GAME)}>Game files</Button>
     </div>
   );
 }
