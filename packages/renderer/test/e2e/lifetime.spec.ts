@@ -32,6 +32,16 @@ test.describe("the lifetime of the renderer", () => {
     expect(outcome.shownAfterwards.differing).toBe(0);
   });
 
+  test("gives a screen another resolution, at which it holds nothing until it is painted again", async ({ page }) => {
+    const outcome = await page.evaluate(() => window.harness.resize());
+
+    expect(outcome.size).toEqual([160, 120]);
+    expect(outcome.keptPixels).toBe(0);
+    expect(outcome.afterwards.most).toBeLessThanOrEqual(1);
+    expect(outcome.afterwards.differing).toBeLessThanOrEqual(2);
+    expect(outcome.changedBySameSize).toBe(0);
+  });
+
   test("refuses a texture and a screen that are larger than its context takes, and draws what is as large as it takes", async ({ page }) => {
     const outcome = await page.evaluate(() => window.harness.exhaust());
 

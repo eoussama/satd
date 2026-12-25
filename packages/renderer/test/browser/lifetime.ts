@@ -1,15 +1,16 @@
 import type { IRenderer, IView } from "../../src/index.ts";
-import type { ILimitOutcome, ILossOutcome } from "./harness.type.ts";
+import type { ILimitOutcome, ILossOutcome, IResizeOutcome } from "./harness.type.ts";
 
 import { invariant, isDefined } from "@eoussama/core";
 import { EFontSheet } from "@satd/fonts";
+import { createSurface, paintDisplayList } from "@satd/raster";
 
-import { createScreen, disposeRenderer, disposeScreen, drawView, paintScreen, readScreen, restoreRenderer, uploadSheet } from "../../src/index.ts";
+import { createScreen, disposeRenderer, disposeScreen, drawView, paintScreen, readScreen, resizeScreen, restoreRenderer, uploadSheet } from "../../src/index.ts";
 import { boxOf, listOf, rectangleOf } from "../builders/command.builder.ts";
 import { sheetOf } from "../builders/texture.builder.ts";
 import { compareSurfaces } from "./compare.ts";
 import { SCENES } from "./scenes.ts";
-import { uploadTextures } from "./textures.ts";
+import { dropTextures, expectDone, uploadTextures } from "./textures.ts";
 import { readCanvas } from "./view.ts";
 
 
@@ -95,6 +96,52 @@ export async function loseContext(renderer: IRenderer, canvas: HTMLCanvasElement
     keptPixels: kept.pixels.filter(value => value !== 0).length,
     afterwards: compareSurfaces(before, after),
     shownAfterwards: compareSurfaces(shownBefore, readCanvas(renderer.gl)),
+  };
+}
+
+/**
+ * @description
+ * Paint a screen at one resolution, give it a larger one, and paint it again there: the way a screen follows
+ * the resolution a user picks
+ *
+ * @param renderer - The renderer
+ * @returns What the screen held on the way
+ */
+export function resize(renderer: IRenderer): IResizeOutcome {
+  const small = SCENES["sprite-blending"]();
+  const large = SCENES.fractions();
+  const [, screen] = createScreen(renderer, small.width, small.height);
+  const [, surface] = createSurface(large.width, large.height, large.clear);
+
+  invariant(isDefined(screen) && isDefined(surface), "the screen and the surface are created");
+
+  uploadTextures(renderer, small.textures);
+  paintScreen(renderer, screen, small.list, small.clear, small.state);
+  dropTextures(renderer, small.textures);
+  expectDone(resizeScreen(renderer, screen, large.width, large.height));
+
+  const [, kept] = readScreen(renderer, screen);
+
+  uploadTextures(renderer, large.textures);
+  paintScreen(renderer, screen, large.list, large.clear, large.state);
+  dropTextures(renderer, large.textures);
+
+  const [, painted] = readScreen(renderer, screen);
+  const [, painting] = paintDisplayList(surface, large.list, large.textures, large.state);
+
+  expectDone(resizeScreen(renderer, screen, large.width, large.height));
+
+  const [, same] = readScreen(renderer, screen);
+
+  invariant(isDefined(kept) && isDefined(painted) && isDefined(painting) && isDefined(same), "the screen is read back at its larger size");
+
+  disposeScreen(renderer, screen);
+
+  return {
+    keptPixels: kept.pixels.filter(value => value !== 0).length,
+    size: [kept.width, kept.height],
+    afterwards: compareSurfaces(painting.surface, painted),
+    changedBySameSize: compareSurfaces(painted, same).differing,
   };
 }
 

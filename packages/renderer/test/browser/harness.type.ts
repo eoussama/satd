@@ -403,6 +403,37 @@ export interface ILossOutcome {
 
 /**
  * @description
+ * What a screen holds as it is given other resolutions
+ */
+export interface IResizeOutcome {
+
+  /**
+   * @description
+   * How many pixels of a painted screen hold anything right after it is given a larger size, which is none
+   */
+  readonly keptPixels: number;
+
+  /**
+   * @description
+   * The size of what is read back from the screen at its larger size: its width, then its height
+   */
+  readonly size: readonly [number, number];
+
+  /**
+   * @description
+   * How the screen compares with the software paint once it is painted at its larger size
+   */
+  readonly afterwards: IComparison;
+
+  /**
+   * @description
+   * How many channels of the screen changed when it was given the size it had already, which is none
+   */
+  readonly changedBySameSize: number;
+}
+
+/**
+ * @description
  * What the renderer answers at the limits of its context, and once it is disposed of
  */
 export interface ILimitOutcome {
@@ -493,6 +524,14 @@ export interface IHarness {
    * @returns What it answered, and how what it draws afterwards compares with what it drew before
    */
   readonly lose: () => Promise<ILossOutcome>;
+
+  /**
+   * @description
+   * Paint a screen, give it a larger size, and paint it again at that size
+   *
+   * @returns What the screen held on the way
+   */
+  readonly resize: () => IResizeOutcome;
 
   /**
    * @description

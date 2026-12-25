@@ -1,7 +1,7 @@
 import { invariant, isDefined } from "@eoussama/core";
 
 import { createRenderer } from "../../src/index.ts";
-import { exhaust, loseContext } from "./lifetime.ts";
+import { exhaust, loseContext, resize } from "./lifetime.ts";
 import { measure } from "./measure.ts";
 import { paintScene } from "./paint.ts";
 import { showView } from "./view.ts";
@@ -21,5 +21,6 @@ window.harness = {
   view: view => showView(renderer, canvas, view),
   measure: commands => measure(renderer, canvas, commands),
   lose: () => loseContext(renderer, canvas),
+  resize: () => resize(renderer),
   exhaust: () => exhaust(renderer, canvas),
 };
