@@ -330,6 +330,13 @@ describe("importPawn", () => {
       expect(codes(source)).toEqual([]);
     });
 
+    it("should read a #define as the text it stands for, which is not always the value it has alone", () => {
+      const source = "#define HUD_W 100.0 + 20.0\n#define HUD_ROWS 1 + 1\ntd = TextDrawCreate(HUD_W, HUD_W / 2.0, \"A\");\nTextDrawSetShadow(td, HUD_ROWS * 2);";
+
+      expect(read(source)).toMatchObject({ position: { x: 120, y: 110 }, shadow: 3 });
+      expect(codes(source)).toEqual([]);
+    });
+
     it("should keep every argument as written beside the value it comes to", () => {
       const imported = first("#define HUD_X 320.0\ntd = TextDrawCreate(HUD_X + 12.0, 0.479999, \"A\");\nTextDrawAlignment(td, TEXT_DRAW_ALIGN_CENTRE);\nTextDrawColor(td, 0xff0000ff);");
 

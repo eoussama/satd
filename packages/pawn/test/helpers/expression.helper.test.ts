@@ -142,9 +142,26 @@ describe("evaluateExpression", () => {
       expect(float("HUD_Y", "#define HUD_Y (HUD_X + 10.0)\n#define HUD_X 320.0")).toBe(330);
     });
 
+    it("should put the text of a #define in the place of its name, as the compiler does", () => {
+      expect(cell("A * 2", "#define A 1 + 1")).toBe(3);
+      expect(cell("10 - A", "#define A 1 + 1")).toBe(10);
+      expect(cell("A * 2", "#define A (1 + 1)")).toBe(4);
+      expect(float("W / 2.0", "#define W 100.0 + 20.0")).toBe(110);
+      expect(cell("A * 2", "#define A B + 1\n#define B 1")).toBe(3);
+    });
+
+    it("should put the value of a const or of a member of an enum in the place of its name", () => {
+      expect(cell("A * 2", "const A = 1 + 1;")).toBe(4);
+      expect(cell("10 - A", "const A = 1 + 1;")).toBe(8);
+      expect(cell("S", "#define BASE 2 + 3\nconst S = BASE * 2;")).toBe(8);
+      expect(cell("E_NEXT", "#define BASE 2 + 3\nenum { E_FIRST = BASE * 2, E_NEXT }")).toBe(9);
+    });
+
     it("should not follow a name that stands for itself", () => {
       expect(evaluate("A", "#define A B\n#define B A")).toBeNull();
       expect(evaluate("A", "#define A (A + 1)")).toBeNull();
+      expect(evaluate("A", "const A = A + 1;")).toBeNull();
+      expect(evaluate("A", "const A = B;\n#define B B")).toBeNull();
     });
 
     it("should take a name the code does not tell for computed", () => {
@@ -380,9 +397,19 @@ describe("evaluateExpression", () => {
 
     it("should refuse a name that stands for a name through more names than any script has", () => {
       const chain = (length: number): string => Array.from({ length }, (_, index) => `#define N${index} N${index + 1}`).join("\n");
+      const values = (length: number): string => Array.from({ length }, (_, index) => `const C${index} = C${index + 1};`).join("\n");
 
       expect(cell("N0", `${chain(20)}\n#define N20 7`)).toBe(7);
       expect(evaluate("N0", `${chain(5000)}\n#define N5000 7`)).toBeNull();
+      expect(cell("C0", `${values(20)}\nconst C20 = 7;`)).toBe(7);
+      expect(evaluate("C0", `${values(5000)}\nconst C5000 = 7;`)).toBeNull();
+    });
+
+    it("should refuse definitions that come to more pieces than any script writes, without failing", () => {
+      const doubling = (length: number): string => Array.from({ length }, (_, index) => `#define D${index} D${index + 1} + D${index + 1}`).join("\n");
+
+      expect(cell("D0", `${doubling(3)}\n#define D3 1`)).toBe(8);
+      expect(evaluate("D0", `${doubling(60)}\n#define D60 1`)).toBeNull();
     });
 
     it("should refuse no expression at all", () => {

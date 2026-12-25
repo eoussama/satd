@@ -30,6 +30,14 @@ const MAX_DEPTH = 64;
 
 /**
  * @description
+ * How many pieces an expression may come to once every #define in it is replaced by its text.
+ * No script writes an argument anywhere near as long, and past it the expression is left as computed
+ * so that definitions that double each other cannot make reading it take forever.
+ */
+const MAX_PIECES = 1024;
+
+/**
+ * @description
  * An expression on its way to a value: its pieces, how far the reading has come, and what names stand for
  */
 interface IReading {
@@ -255,6 +263,38 @@ function applyUnary(operator: string, value: TPawnResult): TNullable<TPawnResult
 
 /**
  * @description
+ * Replace every #define in an expression by the pieces it stands for, as the compiler does before it reads
+ * anything else. A #define is text and not a value: with A defined as 1 + 1, A * 2 is 1 + 1 * 2, which is 3.
+ * What follows a number sign is left as written, since the compiler makes a string of it.
+ *
+ * @param tokens - The pieces of the expression
+ * @param constants - The names the code gives values to
+ * @param open - The names being replaced, so that one that stands for itself is not followed forever
+ * @returns The pieces with no #define left among them, or null if a #define stands for itself, or if the
+ * definitions nest too deep or come to too many pieces
+ */
+function expandMacros(tokens: ReadonlyArray<IPawnToken>, constants: TPawnConstants, open: ReadonlyArray<string> = []): TNullable<Array<IPawnToken>> {
+  const expanded: Array<IPawnToken> = [];
+  let isStringized = false;
+
+  for (const token of tokens) {
+    const macro = token.kind === ETokenKind.IDENTIFIER && !isStringized ? constants.get(token.text) : undefined;
+    const isOpen = open.includes(token.text) || open.length >= MAX_DEPTH;
+    const pieces = macro?.isMacro === true ? (isOpen ? null : expandMacros(macro.tokens, constants, [...open, token.text])) : [token];
+
+    if (pieces === null || expanded.length + pieces.length > MAX_PIECES) {
+      return null;
+    }
+
+    expanded.push(...pieces);
+    isStringized = token.kind !== ETokenKind.STRING && (isStringized || token.text === "#");
+  }
+
+  return expanded;
+}
+
+/**
+ * @description
  * Work out what a name stands for: what the code gives it, or failing that what the standard libraries do
  *
  * @param reading - The expression being read
@@ -264,9 +304,11 @@ function applyUnary(operator: string, value: TPawnResult): TNullable<TPawnResult
 function readName(reading: IReading, name: string): TNullable<TPawnResult> {
   const constant = reading.constants.get(name);
   const standard = Object.hasOwn(PAWN_CONSTANTS, name) ? PAWN_CONSTANTS[name] : undefined;
+  const isOpen = reading.open.includes(name) || reading.open.length >= MAX_DEPTH;
+  const tokens = constant === undefined || isOpen ? null : expandMacros(constant.tokens, reading.constants);
 
   if (constant !== undefined) {
-    return reading.open.includes(name) || reading.open.length >= MAX_DEPTH ? null : readAll({ ...reading, tokens: constant.tokens, open: [...reading.open, name], position: 0, depth: 0 });
+    return tokens === null ? null : readAll({ ...reading, tokens, open: [...reading.open, name], position: 0, depth: 0 });
   }
 
   return standard === undefined ? null : toCellValue(standard);
@@ -507,6 +549,8 @@ function readAll(reading: IReading): TNullable<TPawnResult> {
  * It reads numbers in every form, characters, true and false, the named fonts and alignments of open.mp,
  * the names the code itself gives values to, tags, arithmetic and bitwise operators on all of those,
  * float() of a whole number, and strings standing side by side.
+ * A #define is replaced by its text before anything is worked out, and a const or a member of an enum by
+ * its value, which is how the compiler takes each.
  * Anything else makes the expression computed: a variable, a call, a condition. It is never guessed.
  *
  * @param tokens - The pieces of the expression
@@ -515,5 +559,7 @@ function readAll(reading: IReading): TNullable<TPawnResult> {
  * @returns The value, or null if the expression is computed
  */
 export function evaluateExpression(tokens: ReadonlyArray<IPawnToken>, source: string, constants: TPawnConstants): TNullable<TPawnResult> {
-  return tokens.length === 0 ? null : readAll({ tokens, source, constants, open: [], position: 0, depth: 0 });
+  const expanded = expandMacros(tokens, constants);
+
+  return expanded === null || expanded.length === 0 ? null : readAll({ tokens: expanded, source, constants, open: [], position: 0, depth: 0 });
 }
