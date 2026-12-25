@@ -8,6 +8,7 @@ import { createProject, serializeProject } from "../core/project/project.helper.
 import { closeDatabase } from "../core/storage/database.helper.ts";
 import { useAppStore } from "../state/app.state.ts";
 import { useDocumentStore } from "../state/document.state.ts";
+import { useProjectStore } from "../state/project.state.ts";
 import { createFakeIndexedDb } from "../test/indexeddb.ts";
 import { FakeContainer } from "../test/workers.ts";
 import { useApp } from "./app.hook.ts";
@@ -64,6 +65,19 @@ describe("useApp", () => {
     await vi.waitFor(() => expect(useDocumentStore.getState().history.present.state.name).toBe("Speedometer"));
     await act(async () => keepProject());
     closeDatabase();
+    unmount();
+  });
+
+  it("should ask the browser to keep what the editor stores for good once it keeps a project", async () => {
+    const persist = vi.fn(async () => true);
+
+    vi.stubGlobal("navigator", { serviceWorker: container, storage: { persisted: async () => false, persist } });
+
+    const { unmount } = renderHook(() => useApp());
+
+    act(() => useProjectStore.getState().keep({ id: "one", name: "Speedometer", count: 2, updatedAt: 1000 }, null));
+
+    await vi.waitFor(() => expect(persist).toHaveBeenCalledTimes(1));
     unmount();
   });
 
