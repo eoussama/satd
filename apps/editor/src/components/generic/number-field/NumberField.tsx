@@ -300,7 +300,7 @@ function NumberField(props: INumberFieldProps): JSX.Element {
           render={(
             <label
               htmlFor={id}
-              className="flex h-full min-w-6 shrink-0 cursor-ew-resize touch-none items-center justify-center px-1.5 text-muted-foreground select-none hover:text-foreground"
+              className="flex h-full min-w-5 shrink-0 cursor-ew-resize touch-none items-center justify-center pr-1 pl-1.5 text-muted-foreground select-none hover:text-foreground"
               onPointerDown={onPointerDown}
               onPointerMove={onPointerMove}
               onPointerUp={onPointerUp}

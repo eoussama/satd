@@ -20,8 +20,8 @@ function PropertyRow(props: IPropertyRowProps): JSX.Element {
   const { label, ignored = null, children } = props;
 
   return (
-    <div data-slot="property-row" data-ignored={ignored === null ? undefined : ""} className="grid min-h-6 grid-cols-[4.75rem_minmax(0,1fr)] items-center gap-x-2">
-      <div className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+    <div data-slot="property-row" data-ignored={ignored === null ? undefined : ""} className="grid min-h-6 grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-x-2">
+      <div className="flex min-w-0 items-center gap-0.5 text-xs text-muted-foreground">
         <span className="truncate" title={label}>{label}</span>
         {ignored !== null && <IgnoredMark subject={label} reason={ignored} />}
       </div>
