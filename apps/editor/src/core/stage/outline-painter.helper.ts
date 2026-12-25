@@ -9,7 +9,7 @@ import type { IOutlinePainter } from "../types/painter.type.ts";
 import type { IStageTheme } from "../types/theme.type.ts";
 
 import { decodeText } from "@satd/fonts";
-import { ELayoutKind, EPrintKind } from "@satd/layout";
+import { ELayoutKind } from "@satd/layout";
 import { EAlignment, isPreviewFont, isTextFont } from "@satd/model";
 import { snapCamera, worldToDevicePixelRect } from "@satd/viewport";
 import { OUTLINE_MIN_NAME_ROOM, OUTLINE_MIN_TEXT, OUTLINE_TEXT_FILL, STAGE_LABEL_GAP, STAGE_SHADE_ALPHA, STAGE_SHADE_WIDTH, STAGE_SMALL_TEXT } from "../consts/stage.const.ts";
@@ -18,7 +18,7 @@ import { EViewMode } from "../enums/view-mode.enum.ts";
 import { getModelName } from "../model/name.helper.ts";
 import { formatModel } from "../model/number.helper.ts";
 import { getLayoutBounds, toPaintedRect, toRect } from "../textdraw/bounds.helper.ts";
-import { toDrawnRectangles, unite } from "../textdraw/letters.helper.ts";
+import { getTextExtent } from "../textdraw/extent.helper.ts";
 import { getLineWidth, toDevicePixels } from "./pixel.helper.ts";
 
 
@@ -273,12 +273,11 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
 
     const lines: Array<ILineOutline> = [];
 
-    for (const print of layout.prints) {
-      const rect = print.kind === EPrintKind.LINE ? unite(toDrawnRectangles(print, font, data)) : null;
-      const text = decodeText(layout.lines[print.line]?.bytes ?? []).replace(TOKEN, "").trim();
-
+    for (const [index, rect] of getTextExtent(layout, font, data).lines.entries()) {
       // Letters with no width show nothing beside the box they come with.
       if (rect !== null && (rect.width > 0 || layout.box === null)) {
+        const text = decodeText(layout.lines[index]?.bytes ?? []).replace(TOKEN, "").trim();
+
         lines.push({ rect, text, width: measure(context, text, textFont, textAdvances) });
       }
     }

@@ -1,6 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 import type { IFontData } from "@satd/fonts";
-import type { IRectangle, ITextLayout, TLayout } from "@satd/layout";
+import type { IRectangle, TLayout } from "@satd/layout";
 import type { ITextDraw } from "@satd/model";
 import type { IRect, ISize } from "@satd/viewport";
 
@@ -9,16 +9,9 @@ import type { IScreenLayout } from "../types/layout.type.ts";
 import { ELayoutKind, layoutTextDraw, normalizeRectangle, toSpriteRectangle, toTextPosition } from "@satd/layout";
 import { isTextFont } from "@satd/model";
 import { PIXEL_CENTER } from "@satd/raster";
-import { takesRoom, toDrawnRectangles, unite } from "./letters.helper.ts";
+import { getTextExtent } from "./extent.helper.ts";
 
 
-
-/**
- * @description
- * What the rectangle of each text was found to be, kept for as long as its layout is.
- * It is asked for with every move of the pointer, and going through every glyph of a document each time would show.
- */
-const texts = new WeakMap<ITextLayout, TNullable<IRect>>();
 
 /**
  * @description
@@ -56,33 +49,6 @@ export function toPaintedRect(rect: IRect): IRect {
 
 /**
  * @description
- * Tell the rectangle a text takes on a screen: around its box, its letters with their shadow or outline, and its buttons.
- * A letter counts as wide as it is, and not as wide as the cell it is cut from. Letters with no width, which scripts write
- * a box alone with, reach past the box and show nothing: they count only where there is nothing else.
- *
- * @param textdraw - The TextDraw
- * @param layout - Where the game puts its text
- * @param data - The widths of the glyphs it was laid out with
- * @returns Its rectangle, in world units, or null when the game draws nothing of it
- */
-function getTextBounds(textdraw: ITextDraw, layout: ITextLayout, data: IFontData): TNullable<IRect> {
-  const known = texts.get(layout);
-
-  if (known !== undefined) {
-    return known;
-  }
-
-  const box = layout.box === null ? [] : [layout.box.rectangle];
-  const drawn = layout.prints.flatMap(print => toDrawnRectangles(print, textdraw.font, data));
-  const bounds = unite([...box, ...drawn.filter(takesRoom)]) ?? unite(drawn);
-
-  texts.set(layout, bounds);
-
-  return bounds;
-}
-
-/**
- * @description
  * Tell the rectangle a TextDraw takes on a screen from where the game puts it there: the smallest rectangle that holds
  * everything that shows of it, its letters with their shadow or outline, its buttons and its box,
  * or the rectangle its sprite or its model preview is stretched over.
@@ -103,7 +69,7 @@ function getTextBounds(textdraw: ITextDraw, layout: ITextLayout, data: IFontData
  * @returns Its rectangle, in world units, which are the pixels of the screen
  */
 export function getLayoutBounds(textdraw: ITextDraw, layout: TNullable<TLayout>, screen: ISize, data: IFontData): IRect {
-  const bounds = layout?.kind === ELayoutKind.TEXT ? getTextBounds(textdraw, layout, data) : layout === null ? null : toRect(layout.bounds);
+  const bounds = layout?.kind === ELayoutKind.TEXT ? getTextExtent(layout, textdraw.font, data).bounds : layout === null ? null : toRect(layout.bounds);
 
   if (bounds !== null) {
     return bounds;

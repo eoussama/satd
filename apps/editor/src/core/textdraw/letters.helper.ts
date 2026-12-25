@@ -32,6 +32,25 @@ export function unite(rectangles: Iterable<IRectangle>): TNullable<IRect> {
 
 /**
  * @description
+ * Tell how much of the width of its cell a glyph takes, where 1 is all of it, as it is for a glyph the widths say nothing of
+ *
+ * @param cell - The cell of the sheet the glyph is drawn from
+ * @param font - The font of the text
+ * @param data - The widths of the glyphs
+ * @returns The part that is the glyph's
+ */
+export function getGlyphShare(cell: number, font: TFont, data: IFontData): number {
+  const source = getFontSource(font);
+
+  // The one glyph drawn from the first cell is the exclamation mark of font 3, whose width is kept past the others.
+  const slot = cell === BLANK_SLOT ? REPLACEMENT_SPACE_SLOT : cell;
+  const width = source === null ? null : getGlyphWidth(data, source, { slot, cell }, true);
+
+  return Math.min(1, (width ?? CELL_WIDTH) / CELL_WIDTH);
+}
+
+/**
+ * @description
  * Tell the part of its rectangle a glyph takes: as wide as the glyph itself is.
  *
  * The game stretches a whole cell of the sheet over the rectangle of every glyph, 32 texels wide whatever the glyph,
@@ -48,13 +67,8 @@ export function unite(rectangles: Iterable<IRectangle>): TNullable<IRect> {
  */
 export function trimGlyph(glyph: IPlacedGlyph, font: TFont, data: IFontData): IRectangle {
   const { cell, rectangle } = glyph;
-  const source = getFontSource(font);
 
-  // The one glyph drawn from the first cell is the exclamation mark of font 3, whose width is kept past the others.
-  const slot = cell === BLANK_SLOT ? REPLACEMENT_SPACE_SLOT : cell;
-  const width = source === null ? null : getGlyphWidth(data, source, { slot, cell }, true);
-
-  return { ...rectangle, right: rectangle.left + (rectangle.right - rectangle.left) * Math.min(1, (width ?? CELL_WIDTH) / CELL_WIDTH) };
+  return { ...rectangle, right: rectangle.left + (rectangle.right - rectangle.left) * getGlyphShare(cell, font, data) };
 }
 
 /**
@@ -68,16 +82,4 @@ export function trimGlyph(glyph: IPlacedGlyph, font: TFont, data: IFontData): IR
  */
 export function toDrawnRectangles(print: IPrint, font: TFont, data: IFontData): Array<IRectangle> {
   return [...print.glyphs.map(glyph => trimGlyph(glyph, font, data)), ...print.buttons.map(button => button.rectangle)];
-}
-
-/**
- * @description
- * Check if a rectangle takes any room. One with no width or no height does not, and the game fills no pixel for it,
- * as for every letter of a text whose letter size is 0 across.
- *
- * @param rectangle - The rectangle, by its four edges
- * @returns True if something of it can show, false otherwise
- */
-export function takesRoom(rectangle: IRectangle): boolean {
-  return rectangle.left !== rectangle.right && rectangle.top !== rectangle.bottom;
 }
