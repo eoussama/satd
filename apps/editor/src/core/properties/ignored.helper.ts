@@ -5,14 +5,10 @@ import type { TProperty } from "../enums/property.enum.ts";
 
 import { isPreviewFont, isSpriteFont, isTextFont } from "@satd/model";
 import { EProperty } from "../enums/property.enum.ts";
+import { isVehicleNumber } from "../model/number.helper.ts";
+import { toModelNumber } from "../preview/command.helper.ts";
 
 
-
-/**
- * @description
- * The first and the last model number the game renders as a vehicle (docs/rendering/previews.md)
- */
-const VEHICLE_MODELS = [400, 611] as const;
 
 /**
  * @description
@@ -75,31 +71,14 @@ function getTextReason(property: TProperty, textdraw: ITextDraw): TNullable<stri
 
 /**
  * @description
- * Check if a TextDraw is the preview of a vehicle
+ * Tell why the game ignores the vehicle colors of a model preview, if it does. A vehicle reads them, though it is only painted
+ * when both are set: one that is not is a choice to be made, and its field says so.
  *
- * @param textdraw - The TextDraw
- * @returns True if the game shows a vehicle for it, false otherwise
+ * @param textdraw - The TextDraw, in the font of a model preview
+ * @returns Why they are ignored, or null when the model is a vehicle
  */
-function isVehiclePreview(textdraw: ITextDraw): boolean {
-  const { model } = textdraw.preview;
-  const [first, last] = VEHICLE_MODELS;
-
-  return isPreviewFont(textdraw.font) && model >= first && model <= last;
-}
-
-/**
- * @description
- * Tell what the vehicle colors of the selected TextDraws are waiting for, if one of them is not set.
- * The game reads the two of a vehicle and paints it with neither until both are set. That is no property it ignores:
- * it is one that has yet to be given, so it is not marked as ignored and never hidden.
- *
- * @param textdraws - The TextDraws
- * @returns What to know of the colors, in a sentence, or undefined when every vehicle among the TextDraws has both
- */
-export function getVehicleColorsHint(textdraws: ReadonlyArray<ITextDraw>): string | undefined {
-  return textdraws.some(textdraw => isVehiclePreview(textdraw) && textdraw.preview.vehicleColors.includes(-1))
-    ? "The game paints a vehicle only when both colors are set, and -1 is not set."
-    : undefined;
+function getVehicleColorsReason(textdraw: ITextDraw): TNullable<string> {
+  return isVehicleNumber(toModelNumber(textdraw.preview.model)) ? null : "The model is not a vehicle.";
 }
 
 /**
@@ -131,7 +110,7 @@ export function getIgnoredReason(property: TProperty, textdraw: ITextDraw): TNul
     return unread.includes(property) ? (property === EProperty.BACKGROUND_COLOR ? "A sprite does not read the background color." : "Only a model preview reads it.") : null;
   }
 
-  return property === EProperty.VEHICLE_COLORS && !isVehiclePreview(textdraw) ? "The model is not a vehicle." : null;
+  return property === EProperty.VEHICLE_COLORS ? getVehicleColorsReason(textdraw) : null;
 }
 
 /**

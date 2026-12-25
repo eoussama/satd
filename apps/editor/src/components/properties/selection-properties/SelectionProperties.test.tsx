@@ -137,8 +137,6 @@ describe("the selection properties", () => {
         "Rotation Y",
         "Rotation Z",
         "Zoom",
-        "Vehicle color 1",
-        "Vehicle color 2",
         "Selectable",
         "Use box",
         "Proportional",
@@ -146,6 +144,12 @@ describe("the selection properties", () => {
         "Font",
       ]);
       expect(screen.getByRole("group", { name: "Alignment" })).toBeDefined();
+    });
+
+    it("should put what a model preview is about right after its identity", () => {
+      properties({ id: "a", font: EFont.PREVIEW, preview: { model: 411 } });
+
+      expect(screen.getAllByRole("region").map(region => within(region).getByRole("heading").textContent)).toEqual(["Identity", "Model preview", "Text", "Layout", "Text size", "Appearance"]);
     });
 
     it("should say what is selected and its kind, on top", () => {
@@ -311,10 +315,10 @@ describe("the selection properties", () => {
       expect(ignored()).toEqual(["Letter size", "Alignment", "Box", "Box color", "Outline", "Shadow", "Background", "Proportional", "Model preview"]);
     });
 
-    it("should mark for a model preview its text and every property of letters, and its vehicle colors while its model is no vehicle", () => {
-      properties({ id: "a", font: EFont.PREVIEW });
+    it("should mark for a model preview its text and every property of letters, and vehicle colors that are set for a model that is no vehicle", () => {
+      properties({ id: "a", font: EFont.PREVIEW, preview: { model: 7, vehicleColors: [3, 1] } });
 
-      expect(ignored()).toEqual(["Text", "Letter size", "Alignment", "Box", "Box color", "Outline", "Shadow", "Proportional", "Vehicle"]);
+      expect(ignored()).toEqual(["Color 1", "Color 2", "Text", "Letter size", "Alignment", "Box", "Box color", "Outline", "Shadow", "Proportional"]);
     });
 
     it("should say why", () => {
@@ -334,10 +338,10 @@ describe("the selection properties", () => {
     });
 
     it("should not mark a property one of the selected TextDraws reads, and mark what none of them reads", () => {
-      properties({ id: "a" }, { id: "b", font: EFont.PREVIEW });
+      properties({ id: "a" }, { id: "b", font: EFont.PREVIEW, preview: { model: 7, vehicleColors: [3, 1] } });
 
-      expect(ignored()).toEqual(["Box color", "Vehicle"]);
-      expect(screen.getByRole("button", { name: /^Vehicle: ignored/ }).getAttribute("aria-label")).toContain("None of the selected TextDraws reads it.");
+      expect(ignored()).toEqual(["Color 1", "Color 2", "Box color"]);
+      expect(screen.getByRole("button", { name: /^Color 1: ignored/ }).getAttribute("aria-label")).toContain("None of the selected TextDraws reads it.");
     });
   });
 

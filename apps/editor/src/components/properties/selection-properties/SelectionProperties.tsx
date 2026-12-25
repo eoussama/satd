@@ -5,7 +5,7 @@ import type { JSX } from "react";
 import type { TProperty } from "../../../core/enums/property.enum.ts";
 import type { ITextDrawsProps } from "../../../core/types/props/textdraws.props.type.ts";
 
-import { isTextFont } from "@satd/model";
+import { isPreviewFont, isTextFont } from "@satd/model";
 import { Copy, Trash2 } from "lucide-react";
 import { COLOR_FIELDS, FONT_FIELD, NUMBER_FIELDS, TOGGLE_FIELDS } from "../../../core/consts/fields.const.ts";
 import { KINDS } from "../../../core/consts/kind.const.ts";
@@ -16,13 +16,14 @@ import { EProperty } from "../../../core/enums/property.enum.ts";
 import { ESide } from "../../../core/enums/side.enum.ts";
 import { setScope } from "../../../core/layers/reorder.helper.ts";
 import { changeSelection, toSetEdit } from "../../../core/properties/edit.helper.ts";
-import { getSharedIgnoredReason, getVehicleColorsHint } from "../../../core/properties/ignored.helper.ts";
+import { getSharedIgnoredReason } from "../../../core/properties/ignored.helper.ts";
 import { describeEdge, getSharedTextSizeMeaning } from "../../../core/properties/meaning.helper.ts";
 import { getShared, isMixed } from "../../../core/properties/mixed.helper.ts";
 import { getTextDrawKind } from "../../../core/textdraw/kind.helper.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import CommandButton from "../../generic/command-button/CommandButton.tsx";
 import KindIcon from "../../generic/kind-icon/KindIcon.tsx";
+import ModelProperties from "../../models/model-properties/ModelProperties.tsx";
 import AlignmentProperty from "../alignment-property/AlignmentProperty.tsx";
 import ColorProperty from "../color-property/ColorProperty.tsx";
 import NameProperty from "../name-property/NameProperty.tsx";
@@ -49,6 +50,7 @@ import ToggleProperty from "../toggle-property/ToggleProperty.tsx";
  * - Appearance: the color, the box and its color, the outline and the shadow with which of the two is in effect,
  *   the background color, and whether letters take their own width.
  * - Model preview: the model, how it is turned, how far the camera stands, and the colors of a vehicle.
+ *   It comes right after the identity for a model preview, which is about nothing else, and last for anything else.
  *
  * A value several TextDraws share shows, values that differ show as Mixed, and an edit applies to all of them.
  * A property the game does not read for what is selected is left out, or marked as ignored, with why, when the settings
@@ -62,8 +64,9 @@ function SelectionProperties(props: ITextDrawsProps): JSX.Element {
   const [first] = textdraws;
   const kind = getShared(textdraws, getTextDrawKind);
   const size = getSharedTextSizeMeaning(textdraws);
-  const colorsHint = getVehicleColorsHint(textdraws);
   const hasText = textdraws.some(textdraw => isTextFont(textdraw.font));
+  // What a model preview is about comes first where there is one, and last where nothing reads it.
+  const isPreview = textdraws.some(textdraw => isPreviewFont(textdraw.font));
   const subject = textdraws.length === 1 && first !== undefined ? first.name : `${textdraws.length} TextDraws`;
 
   /**
@@ -131,6 +134,8 @@ function SelectionProperties(props: ITextDrawsProps): JSX.Element {
         </PropertyRow>
       </PropertySection>
 
+      {isPreview && <ModelProperties textdraws={textdraws} />}
+
       <PropertySection title="Text" ignored={ignored(EProperty.TEXT)}>
         <TextProperty textdraws={textdraws} />
       </PropertySection>
@@ -197,30 +202,7 @@ function SelectionProperties(props: ITextDrawsProps): JSX.Element {
         </PropertyRow>
       </PropertySection>
 
-      <PropertySection title="Model preview" ignored={ignored(EProperty.PREVIEW)}>
-        <PropertyRow label="Model">
-          <NumberProperty textdraws={textdraws} field={NUMBER_FIELDS.model} />
-        </PropertyRow>
-
-        <PropertyRow label="Rotation">
-          <NumberProperty textdraws={textdraws} field={NUMBER_FIELDS.rotationX} />
-          <NumberProperty textdraws={textdraws} field={NUMBER_FIELDS.rotationY} />
-        </PropertyRow>
-
-        <PropertyRow label="">
-          <NumberProperty textdraws={textdraws} field={NUMBER_FIELDS.rotationZ} />
-          <span className="flex-1" />
-        </PropertyRow>
-
-        <PropertyRow label="Zoom">
-          <NumberProperty textdraws={textdraws} field={NUMBER_FIELDS.zoom} />
-        </PropertyRow>
-
-        <PropertyRow label="Vehicle" ignored={ignored(EProperty.PREVIEW) === null ? ignored(EProperty.VEHICLE_COLORS) : null}>
-          <NumberProperty textdraws={textdraws} field={NUMBER_FIELDS.vehicleColor1} hint={colorsHint} />
-          <NumberProperty textdraws={textdraws} field={NUMBER_FIELDS.vehicleColor2} hint={colorsHint} />
-        </PropertyRow>
-      </PropertySection>
+      {!isPreview && <ModelProperties textdraws={textdraws} />}
     </div>
   );
 }
