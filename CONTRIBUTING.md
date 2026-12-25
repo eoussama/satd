@@ -35,6 +35,8 @@ It runs the dependency audit, type check, lint, unit tests, build and end-to-end
 
 The end-to-end tests do not run against the build `pnpm build` makes. They make a build of their own, in a mode called `e2e`, into `apps/editor/test/e2e/dist`, and serve it on port 4173, or on the port `E2E_PORT` names. That build is the editor as it is published plus one thing: `window.__SATD__`, which hands a test the stores. Outside CI, a server that already answers on that port is used as it is.
 
+No test reads a file of the game's, and the repository holds none. A test that needs game files builds them itself, with made-up widths and made-up pictures in the formats the game reads: `apps/editor/src/test/game.ts` writes them, for the unit tests and for the end-to-end tests alike.
+
 ## Conventions
 
 - The project is a pnpm workspace. A package under `packages/` stands alone: it declares what it depends on, tests itself, and is used only through the barrel at its `src/index.ts`. The app under `apps/` brings the packages together.
@@ -47,7 +49,7 @@ The end-to-end tests do not run against the build `pnpm build` makes. They make 
 
 The editor, under `apps/editor`, follows the same conventions, and these of its own.
 
-- `src/` is split by what a file is to React. `components/` holds the components, `hooks/` the hooks, `state/` the stores, and `core/` everything else: plain TypeScript that renders nothing, the types of the props of the components included. `styles/` holds the style sheet, and `test/` what sets the unit tests up.
+- `src/` is split by what a file is to React. `components/` holds the components, `hooks/` the hooks, `state/` the stores, and `core/` everything else: plain TypeScript that renders nothing, the types of the props of the components included. `styles/` holds the style sheet, and `test/` what sets the unit tests up and what the tests share, such as the game files they build.
 - `core/` has a folder for each subject, such as `commands/`, `stage/` and `view/`, which holds the helpers of that subject. What the subjects share lies by kind: `consts/`, `enums/`, `errors/`, `types/`, and `utils/` for small tools under plain names.
 - `config/` holds the Vite plugins of the app's own. `service-worker.ts` writes the service worker of a build, `sw.js`, from the files the build holds, and `core/app/` follows that worker in the page. The worker keeps every file, so the editor opens from what the browser kept and a new build waits until the user reloads into it, under `pnpm preview` too. The development server has no worker.
 - The app has no barrels. A file is imported by its own path, with its extension, and a package by its name.
@@ -62,6 +64,7 @@ A file's name says what it holds, as in a package:
 | `*.state.ts`, under `state/`                 | One store                                                | `useViewStore` in `view.state.ts`                       |
 | `*-state.type.ts`, under `core/types/state/` | What a store holds, with the functions that change it    | `IViewState` in `view-state.type.ts`                    |
 | `*.command.ts`, under `core/commands/`       | One command, which `core/consts/commands.const.ts` lists | `zoomInCommand` in `zoom-in.command.ts`                 |
+| `*.worker.ts`, under `core/`                 | What runs in a Web Worker, off the page                  | `game.worker.ts`, which reads the game's files          |
 | `*.test.ts`, `*.test.tsx`                    | The unit tests of the file beside it                     | `zoom-in.command.test.ts`                               |
 | `*.spec.ts`, under `apps/editor/test/e2e/`   | End-to-end tests, with what they share in `helpers/`     | `canvas.spec.ts`                                        |
 
