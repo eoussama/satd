@@ -198,6 +198,7 @@ describe("layoutTextDraw", () => {
         box: null,
         clickArea: null,
         bounds: { left: 100, top: 50, right: 151, bottom: 60 },
+        extent: { bounds: { left: 100, top: 50, right: 143, bottom: 60 }, lines: [{ left: 100, top: 50, right: 143, bottom: 60 }] },
         buffer: { used: 52, sheet: EFontSheet.FONT1, endsOnCopy: false, emptiedOnCopy: false },
       });
     });
@@ -270,6 +271,32 @@ describe("layoutTextDraw", () => {
     });
   });
 
+  describe("what shows of a text", () => {
+    it("should count each glyph as wide as it is, and tell the lines without their copies", () => {
+      const { extent } = layoutText({ text: "A~n~~r~BC", outline: 1 });
+
+      // The pen goes 20 pixels for an A and 25 for a B with the outline, and an A, a B and a C are 19, 24 and 10 wide.
+      expect(extent.lines).toEqual([{ left: 100, top: 50, right: 119, bottom: 60 }, { left: 100, top: 59, right: 135, bottom: 69 }]);
+      expect(extent.bounds).toEqual({ left: 99, top: 49, right: 136, bottom: 70 });
+    });
+
+    it("should tell of a line the game draws nothing of that there is nothing", () => {
+      expect(layoutText({ text: "A~n~_~n~B" }).extent.lines.map(line => line === null)).toEqual([false, true, false]);
+      expect(layoutText({ text: "A", position: { x: 100, y: -5 } }).extent).toEqual({ bounds: null, lines: [null] });
+    });
+
+    it("should count a button as wide as it is", () => {
+      expect(layoutText({ text: "A~u~" }).extent.lines).toEqual([{ left: 100, top: 50, right: 127.5, bottom: 60 }]);
+    });
+
+    it("should leave glyphs with no width out beside a box, and count them where there is nothing else", () => {
+      const box = { text: "AB", letterSize: { x: 0, y: 1 }, textSize: { x: 90, y: 0 } };
+
+      expect(layoutText({ ...box, useBox: true }).extent.bounds).toEqual({ left: 94, top: 46, right: 96, bottom: 63 });
+      expect(layoutText({ ...box, useBox: false }).extent.bounds).toEqual({ left: 100, top: 50, right: 100, bottom: 60 });
+    });
+  });
+
   describe("for text that draws nothing", () => {
     it("should draw nothing of an empty text, and store no click area for it", () => {
       expect(layoutTextDraw(make({ text: "", useBox: true, selectable: true }), DATA, CANVAS)).toEqual({
@@ -280,6 +307,7 @@ describe("layoutTextDraw", () => {
         box: null,
         clickArea: null,
         bounds: null,
+        extent: { bounds: null, lines: [] },
         buffer: EMPTY_FONT_BUFFER,
       });
     });
@@ -578,6 +606,7 @@ describe("layoutTextDraw", () => {
           box: { rectangle: { left: 96, top: 46, right: 164, bottom: 63 }, color: 0x11223344 },
           clickArea: { left: 100, top: 50, right: 160, bottom: 80 },
           bounds: { left: 96, top: 46, right: 164, bottom: 63 },
+          extent: { bounds: { left: 96, top: 46, right: 164, bottom: 63 }, lines: [null] },
           buffer: { used: 64, sheet: font, endsOnCopy: false, emptiedOnCopy: false },
         });
       }

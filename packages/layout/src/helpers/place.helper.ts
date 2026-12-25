@@ -1,6 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 
-import type { IBox, IGlyphSet, ILine, IPlacedGlyph, IPlacedGlyphs, IPrint, IRectangle, ISpan, ITextPlace, IWalk } from "../types/index.ts";
+import type { IBox, IGlyphSet, ILine, IPlacedGlyph, IPlacedGlyphs, IPrint, IRectangle, ISpan, ITextExtent, ITextPlace, IWalk } from "../types/index.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
 import { CELL_WIDTH } from "@satd/fonts";
@@ -9,7 +9,7 @@ import { isFontBufferEmptied, writeFontBuffer } from "./buffer.helper.ts";
 import { getCopyDirections, printLine, toOrigins } from "./print.helper.ts";
 import { createSpan, growSpan, toSpanRectangle } from "./rectangle.helper.ts";
 import { getPixelsPerUnit, isOnScreen } from "./screen.helper.ts";
-import { readGlyphs } from "./walk.helper.ts";
+import { getGlyphShare, readGlyphs } from "./walk.helper.ts";
 
 
 
@@ -244,4 +244,61 @@ export function getTextBounds(place: ITextPlace, box: TNullable<IBox>): TNullabl
   }
 
   return toSpanRectangle(span);
+}
+
+/**
+ * @description
+ * Find what shows of a text: all of it, and each of its lines without the copies, with every glyph as wide as it is.
+ * A glyph with no width, or with no height, shows nothing. It counts only where the text shows nothing else.
+ * The glyphs are not kept: what is drawn in outline is framed and measured with every move of a drag, and has no use for them.
+ *
+ * @param place - Where the text stands
+ * @param box - The box of the text, or null when it has none
+ * @returns What shows of it
+ */
+export function getTextExtent(place: ITextPlace, box: TNullable<IBox>): ITextExtent {
+  const { read, state, walks, lines } = place;
+  const { source, data } = state;
+  const shown = createSpan();
+  const flat = createSpan();
+  const prints: Array<TNullable<IRectangle>> = [];
+  let print = createSpan();
+
+  const add = (left: number, top: number, right: number, bottom: number): void => {
+    growSpan(left !== right && top !== bottom ? shown : flat, left, top, right, bottom);
+    growSpan(print, left, top, right, bottom);
+  };
+
+  const end = (): void => {
+    prints.push(toSpanRectangle(print));
+    print = createSpan();
+  };
+
+  if (isDefined(box)) {
+    growSpan(shown, box.rectangle.left, box.rectangle.top, box.rectangle.right, box.rectangle.bottom);
+  }
+
+  if (isDefined(walks)) {
+    const { shares } = readGlyphs(read, walks);
+
+    walkGlyphs(place, walks, (left, top, right, bottom, index) => add(left, top, left + (right - left) * (shares[index] ?? 1), bottom), end);
+  }
+  else {
+    for (const { glyphs, buttons } of listPrints(place, lines)) {
+      for (const { cell, rectangle: { left, top, right, bottom } } of glyphs) {
+        add(left, top, left + (right - left) * (isDefined(source) ? getGlyphShare(cell, source, data) : 1), bottom);
+      }
+
+      for (const { rectangle: { left, top, right, bottom } } of buttons) {
+        add(left, top, right, bottom);
+      }
+
+      end();
+    }
+  }
+
+  // The last print of a line is the line itself, after its copies.
+  const size = getCopyDirections(state).length + 1;
+
+  return { bounds: toSpanRectangle(shown) ?? toSpanRectangle(flat), lines: prints.filter((_, index) => index % size === size - 1) };
 }

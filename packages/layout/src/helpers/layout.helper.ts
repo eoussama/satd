@@ -12,6 +12,7 @@ import type {
   IRectangle,
   IScreen,
   ISpriteLayout,
+  ITextExtent,
   ITextLayout,
   ITextPlace,
   TKeyNames,
@@ -28,7 +29,7 @@ import { getBoxRectangle } from "./box.helper.ts";
 import { getClickArea } from "./click.helper.ts";
 import { toFontState } from "./font-state.helper.ts";
 import { breakLines } from "./line.helper.ts";
-import { getTextBounds, listPrints } from "./place.helper.ts";
+import { getTextBounds, getTextExtent, listPrints } from "./place.helper.ts";
 import { toFontBuffer } from "./print.helper.ts";
 import { normalizeRectangle } from "./rectangle.helper.ts";
 import { toTextPosition, toTextWidth } from "./screen.helper.ts";
@@ -82,6 +83,7 @@ function toPreview(preview: IPreview): IPreview {
  */
 export function toTextLayout(place: ITextPlace, lines: ReadonlyArray<ILine>, box: TNullable<IBox>, clickArea: TNullable<IRectangle>, buffer: IFontBuffer): ITextLayout {
   let prints: TNullable<ReadonlyArray<IPrint>> = null;
+  let extent: TNullable<ITextExtent> = null;
   let bounds: TNullable<IRectangle> | undefined;
 
   return {
@@ -99,6 +101,11 @@ export function toTextLayout(place: ITextPlace, lines: ReadonlyArray<ILine>, box
       bounds = bounds === undefined ? getTextBounds(place, box) : bounds;
 
       return bounds;
+    },
+    get extent(): ITextExtent {
+      extent ??= getTextExtent(place, box);
+
+      return extent;
     },
     buffer,
   };

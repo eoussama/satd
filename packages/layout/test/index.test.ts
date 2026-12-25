@@ -34,6 +34,7 @@ import type {
   ISpriteName,
   IStep,
   ITextDrawQuads,
+  ITextExtent,
   ITextLayout,
   ITextPiece,
   ITextPlace,
@@ -212,6 +213,7 @@ describe("the layout", () => {
       "getPixelsPerUnit",
       "getRuns",
       "getTextBounds",
+      "getTextExtent",
       "growSpan",
       "insertKeyNames",
       "isFontBufferEmptied",
@@ -287,6 +289,7 @@ describe("the layout", () => {
     expectType<ISpriteName>();
     expectType<IStep>();
     expectType<ITextDrawQuads>();
+    expectType<ITextExtent>();
     expectType<ITextLayout>();
     expectType<ITextPiece>();
     expectType<ITextPlace>();
