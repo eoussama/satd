@@ -11,7 +11,7 @@ import { EScope } from "../../src/enums/scope.enum.ts";
 import { ESeverity } from "../../src/enums/severity.enum.ts";
 import { createDocument } from "../../src/helpers/document.helper.ts";
 import { createTextDraw } from "../../src/helpers/textdraw.helper.ts";
-import { validateDocument, validateTextDraw } from "../../src/helpers/validation.helper.ts";
+import { validateDocument, validateName, validateTextDraw } from "../../src/helpers/validation.helper.ts";
 
 
 
@@ -85,6 +85,60 @@ describe("validateTextDraw", () => {
       severity: ESeverity.ERROR,
       textdrawId: "speed",
       message: "The text is empty, or is only spaces, which open.mp strips. The game draws nothing of an empty text, the box included. An underscore draws a blank.",
+    });
+  });
+
+  describe("a name", () => {
+    /**
+     * @description
+     * What an issue with a name says after the name itself
+     */
+    const RULE = " is not a name a Pawn variable can have. A name is made of the letters a to z in either case, digits, underscores and at signs. It starts with a letter or an underscore, is 31 characters long at most, and is neither an underscore alone nor a name Pawn has a use for already, such as new or true.";
+
+    it("should be taken when a Pawn variable can have it", () => {
+      for (const name of ["gLogo", "TextDraw1", "_hud_2", "td@", "__", "a".repeat(31), "New", "TextDrawCreate"]) {
+        expect(validateTextDraw(make({ name }))).toEqual([]);
+      }
+    });
+
+    it("should be refused when it holds what the compiler reads no name from, and say what a name may be", () => {
+      expect(validateTextDraw(make({ id: "hud", name: "my hud 1" }))).toEqual([{
+        code: EIssueCode.INVALID_NAME,
+        severity: ESeverity.ERROR,
+        textdrawId: "hud",
+        message: `"my hud 1"${RULE}`,
+      }]);
+    });
+
+    it("should be refused when it is empty, starts with a digit or an at sign, or is an underscore alone", () => {
+      for (const name of ["", "9lives", "@hud", "@", "_", "hud-box", "año", " hud"]) {
+        expect(codesOf(validateTextDraw(make({ name })))).toEqual([EIssueCode.INVALID_NAME]);
+      }
+    });
+
+    it("should be refused when it is longer than the compiler keeps", () => {
+      expect(validateTextDraw(make({ name: "a".repeat(31) }))).toEqual([]);
+      expect(codesOf(validateTextDraw(make({ name: "a".repeat(32) })))).toEqual([EIssueCode.INVALID_NAME]);
+    });
+
+    it("should be refused when Pawn has a use for it already, in the case it is written in", () => {
+      for (const name of ["new", "static", "sizeof", "true", "false", "cellmax", "debug", "EOS", "__line"]) {
+        expect(codesOf(validateTextDraw(make({ name })))).toEqual([EIssueCode.INVALID_NAME]);
+      }
+
+      expect(validateTextDraw(make({ name: "True" }))).toEqual([]);
+    });
+
+    it("should be written in the message so that a character that does not show can be told", () => {
+      const [issue] = validateTextDraw(make({ name: "hud\n\"box\"" }));
+
+      expect(issue?.message).toBe(`"hud\\n\\"box\\""${RULE}`);
+    });
+
+    it("should be told before anything else of the TextDraw, for every font", () => {
+      expect(codesOf(validateTextDraw(make({ name: "my hud", text: "" })))).toEqual([EIssueCode.INVALID_NAME, EIssueCode.EMPTY_TEXT]);
+      expect(codesOf(validateTextDraw(make({ name: "my hud", font: EFont.SPRITE, text: "hud" })))).toEqual([EIssueCode.INVALID_NAME, EIssueCode.SPRITE_WITHOUT_COLON]);
+      expect(codesOf(validateTextDraw(make({ name: "my hud", font: EFont.PREVIEW })))).toEqual([EIssueCode.INVALID_NAME]);
     });
   });
 
@@ -1007,6 +1061,19 @@ describe("validateDocument", () => {
 
       expect(validateDocument(document)).toEqual([]);
     });
+
+    it("should tell of a name no Pawn variable can have with its TextDraw, and of its copy after all the TextDraws", () => {
+      const document = createDocument({
+        name: "Speedometer",
+        textdraws: [make({ id: "a", name: "my hud" }), make({ id: "b", name: "gSpeed" }), make({ id: "c", name: "my hud" })],
+      });
+
+      expect(validateDocument(document).map(issue => [issue.code, issue.textdrawId])).toEqual([
+        [EIssueCode.INVALID_NAME, "a"],
+        [EIssueCode.INVALID_NAME, "c"],
+        [EIssueCode.DUPLICATE_NAME, "c"],
+      ]);
+    });
   });
 
   describe("how many TextDraws there are", () => {
@@ -1083,5 +1150,92 @@ describe("validateDocument", () => {
         [null, EIssueCode.TOO_MANY_GLOBAL_TEXTDRAWS],
       ]);
     });
+  });
+});
+
+describe("validateName", () => {
+  /**
+   * @description
+   * A document of three TextDraws, two of them global and one per-player
+   */
+  const DOCUMENT = createDocument({
+    name: "Speedometer",
+    textdraws: [make({ id: "a", name: "gSpeed" }), make({ id: "b", name: "gFuel", scope: EScope.PLAYER }), make({ id: "c", name: "gGear" })],
+  });
+
+  it("should take a name a Pawn variable can have and no other TextDraw has", () => {
+    expect(validateName(DOCUMENT, "a", "gRpm")).toEqual([]);
+    expect(validateName(DOCUMENT, "b", "_fuel@2")).toEqual([]);
+  });
+
+  it("should take the name the TextDraw has already", () => {
+    expect(validateName(DOCUMENT, "a", "gSpeed")).toEqual([]);
+    expect(validateName(DOCUMENT, "c", "gGear")).toEqual([]);
+  });
+
+  it("should refuse a name no Pawn variable can have, as a document does", () => {
+    const [issue] = validateDocument(createDocument({ name: "One", textdraws: [make({ id: "a", name: "my hud 1" })] }));
+
+    expect(validateName(DOCUMENT, "a", "my hud 1")).toEqual([issue]);
+    expect(issue?.code).toBe(EIssueCode.INVALID_NAME);
+    expect(issue?.severity).toBe(ESeverity.ERROR);
+  });
+
+  it("should refuse an empty name and a name with a space around it, which it does not take off", () => {
+    expect(codesOf(validateName(DOCUMENT, "a", ""))).toEqual([EIssueCode.INVALID_NAME]);
+    expect(codesOf(validateName(DOCUMENT, "a", " gRpm "))).toEqual([EIssueCode.INVALID_NAME]);
+  });
+
+  it("should refuse the name of a TextDraw that comes after, which a document tells of that one only", () => {
+    expect(validateName(DOCUMENT, "a", "gGear")).toEqual([{
+      code: EIssueCode.DUPLICATE_NAME,
+      severity: ESeverity.ERROR,
+      textdrawId: "a",
+      message: "Another TextDraw is named gGear too, so the two would be exported as one Pawn variable.",
+    }]);
+  });
+
+  it("should refuse the name of a TextDraw that comes before, whatever their scopes", () => {
+    expect(codesOf(validateName(DOCUMENT, "c", "gSpeed"))).toEqual([EIssueCode.DUPLICATE_NAME]);
+    expect(codesOf(validateName(DOCUMENT, "c", "gFuel"))).toEqual([EIssueCode.DUPLICATE_NAME]);
+    expect(codesOf(validateName(DOCUMENT, "b", "gSpeed"))).toEqual([EIssueCode.DUPLICATE_NAME]);
+  });
+
+  it("should tell names apart by their case, as Pawn does", () => {
+    expect(validateName(DOCUMENT, "a", "ggear")).toEqual([]);
+    expect(validateName(DOCUMENT, "a", "GGEAR")).toEqual([]);
+  });
+
+  it("should check a name for a TextDraw the document does not have yet against all of its TextDraws", () => {
+    expect(validateName(DOCUMENT, "new", "gRpm")).toEqual([]);
+    expect(validateName(DOCUMENT, "new", "gSpeed").map(issue => [issue.code, issue.textdrawId])).toEqual([[EIssueCode.DUPLICATE_NAME, "new"]]);
+  });
+
+  it("should tell both of a name that no variable can have and that another TextDraw has", () => {
+    const document = createDocument({ name: "One", textdraws: [make({ id: "a", name: "my hud" }), make({ id: "b", name: "gBox" })] });
+
+    expect(codesOf(validateName(document, "b", "my hud"))).toEqual([EIssueCode.INVALID_NAME, EIssueCode.DUPLICATE_NAME]);
+    expect(codesOf(validateName(document, "a", "my hud"))).toEqual([EIssueCode.INVALID_NAME]);
+  });
+
+  it("should take any name in a document with no TextDraw, as long as a variable can have it", () => {
+    const empty = createDocument({ name: "Empty" });
+
+    expect(validateName(empty, "a", "gFirst")).toEqual([]);
+    expect(codesOf(validateName(empty, "a", "new"))).toEqual([EIssueCode.INVALID_NAME]);
+  });
+
+  it("should look at the names alone, whatever else is wrong with the document", () => {
+    const document = createDocument({ name: "One", textdraws: [make({ id: "a", name: "gA", text: "" }), make({ id: "a", name: "gB", shadow: 999 })] });
+
+    expect(validateName(document, "c", "gC")).toEqual([]);
+  });
+
+  it("should leave the document as it is", () => {
+    const before = JSON.stringify(DOCUMENT);
+
+    validateName(DOCUMENT, "a", "gGear");
+
+    expect(JSON.stringify(DOCUMENT)).toBe(before);
   });
 });

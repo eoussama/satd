@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   MAX_GLOBAL_TEXTDRAWS,
   MAX_KEY_TOKEN_TEXT_LENGTH,
+  MAX_NAME_LENGTH,
   MAX_PLAYER_TEXTDRAWS,
   MAX_SPRITE_LIBRARY_LENGTH,
   MAX_SPRITE_TEXT_LENGTH,
@@ -17,6 +18,10 @@ describe("the limits", () => {
   it("should hold as many TextDraws as a server does", () => {
     expect(MAX_GLOBAL_TEXTDRAWS).toBe(2048);
     expect(MAX_PLAYER_TEXTDRAWS).toBe(256);
+  });
+
+  it("should stop a name at the 31 characters the compiler keeps of one", () => {
+    expect(MAX_NAME_LENGTH).toBe(31);
   });
 
   it("should stop a text one byte short of the 800 the game refuses", () => {

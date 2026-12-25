@@ -145,7 +145,18 @@ export const EIssueCode = {
 
   /**
    * @description
-   * A TextDraw has the name of one before it in the document, so the two would be exported as one Pawn variable.
+   * A TextDraw has a name no Pawn variable can have, and its name is the variable it is exported as.
+   * A name is made of the letters a to z in either case, digits, underscores and at signs. It starts with a letter
+   * or an underscore, is 31 characters long at most, and is neither an underscore alone nor a name Pawn has a use
+   * for already, such as new or true. The compiler stops at any other name, or cuts it.
+   */
+  INVALID_NAME: "invalid-name",
+
+  /**
+   * @description
+   * A TextDraw has the name of another, so the two would be exported as one Pawn variable.
+   * In a document it is told of the one that comes after the other. Where a name is checked for a TextDraw,
+   * it is told when any other TextDraw of the document has that name.
    */
   DUPLICATE_NAME: "duplicate-name",
 

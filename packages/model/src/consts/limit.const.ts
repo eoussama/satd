@@ -14,6 +14,15 @@ export const MAX_PLAYER_TEXTDRAWS = 256;
 
 /**
  * @description
+ * How long a TextDraw's name can be, in characters, which is how many the Pawn compiler keeps of the name of a variable.
+ * It cuts a longer name down to them with a warning, so two names that start with the same 31 are one variable.
+ * The compiler of SA-MP keeps 31, and the standard library of open.mp is written for a compiler that keeps 31 or 63:
+ * a name of 31 at most is whole on both.
+ */
+export const MAX_NAME_LENGTH = 31;
+
+/**
+ * @description
  * How long a TextDraw's text can be, in bytes.
  * open.mp cuts a longer text down to it, and the game shows nothing of a TextDraw it receives with a longer one.
  */

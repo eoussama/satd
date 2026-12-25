@@ -47,12 +47,14 @@ describe("the model", () => {
       "ESpriteLibrary",
       "MAX_GLOBAL_TEXTDRAWS",
       "MAX_KEY_TOKEN_TEXT_LENGTH",
+      "MAX_NAME_LENGTH",
       "MAX_PLAYER_TEXTDRAWS",
       "MAX_SPRITE_LIBRARY_LENGTH",
       "MAX_SPRITE_TEXT_LENGTH",
       "MAX_TEXTURES",
       "MAX_TEXT_LENGTH",
       "MAX_TILDE_CODE_LENGTH",
+      "RESERVED_NAMES",
       "createDocument",
       "createTextDraw",
       "formatDecimalColor",
@@ -61,6 +63,7 @@ describe("the model", () => {
       "isPreviewFont",
       "isSpriteFont",
       "isTextFont",
+      "isVariableName",
       "parseColor",
       "parseDocument",
       "parseFloat32",
@@ -71,6 +74,7 @@ describe("the model", () => {
       "toColor",
       "toFloat32",
       "validateDocument",
+      "validateName",
       "validateTextDraw",
       "withAlpha",
     ]);
@@ -139,6 +143,22 @@ describe("the model", () => {
     expect(model.validateTextDraw(icon)).toEqual([]);
     expect(model.splitSpriteText(icon.text)).toEqual({ library: "vehicleprev", texture: "400", dictionary: "vehicleprev" });
     expect(model.isSpriteFont(icon.font) && !model.isTextFont(icon.font)).toBe(true);
+  });
+
+  it("should tell of a name no Pawn variable can have, in a document and for one TextDraw alone, in the same words", () => {
+    const hud = model.createTextDraw({ id: "a", name: "my hud 1" });
+    const box = model.createTextDraw({ id: "b", name: "gBox" });
+    const document = model.createDocument({ name: "Hud", textdraws: [hud, box] });
+    const [issue] = model.validateDocument(document);
+
+    expect(model.isVariableName(hud.name)).toBe(false);
+    expect(model.validateDocument(document).map(found => found.code)).toEqual([model.EIssueCode.INVALID_NAME]);
+    expect(model.validateName(document, "b", "my hud 1")).toEqual([
+      { ...issue, textdrawId: "b" },
+      expect.objectContaining({ code: model.EIssueCode.DUPLICATE_NAME, textdrawId: "b" }),
+    ]);
+    expect(model.validateName(document, "a", "gHud")).toEqual([]);
+    expect(model.RESERVED_NAMES.some(name => name.length > model.MAX_NAME_LENGTH)).toBe(false);
   });
 
   it("should change nothing of what it is given", () => {
