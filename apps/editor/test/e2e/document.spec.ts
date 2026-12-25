@@ -291,4 +291,30 @@ test.describe("the document", () => {
     await expect(page.getByRole("menu")).toBeHidden();
     await expect(page.getByRole("status")).toHaveText("1 TextDraw, 1 selected");
   });
+
+  test("offers two ways to support the author from its menu, by the pointer and by the keyboard, each in a tab of its own", async ({ page, context }) => {
+    // Nothing of the web is asked for: the tabs are answered here.
+    await context.route(/^https:/, route => route.fulfill({ contentType: "text/html", body: "<title>The web</title>" }));
+
+    await page.getByRole("button", { name: /^Document/ }).click();
+    await page.getByRole("menuitem", { name: "Support SATD" }).click();
+
+    const [sponsor] = await Promise.all([context.waitForEvent("page"), page.getByRole("menuitem", { name: "Sponsor on GitHub" }).click()]);
+
+    await expect(sponsor).toHaveURL("https://github.com/sponsors/eoussama");
+    await sponsor.close();
+    await expect(page.getByRole("menu")).toHaveCount(0);
+
+    await page.getByRole("button", { name: /^Document/ }).press("Enter");
+    await page.keyboard.press("End");
+    await expect(page.getByRole("menuitem", { name: "Support SATD" })).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByRole("menuitem", { name: "Leave a tip" })).toBeFocused();
+
+    const [tip] = await Promise.all([context.waitForEvent("page"), page.keyboard.press("Enter")]);
+
+    await expect(tip).toHaveURL("https://to.ouss.es/tip");
+    await tip.close();
+    await expect(page.getByRole("menu")).toHaveCount(0);
+  });
 });

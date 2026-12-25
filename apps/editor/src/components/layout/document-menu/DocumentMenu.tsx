@@ -13,6 +13,7 @@ import { Button } from "../../ui/button.tsx";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "../../ui/dropdown-menu.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 import DocumentName from "../document-name/DocumentName.tsx";
+import SupportMenu from "../support-menu/SupportMenu.tsx";
 
 
 
@@ -23,7 +24,7 @@ import DocumentName from "../document-name/DocumentName.tsx";
  * - Projects: start a new one, or open another the browser keeps.
  * - Files: open a project from a file, save the project to its file, or to a new one.
  * - The project being edited: rename it, which turns the name into a field in place, make a copy of it, or delete it.
- * - The editor itself: install it as an app, only where the browser offers to.
+ * - The editor itself: install it as an app, only where the browser offers to, and support its author.
  *
  * What has a command runs it, and shows its shortcut.
  *
@@ -143,15 +144,15 @@ function DocumentMenu(): JSX.Element {
           Delete
         </DropdownMenuItem>
 
-        {installable && (
-          <>
-            <DropdownMenuSeparator />
+        <DropdownMenuSeparator />
 
-            <CommandMenuItem command={ECommand.INSTALL}>
-              <MonitorDown />
-            </CommandMenuItem>
-          </>
+        {installable && (
+          <CommandMenuItem command={ECommand.INSTALL}>
+            <MonitorDown />
+          </CommandMenuItem>
         )}
+
+        <SupportMenu />
       </DropdownMenuContent>
     </DropdownMenu>
   );

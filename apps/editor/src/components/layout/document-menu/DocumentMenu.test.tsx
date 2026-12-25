@@ -75,6 +75,7 @@ describe("the document menu", () => {
       "Rename",
       "Duplicate",
       "Delete",
+      "Support SATD",
     ]);
   });
 
@@ -86,7 +87,7 @@ describe("the document menu", () => {
     act(() => void window.dispatchEvent(Object.assign(new Event("beforeinstallprompt", { cancelable: true }), { prompt })));
     open();
 
-    expect(screen.getAllByRole("menuitem").at(-1)?.textContent).toBe("Install SATD");
+    expect(screen.getAllByRole("menuitem").map(item => item.textContent).slice(-2)).toEqual(["Install SATD", "Support SATD"]);
 
     fireEvent.click(screen.getByRole("menuitem", { name: "Install SATD" }));
     await vi.waitFor(() => expect(prompt).toHaveBeenCalledTimes(1));
