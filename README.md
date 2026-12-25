@@ -47,6 +47,7 @@ The packages are built from three references, each checked against the game's ow
 | [How the game draws a TextDraw](docs/rendering.md)    | The rules the layout and the renderer follow, from the canvas to draw order |
 | [TextDraws from the script's side](docs/scripting.md) | The natives of SA-MP and open.mp, their defaults and limits, and Pawn code  |
 | [The game files the editor reads](docs/assets.md)     | The font files and texture dictionaries, and how they are read in a browser |
+| [The models a preview draws](docs/models.md)          | The archives and model files, and how the client builds and draws a model   |
 
 ## Development
 
