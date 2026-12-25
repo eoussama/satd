@@ -1,4 +1,7 @@
+import type { ISize } from "@satd/viewport";
+
 import type { TPanel } from "../enums/panel.enum.ts";
+import type { IViewOptions } from "./view.type.ts";
 
 
 
@@ -39,4 +42,17 @@ export interface ISettings {
    * How each panel was left
    */
   readonly panels: Readonly<Record<TPanel, IPanelSettings>>;
+
+  /**
+   * @description
+   * The target screen as it was left: the resolution the game's screen is laid out at, in pixels.
+   * The view store holds the one in use, and keeps it here as it changes.
+   */
+  readonly screen: ISize;
+
+  /**
+   * @description
+   * The view options as they were left. The view store holds the ones in use, and keeps them here as they change.
+   */
+  readonly view: IViewOptions;
 }

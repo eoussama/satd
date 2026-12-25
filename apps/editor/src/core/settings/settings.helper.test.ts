@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { PANEL_DEFAULT_WIDTH, PANEL_MAX_WIDTH, PANEL_MIN_WIDTH } from "../consts/panel.const.ts";
+import { DEFAULT_SCREEN, SCREEN_MAX, SCREEN_MIN } from "../consts/screen.const.ts";
 import { DEFAULT_SETTINGS } from "../consts/settings.const.ts";
+import { DEFAULT_VIEW_OPTIONS, GRID_SIZE_MAX, GRID_SIZE_MIN } from "../consts/view.const.ts";
 import { EPanel } from "../enums/panel.enum.ts";
-import { clampPanelWidth, readSettings, resizePanel, togglePanel } from "./settings.helper.ts";
+import { clampPanelWidth, keepScreen, keepViewOptions, readSettings, resizePanel, togglePanel } from "./settings.helper.ts";
 
 
 
@@ -33,6 +35,8 @@ describe("the settings", () => {
           layers: { width: 320, collapsed: true },
           properties: { width: 210, collapsed: false },
         },
+        screen: { width: 1024, height: 768 },
+        view: { grid: true, rulers: false, snapping: false, gridSize: 16 },
       };
 
       expect(readSettings(JSON.parse(JSON.stringify(settings)))).toEqual(settings);
@@ -124,7 +128,49 @@ describe("the settings", () => {
           layers: { width: 300, collapsed: false },
           properties: { width: 300, collapsed: false },
         },
+        screen: DEFAULT_SCREEN,
+        view: DEFAULT_VIEW_OPTIONS,
       });
+    });
+
+    it("should give settings kept before there was a screen or a view their defaults, and keep the panels", () => {
+      const settings = readSettings({
+        version: 1,
+        panels: {
+          layers: { width: 320, collapsed: true },
+          properties: { width: 210, collapsed: false },
+        },
+      });
+
+      expect(settings.panels.layers).toEqual({ width: 320, collapsed: true });
+      expect(settings.screen).toEqual(DEFAULT_SCREEN);
+      expect(settings.view).toEqual(DEFAULT_VIEW_OPTIONS);
+    });
+
+    it("should give a screen that is not a width and a height in numbers the default", () => {
+      expect(readSettings({ version: 1, screen: "1920x1080" }).screen).toEqual(DEFAULT_SCREEN);
+      expect(readSettings({ version: 1, screen: { width: 1024 } }).screen).toEqual(DEFAULT_SCREEN);
+      expect(readSettings({ version: 1, screen: { width: "1024", height: 768 } }).screen).toEqual(DEFAULT_SCREEN);
+      expect(readSettings({ version: 1, screen: { width: Number.NaN, height: 768 } }).screen).toEqual(DEFAULT_SCREEN);
+      expect(readSettings({ version: 1, screen: { width: 1024, height: Number.POSITIVE_INFINITY } }).screen).toEqual(DEFAULT_SCREEN);
+    });
+
+    it("should bring a screen back to whole pixels within what a screen can be", () => {
+      expect(readSettings({ version: 1, screen: { width: 1023.6, height: 2 } }).screen).toEqual({ width: 1024, height: SCREEN_MIN.height });
+      expect(readSettings({ version: 1, screen: { width: 1e9, height: 1080 } }).screen).toEqual({ width: SCREEN_MAX.width, height: 1080 });
+    });
+
+    it("should read each view option by itself, and give one that is not what the format expects its default", () => {
+      const settings = readSettings({ version: 1, view: { grid: true, rulers: "no", snapping: false, gridSize: "large", guides: true } });
+
+      expect(settings.view).toEqual({ grid: true, rulers: DEFAULT_VIEW_OPTIONS.rulers, snapping: false, gridSize: DEFAULT_VIEW_OPTIONS.gridSize });
+    });
+
+    it("should bring the size of the grid back within what a grid can be", () => {
+      expect(readSettings({ version: 1, view: { gridSize: 0 } }).view.gridSize).toBe(GRID_SIZE_MIN);
+      expect(readSettings({ version: 1, view: { gridSize: 4000 } }).view.gridSize).toBe(GRID_SIZE_MAX);
+      expect(readSettings({ version: 1, view: { gridSize: 7.5 } }).view.gridSize).toBe(8);
+      expect(readSettings({ version: 1, view: { gridSize: Number.NaN } }).view.gridSize).toBe(DEFAULT_VIEW_OPTIONS.gridSize);
     });
   });
 
@@ -171,6 +217,43 @@ describe("the settings", () => {
       const settings = togglePanel(DEFAULT_SETTINGS, EPanel.PROPERTIES);
 
       expect(settings.panels.layers).toBe(DEFAULT_SETTINGS.panels.layers);
+    });
+  });
+
+  describe("keeping the target screen", () => {
+    it("should keep the screen and leave everything else alone", () => {
+      const settings = keepScreen(DEFAULT_SETTINGS, { width: 1024, height: 768 });
+
+      expect(settings.screen).toEqual({ width: 1024, height: 768 });
+      expect(settings.panels).toBe(DEFAULT_SETTINGS.panels);
+      expect(settings.view).toBe(DEFAULT_SETTINGS.view);
+    });
+
+    it("should keep the screen at a size a screen can have", () => {
+      expect(keepScreen(DEFAULT_SETTINGS, { width: 10, height: 1e6 }).screen).toEqual({ width: SCREEN_MIN.width, height: SCREEN_MAX.height });
+    });
+
+    it("should return the same settings when they already have the screen", () => {
+      expect(keepScreen(DEFAULT_SETTINGS, { ...DEFAULT_SCREEN })).toBe(DEFAULT_SETTINGS);
+    });
+  });
+
+  describe("keeping the view options", () => {
+    it("should keep the options and leave everything else alone", () => {
+      const options = { grid: true, rulers: false, snapping: false, gridSize: 32 };
+      const settings = keepViewOptions(DEFAULT_SETTINGS, options);
+
+      expect(settings.view).toEqual(options);
+      expect(settings.panels).toBe(DEFAULT_SETTINGS.panels);
+      expect(settings.screen).toBe(DEFAULT_SETTINGS.screen);
+    });
+
+    it("should keep the grid at a size a grid can have", () => {
+      expect(keepViewOptions(DEFAULT_SETTINGS, { ...DEFAULT_VIEW_OPTIONS, gridSize: 0.2 }).view.gridSize).toBe(GRID_SIZE_MIN);
+    });
+
+    it("should return the same settings when they already have the options", () => {
+      expect(keepViewOptions(DEFAULT_SETTINGS, { ...DEFAULT_VIEW_OPTIONS })).toBe(DEFAULT_SETTINGS);
     });
   });
 });

@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PANEL_DEFAULT_WIDTH, PANEL_MAX_WIDTH, PANEL_MIN_WIDTH } from "../core/consts/panel.const.ts";
+import { DEFAULT_SCREEN } from "../core/consts/screen.const.ts";
 import { DEFAULT_SETTINGS, SETTINGS_STORAGE_KEY } from "../core/consts/settings.const.ts";
+import { DEFAULT_VIEW_OPTIONS } from "../core/consts/view.const.ts";
 import { EPanel } from "../core/enums/panel.enum.ts";
 import { useSettingsStore } from "./settings.state.ts";
 
@@ -39,6 +41,8 @@ describe("the settings store", () => {
           layers: { width: 320, collapsed: true },
           properties: { width: 400, collapsed: false },
         },
+        screen: { width: 2560, height: 1080 },
+        view: { grid: true, rulers: false, snapping: true, gridSize: 8 },
       };
 
       localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
@@ -106,6 +110,8 @@ describe("the settings store", () => {
           layers: { width: PANEL_DEFAULT_WIDTH, collapsed: false },
           properties: { width: 360, collapsed: false },
         },
+        screen: DEFAULT_SCREEN,
+        view: DEFAULT_VIEW_OPTIONS,
       });
     });
 
@@ -142,7 +148,39 @@ describe("the settings store", () => {
           layers: { width: PANEL_DEFAULT_WIDTH, collapsed: false },
           properties: { width: PANEL_DEFAULT_WIDTH, collapsed: true },
         },
+        screen: DEFAULT_SCREEN,
+        view: DEFAULT_VIEW_OPTIONS,
       });
+    });
+  });
+
+  describe("keeping the view", () => {
+    it("should keep the target screen, in the settings and in the browser", () => {
+      useSettingsStore.getState().keepScreen({ width: 1024, height: 768 });
+
+      expect(useSettingsStore.getState().settings.screen).toEqual({ width: 1024, height: 768 });
+      expect(kept()).toMatchObject({ screen: { width: 1024, height: 768 } });
+    });
+
+    it("should keep the view options, in the settings and in the browser", () => {
+      const options = { grid: true, rulers: false, snapping: false, gridSize: 16 };
+
+      useSettingsStore.getState().keepViewOptions(options);
+
+      expect(useSettingsStore.getState().settings.view).toEqual(options);
+      expect(kept()).toMatchObject({ view: options });
+    });
+
+    it("should neither tell its listeners nor write when it already has what it is given", () => {
+      const listener = vi.fn();
+      const unsubscribe = useSettingsStore.subscribe(listener);
+
+      useSettingsStore.getState().keepScreen({ ...DEFAULT_SCREEN });
+      useSettingsStore.getState().keepViewOptions({ ...DEFAULT_VIEW_OPTIONS });
+      unsubscribe();
+
+      expect(listener).not.toHaveBeenCalled();
+      expect(kept()).toBeNull();
     });
   });
 

@@ -1,5 +1,8 @@
+import type { ISize } from "@satd/viewport";
+
 import type { TPanel } from "../../enums/panel.enum.ts";
 import type { ISettings } from "../settings.type.ts";
+import type { IViewOptions } from "../view.type.ts";
 
 
 
@@ -32,4 +35,20 @@ export interface ISettingsState {
    * @param panel - The panel to toggle
    */
   togglePanel: (panel: TPanel) => void;
+
+  /**
+   * @description
+   * Keep the target screen, for the editor to open with. It is the view store that changes the screen, and calls this as it does.
+   *
+   * @param screen - The size of the screen, in pixels
+   */
+  keepScreen: (screen: ISize) => void;
+
+  /**
+   * @description
+   * Keep the view options, for the editor to open with. It is the view store that changes them, and calls this as it does.
+   *
+   * @param options - The view options
+   */
+  keepViewOptions: (options: IViewOptions) => void;
 }

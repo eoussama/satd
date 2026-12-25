@@ -1,10 +1,16 @@
+import type { ISize } from "@satd/viewport";
+
 import type { TPanel } from "../enums/panel.enum.ts";
 import type { IPanelSettings, ISettings } from "../types/settings.type.ts";
+import type { IViewOptions } from "../types/view.type.ts";
 
 import { isObject } from "@eoussama/core";
 import { PANEL_MAX_WIDTH, PANEL_MIN_WIDTH } from "../consts/panel.const.ts";
 import { DEFAULT_SETTINGS, SETTINGS_VERSION } from "../consts/settings.const.ts";
 import { EPanel } from "../enums/panel.enum.ts";
+import { EViewOption } from "../enums/view-option.enum.ts";
+import { clampGridSize, isSameViewOptions } from "../view/options.helper.ts";
+import { clampScreen, isSameSize } from "../view/screen.helper.ts";
 
 
 
@@ -40,6 +46,45 @@ function readPanel(value: unknown, fallback: IPanelSettings): IPanelSettings {
 
 /**
  * @description
+ * Read the target screen, taking the fallback unless both its width and its height are numbers
+ *
+ * @param value - The value to read
+ * @param fallback - The screen when nothing says otherwise
+ * @returns The screen, at a size a screen can have
+ */
+function readScreen(value: unknown, fallback: ISize): ISize {
+  if (!isObject(value) || typeof value.width !== "number" || typeof value.height !== "number") {
+    return fallback;
+  }
+
+  return Number.isFinite(value.width) && Number.isFinite(value.height) ? clampScreen({ width: value.width, height: value.height }) : fallback;
+}
+
+/**
+ * @description
+ * Read the view options, taking the fallback for whatever is not what the format expects
+ *
+ * @param value - The value to read
+ * @param fallback - The options when nothing says otherwise
+ * @returns The options
+ */
+function readViewOptions(value: unknown, fallback: IViewOptions): IViewOptions {
+  if (!isObject(value)) {
+    return fallback;
+  }
+
+  const { grid, rulers, snapping, gridSize } = value;
+
+  return {
+    [EViewOption.GRID]: typeof grid === "boolean" ? grid : fallback.grid,
+    [EViewOption.RULERS]: typeof rulers === "boolean" ? rulers : fallback.rulers,
+    [EViewOption.SNAPPING]: typeof snapping === "boolean" ? snapping : fallback.snapping,
+    gridSize: typeof gridSize === "number" && Number.isFinite(gridSize) ? clampGridSize(gridSize) : fallback.gridSize,
+  };
+}
+
+/**
+ * @description
  * Read the settings from a value that is not trusted, such as what the browser kept.
  * Anything that is not settings in the version this build reads gives the default settings.
  * Within settings of that version each setting is read by itself: one that is missing or is not what the format expects
@@ -61,6 +106,8 @@ export function readSettings(value: unknown): ISettings {
       [EPanel.LAYERS]: readPanel(panels[EPanel.LAYERS], DEFAULT_SETTINGS.panels[EPanel.LAYERS]),
       [EPanel.PROPERTIES]: readPanel(panels[EPanel.PROPERTIES], DEFAULT_SETTINGS.panels[EPanel.PROPERTIES]),
     },
+    screen: readScreen(value.screen, DEFAULT_SETTINGS.screen),
+    view: readViewOptions(value.view, DEFAULT_SETTINGS.view),
   };
 }
 
@@ -107,4 +154,32 @@ export function resizePanel(settings: ISettings, panel: TPanel, width: number): 
  */
 export function togglePanel(settings: ISettings, panel: TPanel): ISettings {
   return withPanel(settings, panel, { collapsed: !settings.panels[panel].collapsed });
+}
+
+/**
+ * @description
+ * Keep a target screen in the settings, at a size a screen can have
+ *
+ * @param settings - The settings to change
+ * @param screen - The size of the screen, in pixels
+ * @returns The settings with the screen, or the same settings when they already have it
+ */
+export function keepScreen(settings: ISettings, screen: ISize): ISettings {
+  const next = clampScreen(screen);
+
+  return isSameSize(next, settings.screen) ? settings : { ...settings, screen: next };
+}
+
+/**
+ * @description
+ * Keep view options in the settings, with a grid of a size it can have
+ *
+ * @param settings - The settings to change
+ * @param options - The view options
+ * @returns The settings with the options, or the same settings when they already have them
+ */
+export function keepViewOptions(settings: ISettings, options: IViewOptions): ISettings {
+  const next = { ...options, gridSize: clampGridSize(options.gridSize) };
+
+  return isSameViewOptions(next, settings.view) ? settings : { ...settings, view: next };
 }

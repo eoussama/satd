@@ -1,10 +1,13 @@
+import type { ISize } from "@satd/viewport";
+
 import type { TPanel } from "../core/enums/panel.enum.ts";
 import type { ISettings } from "../core/types/settings.type.ts";
 import type { ISettingsState } from "../core/types/state/settings-state.type.ts";
+import type { IViewOptions } from "../core/types/view.type.ts";
 
 import { create } from "zustand";
 import { SETTINGS_STORAGE_KEY } from "../core/consts/settings.const.ts";
-import { readSettings, resizePanel, togglePanel } from "../core/settings/settings.helper.ts";
+import { keepScreen, keepViewOptions, readSettings, resizePanel, togglePanel } from "../core/settings/settings.helper.ts";
 import { readStorage, writeStorage } from "../core/storage/storage.helper.ts";
 
 
@@ -57,6 +60,26 @@ export const useSettingsStore = create<ISettingsState>((set, get) => {
      */
     togglePanel(panel: TPanel): void {
       apply(togglePanel(get().settings, panel));
+    },
+
+    /**
+     * @description
+     * Keep the target screen, for the editor to open with
+     *
+     * @param screen - The size of the screen, in pixels
+     */
+    keepScreen(screen: ISize): void {
+      apply(keepScreen(get().settings, screen));
+    },
+
+    /**
+     * @description
+     * Keep the view options, for the editor to open with
+     *
+     * @param options - The view options
+     */
+    keepViewOptions(options: IViewOptions): void {
+      apply(keepViewOptions(get().settings, options));
     },
   };
 });
