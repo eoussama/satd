@@ -39,6 +39,7 @@ describe("the snap package", () => {
       "EHandle",
       "ERectAlignment",
       "ESnapSource",
+      "HANDLE_SIDES",
       "SNAP_TOLERANCE",
       "alignRects",
       "createSnapTargets",

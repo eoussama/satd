@@ -5,28 +5,13 @@ import type { IAxisRect, IPoint, IRect, ISnapCandidate, ISnapGap, ISnapLine, ISn
 
 import { isDefined } from "@eoussama/core";
 
-import { SNAP_TOLERANCE } from "../consts/index.ts";
-import { EAxis, EHandle } from "../enums/index.ts";
+import { HANDLE_SIDES, SNAP_TOLERANCE } from "../consts/index.ts";
+import { EAxis } from "../enums/index.ts";
 import { getCrossAxis } from "./axis.helper.ts";
 import { snapToGrid } from "./grid.helper.ts";
 import { getEnd, getSize, getStart, toAxisRect } from "./rect.helper.ts";
 
 
-
-/**
- * @description
- * The edge each handle drags on each axis: -1 for the one a rectangle starts with, 1 for the one it ends with, 0 for neither
- */
-const HANDLE_SIDES: Record<THandle, IPoint> = {
-  [EHandle.TOP_LEFT]: { x: -1, y: -1 },
-  [EHandle.TOP]: { x: 0, y: -1 },
-  [EHandle.TOP_RIGHT]: { x: 1, y: -1 },
-  [EHandle.RIGHT]: { x: 1, y: 0 },
-  [EHandle.BOTTOM_RIGHT]: { x: 1, y: 1 },
-  [EHandle.BOTTOM]: { x: 0, y: 1 },
-  [EHandle.BOTTOM_LEFT]: { x: -1, y: 1 },
-  [EHandle.LEFT]: { x: -1, y: 0 },
-};
 
 /**
  * @description
