@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { runCommand } from "../core/commands/command.helper.ts";
 import { ECommand } from "../core/enums/command.enum.ts";
+import { useDialogStore } from "../state/dialog.state.ts";
 import { useDocumentStore } from "../state/document.state.ts";
 import { useSettingsStore } from "../state/settings.state.ts";
 import { useShortcuts } from "./shortcuts.hook.ts";
@@ -49,6 +50,15 @@ describe("useShortcuts", () => {
     fireEvent.keyDown(document.body, { key: "u", code: "KeyU", ctrlKey: true });
 
     expect(count()).toBe(0);
+  });
+
+  it("should run no command while the editor asks a question", () => {
+    renderHook(() => useShortcuts());
+    runCommand(ECommand.NEW_TEXTDRAW);
+    void useDialogStore.getState().ask({ title: "Delete?", message: "It is gone.", confirm: "Delete", destructive: true, alternative: null });
+
+    expect(fireEvent.keyDown(document.body, { key: "z", code: "KeyZ", ctrlKey: true })).toBe(false);
+    expect(count()).toBe(1);
   });
 
   it("should keep the press of a shortcut from the browser, and leave any other key to it", () => {

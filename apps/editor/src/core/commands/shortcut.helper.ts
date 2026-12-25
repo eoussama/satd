@@ -11,7 +11,7 @@ import { findCommand } from "./command.helper.ts";
 
 /**
  * @description
- * What takes keys for itself: a field being typed in, and a menu, a list or a dialog being browsed.
+ * What takes keys for itself: a field being typed in, and a menu, a list, a dialog or a question being browsed.
  * A list of the editor's own, such as the layers, is not one: it says that the shortcuts are welcome in it,
  * since what is selected in it is what the commands act on.
  */
@@ -24,7 +24,15 @@ const KEY_TAKERS = [
   "[role='menu']",
   "[role='listbox']:not([data-shortcuts])",
   "[role='dialog']",
+  "[role='alertdialog']",
 ].join(", ");
+
+/**
+ * @description
+ * What stands over the editor and is not the document: a dialog, and the question the editor asks.
+ * A field in one of them edits something else than the document, so undo and redo do not go through to it from there.
+ */
+const OVERLAYS = "[role='dialog'], [role='alertdialog']";
 
 /**
  * @description
@@ -62,12 +70,13 @@ export function takesKeys(target: TNullable<EventTarget>): boolean {
  * @description
  * Check if a field shows its value with nothing being typed in it, which a field of the properties says of itself.
  * Such a field has no typing to undo, so undo and redo act on the document from it.
+ * A field of a dialog is not one: it stands over the document, and what it edits is something else.
  *
  * @param target - What a key is pressed on
- * @returns True if it is a field in which nothing is being typed, false otherwise
+ * @returns True if it is a field of the editor in which nothing is being typed, false otherwise
  */
 export function isSettled(target: TNullable<EventTarget>): boolean {
-  return target instanceof Element && target.matches(SETTLED_FIELD);
+  return target instanceof Element && target.matches(SETTLED_FIELD) && target.closest(OVERLAYS) === null;
 }
 
 /**
@@ -109,13 +118,15 @@ export function readTyped(value: string, shown: string, inputType: unknown): TNu
  * - A press that stands for a command is kept from the browser, whether the command then runs or not,
  *   so mod+d never opens the browser's bookmarks.
  * - A key that is held runs only a command that repeats, and a command that is not available does not run.
+ * - While the editor asks a question no command runs at all: the question is answered first.
  *
  * @param event - The key press, as the browser tells of it
  * @param keymap - The keymap in force
  * @param platform - The kind of platform the key is pressed on
+ * @param asking - Whether the editor is asking a question, which it is not unless given
  * @returns The command that ran, or null if the press ran none
  */
-export function runKeyPress(event: KeyboardEvent, keymap: TKeymap, platform: TPlatform): TNullable<ICommand> {
+export function runKeyPress(event: KeyboardEvent, keymap: TKeymap, platform: TPlatform, asking: boolean = false): TNullable<ICommand> {
   if (event.defaultPrevented || event.isComposing) {
     return null;
   }
@@ -135,7 +146,7 @@ export function runKeyPress(event: KeyboardEvent, keymap: TKeymap, platform: TPl
 
   event.preventDefault();
 
-  if ((event.repeat && !command.repeats) || !command.isAvailable()) {
+  if (asking || (event.repeat && !command.repeats) || !command.isAvailable()) {
     return null;
   }
 

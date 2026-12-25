@@ -65,10 +65,11 @@ describe("the shortcuts", () => {
       expect(takesKeys(mount("<div contenteditable></div>"))).toBe(true);
     });
 
-    it("should be what is inside a menu, a list or a dialog", () => {
+    it("should be what is inside a menu, a list, a dialog or a question", () => {
       expect(takesKeys(mount("<div role=\"menuitem\"></div>", mount("<div role=\"menu\"></div>")))).toBe(true);
       expect(takesKeys(mount("<div role=\"option\"></div>", mount("<div role=\"listbox\"></div>")))).toBe(true);
       expect(takesKeys(mount("<button></button>", mount("<div role=\"dialog\"></div>")))).toBe(true);
+      expect(takesKeys(mount("<button></button>", mount("<div role=\"alertdialog\"></div>")))).toBe(true);
       expect(takesKeys(mount("<span></span>", mount("<div contenteditable=\"true\"></div>")))).toBe(true);
     });
 
@@ -155,6 +156,16 @@ describe("the shortcuts", () => {
       expect(count()).toBe(1);
     });
 
+    it("should run nothing while the editor asks a question, and still keep the press from the browser", () => {
+      runCommand(ECommand.NEW_TEXTDRAW);
+
+      const event = press({ key: "z", code: "KeyZ", ctrlKey: true });
+
+      expect(runKeyPress(event, KEYMAP, EPlatform.OTHER, true)).toBeNull();
+      expect(event.defaultPrevented).toBe(true);
+      expect(count()).toBe(1);
+    });
+
     it("should run nothing for a press that composes a character", () => {
       runCommand(ECommand.NEW_TEXTDRAW);
 
@@ -210,6 +221,16 @@ describe("the shortcuts", () => {
       expect(count()).toBe(1);
     });
 
+    it("should leave undo to a field of a dialog, in which nothing of the document is edited", () => {
+      runCommand(ECommand.NEW_TEXTDRAW);
+
+      const undo = press({ key: "z", code: "KeyZ", ctrlKey: true }, mount("<input data-settled />", mount("<div role=\"dialog\"></div>")));
+
+      expect(runKeyPress(undo, KEYMAP, EPlatform.OTHER)).toBeNull();
+      expect(undo.defaultPrevented).toBe(false);
+      expect(count()).toBe(1);
+    });
+
     it("should run a command that runs while typing", () => {
       const event = press({ key: "!", code: "Digit1", ctrlKey: true, shiftKey: true }, mount("<input />"));
 
@@ -232,6 +253,11 @@ describe("the shortcuts", () => {
     it("should be one that says so of itself", () => {
       expect(isSettled(mount("<input data-settled />"))).toBe(true);
       expect(isSettled(mount("<input data-settled=\"\" />"))).toBe(true);
+    });
+
+    it("should not be a field of a dialog, which edits something else than the document", () => {
+      expect(isSettled(mount("<input data-settled />", mount("<div role=\"dialog\"></div>")))).toBe(false);
+      expect(isSettled(mount("<input data-settled />", mount("<div role=\"alertdialog\"></div>")))).toBe(false);
     });
 
     it("should not be any other field, nor what is no field", () => {

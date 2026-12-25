@@ -3,6 +3,7 @@ import { useLayoutEffect } from "react";
 import { runKeyPress, undoesElsewhere } from "../core/commands/shortcut.helper.ts";
 import { getKeymap } from "../core/shortcuts/keymap.helper.ts";
 import { getPlatform } from "../core/utils/platform.ts";
+import { useDialogStore } from "../state/dialog.state.ts";
 import { useSettingsStore } from "../state/settings.state.ts";
 
 
@@ -25,7 +26,9 @@ export function useShortcuts(): void {
      * @param event - The key press
      */
     const onKeyDown = (event: KeyboardEvent): void => {
-      runKeyPress(event, getKeymap(useSettingsStore.getState().settings.shortcuts), getPlatform());
+      const keymap = getKeymap(useSettingsStore.getState().settings.shortcuts);
+
+      runKeyPress(event, keymap, getPlatform(), useDialogStore.getState().question !== null);
     };
 
     /**
