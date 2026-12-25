@@ -320,7 +320,7 @@ A cube map, bit 1 of the flags at offset 87, is read only when it is flagged as 
 
 A channel of fewer than 8 bits is scaled to the range 0 to 255: four bits times 17, five and six bits by repeating their high bits as in a DXT block below, one bit to 0 or 255. A format without alpha is opaque. Only the first two rows occur in the stock files examined, where both were read this way and matched another tool's pictures. The layouts of the other rows are as another library reads them and were not compared with a file; that library scales five bits by rounding, which differs from repeating the high bits by at most one level.
 
-With an 8-bit palette, the data of a level is one byte per pixel, the number of a palette entry. An entry's alpha counts only when the texture is flagged as having alpha. A 4-bit palette has no pixels to read, since the game refuses the texture.
+With an 8-bit palette, the data of a level is one byte per pixel, the number of a palette entry. The game hands the palette to the graphics card as the file has it, alpha included, and never looks at the alpha flag of the header for it: it takes the texture to have alpha when the pixel format is 8888, and to have none when it is 888. So an entry's alpha counts for an 8888 palette and for no other, whatever the header flags. A 4-bit palette has no pixels to read, since the game refuses the texture.
 
 What the game's own files use, counted in two ways:
 

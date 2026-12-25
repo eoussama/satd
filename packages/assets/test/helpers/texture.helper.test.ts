@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { EAssetErrorCode } from "../../src/enums/asset-error-code.enum.ts";
 import { ETextureFormat } from "../../src/enums/texture-format.enum.ts";
 import { AssetError } from "../../src/errors/asset.error.ts";
+import { isAlphaTexture } from "../../src/helpers/alpha.helper.ts";
 import { decodeDxt1, decodeDxt3, decodeDxt5, unpremultiply } from "../../src/helpers/dxt.helper.ts";
 import { decode555, decode565, decode888, decode1555, decode4444, decode8888, decodeLuminance8, decodePalette8 } from "../../src/helpers/pixel.helper.ts";
 import { decodeTexture } from "../../src/helpers/texture.helper.ts";
@@ -126,20 +127,36 @@ describe("decodeTexture", () => {
     expect(new Set(decoded).size).toBe(decoders.length);
   });
 
-  it("should decode a paletted texture with its palette, and with its alpha when it is flagged as having alpha", () => {
-    const [error, image] = decodeTexture(makePlain(ETextureFormat.PALETTE_8, { palette: PALETTE }));
+  it("should decode a paletted texture with its palette, and with the alpha of its colors when they are 8888, whatever its header flags", () => {
+    for (const hasAlpha of [true, false]) {
+      const [error, image] = decodeTexture(makePlain(ETextureFormat.PALETTE_8, { palette: PALETTE, rasterFormat: 0x2500, d3dFormat: 41, hasAlpha }));
 
-    expect(error).toBeNull();
-    expect(image?.pixels).toEqual(decodePalette8(DATA, PALETTE, 2, 2, true)[1]);
-    expect(image?.pixels[3]).not.toBe(255);
+      expect(error).toBeNull();
+      expect(image?.pixels).toEqual(decodePalette8(DATA, PALETTE, 2, 2, true)[1]);
+      expect(image?.pixels[3]).not.toBe(255);
+    }
   });
 
-  it("should decode a paletted texture as opaque when it is not flagged as having alpha", () => {
-    const [error, image] = decodeTexture(makePlain(ETextureFormat.PALETTE_8, { palette: PALETTE, hasAlpha: false }));
+  it("should decode a paletted texture as opaque when its colors are 888, whatever its header flags", () => {
+    for (const hasAlpha of [true, false]) {
+      const [error, image] = decodeTexture(makePlain(ETextureFormat.PALETTE_8, { palette: PALETTE, rasterFormat: 0x2600, d3dFormat: 41, hasAlpha }));
 
-    expect(error).toBeNull();
-    expect(image?.pixels).toEqual(decodePalette8(DATA, PALETTE, 2, 2, false)[1]);
-    expect(image?.pixels[3]).toBe(255);
+      expect(error).toBeNull();
+      expect(image?.pixels).toEqual(decodePalette8(DATA, PALETTE, 2, 2, false)[1]);
+      expect(image?.pixels[3]).toBe(255);
+    }
+  });
+
+  it("should give a paletted texture alpha in its pixels exactly when the game takes it to have alpha", () => {
+    for (const rasterFormat of [0x2500, 0x2600, 0xA500, 0xA600]) {
+      for (const hasAlpha of [true, false]) {
+        const texture = makePlain(ETextureFormat.PALETTE_8, { palette: PALETTE, rasterFormat, d3dFormat: 41, hasAlpha });
+        const [, image] = decodeTexture(texture);
+        const isOpaque = image?.pixels.every((value, index) => index % 4 !== 3 || value === 255);
+
+        expect(isOpaque).toBe(!isAlphaTexture(texture));
+      }
+    }
   });
 
   it("should decode the level at full size when it is not told which", () => {

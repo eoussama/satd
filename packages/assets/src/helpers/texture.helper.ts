@@ -6,6 +6,7 @@ import { isNil } from "@eoussama/core";
 
 import { EAssetErrorCode, ETextureFormat } from "../enums/index.ts";
 import { AssetError } from "../errors/index.ts";
+import { isAlphaTexture } from "./alpha.helper.ts";
 import { decodeDxt1, decodeDxt3, decodeDxt5, unpremultiply } from "./dxt.helper.ts";
 import { decode555, decode565, decode888, decode1555, decode4444, decode8888, decodeLuminance8, decodePalette8 } from "./pixel.helper.ts";
 
@@ -26,7 +27,9 @@ function toPlain(result: TResult<AssetError, Uint8Array<ArrayBuffer>>): TResult<
 
 /**
  * @description
- * Decode a level of a texture with the decoder of the layout it is in
+ * Decode a level of a texture with the decoder of the layout it is in.
+ * The alpha of the colors of a palette counts when the game takes the texture to have alpha, which it tells
+ * by the pixel format of the palette and not by the flag of the header: 8888 has alpha and 888 has none.
  *
  * @param texture - The texture the level is of
  * @param level - The level to decode
@@ -73,7 +76,7 @@ function decodeLevel(texture: ITexture, level: IMipLevel): TResult<AssetError, U
       return decodeLuminance8(data, width, height);
 
     case ETextureFormat.PALETTE_8:
-      return decodePalette8(data, texture.palette ?? new Uint8Array(0), width, height, texture.hasAlpha);
+      return decodePalette8(data, texture.palette ?? new Uint8Array(0), width, height, isAlphaTexture(texture));
 
     default:
       return [new AssetError(EAssetErrorCode.UNSUPPORTED_FORMAT, `Its header names no layout the game reads: raster format 0x${texture.rasterFormat.toString(16)}, Direct3D format 0x${texture.d3dFormat.toString(16)}, ${texture.isCompressed ? "" : "not "}flagged as compressed`), null];

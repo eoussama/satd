@@ -151,13 +151,15 @@ export function decodeLuminance8(data: Uint8Array, width: number, height: number
  * @description
  * Decode a level that has an 8-bit palette to red, green, blue and alpha.
  * A pixel is one byte, the number of one of the 256 colors of the palette.
- * The alpha of a color counts only when the texture is flagged as having alpha.
+ * Whether the alpha of a color counts is for the caller to say. The game hands the palette to the graphics card
+ * as the file has it and takes the texture to have alpha by the pixel format of the palette alone:
+ * 8888 has alpha, and 888 has none, whatever the header flags.
  *
  * @param data - The bytes of the level
  * @param palette - The palette: 256 colors of 4 bytes each, red, green, blue and alpha
  * @param width - How many pixels wide the level is
  * @param height - How many pixels tall the level is
- * @param hasAlpha - Whether the texture is flagged as having alpha
+ * @param hasAlpha - Whether the alpha of the colors counts, which isAlphaTexture tells of a texture. Without it every pixel is opaque
  * @returns The pixels of the level, 4 bytes each, row by row from the top left, or an error if the level cannot be decoded or the palette is short
  */
 export function decodePalette8(data: Uint8Array, palette: Uint8Array, width: number, height: number, hasAlpha: boolean): TResult<AssetError, Uint8Array<ArrayBuffer>> {
