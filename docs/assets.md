@@ -463,7 +463,7 @@ Read from a rebuild of the 0.3.7 client:
 
 The last row is why libraries outside `models/txd` work at all: `particle` and the weapon icon dictionaries are known to the game from elsewhere. It is also why they are unreliable: a dictionary the game knows but has not loaded gives no picture. Only the first 10 characters of the name are used for the lookup.
 
-The first three names are compared exactly and in lowercase. `HUD` works all the same, because it falls to the last row and the game finds its dictionaries without regard to case. `SAMAPS` and `VEHICLEPREV` do not, unless an earlier TextDraw already loaded the dictionary under its lowercase name: the last row looks for a file of that name in `models/txd`. The `mdl` row applies only on a client that downloads custom models; on any other, such a name also falls to the last row.
+The first three names are compared exactly and in lowercase. `HUD` works all the same, because it falls to the last row and the game finds its dictionaries without regard to case. `SAMAPS` does not, unless an earlier TextDraw already loaded the dictionary under its lowercase name: the last row looks for a file of that name in `models/txd`. `VEHICLEPREV` never does. The last row keeps 10 characters of a name, so it asks the game for a dictionary called `VEHICLEPRE`, and the one the lowercase name loaded is kept under all 11 characters of `vehicleprev`. The `mdl` row applies only on a client that downloads custom models; on any other, such a name also falls to the last row.
 
 The documentation says only the libraries in `models/txd` and `SAMP` can be used, and then lists weapon icons from other dictionaries. The table above is the client's own rule and explains both.
 
