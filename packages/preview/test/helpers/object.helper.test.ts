@@ -13,7 +13,7 @@ import { EAxis } from "../../src/enums/axis.enum.ts";
 import { EPreviewKind } from "../../src/enums/preview-kind.enum.ts";
 import { EPreviewProblem } from "../../src/enums/preview-problem.enum.ts";
 import { toRotationMatrix, transformPoint } from "../../src/helpers/matrix.helper.ts";
-import { buildObjectParts } from "../../src/helpers/object.helper.ts";
+import { buildObjectParts, findCustomSphere } from "../../src/helpers/object.helper.ts";
 import { renderScene } from "../../src/helpers/render.helper.ts";
 import { buildAtomic, buildClump, buildFrame, buildGeometry, buildMaterial, buildMesh, buildSquare, buildTexturedMaterial } from "../builders/clump.builder.ts";
 import { buildClump as buildClumpDefinition, buildObject, buildWeapon } from "../builders/definition.builder.ts";
@@ -89,6 +89,20 @@ function buildCube(materials: IGeometry["materials"]): IGeometry {
 function paint(red: number, green: number, blue: number): IGeometry["materials"][number] {
   return buildMaterial({ color: { red, green, blue, alpha: 255 } });
 }
+
+describe("findCustomSphere", () => {
+  const clump = buildClump([buildFrame("sign")], [buildSquare(1)]);
+
+  it("should give the sphere a model file carries for the client", () => {
+    expect(findCustomSphere({ ...clump, customCollision: buildCollisionBytes({ center: [1, 0, -2], radius: 4 }) })).toMatchObject({ center: { x: 1, y: 0, z: -2 }, radius: 4 });
+  });
+
+  it("should give nothing for a file that carries none, or none the client takes", () => {
+    for (const customCollision of [null, new Uint8Array(0), buildCollisionBytes({ radius: 4, tag: "COLL" })]) {
+      expect(findCustomSphere({ ...clump, customCollision })).toBeNull();
+    }
+  });
+});
 
 describe("buildObjectParts", () => {
   describe("an object", () => {

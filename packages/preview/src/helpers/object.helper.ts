@@ -1,8 +1,8 @@
 import type { TNullable } from "@eoussama/core";
-import type { IPreview, IVector3 } from "@satd/model";
+import type { IPreview } from "@satd/model";
 import type { IAtomic, IClump, IGeometry, IMatrix, TModelDefinition } from "@satd/models";
 
-import type { IPreviewIssue, IPreviewSource, IPreviewSubject, ISceneParts } from "../types/index.ts";
+import type { IPreviewIssue, IPreviewSource, IPreviewSubject, ISceneParts, ISphere } from "../types/index.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
 import { EAtomicFlag, ECollisionFormat, EModelKind, parseCollisionFile } from "@satd/models";
@@ -30,25 +30,6 @@ const GUNFLASH_FRAME = "gunflash";
 
 /**
  * @description
- * The collision sphere a preview is framed by: where its center is, and how large it is
- */
-interface ISphere {
-
-  /**
-   * @description
-   * The center of the sphere
-   */
-  readonly center: IVector3;
-
-  /**
-   * @description
-   * The radius of the sphere
-   */
-  readonly radius: number;
-}
-
-/**
- * @description
  * The sphere of a model with no collision data: nothing, around the origin
  */
 const NO_SPHERE: ISphere = { center: { x: 0, y: 0, z: 0 }, radius: 0 };
@@ -56,12 +37,13 @@ const NO_SPHERE: ISphere = { center: { x: 0, y: 0, z: 0 }, radius: 0 };
 /**
  * @description
  * Read the collision sphere a custom object carries in its model file, which the client takes only when it is
- * written in the form the game's own files have and is no longer than the client has room for
+ * written in the form the game's own files have and is no longer than the client has room for.
+ * Without one the object keeps the sphere of the model it is based on, whose bounds have to be read then.
  *
  * @param clump - The model file of the object
  * @returns The sphere, or null when the file carries none the client takes
  */
-function readCustomSphere(clump: IClump): TNullable<ISphere> {
+export function findCustomSphere(clump: IClump): TNullable<ISphere> {
   const { customCollision } = clump;
 
   if (isNil(customCollision) || customCollision.length > MAX_CUSTOM_COLLISION_SIZE) {
@@ -95,7 +77,7 @@ function findSphere(definition: TModelDefinition, source: IPreviewSource): ISphe
     return { ...NO_SPHERE, radius: CLUMP_RADIUS };
   }
 
-  return (definition.id < 0 ? readCustomSphere(source.clump) : null) ?? source.bounds ?? NO_SPHERE;
+  return (definition.id < 0 ? findCustomSphere(source.clump) : null) ?? source.bounds ?? NO_SPHERE;
 }
 
 /**

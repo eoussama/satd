@@ -22,6 +22,7 @@ import type {
   IScenePart,
   ISceneParts,
   ISceneReflection,
+  ISphere,
   ISun,
   ITarget,
   IVehicleLayout,
@@ -180,6 +181,7 @@ describe("the preview", () => {
       "collectPreviews",
       "createTarget",
       "drawTriangle",
+      "findCustomSphere",
       "findFrame",
       "findFramePlace",
       "findModelTexture",
@@ -253,6 +255,7 @@ describe("the preview", () => {
     expectType<IScenePart>();
     expectType<ISceneParts>();
     expectType<ISceneReflection>();
+    expectType<ISphere>();
     expectType<ISun>();
     expectType<ITarget>();
     expectType<IVehicleLayout>();
