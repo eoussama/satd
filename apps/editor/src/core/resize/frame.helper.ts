@@ -13,6 +13,7 @@ import { EHandle } from "@satd/snap";
 import { EResizeForm } from "../enums/resize-form.enum.ts";
 import { toRect } from "../textdraw/bounds.helper.ts";
 import { isBlankText } from "../textdraw/kind.helper.ts";
+import { isSameSize } from "../view/screen.helper.ts";
 import { getUnitSize } from "../view/units.helper.ts";
 import { getCopyMargin, layoutLetters, measureLetters } from "./letters.helper.ts";
 
@@ -138,22 +139,13 @@ function getBoxFrame(textdraw: ITextDraw, text: ITextLayout, box: NonNullable<IT
 
 /**
  * @description
- * Tell the rectangle a TextDraw is resized by, and the handles it has, from where the game puts it on the target screen.
- *
- * - A sprite and a model preview are their rectangle, with every handle.
- * - A text with a box is its box. Every handle is there but where the game leaves nothing to change: the left side of a box
- *   aligned to the right is always the left of the screen, and a box of no lines is as high as the pixels the game adds.
- * - A text without a box is its letters with their shadow or outline. When its lines wrap at a limit of its own it is as wide
- *   as the room that leaves its letters, so that the limit is seen and can be dragged. Text aligned to the right has no handle
- *   on its sides: it wraps at the left of the screen, whatever its text size is.
- *
- * A TextDraw the game draws nothing of has no frame.
+ * Work out the frame of a TextDraw, by the rules getResizeFrame tells
  *
  * @param textdraw - The TextDraw
  * @param layout - The layout of the document on the target screen
  * @returns The frame, or null when there is nothing to resize
  */
-export function getResizeFrame(textdraw: ITextDraw, layout: IScreenLayout): TNullable<IResizeFrame> {
+function findFrame(textdraw: ITextDraw, layout: IScreenLayout): TNullable<IResizeFrame> {
   const { data, screen } = layout;
 
   if (!isTextFont(textdraw.font)) {
@@ -191,6 +183,58 @@ export function getResizeFrame(textdraw: ITextDraw, layout: IScreenLayout): TNul
   }
 
   return { form: EResizeForm.LETTERS, rect, margin: copies, mirrored, handles: textdraw.alignment === EAlignment.RIGHT ? NOT_SIDES : EVERY };
+}
+
+/**
+ * @description
+ * A frame that was worked out, with what it was worked out from
+ */
+interface IKnownFrame extends Pick<IScreenLayout, "data" | "screen"> {
+
+  /**
+   * @description
+   * The frame, or null for a TextDraw that has none
+   */
+  readonly frame: TNullable<IResizeFrame>;
+}
+
+/**
+ * @description
+ * The frame of each TextDraw that was asked for one, kept for as long as the TextDraw is. It is asked for with every move
+ * of the pointer, and every frame that is drawn. A TextDraw that is edited is another one, and is worked out afresh.
+ */
+const frames = new WeakMap<ITextDraw, IKnownFrame>();
+
+/**
+ * @description
+ * Tell the rectangle a TextDraw is resized by, and the handles it has, from where the game puts it on the target screen.
+ *
+ * - A sprite and a model preview are their rectangle, with every handle.
+ * - A text with a box is its box. Every handle is there but where the game leaves nothing to change: the left side of a box
+ *   aligned to the right is always the left of the screen, and a box of no lines is as high as the pixels the game adds.
+ * - A text without a box is its letters with their shadow or outline. When its lines wrap at a limit of its own it is as wide
+ *   as the room that leaves its letters, so that the limit is seen and can be dragged. Text aligned to the right has no handle
+ *   on its sides: it wraps at the left of the screen, whatever its text size is.
+ *
+ * A TextDraw the game draws nothing of has no frame.
+ *
+ * @param textdraw - The TextDraw
+ * @param layout - The layout of the document on the target screen
+ * @returns The frame, or null when there is nothing to resize
+ */
+export function getResizeFrame(textdraw: ITextDraw, layout: IScreenLayout): TNullable<IResizeFrame> {
+  const { data, screen } = layout;
+  const known = frames.get(textdraw);
+
+  if (known !== undefined && known.data === data && isSameSize(known.screen, screen)) {
+    return known.frame;
+  }
+
+  const frame = findFrame(textdraw, layout);
+
+  frames.set(textdraw, { data, screen, frame });
+
+  return frame;
 }
 
 /**
