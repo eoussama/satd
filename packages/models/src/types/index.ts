@@ -4,6 +4,7 @@ export * from "./atomic.type.ts";
 export * from "./bone.type.ts";
 export * from "./byte-source.type.ts";
 export * from "./clump.type.ts";
+export * from "./collision-bounds.type.ts";
 export * from "./environment-map.type.ts";
 export * from "./extension.type.ts";
 export * from "./frame.type.ts";

@@ -5,6 +5,7 @@ import type {
   IBone,
   IByteSource,
   IClump,
+  ICollisionBounds,
   IEnvironmentMap,
   IExtension,
   IFrame,
@@ -20,6 +21,7 @@ import type {
   TAtomicFlag,
   TAtomicPipeline,
   TBoneFlag,
+  TCollisionFormat,
   TGeometryFlag,
   TModelChunkType,
   TModelExtensionType,
@@ -53,6 +55,7 @@ describe("the models", () => {
       "EAtomicFlag",
       "EAtomicPipeline",
       "EBoneFlag",
+      "ECollisionFormat",
       "EGeometryFlag",
       "EModelChunkType",
       "EModelExtensionType",
@@ -66,6 +69,7 @@ describe("the models", () => {
       "measureArchiveDirectory",
       "parseArchive",
       "parseClump",
+      "parseCollisionFile",
       "readArchive",
       "readArchiveEntry",
       "readExtension",
@@ -87,6 +91,7 @@ describe("the models", () => {
     expectType<IBone>();
     expectType<IByteSource>();
     expectType<IClump>();
+    expectType<ICollisionBounds>();
     expectType<IEnvironmentMap>();
     expectType<IExtension>();
     expectType<IFrame>();
@@ -102,6 +107,7 @@ describe("the models", () => {
     expectType<TAtomicFlag>();
     expectType<TAtomicPipeline>();
     expectType<TBoneFlag>();
+    expectType<TCollisionFormat>();
     expectType<TGeometryFlag>();
     expectType<TModelChunkType>();
     expectType<TModelExtensionType>();
