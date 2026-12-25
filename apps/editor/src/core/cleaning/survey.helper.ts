@@ -5,12 +5,14 @@ import type { IStorageSurvey, ITally, IUses } from "../types/cleaning.type.ts";
 import { toError, tryCatch } from "@eoussama/core";
 import { findArchivePath } from "@satd/game";
 import { useProjectStore } from "../../state/project.state.ts";
+import { PENDING_STORAGE_PREFIX } from "../consts/storage.const.ts";
 import { getGameClient } from "../game/client.helper.ts";
 import { parseProject } from "../project/project.helper.ts";
 import { listCustomFiles } from "../storage/customs.helper.ts";
 import { readGameIndex } from "../storage/game.helper.ts";
 import { listPictures } from "../storage/pictures.helper.ts";
 import { countProjects, listProjects, readProjectRecord } from "../storage/projects.helper.ts";
+import { listStorage } from "../storage/storage.helper.ts";
 import { listTies } from "../storage/ties.helper.ts";
 import { listProjectUses, listWindowUses, mergeUses } from "./uses.helper.ts";
 
@@ -90,8 +92,8 @@ async function surveyProjects(): Promise<IProjectSurvey> {
     }
   }
 
-  // What a newer version of the editor kept is counted and not listed.
-  return { ids: new Set(projects.map(project => project.id)), tally: tally(sizes), uses, isWhole: uses.length === count };
+  // What a newer version of the editor kept is counted and not listed, and what a window put aside as it was left may still have to be moved here.
+  return { ids: new Set(projects.map(project => project.id)), tally: tally(sizes), uses, isWhole: uses.length === count && listStorage(PENDING_STORAGE_PREFIX).length === 0 };
 }
 
 /**

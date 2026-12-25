@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useCustomStore } from "../../state/custom.state.ts";
 import { useDialogStore } from "../../state/dialog.state.ts";
+import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { createCustom } from "../../test/custom.ts";
@@ -17,7 +18,7 @@ import { TEST_SERVICE } from "../../test/service.ts";
 import { recordToasts } from "../../test/toasts.ts";
 import { CLEANING_DELAY } from "../consts/cleaning.const.ts";
 import { GAME_INDEX_KEY } from "../consts/game.const.ts";
-import { CUSTOMS_STORE, DATABASE_NAME, GAME_STORE, PICTURES_STORE, PROJECT_STORAGE_KEY, PROJECTS_STORE, TIES_STORE } from "../consts/storage.const.ts";
+import { CUSTOMS_STORE, DATABASE_NAME, GAME_STORE, PENDING_STORAGE_PREFIX, PICTURES_STORE, PROJECT_STORAGE_KEY, PROJECTS_STORE, TIES_STORE } from "../consts/storage.const.ts";
 import { WINDOW_LOCK } from "../consts/window.const.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
@@ -148,7 +149,7 @@ describe("what nothing uses anymore", () => {
   it("should be taken out once its last project is gone, and not what another project uses", async () => {
     fake.databases.get(DATABASE_NAME)?.get(PROJECTS_STORE)?.delete("two");
 
-    expect(await cleanStorage()).toEqual({ count: 4, bytes: 30 + 10 + 100 });
+    expect(await cleanStorage()).toEqual([null, { count: 4, bytes: 30 + 10 + 100 }]);
     expect(drop).toHaveBeenCalledWith([CRATE.path]);
     expect(keys(CUSTOMS_STORE)).toEqual([entry(-2001).shape.hash, entry(-2001).textures.hash]);
     expect(keys(PICTURES_STORE)).toEqual(["one"]);
@@ -181,20 +182,19 @@ describe("what nothing uses anymore", () => {
 
     const close = locks.holdElsewhere(WINDOW_LOCK, false, "shared");
 
-    expect(await cleanStorage()).toBeNull();
     await letUnusedGo();
-    expect(toasts.at(-1)?.description).toContain("SATD is open in another window");
+    expect(toasts.at(-1)?.description).toBe("What no project uses could not be let go of. SATD is open in another window, which may still need it to undo something. Close that one first.");
     expect(keys(CUSTOMS_STORE)).toHaveLength(4);
 
     close();
-    await vi.waitFor(async () => expect(await cleanStorage()).not.toBeNull());
+    await vi.waitFor(async () => expect((await cleanStorage())[0]).toBeNull());
   });
 
   it("should be told of nothing while a project cannot be read, which may use any of it", async () => {
     fake.databases.get(DATABASE_NAME)?.get(PROJECTS_STORE)?.set("two", { id: "two", version: 2 });
 
     expect((await surveyStorage())[1]?.unused.tally.count).toBe(0);
-    expect(await cleanStorage()).toEqual({ count: 0, bytes: 0 });
+    expect(await cleanStorage()).toEqual([null, { count: 0, bytes: 0 }]);
     expect(keys(CUSTOMS_STORE)).toHaveLength(4);
   });
 
@@ -203,11 +203,42 @@ describe("what nothing uses anymore", () => {
 
     const resume = pauseCleaning();
 
-    expect(await cleanStorage()).toBeNull();
+    expect((await cleanStorage())[0]).not.toBeNull();
+    expect(keys(CUSTOMS_STORE)).toHaveLength(4);
 
     resume();
 
-    expect(await cleanStorage()).not.toBeNull();
+    expect((await cleanStorage())[0]).toBeNull();
+  });
+
+  it("should stay when the project is changed while the storage is looked at, which may use some of it by then", async () => {
+    fake.databases.get(DATABASE_NAME)?.get(PROJECTS_STORE)?.delete("two");
+    unused.mockImplementationOnce(async () => {
+      useDocumentStore.getState().change("Model", document => ({ ...document, textdraws: [{ ...PREVIEW, preview: { ...PREVIEW.preview, model: 1500 } }] }));
+
+      return [CRATE];
+    });
+
+    expect((await cleanStorage())[0]?.message).toBe("The project was changed meanwhile. Try again.");
+    expect(drop).not.toHaveBeenCalled();
+    expect(keys(CUSTOMS_STORE)).toHaveLength(4);
+  });
+
+  it("should stay while a project a window put aside is not among the others yet, which may use any of it", async () => {
+    fake.databases.get(DATABASE_NAME)?.get(PROJECTS_STORE)?.delete("two");
+    localStorage.setItem(`${PENDING_STORAGE_PREFIX}two`, "{}");
+
+    expect((await surveyStorage())[1]?.unused.tally.count).toBe(0);
+    expect(await cleanStorage()).toEqual([null, { count: 0, bytes: 0 }]);
+    expect(keys(CUSTOMS_STORE)).toHaveLength(4);
+  });
+
+  it("should be said to be there still when the browser does not let go of it", async () => {
+    fake.databases.get(DATABASE_NAME)?.get(PROJECTS_STORE)?.delete("two");
+    drop.mockRejectedValueOnce(new Error("no"));
+    await letUnusedGo();
+
+    expect(toasts.at(-1)?.description).toBe("What no project uses could not be let go of. The storage of this browser failed.");
   });
 
   it("should be cleaned up after once for several things that are let go of, and not once the editor is gone", async () => {

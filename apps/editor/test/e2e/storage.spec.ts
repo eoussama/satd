@@ -194,7 +194,7 @@ test.describe("what the browser keeps beside the projects", () => {
     const dialog = await openSettings(page, "Game files");
 
     await dialog.getByRole("button", { name: "Let go of what no project uses" }).click();
-    await expect(toast(page, "SATD is open in another window, which may still need it to undo something: close that one first.")).toBeVisible();
+    await expect(toast(page, "SATD is open in another window, which may still need it to undo something. Close that one first.")).toBeVisible();
 
     await other.close();
     await dialog.getByRole("button", { name: "Let go of what no project uses" }).click();

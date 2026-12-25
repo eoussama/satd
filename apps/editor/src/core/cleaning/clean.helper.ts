@@ -1,13 +1,17 @@
-import type { TNullable } from "@eoussama/core";
+import type { TNullable, TResult } from "@eoussama/core";
 
 import type { ITally, IUses } from "../types/cleaning.type.ts";
 
 import { tryCatch } from "@eoussama/core";
+import { useCustomStore } from "../../state/custom.state.ts";
+import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { CLEANING_DELAY, CLEANING_START } from "../consts/cleaning.const.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
+import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
+import { StorageError } from "../errors/storage.error.ts";
 import { getGameClient } from "../game/client.helper.ts";
 import { formatBytes, formatFiles } from "../game/format.helper.ts";
 import { keepProject } from "../project/autosave.helper.ts";
@@ -77,30 +81,38 @@ export function pauseCleaning(): () => void {
  * @description
  * Take what nothing uses anymore out of the browser: the files of models no project shows, those of custom models no project has,
  * and the pictures and the ties of projects that are gone. Whatever a project or an undo still needs stays.
- * It is only done while no other window of the editor is open, whose undo steps are not known here.
+ * It is only done while no other window of the editor is open, whose undo steps are not known here. When the project was edited,
+ * or something was taken in, while the storage was looked at, what was found no longer holds, and it is looked at again in a while.
  *
- * @returns A promise that settles with how much was taken out, or with null when other windows are open or the storage cannot be read
+ * @returns A promise that settles with how much was taken out, or with the error that says why nothing was, or not all of it
  */
-export async function cleanStorage(): Promise<TNullable<ITally>> {
-  return doAlone(async () => {
+export async function cleanStorage(): Promise<TResult<Error, ITally>> {
+  const result = await doAlone<TResult<Error, ITally>>(async () => {
     // What this window has yet to keep is among the projects then, for the next look too.
     await keepProject();
 
+    const { history: { present } } = useDocumentStore.getState();
+    const { customs: entries } = useCustomStore.getState();
     const [error, survey] = await surveyStorage();
 
-    if (error !== null || pauses > 0) {
-      return null;
+    if (error !== null) {
+      return [error, null];
+    }
+
+    if (pauses > 0 || useDocumentStore.getState().history.present !== present || useCustomStore.getState().customs !== entries) {
+      cleanSoon();
+
+      return [new Error("The project was changed meanwhile. Try again."), null];
     }
 
     const { models, customs, pictures, ties, tally } = survey.unused;
+    const [[unlet], [undeleted], [untied], isDropped] = await Promise.all([deleteCustomFiles(customs), deletePictures(pictures), deleteTies(ties), dropModels(models)]);
+    const failure = unlet ?? undeleted ?? untied ?? (isDropped ? null : new StorageError(EStorageFailure.FAILED));
 
-    await deleteCustomFiles(customs);
-    await deletePictures(pictures);
-    await deleteTies(ties);
-    await dropModels(models);
-
-    return tally;
+    return failure === null ? [null, tally] : [failure, null];
   });
+
+  return result ?? [new Error("SATD is open in another window, which may still need it to undo something. Close that one first."), null];
 }
 
 /**
@@ -124,10 +136,10 @@ function concludeLettingGo(message: string): void {
  * @returns A promise that settles once it is gone, or was said not to be
  */
 export async function letUnusedGo(): Promise<void> {
-  const tally = await cleanStorage();
+  const [error, tally] = await cleanStorage();
 
-  if (tally === null) {
-    notify("Nothing was let go of. SATD is open in another window, which may still need it to undo something: close that one first.", { tone: EToastTone.ERROR });
+  if (error !== null) {
+    notify(`What no project uses could not be let go of. ${error.message}`, { tone: EToastTone.ERROR });
   }
   else {
     concludeLettingGo(`Let go of ${formatFiles(tally.count)} no project used, ${formatBytes(tally.bytes)}.`);
