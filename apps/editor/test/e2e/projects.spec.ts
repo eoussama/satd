@@ -260,7 +260,7 @@ test.describe("a browser that keeps nothing", () => {
     await openEditor(page);
 
     await expect(saveStatus(page)).toHaveText("Not saved: this browser keeps nothing");
-    await expect(page.getByRole("alert")).toContainText("Not saved: this browser keeps nothing. Your work is only in this window.");
+    await expect(page.getByRole("alert")).toContainText("Not saved: this browser keeps nothing. Its storage is turned off, as it can be in a private window, or does not answer.");
 
     await addTextDraw(page);
     await addTextDraw(page, "Box");
@@ -285,13 +285,96 @@ test.describe("a browser that keeps nothing", () => {
 
     expect(download.suggestedFilename()).toBe("Untitled.satd.json");
     await expect(saveStatus(page)).toHaveText("Saved to Untitled.satd.json");
-    await expect(page.getByRole("alert")).toHaveCount(0);
+    await expect(toast(page, "Not saved: this browser keeps nothing")).toHaveCount(0);
     expect(await page.evaluate(held)).toBe(false);
 
     await addTextDraw(page, "Box");
 
     await expect(saveStatus(page)).toHaveText("Not saved: this browser keeps nothing");
     expect(await page.evaluate(held)).toBe(true);
+  });
+});
+
+test.describe("a browser whose storage gives out", () => {
+  /**
+   * @description
+   * Give the document so many TextDraws that the project no longer fits where a test left little room
+   *
+   * @param page - The page the editor is on
+   * @returns A promise that settles once the document has them
+   */
+  async function fill(page: Page): Promise<void> {
+    await page.evaluate(`window.__SATD__.document.getState().change("Fill", document => ({
+      ...document,
+      textdraws: Array.from({ length: 400 }, (_, index) => ({ ...document.textdraws[0], id: "x" + index, name: "x" + index })),
+    }))`);
+  }
+
+  test("says that it is full, where to make room and how to keep the work, and a file still takes it", async ({ page, baseURL }) => {
+    const session = await page.context().newCDPSession(page);
+
+    await session.send("Storage.overrideQuotaForOrigin", { origin: new URL(baseURL ?? "").origin, quotaSize: 120_000 });
+    await withoutFilePickers(page);
+    await openEditor(page);
+    await addTextDraw(page);
+    await waitUntilSaved(page);
+    await fill(page);
+
+    await expect(saveStatus(page)).toHaveText("Not saved: the storage of this browser is full");
+
+    const full = toast(page, "Your last changes are only in this window. Save them to a file to keep them, or make room under Game files in the settings.");
+
+    await full.getByRole("button", { name: "Make room", includeHidden: true }).click();
+    await expect(page.getByRole("dialog", { name: "Settings" }).getByRole("heading", { name: "Game files", level: 2 })).toBeVisible();
+    await closeSettings(page);
+
+    const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Not saved: the storage of this browser is full" }).click()]);
+
+    expect(download.suggestedFilename()).toBe("Untitled.satd.json");
+    await expect(saveStatus(page)).toHaveText("Saved to Untitled.satd.json");
+  });
+
+  test("keeps the project again when it is cleared while the editor is open, and says what is gone", async ({ page, baseURL }) => {
+    const session = await page.context().newCDPSession(page);
+
+    await openEditor(page);
+    await addTextDraw(page);
+    await renameDocument(page, "Menu");
+    await waitUntilSaved(page);
+    await pickFromDocumentMenu(page, /^New project/);
+    await addTextDraw(page);
+    await addTextDraw(page);
+    await renameDocument(page, "Hud");
+    await waitUntilSaved(page);
+
+    await session.send("Storage.clearDataForOrigin", { origin: new URL(baseURL ?? "").origin, storageTypes: "all" });
+    await expect(toast(page, "The storage of this browser was cleared while SATD was open. Hud is kept again, as it is in this window. This is gone: Menu.")).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Document Hud" })).toBeVisible();
+    await expect(page.getByRole("status")).toHaveText("2 TextDraws");
+    await page.getByRole("button", { name: /^Document/ }).click();
+    await page.getByRole("menuitem", { name: "Open recent" }).click();
+    await expect(page.getByRole("menuitem", { name: "No other project" })).toBeVisible();
+  });
+
+  test("says so when a newer version of the editor has it, with the work still safe in a file", async ({ page }) => {
+    await withoutFilePickers(page);
+    await openEditor(page);
+    await addTextDraw(page);
+    await waitUntilSaved(page);
+    await page.evaluate(`new Promise((resolve) => {
+      const request = indexedDB.open("satd", 99);
+
+      request.onsuccess = () => { request.result.close(); resolve(); };
+    })`);
+    await addTextDraw(page, "Box");
+
+    await expect(saveStatus(page)).toHaveText("Not saved: a newer SATD is open");
+
+    const [download] = await Promise.all([page.waitForEvent("download"), toast(page, "Not saved: a newer SATD is open").getByRole("button", { name: "Save to a file", includeHidden: true }).click()]);
+
+    expect(download.suggestedFilename()).toBe("Untitled.satd.json");
   });
 });
 
