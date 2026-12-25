@@ -1,0 +1,81 @@
+import { createDocument, createTextDraw, EAlignment, EScope, ESeverity } from "@satd/model";
+import { EPawnIssueCode, EPawnProperty, exportPawn } from "@satd/pawn";
+import { describe, expect, it } from "vitest";
+
+import { GUESSES } from "../consts/import.const.ts";
+import { countTakenNames, readScript } from "./reading.helper.ts";
+
+
+
+const SCRIPT = `new PlayerText:hud[MAX_PLAYERS][2];
+
+hud[playerid][0] = CreatePlayerTextDraw(playerid, baseX,
+  20.0, "Speed");
+PlayerTextDrawFont(playerid, hud[playerid][0], 2);
+PlayerTextDrawAlignment(playerid, hud[playerid][0], 0);
+hud[playerid][1] = CreatePlayerTextDraw(playerid, 320.0, 240.0, "km/h");
+TextDrawShowForPlayer(playerid, gLogo);
+`;
+
+describe("what is read of Pawn code", () => {
+  it("should be the TextDraws it creates, each with what the code calls it and where", () => {
+    const { textdraws } = readScript(SCRIPT);
+
+    expect(textdraws.map(found => [found.textdraw.name, found.handle, found.range, found.severity])).toEqual([
+      ["hud_0", "hud[playerid][0]", { start: 2, end: 4 }, ESeverity.WARNING],
+      ["hud_1", "hud[playerid][1]", { start: 6, end: 7 }, null],
+    ]);
+    expect(textdraws[0]?.textdraw).toMatchObject({ scope: EScope.PLAYER, font: 2, position: { x: 0, y: 20 }, alignment: EAlignment.LEFT, text: "Speed" });
+  });
+
+  it("should tell what could not be read, with why and the line it is on, under the TextDraw or the code it is about", () => {
+    const { unread } = readScript(SCRIPT);
+
+    expect(unread.map(note => [note.title, note.place, note.range])).toEqual([
+      ["hud_0", "Line 3", { start: 2, end: 3 }],
+      ["TextDrawShowForPlayer(playerid, gLogo)", "Line 8", { start: 7, end: 8 }],
+    ]);
+    expect(unread[0]?.message).toContain("baseX");
+    expect(unread[1]?.message).toContain("does not create");
+  });
+
+  it("should tell apart what was read as something the code does not plainly say", () => {
+    const { guessed } = readScript(SCRIPT);
+
+    expect(guessed.map(note => [note.title, note.place])).toEqual([["hud_0", "Line 6"]]);
+    expect(guessed[0]?.message).toContain("alignment is 0");
+  });
+
+  it("should remember the setters the code had, and what it computed with what stands in its place", () => {
+    const { textdraws } = readScript(SCRIPT);
+
+    expect(textdraws[0]?.read).toEqual({
+      setters: [EPawnProperty.FONT, EPawnProperty.ALIGNMENT],
+      arguments: { "position.x": { source: "baseX", value: 0 } },
+    });
+    expect(textdraws[1]?.read).toEqual({ setters: [], arguments: {} });
+  });
+
+  it("should give everything the package says a place among the two", () => {
+    expect([...GUESSES].every(code => Object.values(EPawnIssueCode).includes(code))).toBe(true);
+
+    const { unread, guessed } = readScript(`${SCRIPT}/* open`);
+
+    expect(new Set([...unread, ...guessed].map(note => note.key)).size).toBe(4);
+    expect(unread.at(-1)).toMatchObject({ title: "/* open", place: "Line 9" });
+  });
+
+  it("should be nothing for code that creates none, for no code, and for what is no code", () => {
+    expect(readScript("")).toEqual({ source: "", textdraws: [], unread: [], guessed: [] });
+    expect(readScript("main() { print(\"hi\"); }").textdraws).toEqual([]);
+    expect(readScript("{\"version\":1}").textdraws).toEqual([]);
+  });
+
+  it("should count the names a document has already", () => {
+    const document = createDocument({ name: "HUD", textdraws: [createTextDraw({ id: "a", name: "hud_1" }), createTextDraw({ id: "b", name: "Logo" })] });
+
+    expect(countTakenNames(readScript(SCRIPT), document)).toBe(1);
+    expect(countTakenNames(readScript(exportPawn(document.textdraws).code), document)).toBe(2);
+    expect(countTakenNames(readScript(""), document)).toBe(0);
+  });
+});
