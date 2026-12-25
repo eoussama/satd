@@ -295,6 +295,19 @@ describe("buildDisplayList", () => {
       expect(list.commands[0]).toEqual({ kind: ECommandKind.BUTTON, textdrawId: "a", rectangle: { left: 119, top: 51, right: 127.5, bottom: 59.5 }, button: EButton.UP, color: 0xFFFFFFFF });
     });
 
+    it("should paint a button over the glyphs the game had gathered 384 of when it reached it, and under the rest", () => {
+      // A line of 200 bytes and its shadow fit the buffer together: 197 glyphs each, and the button in the line alone.
+      // A letter size this small keeps them all on the screen and on one line.
+      const init = { letterSize: { x: 0.001, y: 1 }, shadow: 1 };
+      const late = build([make("a", { ...init, text: `${"A".repeat(190)}~u~${"B".repeat(7)}` })]);
+      const early = build([make("a", { ...init, text: `${"A".repeat(100)}~u~${"B".repeat(97)}` })]);
+
+      // The 197 glyphs of the shadow and the first 187 of the line are 384: they are painted before the button is reached.
+      expect(runsOf(late)).toEqual(["a copy x197", "a text x187", "a button", "a text x10"]);
+      expect(late.flushes).toEqual([{ cause: EFlushCause.END, start: 0, end: 395 }]);
+      expect(runsOf(early)).toEqual(["a button", "a copy x197", "a text x197"]);
+    });
+
     it("should put the names of keys in place of the key tokens of a text", () => {
       const list = buildDisplayList([make("a", { text: "~k~~PED_SPRINT~" })], DATA, CANVAS, { PED_SPRINT: "AB" });
 
@@ -705,6 +718,15 @@ describe("buildDisplayList", () => {
         expect(runsOf(list).slice(200)).toEqual(["b box", "a text x2"]);
         expect(list.flushes).toEqual([{ cause: EFlushCause.END, start: 201, end: 203 }]);
       }
+    });
+
+    it("should go by the text with the names of keys in it to tell whether the game prints a TextDraw without a slot", () => {
+      const sprites = many(200, "s", { font: EFont.SPRITE, text: "hud:radardisc" });
+      const textdraws = [make("a", { text: "AB" }), ...sprites, make("late", { font: EFont.PREVIEW, text: "~k~~PED_SPRINT~" }), make("b", { text: "_", useBox: true })];
+
+      // With no name for the key the text comes to nothing, and the game prints nothing of it.
+      expect(runsOf(build(textdraws)).slice(200)).toEqual(["b box", "a text x2"]);
+      expect(runsOf(buildDisplayList(textdraws, DATA, CANVAS, { PED_SPRINT: "AB" })).slice(200)).toEqual(["a text x2", "b box"]);
     });
 
     it("should paint nothing for a TextDraw without a slot, whatever its box and its text", () => {
