@@ -208,12 +208,19 @@ function LayerList(): JSX.Element {
   /**
    * @description
    * Select the row that is pressed, and remember the press: it becomes a drag if the pointer moves on with the button down.
-   * A press on nothing selects nothing.
+   * A press on nothing selects nothing, unless it is on the scroll bar.
    *
    * @param event - The pointer going down
    */
   const onPointerDown = (event: PointerEvent<HTMLDivElement>): void => {
+    const list = event.currentTarget;
+
     if (event.button !== 0 || (event.target instanceof Element && event.target.closest(NOT_ROW) !== null)) {
+      return;
+    }
+
+    // A press on the scroll bar of the list scrolls it, and is no press on the list: what is selected stays selected.
+    if (event.target === list && list.clientWidth > 0 && event.clientX - list.getBoundingClientRect().left >= list.clientWidth) {
       return;
     }
 

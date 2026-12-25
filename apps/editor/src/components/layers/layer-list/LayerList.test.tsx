@@ -224,6 +224,21 @@ describe("the layer list", () => {
       expect(selection()).toEqual([]);
     });
 
+    it("should keep the selection when the scroll bar of the list is pressed", () => {
+      const listbox = list();
+
+      // The list is 200 pixels wide, of which the rows take 188 and the scroll bar the rest.
+      Object.defineProperty(listbox, "clientWidth", { configurable: true, value: 188 });
+      click("b");
+      fireEvent.pointerDown(listbox, { button: 0, pointerId: 1, clientX: 194 });
+
+      expect(selection()).toEqual(["b"]);
+
+      fireEvent.pointerDown(listbox, { button: 0, pointerId: 1, clientX: 100 });
+
+      expect(selection()).toEqual([]);
+    });
+
     it("should follow a selection made elsewhere", () => {
       list();
 
