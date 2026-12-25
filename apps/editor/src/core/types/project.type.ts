@@ -1,10 +1,13 @@
+import type { TNullable } from "@eoussama/core";
 import type { IDocument } from "@satd/model";
+import type { ICamera, ISize } from "@satd/viewport";
 
 
 
 /**
  * @description
- * What the editor keeps of a project beside its document: how the user left its TextDraws in the editor.
+ * What the editor keeps of a project beside its document: how the user left its TextDraws in the editor,
+ * the screen it is laid out for and where it was looked at from.
  * None of it is the game's. It is saved with the project and never exported.
  */
 export interface IEditorData {
@@ -20,6 +23,51 @@ export interface IEditorData {
    * The ids of the TextDraws that are locked in the editor, in the order the document has them
    */
   readonly locked: ReadonlyArray<string>;
+
+  /**
+   * @description
+   * The target screen of the project: the resolution the game's screen is laid out at, in pixels.
+   * It is null in a project that does not say, which is then laid out at the screen the settings start a project with.
+   */
+  readonly screen: TNullable<ISize>;
+
+  /**
+   * @description
+   * The camera the project was last looked at from, or null in a project that does not say,
+   * which is then shown whole
+   */
+  readonly camera: TNullable<ICamera>;
+}
+
+/**
+ * @description
+ * What a project is created from beside its document. Whatever is left out is taken as nothing.
+ */
+export interface IEditorInit {
+
+  /**
+   * @description
+   * The ids of the TextDraws that are hidden in the editor, in any order
+   */
+  readonly hidden?: Iterable<string>;
+
+  /**
+   * @description
+   * The ids of the TextDraws that are locked in the editor, in any order
+   */
+  readonly locked?: Iterable<string>;
+
+  /**
+   * @description
+   * The target screen of the project, in pixels
+   */
+  readonly screen?: TNullable<ISize>;
+
+  /**
+   * @description
+   * The camera the project is looked at from
+   */
+  readonly camera?: TNullable<ICamera>;
 }
 
 /**

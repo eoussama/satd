@@ -1,11 +1,14 @@
-import type { TResult } from "@eoussama/core";
+import type { TNullable, TResult } from "@eoussama/core";
 import type { IDocument } from "@satd/model";
+import type { ICamera, ISize } from "@satd/viewport";
 
-import type { IProject } from "../types/project.type.ts";
+import type { IEditorInit, IProject } from "../types/project.type.ts";
 
 import { isObject, tryCatchSync } from "@eoussama/core";
 import { parseDocument } from "@satd/model";
+import { createCamera } from "@satd/viewport";
 import { PROJECT_VERSION } from "../consts/project.const.ts";
+import { clampScreen } from "../view/screen.helper.ts";
 
 
 
@@ -36,19 +39,53 @@ function readIds(value: unknown): Array<string> {
 
 /**
  * @description
+ * Check if a value is a number JSON can write: one that is neither infinite nor not a number
+ *
+ * @param value - The value to check
+ * @returns True if it is a finite number, false otherwise
+ */
+function isFinite(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+/**
+ * @description
+ * Read a target screen from a value that is not trusted, at a size a screen can have
+ *
+ * @param value - The value to read
+ * @returns The screen, or null if the value is not a width and a height in numbers
+ */
+function readScreen(value: unknown): TNullable<ISize> {
+  return isObject(value) && isFinite(value.width) && isFinite(value.height) ? clampScreen({ width: value.width, height: value.height }) : null;
+}
+
+/**
+ * @description
+ * Read a camera from a value that is not trusted, with its zoom within the limits of the zoom
+ *
+ * @param value - The value to read
+ * @returns The camera, or null if the value is not a place and a zoom in numbers
+ */
+function readCamera(value: unknown): TNullable<ICamera> {
+  return isObject(value) && isFinite(value.x) && isFinite(value.y) && isFinite(value.zoom) ? createCamera({ x: value.x, y: value.y, zoom: value.zoom }) : null;
+}
+
+/**
+ * @description
  * Make a project of a document and what the editor keeps beside it.
  * The id of a TextDraw the document does not have is left out, so a project never speaks of what is gone.
  *
  * @param document - The document
- * @param hidden - The ids of the TextDraws that are hidden in the editor
- * @param locked - The ids of the TextDraws that are locked in the editor
+ * @param editor - What the editor keeps beside it: what is hidden and locked, the target screen and the camera
  * @returns The project, in the current version of the format
  */
-export function createProject(document: IDocument, hidden: Iterable<string> = [], locked: Iterable<string> = []): IProject {
+export function createProject(document: IDocument, editor: IEditorInit = {}): IProject {
+  const { hidden = [], locked = [], screen = null, camera = null } = editor;
+
   return {
     version: PROJECT_VERSION,
     document,
-    editor: { hidden: keepIds(document, hidden), locked: keepIds(document, locked) },
+    editor: { hidden: keepIds(document, hidden), locked: keepIds(document, locked), screen, camera },
   };
 }
 
@@ -68,7 +105,7 @@ export function serializeProject(project: IProject): string {
  * Read a project from the JSON text the editor saves. The text is not trusted.
  * Its document is read by the model, which says everything wrong with it, and a project whose document cannot be read is not read.
  * What the editor keeps beside the document is read leniently: whatever of it is missing or is not what the format expects
- * is taken as nothing hidden and nothing locked, since none of it is worth refusing a project for.
+ * is taken as nothing hidden, nothing locked, no screen and no camera, since none of it is worth refusing a project for.
  *
  * @param text - The JSON text to read
  * @returns The project, or an error that says why the text is not one
@@ -93,5 +130,10 @@ export function parseProject(text: string): TResult<Error, IProject> {
 
   const editor = isObject(value.editor) ? value.editor : {};
 
-  return [null, createProject(document, readIds(editor.hidden), readIds(editor.locked))];
+  return [null, createProject(document, {
+    hidden: readIds(editor.hidden),
+    locked: readIds(editor.locked),
+    screen: readScreen(editor.screen),
+    camera: readCamera(editor.camera),
+  })];
 }

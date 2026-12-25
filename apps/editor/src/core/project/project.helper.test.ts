@@ -1,6 +1,8 @@
 import { createDocument, createTextDraw, DocumentError } from "@satd/model";
+import { ZOOM_MAX } from "@satd/viewport";
 import { describe, expect, it } from "vitest";
 
+import { SCREEN_MAX, SCREEN_MIN } from "../consts/screen.const.ts";
 import { createProject, parseProject, serializeProject } from "./project.helper.ts";
 
 
@@ -16,30 +18,30 @@ const DOCUMENT = createDocument({
 
 describe("a project", () => {
   describe("created", () => {
-    it("should hold the document and what is hidden and locked beside it", () => {
-      const project = createProject(DOCUMENT, ["b"], ["a", "c"]);
+    it("should hold the document, and beside it what is hidden and locked, the target screen and the camera", () => {
+      const project = createProject(DOCUMENT, { hidden: ["b"], locked: ["a", "c"], screen: { width: 1280, height: 720 }, camera: { x: -40, y: 12, zoom: 2 } });
 
       expect(project.version).toBe(1);
       expect(project.document).toBe(DOCUMENT);
-      expect(project.editor).toEqual({ hidden: ["b"], locked: ["a", "c"] });
+      expect(project.editor).toEqual({ hidden: ["b"], locked: ["a", "c"], screen: { width: 1280, height: 720 }, camera: { x: -40, y: 12, zoom: 2 } });
     });
 
-    it("should have nothing hidden and nothing locked unless told", () => {
-      expect(createProject(DOCUMENT).editor).toEqual({ hidden: [], locked: [] });
+    it("should have nothing hidden, nothing locked, no screen and no camera unless told", () => {
+      expect(createProject(DOCUMENT).editor).toEqual({ hidden: [], locked: [], screen: null, camera: null });
     });
 
     it("should list the ids in the order of the document, each once", () => {
-      expect(createProject(DOCUMENT, new Set(["c", "a"]), ["b", "b"]).editor).toEqual({ hidden: ["a", "c"], locked: ["b"] });
+      expect(createProject(DOCUMENT, { hidden: new Set(["c", "a"]), locked: ["b", "b"] }).editor).toMatchObject({ hidden: ["a", "c"], locked: ["b"] });
     });
 
     it("should leave out the id of a TextDraw the document does not have", () => {
-      expect(createProject(DOCUMENT, ["gone", "a"], ["gone"]).editor).toEqual({ hidden: ["a"], locked: [] });
+      expect(createProject(DOCUMENT, { hidden: ["gone", "a"], locked: ["gone"] }).editor).toMatchObject({ hidden: ["a"], locked: [] });
     });
   });
 
   describe("written and read back", () => {
     it("should come back as it was", () => {
-      const project = createProject(DOCUMENT, ["b"], ["a"]);
+      const project = createProject(DOCUMENT, { hidden: ["b"], locked: ["a"], screen: { width: 1024, height: 768 }, camera: { x: 100.5, y: -20, zoom: 0.5 } });
       const [error, read] = parseProject(serializeProject(project));
 
       expect(error).toBeNull();
@@ -47,7 +49,7 @@ describe("a project", () => {
     });
 
     it("should keep the editor's part beside the document and out of it", () => {
-      const written = JSON.parse(serializeProject(createProject(DOCUMENT, ["b"], ["a"]))) as Record<string, unknown>;
+      const written = JSON.parse(serializeProject(createProject(DOCUMENT, { hidden: ["b"], locked: ["a"] }))) as Record<string, unknown>;
 
       expect(Object.keys(written)).toEqual(["version", "document", "editor"]);
       expect(written.document).toEqual(JSON.parse(JSON.stringify(DOCUMENT)));
@@ -77,18 +79,50 @@ describe("a project", () => {
       expect(missing).toBeInstanceOf(DocumentError);
     });
 
-    it("should take a missing or broken editor's part as nothing hidden and nothing locked", () => {
+    it("should take a missing or broken editor's part as nothing hidden, nothing locked, no screen and no camera", () => {
       const [, missing] = parseProject(JSON.stringify({ version: 1, document: DOCUMENT }));
-      const [, broken] = parseProject(JSON.stringify({ version: 1, document: DOCUMENT, editor: { hidden: "a", locked: 4 } }));
+      const [, broken] = parseProject(JSON.stringify({ version: 1, document: DOCUMENT, editor: { hidden: "a", locked: 4, screen: "1080p", camera: [0, 0, 1] } }));
 
-      expect(missing?.editor).toEqual({ hidden: [], locked: [] });
-      expect(broken?.editor).toEqual({ hidden: [], locked: [] });
+      expect(missing?.editor).toEqual({ hidden: [], locked: [], screen: null, camera: null });
+      expect(broken?.editor).toEqual({ hidden: [], locked: [], screen: null, camera: null });
     });
 
     it("should leave out of the editor's part what is not an id of the document", () => {
       const [, project] = parseProject(JSON.stringify({ version: 1, document: DOCUMENT, editor: { hidden: ["a", 3, "gone"], locked: [null, "c"] } }));
 
-      expect(project?.editor).toEqual({ hidden: ["a"], locked: ["c"] });
+      expect(project?.editor).toMatchObject({ hidden: ["a"], locked: ["c"] });
+    });
+
+    it("should take a screen that is not a width and a height in numbers as no screen, and bring one that is to a size a screen can have", () => {
+      /**
+       * @description
+       * Read the screen of a project whose editor's part says this of it
+       *
+       * @param screen - What the project says its screen is
+       * @returns The screen as it is read
+       */
+      const read = (screen: unknown): unknown => parseProject(JSON.stringify({ version: 1, document: DOCUMENT, editor: { screen } }))[1]?.editor.screen;
+
+      expect(read({ width: 1280 })).toBeNull();
+      expect(read({ width: "1280", height: 720 })).toBeNull();
+      expect(read({ width: 1280, height: 720 })).toEqual({ width: 1280, height: 720 });
+      expect(read({ width: 1, height: 1e9 })).toEqual({ width: SCREEN_MIN.width, height: SCREEN_MAX.height });
+    });
+
+    it("should take a camera that is not a place and a zoom in numbers as no camera, and keep its zoom within the limits", () => {
+      /**
+       * @description
+       * Read the camera of a project whose editor's part says this of it
+       *
+       * @param camera - What the project says its camera is
+       * @returns The camera as it is read
+       */
+      const read = (camera: unknown): unknown => parseProject(JSON.stringify({ version: 1, document: DOCUMENT, editor: { camera } }))[1]?.editor.camera;
+
+      expect(read({ x: 0, y: 0 })).toBeNull();
+      expect(read({ x: "0", y: 0, zoom: 1 })).toBeNull();
+      expect(read({ x: -40, y: 12.5, zoom: 2 })).toEqual({ x: -40, y: 12.5, zoom: 2 });
+      expect(read({ x: 0, y: 0, zoom: 1e9 })).toEqual({ x: 0, y: 0, zoom: ZOOM_MAX });
     });
   });
 });
