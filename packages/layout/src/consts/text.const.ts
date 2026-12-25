@@ -1,3 +1,7 @@
+import type { TKeyNames } from "../types/index.ts";
+
+
+
 /**
  * @description
  * What the client shows in place of a text whose tildes do not pair up,
@@ -39,3 +43,9 @@ export const LINE_GAP = 2;
  * which is 0 on every frame the HUD is drawn on.
  */
 export const RIGHT_JUSTIFY_WRAP = 0;
+
+/**
+ * @description
+ * What a key token shows when nobody says which key an action has: nothing
+ */
+export const NO_KEY_NAMES: TKeyNames = {};

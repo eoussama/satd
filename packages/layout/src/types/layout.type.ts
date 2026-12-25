@@ -16,6 +16,7 @@ import type { ISpriteName } from "./sprite-name.type.ts";
  * @description
  * Where the game puts a TextDraw the client draws as text on a screen: its lines, every glyph of them, and its box.
  * A sprite or a model preview that holds no texture slot is drawn that way too.
+ * Its prints and its bounds are worked out the first time each is read, and kept from then on.
  */
 export interface ITextLayout {
 

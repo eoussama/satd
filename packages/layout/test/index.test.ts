@@ -17,6 +17,7 @@ import type {
   ILine,
   IPlacedButton,
   IPlacedGlyph,
+  IPlacedGlyphs,
   IPreviewCommand,
   IPreviewLayout,
   IPrint,
@@ -31,6 +32,7 @@ import type {
   IStep,
   ITextDrawQuads,
   ITextLayout,
+  ITextPlace,
   IToken,
   IWalk,
   TButton,
@@ -168,6 +170,7 @@ describe("the layout", () => {
       "LONG_KEY_TEXT",
       "MAX_MEASURED_LENGTH",
       "NEW_LINE_TOKEN",
+      "NO_KEY_NAMES",
       "OUTLINE_DIRECTIONS",
       "PRINT_ALIGNMENT",
       "PRINT_STATE_SIZE",
@@ -187,6 +190,7 @@ describe("the layout", () => {
       "checkText",
       "createSpan",
       "findClickedTextDraw",
+      "findEmptied",
       "findSlotless",
       "findTopTextDraw",
       "getAdvance",
@@ -196,6 +200,7 @@ describe("the layout", () => {
       "getGlyphShare",
       "getLinePitch",
       "getPixelsPerUnit",
+      "getTextBounds",
       "growSpan",
       "insertKeyNames",
       "isFontBufferEmptied",
@@ -203,15 +208,20 @@ describe("the layout", () => {
       "isPointInRectangle",
       "isTextPrinted",
       "layoutTextDraw",
+      "layoutWhole",
+      "listPrints",
       "measurePiece",
       "normalizeRectangle",
       "paintPrints",
       "parseSpriteName",
       "parseToken",
+      "placeGlyphs",
       "printLine",
       "readGlyphs",
+      "readPlace",
       "readText",
       "readWalks",
+      "standText",
       "summarizeDisplayList",
       "toDrawOrder",
       "toFontBuffer",
@@ -221,6 +231,7 @@ describe("the layout", () => {
       "toPrintedText",
       "toSpanRectangle",
       "toSpriteRectangle",
+      "toTextLayout",
       "toTextPosition",
       "toTextWidth",
       "writeFontBuffer",
@@ -243,6 +254,7 @@ describe("the layout", () => {
     expectType<ILine>();
     expectType<IPlacedButton>();
     expectType<IPlacedGlyph>();
+    expectType<IPlacedGlyphs>();
     expectType<IPreviewCommand>();
     expectType<IPreviewLayout>();
     expectType<IPrint>();
@@ -257,6 +269,7 @@ describe("the layout", () => {
     expectType<IStep>();
     expectType<ITextDrawQuads>();
     expectType<ITextLayout>();
+    expectType<ITextPlace>();
     expectType<IToken>();
     expectType<IWalk>();
     expectType<TButton>();

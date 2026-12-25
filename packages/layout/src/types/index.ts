@@ -12,6 +12,7 @@ export * from "./layout.type.ts";
 export * from "./line.type.ts";
 export * from "./placed-button.type.ts";
 export * from "./placed-glyph.type.ts";
+export * from "./placed-text.type.ts";
 export * from "./print-sheet.type.ts";
 export * from "./print.type.ts";
 export * from "./read-text.type.ts";

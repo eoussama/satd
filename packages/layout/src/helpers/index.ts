@@ -9,6 +9,7 @@ export * from "./layout.helper.ts";
 export * from "./line.helper.ts";
 export * from "./order.helper.ts";
 export * from "./paint.helper.ts";
+export * from "./place.helper.ts";
 export * from "./print.helper.ts";
 export * from "./rectangle.helper.ts";
 export * from "./screen.helper.ts";
