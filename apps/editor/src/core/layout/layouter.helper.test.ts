@@ -2,11 +2,14 @@ import type { IFontBuffer, TLayout } from "@satd/layout";
 import type { ITextDraw } from "@satd/model";
 
 import { APPROXIMATE_FONT_DATA } from "@satd/fonts";
+import { listPreviews } from "@satd/game";
 import { buildDisplayList, ELayoutKind, EMPTY_FONT_BUFFER, findSlotless, layoutTextDraw, toDrawOrder } from "@satd/layout";
 import { createTextDraw, EAlignment, EFont, EScope, MAX_TEXTURES } from "@satd/model";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { TEST_FONT_DATA } from "../../test/fonts.ts";
+import { createRandom } from "../../test/random.ts";
+import { moveTextDraw } from "../textdraw/textdraw.helper.ts";
 import { createLayouter } from "./layouter.helper.ts";
 
 
@@ -38,23 +41,6 @@ const TEXTS = [
   "*hidden by its asterisk",
   "x",
 ];
-
-/**
- * @description
- * Make a generator of numbers that looks random and gives the same numbers every time, so that a test that fails can be run again
- *
- * @param seed - What the numbers start from
- * @returns Gives the next number, from 0 up to and not including 1
- */
-function createRandom(seed: number): () => number {
-  let state = seed;
-
-  return () => {
-    state = (state * 1664525 + 1013904223) % 4294967296;
-
-    return state / 4294967296;
-  };
-}
 
 /**
  * @description
@@ -210,7 +196,7 @@ describe("the layouter", () => {
       }
     });
 
-    it("should lay out the one TextDraw that was moved, and none of the others", () => {
+    it("should lay out the one TextDraw that was changed, and none of the others", () => {
       const textdraws = makeDocument(300, 6);
       const layouter = createLayouter();
 
@@ -218,11 +204,40 @@ describe("the layouter", () => {
       layoutSpy.mockClear();
 
       const target = textdraws[40] as ITextDraw;
-      const moved = textdraws.with(40, { ...target, position: { x: target.position.x + 1, y: target.position.y } });
-      const layout = layouter.layout(moved, NONE, TEST_FONT_DATA, SCREEN);
+      const changed = textdraws.with(40, { ...target, color: 0x112233FF });
+      const layout = layouter.layout(changed, NONE, TEST_FONT_DATA, SCREEN);
 
       expect(layoutSpy).toHaveBeenCalledTimes(1);
-      expect(layout.list).toEqual(buildDisplayList(moved, TEST_FONT_DATA, SCREEN));
+      expect(layout.list).toEqual(buildDisplayList(changed, TEST_FONT_DATA, SCREEN));
+    });
+
+    it("should carry the layout of everything over that was moved, and lay none of it out anew", () => {
+      const layouter = createLayouter();
+      let textdraws = makeDocument(300, 6);
+
+      layouter.layout(textdraws, new Set(["t5"]), TEST_FONT_DATA, SCREEN);
+      layoutSpy.mockClear();
+
+      for (let step = 0; step < 4; step++) {
+        textdraws = textdraws.map(textdraw => moveTextDraw(textdraw, { x: 13.7, y: -9.1 }));
+
+        const layout = layouter.layout(textdraws, new Set(["t5"]), TEST_FONT_DATA, SCREEN);
+
+        expect(layoutSpy).not.toHaveBeenCalled();
+        expect(layout.list).toEqual(buildDisplayList(textdraws.filter(textdraw => textdraw.id !== "t5"), TEST_FONT_DATA, SCREEN));
+        expect(layout.layouts.get("t5")).toEqual(layoutTextDraw(textdraws[5] as ITextDraw, TEST_FONT_DATA, SCREEN));
+        layoutSpy.mockClear();
+      }
+    });
+
+    it("should lay a TextDraw out anew that has the id of another and is not the same moved", () => {
+      const layouter = createLayouter();
+
+      for (const textdraw of [makeDocument(1, 1), makeDocument(1, 2), makeDocument(1, 3)]) {
+        expect(layouter.layout(textdraw, NONE, TEST_FONT_DATA, SCREEN).list).toEqual(buildDisplayList(textdraw, TEST_FONT_DATA, SCREEN));
+      }
+
+      expect(layoutSpy).toHaveBeenCalledTimes(3);
     });
 
     it("should lay nothing out when nothing changed", () => {
@@ -266,6 +281,16 @@ describe("the layouter", () => {
       layouter.layout(textdraws, NONE, TEST_FONT_DATA, SCREEN);
 
       expect(layoutSpy).toHaveBeenCalledTimes(30);
+    });
+  });
+
+  describe("the model previews", () => {
+    it("should be listed as the display list has them, without the ones that are hidden or have no slot", () => {
+      const previews = Array.from({ length: MAX_TEXTURES + 5 }, (_, index) => createTextDraw({ id: `p${index}`, name: `p${index}`, font: EFont.PREVIEW, scope: index === 0 ? EScope.PLAYER : EScope.GLOBAL, textSize: { x: 10, y: 10 } }));
+      const layout = createLayouter().layout(previews, new Set(["p2"]), TEST_FONT_DATA, SCREEN);
+
+      expect(layout.previews).toEqual(listPreviews(layout.list));
+      expect(layout.previews).toHaveLength(MAX_TEXTURES);
     });
   });
 

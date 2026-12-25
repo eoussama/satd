@@ -1,6 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 import type { IFontData } from "@satd/fonts";
-import type { IDisplayList, TLayout } from "@satd/layout";
+import type { IDisplayList, IPreviewCommand, TLayout } from "@satd/layout";
 import type { ITextDraw } from "@satd/model";
 import type { ISize } from "@satd/viewport";
 
@@ -30,8 +30,15 @@ export interface IScreenLayout {
    * @description
    * What the game paints for the TextDraws that are shown, in the order it paints it, with what it makes of each.
    * A TextDraw that is hidden in the editor is not among them: the game is shown the others alone.
+   * It is put together the first time it is read, which a drag that is shown in outline never does.
    */
   readonly list: IDisplayList;
+
+  /**
+   * @description
+   * What the game paints for each model preview that is shown and holds a texture slot, in the order of the display list
+   */
+  readonly previews: ReadonlyArray<IPreviewCommand>;
 
   /**
    * @description
