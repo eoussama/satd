@@ -5,7 +5,7 @@ import type { ISpritePicture } from "@satd/raster";
 import type { IGameCache, IGameFolder, ILoadedLibrary, ILoadedPicture } from "../types/index.ts";
 
 import { isNil } from "@eoussama/core";
-import { decodeTexture, findTexture, isAlphaTexture } from "@satd/assets";
+import { decodeTexture, isAlphaTexture } from "@satd/assets";
 import { decodeText, encodeText } from "@satd/fonts";
 
 import { EMPTY_GAME_CACHE } from "../consts/index.ts";
@@ -14,6 +14,18 @@ import { getLibraryPath } from "./library.helper.ts";
 import { toPathKey } from "./path.helper.ts";
 
 
+
+/**
+ * @description
+ * Give the form of the name of a texture that two names are compared in, which is the game's own:
+ * the letters a to z in capitals, and every other character as it is
+ *
+ * @param name - The name of the texture
+ * @returns The name, with no letter from a to z in small
+ */
+function toTextureKey(name: string): string {
+  return name.replace(/[a-z]+/g, letters => letters.toUpperCase());
+}
 
 /**
  * @description
@@ -44,7 +56,7 @@ function toSpritePicture(texture: ITexture): TResult<AssetError, ISpritePicture>
  */
 export async function loadPicture(folder: TNullable<IGameFolder>, path: string, texture: string, cache: IGameCache = EMPTY_GAME_CACHE): Promise<ILoadedPicture> {
   const place = toPathKey(path);
-  const key = texture.replace(/[a-z]+/g, letters => letters.toUpperCase());
+  const key = toTextureKey(texture);
   const kept = cache.pictures.get(place)?.get(key);
 
   if (!isNil(kept)) {
@@ -100,11 +112,12 @@ export async function loadSprite(folder: TNullable<IGameFolder>, library: string
 export async function loadLibrary(folder: TNullable<IGameFolder>, library: string, cache: IGameCache = EMPTY_GAME_CACHE): Promise<ILoadedLibrary> {
   const path = getLibraryPath(library);
   const { dictionary, cache: read, problems } = await loadDictionary(folder, path, cache);
-  const textures = isNil(dictionary) ? [] : dictionary.textures.filter(texture => findTexture(dictionary, texture.name) === texture);
+  const textures = dictionary?.textures ?? [];
+  const found = new Map(textures.map(texture => [toTextureKey(texture.name), texture]));
 
   return {
     path,
-    textures: textures.map(texture => ({
+    textures: textures.filter(texture => found.get(toTextureKey(texture.name)) === texture).map(texture => ({
       name: decodeText(Array.from(texture.name, character => character.charCodeAt(0))),
       width: texture.width,
       height: texture.height,
