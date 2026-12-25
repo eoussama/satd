@@ -59,7 +59,7 @@ export function parseGameIndex(value: unknown): TNullable<IGameIndex> {
     return null;
   }
 
-  const { root, readAt, files, problems } = value;
+  const { root, readAt, files, archives, problems } = value;
 
   return (root === null || typeof root === "string") && typeof readAt === "number" && Number.isFinite(readAt)
     ? {
@@ -67,6 +67,7 @@ export function parseGameIndex(value: unknown): TNullable<IGameIndex> {
         root,
         readAt,
         files: files.filter(isKeptFile).map(file => ({ path: file.path, name: file.name, size: file.size, hash: file.hash })),
+        archives: Array.isArray(archives) ? archives.filter(path => typeof path === "string") : null,
         problems: Array.isArray(problems) ? problems.filter(isGameProblem).map(problem => ({ code: problem.code, path: problem.path, message: problem.message })) : [],
       }
     : null;

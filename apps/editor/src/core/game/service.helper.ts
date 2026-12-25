@@ -1,13 +1,21 @@
 import type { TNullable } from "@eoussama/core";
-import type { IGameCache, IGameFile, IGameFolder, IGameProblem, ISourceFile } from "@satd/game";
+import type { IGameCache, IGameFolder, IGamePart, IGameProblem, ISourceFile } from "@satd/game";
 import type { IDisplayList, IRectangle } from "@satd/layout";
 
+import type { TArchiveReach } from "../enums/archive-reach.enum.ts";
 import type { TGameReading } from "../enums/game-reading.enum.ts";
 import type { IGameIndex, IGameProgress, IGameRead, IGameReport, IGameService, IKeptFile, ILibraryListing, IListedFile, ITextureBundle, ITextureNeeds, IThumbnail } from "../types/game.type.ts";
+import type { IPlacedFile } from "./folder.helper.ts";
 
+import { CLIENT_DEFINITIONS } from "@satd/catalog";
 import { getGlyphQuad } from "@satd/fonts";
 import {
+  ANIMATION_GROUPS_PATH,
+  ANIMATIONS_PATH,
   BUTTONS_PATH,
+  CUSTOM_DEFINITIONS_PATH,
+  DEFAULT_DEFINITION_PATHS,
+  DEFAULT_LIST_PATH,
   EGamePart,
   EGameProblemCode,
   EMPTY_GAME_CACHE,
@@ -15,7 +23,9 @@ import {
   FONT_DATA_PATH,
   FONT_SHEETS_PATH,
   getLibraryPath,
+  HANDLING_PATH,
   listLibraries,
+  loadDefinitions,
   loadDictionary,
   loadFontData,
   loadFontSheets,
@@ -23,15 +33,19 @@ import {
   loadLibrary,
   loadSprite,
   loadTextures,
+  MAP_LIST_PATH,
   refreshGameCache,
-  restoreGameCache,
-  splitPath,
+  SAMP_DEFINITIONS_PATH,
   toPathKey,
+  VEHICLE_PAINTS_PATH,
 } from "@satd/game";
 import { ECommandKind } from "@satd/layout";
+import { MODELS_UNREAD } from "../consts/game-message.const.ts";
 import { GAME_INDEX_VERSION } from "../consts/game.const.ts";
+import { EArchiveReach } from "../enums/archive-reach.enum.ts";
 import { EGameReading } from "../enums/game-reading.enum.ts";
-import { clearGame, readGameFile, readGameIndex, writeGameFiles } from "../storage/game.helper.ts";
+import { clearGame, readGameIndex, writeGameFiles } from "../storage/game.helper.ts";
+import { isArchivePlace, placeFiles, toFolder, toGameFile, toKeptFiles } from "./folder.helper.ts";
 import { toThumbnail } from "./thumbnail.helper.ts";
 
 
@@ -50,79 +64,29 @@ const FONT_SHEETS_PLACE = toPathKey(FONT_SHEETS_PATH);
 
 /**
  * @description
+ * The places of the files that say how a vehicle and a skin of a model preview stand and what colors a vehicle has, which are kept as they are.
+ * Nothing of them is checked as they are read: a preview says what it lacks.
+ */
+const STANCE_PLACES: ReadonlyArray<string> = [HANDLING_PATH, VEHICLE_PAINTS_PATH, ANIMATION_GROUPS_PATH, ANIMATIONS_PATH].map(toPathKey);
+
+/**
+ * @description
+ * The places of the files that say which model each number is, or name the files that do
+ */
+const DEFINITION_PLACES: ReadonlySet<string> = new Set([DEFAULT_LIST_PATH, ...DEFAULT_DEFINITION_PATHS, MAP_LIST_PATH, SAMP_DEFINITIONS_PATH, CUSTOM_DEFINITIONS_PATH].map(toPathKey));
+
+/**
+ * @description
  * The rectangle of a command that is listed only to name the texture it reads, and paints nothing
  */
 const NOWHERE: IRectangle = { left: 0, top: 0, right: 0, bottom: 0 };
 
 /**
  * @description
- * A file the game's folder has, with its place there
- */
-interface IPlacedFile {
-
-  /**
-   * @description
-   * Its place in the game's folder: its path from the folder in small letters, with a slash between its names
-   */
-  readonly place: string;
-
-  /**
-   * @description
-   * The file, under its path from the game's folder with its name as it is written
-   */
-  readonly file: IGameFile;
-}
-
-/**
- * @description
- * Make the file of a listing the game package reads from a file the browser handed over.
- * Nothing is read until its bytes are asked for, all of them or a part.
- *
- * @param listed - The file, with its path in what the user picked
- * @returns The file of the listing
- */
-function toGameFile(listed: IListedFile): IGameFile {
-  return {
-    path: listed.path,
-    size: listed.file.size,
-    read: async (offset = 0, length = listed.file.size - offset) => new Uint8Array(await listed.file.slice(offset, offset + length).arrayBuffer()),
-  };
-}
-
-/**
- * @description
- * Tell each file of a game folder by its place there, under its path from that folder with its name as it is written.
- * The path a browser gave it, with the folders above the game's, is let go of: it is of one picking, and is kept nowhere.
- * The name keeps its letter case, which is how a sprite library is offered to a user.
- *
- * @param folder - The game's folder, as it was found in a listing
- * @returns Its files, each with its place
- */
-function placeFiles(folder: IGameFolder): Array<IPlacedFile> {
-  return Array.from(folder.files, ([place, file]) => {
-    const name = splitPath(file.path).at(-1) ?? "";
-    const path = `${place.slice(0, place.lastIndexOf("/") + 1)}${name}`;
-
-    return { place, file: { path, size: file.size, read: file.read } };
-  });
-}
-
-/**
- * @description
- * Make a game folder of files that are told by their place in it
- *
- * @param files - The files, each under its path from the game's folder
- * @returns The game's folder, which starts where the paths do
- */
-function toFolder(files: ReadonlyArray<IPlacedFile>): IGameFolder {
-  return findGameFolder(files.map(placed => placed.file));
-}
-
-/**
- * @description
  * Tell which files of a game folder the editor reads and keeps: the widths of the glyphs, the font sheets,
- * the pictures of the buttons, and the file of every sprite library the folder has. They are a few megabytes in all.
- * The archives of the models, which are hundreds of times that, are not among them.
+ * the pictures of the buttons, the file of every sprite library the folder has, and the files that say how the model of
+ * a preview stands. They are a few megabytes in all. The archives of the models, which are hundreds of times that,
+ * are not among them, and neither are the files that say which model each number is, which name one another.
  *
  * @param folder - The game's folder
  * @returns The place of each of those files that the folder has
@@ -130,7 +94,23 @@ function toFolder(files: ReadonlyArray<IPlacedFile>): IGameFolder {
 function findWanted(folder: IGameFolder): Array<string> {
   const places = [FONT_DATA_PATH, FONT_SHEETS_PATH, BUTTONS_PATH, ...listLibraries(folder).map(library => getLibraryPath(library.name))].map(toPathKey);
 
-  return Array.from(new Set(places)).filter(place => folder.files.has(place));
+  return Array.from(new Set([...places, ...STANCE_PLACES])).filter(place => folder.files.has(place));
+}
+
+/**
+ * @description
+ * Tell what the game's folder had of each thing the editor reads when it was read: the files that are kept,
+ * and the archives, which are not and may be out of reach by now.
+ * An index an earlier version of the editor made says nothing of the archives, and the user is told what to do about it.
+ *
+ * @param about - The index of what was read of the folder
+ * @returns Each thing the editor reads, with the files of it the folder had and the ones it lacked
+ */
+function survey(about: IGameIndex): ReadonlyArray<IGamePart> {
+  const archives = (about.archives ?? []).map(path => ({ place: toPathKey(path), file: { path, size: 0, read: async () => new Uint8Array(0) } }));
+  const { parts } = toFolder([...toKeptFiles(about.files), ...archives]);
+
+  return about.archives === null ? parts.map(part => part.part === EGamePart.MODELS ? { ...part, message: MODELS_UNREAD } : part) : parts;
 }
 
 /**
@@ -162,8 +142,11 @@ function toNeedsList(needs: ITextureNeeds): IDisplayList {
  *
  * - When a folder is handed over, the bytes of every file the editor reads are copied to the browser's storage at once:
  *   the two font files, the pictures of the buttons and every sprite library, a few megabytes in all.
- *   The folder is then never needed again, and a library that is first named a week later is there.
+ *   The folder is then never needed for them again, and a library that is first named a week later is there.
  *   Each library is checked as it is copied, by reading its headers, so that what the game would refuse is told at once.
+ * - The files model previews go by are copied with them: the ones that say which model each number is, and the ones that
+ *   say how a model stands, three and a half megabytes in all. The archives the models are in are close to a gigabyte.
+ *   They are read in parts, from the user's disk, for as long as the browser has a way to them, and are never copied.
  * - Decoding is what takes memory, so nothing is decoded until it is asked for: a font sheet when a text is first painted,
  *   a texture when a sprite first names it or a list first shows it.
  * - On a later visit only the index is read, and the two font files, which every text needs. Any other file is read
@@ -177,50 +160,35 @@ export function createGameService(now: () => number = Date.now): IGameService {
   let cache: IGameCache = EMPTY_GAME_CACHE;
   let index: TNullable<IGameIndex> = null;
   let unkept: TNullable<string> = null;
+  // The archives the browser has a way to, each under its place in the game's folder.
+  let archives: ReadonlyMap<string, IPlacedFile> = new Map();
 
   /**
    * @description
-   * Read a file from where the browser keeps it, through the check of the game package:
-   * a file that is gone, or that is no longer the file its size and its hash tell of, is not read
+   * Take the files the browser keeps as the game's folder from now on, with the archives it has a way to
    *
-   * @param place - The place of the file in the game's folder
-   * @param offset - Where the part to read starts, the start of the file unless given
-   * @param length - How many bytes the part holds, the rest of the file unless given
-   * @returns A promise that settles with the bytes, or rejects with why they cannot be had
+   * @param about - The index of what is kept
+   * @returns The game's folder
    */
-  const readKept = async (place: string, offset: number = 0, length?: number): Promise<Uint8Array> => {
-    const [error, kept] = await readGameFile(place);
+  const open = (about: IGameIndex): IGameFolder => {
+    folder = toFolder([...toKeptFiles(about.files), ...archives.values()]);
 
-    if (error !== null) {
-      throw error;
-    }
-
-    if (kept === undefined) {
-      throw new Error("This browser no longer keeps it.");
-    }
-
-    const restored = restoreGameCache(kept);
-    const file = restored.cache.files.get(place);
-
-    if (file === undefined) {
-      throw new Error(restored.problems[0]?.message ?? "What this browser kept of it cannot be read.");
-    }
-
-    return offset === 0 && length === undefined ? file.bytes : file.bytes.subarray(offset, length === undefined ? undefined : offset + length);
+    return folder;
   };
 
   /**
    * @description
-   * Tell the files the browser keeps as files of a game folder, each of which is read from the storage when it is asked for
+   * Tell whether the archives of the game can be read now
    *
-   * @param kept - The index of what the browser keeps
-   * @returns The files, each with its place
+   * @param about - The index of what was read of the game
+   * @returns Whether they can, cannot until the folder is handed over again, or never were there
    */
-  const toKeptFiles = (kept: IGameIndex): Array<IPlacedFile> => {
-    return kept.files.map(file => ({
-      place: file.path,
-      file: { path: file.name, size: file.size, read: async (offset?: number, length?: number) => readKept(file.path, offset, length) },
-    }));
+  const toReach = (about: IGameIndex): TArchiveReach => {
+    if (about.archives === null) {
+      return EArchiveReach.UNREAD;
+    }
+
+    return about.archives.length === 0 ? EArchiveReach.NONE : archives.size === 0 ? EArchiveReach.AWAY : EArchiveReach.AT_HAND;
   };
 
   /**
@@ -241,13 +209,14 @@ export function createGameService(now: () => number = Date.now): IGameService {
     return {
       root: about.root,
       readAt: about.readAt,
-      parts: from.parts.filter(part => part.part !== EGamePart.MODELS),
+      parts: survey(about),
       // A file that is missing is told with the thing it is a part of, and not once more as a problem.
       problems: [...data.problems, ...sheets.problems, ...about.problems].filter(problem => problem.code !== EGameProblemCode.MISSING_FILE),
       data: data.data,
       isStock: data.isStock,
       sheets: sheets.kind,
       libraries: listLibraries(from),
+      archives: toReach(about),
       files: about.files.length,
       bytes: about.files.reduce((bytes, file) => bytes + file.size, 0),
       unkept,
@@ -258,8 +227,10 @@ export function createGameService(now: () => number = Date.now): IGameService {
     async read(files: ReadonlyArray<IListedFile>, reading: TGameReading, onProgress: (progress: IGameProgress) => void): Promise<IGameRead> {
       const found = findGameFolder(files.map(toGameFile));
       const fresh = placeFiles(found);
+      const reached = new Map(fresh.filter(file => isArchivePlace(file.place)).map(file => [file.place, file]));
+      const isDefining = fresh.some(file => DEFINITION_PLACES.has(file.place));
 
-      if (findWanted(toFolder(fresh)).length === 0) {
+      if (findWanted(toFolder(fresh)).length === 0 && reached.size === 0) {
         return { report: null, refused: null, changed: [], added: [] };
       }
 
@@ -268,6 +239,8 @@ export function createGameService(now: () => number = Date.now): IGameService {
       let read: IGameCache = EMPTY_GAME_CACHE;
       let changed: ReadonlyArray<string> = [];
       let placed = fresh;
+      // A file or two handed over by themselves say nothing of the archives, which stay as they were known.
+      const isTelling = before === null || reached.size > 0 || isDefining;
       // The files the browser keeps whole. A reading it could not keep left it with none of them.
       let intact: ReadonlyMap<string, ISourceFile> = new Map();
 
@@ -287,17 +260,26 @@ export function createGameService(now: () => number = Date.now): IGameService {
         problems.push(...refreshed.problems);
 
         // What the folder no longer has stays as it was kept.
-        placed = [...fresh, ...toKeptFiles(before).filter(file => !given.has(file.place))];
+        placed = [...fresh, ...toKeptFiles(before.files).filter(file => !given.has(file.place)), ...(isTelling ? [] : archives.values())];
       }
 
       const next = toFolder(placed);
       const wanted = findWanted(next);
+      const total = wanted.length + (isDefining ? 1 : 0);
       const names = new Map(placed.map(file => [file.place, file.file.path]));
       let refused: TNullable<string> = null;
       let isUsable = false;
 
       for (const [done, place] of wanted.entries()) {
-        onProgress({ done, total: wanted.length, path: names.get(place) ?? place });
+        onProgress({ done, total, path: names.get(place) ?? place });
+
+        if (STANCE_PLACES.includes(place)) {
+          const taken = await loadGameFile(next, place, read);
+
+          read = taken.cache;
+          problems.push(...taken.problems);
+          continue;
+        }
 
         const loaded = place === FONT_DATA_PLACE ? await loadFontData(next, read) : await loadDictionary(next, place, read);
 
@@ -311,12 +293,23 @@ export function createGameService(now: () => number = Date.now): IGameService {
         }
       }
 
+      if (isDefining) {
+        onProgress({ done: wanted.length, total, path: MAP_LIST_PATH });
+
+        // The files that say which model each number is name one another, so all that are named are read in one go.
+        const defined = await loadDefinitions(next, read);
+
+        read = defined.cache;
+        isUsable ||= defined.table.models.size > CLIENT_DEFINITIONS.length;
+        problems.push(...defined.problems);
+      }
+
       // Files the game could read none of are no game, and do not take the place of one.
       if (!isUsable) {
         return { report: null, refused, changed: [], added: [] };
       }
 
-      onProgress({ done: wanted.length, total: wanted.length, path: null });
+      onProgress({ done: total, total, path: null });
 
       const kept = Array.from(read.files.values(), (file): IKeptFile => ({ path: file.path, name: names.get(file.path) ?? file.path, size: file.size, hash: file.hash }));
       const written = Array.from(read.files.values()).filter(file => intact.get(file.path)?.hash !== file.hash);
@@ -324,15 +317,23 @@ export function createGameService(now: () => number = Date.now): IGameService {
       const added = before === null ? [] : kept.map(file => file.path).filter(path => !known.has(path));
       // A file handed over by itself says nothing of the folder the others came from.
       const root = found.root ?? before?.root ?? null;
-      const listed: IGameIndex = { version: GAME_INDEX_VERSION, root, readAt: now(), files: kept, problems };
+      const listed: IGameIndex = {
+        version: GAME_INDEX_VERSION,
+        root,
+        readAt: now(),
+        files: kept,
+        archives: isTelling ? Array.from(reached.values(), file => file.file.path) : before.archives,
+        problems,
+      };
       const [error] = await writeGameFiles(listed, written, before === null || unkept !== null);
 
       index = listed;
       unkept = error?.message ?? null;
+      archives = isTelling ? reached : archives;
 
       if (error === null) {
         // From here on a file is read from where the browser keeps it, the first time something names it.
-        folder = toFolder(toKeptFiles(listed));
+        folder = open(listed);
         cache = { ...EMPTY_GAME_CACHE, files: new Map(Array.from(read.files).filter(([place]) => place === FONT_DATA_PLACE || place === FONT_SHEETS_PLACE)) };
       }
       else {
@@ -344,6 +345,19 @@ export function createGameService(now: () => number = Date.now): IGameService {
       return { report: await describe(folder, listed), refused: null, changed, added };
     },
 
+    async attach(files: ReadonlyArray<IListedFile>): Promise<TNullable<IGameReport>> {
+      const reached = new Map(placeFiles(findGameFolder(files.map(toGameFile))).filter(file => isArchivePlace(file.place)).map(file => [file.place, file]));
+
+      if (index === null || reached.size === 0) {
+        return null;
+      }
+
+      archives = reached;
+
+      // What was made of the archives before is let go of with the folder it was of, and what is kept is read from the storage.
+      return describe(open(index), index);
+    },
+
     async restore(): Promise<TNullable<IGameReport>> {
       const [error, kept] = await readGameIndex();
 
@@ -353,10 +367,10 @@ export function createGameService(now: () => number = Date.now): IGameService {
 
       index = kept;
       unkept = null;
-      folder = toFolder(toKeptFiles(kept));
+      archives = new Map();
       cache = EMPTY_GAME_CACHE;
 
-      return describe(folder, kept);
+      return describe(open(kept), kept);
     },
 
     async forget(): Promise<void> {
@@ -370,6 +384,7 @@ export function createGameService(now: () => number = Date.now): IGameService {
       folder = null;
       index = null;
       unkept = null;
+      archives = new Map();
       cache = EMPTY_GAME_CACHE;
     },
 

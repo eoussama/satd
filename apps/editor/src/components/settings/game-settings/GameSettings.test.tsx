@@ -68,7 +68,7 @@ describe("the game files section of the settings", () => {
       render(<GameSettings />);
 
       expect(screen.getByRole("heading", { name: "What was found" })).toBeDefined();
-      expect(screen.getAllByRole("listitem").map(row => row.dataset.state)).toEqual(["found", "found", "partial", "missing", "missing"]);
+      expect(screen.getAllByRole("listitem").map(row => row.dataset.state)).toEqual(["found", "found", "partial", "missing", "missing", "missing"]);
       expect(screen.queryByRole("heading", { name: "Give the editor your game folder" })).toBeNull();
     });
 

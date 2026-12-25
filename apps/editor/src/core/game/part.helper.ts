@@ -5,7 +5,8 @@ import type { TGamePartState } from "../enums/game-part-state.enum.ts";
 import type { IGameReport } from "../types/game.type.ts";
 
 import { EFontDictionaryKind } from "@satd/assets";
-import { EGamePart, GAME_DICTIONARIES, GAME_PART_PATHS, isLibraryPlace, toPathKey } from "@satd/game";
+import { EGamePart, GAME_DICTIONARIES, GAME_PART_PATHS, isLibraryPlace, PREVIEW_PATHS, toPathKey } from "@satd/game";
+import { EArchiveReach } from "../enums/archive-reach.enum.ts";
 import { EGamePartState } from "../enums/game-part-state.enum.ts";
 import { formatFiles } from "./format.helper.ts";
 
@@ -20,6 +21,24 @@ const GAME_DICTIONARY_PLACES: ReadonlySet<string> = new Set(Array.from(GAME_DICT
 
 /**
  * @description
+ * The place of each file model previews are made from that is known by its name, in the form paths are compared in
+ */
+const PREVIEW_PLACES: ReadonlySet<string> = new Set(PREVIEW_PATHS.map(toPathKey));
+
+/**
+ * @description
+ * What the files end with that say which model each number is, whatever a player's lists call them
+ */
+const DEFINITION_EXTENSION = ".ide";
+
+/**
+ * @description
+ * The place of the archive most models are in, without which nothing of a preview can be shown
+ */
+const MAIN_ARCHIVE_PLACE = "models/gta3.img";
+
+/**
+ * @description
  * Find which thing the editor reads a file of the game is a part of, by its place in the game's folder.
  * A file that is of several, as the font sheets are both the fonts and a library a sprite can name, is of the first.
  *
@@ -30,7 +49,15 @@ export function findGamePart(path: string): TNullable<TGamePart> {
   const place = toPathKey(path);
   const named = Object.values(EGamePart).find(part => GAME_PART_PATHS[part].some(file => toPathKey(file) === place));
 
-  return named ?? (isLibraryPlace(place) || GAME_DICTIONARY_PLACES.has(place) ? EGamePart.SPRITES : null);
+  if (named !== undefined) {
+    return named;
+  }
+
+  if (isLibraryPlace(place) || GAME_DICTIONARY_PLACES.has(place)) {
+    return EGamePart.SPRITES;
+  }
+
+  return PREVIEW_PLACES.has(place) || place.endsWith(DEFINITION_EXTENSION) ? EGamePart.MODELS : null;
 }
 
 /**
@@ -48,14 +75,17 @@ export function findPartProblems(part: TGamePart, problems: ReadonlyArray<IGameP
 /**
  * @description
  * Tell how much the editor has of one thing it reads of a game folder: whether its files were found,
- * and for the two font files whether what they hold can be used
+ * and for the two font files whether what they hold can be used.
+ * Of the models nothing can be shown without the archive most of them are in, so without it they are missing.
  *
  * @param part - What the folder has of the thing
  * @param game - What is known of the game
  * @returns Whether it was found whole, in part, not at all, or found and of no use
  */
 export function getGamePartState(part: IGamePart, game: IGameReport): TGamePartState {
-  if (part.found.length === 0) {
+  const isWithout = part.part === EGamePart.MODELS && !part.found.some(path => toPathKey(path) === MAIN_ARCHIVE_PLACE);
+
+  if (part.found.length === 0 || isWithout) {
     return EGamePartState.MISSING;
   }
 
@@ -83,6 +113,10 @@ export function describeGamePart(part: IGamePart, game: IGameReport): string {
   const state = getGamePartState(part, game);
   const count = part.found.length;
 
+  if (part.part === EGamePart.MODELS && game.archives === EArchiveReach.UNREAD) {
+    return "Not read yet";
+  }
+
   if (state === EGamePartState.MISSING) {
     return "Missing";
   }
@@ -103,6 +137,9 @@ export function describeGamePart(part: IGamePart, game: IGameReport): string {
 
     case EGamePart.SAMP_SPRITES:
       return `${count} of ${count + part.missing.length}`;
+
+    case EGamePart.MODELS:
+      return state === EGamePartState.FOUND ? "Found" : "In part";
 
     default:
       return "Found";

@@ -119,6 +119,7 @@ export function createGameClient(worker: TGameWorker): IGameService {
 
   return {
     read: async (files: ReadonlyArray<IListedFile>, reading: TGameReading, onProgress: (progress: IGameProgress) => void) => request<IGameRead>({ call: EGameCall.READ, files, reading }, onProgress),
+    attach: async (files: ReadonlyArray<IListedFile>) => request<TNullable<IGameReport>>({ call: EGameCall.ATTACH, files }),
     restore: async () => request<TNullable<IGameReport>>({ call: EGameCall.RESTORE }),
     forget: async () => request<void>({ call: EGameCall.FORGET }),
     textures: async (needs: ITextureNeeds) => request<ITextureBundle>({ call: EGameCall.TEXTURES, needs }),

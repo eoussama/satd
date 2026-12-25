@@ -5,6 +5,7 @@ import type { IGamePart, IGameProblem, ILibraryFile, ILibraryTexture } from "@sa
 import type { ISpriteName, TButton } from "@satd/layout";
 import type { IPicture, ISheet, ISpritePicture } from "@satd/raster";
 
+import type { TArchiveReach } from "../enums/archive-reach.enum.ts";
 import type { TGameReading } from "../enums/game-reading.enum.ts";
 
 
@@ -95,7 +96,15 @@ export interface IGameIndex {
 
   /**
    * @description
-   * What was wrong with the sprite libraries as they were read, which is told again on a later visit without reading them again
+   * The archives of models the folder had when it was read, each by its path from the game's folder. They are not kept.
+   * It is null in an index that was made before the editor looked for them.
+   */
+  readonly archives: TNullable<ReadonlyArray<string>>;
+
+  /**
+   * @description
+   * What was wrong with the sprite libraries and the definition files as they were read, which is told again on a later visit
+   * without reading them again
    */
   readonly problems: ReadonlyArray<IGameProblem>;
 }
@@ -123,8 +132,8 @@ export interface IGameReport {
   /**
    * @description
    * Each thing the editor reads of a game folder, in the order it needs them, with the files that were found of it,
-   * the files that are missing and what the editor does without them. The archives of the models are left out:
-   * the editor does not read them yet.
+   * the files that are missing and what the editor does without them. An archive the folder had counts as found
+   * when it is out of reach, too.
    */
   readonly parts: ReadonlyArray<IGamePart>;
 
@@ -158,6 +167,12 @@ export interface IGameReport {
    * The sprite libraries the folder has, each under the name a sprite reaches it by, in the order of their names
    */
   readonly libraries: ReadonlyArray<ILibraryFile>;
+
+  /**
+   * @description
+   * Whether the archives of models can be read now
+   */
+  readonly archives: TArchiveReach;
 
   /**
    * @description
@@ -357,6 +372,17 @@ export interface IGameService {
    * @returns A promise that settles with what is known of the game now, and what had changed or is new
    */
   readonly read: (files: ReadonlyArray<IListedFile>, reading: TGameReading, onProgress: (progress: IGameProgress) => void) => Promise<IGameRead>;
+
+  /**
+   * @description
+   * Take the way to the archives of the game from a listing of the folder that was read before, on an earlier visit.
+   * Nothing of the listing is read, and nothing that is kept changes.
+   *
+   * @param files - The files of the listing
+   * @returns A promise that settles with what is known of the game now, or with null when the listing has no archive
+   * or nothing is known of the game
+   */
+  readonly attach: (files: ReadonlyArray<IListedFile>) => Promise<TNullable<IGameReport>>;
 
   /**
    * @description

@@ -35,6 +35,9 @@ export function serveGame(service: IGameService, reply: (message: TGameReply) =>
       case EGameCall.READ:
         return service.read(request.files, request.reading, progress => reply({ id: request.id, progress }));
 
+      case EGameCall.ATTACH:
+        return service.attach(request.files);
+
       case EGameCall.RESTORE:
         return service.restore();
 

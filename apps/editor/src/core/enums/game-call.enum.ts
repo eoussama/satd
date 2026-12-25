@@ -12,6 +12,12 @@ export const EGameCall = {
 
   /**
    * @description
+   * Take the way to the archives of the game from a folder that was read before
+   */
+  ATTACH: "attach",
+
+  /**
+   * @description
    * Start from what the browser kept of the game
    */
   RESTORE: "restore",

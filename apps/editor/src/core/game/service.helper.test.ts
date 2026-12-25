@@ -1,5 +1,6 @@
 import type { IFakeIndexedDb } from "../../test/indexeddb.ts";
-import type { IGameProgress, IGameService } from "../types/game.type.ts";
+import type { TGameReading } from "../enums/game-reading.enum.ts";
+import type { IGameIndex, IGameProgress, IGameReport, IGameService } from "../types/game.type.ts";
 
 import { EFontDictionaryKind } from "@satd/assets";
 import { EFontSheet } from "@satd/fonts";
@@ -11,7 +12,10 @@ import { TEST_FONT_DATA } from "../../test/fonts.ts";
 import { buildDictionary, buildGameFiles, buildSprite } from "../../test/game.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { toListing } from "../../test/listing.ts";
+import { buildModelFiles } from "../../test/models.ts";
+import { MODELS_UNREAD } from "../consts/game-message.const.ts";
 import { DATABASE_NAME, GAME_STORE } from "../consts/storage.const.ts";
+import { EArchiveReach } from "../enums/archive-reach.enum.ts";
 import { EGameReading } from "../enums/game-reading.enum.ts";
 import { closeDatabase } from "../storage/database.helper.ts";
 import { createGameService } from "./service.helper.ts";
@@ -19,6 +23,7 @@ import { createGameService } from "./service.helper.ts";
 
 
 const FILES = buildGameFiles();
+const MODEL_FILES = new Map([...FILES, ...buildModelFiles()]);
 
 function quiet(): void {}
 
@@ -75,13 +80,6 @@ describe("the game service", () => {
       expect(parts.get(EGamePart.SPRITES)?.missing).toEqual(["models/particle.txd"]);
       expect(parts.get(EGamePart.SPRITES)?.message).toMatch(/^models\/particle\.txd was not found\./);
       expect(parts.get(EGamePart.SAMP_SPRITES)?.message).toMatch(/SA-MP installs them/);
-    });
-
-    it("should leave the archives of the models out, which the editor does not read yet", async () => {
-      const { report } = await createGameService().read(toListing(FILES), EGameReading.REPLACE, quiet);
-
-      expect(report?.parts.map(part => part.part)).not.toContain(EGamePart.MODELS);
-      expect(report?.parts).toHaveLength(5);
     });
 
     it("should give the widths of the user's own fonts.dat, and say whether they are the stock ones", async () => {
@@ -182,6 +180,126 @@ describe("the game service", () => {
       expect(report?.data).toEqual(TEST_FONT_DATA);
       expect(bundle.sheets).toHaveLength(1);
       expect(bundle.sprites).toHaveLength(1);
+    });
+  });
+
+  describe("the models", () => {
+    /**
+     * @description
+     * Read a folder with models, or something more of it
+     *
+     * @param service - The service to read it with
+     * @param files - The files of the folder
+     * @param reading - Whether they take the place of what is kept
+     * @returns A promise that settles with what is known of the game
+     */
+    async function readModels(service: IGameService, files: ReadonlyMap<string, Uint8Array<ArrayBuffer>> = MODEL_FILES, reading: TGameReading = EGameReading.REPLACE): Promise<IGameReport> {
+      const { report } = await service.read(toListing(files), reading, quiet);
+
+      return report ?? expect.unreachable("The folder gave nothing");
+    }
+
+    it("should be told of with the rest: what the folder has of them, and that the archives can be read", async () => {
+      const report = await readModels(createGameService());
+      const models = report.parts.find(part => part.part === EGamePart.MODELS);
+
+      expect(report.archives).toBe(EArchiveReach.AT_HAND);
+      expect(models?.message).toBeNull();
+      expect(models?.found).toEqual(expect.arrayContaining(["models/gta3.img", "samp/SAMP.img", "data/handling.cfg", "anim/ped.ifp"]));
+    });
+
+    it("should have the files that say what they are and how they stand kept, and never an archive", async () => {
+      const report = await readModels(createGameService());
+      const keys = [...fake.databases.get(DATABASE_NAME)!.get(GAME_STORE)!.keys()].map(String);
+
+      expect(keys).toEqual(expect.arrayContaining(["file:data/gta.dat", "file:data/maps/town.ide", "file:data/handling.cfg", "file:data/animgrp.dat", "file:anim/ped.ifp", "file:samp/samp.ide"]));
+      expect(keys.filter(key => key.includes(".img"))).toEqual([]);
+      expect(report.problems).toEqual([]);
+    });
+
+    it("should be read as one step after the rest, however many files say what they are", async () => {
+      const progress: Array<IGameProgress> = [];
+
+      await createGameService().read(toListing(MODEL_FILES), EGameReading.REPLACE, step => progress.push(step));
+
+      expect(progress.at(-2)?.path).toBe("data/gta.dat");
+      expect(progress.at(-2)?.done).toBe((progress.at(-1)?.total ?? 0) - 1);
+      expect(progress.at(-1)?.done).toBe(progress.at(-1)?.total);
+    });
+
+    it("should be out of reach on a later visit, and still told of as found", async () => {
+      await readModels(createGameService());
+
+      const restored = await createGameService().restore();
+
+      expect(restored?.archives).toBe(EArchiveReach.AWAY);
+      expect(restored?.parts.find(part => part.part === EGamePart.MODELS)?.found).toContain("models/gta3.img");
+    });
+
+    it("should be said not to be read yet after a reading by an editor that did not look for them", async () => {
+      await createRead();
+
+      const store = fake.databases.get(DATABASE_NAME)!.get(GAME_STORE)!;
+      const { archives: _, ...old } = store.get("index") as IGameIndex;
+
+      store.set("index", old);
+
+      const restored = await createGameService().restore();
+
+      expect(restored?.archives).toBe(EArchiveReach.UNREAD);
+      expect(restored?.parts.find(part => part.part === EGamePart.MODELS)?.message).toBe(MODELS_UNREAD);
+    });
+
+    it("should be none for a folder without archives", async () => {
+      const report = await readModels(createGameService(), FILES);
+
+      expect(report.archives).toBe(EArchiveReach.NONE);
+      expect(report.parts.find(part => part.part === EGamePart.MODELS)?.message).toMatch(/^models\/gta3\.img/);
+    });
+
+    it("should stay at hand when a library is added by itself, and go with a folder that is given again without them", async () => {
+      const service = createGameService();
+
+      await readModels(service);
+
+      const added = await readModels(service, new Map([["LD_MORE.txd", FILES.get("models/hud.txd")!]]), EGameReading.REFRESH);
+      const without = await readModels(service, new Map(Array.from(MODEL_FILES).filter(([path]) => !path.endsWith(".img"))), EGameReading.REFRESH);
+
+      expect(added.archives).toBe(EArchiveReach.AT_HAND);
+      expect(added.libraries.map(library => library.name)).toContain("LD_MORE");
+      expect(without.archives).toBe(EArchiveReach.NONE);
+    });
+
+    it("should be enough for a folder that has nothing else the editor reads", async () => {
+      const report = await readModels(createGameService(), new Map([["data/peds.ide", MODEL_FILES.get("data/peds.ide")!], ["models/gta3.img", MODEL_FILES.get("models/gta3.img")!]]));
+
+      expect(report.archives).toBe(EArchiveReach.AT_HAND);
+    });
+
+    it("should be within reach again once the folder is handed over, with nothing read of it", async () => {
+      await readModels(createGameService());
+
+      const service = createGameService();
+
+      await service.restore();
+
+      const writes = fake.writes;
+      const report = await service.attach(toListing(MODEL_FILES));
+
+      expect(report?.archives).toBe(EArchiveReach.AT_HAND);
+      expect(report?.readAt).toBe((await createGameService().restore())?.readAt);
+      expect(fake.writes).toBe(writes);
+    });
+
+    it("should stay out of reach when what is handed over has no archive, or when nothing is known of the game", async () => {
+      expect(await createGameService().attach(toListing(MODEL_FILES))).toBeNull();
+
+      const service = createGameService();
+
+      await readModels(createGameService());
+      await service.restore();
+
+      expect(await service.attach(toListing(FILES))).toBeNull();
     });
   });
 

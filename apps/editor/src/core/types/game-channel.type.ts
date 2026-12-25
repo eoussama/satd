@@ -10,6 +10,7 @@ import type { IGameProgress, IListedFile, ITextureNeeds } from "./game.type.ts";
  */
 export type TGameRequest
   = | { readonly id: number; readonly call: typeof EGameCall.READ; readonly files: ReadonlyArray<IListedFile>; readonly reading: TGameReading }
+    | { readonly id: number; readonly call: typeof EGameCall.ATTACH; readonly files: ReadonlyArray<IListedFile> }
     | { readonly id: number; readonly call: typeof EGameCall.RESTORE }
     | { readonly id: number; readonly call: typeof EGameCall.FORGET }
     | { readonly id: number; readonly call: typeof EGameCall.TEXTURES; readonly needs: ITextureNeeds }

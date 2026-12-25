@@ -5,6 +5,7 @@ import { EGamePart, EGameProblemCode } from "@satd/game";
 import { describe, expect, it } from "vitest";
 
 import { TEST_REPORT } from "../../test/report.ts";
+import { EArchiveReach } from "../enums/archive-reach.enum.ts";
 import { EGamePartState } from "../enums/game-part-state.enum.ts";
 import { describeGamePart, findGamePart, findPartProblems, getGamePartState } from "./part.helper.ts";
 
@@ -37,8 +38,13 @@ describe("the things the editor reads of a game folder", () => {
       expect(findGamePart("models/generic/vehicle.txd")).toBe(EGamePart.SPRITES);
     });
 
+    it("should be the models for a file previews are made from, the definition files a player's lists name among them", () => {
+      expect(findGamePart("data/handling.cfg")).toBe(EGamePart.MODELS);
+      expect(findGamePart("DATA/maps/LA/LAe.IDE")).toBe(EGamePart.MODELS);
+    });
+
     it("should be none for a file the editor does not read", () => {
-      expect(findGamePart("data/handling.cfg")).toBeNull();
+      expect(findGamePart("data/plants.dat")).toBeNull();
       expect(findGamePart("models/txd/deeper/file.txd")).toBeNull();
     });
   });
@@ -64,6 +70,13 @@ describe("the things the editor reads of a game folder", () => {
       expect(getGamePartState(pick(EGamePart.BUTTONS), TEST_REPORT)).toBe(EGamePartState.MISSING);
     });
 
+    it("should be missing for the models without the archive most of them are in, whatever else was found of them", () => {
+      const models = { ...pick(EGamePart.MODELS), found: ["data/peds.ide"], missing: ["models/gta3.img", "SAMP/SAMP.img"] };
+
+      expect(getGamePartState(models, TEST_REPORT)).toBe(EGamePartState.MISSING);
+      expect(getGamePartState({ ...models, found: ["models/GTA3.IMG"], missing: ["SAMP/SAMP.img"] }, TEST_REPORT)).toBe(EGamePartState.PARTIAL);
+    });
+
     it("should be of no use when a font file was found that the game could not use", () => {
       expect(getGamePartState(pick(EGamePart.FONT_DATA), { ...TEST_REPORT, data: null })).toBe(EGamePartState.BROKEN);
       expect(getGamePartState(pick(EGamePart.FONT_SHEETS), { ...TEST_REPORT, sheets: null })).toBe(EGamePartState.BROKEN);
@@ -83,6 +96,14 @@ describe("the things the editor reads of a game folder", () => {
       expect(describeGamePart(pick(EGamePart.SPRITES), TEST_REPORT)).toBe("2 files");
       expect(describeGamePart({ ...pick(EGamePart.SPRITES), found: ["models/hud.txd"] }, TEST_REPORT)).toBe("1 file");
       expect(describeGamePart({ ...pick(EGamePart.SAMP_SPRITES), found: ["SAMP/samaps.txd"], missing: ["SAMP/vehicles128.txd"] }, TEST_REPORT)).toBe("1 of 2");
+    });
+
+    it("should say of the models that they were found, found in part, or not looked for yet", () => {
+      const models = { ...pick(EGamePart.MODELS), found: ["models/gta3.img"], missing: [] };
+
+      expect(describeGamePart(models, TEST_REPORT)).toBe("Found");
+      expect(describeGamePart({ ...models, missing: ["SAMP/SAMP.img"] }, TEST_REPORT)).toBe("In part");
+      expect(describeGamePart({ ...models, found: [] }, { ...TEST_REPORT, archives: EArchiveReach.UNREAD })).toBe("Not read yet");
     });
 
     it("should say that a thing was found, is missing, or cannot be used", () => {

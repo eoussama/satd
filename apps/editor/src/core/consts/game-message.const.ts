@@ -22,3 +22,9 @@ export const FORGET_QUESTION = {
   destructive: true,
   alternative: null,
 } as const;
+
+/**
+ * @description
+ * What is said of the models when the folder was read by a version of the editor that did not look for them
+ */
+export const MODELS_UNREAD = "Your folder was read before the editor could show models. Read it again to see model previews.";

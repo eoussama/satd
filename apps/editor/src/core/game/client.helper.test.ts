@@ -6,6 +6,7 @@ import type { IGameProgress, IGameService } from "../types/game.type.ts";
 import { EFontSheet } from "@satd/fonts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { EArchiveReach } from "../enums/archive-reach.enum.ts";
 import { EGameCall } from "../enums/game-call.enum.ts";
 import { EGameReading } from "../enums/game-reading.enum.ts";
 import { createGameClient } from "./client.helper.ts";
@@ -13,7 +14,7 @@ import { serveGame } from "./server.helper.ts";
 
 
 
-const REPORT = { root: "GTA San Andreas", readAt: 1000, parts: [], problems: [], data: null, isStock: false, sheets: null, libraries: [], files: 2, bytes: 10, unkept: null };
+const REPORT = { root: "GTA San Andreas", readAt: 1000, parts: [], problems: [], data: null, isStock: false, sheets: null, libraries: [], archives: EArchiveReach.NONE, files: 2, bytes: 10, unkept: null };
 const BUNDLE = { sheets: [], sprites: [], buttons: [], problems: [] };
 
 /**
@@ -30,6 +31,7 @@ function createService(): { [K in keyof IGameService]: ReturnType<typeof vi.fn<I
 
       return { report: REPORT, refused: null, changed: ["data/fonts.dat"], added: [] };
     }),
+    attach: vi.fn<IGameService["attach"]>(async () => REPORT),
     restore: vi.fn<IGameService["restore"]>(async () => REPORT),
     forget: vi.fn<IGameService["forget"]>(async () => {}),
     textures: vi.fn<IGameService["textures"]>(async () => BUNDLE),
@@ -66,13 +68,16 @@ describe("the page's side of the channel to the worker that reads the game", () 
     const service = createService();
     const client = createGameClient(createWorker(service).worker);
     const needs = { sheets: [EFontSheet.FONT1], sprites: [], buttons: [] };
+    const files = [{ path: "models/gta3.img", file: new Blob(["x"]) }];
 
     expect(await client.restore()).toEqual(REPORT);
+    expect(await client.attach(files)).toEqual(REPORT);
     expect(await client.textures(needs)).toEqual(BUNDLE);
     expect(await client.library("hud")).toEqual({ textures: [{ name: "white", width: 8, height: 8, hasAlpha: false }], problems: [] });
     expect(await client.thumbnail("hud", "white", 48)).toMatchObject({ width: 1, height: 1 });
     expect(await client.forget()).toBeUndefined();
 
+    expect(service.attach).toHaveBeenCalledWith(files);
     expect(service.textures).toHaveBeenCalledWith(needs);
     expect(service.library).toHaveBeenCalledWith("hud");
     expect(service.thumbnail).toHaveBeenCalledWith("hud", "white", 48);

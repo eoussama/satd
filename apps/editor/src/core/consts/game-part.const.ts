@@ -15,5 +15,5 @@ export const GAME_PART_TITLES: Readonly<Record<TGamePart, readonly [title: strin
   [EGamePart.SPRITES]: ["Sprite libraries", "models/hud.txd, models/particle.txd and models/txd"],
   [EGamePart.BUTTONS]: ["Button pictures", "models/pcbtns.txd"],
   [EGamePart.SAMP_SPRITES]: ["SA-MP sprite libraries", "SAMP/samaps.txd and SAMP/vehicles128.txd"],
-  [EGamePart.MODELS]: ["Models", "models/gta3.img, models/gta_int.img and SAMP/SAMP.img"],
+  [EGamePart.MODELS]: ["Models", "models/gta3.img, SAMP/SAMP.img and what goes with them"],
 };
