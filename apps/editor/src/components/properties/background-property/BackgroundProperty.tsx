@@ -25,6 +25,7 @@ import SelectProperty from "../select-property/SelectProperty.tsx";
  * - A color is typed or picked. A screen hides all of what lies behind it, so the color is solid whatever alpha it is given.
  * - A picture is chosen from the user's files and stretched over the screen, as the game stretches its frame.
  *   It stays in this browser, beside the project: the project file does not carry it, and it goes nowhere else.
+ *   That is said where there is none, as in a project that comes from another browser.
  *
  * It is the project's and not the document's: it is saved with the project, is never exported, and is no step of the history.
  *
@@ -80,6 +81,12 @@ function BackgroundProperty(): JSX.Element {
             {picture === null ? "Choose" : "Replace"}
           </Button>
         </PropertyRow>
+      )}
+
+      {background.kind === EBackground.PICTURE && picture === null && (
+        <p data-slot="picture-missing" className="text-[0.6875rem] leading-4 text-pretty text-muted-foreground">
+          This browser has no picture for the project, and shows black. A project file does not carry its picture.
+        </p>
       )}
     </>
   );

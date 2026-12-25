@@ -88,6 +88,7 @@ describe("the background of the project in the properties", () => {
     mount();
 
     expect(screen.getByText("None")).toBeDefined();
+    expect(screen.getByText(/^This browser has no picture for the project, and shows black\./)).toBeDefined();
 
     fireEvent.click(screen.getByRole("button", { name: "Choose" }));
 
@@ -100,6 +101,7 @@ describe("the background of the project in the properties", () => {
     act(() => usePictureStore.getState().show({ name: "server.png", width: 1920, height: 1080, image: {} as CanvasImageSource }));
 
     expect(screen.getByText("server.png")).toBeDefined();
+    expect(screen.queryByText(/^This browser has no picture/)).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Replace" }));
 
