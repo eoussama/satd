@@ -6,9 +6,10 @@ import { SCREEN_MAX, SCREEN_MIN, SCREEN_SHAPE_TOLERANCE, SCREEN_SHAPES } from ".
 
 /**
  * @description
- * The largest term a shape is written with as a fraction, as in 16:9. Beyond it the shape is written as a decimal to 1.
+ * The largest term a shape is written with as a fraction, as in 21:9. Beyond it a fraction says little, as 50:27 does,
+ * and the shape is written as a decimal to 1.
  */
-const SHAPE_MAX_TERM = 50;
+const SHAPE_MAX_TERM = 21;
 
 /**
  * @description

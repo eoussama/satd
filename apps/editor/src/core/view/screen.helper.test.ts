@@ -69,6 +69,8 @@ describe("the screen helpers", () => {
 
     it("should write a shape whose numbers are too large as a width to a height of 1", () => {
       expect(getScreenShape({ width: 1998, height: 1081 })).toBe("1.85:1");
+      expect(getScreenShape({ width: 2000, height: 1080 })).toBe("1.85:1");
+      expect(getScreenShape({ width: 1000, height: 1100 })).toBe("10:11");
     });
   });
 
