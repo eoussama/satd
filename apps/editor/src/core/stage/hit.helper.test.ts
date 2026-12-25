@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 
 import { TEST_FONT_DATA } from "../../test/fonts.ts";
 import { createLayouter } from "../layout/layouter.helper.ts";
-import { findTextDrawAt } from "./hit.helper.ts";
+import { findTextDrawAt, findTextDrawsAt } from "./hit.helper.ts";
 
 
 
@@ -122,5 +122,51 @@ describe("the TextDraw a place of the screen is over", () => {
     expect(find(thin, 12, 20, 3)).toBe("a");
     expect(find(thin, 12, 52, 1)).toBeNull();
     expect(find(thin, 12, 52, 2)).toBe("a");
+  });
+});
+
+describe("every TextDraw a place of the screen is over", () => {
+  /**
+   * @description
+   * Find the stack a place is over among some TextDraws, laid out on the screen of the tests
+   *
+   * @param textdraws - The TextDraws
+   * @param x - The x of the place
+   * @param y - The y of the place
+   * @param isSkipped - Tells of a TextDraw the pointer does not find, none unless given
+   * @returns The ids of the TextDraws, from the one on top down
+   */
+  function stack(textdraws: ReadonlyArray<ITextDraw>, x: number, y: number, isSkipped: (id: string) => boolean = none): Array<string> {
+    return findTextDrawsAt(layOut(textdraws), textdraws, { x, y }, 0, isSkipped);
+  }
+
+  it("should come from the one the game draws last to the one it draws first, a player's own over the global ones", () => {
+    const textdraws = [sprite("player", 0, 0, 20, 20, EScope.PLAYER), sprite("a", 0, 0, 20, 20), sprite("b", 0, 0, 20, 20), sprite("away", 90, 0, 20, 20)];
+
+    expect(stack(textdraws, 5, 5)).toEqual(["player", "b", "a"]);
+  });
+
+  it("should have a text over the box that was created after it, as the game paints them", () => {
+    const text = createTextDraw({ id: "text", name: "text", text: "WWWW", position: { x: 100, y: 100 }, letterSize: { x: 1, y: 4 }, shadow: 2 });
+    const box = createTextDraw({ id: "box", name: "box", text: "_", useBox: true, position: { x: 50, y: 90 }, textSize: { x: 400, y: 0 }, letterSize: { x: 1, y: 8 } });
+
+    expect(stack([text, box], 110, 110)).toEqual(["text", "box"]);
+  });
+
+  it("should have what the game paints nothing of under what it paints", () => {
+    expect(stack([sprite("a", 0, 0, 20, 20), sprite("nothing", 0, 0, 20, 20, EScope.GLOBAL, "_")], 5, 5)).toEqual(["a", "nothing"]);
+  });
+
+  it("should leave out what is skipped, and be empty over nothing", () => {
+    expect(stack([sprite("a", 0, 0, 20, 20), sprite("b", 0, 0, 20, 20)], 5, 5, id => id === "b")).toEqual(["a"]);
+    expect(stack([sprite("a", 0, 0, 20, 20)], 50, 50)).toEqual([]);
+  });
+
+  it("should start with the one the pointer is over", () => {
+    const textdraws = [sprite("a", 0, 0, 60, 60), sprite("b", 10, 10, 20, 20, EScope.PLAYER, "_"), sprite("c", 15, 15, 30, 30)];
+
+    for (const place of [5, 12, 18, 40, 59]) {
+      expect(stack(textdraws, place, place)[0]).toBe(find(textdraws, place, place));
+    }
   });
 });

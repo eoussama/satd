@@ -1,6 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 import type { ITextDraw } from "@satd/model";
-import type { IPoint } from "@satd/viewport";
+import type { IPoint, IRect } from "@satd/viewport";
 
 import type { IScreenLayout } from "../types/layout.type.ts";
 
@@ -10,6 +10,19 @@ import { toDrawOrder } from "../layers/order.helper.ts";
 import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
 
 
+
+/**
+ * @description
+ * Check if a place is in a rectangle, or no further outside it than some slack
+ *
+ * @param point - The place
+ * @param rect - The rectangle
+ * @param slack - How far outside the rectangle the place may be
+ * @returns True if the place is near enough, false otherwise
+ */
+function isNear(point: IPoint, rect: IRect, slack: number): boolean {
+  return point.x >= rect.x - slack && point.x <= rect.x + rect.width + slack && point.y >= rect.y - slack && point.y <= rect.y + rect.height + slack;
+}
 
 /**
  * @description
@@ -57,12 +70,36 @@ export function findTextDrawAt(layout: IScreenLayout, textdraws: ReadonlyArray<I
       continue;
     }
 
-    const bounds = getTextDrawBounds(textdraw, layout);
-
-    if (point.x >= bounds.x - slack && point.x <= bounds.x + bounds.width + slack && point.y >= bounds.y - slack && point.y <= bounds.y + bounds.height + slack) {
+    if (isNear(point, getTextDrawBounds(textdraw, layout), slack)) {
       return textdraw.id;
     }
   }
 
   return null;
+}
+
+/**
+ * @description
+ * Find every TextDraw a place of the target screen is over, from the one seen over the others down.
+ * The first is the one findTextDrawAt finds. Under it come the others the game paints something of there, by what it paints last,
+ * and then those whose rectangle alone holds the place, by the order the game draws them in.
+ * It is how a click on a stack reaches what lies under what.
+ *
+ * @param layout - The layout of the document on the target screen
+ * @param textdraws - The TextDraws, in the order of the document
+ * @param point - The place, in world units, which are the pixels of the target screen
+ * @param slack - How far outside a rectangle the place may be and still be over it, in world units
+ * @param isSkipped - Tells of a TextDraw the pointer does not find, by its id, such as one that is hidden or locked
+ * @returns The ids of the TextDraws, none when the place is over none
+ */
+export function findTextDrawsAt(layout: IScreenLayout, textdraws: ReadonlyArray<ITextDraw>, point: IPoint, slack: number, isSkipped: (id: string) => boolean): Array<string> {
+  const pixel = { x: Math.floor(point.x) + PIXEL_CENTER, y: Math.floor(point.y) + PIXEL_CENTER };
+  const painted = layout.list.commands
+    .filter(command => !isSkipped(command.textdrawId) && isPointInRectangle(normalizeRectangle(command.rectangle), pixel))
+    .map(command => command.textdrawId);
+  const placed = toDrawOrder(textdraws)
+    .filter(textdraw => !isSkipped(textdraw.id) && isNear(point, getTextDrawBounds(textdraw, layout), slack))
+    .map(textdraw => textdraw.id);
+
+  return [...new Set([...painted.reverse(), ...placed.reverse()])];
 }
