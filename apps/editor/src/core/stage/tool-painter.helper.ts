@@ -13,6 +13,7 @@ import { MARQUEE_ALPHA, READOUT_TEXT } from "../consts/stage.const.ts";
 import { EViewMode } from "../enums/view-mode.enum.ts";
 import { formatNumber } from "../properties/number.helper.ts";
 import { getHandled } from "../resize/handled.helper.ts";
+import { getRulerInsets } from "../view/camera.helper.ts";
 import { getUnitSize } from "../view/units.helper.ts";
 import { getShownRect } from "./handle.helper.ts";
 import { getLineWidth, toDevicePixels } from "./pixel.helper.ts";
@@ -45,18 +46,19 @@ const GAP_DECIMALS = 2;
 
 /**
  * @description
- * Draw a few words on a label, its middle at a place and its top at another, and no part of it off the canvas
+ * Draw a few words on a label, its middle at a place and its top at another, and no part of it off the canvas or under a ruler
  *
  * @param context - The context to draw on
  * @param text - The words
  * @param middle - Where the middle of the label is, across the canvas, in device pixels
  * @param top - Where its top is, in device pixels
- * @param frame - The frame being drawn, which has the size of the canvas
+ * @param frame - The frame being drawn, which has the size of the canvas and says whether there are rulers
  * @param colors - The color of the label and the one of the words
  * @param font - The font of the interface
  */
 function paintLabel(context: CanvasRenderingContext2D, text: string, middle: number, top: number, frame: IFrame, colors: readonly [label: string, words: string], font: string): void {
-  const { ratio, pixels } = frame;
+  const { ratio, pixels, options } = frame;
+  const insets = getRulerInsets(options);
   const size = READOUT_TEXT * ratio;
   const [across, down] = [toDevicePixels(LABEL_PADDING.x, ratio), toDevicePixels(LABEL_PADDING.y, ratio)];
 
@@ -64,8 +66,8 @@ function paintLabel(context: CanvasRenderingContext2D, text: string, middle: num
 
   const width = Math.ceil(context.measureText(text).width) + across * 2;
   const height = Math.ceil(size) + down * 2;
-  const x = Math.round(Math.max(0, Math.min(pixels.width - width, middle - width / 2)));
-  const y = Math.round(Math.max(0, Math.min(pixels.height - height, top)));
+  const x = Math.round(Math.max(insets.x * ratio, Math.min(pixels.width - width, middle - width / 2)));
+  const y = Math.round(Math.max(insets.y * ratio, Math.min(pixels.height - height, top)));
 
   context.fillStyle = colors[0];
   context.beginPath();

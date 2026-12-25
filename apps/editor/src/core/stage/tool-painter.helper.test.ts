@@ -10,6 +10,7 @@ import { createRecordingContext } from "../../test/context.ts";
 import { fills, frame } from "../../test/frame.ts";
 import { TEST_THEME } from "../../test/theme.ts";
 import { MARQUEE_ALPHA } from "../consts/stage.const.ts";
+import { RULER_SIZE } from "../consts/view.const.ts";
 import { EDragKind } from "../enums/drag-kind.enum.ts";
 import { EViewMode } from "../enums/view-mode.enum.ts";
 import { paintDrag } from "./tool-painter.helper.ts";
@@ -121,6 +122,17 @@ describe("the tool painter", () => {
 
       expect((label[0] ?? 0) + (label[2] ?? 0)).toBeLessThanOrEqual(1000);
       expect((label[1] ?? 0) + (label[3] ?? 0)).toBeLessThanOrEqual(700);
+    });
+
+    it("should not be under a ruler when what is dragged leaves the canvas at the left or the top", () => {
+      const place = (rulers: boolean): Array<unknown> | undefined => {
+        const calls = paint({ readout: "X 10  Y 20" }, { selection: ["a"], camera: { x: 500, y: 300, zoom: 2 }, ratio: 2, options: { grid: false, rulers, snapping: true, outline: false, gridSize: 10 } });
+
+        return calls.find(call => call.method === "roundRect")?.args.slice(0, 2);
+      };
+
+      expect(place(true)).toEqual([RULER_SIZE * 2, RULER_SIZE * 2]);
+      expect(place(false)).toEqual([0, 0]);
     });
 
     it("should not be told of a drag that has nothing to say, or of what is hidden", () => {
