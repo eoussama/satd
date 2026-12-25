@@ -39,6 +39,12 @@ describe("the command menu checkbox item", () => {
     expect(screen.getByRole("menuitemcheckbox", { name: /Rulers/ }).textContent).toBe("RulersShift+R");
   });
 
+  it("should be called something else than its command where it is given a name", () => {
+    render(<Menu><CommandMenuCheckboxItem command={ECommand.TOGGLE_SHEET} label="Text panel" /></Menu>);
+
+    expect(screen.getByRole("menuitemcheckbox").textContent).toContain("Text panel");
+  });
+
   it("should be checked while what its command toggles is on", () => {
     render(<Menu><CommandMenuCheckboxItem command={ECommand.TOGGLE_GRID} /></Menu>);
 

@@ -1,0 +1,86 @@
+import type { ISheetColorSpot } from "../types/sheet.type.ts";
+
+import { EditorState } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { createColors } from "./colors.helper.ts";
+import { commentsField, pickedField, readingField, setPicked, setReading } from "./field-state.helper.ts";
+import { readSheet } from "./reading.helper.ts";
+
+
+
+const SOURCE = "$gold: gold; /* a\n#FFF */\na { color: $gold; box-color: #112233; text: \"#FFF\"; }\nb {\n  shadow: 1;\n}\n";
+
+let view: EditorView;
+
+/**
+ * @description
+ * Show the text in a field with its colors
+ *
+ * @param onPick - What is told of the color whose square is clicked
+ */
+function show(onPick: (spot: ISheetColorSpot) => void = () => {}): void {
+  view = new EditorView({ state: EditorState.create({ doc: SOURCE, extensions: [readingField, pickedField, commentsField, createColors((_, spot) => onPick(spot))] }) });
+  view.dispatch({ effects: setReading.of(readSheet(SOURCE)) });
+}
+
+/**
+ * @description
+ * Read the pieces of the text that have a color
+ *
+ * @param name - The class that gives the color
+ * @returns What each holds
+ */
+function pieces(name: string): Array<string | null> {
+  return Array.from(view.dom.querySelectorAll(`.${name}`), piece => piece.textContent);
+}
+
+describe("the colors of the text", () => {
+  afterEach(() => {
+    view.destroy();
+  });
+
+  it("should tell comments, names, properties and values apart, a comment over two lines too", () => {
+    show();
+
+    expect(pieces("text-code-comment")).toEqual(["/* a", "#FFF */"]);
+    expect(pieces("text-code-keyword")).toEqual(["$gold", "$gold"]);
+    expect(pieces("text-code-string")).toEqual(["\"#FFF\""]);
+    expect(pieces("text-code-tag")).toEqual(["a", "b"]);
+    expect(pieces("whitespace-nowrap")).not.toContain("\"#FFF\"");
+  });
+
+  it("should put a square before each color that is written, and tell which one is clicked, where it is by then", () => {
+    const onPick = vi.fn();
+
+    show(onPick);
+
+    const swatches = view.dom.querySelectorAll<HTMLElement>(".cm-swatch");
+
+    expect(swatches).toHaveLength(2);
+
+    view.dispatch({ changes: { from: 0, insert: "// one more\n" } });
+    view.dom.querySelectorAll<HTMLElement>(".cm-swatch")[1]?.click();
+
+    const start = SOURCE.indexOf("#112233") + 12;
+
+    expect(onPick).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ color: 0x112233FF, start, end: start + 7 }));
+  });
+
+  it("should mark every line of the rules that are picked, until others are", () => {
+    show();
+    view.dispatch({ effects: setPicked.of(new Set(["b"])) });
+
+    expect(pieces("cm-picked")).toEqual(["b {", "  shadow: 1;", "}"]);
+
+    // The marks stand while the text is typed on, and the reading of it is a moment behind.
+    view.dispatch({ changes: { from: SOURCE.indexOf("1;"), insert: "1" } });
+
+    expect(pieces("cm-picked")).toEqual(["b {", "  shadow: 11;", "}"]);
+
+    view.dispatch({ effects: setPicked.of(new Set()) });
+
+    expect(pieces("cm-picked")).toEqual([]);
+  });
+});

@@ -42,13 +42,13 @@ function toCompletion(suggestion: ISheetSuggestion, index: number): Completion &
 
 /**
  * @description
- * List what the text can go on with where the caret is
+ * Make what the list asks for its entries: what the text can go on with where the caret is
  *
  * @param readKnowledge - Tells what there is to pick from beyond the text
  * @param readLast - Tells what the text said when it was read last
  * @returns What the list asks
  */
-function createSource(readKnowledge: () => ISheetKnowledge, readLast: () => TNullable<ISheetReading>): (context: CompletionContext) => TNullable<CompletionResult> {
+export function createCompletionSource(readKnowledge: () => ISheetKnowledge, readLast: () => TNullable<ISheetReading>): (context: CompletionContext) => TNullable<CompletionResult> {
   return (context) => {
     const reading = context.state.field(readingField) ?? readLast();
     const found = reading === null ? null : suggest(reading, context.state.doc.toString(), context.pos, context.explicit, readKnowledge());
@@ -93,7 +93,7 @@ function renderSwatch(completion: Completion): TNullable<HTMLElement> {
  */
 export function createCompletion(readKnowledge: () => ISheetKnowledge, readLast: () => TNullable<ISheetReading>): Extension {
   return autocompletion({
-    override: [createSource(readKnowledge, readLast)],
+    override: [createCompletionSource(readKnowledge, readLast)],
     icons: false,
     activateOnCompletion: ({ info }) => info !== undefined,
     addToOptions: [{ position: 20, render: renderSwatch }],

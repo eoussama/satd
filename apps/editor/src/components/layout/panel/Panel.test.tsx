@@ -39,6 +39,12 @@ describe("the panel", () => {
     expect(panel.style.width).toBe("320px");
   });
 
+  it("should have what it is given in its header, before the button that collapses it", () => {
+    render(<Panel panel={EPanel.PROPERTIES} actions={<button type="button">Copy</button>} />);
+
+    expect(screen.getAllByRole("button").map(button => button.getAttribute("aria-label") ?? button.textContent)).toEqual(["Copy", "Toggle properties panel"]);
+  });
+
   it("should show what it is given in its header in place of its title, which is still its heading", () => {
     render(<Panel panel={EPanel.LAYERS} header={<p>Tabs</p>} />);
 
