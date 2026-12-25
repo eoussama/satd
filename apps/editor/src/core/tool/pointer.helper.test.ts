@@ -308,6 +308,14 @@ describe("the pointer on the canvas", () => {
       expect(steps()).toBe(4);
     });
 
+    it("should copy none of what is hidden, a copy of which would show up from nowhere", () => {
+      useDocumentStore.getState().select(["a", "b"]);
+      useDocumentStore.getState().setHidden(["b"], true);
+      stage.drag([150, 150], [190, 150], { altKey: true });
+
+      expect(textdraws().map(textdraw => textdraw.name)).toEqual(["a", "a2", "b", "over"]);
+    });
+
     it("should change its mind with Alt in the middle, and make no more than one copy", () => {
       stage.pointer("pointerdown", 150, 150);
       stage.pointer("pointermove", 190, 150);
@@ -588,13 +596,17 @@ describe("the pointer on the canvas", () => {
       stage.pointer("pointerup", 296, 150);
     });
 
-    it("should have the edge of a box catch by what is seen of it, the pixels the game adds included", () => {
-      useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "box", name: "box", text: "_", useBox: true, position: { x: 100, y: 330 }, letterSize: { x: 0, y: 5 }, textSize: { x: 200, y: 0 } })), null, ["box"]);
+    it.each(["_", "Hello"])("should have the edge of a box around \"%s\" catch by what is seen of it, the pixels the game adds included", (text) => {
+      useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "box", name: "box", text, useBox: true, position: { x: 100, y: 330 }, letterSize: { x: 0.3, y: 5 }, textSize: { x: 200, y: 0 } })), null, ["box"]);
       useViewStore.getState().toggleOption(EViewOption.SNAPPING);
-      stage.drag([203, 352], [298, 352]);
+      stage.pointer("pointerdown", 203, 352);
+      stage.pointer("pointermove", 298, 352);
 
-      // The box ends 4 pixels after its limit, and the sprite starts at 300.
+      // The box ends 4 pixels after its limit, and the sprite starts at 300, which is where the guide is.
       expect(textdraws().at(-1)?.textSize.x).toBe(296);
+      expect(useToolStore.getState().drag?.guides?.lines.map(line => line.position)).toEqual([300]);
+
+      stage.pointer("pointerup", 298, 352);
     });
 
     it("should be given up on Escape", () => {
