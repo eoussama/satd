@@ -1,6 +1,6 @@
 /**
  * @description
- * One thing wrong with the text a document is read from, and where it is
+ * One thing wrong with the text or the value a document is read from, and where it is
  */
 export interface IParseProblem {
 

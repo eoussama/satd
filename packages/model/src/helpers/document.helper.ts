@@ -330,14 +330,14 @@ function readTextDraw(value: unknown, path: string, problems: Array<IParseProble
 
 /**
  * @description
- * Read a document.
+ * Read what a document holds.
  * A document in another version of the format is not read any further, since its fields may mean something else.
  *
  * @param value - The value to read
  * @param problems - The problems found so far
  * @returns The document, or a stand-in for whatever in it is not what the format expects
  */
-function readDocument(value: unknown, problems: Array<IParseProblem>): IDocument {
+function readFields(value: unknown, problems: Array<IParseProblem>): IDocument {
   if (!isObject(value)) {
     return reject(problems, "", "an object", createDocument({ name: "" }));
   }
@@ -370,17 +370,36 @@ function isNonEmpty<T>(items: Array<T>): items is TNonEmptyArray<T> {
 
 /**
  * @description
- * Read a document from the JSON text the editor saves.
- * The text is not trusted: every field has to be there and be of its type, a number finite,
+ * Read a document from a value that is already read, such as what JSON.parse gives of the text the editor saves,
+ * or the part of a larger value that is a document: a project file holds one beside what the editor keeps with it.
+ * The value is not trusted: every field has to be there and be of its type, a number finite,
  * a color a whole number from 0 to 0xFFFFFFFF, a font, an alignment or a scope one the game has,
  * an id one that no TextDraw before it has.
  * A position, a letter size, a text size, a rotation and a zoom are brought to the float32 nearest to what is
- * written, which is how the game holds them, so 0.48 is read as the same number a TextDraw is created with.
- * One too large for a float32 is refused. The whole numbers are read as they are written: the shadow, the outline,
+ * given, which is how the game holds them, so 0.48 is read as the same number a TextDraw is created with.
+ * One too large for a float32 is refused. The whole numbers are read as they are given: the shadow, the outline,
  * and the model and the vehicle colors of a model preview.
- * A zero written with a sign is read as the zero that has none, in every number and color: it is what the document
+ * A zero given with a sign is read as the zero that has none, in every number and color: it is what the document
  * writes back, so what is read is what is saved.
- * Whatever the record does not hold is left out. What the game would make of the values is not checked here.
+ * Whatever the record does not hold is left out, and the document shares nothing with the value it is read from.
+ * What the game would make of the values is not checked here.
+ * A problem is told where it is in the document, such as textdraws[2].position.x, wherever the document was in a larger value.
+ *
+ * @param value - The value to read
+ * @returns The document, or an error that lists everything wrong with the value and where
+ */
+export function readDocument(value: unknown): TResult<DocumentError, IDocument> {
+  const problems: Array<IParseProblem> = [];
+  const document = readFields(value, problems);
+
+  return isNonEmpty(problems) ? [new DocumentError(problems), null] : [null, document];
+}
+
+/**
+ * @description
+ * Read a document from the JSON text the editor saves.
+ * The text is not trusted: it has to be JSON, and what it holds is read as readDocument reads a value,
+ * with the same problems, told in the same words.
  *
  * @param text - The JSON text to read
  * @returns The document, or an error that lists everything wrong with the text and where
@@ -388,12 +407,5 @@ function isNonEmpty<T>(items: Array<T>): items is TNonEmptyArray<T> {
 export function parseDocument(text: string): TResult<DocumentError, IDocument> {
   const [error, value] = tryCatchSync<Error, unknown>(() => JSON.parse(text));
 
-  if (error !== null) {
-    return [new DocumentError([{ path: "", message: "expected JSON" }]), null];
-  }
-
-  const problems: Array<IParseProblem> = [];
-  const document = readDocument(value, problems);
-
-  return isNonEmpty(problems) ? [new DocumentError(problems), null] : [null, document];
+  return error === null ? readDocument(value) : [new DocumentError([{ path: "", message: "expected JSON" }]), null];
 }

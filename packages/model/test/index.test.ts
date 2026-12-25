@@ -64,6 +64,7 @@ describe("the model", () => {
       "parseColor",
       "parseDocument",
       "parseFloat32",
+      "readDocument",
       "serializeDocument",
       "splitSpriteText",
       "toChannels",

@@ -6,7 +6,7 @@ import { EAlignment } from "../../src/enums/alignment.enum.ts";
 import { EFont } from "../../src/enums/font.enum.ts";
 import { EScope } from "../../src/enums/scope.enum.ts";
 import { DocumentError } from "../../src/errors/document.error.ts";
-import { createDocument, parseDocument, serializeDocument } from "../../src/helpers/document.helper.ts";
+import { createDocument, parseDocument, readDocument, serializeDocument } from "../../src/helpers/document.helper.ts";
 import { createTextDraw } from "../../src/helpers/textdraw.helper.ts";
 
 
@@ -613,5 +613,98 @@ describe("parseDocument", () => {
       expect(() => parseDocument(text)).not.toThrow();
       expect(parseDocument(text)[0]).toBeInstanceOf(DocumentError);
     }
+  });
+});
+
+describe("readDocument", () => {
+  it("should read the value JSON gives of a written document as the document", () => {
+    const value: unknown = JSON.parse(serializeDocument(DOCUMENT));
+
+    expect(readDocument(value)).toEqual([null, DOCUMENT]);
+  });
+
+  it("should read a document that is part of a larger value, without it being written out again", () => {
+    const project: unknown = JSON.parse(`{"version":3,"document":${serializeDocument(DOCUMENT)},"editor":{"hidden":["a"]}}`);
+    const [error, document] = readDocument((project as { document: unknown }).document);
+
+    expect(error).toBeNull();
+    expect(document).toEqual(DOCUMENT);
+  });
+
+  it("should read a document the model made as that document", () => {
+    expect(readDocument(DOCUMENT)).toEqual([null, DOCUMENT]);
+  });
+
+  it("should share nothing with the value it reads, and leave it as it is", () => {
+    const value = JSON.parse(serializeDocument(DOCUMENT)) as IDocument;
+    const before = JSON.stringify(value);
+    const [, document] = readDocument(value);
+
+    expect(JSON.stringify(value)).toBe(before);
+    expect(document).not.toBe(value);
+    expect(document?.textdraws).not.toBe(value.textdraws);
+    expect(document?.textdraws[1]).not.toBe(value.textdraws[1]);
+    expect(document?.textdraws[1]?.position).not.toBe(value.textdraws[1]?.position);
+    expect(document?.textdraws[3]?.preview).not.toBe(value.textdraws[3]?.preview);
+    expect(document?.textdraws[3]?.preview.rotation).not.toBe(value.textdraws[3]?.preview.rotation);
+    expect(document?.textdraws[3]?.preview.vehicleColors).not.toBe(value.textdraws[3]?.preview.vehicleColors);
+  });
+
+  it("should leave out whatever the record does not hold", () => {
+    const value = { ...DOCUMENT, saved: "today", textdraws: DOCUMENT.textdraws.map(textdraw => ({ ...textdraw, hidden: true })) };
+
+    expect(readDocument(value)).toEqual([null, DOCUMENT]);
+  });
+
+  it("should bring a float to the float32 nearest to it and every zero to the one without a sign", () => {
+    const [first] = DOCUMENT.textdraws;
+    const [error, document] = readDocument({ ...DOCUMENT, textdraws: [{ ...first, position: { x: 317.8, y: -0 }, shadow: -0, color: -0 }] });
+    const [textdraw] = document?.textdraws ?? [];
+
+    expect(error).toBeNull();
+    expect(textdraw?.position.x).toBe(Math.fround(317.8));
+    expect([textdraw?.position.y, textdraw?.shadow, textdraw?.color].filter(value => !Object.is(value, 0))).toEqual([]);
+  });
+
+  it("should tell the same problems as the text of the value does, in the same words", () => {
+    const texts = [
+      "null",
+      "[]",
+      "42",
+      "{\"version\":2,\"name\":5}",
+      "{\"version\":1}",
+      "{\"version\":1,\"name\":5,\"textdraws\":{}}",
+      writeWithout("textdraws.1.preview.zoom"),
+      writeWith({ "name": 5, "textdraws.0.id": 1, "textdraws.0.position.x": "left", "textdraws.1.id": "a", "textdraws.2": "gIcon", "textdraws.3.font": 9, "textdraws.3.color": -1, "textdraws.3.preview.vehicleColors": [1] }),
+    ];
+
+    for (const text of texts) {
+      const [parsed] = parseDocument(text);
+      const [error, document] = readDocument(JSON.parse(text));
+
+      expect(error).toBeInstanceOf(DocumentError);
+      expect(error?.problems).toEqual(parsed?.problems);
+      expect(error?.message).toBe(parsed?.message);
+      expect(document).toBeNull();
+    }
+  });
+
+  it("should tell where a problem is in the document, not in what the document was part of", () => {
+    const project = { document: { ...DOCUMENT, textdraws: [{ ...DOCUMENT.textdraws[0], useBox: "yes" }] } };
+
+    expect(readDocument(project.document)[0]?.problems).toEqual([{ path: "textdraws[0].useBox", message: "expected true or false" }]);
+  });
+
+  it("should refuse what JSON never gives: a value that is not there, a number that is not finite, a function", () => {
+    const [first] = DOCUMENT.textdraws;
+
+    expect(readDocument(undefined)[0]?.problems).toEqual([{ path: "", message: "expected an object" }]);
+    expect(readDocument(() => DOCUMENT)[0]?.problems).toEqual([{ path: "", message: "expected an object" }]);
+    expect(readDocument({ ...DOCUMENT, textdraws: [{ ...first, shadow: Number.NaN, outline: Number.POSITIVE_INFINITY, position: { x: Number.NEGATIVE_INFINITY, y: 0 }, text: undefined }] })[0]?.problems).toEqual([
+      { path: "textdraws[0].text", message: "expected a string" },
+      { path: "textdraws[0].position.x", message: "expected a finite number" },
+      { path: "textdraws[0].shadow", message: "expected a finite number" },
+      { path: "textdraws[0].outline", message: "expected a finite number" },
+    ]);
   });
 });

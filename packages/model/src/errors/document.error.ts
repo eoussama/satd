@@ -6,14 +6,14 @@ import type { IParseProblem } from "../types/index.ts";
 
 /**
  * @description
- * Error returned when the text a document is read from is not a document
+ * Error returned when what a document is read from, a text or a value, is not a document
  */
 export class DocumentError extends Error {
   override name = "DocumentError";
 
   /**
    * @description
-   * Everything wrong with the text, in the order it was found
+   * Everything wrong with what was read, in the order it was found
    */
   readonly problems: Readonly<TNonEmptyArray<IParseProblem>>;
 
@@ -21,7 +21,7 @@ export class DocumentError extends Error {
    * @description
    * Create the error, with a message that tells the first problem and counts the others
    *
-   * @param problems - Everything wrong with the text, in the order it was found
+   * @param problems - Everything wrong with what was read, in the order it was found
    */
   constructor(problems: Readonly<TNonEmptyArray<IParseProblem>>) {
     const [first, ...others] = problems;
