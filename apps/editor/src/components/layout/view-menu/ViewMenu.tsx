@@ -1,17 +1,29 @@
 import type { JSX } from "react";
 
 import { ChevronDown, Grid3x3 } from "lucide-react";
+import { useSyncExternalStore } from "react";
 import { GRID_SIZES } from "../../../core/consts/view.const.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
+import { EOutlineReason } from "../../../core/enums/outline-reason.enum.ts";
+import { ESettingsSection } from "../../../core/enums/settings-section.enum.ts";
+import { EViewMode } from "../../../core/enums/view-mode.enum.ts";
+import { readOutlineReason } from "../../../core/view/mode.helper.ts";
+import { useCommand } from "../../../hooks/command.hook.ts";
+import { useDialogStore } from "../../../state/dialog.state.ts";
+import { subscribeToStores } from "../../../state/stores.helper.ts";
 import { useViewStore } from "../../../state/view.state.ts";
 import CommandMenuCheckboxItem from "../../generic/command-menu-checkbox-item/CommandMenuCheckboxItem.tsx";
 import { Button } from "../../ui/button.tsx";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuShortcut,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
@@ -23,7 +35,11 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 
 /**
  * @description
- * The view menu of the top bar: what is shown over the canvas beside the document, and whether things snap.
+ * The view menu of the top bar: how the TextDraws are shown, what is shown over the canvas beside the document,
+ * and whether things snap.
+ * The stage has two views, Game and Outline, and the one that shows is checked. They are switched here and by the shortcut
+ * of the command that does, which the Outline view is listed with. While the game view cannot be shown it is off,
+ * and the menu says what it is missing: the game's files, with the way to hand them over, or WebGL2.
  * The grid, the rulers and snapping are each toggled by their command, and the size of the grid is picked from the ones offered.
  *
  * @returns The rendered button and its menu
@@ -31,6 +47,9 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 function ViewMenu(): JSX.Element {
   const gridSize = useViewStore(state => state.options.gridSize);
   const setGridSize = useViewStore(state => state.setGridSize);
+  const reason = useSyncExternalStore(subscribeToStores, readOutlineReason);
+  const outline = useCommand(ECommand.TOGGLE_OUTLINE);
+  const mode = reason === null ? EViewMode.GAME : EViewMode.OUTLINE;
 
   return (
     <DropdownMenu>
@@ -44,6 +63,30 @@ function ViewMenu(): JSX.Element {
       </Tooltip>
 
       <DropdownMenuContent align="end">
+        <DropdownMenuRadioGroup value={mode} onValueChange={next => next !== mode && outline.run()}>
+          <DropdownMenuRadioItem value={EViewMode.GAME} disabled={!outline.available}>Game</DropdownMenuRadioItem>
+
+          <DropdownMenuRadioItem value={EViewMode.OUTLINE}>
+            Outline
+            {outline.shortcut !== null && <DropdownMenuShortcut>{outline.shortcut}</DropdownMenuShortcut>}
+          </DropdownMenuRadioItem>
+        </DropdownMenuRadioGroup>
+
+        {reason === EOutlineReason.NO_GAME && (
+          <DropdownMenuItem onClick={() => useDialogStore.getState().openSettings(ESettingsSection.GAME)}>
+            <span className="size-4" />
+            Game files
+          </DropdownMenuItem>
+        )}
+
+        {reason === EOutlineReason.NO_WEBGL && (
+          <DropdownMenuGroup>
+            <DropdownMenuLabel className="pl-8">This browser gives no WebGL2</DropdownMenuLabel>
+          </DropdownMenuGroup>
+        )}
+
+        <DropdownMenuSeparator />
+
         <CommandMenuCheckboxItem command={ECommand.TOGGLE_GRID} />
         <CommandMenuCheckboxItem command={ECommand.TOGGLE_RULERS} />
         <CommandMenuCheckboxItem command={ECommand.TOGGLE_SNAPPING} />

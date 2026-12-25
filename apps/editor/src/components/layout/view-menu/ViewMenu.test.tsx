@@ -2,8 +2,12 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_VIEW_OPTIONS, GRID_SIZES } from "../../../core/consts/view.const.ts";
+import { ESettingsSection } from "../../../core/enums/settings-section.enum.ts";
+import { useDialogStore } from "../../../state/dialog.state.ts";
+import { useGameStore } from "../../../state/game.state.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
+import { TEST_REPORT } from "../../../test/report.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import ViewMenu from "./ViewMenu.tsx";
 
@@ -54,7 +58,8 @@ describe("the view menu", () => {
     open();
     fireEvent.click(screen.getByRole("menuitem", { name: "Grid size" }));
 
-    const sizes = screen.getAllByRole("menuitemradio");
+    // The two views of the stage are picked the same way, in the menu the sizes are opened from.
+    const sizes = screen.getAllByRole("menuitemradio").filter(item => /unit/.test(item.textContent ?? ""));
 
     expect(sizes.map(size => size.textContent)).toEqual(GRID_SIZES.map(size => size === 1 ? "1 unit" : `${size} units`));
     expect(sizes.filter(size => size.getAttribute("aria-checked") === "true").map(size => size.textContent)).toEqual(["10 units"]);
@@ -67,5 +72,78 @@ describe("the view menu", () => {
 
     expect(useViewStore.getState().options.gridSize).toBe(16);
     expect(useSettingsStore.getState().settings.view.gridSize).toBe(16);
+  });
+
+  describe("the two views", () => {
+    /**
+     * @description
+     * Find the item of one of the two views
+     *
+     * @param name - What the view is called
+     * @returns The item
+     */
+    function view(name: "Game" | "Outline"): HTMLElement {
+      return screen.getByRole("menuitemradio", { name: new RegExp(`^${name}`) });
+    }
+
+    it("should list the game view and the outline view, with the shortcut that switches them", () => {
+      open();
+
+      expect(view("Game").textContent).toBe("Game");
+      expect(view("Outline").textContent).toMatch(/^Outline(Shift\+O|⇧O)$/);
+    });
+
+    it("should have the outline view checked and the game view off while nothing is known of the game, and offer the way to its files", () => {
+      open();
+
+      expect(view("Outline").getAttribute("aria-checked")).toBe("true");
+      expect(view("Game").getAttribute("aria-disabled")).toBe("true");
+
+      fireEvent.click(screen.getByRole("menuitem", { name: "Game files" }));
+
+      expect(useDialogStore.getState().settings).toBe(true);
+      expect(useDialogStore.getState().section).toBe(ESettingsSection.GAME);
+    });
+
+    it("should have the game view checked once files of the game are known, and offer nothing more", () => {
+      useGameStore.getState().take(TEST_REPORT);
+      open();
+
+      expect(view("Game").getAttribute("aria-checked")).toBe("true");
+      expect(view("Game").getAttribute("aria-disabled")).not.toBe("true");
+      expect(screen.queryByRole("menuitem", { name: "Game files" })).toBeNull();
+    });
+
+    it("should switch to the view that is picked, and keep it in the settings", () => {
+      useGameStore.getState().take(TEST_REPORT);
+      open();
+      fireEvent.click(view("Outline"));
+
+      expect(useViewStore.getState().options.outline).toBe(true);
+      expect(useSettingsStore.getState().settings.view.outline).toBe(true);
+      expect(view("Outline").getAttribute("aria-checked")).toBe("true");
+
+      fireEvent.click(view("Game"));
+
+      expect(useViewStore.getState().options.outline).toBe(false);
+    });
+
+    it("should leave the view as it is when the one that shows is picked again", () => {
+      useGameStore.getState().take(TEST_REPORT);
+      open();
+      fireEvent.click(view("Game"));
+
+      expect(useViewStore.getState().options.outline).toBe(false);
+    });
+
+    it("should say that the browser gives no WebGL2 when that is what the game view is missing", () => {
+      useGameStore.getState().take(TEST_REPORT);
+      useViewStore.getState().setWebgl(false);
+      open();
+
+      expect(view("Game").getAttribute("aria-disabled")).toBe("true");
+      expect(screen.getByText("This browser gives no WebGL2")).toBeDefined();
+      expect(screen.queryByRole("menuitem", { name: "Game files" })).toBeNull();
+    });
   });
 });
