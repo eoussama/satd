@@ -94,6 +94,12 @@ export const ECommand = {
    * Show or hide the grid
    */
   TOGGLE_GRID: "view.toggle-grid",
+
+  /**
+   * @description
+   * Show or hide the rulers
+   */
+  TOGGLE_RULERS: "view.toggle-rulers",
 } as const;
 
 export type TCommand = (typeof ECommand)[keyof typeof ECommand];
