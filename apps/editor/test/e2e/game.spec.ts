@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { buildGameFiles } from "../../src/test/game.ts";
 import { addTextDraw } from "./helpers/document.helper.ts";
-import { gameCanvas, giveFolder, removeFolder, useGame, viewStatus, writeFolder, writeGameFolder } from "./helpers/game.helper.ts";
+import { gameCanvas, giveFolder, playGame, removeFolder, viewStatus, writeFolder, writeGameFolder } from "./helpers/game.helper.ts";
 import { closeSettings, openEditor, openSettings, toast } from "./helpers/project.helper.ts";
 
 
@@ -94,7 +94,7 @@ test.describe("the game's files", () => {
     });
 
     test("turns the game view on", async ({ page }) => {
-      await useGame(page, game);
+      await playGame(page, game);
 
       await expect(viewStatus(page)).toHaveText("Game · modified fonts");
       await expect(gameCanvas(page)).toBeVisible();
@@ -102,7 +102,7 @@ test.describe("the game's files", () => {
     });
 
     test("is kept: the next visit starts with the files, without the folder", async ({ page }) => {
-      await useGame(page, game);
+      await playGame(page, game);
       await page.reload();
 
       await expect(viewStatus(page)).toHaveText("Game · modified fonts");

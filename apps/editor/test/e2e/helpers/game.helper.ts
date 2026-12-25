@@ -100,7 +100,7 @@ export async function giveFolder(page: Page, folder: string): Promise<Locator> {
  * @param folder - The path of the folder
  * @returns A promise that settles once the editor shows the game view with nothing over the stage
  */
-export async function useGame(page: Page, folder: string): Promise<void> {
+export async function playGame(page: Page, folder: string): Promise<void> {
   const dialog = await giveFolder(page, folder);
 
   await dialog.getByRole("button", { name: "Close" }).click();
@@ -147,19 +147,15 @@ export async function readShown(page: Page, clip: IRect): Promise<Array<number>>
 
   const shot = await page.screenshot({ clip, type: "png", scale: "css", animations: "disabled" });
 
-  return page.evaluate<Array<number>, string>(async (encoded) => {
-    const bytes = Uint8Array.from(atob(encoded), character => character.charCodeAt(0));
+  return page.evaluate<Array<number>>(`(async () => {
+    const bytes = Uint8Array.from(atob(${JSON.stringify(shot.toString("base64"))}), character => character.charCodeAt(0));
     const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
     const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d", { willReadFrequently: true });
-
-    if (context === null) {
-      throw new Error("The page gave no canvas to decode the photograph on");
-    }
 
     context.drawImage(bitmap, 0, 0);
 
     return Array.from(context.getImageData(0, 0, bitmap.width, bitmap.height).data);
-  }, shot.toString("base64"));
+  })()`);
 }
 
 /**
