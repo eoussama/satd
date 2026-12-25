@@ -8,7 +8,7 @@ import { recordToasts } from "../../test/toasts.ts";
 import { DEFAULT_SETTINGS } from "../consts/settings.const.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
-import { exportSettings, importSettings, resetSettings } from "./file.helper.ts";
+import { exportSettings, importSettings, resetSettings, resetShortcuts } from "./file.helper.ts";
 import { serializeSettings } from "./settings.helper.ts";
 
 
@@ -149,6 +149,50 @@ describe("the file of the settings", () => {
       toasts[0]?.actionProps?.onClick();
 
       expect(useSettingsStore.getState().settings).toBe(CHANGED);
+    });
+  });
+
+  describe("resetting the shortcuts", () => {
+    const OWN = { "edit.undo": [{ mod: true, alt: false, shift: false, key: "u" }] };
+
+    it("should ask first, and leave the shortcuts alone when the answer is no", async () => {
+      useSettingsStore.getState().replace({ ...CHANGED, shortcuts: OWN });
+
+      const done = resetShortcuts();
+
+      expect(useDialogStore.getState().question?.title).toBe("Reset all shortcuts?");
+
+      useDialogStore.getState().answer(EAnswer.CANCEL);
+      await done;
+
+      expect(useSettingsStore.getState().settings.shortcuts).toBe(OWN);
+      expect(toasts).toEqual([]);
+    });
+
+    it("should give every command back its defaults once the answer is yes, and leave every other setting as it is", async () => {
+      useSettingsStore.getState().replace({ ...CHANGED, shortcuts: OWN });
+
+      const done = resetShortcuts();
+
+      useDialogStore.getState().answer(EAnswer.CONFIRM);
+      await done;
+
+      expect(useSettingsStore.getState().settings).toEqual(CHANGED);
+      expect(toasts.map(toast => toast.description)).toEqual(["Shortcuts reset"]);
+    });
+
+    it("should offer to bring back the shortcuts that were, and nothing else that changed since", async () => {
+      useSettingsStore.getState().replace({ ...CHANGED, shortcuts: OWN });
+
+      const done = resetShortcuts();
+
+      useDialogStore.getState().answer(EAnswer.CONFIRM);
+      await done;
+      useSettingsStore.getState().setCanvas({ nudge: 7 });
+      toasts[0]?.actionProps?.onClick();
+
+      expect(useSettingsStore.getState().settings.shortcuts).toBe(OWN);
+      expect(useSettingsStore.getState().settings.canvas.nudge).toBe(7);
     });
   });
 });

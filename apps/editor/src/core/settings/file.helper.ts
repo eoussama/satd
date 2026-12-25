@@ -2,7 +2,7 @@ import type { ISettings } from "../types/settings.type.ts";
 
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { SETTINGS_FILE } from "../consts/file.const.ts";
-import { RESET_SETTINGS_QUESTION } from "../consts/question.const.ts";
+import { RESET_SETTINGS_QUESTION, RESET_SHORTCUTS_QUESTION } from "../consts/question.const.ts";
 import { DEFAULT_SETTINGS, SETTINGS_FILE_NAME } from "../consts/settings.const.ts";
 import { askFirst } from "../dialog/question.helper.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
@@ -88,5 +88,22 @@ export async function importSettings(): Promise<void> {
 export async function resetSettings(): Promise<void> {
   if (await askFirst(EConfirmation.RESET_SETTINGS, RESET_SETTINGS_QUESTION) === EAnswer.CONFIRM) {
     swap(DEFAULT_SETTINGS, "Settings reset");
+  }
+}
+
+/**
+ * @description
+ * Give every command back the shortcuts it started with, once the user has agreed to it where the settings have the editor ask.
+ * The shortcuts that were can be brought back from the toast that says so, and nothing else of the settings with them.
+ *
+ * @returns A promise that settles once the shortcuts are reset, or the user said no
+ */
+export async function resetShortcuts(): Promise<void> {
+  if (await askFirst(EConfirmation.RESET_SETTINGS, RESET_SHORTCUTS_QUESTION) === EAnswer.CONFIRM) {
+    const { settings, setShortcuts } = useSettingsStore.getState();
+    const previous = settings.shortcuts;
+
+    setShortcuts({});
+    notify("Shortcuts reset", { action: { label: "Undo", run: () => useSettingsStore.getState().setShortcuts(previous) } });
   }
 }

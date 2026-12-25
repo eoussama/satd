@@ -109,7 +109,7 @@ test.describe("the settings", () => {
     await expect(page.getByRole("status")).toHaveText("0 TextDraws");
   });
 
-  test("give a command a second shortcut, remove one, and give every command back its defaults at once", async ({ page }) => {
+  test("give a command a second shortcut, remove one, give every command back its defaults at once, and take that back", async ({ page }) => {
     const dialog = await openSettings(page);
 
     await recordShortcut(page, "Add a shortcut to Undo", "Alt+Backspace");
@@ -123,6 +123,12 @@ test.describe("the settings", () => {
 
     await expect(dialog.getByRole("button", { name: /^Change .+, a shortcut of Undo$/ })).toHaveText([UNDO]);
     await expect(dialog.getByRole("button", { name: "Reset all" })).toBeDisabled();
+
+    // The toast that says so brings back the shortcuts that were.
+    await toast(page, "Shortcuts reset").getByRole("button", { name: "Undo" }).click();
+
+    await expect(dialog.getByRole("button", { name: /^Change .+, a shortcut of Undo$/ })).toHaveText([shortcut("Alt+Backspace", "⌥⌫")]);
+    await expect(dialog.getByRole("button", { name: "Reset all" })).toBeEnabled();
   });
 
   test("keep the name of a command whole however many shortcuts it has", async ({ page }) => {

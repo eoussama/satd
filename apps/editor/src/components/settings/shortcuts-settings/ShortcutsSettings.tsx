@@ -5,10 +5,7 @@ import type { IShortcutQuery } from "../../../core/types/shortcut.type.ts";
 import { RotateCcw } from "lucide-react";
 import { useMemo, useState } from "react";
 import { COMMANDS } from "../../../core/consts/commands.const.ts";
-import { RESET_SHORTCUTS_QUESTION } from "../../../core/consts/question.const.ts";
-import { askFirst } from "../../../core/dialog/question.helper.ts";
-import { EAnswer } from "../../../core/enums/answer.enum.ts";
-import { EConfirmation } from "../../../core/enums/confirmation.enum.ts";
+import { resetShortcuts } from "../../../core/settings/file.helper.ts";
 import { filterShortcutGroups, toShortcutGroups } from "../../../core/shortcuts/rows.helper.ts";
 import { getPlatform } from "../../../core/utils/platform.ts";
 import { useKeymap } from "../../../hooks/keymap.hook.ts";
@@ -24,7 +21,8 @@ import ShortcutSearch from "../shortcut-search/ShortcutSearch.tsx";
  * @description
  * The shortcuts section of the settings: every command of the editor under the name of its group, with its shortcuts.
  * Over the list are the field that searches it, by name or by pressing a shortcut, and the button that gives every command
- * back the shortcuts it started with, which asks first unless the settings say not to. The list scrolls under them.
+ * back the shortcuts it started with, which asks first unless the settings say not to, and can be taken back from a toast.
+ * The list scrolls under them.
  * Each change is in force at once, here and everywhere a shortcut is shown.
  *
  * @returns The rendered section
@@ -36,25 +34,13 @@ function ShortcutsSettings(): JSX.Element {
   const groups = useMemo(() => toShortcutGroups(COMMANDS, keymap, overrides, getPlatform()), [keymap, overrides]);
   const found = filterShortcutGroups(groups, query);
 
-  /**
-   * @description
-   * Give every command back the shortcuts it started with, once the user has agreed to it
-   *
-   * @returns A promise that settles once the question is answered
-   */
-  const onReset = async (): Promise<void> => {
-    if (await askFirst(EConfirmation.RESET_SETTINGS, RESET_SHORTCUTS_QUESTION) === EAnswer.CONFIRM) {
-      useSettingsStore.getState().setShortcuts({});
-    }
-  };
-
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 items-center gap-2 border-b px-4 py-3">
         <ShortcutSearch query={query} onChange={setQuery} />
 
         <Tooltip>
-          <TooltipTrigger render={<Button variant="outline" disabled={Object.keys(overrides).length === 0} focusableWhenDisabled onClick={() => void onReset()} />}>
+          <TooltipTrigger render={<Button variant="outline" disabled={Object.keys(overrides).length === 0} focusableWhenDisabled onClick={() => void resetShortcuts()} />}>
             <RotateCcw className="size-3.5" />
             Reset all
           </TooltipTrigger>

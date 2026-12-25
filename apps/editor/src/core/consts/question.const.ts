@@ -8,7 +8,7 @@ import type { IQuestion } from "../types/question.type.ts";
  */
 export const RESET_SHORTCUTS_QUESTION: IQuestion = {
   title: "Reset all shortcuts?",
-  message: "Every command goes back to the shortcuts it started with. The shortcuts you set are lost.",
+  message: "Every command goes back to the shortcuts it started with, in place of the ones you set.",
   confirm: "Reset shortcuts",
   destructive: true,
   alternative: null,
