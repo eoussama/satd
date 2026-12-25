@@ -65,6 +65,17 @@ export function toLineRange(starts: ReadonlyArray<number>, range: { readonly sta
 
 /**
  * @description
+ * Count lines, the way a sentence says it
+ *
+ * @param count - How many lines
+ * @returns The count with what is counted, as in "1 line" or "96 lines"
+ */
+export function formatLines(count: number): string {
+  return `${count} ${count === 1 ? "line" : "lines"}`;
+}
+
+/**
+ * @description
  * Put the lines of some code in blocks, each with the stretches of it that have a color
  *
  * @param source - The code

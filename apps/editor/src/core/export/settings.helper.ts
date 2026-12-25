@@ -179,7 +179,7 @@ export function readExportSettings(value: unknown): TNullable<IExportSettings> {
  * @param second - Another set of the same options
  * @returns True if every option is the same in both, false otherwise
  */
-function isSameOptions<T extends object>(first: T, second: T): boolean {
+export function isSameOptions<T extends object>(first: T, second: T): boolean {
   return first === second || (Object.keys(first) as Array<keyof T>).every(key => first[key] === second[key]);
 }
 

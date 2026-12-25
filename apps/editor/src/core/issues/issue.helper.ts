@@ -14,7 +14,7 @@ import { ESeverity } from "@satd/model";
  * @param issues - The issues with a document
  * @returns The worst severity of each TextDraw that has an issue, by its id
  */
-export function toSeverities(issues: ReadonlyArray<IEditorIssue>): Map<string, TSeverity> {
+export function toSeverities(issues: ReadonlyArray<Pick<IEditorIssue, "severity" | "textdrawId">>): Map<string, TSeverity> {
   const severities = new Map<string, TSeverity>();
 
   for (const { textdrawId, severity } of issues) {

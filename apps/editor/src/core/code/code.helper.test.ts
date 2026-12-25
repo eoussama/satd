@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { CODE_BLOCK_LINES } from "../consts/code.const.ts";
 import { ECodeTone } from "../enums/code-tone.enum.ts";
-import { createCode, findLineStarts, getLineAt, toLineRange, toPieces, toShownText } from "./code.helper.ts";
+import { createCode, findLineStarts, formatLines, getLineAt, toLineRange, toPieces, toShownText } from "./code.helper.ts";
 
 
 
@@ -31,6 +31,12 @@ describe("the lines of code", () => {
     expect(toLineRange(starts, { start: 1, end: 4 })).toEqual({ start: 0, end: 2 });
     expect(toLineRange(starts, { start: 3, end: 6 })).toEqual({ start: 1, end: 2 });
     expect(toLineRange(starts, { start: 3, end: 3 })).toEqual({ start: 1, end: 2 });
+  });
+});
+
+describe("a count of lines", () => {
+  it("should say one line and many lines", () => {
+    expect([formatLines(1), formatLines(96)]).toEqual(["1 line", "96 lines"]);
   });
 });
 

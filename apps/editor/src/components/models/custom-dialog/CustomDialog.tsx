@@ -31,9 +31,8 @@ function CustomDialog(): JSX.Element {
     if (open) {
       requestModelNames();
     }
-    else {
-      setGiving(null);
-    }
+
+    return () => setGiving(null);
   }, [open]);
 
   /**
