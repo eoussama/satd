@@ -1,0 +1,62 @@
+import type { TPanel } from "../core/enums/panel.enum.ts";
+import type { ISettings } from "../core/types/settings.type.ts";
+import type { ISettingsState } from "../core/types/state/settings-state.type.ts";
+
+import { create } from "zustand";
+import { SETTINGS_STORAGE_KEY } from "../core/consts/settings.const.ts";
+import { readSettings, resizePanel, togglePanel } from "../core/settings/settings.helper.ts";
+import { readStorage, writeStorage } from "../core/storage/storage.helper.ts";
+
+
+
+/**
+ * @description
+ * State management store for the user's settings.
+ * It starts from what the browser kept, read through the check that makes whole settings of anything.
+ */
+export const useSettingsStore = create<ISettingsState>((set, get) => {
+  /**
+   * @description
+   * Take new settings as the current ones and keep them in the browser, unless they are the ones already there
+   *
+   * @param settings - The settings after a change
+   */
+  const apply = (settings: ISettings): void => {
+    if (settings === get().settings) {
+      return;
+    }
+
+    set({ settings });
+    writeStorage(SETTINGS_STORAGE_KEY, settings);
+  };
+
+  return {
+
+    /**
+     * @description
+     * The settings as they are now, which are what the browser keeps
+     */
+    settings: readStorage(SETTINGS_STORAGE_KEY, readSettings),
+
+    /**
+     * @description
+     * Set how wide a panel is. A width a panel cannot have is brought to the nearest one it can.
+     *
+     * @param panel - The panel to resize
+     * @param width - The width asked for, in CSS pixels
+     */
+    resizePanel(panel: TPanel, width: number): void {
+      apply(resizePanel(get().settings, panel, width));
+    },
+
+    /**
+     * @description
+     * Collapse a panel that is open, or open one that is collapsed, at the width it had
+     *
+     * @param panel - The panel to toggle
+     */
+    togglePanel(panel: TPanel): void {
+      apply(togglePanel(get().settings, panel));
+    },
+  };
+});
