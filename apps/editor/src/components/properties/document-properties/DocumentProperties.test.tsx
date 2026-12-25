@@ -1,5 +1,5 @@
 import { undoLabel } from "@satd/history";
-import { createTextDraw, EFont, EScope } from "@satd/model";
+import { createTextDraw, EFont, EScope, MAX_TEXTURES } from "@satd/model";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
@@ -110,7 +110,7 @@ describe("the document properties", () => {
       expect(input.dataset.settled).toBe("");
     });
 
-    it("should count the TextDraws of each scope and the pictures, of how many a server and the game hold", () => {
+    it("should count the TextDraws of each scope, of how many a server holds, and the texture slots the screen takes of the game's", () => {
       const textdraws = [
         createTextDraw({ id: "a", name: "a" }),
         createTextDraw({ id: "b", name: "b", scope: EScope.PLAYER }),
@@ -121,7 +121,26 @@ describe("the document properties", () => {
       act(() => useDocumentStore.getState().change("Fill", document => ({ ...document, textdraws })));
       settings();
 
-      expect(rows("Document").slice(1)).toEqual(["Global3 / 2048", "Per-player1 / 256", "Pictures2 / 200"]);
+      expect(rows("Document").slice(1)).toEqual(["Global3 / 2048", "Per-player1 / 256", "Texture slots2 / 200"]);
+    });
+
+    it("should count no slot for a picture that is hidden, which the game is not shown", () => {
+      const textdraws = [createTextDraw({ id: "c", name: "c", font: EFont.SPRITE }), createTextDraw({ id: "d", name: "d", font: EFont.SPRITE })];
+
+      act(() => useDocumentStore.getState().change("Fill", document => ({ ...document, textdraws })));
+      act(() => useDocumentStore.getState().setHidden(["c"], true));
+      settings();
+
+      expect(rows("Document").at(-1)).toBe("Texture slots1 / 200");
+    });
+
+    it("should count the pictures the game has no slot left for beside the slots, as an error", () => {
+      const textdraws = Array.from({ length: MAX_TEXTURES + 3 }, (_, index) => createTextDraw({ id: `s${index}`, name: `S${index}`, font: EFont.SPRITE }));
+
+      act(() => useDocumentStore.getState().change("Fill", document => ({ ...document, textdraws })));
+      settings();
+
+      expect(screen.getByText("200 / 200, 3 left out").classList.contains("text-destructive")).toBe(true);
     });
 
     it("should show a count over its limit as an error", () => {

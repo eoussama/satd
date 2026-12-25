@@ -2,7 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { ISize } from "@satd/viewport";
 import type { ChangeEvent, FocusEvent, JSX, KeyboardEvent } from "react";
 
-import { EScope, isTextFont, MAX_TEXTURES } from "@satd/model";
+import { EScope, MAX_TEXTURES } from "@satd/model";
 import { useRef, useState } from "react";
 import { readTyped } from "../../../core/commands/shortcut.helper.ts";
 import { SCOPE_LIMITS, SCOPE_TITLES } from "../../../core/consts/scope.const.ts";
@@ -12,6 +12,7 @@ import { renameDocument } from "../../../core/document/document.helper.ts";
 import { EViewOption } from "../../../core/enums/view-option.enum.ts";
 import { cn } from "../../../core/utils/cn.ts";
 import { getScreenShape } from "../../../core/view/screen.helper.ts";
+import { useScreenLayout } from "../../../hooks/screen-layout.hook.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
 import NumberField from "../../generic/number-field/NumberField.tsx";
@@ -27,8 +28,10 @@ import PropertySection from "../property-section/PropertySection.tsx";
  * @description
  * What the properties panel shows while nothing is selected: the settings of the document and of the screen it is laid out on.
  *
- * - Document: its name, which is typed in place, and how many TextDraws of each scope and how many pictures it has,
- *   of how many a server and the game hold. A count over its limit is shown as an error.
+ * - Document: its name, which is typed in place, and how many TextDraws of each scope it has, of how many a server holds.
+ *   A count over its limit is shown as an error. Then how many of the game's 200 texture slots the screen takes,
+ *   which is what the layout knows and the document alone does not: one for each sprite and each model preview
+ *   that is shown and holds one. Pictures the game has no slot left for are counted beside it, as an error.
  * - Screen: the resolution the game's screen is laid out at, in pixels, and its shape. The view fits the screen again when it changes.
  *   And what the screen shows behind the TextDraws: black, a color, a checkerboard, or a picture of the user's own.
  * - View: the grid and how large it is, the rulers, and snapping.
@@ -45,11 +48,11 @@ function DocumentProperties(): JSX.Element {
   const [draft, setDraft] = useState<TNullable<string>>(null);
   const draftRef = useRef<TNullable<string>>(null);
   const originRef = useRef<ISize>(screen);
+  const { slots, slotless } = useScreenLayout();
   const players = textdraws.filter(textdraw => textdraw.scope === EScope.PLAYER).length;
   const counts = [
     [SCOPE_TITLES[EScope.GLOBAL], textdraws.length - players, SCOPE_LIMITS[EScope.GLOBAL]],
     [SCOPE_TITLES[EScope.PLAYER], players, SCOPE_LIMITS[EScope.PLAYER]],
-    ["Pictures", textdraws.filter(textdraw => !isTextFont(textdraw.font)).length, MAX_TEXTURES],
   ] as const;
 
   /**
@@ -135,6 +138,12 @@ function DocumentProperties(): JSX.Element {
             <span className={cn("text-xs tabular-nums", count > limit && "text-destructive")}>{`${count} / ${limit}`}</span>
           </PropertyRow>
         ))}
+
+        <PropertyRow label="Texture slots">
+          <span className={cn("text-xs tabular-nums", slotless.size > 0 && "text-destructive")}>
+            {slotless.size > 0 ? `${slots} / ${MAX_TEXTURES}, ${slotless.size} left out` : `${slots} / ${MAX_TEXTURES}`}
+          </span>
+        </PropertyRow>
       </PropertySection>
 
       <PropertySection title="Screen">
