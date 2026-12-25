@@ -40,12 +40,6 @@ const LOOSE_PLACES: ReadonlyMap<string, string> = new Map(Array.from(KNOWN_PLACE
 
 /**
  * @description
- * The folder of sprite libraries, in the form paths are compared in, with the slash that parts it from a file
- */
-const LIBRARY_PLACE = `${toPathKey(LIBRARY_FOLDER)}/`;
-
-/**
- * @description
  * A folder of a listing that may be the game's, and how many files speak for it
  */
 interface ICandidate {
@@ -115,7 +109,7 @@ function findLoosePlace(names: ReadonlyArray<string>): TNullable<string> {
     return null;
   }
 
-  return LOOSE_PLACES.get(name) ?? (name.endsWith(LIBRARY_EXTENSION) ? `${LIBRARY_PLACE}${name}` : null);
+  return LOOSE_PLACES.get(name) ?? (name.endsWith(LIBRARY_EXTENSION) ? toPathKey(`${LIBRARY_FOLDER}/${name}`) : null);
 }
 
 /**
