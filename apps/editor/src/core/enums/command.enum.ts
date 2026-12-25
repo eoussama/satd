@@ -20,6 +20,11 @@ export const ECommand = {
    * Select every TextDraw of the document
    */
   SELECT_ALL: "edit.select-all",
+  /**
+   * @description
+   * Select nothing
+   */
+  DESELECT: "edit.deselect",
 } as const;
 
 export type TCommand = (typeof ECommand)[keyof typeof ECommand];
