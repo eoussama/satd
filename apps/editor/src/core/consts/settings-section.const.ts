@@ -12,5 +12,6 @@ export const SETTINGS_SECTIONS: ReadonlyArray<readonly [section: TSettingsSectio
   [ESettingsSection.SHORTCUTS, "Shortcuts", "The keys that run each command. Click a shortcut to change it."],
   [ESettingsSection.CANVAS, "Canvas", "How the canvas behaves under the pointer and the keyboard."],
   [ESettingsSection.EDITOR, "Editor", "What new things start with, and what the editor asks before doing."],
+  [ESettingsSection.GAME, "Game files", "Your own copy of the game, which the editor reads the fonts and the sprites from."],
   [ESettingsSection.ABOUT, "About", "What the editor is, and where it comes from."],
 ];

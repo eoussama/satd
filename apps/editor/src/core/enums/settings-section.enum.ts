@@ -24,6 +24,12 @@ export const ESettingsSection = {
 
   /**
    * @description
+   * The user's own game: the folder the editor reads the fonts and the sprites from, what it found there and what it keeps
+   */
+  GAME: "game",
+
+  /**
+   * @description
    * What the editor is: its version, its license and where it comes from
    */
   ABOUT: "about",

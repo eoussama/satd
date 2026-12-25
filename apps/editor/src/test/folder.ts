@@ -68,6 +68,56 @@ export function createInputFiles(files: TFolderFiles, folder: string = "GTA San 
 
 /**
  * @description
+ * A stand-in for the handle a directory picker gives of a folder. What it does is its class's and not its own,
+ * so that a browser's storage takes a copy of it as it takes a copy of a real one: its kind and its name.
+ */
+class FakeFolderHandle {
+  /**
+   * @description
+   * What tells the handle of a folder from that of a file
+   */
+  readonly kind = "directory";
+
+  /**
+   * @description
+   * What the folder is called
+   */
+  readonly name: string;
+
+  /**
+   * @description
+   * Gives the tree of the folder, which a copy of the handle does not have
+   */
+  readonly #read: () => ITree;
+
+  /**
+   * @description
+   * Create the handle of a folder of a tree
+   *
+   * @param name - What the folder is called
+   * @param tree - The tree of the folder
+   */
+  constructor(name: string, tree: ITree) {
+    this.name = name;
+    this.#read = () => tree;
+  }
+
+  /**
+   * @description
+   * List what lies right under the folder: each name, with the handle of the file or of the folder it names
+   *
+   * @returns What goes through them, one after the other
+   * @yields A name and its handle
+   */
+  async* entries(): AsyncGenerator<[string, unknown]> {
+    for (const [inner, held] of Object.entries(this.#read())) {
+      yield [inner, held instanceof Uint8Array ? { kind: "file", name: inner, getFile: async () => new File([held], inner) } : new FakeFolderHandle(inner, held)];
+    }
+  }
+}
+
+/**
+ * @description
  * Make the handle a directory picker gives of a folder, which lists what lies under it and hands over each file
  *
  * @param files - The files of the folder, each by its path from it
@@ -75,27 +125,7 @@ export function createInputFiles(files: TFolderFiles, folder: string = "GTA San 
  * @returns The handle of the folder
  */
 export function createFolderHandle(files: TFolderFiles, name: string = "GTA San Andreas"): FileSystemDirectoryHandle {
-  /**
-   * @description
-   * Make the handle of a folder of the tree
-   *
-   * @param tree - The tree of the folder
-   * @param called - What the folder is called
-   * @returns Its handle
-   */
-  const toHandle = (tree: ITree, called: string): FileSystemDirectoryHandle => {
-    return {
-      kind: "directory",
-      name: called,
-      async* entries() {
-        for (const [inner, held] of Object.entries(tree)) {
-          yield [inner, held instanceof Uint8Array ? { kind: "file", name: inner, getFile: async () => new File([held], inner) } : toHandle(held, inner)];
-        }
-      },
-    } as unknown as FileSystemDirectoryHandle;
-  };
-
-  return toHandle(toTree(files), name);
+  return new FakeFolderHandle(name, toTree(files)) as unknown as FileSystemDirectoryHandle;
 }
 
 /**

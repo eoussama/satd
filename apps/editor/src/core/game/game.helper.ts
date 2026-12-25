@@ -1,0 +1,248 @@
+import type { TGameReading } from "../enums/game-reading.enum.ts";
+import type { IGameRead, IListedFile } from "../types/game.type.ts";
+
+import { toError, tryCatch } from "@eoussama/core";
+import { useDialogStore } from "../../state/dialog.state.ts";
+import { useGameStore } from "../../state/game.state.ts";
+import { FORGET_QUESTION, NOTHING_FOUND } from "../consts/game-message.const.ts";
+import { EAnswer } from "../enums/answer.enum.ts";
+import { EGameReading } from "../enums/game-reading.enum.ts";
+import { ESettingsSection } from "../enums/settings-section.enum.ts";
+import { EToastTone } from "../enums/toast-tone.enum.ts";
+import { readGameFolder, writeGameFolder } from "../storage/game.helper.ts";
+import { notify } from "../toast/toast.helper.ts";
+import { getGameClient } from "./client.helper.ts";
+import { formatFiles } from "./format.helper.ts";
+import { listDrop, listFolder, listInput, pickFolder } from "./listing.helper.ts";
+import { resetTextures } from "./textures.helper.ts";
+
+
+
+/**
+ * @description
+ * Say that a reading gave nothing and why: in the game store, which the settings show, and in a toast as well
+ * unless the settings are open on the game, where the reason is already in front of the user
+ *
+ * @param message - Why, in words to show a user
+ */
+function fail(message: string): void {
+  const { settings, section } = useDialogStore.getState();
+
+  useGameStore.getState().fail(message);
+
+  if (!settings || section !== ESettingsSection.GAME) {
+    notify(message, { tone: EToastTone.ERROR });
+  }
+}
+
+/**
+ * @description
+ * Say what a reading gave, in a toast
+ *
+ * @param read - What the reading gave
+ * @param reading - What the files were read for
+ */
+function report(read: IGameRead, reading: TGameReading): void {
+  const unkept = read.report?.unkept ?? null;
+  const count = read.changed.length;
+
+  if (unkept !== null) {
+    notify(`The game's files were read, and could not be kept. ${unkept} They are known until this window is closed.`, { tone: EToastTone.ERROR });
+  }
+  else if (reading === EGameReading.REFRESH) {
+    notify(count === 0 ? "The game's files were read again. None had changed." : `The game's files were read again. ${formatFiles(count)} had changed.`);
+  }
+  else {
+    notify("The game's files were read.");
+  }
+}
+
+/**
+ * @description
+ * Start from what the browser kept of the user's game on an earlier visit, before the editor shows:
+ * what is known of the game is taken, with its widths in force, and whether a handle of its folder is kept.
+ * Nothing is checked that cannot be: there is no folder to hold the files against, only what the browser kept.
+ * A browser that kept nothing, or a worker that does not answer, leaves the editor knowing nothing of the game.
+ *
+ * @returns A promise that settles once what the browser kept is known
+ */
+export async function restoreGame(): Promise<void> {
+  const [error, kept] = await tryCatch(async () => getGameClient().restore());
+
+  if (error !== null || kept === null) {
+    return;
+  }
+
+  const [, folder] = await readGameFolder();
+
+  useGameStore.getState().take(kept);
+  useGameStore.getState().keepFolder(folder !== null);
+}
+
+/**
+ * @description
+ * Read a listing of files the user handed over, in the worker, and take what it gives: what is known of the game,
+ * with its widths in force. The game store is told how far the reading is as it goes.
+ * A listing that holds nothing the editor reads changes nothing, and that is said.
+ * Every texture that was decoded from the files that were known is let go of, to be read again from the new ones.
+ *
+ * @param files - The files of the listing
+ * @param reading - Whether they take the place of what was kept, or are held against it
+ * @returns A promise that settles with whether the listing gave something
+ */
+export async function readGame(files: ReadonlyArray<IListedFile>, reading: TGameReading): Promise<boolean> {
+  const { begin, advance, take } = useGameStore.getState();
+
+  begin();
+
+  const [error, read] = await tryCatch(async () => getGameClient().read(files, reading, advance));
+
+  if (error !== null) {
+    fail(`The game's files could not be read. ${toError(error).message}`);
+
+    return false;
+  }
+
+  if (read.report === null) {
+    fail(NOTHING_FOUND);
+
+    return false;
+  }
+
+  resetTextures();
+  take(read.report);
+  report(read, reading);
+
+  return true;
+}
+
+/**
+ * @description
+ * Ask the user for the game's folder with the directory picker, and read it. The handle of the folder is kept
+ * once it gave something, so that the folder is read again without being picked again.
+ *
+ * @param reading - Whether the folder takes the place of what was kept, or is held against it
+ * @returns A promise that settles once the folder is read, or the user gave up
+ */
+export async function pickGameFolder(reading: TGameReading): Promise<void> {
+  const [error, folder] = await pickFolder();
+
+  if (error !== null) {
+    fail(`The folder could not be opened. ${error.message}`);
+
+    return;
+  }
+
+  if (folder === null) {
+    return;
+  }
+
+  const [unlisted, files] = await tryCatch(async () => listFolder(folder));
+
+  if (unlisted !== null) {
+    fail(`The folder could not be read. ${toError(unlisted).message}`);
+  }
+  else if (await readGame(files, reading)) {
+    const [unkept] = await writeGameFolder(folder);
+
+    useGameStore.getState().keepFolder(unkept === null);
+  }
+}
+
+/**
+ * @description
+ * Read the game's folder again through the handle the browser keeps of it, held against what was kept.
+ * The browser asks the user to let the editor into the folder again, which it only does while the user is clicking something.
+ *
+ * @returns A promise that settles with true once the folder was read, or with false when there is no handle
+ * or the user did not let the editor in, so that the folder has to be asked for
+ */
+export async function readGameAgain(): Promise<boolean> {
+  const [, folder] = await readGameFolder();
+
+  if (folder === null) {
+    return false;
+  }
+
+  const [refused, files] = await tryCatch(async () => {
+    const state = await folder.requestPermission?.({ mode: "read" }) ?? "granted";
+
+    return state === "granted" ? listFolder(folder) : null;
+  });
+
+  if (refused !== null || files === null) {
+    return false;
+  }
+
+  await readGame(files, EGameReading.REFRESH);
+
+  return true;
+}
+
+/**
+ * @description
+ * Read the files a file input was given, a whole folder or files picked one by one.
+ * Files that take the place of everything come from a folder the browser gave no handle of, so the handle
+ * that was kept of the folder before is let go of.
+ *
+ * @param files - The files of the input
+ * @param reading - Whether they take the place of what was kept, or are held against it
+ * @returns A promise that settles once the files are read
+ */
+export async function takeGameInput(files: Iterable<File>, reading: TGameReading): Promise<void> {
+  if (await readGame(listInput(files), reading) && reading === EGameReading.REPLACE) {
+    await writeGameFolder(null);
+    useGameStore.getState().keepFolder(false);
+  }
+}
+
+/**
+ * @description
+ * Read the folder or the files that were dropped on the window. It has to be called while the drop is being told of,
+ * which is the only time the browser gives what was dropped.
+ * They are read for what the user is being asked a folder for. When the user is asked for none, they are held against
+ * what is kept of the game, and are the first when nothing is.
+ *
+ * @param transfer - What was dropped, as the drop tells of it
+ * @returns A promise that settles once what was dropped is read
+ */
+export async function takeGameDrop(transfer: DataTransfer): Promise<void> {
+  const { asking, game } = useGameStore.getState();
+  const reading = asking ?? (game === null ? EGameReading.REPLACE : EGameReading.REFRESH);
+  const [error, files] = await tryCatch(async () => listDrop(transfer));
+
+  if (error !== null) {
+    fail(`What was dropped could not be read. ${toError(error).message}`);
+  }
+  else if (await readGame(files, reading) && reading === EGameReading.REPLACE) {
+    await writeGameFolder(null);
+    useGameStore.getState().keepFolder(false);
+  }
+}
+
+/**
+ * @description
+ * Forget the user's game, once the user said so: its files are taken out of the browser with the handle of its folder,
+ * every texture that was decoded from them is let go of, and text is laid out with the stand-in widths again.
+ * The user's own game folder is not touched.
+ *
+ * @returns A promise that settles once the game is forgotten, or the user chose to keep it
+ */
+export async function forgetGame(): Promise<void> {
+  if (await useDialogStore.getState().ask(FORGET_QUESTION) !== EAnswer.CONFIRM) {
+    return;
+  }
+
+  const [error] = await tryCatch(async () => getGameClient().forget());
+
+  if (error !== null) {
+    notify(`The game's files could not be forgotten. ${toError(error).message}`, { tone: EToastTone.ERROR });
+
+    return;
+  }
+
+  resetTextures();
+  useGameStore.getState().take(null);
+  useGameStore.getState().keepFolder(false);
+  notify("The game's files were forgotten.");
+}

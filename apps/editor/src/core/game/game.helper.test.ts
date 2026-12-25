@@ -1,0 +1,373 @@
+import type { IFakeIndexedDb } from "../../test/indexeddb.ts";
+import type { IAskedToast } from "../../test/toasts.ts";
+
+import { APPROXIMATE_FONT_DATA, EFontSheet } from "@satd/fonts";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { useDialogStore } from "../../state/dialog.state.ts";
+import { useGameStore } from "../../state/game.state.ts";
+import { createDrop, createFolderHandle, createInputFiles } from "../../test/folder.ts";
+import { TEST_FONT_DATA } from "../../test/fonts.ts";
+import { buildDictionary, buildGameFiles, buildSprite } from "../../test/game.ts";
+import { createFakeIndexedDb } from "../../test/indexeddb.ts";
+import { toListing } from "../../test/listing.ts";
+import { TEST_SERVICE } from "../../test/service.ts";
+import { recordToasts } from "../../test/toasts.ts";
+import { NOTHING_FOUND } from "../consts/game-message.const.ts";
+import { EAnswer } from "../enums/answer.enum.ts";
+import { EGameReading } from "../enums/game-reading.enum.ts";
+import { ESettingsSection } from "../enums/settings-section.enum.ts";
+import { closeDatabase } from "../storage/database.helper.ts";
+import { readGameFolder, readGameIndex, writeGameFolder } from "../storage/game.helper.ts";
+import { forgetGame, pickGameFolder, readGame, readGameAgain, restoreGame, takeGameDrop, takeGameInput } from "./game.helper.ts";
+import { createGameService } from "./service.helper.ts";
+import { requestTextures, resetTextures, TEXTURES } from "./textures.helper.ts";
+
+
+
+vi.mock("./client.helper.ts", async () => ({ getGameClient: (await import("../../test/service.ts")).getTestService }));
+
+// The storage is used as it is, with one function watched: the one that reads the handle of the folder back.
+// A real handle comes out of the browser's storage with what it does. The copy the test environment makes of one does not.
+vi.mock("../storage/game.helper.ts", async (original) => {
+  const actual = await original<typeof import("../storage/game.helper.ts")>();
+
+  return { ...actual, readGameFolder: vi.fn(actual.readGameFolder) };
+});
+
+const FILES = buildGameFiles();
+const OTHER = new Map(FILES).set("models/hud.txd", buildDictionary([buildSprite("radardisc", 16, [250, 250, 250, 255], [10, 10, 10, 255])]));
+const HOLIDAY = new Map([["photo.jpg", Uint8Array.from([1])]]);
+const SHEETS = { sheets: [EFontSheet.FONT1], libraries: [], sprites: [], buttons: [] };
+
+let fake: IFakeIndexedDb;
+let toasts: Array<IAskedToast>;
+let stop: () => void;
+
+/**
+ * @description
+ * Wait for what was asked of the service to have arrived
+ *
+ * @returns A promise that settles once every answer that was on its way is taken
+ */
+async function settle(): Promise<void> {
+  await new Promise(resolve => setTimeout(resolve, 0));
+}
+
+/**
+ * @description
+ * Read what the toasts said so far
+ *
+ * @returns What each toast says, in order
+ */
+function said(): Array<string> {
+  return toasts.map(toast => toast.description);
+}
+
+describe("the user's game", () => {
+  beforeEach(() => {
+    fake = createFakeIndexedDb();
+    vi.stubGlobal("indexedDB", fake.factory);
+    TEST_SERVICE.current = createGameService(() => 1000);
+    resetTextures();
+    ({ toasts, stop } = recordToasts());
+  });
+
+  afterEach(() => {
+    stop();
+    closeDatabase();
+    vi.unstubAllGlobals();
+  });
+
+  describe("reading a listing", () => {
+    it("should take what is known of the game, with its widths in force, and say that the files were read", async () => {
+      expect(await readGame(toListing(FILES), EGameReading.REPLACE)).toBe(true);
+
+      const { game, data, reading, failure } = useGameStore.getState();
+
+      expect(game?.root).toBe("GTA San Andreas");
+      expect(game?.files).toBe(5);
+      expect(data).toEqual(TEST_FONT_DATA);
+      expect(reading).toBeNull();
+      expect(failure).toBeNull();
+      expect(said()).toEqual(["The game's files were read."]);
+    });
+
+    it("should tell the game store how far the reading is as it goes", async () => {
+      const seen: Array<string | null> = [];
+      const unsubscribe = useGameStore.subscribe(state => state.reading !== null && seen.push(state.reading.path));
+
+      await readGame(toListing(FILES), EGameReading.REPLACE);
+      unsubscribe();
+
+      expect(seen[0]).toBeNull();
+      expect(seen).toContain("data/fonts.dat");
+      expect(seen).toContain("models/txd/LD_TEST.txd");
+    });
+
+    it("should change nothing for a listing that holds nothing the editor reads, and say so", async () => {
+      await readGame(toListing(FILES), EGameReading.REPLACE);
+
+      expect(await readGame(toListing(HOLIDAY), EGameReading.REPLACE)).toBe(false);
+      expect(useGameStore.getState().failure).toBe(NOTHING_FOUND);
+      expect(useGameStore.getState().game?.files).toBe(5);
+      expect(useGameStore.getState().reading).toBeNull();
+      expect(toasts.at(-1)).toMatchObject({ description: NOTHING_FOUND, type: "error" });
+    });
+
+    it("should say it in the settings alone while they are open on the game, where it is in front of the user", async () => {
+      useDialogStore.getState().openSettings(ESettingsSection.GAME);
+      await readGame(toListing(HOLIDAY), EGameReading.REPLACE);
+
+      expect(useGameStore.getState().failure).toBe(NOTHING_FOUND);
+      expect(said()).toEqual([]);
+    });
+
+    it("should say why when the worker cannot read the files", async () => {
+      TEST_SERVICE.current = { ...TEST_SERVICE.current!, read: async () => Promise.reject(new Error("The worker that reads the game's files stopped.")) };
+
+      expect(await readGame(toListing(FILES), EGameReading.REPLACE)).toBe(false);
+      expect(useGameStore.getState().failure).toBe("The game's files could not be read. The worker that reads the game's files stopped.");
+      expect(useGameStore.getState().game).toBeNull();
+    });
+
+    it("should say how many files had changed when the folder is read again", async () => {
+      await readGame(toListing(FILES), EGameReading.REPLACE);
+      await readGame(toListing(FILES), EGameReading.REFRESH);
+      await readGame(toListing(OTHER), EGameReading.REFRESH);
+
+      expect(said().slice(1)).toEqual(["The game's files were read again. None had changed.", "The game's files were read again. 1 file had changed."]);
+    });
+
+    it("should say that the files could not be kept when the browser has no room, and know them all the same", async () => {
+      fake.full = true;
+      await readGame(toListing(FILES), EGameReading.REPLACE);
+
+      expect(useGameStore.getState().game?.unkept).toMatch(/full/);
+      expect(toasts[0]?.type).toBe("error");
+      expect(toasts[0]?.description).toMatch(/^The game's files were read, and could not be kept\. .* They are known until this window is closed\.$/);
+    });
+
+    it("should let go of the textures that were decoded from the files that were known", async () => {
+      await readGame(toListing(FILES), EGameReading.REPLACE);
+      requestTextures(SHEETS);
+      await settle();
+
+      expect(TEXTURES.sheets.size).toBe(1);
+
+      await readGame(toListing(OTHER), EGameReading.REFRESH);
+
+      expect(TEXTURES.sheets.size).toBe(0);
+    });
+  });
+
+  describe("a later visit", () => {
+    it("should start from what the browser kept, with the widths of the game in force", async () => {
+      await readGame(toListing(FILES), EGameReading.REPLACE);
+      useGameStore.setState(useGameStore.getInitialState(), true);
+      TEST_SERVICE.current = createGameService(() => 2000);
+
+      await restoreGame();
+
+      expect(useGameStore.getState().game?.readAt).toBe(1000);
+      expect(useGameStore.getState().data).toEqual(TEST_FONT_DATA);
+      expect(useGameStore.getState().hasFolder).toBe(false);
+    });
+
+    it("should know that the browser keeps a handle of the folder", async () => {
+      await readGame(toListing(FILES), EGameReading.REPLACE);
+      await writeGameFolder(createFolderHandle(FILES));
+      useGameStore.setState(useGameStore.getInitialState(), true);
+
+      await restoreGame();
+
+      expect(useGameStore.getState().hasFolder).toBe(true);
+    });
+
+    it("should know nothing of the game while the browser keeps nothing of it", async () => {
+      await restoreGame();
+
+      expect(useGameStore.getState().game).toBeNull();
+      expect(useGameStore.getState().data).toBe(APPROXIMATE_FONT_DATA);
+    });
+
+    it("should know nothing of the game when the worker does not answer", async () => {
+      TEST_SERVICE.current = { ...TEST_SERVICE.current!, restore: async () => Promise.reject(new Error("Script error.")) };
+
+      await restoreGame();
+
+      expect(useGameStore.getState().game).toBeNull();
+    });
+  });
+
+  describe("the directory picker", () => {
+    it("should read the folder the user picks, and keep its handle for the next time", async () => {
+      const handle = createFolderHandle(FILES);
+
+      vi.stubGlobal("showDirectoryPicker", async () => handle);
+      await pickGameFolder(EGameReading.REPLACE);
+
+      expect(useGameStore.getState().game?.root).toBe("GTA San Andreas");
+      expect(useGameStore.getState().hasFolder).toBe(true);
+      expect((await readGameFolder())[1]).toMatchObject({ kind: "directory", name: "GTA San Andreas" });
+    });
+
+    it("should do nothing when the user closes the picker without picking", async () => {
+      vi.stubGlobal("showDirectoryPicker", async () => {
+        throw new DOMException("The user aborted a request.", "AbortError");
+      });
+      await pickGameFolder(EGameReading.REPLACE);
+
+      expect(useGameStore.getState().game).toBeNull();
+      expect(useGameStore.getState().failure).toBeNull();
+      expect(said()).toEqual([]);
+    });
+
+    it("should say why the folder could not be opened", async () => {
+      vi.stubGlobal("showDirectoryPicker", async () => {
+        throw new DOMException("The request is not allowed.", "SecurityError");
+      });
+      await pickGameFolder(EGameReading.REPLACE);
+
+      expect(useGameStore.getState().failure).toBe("The folder could not be opened. The request is not allowed.");
+    });
+
+    it("should keep no handle of a folder that gave nothing", async () => {
+      vi.stubGlobal("showDirectoryPicker", async () => createFolderHandle(HOLIDAY, "Holiday"));
+      await pickGameFolder(EGameReading.REPLACE);
+
+      expect(useGameStore.getState().hasFolder).toBe(false);
+      expect((await readGameFolder())[1]).toBeNull();
+    });
+  });
+
+  describe("reading the folder again", () => {
+    it("should read it through the handle the browser keeps, once the user lets the editor in again", async () => {
+      const requestPermission = vi.fn(async () => "granted" as const);
+
+      await readGame(toListing(FILES), EGameReading.REPLACE);
+      vi.mocked(readGameFolder).mockResolvedValueOnce([null, Object.assign(createFolderHandle(OTHER), { requestPermission })]);
+
+      expect(await readGameAgain()).toBe(true);
+      expect(requestPermission).toHaveBeenCalledWith({ mode: "read" });
+      expect(said().at(-1)).toBe("The game's files were read again. 1 file had changed.");
+    });
+
+    it("should have the folder asked for when the browser keeps no handle of it", async () => {
+      await readGame(toListing(FILES), EGameReading.REPLACE);
+
+      expect(await readGameAgain()).toBe(false);
+      expect(said()).toHaveLength(1);
+    });
+
+    it("should have the folder asked for when the user does not let the editor in again", async () => {
+      await readGame(toListing(FILES), EGameReading.REPLACE);
+      vi.mocked(readGameFolder).mockResolvedValueOnce([null, Object.assign(createFolderHandle(OTHER), { requestPermission: async () => "denied" as const })]);
+
+      expect(await readGameAgain()).toBe(false);
+    });
+  });
+
+  describe("a file input", () => {
+    it("should read the folder it was given", async () => {
+      await takeGameInput(createInputFiles(FILES), EGameReading.REPLACE);
+
+      expect(useGameStore.getState().game?.files).toBe(5);
+    });
+
+    it("should let go of the handle of the folder that was known before, when its files take the place of everything", async () => {
+      await writeGameFolder(createFolderHandle(FILES));
+      useGameStore.getState().keepFolder(true);
+      await takeGameInput(createInputFiles(FILES), EGameReading.REPLACE);
+
+      expect(useGameStore.getState().hasFolder).toBe(false);
+      expect((await readGameFolder())[1]).toBeNull();
+    });
+
+    it("should keep the handle when the files are held against what is kept", async () => {
+      await readGame(toListing(FILES), EGameReading.REPLACE);
+      await writeGameFolder(createFolderHandle(FILES));
+      useGameStore.getState().keepFolder(true);
+      await takeGameInput(createInputFiles(OTHER), EGameReading.REFRESH);
+
+      expect(useGameStore.getState().hasFolder).toBe(true);
+    });
+  });
+
+  describe("a drop", () => {
+    it("should read a dropped folder as the first when nothing is known of the game", async () => {
+      await takeGameDrop(createDrop(FILES));
+
+      expect(useGameStore.getState().game?.files).toBe(5);
+      expect(said()).toEqual(["The game's files were read."]);
+    });
+
+    it("should hold a dropped folder against what is kept, once something is", async () => {
+      await takeGameDrop(createDrop(FILES));
+      await takeGameDrop(createDrop(OTHER));
+
+      expect(said().at(-1)).toBe("The game's files were read again. 1 file had changed.");
+    });
+
+    it("should read it for what the user is being asked a folder for", async () => {
+      const fonts = new Map([...FILES].filter(([path]) => path.includes("fonts")));
+
+      await takeGameDrop(createDrop(FILES));
+      useGameStore.getState().ask(EGameReading.REPLACE);
+      await takeGameDrop(createDrop(fonts));
+
+      expect(useGameStore.getState().game?.files).toBe(2);
+      expect(useGameStore.getState().asking).toBeNull();
+    });
+  });
+
+  describe("forgetting", () => {
+    it("should ask first, and keep the game when the answer is no", async () => {
+      await readGame(toListing(FILES), EGameReading.REPLACE);
+
+      const forgetting = forgetGame();
+
+      expect(useDialogStore.getState().question?.title).toBe("Forget the game's files?");
+
+      useDialogStore.getState().answer(EAnswer.CANCEL);
+      await forgetting;
+
+      expect(useGameStore.getState().game).not.toBeNull();
+      expect((await readGameIndex())[1]).not.toBeNull();
+    });
+
+    it("should take the files out of the browser, and lay text out with the stand-in widths again", async () => {
+      await readGame(toListing(FILES), EGameReading.REPLACE);
+      await writeGameFolder(createFolderHandle(FILES));
+      useGameStore.getState().keepFolder(true);
+      requestTextures(SHEETS);
+      await settle();
+
+      const forgetting = forgetGame();
+
+      useDialogStore.getState().answer(EAnswer.CONFIRM);
+      await forgetting;
+
+      expect(useGameStore.getState().game).toBeNull();
+      expect(useGameStore.getState().data).toBe(APPROXIMATE_FONT_DATA);
+      expect(useGameStore.getState().hasFolder).toBe(false);
+      expect(TEXTURES.sheets.size).toBe(0);
+      expect((await readGameIndex())[1]).toBeNull();
+      expect((await readGameFolder())[1]).toBeNull();
+      expect(said().at(-1)).toBe("The game's files were forgotten.");
+    });
+
+    it("should say why when the game could not be forgotten, and keep knowing it", async () => {
+      await readGame(toListing(FILES), EGameReading.REPLACE);
+      TEST_SERVICE.current = { ...TEST_SERVICE.current!, forget: async () => Promise.reject(new Error("The storage of this browser failed.")) };
+
+      const forgetting = forgetGame();
+
+      useDialogStore.getState().answer(EAnswer.CONFIRM);
+      await forgetting;
+
+      expect(useGameStore.getState().game).not.toBeNull();
+      expect(toasts.at(-1)).toMatchObject({ description: "The game's files could not be forgotten. The storage of this browser failed.", type: "error" });
+    });
+  });
+});

@@ -3,7 +3,7 @@ import type { JSX } from "react";
 
 import type { TSettingsSection } from "../../../core/enums/settings-section.enum.ts";
 
-import { Download, Info, Keyboard, MousePointer2, RotateCcw, SlidersHorizontal, Upload } from "lucide-react";
+import { Download, Gamepad2, Info, Keyboard, MousePointer2, RotateCcw, SlidersHorizontal, Upload } from "lucide-react";
 import { SETTINGS_SECTIONS } from "../../../core/consts/settings-section.const.ts";
 import { ESettingsSection } from "../../../core/enums/settings-section.enum.ts";
 import { exportSettings, importSettings, resetSettings } from "../../../core/settings/file.helper.ts";
@@ -14,6 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../ui/tabs.tsx";
 import AboutSettings from "../about-settings/AboutSettings.tsx";
 import CanvasSettings from "../canvas-settings/CanvasSettings.tsx";
 import EditorSettings from "../editor-settings/EditorSettings.tsx";
+import GameSettings from "../game-settings/GameSettings.tsx";
 import ShortcutsSettings from "../shortcuts-settings/ShortcutsSettings.tsx";
 
 
@@ -26,6 +27,7 @@ const SECTIONS: Readonly<Record<TSettingsSection, readonly [icon: LucideIcon, bo
   [ESettingsSection.SHORTCUTS]: [Keyboard, ShortcutsSettings],
   [ESettingsSection.CANVAS]: [MousePointer2, CanvasSettings],
   [ESettingsSection.EDITOR]: [SlidersHorizontal, EditorSettings],
+  [ESettingsSection.GAME]: [Gamepad2, GameSettings],
   [ESettingsSection.ABOUT]: [Info, AboutSettings],
 };
 

@@ -44,7 +44,7 @@ describe("the settings dialog", () => {
   it("should list its sections, and show the shortcuts first", () => {
     const dialog = mount();
 
-    expect(within(dialog).getAllByRole("tab").map(tab => tab.textContent)).toEqual(["Shortcuts", "Canvas", "Editor", "About"]);
+    expect(within(dialog).getAllByRole("tab").map(tab => tab.textContent)).toEqual(["Shortcuts", "Canvas", "Editor", "Game files", "About"]);
     expect(within(dialog).getByRole("tab", { name: "Shortcuts" }).getAttribute("aria-selected")).toBe("true");
     expect(within(dialog).getByRole("heading", { name: "Shortcuts", level: 2 })).toBeDefined();
     expect(within(dialog).getByRole("textbox", { name: "Search commands" })).toBeDefined();
