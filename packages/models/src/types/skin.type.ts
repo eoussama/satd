@@ -17,6 +17,24 @@ export interface ISkin {
 
   /**
    * @description
+   * The most weights of a vertex the engine blends. It chooses by this number how it moves the vertices:
+   * by the first bone of each alone for 1, by the first two for 2, and by all four above that.
+   * A skin says it. For one in the older layout, which does not, it is worked out from the weights as the engine does.
+   */
+  readonly maxWeights: number;
+
+  /**
+   * @description
+   * The numbers of the bones the vertices use, one byte each, as the skin lists them.
+   * For a skin in the older layout, which has no list, it is worked out from the vertices as the engine does.
+   * When the skin blends one weight and the list has one bone, the engine moves every vertex by that bone,
+   * whatever the vertex names. It also goes by the list to hand a graphics card the matrices of these bones alone,
+   * when the skin has more bones than the card takes.
+   */
+  readonly usedBones: Uint8Array;
+
+  /**
+   * @description
    * For each vertex, the numbers of four bones, one byte each
    */
   readonly boneIndices: Uint8Array;

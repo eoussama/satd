@@ -51,6 +51,8 @@ describe("readSkin", () => {
     expect(error).toBeNull();
     expect(skin).toEqual({
       boneCount: 2,
+      maxWeights: 4,
+      usedBones: new Uint8Array(0),
       boneIndices: Uint8Array.from([0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0]),
       weights: Float32Array.from([1, 0, 0, 0, 1, 0, 0, 0, 0.5, 0.5, 0, 0]),
       inverseMatrices: MATRICES,
@@ -68,17 +70,21 @@ describe("readSkin", () => {
     });
   });
 
-  it("should step over the list of the bones in use", () => {
-    const [error, skin] = read({ ...SKIN, usedBones: [0, 1] });
+  it("should read the list of the bones in use as the skin gives it, and what follows the list after it", () => {
+    const [error, skin] = read({ ...SKIN, usedBones: [1, 0, 7] });
 
     expect(error).toBeNull();
+    expect(skin?.usedBones).toEqual(Uint8Array.from([1, 0, 7]));
     expect(skin?.boneIndices).toEqual(Uint8Array.from([0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0]));
     expect(skin?.inverseMatrices).toEqual(MATRICES);
   });
 
-  it("should read a skin whatever the most weights it says a vertex has", () => {
+  it("should give the most weights a skin says a vertex has, whatever it says", () => {
     for (const maxWeights of [1, 2, 3, 4, 200]) {
-      expect(read({ ...SKIN, maxWeights })[1]?.inverseMatrices).toEqual(MATRICES);
+      const [, skin] = read({ ...SKIN, maxWeights });
+
+      expect(skin?.maxWeights).toBe(maxWeights);
+      expect(skin?.inverseMatrices).toEqual(MATRICES);
     }
   });
 
@@ -88,6 +94,8 @@ describe("readSkin", () => {
     expect(error).toBeNull();
     expect(skin).toEqual({
       boneCount: 2,
+      maxWeights: 2,
+      usedBones: Uint8Array.from([0, 1]),
       boneIndices: Uint8Array.from([0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0]),
       weights: Float32Array.from([1, 0, 0, 0, 1, 0, 0, 0, 0.5, 0.5, 0, 0]),
       inverseMatrices: MATRICES,
@@ -100,6 +108,36 @@ describe("readSkin", () => {
     bytes[13] = 9;
 
     expect(readSkin(bytes, openChunk(bytes), 3)[1]?.inverseMatrices).toEqual(MATRICES);
+    expect(readSkin(bytes, openChunk(bytes), 3)[1]?.usedBones).toEqual(Uint8Array.from([0, 1]));
+  });
+
+  it("should work out the most weights of an older skin as the engine does: from 1, counting on at each vertex while the next weight is not 0", () => {
+    const cases: ReadonlyArray<readonly [ISkinInit["weights"], number]> = [
+      [[[1, 0, 0, 0], [1, 0, 0, 0]], 1],
+      [[[1, 0, 0.5, 0.5]], 1],
+      [[[0.5, 0.5, 0, 0], [1, 0, 0, 0]], 2],
+      [[[0.5, 0.5, 0, 0], [0.2, 0, 0.4, 0.4]], 4],
+      [[[0.4, 0.3, 0.3, 0], [1, 0, 0, 0.5]], 4],
+      [[[0.25, 0.25, 0.25, 0.25]], 4],
+      [[[1, -0, 0, 0]], 2],
+      [[], 1],
+    ];
+
+    for (const [weights, maxWeights] of cases) {
+      expect(read({ ...SKIN, maxWeights: 0, weights, boneIndices: weights.map(() => [0, 1, 0, 1] as const) })[1]?.maxWeights).toBe(maxWeights);
+    }
+  });
+
+  it("should list the bones an older skin uses as the engine does: each one a vertex names with a weight, among the weights the skin blends", () => {
+    const [, skin] = read({
+      ...SKIN,
+      maxWeights: 0,
+      boneIndices: [[5, 9, 9, 9], [3, 5, 8, 8], [1, 3, 5, 2]],
+      weights: [[1, 0, 0, 0], [0.5, 0.5, 0, 0], [0, 0.5, 0.5, 0]],
+    });
+
+    expect(skin?.maxWeights).toBe(3);
+    expect(skin?.usedBones).toEqual(Uint8Array.from([5, 3]));
   });
 
   it("should keep the weights as the file holds them, whether they add up to 1 or not", () => {
@@ -118,12 +156,16 @@ describe("readSkin", () => {
   it("should read a skin of no bones, and one for no vertices", () => {
     expect(read({ boneIndices: [[0, 0, 0, 0]], weights: [[1, 0, 0, 0]], matrices: [] })[1]).toEqual({
       boneCount: 0,
+      maxWeights: 4,
+      usedBones: new Uint8Array(0),
       boneIndices: Uint8Array.from([0, 0, 0, 0]),
       weights: Float32Array.from([1, 0, 0, 0]),
       inverseMatrices: [],
     });
     expect(read({ boneIndices: [], weights: [], matrices: [toBoneMatrix(IDENTITY)] })[1]).toEqual({
       boneCount: 1,
+      maxWeights: 4,
+      usedBones: new Uint8Array(0),
       boneIndices: new Uint8Array(0),
       weights: new Float32Array(0),
       inverseMatrices: [MATRICES[0]],
