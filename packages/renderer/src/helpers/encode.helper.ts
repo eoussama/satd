@@ -132,25 +132,34 @@ function takeUnit(frame: IFrame, pass: IPass, texture: ITexture): number {
 
 /**
  * @description
- * Write a quad into the buffers: the pixels it covers, its color and how it is painted.
- * The quad is whole pixels, so the graphics card has no edge to decide: it paints each of them, and none else.
- * How its pixels read a texture is left at nothing, for whoever calls to write where the quad says so.
+ * Write the quad of a command into the buffers, if it covers any pixel of the screen.
+ * The quad is the pixels the rectangle covers, whole, so the graphics card has no edge to decide:
+ * it paints each of them, and none else. How each of them reads the texture with the linear filter goes with it.
+ * A quad that reads from the nearest texel is left with no place to read at, for whoever writes it to name its texel.
  * Room is made for the quad when the buffers have none left, which a list only runs into for the quads
  * it writes beyond one for each command.
  *
  * @param frame - The buffers of the frame
  * @param pass - How far the list is into them
- * @param left - The first column the quad covers
- * @param top - The first row it covers
- * @param right - The column after the last it covers
- * @param bottom - The row after the last it covers
- * @param color - The color of the quad: the color of a flat one, and what every texel of a texture is multiplied by
+ * @param width - How many pixels wide the screen is
+ * @param height - How many pixels tall the screen is
+ * @param rectangle - The rectangle of the command, in pixels
+ * @param color - The color of the command: the color of a flat quad, and what every texel of a texture is multiplied by
  * @param blending - Whether the quad is blended over what lies behind it by its alpha, or replaces it
  * @param texture - The texture the quad reads, or null for a quad of one flat color
+ * @param part - The part of the texture that is stretched over the rectangle, as fractions of its width and its height
  * @param linear - Whether the texture is read with the linear filter, or from the nearest texel alone
- * @returns Where the quad starts in the buffers, counted in floats
  */
-function writeQuad(frame: IFrame, pass: IPass, left: number, top: number, right: number, bottom: number, color: TColor, blending: boolean, texture: TNullable<ITexture>, linear: boolean): number {
+function writeQuad(frame: IFrame, pass: IPass, width: number, height: number, rectangle: IRectangle, color: TColor, blending: boolean, texture: TNullable<ITexture>, part: IGlyphQuad, linear: boolean): void {
+  const left = getSpanStart(rectangle.left, rectangle.right, width);
+  const right = getSpanEnd(rectangle.left, rectangle.right, width);
+  const top = getSpanStart(rectangle.top, rectangle.bottom, height);
+  const bottom = getSpanEnd(rectangle.top, rectangle.bottom, height);
+
+  if (right <= left || bottom <= top) {
+    return;
+  }
+
   // The unit is taken first: it may close the draw call, and the quad is then the first of the next one.
   const unit = isNil(texture) ? 0 : takeUnit(frame, pass, texture);
 
@@ -166,6 +175,17 @@ function writeQuad(frame: IFrame, pass: IPass, left: number, top: number, right:
   floats[float + SPAN_OFFSET + 3] = bottom;
   floats.fill(0, float + ACROSS_OFFSET, float + QUAD_FLOATS);
 
+  if (isDefined(texture) && linear) {
+    const slant = (part.bottomRight - part.bottomLeft) * texture.height;
+
+    writeAxis(floats, float + ACROSS_OFFSET, left, right - left, rectangle.left, rectangle.right, part.left, part.right, texture.width);
+    writeAxis(floats, float + DOWN_OFFSET, top, bottom - top, rectangle.top, rectangle.bottom, part.top, part.bottomRight, texture.height);
+
+    if (slant !== 0) {
+      writeSlant(floats, float + SLANT_OFFSET, left, right - left, top, bottom - top, rectangle, slant);
+    }
+  }
+
   // A color is 0xRRGGBBAA, and the buffer takes its four channels a byte each, red first.
   bytes[byte + TINT_OFFSET] = color >>> 24;
   bytes[byte + TINT_OFFSET + 1] = color >>> 16;
@@ -178,48 +198,6 @@ function writeQuad(frame: IFrame, pass: IPass, left: number, top: number, right:
   bytes[byte + MODE_OFFSET + 3] = blending ? 0 : 1;
 
   pass.quads++;
-
-  return float;
-}
-
-/**
- * @description
- * Write the quad of a command that reads no texture, or of one that reads a part of a texture with the linear filter,
- * if it covers any pixel of the screen. The quad is the pixels the rectangle covers,
- * and how each of them reads the texture goes with it.
- *
- * @param frame - The buffers of the frame
- * @param pass - How far the list is into them
- * @param width - How many pixels wide the screen is
- * @param height - How many pixels tall the screen is
- * @param rectangle - The rectangle of the command, in pixels
- * @param color - The color of the command
- * @param blending - Whether the quad is blended over what lies behind it by its alpha, or replaces it
- * @param texture - The texture the quad reads, or null for a quad of one flat color
- * @param part - The part of the texture that is stretched over the rectangle, as fractions of its width and its height
- */
-function writeStretched(frame: IFrame, pass: IPass, width: number, height: number, rectangle: IRectangle, color: TColor, blending: boolean, texture: TNullable<ITexture>, part: IGlyphQuad): void {
-  const left = getSpanStart(rectangle.left, rectangle.right, width);
-  const right = getSpanEnd(rectangle.left, rectangle.right, width);
-  const top = getSpanStart(rectangle.top, rectangle.bottom, height);
-  const bottom = getSpanEnd(rectangle.top, rectangle.bottom, height);
-
-  if (right <= left || bottom <= top) {
-    return;
-  }
-
-  const float = writeQuad(frame, pass, left, top, right, bottom, color, blending, texture, true);
-
-  if (isDefined(texture)) {
-    const slant = (part.bottomRight - part.bottomLeft) * texture.height;
-
-    writeAxis(frame.floats, float + ACROSS_OFFSET, left, right - left, rectangle.left, rectangle.right, part.left, part.right, texture.width);
-    writeAxis(frame.floats, float + DOWN_OFFSET, top, bottom - top, rectangle.top, rectangle.bottom, part.top, part.bottomRight, texture.height);
-
-    if (slant !== 0) {
-      writeSlant(frame.floats, float + SLANT_OFFSET, left, right - left, top, bottom - top, rectangle, slant);
-    }
-  }
 }
 
 /**
@@ -274,7 +252,9 @@ function writeNearest(frame: IFrame, pass: IPass, width: number, height: number,
     for (let columnStart = left, columnEnd = left; columnStart < right; columnStart = columnEnd) {
       columnEnd = endRun(columnStart, right, findColumn);
 
-      const float = writeQuad(frame, pass, columnStart, rowStart, columnEnd, rowEnd, color, true, texture, false);
+      const float = pass.quads * QUAD_FLOATS;
+
+      writeQuad(frame, pass, width, height, { left: columnStart, top: rowStart, right: columnEnd, bottom: rowEnd }, color, true, texture, PICTURE_QUAD, false);
 
       // The texel is the place of every pixel of the quad, with nothing left of it and no step from it.
       frame.floats[float + ACROSS_OFFSET] = findColumn(columnStart);
@@ -285,7 +265,8 @@ function writeNearest(frame: IFrame, pass: IPass, width: number, height: number,
 
 /**
  * @description
- * Write the quads of a command that reads a texture, if a texture is held under the name the command uses
+ * Write the quad of a command that reads a texture with the linear filter, if a texture is held under the name
+ * the command uses
  *
  * @param frame - The buffers of the frame
  * @param pass - How far the list is into them
@@ -293,7 +274,7 @@ function writeNearest(frame: IFrame, pass: IPass, width: number, height: number,
  * @param height - How many pixels tall the screen is
  * @param command - The command
  * @param texture - The texture, if one is held
- * @param blending - Whether what is drawn is blended over what lies behind it by its alpha, or replaces it
+ * @param blending - Whether the quad is blended over what lies behind it by its alpha, or replaces it
  * @param part - The part of the texture that is stretched over the rectangle
  * @returns Null when the command is written, or why it is not
  */
@@ -302,7 +283,7 @@ function writeTextured(frame: IFrame, pass: IPass, width: number, height: number
     return ESkipReason.MISSING_TEXTURE;
   }
 
-  writeStretched(frame, pass, width, height, command.rectangle, command.color, blending, texture, part);
+  writeQuad(frame, pass, width, height, command.rectangle, command.color, blending, texture, part, true);
 
   return null;
 }
@@ -324,7 +305,7 @@ function encodeCommand(frame: IFrame, pass: IPass, width: number, height: number
   switch (command.kind) {
     case ECommandKind.RECTANGLE: {
       // "Boxes" in docs/rendering/sampling.md: solid at an alpha of 255, blended by any other.
-      writeStretched(frame, pass, width, height, command.rectangle, command.color, (command.color & CHANNEL_MAX) !== CHANNEL_MAX, null, PICTURE_QUAD);
+      writeQuad(frame, pass, width, height, command.rectangle, command.color, (command.color & CHANNEL_MAX) !== CHANNEL_MAX, null, PICTURE_QUAD, true);
 
       // The routine that draws a box switches the blending by the alpha of a color off once it is done.
       pass.blending = false;
@@ -344,7 +325,7 @@ function encodeCommand(frame: IFrame, pass: IPass, width: number, height: number
       // "Buttons" in docs/rendering/tokens.md: drawn while the font buffer is emptied, so blended.
       // A button with no picture is a rectangle with no texture, in the color of the button.
       if (!PICTURED_BUTTONS.has(command.button)) {
-        writeStretched(frame, pass, width, height, command.rectangle, command.color, true, null, PICTURE_QUAD);
+        writeQuad(frame, pass, width, height, command.rectangle, command.color, true, null, PICTURE_QUAD, true);
 
         return null;
       }
