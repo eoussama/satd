@@ -36,7 +36,8 @@ export const EGamePart = {
 
   /**
    * @description
-   * The archives that hold the models a preview shows
+   * What a model preview is made from: the archives that hold the models, and the files that say what each model number is
+   * and how a vehicle or a skin of it stands
    */
   MODELS: "models",
 } as const;

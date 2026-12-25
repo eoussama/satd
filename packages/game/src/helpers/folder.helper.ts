@@ -5,7 +5,21 @@ import type { IGameFile, IGameFolder, IGamePart } from "../types/index.ts";
 
 import { isNil } from "@eoussama/core";
 
-import { GAME_DICTIONARIES, GAME_PART_PATHS, LIBRARY_EXTENSION, LIBRARY_FOLDER } from "../consts/index.ts";
+import {
+  ANIMATION_GROUPS_PATH,
+  ANIMATIONS_PATH,
+  DEFAULT_DEFINITION_PATHS,
+  GAME_DICTIONARIES,
+  GAME_PART_PATHS,
+  HANDLING_PATH,
+  LIBRARY_EXTENSION,
+  LIBRARY_FOLDER,
+  MAP_LIST_PATH,
+  PREVIEW_PATHS,
+  SAMP_DEFINITIONS_PATH,
+  VEHICLE_PAINTS_PATH,
+  VEHICLE_TEXTURES_PATH,
+} from "../consts/index.ts";
 import { EGamePart } from "../enums/index.ts";
 import { isLibraryPlace } from "./library.helper.ts";
 import { splitPath, toPathKey } from "./path.helper.ts";
@@ -27,10 +41,28 @@ const WITHOUT: Readonly<Record<TGamePart, string>> = {
 
 /**
  * @description
+ * What the previews are like without some of the files they are made from, in words to show a user.
+ * The archive the first of them is about is the one nothing can be shown without. A file a preview can need that is
+ * not listed here is one a whole game can lack.
+ */
+const PREVIEW_NEEDS: ReadonlyArray<{ readonly paths: ReadonlyArray<string>; readonly without: string }> = [
+  { paths: ["models/gta3.img"], without: WITHOUT[EGamePart.MODELS] },
+  { paths: ["models/gta_int.img"], without: "The objects of interiors cannot be shown." },
+  { paths: ["SAMP/SAMP.img", "SAMP/SAMPCOL.img", SAMP_DEFINITIONS_PATH], without: "SA-MP installs them, not the game. The objects and the skins it adds cannot be shown, or not as they are in the game." },
+  { paths: DEFAULT_DEFINITION_PATHS, without: "Weapons, vehicles and skins cannot be shown, since nothing says which model each number is." },
+  { paths: [MAP_LIST_PATH], without: "The objects of the map cannot be shown, since nothing says which model each number is." },
+  { paths: [VEHICLE_TEXTURES_PATH], without: "Vehicles are shown without the textures they share, such as their lights and their number plates." },
+  { paths: [HANDLING_PATH], without: "Vehicles can stand nearer than they do in the game." },
+  { paths: [VEHICLE_PAINTS_PATH], without: "A vehicle whose two colors are not both set is black." },
+  { paths: [ANIMATION_GROUPS_PATH, ANIMATIONS_PATH], without: "Skins do not stand in the pose they have in the game." },
+];
+
+/**
+ * @description
  * The place of every file the editor knows by its name, in the form paths are compared in:
  * the files of each thing it reads, and those of the dictionaries the game makes itself
  */
-const KNOWN_PLACES: ReadonlySet<string> = new Set([...Object.values(GAME_PART_PATHS).flat(), ...GAME_DICTIONARIES.values()].map(toPathKey));
+const KNOWN_PLACES: ReadonlySet<string> = new Set([...Object.values(GAME_PART_PATHS).flat(), ...GAME_DICTIONARIES.values(), ...PREVIEW_PATHS].map(toPathKey));
 
 /**
  * @description
@@ -145,6 +177,40 @@ function formatList(items: ReadonlyArray<string>): string {
 
 /**
  * @description
+ * Say which files are missing and what that costs
+ *
+ * @param missing - The files, of which there is at least one
+ * @param without - What the editor does without them
+ * @returns What to show a user
+ */
+function formatMissing(missing: ReadonlyArray<string>, without: string): string {
+  return `${formatList(missing)} ${missing.length === 1 ? "was" : "were"} not found. ${without}`;
+}
+
+/**
+ * @description
+ * Tell what the game's folder has of what model previews are made from. Each file costs something of its own,
+ * so what is missing is told file by file. Without the archive most models are in nothing else counts.
+ *
+ * @param files - The files of the game's folder, each under its place
+ * @returns What the folder has of them, what it lacks, and what the previews are like without that
+ */
+function surveyPreviews(files: ReadonlyMap<string, IGameFile>): IGamePart {
+  const lacks = (path: string): boolean => !files.has(toPathKey(path));
+  const needs = PREVIEW_NEEDS.map(({ paths, without }) => ({ missing: paths.filter(lacks), without })).filter(({ missing }) => missing.length > 0);
+  const missing = needs.flatMap(need => need.missing);
+  const isUseless = needs[0]?.without === WITHOUT[EGamePart.MODELS];
+
+  return {
+    part: EGamePart.MODELS,
+    found: PREVIEW_PATHS.flatMap(path => files.get(toPathKey(path)) ?? []).map(file => file.path),
+    missing,
+    message: missing.length === 0 ? null : isUseless ? formatMissing(missing, WITHOUT[EGamePart.MODELS]) : needs.map(need => formatMissing(need.missing, need.without)).join(" "),
+  };
+}
+
+/**
+ * @description
  * Tell what the game's folder has of one of the things the editor reads
  *
  * @param part - The thing to tell about
@@ -152,6 +218,10 @@ function formatList(items: ReadonlyArray<string>): string {
  * @returns What the folder has of it, what it lacks, and what the editor does without that
  */
 function surveyPart(part: TGamePart, files: ReadonlyMap<string, IGameFile>): IGamePart {
+  if (part === EGamePart.MODELS) {
+    return surveyPreviews(files);
+  }
+
   const paths = GAME_PART_PATHS[part];
   const libraries = part === EGamePart.SPRITES ? Array.from(files).filter(([place]) => isLibraryPlace(place)) : [];
   const found = [...paths.flatMap(path => files.get(toPathKey(path)) ?? []), ...libraries.map(([, file]) => file)];
@@ -161,7 +231,7 @@ function surveyPart(part: TGamePart, files: ReadonlyMap<string, IGameFile>): IGa
     part,
     found: found.map(file => file.path),
     missing,
-    message: missing.length === 0 ? null : `${formatList(missing)} ${missing.length === 1 ? "was" : "were"} not found. ${WITHOUT[part]}`,
+    message: missing.length === 0 ? null : formatMissing(missing, WITHOUT[part]),
   };
 }
 

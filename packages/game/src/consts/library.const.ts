@@ -1,6 +1,6 @@
 import { ESpriteLibrary } from "@satd/model";
 
-import { BUTTONS_PATH, FONT_SHEETS_PATH, HUD_PATH, PARTICLE_PATH, SAMAPS_PATH, VEHICLE_PREVIEW_PATH } from "./path.const.ts";
+import { BUTTONS_PATH, FONT_SHEETS_PATH, HUD_PATH, PARTICLE_PATH, SAMAPS_PATH, VEHICLE_PREVIEW_PATH, VEHICLE_TEXTURES_PATH } from "./path.const.ts";
 
 
 
@@ -12,7 +12,7 @@ import { BUTTONS_PATH, FONT_SHEETS_PATH, HUD_PATH, PARTICLE_PATH, SAMAPS_PATH, V
  * by naming it as its library, and a file of the same name in the folder of libraries is never read.
  * The game names the dictionary of the buttons after another console than its file.
  * The game has more dictionaries, those of its archives of models among them. They are not listed:
- * no archive is read yet, and the game only has such a dictionary in memory while a model uses it.
+ * the game only has such a dictionary in memory while a model uses it.
  * See "How the client finds a library" in docs/assets.md.
  */
 export const GAME_DICTIONARIES: ReadonlyMap<string, string> = new Map([
@@ -20,7 +20,7 @@ export const GAME_DICTIONARIES: ReadonlyMap<string, string> = new Map([
   ["particle", PARTICLE_PATH],
   ["fonts", FONT_SHEETS_PATH],
   ["ps2btns", BUTTONS_PATH],
-  ["vehicle", "models/generic/vehicle.txd"],
+  ["vehicle", VEHICLE_TEXTURES_PATH],
   ["fx", "models/effectsPC.txd"],
   ["grass_pc", "models/grass/plant1.txd"],
 ]);

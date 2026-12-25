@@ -2,6 +2,7 @@ import type { IGameFolder, IGamePart } from "../../src/types/game-folder.type.ts
 
 import { describe, expect, it } from "vitest";
 
+import { PREVIEW_PATHS } from "../../src/consts/path.const.ts";
 import { EGamePart } from "../../src/enums/game-part.enum.ts";
 import { findGameFolder } from "../../src/helpers/folder.helper.ts";
 import { buildFile } from "../builders/file.builder.ts";
@@ -15,20 +16,34 @@ import { buildFile } from "../builders/file.builder.ts";
  */
 const GAME: ReadonlyArray<string> = [
   "gta_sa.exe",
+  "anim/ped.ifp",
   "data/fonts.dat",
   "data/gta.dat",
+  "data/default.dat",
+  "data/default.ide",
+  "data/vehicles.ide",
+  "data/peds.ide",
+  "data/handling.cfg",
+  "data/carcols.dat",
+  "data/animgrp.dat",
   "models/fonts.txd",
   "models/hud.txd",
   "models/particle.txd",
   "models/pcbtns.txd",
   "models/gta3.img",
   "models/gta_int.img",
+  "models/cutscene.img",
+  "models/generic/vehicle.txd",
   "models/txd/LD_SPAC.txd",
   "models/txd/ld_beat.txd",
   "models/txd/LOADSCS.txd",
   "SAMP/samaps.txd",
   "SAMP/vehicles128.txd",
   "SAMP/SAMP.img",
+  "SAMP/SAMPCOL.img",
+  "SAMP/samp.ide",
+  "SAMP/custom.ide",
+  "SAMP/CUSTOM.img",
 ];
 
 /**
@@ -166,7 +181,8 @@ describe("findGameFolder", () => {
       "models/gta_int.img",
       "samp/samp.img",
     ]);
-    expect(folder.parts.map(part => part.message)).toEqual([null, null, "models/txd was not found. A sprite whose library is missing is drawn as its rectangle with its name, at its own place and size.", null, null, null]);
+    expect(folder.parts.slice(0, 5).map(part => part.message)).toEqual([null, null, "models/txd was not found. A sprite whose library is missing is drawn as its rectangle with its name, at its own place and size.", null, null]);
+    expect(partOf(folder, EGamePart.MODELS).found).toEqual(["SAMP.img", "gta3.img", "gta_int.img"]);
   });
 
   it("should take any other texture dictionary that was handed over with no folder for a sprite library", () => {
@@ -250,7 +266,7 @@ describe("findGameFolder", () => {
       { part: EGamePart.SPRITES, found: ["Game/MODELS/HUD.TXD", "Game/MODELS/PARTICLE.TXD", "Game/MODELS/TXD/LD_SPAC.TXD", "Game/MODELS/TXD/LD_BEAT.TXD", "Game/MODELS/TXD/LOADSCS.TXD"], missing: [], message: null },
       { part: EGamePart.BUTTONS, found: ["Game/MODELS/PCBTNS.TXD"], missing: [], message: null },
       { part: EGamePart.SAMP_SPRITES, found: ["Game/SAMP/SAMAPS.TXD", "Game/SAMP/VEHICLES128.TXD"], missing: [], message: null },
-      { part: EGamePart.MODELS, found: ["Game/MODELS/GTA3.IMG", "Game/MODELS/GTA_INT.IMG", "Game/SAMP/SAMP.IMG"], missing: [], message: null },
+      { part: EGamePart.MODELS, found: PREVIEW_PATHS.map(path => `Game/${path.toUpperCase()}`), missing: [], message: null },
     ]);
   });
 
@@ -289,10 +305,36 @@ describe("findGameFolder", () => {
       {
         part: EGamePart.MODELS,
         found: ["models/gta3.img"],
-        missing: ["models/gta_int.img", "SAMP/SAMP.img"],
-        message: "models/gta_int.img and SAMP/SAMP.img were not found. A model preview is drawn as its rectangle with the number of its model.",
+        missing: ["models/gta_int.img", "SAMP/SAMP.img", "SAMP/SAMPCOL.img", "SAMP/samp.ide", "data/default.ide", "data/vehicles.ide", "data/peds.ide", "data/gta.dat", "models/generic/vehicle.txd", "data/handling.cfg", "data/carcols.dat", "data/animgrp.dat", "anim/ped.ifp"],
+        message: [
+          "models/gta_int.img was not found. The objects of interiors cannot be shown.",
+          "SAMP/SAMP.img, SAMP/SAMPCOL.img and SAMP/samp.ide were not found. SA-MP installs them, not the game. The objects and the skins it adds cannot be shown, or not as they are in the game.",
+          "data/default.ide, data/vehicles.ide and data/peds.ide were not found. Weapons, vehicles and skins cannot be shown, since nothing says which model each number is.",
+          "data/gta.dat was not found. The objects of the map cannot be shown, since nothing says which model each number is.",
+          "models/generic/vehicle.txd was not found. Vehicles are shown without the textures they share, such as their lights and their number plates.",
+          "data/handling.cfg was not found. Vehicles can stand nearer than they do in the game.",
+          "data/carcols.dat was not found. A vehicle whose two colors are not both set is black.",
+          "data/animgrp.dat and anim/ped.ifp were not found. Skins do not stand in the pose they have in the game.",
+        ].join(" "),
       },
     ]);
+  });
+
+  it("should say once that no preview can be shown when the archive most models are in is missing, whatever else is", () => {
+    const without = (...missing: ReadonlyArray<string>): IGamePart => partOf(find(GAME.filter(path => !missing.includes(path))), EGamePart.MODELS);
+
+    expect(without("models/gta3.img").message).toBe("models/gta3.img was not found. A model preview is drawn as its rectangle with the number of its model.");
+    expect(without("models/gta3.img", "data/gta.dat", "SAMP/samp.ide")).toMatchObject({
+      missing: ["models/gta3.img", "SAMP/samp.ide", "data/gta.dat"],
+      message: "models/gta3.img, SAMP/samp.ide and data/gta.dat were not found. A model preview is drawn as its rectangle with the number of its model.",
+    });
+  });
+
+  it("should not miss the files a whole game can be without", () => {
+    const part = partOf(find(GAME.filter(path => !["models/cutscene.img", "data/default.dat", "SAMP/custom.ide", "SAMP/CUSTOM.img"].includes(path))), EGamePart.MODELS);
+
+    expect(part.missing).toEqual([]);
+    expect(part.message).toBeNull();
   });
 
   it("should take for a sprite library a texture dictionary right in the folder of libraries, and nothing else", () => {
