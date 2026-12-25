@@ -18,7 +18,7 @@ export function readStorage<T>(key: string, read: (value: unknown) => T): T {
   const [, text] = tryCatchSync<Error, string | null>(() => localStorage.getItem(key));
   const [, value] = tryCatchSync<Error, unknown>(() => JSON.parse(text ?? "null"));
 
-  return read(value ?? null);
+  return read(value);
 }
 
 /**
