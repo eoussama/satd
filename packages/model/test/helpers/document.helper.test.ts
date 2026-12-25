@@ -186,6 +186,88 @@ describe("parseDocument", () => {
     expect(document?.textdraws[0]).toMatchObject({ shadow: 1.5, outline: 999, text: "", preview: { model: -70000 } });
   });
 
+  it("should bring a position, a size, a rotation and a zoom to the float32 nearest to what is written", () => {
+    const [error, document] = parseDocument(writeWith({
+      "textdraws.0.position.x": 317.8,
+      "textdraws.0.position.y": 0.1,
+      "textdraws.0.letterSize.x": 0.3,
+      "textdraws.0.letterSize.y": 1.2,
+      "textdraws.0.textSize.x": 100.1,
+      "textdraws.0.textSize.y": 33.3,
+      "textdraws.0.preview.rotation.x": 0.1,
+      "textdraws.0.preview.rotation.y": -22.3,
+      "textdraws.0.preview.rotation.z": 359.9,
+      "textdraws.0.preview.zoom": 0.7,
+    }));
+
+    expect(error).toBeNull();
+    expect(document?.textdraws[0]).toMatchObject({
+      position: { x: Math.fround(317.8), y: Math.fround(0.1) },
+      letterSize: { x: Math.fround(0.3), y: Math.fround(1.2) },
+      textSize: { x: Math.fround(100.1), y: Math.fround(33.3) },
+      preview: { rotation: { x: Math.fround(0.1), y: Math.fround(-22.3), z: Math.fround(359.9) }, zoom: Math.fround(0.7) },
+    });
+    expect(document?.textdraws[0]?.position.x).not.toBe(317.8);
+  });
+
+  it("should read a letter size written as 0.48 and 1.12 as the one a TextDraw is created with", () => {
+    const [, document] = parseDocument(writeWith({ "textdraws.0.letterSize.x": 0.48, "textdraws.0.letterSize.y": 1.12 }));
+
+    expect(document).toEqual(DOCUMENT);
+  });
+
+  it("should read every float of a document it reads as a float32", () => {
+    const [, document] = parseDocument(writeWith({ "textdraws.1.position.x": 0.123456789, "textdraws.3.preview.zoom": 1.000000001 }));
+    const floats = document?.textdraws.flatMap(({ letterSize, position, preview, textSize }) => [position.x, position.y, letterSize.x, letterSize.y, textSize.x, textSize.y, preview.rotation.x, preview.rotation.y, preview.rotation.z, preview.zoom]);
+
+    expect(floats).toHaveLength(40);
+    expect(floats?.filter(value => Math.fround(value) !== value)).toEqual([]);
+  });
+
+  it("should take the largest number a float32 holds, and refuse a number too large for one", () => {
+    const largest = 3.4028234663852886e38;
+    const [error, document] = parseDocument(writeWith({ "textdraws.0.position.x": largest, "textdraws.0.position.y": -largest }));
+    const [tooLarge] = parseDocument(writeWith({
+      "textdraws.0.position.x": 1e39,
+      "textdraws.0.letterSize.y": -1e39,
+      "textdraws.0.textSize.x": 3.5e38,
+      "textdraws.0.preview.rotation.z": 1e300,
+      "textdraws.0.preview.zoom": 1e39,
+    }));
+
+    expect(error).toBeNull();
+    expect(document?.textdraws[0]?.position).toEqual({ x: largest, y: -largest });
+    expect(tooLarge?.problems).toEqual([
+      { path: "textdraws[0].position.x", message: "expected a number a 32-bit float can hold" },
+      { path: "textdraws[0].letterSize.y", message: "expected a number a 32-bit float can hold" },
+      { path: "textdraws[0].textSize.x", message: "expected a number a 32-bit float can hold" },
+      { path: "textdraws[0].preview.rotation.z", message: "expected a number a 32-bit float can hold" },
+      { path: "textdraws[0].preview.zoom", message: "expected a number a 32-bit float can hold" },
+    ]);
+  });
+
+  it("should tell a float that is not a number once, as not a number", () => {
+    const [error] = parseDocument(writeWith({ "textdraws.0.position.x": "left", "textdraws.0.preview.zoom": null }));
+
+    expect(error?.problems).toEqual([
+      { path: "textdraws[0].position.x", message: "expected a finite number" },
+      { path: "textdraws[0].preview.zoom", message: "expected a finite number" },
+    ]);
+  });
+
+  it("should read the whole numbers as they are written, also those no float32 holds", () => {
+    const [error, document] = parseDocument(writeWith({
+      "textdraws.0.color": 0xE1E1E1FF,
+      "textdraws.0.shadow": 16777217,
+      "textdraws.0.outline": 0.1,
+      "textdraws.0.preview.model": 1e39,
+      "textdraws.0.preview.vehicleColors": [0.1, 16777217],
+    }));
+
+    expect(error).toBeNull();
+    expect(document?.textdraws[0]).toMatchObject({ color: 0xE1E1E1FF, shadow: 16777217, outline: 0.1, preview: { model: 1e39, vehicleColors: [0.1, 16777217] } });
+  });
+
   it("should return an error for text that is not JSON", () => {
     for (const text of ["", "{", "not json", "{\"version\":1,}", "undefined"]) {
       const [error, document] = parseDocument(text);

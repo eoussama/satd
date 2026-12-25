@@ -122,6 +122,22 @@ function readNumber(value: unknown, path: string, problems: Array<IParseProblem>
 
 /**
  * @description
+ * Read a number the game holds as a 32-bit float, and bring it to the float32 nearest to it.
+ * A number too large for a float32 would become one that is not finite, which a document cannot hold.
+ *
+ * @param value - The value to read
+ * @param path - Where the value is in the document
+ * @param problems - The problems found so far
+ * @returns The float32, or a stand-in if the value is not a finite number or is too large for one
+ */
+function readFloat(value: unknown, path: string, problems: Array<IParseProblem>): number {
+  const float = Math.fround(readNumber(value, path, problems));
+
+  return Number.isFinite(float) ? float : reject(problems, path, "a number a 32-bit float can hold", 0);
+}
+
+/**
+ * @description
  * Read a color
  *
  * @param value - The value to read
@@ -154,7 +170,7 @@ function readValueOf<T extends Record<string, number>>(values: T, value: unknown
 
 /**
  * @description
- * Read a pair of numbers
+ * Read a pair of numbers, each of which the game holds as a 32-bit float
  *
  * @param value - The value to read
  * @param path - Where the value is in the document
@@ -167,14 +183,14 @@ function readVector2(value: unknown, path: string, problems: Array<IParseProblem
   }
 
   return {
-    x: readNumber(value.x, `${path}.x`, problems),
-    y: readNumber(value.y, `${path}.y`, problems),
+    x: readFloat(value.x, `${path}.x`, problems),
+    y: readFloat(value.y, `${path}.y`, problems),
   };
 }
 
 /**
  * @description
- * Read three numbers, one for each axis
+ * Read three numbers, one for each axis, each of which the game holds as a 32-bit float
  *
  * @param value - The value to read
  * @param path - Where the value is in the document
@@ -187,9 +203,9 @@ function readVector3(value: unknown, path: string, problems: Array<IParseProblem
   }
 
   return {
-    x: readNumber(value.x, `${path}.x`, problems),
-    y: readNumber(value.y, `${path}.y`, problems),
-    z: readNumber(value.z, `${path}.z`, problems),
+    x: readFloat(value.x, `${path}.x`, problems),
+    y: readFloat(value.y, `${path}.y`, problems),
+    z: readFloat(value.z, `${path}.z`, problems),
   };
 }
 
@@ -230,7 +246,7 @@ function readPreview(value: unknown, path: string, problems: Array<IParseProblem
   return {
     model: readNumber(value.model, `${path}.model`, problems),
     rotation: readVector3(value.rotation, `${path}.rotation`, problems),
-    zoom: readNumber(value.zoom, `${path}.zoom`, problems),
+    zoom: readFloat(value.zoom, `${path}.zoom`, problems),
     vehicleColors: readVehicleColors(value.vehicleColors, `${path}.vehicleColors`, problems),
   };
 }
@@ -318,6 +334,10 @@ function isNonEmpty<T>(items: Array<T>): items is TNonEmptyArray<T> {
  * The text is not trusted: every field has to be there and be of its type, a number finite,
  * a color a whole number from 0 to 0xFFFFFFFF, a font, an alignment or a scope one the game has,
  * an id one that no TextDraw before it has.
+ * A position, a letter size, a text size, a rotation and a zoom are brought to the float32 nearest to what is
+ * written, which is how the game holds them, so 0.48 is read as the same number a TextDraw is created with.
+ * One too large for a float32 is refused. The whole numbers are read as they are written: the shadow, the outline,
+ * and the model and the vehicle colors of a model preview.
  * Whatever the record does not hold is left out. What the game would make of the values is not checked here.
  *
  * @param text - The JSON text to read
