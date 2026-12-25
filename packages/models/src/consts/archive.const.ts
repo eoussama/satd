@@ -30,3 +30,10 @@ export const ARCHIVE_SECTOR_SIZE = 2048;
  * How many bytes an entry keeps for the name of its file, the extension and the zero byte that ends it included
  */
 export const ARCHIVE_NAME_SIZE = 24;
+
+/**
+ * @description
+ * The most entries an archive is read with. The game has room for some 26,000 files over all its archives together,
+ * so a directory that says it is longer than this is damaged, however long the archive is.
+ */
+export const MAX_ARCHIVE_ENTRIES = 131_072;

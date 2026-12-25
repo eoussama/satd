@@ -11,6 +11,7 @@ import {
   ARCHIVE_NAME_SIZE,
   ARCHIVE_SECTOR_SIZE,
   ARCHIVE_TAG,
+  MAX_ARCHIVE_ENTRIES,
 } from "../consts/index.ts";
 import { EArchiveEntryKind, EModelFileErrorCode } from "../enums/index.ts";
 import { ModelFileError } from "../errors/index.ts";
@@ -197,7 +198,8 @@ export function findArchiveEntry(archive: IArchive, name: string, kind: TArchive
  * @description
  * Read what an archive holds without reading the archive: its header, then its directory, and nothing of its files.
  * No byte is asked for twice. The directory of the largest archive of the game is under a megabyte.
- * A directory that would not fit in the archive is refused before any of it is read.
+ * A directory that would not fit in the archive, or that is longer than any game's, is refused before any of it is read:
+ * a damaged header could otherwise have the archive read to its end.
  *
  * @param source - The archive, of which parts can be read
  * @returns The archive, or an error that says what is wrong with it or with the reading of it
@@ -217,6 +219,10 @@ export async function readArchive(source: IByteSource): Promise<TResult<ModelFil
 
   if (end > source.size) {
     return [new ModelFileError(EModelFileErrorCode.TRUNCATED, `The directory of the archive takes ${end - ARCHIVE_HEADER_SIZE} bytes, and ${source.size - ARCHIVE_HEADER_SIZE} are there`, ARCHIVE_HEADER_SIZE), null];
+  }
+
+  if (end > ARCHIVE_HEADER_SIZE + MAX_ARCHIVE_ENTRIES * ARCHIVE_ENTRY_SIZE) {
+    return [new ModelFileError(EModelFileErrorCode.INVALID_COUNT, `The number of files of the archive is ${(end - ARCHIVE_HEADER_SIZE) / ARCHIVE_ENTRY_SIZE}, and no more than ${MAX_ARCHIVE_ENTRIES} are read`, ARCHIVE_TAG.length), null];
   }
 
   const [directoryError, directory] = await readRange(source, ARCHIVE_HEADER_SIZE, end - ARCHIVE_HEADER_SIZE);

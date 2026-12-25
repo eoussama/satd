@@ -33,7 +33,7 @@ export const EModelFileErrorCode = {
   /**
    * @description
    * A count is one the engine refuses whatever follows it, such as a clump with no frame
-   * or a geometry of 65,536 vertices, or one that is below 0
+   * or a geometry of 65,536 vertices, one that is below 0, or that of an archive with more files than any game has
    */
   INVALID_COUNT: "invalid-count",
 

@@ -303,6 +303,19 @@ describe("readArchive", () => {
     expect(source.readings).toEqual([[0, 8]]);
   });
 
+  it("should refuse a directory longer than any game's without reading it, however long the archive is", async () => {
+    const most = 131_072;
+
+    for (const [count, code, length] of [[most, EModelFileErrorCode.READ_FAILED, most * 32], [most + 1, EModelFileErrorCode.INVALID_COUNT, null], [28_000_000, EModelFileErrorCode.INVALID_COUNT, null]] as const) {
+      const source = toSource(buildArchive([{ name: "a.dff" }], { count }));
+      const [error, archive] = await readArchive({ size: 900_000_000, read: source.read });
+
+      expect(error?.code).toBe(code);
+      expect(archive).toBeNull();
+      expect(source.readings).toEqual([[0, 8], ...length === null ? [] : [[8, length]]]);
+    }
+  });
+
   it("should return an error when the reading fails, with what it failed with", async () => {
     const failures: ReadonlyArray<readonly [unknown, string]> = [
       [new Error("The file is gone"), "The reading of 8 bytes failed: The file is gone, at byte 0"],

@@ -111,7 +111,7 @@ A model that a server hands its players is not in any archive: the client downlo
 `models/gta3.img` is about 0.9 GB. A browser never reads it whole.
 
 1. Read the first 8 bytes for the tag and the count.
-2. Read the directory, `32 * count` bytes from offset 8. Another reader counts 21,038 entries in the 8 archives of an install, so all the directories together are under 0.7 MB.
+2. Read the directory, `32 * count` bytes from offset 8. Another reader counts 21,038 entries in the 8 archives of an install, so all the directories together are under 0.7 MB. A count is refused when its directory would not fit in the archive, and above 131,072, some five times what the game has room for: a damaged one could otherwise have the archive read to its end.
 3. Build a map from the lowercase name to the start and the length. Do this for each archive in the client's order and keep the first entry of a name.
 4. For one file, slice the archive at `start * 2048` for `length * 2048` bytes and read that slice alone.
 

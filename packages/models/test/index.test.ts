@@ -119,6 +119,7 @@ describe("the models", () => {
       "EObjectFlag",
       "EVehicleKind",
       "IDLE_ANIMATION_PLACE",
+      "MAX_ARCHIVE_ENTRIES",
       "MAX_LINE_LENGTH",
       "ModelFileError",
       "PLAYER_ANIMATION_GROUP",
