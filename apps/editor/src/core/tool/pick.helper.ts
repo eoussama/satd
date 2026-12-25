@@ -1,6 +1,8 @@
 import type { TNullable } from "@eoussama/core";
 import type { IPoint } from "@satd/viewport";
 
+import type { IDocumentState } from "../types/state/document-state.type.ts";
+
 import { CLICK_SLOP } from "../consts/stage.const.ts";
 
 
@@ -54,6 +56,12 @@ export interface IPickedPlace {
    * The id of the TextDraw that was selected before, when the click went from that one to the one below it, or null
    */
   readonly from: TNullable<string>;
+
+  /**
+   * @description
+   * What had been done to the document by then. Once anything else is done, or undone, the next click there is a first one again.
+   */
+  readonly history: IDocumentState["history"];
 }
 
 /**
@@ -111,7 +119,7 @@ export function pickOnPress(stack: ReadonlyArray<string>, selection: ReadonlyArr
  * @param pick - The press
  * @param stack - The ids of the TextDraws under the pointer, from the one on top down
  * @param adds - Whether a key that adds to what is selected was held
- * @param isAgain - Whether the click before it was in the same place, and left selected what is selected
+ * @param isAgain - Whether the click before it was in the same place and left selected what is selected, with nothing done since
  * @returns What is selected after the click
  */
 export function pickOnClick(pick: IPick, stack: ReadonlyArray<string>, adds: boolean, isAgain: boolean): ReadonlyArray<string> {

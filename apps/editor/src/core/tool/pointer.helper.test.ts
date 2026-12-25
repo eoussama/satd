@@ -163,6 +163,19 @@ describe("the pointer on the canvas", () => {
       expect(selected()).toEqual(["over"]);
     });
 
+    it("should select the one on top again when something was done since the click before, though it was undone", () => {
+      stage.click(380, 290);
+      stage.drag([380, 290], [400, 300]);
+      useDocumentStore.getState().undo();
+      stage.click(380, 290);
+
+      expect(selected()).toEqual(["over"]);
+
+      stage.click(380, 290);
+
+      expect(selected()).toEqual(["b"]);
+    });
+
     it("should do nothing with another button, or on a ruler", () => {
       stage.click(150, 150, { button: 2 });
 

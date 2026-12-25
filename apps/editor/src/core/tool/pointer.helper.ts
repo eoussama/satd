@@ -160,7 +160,8 @@ function findHandle(place: IPoint, reach: number): TNullable<THandle> {
  * Every handler changes a store and nothing else, so what is drawn follows on the next frame.
  *
  * - A click selects the TextDraw on top, and a click on nothing selects nothing. With Shift, Control or Command it adds
- *   the TextDraw or takes it out. A second click in the same place reaches the TextDraw below, and a double click on a text edits it.
+ *   the TextDraw or takes it out. A second click in the same place, with nothing done in between, reaches the TextDraw below,
+ *   and a double click on a text edits it.
  * - A drag of what is selected moves it, a drag of a handle resizes it, and a drag on nothing draws a rectangle that selects.
  *   What the keys held with a drag do is told where each drag is made. A key pressed or let go of in the middle counts at once.
  * - Escape gives a drag up, and leaves everything as it was. The other keys do nothing while a drag goes on.
@@ -411,7 +412,7 @@ export function attachPointer(container: HTMLElement): () => void {
     const { history, select } = useDocumentStore.getState();
     const { reach } = useToolStore.getState();
     const [top] = from.stack;
-    const isAgain = picked !== null && isSamePlace(picked.place, from.place) && from.previous.length === 1 && from.previous[0] === picked.id;
+    const isAgain = picked !== null && picked.history === history && isSamePlace(picked.place, from.place) && from.previous.length === 1 && from.previous[0] === picked.id;
     const isDouble = event.detail === 2 && isAgain && !from.adds;
     const meant = isDouble ? picked?.from ?? picked?.id ?? null : null;
     const textdraw = history.present.state.textdraws.find(candidate => candidate.id === meant);
@@ -419,7 +420,7 @@ export function attachPointer(container: HTMLElement): () => void {
     if (textdraw !== undefined && isTextFont(textdraw.font)) {
       select([textdraw.id]);
       reach(textdraw.id === top ? null : textdraw.id);
-      picked = { place: from.place, id: textdraw.id, from: null };
+      picked = { place: from.place, id: textdraw.id, from: null, history };
       runCommand(ECommand.EDIT_TEXT);
 
       return;
@@ -430,7 +431,7 @@ export function attachPointer(container: HTMLElement): () => void {
 
     select(selection);
     picked = selection.length === 1 && id !== undefined && from.pick.found !== null
-      ? { place: from.place, id, from: isAgain && id !== from.previous[0] ? from.previous[0] ?? null : null }
+      ? { place: from.place, id, from: isAgain && id !== from.previous[0] ? from.previous[0] ?? null : null, history }
       : null;
     reach(picked === null || picked.id === top ? null : picked.id);
     refresh();
