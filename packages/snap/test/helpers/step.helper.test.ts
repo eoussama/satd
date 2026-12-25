@@ -49,6 +49,11 @@ describe("tidy", () => {
     expect(tidy(-Infinity)).toBe(-Infinity);
     expect(tidy(Infinity - 1, Infinity, 1)).toBe(Infinity);
   });
+
+  it("should leave a number about as large as floats get as it is, rather than round it up to one that is not finite", () => {
+    expect(tidy(Number.MAX_VALUE)).toBe(Number.MAX_VALUE);
+    expect(tidy(-Number.MAX_VALUE)).toBe(-Number.MAX_VALUE);
+  });
 });
 
 describe("roundToStep", () => {
@@ -94,6 +99,18 @@ describe("roundToStep", () => {
     for (const step of [0, -0.5, Number.NaN, Infinity, -Infinity]) {
       expect(roundToStep(10.37, step)).toBe(10.37);
     }
+  });
+
+  it("should leave a number too large for floats to count the steps it holds as it is", () => {
+    expect(roundToStep(1, Number.MIN_VALUE)).toBe(1);
+    expect(roundToStep(-1e300, 1e-300)).toBe(-1e300);
+    expect(roundToStep(Number.MAX_VALUE, 1e15)).toBe(Number.MAX_VALUE);
+  });
+
+  it("should leave what is not a finite number as it is", () => {
+    expect(roundToStep(Number.NaN, 0.5)).toBeNaN();
+    expect(roundToStep(Infinity, 0.5)).toBe(Infinity);
+    expect(roundToStep(-Infinity, 0.5)).toBe(-Infinity);
   });
 });
 

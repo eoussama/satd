@@ -42,8 +42,10 @@ export function tidy(value: number, ...terms: ReadonlyArray<number>): number {
   const largest = Math.max(Math.abs(value), ...terms.map(Math.abs));
   const lost = getMagnitude(largest) - getMagnitude(value);
   const digits = lost > 0 ? 15 - lost : 15;
+  const tidied = digits > 0 ? Number(value.toPrecision(digits)) : 0;
 
-  return digits > 0 ? Number(value.toPrecision(digits)) : 0;
+  // A number about as large as floats get would round up to one that is not finite.
+  return Number.isFinite(tidied) ? tidied : value;
 }
 
 /**
@@ -51,6 +53,7 @@ export function tidy(value: number, ...terms: ReadonlyArray<number>): number {
  * Round a number to the nearest multiple of a step, such as 0.5.
  * A number halfway between two multiples goes to the greater one.
  * A step that is not a positive finite number rounds nothing.
+ * A number too large for floats to count the steps it holds is left as it is.
  *
  * @param value - The number to round
  * @param step - The step whose multiples the number is rounded to
@@ -62,7 +65,9 @@ export function roundToStep(value: number, step: number): number {
   }
 
   // The division leaves noise of its own, which would take 0.15 for less than halfway between 0.1 and 0.2.
-  return tidy(Math.round(tidy(value / step)) * step);
+  const rounded = tidy(Math.round(tidy(value / step)) * step);
+
+  return Number.isFinite(rounded) ? rounded : value;
 }
 
 /**
