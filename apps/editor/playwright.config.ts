@@ -12,6 +12,10 @@ import { defineConfig, devices } from "@playwright/test";
  * (src/core/e2e/hook.helper.ts), so that it can drive the mouse, the wheel and the keyboard like a user and then read
  * what no pixel tells exactly, such as where the camera is. The build people use is made in another mode and holds no such thing.
  * The preview is served on port 4173, or on the one E2E_PORT names, for when something else has that one.
+ *
+ * The build registers a service worker, as the published one does, and the tests block it: each test starts from a browser
+ * that kept nothing, and none waits for a worker to keep the editor. The one spec that tests the worker allows it,
+ * and serves a copy of the build of its own (test/e2e/pwa.spec.ts).
  */
 
 const PORT = Number(process.env.E2E_PORT) || 4173;
@@ -27,6 +31,7 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}`,
     // A failure is run again in CI, and traced then.
     trace: "on-first-retry",
+    serviceWorkers: "block",
   },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
