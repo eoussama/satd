@@ -64,7 +64,7 @@ A sprite or a preview that has no slot is drawn as text, with font 4 or 5. That 
 
 The two sheets are followed in memory by the pictures of the buttons a token can draw, and fonts 4 and 5 land on two of them. The two tables are followed by the rest of the font code's own data and then by the records the game keeps of the panes of a window that broke, which start where a fifth table would. So the width of a glyph is a byte of whatever the last broken windows left there. Before any glass has broken, those bytes are zero: every glyph is 0 wide, and nothing shows.
 
-A glyph is then cut from the button's picture as from a grid of 16 by 16 cells, `width * Sx` wide and `16 * Sy` high. The editor treats all of this as an error to warn about, not as something to draw.
+A glyph is then cut from the button's picture as from a grid of 16 by 16 cells, `width * Sx` wide and `16 * Sy` high. The editor treats all of this as an error to warn about, not as something to draw. None of it was seen, and it is listed in [Still unknown](unknowns.md).
 
 ## What each kind reads
 

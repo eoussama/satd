@@ -165,7 +165,7 @@ It matters in three places.
 - The right and bottom edges of a sprite, whose texture coordinates end 1/1024 past the edge.
 - The extra glyph after a token that ends a line, which lies wholly off the sheet. See [Inline tokens](tokens.md).
 
-All four are listed in [Still unknown](unknowns.md). The row there on a line that ends in a token is the one that shows how the edge is read.
+The half pixel, the edges, the blending of a sprite after a box and the read past an edge are each listed in [Still unknown](unknowns.md). The row there on a line that ends in a token is the one that shows how the edge is read.
 
 ### The text that is drawn after the fade
 
@@ -181,7 +181,7 @@ The font code sets the linear filter each time it draws the glyphs it has collec
 
 The read held at the edge decides what the extra glyph after a token that ends a line shows. See [Inline tokens](tokens.md). For the text that is left at the end it is the last row of the sheet, on every frame.
 
-None of this was seen in the game.
+None of this was seen in the game. It is listed in [Still unknown](unknowns.md).
 
 ### What the graphics card decides
 

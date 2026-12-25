@@ -231,7 +231,7 @@ line 2    ~r~     nothing but the token
 line 3    ~r~     the same, and the text ends here
 ```
 
-The button, the piece and all the text after them are never drawn, and the box is three lines high. If the piece fits on a line of its own, nothing is lost. See [Line breaking and alignment](layout.md) for `first` and for the button that moves to the next line.
+The button, the piece and all the text after them are never drawn, and the box is three lines high. If the piece fits on a line of its own, nothing is lost. See [Line breaking and alignment](layout.md) for `first` and for the button that moves to the next line. This was not seen, and it is listed in [Still unknown](unknowns.md).
 
 ## The 256 byte hazard
 
