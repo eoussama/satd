@@ -3,7 +3,7 @@ import type { TResult } from "@eoussama/core";
 import type { TTextureFormat } from "../enums/index.ts";
 import type { IImage, IMipLevel, ITexture } from "../types/index.ts";
 
-import { isNil } from "@eoussama/core";
+import { isNil, tryCatchSync } from "@eoussama/core";
 
 import { EAssetErrorCode, ETextureFormat } from "../enums/index.ts";
 import { AssetError } from "../errors/index.ts";
@@ -138,7 +138,8 @@ function decodeLevel(texture: ITexture, level: IMipLevel): TResult<AssetError, U
  * the game can hand out again a texture it let go of, with the picture that one had: what shows then cannot be
  * told from the file.
  * The level at full size can therefore always be decoded when the layout is known. Any other level the texture
- * does not have is an error. What follows the bytes a level takes is ignored.
+ * does not have is an error, and so is one whose pixels there is no memory for.
+ * What follows the bytes a level takes is ignored.
  * Nothing is decoded before this is asked, and nothing is kept: asking twice decodes twice.
  *
  * @param texture - The texture to decode
@@ -153,8 +154,13 @@ export function decodeTexture(texture: ITexture, level: number = 0): TResult<Ass
     return [new AssetError(EAssetErrorCode.MISSING_LEVEL, `Texture "${texture.name}" has ${texture.levels.length} levels, and level ${level} was asked for`), null];
   }
 
-  const data = fillLevel(mip.data, mip.width, mip.height, getLevelLength(texture.format, mip.width, mip.height));
-  const [error, pixels] = decodeLevel(texture, { ...mip, data });
+  // The size comes from the header alone, which can ask for more memory than there is.
+  const [failure, result] = tryCatchSync(() => {
+    const data = fillLevel(mip.data, mip.width, mip.height, getLevelLength(texture.format, mip.width, mip.height));
+
+    return decodeLevel(texture, { ...mip, data });
+  });
+  const [error, pixels] = result ?? [new AssetError(EAssetErrorCode.OUT_OF_MEMORY, `There is not the memory for its ${mip.width} by ${mip.height} pixels: ${failure?.message}`), null];
 
   return error === null
     ? [null, { width: mip.width, height: mip.height, pixels }]

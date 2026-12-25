@@ -1,7 +1,7 @@
 import type { TTextureFormat } from "../../src/enums/texture-format.enum.ts";
 import type { ITexture } from "../../src/types/texture.type.ts";
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { EAssetErrorCode } from "../../src/enums/asset-error-code.enum.ts";
 import { ETextureFormat } from "../../src/enums/texture-format.enum.ts";
@@ -66,7 +66,31 @@ function makePlain(format: TTextureFormat, init: Partial<ITexture> = {}): ITextu
   return make(format, { width: 2, height: 2, isCompressed: false, levels: [{ width: 2, height: 2, data: DATA }], ...init });
 }
 
+/**
+ * @description
+ * The most bytes one array can take in a test that runs out of memory
+ */
+const MEMORY = 1024;
+
+/**
+ * @description
+ * An array of bytes in a world with little memory: one that is too long for it cannot be made
+ */
+class SmallUint8Array extends Uint8Array {
+  constructor(length: number) {
+    if (length > MEMORY) {
+      throw new RangeError("Array buffer allocation failed");
+    }
+
+    super(length);
+  }
+}
+
 describe("decodeTexture", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("should decode a DXT1 texture as DXT1", () => {
     expect(decodeTexture(make(ETextureFormat.DXT1))).toEqual([null, { width: 4, height: 4, pixels: decodeDxt1(DATA, 4, 4)[1] }]);
   });
@@ -308,6 +332,23 @@ describe("decodeTexture", () => {
 
     expect(error?.code).toBe(EAssetErrorCode.TRUNCATED);
     expect(error?.message).toBe("Level 0 of texture \"sprite\" cannot be decoded. An 8-bit palette takes 1024 bytes, and 0 are there");
+  });
+
+  it("should return an error when there is not the memory for the size the header names, with and without the bytes of the level", () => {
+    const size = { width: 64, height: 64 };
+    const bare = make(ETextureFormat.DXT1, { ...size, levels: [] });
+    const full = make(ETextureFormat.DXT1, { ...size, levels: [{ ...size, data: new Uint8Array(2048) }] });
+
+    vi.stubGlobal("Uint8Array", SmallUint8Array);
+
+    for (const texture of [bare, full]) {
+      const [error, image] = decodeTexture(texture);
+
+      expect(image).toBeNull();
+      expect(error).toBeInstanceOf(AssetError);
+      expect(error?.code).toBe(EAssetErrorCode.OUT_OF_MEMORY);
+      expect(error?.message).toBe("Level 0 of texture \"sprite\" cannot be decoded. There is not the memory for its 64 by 64 pixels: Array buffer allocation failed");
+    }
   });
 
   it("should decode again each time it is asked, into pixels of their own", () => {

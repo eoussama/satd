@@ -64,6 +64,13 @@ export const EAssetErrorCode = {
    * such as one flagged as compressed in a format that is not DXT.
    */
   UNSUPPORTED_FORMAT: "unsupported-format",
+
+  /**
+   * @description
+   * There is not the memory to hold the pixels of a level. A few bytes are enough for a header that names
+   * the largest size there is, whose pixels take a gigabyte.
+   */
+  OUT_OF_MEMORY: "out-of-memory",
 } as const;
 
 export type TAssetErrorCode = (typeof EAssetErrorCode)[keyof typeof EAssetErrorCode];
