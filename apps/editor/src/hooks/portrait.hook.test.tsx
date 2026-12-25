@@ -7,6 +7,8 @@ import { act, render } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { watchPortrait } from "../core/model/portrait.helper.ts";
+import { useGameStore } from "../state/game.state.ts";
+import { TEST_REPORT } from "../test/report.ts";
 import { usePortrait } from "./portrait.hook.ts";
 
 
@@ -32,7 +34,7 @@ function Shown(): JSX.Element {
 describe("usePortrait", () => {
   beforeEach(() => {
     stop.mockClear();
-    vi.mocked(watchPortrait).mockImplementation((_model, told) => {
+    vi.mocked(watchPortrait).mockReset().mockImplementation((_model, told) => {
       show = told;
 
       return stop;
@@ -61,5 +63,17 @@ describe("usePortrait", () => {
 
     unmount();
     expect(stop).toHaveBeenCalledOnce();
+  });
+
+  it("should ask again for the picture of a model that had none once more of the game is within reach", () => {
+    const { container } = render(<Shown />);
+
+    act(() => show(null));
+    act(() => useGameStore.getState().take({ ...TEST_REPORT }));
+    expect(watchPortrait).toHaveBeenCalledTimes(2);
+    expect(stop).toHaveBeenCalledOnce();
+
+    act(() => show({ width: 3, height: 5, pixels: new Uint8ClampedArray(60) }));
+    expect(container.querySelector("canvas")!.dataset.state).toBe("drawn");
   });
 });
