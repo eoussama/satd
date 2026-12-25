@@ -9,3 +9,4 @@ export * from "./resources.helper.ts";
 export * from "./screen.helper.ts";
 export * from "./target.helper.ts";
 export * from "./texture.helper.ts";
+export * from "./view.helper.ts";
