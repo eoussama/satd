@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { MAX_TILDE_CODE_LENGTH } from "../../src/consts/limit.const.ts";
 import { EKeyAction } from "../../src/enums/key-action.enum.ts";
 
 
@@ -15,6 +16,13 @@ describe("the actions of a key token", () => {
       expect(name).toBe(key);
       expect(name).toMatch(/^[A-Z1_]+$/);
     }
+  });
+
+  it("should have eight names longer than a pair of tildes can hold, which a TextDraw cannot name", () => {
+    const long = Object.values(EKeyAction).filter(name => name.length > MAX_TILDE_CODE_LENGTH);
+
+    expect(long).toHaveLength(8);
+    expect(long.map(name => name.length).sort((one, other) => one - other)).toEqual([24, 25, 25, 25, 26, 26, 31, 33]);
   });
 
   it("should have the actions a script names most", () => {

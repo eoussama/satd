@@ -4,6 +4,8 @@
  * A key token is ~k~ followed by one of these names between tildes, such as ~k~~PED_SPRINT~:
  * the game puts the name of the key the player has bound to the action in its place.
  * It knows no other name, and it reads these in capitals only.
+ * Eight of the names are longer than the 23 characters the client lets a pair of tildes hold:
+ * it puts an error message in place of a text that names one of them, so a TextDraw can name the other 48 only.
  */
 export const EKeyAction = {
   PED_FIREWEAPON: "PED_FIREWEAPON",
