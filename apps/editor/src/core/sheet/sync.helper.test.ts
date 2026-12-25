@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useSheetStore } from "../../state/sheet.state.ts";
-import { SHEET_LIVE, SHEET_PAUSE, SHEET_REST, SHEET_SETTLE } from "../consts/sheet.const.ts";
+import { SHEET_LIVE, SHEET_MANY, SHEET_PAUSE, SHEET_REST, SHEET_SETTLE } from "../consts/sheet.const.ts";
 import { EPanel } from "../enums/panel.enum.ts";
 import { findChange } from "./diff.helper.ts";
 import { OUTDATED_NOTE } from "./note.helper.ts";
@@ -477,6 +477,52 @@ describe("the text and the document", () => {
       useSettingsStore.getState().togglePanel(EPanel.SHEET);
 
       expect(ids()).toEqual(["back"]);
+    });
+  });
+
+  describe("in a document of hundreds of TextDraws", () => {
+    const MANY = `$gold: gold;\n${Array.from({ length: SHEET_MANY }, (_, index) => `t${index} { shadow: 1; }\n`).join("")}`;
+
+    it("should have the letters show first, and the canvas go along right after them, as one step", () => {
+      open(MANY);
+
+      const before = steps();
+
+      type("t7 { shadow: 1", "t7 { shadow: 12");
+
+      expect(useSheetStore.getState().draft?.source).toContain("t7 { shadow: 12;");
+      expect(find("t7")?.shadow).toBe(1);
+
+      type("t7 { shadow: 12", "t7 { shadow: 123");
+      vi.advanceTimersByTime(20);
+
+      expect(useSheetStore.getState().draft).toBeNull();
+      expect(find("t7")?.shadow).toBe(123);
+      expect(steps()).toBe(before + 1);
+    });
+
+    it("should take what was typed at once when something asks for it, such as an undo", () => {
+      open(MANY);
+      type("t7 { shadow: 1", "t7 { shadow: 12");
+      settleSheet();
+
+      expect(find("t7")?.shadow).toBe(12);
+
+      vi.advanceTimersByTime(20);
+      useDocumentStore.getState().undo();
+
+      expect(text()).toBe(MANY);
+    });
+
+    it("should let the document count when it changes in between", () => {
+      open(MANY);
+      type("t7 { shadow: 1", "t7 { shadow: 12");
+      useDocumentStore.getState().change("Move", document => ({ ...document, textdraws: document.textdraws.map(textdraw => textdraw.id === "t9" ? { ...textdraw, position: { x: 5, y: 0 } } : textdraw) }));
+      vi.advanceTimersByTime(20);
+
+      expect(find("t9")?.position.x).toBe(5);
+      expect(text()).toContain("t7 { shadow: 1; }");
+      expect(text()).toContain("t9 { shadow: 1; position: 5 0; }");
     });
   });
 

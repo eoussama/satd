@@ -9,7 +9,7 @@ import { ESeverity } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useSheetStore } from "../../state/sheet.state.ts";
-import { SHEET_LIVE, SHEET_LONG, SHEET_PAUSE, SHEET_REST, SHEET_SETTLE, SHEET_SLICE, SHEET_STEP } from "../consts/sheet.const.ts";
+import { SHEET_LIVE, SHEET_LONG, SHEET_MANY, SHEET_PAUSE, SHEET_REST, SHEET_SETTLE, SHEET_SLICE, SHEET_STEP } from "../consts/sheet.const.ts";
 import { listIds } from "../document/id.helper.ts";
 import { carryTraces, forgetTraces } from "../document/trace.helper.ts";
 import { EPanel } from "../enums/panel.enum.ts";
@@ -33,6 +33,7 @@ import { writeSteps } from "./writing.helper.ts";
  * - TextDraws a half-typed text loses stay on the canvas for a moment. When there are fewer of them and more that is wrong,
  *   as after a brace is deleted or a comment is opened, the document waits until the text has them again or the typing has rested.
  *   What the user deletes whole leaves nothing wrong behind, and goes at once.
+ * - In a document of hundreds of TextDraws a letter shows first, and the canvas goes along right after it.
  * - What changes the document anywhere else is written into the text as soon as the change is over, a slice at a time where it is a lot.
  *   While a drag goes on it is written several times a second, as long as that takes no more than a slice.
  * - With the panel closed nothing is written until somebody asks for the text, as keeping the project does.
@@ -151,6 +152,12 @@ let resting: TNullable<ReturnType<typeof setTimeout>> = null;
 
 /**
  * @description
+ * The wait for what was typed to show before the canvas is drawn with it, while there is one
+ */
+let showing: TNullable<number> = null;
+
+/**
+ * @description
  * How the letters typed last were typed
  */
 let typing: TNullable<ISheetTyping> = null;
@@ -174,6 +181,17 @@ function giveUp(timer: TNullable<ReturnType<typeof setTimeout>>): null {
   }
 
   return null;
+}
+
+/**
+ * @description
+ * Give up on the wait for what was typed to show
+ */
+function stopShowing(): void {
+  if (showing !== null) {
+    cancelAnimationFrame(showing);
+    showing = null;
+  }
 }
 
 /**
@@ -313,6 +331,7 @@ function follow(budget: number): boolean {
     const from = own === null ? said : { reading: own, document: toDocument(own, document.name, said)[0] };
 
     resting = giveUp(resting);
+    stopShowing();
     job = { document, steps: writeSteps(from.reading, from.document, document, own ?? typed, new Set(useDocumentStore.getState().selection)) };
   }
 
@@ -421,6 +440,7 @@ function apply(said: ISheetSaid, reading: ISheetReading): void {
   const picked = typing === null ? [] : findPicked(reading, typing.from, typing.to);
 
   resting = giveUp(resting);
+  stopShowing();
   job = null;
   forgetTraces(fresh);
   carryTraces(renamed);
@@ -450,6 +470,26 @@ function onRest(): void {
   else {
     apply(said, reading);
   }
+}
+
+/**
+ * @description
+ * Take what was typed once the letters show. What is typed until then is taken along.
+ */
+function applySoon(): void {
+  showing ??= requestAnimationFrame(() => {
+    // The frame the letters show in is painted after this, and the document changes after that.
+    setTimeout(() => {
+      const { draft, said } = useSheetStore.getState();
+      const isWaiting = showing !== null && draft?.reading != null && said !== null;
+
+      showing = null;
+
+      if (isWaiting && !isHalfTyped(said.reading, draft.reading)) {
+        apply(said, draft.reading);
+      }
+    }, 0);
+  });
 }
 
 /**
@@ -501,13 +541,22 @@ export function typeSheet(source: string, change: ISheetChange, how: ISheetTypin
   const whole = draft?.reading === null ? findChange(base.source, source) ?? change : change;
   const reading = rereadSheet(base, source, whole) ?? (source.length <= SHEET_LONG ? readSheet(source) : null);
 
-  if (reading !== null && !isHalfTyped(said.reading, reading)) {
+  const isWhole = reading !== null && !isHalfTyped(said.reading, reading);
+
+  if (isWhole && reading.rules.length < SHEET_MANY) {
     apply(said, reading);
 
     return;
   }
 
   hold({ source, reading });
+
+  if (isWhole) {
+    applySoon();
+
+    return;
+  }
+
   resting = setTimeout(onRest, reading === null ? SHEET_REST : SHEET_SETTLE);
 }
 
@@ -647,6 +696,7 @@ export function watchSheet(): () => void {
     slicing = giveUp(slicing);
     following = giveUp(following);
     resting = giveUp(resting);
+    stopShowing();
     job = null;
     typing = null;
     isHeavy = false;

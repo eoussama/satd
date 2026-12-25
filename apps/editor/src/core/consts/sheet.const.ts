@@ -49,6 +49,13 @@ export const SHEET_SAMPLE = "title {\n  text: \"San Andreas\";\n  position: 320 
 
 /**
  * @description
+ * How many TextDraws a text has for its letters to show before the canvas does. In a document of this many every change of it
+ * takes the layers, the issues and the canvas most of a frame or more. A letter that waited for them would lag behind the keys.
+ */
+export const SHEET_MANY = 300;
+
+/**
+ * @description
  * How long the text of a file can be, in characters. It is twenty times what a server full of TextDraws takes.
  */
 export const SHEET_MAX_LENGTH = 8_000_000;
