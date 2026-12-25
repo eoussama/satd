@@ -64,7 +64,7 @@ The look is CSS's, because a block of `property: value;` lines is what the owner
 
 ## The text
 
-A sheet is a string of UTF-16 code units. A U+FEFF at its very start is skipped. A line ends at LF, at CR LF or at a lone CR. A space and a tab are blanks. Everything is case-sensitive: properties and keywords are lower case, and hexadecimal digits are either case.
+A sheet is a string of UTF-16 code units. A U+FEFF at its very start is skipped, and counted: what follows it is at offset 1. A line ends at LF, at CR LF or at a lone CR. A space and a tab are blanks. Everything is case-sensitive: properties and keywords are lower case, and hexadecimal digits are either case.
 
 Offsets and lengths count code units, offsets from 0. Lines and columns count from 1, and a tab is one column.
 
@@ -91,9 +91,9 @@ A comment is a blank. A `/*` that nothing closes runs to the end of its own line
 
 Letters are the 26 of ASCII. A name that holds anything else is written as a text.
 
-A number has no sign of its own, no exponent and no unit. A number followed at once by a letter, a digit, `_`, `.` or `%` is not a number: the whole run is one `invalid-number`, as in `12px`, `50%`, `1e5` and `1.2.3`.
+A number has no sign of its own, no exponent and no unit. A number that runs on into a letter, `_`, `%` or a point with no digit after it is not a number: the whole run is one `invalid-number`, as in `12px`, `50%`, `1e5`, `1.2.3` and `5.`.
 
-A color followed at once by a letter, a digit or `_` is not a color: the whole run is one `invalid-color`, as in `#12345` and `0xFF0000`. A `0x` color has all eight digits, because Pawn reads `0xFF0000` as `0x00FF0000`, which is invisible.
+Every letter, digit and `_` that follows a `#` or a `0x` at once belongs to the color. A run that is not 3, 4, 6 or 8 hexadecimal digits after `#`, or 8 after `0x`, is one `invalid-color`, as in `#12345` and `0xFF0000`. A `0x` color has all eight digits, because Pawn reads `0xFF0000` as `0x00FF0000`, which is invisible, and its `x` is a small one, as Pawn takes no other.
 
 ### Texts
 
@@ -242,9 +242,9 @@ The defaults are read from `DEFAULT_TEXTDRAW`, not copied. The order of the tabl
 
 A group has one property of its own.
 
-| Property | Takes       | Does                                                              | Left out |
-| -------- | ----------- | ----------------------------------------------------------------- | -------- |
-| `origin` | Two numbers | Says where the group's `0 0` is, counted from the group around it | `0 0`    |
+| Property | Takes                                    | Does                                                              | Left out |
+| -------- | ---------------------------------------- | ----------------------------------------------------------------- | -------- |
+| `origin` | Two numbers, each one a float32 can hold | Says where the group's `0 0` is, counted from the group around it | `0 0`    |
 
 Every property of a rule except `id` and `position` can be written in a group too, where the rules of the group share it.
 
@@ -414,39 +414,39 @@ The language reports the text and nothing else. A shadow of 300, a text of 900 b
 
 ### Codes
 
-| Code                             | Severity | When                                                                                     | What the parser does                                    |
-| -------------------------------- | -------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `unexpected-character`           | Error    | Characters that start no token, such as `!` or `=`. A run of them is one problem         | Skips them                                              |
-| `unterminated-text`              | Error    | A text with no closing quote on its line                                                 | Uses the text up to the end of the line                 |
-| `unterminated-comment`           | Error    | A `/*` that nothing closes                                                               | Ends the comment with its line                          |
-| `invalid-escape`                 | Error    | A backslash before anything but `"`, `\`, `n`, `r`, `t` and `u{...}`                     | Keeps the backslash as a backslash                      |
-| `invalid-number`                 | Error    | `12px`, `50%`, `1e5`, `1.2.3`                                                            | The value sets nothing                                  |
-| `invalid-color`                  | Error    | `#12345`, `0xFF0000`                                                                     | The value sets nothing                                  |
-| `invalid-text`                   | Error    | A text between single quotes                                                             | The value sets nothing                                  |
-| `invalid-statement`              | Error    | A line that starts no statement                                                          | Skips the line                                          |
-| `invalid-name`                   | Error    | What stands before a `{` is not one word or one text                                     | Makes the rule all the same, named by what stands there |
-| `expected-colon`                 | Error    | A property or a variable with no `:` after it                                            | Skips the line                                          |
-| `expected-value`                 | Error    | No value where one must stand: after a colon, after `@name`, beside a comma              | Goes on with what is there                              |
-| `expected-block`                 | Error    | A `@group` with no `{`                                                                   | Skips the line                                          |
-| `unclosed-block`                 | Error    | A `}` is missing                                                                         | Closes the block where the next one starts              |
-| `unexpected-close`               | Error    | A `}` that closes nothing                                                                | Skips it                                                |
-| `missing-semicolon`              | Warning  | A second declaration starts on the same line with no `;` before it                       | Reads both                                              |
-| `unknown-at-rule`                | Error    | `@media`, `@import`, `@gruop`                                                            | Reads one with a block as a group, and skips any other  |
-| `misplaced-statement`            | Error    | A declaration outside every block. A definition or `@name` inside one                    | Skips the line                                          |
-| `too-deep`                       | Error    | Groups or parentheses more than 32 deep                                                  | Reads the group as one that gives nothing, or no value  |
-| `unknown-property`               | Error    | `colour`, `width`, `letterSize`                                                          | The declaration sets nothing                            |
-| `misplaced-property`             | Error    | `origin` in a rule. `position` or `id` in a group                                        | The declaration sets nothing                            |
-| `duplicate-property`             | Warning  | A property twice in one block                                                            | The later one counts                                    |
-| `unknown-variable`               | Error    | A `$name` that has no value: nothing defines it, or what defines it could not be read    | The value sets nothing                                  |
-| `duplicate-definition`           | Warning  | A second `$name:` of one name, or a second `@name`                                       | The later one counts                                    |
-| `duplicate-id`                   | Error    | An `id` that a TextDraw above has                                                        | The rule takes the id its name gives                    |
-| `unknown-function`               | Error    | `rgb(...)`, `calc(...)`, `var(...)`                                                      | The value sets nothing                                  |
-| `wrong-value-count`              | Error    | `position: 320`, `shadow: 1 2`                                                           | Uses the values there are, and reads none too many      |
-| `invalid-value`                  | Error    | A value of the wrong kind, an unknown word or color name, a font that is none of the six | The value sets nothing                                  |
-| `non-finite-number`              | Error    | `(1 / 0)`, a number too large for its field                                              | The value sets nothing                                  |
-| `arithmetic-outside-parentheses` | Error    | `position: 8 + 4 2`                                                                      | The declaration sets nothing                            |
-| `invalid-expression`             | Error    | `(1 + )`, `(2 * red)`, a parenthesis that is not closed or closes nothing                | The value sets nothing                                  |
-| `missing-separator`              | Warning  | Two values that touch, as in `8(4)`                                                      | Reads both                                              |
+| Code                             | Severity | When                                                                                                        | What the parser does                                                                  |
+| -------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `unexpected-character`           | Error    | Characters that start no token, such as `!` or `=`. A run of them is one problem                            | Skips them                                                                            |
+| `unterminated-text`              | Error    | A text with no closing quote on its line                                                                    | Uses the text up to the end of the line                                               |
+| `unterminated-comment`           | Error    | A `/*` that nothing closes                                                                                  | Ends the comment with its line                                                        |
+| `invalid-escape`                 | Error    | A backslash before anything but `"`, `\`, `n`, `r`, `t` and `u{...}`                                        | Keeps the backslash as a backslash                                                    |
+| `invalid-number`                 | Error    | `12px`, `50%`, `1e5`, `1.2.3`                                                                               | The value sets nothing                                                                |
+| `invalid-color`                  | Error    | `#12345`, `0xFF0000`                                                                                        | The value sets nothing                                                                |
+| `invalid-text`                   | Error    | A text between single quotes                                                                                | The value sets nothing                                                                |
+| `invalid-statement`              | Error    | A line that starts no statement                                                                             | Skips the line                                                                        |
+| `invalid-name`                   | Error    | What stands before a `{` is not one word or one text                                                        | Makes the rule all the same, named by what stands there. A group is read with no name |
+| `expected-colon`                 | Error    | A property or a variable with no `:` after it                                                               | Skips the line                                                                        |
+| `expected-value`                 | Error    | No value where one must stand: after a colon, after `@name`, beside a comma, or where a second colon stands | Goes on with what is there                                                            |
+| `expected-block`                 | Error    | A `@group` with no `{`                                                                                      | Skips the line                                                                        |
+| `unclosed-block`                 | Error    | A `}` is missing                                                                                            | Closes the block where the next one starts                                            |
+| `unexpected-close`               | Error    | A `}` that closes nothing                                                                                   | Skips it                                                                              |
+| `missing-semicolon`              | Warning  | A second declaration starts on the same line with no `;` before it                                          | Reads both                                                                            |
+| `unknown-at-rule`                | Error    | `@media`, `@import`, `@gruop`                                                                               | Reads one with a block as a group, and skips any other                                |
+| `misplaced-statement`            | Error    | A declaration outside every block. A definition or `@name` inside one                                       | Skips the line                                                                        |
+| `too-deep`                       | Error    | Groups or parentheses more than 32 deep                                                                     | Reads the group as one that gives nothing, or no value                                |
+| `unknown-property`               | Error    | `colour`, `width`, `letterSize`                                                                             | The declaration sets nothing                                                          |
+| `misplaced-property`             | Error    | `origin` in a rule. `position` or `id` in a group                                                           | The declaration sets nothing                                                          |
+| `duplicate-property`             | Warning  | A property twice in one block                                                                               | The later one counts                                                                  |
+| `unknown-variable`               | Error    | A `$name` that has no value: nothing defines it, or what defines it could not be read                       | The value sets nothing                                                                |
+| `duplicate-definition`           | Warning  | A second `$name:` of one name, or a second `@name`                                                          | The later one counts                                                                  |
+| `duplicate-id`                   | Error    | An `id` that a TextDraw above has                                                                           | The rule takes the id its name gives                                                  |
+| `unknown-function`               | Error    | `rgb(...)`, `calc(...)`, `var(...)`                                                                         | The value sets nothing                                                                |
+| `wrong-value-count`              | Error    | `position: 320`, `shadow: 1 2`                                                                              | Uses the values there are, and reads none too many                                    |
+| `invalid-value`                  | Error    | A value of the wrong kind, an unknown word or color name, a font that is none of the six                    | The value sets nothing                                                                |
+| `non-finite-number`              | Error    | `(1 / 0)`, a number too large for its field                                                                 | The value sets nothing                                                                |
+| `arithmetic-outside-parentheses` | Error    | `position: 8 + 4 2`                                                                                         | The declaration sets nothing                                                          |
+| `invalid-expression`             | Error    | `(1 + )`, `(2 * red)`, a parenthesis that is not closed or closes nothing                                   | The value sets nothing                                                                |
+| `missing-separator`              | Warning  | Two values that touch, as in `8(4)`                                                                         | Reads both                                                                            |
 
 ### Messages that teach
 
@@ -470,6 +470,8 @@ A name that is not known gets the name that was meant, when one is near. Three t
 | `calc(...)`                                                                | The parentheses alone                                               |
 | `var(--x)`                                                                 | `$x`                                                                |
 | `@media`, `@import`, `@mixin`, `@include`, `:root`                         | What a sheet has in their place, or that it has nothing             |
+| `--gold: #fff;`                                                            | `$gold: #fff;`, outside every block                                 |
+| `'text'`                                                                   | `"text"`                                                            |
 | `1`, `0` for a switch                                                      | `true`, `false`                                                     |
 | `1`, `2`, `3` for an alignment                                             | `left`, `center`, `right`                                           |
 | A word for a font                                                          | Its number                                                          |
@@ -484,8 +486,9 @@ Any other unknown property, word, color name or variable that is within two chan
 4. A rule always makes its TextDraw, even when every line in it has a problem and even when its name cannot be read. So a typo never changes how many TextDraws there are, their order or their ids.
 5. Rules do not nest. Inside a rule, the start of another block can only mean a missing `}`: the rule is closed there and reported once.
 6. The end of the text closes whatever is open. A `}` too many is skipped.
-7. A group that is still open at the end of the text is read a second time with indentation as a witness: it ends before the first rule or group that starts no further right than its own `@group`. So while the `}` of a group is being typed, the rules below it do not move and do not take its look. Text whose groups are all closed is never read by indentation.
+7. A group that is still open at the end of the text is read a second time with indentation as a witness: it ends before the first rule or group that starts no further right than its own `@group`. So while the `}` of a group is being typed, the rules below it do not move and do not take its look. Text whose groups are all closed is never read by indentation, and a `}` that is there closes the innermost block that is open, wherever it stands.
 8. A named value whose definition has a problem is reported there, and again at each place that uses it.
+9. An at-word that is none of the two and has a block is read as a group, so that a mistyped `@group` does not lose its rules.
 
 ### Three broken sheets
 
@@ -559,7 +562,7 @@ footer {
 | 3:13            | 1      | `unclosed-block`     | The group "menu" is not closed. It was taken to end before "footer", on line 12, which starts no further right than it. |
 | 5:20            | 9      | `non-finite-number`  | (1.2 / 0) does not give a number.                                                                                       |
 | 6:3             | 8      | `misplaced-property` | A group has no position. Its origin says where it is.                                                                   |
-| 9:30            | 6      | `unknown-property`   | There is no property "colour". Did you mean "color"?                                                                    |
+| 9:30            | 6      | `unknown-property`   | There is no property "colour". It is written "color".                                                                   |
 | 9:55            | 5      | `unknown-variable`   | Nothing defines $gapp. Did you mean $gap?                                                                               |
 | 10:23           | 9      | `missing-semicolon`  | A ; is missing before "alignment".                                                                                      |
 | 10:34           | 1      | `invalid-value`      | alignment takes left, center or right. 2 is written center.                                                             |
@@ -592,7 +595,7 @@ The list of characters that are written as they are is fixed here and taken from
 - A field that is written reads back as itself. `formatFloat32` and `toFloat32` are each other's inverse on a float32. The decimal of a number reads back as that number. Eight digits are the color. The words are one to one with what they stand for. Every escape names one code point or one code unit, and reads back as it.
 - The id is left out only when it is what the name gives, and the printer works that out over the ids above as the parser will.
 
-So for every document that `parseDocument` of the model accepts, `parseSheet(printSheet(document))` has no problem and gives that document back, field for field. One thing is not told apart: the model's own JSON writes a zero with a sign as `0`, and so does a sheet.
+So for every document that `parseDocument` of the model accepts, `parseSheet(printSheet(document))` has no problem and gives that document back, field for field. One thing is not told apart: a zero with a sign, which the model reads from JSON and writes back to it as `0`. A sheet writes it as `0` too.
 
 `printSheet` of what a sheet parses to is the plain form of that sheet: two sheets describe the same screen exactly when their plain forms are the same text.
 
@@ -600,7 +603,7 @@ The printer never throws. A document the model would not accept, with a number t
 
 ## Writing a change back
 
-`editSheet(source, edits)` takes the text as it stands and what was done on the canvas, and gives the new text. It is how the text and the canvas stay one thing.
+`editSheet(source, edits)` takes the text as it stands and what was done on the canvas, in the order it was done, and gives the new text. It is how the text and the canvas stay one thing.
 
 | Edit                           | Asks for                                                              |
 | ------------------------------ | --------------------------------------------------------------------- |
@@ -620,13 +623,13 @@ It checks the first promise itself, by parsing what it wrote. An edit that names
 
 ### What it gives back
 
-| Field       | Holds                                                                                                            |
-| ----------- | ---------------------------------------------------------------------------------------------------------------- |
-| `source`    | The new text                                                                                                     |
-| `changes`   | What to replace in the old text to get the new one: a start, an end and a text each, in order, none over another |
-| `sheet`     | The new text parsed: its document, its problems and its outline, so that nobody parses it twice                  |
-| `effects`   | What was changed beyond what the edits name, each with the id of its TextDraw and the property                   |
-| `reprinted` | Whether the last resort was taken                                                                                |
+| Field       | Holds                                                                                                          |
+| ----------- | -------------------------------------------------------------------------------------------------------------- |
+| `source`    | The new text                                                                                                   |
+| `changes`   | What to replace in the old text to get the new one: a start, an end and a text each, in order, no two touching |
+| `sheet`     | The new text parsed: its document, its problems and its outline, so that nobody parses it twice                |
+| `effects`   | What was changed beyond what the edits name, each with the id of its TextDraw and the property                 |
+| `reprinted` | Whether the last resort was taken                                                                              |
 
 | Effect     | When                                                                                                                              |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------- |
@@ -652,7 +655,7 @@ A field is written into the rule of its own TextDraw, and nowhere else.
 
 ### A line the write-back added itself
 
-`editSheet` takes a third thing when the editor has it: the text as the user last typed it. A line that the text has and the typed text does not is one that an earlier edit added. It is removed again when its TextDraw has the value without it, which is when the value is back to the default or to what its group shares.
+`editSheet` takes a third thing when the editor has it: the text as the user last typed it. A declaration that the rule of a TextDraw has, and that the rule of the TextDraw of the same id does not have in the typed text, is one that an earlier edit added. When an edit sets its field, it is removed again if the TextDraw has the value without it, which is when the value is back to the default or to what its group shares.
 
 So turning a box on and then off on the canvas leaves the text as it was typed, while a `use-box: false;` that the user wrote stays. Without the typed text, nothing is ever removed.
 
@@ -667,11 +670,11 @@ So turning a box on and then off on the canvas leaves the text as it was typed, 
 
 - A rule that is added or moved between two rules of one group becomes a member of the deepest group that holds both. Next to the edge of a group, or at either end of the document, it is written outside.
 - Its block then says whatever its place does not give it, a default included: in a group that shares `outline: 1`, a new TextDraw with no outline gets `outline: 0;`. For a rule that is moved, those lines are listed as `adjusted`.
-- When an edit changes the id a name gives to another rule, that rule gets an `id` line and keeps its id. That is listed as `adjusted` too.
+- When an edit changes the id a name gives to another rule, that rule gets an `id` line and keeps its id. So does a rule whose `id` was refused, because a TextDraw above had it, and would start to count. Both are listed as `adjusted` too.
 
 ### The last resort
 
-If the text that was written does not parse to the document that was asked for, the whole sheet is printed in canonical form, and `reprinted` says so. That keeps the first promise at the cost of the second.
+If the text that was written does not parse to the document that was asked for, the whole sheet is printed in canonical form, as one change, and `reprinted` says so. That keeps the first promise at the cost of the second.
 
 It is there for text that is too broken to be edited in place, and for one corner: a group whose origin is so far from a member, some 2^53 times, that no number counted from it reaches the member's place.
 
@@ -735,18 +738,23 @@ close {
 
 ## What the package gives an editor
 
-| Export             | What it is                                                                                                     |
-| ------------------ | -------------------------------------------------------------------------------------------------------------- |
-| `parseSheet`       | A text to its document, its problems and its outline                                                           |
-| `printSheet`       | A document to its canonical text                                                                               |
-| `editSheet`        | A text and edits to the new text                                                                               |
-| `tokenizeSheet`    | A text to its tokens, comments included, for coloring                                                          |
-| `toDerivedId`      | The id a name gives                                                                                            |
-| `isPlaceTextSize`  | Whether the game reads the x of a text size as a place, for a font and an alignment                            |
-| `SHEET_PROPERTIES` | Every property with what it takes, how many values, and whether a rule and a group can have it, for completion |
-| `SHEET_KEYWORDS`   | The words each kind of value has                                                                               |
-| `COLOR_NAMES`      | The color names and their colors                                                                               |
-| `SHEET_EXTENSION`  | `.tds`                                                                                                         |
+| Export              | What it is                                                                                                     |
+| ------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `parseSheet`        | A text to its document, its problems and its outline                                                           |
+| `printSheet`        | A document to its canonical text                                                                               |
+| `editSheet`         | A text and edits to the new text                                                                               |
+| `tokenizeSheet`     | A text to its tokens, comments included, for coloring                                                          |
+| `toDerivedId`       | The id a name gives                                                                                            |
+| `isPlaceTextSize`   | Whether the game reads the x of a text size as a place, for a font and an alignment                            |
+| `findSheetValue`    | The value that decides one number of a property of a TextDraw, in its rule or in a group around it             |
+| `applySheetChanges` | A text and changes to the new text, for an editor that keeps its own buffer                                    |
+| `SHEET_PROPERTIES`  | Every property with what it takes, how many values, and whether a rule and a group can have it, for completion |
+| `SHEET_KEYWORDS`    | The words each kind of value has                                                                               |
+| `ESheetAtWord`      | The two at-words                                                                                               |
+| `COLOR_NAMES`       | The color names and their colors                                                                               |
+| `SHEET_EXTENSION`   | `.tds`                                                                                                         |
+
+The smaller pieces these are made of are exported too: the helpers that write a value, a name or a text, and the ones that read the statements of a sheet.
 
 The outline is what maps between the text and the TextDraws.
 
@@ -1013,6 +1021,7 @@ A test that does not need pixels can compare texts: `printSheet(parseSheet(a).do
 | `@import`, several screens in one file, a version line                                                          | One text is one document. An unknown `@word` is reported, so a later version can add one                                                                                           |
 | Always printing `position` and `text`                                                                           | "Only what differs from the default" is one rule with no exception                                                                                                                 |
 | Rewriting an origin, a shared declaration or a definition from the canvas                                       | Each is read by several TextDraws. A drag changes the TextDraw that was dragged                                                                                                    |
+| Keeping a place on its name under a drag, as `($x + 5)`                                                         | A value that changes becomes the value itself, and the result says that it left its name. An offset grafted onto a name is arithmetic nobody wrote                                 |
 | A formatter that tidies a sheet and keeps its groups and names                                                  | Not needed for the four jobs. `printSheet` of the parsed document is the plain form                                                                                                |
 | Anything that is not a field of `ITextDraw`                                                                     | The hover color, shown and hidden states, layers, locks, notes. A document would lose them. A comment is where a note goes                                                         |
 | Every rule of the game                                                                                          | Tildes, lengths, limits and click areas are `validateTextDraw`'s and `validateDocument`'s                                                                                          |
