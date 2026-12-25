@@ -70,7 +70,8 @@ A file's name says what it holds, as in a package:
 
 - A component has a folder of its own, named in kebab-case, under the part of the editor it belongs to: `components/generic/command-button/CommandButton.tsx`. It is a function named as its file, which takes its props as one `props` and is the default export of the file, as it is or wrapped in `memo`. Nothing else is exported from it.
 - A store is made with zustand, and holds its values and the functions that change them in one object. Code outside React reads it with `getState()`.
-- One thing the editor can do is one command. A button, a menu item and a shortcut that do the same thing run that command, so none of them does what the others would not.
+- One thing the editor can do is one command. A button, a menu item and a shortcut that do the same thing run that command, so none of them does what the others would not. Commands that differ by one value alone, such as the side `align.command.ts` aligns to, are made in one file and listed together.
+- A drag on the canvas changes the stores with every move of the pointer, and what it changes is drawn straight from them. A component reads the document and the selection with `useSettledDocument`, which stays as it was until the drag ends, so that nothing renders in the middle of one.
 - The components under `components/ui` are shadcn/ui's, copied in from its registry as `components.json` sets it up. They are left the way the registry writes them: file names in kebab-case, named exports, imports through the `@/` alias, and no `@description` blocks, which the linter does not ask of that folder. Only their looks are changed there. What the editor adds is built on them in the other folders.
 
 ## How to Contribute
