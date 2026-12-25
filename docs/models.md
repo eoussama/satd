@@ -974,7 +974,9 @@ The client makes a player, gives it the model, runs the game's animation code on
 
 #### Which animation
 
-When the game gives a ped its model it starts one animation on it: the idle animation of the model's animation group, which is the sixth value of the skin's definition line. A group is a list of animation names in `data/animgrp.dat`, each list under a line that gives the group's name and the animation file its names are in, and the idle animation is the fourth name of the list.
+When the game gives a ped its model it starts one animation on it: the idle animation of the model's animation group, which is the sixth value of the skin's definition line. A group is a list of animation names in `data/animgrp.dat`, and the idle animation is the fourth name of the list.
+
+That file is read line by line like the definition files, with commas as spaces, and a line that starts with `#` is skipped. A group starts with a line of four values: its name, the name of the animation file its animations are in without the extension, a word the game does not use, and the number of names. The names follow, one a line, up to a line that reads `end`.
 
 | Group                                                                                                   | Its idle animation |
 | ------------------------------------------------------------------------------------------------------- | ------------------ |
@@ -995,7 +997,7 @@ The animation loops. The step of 100 seconds moves every bone 100 seconds along 
 t = 100 mod length
 ```
 
-with `length` the time of the last key of that bone's track. Between the two keys around `t` the rotation is interpolated along the shortest arc and the position in a straight line.
+with `length` the time of the last key of that bone's track. A track with one key stays on it. Between the two keys around `t` the rotation is interpolated along the shortest arc and the position in a straight line.
 
 | Animation          | Length in seconds | `t`              |
 | ------------------ | ----------------- | ---------------- |
@@ -1007,6 +1009,51 @@ with `length` the time of the last key of that bone's track. Between the two key
 
 The lengths were read from the stock `ped.ifp`, where a key's time is a whole number of sixtieths of a second: 90 for the last key of `idle_stance`. Where `t` is 0 the 100 seconds are a whole number of loops, and rounding in 32-bit floats decides whether the bone ends on the first key or just before the last. The two are the same pose in a loop.
 
+#### The animation file
+
+`anim/ped.ifp` is one block of animations, each a set of tracks, one track for a bone. All integers are little-endian, and a name is 24 bytes, ended by a zero byte.
+
+| Offset | Size | Field                                   |
+| ------ | ---- | --------------------------------------- |
+| 0      | 4    | The characters `ANP3`                   |
+| 4      | 4    | uint32, the number of bytes that follow |
+| 8      | 24   | The block's name, `ped`                 |
+| 32     | 4    | int32, the number of animations         |
+
+The animations follow one after the other. Each starts with 36 bytes:
+
+| Offset | Size | Field                                                    |
+| ------ | ---- | -------------------------------------------------------- |
+| 0      | 24   | The animation's name                                     |
+| 24     | 4    | int32, the number of its tracks                          |
+| 28     | 4    | int32, the number of bytes of the keys of all its tracks |
+| 32     | 4    | int32, flags. Not needed to read the keys                |
+
+and holds its tracks, each 36 bytes followed by its keys:
+
+| Offset | Size | Field                                                                |
+| ------ | ---- | -------------------------------------------------------------------- |
+| 0      | 24   | The name of the track's bone                                         |
+| 24     | 4    | int32, the kind of its keys                                          |
+| 28     | 4    | int32, the number of its keys                                        |
+| 32     | 4    | int32, the bone's number, the one [the bone list](#bones) has, or -1 |
+
+A key of kind 3 is 10 bytes, and one of kind 4 is 16:
+
+| Offset | Size | Field                                                                           |
+| ------ | ---- | ------------------------------------------------------------------------------- |
+| 0      | 8    | Four int16: the rotation, a quaternion in the order x, y, z, w, each times 4096 |
+| 8      | 2    | int16: the key's time from the start of the animation, in sixtieths of a second |
+| 10     | 6    | Kind 4 only. Three int16: the position, each times 1024                         |
+
+- Kinds 1 and 2 hold the same values as float32 without the scaling. The stock file has none, and they were not checked on a file.
+- An animation is looked up by its name without regard to case: the group list writes `IDLE_STANCE` and the file `IDLE_stance`.
+- A track belongs to the bone with its number. A track whose number is -1 is matched by its name instead, and none of the idle animations has one.
+- A rotation is used as it is stored. No sign is changed and nothing is turned around.
+- A track with one key holds that key at all times.
+
+The stock `ped.ifp` is 1,433,248 bytes and parses to its last byte: 294 animations, 7,607 tracks and 112,150 keys, 7,352 tracks of kind 3 and 255 of kind 4. The times of a track never decrease, and the first key is at 0 in all but 45 tracks. Each of the five idle animations above has 32 tracks, and only the one of bone 0, the root, has positions.
+
 #### From a pose to vertices
 
 - A bone that the animation has a track for takes its rotation from the track. It takes its position from the track too when the track has positions, which in these animations only the root has, and otherwise keeps the position of its frame in the model file.
@@ -1014,7 +1061,7 @@ The lengths were read from the stock `ped.ifp`, where a key's time is a whole nu
 - The game takes the movement along the ground out of animations that are marked for it. The idle animations are not, so nothing is taken out.
 - The bones are then walked, and the vertices moved, as [Bones](#bones) describes.
 
-A pose needs the animation file, so the editor reads `anim/ped.ifp` for it. The format of that file is not part of this reference. Its rotations are used as they are stored, with no change of sign.
+A pose needs the animation file, so the editor reads `anim/ped.ifp` for it.
 
 These steps were run on stock skins with the keys of the stock `ped.ifp`. The skin `male01` at 1.0 seconds of `idle_stance` comes out as a standing figure that faces `+y`: 1.89 units tall, from 0.98 below its origin to 0.91 above it, 0.61 wide and 0.43 deep. Between the start of the animation and that instant no vertex moves more than 0.03 units, so the idle pose of the group `man` is close to one fixed stance.
 
@@ -1022,42 +1069,44 @@ Skin 0 and custom skins follow the same steps once they have a clump, with one d
 
 ### How this is known
 
-| Rule                                                                        | Known from | Where                                                                                                                                                                                                 |
-| --------------------------------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The order of the client's tests                                             | source     | `samp-r3` `game/CTextDraw.cpp` (`CreatePreview`), `game/util/TxdAndPools.cpp` (`IsPedModel`); `samp-r5` `closure_actor_model_valid.cpp`                                                               |
-| An object's clump is taken apart, and the `_dam` and `_l0` names            | source     | `gta-m` `Core/FileLoader.cpp` (`LoadAtomicFile`, `SetRelatedModelInfoCB`, `GetNameAndDamage`)                                                                                                         |
-| The last atomic visited is the object's                                     | source     | The same, with `ModelInfo/AtomicModelInfo.cpp` (`CAtomicModelInfo::SetAtomic`) and the order of a clump's atomics                                                                                     |
-| The atomic gets a new, empty frame                                          | source     | `gta-m` `Core/FileLoader.cpp` (`SetRelatedModelInfoCB`), `ModelInfo/AtomicModelInfo.cpp` (`CreateInstance`)                                                                                           |
-| The damaged version is made on request only                                 | source     | `gta-m` `ModelInfo/AtomicModelInfo.cpp` (`CDamageAtomicModelInfo::CreateInstance`)                                                                                                                    |
-| The client draws an atomic, or a clump whole                                | source     | `samp-r5` `closure_rw_model_dispatch.cpp`; `samp-r3` `game/util/GameUtils.cpp` (`RenderRwObject`); `resamp` `GUI/TextDraw/ModelPreview.cpp`                                                           |
-| The `gunflash` of a weapon, and its draw distance                           | source     | `gta-m` `ModelInfo/WeaponModelInfo.cpp` (`SetClump`), `RwStuff/VisibilityPlugins.cpp` (`RenderWeaponCB`)                                                                                              |
-| An `anim` clump is given its animation                                      | source     | `gta-m` `ModelInfo/ClumpModelInfo.cpp` (`CreateInstance`)                                                                                                                                             |
-| The lists of a vehicle's frames                                             | source     | `gta-m` `ModelInfo/VehicleModelInfo.cpp` (`carIds` and the lists after it), `ModelInfo/ClumpModelInfo.h`                                                                                              |
-| `_dam`, `_ok` and `_vlo`                                                    | source     | `gta-m` `ModelInfo/VehicleModelInfo.cpp` (`HideDamagedAtomicCB`, `SetAtomicRendererCB` and its four variants)                                                                                         |
-| Places are deleted, extras taken out, wheels copied                         | source     | `gta-m` `ModelInfo/VehicleModelInfo.cpp` (`PreprocessHierarchy`)                                                                                                                                      |
-| The distances at which parts, the low detail body and reflections are drawn | source     | `gta-m` `RwStuff/VisibilityPlugins.cpp` (`SetRenderWareCamera`, `SetupVehicleVariables`, `RenderVehicleHiDetailCB`, `RenderVehicleReallyLowDetailCB`, `GetDotProductWithCameraVector`, `RenderPedCB`) |
-| The same distances in units                                                 | derived    | The game compares squares: `2 * (70 * g)^2`, `(20 * l)^2`, `2 * (45 * g)^2`, `2 * (60 * l)^2`                                                                                                         |
-| How a wheel is placed                                                       | source     | `gta-m` `Vehicles/Automobile.cpp` (`CAutomobile::CAutomobile`, `SetupSuspensionLines`, `UpdateWheelMatrix`, `PreRender`)                                                                              |
-| The columns of a handling line                                              | file       | `stock` `vehicles/handling.cfg`, whose own comments name them                                                                                                                                         |
-| Extras are chosen when the vehicle is made                                  | source     | `gta-m` `ModelInfo/VehicleModelInfo.cpp` (`CreateInstance`, `ChooseComponent`)                                                                                                                        |
-| The game picks the next pair of the model's list                            | source     | `gta-m` `Vehicles/Automobile.cpp` (`CAutomobile::CAutomobile`), `ModelInfo/VehicleModelInfo.cpp` (`ChooseVehicleColour`), `Core/FileLoader_overlay.cpp` (`LoadVehicleColours`)                        |
-| The client sets colors only when both are given                             | source     | `samp-r5` `closure_vehicle_preview_render.cpp`; `samp-r3` `gui/Snapshot.cpp`; `resamp` `GUI/TextDraw/ModelPreview.cpp`                                                                                |
-| A color number is one byte                                                  | source     | `samp-dashr` `saco/game/vehicle.cpp` (`CVehicle::SetColor`)                                                                                                                                           |
-| The client's table of 256 colors                                            | source     | `samp-dashr` `saco/game/patches.cpp` (`ApplyVehicleColorPatches`); `samp-r3` `game/hooks/GtaPatches.cpp`; `samp-r4` `docs/re/subsystems/gta-patches.md`                                               |
-| Its first 127 entries against `carcols.dat`                                 | file       | `samp-dashr` `saco/game/patches.cpp` compared with `stock` `vehicles/carcols.dat`                                                                                                                     |
-| Which materials take which color, and lamps                                 | source     | `gta-m` `ModelInfo/VehicleModelInfo.cpp` (`SetEditableMaterialsCB`), `ModelInfo/VehicleModelInfo.h`, `Vehicles/Vehicle.cpp` (`SetupRender`)                                                           |
-| Dirt                                                                        | source     | `gta-m` `Pipes/CarFXRenderer.cpp` (`InitialiseDirtTexture`, `RemapDirt`), `Vehicles/Vehicle.cpp` (`CVehicle::CVehicle`, `Render`)                                                                     |
-| The sphere of a vehicle is grown                                            | source     | `gta-m` `Vehicles/Automobile.cpp` (`SetupSuspensionLines`); `Bike.cpp`, `MonsterTruck.cpp`, `Trailer.cpp` for the others                                                                              |
-| The worked example, and 63 of 64                                            | file       | `stock` `vehicles/handling.cfg`, `vehicles/vehicles.ide`, and the stock vehicle files measured                                                                                                        |
-| Trains                                                                      | source     | `samp-r5` `closure_vehicle_constructor.cpp`, `closure_vehicle_preview_render.cpp`                                                                                                                     |
-| The client makes a player and steps its animation by 100                    | source     | `samp-r5` `closure_ped_preview_render.cpp`, `closure_preview_ped_animation.cpp`; `resamp` `GUI/TextDraw/ModelPreview.cpp`                                                                             |
-| A ped starts the idle animation of its group                                | source     | `gta-m` `Peds/Ped.cpp` (`CPed::SetModelIndex`), `Core/FileLoader_overlay.cpp` (`LoadPedObject`), `Animation/AnimManagerData.cpp`                                                                      |
-| The groups and their idle animations                                        | file       | `stock` `data/animgrp.dat`; `gta-m` `Animation/AnimManagerData.cpp` for the built in `player`                                                                                                         |
-| How a step moves a bone along its track                                     | source     | `gta-m` `Animation/AnimBlendUpdate.cpp` (`RpAnimBlendClumpUpdateAnimations`, `FrameUpdateCallBackSkinned`), `Animation/AnimBlendNode.cpp` (`Update`, `NextKeyFrame`, `FindKeyFrame`)                  |
-| `t = 100 mod length`                                                        | derived    | From the row above                                                                                                                                                                                    |
-| The lengths                                                                 | file       | `stock` `animations/ped.ifp`, 1,433,248 bytes, 294 animations                                                                                                                                         |
-| The bones are updated from the pose before the draw                         | source     | `gta-m` `Peds/Ped.cpp` (`PreRenderAfterTest`), `Core/Entity.cpp` (`UpdateRpHAnim`)                                                                                                                    |
-| The steps give a standing figure                                            | file       | `male01` and two more stock skins posed with the keys of `stock` `animations/ped.ifp` by a script that follows this section                                                                           |
+| Rule                                                                        | Known from   | Where                                                                                                                                                                                                 |
+| --------------------------------------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The order of the client's tests                                             | source       | `samp-r3` `game/CTextDraw.cpp` (`CreatePreview`), `game/util/TxdAndPools.cpp` (`IsPedModel`); `samp-r5` `closure_actor_model_valid.cpp`                                                               |
+| An object's clump is taken apart, and the `_dam` and `_l0` names            | source       | `gta-m` `Core/FileLoader.cpp` (`LoadAtomicFile`, `SetRelatedModelInfoCB`, `GetNameAndDamage`)                                                                                                         |
+| The last atomic visited is the object's                                     | source       | The same, with `ModelInfo/AtomicModelInfo.cpp` (`CAtomicModelInfo::SetAtomic`) and the order of a clump's atomics                                                                                     |
+| The atomic gets a new, empty frame                                          | source       | `gta-m` `Core/FileLoader.cpp` (`SetRelatedModelInfoCB`), `ModelInfo/AtomicModelInfo.cpp` (`CreateInstance`)                                                                                           |
+| The damaged version is made on request only                                 | source       | `gta-m` `ModelInfo/AtomicModelInfo.cpp` (`CDamageAtomicModelInfo::CreateInstance`)                                                                                                                    |
+| The client draws an atomic, or a clump whole                                | source       | `samp-r5` `closure_rw_model_dispatch.cpp`; `samp-r3` `game/util/GameUtils.cpp` (`RenderRwObject`); `resamp` `GUI/TextDraw/ModelPreview.cpp`                                                           |
+| The `gunflash` of a weapon, and its draw distance                           | source       | `gta-m` `ModelInfo/WeaponModelInfo.cpp` (`SetClump`), `RwStuff/VisibilityPlugins.cpp` (`RenderWeaponCB`)                                                                                              |
+| An `anim` clump is given its animation                                      | source       | `gta-m` `ModelInfo/ClumpModelInfo.cpp` (`CreateInstance`)                                                                                                                                             |
+| The lists of a vehicle's frames                                             | source       | `gta-m` `ModelInfo/VehicleModelInfo.cpp` (`carIds` and the lists after it), `ModelInfo/ClumpModelInfo.h`                                                                                              |
+| `_dam`, `_ok` and `_vlo`                                                    | source       | `gta-m` `ModelInfo/VehicleModelInfo.cpp` (`HideDamagedAtomicCB`, `SetAtomicRendererCB` and its four variants)                                                                                         |
+| Places are deleted, extras taken out, wheels copied                         | source       | `gta-m` `ModelInfo/VehicleModelInfo.cpp` (`PreprocessHierarchy`)                                                                                                                                      |
+| The distances at which parts, the low detail body and reflections are drawn | source       | `gta-m` `RwStuff/VisibilityPlugins.cpp` (`SetRenderWareCamera`, `SetupVehicleVariables`, `RenderVehicleHiDetailCB`, `RenderVehicleReallyLowDetailCB`, `GetDotProductWithCameraVector`, `RenderPedCB`) |
+| The same distances in units                                                 | derived      | The game compares squares: `2 * (70 * g)^2`, `(20 * l)^2`, `2 * (45 * g)^2`, `2 * (60 * l)^2`                                                                                                         |
+| How a wheel is placed                                                       | source       | `gta-m` `Vehicles/Automobile.cpp` (`CAutomobile::CAutomobile`, `SetupSuspensionLines`, `UpdateWheelMatrix`, `PreRender`)                                                                              |
+| The columns of a handling line                                              | file         | `stock` `vehicles/handling.cfg`, whose own comments name them                                                                                                                                         |
+| Extras are chosen when the vehicle is made                                  | source       | `gta-m` `ModelInfo/VehicleModelInfo.cpp` (`CreateInstance`, `ChooseComponent`)                                                                                                                        |
+| The game picks the next pair of the model's list                            | source       | `gta-m` `Vehicles/Automobile.cpp` (`CAutomobile::CAutomobile`), `ModelInfo/VehicleModelInfo.cpp` (`ChooseVehicleColour`), `Core/FileLoader_overlay.cpp` (`LoadVehicleColours`)                        |
+| The client sets colors only when both are given                             | source       | `samp-r5` `closure_vehicle_preview_render.cpp`; `samp-r3` `gui/Snapshot.cpp`; `resamp` `GUI/TextDraw/ModelPreview.cpp`                                                                                |
+| A color number is one byte                                                  | source       | `samp-dashr` `saco/game/vehicle.cpp` (`CVehicle::SetColor`)                                                                                                                                           |
+| The client's table of 256 colors                                            | source       | `samp-dashr` `saco/game/patches.cpp` (`ApplyVehicleColorPatches`); `samp-r3` `game/hooks/GtaPatches.cpp`; `samp-r4` `docs/re/subsystems/gta-patches.md`                                               |
+| Its first 127 entries against `carcols.dat`                                 | file         | `samp-dashr` `saco/game/patches.cpp` compared with `stock` `vehicles/carcols.dat`                                                                                                                     |
+| Which materials take which color, and lamps                                 | source       | `gta-m` `ModelInfo/VehicleModelInfo.cpp` (`SetEditableMaterialsCB`), `ModelInfo/VehicleModelInfo.h`, `Vehicles/Vehicle.cpp` (`SetupRender`)                                                           |
+| Dirt                                                                        | source       | `gta-m` `Pipes/CarFXRenderer.cpp` (`InitialiseDirtTexture`, `RemapDirt`), `Vehicles/Vehicle.cpp` (`CVehicle::CVehicle`, `Render`)                                                                     |
+| The sphere of a vehicle is grown                                            | source       | `gta-m` `Vehicles/Automobile.cpp` (`SetupSuspensionLines`); `Bike.cpp`, `MonsterTruck.cpp`, `Trailer.cpp` for the others                                                                              |
+| The worked example, and 63 of 64                                            | file         | `stock` `vehicles/handling.cfg`, `vehicles/vehicles.ide`, and the stock vehicle files measured                                                                                                        |
+| Trains                                                                      | source       | `samp-r5` `closure_vehicle_constructor.cpp`, `closure_vehicle_preview_render.cpp`                                                                                                                     |
+| The client makes a player and steps its animation by 100                    | source       | `samp-r5` `closure_ped_preview_render.cpp`, `closure_preview_ped_animation.cpp`; `resamp` `GUI/TextDraw/ModelPreview.cpp`                                                                             |
+| A ped starts the idle animation of its group                                | source       | `gta-m` `Peds/Ped.cpp` (`CPed::SetModelIndex`), `Core/FileLoader_overlay.cpp` (`LoadPedObject`), `Animation/AnimManagerData.cpp`                                                                      |
+| The groups and their idle animations                                        | file         | `stock` `data/animgrp.dat`; `gta-m` `Animation/AnimManagerData.cpp` for the built in `player`                                                                                                         |
+| How a step moves a bone along its track                                     | source       | `gta-m` `Animation/AnimBlendUpdate.cpp` (`RpAnimBlendClumpUpdateAnimations`, `FrameUpdateCallBackSkinned`), `Animation/AnimBlendNode.cpp` (`Update`, `NextKeyFrame`, `FindKeyFrame`)                  |
+| `t = 100 mod length`                                                        | derived      | From the row above                                                                                                                                                                                    |
+| The lengths                                                                 | file         | `stock` `animations/ped.ifp`, 1,433,248 bytes, 294 animations                                                                                                                                         |
+| The layout of the animation file                                            | source, file | `gta-m` `Animation/AnimManager.cpp` (`LoadAnimFile`), `Animation/AnimBlendKeyFrame.h`, `Collision/CompressedFloat.h`; `stock` `animations/ped.ifp`, read to its last byte                             |
+| The group list                                                              | source, file | `gta-m` `Core/Init_overlay.cpp` (`CAnimManager::ReadAnimAssociationDefinitions`); `stock` `data/animgrp.dat`                                                                                          |
+| The bones are updated from the pose before the draw                         | source       | `gta-m` `Peds/Ped.cpp` (`PreRenderAfterTest`), `Core/Entity.cpp` (`UpdateRpHAnim`)                                                                                                                    |
+| The steps give a standing figure                                            | file         | `male01` and two more stock skins posed with the keys of `stock` `animations/ped.ifp` by a script that follows this section                                                                           |
 
 ## Where the model is put
 
@@ -1349,19 +1398,19 @@ Each preview below is a TextDraw with font 5, a text size of (128, 128), a text 
 
 ### What was left out
 
-| Left out                             | Why                                                                                                                                                                                         |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The numbers of the game's two lights | They come from `data/timecyc.dat` by the hour and the weather, through code that was read only as far as its names. The formulas of [Light](#light) hold whatever they are                  |
-| How lit a place is                   | The measure that scales a vehicle's lights and reflections comes from the lamps and the ground near the model, at (0, y, 50) of the game's map. Not worked out                              |
-| Skin 0                               | It has no model file. The game builds it from the body parts and clothes of `models/player.img`, each a file of three clumps. That code was not read                                        |
-| Vehicles that are not cars           | Their parts follow the rules of [A vehicle](#a-vehicle). What each kind moves before it draws, such as a bike's fork, a rotor or the wheels of a monster truck, was not read                |
-| Trains                               | The client makes a train on the game's rails for 537, 538 and 449. What the preview shows of it was not worked out                                                                          |
-| Tuning parts and paint jobs          | A preview has no way to ask for either                                                                                                                                                      |
-| The client's own archive             | `SAMP/SAMP.img`, `SAMP/samp.ide` and the 129 colors the client adds were not on disk as files. The colors are in the client's code                                                          |
-| The collision files of the archives  | None was on disk. Their header was run against collision chunks of model files only                                                                                                         |
-| A model archive                      | None was on disk. The layout was run against three small archives of other content                                                                                                          |
-| The animation file                   | `anim/ped.ifp` was read for the lengths and the keys above with a reader that is not described here. The format needs a section of its own before the pose can be built                     |
-| Which pixels a triangle covers       | Direct3D 9's rule for the edges of a triangle, and how a graphics card picks a mip level, differ in detail from WebGL's. A port is exact in what it draws, not in the last pixel of an edge |
+| Left out                             | Why                                                                                                                                                                                                      |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The numbers of the game's two lights | They come from `data/timecyc.dat` by the hour and the weather, through code that was read only as far as its names. The formulas of [Light](#light) hold whatever they are                               |
+| How lit a place is                   | The measure that scales a vehicle's lights and reflections comes from the lamps and the ground near the model, at (0, y, 50) of the game's map. Not worked out                                           |
+| Skin 0                               | It has no model file. The game builds it from the body parts and clothes of `models/player.img`, each a file of three clumps. That code was not read                                                     |
+| Vehicles that are not cars           | Their parts follow the rules of [A vehicle](#a-vehicle). What each kind moves before it draws, such as a bike's fork, a rotor or the wheels of a monster truck, was not read                             |
+| Trains                               | The client makes a train on the game's rails for 537, 538 and 449. What the preview shows of it was not worked out                                                                                       |
+| Tuning parts and paint jobs          | A preview has no way to ask for either                                                                                                                                                                   |
+| The client's own archive             | `SAMP/SAMP.img`, `SAMP/samp.ide` and the 129 colors the client adds were not on disk as files. The colors are in the client's code                                                                       |
+| The collision files of the archives  | None was on disk. Their header was run against collision chunks of model files only                                                                                                                      |
+| A model archive                      | None was on disk. The layout was run against three small archives of other content                                                                                                                       |
+| Other animation files                | Only `anim/ped.ifp` was read. The animation of the group `skate` and those of `anim` clumps are in files inside the archives, which were not on disk, and the older versions of the format were not read |
+| Which pixels a triangle covers       | Direct3D 9's rule for the edges of a triangle, and how a graphics card picks a mip level, differ in detail from WebGL's. A port is exact in what it draws, not in the last pixel of an edge              |
 
 ### How this is known
 
