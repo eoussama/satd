@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
+import { useModelStore } from "../../state/model.state.ts";
 import { usePreviewStore } from "../../state/preview.state.ts";
 import { createDrop, createFolderHandle, createInputFiles } from "../../test/folder.ts";
 import { TEST_FONT_DATA } from "../../test/fonts.ts";
@@ -175,6 +176,13 @@ describe("the user's game", () => {
       expect(useGameStore.getState().game?.unkept).toMatch(/full/);
       expect(toasts[0]?.type).toBe("error");
       expect(toasts[0]?.description).toMatch(/^The game's files were read, and could not be kept\. .* They are known until this window is closed\.$/);
+    });
+
+    it("should let go of what the files that were known call the models", async () => {
+      useModelStore.getState().take(new Map([[1500, "test_crate"]]));
+      await readGame(toListing(FILES), EGameReading.REPLACE);
+
+      expect(useModelStore.getState().names.size).toBe(0);
     });
 
     it("should let go of the textures that were decoded from the files that were known", async () => {

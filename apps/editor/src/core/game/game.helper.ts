@@ -11,6 +11,7 @@ import { EArchiveReach } from "../enums/archive-reach.enum.ts";
 import { EGameReading } from "../enums/game-reading.enum.ts";
 import { ESettingsSection } from "../enums/settings-section.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
+import { forgetModelNames } from "../model/name.helper.ts";
 import { retryPreviews } from "../preview/previews.helper.ts";
 import { readGameFolder, writeGameFolder } from "../storage/game.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
@@ -179,7 +180,8 @@ export async function bringFolderBack(): Promise<void> {
  * Read a listing of files the user handed over, in the worker, and take what it gives: what is known of the game,
  * with its widths in force. The game store is told how far the reading is as it goes.
  * A listing that holds nothing the editor reads, or nothing the game could, changes nothing, and that is said.
- * Every texture that was decoded from the files that were known is let go of, to be read again from the new ones.
+ * Every texture that was decoded from the files that were known is let go of, to be read again from the new ones,
+ * and so is what they called the models.
  *
  * @param files - The files of the listing
  * @param reading - Whether they take the place of what was kept, or are held against it
@@ -205,6 +207,7 @@ export async function readGame(files: ReadonlyArray<IListedFile>, reading: TGame
   }
 
   resetTextures();
+  forgetModelNames();
   withdrawUnreadable();
   take(read.report);
   report(read, reading);
@@ -348,7 +351,8 @@ export async function takeGameDrop(transfer: DataTransfer): Promise<void> {
 /**
  * @description
  * Forget the user's game, once the user said so: its files are taken out of the browser with the handle of its folder,
- * every texture that was decoded from them is let go of, and text is laid out with the stand-in widths again.
+ * every texture that was decoded from them is let go of with what they call the models,
+ * and text is laid out with the stand-in widths again.
  * The user's own game folder is not touched.
  *
  * @returns A promise that settles once the game is forgotten, or the user chose to keep it
@@ -367,6 +371,7 @@ export async function forgetGame(): Promise<void> {
   }
 
   resetTextures();
+  forgetModelNames();
   withdrawUnreadable();
   useGameStore.getState().take(null);
   useGameStore.getState().keepFolder(false);

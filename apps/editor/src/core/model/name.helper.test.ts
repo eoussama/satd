@@ -7,7 +7,7 @@ import { useGameStore } from "../../state/game.state.ts";
 import { createCustom } from "../../test/custom.ts";
 import { TEST_REPORT } from "../../test/report.ts";
 import { TEST_SERVICE } from "../../test/service.ts";
-import { getModelName, requestModelNames } from "./name.helper.ts";
+import { forgetModelNames, getModelName, requestModelNames } from "./name.helper.ts";
 
 
 
@@ -71,5 +71,18 @@ describe("what a model is called", () => {
     await new Promise(settled => setTimeout(settled, 0));
     requestModelNames();
     expect(names).toHaveBeenCalledTimes(2);
+  });
+
+  it("should be forgotten with the game it was read from, with what is still being asked of that game", async () => {
+    requestModelNames();
+    await vi.waitFor(() => expect(getModelName(1500)).toBe("test_crate"));
+    forgetModelNames();
+    expect(getModelName(1500)).toBeNull();
+    expect(getModelName(411)).toBe("Infernus");
+
+    requestModelNames();
+    forgetModelNames();
+    await new Promise(settled => setTimeout(settled, 0));
+    expect(getModelName(1500)).toBeNull();
   });
 });

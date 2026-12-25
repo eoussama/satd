@@ -60,3 +60,16 @@ export function requestModelNames(): void {
     asked = null;
   });
 }
+
+/**
+ * @description
+ * Let go of what the user's game calls its models: its files are no longer the ones the names were read from.
+ * They are asked for again when something shows a model nobody else has a name for.
+ */
+export function forgetModelNames(): void {
+  asked = null;
+
+  if (useModelStore.getState().names.size > 0) {
+    useModelStore.getState().take(new Map());
+  }
+}
