@@ -186,6 +186,10 @@ test.describe("the document", () => {
 
   test("is renamed in a field as wide as its name, so what is beside it stays where it is", async ({ page }) => {
     const undo = page.getByRole("button", { name: "Undo" });
+
+    // The name is measured in the interface font, which may still be on its way when the editor first shows.
+    await page.evaluate("document.fonts.ready");
+
     const before = await undo.boundingBox();
 
     await startRenaming(page);
