@@ -107,6 +107,16 @@ describe("a drag that scales several", () => {
     expect(useToolStore.getState().drag?.readout).toBe("240.4 × 100");
   });
 
+  it("should bring the number behind the edge that is dragged to the step, and not where the pixels the game adds around a box are seen", () => {
+    const box = createTextDraw({ id: "box", name: "box", text: "Hello", useBox: true, position: { x: 310, y: 120 }, letterSize: { x: 0.3, y: 1.2 }, textSize: { x: 400, y: 0 }, shadow: 0 });
+
+    useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, box), null, ["a", "box"]);
+    useSettingsStore.getState().setCanvas({ roundStep: 5 });
+    createScaleDrag({ x: 404, y: 150 }, EHandle.RIGHT)?.move({ x: 430.3, y: 150 }, { ...NONE, mod: true });
+
+    expect(find("box")?.textSize.x).toBe(425);
+  });
+
   it("should scale letters, take a hidden one along, and leave a locked one", () => {
     const text = createTextDraw({ id: "text", name: "text", text: "Hello", position: { x: 120, y: 120 }, letterSize: { x: 0.3, y: 1.2 }, shadow: 0 });
 

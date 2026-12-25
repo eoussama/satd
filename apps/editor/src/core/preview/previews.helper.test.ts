@@ -333,10 +333,14 @@ describe("the pictures of the model previews", () => {
     spy.mockRestore();
   });
 
-  it("should ask for nothing while nothing is known of the game", async () => {
+  it("should ask for nothing while nothing is known of the game, and for what is there once something is", async () => {
     useGameStore.getState().take(null);
     put(create("a"));
 
     expect(asked).toEqual([]);
+
+    useGameStore.getState().take(TEST_REPORT);
+
+    expect(asked).toHaveLength(1);
   });
 });

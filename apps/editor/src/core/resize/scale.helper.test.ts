@@ -222,6 +222,12 @@ describe("what is scaled together", () => {
       expect(String(Number(scaled.position.x.toFixed(4))).length).toBeLessThanOrEqual(6);
     });
 
+    it("should have letters of four decimals at most", () => {
+      const { letterSize } = scale(text(), { ...GROUP, width: 1234.5678, height: 777.7777 });
+
+      expect(letterSize).toEqual({ x: Math.fround(0.4938), y: Math.fround(2.0741) });
+    });
+
     it("should be back once it is scaled back", () => {
       for (const textdraw of [text(), text({ useBox: true, textSize: { x: 300, y: 0 } }), text({ alignment: EAlignment.CENTER, textSize: { x: 1280, y: 200 }, useBox: true }), text({ font: EFont.SPRITE, textSize: { x: 40, y: 30 } })]) {
         const to = { x: 300, y: 200, width: 1370, height: 810 };
