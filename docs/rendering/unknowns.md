@@ -228,6 +228,43 @@ Two pictures of the up button show, each about 164 pixels wide and high, from ab
 
 Whatever it shows, the picture is also the first look this reference gets at the button's own picture, which is in a file that was not examined.
 
+### The line left of an X
+
+Direct3D 9 counts the center of a pixel as a whole coordinate, and the code says the game does not correct for it. A glyph is sampled from the very left edge of its cell, so a glyph whose pen is on a whole pixel has its first column of pixels filtered half from the cell to its left. In font 0 the cell left of the `X` holds the `W`, which reaches the edge of its cell: the `X` should have a faint line down its left side. See [Sampling](sampling.md). It is the cheapest picture to settle where a pixel's center is, which every pixel the editor draws depends on. The letter size below draws one texel of the sheet to one pixel, and the second TextDraw is the same in font 1, where no cell reaches its edge.
+
+```pawn
+new Text:gothic = TextDrawCreate(100.0, 100.0, "X");
+TextDrawFont(gothic, 0);
+TextDrawLetterSize(gothic, 0.3333, 2.0);
+TextDrawTextSize(gothic, 200.0, 0.0);
+TextDrawColor(gothic, 0xFFFFFFFF);
+TextDrawSetShadow(gothic, 0);
+TextDrawUseBox(gothic, true);
+TextDrawBoxColor(gothic, 0x000000FF);
+TextDrawShowForPlayer(playerid, gothic);
+
+new Text:plain = TextDrawCreate(300.0, 100.0, "X");
+TextDrawFont(plain, 1);
+TextDrawLetterSize(plain, 0.3333, 2.0);
+TextDrawTextSize(plain, 400.0, 0.0);
+TextDrawColor(plain, 0xFFFFFFFF);
+TextDrawSetShadow(plain, 0);
+TextDrawUseBox(plain, true);
+TextDrawBoxColor(plain, 0x000000FF);
+TextDrawShowForPlayer(playerid, plain);
+```
+
+Each `X` is white on a black box, and starts at the fifth column of its box: column 300 for the first and column 900 for the second. Open the picture in a program that shows single pixels, and read columns 300 and 301 from row 250 to row 279, then column 900 over the same rows.
+
+| What the picture shows                                                                            | What it means                                                                                   |
+| ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Column 300 is gray over those 30 rows, up to (128, 128, 128). Column 301 and column 900 are black | As the code says: pixel centers are at whole coordinates, and the editor's offset is right      |
+| Columns 300, 301 and 900 are all black                                                            | The game does correct the half pixel. The editor's offset has to become half a pixel            |
+| Column 300 is gray and far fainter than 128                                                       | The pen is not on a whole pixel, or the filter weighs the two texels unevenly. Send the picture |
+| Column 900 is not black                                                                           | The font files are not the stock ones. The picture settles nothing                              |
+
+The strokes of the first `X` start at column 302. The picture has to be the full 1920 by 1080: on a screen of another width the pen is at another pixel, and the letter size that draws a texel to a pixel is 640 divided by the width.
+
 ## Other clients
 
 Nothing is predicted for these. The same pictures as above, taken on each, would show whether the client draws like the PC 0.3.7 client.
