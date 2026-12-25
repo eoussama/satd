@@ -2,7 +2,7 @@ import type { IPawnConstant, IPawnToken, TPawnConstants } from "../types/index.t
 
 import { EPawnTokenKind, EPawnValue } from "../enums/index.ts";
 import { evaluateExpression } from "./expression.helper.ts";
-import { findDirectives, findPartners, partnerAt, tokenAt } from "./syntax.helper.ts";
+import { findDirectives, findPartners, partnerAt, splitAtCommas, tokenAt } from "./syntax.helper.ts";
 
 
 
@@ -206,29 +206,6 @@ function readCell(code: ICode, tokens: ReadonlyArray<IPawnToken>): number {
 
 /**
  * @description
- * Split the members of an enum, which stand between braces with commas between them
- *
- * @param code - The code being read
- * @param open - Where the opening brace is
- * @returns The pieces of each member, in order
- */
-function splitMembers(code: ICode, open: number): Array<Array<IPawnToken>> {
-  const close = partnerAt(code.partners, open);
-  const members: Array<Array<IPawnToken>> = [];
-  let start = open + 1;
-
-  for (let index = start; index <= close; index = Math.max(partnerAt(code.partners, index), index) + 1) {
-    if (index === close || tokenAt(code.tokens, index).text === ",") {
-      members.push(code.tokens.slice(start, index));
-      start = index + 1;
-    }
-  }
-
-  return members.filter(member => member.length > 0);
-}
-
-/**
- * @description
  * Read how an enum counts, from what stands between its keyword and its opening brace.
  * It counts up by 1 unless it says otherwise between parentheses: by a step after +=, or by multiplying
  * after *= or after <<=, which doubles as many times as it says.
@@ -268,7 +245,7 @@ function readEnum(code: ICode, index: number): void {
     return;
   }
 
-  for (const member of splitMembers(code, open)) {
+  for (const member of splitAtCommas(code.tokens, code.partners, open + 1, partnerAt(code.partners, open)).filter(pieces => pieces.length > 0)) {
     const [name, ...rest] = member[1]?.text === ":" ? member.slice(2) : member;
     const assign = rest.findIndex(token => token.text === "=");
     const close = rest.findIndex(token => token.text === "]");

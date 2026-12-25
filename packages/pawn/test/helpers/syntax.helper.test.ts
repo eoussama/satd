@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { findDirectives, findPartners, findStatementStart, partnerAt, tokenAt } from "../../src/helpers/syntax.helper.ts";
+import { findDirectives, findPartners, findStatementStart, partnerAt, splitAtCommas, tokenAt } from "../../src/helpers/syntax.helper.ts";
 import { tokenize } from "../../src/helpers/token.helper.ts";
 
 
@@ -123,5 +123,41 @@ describe("findStatementStart", () => {
 
   it("should step back over a bracket that closes nothing", () => {
     expect(start("a ) b")).toBe("a");
+  });
+});
+
+describe("splitAtCommas", () => {
+  /**
+   * @description
+   * Split a whole piece of code at its commas
+   *
+   * @param source - The code
+   * @returns The text of each part
+   */
+  function split(source: string): Array<string> {
+    const { tokens } = tokenize(source);
+
+    return splitAtCommas(tokens, findPartners(tokens), 0, tokens.length).map(part => part.map(token => token.text).join(""));
+  }
+
+  it("should split at the commas that are not inside brackets", () => {
+    expect(split("a, b + 1, c")).toEqual(["a", "b+1", "c"]);
+    expect(split("f(a, b), c[d, e], {g, h}, \"i, j\"")).toEqual(["f(a,b)", "c[d,e]", "{g,h}", "\"i, j\""]);
+  });
+
+  it("should give one part more than there are commas, empty ones included", () => {
+    expect(split("")).toEqual([""]);
+    expect(split("a")).toEqual(["a"]);
+    expect(split(",a,,")).toEqual(["", "a", "", ""]);
+  });
+
+  it("should split the pieces between two places only", () => {
+    const { tokens } = tokenize("f(a, b), c");
+
+    expect(splitAtCommas(tokens, findPartners(tokens), 2, 5).map(part => part.map(token => token.text))).toEqual([["a"], ["b"]]);
+  });
+
+  it("should step over a bracket that nothing closes as over any other piece", () => {
+    expect(split("f(a, b")).toEqual(["f(a", "b"]);
   });
 });

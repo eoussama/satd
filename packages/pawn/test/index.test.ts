@@ -140,6 +140,7 @@ describe("the pawn package", () => {
       "partnerAt",
       "readConstants",
       "skipJoinedLine",
+      "splitAtCommas",
       "toCell",
       "toCp1252Byte",
       "toCp1252Character",

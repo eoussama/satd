@@ -123,3 +123,28 @@ export function findStatementStart(tokens: ReadonlyArray<IPawnToken>, partners: 
 
   return start;
 }
+
+/**
+ * @description
+ * Split a run of pieces at the commas that are not inside brackets of their own, which is what separates the
+ * arguments of a call and the members of an enum
+ *
+ * @param tokens - The pieces of the code
+ * @param partners - Where the partner of each bracket is
+ * @param start - The place of the first piece of the run
+ * @param end - The place after its last piece
+ * @returns The pieces of each part, one part more than there are commas, any of which may be empty
+ */
+export function splitAtCommas(tokens: ReadonlyArray<IPawnToken>, partners: ReadonlyArray<number>, start: number, end: number): Array<Array<IPawnToken>> {
+  const parts: Array<Array<IPawnToken>> = [];
+  let first = start;
+
+  for (let index = start; index <= end; index = Math.max(partnerAt(partners, index), index) + 1) {
+    if (index === end || tokenAt(tokens, index).text === ",") {
+      parts.push(tokens.slice(first, index));
+      first = index + 1;
+    }
+  }
+
+  return parts;
+}

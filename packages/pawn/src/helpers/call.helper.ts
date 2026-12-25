@@ -4,7 +4,7 @@ import type { IPawnInvocation, IPawnInvocations, IPawnNative, IPawnToken } from 
 
 import { PAWN_NATIVES } from "../consts/index.ts";
 import { EPawnCall, EPawnTokenKind } from "../enums/index.ts";
-import { findDirectives, findPartners, findStatementStart, partnerAt, tokenAt } from "./syntax.helper.ts";
+import { findDirectives, findPartners, findStatementStart, partnerAt, splitAtCommas, tokenAt } from "./syntax.helper.ts";
 
 
 
@@ -156,16 +156,7 @@ function findSurroundings(code: ICode): Array<ISurroundings> {
  * @returns The pieces of each argument, none for a call that passes nothing
  */
 function splitArguments(code: ICode, open: number): Array<Array<IPawnToken>> {
-  const close = partnerAt(code.partners, open);
-  const parts: Array<Array<IPawnToken>> = [];
-  let start = open + 1;
-
-  for (let index = start; index <= close; index = Math.max(partnerAt(code.partners, index), index) + 1) {
-    if (index === close || tokenAt(code.tokens, index).text === ",") {
-      parts.push(code.tokens.slice(start, index));
-      start = index + 1;
-    }
-  }
+  const parts = splitAtCommas(code.tokens, code.partners, open + 1, partnerAt(code.partners, open));
 
   return parts.length === 1 && parts[0]?.length === 0 ? [] : parts;
 }
