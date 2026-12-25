@@ -65,6 +65,22 @@ export function findModelChunk(bytes: Uint8Array, offset: number, end: number, t
 
 /**
  * @description
+ * Read the chunk that starts at a place in the bytes of a model file, whatever its type and whoever wrote it.
+ * The chunk has to fit in what holds it: its header, then as many bytes as the header says follow.
+ *
+ * @param bytes - The bytes of the file
+ * @param offset - Where the header of the chunk starts
+ * @param end - Where what holds the chunk ends
+ * @returns The chunk, or an error if the bytes end before its header or its content does
+ */
+export function readModelChunk(bytes: Uint8Array, offset: number, end: number): TResult<ModelFileError, IChunk> {
+  const [error, chunk] = readChunk(bytes, offset, end);
+
+  return error === null ? [null, chunk] : [toModelFileError(error), null];
+}
+
+/**
+ * @description
  * Check that a chunk holds at least as many bytes as what is read from it takes
  *
  * @param chunk - The chunk to check
@@ -124,10 +140,10 @@ export function readExtension(bytes: Uint8Array, offset: number, end: number): T
   let position = extension.start;
 
   while (position < extension.end) {
-    const [chunkError, chunk] = readChunk(bytes, position, extension.end);
+    const [chunkError, chunk] = readModelChunk(bytes, position, extension.end);
 
     if (chunkError !== null) {
-      return [toModelFileError(chunkError), null];
+      return [chunkError, null];
     }
 
     chunks.push(chunk);

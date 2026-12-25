@@ -13,6 +13,24 @@ export const EModelExtensionType = {
 
   /**
    * @description
+   * In a material: an effect of the engine's own, which for the game's files is an environment map
+   */
+  MATERIAL_EFFECTS: 0x00000120,
+
+  /**
+   * @description
+   * In a material: a specular highlight
+   */
+  HIGHLIGHT: 0x0253F2F6,
+
+  /**
+   * @description
+   * In a material: how the environment map is laid on
+   */
+  REFLECTION: 0x0253F2FC,
+
+  /**
+   * @description
    * In a frame: the frame's name, by which the game tells the parts of a model apart
    */
   FRAME_NAME: 0x0253F2FE,

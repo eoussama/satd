@@ -8,6 +8,9 @@ describe("the additions of a model file", () => {
   it("should number each addition as the code that made it does", () => {
     expect(EModelExtensionType).toEqual({
       BONES: 0x0000011E,
+      MATERIAL_EFFECTS: 0x00000120,
+      HIGHLIGHT: 0x0253F2F6,
+      REFLECTION: 0x0253F2FC,
       FRAME_NAME: 0x0253F2FE,
     });
   });

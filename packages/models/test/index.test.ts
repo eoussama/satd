@@ -3,9 +3,14 @@ import type {
   IArchiveEntry,
   IBone,
   IByteSource,
+  IEnvironmentMap,
   IExtension,
   IFrame,
+  IHighlight,
+  IMaterial,
   IMatrix,
+  IReflection,
+  ITextureName,
   TArchiveEntryKind,
   TBoneFlag,
   TModelChunkType,
@@ -53,6 +58,8 @@ describe("the models", () => {
       "readArchiveEntry",
       "readExtension",
       "readFrames",
+      "readMaterials",
+      "readModelChunk",
       "readString",
       "readVector",
     ]);
@@ -63,9 +70,14 @@ describe("the models", () => {
     expectType<IArchiveEntry>();
     expectType<IBone>();
     expectType<IByteSource>();
+    expectType<IEnvironmentMap>();
     expectType<IExtension>();
     expectType<IFrame>();
+    expectType<IHighlight>();
+    expectType<IMaterial>();
     expectType<IMatrix>();
+    expectType<IReflection>();
+    expectType<ITextureName>();
     expectType<TArchiveEntryKind>();
     expectType<TBoneFlag>();
     expectType<TModelChunkType>();

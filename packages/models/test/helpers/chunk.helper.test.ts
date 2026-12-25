@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { EModelFileErrorCode } from "../../src/enums/model-file-error-code.enum.ts";
 import { ModelFileError } from "../../src/errors/model-file.error.ts";
-import { checkChunkSize, findModelChunk, findStruct, locate, readExtension } from "../../src/helpers/chunk.helper.ts";
+import { checkChunkSize, findModelChunk, findStruct, locate, readExtension, readModelChunk } from "../../src/helpers/chunk.helper.ts";
 import { join } from "../builders/bytes.builder.ts";
 import { buildChunk, buildExtension, buildStruct, NEWER_LIBRARY_ID, OLDER_LIBRARY_ID, OLDEST_LIBRARY_ID, openChunk } from "../builders/chunk.builder.ts";
 
@@ -95,6 +95,34 @@ describe("findModelChunk", () => {
     const bytes = join(buildChunk(0x2B, [1], NEWER_LIBRARY_ID), buildChunk(0x10, [2]));
 
     expect(findModelChunk(bytes, 0, bytes.length, 0x10)[0]).toBeNull();
+  });
+});
+
+describe("readModelChunk", () => {
+  it("should read the type and the version of a chunk, and where its content lies", () => {
+    const bytes = join(buildStruct([1, 2, 3, 4]), buildChunk(0x0253F2FE, [5, 6], OLDER_LIBRARY_ID));
+
+    expect(readModelChunk(bytes, 0, bytes.length)).toEqual([null, { type: 0x01, version: 0x36003, start: 12, end: 16 }]);
+    expect(readModelChunk(bytes, 16, bytes.length)).toEqual([null, { type: 0x0253F2FE, version: 0x33002, start: 28, end: 30 }]);
+  });
+
+  it("should return an error of a model file when the bytes end before the header of the chunk does", () => {
+    const [error, chunk] = readModelChunk(buildStruct(), 4, 12);
+
+    expect(error).toBeInstanceOf(ModelFileError);
+    expect(error?.code).toBe(EModelFileErrorCode.TRUNCATED);
+    expect(error?.reason).toBe("The header of a chunk takes 12 bytes, and 8 are left");
+    expect(error?.offset).toBe(4);
+    expect(error?.message).toBe("The header of a chunk takes 12 bytes, and 8 are left, at byte 4");
+    expect(chunk).toBeNull();
+  });
+
+  it("should return an error when a chunk says it is longer than what holds it", () => {
+    const [error, chunk] = readModelChunk(buildStruct([1, 2, 3, 4]), 0, 15);
+
+    expect(error?.code).toBe(EModelFileErrorCode.OVERRUN);
+    expect(error?.reason).toBe("A chunk says 4 bytes follow its header, and 3 do");
+    expect(chunk).toBeNull();
   });
 });
 
