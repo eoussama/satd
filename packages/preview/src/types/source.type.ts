@@ -1,6 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 import type { IColorChannels, IVector3 } from "@satd/model";
-import type { IClump, ICollisionBounds } from "@satd/models";
+import type { IClump, ICollisionBounds, IVehicleHandling } from "@satd/models";
 
 import type { TPreviewProblem } from "../enums/index.ts";
 import type { IQuaternion } from "./quaternion.type.ts";
@@ -8,44 +8,6 @@ import type { ILightColor } from "./scene.type.ts";
 import type { IModelTexture } from "./texture.type.ts";
 
 
-
-/**
- * @description
- * What the line of a vehicle in data/handling.cfg gives a preview, each by its place in the line.
- * See "The handling line" in docs/models.md.
- */
-export interface IVehicleHandling {
-
-  /**
-   * @description
-   * The suspension force, the 22nd value of the line
-   */
-  readonly suspensionForce: number;
-
-  /**
-   * @description
-   * The upper limit of the suspension, the 25th value
-   */
-  readonly suspensionUpperLimit: number;
-
-  /**
-   * @description
-   * The lower limit of the suspension, the 26th value
-   */
-  readonly suspensionLowerLimit: number;
-
-  /**
-   * @description
-   * The model flags, the 32nd value, which the line writes in hexadecimal
-   */
-  readonly modelFlags: number;
-
-  /**
-   * @description
-   * The handling flags, the 33rd value, which the line writes in hexadecimal
-   */
-  readonly handlingFlags: number;
-}
 
 /**
  * @description

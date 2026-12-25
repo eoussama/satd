@@ -27,7 +27,6 @@ import type {
   ISceneReflection,
   ISun,
   ITarget,
-  IVehicleHandling,
   IVehicleLayout,
   IVertex,
   TAxis,
@@ -261,7 +260,6 @@ describe("the preview", () => {
     expectType<ISceneReflection>();
     expectType<ISun>();
     expectType<ITarget>();
-    expectType<IVehicleHandling>();
     expectType<IVehicleLayout>();
     expectType<IVertex>();
     expectType<TAxis>();

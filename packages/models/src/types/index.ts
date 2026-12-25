@@ -11,6 +11,7 @@ export * from "./extension.type.ts";
 export * from "./file-list.type.ts";
 export * from "./frame.type.ts";
 export * from "./geometry.type.ts";
+export * from "./handling.type.ts";
 export * from "./highlight.type.ts";
 export * from "./line-problem.type.ts";
 export * from "./line.type.ts";

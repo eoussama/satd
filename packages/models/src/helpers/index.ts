@@ -7,6 +7,7 @@ export * from "./definition.helper.ts";
 export * from "./file-list.helper.ts";
 export * from "./frame.helper.ts";
 export * from "./geometry.helper.ts";
+export * from "./handling.helper.ts";
 export * from "./line.helper.ts";
 export * from "./material.helper.ts";
 export * from "./skin.helper.ts";

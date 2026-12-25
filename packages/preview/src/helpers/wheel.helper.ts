@@ -1,8 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 import type { IVector3 } from "@satd/model";
-import type { IClump, ICollisionBounds, IFrame, IMatrix, IVehicleDefinition } from "@satd/models";
-
-import type { IVehicleHandling } from "../types/index.ts";
+import type { IClump, ICollisionBounds, IFrame, IMatrix, IVehicleDefinition, IVehicleHandling } from "@satd/models";
 
 import { isDefined, isNil } from "@eoussama/core";
 import { parseCollisionFile } from "@satd/models";

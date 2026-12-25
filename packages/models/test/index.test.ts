@@ -15,6 +15,7 @@ import type {
   IFileList,
   IFrame,
   IGeometry,
+  IHandlingFile,
   IHighlight,
   ILine,
   ILineProblem,
@@ -30,6 +31,7 @@ import type {
   IVehicleColorList,
   IVehicleColors,
   IVehicleDefinition,
+  IVehicleHandling,
   IVehicleWheels,
   IWeaponDefinition,
   TArchiveEntryKind,
@@ -38,6 +40,7 @@ import type {
   TBoneFlag,
   TCollisionFormat,
   TGeometryFlag,
+  THandlingLine,
   TListedFileKind,
   TModelChunkType,
   TModelDefinition,
@@ -112,6 +115,7 @@ describe("the models", () => {
       "checkChunkSize",
       "cleanLine",
       "findArchiveEntry",
+      "findHandling",
       "findModelChunk",
       "findStruct",
       "locate",
@@ -121,6 +125,7 @@ describe("the models", () => {
       "parseCollisionFile",
       "parseDefinitionFile",
       "parseFileList",
+      "parseHandlingFile",
       "parseVehicleColors",
       "readArchive",
       "readArchiveEntry",
@@ -156,6 +161,7 @@ describe("the models", () => {
     expectType<IFileList>();
     expectType<IFrame>();
     expectType<IGeometry>();
+    expectType<IHandlingFile>();
     expectType<IHighlight>();
     expectType<ILine>();
     expectType<ILineProblem>();
@@ -171,6 +177,7 @@ describe("the models", () => {
     expectType<IVehicleColorList>();
     expectType<IVehicleColors>();
     expectType<IVehicleDefinition>();
+    expectType<IVehicleHandling>();
     expectType<IVehicleWheels>();
     expectType<IWeaponDefinition>();
     expectType<TArchiveEntryKind>();
@@ -179,6 +186,7 @@ describe("the models", () => {
     expectType<TBoneFlag>();
     expectType<TCollisionFormat>();
     expectType<TGeometryFlag>();
+    expectType<THandlingLine>();
     expectType<TListedFileKind>();
     expectType<TModelChunkType>();
     expectType<TModelDefinition>();

@@ -1,6 +1,4 @@
-import type { IClump, IGeometry } from "@satd/models";
-
-import type { IVehicleHandling } from "../../src/types/source.type.ts";
+import type { IClump, IGeometry, IVehicleHandling } from "@satd/models";
 
 import { buildAtomic, buildClump, buildFrame, buildSquare } from "./clump.builder.ts";
 import { moveTo } from "./matrix.builder.ts";
