@@ -40,7 +40,7 @@ async function keepUsed(): Promise<void> {
   const failure = await getGameClient().keep(Array.from(models), Array.from(libraries)).catch(() => null);
 
   if (failure !== null && failure !== told) {
-    notify(`The models of this project could not be kept. ${failure} They show until this window is closed.`, { tone: EToastTone.ERROR });
+    notify(`This browser could not keep the models of this project. ${failure} They show until this window is closed, and need your game folder after that.`, { tone: EToastTone.ERROR });
   }
 
   told = failure;

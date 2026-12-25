@@ -102,7 +102,7 @@ describe("the user's game", () => {
       expect(data).toEqual(TEST_FONT_DATA);
       expect(reading).toBeNull();
       expect(failure).toBeNull();
-      expect(said()).toEqual(["The game's files were read."]);
+      expect(said()).toEqual(["Your game's files were read. The editor draws with them now."]);
     });
 
     it("should tell the game store how far the reading is as it goes", async () => {
@@ -158,7 +158,7 @@ describe("the user's game", () => {
       await readGame(toListing(new Map(FILES).set("models/txd/LD_ONE.txd", star)), EGameReading.REFRESH);
       await readGame(toListing(new Map(OTHER).set("models/txd/LD_TWO.txd", star).set("models/txd/LD_SIX.txd", star)), EGameReading.REFRESH);
 
-      expect(said().slice(1)).toEqual(["The game's files were read again. 1 file is new.", "The game's files were read again. 1 file had changed, and 2 files are new."]);
+      expect(said().slice(1)).toEqual(["Your game folder was read again. 1 file is new since the last time. The editor draws with it now.", "Your game folder was read again. 1 file changed since the last time, and 2 are new. The editor draws with them now."]);
     });
 
     it("should say how many files had changed when the folder is read again", async () => {
@@ -166,7 +166,7 @@ describe("the user's game", () => {
       await readGame(toListing(FILES), EGameReading.REFRESH);
       await readGame(toListing(OTHER), EGameReading.REFRESH);
 
-      expect(said().slice(1)).toEqual(["The game's files were read again. None had changed.", "The game's files were read again. 1 file had changed."]);
+      expect(said().slice(1)).toEqual(["Your game folder was read again. Nothing in it has changed since the last time.", "Your game folder was read again. 1 file changed since the last time. The editor draws with it now."]);
     });
 
     it("should say that the files could not be kept when the browser has no room, and know them all the same", async () => {
@@ -175,7 +175,7 @@ describe("the user's game", () => {
 
       expect(useGameStore.getState().game?.unkept).toMatch(/full/);
       expect(toasts[0]?.type).toBe("error");
-      expect(toasts[0]?.description).toMatch(/^The game's files were read, and could not be kept\. .* They are known until this window is closed\.$/);
+      expect(toasts[0]?.description).toMatch(/^Your game's files were read, but this browser could not keep them\. .* They are in use until this window is closed, and have to be given again after that\.$/);
     });
 
     it("should let go of what the files that were known call the models", async () => {
@@ -278,7 +278,7 @@ describe("the user's game", () => {
       });
       await pickGameFolder(EGameReading.REPLACE);
 
-      expect(useGameStore.getState().failure).toBe("The folder could not be opened. The request is not allowed.");
+      expect(useGameStore.getState().failure).toBe("The folder could not be opened. The browser did not let SATD use it.");
     });
 
     it("should keep no handle of a folder that gave nothing", async () => {
@@ -300,7 +300,7 @@ describe("the user's game", () => {
       await readGameAgain();
 
       expect(requestPermission).toHaveBeenCalledWith({ mode: "read" });
-      expect(said().at(-1)).toBe("The game's files were read again. 1 file had changed.");
+      expect(said().at(-1)).toBe("Your game folder was read again. 1 file changed since the last time. The editor draws with it now.");
       expect(useGameStore.getState().asking).toBeNull();
     });
 
@@ -334,7 +334,7 @@ describe("the user's game", () => {
       await readGameAgain();
 
       expect(useGameStore.getState().asking).toBe(EGameReading.REFRESH);
-      expect(useGameStore.getState().failure).toBe("The folder could not be read again. It could not be found.");
+      expect(useGameStore.getState().failure).toBe("The folder could not be read again. It was moved, renamed or deleted.");
       expect(useGameStore.getState().reading).toBeNull();
       expect(useGameStore.getState().game?.files).toBe(5);
     });
@@ -369,7 +369,7 @@ describe("the user's game", () => {
       expect(game?.archives).toBe(EArchiveReach.AT_HAND);
       expect(game?.readAt).toBe(1000);
       expect([reading, asking, useDialogStore.getState().settings]).toEqual([null, null, false]);
-      expect(said()).toEqual(["The game's files were read."]);
+      expect(said()).toEqual(["Your game's files were read. The editor draws with them now."]);
     });
 
     it("should lead to the settings, which ask for the folder, without a handle and when the user does not let the editor in", async () => {
@@ -394,7 +394,7 @@ describe("the user's game", () => {
       await bringFolderBack();
 
       expect(useGameStore.getState().asking).toBe(EGameReading.REFRESH);
-      expect(useGameStore.getState().failure).toMatch(/^The folder was not found where it was\./);
+      expect(useGameStore.getState().failure).toMatch(/^Your game folder is no longer where it was\./);
       expect(useGameStore.getState().reading).toBeNull();
     });
 
@@ -482,7 +482,7 @@ describe("the user's game", () => {
       await pickGameFolder(EGameReading.REPLACE);
 
       expect(useGameStore.getState().reading).toBeNull();
-      expect(useGameStore.getState().failure).toBe("The folder could not be read. The disk was taken out.");
+      expect(useGameStore.getState().failure).toBe("The folder could not be read. Another program may have it open, or this browser may not read it.");
     });
   });
 
@@ -491,14 +491,14 @@ describe("the user's game", () => {
       await takeGameDrop(createDrop(FILES));
 
       expect(useGameStore.getState().game?.files).toBe(5);
-      expect(said()).toEqual(["The game's files were read."]);
+      expect(said()).toEqual(["Your game's files were read. The editor draws with them now."]);
     });
 
     it("should hold a dropped folder against what is kept, once something is", async () => {
       await takeGameDrop(createDrop(FILES));
       await takeGameDrop(createDrop(OTHER));
 
-      expect(said().at(-1)).toBe("The game's files were read again. 1 file had changed.");
+      expect(said().at(-1)).toBe("Your game folder was read again. 1 file changed since the last time. The editor draws with it now.");
     });
 
     it("should read it for what the user is being asked a folder for", async () => {
@@ -574,7 +574,7 @@ describe("the user's game", () => {
       expect(TEXTURES.sheets.size).toBe(0);
       expect((await readGameIndex())[1]).toBeNull();
       expect((await readGameFolder())[1]).toBeNull();
-      expect(said().at(-1)).toBe("The game's files were forgotten.");
+      expect(said().at(-1)).toBe("This browser forgot the game's files. The editor draws in outline again.");
     });
 
     it("should say why when the game could not be forgotten, and keep knowing it", async () => {

@@ -123,7 +123,7 @@ describe("what is told of a model preview", () => {
     });
 
     it("should be that the files of a custom model are to be given again, with a placeholder at hand or without", () => {
-      const reasons = ["The files of custom model -2000 are not in this browser. Give them to the project again to see it."];
+      const reasons = ["The files of custom model -2000 are not in this browser. Give them to see the model."];
 
       expect(describePreview(read(-2000, { drawn: 18631, kind: EPreviewKind.OBJECT, isLost: true }))).toEqual({ picture: PICTURE, lack: null, reasons });
       expect(describePreview(read(-2000, { drawn: 18631, kind: EPreviewKind.OBJECT, isLost: true, picture: null, reach: EArchiveReach.AWAY }))).toEqual({ picture: null, lack: EPreviewLack.MISSING, reasons });

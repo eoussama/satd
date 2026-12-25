@@ -74,7 +74,7 @@ describe("keeping what a document uses of the game", () => {
       await vi.advanceTimersByTimeAsync(KEEP_DELAY);
     }
 
-    expect(toasts.map(toast => toast.description)).toEqual(["The models of this project could not be kept. The storage of this browser is full. They show until this window is closed."]);
+    expect(toasts.map(toast => toast.description)).toEqual(["This browser could not keep the models of this project. The storage of this browser is full. They show until this window is closed, and need your game folder after that."]);
   });
 
   it("should keep nothing once the game was forgotten", async () => {

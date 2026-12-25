@@ -108,7 +108,7 @@ test.describe("the game's files", () => {
       await expect(dialog.locator("[data-slot=game-summary]")).toContainText("Read from GTA San Andreas");
       await expect(dialog.locator("[data-slot=game-summary]")).toContainText("5 files");
       await expect(dialog.locator("[data-slot=game-summary]")).toContainText("kept in this browser.");
-      await expect(toast(page, "The game's files were read.")).toBeVisible();
+      await expect(toast(page, "Your game's files were read.")).toBeVisible();
     });
 
     test("turns the game view on", async ({ page }) => {
@@ -167,7 +167,7 @@ test.describe("the game's files", () => {
       await dialog.getByRole("button", { name: "Read again" }).click();
       await dialog.getByLabel("Game folder", { exact: true }).setInputFiles(game);
 
-      await expect(toast(page, /^The game's files were read again\./)).toBeVisible();
+      await expect(toast(page, /^Your game folder was read again\./)).toBeVisible();
       await expect(problem).toHaveCount(0);
       await expect(said).toHaveCount(0);
       await page.reload();
@@ -182,7 +182,7 @@ test.describe("the game's files", () => {
       await expect(dialog.getByText("Each file is held against the one that is kept.")).toBeVisible();
       await dialog.getByLabel("Game folder", { exact: true }).setInputFiles(game);
 
-      await expect(toast(page, "The game's files were read again. None had changed.")).toBeVisible();
+      await expect(toast(page, "Your game folder was read again. Nothing in it has changed since the last time.")).toBeVisible();
     });
 
     test("gives way to another folder, whose files take the place of the ones that were kept", async ({ page }) => {
@@ -225,7 +225,7 @@ test.describe("the game's files", () => {
       await dialog.getByRole("button", { name: "Forget the files" }).click();
       await page.getByRole("alertdialog", { name: "Forget the game's files?" }).getByRole("button", { name: "Forget" }).click();
 
-      await expect(toast(page, "The game's files were forgotten.")).toBeVisible();
+      await expect(toast(page, "This browser forgot the game's files.")).toBeVisible();
       await expect(dialog.getByRole("heading", { name: "What was found" })).toHaveCount(0);
       await expect(dialog.getByRole("button", { name: "Choose folder" })).toBeVisible();
       await expect(viewStatus(page)).toHaveText("Outline · no game files");
@@ -241,7 +241,7 @@ test.describe("the game's files", () => {
     test("is read wherever it is dropped, and turns the game view on", async ({ page }) => {
       await dropFolder(page, game);
 
-      await expect(toast(page, "The game's files were read.")).toBeVisible();
+      await expect(toast(page, "Your game's files were read.")).toBeVisible();
       await expect(viewStatus(page)).toHaveText("Game · modified fonts");
       await expect(gameCanvas(page)).toBeVisible();
 
@@ -259,7 +259,7 @@ test.describe("the game's files", () => {
       folders.push(library);
       await dropFolder(page, `${library}/LD_MORE.txd`);
 
-      await expect(toast(page, "The game's files were read again. 1 file is new.")).toBeVisible();
+      await expect(toast(page, "Your game folder was read again. 1 file is new since the last time. The editor draws with it now.")).toBeVisible();
 
       const dialog = await openSettings(page, "Game files");
 
@@ -284,7 +284,7 @@ test.describe("the game's files", () => {
       await openSettings(page, "Game files");
       await dialog.getByRole("button", { name: "Read again" }).click();
 
-      await expect(toast(page, "The game's files were read again. None had changed.")).toBeVisible();
+      await expect(toast(page, "Your game folder was read again. Nothing in it has changed since the last time.")).toBeVisible();
       await expect(dialog.getByRole("button", { name: "Pick folder" })).toHaveCount(0);
     });
 
@@ -297,7 +297,7 @@ test.describe("the game's files", () => {
 
       await dialog.getByRole("button", { name: "Pick folder" }).click();
 
-      await expect(dialog.getByRole("alert")).toHaveText("The folder could not be opened. The folder cannot be opened.");
+      await expect(dialog.getByRole("alert")).toHaveText("The folder could not be opened. The browser did not let SATD use it.");
       await expect(dialog.getByRole("button", { name: "Choose folder" })).toBeEnabled();
     });
   });

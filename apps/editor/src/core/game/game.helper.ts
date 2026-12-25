@@ -12,6 +12,7 @@ import { EGameReading } from "../enums/game-reading.enum.ts";
 import { ESettingsSection } from "../enums/settings-section.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { EWindowMessage } from "../enums/window-message.enum.ts";
+import { describeFileError } from "../file/problem.helper.ts";
 import { forgetModelNames } from "../model/name.helper.ts";
 import { retryPreviews } from "../preview/previews.helper.ts";
 import { readGameFolder, writeGameFolder } from "../storage/game.helper.ts";
@@ -50,18 +51,24 @@ function fail(message: string): void {
 
 /**
  * @description
- * Say what reading the folder again found: how many files had changed since they were kept, and how many are new
+ * Say what reading the folder again found: how many files of it are not as they were kept, and how many were not there before
  *
  * @param read - What the reading gave
- * @returns What to say of it, in a sentence
+ * @returns What to say of it
  */
 function describeChanges(read: IGameRead): string {
-  const said = [
-    ...(read.changed.length === 0 ? [] : [`${formatFiles(read.changed.length)} had changed`]),
-    ...(read.added.length === 0 ? [] : [`${formatFiles(read.added.length)} ${read.added.length === 1 ? "is" : "are"} new`]),
-  ];
+  const { changed: { length: changed }, added: { length: added } } = read;
+  const verb = added === 1 ? "is" : "are";
 
-  return said.length === 0 ? "None had changed." : `${said.join(", and ")}.`;
+  if (changed + added === 0) {
+    return "Your game folder was read again. Nothing in it has changed since the last time.";
+  }
+
+  const said = changed === 0
+    ? `${formatFiles(added)} ${verb} new since the last time.`
+    : `${formatFiles(changed)} changed since the last time${added === 0 ? "" : `, and ${added} ${verb} new`}.`;
+
+  return `Your game folder was read again. ${said} The editor draws with ${changed + added === 1 ? "it" : "them"} now.`;
 }
 
 /**
@@ -75,13 +82,13 @@ function report(read: IGameRead, reading: TGameReading): void {
   const unkept = read.report?.unkept ?? null;
 
   if (unkept !== null) {
-    notify(`The game's files were read, and could not be kept. ${unkept} They are known until this window is closed.`, { tone: EToastTone.ERROR });
+    notify(`Your game's files were read, but this browser could not keep them. ${unkept} They are in use until this window is closed, and have to be given again after that.`, { tone: EToastTone.ERROR });
   }
   else if (reading === EGameReading.REFRESH) {
-    notify(`The game's files were read again. ${describeChanges(read)}`);
+    notify(describeChanges(read));
   }
   else {
-    notify("The game's files were read.");
+    notify("Your game's files were read. The editor draws with them now.");
   }
 }
 
@@ -203,7 +210,7 @@ export async function bringFolderBack(): Promise<void> {
 
   // Asking for the folder starts with nothing gone wrong, and why it is asked for is still to be said.
   if (folder !== null && state === "granted") {
-    useGameStore.getState().fail(failure ?? "The folder was not found where it was. Give it to the editor again.");
+    useGameStore.getState().fail(failure ?? "Your game folder is no longer where it was. Give it to the editor again.");
   }
 }
 
@@ -267,7 +274,7 @@ async function readListed(list: () => Promise<ReadonlyArray<IListedFile>>, readi
   const [error, files] = await tryCatch(list);
 
   if (error !== null) {
-    fail(`${unlisted} ${toError(error).message}`);
+    fail(`${unlisted} ${describeFileError(toError(error))}`);
 
     return false;
   }
@@ -287,7 +294,7 @@ export async function pickGameFolder(reading: TGameReading): Promise<void> {
   const [error, folder] = await pickFolder();
 
   if (error !== null) {
-    fail(`The folder could not be opened. ${error.message}`);
+    fail(`The folder could not be opened. ${describeFileError(error)}`);
 
     return;
   }
@@ -412,5 +419,5 @@ export async function forgetGame(): Promise<void> {
   useGameStore.getState().take(null);
   useGameStore.getState().keepFolder(false);
   tellWindows({ kind: EWindowMessage.GAME });
-  notify("The game's files were forgotten.");
+  notify("This browser forgot the game's files. The editor draws in outline again.");
 }

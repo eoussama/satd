@@ -91,7 +91,7 @@ function toTitle(number: number, definition: IPreviewSubject["definition"] = nul
  * @returns What to say
  */
 function describeLost(number: number): string {
-  return `The files of custom model ${number} are not in this browser. Give them to the project again to see it.`;
+  return `The files of custom model ${number} are not in this browser. Give them to see the model.`;
 }
 
 /**

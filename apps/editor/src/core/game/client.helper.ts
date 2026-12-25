@@ -47,7 +47,7 @@ type TGameAsk = TGameRequest extends infer T ? T extends TGameRequest ? Omit<T, 
  * @description
  * What a request fails with when the worker breaks down without a word
  */
-const STOPPED = "The worker that reads the game's files stopped. Try again, or load the page again.";
+const STOPPED = "What reads the game's files stopped. Try again, or reload SATD.";
 
 /**
  * @description

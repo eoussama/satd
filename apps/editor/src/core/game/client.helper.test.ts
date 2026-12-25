@@ -185,7 +185,7 @@ describe("the page's side of the channel to the worker that reads the game", () 
     await Promise.resolve();
     fail("");
 
-    await expect(waiting).rejects.toThrow("The worker that reads the game's files stopped. Try again, or load the page again.");
+    await expect(waiting).rejects.toThrow("What reads the game's files stopped. Try again, or reload SATD.");
   });
 
   describe("the one worker of the page", () => {
@@ -230,7 +230,7 @@ describe("the page's side of the channel to the worker that reads the game", () 
 
       started[0]?.fail(undefined);
 
-      await expect(asking).rejects.toThrow("The worker that reads the game's files stopped.");
+      await expect(asking).rejects.toThrow("What reads the game's files stopped.");
       expect(await getGameClient().restore()).toEqual(REPORT);
       expect(started).toHaveLength(2);
     });
