@@ -114,7 +114,7 @@ The matrices are in [The models a preview draws](../models.md#rotation).
 
 ### Vehicle colors
 
-If both preview colors are set, the vehicle is painted with them before it is rendered. They are numbers of a table of 256 colors that the client carries itself and puts in the place of the game's own. Its first 127 entries are those of the game's `data/carcols.dat`, all but one. The client takes a number as one byte.
+If both preview colors are set, the vehicle is painted with them before it is rendered. They are numbers of a table of 256 colors that the client carries itself and puts in the place of the game's own. Its first 127 entries are those of the game's `data/carcols.dat`, every one of them. The client takes a number as one byte.
 
 If either is -1, the client does not paint the vehicle, and it keeps the colors the game gave it when it made it. Those are not fixed: the game takes the next pair of the model's list in `carcols.dat`, one further for every vehicle of that model it has made since it started. The editor asks for both colors.
 
