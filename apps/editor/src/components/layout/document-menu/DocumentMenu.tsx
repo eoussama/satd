@@ -26,6 +26,7 @@ function DocumentMenu(): JSX.Element {
   const [renaming, setRenaming] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const refocusRef = useRef(false);
+  const renamesRef = useRef(false);
 
   // The focus goes back to the name once the field that had it is gone.
   useEffect(() => {
@@ -45,7 +46,19 @@ function DocumentMenu(): JSX.Element {
    */
   const onClose = (left: boolean): void => {
     refocusRef.current = !left;
+    renamesRef.current = false;
     setRenaming(false);
+  };
+
+  /**
+   * @description
+   * Open the field the document is renamed in.
+   * The menu is told that it closes for the field, so that it leaves the focus to it:
+   * a menu gives the focus back to what had it before, which would close the field as it opens.
+   */
+  const onRename = (): void => {
+    renamesRef.current = true;
+    setRenaming(true);
   };
 
   /**
@@ -82,14 +95,14 @@ function DocumentMenu(): JSX.Element {
         <TooltipContent>Document menu</TooltipContent>
       </Tooltip>
 
-      <DropdownMenuContent>
+      <DropdownMenuContent finalFocus={() => !renamesRef.current}>
         <CommandMenuItem command={ECommand.NEW_TEXTDRAW}>
           <Type />
         </CommandMenuItem>
 
         <DropdownMenuSeparator />
 
-        <DropdownMenuItem onClick={() => setRenaming(true)}>
+        <DropdownMenuItem onClick={onRename}>
           <PencilLine />
           Rename
         </DropdownMenuItem>
