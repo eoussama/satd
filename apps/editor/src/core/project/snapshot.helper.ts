@@ -1,0 +1,48 @@
+import type { IProject } from "../types/project.type.ts";
+
+import { useDocumentStore } from "../../state/document.state.ts";
+import { useProjectStore } from "../../state/project.state.ts";
+import { useViewStore } from "../../state/view.state.ts";
+import { isSameContent, readProjectMark } from "./mark.helper.ts";
+import { createProject } from "./project.helper.ts";
+
+
+
+/**
+ * @description
+ * Make the project of what is being edited now: the document, and beside it what is hidden and locked,
+ * the target screen and the camera. It is what is kept in the browser and saved to a file.
+ *
+ * @returns The project as it is now
+ */
+export function snapshotProject(): IProject {
+  const { history, hidden, locked } = useDocumentStore.getState();
+  const { screen, camera } = useViewStore.getState();
+
+  return createProject(history.present.state, { hidden, locked, screen, camera });
+}
+
+/**
+ * @description
+ * Check if the browser keeps the project being edited, which it does from the first time the project was kept
+ *
+ * @returns True if the project is among those the browser keeps, false otherwise
+ */
+export function isProjectKept(): boolean {
+  const { id, projects } = useProjectStore.getState();
+
+  return projects.some(project => project.id === id);
+}
+
+/**
+ * @description
+ * Check if the file the project is tied to is behind: the project has changed since the file was read or written.
+ * Where the project is looked at from does not count. A project with no file has none to be behind.
+ *
+ * @returns True if the file does not hold the project as it is now, false otherwise
+ */
+export function isFileBehind(): boolean {
+  const { file } = useProjectStore.getState();
+
+  return file !== null && !isSameContent(readProjectMark(), file.mark);
+}

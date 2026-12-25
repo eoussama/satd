@@ -1,0 +1,68 @@
+import type { IProjectMark } from "../types/project.type.ts";
+
+import { createDocument, createTextDraw } from "@satd/model";
+import { describe, expect, it } from "vitest";
+
+import { useDocumentStore } from "../../state/document.state.ts";
+import { useViewStore } from "../../state/view.state.ts";
+import { addTextDraw } from "../document/document.helper.ts";
+import { isSameContent, isSameMark, readProjectMark } from "./mark.helper.ts";
+
+
+
+const MARK: IProjectMark = {
+  document: createDocument({ name: "Speedometer" }),
+  hidden: new Set(["a"]),
+  locked: new Set(),
+  screen: { width: 1920, height: 1080 },
+  camera: { x: 10, y: 20, zoom: 2 },
+};
+
+describe("the mark of a project", () => {
+  describe("taken", () => {
+    it("should be what the stores hold now: the document, what is hidden and locked, the screen and the camera", () => {
+      const { history, hidden, locked } = useDocumentStore.getState();
+      const { screen, camera } = useViewStore.getState();
+      const mark = readProjectMark();
+
+      expect(mark.document).toBe(history.present.state);
+      expect(mark.hidden).toBe(hidden);
+      expect(mark.locked).toBe(locked);
+      expect(mark.screen).toBe(screen);
+      expect(mark.camera).toBe(camera);
+    });
+
+    it("should be another once the document changes, and the same again once the change is undone", () => {
+      const before = readProjectMark();
+
+      useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "a", name: "A" })));
+
+      expect(isSameMark(readProjectMark(), before)).toBe(false);
+
+      useDocumentStore.getState().undo();
+
+      expect(isSameMark(readProjectMark(), before)).toBe(true);
+    });
+  });
+
+  describe("compared", () => {
+    it("should be the same as itself, and as a mark of the very same things", () => {
+      expect(isSameMark(MARK, MARK)).toBe(true);
+      expect(isSameMark(MARK, { ...MARK, screen: { ...MARK.screen }, camera: { ...MARK.camera } })).toBe(true);
+    });
+
+    it("should differ when the document, what is hidden, what is locked or the screen differs", () => {
+      expect(isSameContent(MARK, { ...MARK, document: { ...MARK.document } })).toBe(false);
+      expect(isSameContent(MARK, { ...MARK, hidden: new Set(["a"]) })).toBe(false);
+      expect(isSameContent(MARK, { ...MARK, locked: new Set() })).toBe(false);
+      expect(isSameContent(MARK, { ...MARK, screen: { width: 1280, height: 720 } })).toBe(false);
+    });
+
+    it("should hold the same apart from the camera when only the camera differs, and not be the same mark", () => {
+      const panned = { ...MARK, camera: { x: 11, y: 20, zoom: 2 } };
+
+      expect(isSameContent(MARK, panned)).toBe(true);
+      expect(isSameMark(MARK, panned)).toBe(false);
+    });
+  });
+});
