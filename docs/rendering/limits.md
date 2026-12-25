@@ -108,22 +108,22 @@ These pass the server and the client and then go wrong in the game. The editor r
 
 The editor points these out without calling them errors.
 
-| Case                                                      | What happens                                | Where it is explained                      |
-| --------------------------------------------------------- | ------------------------------------------- | ------------------------------------------ |
-| A text that starts with an asterisk                       | Nothing is drawn                            | [Text](text.md)                            |
-| A character the font has no glyph for                     | A gap, or another character                 | [Text](text.md)                            |
-| `{RRGGBB}` in a text                                      | It is drawn as letters                      | [Inline tokens](tokens.md)                 |
-| A new line token written longer than `~n~`                | The line is cut in the wrong place          | [Line breaking and alignment](layout.md)   |
-| Two tokens side by side, or a space, before a long word   | An empty line on top                        | [Line breaking and alignment](layout.md)   |
-| `~h~` as the last color token before a line end           | Every further line is lighter               | [Inline tokens](tokens.md)                 |
-| In fonts 2 and 3, a line that ends in a token             | An extra glyph from off the sheet is drawn  | [Inline tokens](tokens.md)                 |
-| An outline on text that wraps or is centered              | The text is wider than without it           | [Outline and shadow](outline-shadow.md)    |
-| Right aligned text with a box                             | The box runs to the left edge of the screen | [Line breaking and alignment](layout.md)   |
-| A selectable TextDraw with the default text size          | It can be clicked far outside what it shows | [The click area](selection.md)             |
-| A sprite or a preview with the default text size or color | It covers the screen, or is drawn dim       | [One primitive, many looks](properties.md) |
-| A sprite of a texture with no alpha, drawn after a box    | The alpha of its color is not used          | [Sampling](sampling.md)                    |
-| A box that another TextDraw's text should be under        | Text drawn earlier can end up above it      | [Draw order](order.md)                     |
-| A preview of a vehicle with no preview colors             | The colors are not defined                  | [Model previews](previews.md)              |
+| Case                                                      | What happens                                                                                                  | Where it is explained                      |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| A text that starts with an asterisk                       | Nothing is drawn                                                                                              | [Text](text.md)                            |
+| A character the font has no glyph for                     | A gap, or another character                                                                                   | [Text](text.md)                            |
+| `{RRGGBB}` in a text                                      | It is drawn as letters                                                                                        | [Inline tokens](tokens.md)                 |
+| A new line token written longer than `~n~`                | The line is cut in the wrong place                                                                            | [Line breaking and alignment](layout.md)   |
+| Two tokens side by side, or a space, before a long word   | An empty line on top                                                                                          | [Line breaking and alignment](layout.md)   |
+| `~h~` as the last color token before a line end           | Every further line is lighter than the one before. In outlined text, each is the text color made lighter once | [Inline tokens](tokens.md)                 |
+| In fonts 2 and 3, a line that ends in a token             | An extra glyph from off the sheet is drawn                                                                    | [Inline tokens](tokens.md)                 |
+| An outline on text that wraps or is centered              | The text is wider than without it                                                                             | [Outline and shadow](outline-shadow.md)    |
+| Right aligned text with a box                             | The box runs to the left edge of the screen                                                                   | [Line breaking and alignment](layout.md)   |
+| A selectable TextDraw with the default text size          | It can be clicked far outside what it shows                                                                   | [The click area](selection.md)             |
+| A sprite or a preview with the default text size or color | It covers the screen, or is drawn dim                                                                         | [One primitive, many looks](properties.md) |
+| A sprite of a texture with no alpha, drawn after a box    | The alpha of its color is not used                                                                            | [Sampling](sampling.md)                    |
+| A box that another TextDraw's text should be under        | Text drawn earlier can end up above it                                                                        | [Draw order](order.md)                     |
+| A preview of a vehicle with no preview colors             | The colors are not defined                                                                                    | [Model previews](previews.md)              |
 
 ## How this is known
 

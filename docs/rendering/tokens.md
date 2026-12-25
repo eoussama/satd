@@ -195,7 +195,7 @@ The first rule depends on a flag the font code keeps from the last time it empti
 - If the last entry in the buffer was a copy when the buffer was last emptied, the flag is on. That happens when the buffer fills up after one or more copies of a line were written and before the line itself. The flag stays on until the buffer is emptied with a line as its last entry. While it is on, lines do not hand their end color on. The next line starts in the color this line started in, and then gets the token that was put back.
 - For an outlined line of 8 bytes or more, tokens and the space it wrapped at included, the flag is always on. Its eight copies and the line do not fit the buffer together, so the buffer is emptied after one of the copies and before the line itself. Such a line never hands its end color on.
 
-So in outlined text the first rule is mostly off. After `~r~~h~Hello~n~World`, the second line is `~h~World`, and it starts in the text color, not in the lighter red: `World` is drawn in the text color made lighter once. With a shadow in place of the outline, it is drawn in the red made lighter twice.
+So in outlined text the first rule is mostly off. After `~r~~h~Hello~n~World`, the second line is `~h~World`, and it starts in the text color, not in the lighter red: `World` is drawn in the text color made lighter once. With a shadow in place of the outline, it is drawn in the red made lighter twice. A third line would start in the text color again: where the lines of a text with a shadow get lighter one after the other, each further line of an outlined text is the text color made lighter once.
 
 When the buffer is emptied can be worked out exactly. See [Draw order](order.md).
 
