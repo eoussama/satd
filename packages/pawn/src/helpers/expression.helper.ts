@@ -22,6 +22,14 @@ const LEVELS: ReadonlyArray<ReadonlyArray<string>> = [["|"], ["^"], ["&"], ["<<"
 
 /**
  * @description
+ * How deep an expression may nest: parentheses in parentheses, operators in front of operators, names that
+ * stand for names. No script nests anywhere near as deep, and past it the expression is left as computed
+ * so that reading it cannot run out of room.
+ */
+const MAX_DEPTH = 64;
+
+/**
+ * @description
  * An expression on its way to a value: its pieces, how far the reading has come, and what names stand for
  */
 interface IReading {
@@ -55,6 +63,12 @@ interface IReading {
    * Which piece is read next
    */
   position: number;
+
+  /**
+   * @description
+   * How deep the reading is in parentheses and in operators that stand in front of a value
+   */
+  depth: number;
 }
 
 /**
@@ -252,7 +266,7 @@ function readName(reading: IReading, name: string): TNullable<TPawnResult> {
   const standard = Object.hasOwn(PAWN_CONSTANTS, name) ? PAWN_CONSTANTS[name] : undefined;
 
   if (constant !== undefined) {
-    return reading.open.includes(name) ? null : readAll({ ...reading, tokens: constant.tokens, open: [...reading.open, name], position: 0 });
+    return reading.open.includes(name) || reading.open.length >= MAX_DEPTH ? null : readAll({ ...reading, tokens: constant.tokens, open: [...reading.open, name], position: 0, depth: 0 });
   }
 
   return standard === undefined ? null : toCellValue(standard);
@@ -290,16 +304,19 @@ function readStringized(reading: IReading): TNullable<Array<number>> {
  * strings between quotes, texts behind a number sign, and names that stand for a string
  *
  * @param reading - The expression being read
+ * @param known - What the name that is read next stands for, when it is a name and was worked out already
  * @returns The string, or null if no string stands there or a part of it cannot be read
  */
-function readStrings(reading: IReading): TNullable<IPawnString> {
+function readStrings(reading: IReading, known: TNullable<TPawnResult>): TNullable<IPawnString> {
   const parts: Array<TNullable<ReadonlyArray<number>>> = [];
+  const start = reading.position;
 
   while (reading.position < reading.tokens.length) {
     const token = tokenAt(reading.tokens, reading.position);
-    const named = token.kind === ETokenKind.IDENTIFIER ? readName(reading, token.text) : null;
+    const named = reading.position !== start && token.kind === ETokenKind.IDENTIFIER ? readName(reading, token.text) : known;
+    const bytes = reading.position === start || token.kind === ETokenKind.IDENTIFIER ? named : null;
 
-    if (token.kind !== ETokenKind.STRING && token.text !== "#" && named?.kind !== EPawnValue.STRING) {
+    if (token.kind !== ETokenKind.STRING && token.text !== "#" && bytes?.kind !== EPawnValue.STRING) {
       break;
     }
 
@@ -309,7 +326,7 @@ function readStrings(reading: IReading): TNullable<IPawnString> {
       parts.push(parseString(token.text));
     }
     else {
-      parts.push(named?.kind === EPawnValue.STRING ? named.bytes : readStringized(reading));
+      parts.push(bytes?.kind === EPawnValue.STRING ? bytes.bytes : readStringized(reading));
     }
   }
 
@@ -366,7 +383,7 @@ function readCharacter(text: string): TNullable<TPawnResult> {
 /**
  * @description
  * Read a value that no operator is part of: a number, a character, a string, a name, a call to float,
- * or an expression between parentheses
+ * or an expression between parentheses. A name is worked out once, whether it stands for a string or not.
  *
  * @param reading - The expression being read
  * @returns The value, or null if it cannot be read from the code alone
@@ -374,7 +391,9 @@ function readCharacter(text: string): TNullable<TPawnResult> {
 function readPrimary(reading: IReading): TNullable<TPawnResult> {
   const start = reading.position;
   const { kind, text } = tokenAt(reading.tokens, start);
-  const strings = readStrings(reading);
+  const isFloat = text === "float" && peek(reading, 1) === "(";
+  const named = kind === ETokenKind.IDENTIFIER && !isFloat ? readName(reading, text) : null;
+  const strings = readStrings(reading, named);
 
   if (reading.position !== start) {
     return strings;
@@ -382,7 +401,7 @@ function readPrimary(reading: IReading): TNullable<TPawnResult> {
 
   reading.position += 1;
 
-  if (text === "float" && peek(reading) === "(") {
+  if (isFloat) {
     reading.position += 1;
 
     const inner = readGroup(reading);
@@ -398,11 +417,7 @@ function readPrimary(reading: IReading): TNullable<TPawnResult> {
     return readNumber(text);
   }
 
-  if (kind === ETokenKind.CHARACTER) {
-    return readCharacter(text);
-  }
-
-  return kind === ETokenKind.IDENTIFIER ? readName(reading, text) : null;
+  return kind === ETokenKind.CHARACTER ? readCharacter(text) : named;
 }
 
 /**
@@ -416,13 +431,25 @@ function readUnary(reading: IReading): TNullable<TPawnResult> {
   const { kind, text } = tokenAt(reading.tokens, reading.position);
   const isTag = kind === ETokenKind.IDENTIFIER && peek(reading, 1) === ":";
 
+  if (reading.depth >= MAX_DEPTH) {
+    return null;
+  }
+
+  reading.depth += 1;
+
   if (!isTag && !["-", "!", "~"].includes(text)) {
-    return readPrimary(reading);
+    const primary = readPrimary(reading);
+
+    reading.depth -= 1;
+
+    return primary;
   }
 
   reading.position += isTag ? 2 : 1;
 
   const value = readUnary(reading);
+
+  reading.depth -= 1;
 
   if (value === null) {
     return null;
@@ -488,5 +515,5 @@ function readAll(reading: IReading): TNullable<TPawnResult> {
  * @returns The value, or null if the expression is computed
  */
 export function evaluateExpression(tokens: ReadonlyArray<IPawnToken>, source: string, constants: TPawnConstants): TNullable<TPawnResult> {
-  return tokens.length === 0 ? null : readAll({ tokens, source, constants, open: [], position: 0 });
+  return tokens.length === 0 ? null : readAll({ tokens, source, constants, open: [], position: 0, depth: 0 });
 }

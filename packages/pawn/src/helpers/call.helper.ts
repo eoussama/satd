@@ -120,21 +120,27 @@ function findBlockKeyword(code: ICode, index: number): string {
  * @returns The surroundings of each piece
  */
 function findSurroundings(code: ICode): Array<ISurroundings> {
-  const open: Array<readonly [index: number, keyword: string]> = [];
+  const open: Array<string> = [];
+  const counts = { loops: 0, conditions: 0 };
+  let block = -1;
 
   return code.tokens.map((token, index) => {
-    if (code.directives[index] !== true && token.text === "}") {
-      open.pop();
-    }
+    const isCode = code.directives[index] !== true;
+    const closed = isCode && token.text === "}" ? open.pop() ?? "" : "";
 
-    const surroundings = {
-      block: open[0]?.[0] ?? -1,
-      isLooped: open.some(([, keyword]) => LOOPS.includes(keyword)),
-      isConditional: open.some(([, keyword]) => CONDITIONS.includes(keyword)),
-    };
+    counts.loops -= LOOPS.includes(closed) ? 1 : 0;
+    counts.conditions -= CONDITIONS.includes(closed) ? 1 : 0;
+    block = open.length === 0 ? -1 : block;
 
-    if (code.directives[index] !== true && token.text === "{") {
-      open.push([index, findBlockKeyword(code, index)]);
+    const surroundings = { block, isLooped: counts.loops > 0, isConditional: counts.conditions > 0 };
+
+    if (isCode && token.text === "{") {
+      const keyword = findBlockKeyword(code, index);
+
+      block = open.length === 0 ? index : block;
+      counts.loops += LOOPS.includes(keyword) ? 1 : 0;
+      counts.conditions += CONDITIONS.includes(keyword) ? 1 : 0;
+      open.push(keyword);
     }
 
     return surroundings;

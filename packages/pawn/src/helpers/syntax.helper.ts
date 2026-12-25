@@ -51,18 +51,22 @@ export function partnerAt(partners: ReadonlyArray<number>, index: number): numbe
  */
 export function findPartners(tokens: ReadonlyArray<IPawnToken>): Array<number> {
   const partners = tokens.map(() => -1);
-  const open: Array<number> = [];
+  const open = new Map<string, Array<number>>(Object.values(CLOSERS).map(closer => [closer, []]));
 
   tokens.forEach((token, index) => {
-    const opener = open.findLast(candidate => CLOSERS[tokenAt(tokens, candidate).text] === token.text);
+    open.get(CLOSERS[token.text] ?? "")?.push(index);
 
-    if (Object.hasOwn(CLOSERS, token.text)) {
-      open.push(index);
-    }
-    else if (opener !== undefined && Object.values(CLOSERS).includes(token.text)) {
+    const opener = open.get(token.text)?.pop();
+
+    if (opener !== undefined) {
       partners[opener] = index;
       partners[index] = opener;
-      open.length = open.indexOf(opener);
+
+      for (const waiting of open.values()) {
+        while ((waiting.at(-1) ?? -1) > opener) {
+          waiting.pop();
+        }
+      }
     }
   });
 

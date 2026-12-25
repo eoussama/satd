@@ -90,6 +90,10 @@ describe("evaluateExpression", () => {
       expect(evaluate("'ab'")).toBeNull();
     });
 
+    it("should not take two minus signs with nothing between them for two operators", () => {
+      expect(evaluate("--3")).toBeNull();
+    });
+
     it("should read a minus sign in front of a number as an operator on it", () => {
       expect(cell("-1")).toBe(-1);
       expect(float("-5.5")).toBe(-5.5);
@@ -362,6 +366,23 @@ describe("evaluateExpression", () => {
       expect(evaluate("-")).toBeNull();
       expect(evaluate("bool:")).toBeNull();
       expect(evaluate(",")).toBeNull();
+    });
+
+    it("should refuse an expression that nests deeper than any script does, without failing", () => {
+      expect(cell(`${"(".repeat(20)}7${")".repeat(20)}`)).toBe(7);
+      expect(cell(`${"~".repeat(20)}7`)).toBe(7);
+      expect(cell(`${"- ".repeat(21)}7`)).toBe(-7);
+      expect(evaluate(`${"(".repeat(5000)}7${")".repeat(5000)}`)).toBeNull();
+      expect(evaluate(`${"~".repeat(5000)}7`)).toBeNull();
+      expect(evaluate(`${"_:".repeat(5000)}7`)).toBeNull();
+      expect(evaluate(`${"float(".repeat(5000)}7${")".repeat(5000)}`)).toBeNull();
+    });
+
+    it("should refuse a name that stands for a name through more names than any script has", () => {
+      const chain = (length: number): string => Array.from({ length }, (_, index) => `#define N${index} N${index + 1}`).join("\n");
+
+      expect(cell("N0", `${chain(20)}\n#define N20 7`)).toBe(7);
+      expect(evaluate("N0", `${chain(5000)}\n#define N5000 7`)).toBeNull();
     });
 
     it("should refuse no expression at all", () => {

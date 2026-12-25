@@ -877,6 +877,16 @@ describe("importPawn", () => {
       expect(importPawn("{\"name\": \"not pawn\", \"list\": [1, 2, 3]}")).toEqual(empty);
     });
 
+    it("should not fail on code that is larger or nested deeper than any script", () => {
+      const deep = `td = TextDrawCreate(${"(".repeat(20000)}1.0${")".repeat(20000)}, 2.0, "${"a".repeat(300000)}");`;
+      const wide = Array.from({ length: 3000 }, (_, index) => `td[${index}] = TextDrawCreate(1.0, 2.0, "A");\nTextDrawFont(td[${index}], 2);`).join("\n");
+
+      expect(importPawn(deep).textdraws[0]?.verbatim).toHaveProperty(["position.x"]);
+      expect(importPawn(deep).textdraws[0]?.textdraw.text).toHaveLength(300000);
+      expect(importPawn(wide).textdraws).toHaveLength(3000);
+      expect(importPawn(`${"{".repeat(50000)}td = TextDrawCreate(1.0, 2.0, "A");`).textdraws).toHaveLength(1);
+    });
+
     it("should never fail, whatever it is given", () => {
       const pieces = ["TextDrawCreate", "(", ")", "[", "]", "{", "}", "=", ",", ";", "\"", "'", "\\", "/*", "//", "\n", "td", "1.0", "#define", "enum", "const", ".", ":", "_", "-", "playerid", "PlayerTextDrawFont", "CreatePlayerTextDraw", "#", "!", "new", " "];
       let seed = 7;
