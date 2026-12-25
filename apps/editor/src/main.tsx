@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 import App from "./components/layout/app/App.tsx";
 import { E2E_MODE } from "./core/consts/e2e.const.ts";
 import { exposeStores } from "./core/e2e/hook.helper.ts";
+import { restoreSession } from "./core/project/session.helper.ts";
 
 import "./styles/main.css";
 
@@ -19,8 +20,12 @@ if (import.meta.env.MODE === E2E_MODE) {
   exposeStores();
 }
 
-createRoot(root).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+// The project that was open is brought back before the editor shows, so that it never shows another one first.
+// A browser that keeps nothing, or does not answer, only takes the time it is given: the editor opens all the same.
+void restoreSession().then(() => {
+  createRoot(root).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+});

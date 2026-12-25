@@ -2,9 +2,12 @@ import type { JSX } from "react";
 
 import { TOAST_LIMIT } from "../../../core/consts/toast.const.ts";
 import { toastManager } from "../../../core/toast/toast.helper.ts";
+import { useFileDrop } from "../../../hooks/file-drop.hook.ts";
 import { useIssues } from "../../../hooks/issues.hook.ts";
+import { useProject } from "../../../hooks/project.hook.ts";
 import { useShortcuts } from "../../../hooks/shortcuts.hook.ts";
 import { useToasts } from "../../../hooks/toasts.hook.ts";
+import DropOverlay from "../../project/drop-overlay/DropOverlay.tsx";
 import SettingsDialog from "../../settings/settings-dialog/SettingsDialog.tsx";
 import { ToastProvider } from "../../ui/toast.tsx";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
@@ -21,16 +24,20 @@ import TopBar from "../top-bar/TopBar.tsx";
 /**
  * @description
  * The editor's frame: the top bar, the stage between the layers panel and the properties panel, and the status bar.
- * It fills the window, and is where key presses become commands and where the document is validated.
+ * It fills the window, and is where key presses become commands, where the document is validated,
+ * where the project is kept in the browser as it changes, and where a project file dropped on the window is opened.
  * Over the frame stand what the editor shows over itself: the settings dialog, the question it asks before doing something,
- * and the toasts that say what just happened.
+ * the toasts that say what just happened, and what says a file can be dropped while one is dragged.
  *
  * @returns The rendered editor
  */
 function App(): JSX.Element {
   useShortcuts();
   useIssues();
+  useProject();
   useToasts();
+
+  const dragging = useFileDrop();
 
   return (
     <TooltipProvider delay={500}>
@@ -50,6 +57,7 @@ function App(): JSX.Element {
         <SettingsDialog />
         <QuestionDialog />
         <Toaster />
+        <DropOverlay dragging={dragging} />
       </ToastProvider>
     </TooltipProvider>
   );
