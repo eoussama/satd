@@ -126,7 +126,7 @@ describe("listLibraries", () => {
   });
 
   it("should leave out a file of the folder of libraries that is named like a dictionary the game already has", () => {
-    expect(list(["models/hud.txd", "models/txd/HUD.txd", "models/txd/particle.txd", "models/txd/fx.txd"]).map(library => library.path)).toEqual(["models/hud.txd"]);
+    expect(list(["models/hud.txd", "models/txd/HUD.txd", "models/txd/particle.txd", "models/txd/fx.txd"])).toEqual([{ name: "hud", path: "models/hud.txd", size: 0 }]);
   });
 
   it("should leave out a file of the folder of libraries that is named like a library of SA-MP", () => {

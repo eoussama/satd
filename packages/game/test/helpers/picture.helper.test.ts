@@ -112,6 +112,16 @@ describe("loadPicture", () => {
     expect((await loadPicture(folder, "models/hud.txd", "\u0080\u00C9t\u00E9")).problems.map(problem => problem.code)).toEqual([EGameProblemCode.MISSING_TEXTURE]);
   });
 
+  it("should not take a picture that was decoded for one whose name differs in the case of another letter", async () => {
+    const folder = findGameFolder([buildFile("models/hud.txd", LIBRARY)]);
+    const first = await loadPicture(folder, "models/hud.txd", "\u0080\u00E9t\u00E9");
+    const second = await loadPicture(folder, "models/hud.txd", "\u0080\u00C9t\u00E9", first.cache);
+
+    expect(first.picture).not.toBeNull();
+    expect(second.picture).toBeNull();
+    expect(second.problems.map(problem => problem.code)).toEqual([EGameProblemCode.MISSING_TEXTURE]);
+  });
+
   it("should give a problem and no picture for a dictionary that is not there", async () => {
     const loaded = await loadPicture(findGameFolder([buildFile("models/hud.txd", LIBRARY)]), "models/txd/LD_NONE.txd", "white");
 
