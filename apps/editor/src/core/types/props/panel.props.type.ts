@@ -6,7 +6,7 @@ import type { TPanel } from "../../enums/panel.enum.ts";
 
 /**
  * @description
- * Props of the Panel component.
+ * Props of the Panel component
  */
 export interface IPanelProps {
 

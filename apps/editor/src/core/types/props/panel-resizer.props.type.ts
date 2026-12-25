@@ -4,7 +4,7 @@ import type { TPanel } from "../../enums/panel.enum.ts";
 
 /**
  * @description
- * Props of the PanelResizer component.
+ * Props of the PanelResizer component
  */
 export interface IPanelResizerProps {
 

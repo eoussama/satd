@@ -7,7 +7,7 @@ import type { TSide } from "../../enums/side.enum.ts";
 
 /**
  * @description
- * Props of the CommandButton component.
+ * Props of the CommandButton component
  */
 export interface ICommandButtonProps {
 

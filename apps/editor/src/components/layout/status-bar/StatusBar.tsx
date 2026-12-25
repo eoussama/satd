@@ -7,7 +7,7 @@ import { useDocumentStore } from "../../../state/document.state.ts";
 /**
  * @description
  * The status bar, along the bottom of the window: how many TextDraws the document has
- * and how many of them are selected, and the version of the editor at its other end.
+ * and how many of them are selected, and the version of the editor at its other end
  *
  * @returns The rendered status bar
  */

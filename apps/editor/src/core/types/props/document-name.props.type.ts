@@ -1,6 +1,6 @@
 /**
  * @description
- * Props of the DocumentName component.
+ * Props of the DocumentName component
  */
 export interface IDocumentNameProps {
 

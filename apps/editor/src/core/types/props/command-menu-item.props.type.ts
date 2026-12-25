@@ -6,7 +6,7 @@ import type { TCommand } from "../../enums/command.enum.ts";
 
 /**
  * @description
- * Props of the CommandMenuItem component.
+ * Props of the CommandMenuItem component
  */
 export interface ICommandMenuItemProps {
 
