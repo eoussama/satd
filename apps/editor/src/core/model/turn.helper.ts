@@ -1,11 +1,14 @@
 import type { IVector3 } from "@satd/model";
+import type { TWheelMode } from "@satd/viewport";
 
 import type { TModelView } from "../enums/model-view.enum.ts";
 import type { TTextDrawEdit } from "../properties/edit.helper.ts";
+import type { IWheelTurn } from "../types/wheel.type.ts";
 
 import { formatFloat32, isPreviewFont, toFloat32 } from "@satd/model";
 import { tidy } from "@satd/snap";
-import { VIEWS, ZOOM_REACH, ZOOM_STEP } from "../consts/model-view.const.ts";
+import { PINCH_ZOOM_RATE, toWheelPixels, WHEEL_ZOOM_RATE } from "@satd/viewport";
+import { VIEWS, WHEEL_NOTCH, ZOOM_REACH, ZOOM_STEP } from "../consts/model-view.const.ts";
 
 
 
@@ -125,6 +128,24 @@ export function stepZoom(zoom: number, steps: number): number {
 
   // A zoom that was typed beyond where the steps go is brought back, and not left where it is.
   return toFloat32(Math.min(farthest, Math.max(nearest, next)));
+}
+
+/**
+ * @description
+ * Count the steps a turn of the wheel moves the camera of a preview by. A step is as long as a notch of a mouse wheel,
+ * however many turns it is told in, so a trackpad takes the camera no further than a wheel does. A pinch goes further
+ * for each pixel, as it does on the canvas. No single turn is more than a step.
+ *
+ * @param rest - How far the wheel turned since the last step, in pixels
+ * @param turn - The turn of the wheel, as the browser tells of it
+ * @returns The steps, below zero to come closer, and how far the wheel has turned since the last of them
+ */
+export function countZoomSteps(rest: number, turn: IWheelTurn): readonly [steps: number, rest: number] {
+  const pixels = toWheelPixels(turn.deltaY, turn.deltaMode as TWheelMode) * (turn.ctrlKey ? PINCH_ZOOM_RATE / WHEEL_ZOOM_RATE : 1);
+  const turned = rest + Math.min(WHEEL_NOTCH, Math.max(-WHEEL_NOTCH, pixels));
+  const steps = Math.trunc(turned / WHEEL_NOTCH);
+
+  return [steps, turned - steps * WHEEL_NOTCH];
 }
 
 /**

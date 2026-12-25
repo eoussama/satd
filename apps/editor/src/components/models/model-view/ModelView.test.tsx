@@ -147,6 +147,16 @@ describe("the small view of a model", () => {
     expect(steps()).toBe(before + 1);
   });
 
+  it("should move the camera no further with a trackpad, which tells of a notch in many small turns", () => {
+    renderSelected(First, { id: "a", preview: { model: 411 } });
+
+    for (let turn = 0; turn < 60; turn++) {
+      fireEvent.wheel(view(), { deltaY: 2 });
+    }
+
+    expect(readTextDraws()[0]?.preview.zoom).toBe(toFloat32(1.1));
+  });
+
   it("should leave the wheel to the panel while that is being scrolled", () => {
     renderSelected(First, { id: "a", preview: { model: 411 } });
     fireEvent.scroll(document.body);

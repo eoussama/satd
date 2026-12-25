@@ -49,6 +49,13 @@ export const ZOOM_STEP = 1.1;
 
 /**
  * @description
+ * How far the wheel turns for one step of the camera, in pixels: a notch of a mouse wheel.
+ * A trackpad tells of as much in many small turns.
+ */
+export const WHEEL_NOTCH = 100;
+
+/**
+ * @description
  * How near and how far the small view puts the camera. The number can be typed beyond both.
  */
 export const ZOOM_REACH = [0.1, 20] as const;

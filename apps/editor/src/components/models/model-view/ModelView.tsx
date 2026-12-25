@@ -9,7 +9,7 @@ import { NUMBER_FIELDS } from "../../../core/consts/fields.const.ts";
 import { DEGREES_PER_PIXEL, SCROLL_REST, TURN_STEPS, VIEW_OPTIONS } from "../../../core/consts/model-view.const.ts";
 import { ESettingsSection } from "../../../core/enums/settings-section.enum.ts";
 import { formatModel } from "../../../core/model/number.helper.ts";
-import { isView, toTurnEdit, toViewEdit, toZoomEdit } from "../../../core/model/turn.helper.ts";
+import { countZoomSteps, isView, toTurnEdit, toViewEdit, toZoomEdit } from "../../../core/model/turn.helper.ts";
 import { changeSelection, updateSelectionGesture } from "../../../core/properties/edit.helper.ts";
 import { formatNumber } from "../../../core/properties/number.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
@@ -183,6 +183,8 @@ function ModelView(props: IModelViewProps): JSX.Element {
   useEffect(() => {
     const view = viewRef.current;
     let scrolled = -Infinity;
+    let turned = -Infinity;
+    let rest = 0;
 
     /**
      * @description
@@ -208,7 +210,16 @@ function ModelView(props: IModelViewProps): JSX.Element {
       }
 
       event.preventDefault();
-      changeSelection(NUMBER_FIELDS.zoom.action, toZoomEdit(Math.sign(event.deltaY)), toRun("zoom", event.timeStamp));
+
+      // What was left of a turn a while ago is no part of this one.
+      const [steps, left] = countZoomSteps(event.timeStamp - turned > STEP_REST ? 0 : rest, event);
+
+      turned = event.timeStamp;
+      rest = left;
+
+      if (steps !== 0) {
+        changeSelection(NUMBER_FIELDS.zoom.action, toZoomEdit(steps), toRun("zoom", event.timeStamp));
+      }
     };
 
     if (!shown) {

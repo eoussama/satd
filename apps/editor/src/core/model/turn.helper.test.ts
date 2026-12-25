@@ -1,11 +1,13 @@
 import type { IVector3 } from "@satd/model";
 
+import type { IWheelTurn } from "../types/wheel.type.ts";
+
 import { createTextDraw, EFont, toFloat32 } from "@satd/model";
 import { EAxis, multiplyMatrices, toRotationMatrix, transformVector } from "@satd/preview";
 import { describe, expect, it } from "vitest";
 
 import { EModelView } from "../enums/model-view.enum.ts";
-import { isView, stepZoom, toTurnEdit, toViewEdit, toZoomEdit, turnRotation, wrapAngle } from "./turn.helper.ts";
+import { countZoomSteps, isView, stepZoom, toTurnEdit, toViewEdit, toZoomEdit, turnRotation, wrapAngle } from "./turn.helper.ts";
 
 
 
@@ -89,5 +91,30 @@ describe("turning a model preview by hand", () => {
     expect(stepZoom(500, -1)).toBe(20);
     expect(toZoomEdit(1)(CAR).preview.zoom).toBe(toFloat32(1.1));
     expect(toZoomEdit(0)(CAR)).toBe(CAR);
+  });
+
+  it("should count a step of the camera for a notch of the wheel, however many turns it is told in", () => {
+    const wheel = (deltaY: number, more: Partial<IWheelTurn> = {}): IWheelTurn => ({ deltaX: 0, deltaY, deltaMode: 0, ctrlKey: false, metaKey: false, shiftKey: false, ...more });
+    const scroll = (count: number, turn: IWheelTurn): number => {
+      let rest = 0;
+      let total = 0;
+
+      for (let index = 0; index < count; index++) {
+        const [steps, left] = countZoomSteps(rest, turn);
+
+        rest = left;
+        total += steps;
+      }
+
+      return total;
+    };
+
+    expect(countZoomSteps(0, wheel(100))).toEqual([1, 0]);
+    expect(countZoomSteps(0, wheel(-3, { deltaMode: 1 }))).toEqual([-1, 0]);
+    expect(countZoomSteps(0, wheel(900))).toEqual([1, 0]);
+    expect(countZoomSteps(40, wheel(-30))).toEqual([0, 10]);
+    expect(scroll(60, wheel(2))).toBe(1);
+    expect(scroll(5, wheel(120))).toBe(5);
+    expect(scroll(20, wheel(-2, { ctrlKey: true }))).toBe(-2);
   });
 });
