@@ -642,7 +642,7 @@ A preview draws one object alone and directly, so of these only `0x1000` changes
 
 ### What the stock files declare
 
-Measured on the 57 definition files of the stock copy examined. One file that `gta.dat` names, `DATA\TXDCUT.IDE`, is not in that copy.
+Measured on 56 definition files of the stock copy examined: 53 of the 54 that its `gta.dat` names, and the three that `default.dat` names. The one it lacks is `DATA\TXDCUT.IDE`. The copy holds two more files that its `gta.dat` does not name and that are not counted here: one with 15 `txdp` lines and one with 7 `objs` lines.
 
 | Section | Lines  | Numbers       |
 | ------- | ------ | ------------- |
@@ -726,7 +726,7 @@ A server can hand its players models of its own, on a client that downloads them
 | A texture that is not found leaves the material without one | source       | `gta-m` `RwStuff/TxdStore.cpp` (`TxdStoreLoadCB`), `world/bamateri.c` (`RpMaterialStreamRead`)                                                                                                  |
 | Every vehicle's dictionary has `vehicle` as its parent      | source       | `gta-m` `Core/FileLoader_overlay.cpp` (`LoadVehicleObject`, `CVehicleModelInfo::SetupCommonData`)                                                                                               |
 | How a vehicle's textures are looked for, and `remap`        | source       | `gta-m` `ModelInfo/VehicleModelInfo.cpp` (`FindTextureCB`, `UseCommonVehicleTexDicationary`), `Core/FileLoader.cpp` (`LoadClumpFile`)                                                           |
-| What the stock files declare                                | file         | `stock` `gta.dat`, `data`, `ide`, `vehicles`: 57 definition files                                                                                                                               |
+| What the stock files declare                                | file         | `stock` `gta.dat`, `data`, `ide`, `vehicles`: 56 definition files                                                                                                                               |
 | `vehicle.txd`                                               | file         | `stock` `vehicles/vehicle.txd`; `samp-dashr` `archive/files/vehicle.txd`; the stock vehicle files for the names used                                                                            |
 | The client's lists and its three definition files           | file         | `samp-dashr` `archive/files`: `gta.dat`, `default.dat`, `default.ide`, `peds.ide`, `vehicles.ide`                                                                                               |
 | The client serves them to the game                          | game         | `samp-r4` `docs/phase3/trace-notes.md`, from what the original client was seen to read                                                                                                          |
@@ -1546,7 +1546,7 @@ The SA-MP client:
 
 The game's files:
 
-- `stock`: the PC files collected by [Sir-Teo/web-gta](https://github.com/Sir-Teo/web-gta/tree/7126fbc3be5bb60af16704810d30bc09d1b9071d) at `7126fbc`, under `public/play/world/files`, as in [The game files the editor reads](assets.md#sources): the two lists, 57 definition files, `vehicles/vehicle.txd`, `vehicles/carcols.dat`, `vehicles/handling.cfg`, `data/animgrp.dat`, `animations/ped.ifp`, the ten body parts of the player's model under `player`, and two archives.
+- `stock`: the PC files collected by [Sir-Teo/web-gta](https://github.com/Sir-Teo/web-gta/tree/7126fbc3be5bb60af16704810d30bc09d1b9071d) at `7126fbc`, under `public/play/world/files`, as in [The game files the editor reads](assets.md#sources): `gta.dat`, 58 definition files, `vehicles/vehicle.txd`, `vehicles/carcols.dat`, `vehicles/handling.cfg`, `data/animgrp.dat`, `animations/ped.ifp`, the ten body parts of the player's model under `player`, and two archives.
 
 The model files and dictionaries measured:
 
