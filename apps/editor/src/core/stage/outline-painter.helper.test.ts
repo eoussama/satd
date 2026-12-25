@@ -103,6 +103,25 @@ const BOX = createTextDraw({ id: "b", name: "Panel", text: "_", useBox: true, po
 const TEXT = createTextDraw({ id: "t", name: "Title", text: "Hello", position: { x: 100, y: 100 }, letterSize: { x: 1, y: 4 }, shadow: 0 });
 
 describe("the outline painter", () => {
+  describe("words where there are words already", () => {
+    const names = (...textdraws: ReadonlyArray<ITextDraw>): Array<unknown> => texts(paint(frame(textdraws)), "label").map(call => call.args[0]).filter(word => word !== SPRITE.text);
+
+    it("should leave out a name that would lie on another, and keep the first", () => {
+      expect(names(BOX, { ...BOX, id: "c", name: "Header" }, { ...BOX, id: "d", name: "Apart", position: { x: 100, y: 300 } })).toEqual(["Panel", "Apart"]);
+    });
+
+    it("should leave out a name that would lie on what a text says, whichever of the two comes first", () => {
+      const under = { ...BOX, id: "c", name: "Under", position: { x: 100, y: 125 } };
+
+      expect(names(TEXT, under)).toEqual(["Title"]);
+      expect(names(under, TEXT)).toEqual(["Title"]);
+    });
+
+    it("should not take the words of a text for in the way of its own name", () => {
+      expect(names(TEXT)).toEqual(["Title"]);
+    });
+  });
+
   describe("over what may be as light as its lines", () => {
     const LIGHT = { background: { kind: EBackground.COLOR, color: 0xFFFFFFFF } } as const;
 
@@ -119,7 +138,7 @@ describe("the outline painter", () => {
     });
 
     it("should write every word in the color of text, over a dark edge of its own", () => {
-      const calls = paint(frame([{ ...SPRITE, textSize: { x: 200, y: 64 } }, TEXT], LIGHT));
+      const calls = paint(frame([{ ...SPRITE, textSize: { x: 200, y: 64 } }, { ...TEXT, position: { x: 100, y: 300 } }], LIGHT));
       const words = calls.filter(call => call.method === "fillText");
 
       expect(words.map(call => call.args[0])).toEqual(["Hello", "hud:radardisc", "Logo", "Title"]);

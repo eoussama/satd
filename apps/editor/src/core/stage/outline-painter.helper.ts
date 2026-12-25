@@ -20,6 +20,7 @@ import { formatModel } from "../model/number.helper.ts";
 import { getLayoutBounds, toPaintedRect, toRect } from "../textdraw/bounds.helper.ts";
 import { getTextExtent } from "../textdraw/extent.helper.ts";
 import { getLineWidth, toDevicePixels } from "./pixel.helper.ts";
+import { createTaken } from "./taken.helper.ts";
 
 
 
@@ -176,6 +177,12 @@ const CAPTION_MARGIN = 4;
 
 /**
  * @description
+ * How large the squares are by which it is told whether words lie on one another, in CSS pixels
+ */
+const TAKEN_CELL = 4;
+
+/**
+ * @description
  * What stands between two tildes of a text: a token, which the game draws no glyph for
  */
 const TOKEN = /~[^~]*~/g;
@@ -203,7 +210,8 @@ const ALIGNS: Record<TAlignment, CanvasTextAlign> = {
  *   Tokens are left out, as they take no room.
  * - A sprite or a model preview, as its rectangle with its two diagonals and, where there is room, what it is a picture of.
  * - A TextDraw the game draws nothing of, as a dot where it is.
- * - Its name, over the corner of the rectangle it takes.
+ * - Its name, over the corner of the rectangle it takes. One that would lie on the words of another TextDraw, or on another name,
+ *   is left out: neither could be read.
  *
  * A frame is painted in a time that does not grow with what it took to work out. What is kept of a TextDraw is worked out
  * once for each layout it has. One that is nowhere on the canvas is skipped, and so is one that is hidden in the editor.
@@ -224,6 +232,9 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
   // The TextDraws a frame shows and where the rectangle each takes is, in device pixels. Both are written over by every frame.
   const shown: Array<IOutline> = [];
   const places: Array<IRect> = [];
+
+  // Where the words of the frame are.
+  const taken = createTaken();
 
   /**
    * @description
@@ -537,6 +548,7 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
       // a browser lays a text out anew for each size of font it is asked for, and a zoom asks for another with every frame.
       let side: TNullable<CanvasTextAlign> = null;
 
+      taken.clear(pixels, TAKEN_CELL * ratio);
       context.strokeStyle = theme.shade;
       context.lineJoin = "round";
       context.font = textFont;
@@ -564,6 +576,7 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
           const squeeze = Math.min(1, width / (text.width * size));
           const anchor = side === "left" ? x : side === "center" ? x + width / 2 : x + width;
 
+          taken.take({ x, y, width, height });
           context.setTransform(scale * squeeze, 0, 0, scale, anchor, y + height / 2);
           context.lineWidth = STAGE_SHADE_WIDTH * ratio / scale;
           write(context, text.text, 0, 0, isShaded);
@@ -593,6 +606,9 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
         const caption = outline.captionWidth <= room ? outline.caption : outline.shortCaptionWidth <= room ? outline.shortCaption : "";
 
         if (caption !== "") {
+          const width = (caption === outline.caption ? outline.captionWidth : outline.shortCaptionWidth) * small;
+
+          taken.take({ x: place.x + (place.width - width) / 2, y: place.y + (place.height - small) / 2, width, height: small });
           write(context, caption, place.x + place.width / 2, place.y + place.height / 2, isShaded);
         }
       }
@@ -613,8 +629,10 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
         }
 
         const name = outline.nameWidth * small <= place.width ? outline.name : shorten(outline, place.width / small, ellipsis);
+        const room = { x: place.x, y: place.y - rise - small, width: Math.min(outline.nameWidth * small, place.width), height: small };
 
-        if (name !== "") {
+        if (name !== "" && !taken.isTaken(room)) {
+          taken.take(room);
           write(context, name, place.x, place.y - rise, isShaded);
         }
       }
