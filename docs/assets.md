@@ -28,13 +28,13 @@ Fonts, sprites and models are read in the browser from the copy of the game the 
 
 What SA-MP and open.mp add as data is carried, by the owner's decision. It is what a script writes or a user looks for: numbers, names and colors, with no file behind them. `@satd/catalog` holds it, and each of its tables says in the code where it comes from:
 
-| What                                                                                                     | Where it comes from                                                                                           |
-| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| The client's 256 vehicle colors                                                                          | The code of the 0.3.7 client. The documentation of open.mp has the same 256                                   |
-| The names of skins, vehicles, weapons, vehicle parts, the objects SA-MP adds and some objects of the map | The documentation and the model library of open.mp                                                            |
-| What the client declares that no file of a player does: 45 skins and 4 objects                           | The definition files the client serves the game, and for skins 300 to 311 open.mp's library and two gamemodes |
-| The names of the sprites a TextDraw can use, and of the weapon icons                                     | The documentation of open.mp                                                                                  |
-| The names of colors, and the colors the text of a TextDraw switches to                                   | The same                                                                                                      |
+| What                                                                                                     | Where it comes from                                                                                                       |
+| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| The client's 256 vehicle colors                                                                          | The code of the 0.3.7 client. The documentation of open.mp has the same 256                                               |
+| The names of skins, vehicles, weapons, vehicle parts, the objects SA-MP adds and some objects of the map | The documentation and the model library of open.mp                                                                        |
+| What the client declares that no file of a player does: 45 skins and 4 objects                           | The definition files the client serves the game, and for skins 300 to 311 open.mp's library and two gamemodes             |
+| The names of the sprites a TextDraw can use, and of the weapon icons                                     | The documentation of open.mp, and for the two libraries it leaves out the names in the stock files. No picture is carried |
+| The names of colors, and the colors the text of a TextDraw switches to                                   | The documentation of open.mp                                                                                              |
 
 The models SA-MP adds are files like the game's, and are not carried: they are read from the player's own SA-MP, as the next sections say. The game's own colors of a vehicle, which `carcols.dat` lists by model, are read from the player's file too.
 
@@ -121,7 +121,7 @@ What the user hands over is copied into the origin private file system, a storag
 
 One rule decides the design. Safari, when its tracking prevention is on, deletes everything a site stored by script if the user has not interacted with the site for seven days of browser use. Other browsers delete only under storage pressure, and rarely. So the stored copy is a cache: the editor must work when it is gone, notice that it is gone, and ask for the files again without losing the user's project. The project itself therefore cannot live only in that storage.
 
-Of the archives of models only what the previews in use were made of is stored, as if the archive were a folder: `models/gta3.img/infernus.dff`. How much that is stands under [Sizes](#sizes). So a project with previews opens with no folder at hand. When the folder is given again, each file is held against what the folder has now, those out of archives included.
+Of the archives of models only what the previews in use were made of is stored, as if the archive were a folder: `models/gta3.img/infernus.dff`. How much that is stands under [Sizes](#sizes). So a project with previews opens with no folder at hand. A folder can also be made of the kept files, each read from the storage when a preview first needs it. When the folder is given again, each file is held against what the folder has now, those out of archives included.
 
 What is stored is the files as given, not what was decoded from them. Decoding is fast enough to repeat on every start (see [Budgets](#budgets)), and the original bytes are what a later version of the parser will want.
 
@@ -711,7 +711,7 @@ Other readers of the same files, used as cross-checks:
 - [Leonardo541/TextDrawEditor](https://github.com/Leonardo541/TextDrawEditor/tree/51fd815ab21799fd476834cb29745229192293d7) at `51fd815`: `assets/js/txd/texturedictionary.js` (header offsets), `assets/js/ui/drawableui/fontui.js` (its copy of the width tables and its pairing of the fixed widths), `assets/images/font1.png` and `font2.png` (the atlases the decoded alpha was compared with).
 - [DepsCian/RWKit](https://github.com/DepsCian/RWKit/tree/778942f882d407a7e79d207b7dc13cb59db1ae12) at `778942f`: `src/txd/parser.ts`, `src/txd/texture-decoder.ts`, `src/codecs/formats.ts` (header fields, flags, platforms 8 and 9, palettes), `src/codecs/dxt.ts` (DXT5, DXT2 and DXT4, and the rule that DXT3 and DXT5 always use four colors), `src/codecs/bitmap.ts`, `color.ts` and `palette.ts` (the uncompressed and the paletted layouts). Licensed GPL-3.0; read for the layout, not used.
 - [xarutadas/pawn-playground](https://github.com/xarutadas/pawn-playground/tree/93a6b64634543d9c99bc333b442dcce509800869) at `93a6b64`: `tools/sprites.mjs` (which files it reads, and that it merges installs), `web/sprites` (the pictures the DXT decoding was compared with).
-- [AmyrAhmady/openmp-models](https://github.com/AmyrAhmady/openmp-models/tree/84e60aa2e79946dcff79f654c7f691fed0b4aca1) at `84e60aa`: `data/source/catalogs` (the catalog of model textures and the counts of models).
+- [AmyrAhmady/openmp-models](https://github.com/AmyrAhmady/openmp-models/tree/84e60aa2e79946dcff79f654c7f691fed0b4aca1) at `84e60aa`: `data/source/catalogs` (the catalog of model textures, the counts of models, and the names of the objects SA-MP adds and of skins and vehicles).
 - [Fiki-io/textdraw-samp-mobile](https://github.com/Fiki-io/textdraw-samp-mobile/tree/a61a90a343bef6200db5ca5f92c4aa39a0588a7e) at `a61a90a`: the 143 model files whose sizes are quoted.
 
 The sprites and their documentation:

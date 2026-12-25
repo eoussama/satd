@@ -8,7 +8,8 @@ import { ESpriteSource } from "../enums/index.ts";
  * @description
  * The sprite libraries a TextDraw can use on any player's game, each with its textures, in the order of their names.
  * They are those the page TextDraw Sprites of the open.mp documentation lists, with its spelling, and two it leaves out:
- * LD_SPAC, whose white is the plain rectangle the open.mp library recommends, and particle.
+ * LD_SPAC, whose white is the plain rectangle the open.mp library recommends, and particle. The names of the textures
+ * of those two were read in the stock files of the game.
  * The page is shorter than the files. LD_POKE has 54 textures more, LD_OTB four, LD_PLAN and LD_SHTR three,
  * and LD_BUM, LD_DRV, LD_GRAV and LD_NONE one each, by the stock files of the game. So the libraries of the player's
  * own folder are the better list where there is one. The page names the one texture of splash1 and of splash2
