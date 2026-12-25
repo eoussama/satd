@@ -1,0 +1,19 @@
+{
+  "name": "@satd/layout",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Where the game puts a TextDraw on a screen: its lines, its glyphs, its box and its click area, by the game's own rules",
+  "license": "MIT",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@satd/model": "workspace:*"
+  }
+}

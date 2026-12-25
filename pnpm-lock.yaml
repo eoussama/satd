@@ -274,6 +274,12 @@ importers:
         specifier: ^0.1.2
         version: 0.1.2
 
+  packages/layout:
+    dependencies:
+      '@satd/model':
+        specifier: workspace:*
+        version: link:../model
+
   packages/model:
     dependencies:
       '@eoussama/core':
