@@ -81,6 +81,24 @@ describe("the clipboard", () => {
       await pasteFromClipboard();
 
       expect(textdraws()).toHaveLength(5);
+
+      // The keys hand over what the clipboard holds, which is something else.
+      pasteText("Something else", null);
+
+      expect(textdraws()).toHaveLength(7);
+    });
+
+    it("should be pasted by a hand that is quicker than the clipboard", async () => {
+      const copying = copySelection();
+
+      pasteText("Something else", null);
+      await copying;
+
+      expect(textdraws()).toHaveLength(5);
+
+      pasteText("Something else", null);
+
+      expect(textdraws()).toHaveLength(5);
     });
   });
 

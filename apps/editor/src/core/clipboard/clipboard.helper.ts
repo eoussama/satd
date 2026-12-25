@@ -33,6 +33,13 @@ let copied: TNullable<string> = null;
 
 /**
  * @description
+ * Whether the clipboard of the browser has what was copied last in this tab. It takes a moment to get there,
+ * in which a quick hand has pasted already, and it never does when the browser does not let the editor write to it.
+ */
+let isWritten = true;
+
+/**
+ * @description
  * Read TextDraws from a text of the clipboard: a project, which is what copying writes and what a project file holds,
  * or a document alone
  *
@@ -62,10 +69,15 @@ export async function copySelection(): Promise<void> {
   const text = serializeProject(createProject(document, { screen: useViewStore.getState().screen }));
 
   copied = text;
+  isWritten = false;
 
   const [error] = await tryCatch<Error, void>(async () => navigator.clipboard.writeText(text));
 
-  if (error !== null) {
+  if (error === null) {
+    // Something else may have been copied by the time this is written, which is still on its way then.
+    isWritten = copied === text;
+  }
+  else {
     notify("The browser did not let the editor write to the clipboard. What was copied can be pasted in this tab.", { tone: EToastTone.ERROR });
   }
 }
@@ -154,12 +166,13 @@ function insert(document: IDocument, textdraws: ReadonlyArray<ITextDraw>): reado
  * Paste the TextDraws a text of the clipboard holds, as one step, and select them.
  * They go with their middle to a place when there is one, and where they were copied otherwise.
  * Either way they are moved on a little for as long as one of them would lie right on a TextDraw that is there.
+ * What was copied last in this tab is pasted in place of the text when the clipboard does not have it.
  *
- * @param text - The text
+ * @param clipboard - The text the clipboard holds
  * @param place - The place, in canvas units, or null for where they were copied
  */
-export function pasteText(text: string, place: TNullable<IPoint>): void {
-  const textdraws = readTextDraws(text);
+export function pasteText(clipboard: string, place: TNullable<IPoint>): void {
+  const textdraws = readTextDraws(isWritten ? clipboard : copied ?? clipboard);
   const { history, change } = useDocumentStore.getState();
   const document = history.present.state;
 
