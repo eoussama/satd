@@ -255,7 +255,7 @@ The struct inside a texture native starts with an 88-byte header. Offsets are fr
 
 Then, in order:
 
-1. A palette, only when the raster format says so: 256 entries of 4 bytes (red, green, blue, alpha) for an 8-bit palette. No stock file examined has one. For the rare 4-bit palette another library reads 16 entries when the depth is 4 and 32 otherwise, which was not checked on a file.
+1. A palette, only when the raster format says so. An 8-bit palette is 256 entries of 4 bytes: red, green, blue, alpha. A 4-bit palette is 32 entries of the same 4 bytes, whatever the depth: that is what the game's own code writes and would read, and it looks at the 4-bit flag first. No stock file examined has a palette.
 2. For each mip level: a uint32 giving the length of the level's data in bytes, then the data.
 
 A name is the bytes up to the first zero byte, and what follows that byte is not always zero. In the 504 stock textures examined the name fields are clean, but 308 of the mask fields start with a zero byte and then hold leftover bytes. A parser that only strips zero bytes from the end reads those as names.
@@ -279,6 +279,10 @@ A set of bits. The low byte is zero in every file examined.
 | `0x8000` | Has mip levels                                                                                                            |
 
 For a compressed texture the pixel format names the format the data would have uncompressed, and tells DXT1 with one bit of alpha (1555) from DXT1 without (565).
+
+The game cannot make a texture with a 4-bit palette. It refuses a raster format that has the 4-bit flag beside a pixel format, and what it makes of the flag without one does not match the header. Either way the texture is refused before its palette is read, and the dictionary with it.
+
+With an 8-bit palette the pixel format has to be 888 or 8888, which is the format of the palette's colors, and the Direct3D format is 41. The game asks the graphics card too: it refuses the texture on a card that takes no paletted textures, and an 8888 one on a card whose palettes hold no alpha.
 
 ### Direct3D format
 
@@ -311,7 +315,7 @@ So a texture that names `DXT1` here and does not have the flag is not read as DX
 
 A channel of fewer than 8 bits is scaled to the range 0 to 255: four bits times 17, five and six bits by repeating their high bits as in a DXT block below, one bit to 0 or 255. A format without alpha is opaque. Only the first two rows occur in the stock files examined, where both were read this way and matched another tool's pictures. The layouts of the other rows are as another library reads them and were not compared with a file; that library scales five bits by rounding, which differs from repeating the high bits by at most one level.
 
-With a palette, the data of a level is one byte per pixel, the number of a palette entry. The same library reads a 4-bit palette of depth 4 as two entries per byte, the high half first. An entry's alpha counts only when the texture is flagged as having alpha.
+With an 8-bit palette, the data of a level is one byte per pixel, the number of a palette entry. An entry's alpha counts only when the texture is flagged as having alpha. A 4-bit palette has no pixels to read, since the game refuses the texture.
 
 What the game's own files use, counted in two ways:
 
