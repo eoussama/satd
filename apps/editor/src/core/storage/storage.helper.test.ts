@@ -1,0 +1,101 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { readStorage, writeStorage } from "./storage.helper.ts";
+
+
+
+describe("the storage", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+
+  describe("reading", () => {
+    it("should hand what was kept to the function, and return what it makes of it", () => {
+      localStorage.setItem("key", JSON.stringify({ width: 300 }));
+
+      const read = vi.fn((value: unknown) => ({ seen: value }));
+
+      expect(readStorage("key", read)).toEqual({ seen: { width: 300 } });
+      expect(read).toHaveBeenCalledExactlyOnceWith({ width: 300 });
+    });
+
+    it("should hand null to the function when nothing is kept under the key", () => {
+      const read = vi.fn(() => "defaults");
+
+      expect(readStorage("missing", read)).toBe("defaults");
+      expect(read).toHaveBeenCalledExactlyOnceWith(null);
+    });
+
+    it("should hand null to the function when what is kept is not JSON", () => {
+      localStorage.setItem("key", "{ width: 300");
+
+      const read = vi.fn(() => "defaults");
+
+      expect(readStorage("key", read)).toBe("defaults");
+      expect(read).toHaveBeenCalledExactlyOnceWith(null);
+    });
+
+    it("should hand null to the function when the browser refuses to read", () => {
+      localStorage.setItem("key", JSON.stringify({ width: 300 }));
+
+      vi.stubGlobal("localStorage", {
+        getItem: () => {
+          throw new DOMException("The operation is insecure.", "SecurityError");
+        },
+      });
+
+      const read = vi.fn(() => "defaults");
+
+      expect(readStorage("key", read)).toBe("defaults");
+      expect(read).toHaveBeenCalledExactlyOnceWith(null);
+    });
+
+    it("should hand null to the function when the browser has no storage at all", () => {
+      vi.stubGlobal("localStorage", undefined);
+
+      expect(readStorage("key", value => value)).toBeNull();
+    });
+
+    it("should hand values that are kept as they are, false and 0 included", () => {
+      localStorage.setItem("no", "false");
+      localStorage.setItem("zero", "0");
+
+      expect(readStorage("no", value => value)).toBe(false);
+      expect(readStorage("zero", value => value)).toBe(0);
+    });
+  });
+
+  describe("writing", () => {
+    it("should keep a value as JSON, and tell that it did", () => {
+      expect(writeStorage("key", { width: 300, collapsed: false })).toBe(true);
+      expect(localStorage.getItem("key")).toBe("{\"width\":300,\"collapsed\":false}");
+    });
+
+    it("should keep a value in place of the one that was there", () => {
+      writeStorage("key", 1);
+      writeStorage("key", 2);
+
+      expect(readStorage("key", value => value)).toBe(2);
+    });
+
+    it("should tell that nothing was kept when the browser has no room left", () => {
+      vi.stubGlobal("localStorage", {
+        setItem: () => {
+          throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
+        },
+      });
+
+      expect(writeStorage("key", 1)).toBe(false);
+    });
+
+    it("should tell that nothing was kept when the value is not one JSON can write", () => {
+      const loop: Record<string, unknown> = {};
+
+      loop.self = loop;
+
+      expect(writeStorage("key", loop)).toBe(false);
+      expect(localStorage.getItem("key")).toBeNull();
+    });
+  });
+});
