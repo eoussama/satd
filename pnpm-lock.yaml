@@ -315,6 +315,9 @@ importers:
 
   packages/catalog:
     dependencies:
+      '@eoussama/core':
+        specifier: ^0.1.2
+        version: 0.1.2
       '@satd/model':
         specifier: workspace:*
         version: link:../model
