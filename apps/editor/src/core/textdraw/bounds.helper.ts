@@ -1,123 +1,78 @@
-import type { ITextDraw, TFont } from "@satd/model";
-import type { IRect } from "@satd/snap";
+import type { TNullable } from "@eoussama/core";
+import type { IRectangle, TLayout } from "@satd/layout";
+import type { ITextDraw } from "@satd/model";
+import type { IRect, ISize } from "@satd/viewport";
 
-import { EAlignment, EFont, isTextFont } from "@satd/model";
-import { getBounds } from "@satd/snap";
-import { isBlankText } from "./kind.helper.ts";
+import type { IScreenLayout } from "../types/layout.type.ts";
+
+import { layoutTextDraw, normalizeRectangle, toSpriteRectangle, toTextPosition } from "@satd/layout";
+import { isTextFont } from "@satd/model";
 
 
-
-/**
- * @description
- * How far the pen moves for a letter when proportional is off, as a multiple of the letter size's x:
- * the one fixed width each font has, 27 in fonts 0 and 2 and 20 in fonts 1 and 3
- */
-const FIXED_ADVANCES: Partial<Record<TFont, number>> = {
-  [EFont.GOTHIC]: 27,
-  [EFont.SUBTITLES]: 20,
-  [EFont.MENU]: 27,
-  [EFont.PRICEDOWN]: 20,
-};
 
 /**
  * @description
- * How far one line of text is from the next, as a multiple of the letter size's y
- */
-const LINE_PITCH = 9;
-
-/**
- * @description
- * How tall the rectangle of a letter is, as a multiple of the letter size's y
- */
-const LETTER_HEIGHT = 10;
-
-/**
- * @description
- * Count the letters of each line of a text.
- * A line ends at ~n~, and any other pair of tildes holds a token, which takes no room.
+ * Tell a rectangle of the layout as a corner and a size, the right way around: its left edge left of its right one
+ * and its top above its bottom, whichever way the game was handed it
  *
- * @param text - The text, as a script passes it
- * @returns How many letters each line has, in order
+ * @param rectangle - The rectangle, by its four edges, in pixels of the screen
+ * @returns The same place, from its top left corner, in world units
  */
-function countLetters(text: string): Array<number> {
-  return text.split("~n~").map(line => line.replace(/~[^~]*~/g, "").length);
+export function toRect(rectangle: IRectangle): IRect {
+  const { left, top, right, bottom } = normalizeRectangle(rectangle);
+
+  return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
 /**
  * @description
- * Tell the rectangle the letters of a text TextDraw take, with its left where the alignment puts it
+ * Tell the rectangle a TextDraw takes on a screen from where the game puts it there: the smallest rectangle that holds
+ * everything the game draws of it, its glyphs with their shadow or outline, its buttons and its box,
+ * or the rectangle its sprite or its model preview is stretched over.
  *
- * @param textdraw - The TextDraw, in a font that draws text
- * @param lines - How many letters each of its lines has
- * @returns The rectangle of its letters, in canvas units
+ * A TextDraw the game draws nothing of still has a place, so that it can be pointed at and framed:
+ *
+ * - A text with nothing to draw, one that is empty or whose every glyph starts off the screen, is a point where the game
+ *   would put the pen of its first line.
+ * - A sprite or a model preview keeps the rectangle its position and its text size give it, also when the client
+ *   creates nothing for it, or draws it as text for want of a texture slot and that text shows nothing.
+ *
+ * @param textdraw - The TextDraw
+ * @param layout - Where the game puts it on the screen, or null if the client creates nothing for it
+ * @param screen - The screen it is laid out on, in pixels
+ * @returns Its rectangle, in world units, which are the pixels of the screen
  */
-function getLettersRect(textdraw: ITextDraw, lines: ReadonlyArray<number>): IRect {
-  const { position, letterSize, alignment, font } = textdraw;
-  const width = Math.max(...lines) * (FIXED_ADVANCES[font] ?? 0) * Math.abs(letterSize.x);
-  const height = ((lines.length - 1) * LINE_PITCH + LETTER_HEIGHT) * Math.abs(letterSize.y);
-  const shifts = { [EAlignment.LEFT]: 0, [EAlignment.CENTER]: width / 2, [EAlignment.RIGHT]: width };
+export function getLayoutBounds(textdraw: ITextDraw, layout: TNullable<TLayout>, screen: ISize): IRect {
+  const bounds = layout?.bounds ?? null;
 
-  return { x: position.x - shifts[alignment], y: position.y, width, height };
+  if (bounds !== null) {
+    return toRect(bounds);
+  }
+
+  if (!isTextFont(textdraw.font)) {
+    return toRect(toSpriteRectangle(textdraw.position, textdraw.textSize, screen));
+  }
+
+  const pen = toTextPosition(textdraw.position, screen);
+
+  return { x: pen.x, y: pen.y, width: 0, height: 0 };
 }
 
 /**
  * @description
- * Tell the rectangle of the box of a text TextDraw, from where the game takes it (docs/rendering/box.md):
- * the limit its lines wrap at, and how many lines it has. Text aligned to the left has its box from its x
- * to the x of its text size, centered text a box as wide as the y of its text size around its x,
- * and text aligned to the right a box from the left of the screen to its x.
- * A box told from its far side comes out told from its near one, as the game draws it.
+ * Tell the rectangle a TextDraw takes on the target screen, in world units.
  *
- * @param textdraw - The TextDraw, in a font that draws text
- * @param count - How many lines its text has
- * @returns The rectangle of its box, in canvas units, without the padding the game adds in pixels
- */
-function getBoxRect(textdraw: ITextDraw, count: number): IRect {
-  const { position, letterSize, textSize, alignment } = textdraw;
-  const edges = {
-    [EAlignment.LEFT]: [position.x, textSize.x],
-    [EAlignment.CENTER]: [position.x - textSize.y / 2, position.x + textSize.y / 2],
-    [EAlignment.RIGHT]: [0, position.x],
-  } as const;
-  const [from, to] = edges[alignment];
-  const height = count * LINE_PITCH * Math.abs(letterSize.y);
-
-  return { x: Math.min(from, to), y: position.y, width: Math.abs(to - from), height };
-}
-
-/**
- * @description
- * Tell the rectangle a TextDraw takes on the canvas, in canvas units.
- *
- * This is the one place the editor takes that rectangle from, and for now what it gives is an approximation.
- * The layout package, which lays a TextDraw out the way the game does, is not there yet: its bounds take the place of this.
- *
- * - A sprite and a model preview are exact: their rectangle starts at their position and is as large as their text size.
- * - Text is worked out from its position, its letter size and the letters of its lines. Every letter is taken
- *   to be as wide as the font's fixed width, though with proportional on each has a width of its own that only the fonts tell.
- *   Lines break at ~n~ only, never at the text size, and neither the outline nor the shadow is counted.
- * - Text with its box on takes the rectangle that holds its letters and its box, and text that is nothing but blanks
- *   the rectangle of its box alone. The box is as wide as the text size says and as tall as the lines,
- *   without the 4 pixels the game adds on every side, which are pixels of the screen and not canvas units.
+ * This is the one place the editor takes that rectangle from, and it answers from the layout: where the game puts
+ * the TextDraw on that screen with the widths in force, its lines broken where the game breaks them, its box as the game sizes it.
+ * It is exact when the widths are the user's own, and as close as the widths that stand in for them otherwise.
+ * A TextDraw the layout does not know, one that is not in the document yet, is laid out by itself.
  *
  * @param textdraw - The TextDraw to measure
- * @returns The rectangle, with its left and its top where the alignment puts them
+ * @param layout - The layout of the document on the target screen
+ * @returns Its rectangle, with its left and its top where the game puts them
  */
-export function getTextDrawBounds(textdraw: ITextDraw): IRect {
-  const { position, textSize, font, text, useBox } = textdraw;
+export function getTextDrawBounds(textdraw: ITextDraw, layout: IScreenLayout): IRect {
+  const known = layout.layouts.get(textdraw.id);
 
-  if (!isTextFont(font)) {
-    return { x: position.x, y: position.y, width: textSize.x, height: textSize.y };
-  }
-
-  const lines = countLetters(text);
-  const letters = getLettersRect(textdraw, lines);
-
-  if (!useBox) {
-    return letters;
-  }
-
-  const box = getBoxRect(textdraw, lines.length);
-
-  return isBlankText(text) ? box : getBounds([letters, box]) ?? letters;
+  return getLayoutBounds(textdraw, known === undefined ? layoutTextDraw(textdraw, layout.data, layout.screen) : known, layout.screen);
 }

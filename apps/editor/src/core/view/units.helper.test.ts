@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { canvasToWorld, canvasToWorldRect, getScreenRect, getUnitSize, worldToCanvas } from "./units.helper.ts";
+import { canvasToWorld, getScreenRect, getUnitSize, worldToCanvas, worldToCanvasRect } from "./units.helper.ts";
 
 
 
@@ -65,18 +65,18 @@ describe("the unit conversions", () => {
     });
   });
 
-  describe("canvasToWorldRect", () => {
-    it("should stretch a rectangle as the screen stretches the canvas: 100 units square are 300 by 241.1 pixels", () => {
-      const rect = canvasToWorldRect({ x: 10, y: 20, width: 100, height: 100 }, FULL_HD);
+  describe("worldToCanvasRect", () => {
+    it("should bring a rectangle of the screen back to units: 300 by 241.1 pixels are 100 units square", () => {
+      const rect = worldToCanvasRect({ x: 30, y: 1080 * 20 / 448, width: 300, height: 1080 * 100 / 448 }, FULL_HD);
 
-      expect(rect.x).toBe(30);
-      expect(rect.y).toBeCloseTo(48.21, 2);
-      expect(rect.width).toBe(300);
-      expect(rect.height).toBeCloseTo(241.07, 2);
+      expect(rect.x).toBe(10);
+      expect(rect.y).toBeCloseTo(20, 9);
+      expect(rect.width).toBe(100);
+      expect(rect.height).toBeCloseTo(100, 9);
     });
 
-    it("should take the whole canvas to the whole screen", () => {
-      expect(canvasToWorldRect({ x: 0, y: 0, width: 640, height: 448 }, CLASSIC)).toEqual({ x: 0, y: 0, width: 640, height: 480 });
+    it("should take the whole screen to the whole canvas", () => {
+      expect(worldToCanvasRect({ x: 0, y: 0, width: 640, height: 480 }, CLASSIC)).toEqual({ x: 0, y: 0, width: 640, height: 448 });
     });
   });
 

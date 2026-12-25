@@ -3,6 +3,7 @@ import type { IDocument } from "@satd/model";
 import type { ICamera, IPoint, ISize } from "@satd/viewport";
 
 import type { TRulerUnit } from "../enums/ruler-unit.enum.ts";
+import type { IScreenLayout } from "./layout.type.ts";
 import type { IViewOptions } from "./view.type.ts";
 
 
@@ -25,6 +26,13 @@ export interface IContentFrame {
    * The ids of the TextDraws that are hidden in the editor, which are not painted
    */
   readonly hidden: ReadonlySet<string>;
+
+  /**
+   * @description
+   * Where the game puts each TextDraw of the document on the target screen, and what it paints for those that are shown.
+   * It is another layout whenever the TextDraws, what is hidden, the widths of the glyphs or the target screen change.
+   */
+  readonly layout: IScreenLayout;
 
   /**
    * @description

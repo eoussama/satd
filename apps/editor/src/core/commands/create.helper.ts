@@ -5,6 +5,7 @@ import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { KINDS } from "../consts/kind.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
+import { readScreenLayout } from "../layout/screen.helper.ts";
 import { createNewTextDraw } from "../textdraw/textdraw.helper.ts";
 import { createId } from "../utils/id.ts";
 import { getCanvasCenter } from "../view/camera.helper.ts";
@@ -26,6 +27,8 @@ export function addNewTextDraw(kind: TTextDrawKind): void {
   const { scope } = useSettingsStore.getState().settings.editor;
   const id = createId();
 
-  change(`Add ${KINDS[kind].title.toLowerCase()}`, document => addTextDraw(document, createNewTextDraw(document, id, kind, center, scope)));
+  const layout = readScreenLayout();
+
+  change(`Add ${KINDS[kind].title.toLowerCase()}`, document => addTextDraw(document, createNewTextDraw(document, layout, id, kind, center, scope)));
   select([id]);
 }

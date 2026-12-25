@@ -1,159 +1,147 @@
-import { createTextDraw, EAlignment, EFont } from "@satd/model";
+import type { ITextDraw } from "@satd/model";
+
+import type { IScreenLayout } from "../types/layout.type.ts";
+
+import { ELayoutKind, layoutTextDraw, toTextPosition } from "@satd/layout";
+import { createTextDraw, EAlignment, EFont, MAX_TEXTURES } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
-import { getTextDrawBounds } from "./bounds.helper.ts";
+import { TEST_FONT_DATA } from "../../test/fonts.ts";
+import { createLayouter } from "../layout/layouter.helper.ts";
+import { getLayoutBounds, getTextDrawBounds, toRect } from "./bounds.helper.ts";
 
 
+
+const SCREEN = { width: 1920, height: 1080 };
+const UNIT = { x: 1920 / 640, y: 1080 / 448 };
+
+/**
+ * @description
+ * Lay TextDraws out on the screen of the tests
+ *
+ * @param textdraws - The TextDraws
+ * @param hidden - The ids of the ones that are hidden, none unless given
+ * @returns Their layout
+ */
+function layOut(textdraws: ReadonlyArray<ITextDraw>, hidden: ReadonlyArray<string> = []): IScreenLayout {
+  return createLayouter().layout(textdraws, new Set(hidden), TEST_FONT_DATA, SCREEN);
+}
 
 describe("the bounds of a TextDraw", () => {
-  describe("of text", () => {
-    it("should start at the position of text aligned to the left", () => {
-      const bounds = getTextDrawBounds(createTextDraw({ id: "a", name: "A", text: "Hello", position: { x: 100, y: 50 } }));
-
-      expect(bounds.x).toBe(100);
-      expect(bounds.y).toBe(50);
+  describe("toRect", () => {
+    it("should tell a rectangle from its top left corner", () => {
+      expect(toRect({ left: 10, top: 20, right: 110, bottom: 70 })).toEqual({ x: 10, y: 20, width: 100, height: 50 });
     });
 
-    it("should be as wide as its letters at the font's fixed width, scaled by the letter size", () => {
-      const text = { id: "a", name: "A", text: "Hello", letterSize: { x: 0.5, y: 1 } };
-
-      expect(getTextDrawBounds(createTextDraw({ ...text, font: EFont.SUBTITLES })).width).toBe(5 * 20 * 0.5);
-      expect(getTextDrawBounds(createTextDraw({ ...text, font: EFont.PRICEDOWN })).width).toBe(5 * 20 * 0.5);
-      expect(getTextDrawBounds(createTextDraw({ ...text, font: EFont.GOTHIC })).width).toBe(5 * 27 * 0.5);
-      expect(getTextDrawBounds(createTextDraw({ ...text, font: EFont.MENU })).width).toBe(5 * 27 * 0.5);
-    });
-
-    it("should be one letter tall for one line, scaled by the letter size", () => {
-      const bounds = getTextDrawBounds(createTextDraw({ id: "a", name: "A", text: "Hello", letterSize: { x: 0.5, y: 2 } }));
-
-      expect(bounds.height).toBe(10 * 2);
-    });
-
-    it("should grow by one pitch for each line after the first, and be as wide as its longest line", () => {
-      const bounds = getTextDrawBounds(createTextDraw({ id: "a", name: "A", text: "Hi~n~Hello~n~Hey", letterSize: { x: 1, y: 1 } }));
-
-      expect(bounds.width).toBe(5 * 20);
-      expect(bounds.height).toBe(2 * 9 + 10);
-    });
-
-    it("should give no room to a token", () => {
-      const plain = getTextDrawBounds(createTextDraw({ id: "a", name: "A", text: "Hello" }));
-      const colored = getTextDrawBounds(createTextDraw({ id: "a", name: "A", text: "~r~Hel~w~lo~k~~PED_SPRINT~" }));
-
-      expect(colored).toEqual(plain);
-    });
-
-    it("should be centered on the position of centered text", () => {
-      const bounds = getTextDrawBounds(createTextDraw({
-        id: "a",
-        name: "A",
-        text: "Hello",
-        alignment: EAlignment.CENTER,
-        letterSize: { x: 1, y: 1 },
-        position: { x: 320, y: 10 },
-      }));
-
-      expect(bounds).toEqual({ x: 270, y: 10, width: 100, height: 10 });
-    });
-
-    it("should end at the position of text aligned to the right", () => {
-      const bounds = getTextDrawBounds(createTextDraw({
-        id: "a",
-        name: "A",
-        text: "Hello",
-        alignment: EAlignment.RIGHT,
-        letterSize: { x: 1, y: 1 },
-        position: { x: 320, y: 10 },
-      }));
-
-      expect(bounds).toEqual({ x: 220, y: 10, width: 100, height: 10 });
-    });
-
-    it("should have no width for a text without letters, and still the height of a line", () => {
-      const bounds = getTextDrawBounds(createTextDraw({ id: "a", name: "A", text: "", letterSize: { x: 1, y: 1 } }));
-
-      expect(bounds.width).toBe(0);
-      expect(bounds.height).toBe(10);
-    });
-
-    it("should not have a size below zero for a letter size below zero", () => {
-      const bounds = getTextDrawBounds(createTextDraw({ id: "a", name: "A", text: "Hello", letterSize: { x: -1, y: -1 } }));
-
-      expect(bounds.width).toBe(100);
-      expect(bounds.height).toBe(10);
-    });
-  });
-
-  describe("of text with its box on", () => {
-    const base = { id: "a", name: "A", text: "_", useBox: true, letterSize: { x: 0, y: 2 }, position: { x: 100, y: 50 } };
-
-    it("should be the box alone for a text of blanks: from its x to the x of its text size, as tall as its lines", () => {
-      const bounds = getTextDrawBounds(createTextDraw({ ...base, textSize: { x: 260, y: 0 } }));
-
-      expect(bounds).toEqual({ x: 100, y: 50, width: 160, height: 9 * 2 });
-    });
-
-    it("should be as wide as the y of the text size around its x for centered text", () => {
-      const bounds = getTextDrawBounds(createTextDraw({ ...base, alignment: EAlignment.CENTER, textSize: { x: 0, y: 80 } }));
-
-      expect(bounds).toEqual({ x: 60, y: 50, width: 80, height: 18 });
-    });
-
-    it("should run from the left of the screen to its x for text aligned to the right", () => {
-      const bounds = getTextDrawBounds(createTextDraw({ ...base, alignment: EAlignment.RIGHT, textSize: { x: 0, y: 0 } }));
-
-      expect(bounds).toEqual({ x: 0, y: 50, width: 100, height: 18 });
-    });
-
-    it("should grow by one pitch for each line of the text", () => {
-      const bounds = getTextDrawBounds(createTextDraw({ ...base, text: "_~n~_~n~_", textSize: { x: 260, y: 0 } }));
-
-      expect(bounds.height).toBe(3 * 9 * 2);
-    });
-
-    it("should lie between the same two edges when its text size ends before its x", () => {
-      const bounds = getTextDrawBounds(createTextDraw({ ...base, textSize: { x: 40, y: 0 } }));
-
-      expect(bounds).toEqual({ x: 40, y: 50, width: 60, height: 18 });
-    });
-
-    it("should hold the letters and the box of a text that has letters", () => {
-      const bounds = getTextDrawBounds(createTextDraw({
-        ...base,
-        text: "Hello",
-        letterSize: { x: 1, y: 2 },
-        textSize: { x: 140, y: 0 },
-      }));
-
-      expect(bounds).toEqual({ x: 100, y: 50, width: 100, height: 10 * 2 });
-    });
-
-    it("should leave the box out while it is off", () => {
-      const bounds = getTextDrawBounds(createTextDraw({ ...base, useBox: false, letterSize: { x: 1, y: 2 }, textSize: { x: 260, y: 0 } }));
-
-      expect(bounds).toEqual({ x: 100, y: 50, width: 20, height: 20 });
+    it("should tell a rectangle that is turned around the right way around", () => {
+      expect(toRect({ left: 110, top: 70, right: 10, bottom: 20 })).toEqual({ x: 10, y: 20, width: 100, height: 50 });
     });
   });
 
   describe("of a sprite or a model preview", () => {
-    it("should start at the position and be as large as the text size", () => {
-      const init = { id: "a", name: "A", text: "hud:radar_bank", position: { x: 20, y: 30 }, textSize: { x: 64, y: 48 } };
+    it("should be the rectangle its position and its text size give it, in the pixels of the screen", () => {
+      for (const font of [EFont.SPRITE, EFont.PREVIEW]) {
+        const picture = createTextDraw({ id: "a", name: "A", font, text: "hud:radardisc", position: { x: 100, y: 50 }, textSize: { x: 64, y: 32 } });
+        const bounds = getTextDrawBounds(picture, layOut([picture]));
 
-      expect(getTextDrawBounds(createTextDraw({ ...init, font: EFont.SPRITE }))).toEqual({ x: 20, y: 30, width: 64, height: 48 });
-      expect(getTextDrawBounds(createTextDraw({ ...init, font: EFont.PREVIEW }))).toEqual({ x: 20, y: 30, width: 64, height: 48 });
+        expect(bounds.x).toBeCloseTo(100 * UNIT.x, 3);
+        expect(bounds.y).toBeCloseTo(50 * UNIT.y, 3);
+        expect(bounds.width).toBeCloseTo(64 * UNIT.x, 3);
+        expect(bounds.height).toBeCloseTo(32 * UNIT.y, 3);
+      }
     });
 
-    it("should not look at the alignment, which a sprite does not read", () => {
-      const bounds = getTextDrawBounds(createTextDraw({
-        id: "a",
-        name: "A",
-        font: EFont.SPRITE,
-        alignment: EAlignment.CENTER,
-        position: { x: 20, y: 30 },
-        textSize: { x: 64, y: 48 },
-      }));
+    it("should be told from its near side when its text size turns it around", () => {
+      const sprite = createTextDraw({ id: "a", name: "A", font: EFont.SPRITE, text: "hud:radardisc", position: { x: 100, y: 50 }, textSize: { x: -64, y: -32 } });
+      const bounds = getTextDrawBounds(sprite, layOut([sprite]));
 
-      expect(bounds.x).toBe(20);
+      expect(bounds.x).toBeCloseTo(36 * UNIT.x, 3);
+      expect(bounds.y).toBeCloseTo(18 * UNIT.y, 3);
+      expect(bounds.width).toBeCloseTo(64 * UNIT.x, 3);
+      expect(bounds.height).toBeCloseTo(32 * UNIT.y, 3);
+    });
+
+    it("should keep its rectangle when the client creates nothing for it", () => {
+      const sprite = createTextDraw({ id: "a", name: "A", font: EFont.SPRITE, text: `hud:${"x".repeat(900)}`, position: { x: 10, y: 10 }, textSize: { x: 20, y: 20 } });
+      const layout = layOut([sprite]);
+
+      expect(layout.layouts.get("a")).toBeNull();
+      expect(getTextDrawBounds(sprite, layout).width).toBeCloseTo(20 * UNIT.x, 3);
+    });
+
+    it("should keep its rectangle when the game draws it as text for want of a texture slot, and that text shows nothing", () => {
+      const sprites = Array.from({ length: MAX_TEXTURES + 1 }, (_, index) => createTextDraw({ id: `s${index}`, name: `s${index}`, font: EFont.SPRITE, text: "hud:radardisc", position: { x: 10, y: 10 }, textSize: { x: 20, y: 20 } }));
+      const layout = layOut(sprites);
+      const last = sprites[MAX_TEXTURES] as ITextDraw;
+
+      expect(layout.layouts.get(last.id)?.kind).toBe(ELayoutKind.TEXT);
+      expect(getTextDrawBounds(last, layout)).toEqual(getTextDrawBounds(sprites[0] as ITextDraw, layout));
+    });
+  });
+
+  describe("of text", () => {
+    it("should be the smallest rectangle that holds everything the game draws of it", () => {
+      const text = createTextDraw({ id: "a", name: "A", text: "Hello world", position: { x: 100, y: 50 }, outline: 1 });
+      const laid = layoutTextDraw(text, TEST_FONT_DATA, SCREEN);
+      const bounds = getTextDrawBounds(text, layOut([text]));
+
+      expect(laid?.bounds).not.toBeNull();
+      expect(bounds).toEqual(toRect(laid!.bounds!));
+      expect(bounds.x).toBeLessThan(100 * UNIT.x);
+      expect(bounds.width).toBeGreaterThan(0);
+    });
+
+    it("should be as wide as the widths in force make its letters", () => {
+      const narrow = createTextDraw({ id: "a", name: "A", text: "iiiiiiii", shadow: 0 });
+      const wide = createTextDraw({ id: "b", name: "B", text: "WWWWWWWW", shadow: 0 });
+      const layout = layOut([narrow, wide]);
+
+      expect(getTextDrawBounds(narrow, layout).width).not.toBe(getTextDrawBounds(wide, layout).width);
+    });
+
+    it("should grow by a line where the game breaks the text at its text size", () => {
+      const one = createTextDraw({ id: "a", name: "A", text: "One two three four five six", textSize: { x: 640, y: 480 } });
+      const wrapped = createTextDraw({ id: "b", name: "B", text: "One two three four five six", textSize: { x: 40, y: 480 } });
+      const layout = layOut([one, wrapped]);
+
+      expect(getTextDrawBounds(wrapped, layout).height).toBeGreaterThan(getTextDrawBounds(one, layout).height);
+    });
+
+    it("should hold its box, with the pixels the game adds on every side", () => {
+      const box = createTextDraw({ id: "a", name: "A", text: "_", useBox: true, position: { x: 100, y: 50 }, textSize: { x: 200, y: 0 }, alignment: EAlignment.LEFT });
+      const bounds = getTextDrawBounds(box, layOut([box]));
+
+      expect(bounds.x).toBeCloseTo(100 * UNIT.x - 4, 3);
+      expect(bounds.x + bounds.width).toBeCloseTo(200 * UNIT.x + 4, 3);
+    });
+
+    it("should be a point where the pen would start, for a text the game draws nothing of", () => {
+      const empty = createTextDraw({ id: "a", name: "A", text: "", position: { x: 100, y: 50 } });
+      const pen = toTextPosition(empty.position, SCREEN);
+
+      expect(getTextDrawBounds(empty, layOut([empty]))).toEqual({ x: pen.x, y: pen.y, width: 0, height: 0 });
+    });
+
+    it("should be a point for a text the client creates nothing for", () => {
+      const long = createTextDraw({ id: "a", name: "A", text: "x".repeat(900), position: { x: 100, y: 50 } });
+      const pen = toTextPosition(long.position, SCREEN);
+
+      expect(getLayoutBounds(long, null, SCREEN)).toEqual({ x: pen.x, y: pen.y, width: 0, height: 0 });
+      expect(getTextDrawBounds(long, layOut([long]))).toEqual({ x: pen.x, y: pen.y, width: 0, height: 0 });
+    });
+  });
+
+  describe("of a TextDraw the layout does not show", () => {
+    it("should be where a hidden TextDraw would be", () => {
+      const text = createTextDraw({ id: "a", name: "A", text: "Hello", position: { x: 100, y: 50 } });
+
+      expect(getTextDrawBounds(text, layOut([text], ["a"]))).toEqual(getTextDrawBounds(text, layOut([text])));
+    });
+
+    it("should lay out by itself a TextDraw that is not in the document yet", () => {
+      const text = createTextDraw({ id: "new", name: "New", text: "Hello", position: { x: 100, y: 50 } });
+
+      expect(getTextDrawBounds(text, layOut([]))).toEqual(getTextDrawBounds(text, layOut([text])));
     });
   });
 });

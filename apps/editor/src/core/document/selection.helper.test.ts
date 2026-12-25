@@ -1,6 +1,7 @@
 import { createDocument, createTextDraw } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
+import { layOut } from "../../test/layout.ts";
 import { getSelectionBounds, isSameSelection, repairSelection } from "./selection.helper.ts";
 
 
@@ -61,17 +62,26 @@ describe("a selection", () => {
       ],
     });
 
-    it("should be the bounds of the one TextDraw selected", () => {
-      expect(getSelectionBounds(["a"], sprites)).toEqual({ x: 10, y: 20, width: 100, height: 50 });
+    // On a screen as large as the canvas a unit is a pixel, so a rectangle in units is the same rectangle in the world.
+    const layout = layOut(sprites.textdraws, { screen: { width: 640, height: 448 } });
+
+    it("should be the bounds of the one TextDraw selected, where the layout puts it", () => {
+      expect(getSelectionBounds(["a"], sprites, layout)).toEqual({ x: 10, y: 20, width: 100, height: 50 });
     });
 
     it("should hold every selected TextDraw, and none of the others", () => {
-      expect(getSelectionBounds(["b", "a"], sprites)).toEqual({ x: 10, y: 5, width: 330, height: 65 });
+      expect(getSelectionBounds(["b", "a"], sprites, layout)).toEqual({ x: 10, y: 5, width: 330, height: 65 });
+    });
+
+    it("should be in the pixels of the screen the document is laid out on", () => {
+      const wide = layOut(sprites.textdraws, { screen: { width: 1280, height: 448 } });
+
+      expect(getSelectionBounds(["a"], sprites, wide)).toEqual({ x: 20, y: 20, width: 200, height: 50 });
     });
 
     it("should be nothing when nothing is selected, or nothing the document has", () => {
-      expect(getSelectionBounds([], sprites)).toBeNull();
-      expect(getSelectionBounds(["z"], sprites)).toBeNull();
+      expect(getSelectionBounds([], sprites, layout)).toBeNull();
+      expect(getSelectionBounds(["z"], sprites, layout)).toBeNull();
     });
   });
 });

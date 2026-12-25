@@ -3,11 +3,12 @@ import type { IRect } from "@satd/snap";
 import { screenToWorld } from "@satd/viewport";
 import { useCursorStore } from "../../state/cursor.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useGameStore } from "../../state/game.state.ts";
 import { useHoverStore } from "../../state/hover.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { HOVER_SLACK } from "../consts/stage.const.ts";
+import { readScreenLayout } from "../layout/screen.helper.ts";
 import { getRulerInsets } from "../view/camera.helper.ts";
-import { getUnitSize, worldToCanvas } from "../view/units.helper.ts";
 import { findTextDrawAt } from "./hit.helper.ts";
 
 
@@ -31,8 +32,9 @@ function isUnderRuler(place: Pick<IRect, "x" | "y">, insets: Pick<IRect, "x" | "
 /**
  * @description
  * Keep the hover store told of the TextDraw the pointer is over on the canvas, with no component in between.
+ * It is found from the layout of the document, by what the game paints where the pointer is.
  * It is found again whenever the pointer moves, and whenever what is under a pointer that has not moved may have changed:
- * the camera, the target screen, the rulers, the document, what is hidden or locked.
+ * the camera, the target screen, the rulers, the document, what is hidden or locked, the widths text is laid out with.
  * A hidden TextDraw is not found, since it is not there to point at, and neither is a locked one, which the pointer leaves alone.
  * While the pointer is off the stage the store is left to whoever else tells it, the list of layers:
  * it is only told that the pointer is over nothing once, when the pointer leaves.
@@ -58,23 +60,21 @@ export function trackHover(): () => void {
       return;
     }
 
-    const { camera, screen, options } = useViewStore.getState();
+    const { camera, options } = useViewStore.getState();
     const { history, hidden, locked } = useDocumentStore.getState();
-    const unit = getUnitSize(screen);
-    const slack = { x: HOVER_SLACK / (unit.x * camera.zoom), y: HOVER_SLACK / (unit.y * camera.zoom) };
-    const point = worldToCanvas(screenToWorld(camera, position), screen);
     const found = isUnderRuler(position, getRulerInsets(options))
       ? null
-      : findTextDrawAt(history.present.state.textdraws, point, slack, textdraw => hidden.has(textdraw.id) || locked.has(textdraw.id));
+      : findTextDrawAt(readScreenLayout(), history.present.state.textdraws, screenToWorld(camera, position), HOVER_SLACK / camera.zoom, id => hidden.has(id) || locked.has(id));
 
     over = true;
-    useHoverStore.getState().hover(found?.id ?? null);
+    useHoverStore.getState().hover(found);
   };
 
   const unsubscribes = [
     useCursorStore.subscribe(update),
     useViewStore.subscribe(update),
     useDocumentStore.subscribe(update),
+    useGameStore.subscribe(update),
   ];
 
   return () => unsubscribes.forEach(unsubscribe => unsubscribe());

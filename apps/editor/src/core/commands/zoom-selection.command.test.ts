@@ -43,12 +43,13 @@ describe("the zoom to selection command", () => {
 
     zoomSelectionCommand.run();
 
-    // 64 units square are 192 by 154.29 pixels at 1920 by 1080, from (960, 540).
+    // 64 units square are 192 by 154.29 pixels at 1920 by 1080, from (960, 540). The layout works that out the way the game does,
+    // in floats of 32 bits, which stays within a thousandth of a pixel of the plain formula.
     const shown = worldToScreenRect(useViewStore.getState().camera, { x: 960, y: 540, width: 192, height: 64 * 1080 / 448 });
 
-    expect(shown.y).toBeCloseTo(RULER_SIZE + FIT_PADDING, 6);
-    expect(shown.height).toBeCloseTo(620 - RULER_SIZE - FIT_PADDING * 2, 6);
-    expect(shown.x + shown.width / 2).toBeCloseTo((2000 + RULER_SIZE) / 2, 6);
+    expect(shown.y).toBeCloseTo(RULER_SIZE + FIT_PADDING, 2);
+    expect(shown.height).toBeCloseTo(620 - RULER_SIZE - FIT_PADDING * 2, 2);
+    expect(shown.x + shown.width / 2).toBeCloseTo((2000 + RULER_SIZE) / 2, 2);
   });
 
   it("should fit every selected TextDraw, and count none of the others", () => {

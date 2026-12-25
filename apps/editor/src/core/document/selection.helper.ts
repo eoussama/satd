@@ -2,6 +2,8 @@ import type { TNullable } from "@eoussama/core";
 import type { IDocument } from "@satd/model";
 import type { IRect } from "@satd/snap";
 
+import type { IScreenLayout } from "../types/layout.type.ts";
+
 import { getBounds } from "@satd/snap";
 import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
 
@@ -37,14 +39,15 @@ export function isSameSelection(first: ReadonlyArray<string>, second: ReadonlyAr
 
 /**
  * @description
- * Find the rectangle that holds every selected TextDraw, each as large as its bounds say
+ * Find the rectangle that holds every selected TextDraw, each where the layout puts it
  *
  * @param selection - The ids of the selected TextDraws
  * @param document - The document the ids are of
- * @returns The rectangle around the selection, in canvas units, or null when the document has none of the TextDraws
+ * @param layout - The layout of the document on the target screen
+ * @returns The rectangle around the selection, in world units, or null when the document has none of the TextDraws
  */
-export function getSelectionBounds(selection: ReadonlyArray<string>, document: IDocument): TNullable<IRect> {
+export function getSelectionBounds(selection: ReadonlyArray<string>, document: IDocument, layout: IScreenLayout): TNullable<IRect> {
   const selected = new Set(selection);
 
-  return getBounds(document.textdraws.filter(textdraw => selected.has(textdraw.id)).map(getTextDrawBounds));
+  return getBounds(document.textdraws.filter(textdraw => selected.has(textdraw.id)).map(textdraw => getTextDrawBounds(textdraw, layout)));
 }

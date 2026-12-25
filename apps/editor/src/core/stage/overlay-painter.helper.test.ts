@@ -6,6 +6,7 @@ import { createDocument, createTextDraw, EFont } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { createRecordingContext } from "../../test/context.ts";
+import { layOut } from "../../test/layout.ts";
 import { GRID_MAJOR_ALPHA, GRID_MINOR_ALPHA, RULER_TICK_ALPHA } from "../consts/stage.const.ts";
 import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
 import { paintOverlay } from "./overlay-painter.helper.ts";
@@ -36,7 +37,7 @@ const THEME: IStageTheme = {
  * @returns The frame
  */
 function frame(change: Partial<IFrame> = {}): IFrame {
-  return {
+  const base = {
     document: createDocument({ name: "Untitled" }),
     hidden: new Set<string>(),
     selection: [],
@@ -50,6 +51,8 @@ function frame(change: Partial<IFrame> = {}): IFrame {
     cursor: null,
     ...change,
   };
+
+  return { layout: layOut(base.document.textdraws, { screen: base.screen, hidden: base.hidden }), ...base };
 }
 
 /**

@@ -8,6 +8,7 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
+import { readScreenLayout } from "../layout/screen.helper.ts";
 import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
 import { getTextDrawKind } from "../textdraw/kind.helper.ts";
 import { addNewTextDraw } from "./create.helper.ts";
@@ -72,7 +73,7 @@ describe("adding a TextDraw of a kind", () => {
     addNewTextDraw(ETextDrawKind.BOX);
 
     const [box] = textdraws();
-    const bounds = getTextDrawBounds(box!);
+    const bounds = getTextDrawBounds(box!, readScreenLayout());
 
     // The rulers leave 800 by 600 of the stage, whose middle shows (1210, 2160) of a world where a unit is a pixel.
     expect(bounds.x + bounds.width / 2).toBe(1210);

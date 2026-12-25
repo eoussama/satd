@@ -7,11 +7,13 @@ import type { IRenderer } from "../types/renderer.type.ts";
 import { invariant } from "@eoussama/core";
 import { useCursorStore } from "../../state/cursor.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useGameStore } from "../../state/game.state.ts";
 import { useHoverStore } from "../../state/hover.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { readScreenLayout } from "../layout/screen.helper.ts";
+import { createContentPainter } from "./content-painter.helper.ts";
 import { findStale } from "./frame.helper.ts";
-import { createOutlinePainter } from "./outline-painter.helper.ts";
 import { paintOverlay } from "./overlay-painter.helper.ts";
 import { readStageTheme } from "./theme.helper.ts";
 
@@ -89,7 +91,7 @@ export function createRenderer(container: HTMLElement): IRenderer {
   invariant(context, "The browser gave the stage no 2D context to draw the overlay on");
 
   const theme = readStageTheme();
-  let painter = createOutlinePainter(content, theme);
+  let painter = createContentPainter(content, theme);
 
   let size: ISize = { width: 0, height: 0 };
   let pixels: ISize = { width: 0, height: 0 };
@@ -118,6 +120,7 @@ export function createRenderer(container: HTMLElement): IRenderer {
     return {
       document: history.present.state,
       hidden,
+      layout: readScreenLayout(),
       selection,
       hovered: useHoverStore.getState().id,
       camera,
@@ -211,7 +214,7 @@ export function createRenderer(container: HTMLElement): IRenderer {
    */
   const redraw = (): void => {
     if (!disposed) {
-      painter = createOutlinePainter(content, theme);
+      painter = createContentPainter(content, theme);
       drawn = null;
       schedule();
     }
@@ -270,6 +273,7 @@ export function createRenderer(container: HTMLElement): IRenderer {
     useSettingsStore.subscribe(schedule),
     useCursorStore.subscribe(schedule),
     useHoverStore.subscribe(schedule),
+    useGameStore.subscribe(schedule),
   ];
 
   watch();

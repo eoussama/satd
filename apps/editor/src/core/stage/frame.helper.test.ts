@@ -3,6 +3,8 @@ import type { IFrame } from "../types/frame.type.ts";
 import { createDocument, createTextDraw } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
+import { TEST_FONT_DATA } from "../../test/fonts.ts";
+import { layOut } from "../../test/layout.ts";
 import { DEFAULT_SCREEN } from "../consts/screen.const.ts";
 import { DEFAULT_VIEW_OPTIONS } from "../consts/view.const.ts";
 import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
@@ -13,6 +15,7 @@ import { findStale } from "./frame.helper.ts";
 const FRAME: IFrame = {
   document: createDocument({ name: "Untitled" }),
   hidden: new Set<string>(),
+  layout: layOut(),
   selection: [],
   hovered: null,
   camera: { x: -40, y: -60, zoom: 0.5 },
@@ -64,6 +67,10 @@ describe("what of the stage needs redrawing", () => {
     const document = { ...FRAME.document, textdraws: [createTextDraw({ id: "a", name: "A" })] };
 
     expect(findStale(FRAME, { ...FRAME, document })).toEqual(CONTENT);
+  });
+
+  it("should be the content alone when the document is laid out anew, as it is for other widths of the glyphs", () => {
+    expect(findStale(FRAME, { ...FRAME, layout: layOut([], { data: TEST_FONT_DATA }) })).toEqual(CONTENT);
   });
 
   it("should be nothing when the document is only renamed, since its name is not drawn", () => {

@@ -1,27 +1,59 @@
 import type { TNullable } from "@eoussama/core";
+import type { IRectangle, TLayout } from "@satd/layout";
 import type { ITextDraw, TAlignment } from "@satd/model";
+import type { IRect } from "@satd/viewport";
 
 import type { IContentFrame } from "../types/frame.type.ts";
-import type { IContentPainter } from "../types/painter.type.ts";
+import type { IOutlinePainter } from "../types/painter.type.ts";
 import type { IStageTheme } from "../types/theme.type.ts";
 
-import { invariant } from "@eoussama/core";
-import { EAlignment, isTextFont } from "@satd/model";
-import { snapCamera, worldToDevicePixel, worldToDevicePixelRect } from "@satd/viewport";
-import { OUTLINE_MIN_NAME_ROOM, OUTLINE_MIN_TEXT, OUTLINE_TEXT_FILL, STAGE_LABEL_GAP, STAGE_LABEL_TEXT, STAGE_SMALL_TEXT } from "../consts/stage.const.ts";
-import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
-import { formatScreen, getScreenShape } from "../view/screen.helper.ts";
-import { getScreenRect, getUnitSize } from "../view/units.helper.ts";
+import { decodeText } from "@satd/fonts";
+import { ELayoutKind, EPrintKind, normalizeRectangle } from "@satd/layout";
+import { EAlignment, isPreviewFont, isTextFont } from "@satd/model";
+import { snapCamera, worldToDevicePixelRect } from "@satd/viewport";
+import { OUTLINE_MIN_NAME_ROOM, OUTLINE_MIN_TEXT, OUTLINE_TEXT_FILL, STAGE_LABEL_GAP, STAGE_SMALL_TEXT } from "../consts/stage.const.ts";
+import { getLayoutBounds, toRect } from "../textdraw/bounds.helper.ts";
 import { getLineWidth, toDevicePixels } from "./pixel.helper.ts";
 
 
 
 /**
  * @description
+ * A line of a text as the outline view draws it: where the game puts its glyphs, and what it says
+ */
+interface ILineOutline {
+
+  /**
+   * @description
+   * The rectangle that holds the glyphs and the buttons the game draws for the line, in world units
+   */
+  readonly rect: IRect;
+
+  /**
+   * @description
+   * What the line says, without its tokens, which take no room
+   */
+  readonly text: string;
+
+  /**
+   * @description
+   * How wide that is in the interface font, as a multiple of the size it is set at
+   */
+  readonly width: number;
+}
+
+/**
+ * @description
  * What the painter keeps of a TextDraw from one frame to the next, so that a frame has only to place it.
- * A TextDraw never changes: one that is edited is another TextDraw, and is read afresh.
+ * It is kept for as long as the TextDraw has the layout it was made from.
  */
 interface IOutline {
+
+  /**
+   * @description
+   * The layout it was made from
+   */
+  readonly layout: TNullable<TLayout>;
 
   /**
    * @description
@@ -31,45 +63,46 @@ interface IOutline {
 
   /**
    * @description
-   * The left of its rectangle, in canvas units
+   * The rectangle the TextDraw takes on the screen, in world units, which its name stands over the corner of
    */
-  readonly left: number;
+  readonly bounds: IRect;
 
   /**
    * @description
-   * The top of its rectangle, in canvas units
+   * What is drawn as a whole rectangle, in world units: the box of a text, the rectangle of a sprite or of a model preview,
+   * or the place of a TextDraw the game draws nothing of. It is null for a text with no box.
    */
-  readonly top: number;
+  readonly frame: TNullable<IRect>;
 
   /**
    * @description
-   * The right of its rectangle, in canvas units
+   * Whether it is a picture, a sprite or a model preview the game draws as one, whose rectangle is crossed by its diagonals
    */
-  readonly right: number;
+  readonly isPicture: boolean;
 
   /**
    * @description
-   * The bottom of its rectangle, in canvas units
+   * What a picture is of, written in its middle: the texture of a sprite or the model of a preview. It is empty for a text.
    */
-  readonly bottom: number;
+  readonly caption: string;
 
   /**
    * @description
-   * The lines its text breaks into, or null for a picture: a sprite or a model preview
+   * How wide the caption is in the interface font, as a multiple of the size it is set at
    */
-  readonly lines: TNullable<ReadonlyArray<string>>;
+  readonly captionWidth: number;
 
   /**
    * @description
-   * The side its text is set on, as a canvas names it
+   * The lines of a text that the game draws something of, from the top one down
+   */
+  readonly lines: ReadonlyArray<ILineOutline>;
+
+  /**
+   * @description
+   * The side of its rectangle a line is set on, as a canvas names it: the side the text is aligned to
    */
   readonly align: CanvasTextAlign;
-
-  /**
-   * @description
-   * How wide its widest line is in the interface font, as a multiple of the size the line is set at
-   */
-  readonly lineWidth: number;
 
   /**
    * @description
@@ -92,12 +125,6 @@ interface IOutline {
 
 /**
  * @description
- * The token at which the game always breaks a line of text
- */
-const LINE_BREAK = "~n~";
-
-/**
- * @description
  * What ends a name that is too long for the room it has
  */
 const ELLIPSIS = "…";
@@ -111,15 +138,21 @@ const MEASURE_SIZE = 100;
 
 /**
  * @description
- * How opaque the diagonals of a picture are, which are quieter than its rectangle
+ * How opaque the quieter lines of a wireframe are: the diagonals of a picture, and the rectangle around a line of text
  */
-const CROSS_ALPHA = 0.5;
+const QUIET_ALPHA = 0.5;
 
 /**
  * @description
- * How many TextDraws the painter has room to place at first. The room doubles whenever a frame shows more.
+ * How much room a caption leaves free on each side of it in its picture, in CSS pixels
  */
-const INITIAL_ROOM = 256;
+const CAPTION_MARGIN = 4;
+
+/**
+ * @description
+ * What stands between two tildes of a text: a token, which the game draws no glyph for
+ */
+const TOKEN = /~[^~]*~/g;
 
 /**
  * @description
@@ -133,44 +166,59 @@ const ALIGNS: Record<TAlignment, CanvasTextAlign> = {
 
 /**
  * @description
- * Create the painter of the outline view, which draws the document without the game's fonts or textures:
- * the view the editor shows while it has none of them. It paints what surrounds the game's screen, the screen itself
- * as the black rectangle it is, with a thin frame and a label that says its resolution and its shape,
- * and every TextDraw of the document as a labeled wireframe: its rectangle, its name over the corner of it,
- * and inside it its text in the interface font, or the two diagonals of a picture.
+ * Find the smallest rectangle that holds some rectangles of a layout, whichever way each is turned
  *
- * A TextDraw's rectangle comes from the one place the editor takes it from, getTextDrawBounds, and is as exact as that is.
+ * @param rectangles - The rectangles
+ * @returns The rectangle around them all, in world units, or null when there are none
+ */
+function unite(rectangles: ReadonlyArray<IRectangle>): TNullable<IRect> {
+  let around: TNullable<IRectangle> = null;
+
+  for (const rectangle of rectangles) {
+    const { left, top, right, bottom } = normalizeRectangle(rectangle);
+
+    around = around === null
+      ? { left, top, right, bottom }
+      : { left: Math.min(around.left, left), top: Math.min(around.top, top), right: Math.max(around.right, right), bottom: Math.max(around.bottom, bottom) };
+  }
+
+  return around === null ? null : toRect(around);
+}
+
+/**
+ * @description
+ * Create the painter of the outlines: what draws TextDraws without the game's fonts or textures, as labeled wireframes.
+ * It is the whole of the outline view, and in the game view it draws the TextDraws the game's own pixels are not there for.
  *
- * A frame is painted in a time that does not grow with what it took to work out. The rectangle, the lines and the widths
- * of a TextDraw are worked out once and kept for as long as the TextDraw lives. One that is nowhere on the canvas is skipped,
- * and so is one that is hidden in the editor.
- * What is on it is painted kind by kind, the rectangles, then the diagonals, then the texts, then the names,
- * each in the order of the document, so that the canvas is told its color and its font once for all of a kind.
- * The letters are measured once each, and the painter keeps them: one made before the interface font arrived
- * has measured another font, and is to be made anew.
- * So is one whose TextDraws would be given other rectangles than it kept: today getTextDrawBounds answers
- * from the TextDraw alone, and what takes its place may answer from what is loaded besides.
+ * Everything it draws of a TextDraw is where the layout puts it:
  *
- * @param canvas - The canvas to paint on, which no other painter draws on
+ * - The box of a text, as a rectangle.
+ * - Each line of a text the game draws something of, as a quiet rectangle around its glyphs with what the line says
+ *   set inside it in the interface font, on the side the text is aligned to and no wider than the game makes the line.
+ *   Tokens are left out, as they take no room.
+ * - A sprite or a model preview, as its rectangle with its two diagonals and, where there is room, what it is a picture of.
+ * - A TextDraw the game draws nothing of, as a dot where it is.
+ * - Its name, over the corner of the rectangle it takes.
+ *
+ * A frame is painted in a time that does not grow with what it took to work out. What is kept of a TextDraw is worked out
+ * once for each layout it has. One that is nowhere on the canvas is skipped, and so is one that is hidden in the editor.
+ * What is on it is painted kind by kind, each in the order of the document, so that the canvas is told its color and its font
+ * once for all of a kind. The letters are measured once each, and the painter keeps them: one made before the interface
+ * font arrived has measured another font, and is to be made anew.
+ *
  * @param theme - The theme of the stage
  * @returns The painter
  */
-export function createOutlinePainter(canvas: HTMLCanvasElement, theme: IStageTheme): IContentPainter {
-  // The content covers the whole canvas, so the canvas needs no transparency of its own.
-  const context = canvas.getContext("2d", { alpha: false });
-
-  invariant(context, "The browser gave the stage no 2D context to paint the content on");
-
+export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
   const outlines = new WeakMap<ITextDraw, IOutline>();
   const textAdvances = new Map<string, number>();
   const nameAdvances = new Map<string, number>();
   const textFont = `${MEASURE_SIZE}px ${theme.font}`;
   const nameFont = `500 ${MEASURE_SIZE}px ${theme.font}`;
 
-  // The TextDraws a frame shows and where: four numbers for each, its left, top, width and height in device pixels.
-  // Both are written over by every frame and never made again, so that a frame leaves nothing behind to collect.
+  // The TextDraws a frame shows and where the rectangle each takes is, in device pixels. Both are written over by every frame.
   const shown: Array<IOutline> = [];
-  let rects = new Float64Array(INITIAL_ROOM * 4);
+  const places: Array<IRect> = [];
 
   /**
    * @description
@@ -178,12 +226,13 @@ export function createOutlinePainter(canvas: HTMLCanvasElement, theme: IStageThe
    * Each letter is measured once and its width kept, and a string is as wide as its letters together:
    * what the font draws closer or further apart than that is less than a letter.
    *
+   * @param context - The context to measure on
    * @param text - The string to measure
    * @param font - The font to measure a letter in, at MEASURE_SIZE
    * @param advances - The widths of the letters already measured in that font
    * @returns The width of the string, where 1 is the size of the font
    */
-  const measure = (text: string, font: string, advances: Map<string, number>): number => {
+  const measure = (context: CanvasRenderingContext2D, text: string, font: string, advances: Map<string, number>): number => {
     let width = 0;
 
     for (const letter of text) {
@@ -203,30 +252,66 @@ export function createOutlinePainter(canvas: HTMLCanvasElement, theme: IStageThe
 
   /**
    * @description
-   * Read what the painter keeps of a TextDraw, working it out the first time the TextDraw is seen
+   * Tell the lines of a text the game draws something of: for each, the rectangle around what it draws for the line itself,
+   * leaving its shadow and its outline out, and what the line says
    *
-   * @param textdraw - The TextDraw
-   * @returns Its rectangle, its lines and its widths
+   * @param context - The context to measure on
+   * @param layout - The layout of the TextDraw
+   * @returns The lines, from the top one down
    */
-  const read = (textdraw: ITextDraw): IOutline => {
+  const readLines = (context: CanvasRenderingContext2D, layout: TNullable<TLayout>): Array<ILineOutline> => {
+    if (layout?.kind !== ELayoutKind.TEXT) {
+      return [];
+    }
+
+    const lines: Array<ILineOutline> = [];
+
+    for (const print of layout.prints) {
+      const rect = print.kind === EPrintKind.LINE ? unite([...print.glyphs, ...print.buttons].map(drawn => drawn.rectangle)) : null;
+      const text = decodeText(layout.lines[print.line]?.bytes ?? []).replace(TOKEN, "").trim();
+
+      if (rect !== null) {
+        lines.push({ rect, text, width: measure(context, text, textFont, textAdvances) });
+      }
+    }
+
+    return lines;
+  };
+
+  /**
+   * @description
+   * Read what the painter keeps of a TextDraw, working it out the first time the TextDraw is seen with the layout it has
+   *
+   * @param context - The context to measure on
+   * @param textdraw - The TextDraw
+   * @param frame - The frame being painted, whose layout says where the TextDraw is
+   * @returns What to draw of it, in world units
+   */
+  const read = (context: CanvasRenderingContext2D, textdraw: ITextDraw, frame: IContentFrame): IOutline => {
+    const layout = frame.layout.layouts.get(textdraw.id) ?? null;
     const kept = outlines.get(textdraw);
 
-    if (kept !== undefined) {
+    if (kept !== undefined && kept.layout === layout) {
       return kept;
     }
 
-    const bounds = getTextDrawBounds(textdraw);
-    const lines = isTextFont(textdraw.font) ? textdraw.text.split(LINE_BREAK) : null;
+    const bounds = getLayoutBounds(textdraw, layout, frame.layout.screen);
+    const isPicture = layout !== null && layout.kind !== ELayoutKind.TEXT;
+    const lines = readLines(context, layout);
+    const box = layout?.kind === ELayoutKind.TEXT && layout.box !== null ? toRect(layout.box.rectangle) : null;
+    const caption = !isPicture || isTextFont(textdraw.font) ? "" : isPreviewFont(textdraw.font) ? `Model ${textdraw.preview.model}` : textdraw.text;
     const outline: IOutline = {
+      layout,
       name: textdraw.name,
-      left: Math.min(bounds.x, bounds.x + bounds.width),
-      top: Math.min(bounds.y, bounds.y + bounds.height),
-      right: Math.max(bounds.x, bounds.x + bounds.width),
-      bottom: Math.max(bounds.y, bounds.y + bounds.height),
+      bounds,
+      // A picture is its rectangle, and a TextDraw with nothing else to show is the place it has.
+      frame: isPicture || (box === null && lines.length === 0) ? bounds : box,
+      isPicture,
+      caption,
+      captionWidth: measure(context, caption, textFont, textAdvances),
       lines,
       align: ALIGNS[textdraw.alignment],
-      lineWidth: lines === null ? 0 : Math.max(...lines.map(line => measure(line, textFont, textAdvances))),
-      nameWidth: measure(textdraw.name, nameFont, nameAdvances),
+      nameWidth: measure(context, textdraw.name, nameFont, nameAdvances),
       shortenedFor: -1,
       shortened: "",
     };
@@ -270,260 +355,161 @@ export function createOutlinePainter(canvas: HTMLCanvasElement, theme: IStageThe
 
   /**
    * @description
-   * Find the TextDraws of a frame that are on the canvas and where, each of its edges on the edge of a device pixel.
-   * They are left in `shown` and `rects`, in the order of the document.
+   * Draw the four sides of a rectangle as sharp lines inside its edges. One with no width or no height is a single line.
    *
-   * @param frame - The frame being painted
-   * @returns How many TextDraws the frame shows
-   */
-  const place = (frame: IContentFrame): number => {
-    const { pixels, ratio, screen } = frame;
-    const camera = snapCamera(frame.camera, ratio);
-    const unit = getUnitSize(screen);
-    const line = getLineWidth(ratio);
-    const label = toDevicePixels(STAGE_SMALL_TEXT + STAGE_LABEL_GAP, ratio);
-    let count = 0;
-
-    for (const textdraw of frame.document.textdraws) {
-      // One that is hidden in the editor is not drawn, though the game would draw it.
-      if (frame.hidden.has(textdraw.id)) {
-        continue;
-      }
-
-      const outline = read(textdraw);
-      const { x, y } = worldToDevicePixel(camera, ratio, { x: outline.left * unit.x, y: outline.top * unit.y });
-      const far = worldToDevicePixel(camera, ratio, { x: outline.right * unit.x, y: outline.bottom * unit.y });
-      const width = far.x - x;
-      const height = far.y - y;
-
-      // One that is nowhere on the canvas, its name included, is not drawn.
-      if (x >= pixels.width || x + Math.max(width, line) <= 0 || y - label >= pixels.height || y + Math.max(height, line) <= 0) {
-        continue;
-      }
-
-      if (count * 4 === rects.length) {
-        const grown = new Float64Array(rects.length * 2);
-
-        grown.set(rects);
-        rects = grown;
-      }
-
-      rects[count * 4] = x;
-      rects[count * 4 + 1] = y;
-      rects[count * 4 + 2] = width;
-      rects[count * 4 + 3] = height;
-      shown[count] = outline;
-      count++;
-    }
-
-    return count;
-  };
-
-  /**
-   * @description
-   * Draw the rectangle of each TextDraw: its four sides as sharp lines inside its edges.
-   * One with no width or no height is a single line.
-   *
-   * @param count - How many TextDraws the frame shows
+   * @param context - The context to draw on
+   * @param rect - The rectangle, in whole device pixels
    * @param line - How thick the lines are, in device pixels
    */
-  const paintRects = (count: number, line: number): void => {
-    context.fillStyle = theme.outline;
+  const strokeRect = (context: CanvasRenderingContext2D, rect: IRect, line: number): void => {
+    const width = Math.max(rect.width, line);
+    const height = Math.max(rect.height, line);
 
-    for (let index = 0; index < count; index++) {
-      const x = rects[index * 4] ?? 0;
-      const y = rects[index * 4 + 1] ?? 0;
-      const width = Math.max(rects[index * 4 + 2] ?? 0, line);
-      const height = Math.max(rects[index * 4 + 3] ?? 0, line);
-
-      context.fillRect(x, y, width, line);
-      context.fillRect(x, y + height - line, width, line);
-      context.fillRect(x, y, line, height);
-      context.fillRect(x + width - line, y, line, height);
-    }
+    context.fillRect(rect.x, rect.y, width, line);
+    context.fillRect(rect.x, rect.y + height - line, width, line);
+    context.fillRect(rect.x, rect.y, line, height);
+    context.fillRect(rect.x + width - line, rect.y, line, height);
   };
 
-  /**
-   * @description
-   * Draw the two diagonals of each picture, the mark of one in a wireframe: all of them as one path, stroked once
-   *
-   * @param count - How many TextDraws the frame shows
-   * @param line - How thick the lines are, in device pixels
-   */
-  const paintCrosses = (count: number, line: number): void => {
-    let any = false;
+  return {
+    paint(context: CanvasRenderingContext2D, frame: IContentFrame, isOutlined: (id: string) => boolean = () => true): void {
+      const { pixels, ratio } = frame;
+      const camera = snapCamera(frame.camera, ratio);
+      const line = getLineWidth(ratio);
+      const label = toDevicePixels(STAGE_SMALL_TEXT + STAGE_LABEL_GAP, ratio);
+      let count = 0;
 
-    context.beginPath();
+      for (const textdraw of frame.document.textdraws) {
+        // One that is hidden in the editor is not drawn, though the game would draw it.
+        if (frame.hidden.has(textdraw.id) || !isOutlined(textdraw.id)) {
+          continue;
+        }
 
-    for (let index = 0; index < count; index++) {
-      if (shown[index]?.lines !== null) {
-        continue;
+        const outline = read(context, textdraw, frame);
+        const place = worldToDevicePixelRect(camera, ratio, outline.bounds);
+
+        // One that is nowhere on the canvas, its name included, is not drawn.
+        if (place.x < pixels.width && place.x + Math.max(place.width, line) > 0 && place.y - label < pixels.height && place.y + Math.max(place.height, line) > 0) {
+          shown[count] = outline;
+          places[count] = place;
+          count++;
+        }
       }
 
-      const x = rects[index * 4] ?? 0;
-      const y = rects[index * 4 + 1] ?? 0;
-      const width = rects[index * 4 + 2] ?? 0;
-      const height = rects[index * 4 + 3] ?? 0;
+      // What the last frame showed beyond this one is let go of.
+      shown.length = count;
+      places.length = count;
 
-      context.moveTo(x, y);
-      context.lineTo(x + width, y + height);
-      context.moveTo(x + width, y);
-      context.lineTo(x, y + height);
-      any = true;
-    }
+      if (count === 0) {
+        return;
+      }
 
-    if (any) {
-      context.globalAlpha = CROSS_ALPHA;
+      context.globalAlpha = 1;
+      context.fillStyle = theme.outline;
+
+      for (const outline of shown) {
+        if (outline.frame !== null) {
+          strokeRect(context, worldToDevicePixelRect(camera, ratio, outline.frame), line);
+        }
+      }
+
+      // The rectangle around a line of text is quieter than a box, and so are the diagonals of a picture.
+      context.globalAlpha = QUIET_ALPHA;
       context.strokeStyle = theme.outline;
       context.lineWidth = line;
+      context.beginPath();
+
+      for (const outline of shown) {
+        for (const text of outline.lines) {
+          strokeRect(context, worldToDevicePixelRect(camera, ratio, text.rect), line);
+        }
+
+        if (outline.isPicture && outline.frame !== null) {
+          const { x, y, width, height } = worldToDevicePixelRect(camera, ratio, outline.frame);
+
+          context.moveTo(x, y);
+          context.lineTo(x + width, y + height);
+          context.moveTo(x + width, y);
+          context.lineTo(x, y + height);
+        }
+      }
+
       context.stroke();
       context.globalAlpha = 1;
-    }
+
+      // Every line is set in the one size the letters were measured at, with the canvas scaled to the size it shows at:
+      // a browser lays a text out anew for each size of font it is asked for, and a zoom asks for another with every frame.
+      let side: TNullable<CanvasTextAlign> = null;
+
+      context.font = textFont;
+      context.fillStyle = theme.text;
+      context.textBaseline = "middle";
+
+      for (const outline of shown) {
+        for (const text of outline.lines) {
+          const { x, y, width, height } = worldToDevicePixelRect(camera, ratio, text.rect);
+          const size = height * OUTLINE_TEXT_FILL;
+
+          // Nothing is drawn once the letters would be specks.
+          if (size < OUTLINE_MIN_TEXT * ratio || text.width === 0 || width <= 0) {
+            continue;
+          }
+
+          // The canvas is told the side only when it changes, which it rarely does from one line to the next.
+          if (outline.align !== side) {
+            side = outline.align;
+            context.textAlign = side;
+          }
+
+          // A line that is wider in the interface font than the game makes it is squeezed into the rectangle of the line.
+          const scale = size / MEASURE_SIZE;
+          const squeeze = Math.min(1, width / (text.width * size));
+          const anchor = side === "left" ? x : side === "center" ? x + width / 2 : x + width;
+
+          context.setTransform(scale * squeeze, 0, 0, scale, anchor, y + height / 2);
+          context.fillText(text.text, 0, 0);
+        }
+      }
+
+      context.setTransform(1, 0, 0, 1, 0, 0);
+
+      const small = STAGE_SMALL_TEXT * ratio;
+      const margin = toDevicePixels(CAPTION_MARGIN, ratio);
+
+      context.font = `${small}px ${theme.font}`;
+      context.fillStyle = theme.label;
+      context.textAlign = "center";
+
+      for (const [index, outline] of shown.entries()) {
+        const place = places[index];
+
+        // A picture says what it is of where it has the room to.
+        if (place !== undefined && outline.caption !== "" && outline.captionWidth * small + margin * 2 <= place.width && small + margin * 2 <= place.height) {
+          context.fillText(outline.caption, place.x + place.width / 2, place.y + place.height / 2);
+        }
+      }
+
+      const rise = toDevicePixels(STAGE_LABEL_GAP - 2, ratio);
+      const ellipsis = measure(context, ELLIPSIS, nameFont, nameAdvances);
+
+      context.font = `500 ${small}px ${theme.font}`;
+      context.textAlign = "left";
+      context.textBaseline = "alphabetic";
+
+      for (const [index, outline] of shown.entries()) {
+        const place = places[index];
+
+        // One too narrow for its name to say anything is not named.
+        if (place === undefined || place.width < OUTLINE_MIN_NAME_ROOM * ratio) {
+          continue;
+        }
+
+        const name = outline.nameWidth * small <= place.width ? outline.name : shorten(outline, place.width / small, ellipsis);
+
+        if (name !== "") {
+          context.fillText(name, place.x, place.y - rise);
+        }
+      }
+    },
   };
-
-  /**
-   * @description
-   * Draw the text of each text TextDraw inside its rectangle, in the interface font: one row for each line the text
-   * breaks into, each as tall as its share of the rectangle, on the side the TextDraw is aligned to.
-   * The text is the one a script passes, tokens and all. Nothing is drawn once the letters would be specks,
-   * and the text is cut at the rectangle only where it would cross it, which few do.
-   *
-   * Every text is set in the one size the letters were measured at, with the canvas scaled to the size it shows at.
-   * A browser lays a text out anew for each size of font it is asked for, and a zoom asks for another with every frame:
-   * laid out once, a text costs a zoom little more than it costs a pan.
-   *
-   * @param count - How many TextDraws the frame shows
-   * @param ratio - How many device pixels a CSS pixel takes
-   */
-  const paintTexts = (count: number, ratio: number): void => {
-    let side: TNullable<CanvasTextAlign> = null;
-
-    context.font = textFont;
-    context.fillStyle = theme.text;
-    context.textBaseline = "middle";
-
-    for (let index = 0; index < count; index++) {
-      const outline = shown[index];
-
-      if (outline === undefined || outline.lines === null) {
-        continue;
-      }
-
-      const x = rects[index * 4] ?? 0;
-      const y = rects[index * 4 + 1] ?? 0;
-      const width = rects[index * 4 + 2] ?? 0;
-      const height = rects[index * 4 + 3] ?? 0;
-      const row = height / outline.lines.length;
-      const size = row * OUTLINE_TEXT_FILL;
-
-      if (size < OUTLINE_MIN_TEXT * ratio) {
-        continue;
-      }
-
-      const scale = size / MEASURE_SIZE;
-      const margin = size / 4;
-      const crosses = outline.lineWidth * size + margin + 1 > width;
-      const anchor = outline.align === "left" ? x + margin : outline.align === "center" ? x + width / 2 : x + width - margin;
-
-      // The canvas is told the side only when it changes, which it rarely does from one TextDraw to the next.
-      if (outline.align !== side) {
-        side = outline.align;
-        context.textAlign = side;
-      }
-
-      // From here to the next TextDraw the canvas counts from where the text is anchored, in letters of MEASURE_SIZE.
-      context.setTransform(scale, 0, 0, scale, anchor, y);
-
-      if (crosses) {
-        context.save();
-        context.beginPath();
-        context.rect((x - anchor) / scale, 0, width / scale, height / scale);
-        context.clip();
-      }
-
-      for (let line = 0; line < outline.lines.length; line++) {
-        context.fillText(outline.lines[line] ?? "", 0, (row * (line + 0.5)) / scale);
-      }
-
-      if (crosses) {
-        context.restore();
-      }
-    }
-
-    context.setTransform(1, 0, 0, 1, 0, 0);
-  };
-
-  /**
-   * @description
-   * Draw the name of each TextDraw over the corner of its rectangle, shortened where the rectangle is narrower than it.
-   * One too narrow for its name to say anything is not named.
-   *
-   * @param count - How many TextDraws the frame shows
-   * @param ratio - How many device pixels a CSS pixel takes
-   */
-  const paintNames = (count: number, ratio: number): void => {
-    const size = STAGE_SMALL_TEXT * ratio;
-    const rise = toDevicePixels(STAGE_LABEL_GAP - 2, ratio);
-    const ellipsis = measure(ELLIPSIS, nameFont, nameAdvances);
-
-    context.font = `500 ${size}px ${theme.font}`;
-    context.textAlign = "left";
-    context.textBaseline = "alphabetic";
-    context.fillStyle = theme.label;
-
-    for (let index = 0; index < count; index++) {
-      const outline = shown[index];
-      const width = rects[index * 4 + 2] ?? 0;
-
-      if (outline === undefined || width < OUTLINE_MIN_NAME_ROOM * ratio) {
-        continue;
-      }
-
-      const name = outline.nameWidth * size <= width ? outline.name : shorten(outline, width / size, ellipsis);
-
-      if (name !== "") {
-        context.fillText(name, rects[index * 4] ?? 0, (rects[index * 4 + 1] ?? 0) - rise);
-      }
-    }
-  };
-
-  /**
-   * @description
-   * Paint the whole canvas for a frame, over whatever it showed
-   *
-   * @param frame - The document, the camera, the target screen and the size of the canvas
-   */
-  const paint = (frame: IContentFrame): void => {
-    const { pixels, ratio, screen } = frame;
-    const board = worldToDevicePixelRect(snapCamera(frame.camera, ratio), ratio, getScreenRect(screen));
-    const line = getLineWidth(ratio);
-
-    context.globalAlpha = 1;
-    context.fillStyle = theme.surround;
-    context.fillRect(0, 0, pixels.width, pixels.height);
-
-    // The frame lies around the screen and covers none of its pixels.
-    context.fillStyle = theme.frame;
-    context.fillRect(board.x - line, board.y - line, board.width + line * 2, board.height + line * 2);
-    context.fillStyle = theme.screen;
-    context.fillRect(board.x, board.y, board.width, board.height);
-
-    context.font = `500 ${STAGE_LABEL_TEXT * ratio}px ${theme.font}`;
-    context.textAlign = "left";
-    context.textBaseline = "alphabetic";
-    context.fillStyle = theme.label;
-    context.fillText(`${formatScreen(screen)} · ${getScreenShape(screen)}`, board.x, board.y - toDevicePixels(STAGE_LABEL_GAP, ratio));
-
-    const count = place(frame);
-
-    paintRects(count, line);
-    paintCrosses(count, line);
-    paintTexts(count, ratio);
-    paintNames(count, ratio);
-
-    // What the last frame showed beyond this one is let go of.
-    shown.length = count;
-  };
-
-  return { paint };
 }

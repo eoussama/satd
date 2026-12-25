@@ -10,7 +10,7 @@ import { GRID_MAJOR_ALPHA, GRID_MINOR_ALPHA, RULER_TICK_ALPHA, RULER_TICK_LENGTH
 import { RULER_SIZE } from "../consts/view.const.ts";
 import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
 import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
-import { canvasToWorldRect, getScreenRect, getUnitSize } from "../view/units.helper.ts";
+import { getScreenRect, getUnitSize } from "../view/units.helper.ts";
 import { getGridSteps } from "./grid.helper.ts";
 import { getLineWidth, toDevicePixels } from "./pixel.helper.ts";
 import { formatRulerValue, getRulerScale } from "./ruler.helper.ts";
@@ -87,7 +87,7 @@ function paintGrid(context: CanvasRenderingContext2D, frame: IFrame, camera: ICa
  * @description
  * Draw a frame around the TextDraws that are selected, and a thicker one around the TextDraw the pointer is over.
  * A frame lies on the edges of its TextDraw's rectangle, which comes from the one place the editor takes it from,
- * getTextDrawBounds, and is sharp at any zoom. The frame of the one pointed at grows outward, so that it shows
+ * getTextDrawBounds, where the layout of the frame puts it, and is sharp at any zoom. The frame of the one pointed at grows outward, so that it shows
  * around the frame of a selected one. A hidden TextDraw is framed only while it is pointed at, in the list of layers:
  * that is how to see where it would be.
  *
@@ -97,7 +97,7 @@ function paintGrid(context: CanvasRenderingContext2D, frame: IFrame, camera: ICa
  * @param theme - The theme of the stage
  */
 function paintFrames(context: CanvasRenderingContext2D, frame: IFrame, camera: ICamera, theme: IStageTheme): void {
-  const { document, selection, hovered, hidden, screen, ratio } = frame;
+  const { document, selection, hovered, hidden, layout, ratio } = frame;
 
   if (selection.length === 0 && hovered === null) {
     return;
@@ -115,7 +115,7 @@ function paintFrames(context: CanvasRenderingContext2D, frame: IFrame, camera: I
       continue;
     }
 
-    const rect = worldToDevicePixelRect(camera, ratio, canvasToWorldRect(getTextDrawBounds(textdraw), screen));
+    const rect = worldToDevicePixelRect(camera, ratio, getTextDrawBounds(textdraw, layout));
     const grown = pointed ? line : 0;
     const thick = line + grown;
     const x = rect.x - grown;

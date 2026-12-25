@@ -15,7 +15,8 @@ import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@satd/model";
  *
  * The game stretches the canvas over the whole screen, each axis by itself (docs/rendering/canvas.md):
  * a unit is W / 640 pixels wide and H / 448 pixels tall, and is square on no common screen.
- * These are the plain formulas. The rounding the game's client adds as it draws is the layout package's to follow.
+ * These are the plain formulas, for what the editor shows and reads in canvas units. Where the game puts a TextDraw,
+ * with the rounding its client adds as it draws, is the layout's to say.
  */
 
 /**
@@ -59,16 +60,16 @@ export function worldToCanvas(point: IPoint, screen: ISize): IPoint {
 
 /**
  * @description
- * Find the rectangle of the world a rectangle of the canvas takes
+ * Find the rectangle of the canvas a rectangle of the world takes
  *
- * @param rect - The rectangle, in canvas units
+ * @param rect - The rectangle, in world units
  * @param screen - The size of the target screen, in pixels
- * @returns The same rectangle in world units
+ * @returns The same rectangle in canvas units
  */
-export function canvasToWorldRect(rect: IRect, screen: ISize): IRect {
+export function worldToCanvasRect(rect: IRect, screen: ISize): IRect {
   const unit = getUnitSize(screen);
 
-  return { x: rect.x * unit.x, y: rect.y * unit.y, width: rect.width * unit.x, height: rect.height * unit.y };
+  return { x: rect.x / unit.x, y: rect.y / unit.y, width: rect.width / unit.x, height: rect.height / unit.y };
 }
 
 /**
