@@ -1,6 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 import type { ITextDraw } from "@satd/model";
 import type { ISnapTargets } from "@satd/snap";
+import type { IRect } from "@satd/viewport";
 
 import type { IHandled } from "../types/handled.type.ts";
 import type { ISnapping } from "../types/move.type.ts";
@@ -8,10 +9,12 @@ import type { ISnapping } from "../types/move.type.ts";
 import { toVisibleRect } from "@satd/viewport";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
+import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { createTargets, getSnapOptions } from "../move/snapping.helper.ts";
 import { getHandled } from "../resize/handled.helper.ts";
+import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
 
 
 
@@ -39,6 +42,50 @@ export function readHandled(): TNullable<IHandled> {
   const state = useDocumentStore.getState();
 
   return getHandled(state.history.present.state.textdraws, state, readScreenLayout());
+}
+
+/**
+ * @description
+ * Check if a rectangle lies whole in another
+ *
+ * @param inner - The rectangle
+ * @param outer - The other one
+ * @returns True if no part of it is outside the other, false otherwise
+ */
+function isWithin(inner: IRect, outer: IRect): boolean {
+  return inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.width <= outer.x + outer.width && inner.y + inner.height <= outer.y + outer.height;
+}
+
+/**
+ * @description
+ * Find the selected TextDraw a press takes hold of though others lie over it:
+ *
+ * - The one the last click reached under others: it was reached to be moved.
+ * - One that lies whole under another, as when it was picked in the list of layers: there is no other place to take hold of it.
+ *
+ * Any other is not held on to. A button that lies on a selected panel is what a press on it takes.
+ *
+ * @param stack - The ids of the TextDraws under the pointer, from the one on top down
+ * @returns The id of the TextDraw, or null when a press takes the one on top
+ */
+export function readHeld(stack: ReadonlyArray<string>): TNullable<string> {
+  const { history, selection } = useDocumentStore.getState();
+  const [id] = selection;
+  const place = id === undefined || selection.length > 1 ? -1 : stack.indexOf(id);
+
+  if (id === undefined || place <= 0) {
+    return null;
+  }
+
+  if (useToolStore.getState().reached === id) {
+    return id;
+  }
+
+  const layout = readScreenLayout();
+  const { textdraws } = history.present.state;
+  const [own, ...over] = [id, ...stack.slice(0, place)].flatMap(other => textdraws.filter(textdraw => textdraw.id === other)).map(textdraw => getTextDrawBounds(textdraw, layout));
+
+  return own !== undefined && over.some(rect => isWithin(own, rect)) ? id : null;
 }
 
 /**

@@ -119,19 +119,17 @@ export function isSecondClick(picked: TNullable<IPickedPlace>, next: Pick<IPicke
  * Tell what a press on the canvas selects as the button goes down: the TextDraw on top there, alone, or besides what is selected
  * when a key adds to it. A press on nothing selects nothing, unless a key is held.
  *
- * A TextDraw a click reached under others stays the one a press takes hold of, for as long as it is what is selected:
- * it was reached to be moved, and the one that hides it is not what is meant. One that was selected any other way is not held on to:
- * a button that lies on a selected panel is what a press on it takes.
+ * A selected TextDraw that is held on to is the one a press takes hold of, though others lie over it: the ones that hide it
+ * are not what is meant.
  *
  * @param stack - The ids of the TextDraws under the pointer, from the one on top down
  * @param selection - What is selected
  * @param adds - Whether Shift, Control or Command is held, which adds to what is selected
- * @param reached - The id of the TextDraw the last click reached under another, or null
+ * @param held - The id of the selected TextDraw that is held on to under others, or null when there is none
  * @returns The press
  */
-export function pickOnPress(stack: ReadonlyArray<string>, selection: ReadonlyArray<string>, adds: boolean, reached: TNullable<string>): IPick {
-  const isHeld = reached !== null && !adds && selection.length === 1 && selection[0] === reached && stack.includes(reached);
-  const found = isHeld ? reached : stack[0] ?? null;
+export function pickOnPress(stack: ReadonlyArray<string>, selection: ReadonlyArray<string>, adds: boolean, held: TNullable<string>): IPick {
+  const found = adds ? stack[0] ?? null : held ?? stack[0] ?? null;
 
   if (found === null) {
     return { found, wasSelected: false, selection: adds ? selection : [] };

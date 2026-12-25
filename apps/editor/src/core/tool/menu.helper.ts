@@ -2,6 +2,7 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { pickOnPress } from "./pick.helper.ts";
 import { findStack } from "./pointer.helper.ts";
+import { readHeld } from "./subject.helper.ts";
 
 
 
@@ -43,10 +44,10 @@ export function openCanvasMenu(container: HTMLElement, event: MouseEvent): void 
 
   const bounds = container.getBoundingClientRect();
   const place = { x: event.clientX - bounds.x, y: event.clientY - bounds.y };
-  const { reached, openMenu } = useToolStore.getState();
+  const stack = findStack(place);
 
-  openMenu(place);
-  select(pickOnPress(findStack(place), selection, false, reached).selection);
+  useToolStore.getState().openMenu(place);
+  select(pickOnPress(stack, selection, false, readHeld(stack)).selection);
 }
 
 /**

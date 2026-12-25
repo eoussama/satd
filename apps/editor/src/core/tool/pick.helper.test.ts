@@ -27,10 +27,8 @@ describe("picking on the canvas", () => {
       expect(pickOnPress([], ["a"], true, null)).toEqual({ found: null, wasSelected: false, selection: ["a"] });
     });
 
-    it("should take hold of the one a click reached under others, while it is what is selected", () => {
+    it("should take hold of the selected one that is held on to under others, unless a key adds to what is selected", () => {
       expect(pickOnPress(["c", "b", "a"], ["a"], false, "a")).toEqual({ found: "a", wasSelected: true, selection: ["a"] });
-      expect(pickOnPress(["c", "b", "a"], ["b"], false, "a").found).toBe("c");
-      expect(pickOnPress(["c", "b"], ["a"], false, "a").found).toBe("c");
       expect(pickOnPress(["c", "b", "a"], ["a"], true, "a").found).toBe("c");
     });
   });

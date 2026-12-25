@@ -29,7 +29,7 @@ import { createMoveDrag } from "./move-drag.helper.ts";
 import { isSecondClick, pickOnClick, pickOnPress } from "./pick.helper.ts";
 import { createResizeDrag } from "./resize-drag.helper.ts";
 import { createScaleDrag } from "./scale-drag.helper.ts";
-import { readHandled } from "./subject.helper.ts";
+import { readHandled, readHeld } from "./subject.helper.ts";
 
 
 
@@ -304,7 +304,7 @@ export function attachPointer(container: HTMLElement): () => void {
     const handle = findHandle(place, isTouch ? HANDLE_TOUCH_REACH : HANDLE_REACH);
     const adds = keys.shift || keys.mod;
     const stack = handle === null ? findStack(place) : [];
-    const pick = handle === null ? pickOnPress(stack, selection, adds, useToolStore.getState().reached) : { found: null, wasSelected: true, selection };
+    const pick = handle === null ? pickOnPress(stack, selection, adds, readHeld(stack)) : { found: null, wasSelected: true, selection };
 
     press = { pointer: event.pointerId, place, point: screenToWorld(useViewStore.getState().camera, place), handle, pick, stack, adds, previous: selection };
     clicked = null;

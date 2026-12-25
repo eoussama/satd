@@ -2,10 +2,11 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
+import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { addSprite } from "../../test/pointer.ts";
 import { EViewOption } from "../enums/view-option.enum.ts";
-import { createSnapping, readHandled, readMovable, readStep } from "./subject.helper.ts";
+import { createSnapping, readHandled, readHeld, readMovable, readStep } from "./subject.helper.ts";
 
 
 
@@ -43,6 +44,39 @@ describe("what the tools act on", () => {
     useDocumentStore.getState().setHidden(["a"], true);
 
     expect(readHandled()).toBeNull();
+  });
+
+  describe("the one a press holds on to under others", () => {
+    beforeEach(() => {
+      addSprite("large", 80, 80, 200, 200);
+      useDocumentStore.getState().select(["a"]);
+    });
+
+    it("should be a selected one that lies whole under another, which nothing else could take hold of", () => {
+      expect(readHeld(["large", "a"])).toBe("a");
+    });
+
+    it("should be none that another lies on, which is what a press there takes", () => {
+      useDocumentStore.getState().select(["large"]);
+
+      expect(readHeld(["a", "large"])).toBeNull();
+    });
+
+    it("should be the one a click reached, however it lies", () => {
+      useDocumentStore.getState().select(["large"]);
+      useToolStore.getState().reach("large");
+
+      expect(readHeld(["a", "large"])).toBe("large");
+    });
+
+    it("should be none on top, none elsewhere, and none of several", () => {
+      expect(readHeld(["a", "large"])).toBeNull();
+      expect(readHeld(["large"])).toBeNull();
+
+      useDocumentStore.getState().select(["a", "b"]);
+
+      expect(readHeld(["large", "a"])).toBeNull();
+    });
   });
 
   it("should round to the step of the settings, and not at all while they say so", () => {
