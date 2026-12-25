@@ -1,0 +1,167 @@
+import type { ITextDraw } from "@satd/model";
+
+import type { ITestClipboard } from "../../test/clipboard.ts";
+import type { IToastRecording } from "../../test/toasts.ts";
+
+import { undoLabel } from "@satd/history";
+import { createDocument, createTextDraw, serializeDocument } from "@satd/model";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { useCursorStore } from "../../state/cursor.state.ts";
+import { useDocumentStore } from "../../state/document.state.ts";
+import { useSettingsStore } from "../../state/settings.state.ts";
+import { useToolStore } from "../../state/tool.state.ts";
+import { useViewStore } from "../../state/view.state.ts";
+import { giveClipboard } from "../../test/clipboard.ts";
+import { addSprite } from "../../test/pointer.ts";
+import { recordToasts } from "../../test/toasts.ts";
+import { parseProject } from "../project/project.helper.ts";
+import { copySelection, cutSelection, pasteFromClipboard, pasteText, readPastePlace, readTextDraws } from "./clipboard.helper.ts";
+
+
+
+let clipboard: ITestClipboard;
+let toasts: IToastRecording;
+
+/**
+ * @description
+ * Read the TextDraws of the store's document
+ *
+ * @returns The TextDraws, in the order of the document
+ */
+function textdraws(): ReadonlyArray<ITextDraw> {
+  return useDocumentStore.getState().history.present.state.textdraws;
+}
+
+/**
+ * @description
+ * Read the name of each TextDraw and where it is
+ *
+ * @returns The names and the positions, in the order of the document
+ */
+function places(): Array<string> {
+  return textdraws().map(({ name, position }) => `${name} ${position.x} ${position.y}`);
+}
+
+describe("the clipboard", () => {
+  // A screen of 640 by 448 at a zoom of 1: a canvas unit is a pixel of the stage.
+  beforeEach(() => {
+    clipboard = giveClipboard();
+    toasts = recordToasts();
+    useViewStore.setState({ screen: { width: 640, height: 448 }, camera: { x: 0, y: 0, zoom: 1 } });
+    addSprite("a", 100, 100, 40, 40);
+    addSprite("b", 200, 100, 40, 40);
+    addSprite("c", 300, 100, 40, 40);
+    useDocumentStore.getState().select(["c", "a"]);
+  });
+
+  afterEach(() => {
+    toasts.stop();
+    vi.unstubAllGlobals();
+  });
+
+  describe("copying", () => {
+    it("should write the selected TextDraws as a project a file could hold, in the order of the document", async () => {
+      await copySelection();
+
+      const [error, project] = parseProject(clipboard.text);
+
+      expect(error).toBeNull();
+      expect(project?.document.textdraws).toEqual([textdraws()[0], textdraws()[2]]);
+      expect(project?.editor.screen).toEqual({ width: 640, height: 448 });
+      expect(textdraws()).toHaveLength(3);
+    });
+
+    it("should say so when the browser does not let it write, and still paste in this tab", async () => {
+      clipboard.allows = false;
+      await copySelection();
+
+      expect(toasts.toasts.map(toast => toast.type)).toEqual(["error"]);
+
+      await pasteFromClipboard();
+
+      expect(textdraws()).toHaveLength(5);
+    });
+  });
+
+  it("should take what is cut out of the document as one step, and put it back where it was with its names", async () => {
+    await cutSelection();
+
+    expect(places()).toEqual(["b 200 100"]);
+    expect(undoLabel(useDocumentStore.getState().history)).toBe("Cut");
+
+    await pasteFromClipboard();
+
+    expect(places()).toEqual(["b 200 100", "a 100 100", "c 300 100"]);
+  });
+
+  describe("pasting", () => {
+    it("should add the TextDraws beside where they were copied, with ids and names of their own, and select them", async () => {
+      await copySelection();
+      await pasteFromClipboard();
+
+      expect(places().slice(3)).toEqual(["a2 108 108", "c2 308 108"]);
+      expect(new Set(textdraws().map(textdraw => textdraw.id)).size).toBe(5);
+      expect(useDocumentStore.getState().selection).toEqual(textdraws().slice(3).map(textdraw => textdraw.id));
+      expect(undoLabel(useDocumentStore.getState().history)).toBe("Paste");
+
+      await pasteFromClipboard();
+
+      expect(places().slice(5)).toEqual(["a3 116 116", "c3 316 116"]);
+    });
+
+    it("should put their middle where the pointer is, on a round position", async () => {
+      await copySelection();
+      useCursorStore.getState().move({ x: 400.3, y: 300.4 });
+      await pasteFromClipboard();
+
+      // The two take 240 by 40 units, whose middle is at (220, 120).
+      expect(places().slice(3)).toEqual(["a2 280 280", "c2 480 280"]);
+
+      useSettingsStore.getState().setCanvas({ round: false });
+      useCursorStore.getState().move({ x: 200.5, y: 400 });
+      await pasteFromClipboard();
+
+      expect(places()[5]).toBe("a3 80.5 380");
+    });
+
+    it("should put them where the menu was opened, whatever the pointer did since", () => {
+      useCursorStore.getState().move({ x: 10, y: 10 });
+      useToolStore.getState().openMenu({ x: 400, y: 300 });
+
+      expect(readPastePlace()).toEqual({ x: 400, y: 300 });
+
+      useToolStore.getState().openMenu(null);
+
+      expect(readPastePlace()).toEqual({ x: 10, y: 10 });
+
+      useCursorStore.getState().move(null);
+
+      expect(readPastePlace()).toBeNull();
+    });
+
+    it("should not pile them up when they are pasted again in the same place", async () => {
+      await copySelection();
+      pasteText(clipboard.text, { x: 400, y: 300 });
+      pasteText(clipboard.text, { x: 400, y: 300 });
+
+      expect(places().slice(3)).toEqual(["a2 280 280", "c2 480 280", "a3 288 288", "c3 488 288"]);
+    });
+
+    it("should take a document alone, and leave everything as it is for any other text", () => {
+      const { history } = useDocumentStore.getState();
+
+      pasteText("Hello", null);
+      pasteText("{}", null);
+      pasteText(serializeDocument(createDocument({ name: "Empty" })), null);
+
+      expect(useDocumentStore.getState().history).toBe(history);
+      expect(toasts.toasts.map(toast => toast.description)).toEqual(Array.from({ length: 3 }).fill("There are no TextDraws on the clipboard."));
+
+      pasteText(serializeDocument(createDocument({ name: "One", textdraws: [createTextDraw({ id: "z", name: "z" })] })), null);
+
+      expect(places().at(-1)).toBe("z 0 0");
+      expect(readTextDraws("nothing")).toEqual([]);
+    });
+  });
+});

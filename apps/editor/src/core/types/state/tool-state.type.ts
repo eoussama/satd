@@ -1,5 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 import type { THandle } from "@satd/snap";
+import type { IPoint } from "@satd/viewport";
 
 import type { IDragView } from "../tool.type.ts";
 
@@ -32,6 +33,13 @@ export interface IToolState {
 
   /**
    * @description
+   * Where the menu of the canvas was opened, in CSS pixels from the corner of the stage, or null while it is closed.
+   * It is where what the menu pastes goes.
+   */
+  menu: TNullable<IPoint>;
+
+  /**
+   * @description
    * Take what a press would do where the pointer is now. What it already was tells no listener.
    *
    * @param cursor - The cursor that says it
@@ -46,4 +54,12 @@ export interface IToolState {
    * @param drag - What it shows, or null once it is over
    */
   show: (drag: TNullable<IDragView>) => void;
+
+  /**
+   * @description
+   * Take where the menu of the canvas was opened, or that it is closed
+   *
+   * @param place - The place, or null once it is closed
+   */
+  openMenu: (place: TNullable<IPoint>) => void;
 }

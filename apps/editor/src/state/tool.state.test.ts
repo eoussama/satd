@@ -37,4 +37,14 @@ describe("the tool store", () => {
 
     expect(useToolStore.getState().drag).toBeNull();
   });
+
+  it("should take where the menu of the canvas was opened, and that it is closed", () => {
+    useToolStore.getState().openMenu({ x: 10, y: 20 });
+
+    expect(useToolStore.getState().menu).toEqual({ x: 10, y: 20 });
+
+    useToolStore.getState().openMenu(null);
+
+    expect(useToolStore.getState().menu).toBeNull();
+  });
 });

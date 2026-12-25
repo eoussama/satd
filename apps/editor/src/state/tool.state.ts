@@ -1,5 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 import type { THandle } from "@satd/snap";
+import type { IPoint } from "@satd/viewport";
 
 import type { IToolState } from "../core/types/state/tool-state.type.ts";
 import type { IDragView } from "../core/types/tool.type.ts";
@@ -35,6 +36,12 @@ export const useToolStore = create<IToolState>((set, get) => ({
 
   /**
    * @description
+   * Where the menu of the canvas was opened, or null while it is closed
+   */
+  menu: null,
+
+  /**
+   * @description
    * Take what a press would do where the pointer is now
    *
    * @param cursor - The cursor that says it
@@ -56,5 +63,15 @@ export const useToolStore = create<IToolState>((set, get) => ({
     if (drag !== get().drag) {
       set({ drag });
     }
+  },
+
+  /**
+   * @description
+   * Take where the menu of the canvas was opened, or that it is closed
+   *
+   * @param place - The place, or null once it is closed
+   */
+  openMenu(place: TNullable<IPoint>): void {
+    set({ menu: place });
   },
 }));
