@@ -62,9 +62,24 @@ A sprite or a preview that has no slot is drawn as text, with font 4 or 5. That 
 | 4    | The picture of the down button | The first 210 bytes of the game's panes of falling glass |
 | 5    | The picture of the left button | The 210 bytes after those                                |
 
-The two sheets are followed in memory by the pictures of the buttons a token can draw, and fonts 4 and 5 land on two of them. The two tables are followed by the rest of the font code's own data and then by the records the game keeps of the panes of a window that broke, which start where a fifth table would. So the width of a glyph is a byte of whatever the last broken windows left there. Before any glass has broken, those bytes are zero: every glyph is 0 wide, and nothing shows.
+The two sheets are followed in memory by the pictures of the buttons a token can draw, and fonts 4 and 5 land on two of them. The two tables are followed by the rest of the font code's own data and then by the records the game keeps of the panes of a window that broke, which start where a fifth table would. So the width of a glyph is a byte of whatever the last broken windows left there. Before any glass has broken, those bytes are zero: every glyph is 0 wide, and none shows.
 
-A glyph is then cut from the button's picture as from a grid of 16 by 16 cells, `width * Sx` wide and `16 * Sy` high. The editor treats all of this as an error to warn about, not as something to draw. None of it was seen, and it is listed in [Still unknown](unknowns.md).
+A glyph is then cut from the button's picture as from a grid of 16 by 16 cells, `width * Sx` wide and `16 * Sy` high.
+
+Everything else is done by the same code as for any text.
+
+| What                     | For a TextDraw without a slot                                                                                         |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| The box                  | Drawn if the TextDraw uses one, as high as the lines its text breaks into                                             |
+| The lines                | Broken as for any text, by the widths the font code reads. While those are zero, a glyph moves the pen by the outline |
+| A button token           | Draws its button at the pen                                                                                           |
+| The font buffer          | Each line is written to it, after its shadow or outline copies. Fonts 4 and 5 each count as a sheet of their own      |
+| A text ending in a space | Loses its last line. When that leaves it no line, nothing is written to the buffer, and the buffer is not emptied     |
+| Blending                 | The box switches the blending by the alpha of a color off, and emptying the buffer switches it back on, as for a text |
+
+So the text of a TextDraw without a slot empties the buffer of whatever text of fonts 0 to 3 it holds, and stays there until text of any other font is printed, the buffer is full, or the frame ends. That decides what the texts around it are drawn over, and whether the sprite after it is blended. See [Draw order](order.md) and [Sampling](sampling.md).
+
+The editor treats a TextDraw without a slot as an error to warn about. It shows what the game draws of one while those bytes are zero, which is its box and its buttons, and follows its text through the font buffer. None of it was seen, and it is listed in [Still unknown](unknowns.md).
 
 ## What each kind reads
 
@@ -132,6 +147,9 @@ Three of these defaults surprise people.
 | Fonts 4 and 5 without a slot go through the font code      | source     | `samp-r3` `CTextDraw.cpp`; `samp-r4` section 14.3a; `gta-m` `font.cpp`. Not seen in game |
 | What fonts 4 and 5 read in place of a sheet and a table    | source     | `gta-m` `font.cpp`, `Init_overlay.cpp`, `glass.h`, its data listing. Not seen in game    |
 | Every glyph is 0 wide before any glass has broken          | derived    | From the row above                                                                       |
+| A TextDraw without a slot runs through the whole text path | source     | `samp-r3` `CTextDraw.cpp` (`Draw`, `RenderText`); `gta-m` `font.cpp` (`PrintString`)     |
+| Fonts 4 and 5 are each kept apart in the font buffer       | source     | `gta-m` `font.cpp` (`SetFontStyle`, `RenderString`), and the machine code of both        |
+| What it draws while those bytes are zero                   | derived    | From the rows above and `gta-m` `font.cpp` (`PrintChar`). Not seen in game               |
 | What each kind reads                                       | source     | `samp-r3` `CTextDraw.cpp`, `Snapshot.cpp`; `samp-r5`                                     |
 | Preview drawn with the text color and the sprite rectangle | game       | `samp-r4` section 14.3a, from a Direct3D call log of the original client                 |
 | Defaults                                                   | source     | `omp` `Server/Components/TextDraws/textdraw.hpp`; `samp-2008` `server/textdrawpool.cpp`  |

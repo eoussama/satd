@@ -52,7 +52,7 @@ size of an entry = 48 + n + 1, rounded up to a multiple of 4
 
 Before an entry is written, the font code makes two tests, in this order.
 
-1. If the entry uses a different sheet than the text already in the buffer, the buffer is emptied. Fonts 0 and 2 use one sheet, fonts 1 and 3 the other. A sprite or a preview that holds no texture slot is written as text of font 4 or 5, each of which counts as a sheet of its own.
+1. If the entry uses a different sheet than the text already in the buffer, the buffer is emptied. Fonts 0 and 2 use one sheet, fonts 1 and 3 the other. Fonts 4 and 5, which a sprite or a preview without a texture slot is printed in, each count as one more. See [One primitive, many looks](properties.md).
 2. If the bytes in use are `460 - n` or more, the buffer is emptied.
 
 Then the entry is written.
