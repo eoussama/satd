@@ -1,24 +1,32 @@
-import type { TFontSheet } from "@satd/fonts";
+import type { IButtonCommand, IGlyphCommand, IHeldPrint, IPrint, TCommand } from "../types/index.ts";
 
-import type { IButtonCommand, IGlyphCommand, IHeldPrint, TCommand, TPrintSheet } from "../types/index.ts";
-
-import { EFontSheet } from "@satd/fonts";
+import { isDefined } from "@eoussama/core";
 
 import { GLYPH_BATCH_SIZE } from "../consts/index.ts";
 import { ECommandKind } from "../enums/index.ts";
+import { isFontSheet } from "./piece.helper.ts";
 
 
 
 /**
  * @description
- * Check if what a print is cut from is one of the two font sheets, which every glyph of a display list comes from
- *
- * @param sheet - What the print is cut from
- * @returns True if it is a font sheet, false if it is the font of a text the game has no sheet for
+ * What was listed for a print, with what it was listed for
  */
-function isFontSheet(sheet: TPrintSheet): sheet is TFontSheet {
-  return sheet === EFontSheet.FONT1 || sheet === EFontSheet.FONT2;
+interface IReached extends Pick<IHeldPrint, "textdrawId" | "sheet"> {
+
+  /**
+   * @description
+   * What the print draws, in the order the game reaches it
+   */
+  readonly commands: ReadonlyArray<IGlyphCommand | IButtonCommand>;
 }
+
+/**
+ * @description
+ * What was listed for each print, for as long as the print is kept. The same print is given the same commands every time,
+ * so that whoever paints one display list after another finds them unchanged.
+ */
+const REACHED = new WeakMap<IPrint, IReached>();
 
 /**
  * @description
@@ -29,8 +37,14 @@ function isFontSheet(sheet: TPrintSheet): sheet is TFontSheet {
  * @param held - The print, as the font buffer holds it
  * @returns A command for each glyph and each button, in the order the game goes through them
  */
-function toReached(held: IHeldPrint): Array<IGlyphCommand | IButtonCommand> {
+function toReached(held: IHeldPrint): ReadonlyArray<IGlyphCommand | IButtonCommand> {
   const { textdrawId, sheet, print } = held;
+  const known = REACHED.get(print);
+
+  if (isDefined(known) && known.textdrawId === textdrawId && known.sheet === sheet) {
+    return known.commands;
+  }
+
   const glyphs = isFontSheet(sheet)
     ? print.glyphs.map((glyph): IGlyphCommand => {
         return { kind: ECommandKind.GLYPH, textdrawId, rectangle: glyph.rectangle, sheet, texture: glyph.texture, color: glyph.color };
@@ -41,7 +55,11 @@ function toReached(held: IHeldPrint): Array<IGlyphCommand | IButtonCommand> {
   });
   const stops = [0, ...print.buttons.map(button => button.glyphsBefore), glyphs.length];
 
-  return stops.slice(1).flatMap((stop, index) => [...glyphs.slice(stops[index], stop), ...buttons.slice(index, index + 1)]);
+  const commands = stops.slice(1).flatMap((stop, index) => [...glyphs.slice(stops[index], stop), ...buttons.slice(index, index + 1)]);
+
+  REACHED.set(print, { textdrawId, sheet, commands });
+
+  return commands;
 }
 
 /**
@@ -57,6 +75,7 @@ function toReached(held: IHeldPrint): Array<IGlyphCommand | IButtonCommand> {
  * That changes nothing in the order of what is listed. It leaves one thing untold: a button the game reaches
  * after 384 such glyphs, in the text that is left when the frame ends, is drawn with that filter,
  * where nothing in the list before it says so.
+ * A print that is painted again is painted by the very same commands.
  * See "The font buffer" in docs/rendering/order.md and "Buttons" in docs/rendering/tokens.md.
  *
  * @param prints - The prints the font buffer holds, in the order the game wrote them

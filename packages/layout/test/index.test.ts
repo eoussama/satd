@@ -15,6 +15,7 @@ import type {
   IGlyphRun,
   IGlyphSet,
   IHeldPrint,
+  ILaidTextDraw,
   ILine,
   IPlacedButton,
   IPlacedGlyph,
@@ -33,6 +34,7 @@ import type {
   IStep,
   ITextDrawQuads,
   ITextLayout,
+  ITextPiece,
   ITextPlace,
   IToken,
   IWalk,
@@ -194,6 +196,7 @@ describe("the layout", () => {
       "countCommands",
       "createDisplayList",
       "createSpan",
+      "cutPieces",
       "findClickedTextDraw",
       "findEmptied",
       "findSlotless",
@@ -210,10 +213,13 @@ describe("the layout", () => {
       "growSpan",
       "insertKeyNames",
       "isFontBufferEmptied",
+      "isFontSheet",
+      "isMovedTextDraw",
       "isOnScreen",
       "isPointInRectangle",
       "isTextPrinted",
       "layoutTextDraw",
+      "layoutTextDrawFrom",
       "layoutWhole",
       "listPrints",
       "measurePiece",
@@ -258,6 +264,7 @@ describe("the layout", () => {
     expectType<IGlyphRun>();
     expectType<IGlyphSet>();
     expectType<IHeldPrint>();
+    expectType<ILaidTextDraw>();
     expectType<ILine>();
     expectType<IPlacedButton>();
     expectType<IPlacedGlyph>();
@@ -276,6 +283,7 @@ describe("the layout", () => {
     expectType<IStep>();
     expectType<ITextDrawQuads>();
     expectType<ITextLayout>();
+    expectType<ITextPiece>();
     expectType<ITextPlace>();
     expectType<IToken>();
     expectType<IWalk>();

@@ -185,6 +185,15 @@ describe("paintPrints", () => {
     expect(marksOf(paintPrints([hold("a", glyphsOf(1000))]))).toEqual(range(1000));
   });
 
+  it("should paint a print that is painted again by the very same commands, and by others for another TextDraw", () => {
+    const held = hold("a", glyphsOf(3), [buttonOf(1)]);
+    const first = paintPrints([held]);
+
+    expect(paintPrints([hold("b", glyphsOf(1)), { ...held }]).slice(-3)).toEqual(first.slice(-3));
+    expect(paintPrints([{ ...held }]).every((command, index) => command === first[index])).toBe(true);
+    expect(paintPrints([{ ...held, textdrawId: "b" }]).map(command => command.textdrawId)).toEqual(["b", "b", "b", "b"]);
+  });
+
   it("should leave the prints it is given as they are", () => {
     const print = Object.freeze(hold("a", glyphsOf(2), [buttonOf(1)]));
 
