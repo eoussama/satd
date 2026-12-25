@@ -1,0 +1,354 @@
+import type { Page } from "@playwright/test";
+
+import { expect, test } from "@playwright/test";
+
+import { addTextDraw, layer, property, readSteps, readTextDraws, scrubHandle } from "./helpers/document.helper.ts";
+
+
+
+/**
+ * @description
+ * Drag the label of a number of the properties panel sideways, with the mouse, and hold it there
+ *
+ * @param page - The page the editor is on
+ * @param name - What the field of the number is called
+ * @param distance - How far to drag to the right, in CSS pixels, which is below zero to the left
+ * @returns A promise that settles once the mouse has moved, with its button still down
+ */
+async function scrub(page: Page, name: string, distance: number): Promise<void> {
+  const box = (await (await scrubHandle(page, name)).boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + distance, y, { steps: 8 });
+}
+
+test.describe("the properties", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("status")).toBeVisible();
+  });
+
+  test("are the settings of the document and of the screen while nothing is selected", async ({ page }) => {
+    const panel = page.getByRole("complementary", { name: "Properties" });
+
+    await expect(panel.getByRole("region", { name: "Document" })).toBeVisible();
+    await expect(panel.getByRole("region", { name: "Screen" })).toBeVisible();
+    await expect(panel.getByRole("textbox", { name: "Width", exact: true })).toHaveValue("1920");
+
+    await panel.getByRole("textbox", { name: "Name", exact: true }).fill("Speedometer");
+    await page.keyboard.press("Enter");
+
+    await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeVisible();
+  });
+
+  test("are the values of the selected TextDraw, and the settings again once nothing is selected", async ({ page }) => {
+    await addTextDraw(page, "Sprite");
+
+    const [sprite] = await readTextDraws(page);
+
+    await expect(property(page, "Name")).toHaveValue("TextDraw1");
+    await expect(property(page, "Position X")).toHaveValue(String(sprite!.position.x));
+    await expect(property(page, "Text size X")).toHaveValue("64");
+    await expect(property(page, "Color")).toHaveValue("0xFFFFFFFF");
+
+    await page.keyboard.press("Escape");
+
+    await expect(page.getByRole("complementary", { name: "Properties" }).getByRole("region", { name: "Document" })).toBeVisible();
+  });
+
+  test("take a number that is typed, as one step that undo takes back", async ({ page }) => {
+    await addTextDraw(page, "Text");
+
+    const before = (await readTextDraws(page))[0]!.position.x;
+
+    await property(page, "Position X").fill("101.25");
+    await page.keyboard.press("Enter");
+
+    expect((await readTextDraws(page))[0]!.position.x).toBe(101.25);
+    expect(await readSteps(page)).toBe(2);
+    await expect(property(page, "Position X")).toHaveValue("101.25");
+
+    await page.getByRole("button", { name: "Undo" }).click();
+
+    expect((await readTextDraws(page))[0]!.position.x).toBe(before);
+    await expect(property(page, "Position X")).toHaveValue(String(before));
+  });
+
+  test("leave a number as it is when what is typed is not one", async ({ page }) => {
+    await addTextDraw(page, "Text");
+
+    const before = await property(page, "Position Y").inputValue();
+
+    await property(page, "Position Y").fill("high");
+    await page.keyboard.press("Enter");
+
+    await expect(property(page, "Position Y")).toHaveValue(before);
+    expect(await readSteps(page)).toBe(1);
+  });
+
+  test("step a number with the arrow keys, more with Shift and less with Alt, each press one step", async ({ page }) => {
+    await addTextDraw(page, "Text");
+    await property(page, "Letter size Y").focus();
+    await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("Shift+ArrowUp");
+    await page.keyboard.press("Alt+ArrowDown");
+
+    expect((await readTextDraws(page))[0]!.letterSize.y).toBe(1.229);
+    await expect(property(page, "Letter size Y")).toHaveValue("1.229");
+    expect(await readSteps(page)).toBe(4);
+
+    await page.getByRole("button", { name: "Undo" }).click();
+
+    expect((await readTextDraws(page))[0]!.letterSize.y).toBe(1.23);
+  });
+
+  test("make one step of an arrow key that is held", async ({ page }) => {
+    await addTextDraw(page, "Text");
+
+    const before = (await readTextDraws(page))[0]!.position.x;
+
+    await property(page, "Position X").focus();
+    await page.keyboard.down("ArrowUp");
+    await page.keyboard.down("ArrowUp");
+    await page.keyboard.down("ArrowUp");
+    await page.keyboard.up("ArrowUp");
+
+    expect((await readTextDraws(page))[0]!.position.x).toBe(before + 3);
+    expect(await readSteps(page)).toBe(2);
+  });
+
+  test("step a number with the wheel while its field has the focus, without scrolling the panel", async ({ page }) => {
+    await addTextDraw(page, "Text");
+
+    const field = property(page, "Shadow");
+
+    await field.focus();
+    await field.hover();
+    await page.mouse.wheel(0, -100);
+    await page.mouse.wheel(0, -100);
+
+    await expect(field).toHaveValue("4");
+    expect(await readSteps(page)).toBe(2);
+  });
+
+  test("scrub a number by its label, as one gesture that undo takes back", async ({ page }) => {
+    await addTextDraw(page, "Text");
+
+    const before = (await readTextDraws(page))[0]!.position.x;
+
+    await scrub(page, "Position X", 40);
+
+    expect((await readTextDraws(page))[0]!.position.x).toBe(before + 40);
+
+    await page.mouse.up();
+
+    expect(await readSteps(page)).toBe(2);
+    await expect(property(page, "Position X")).toHaveValue(String(before + 40));
+
+    await page.keyboard.press("ControlOrMeta+z");
+
+    expect((await readTextDraws(page))[0]!.position.x).toBe(before);
+  });
+
+  test("give a scrub up on Escape, which keeps what is selected", async ({ page }) => {
+    await addTextDraw(page, "Text");
+
+    const before = (await readTextDraws(page))[0]!.position.y;
+
+    await scrub(page, "Position Y", -25);
+    await page.keyboard.press("Escape");
+    await page.mouse.up();
+
+    expect((await readTextDraws(page))[0]!.position.y).toBe(before);
+    expect(await readSteps(page)).toBe(1);
+    await expect(page.getByRole("status")).toHaveText("1 TextDraw, 1 selected");
+  });
+
+  test("show what several TextDraws share and Mixed where they differ, and apply an edit to all of them", async ({ page }) => {
+    await addTextDraw(page, "Text");
+    await addTextDraw(page, "Text");
+    await property(page, "Position X").fill("40");
+    await page.keyboard.press("Enter");
+    await layer(page, "TextDraw1").click({ modifiers: ["ControlOrMeta"] });
+
+    await expect(property(page, "Position X")).toHaveValue("");
+    await expect(property(page, "Position X")).toHaveAttribute("placeholder", "Mixed");
+    await expect(property(page, "Letter size X")).toHaveValue("0.48");
+
+    await property(page, "Position Y").fill("300");
+    await page.keyboard.press("Enter");
+    await property(page, "Position X").focus();
+    await page.keyboard.press("ArrowUp");
+
+    const [first, second] = await readTextDraws(page);
+
+    expect([first!.position.y, second!.position.y]).toEqual([300, 300]);
+    expect(second!.position.x).toBe(41);
+    expect(first!.position.x).not.toBe(41);
+    await expect(property(page, "Position X")).toHaveAttribute("placeholder", "Mixed");
+  });
+
+  test("keep the tokens of a text visible, type ~n~ on Enter and count its bytes, one step for a stay in the field", async ({ page }) => {
+    await addTextDraw(page, "Text");
+
+    const text = property(page, "Text");
+
+    await text.fill("~r~Wasted");
+    await text.press("End");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("Again");
+
+    await expect(text).toHaveValue("~r~Wasted~n~Again");
+    await expect(page.getByText("17 / 799")).toBeVisible();
+    expect((await readTextDraws(page))[0]!.text).toBe("~r~Wasted~n~Again");
+    expect(await readSteps(page)).toBe(2);
+    await expect(layer(page, "TextDraw1")).toContainText("~r~Wasted~n~Again");
+  });
+
+  test("put ~n~ where the caret is, and leave the caret after it", async ({ page }) => {
+    await addTextDraw(page, "Text");
+
+    const text = property(page, "Text");
+
+    await text.fill("AB");
+    await text.press("ArrowLeft");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("x");
+
+    await expect(text).toHaveValue("A~n~xB");
+  });
+
+  test("take a color typed with or without its alpha, and write it as Pawn does", async ({ page }) => {
+    await addTextDraw(page, "Text");
+    await property(page, "Color").fill("#36682C");
+    await page.keyboard.press("Enter");
+
+    await expect(property(page, "Color")).toHaveValue("0x36682CFF");
+    expect((await readTextDraws(page))[0]!.color).toBe(0x36682CFF);
+
+    await property(page, "Color").fill("-16776961");
+    await page.keyboard.press("Enter");
+
+    await expect(property(page, "Color")).toHaveValue("0xFF0000FF");
+
+    await property(page, "Color").fill("crimson");
+    await page.keyboard.press("Enter");
+
+    await expect(property(page, "Color")).toHaveAttribute("aria-invalid", "true");
+    expect((await readTextDraws(page))[0]!.color).toBe(0xFF0000FF);
+  });
+
+  test("pick a color from the picker: one of the game's at a click, and any by a drag that is one step", async ({ page }) => {
+    await addTextDraw(page, "Box");
+    await page.getByRole("button", { name: "Pick the box color" }).click();
+    await page.getByRole("button", { name: /^Red of ~r~/ }).click();
+
+    await expect(property(page, "Box color")).toHaveValue("0xB4191DFF");
+
+    const steps = await readSteps(page);
+    const alpha = (await page.getByRole("slider", { name: "Alpha" }).boundingBox())!;
+
+    await page.mouse.move(alpha.x + alpha.width - 2, alpha.y + alpha.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(alpha.x + alpha.width / 2, alpha.y + alpha.height / 2, { steps: 6 });
+    await page.mouse.move(alpha.x - 20, alpha.y + alpha.height / 2, { steps: 6 });
+    await page.mouse.up();
+
+    await expect(property(page, "Box color")).toHaveValue("0xB4191D00");
+    expect(await readSteps(page)).toBe(steps + 1);
+
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Undo" }).click();
+
+    await expect(property(page, "Box color")).toHaveValue("0xB4191DFF");
+  });
+
+  test("call the text size by what it means for the alignment and the font", async ({ page }) => {
+    const size = page.getByRole("complementary", { name: "Properties" }).getByRole("region", { name: "Text size" });
+
+    await addTextDraw(page, "Text");
+
+    await expect(size).toContainText("Right edge");
+    await expect(size).toContainText("Click height");
+
+    await page.getByRole("button", { name: "Center", exact: true }).click();
+
+    await expect(size).not.toContainText("Right edge");
+    await expect(size).toContainText("Width");
+
+    await page.getByRole("combobox", { name: "Font" }).click();
+    await page.getByRole("option", { name: "4 · Sprite" }).click();
+
+    await expect(size).toContainText("Width");
+    await expect(size).toContainText("Height");
+    await expect(size).not.toContainText("Click height");
+    expect((await readTextDraws(page))[0]!.font).toBe(4);
+  });
+
+  test("mark what the game ignores for the kind that is selected, say why, and still take an edit of it", async ({ page }) => {
+    const panel = page.getByRole("complementary", { name: "Properties" });
+
+    await addTextDraw(page, "Sprite");
+
+    const mark = panel.getByRole("button", { name: /^Letter size: ignored by the game/ });
+
+    await expect(mark).toBeVisible();
+    await expect(panel.getByRole("button", { name: /^Model preview: ignored by the game/ })).toBeVisible();
+
+    await mark.hover();
+
+    await expect(page.getByText("A sprite does not read the letter size.")).toBeVisible();
+
+    await property(page, "Letter size X").fill("2");
+    await page.keyboard.press("Enter");
+
+    expect((await readTextDraws(page))[0]!.letterSize.x).toBe(2);
+  });
+
+  test("say which of the outline and the shadow is in effect", async ({ page }) => {
+    const panel = page.getByRole("complementary", { name: "Properties" });
+
+    await addTextDraw(page, "Text");
+
+    await expect(panel.getByText("The shadow is in effect.")).toBeVisible();
+
+    await property(page, "Outline").fill("1");
+    await page.keyboard.press("Enter");
+
+    await expect(panel.getByText(/^The outline is in effect\./)).toBeVisible();
+    await expect(panel.getByRole("button", { name: /^Shadow: ignored by the game/ })).toBeVisible();
+  });
+
+  test("give what was typed to the TextDraw it was typed for when another is clicked in the list", async ({ page }) => {
+    await addTextDraw(page, "Text");
+    await addTextDraw(page, "Text");
+    await property(page, "Position X").fill("77");
+    await layer(page, "TextDraw1").click();
+
+    const [first, second] = await readTextDraws(page);
+
+    expect(second!.position.x).toBe(77);
+    expect(first!.position.x).not.toBe(77);
+    await expect(property(page, "Name")).toHaveValue("TextDraw1");
+  });
+
+  test("rename the selected TextDraw, unless another has the name", async ({ page }) => {
+    await addTextDraw(page, "Text");
+    await addTextDraw(page, "Text");
+    await property(page, "Name").fill("TextDraw1");
+
+    await expect(page.getByRole("alert")).toHaveText("Another TextDraw is named TextDraw1.");
+
+    await page.keyboard.press("Enter");
+
+    expect((await readTextDraws(page))[1]!.name).toBe("TextDraw2");
+
+    await property(page, "Name").fill("Speed");
+    await page.keyboard.press("Enter");
+
+    await expect(layer(page, "Speed")).toBeVisible();
+  });
+});
