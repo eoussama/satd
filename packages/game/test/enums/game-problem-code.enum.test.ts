@@ -9,6 +9,8 @@ describe("the codes of the problems", () => {
     expect(EGameProblemCode).toEqual({
       MISSING_FILE: "missing-file",
       UNREADABLE_FILE: "unreadable-file",
+      INVALID_FONT_DATA: "invalid-font-data",
+      ODD_FONT_DATA: "odd-font-data",
     });
   });
 });

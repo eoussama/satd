@@ -1,4 +1,4 @@
-import type { IGameCache, IGameFile, IGameFolder, IGameLoad, IGamePart, IGameProblem, ILibraryFile, ILoadedFile, ISourceFile, TGamePart, TGameProblemCode } from "../src/index.ts";
+import type { IGameCache, IGameFile, IGameFolder, IGameLoad, IGamePart, IGameProblem, ILibraryFile, ILoadedFile, ILoadedFontData, ISourceFile, TGamePart, TGameProblemCode } from "../src/index.ts";
 
 import { describe, expect, it } from "vitest";
 
@@ -39,6 +39,7 @@ describe("the game", () => {
       "hashBytes",
       "isLibraryPlace",
       "listLibraries",
+      "loadFontData",
       "loadGameFile",
       "splitPath",
       "toPathKey",
@@ -54,6 +55,7 @@ describe("the game", () => {
     expectType<IGameProblem>();
     expectType<ILibraryFile>();
     expectType<ILoadedFile>();
+    expectType<ILoadedFontData>();
     expectType<ISourceFile>();
     expectType<TGamePart>();
     expectType<TGameProblemCode>();

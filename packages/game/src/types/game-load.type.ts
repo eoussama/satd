@@ -1,4 +1,5 @@
 import type { TNullable } from "@eoussama/core";
+import type { IFontData } from "@satd/fonts";
 
 import type { IGameCache } from "./game-cache.type.ts";
 import type { IGameProblem } from "./game-problem.type.ts";
@@ -36,4 +37,26 @@ export interface ILoadedFile extends IGameLoad {
    * The file, or null if it could not be read
    */
   readonly file: TNullable<ISourceFile>;
+}
+
+/**
+ * @description
+ * What reading the widths of the glyphs of a game gives
+ */
+export interface ILoadedFontData extends IGameLoad {
+
+  /**
+   * @description
+   * The widths, as the user's own data/fonts.dat gives them, or null if the file is missing
+   * or is not one the game could use. Text is then laid out with widths that stand in for them.
+   */
+  readonly data: TNullable<IFontData>;
+
+  /**
+   * @description
+   * Whether the widths are the stock ones, those of an unmodified game.
+   * Widths that are not are used all the same: they are what the user's own game lays text out with,
+   * and other players' games lay the same text out otherwise. It is false when there are no widths.
+   */
+  readonly isStock: boolean;
 }

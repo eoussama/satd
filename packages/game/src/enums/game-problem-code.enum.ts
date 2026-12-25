@@ -14,6 +14,18 @@ export const EGameProblemCode = {
    * A file is there and could not be read
    */
   UNREADABLE_FILE: "unreadable-file",
+
+  /**
+   * @description
+   * The file of glyph widths is not one the game could read two whole tables from, so it gives no widths
+   */
+  INVALID_FONT_DATA: "invalid-font-data",
+
+  /**
+   * @description
+   * Something is odd about the file of glyph widths that does not keep the game from using it, so its widths are used
+   */
+  ODD_FONT_DATA: "odd-font-data",
 } as const;
 
 export type TGameProblemCode = (typeof EGameProblemCode)[keyof typeof EGameProblemCode];
