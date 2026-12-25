@@ -1,5 +1,5 @@
 import type { IPreview } from "@satd/model";
-import type { IGeometry } from "@satd/models";
+import type { ICollisionBounds, IGeometry } from "@satd/models";
 
 import type { IPreviewSubject } from "../../src/types/model-table.type.ts";
 import type { TRgba } from "../builders/texture.builder.ts";
@@ -8,6 +8,7 @@ import { EFilterMode } from "@satd/assets";
 import { EAtomicFlag, EGeometryFlag, EModelKind } from "@satd/models";
 import { describe, expect, it } from "vitest";
 
+import { MAX_CUSTOM_COLLISION_SIZE } from "../../src/consts/place.const.ts";
 import { EAxis } from "../../src/enums/axis.enum.ts";
 import { EPreviewKind } from "../../src/enums/preview-kind.enum.ts";
 import { EPreviewProblem } from "../../src/enums/preview-problem.enum.ts";
@@ -173,6 +174,7 @@ describe("buildObjectParts", () => {
 
   describe("a custom object", () => {
     const clump = buildClump([buildFrame("sign")], [buildSquare(1)]);
+    const BASE_BOUNDS: ICollisionBounds = { format: "COL3", name: "sign", modelId: 0, min: ORIGIN, max: ORIGIN, center: ORIGIN, radius: 2 };
 
     it("should go by the collision sphere its model file carries", () => {
       const source = buildSource({ ...clump, customCollision: buildCollisionBytes({ center: [1, 0, -2], radius: 4 }) });
@@ -181,11 +183,23 @@ describe("buildObjectParts", () => {
       expect(toList(transformPoint(ORIGIN, parts[0]?.matrix ?? moveTo(0, 0, 0)))).toEqual([-1, -9.1, 52]);
     });
 
-    it("should go by bounds that are handed in before those of the file", () => {
-      const source = buildSource({ ...clump, customCollision: buildCollisionBytes({ radius: 4 }) }, { bounds: { format: "COL3", name: "sign", modelId: 0, min: ORIGIN, max: ORIGIN, center: ORIGIN, radius: 2 } });
+    it("should go by the sphere of its file before that of the model it is based on", () => {
+      const source = buildSource({ ...clump, customCollision: buildCollisionBytes({ radius: 4 }) }, { bounds: BASE_BOUNDS });
       const { parts } = buildObjectParts(buildSubject(buildObject(-2000)), buildPreview(), source);
 
-      expect(toList(transformPoint(ORIGIN, parts[0]?.matrix ?? moveTo(0, 0, 0)))).toEqual([0, -4.6, 50]);
+      expect(toList(transformPoint(ORIGIN, parts[0]?.matrix ?? moveTo(0, 0, 0)))).toEqual([0, -9.1, 50]);
+    });
+
+    it("should keep the sphere of the model it is based on when its file carries none the client takes", () => {
+      const long = new Uint8Array(MAX_CUSTOM_COLLISION_SIZE + 1);
+
+      long.set(buildCollisionBytes({ radius: 4 }));
+
+      for (const customCollision of [null, buildCollisionBytes({ radius: 4, tag: "COL2" }), new Uint8Array(10), long]) {
+        const { parts } = buildObjectParts(buildSubject(buildObject(-2000)), buildPreview(), buildSource({ ...clump, customCollision }, { bounds: BASE_BOUNDS }));
+
+        expect(toList(transformPoint(ORIGIN, parts[0]?.matrix ?? moveTo(0, 0, 0)))).toEqual([0, -4.6, 50]);
+      }
     });
 
     it("should take the sphere of the file only when it is written in the form of the game's own files", () => {

@@ -1,3 +1,4 @@
+import type { TNullable } from "@eoussama/core";
 import type { IPreview, IVector3 } from "@satd/model";
 import type { IAtomic, IClump, IGeometry, IMatrix, TModelDefinition } from "@satd/models";
 
@@ -58,26 +59,27 @@ const NO_SPHERE: ISphere = { center: { x: 0, y: 0, z: 0 }, radius: 0 };
  * written in the form the game's own files have and is no longer than the client has room for
  *
  * @param clump - The model file of the object
- * @returns The sphere, or nothing around the origin when the file carries none the client takes
+ * @returns The sphere, or null when the file carries none the client takes
  */
-function readCustomSphere(clump: IClump): ISphere {
+function readCustomSphere(clump: IClump): TNullable<ISphere> {
   const { customCollision } = clump;
 
   if (isNil(customCollision) || customCollision.length > MAX_CUSTOM_COLLISION_SIZE) {
-    return NO_SPHERE;
+    return null;
   }
 
   const [, models] = parseCollisionFile(customCollision);
   const bounds = models?.[0];
 
-  return isDefined(bounds) && bounds.format === ECollisionFormat.COL3 ? bounds : NO_SPHERE;
+  return isDefined(bounds) && bounds.format === ECollisionFormat.COL3 ? bounds : null;
 }
 
 /**
  * @description
  * Find the collision sphere the camera goes by for an object. All weapons share one of 0.25 around the origin,
  * and all clumps that cannot be animated one of 2. Any other object has the one of its collision model,
- * which for a custom object is in its model file, and none at all when it has no collision data.
+ * and none at all when it has no collision data. A custom object is made as a copy of the model it is based on,
+ * with the collision model of that one, which the one in its own file then replaces if the client takes it.
  * See "Collision bounds" in docs/models.md.
  *
  * @param definition - The definition of the object
@@ -93,7 +95,7 @@ function findSphere(definition: TModelDefinition, source: IPreviewSource): ISphe
     return { ...NO_SPHERE, radius: CLUMP_RADIUS };
   }
 
-  return source.bounds ?? (definition.id < 0 ? readCustomSphere(source.clump) : NO_SPHERE);
+  return (definition.id < 0 ? readCustomSphere(source.clump) : null) ?? source.bounds ?? NO_SPHERE;
 }
 
 /**

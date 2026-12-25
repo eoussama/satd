@@ -71,7 +71,7 @@ The formulas, and what each material makes of them, are in [The models a preview
 
 - A vehicle's radius is not the one in its file. When the game makes the first vehicle of a model, it grows the model's collision sphere to reach the far corners of its box and its wheels at their lowest. For model 411 the radius goes from 2.7614 to 3.1989, which puts the vehicle 13% further away.
 - All weapons share one sphere of radius 0.25 around the origin, whatever their size. A weapon at zoom 1 is 0.6625 units from the camera.
-- A model with no collision data has a radius of 0.
+- A model with no collision data has a radius of 0. A custom object that brings none has that of the model it is based on.
 
 See [The models a preview draws](../models.md#collision-bounds).
 

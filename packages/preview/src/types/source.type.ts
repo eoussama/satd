@@ -32,7 +32,8 @@ export interface IPreviewSource {
    * @description
    * The bounds of the collision model of an object, which the game keeps in its collision archives under the name
    * of the model, or null for a model with none. They are not needed for a weapon, for a vehicle, whose own
-   * are in its model file, or for a skin, and a custom object falls back on those its model file carries.
+   * are in its model file, or for a skin. For a custom object they are those of the model it is based on,
+   * which count when its own model file carries none the client takes.
    */
   readonly bounds: TNullable<ICollisionBounds>;
 
