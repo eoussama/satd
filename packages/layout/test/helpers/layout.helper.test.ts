@@ -206,7 +206,7 @@ describe("layoutTextDraw", () => {
       ]);
       expect(leftsOf(layout.prints[0])).toEqual([101, 128.5]);
       expect(leftsOf(layout.prints[1])).toEqual([100, 127.5]);
-      expect(layout.prints[1]?.buttons).toEqual([{ rectangle: { left: 119, top: 51, right: 127.5, bottom: 59.5 }, button: EButton.UP, color: 0xFFFFFFFF }]);
+      expect(layout.prints[1]?.buttons).toEqual([{ rectangle: { left: 119, top: 51, right: 127.5, bottom: 59.5 }, button: EButton.UP, color: 0xFFFFFFFF, glyphsBefore: 1 }]);
       expect(layout.prints[2]?.glyphs[0]).toMatchObject({ rectangle: { left: 101, top: 60, right: 133, bottom: 70 }, color: 0x000000FF });
       expect(layout.prints[3]?.glyphs[0]).toMatchObject({ rectangle: { left: 100, top: 59, right: 132, bottom: 69 }, color: 0xB4191DFF });
       expect(layout.bounds).toEqual({ left: 96, top: 46, right: 304, bottom: 72 });

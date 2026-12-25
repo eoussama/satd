@@ -84,9 +84,10 @@ function placeGlyph(cell: number, x: number, y: number, scale: IVector2, color: 
  * @param y - Where the pen is, down
  * @param scale - The scale of the glyphs
  * @param color - The color the text has at that point
+ * @param glyphsBefore - How many glyphs its print draws before it
  * @returns The button, as it is drawn
  */
-function placeButton(button: TButton, x: number, y: number, scale: IVector2, color: TColor): IPlacedButton {
+function placeButton(button: TButton, x: number, y: number, scale: IVector2, color: TColor, glyphsBefore: number): IPlacedButton {
   return {
     rectangle: {
       left: x,
@@ -96,6 +97,7 @@ function placeButton(button: TButton, x: number, y: number, scale: IVector2, col
     },
     button,
     color: withAlpha(WHITE, toChannels(color).alpha),
+    glyphsBefore,
   };
 }
 
@@ -170,7 +172,7 @@ function print(state: IFontState, line: ILine, index: number, kind: TPrintKind, 
 
     if (isDefined(button)) {
       if (!isCopy && isOnScreen(pen, y, state.screen)) {
-        buttons.push(placeButton(button, pen, y, state.scale, color));
+        buttons.push(placeButton(button, pen, y, state.scale, color, glyphs.length));
       }
 
       pen = Math.fround(pen + Math.fround(state.outline + Math.fround(state.scale.y * BUTTON_WIDTH)));

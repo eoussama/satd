@@ -303,20 +303,20 @@ describe("printLine", () => {
     it("should draw a button at the pen, in white, and move the pen past it", () => {
       expect(only(printLine(stateOf(), lineOf("A~u~B"), 0))).toMatchObject({
         glyphs: [{ cell: 33, rectangle: rect(100, 50, 132, 60) }, { cell: 34, rectangle: rect(127.5, 50, 159.5, 60) }],
-        buttons: [{ rectangle: rect(119, 51, 127.5, 59.5), button: EButton.UP, color: 0xFFFFFFFF }],
+        buttons: [{ rectangle: rect(119, 51, 127.5, 59.5), button: EButton.UP, color: 0xFFFFFFFF, glyphsBefore: 1 }],
       });
     });
 
     it("should size a button by the scale down alone", () => {
       const [button] = only(printLine(stateOf({ letterSize: { x: 3, y: 2 } }), lineOf("~x~"), 0)).buttons;
 
-      expect(button).toEqual({ rectangle: rect(100, 52, 117, 69), button: EButton.CROSS, color: 0xFFFFFFFF });
+      expect(button).toEqual({ rectangle: rect(100, 52, 117, 69), button: EButton.CROSS, color: 0xFFFFFFFF, glyphsBefore: 0 });
     });
 
     it("should give a button the alpha of the text", () => {
       const [button] = only(printLine(stateOf(), lineOf("~r~A~x~B", 100, 50, 0x0A141E40), 0)).buttons;
 
-      expect(button).toEqual({ rectangle: rect(119, 51, 127.5, 59.5), button: EButton.CROSS, color: 0xFFFFFF40 });
+      expect(button).toEqual({ rectangle: rect(119, 51, 127.5, 59.5), button: EButton.CROSS, color: 0xFFFFFF40, glyphsBefore: 1 });
     });
 
     it("should draw two buttons side by side", () => {
@@ -337,8 +337,24 @@ describe("printLine", () => {
       const prints = printLine(stateOf({ outline: 2, letterSize: { x: 1, y: 1 } }), lineOf("A~u~B"), 0);
       const line = prints.at(-1);
 
-      expect(line?.buttons).toEqual([{ rectangle: rect(121, 51, 129.5, 59.5), button: EButton.UP, color: 0xFFFFFFFF }]);
+      expect(line?.buttons).toEqual([{ rectangle: rect(121, 51, 129.5, 59.5), button: EButton.UP, color: 0xFFFFFFFF, glyphsBefore: 1 }]);
       expect(line?.glyphs.map(glyph => glyph.rectangle.left)).toEqual([100, 131.5]);
+    });
+
+    it("should tell how many glyphs the print draws before each button", () => {
+      const print = only(printLine(stateOf(), lineOf("~u~AB~d~C~x~"), 0));
+
+      expect(cellsOf(print).map(([cell]) => cell)).toEqual([33, 34, 35]);
+      expect(print.buttons.map(button => [button.button, button.glyphsBefore])).toEqual([[EButton.UP, 0], [EButton.DOWN, 2], [EButton.CROSS, 3]]);
+    });
+
+    it("should not count a blank, nor a glyph it drops off the screen, among the glyphs before a button", () => {
+      const blank = only(printLine(stateOf(), lineOf("_ ~u~A"), 0));
+      const dropped = only(printLine(stateOf(), lineOf("AB~u~C", -1), 0));
+
+      expect(blank.buttons.map(button => button.glyphsBefore)).toEqual([0]);
+      expect(dropped.glyphs.map(glyph => glyph.rectangle.left)).toEqual([18, 50.5]);
+      expect(dropped.buttons.map(button => button.glyphsBefore)).toEqual([1]);
     });
 
     it("should not draw a button in a copy, and move the pen of the copy the same", () => {

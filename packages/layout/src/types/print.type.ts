@@ -44,7 +44,8 @@ export interface IPrint {
   /**
    * @description
    * The buttons it draws, from left to right. A copy draws none.
-   * The game draws a button the moment it reaches it, and the glyphs later, all together.
+   * The game draws a button the moment it reaches it, and the glyphs later.
+   * Each button tells how many of the glyphs stand before it.
    */
   readonly buttons: ReadonlyArray<IPlacedButton>;
 

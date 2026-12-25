@@ -28,4 +28,11 @@ export interface IPlacedButton {
    * The color the picture is drawn in: white, with the alpha the text has at that point
    */
   readonly color: TColor;
+
+  /**
+   * @description
+   * How many glyphs its print draws before the game reaches it.
+   * The game draws the picture the moment it reaches it and the glyphs later, which is what orders the two on the screen.
+   */
+  readonly glyphsBefore: number;
 }
