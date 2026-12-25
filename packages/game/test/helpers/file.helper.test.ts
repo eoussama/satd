@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { EMPTY_GAME_CACHE } from "../../src/consts/cache.const.ts";
 import { EGameProblemCode } from "../../src/enums/game-problem-code.enum.ts";
-import { loadGameFile } from "../../src/helpers/file.helper.ts";
+import { hasGameFile, loadGameFile, toSourceFile } from "../../src/helpers/file.helper.ts";
 import { findGameFolder } from "../../src/helpers/folder.helper.ts";
 import { hashBytes } from "../../src/helpers/hash.helper.ts";
 import { buildFile } from "../builders/file.builder.ts";
@@ -16,6 +16,31 @@ import { buildFile } from "../builders/file.builder.ts";
  * The bytes of a file made up for the tests
  */
 const BYTES = Uint8Array.from([10, 20, 30, 40, 50]);
+
+describe("toSourceFile", () => {
+  it("should give bytes the place, the size and the hash of a file of the game", () => {
+    expect(toSourceFile("Data\\Fonts.dat", BYTES)).toEqual({ path: "data/fonts.dat", size: 5, hash: hashBytes(BYTES), bytes: BYTES });
+  });
+
+  it("should give bytes that are a part of a longer buffer a buffer of their own", () => {
+    const file = toSourceFile("a", BYTES.subarray(1, 3));
+
+    expect(file.bytes).toEqual(Uint8Array.from([20, 30]));
+    expect(file.bytes.buffer.byteLength).toBe(2);
+  });
+});
+
+describe("hasGameFile", () => {
+  it("should tell whether the folder has a file or it was read before, whatever the case of its place", async () => {
+    const folder = findGameFolder([buildFile("data/fonts.dat", BYTES)]);
+    const { cache } = await loadGameFile(folder, "data/fonts.dat");
+
+    expect(hasGameFile(folder, "DATA/fonts.dat", EMPTY_GAME_CACHE)).toBe(true);
+    expect(hasGameFile(null, "data/Fonts.dat", cache)).toBe(true);
+    expect(hasGameFile(folder, "data/other.dat", cache)).toBe(false);
+    expect(hasGameFile(null, "data/fonts.dat", EMPTY_GAME_CACHE)).toBe(false);
+  });
+});
 
 describe("loadGameFile", () => {
   it("should read a file of the game's folder, with its size and the hash of its bytes", async () => {

@@ -1,16 +1,21 @@
 import type { TFontSheet } from "@satd/fonts";
-import type { IDisplayList, IRectangle, TButton, TCommand } from "@satd/layout";
+import type { IRectangle, TButton, TCommand } from "@satd/layout";
 
 import { EFontSheet, getGlyphQuad } from "@satd/fonts";
 import { EButton, ECommandKind, parseSpriteName } from "@satd/layout";
+import { DEFAULT_GAME_STATE } from "@satd/preview";
 import { describe, expect, it } from "vitest";
 
 import { EMPTY_GAME_CACHE } from "../../src/consts/cache.const.ts";
 import { EGameProblemCode } from "../../src/enums/game-problem-code.enum.ts";
+import { addCustomModel } from "../../src/helpers/custom.helper.ts";
 import { findGameFolder } from "../../src/helpers/folder.helper.ts";
 import { getScreenNeeds, loadTextures } from "../../src/helpers/screen.helper.ts";
+import { buildList, buildPreview } from "../builders/command.builder.ts";
 import { buildDictionary, buildDxt3Block, buildTexture } from "../builders/dictionary.builder.ts";
 import { buildFile } from "../builders/file.builder.ts";
+import { buildGame as buildModelGame } from "../builders/game.builder.ts";
+import { buildModel } from "../builders/model.builder.ts";
 
 
 
@@ -67,34 +72,6 @@ function sprite(text: string): TCommand {
 
 /**
  * @description
- * Make the command of a model preview
- *
- * @returns The command
- */
-function preview(): TCommand {
-  return {
-    kind: ECommandKind.PREVIEW,
-    textdrawId: "preview",
-    rectangle: RECTANGLE,
-    preview: { model: 411, rotation: { x: 0, y: 0, z: 0 }, zoom: 1, vehicleColors: [-1, -1] },
-    backgroundColor: 0x000000FF,
-    color: 0xFFFFFFFF,
-  };
-}
-
-/**
- * @description
- * Make a display list of commands. What it tells besides them is not read here.
- *
- * @param commands - The commands, in the order they are painted
- * @returns The list
- */
-function listOf(...commands: ReadonlyArray<TCommand>): IDisplayList {
-  return { commands, flushes: [], textdraws: [] };
-}
-
-/**
- * @description
  * A dictionary with one texture of 4 by 4 and one alpha
  *
  * @param name - The name of the texture
@@ -137,47 +114,47 @@ function buildGame(reads: Array<string> = []): ReturnType<typeof findGameFolder>
 
 describe("getScreenNeeds", () => {
   it("should need nothing for a list that paints nothing", () => {
-    expect(getScreenNeeds(listOf())).toEqual({ sheets: [], libraries: [], sprites: [], buttons: [] });
+    expect(getScreenNeeds(buildList())).toEqual({ sheets: [], libraries: [], sprites: [], buttons: [] });
   });
 
   it("should need no texture for a box or a model preview", () => {
-    expect(getScreenNeeds(listOf(box(), preview()))).toEqual({ sheets: [], libraries: [], sprites: [], buttons: [] });
+    expect(getScreenNeeds(buildList(box(), buildPreview(400)))).toEqual({ sheets: [], libraries: [], sprites: [], buttons: [] });
   });
 
   it("should need the sheet of each glyph once, in the order the list first uses them", () => {
-    expect(getScreenNeeds(listOf(glyph(EFontSheet.FONT2), glyph(EFontSheet.FONT2), glyph(EFontSheet.FONT1), glyph(EFontSheet.FONT2))).sheets).toEqual([EFontSheet.FONT2, EFontSheet.FONT1]);
-    expect(getScreenNeeds(listOf(glyph(EFontSheet.FONT1))).sheets).toEqual([EFontSheet.FONT1]);
+    expect(getScreenNeeds(buildList(glyph(EFontSheet.FONT2), glyph(EFontSheet.FONT2), glyph(EFontSheet.FONT1), glyph(EFontSheet.FONT2))).sheets).toEqual([EFontSheet.FONT2, EFontSheet.FONT1]);
+    expect(getScreenNeeds(buildList(glyph(EFontSheet.FONT1))).sheets).toEqual([EFontSheet.FONT1]);
   });
 
   it("should need the texture of each sprite once, with its library", () => {
-    const needs = getScreenNeeds(listOf(sprite("hud:radardisc"), sprite("LD_SPAC:white"), sprite("hud:radardisc"), sprite("hud:fist")));
+    const needs = getScreenNeeds(buildList(sprite("hud:radardisc"), sprite("LD_SPAC:white"), sprite("hud:radardisc"), sprite("hud:fist")));
 
     expect(needs.sprites).toEqual([parseSpriteName("hud:radardisc"), parseSpriteName("LD_SPAC:white"), parseSpriteName("hud:fist")]);
     expect(needs.libraries).toEqual(["hud", "LD_SPAC"]);
   });
 
   it("should take two sprites that are written differently for two, since a paint looks each up as it is written", () => {
-    const needs = getScreenNeeds(listOf(sprite("LD_SPAC:white"), sprite("ld_spac:white"), sprite("LD_SPAC:WHITE")));
+    const needs = getScreenNeeds(buildList(sprite("LD_SPAC:white"), sprite("ld_spac:white"), sprite("LD_SPAC:WHITE")));
 
     expect(needs.sprites.map(name => `${name.library}:${name.texture}`)).toEqual(["LD_SPAC:white", "ld_spac:white", "LD_SPAC:WHITE"]);
     expect(needs.libraries).toEqual(["LD_SPAC", "ld_spac"]);
   });
 
   it("should need the buttons the game has a picture of, each once", () => {
-    expect(getScreenNeeds(listOf(button(EButton.DOWN), button(EButton.UP), button(EButton.DOWN), button(EButton.LEFT), button(EButton.RIGHT))).buttons).toEqual([EButton.DOWN, EButton.UP, EButton.LEFT, EButton.RIGHT]);
+    expect(getScreenNeeds(buildList(button(EButton.DOWN), button(EButton.UP), button(EButton.DOWN), button(EButton.LEFT), button(EButton.RIGHT))).buttons).toEqual([EButton.DOWN, EButton.UP, EButton.LEFT, EButton.RIGHT]);
   });
 
   it("should need no texture for a button the game draws as a plain square", () => {
     const others = Object.values(EButton).filter(entry => entry > EButton.RIGHT);
 
     expect(others.length).toBe(10);
-    expect(getScreenNeeds(listOf(...others.map(button))).buttons).toEqual([]);
+    expect(getScreenNeeds(buildList(...others.map(button))).buttons).toEqual([]);
   });
 });
 
 describe("loadTextures", () => {
   it("should read every texture a list needs, each under what a paint looks it up by", async () => {
-    const list = listOf(box(), glyph(EFontSheet.FONT1), glyph(EFontSheet.FONT2), sprite("hud:radardisc"), sprite("LD_SPAC:white"), sprite("samaps:map"), button(EButton.UP), button(EButton.RIGHT), button(EButton.CROSS), preview());
+    const list = buildList(box(), glyph(EFontSheet.FONT1), glyph(EFontSheet.FONT2), sprite("hud:radardisc"), sprite("LD_SPAC:white"), sprite("samaps:map"), button(EButton.UP), button(EButton.RIGHT), button(EButton.CROSS));
     const loaded = await loadTextures(buildGame(), list);
 
     expect(loaded.problems).toEqual([]);
@@ -186,13 +163,37 @@ describe("loadTextures", () => {
     expect(Array.from(loaded.textures.buttons, ([key, picture]) => [key, picture.pixels[3]])).toEqual([[EButton.UP, 17], [EButton.RIGHT, 68]]);
   });
 
-  it("should leave the previews empty, since no model is rendered yet", async () => {
-    expect((await loadTextures(buildGame(), listOf(preview(), sprite("hud:fist")))).textures.previews.size).toBe(0);
+  it("should render the previews of a list with the rest, each under the id of its TextDraw, and tell of each problem once", async () => {
+    const folder = buildModelGame({ "models/hud.txd": one("fist", 6), "data/handling.cfg": null });
+    const loaded = await loadTextures(folder, buildList(buildPreview(400, {}, "a"), sprite("hud:fist"), buildPreview(400, { zoom: 2 }, "b"), buildPreview(320, {}, "c")));
+
+    expect(Array.from(loaded.textures.previews.keys())).toEqual(["a", "b"]);
+    expect(loaded.textures.previews.get("a")).toMatchObject({ width: 256, height: 256 });
+    expect(Array.from(loaded.textures.sprites.keys())).toEqual(["hud:fist"]);
+    expect(Array.from(loaded.issues, ([id, issues]) => [id, issues.map(issue => issue.problem)])).toEqual([["a", ["missing-handling"]], ["b", ["missing-handling"]], ["c", ["not-rendered"]]]);
+    expect(loaded.problems).toEqual([{ code: EGameProblemCode.MISSING_FILE, path: "data/handling.cfg", message: "data/handling.cfg is not in the game folder." }]);
+  });
+
+  it("should render the previews again for another state of the game", async () => {
+    const folder = buildModelGame();
+    const list = buildList(buildPreview(400));
+    const day = await loadTextures(folder, list);
+    const night = await loadTextures(folder, list, day.cache, { ...DEFAULT_GAME_STATE, night: 1 });
+
+    expect(night.textures.previews.get("400")).not.toBe(day.textures.previews.get("400"));
+    expect(night.cache.models.previews.size).toBe(2);
+  });
+
+  it("should take a sprite from the dictionary of a custom model", async () => {
+    const files = { model: buildModel(), dictionary: one("logo", 3) };
+    const { textures } = await loadTextures(null, buildList(sprite("mdl-2000:logo")), addCustomModel({ model: -2000, base: 1500 }, files, EMPTY_GAME_CACHE).cache);
+
+    expect(textures.sprites.get("mdl-2000:logo")?.pixels[3]).toBe(51);
   });
 
   it("should read nothing for a list that needs nothing", async () => {
     const reads: Array<string> = [];
-    const loaded = await loadTextures(buildGame(reads), listOf(box(), preview(), button(EButton.TRIANGLE)));
+    const loaded = await loadTextures(buildGame(reads), buildList(box(), button(EButton.TRIANGLE)));
 
     expect(reads).toEqual([]);
     expect(loaded.textures).toEqual({ sheets: new Map(), sprites: new Map(), previews: new Map(), buttons: new Map() });
@@ -203,20 +204,20 @@ describe("loadTextures", () => {
   it("should read only the files a list needs, each once", async () => {
     const reads: Array<string> = [];
 
-    await loadTextures(buildGame(reads), listOf(sprite("hud:radardisc"), sprite("hud:fist"), sprite("HUD:Fist"), glyph(EFontSheet.FONT1), glyph(EFontSheet.FONT1)));
+    await loadTextures(buildGame(reads), buildList(sprite("hud:radardisc"), sprite("hud:fist"), sprite("HUD:Fist"), glyph(EFontSheet.FONT1), glyph(EFontSheet.FONT1)));
 
     expect(reads).toEqual(["models/fonts.txd", "models/hud.txd"]);
   });
 
   it("should decode only the sheet a list needs", async () => {
-    const loaded = await loadTextures(buildGame(), listOf(glyph(EFontSheet.FONT2)));
+    const loaded = await loadTextures(buildGame(), buildList(glyph(EFontSheet.FONT2)));
 
     expect(Array.from(loaded.textures.sheets.keys())).toEqual([EFontSheet.FONT2]);
     expect(Array.from(loaded.cache.sheets.keys())).toEqual([EFontSheet.FONT2]);
   });
 
   it("should give one picture to two sprites that the game finds one texture for", async () => {
-    const { textures } = await loadTextures(buildGame(), listOf(sprite("LD_SPAC:white"), sprite("ld_spac:WHITE"), sprite("HUD:fist"), sprite("hud:fist")));
+    const { textures } = await loadTextures(buildGame(), buildList(sprite("LD_SPAC:white"), sprite("ld_spac:WHITE"), sprite("HUD:fist"), sprite("hud:fist")));
 
     expect(Array.from(textures.sprites.keys())).toEqual(["LD_SPAC:white", "ld_spac:WHITE", "HUD:fist", "hud:fist"]);
     expect(textures.sprites.get("ld_spac:WHITE")).toBe(textures.sprites.get("LD_SPAC:white"));
@@ -226,8 +227,8 @@ describe("loadTextures", () => {
   it("should read only what was not read before, and give the same pictures back", async () => {
     const reads: Array<string> = [];
     const folder = buildGame(reads);
-    const first = await loadTextures(folder, listOf(glyph(EFontSheet.FONT1), sprite("hud:radardisc"), button(EButton.UP)));
-    const second = await loadTextures(folder, listOf(glyph(EFontSheet.FONT1), glyph(EFontSheet.FONT2), sprite("hud:radardisc"), sprite("hud:fist"), sprite("LD_SPAC:white"), button(EButton.UP), button(EButton.DOWN)), first.cache);
+    const first = await loadTextures(folder, buildList(glyph(EFontSheet.FONT1), sprite("hud:radardisc"), button(EButton.UP)));
+    const second = await loadTextures(folder, buildList(glyph(EFontSheet.FONT1), glyph(EFontSheet.FONT2), sprite("hud:radardisc"), sprite("hud:fist"), sprite("LD_SPAC:white"), button(EButton.UP), button(EButton.DOWN)), first.cache);
 
     expect(reads).toEqual(["models/fonts.txd", "models/hud.txd", "models/pcbtns.txd", "models/txd/LD_SPAC.txd"]);
     expect(second.textures.sheets.get(EFontSheet.FONT1)).toBe(first.textures.sheets.get(EFontSheet.FONT1));
@@ -241,7 +242,7 @@ describe("loadTextures", () => {
   it("should read nothing and change nothing for a screen that needs nothing new", async () => {
     const reads: Array<string> = [];
     const folder = buildGame(reads);
-    const list = listOf(glyph(EFontSheet.FONT1), glyph(EFontSheet.FONT2), sprite("hud:radardisc"), button(EButton.LEFT));
+    const list = buildList(glyph(EFontSheet.FONT1), glyph(EFontSheet.FONT2), sprite("hud:radardisc"), button(EButton.LEFT));
     const first = await loadTextures(folder, list);
     const second = await loadTextures(folder, list, first.cache);
 
@@ -251,7 +252,7 @@ describe("loadTextures", () => {
   });
 
   it("should give the textures of a screen from what was read, with no folder", async () => {
-    const list = listOf(glyph(EFontSheet.FONT2), sprite("LD_SPAC:white"), button(EButton.DOWN));
+    const list = buildList(glyph(EFontSheet.FONT2), sprite("LD_SPAC:white"), button(EButton.DOWN));
     const first = await loadTextures(buildGame(), list);
     const second = await loadTextures(null, list, first.cache);
 
@@ -261,7 +262,7 @@ describe("loadTextures", () => {
 
   it("should leave out what cannot be read, give a problem for it, and read the rest all the same", async () => {
     const folder = findGameFolder([buildFile("models/hud.txd", one("radardisc", 5)), buildFile("models/txd/ld_spac.txd", [1, 2, 3]), buildFile("models/gta3.img")]);
-    const list = listOf(glyph(EFontSheet.FONT1), sprite("hud:radardisc"), sprite("hud:nothing"), sprite("LD_SPAC:white"), sprite("ld_none:x"), button(EButton.UP));
+    const list = buildList(glyph(EFontSheet.FONT1), sprite("hud:radardisc"), sprite("hud:nothing"), sprite("LD_SPAC:white"), sprite("ld_none:x"), button(EButton.UP));
     const loaded = await loadTextures(folder, list);
 
     expect(Array.from(loaded.textures.sprites.keys())).toEqual(["hud:radardisc"]);
@@ -278,7 +279,7 @@ describe("loadTextures", () => {
 
   it("should give a problem once, however many TextDraws it keeps from being drawn and however they write its library", async () => {
     const folder = findGameFolder([buildFile("models/hud.txd", one("radardisc", 5))]);
-    const list = listOf(sprite("LD_SPAC:white"), sprite("LD_SPAC:black"), sprite("ld_spac:white"), button(EButton.UP), button(EButton.DOWN), button(EButton.LEFT), sprite("hud:a"), sprite("hud:a"), sprite("hud:b"));
+    const list = buildList(sprite("LD_SPAC:white"), sprite("LD_SPAC:black"), sprite("ld_spac:white"), button(EButton.UP), button(EButton.DOWN), button(EButton.LEFT), sprite("hud:a"), sprite("hud:a"), sprite("hud:b"));
     const loaded = await loadTextures(folder, list);
 
     expect(loaded.problems).toEqual([
@@ -300,7 +301,7 @@ describe("loadTextures", () => {
         throw new Error("Busy.");
       },
     })));
-    const list = listOf(sprite("ld_beat:up"), sprite("LD_BEAT:down"), sprite("ld_beat:left"), button(EButton.UP), button(EButton.DOWN), button(EButton.LEFT));
+    const list = buildList(sprite("ld_beat:up"), sprite("LD_BEAT:down"), sprite("ld_beat:left"), button(EButton.UP), button(EButton.DOWN), button(EButton.LEFT));
     const first = await loadTextures(folder, list);
     const second = await loadTextures(folder, list, first.cache);
 
@@ -316,7 +317,7 @@ describe("loadTextures", () => {
   it("should walk the headers of a dictionary the game cannot read once in a reading, and still tell of each texture a sound one lacks", async () => {
     const broken = buildDictionary([buildTexture({ name: "up" }), buildTexture({ name: "torn", width: 0 })]);
     const folder = findGameFolder([buildFile("models/txd/ld_beat.txd", broken), buildFile("models/hud.txd", one("fist", 6))]);
-    const loaded = await loadTextures(folder, listOf(sprite("ld_beat:up"), sprite("ld_beat:down"), sprite("hud:fist"), sprite("hud:nothing"), sprite("hud:nobody")));
+    const loaded = await loadTextures(folder, buildList(sprite("ld_beat:up"), sprite("ld_beat:down"), sprite("hud:fist"), sprite("hud:nothing"), sprite("hud:nobody")));
 
     expect(Array.from(loaded.textures.sprites.keys())).toEqual(["hud:fist"]);
     expect(loaded.problems.map(problem => problem.code)).toEqual([EGameProblemCode.INVALID_DICTIONARY, EGameProblemCode.MISSING_TEXTURE, EGameProblemCode.MISSING_TEXTURE]);
@@ -324,7 +325,7 @@ describe("loadTextures", () => {
 
   it("should give the sheet a dictionary has and a problem for the one it lacks", async () => {
     const folder = findGameFolder([buildFile("models/fonts.txd", one("font1", 3))]);
-    const loaded = await loadTextures(folder, listOf(glyph(EFontSheet.FONT1), glyph(EFontSheet.FONT2)));
+    const loaded = await loadTextures(folder, buildList(glyph(EFontSheet.FONT1), glyph(EFontSheet.FONT2)));
 
     expect(Array.from(loaded.textures.sheets.keys())).toEqual([EFontSheet.FONT1]);
     expect(loaded.problems).toEqual([{ code: EGameProblemCode.MISSING_TEXTURE, path: "models/fonts.txd", message: "models/fonts.txd has no texture named font2." }]);
@@ -332,14 +333,14 @@ describe("loadTextures", () => {
 
   it("should give the buttons a dictionary has and a problem for each it lacks", async () => {
     const folder = findGameFolder([buildFile("models/pcbtns.txd", one("LEFT", 3))]);
-    const loaded = await loadTextures(folder, listOf(button(EButton.LEFT), button(EButton.RIGHT)));
+    const loaded = await loadTextures(folder, buildList(button(EButton.LEFT), button(EButton.RIGHT)));
 
     expect(Array.from(loaded.textures.buttons.keys())).toEqual([EButton.LEFT]);
     expect(loaded.problems).toEqual([{ code: EGameProblemCode.MISSING_TEXTURE, path: "models/pcbtns.txd", message: "models/pcbtns.txd has no texture named right." }]);
   });
 
   it("should take the picture of a button from the dictionary of the buttons, not from a library that has a texture of its name", async () => {
-    const { textures } = await loadTextures(buildGame(), listOf(sprite("ld_beat:up"), button(EButton.UP)));
+    const { textures } = await loadTextures(buildGame(), buildList(sprite("ld_beat:up"), button(EButton.UP)));
 
     expect(textures.sprites.get("ld_beat:up")?.pixels[3]).toBe(136);
     expect(textures.buttons.get(EButton.UP)?.pixels[3]).toBe(17);

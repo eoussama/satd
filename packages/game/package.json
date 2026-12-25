@@ -3,7 +3,7 @@
   "type": "module",
   "version": "0.1.0",
   "private": true,
-  "description": "A player's game folder, from its files to what the editor draws with: the widths of the glyphs, the font sheets and the sprites",
+  "description": "A player's game folder, from its files to what the editor draws with: the widths of the glyphs, the font sheets, the sprites and the pictures of the model previews",
   "license": "MIT",
   "sideEffects": false,
   "exports": {
@@ -16,9 +16,12 @@
   "dependencies": {
     "@eoussama/core": "^0.1.2",
     "@satd/assets": "workspace:*",
+    "@satd/catalog": "workspace:*",
     "@satd/fonts": "workspace:*",
     "@satd/layout": "workspace:*",
     "@satd/model": "workspace:*",
+    "@satd/models": "workspace:*",
+    "@satd/preview": "workspace:*",
     "@satd/raster": "workspace:*"
   }
 }

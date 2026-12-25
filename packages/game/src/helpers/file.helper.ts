@@ -25,6 +25,33 @@ function toOwnBuffer(bytes: Uint8Array): Uint8Array {
 
 /**
  * @description
+ * Take bytes for a file of the game, with what tells it from others: its size and the hash of its bytes
+ *
+ * @param path - The place of the file in the game's folder, in any letter case
+ * @param bytes - The bytes of the file
+ * @returns The file, with its bytes in a buffer of their own
+ */
+export function toSourceFile(path: string, bytes: Uint8Array): ISourceFile {
+  return { path: toPathKey(path), size: bytes.length, hash: hashBytes(bytes), bytes: toOwnBuffer(bytes) };
+}
+
+/**
+ * @description
+ * Check if a file of the game can be had: it was read before, or the game's folder has it
+ *
+ * @param folder - The game's folder, or null when there is none to read from and only what was read before is at hand
+ * @param path - The place of the file in the game's folder, in any letter case
+ * @param cache - What was read of the game before
+ * @returns True if it can be had, false otherwise
+ */
+export function hasGameFile(folder: TNullable<IGameFolder>, path: string, cache: IGameCache): boolean {
+  const place = toPathKey(path);
+
+  return cache.files.has(place) || folder?.files.has(place) === true;
+}
+
+/**
+ * @description
  * Read a file of the game, whole. A file that was read before is not read again: it is taken from what was read.
  * Any other is read from the game's folder, and comes back with its size and the hash of its bytes.
  * A file that is not there, or that cannot be read, gives a problem and no file. It never throws.
@@ -57,7 +84,7 @@ export async function loadGameFile(folder: TNullable<IGameFolder>, path: string,
     return { file: null, cache, problems: [{ code: EGameProblemCode.UNREADABLE_FILE, path, message: `${path} could not be read. ${toError(error).message}` }] };
   }
 
-  const source: ISourceFile = { path: place, size: bytes.length, hash: hashBytes(bytes), bytes: toOwnBuffer(bytes) };
+  const source = toSourceFile(place, bytes);
 
   return { file: source, cache: { ...cache, files: new Map(cache.files).set(place, source) }, problems: [] };
 }

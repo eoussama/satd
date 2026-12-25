@@ -1,9 +1,16 @@
-import type { IGameCache, IGameFolder, IGameLoad, IGameProblem, IRefreshedGame, ISourceFile, IStoredGame } from "../types/index.ts";
+import type { TNullable } from "@eoussama/core";
 
-import { isNil, isObject } from "@eoussama/core";
+import type { IGameCache, IGameFolder, IGameLoad, IGameProblem, ILoadedFile, IRefreshedGame, ISourceFile, IStoredGame } from "../types/index.ts";
 
-import { EMPTY_GAME_CACHE, FONT_SHEETS_PATH, GAME_STORE_VERSION } from "../consts/index.ts";
+import { isDefined, isNil, isObject } from "@eoussama/core";
+import { EArchiveEntryKind } from "@satd/models";
+import { listPreviewFiles, resolvePreview } from "@satd/preview";
+
+import { BOUNDS_NAME, CLIENT_ARCHIVE_PATHS, EMPTY_GAME_CACHE, EMPTY_GAME_MODELS, FONT_SHEETS_PATH, GAME_STORE_VERSION } from "../consts/index.ts";
 import { EGameProblemCode } from "../enums/index.ts";
+import { bindModels, findArchivePath, loadArchiveFile, toEntryPlace } from "./archive.helper.ts";
+import { loadArchiveBounds } from "./bounds.helper.ts";
+import { loadDefinitions } from "./definitions.helper.ts";
 import { loadGameFile } from "./file.helper.ts";
 import { hashBytes } from "./hash.helper.ts";
 import { toPathKey } from "./path.helper.ts";
@@ -88,11 +95,70 @@ export function restoreGameCache(value: unknown): IGameLoad {
 
 /**
  * @description
+ * Let go of what was taken out of the archives of a game for models that no preview is of any more: their model files
+ * and their dictionaries. It is for a caller to do before what was read is stored, and when a user has looked
+ * through many models to pick one. The files every preview goes by stay, which are the definition files,
+ * the bounds of the collision models and the like, and so do the custom models.
+ *
+ * @param folder - The game's folder, or null when there is none to read from
+ * @param models - The model numbers of the previews that are left, as the TextDraws have them
+ * @param cache - What was read of the game before
+ * @returns What has been read of the game, without the files of any other model
+ */
+export async function trimGameCache(folder: TNullable<IGameFolder>, models: Iterable<number>, cache: IGameCache): Promise<IGameLoad> {
+  const { table, cache: read, problems } = await loadDefinitions(folder, cache);
+  const files = Array.from(models, model => listPreviewFiles(resolvePreview(model, table), table)).filter(isDefined);
+  const names = files.flatMap(({ modelName, dictionaryNames }) => [[modelName, EArchiveEntryKind.MODEL] as const, ...dictionaryNames.map(name => [name, EArchiveEntryKind.DICTIONARY] as const)]);
+  const wanted = new Set(CLIENT_ARCHIVE_PATHS.flatMap(path => names.map(([name, kind]) => toEntryPlace(path, name, kind))));
+  const isLeft = ([place]: readonly [string, unknown]): boolean => {
+    const isOfModel = place.endsWith(`.${EArchiveEntryKind.MODEL}`) || place.endsWith(`.${EArchiveEntryKind.DICTIONARY}`);
+
+    return wanted.has(place) || !isOfModel || isNil(findArchivePath(place));
+  };
+
+  return {
+    cache: {
+      ...read,
+      files: new Map(Array.from(read.files).filter(isLeft)),
+      dictionaries: new Map(Array.from(read.dictionaries).filter(isLeft)),
+    },
+    problems,
+  };
+}
+
+/**
+ * @description
+ * Read a file again that was taken out of an archive before, from where the game's folder has it now
+ *
+ * @param folder - The game's folder
+ * @param place - The place the file is kept under
+ * @param path - The place of the archive it was taken out of
+ * @param cache - What was read of the folder, which holds nothing that was kept
+ * @returns The file as the folder has it now, or null, and what has been read of the folder
+ */
+async function reloadArchiveFile(folder: IGameFolder, place: string, path: string, cache: IGameCache): Promise<ILoadedFile> {
+  if (place === toEntryPlace(path, BOUNDS_NAME, EArchiveEntryKind.COLLISION)) {
+    const read = await loadArchiveBounds(folder, path, cache);
+
+    return { file: read.files.get(place) ?? null, cache: read, problems: [] };
+  }
+
+  const name = place.slice(toPathKey(path).length + 1);
+  const dot = name.lastIndexOf(".");
+  const kind = Object.values(EArchiveEntryKind).find(candidate => candidate === name.slice(dot + 1));
+
+  return isNil(kind) ? { file: null, cache, problems: [] } : loadArchiveFile(folder, name.slice(0, dot), kind, cache);
+}
+
+/**
+ * @description
  * Hold the files that were kept of a game against the game's folder, when the user gives the folder again.
  * Each file that was kept and that the folder has is read, and its hash is compared with the one that was kept.
  * A file the folder holds with other bytes takes the place of the kept one, and whatever was made of the kept
  * one is forgotten, to be made again from the new bytes when it is next needed.
  * A file the folder does not have stays as it was kept, and so does one that cannot be read, which gives a problem.
+ * A file that was taken out of an archive is held against what the archives of the folder have for its name now:
+ * the directories are read, and the entry of the file. The bounds of an archive are read from its collision files again.
  *
  * @param cache - What was read of the game before
  * @param folder - The game's folder
@@ -104,22 +170,34 @@ export async function refreshGameCache(cache: IGameCache, folder: IGameFolder): 
   const pictures = new Map(cache.pictures);
   const changed: Array<string> = [];
   const problems: Array<IGameProblem> = [];
+  let fresh: IGameCache = { ...EMPTY_GAME_CACHE, models: { ...EMPTY_GAME_MODELS, folder } };
 
   for (const [place, kept] of cache.files) {
-    const { file, problems: reasons } = folder.files.has(place) ? await loadGameFile(folder, place) : { file: null, problems: [] };
+    const archive = findArchivePath(place);
+    const hasArchive = isDefined(archive) && folder.files.has(toPathKey(archive));
+    const loaded = folder.files.has(place) ? await loadGameFile(folder, place) : hasArchive ? await reloadArchiveFile(folder, place, archive, fresh) : { file: null, cache: fresh, problems: [] };
+    const { file } = loaded;
 
-    problems.push(...reasons);
+    problems.push(...loaded.problems);
+    fresh = hasArchive ? loaded.cache : fresh;
 
-    if (!isNil(file) && file.hash !== kept.hash) {
-      files.set(place, file);
+    if (!isNil(file) && (file.hash !== kept.hash || file.path !== place)) {
+      files.delete(place);
+      files.set(file.path, file);
       dictionaries.delete(place);
       pictures.delete(place);
-      changed.push(place);
+      changed.push(file.path);
     }
   }
 
+  const { archives } = fresh.models;
+
+  if (changed.length === 0) {
+    return { cache: archives.size === 0 ? cache : { ...cache, models: { ...bindModels(folder, cache).models, archives } }, changed, problems };
+  }
+
   return {
-    cache: changed.length === 0 ? cache : { files, dictionaries, sheets: changed.includes(FONT_SHEETS_PLACE) ? new Map() : cache.sheets, pictures },
+    cache: { files, dictionaries, sheets: changed.includes(FONT_SHEETS_PLACE) ? new Map() : cache.sheets, pictures, models: { ...EMPTY_GAME_MODELS, folder, archives } },
     changed,
     problems,
   };

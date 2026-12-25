@@ -1,4 +1,4 @@
-import type { IDecodedTexture, IGameCache, IGameFile, IGameFolder, IGameLoad, IGamePart, IGameProblem, ILibraryFile, ILibraryTexture, ILoadedDictionary, ILoadedFile, ILoadedFontData, ILoadedFontSheets, ILoadedLibrary, ILoadedPicture, ILoadedTextures, IRefreshedGame, IScreenNeeds, ISourceFile, IStoredGame, TGamePart, TGameProblemCode } from "../src/index.ts";
+import type { ICustomModel, ICustomModelFiles, IDecodedTexture, IGameArchive, IGameBounds, IGameCache, IGameDefinitions, IGameFile, IGameFolder, IGameLoad, IGameModel, IGameModels, IGamePart, IGamePreview, IGameProblem, ILibraryFile, ILibraryTexture, ILoadedAnimation, ILoadedArchive, ILoadedBounds, ILoadedDefinitions, ILoadedDictionary, ILoadedFile, ILoadedFontData, ILoadedFontSheets, ILoadedLibrary, ILoadedModel, ILoadedPicture, ILoadedPreview, ILoadedPreviews, ILoadedTextures, IRefreshedGame, IScreenNeeds, ISourceFile, IStoredGame, TGamePart, TGameProblemCode } from "../src/index.ts";
 
 import { APPROXIMATE_FONT_DATA } from "@satd/fonts";
 import { buildDisplayList } from "@satd/layout";
@@ -26,15 +26,22 @@ describe("the game", () => {
     expect(Object.keys(game).sort()).toEqual([
       "ANIMATIONS_PATH",
       "ANIMATION_GROUPS_PATH",
+      "BOUNDS_NAME",
       "BUTTONS_PATH",
       "BUTTON_TEXTURES",
       "CLIENT_ARCHIVE_PATHS",
+      "COLLISION_ARCHIVE_PATHS",
       "CUSTOM_DEFINITIONS_PATH",
+      "CUSTOM_FOLDER",
+      "CUSTOM_OBJECT_MODELS",
+      "CUSTOM_SKIN_MODELS",
       "DEFAULT_DEFINITION_PATHS",
       "DEFAULT_LIST_PATH",
       "EGamePart",
       "EGameProblemCode",
+      "EMPTY_DICTIONARY",
       "EMPTY_GAME_CACHE",
+      "EMPTY_GAME_MODELS",
       "FONT_DATA_PATH",
       "FONT_SHEETS_PATH",
       "GAME_DICTIONARIES",
@@ -45,7 +52,10 @@ describe("the game", () => {
       "LIBRARY_EXTENSION",
       "LIBRARY_FOLDER",
       "MAP_LIST_PATH",
+      "MAX_KEPT_MODELS",
+      "MAX_KEPT_PREVIEWS",
       "MODEL_ARCHIVE_PATHS",
+      "NO_MODEL",
       "PARTICLE_PATH",
       "PREVIEW_PATHS",
       "SAMAPS_PATH",
@@ -54,45 +64,86 @@ describe("the game", () => {
       "VEHICLE_PAINTS_PATH",
       "VEHICLE_PREVIEW_PATH",
       "VEHICLE_TEXTURES_PATH",
+      "addCustomModel",
+      "bindModels",
       "decodeNamedTexture",
+      "findArchivePath",
+      "findCustomLibrary",
+      "findCustomModel",
       "findGameFolder",
+      "findLibraryPath",
       "getLibraryPath",
       "getScreenNeeds",
+      "hasGameFile",
       "hashBytes",
       "isLibraryPlace",
+      "listCustomModels",
       "listLibraries",
+      "listPreviews",
+      "loadArchive",
+      "loadArchiveBounds",
+      "loadArchiveEntry",
+      "loadArchiveFile",
+      "loadBounds",
+      "loadDefinitions",
       "loadDictionary",
       "loadFontData",
       "loadFontSheets",
       "loadGameFile",
+      "loadIdleAnimation",
       "loadLibrary",
+      "loadModel",
       "loadPicture",
+      "loadPreview",
+      "loadPreviews",
       "loadSprite",
       "loadTextures",
       "refreshGameCache",
+      "removeCustomModel",
       "restoreGameCache",
       "splitPath",
       "storeGameCache",
+      "toCustomDefinition",
+      "toCustomPlace",
+      "toEntryPlace",
+      "toLineProblems",
       "toPathKey",
+      "toSourceFile",
+      "trimGameCache",
     ]);
   });
 
   it("should export its types", () => {
+    expectType<ICustomModel>();
+    expectType<ICustomModelFiles>();
     expectType<IDecodedTexture<string>>();
+    expectType<IGameArchive>();
+    expectType<IGameBounds>();
     expectType<IGameCache>();
+    expectType<IGameDefinitions>();
     expectType<IGameFile>();
     expectType<IGameFolder>();
     expectType<IGameLoad>();
+    expectType<IGameModel>();
+    expectType<IGameModels>();
     expectType<IGamePart>();
+    expectType<IGamePreview>();
     expectType<IGameProblem>();
     expectType<ILibraryFile>();
     expectType<ILibraryTexture>();
+    expectType<ILoadedAnimation>();
+    expectType<ILoadedArchive>();
+    expectType<ILoadedBounds>();
+    expectType<ILoadedDefinitions>();
     expectType<ILoadedDictionary>();
     expectType<ILoadedFile>();
     expectType<ILoadedFontData>();
     expectType<ILoadedFontSheets>();
     expectType<ILoadedLibrary>();
+    expectType<ILoadedModel>();
     expectType<ILoadedPicture>();
+    expectType<ILoadedPreview>();
+    expectType<ILoadedPreviews>();
     expectType<ILoadedTextures>();
     expectType<IRefreshedGame>();
     expectType<IScreenNeeds>();

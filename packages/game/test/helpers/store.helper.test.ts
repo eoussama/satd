@@ -10,14 +10,19 @@ import { describe, expect, it } from "vitest";
 import { EMPTY_GAME_CACHE } from "../../src/consts/cache.const.ts";
 import { GAME_STORE_VERSION } from "../../src/consts/store.const.ts";
 import { EGameProblemCode } from "../../src/enums/game-problem-code.enum.ts";
+import { addCustomModel } from "../../src/helpers/custom.helper.ts";
 import { findGameFolder } from "../../src/helpers/folder.helper.ts";
 import { loadFontData } from "../../src/helpers/font.helper.ts";
 import { hashBytes } from "../../src/helpers/hash.helper.ts";
+import { loadPreview, loadPreviews } from "../../src/helpers/preview.helper.ts";
 import { loadTextures } from "../../src/helpers/screen.helper.ts";
-import { refreshGameCache, restoreGameCache, storeGameCache } from "../../src/helpers/store.helper.ts";
+import { refreshGameCache, restoreGameCache, storeGameCache, trimGameCache } from "../../src/helpers/store.helper.ts";
+import { buildPreview } from "../builders/command.builder.ts";
 import { buildDictionary, buildDxt3Block, buildTexture } from "../builders/dictionary.builder.ts";
 import { buildFile } from "../builders/file.builder.ts";
 import { buildFontData, TEST_FONT_DATA } from "../builders/font-data.builder.ts";
+import { buildGame as buildModelGame, buildTextures, GAME_FILES } from "../builders/game.builder.ts";
+import { buildCollision, buildModel } from "../builders/model.builder.ts";
 
 
 
@@ -284,5 +289,119 @@ describe("refreshGameCache", () => {
 
     expect(refreshed).toEqual({ cache: EMPTY_GAME_CACHE, changed: [], problems: [] });
     expect(reads).toEqual([]);
+  });
+});
+
+describe("the files of the previews that are kept", () => {
+  const previews = [400, 7, 1500, 19000].map(model => buildPreview(model));
+  const archive = GAME_FILES["models/gta3.img"] as Readonly<Record<string, Uint8Array>>;
+
+  it("should open the same previews on a later visit with no folder", async () => {
+    const first = await loadPreviews(buildModelGame(), previews);
+    const { cache, problems } = restoreGameCache(clone(storeGameCache(first.cache)));
+    const second = await loadPreviews(null, previews, cache);
+
+    expect(problems).toEqual([]);
+    expect(second.problems).toEqual([]);
+    expect(second.previews).toEqual(first.previews);
+  });
+
+  it("should be the files of the models alone, and what every preview goes by", async () => {
+    const { cache } = await loadPreviews(buildModelGame(), previews);
+
+    expect(storeGameCache(cache).files.map(file => file.path).sort()).toEqual([
+      "anim/ped.ifp",
+      "data/animgrp.dat",
+      "data/carcols.dat",
+      "data/default.dat",
+      "data/default.ide",
+      "data/gta.dat",
+      "data/handling.cfg",
+      "data/maps/town.ide",
+      "data/peds.ide",
+      "data/vehicles.ide",
+      "models/generic/vehicle.txd",
+      "models/gta3.img/bounds-of-every-model.col",
+      "models/gta3.img/crate.dff",
+      "models/gta3.img/crates.txd",
+      "models/gta3.img/sailor.dff",
+      "models/gta3.img/sailor.txd",
+      "models/gta3.img/wagon.dff",
+      "models/gta3.img/wagon.txd",
+      "models/gta3.img/woods.txd",
+      "models/gta_int.img/bounds-of-every-model.col",
+      "samp/samp.ide",
+      "samp/samp.img/candle.dff",
+      "samp/samp.img/candles.txd",
+      "samp/sampcol.img/bounds-of-every-model.col",
+    ]);
+  });
+
+  it("should be let go of for the models no preview is of any more, and for no others", async () => {
+    const files = { model: buildModel(), dictionary: buildTextures("logo") };
+    const folder = buildModelGame({ "models/hud.txd": buildTextures("fist") });
+    const { cache } = await loadPreviews(folder, [...previews, buildPreview(-2000)], addCustomModel({ model: -2000, base: 1500 }, files, EMPTY_GAME_CACHE).cache);
+    const trimmed = await trimGameCache(folder, [1500, 320], cache);
+    const gone = Array.from(cache.files.keys()).filter(place => !trimmed.cache.files.has(place));
+
+    expect(gone.sort()).toEqual(["models/gta3.img/sailor.dff", "models/gta3.img/sailor.txd", "models/gta3.img/wagon.dff", "models/gta3.img/wagon.txd", "samp/samp.img/candle.dff", "samp/samp.img/candles.txd"]);
+    expect(Array.from(trimmed.cache.dictionaries.keys())).toEqual(Array.from(cache.dictionaries.keys()).filter(place => !gone.includes(place)));
+    expect(trimmed.problems).toEqual([]);
+    expect((await loadPreviews(null, [buildPreview(1500)], { ...EMPTY_GAME_CACHE, files: trimmed.cache.files })).problems).toEqual([]);
+  });
+
+  it("should be held against the archives of the folder, and leave what was made of them when nothing changed", async () => {
+    const folder = buildModelGame();
+    const kept = await loadPreviews(null, previews, { ...EMPTY_GAME_CACHE, files: (await loadPreviews(folder, previews)).cache.files });
+    const refreshed = await refreshGameCache(kept.cache, folder);
+
+    expect(refreshed.changed).toEqual([]);
+    expect(refreshed.problems).toEqual([]);
+    expect(refreshed.cache.files).toBe(kept.cache.files);
+    expect(refreshed.cache.models.folder).toBe(folder);
+    expect(refreshed.cache.models.previews).toEqual(kept.cache.models.previews);
+    expect(refreshed.cache.models.archives.size).toBeGreaterThan(0);
+  });
+
+  it("should give way to what the archives now hold, and take what was made of them along", async () => {
+    const { cache } = await loadPreviews(buildModelGame(), previews);
+    const folder = buildModelGame({ "models/gta3.img": { ...archive, "crate.dff": buildModel({ color: [1, 2, 3, 255] }), "woods.txd": buildTextures("wood"), "town.col": buildCollision({ name: "crate", modelId: 1500, radius: 9 }) } });
+    const refreshed = await refreshGameCache(cache, folder);
+    const { cache: read } = await loadPreview(folder, buildPreview(1500), refreshed.cache);
+
+    expect(Array.from(refreshed.changed).sort()).toEqual(["models/gta3.img/bounds-of-every-model.col", "models/gta3.img/crate.dff", "models/gta3.img/woods.txd"]);
+    expect(refreshed.cache.models.models.size).toBe(0);
+    expect(refreshed.cache.dictionaries.has("models/gta3.img/woods.txd")).toBe(false);
+    expect(refreshed.cache.dictionaries.has("models/gta3.img/crates.txd")).toBe(true);
+    expect(read.models.models.get(1500)?.source?.bounds?.radius).toBe(9);
+  });
+
+  it("should follow a file to the archive that now comes first with it", async () => {
+    const { cache } = await loadPreviews(buildModelGame(), previews);
+    const refreshed = await refreshGameCache(cache, buildModelGame({ "SAMP/CUSTOM.img": { "Crate.dff": buildModel() } }));
+
+    expect(refreshed.changed).toEqual(["samp/custom.img/crate.dff"]);
+    expect(refreshed.cache.files.has("models/gta3.img/crate.dff")).toBe(false);
+  });
+
+  it("should stay as they were kept when the folder does not have their archive, or the archive does not have them", async () => {
+    const { cache } = await loadPreviews(buildModelGame(), previews);
+    const without = await refreshGameCache(cache, buildModelGame({ "models/gta3.img": null }));
+    const { "crate.dff": _, ...others } = archive;
+    const lacking = await refreshGameCache(cache, buildModelGame({ "models/gta3.img": others }));
+
+    expect(without.changed).toEqual([]);
+    expect(without.cache.files).toBe(cache.files);
+    expect(lacking.cache.files.has("models/gta3.img/crate.dff")).toBe(true);
+    expect(lacking.problems.map(problem => problem.code)).toEqual([EGameProblemCode.MISSING_FILE]);
+  });
+
+  it("should be left alone when one has a name no file of an archive has", async () => {
+    const { cache } = await loadPreviews(buildModelGame(), previews);
+    const odd = { path: "models/gta3.img/odd.xyz", size: 1, hash: hashBytes(new Uint8Array(1)), bytes: new Uint8Array(1) };
+    const refreshed = await refreshGameCache({ ...cache, files: new Map(cache.files).set(odd.path, odd) }, buildModelGame());
+
+    expect(refreshed.changed).toEqual([]);
+    expect(refreshed.problems).toEqual([]);
   });
 });

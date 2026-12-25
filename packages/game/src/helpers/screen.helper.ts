@@ -1,19 +1,22 @@
 import type { TNullable } from "@eoussama/core";
 import type { TFontSheet } from "@satd/fonts";
 import type { IDisplayList, ISpriteName, TButton } from "@satd/layout";
+import type { IGameState } from "@satd/preview";
 import type { IPicture, ISheet, ISpritePicture } from "@satd/raster";
 
 import type { IGameCache, IGameFolder, IGameProblem, ILoadedPicture, ILoadedTextures, IScreenNeeds } from "../types/index.ts";
 
 import { isNil } from "@eoussama/core";
 import { ECommandKind } from "@satd/layout";
+import { DEFAULT_GAME_STATE } from "@satd/preview";
 import { toSpriteKey } from "@satd/raster";
 
 import { BUTTON_TEXTURES, BUTTONS_PATH, EMPTY_GAME_CACHE } from "../consts/index.ts";
 import { loadFontSheets } from "./font.helper.ts";
-import { getLibraryPath } from "./library.helper.ts";
+import { findLibraryPath } from "./library.helper.ts";
 import { toPathKey } from "./path.helper.ts";
 import { loadPicture, loadSprite } from "./picture.helper.ts";
+import { listPreviews, loadPreviews } from "./preview.helper.ts";
 
 
 
@@ -22,7 +25,7 @@ import { loadPicture, loadSprite } from "./picture.helper.ts";
  * Tell what the display list of a screen reads of the game's textures: the font sheets of its glyphs,
  * the libraries and the textures of its sprites, and the buttons the game has a picture of.
  * A box needs no texture, and neither does a button the game draws as a plain square.
- * A model preview is rendered, not read from a file, and is not counted.
+ * A model preview is rendered, not read from a file, and is not counted: listPreviews lists those.
  *
  * @param list - The display list of the screen
  * @returns The sheets, the libraries, the sprites and the buttons the list reads, each once
@@ -61,15 +64,20 @@ export function getScreenNeeds(list: IDisplayList): IScreenNeeds {
  * A library is found the way the client finds it. Whatever cannot be read is left out and comes back as a problem,
  * once however many TextDraws need it, and the rest of the screen is read all the same.
  * A dictionary that could not be read is tried once in a reading, not once for each picture the screen takes from it.
- * Model previews are not read here: rendering a model is not done yet, so the previews of what comes back are
- * always empty, and a paint skips the preview of every TextDraw that has one.
+ * The model previews are rendered here too, each under the id of its TextDraw, which is the name a paint asks for it by.
+ * One whose model, look and state of the game did not change is not rendered again.
+ * A preview is work for the processor and not for the disk: it takes some 15 thousandths of a second, and the call
+ * does not hand the thread back between two of them. Where a thread has a page to draw as well, list the previews
+ * with listPreviews, render each with loadPreview with a break after it, and call this with what that has read.
+ * See "Budgets" in docs/assets.md.
  *
  * @param folder - The game's folder, or null when there is none to read from and only what was read before is at hand
  * @param list - The display list of the screen
  * @param cache - What was read of the game before, nothing when left out
+ * @param state - What a preview takes from the state of the game, which is a clear midday when left out
  * @returns The textures of the screen, what has been read of the game, and what could not be read
  */
-export async function loadTextures(folder: TNullable<IGameFolder>, list: IDisplayList, cache: IGameCache = EMPTY_GAME_CACHE): Promise<ILoadedTextures> {
+export async function loadTextures(folder: TNullable<IGameFolder>, list: IDisplayList, cache: IGameCache = EMPTY_GAME_CACHE, state: IGameState = DEFAULT_GAME_STATE): Promise<ILoadedTextures> {
   const needs = getScreenNeeds(list);
   const sheets = new Map<TFontSheet, ISheet>();
   const sprites = new Map<string, ISpritePicture>();
@@ -114,7 +122,7 @@ export async function loadTextures(folder: TNullable<IGameFolder>, list: IDispla
   }
 
   for (const sprite of needs.sprites) {
-    const picture = await take(getLibraryPath(sprite.library), async from => loadSprite(folder, sprite.library, sprite.texture, from));
+    const picture = await take(findLibraryPath(sprite.library, read), async from => loadSprite(folder, sprite.library, sprite.texture, from));
 
     if (!isNil(picture)) {
       sprites.set(toSpriteKey(sprite), picture);
@@ -131,9 +139,14 @@ export async function loadTextures(folder: TNullable<IGameFolder>, list: IDispla
     }
   }
 
+  const rendered = await loadPreviews(folder, listPreviews(list), read, state);
+
+  problems.push(...rendered.problems);
+
   return {
-    textures: { sheets, sprites, previews: new Map(), buttons },
-    cache: read,
+    textures: { sheets, sprites, previews: rendered.previews, buttons },
+    issues: rendered.issues,
+    cache: rendered.cache,
     problems: problems.filter((problem, index) => problems.findIndex(other => other.code === problem.code && other.path === problem.path && other.message === problem.message) === index),
   };
 }

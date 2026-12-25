@@ -2,9 +2,13 @@ import type { ILibraryFile } from "../../src/types/library.type.ts";
 
 import { describe, expect, it } from "vitest";
 
+import { EMPTY_GAME_CACHE } from "../../src/consts/cache.const.ts";
+import { addCustomModel } from "../../src/helpers/custom.helper.ts";
 import { findGameFolder } from "../../src/helpers/folder.helper.ts";
-import { getLibraryPath, isLibraryPlace, listLibraries } from "../../src/helpers/library.helper.ts";
+import { findLibraryPath, getLibraryPath, isLibraryPlace, listLibraries } from "../../src/helpers/library.helper.ts";
 import { buildFile } from "../builders/file.builder.ts";
+import { buildTextures } from "../builders/game.builder.ts";
+import { buildModel } from "../builders/model.builder.ts";
 
 
 
@@ -97,7 +101,33 @@ describe("getLibraryPath", () => {
   });
 });
 
+describe("findLibraryPath", () => {
+  const files = { model: buildModel(), dictionary: buildTextures("logo") };
+  const { cache } = addCustomModel({ model: -2000, base: 1500 }, files, EMPTY_GAME_CACHE);
+
+  it("should find the dictionary of a custom model that is at hand", () => {
+    expect(findLibraryPath("mdl-2000", cache)).toBe("custom/1500/-2000.txd");
+  });
+
+  it("should find any other library where the client looks for it, and a custom model that is not at hand as a file of its name", () => {
+    for (const library of ["hud", "LD_SPAC", "samaps", "mdl-2001", "MDL-2000"]) {
+      expect(findLibraryPath(library, cache)).toBe(getLibraryPath(library));
+    }
+
+    expect(findLibraryPath("mdl-2001", cache)).toBe("models/txd/mdl-2001.txd");
+  });
+});
+
 describe("listLibraries", () => {
+  it("should list the dictionary of each custom model that is at hand, under the name a sprite reaches it by", () => {
+    const files = { model: buildModel(), dictionary: buildTextures("logo") };
+    const { cache } = addCustomModel({ model: 20001, base: 7 }, files, addCustomModel({ model: -2000, base: 1500 }, files, EMPTY_GAME_CACHE).cache);
+    const libraries = listLibraries(findGameFolder([buildFile("models/hud.txd")]), cache);
+
+    expect(libraries.map(({ name, path }) => [name, path])).toEqual([["hud", "models/hud.txd"], ["mdl-2000", "custom/1500/-2000.txd"], ["mdl20001", "custom/7/20001.txd"]]);
+    expect(libraries[1]?.size).toBe(files.dictionary.length);
+  });
+
   it("should list the files of the folder of libraries under their names, as the files write them", () => {
     expect(list(["models/txd/LD_SPAC.txd", "models/txd/ld_beat.TXD", "models/txd/load0uk_extra.txd"])).toEqual([
       { name: "ld_beat", path: "models/txd/ld_beat.TXD", size: 1 },

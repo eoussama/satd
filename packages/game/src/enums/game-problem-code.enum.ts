@@ -47,6 +47,42 @@ export const EGameProblemCode = {
 
   /**
    * @description
+   * A file is not an archive the game reads, so no model in it is to be had
+   */
+  INVALID_ARCHIVE: "invalid-archive",
+
+  /**
+   * @description
+   * A file is not a model the game reads, so what it is the model of is not shown
+   */
+  INVALID_MODEL: "invalid-model",
+
+  /**
+   * @description
+   * A file is not a collision file the game reads, so the models it has the bounds of stand too near
+   */
+  INVALID_COLLISION: "invalid-collision",
+
+  /**
+   * @description
+   * A file is not one of animations the game reads, so no skin stands in a pose of it
+   */
+  INVALID_ANIMATIONS: "invalid-animations",
+
+  /**
+   * @description
+   * A line of one of the game's lists cannot be read, so what the line says is not known
+   */
+  INVALID_LINE: "invalid-line",
+
+  /**
+   * @description
+   * A custom model has a number a client keeps no custom models under, or is based on a model it cannot be made from
+   */
+  INVALID_CUSTOM_MODEL: "invalid-custom-model",
+
+  /**
+   * @description
    * What was kept of a game was stored in another version of the format than this one reads
    */
   UNSUPPORTED_VERSION: "unsupported-version",

@@ -139,6 +139,12 @@ export const CLIENT_ARCHIVE_PATHS: ReadonlyArray<string> = ["SAMP/CUSTOM.img", "
 
 /**
  * @description
+ * The archives that hold collision files in a whole game with SA-MP, where the bounds of the objects are
+ */
+export const COLLISION_ARCHIVE_PATHS: ReadonlyArray<string> = ["models/gta3.img", "models/gta_int.img", "SAMP/SAMPCOL.img"];
+
+/**
+ * @description
  * Every file a model preview can need that is known by its name, by the place each has in the game's folder.
  * The two lists name more definition files, which lie under data/maps and end in .ide,
  * and no list but the player's own says which.

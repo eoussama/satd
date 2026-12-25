@@ -2,6 +2,7 @@ import type { ITextureDictionary } from "@satd/assets";
 import type { TFontSheet } from "@satd/fonts";
 import type { ISheet, ISpritePicture } from "@satd/raster";
 
+import type { IGameModels } from "./game-models.type.ts";
 import type { ISourceFile } from "./source-file.type.ts";
 
 
@@ -11,13 +12,15 @@ import type { ISourceFile } from "./source-file.type.ts";
  * What has been read of a game so far. Every reading takes one and gives a new one back, which holds what it added:
  * handing that to the next reading is what keeps a file from being read twice, and a texture from being decoded twice.
  * Only its files are worth storing. Everything else is made again from them,
- * so the sheets and the pictures can be left out of one at any time to free the memory they take.
+ * so the sheets, the pictures and the models can be left out of one at any time to free the memory they take.
  */
 export interface IGameCache {
 
   /**
    * @description
-   * The files read so far, each under its place in the game's folder
+   * The files read so far, each under its place in the game's folder.
+   * A file that was taken out of an archive is among them as if the archive were a folder,
+   * under the place of the archive, a slash and its own name.
    */
   readonly files: ReadonlyMap<string, ISourceFile>;
 
@@ -40,4 +43,10 @@ export interface IGameCache {
    * and there each under its name with the letters a to z in capitals, which is how the game compares names
    */
   readonly pictures: ReadonlyMap<string, ReadonlyMap<string, ISpritePicture>>;
+
+  /**
+   * @description
+   * What was made of the files for the model previews
+   */
+  readonly models: IGameModels;
 }

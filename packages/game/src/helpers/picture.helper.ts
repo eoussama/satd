@@ -10,7 +10,7 @@ import { decodeText, encodeText } from "@satd/fonts";
 
 import { EMPTY_GAME_CACHE } from "../consts/index.ts";
 import { decodeNamedTexture, loadDictionary } from "./dictionary.helper.ts";
-import { getLibraryPath } from "./library.helper.ts";
+import { findLibraryPath } from "./library.helper.ts";
 import { toPathKey } from "./path.helper.ts";
 
 
@@ -93,7 +93,7 @@ export async function loadPicture(folder: TNullable<IGameFolder>, path: string, 
  * @returns The picture, what has been read of the game, and what kept the picture from being read if anything did
  */
 export async function loadSprite(folder: TNullable<IGameFolder>, library: string, texture: string, cache: IGameCache = EMPTY_GAME_CACHE): Promise<ILoadedPicture> {
-  return loadPicture(folder, getLibraryPath(library), String.fromCharCode(...encodeText(texture).bytes), cache);
+  return loadPicture(folder, findLibraryPath(library, cache), String.fromCharCode(...encodeText(texture).bytes), cache);
 }
 
 /**
@@ -110,7 +110,7 @@ export async function loadSprite(folder: TNullable<IGameFolder>, library: string
  * and what kept the library from being read if anything did
  */
 export async function loadLibrary(folder: TNullable<IGameFolder>, library: string, cache: IGameCache = EMPTY_GAME_CACHE): Promise<ILoadedLibrary> {
-  const path = getLibraryPath(library);
+  const path = findLibraryPath(library, cache);
   const { dictionary, cache: read, problems } = await loadDictionary(folder, path, cache);
   const textures = dictionary?.textures ?? [];
   const found = new Map(textures.map(texture => [toTextureKey(texture.name), texture]));

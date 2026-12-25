@@ -1,9 +1,11 @@
-import type { IGameFolder, ILibraryFile } from "../types/index.ts";
+import type { IGameCache, IGameFolder, ILibraryFile } from "../types/index.ts";
 
 import { isNil } from "@eoussama/core";
 import { MAX_SPRITE_LIBRARY_LENGTH } from "@satd/model";
+import { EArchiveEntryKind } from "@satd/models";
 
-import { GAME_DICTIONARIES, LIBRARY_EXTENSION, LIBRARY_FOLDER, SAMP_LIBRARIES } from "../consts/index.ts";
+import { EMPTY_GAME_CACHE, GAME_DICTIONARIES, LIBRARY_EXTENSION, LIBRARY_FOLDER, SAMP_LIBRARIES } from "../consts/index.ts";
+import { findCustomLibrary, listCustomModels, toCustomPlace } from "./custom.helper.ts";
 import { splitPath, toPathKey } from "./path.helper.ts";
 
 
@@ -45,9 +47,7 @@ function toSortKey(name: string): string {
  * For any other library it looks for a dictionary the game already has, by the first 10 characters of the name
  * and without regard to the case of the letters a to z: that is how hud, in any case, is the game's own HUD dictionary.
  * It looks for a file last: the one of the library's whole name in the folder of libraries.
- * A client with custom models reads a library of mdl and a number as the dictionary of that model, which is no file
- * of the game. The client this project follows takes such a library for any other, so a dictionary of the user's own
- * is found as the file of that name in the folder of libraries.
+ * The dictionary of a custom model is no file of the game: findLibraryPath looks for that as well.
  * Two things the game does are left out, since both depend on which TextDraw a server shows first. Libraries whose
  * names start with the same 10 characters are one dictionary to the game, that of the first it loads. And a library
  * the client found no file for stays known to the game by its name, with no texture.
@@ -66,16 +66,35 @@ export function getLibraryPath(library: string): string {
 
 /**
  * @description
+ * Find the file the textures of a sprite library are taken from, among the custom models that are at hand
+ * and then where the client looks for any other library. A client with custom models takes a library of mdl
+ * and a number, as in mdl-2000, for the dictionary of that model. With no such model at hand the file of that name
+ * in the folder of libraries stands in for it, which a user can put there.
+ *
+ * @param library - The name of the library, as a sprite writes it before its colon
+ * @param cache - What was read of the game, with its custom models
+ * @returns The place of the file, as the game writes it, or the one a custom model's dictionary is kept under
+ */
+export function findLibraryPath(library: string, cache: IGameCache): string {
+  const custom = findCustomLibrary(library, cache);
+
+  return isNil(custom) ? getLibraryPath(library) : toCustomPlace(custom, EArchiveEntryKind.DICTIONARY);
+}
+
+/**
+ * @description
  * List the sprite libraries a game folder has, for a user to pick a sprite from: the dictionaries of the game's own
  * that a sprite can name, the two of SA-MP, and every file of the folder of libraries.
  * Each is listed under the name a sprite reaches it by. A file of the folder of libraries that a sprite cannot reach
  * is left out: one named like a dictionary the game already has, or like one of the two of SA-MP.
  * The list comes from the user's own files, since the game's documentation lists fewer libraries than the game has.
+ * The dictionary of each custom model that is at hand is in it too.
  *
  * @param folder - The game's folder
+ * @param cache - What was read of the game, for its custom models, nothing when left out
  * @returns The libraries, in the order of their names without regard to case
  */
-export function listLibraries(folder: IGameFolder): Array<ILibraryFile> {
+export function listLibraries(folder: IGameFolder, cache: IGameCache = EMPTY_GAME_CACHE): Array<ILibraryFile> {
   const files = Array.from(folder.files).filter(([place]) => isLibraryPlace(place)).map(([, file]) => file);
   const names = [...GAME_DICTIONARIES.keys(), ...SAMP_LIBRARIES.keys(), ...files.map(file => splitPath(file.path).slice(-1).join("").slice(0, -LIBRARY_EXTENSION.length))];
   const libraries = new Map<string, ILibraryFile>();
@@ -87,6 +106,12 @@ export function listLibraries(folder: IGameFolder): Array<ILibraryFile> {
     if (!isNil(file) && !libraries.has(place)) {
       libraries.set(place, { name, path: file.path, size: file.size });
     }
+  }
+
+  for (const custom of listCustomModels(cache)) {
+    const path = toCustomPlace(custom, EArchiveEntryKind.DICTIONARY);
+
+    libraries.set(path, { name: `mdl${custom.model}`, path, size: cache.files.get(path)?.size ?? 0 });
   }
 
   return Array.from(libraries.values()).sort((first, second) => (toSortKey(first.name) < toSortKey(second.name) ? -1 : 1));

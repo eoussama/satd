@@ -1,8 +1,6 @@
-/**
- * @description
- * The library id the chunks of San Andreas files hold, which stands for RenderWare 3.6.0.3
- */
-const LIBRARY_ID = 0x1803FFFF;
+import { buildChunk, join, toBytes } from "./bytes.builder.ts";
+
+
 
 /**
  * @description
@@ -64,49 +62,6 @@ export interface ITextureInit {
    * With 0 the texture is one the game reads no level of.
    */
   readonly levelCount?: number;
-}
-
-/**
- * @description
- * Put byte sequences one after the other
- *
- * @param parts - The sequences, in order
- * @returns One array that holds them all
- */
-function join(...parts: ReadonlyArray<ArrayLike<number>>): Uint8Array<ArrayBuffer> {
-  const bytes = new Uint8Array(parts.reduce((length, part) => length + part.length, 0));
-  let offset = 0;
-
-  for (const part of parts) {
-    bytes.set(part, offset);
-    offset += part.length;
-  }
-
-  return bytes;
-}
-
-/**
- * @description
- * Write a number as the bytes of a little-endian integer
- *
- * @param value - The number to write
- * @param size - How many bytes to write it in
- * @returns The bytes, the lowest first
- */
-function toBytes(value: number, size: number): Array<number> {
-  return Array.from({ length: size }, (_, index) => Math.floor(value / 2 ** (index * 8)) % 256);
-}
-
-/**
- * @description
- * Build a chunk of a RenderWare file: its header of 12 bytes, then its content
- *
- * @param type - The type of the chunk
- * @param content - The bytes of its content
- * @returns The bytes of the chunk
- */
-function buildChunk(type: number, content: ArrayLike<number> = []): Uint8Array<ArrayBuffer> {
-  return join(toBytes(type, 4), toBytes(content.length, 4), toBytes(LIBRARY_ID, 4), content);
 }
 
 /**

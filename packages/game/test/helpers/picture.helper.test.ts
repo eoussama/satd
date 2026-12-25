@@ -2,10 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import { EMPTY_GAME_CACHE } from "../../src/consts/cache.const.ts";
 import { EGameProblemCode } from "../../src/enums/game-problem-code.enum.ts";
+import { addCustomModel } from "../../src/helpers/custom.helper.ts";
 import { findGameFolder } from "../../src/helpers/folder.helper.ts";
 import { loadLibrary, loadPicture, loadSprite } from "../../src/helpers/picture.helper.ts";
 import { buildDictionary, buildDxt1Block, buildDxt3Block, buildTexture } from "../builders/dictionary.builder.ts";
 import { buildFile } from "../builders/file.builder.ts";
+import { buildTextures } from "../builders/game.builder.ts";
+import { buildModel } from "../builders/model.builder.ts";
 
 
 
@@ -211,6 +214,14 @@ describe("loadSprite", () => {
 });
 
 describe("loadLibrary", () => {
+  it("should list the textures of the dictionary of a custom model", async () => {
+    const files = { model: buildModel(), dictionary: buildTextures("logo", "badge") };
+    const library = await loadLibrary(null, "mdl-2000", addCustomModel({ model: -2000, base: 1500 }, files, EMPTY_GAME_CACHE).cache);
+
+    expect(library.path).toBe("custom/1500/-2000.txd");
+    expect(library.textures.map(texture => texture.name)).toEqual(["logo", "badge"]);
+  });
+
   it("should list the textures of a library with their sizes and whether the game takes them to have alpha", async () => {
     const loaded = await loadLibrary(findGameFolder([buildFile("models/txd/ld_test.txd", LIBRARY)]), "LD_TEST");
 

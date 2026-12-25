@@ -1,9 +1,12 @@
 import type { TNullable } from "@eoussama/core";
 import type { ITextureDictionary, TFontDictionaryKind } from "@satd/assets";
 import type { IFontData, TFontSheet } from "@satd/fonts";
-import type { ISheet, ISpritePicture, ITextures } from "@satd/raster";
+import type { IAnimationTrack, ICollisionBounds } from "@satd/models";
+import type { IModelTable, IPreviewIssue } from "@satd/preview";
+import type { IPicture, ISheet, ISpritePicture, ITextures } from "@satd/raster";
 
 import type { IGameCache } from "./game-cache.type.ts";
+import type { IGameArchive, IGameModel } from "./game-models.type.ts";
 import type { IGameProblem } from "./game-problem.type.ts";
 import type { ILibraryTexture } from "./library.type.ts";
 import type { ISourceFile } from "./source-file.type.ts";
@@ -40,6 +43,19 @@ export interface ILoadedFile extends IGameLoad {
    * The file, or null if it could not be read
    */
   readonly file: TNullable<ISourceFile>;
+}
+
+/**
+ * @description
+ * What reading the directory of an archive of a game gives
+ */
+export interface ILoadedArchive extends IGameLoad {
+
+  /**
+   * @description
+   * What the archive holds, which is nothing if the folder does not have it or it could not be read
+   */
+  readonly archive: IGameArchive;
 }
 
 /**
@@ -153,6 +169,98 @@ export interface ILoadedLibrary extends IGameLoad {
 
 /**
  * @description
+ * What reading the definition files of a game gives
+ */
+export interface ILoadedDefinitions extends IGameLoad {
+
+  /**
+   * @description
+   * What each model number is, as far as it could be read
+   */
+  readonly table: IModelTable;
+}
+
+/**
+ * @description
+ * What looking for the collision model of an object of a game gives
+ */
+export interface ILoadedBounds extends IGameLoad {
+
+  /**
+   * @description
+   * The bounds of the collision model, or null if the game has none for the object
+   */
+  readonly bounds: TNullable<ICollisionBounds>;
+}
+
+/**
+ * @description
+ * What reading the idle animation of an animation group of a game gives
+ */
+export interface ILoadedAnimation extends IGameLoad {
+
+  /**
+   * @description
+   * The tracks of the animation, or null if it could not be read
+   */
+  readonly animation: TNullable<ReadonlyArray<IAnimationTrack>>;
+}
+
+/**
+ * @description
+ * What reading a model of a game for its preview gives
+ */
+export interface ILoadedModel extends IGameLoad {
+
+  /**
+   * @description
+   * What the client draws for the number of the model, and what was read for it
+   */
+  readonly model: IGameModel;
+}
+
+/**
+ * @description
+ * What rendering the model preview of one TextDraw from the files of a game gives
+ */
+export interface ILoadedPreview extends IGameLoad {
+
+  /**
+   * @description
+   * The picture, as a paint takes it for the TextDraw. It is null for a number the client never renders,
+   * and for a model whose file could not be read.
+   */
+  readonly picture: TNullable<IPicture>;
+
+  /**
+   * @description
+   * What kept the picture from being what the client renders. None when nothing did.
+   */
+  readonly issues: ReadonlyArray<IPreviewIssue>;
+}
+
+/**
+ * @description
+ * What rendering the model previews of several TextDraws from the files of a game gives
+ */
+export interface ILoadedPreviews extends IGameLoad {
+
+  /**
+   * @description
+   * The pictures, each under the id of its TextDraw. A preview with no picture is not among them.
+   */
+  readonly previews: ReadonlyMap<string, IPicture>;
+
+  /**
+   * @description
+   * What kept the pictures from being what the client renders, each under the id of its TextDraw.
+   * A preview that nothing is wrong with is not among them.
+   */
+  readonly issues: ReadonlyMap<string, ReadonlyArray<IPreviewIssue>>;
+}
+
+/**
+ * @description
  * What reading the textures of a screen of TextDraws gives
  */
 export interface ILoadedTextures extends IGameLoad {
@@ -163,6 +271,13 @@ export interface ILoadedTextures extends IGameLoad {
    * One that could not be read is not among them, and what needs it is skipped by the paint.
    */
   readonly textures: ITextures;
+
+  /**
+   * @description
+   * What kept the model previews of the screen from being what the client renders, each under the id of its TextDraw.
+   * A preview that nothing is wrong with is not among them.
+   */
+  readonly issues: ReadonlyMap<string, ReadonlyArray<IPreviewIssue>>;
 }
 
 /**

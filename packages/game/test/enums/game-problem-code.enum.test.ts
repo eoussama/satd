@@ -14,6 +14,12 @@ describe("the codes of the problems", () => {
       INVALID_DICTIONARY: "invalid-dictionary",
       MISSING_TEXTURE: "missing-texture",
       INVALID_TEXTURE: "invalid-texture",
+      INVALID_ARCHIVE: "invalid-archive",
+      INVALID_MODEL: "invalid-model",
+      INVALID_COLLISION: "invalid-collision",
+      INVALID_ANIMATIONS: "invalid-animations",
+      INVALID_LINE: "invalid-line",
+      INVALID_CUSTOM_MODEL: "invalid-custom-model",
       UNSUPPORTED_VERSION: "unsupported-version",
       DAMAGED_STORE: "damaged-store",
     });
