@@ -52,7 +52,7 @@ size of an entry = 48 + n + 1, rounded up to a multiple of 4
 
 Before an entry is written, the font code makes two tests, in this order.
 
-1. If the entry uses a different sheet than the text already in the buffer, the buffer is emptied. Fonts 0 and 2 use one sheet, fonts 1 and 3 the other.
+1. If the entry uses a different sheet than the text already in the buffer, the buffer is emptied. Fonts 0 and 2 use one sheet, fonts 1 and 3 the other. A sprite or a preview that holds no texture slot is written as text of font 4 or 5, each of which counts as a sheet of its own.
 2. If the bytes in use are `460 - n` or more, the buffer is emptied.
 
 Then the entry is written.
@@ -151,6 +151,7 @@ The buffer was emptied between the shadow of 4 and its line. That is the case in
 | The box is drawn at once, the text is written to a buffer | source       | `gta-m` `font.cpp` (`PrintString`, `RenderString`)                                                                                 |
 | Sprites and previews are drawn at once                    | source       | `samp-r3` `CTextDraw.cpp`, `ScriptAndTasks.cpp`                                                                                    |
 | Buffer size, entry size, the two tests                    | source       | `gta-m` `font.cpp` (`RenderString`), `font.h`, and the original machine code of `RenderString`                                     |
+| Fonts 4 and 5 count as sheets of their own                | source       | `gta-m` `font.cpp` (`SetFontStyle`, `RenderString`). Not seen in game                                                              |
 | A line cut inside a token is tested with 3 bytes fewer    | source       | `gta-m` `font.cpp` (`RenderString`, `ProcessCurrentString`), and the original machine code of `RenderString`                       |
 | A button is drawn at once, glyphs 384 at a time           | source       | `gta-m` `font.cpp` (`PrintChar`, `RenderFontBuffer`), `sprite2d.cpp` (`AddToBuffer`, `IsVertexBufferFull`), `Sprite.h`             |
 | The buffer is empty when the TextDraws start              | source       | `gta-r` `app_game.cpp` (`Render2dStuff`)                                                                                           |

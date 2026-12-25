@@ -115,6 +115,8 @@ The engine's driver switches dithering on whenever the graphics card offers it. 
 
 The routine that draws a box switches off the blending that uses the alpha of the color, once it is done. The font code switches it back on each time it empties a buffer that holds text. The routine that draws a sprite sets neither.
 
+A sprite or a preview that holds no texture slot is text to the font code, in a font of its own, 4 or 5. The buffer is emptied before its text is written when it holds text of another font, and emptied of its text before the next text of another font is written. Each of the two switches the blending back on, whatever that text draws. See [Draw order](order.md).
+
 The layer below, the engine's Direct3D 9 driver, blends a rectangle when one of two things holds: that state is on, or the texture is flagged as having alpha.
 
 | The sprite's texture    | When its alpha and the alpha of the tint count                                                                |
@@ -237,6 +239,7 @@ The same goes the other way. Text drawn from an outline font, or smoothed by the
 | What the pass after the fade sets                           | source     | `gta-m` `hud.cpp` (`DrawAfterFade`), `Main.cpp` (`Render2dStuffAfterFade`)                                                      |
 | What the text left at the end is drawn under                | derived    | From the row above and `gta-m` `font.cpp` (`RenderFontBuffer`), `sprite2d.cpp` (`RenderVertexBuffer`, `Draw`). Not seen in game |
 | Which routines switch blending by vertex alpha              | source     | `gta-m` `sprite2d.cpp` (`DrawRect`, `Draw`), `font.cpp` (`RenderFontBuffer`)                                                    |
+| The text of a sprite with no slot switches it back on too   | derived    | From the row above and `gta-m` `font.cpp` (`SetFontStyle`, `RenderString`). Not seen in game                                    |
 | The driver blends for the state or for a texture's alpha    | source     | `gta-m` `d3d9rendst.c`, in its RenderWare part                                                                                  |
 | Where the flag of a texture comes from when it is read      | source     | `gta-m` `d3d9texdic.c` (`_rwD3D9NativeTextureRead`), `d3d9raster.c` (the table of pixel formats)                                |
 | `LD_SPAC:white` is compressed, with the bit off             | file       | `stock` `models/txd/LD_SPAC.txd`, parsed for this reference                                                                     |
