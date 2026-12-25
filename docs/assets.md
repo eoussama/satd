@@ -539,7 +539,7 @@ A model preview is a small 3D rendering of a skin, a vehicle or an object. This 
 | A vehicle's two colors                       | A table of 256 colors in the client, whose first 127 are those of `data/carcols.dat`; the parts to paint are the materials colored (60, 255, 0) for the first color and (255, 0, 175) for the second |
 | A skin's pose                                | `data/animgrp.dat` for the animation and `anim/ped.ifp` for its keys                                                                                                                                 |
 
-Three of these are easy to miss. A vehicle's collision data is inside its DFF, so a vehicle needs nothing more; an object's is in a separate collision file inside the archive. The client repaints a vehicle only when neither preview color is -1, so the editor should make the user choose both. And the palette is not the game's: `carcols.dat` gives the first 127 colors, all but one, and the other 129 are in the client alone.
+Three of these are easy to miss. A vehicle's collision data is inside its DFF, so a vehicle needs nothing more; an object's is in a separate collision file inside the archive. The client repaints a vehicle only when neither preview color is -1, so the editor should make the user choose both. And the palette is not the game's: `carcols.dat` gives the first 127 colors, as the game reads them, and the other 129 are in the client alone. See [The models a preview draws](models.md).
 
 ### Where the files are
 
