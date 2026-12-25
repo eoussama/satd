@@ -114,7 +114,7 @@ A button token draws a small picture at the pen, in place of a glyph, and moves 
 | In copies | Not drawn in shadow and outline copies, but the pen moves the same        |
 | Measured  | As nothing. A line with buttons is wider on screen than the game measured |
 
-A button is drawn the moment the font code reaches it. Glyphs are collected and drawn together, once the whole buffer has been gone through. So the glyphs that are emptied from the buffer together with a button, and their shadow and outline copies, are drawn over the button where they overlap it. See [Draw order](order.md).
+A button is drawn the moment the font code reaches it. Glyphs are collected and drawn together: each time 384 of them have been collected, and once more when the whole buffer has been gone through. So the glyphs that are emptied from the buffer together with a button, and their shadow and outline copies, are drawn over the button where they overlap it. The exception is a button that the font code reaches after 384 glyphs or more of the same emptying: the glyphs that were already drawn lie under it. See [Draw order](order.md).
 
 On PC the game loads the pictures of only four buttons: up, down, left and right. The other ten have no picture. The game draws a rectangle with no texture as a plain rectangle in its color, so those ten should come out as white squares. That is read from the code and was not seen.
 
@@ -229,7 +229,7 @@ The documentation puts this as color codes beyond the 255th character. The rule 
 | The measuring routine replaces key tokens in its copy          | source       | `gta-m` `font.cpp` (`GetStringWidth`), `messages.cpp`                                         |
 | A letter `k` between two tokens is measured wrong              | derived      | From the row above. Not seen in game                                                          |
 | Button size, place, color and pen move                         | source       | `gta-m` `font.cpp` (`PrintChar`, `RenderFontBuffer`)                                          |
-| A button is drawn at once, glyphs at the end                   | source       | `gta-m` `font.cpp` (`PrintChar`), `sprite2d.cpp` (`Draw`, `AddToBuffer`)                      |
+| A button is drawn at once, glyphs 384 at a time and at the end | source       | `gta-m` `font.cpp` (`PrintChar`), `sprite2d.cpp` (`Draw`, `AddToBuffer`), `Sprite.h`          |
 | Only four button pictures are loaded on PC                     | source       | `gta-m` `font.cpp` (`Shutdown`); `gta-r` `Font.cpp` (`Initialise`)                            |
 | The other buttons are white squares                            | derived      | From `gta-m` `sprite2d.cpp`. Not seen in game                                                 |
 | Unknown tokens are skipped, a tilde cannot be shown            | source       | `gta-m` `font.cpp` (`ParseToken`)                                                             |
