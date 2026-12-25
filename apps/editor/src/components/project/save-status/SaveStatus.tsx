@@ -45,7 +45,8 @@ function SaveStatus(): JSX.Element {
     <>
       {tone === ESaveTone.FAILED && <span role="alert" className="sr-only">{`${text}. ${hint}`}</span>}
 
-      <Tooltip>
+      {/* The tooltip is made anew with what it is on: one that went on following the paragraph it was on never showed over the button. */}
+      <Tooltip key={actionable ? "button" : "text"}>
         <TooltipTrigger
           render={actionable
             ? <Button variant="ghost" size="sm" className={cn("h-5 gap-1 px-1.5 font-normal", color)} onClick={() => void runCommand(ECommand.SAVE_FILE)} />

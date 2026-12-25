@@ -118,6 +118,10 @@ test.describe("the file of a project", () => {
     await addTextDraw(page, "Box");
     await expect(saveStatus(page)).toHaveText("Untitled.satd.json has unsaved changes");
 
+    // What that means for the work is said to whoever points at it.
+    await saveStatus(page).hover();
+    await expect(page.getByText(/The file is as it was last saved: save to write the changes to it\. Click to save a file\.$/)).toBeVisible();
+
     // Looking at the project from elsewhere changes nothing of its file.
     await page.keyboard.press("ControlOrMeta+z");
     await page.mouse.move(640, 400);
