@@ -25,6 +25,7 @@ import { getClickArea } from "./click.helper.ts";
 import { toFontState } from "./font-state.helper.ts";
 import { breakLines } from "./line.helper.ts";
 import { printLine, toFontBuffer } from "./print.helper.ts";
+import { normalizeRectangle } from "./rectangle.helper.ts";
 import { toTextPosition } from "./screen.helper.ts";
 import { parseSpriteName, toSpriteRectangle } from "./sprite.helper.ts";
 import { isTextPrinted, toPrintedText } from "./text.helper.ts";
@@ -45,29 +46,13 @@ function toSignedWord(value: number): number {
 
 /**
  * @description
- * Turn a rectangle the right way around: its left edge left of its right one, and its top above its bottom
- *
- * @param rectangle - The rectangle, whichever way it is turned
- * @returns The same place on the screen, the right way around
- */
-function normalize(rectangle: IRectangle): IRectangle {
-  return {
-    left: Math.min(rectangle.left, rectangle.right),
-    top: Math.min(rectangle.top, rectangle.bottom),
-    right: Math.max(rectangle.left, rectangle.right),
-    bottom: Math.max(rectangle.top, rectangle.bottom),
-  };
-}
-
-/**
- * @description
  * Find the smallest rectangle that holds every one of a list of rectangles, whichever way each is turned
  *
  * @param rectangles - The rectangles
  * @returns The rectangle around them all, or null if there are none
  */
 function toBounds(rectangles: ReadonlyArray<IRectangle>): TNullable<IRectangle> {
-  const [first, ...others] = rectangles.map(normalize);
+  const [first, ...others] = rectangles.map(normalizeRectangle);
 
   return isDefined(first)
     ? others.reduce((bounds, rectangle) => ({
@@ -155,7 +140,7 @@ function layoutSprite(textdraw: ITextDraw, screen: IScreen, clickArea: TNullable
     color: textdraw.color,
     name: parseSpriteName(textdraw.text),
     clickArea,
-    bounds: normalize(rectangle),
+    bounds: normalizeRectangle(rectangle),
   };
 }
 
@@ -180,7 +165,7 @@ function layoutPreview(textdraw: ITextDraw, screen: IScreen, clickArea: TNullabl
     backgroundColor: textdraw.backgroundColor,
     preview: toPreview(textdraw.preview),
     clickArea,
-    bounds: normalize(rectangle),
+    bounds: normalizeRectangle(rectangle),
   };
 }
 
