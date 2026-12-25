@@ -8,6 +8,7 @@ import { useDocumentStore } from "../state/document.state.ts";
 import { useHoverStore } from "../state/hover.state.ts";
 import { useIssuesStore } from "../state/issues.state.ts";
 import { useLayersStore } from "../state/layers.state.ts";
+import { useProjectStore } from "../state/project.state.ts";
 import { useSettingsStore } from "../state/settings.state.ts";
 import { useViewStore } from "../state/view.state.ts";
 import { installRecordingContexts } from "./context.ts";
@@ -19,7 +20,8 @@ installRecordingContexts();
 
 // Each test starts from an editor nobody has touched: nothing rendered, nothing kept in the browser,
 // an empty document with nothing to undo, the default settings, a view nobody has moved, the pointer off the stage and over no TextDraw,
-// the layers panel on its list, no issue found, the settings dialog closed and nothing asked.
+// the layers panel on its list, no issue found, the settings dialog closed, nothing asked,
+// and a project the browser keeps nothing of.
 afterEach(() => {
   cleanup();
   localStorage.clear();
@@ -31,4 +33,5 @@ afterEach(() => {
   useLayersStore.setState(useLayersStore.getInitialState(), true);
   useIssuesStore.setState(useIssuesStore.getInitialState(), true);
   useDialogStore.setState(useDialogStore.getInitialState(), true);
+  useProjectStore.setState(useProjectStore.getInitialState(), true);
 });

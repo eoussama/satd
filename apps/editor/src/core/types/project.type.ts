@@ -95,3 +95,67 @@ export interface IProject {
    */
   readonly editor: IEditorData;
 }
+
+/**
+ * @description
+ * What a project held at a moment, kept to tell whether the project has changed since.
+ * A document, and the sets of what is hidden and locked, are never changed in place, so they are told apart by which they are.
+ */
+export interface IProjectMark {
+
+  /**
+   * @description
+   * The document the project had
+   */
+  readonly document: IDocument;
+
+  /**
+   * @description
+   * The ids of the TextDraws that were hidden in the editor
+   */
+  readonly hidden: ReadonlySet<string>;
+
+  /**
+   * @description
+   * The ids of the TextDraws that were locked in the editor
+   */
+  readonly locked: ReadonlySet<string>;
+
+  /**
+   * @description
+   * The target screen the project had, in pixels
+   */
+  readonly screen: ISize;
+
+  /**
+   * @description
+   * The camera the project was looked at from
+   */
+  readonly camera: ICamera;
+}
+
+/**
+ * @description
+ * The file a project was opened from or saved to last. It is known for as long as the project stays open, and no longer.
+ */
+export interface IProjectFile {
+
+  /**
+   * @description
+   * What the file is called, with its extension
+   */
+  readonly name: string;
+
+  /**
+   * @description
+   * What the browser gave to write back to the file with, or null where it gives nothing of the kind,
+   * in which case saving hands the file to the user anew
+   */
+  readonly handle: TNullable<FileSystemFileHandle>;
+
+  /**
+   * @description
+   * What the project held when the file was last read or written, which tells whether the file is behind
+   */
+  readonly mark: IProjectMark;
+}
