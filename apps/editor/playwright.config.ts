@@ -11,7 +11,7 @@ import { defineConfig, devices } from "@playwright/test";
  * The preview is served on port 4173, or on the one E2E_PORT names, for when something else has that one.
  */
 
-const PORT = Number(process.env.E2E_PORT ?? 4173);
+const PORT = Number(process.env.E2E_PORT) || 4173;
 
 export default defineConfig({
   testDir: "test/e2e",
