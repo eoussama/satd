@@ -1,0 +1,378 @@
+import type { TNullable } from "@eoussama/core";
+
+import type { IOpenedFile } from "../types/file.type.ts";
+import type { IProject } from "../types/project.type.ts";
+import type { IProjectRecord } from "../types/storage.type.ts";
+
+import { createDocument } from "@satd/model";
+import { useDocumentStore } from "../../state/document.state.ts";
+import { useProjectStore } from "../../state/project.state.ts";
+import { useSettingsStore } from "../../state/settings.state.ts";
+import { useViewStore } from "../../state/view.state.ts";
+import { DEFAULT_DOCUMENT_NAME } from "../consts/document.const.ts";
+import { PROJECT_FILE } from "../consts/file.const.ts";
+import { COPY_SUFFIX } from "../consts/project.const.ts";
+import { PROJECT_STORAGE_KEY } from "../consts/storage.const.ts";
+import { askFirst } from "../dialog/question.helper.ts";
+import { renameDocument } from "../document/document.helper.ts";
+import { EAnswer } from "../enums/answer.enum.ts";
+import { EConfirmation } from "../enums/confirmation.enum.ts";
+import { ESaveStatus } from "../enums/save-status.enum.ts";
+import { EToastTone } from "../enums/toast-tone.enum.ts";
+import { openFile, readDroppedFile } from "../file/file.helper.ts";
+import { deleteProject, listProjects, readProject, toProjectRecord, writeProject, writeProjectRecord } from "../storage/projects.helper.ts";
+import { readStorage, writeStorage } from "../storage/storage.helper.ts";
+import { notify } from "../toast/toast.helper.ts";
+import { createId } from "../utils/id.ts";
+import { keepProject } from "./autosave.helper.ts";
+import { settleFile } from "./file.helper.ts";
+import { readProjectMark } from "./mark.helper.ts";
+import { createProject, parseProject } from "./project.helper.ts";
+import { isProjectKept, snapshotProject } from "./snapshot.helper.ts";
+
+
+
+/**
+ * @description
+ * Read the id of the project that was open from what the browser kept of it
+ *
+ * @param value - What the browser kept
+ * @returns The id, or null if nothing that can be one was kept
+ */
+function readId(value: unknown): TNullable<string> {
+  return typeof value === "string" && value !== "" ? value : null;
+}
+
+/**
+ * @description
+ * Show a project in the editor, in place of the one that is there: its document with a history that starts anew,
+ * what it has hidden and locked, its target screen and its camera. A project that says no screen is laid out at the one
+ * the settings start a project with, and one that says no camera is shown whole.
+ * The browser is told which project is open, so that the editor opens with it the next time.
+ *
+ * @param id - The id of the project
+ * @param project - The project
+ * @param file - The file it was read from, or null when it was not read from one
+ */
+export function showProject(id: string, project: IProject, file: TNullable<IOpenedFile> = null): void {
+  const { open, settle } = useProjectStore.getState();
+  const { document, editor } = project;
+
+  open(id);
+  useDocumentStore.getState().open(document, editor.hidden, editor.locked);
+  useViewStore.getState().restore(editor.screen ?? useSettingsStore.getState().settings.editor.screen, editor.camera);
+
+  const mark = readProjectMark();
+
+  settle(mark, file === null ? null : { name: file.name, handle: file.handle, mark });
+  writeStorage(PROJECT_STORAGE_KEY, id);
+}
+
+/**
+ * @description
+ * Show a new project in the editor: an empty document under the default name, laid out at the screen the settings
+ * start a project with. The browser keeps nothing of it until it is changed.
+ *
+ * @param id - The id of the project, one of its own unless given
+ */
+export function startProject(id: string = createId()): void {
+  showProject(id, createProject(createDocument({ name: DEFAULT_DOCUMENT_NAME })));
+}
+
+/**
+ * @description
+ * Show a project the browser keeps, and say so when it cannot be: one that cannot be read is left where it is,
+ * and one that is gone is taken out of the list.
+ *
+ * @param id - The id of the project
+ * @param name - What the project is called, to say which could not be opened
+ * @returns A promise that settles with whether the project is shown
+ */
+async function showKept(id: string, name: string): Promise<boolean> {
+  const [error, project] = await readProject(id);
+
+  if (error !== null) {
+    notify(`${name} could not be opened. ${error.message}`, { tone: EToastTone.ERROR });
+
+    return false;
+  }
+
+  if (project === null) {
+    useProjectStore.getState().forget(id);
+    notify(`${name} could not be opened. This browser no longer keeps it.`, { tone: EToastTone.ERROR });
+
+    return false;
+  }
+
+  showProject(id, project);
+
+  return true;
+}
+
+/**
+ * @description
+ * Open the editor's session, before the editor shows: list the projects the browser keeps, and show the one that was open.
+ * With none that was, or one the browser never came to keep, a new project is shown under the id that was open.
+ * When the project that was open cannot be read, it is left where it is and said so, and a new one is shown beside it.
+ * In a browser that keeps nothing the editor opens all the same, and says that nothing is kept.
+ *
+ * @returns A promise that settles once a project is shown
+ */
+export async function restoreSession(): Promise<void> {
+  const { list, report } = useProjectStore.getState();
+  const id = readStorage(PROJECT_STORAGE_KEY, readId);
+  const [error, projects] = await listProjects();
+
+  if (error !== null) {
+    report(ESaveStatus.FAILED, error.failure);
+    startProject(id ?? createId());
+
+    return;
+  }
+
+  list(projects);
+
+  const open = projects.find(project => project.id === id);
+
+  if (open === undefined) {
+    startProject(id ?? createId());
+  }
+  else if (!await showKept(open.id, open.name)) {
+    startProject();
+  }
+}
+
+/**
+ * @description
+ * Get ready to leave the project being edited for another: its file is settled first, which the user may stop at,
+ * and what the browser has yet to keep of it is kept
+ *
+ * @returns A promise that settles with whether the project can be left
+ */
+async function leaveProject(): Promise<boolean> {
+  if (!await settleFile()) {
+    return false;
+  }
+
+  await keepProject();
+
+  return true;
+}
+
+/**
+ * @description
+ * Leave the project being edited for a new one. Its file is settled and what the browser has yet to keep of it is kept first.
+ *
+ * @returns A promise that settles once the new project is shown, or the user chose to stay
+ */
+export async function newProject(): Promise<void> {
+  if (await leaveProject()) {
+    startProject();
+  }
+}
+
+/**
+ * @description
+ * Leave the project being edited for another one the browser keeps. Its file is settled and what the browser has yet
+ * to keep of it is kept first. When the other cannot be opened, the project being edited stays.
+ *
+ * @param id - The id of the project to open
+ * @returns A promise that settles once the project is shown, could not be, or the user chose to stay
+ */
+export async function switchProject(id: string): Promise<void> {
+  const { id: current, projects } = useProjectStore.getState();
+  const next = projects.find(project => project.id === id);
+
+  if (id !== current && next !== undefined && await leaveProject()) {
+    await showKept(next.id, next.name);
+  }
+}
+
+/**
+ * @description
+ * Show the project of a file the user handed the editor, as a project of its own among those the browser keeps,
+ * tied to the file. The file is not trusted: one that is not a project is refused, with what is wrong with it,
+ * and nothing changes. The project being edited is left only once the file was read, and is settled and kept first.
+ *
+ * @param file - The file, as it was read
+ * @returns A promise that settles once the project is shown, was refused, or the user chose to stay
+ */
+async function showFile(file: IOpenedFile): Promise<void> {
+  const [problem, project] = parseProject(file.text);
+
+  if (problem !== null) {
+    notify(`${file.name} was not opened. ${problem.message}`, { tone: EToastTone.ERROR });
+
+    return;
+  }
+
+  if (!await leaveProject()) {
+    return;
+  }
+
+  const id = createId();
+
+  showProject(id, project, file);
+
+  // The project is kept at once and not at its first change: it is someone's work, already.
+  const [error, summary] = await writeProject(id, snapshotProject(), Date.now());
+
+  if (error === null) {
+    useProjectStore.getState().keep(summary, readProjectMark());
+  }
+  else {
+    useProjectStore.getState().report(ESaveStatus.FAILED, error.failure);
+  }
+}
+
+/**
+ * @description
+ * Ask the user for a project file, and show its project. A file that cannot be read is said so.
+ *
+ * @returns A promise that settles once the project is shown, the file was refused, or the user gave up
+ */
+export async function openProjectFile(): Promise<void> {
+  const [error, file] = await openFile(PROJECT_FILE);
+
+  if (error !== null) {
+    notify(`The file could not be read. ${error.message}`, { tone: EToastTone.ERROR });
+  }
+  else if (file !== null) {
+    await showFile(file);
+  }
+}
+
+/**
+ * @description
+ * Show the project of a file that was dropped on the window. It has to be called while the drop is being told of,
+ * which is the only time the browser gives what was dropped.
+ *
+ * @param transfer - What was dropped, as the drop tells of it
+ * @returns A promise that settles once the project is shown, the file was refused, or nothing that is a file was dropped
+ */
+export async function openDroppedProject(transfer: DataTransfer): Promise<void> {
+  const [error, file] = await readDroppedFile(transfer);
+
+  if (error !== null) {
+    notify(`The file could not be read. ${error.message}`, { tone: EToastTone.ERROR });
+  }
+  else if (file !== null) {
+    await showFile(file);
+  }
+}
+
+/**
+ * @description
+ * Make a copy of the project being edited, under its name followed by "copy", and show the copy.
+ * The copy is kept in the browser first: when it cannot be, the project being edited stays and that is said.
+ * The copy is tied to no file, so the file of the project being left is settled first.
+ *
+ * @returns A promise that settles once the copy is shown, could not be made, or the user chose to stay
+ */
+export async function duplicateProject(): Promise<void> {
+  if (!await leaveProject()) {
+    return;
+  }
+
+  const project = snapshotProject();
+  const copy = { ...project, document: renameDocument(project.document, `${project.document.name}${COPY_SUFFIX}`) };
+  const id = createId();
+  const [error, summary] = await writeProject(id, copy, Date.now());
+
+  if (error !== null) {
+    notify(`${project.document.name} could not be duplicated. ${error.message}`, { tone: EToastTone.ERROR });
+
+    return;
+  }
+
+  useProjectStore.getState().keep(summary, null);
+  showProject(id, copy);
+  notify(`Duplicated as ${copy.document.name}`);
+}
+
+/**
+ * @description
+ * Bring back a project that was deleted, from the record that was made of it as it went, and show it
+ *
+ * @param record - The record of the project
+ * @returns A promise that settles once the project is shown
+ */
+async function undeleteProject(record: IProjectRecord): Promise<void> {
+  const [problem, project] = parseProject(record.project);
+
+  if (problem !== null) {
+    notify(`${record.name} could not be brought back. ${problem.message}`, { tone: EToastTone.ERROR });
+
+    return;
+  }
+
+  await keepProject();
+
+  const [error, summary] = await writeProjectRecord(record);
+
+  // A browser that failed to take the project back still shows it: it is kept again at its next change, or said not to be.
+  if (error === null) {
+    useProjectStore.getState().keep(summary, null);
+  }
+
+  showProject(record.id, project);
+}
+
+/**
+ * @description
+ * Delete the project being edited: take it out of the browser, and show in its place the project that was edited last
+ * before it, or a new one when there is no other. The settings may have the editor ask first.
+ * Either way a toast offers to bring the project back for a moment, as it was. A file it was saved to stays where it is.
+ * A project that could not be taken out of the browser stays, and that is said.
+ *
+ * @returns A promise that settles once the project is deleted, or was not
+ */
+export async function removeProject(): Promise<void> {
+  const { id, projects } = useProjectStore.getState();
+  const project = snapshotProject();
+  const { name } = project.document;
+  const listed = projects.find(item => item.id === id);
+
+  const answer = await askFirst(EConfirmation.DELETE_PROJECT, {
+    title: `Delete ${name}?`,
+    message: "The project is taken out of this browser. A file it was saved to stays where it is.",
+    confirm: "Delete",
+    destructive: true,
+    alternative: null,
+  });
+
+  if (answer !== EAnswer.CONFIRM) {
+    return;
+  }
+
+  // Whatever was being kept of the project is kept first, so that nothing writes it back once it is gone.
+  await keepProject();
+
+  const { kept: mark, file, open, settle, forget } = useProjectStore.getState();
+  const kept = isProjectKept();
+  const record = toProjectRecord(id, project, listed?.updatedAt ?? Date.now());
+
+  // From here on nothing of the project is kept, whatever changes.
+  open(id);
+
+  const [error] = kept ? await deleteProject(id) : [null];
+
+  if (error !== null) {
+    settle(mark ?? readProjectMark(), file);
+    notify(`${name} could not be deleted. ${error.message}`, { tone: EToastTone.ERROR });
+
+    return;
+  }
+
+  const [next] = projects.filter(item => item.id !== id);
+
+  forget(id);
+
+  if (next === undefined || !await showKept(next.id, next.name)) {
+    startProject();
+  }
+
+  if (kept || project.document.textdraws.length > 0) {
+    notify(`Deleted ${name}`, { action: { label: "Undo", run: () => void undeleteProject(record) } });
+  }
+}
