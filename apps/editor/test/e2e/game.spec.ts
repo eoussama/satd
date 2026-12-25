@@ -85,7 +85,7 @@ test.describe("the game's files", () => {
       const dialog = await giveFolder(page, game);
       const parts = dialog.locator("[data-slot=game-part]");
 
-      await expect(parts).toHaveCount(5);
+      await expect(parts).toHaveCount(6);
       await expect(parts.nth(0)).toContainText("Glyph widths");
       await expect(parts.nth(0)).toHaveAttribute("data-state", "found");
       await expect(parts.nth(1)).toContainText("Font sheets");
@@ -102,6 +102,8 @@ test.describe("the game's files", () => {
       await expect(parts.nth(4)).toContainText("SA-MP sprite libraries");
       await expect(parts.nth(4)).toHaveAttribute("data-state", "missing");
       await expect(parts.nth(4).locator("p")).not.toBeEmpty();
+      await expect(parts.nth(5)).toContainText("Models");
+      await expect(parts.nth(5)).toHaveAttribute("data-state", "missing");
 
       await expect(dialog.locator("[data-slot=game-summary]")).toContainText("Read from GTA San Andreas");
       await expect(dialog.locator("[data-slot=game-summary]")).toContainText("5 files");
@@ -126,7 +128,7 @@ test.describe("the game's files", () => {
 
       const dialog = await openSettings(page, "Game files");
 
-      await expect(dialog.locator("[data-slot=game-part]")).toHaveCount(5);
+      await expect(dialog.locator("[data-slot=game-part]")).toHaveCount(6);
       await expect(dialog.locator("[data-slot=game-summary]")).toContainText("Read from GTA San Andreas");
       await expect(dialog.getByRole("button", { name: "Read again" })).toBeVisible();
       await expect(dialog.getByRole("button", { name: "Use another folder" })).toBeVisible();
