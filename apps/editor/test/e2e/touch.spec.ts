@@ -1,0 +1,138 @@
+import type { CDPSession, Page } from "@playwright/test";
+
+import { expect, test } from "@playwright/test";
+
+import { readCamera, toWorld } from "./helpers/stores.helper.ts";
+
+
+
+/**
+ * @description
+ * A finger on the screen, as the browser is told of it
+ */
+interface IFinger {
+
+  /**
+   * @description
+   * Its distance from the left of the window, in CSS pixels
+   */
+  x: number;
+
+  /**
+   * @description
+   * Its distance from the top of the window, in CSS pixels
+   */
+  y: number;
+
+  /**
+   * @description
+   * What tells it from the other fingers
+   */
+  id: number;
+}
+
+/**
+ * @description
+ * Open the channel real touches are sent to the browser through, which the mouse of the tests cannot make
+ *
+ * @param page - The page the editor is on
+ * @returns The session to send touches through
+ */
+async function openTouch(page: Page): Promise<CDPSession> {
+  return page.context().newCDPSession(page);
+}
+
+/**
+ * @description
+ * Put fingers down on the screen, slide them to other places the way a hand does, a little at a time, and lift them.
+ * Fingers that jumped there at once would be a flick to the browser, which then takes the next tap for the end of it.
+ *
+ * @param page - The page the editor is on
+ * @param session - The session touches are sent through
+ * @param from - Where each finger goes down
+ * @param to - Where each finger is lifted, in the order they went down
+ * @returns A promise that settles once the fingers are lifted
+ */
+async function slide(page: Page, session: CDPSession, from: Array<IFinger>, to: Array<IFinger>): Promise<void> {
+  const steps = 8;
+
+  await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: from });
+
+  for (let step = 1; step <= steps; step++) {
+    const touchPoints = from.map((finger, index) => ({
+      id: finger.id,
+      x: finger.x + ((to[index]?.x ?? finger.x) - finger.x) * step / steps,
+      y: finger.y + ((to[index]?.y ?? finger.y) - finger.y) * step / steps,
+    }));
+
+    await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints });
+    await page.waitForTimeout(20);
+  }
+
+  await page.waitForTimeout(150);
+  await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+}
+
+test.describe("the canvas under fingers", () => {
+  test.use({ hasTouch: true });
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
+  });
+
+  test("is panned by two fingers that move together", async ({ page }) => {
+    const session = await openTouch(page);
+    const before = await readCamera(page);
+
+    await slide(page, session, [{ x: 600, y: 300, id: 0 }, { x: 700, y: 300, id: 1 }], [{ x: 640, y: 360, id: 0 }, { x: 740, y: 360, id: 1 }]);
+
+    await expect.poll(async () => (await readCamera(page)).x).toBeCloseTo(before.x - 40 / before.zoom, 4);
+
+    const after = await readCamera(page);
+
+    expect(after.y).toBeCloseTo(before.y - 60 / before.zoom, 4);
+    expect(after.zoom).toBeCloseTo(before.zoom, 8);
+  });
+
+  test("is zoomed by two fingers that spread, around the place between them", async ({ page }) => {
+    const session = await openTouch(page);
+    const before = await readCamera(page);
+    const middle = { x: 650, y: 300 };
+    const under = await toWorld(page, middle);
+
+    await slide(page, session, [{ x: 600, y: 300, id: 0 }, { x: 700, y: 300, id: 1 }], [{ x: 550, y: 300, id: 0 }, { x: 750, y: 300, id: 1 }]);
+
+    await expect.poll(async () => (await readCamera(page)).zoom).toBeCloseTo(before.zoom * 2, 6);
+
+    const still = await toWorld(page, middle);
+
+    expect(still.x).toBeCloseTo(under.x, 3);
+    expect(still.y).toBeCloseTo(under.y, 3);
+  });
+
+  test("is left where it is by one finger, until the hand tool is on", async ({ page }) => {
+    const session = await openTouch(page);
+    const before = await readCamera(page);
+
+    await slide(page, session, [{ x: 600, y: 300, id: 0 }], [{ x: 660, y: 340, id: 0 }]);
+
+    expect(await readCamera(page)).toEqual(before);
+
+    await page.getByRole("button", { name: "Hand tool" }).tap();
+    await expect(page.getByRole("button", { name: "Hand tool" })).toHaveAttribute("aria-pressed", "true");
+
+    await slide(page, session, [{ x: 600, y: 300, id: 0 }], [{ x: 660, y: 340, id: 0 }]);
+
+    await expect.poll(async () => (await readCamera(page)).x).toBeCloseTo(before.x - 60 / before.zoom, 4);
+    expect((await readCamera(page)).y).toBeCloseTo(before.y - 40 / before.zoom, 4);
+  });
+
+  test("never scrolls or zooms the page under them", async ({ page }) => {
+    const session = await openTouch(page);
+
+    await slide(page, session, [{ x: 600, y: 300, id: 0 }, { x: 700, y: 300, id: 1 }], [{ x: 400, y: 100, id: 0 }, { x: 900, y: 500, id: 1 }]);
+
+    expect(await page.evaluate("[window.scrollX, window.scrollY, window.visualViewport.scale]")).toEqual([0, 0, 1]);
+  });
+});
