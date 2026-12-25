@@ -87,6 +87,17 @@ let bursts = 0;
 
 /**
  * @description
+ * Write what the field holds for a number while nothing is typed in it
+ *
+ * @param value - The number, or the mark that the things the field edits do not share one
+ * @returns The number, or nothing in place of numbers that differ
+ */
+function toShown(value: TShared<number>): string {
+  return isMixed(value) ? "" : formatNumber(value);
+}
+
+/**
+ * @description
  * A field for a number, which changes the number every way a design tool does.
  *
  * - Typing: a number typed in it is set on Enter and when the field is left, and Escape gives up on it.
@@ -108,7 +119,7 @@ let bursts = 0;
  * @returns The rendered field
  */
 function NumberField(props: INumberFieldProps): JSX.Element {
-  const { label, title, hint, value, step, min, max, integer, onSet, onStep, onScrubStart, onScrub, onScrubEnd } = props;
+  const { label, title, hint, value, follow, step, min, max, integer, onSet, onStep, onScrubStart, onScrub, onScrubEnd } = props;
   const limits = { min, max, integer };
   const [draft, setDraft] = useState<TNullable<IDraft>>(null);
   const [scrubbing, setScrubbing] = useState(false);
@@ -117,7 +128,7 @@ function NumberField(props: INumberFieldProps): JSX.Element {
   const scrubRef = useRef<TNullable<IScrub>>(null);
   const burstRef = useRef({ time: -Infinity, name: "" });
   const id = useId();
-  const shown = isMixed(value) ? "" : formatNumber(value);
+  const shown = toShown(value);
   const typed = draft !== null && Object.is(draft.over, value) ? draft.text : null;
 
   /**
@@ -202,6 +213,16 @@ function NumberField(props: INumberFieldProps): JSX.Element {
       onStep((event.key === "ArrowUp" ? 1 : -1) * tidy(step * getStepScale(event, limits)), toBurst(event.timeStamp, event.repeat));
     }
   };
+
+  // A drag on the canvas is too quick for a render each. What it makes of the number is written in the field directly.
+  useEffect(() => follow?.((next) => {
+    const input = inputRef.current;
+
+    if (input !== null && draftRef.current === null) {
+      input.value = toShown(next);
+      input.placeholder = isMixed(next) ? "Mixed" : "";
+    }
+  }), [follow]);
 
   // The wheel has to be listened to actively: a passive listener cannot keep the panel from scrolling under the field.
   useEffect(() => {
@@ -372,7 +393,7 @@ function NumberField(props: INumberFieldProps): JSX.Element {
         autoComplete="off"
         data-settled={typed === null ? "" : undefined}
         value={typed ?? shown}
-        placeholder={isMixed(value) ? "Mixed" : undefined}
+        placeholder={isMixed(value) ? "Mixed" : ""}
         className="h-full w-full min-w-0 truncate bg-transparent pr-1 leading-5.5 text-foreground tabular-nums outline-none placeholder:text-muted-foreground"
         onChange={(event: ChangeEvent<HTMLInputElement>) => edit(readTyped(event.target.value, shown, (event.nativeEvent as Partial<InputEvent>).inputType))}
         onFocus={(event: FocusEvent<HTMLInputElement>) => event.target.select()}

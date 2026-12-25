@@ -1,12 +1,16 @@
 import type { JSX } from "react";
 
 import type { TTextDrawEdit } from "../../../core/properties/edit.helper.ts";
+import type { TShared } from "../../../core/properties/mixed.helper.ts";
 import type { INumberPropertyProps } from "../../../core/types/props/number-property.props.type.ts";
 
+import { useCallback } from "react";
+import { getSelectedTextDraws } from "../../../core/document/selection.helper.ts";
 import { changeSelection, toSetEdit, updateSelectionGesture } from "../../../core/properties/edit.helper.ts";
 import { getShared } from "../../../core/properties/mixed.helper.ts";
 import { holdNumber, stepNumber } from "../../../core/properties/number.helper.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
+import { followDrag } from "../../../state/stores.helper.ts";
 import NumberField from "../../generic/number-field/NumberField.tsx";
 
 
@@ -21,12 +25,18 @@ import NumberField from "../../generic/number-field/NumberField.tsx";
  *   by as much, and the steps of one burst are one step of the history;
  * - a scrub of the label is one gesture, in which each number is counted from what it was when the scrub began.
  *
+ * While the TextDraws are dragged on the canvas it goes along with the drag, without rendering.
+ *
  * @param props - The number property props
  * @returns The rendered field
  */
 function NumberProperty(props: INumberPropertyProps): JSX.Element {
   const { textdraws, field, hint } = props;
   const { label, title, action, step, min, max, integer, read } = field;
+
+  const follow = useCallback((show: (value: TShared<number>) => void) => {
+    return followDrag(state => show(getShared(getSelectedTextDraws(state), read)));
+  }, [read]);
 
   /**
    * @description
@@ -43,6 +53,7 @@ function NumberProperty(props: INumberPropertyProps): JSX.Element {
       title={title}
       hint={hint}
       value={getShared(textdraws, read)}
+      follow={follow}
       step={step}
       min={min}
       max={max}

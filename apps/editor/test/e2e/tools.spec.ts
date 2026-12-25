@@ -144,7 +144,16 @@ test.describe("the tools of the canvas", () => {
       const steps = await readSteps(page);
 
       await dragCanvas(page, { x: 177, y: 351 }, { x: 77, y: 51 }, { holds: true });
+
+      // The numbers of the panel go along with the drag, and are what they were once it is given up.
+      await expect(property(page, "Position X")).toHaveValue("57");
+      await expect(property(page, "Position Y")).toHaveValue("31");
+
       await page.keyboard.press("Escape");
+
+      await expect(property(page, "Position X")).toHaveValue("157");
+      await expect(property(page, "Position Y")).toHaveValue("331");
+
       await page.mouse.up();
 
       expect((await readTextDraw(page, "Icon2")).position).toEqual({ x: 157, y: 331 });

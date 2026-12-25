@@ -1,6 +1,6 @@
 import type { ITextDraw } from "@satd/model";
 
-import { useMemo } from "react";
+import { getSelectedTextDraws } from "../core/document/selection.helper.ts";
 import { useSettledDocument } from "./settled-document.hook.ts";
 
 
@@ -14,12 +14,5 @@ import { useSettledDocument } from "./settled-document.hook.ts";
  * @returns The selected TextDraws, none when nothing is selected
  */
 export function useSelectedTextDraws(): ReadonlyArray<ITextDraw> {
-  const textdraws = useSettledDocument(state => state.history.present.state.textdraws);
-  const selection = useSettledDocument(state => state.selection);
-
-  return useMemo(() => {
-    const selected = new Set(selection);
-
-    return selected.size === 0 ? [] : textdraws.filter(textdraw => selected.has(textdraw.id));
-  }, [textdraws, selection]);
+  return useSettledDocument(getSelectedTextDraws);
 }

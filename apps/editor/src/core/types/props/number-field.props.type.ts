@@ -35,6 +35,16 @@ export interface INumberFieldProps extends INumberLimits {
 
   /**
    * @description
+   * Listens for the number while something else changes it many times a second, which is written in the field as it comes,
+   * without the field rendering. The value is to be the number it was left with once that is over. Nothing is listened for unless given.
+   *
+   * @param show - Shows a number in the field, or that the things it edits do not share one
+   * @returns Stops the listening
+   */
+  follow?: (show: (value: TShared<number>) => void) => () => void;
+
+  /**
+   * @description
    * How much an arrow key, a notch of the wheel or a pixel of a scrub adds to the number
    */
   step: number;

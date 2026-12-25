@@ -6,11 +6,13 @@ import type { INumberField } from "../../../core/types/property.type.ts";
 import { undoLabel } from "@satd/history";
 import { createTextDraw } from "@satd/model";
 import { act, createEvent, fireEvent, render, screen } from "@testing-library/react";
+import { Profiler } from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { NUMBER_FIELDS } from "../../../core/consts/fields.const.ts";
 import { addTextDraw } from "../../../core/document/document.helper.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
+import { useToolStore } from "../../../state/tool.state.ts";
 import NumberProperty from "./NumberProperty.tsx";
 
 
@@ -221,5 +223,55 @@ describe("the number property", () => {
 
     expect(textdraws()[0]?.letterSize.x).toBe(0.5);
     expect(input.value).toBe("0.5");
+  });
+
+  it("should go along with a drag on the canvas without rendering, and show the number again when the drag is given up", () => {
+    const { hold } = useToolStore.getState();
+    const { beginGesture, updateGesture, cancelGesture, commitGesture, select } = useDocumentStore.getState();
+
+    /**
+     * @description
+     * Move what is selected as a drag does, by as much from where it was when the drag began
+     *
+     * @param distance - How far, in canvas units
+     */
+    const move = (distance: number): void => {
+      updateGesture(document => ({
+        ...document,
+        textdraws: document.textdraws.map(textdraw => ({ ...textdraw, position: { ...textdraw.position, x: textdraw.position.x + distance } })),
+      }));
+    };
+
+    let renders = 0;
+
+    act(() => select(["a"]));
+    render(<Profiler id="field" onRender={() => renders++}><NumberProperty textdraws={[textdraws()[0]!]} field={NUMBER_FIELDS.positionX} /></Profiler>);
+
+    const input = screen.getByRole<HTMLInputElement>("textbox", { name: "Position X" });
+    const before = renders;
+
+    hold(useDocumentStore.getState());
+    beginGesture("Move");
+    move(5);
+
+    expect(input.value).toBe("15");
+
+    move(7);
+
+    expect(input.value).toBe("17");
+    expect(renders).toBe(before);
+
+    cancelGesture();
+    hold(null);
+
+    expect(input.value).toBe("10");
+
+    hold(useDocumentStore.getState());
+    beginGesture("Move");
+    move(1);
+    commitGesture();
+    hold(null);
+
+    expect(input.value).toBe("11");
   });
 });

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { addTextDraw } from "../../../core/document/document.helper.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
+import { useToolStore } from "../../../state/tool.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
 import { addSprite } from "../../../test/pointer.ts";
 import SelectionStatus from "./SelectionStatus.tsx";
@@ -54,5 +55,26 @@ describe("the selection in the status bar", () => {
     // It is 96 by 18 units, which are 288 by 54 pixels here, and the box reaches four pixels past them on every side.
     expect(screen.getByTitle("Size of the selection, in pixels of the target screen").textContent).toBe("296 × 62 px");
     expect(screen.getByTitle("Size of the selection, in canvas units").textContent).toBe("98.67 × 20.67");
+  });
+
+  it("should go along with a drag on the canvas", () => {
+    useDocumentStore.getState().select(["Radar"]);
+    render(<SelectionStatus />);
+
+    const size = screen.getByTitle("Size of the selection, in canvas units");
+
+    useToolStore.getState().hold(useDocumentStore.getState());
+    useDocumentStore.getState().beginGesture("Resize");
+    useDocumentStore.getState().updateGesture(document => ({
+      ...document,
+      textdraws: document.textdraws.map(textdraw => ({ ...textdraw, textSize: { x: 60, y: 30 } })),
+    }));
+
+    expect(size.textContent).toBe("60 × 30");
+
+    useDocumentStore.getState().cancelGesture();
+    useToolStore.getState().hold(null);
+
+    expect(size.textContent).toBe("40 × 20.5");
   });
 });

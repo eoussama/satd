@@ -6,7 +6,7 @@ import { useCursorStore } from "./cursor.state.ts";
 import { useDialogStore } from "./dialog.state.ts";
 import { useDocumentStore } from "./document.state.ts";
 import { useSettingsStore } from "./settings.state.ts";
-import { subscribeToStores } from "./stores.helper.ts";
+import { followDrag, subscribeToStores } from "./stores.helper.ts";
 import { useToolStore } from "./tool.state.ts";
 import { useViewStore } from "./view.state.ts";
 
@@ -98,5 +98,27 @@ describe("the stores", () => {
     useViewStore.getState().panBy({ x: 10, y: 0 });
 
     expect(listener).not.toHaveBeenCalled();
+  });
+
+  it("should tell what follows a drag of every move of it, of how it leaves the document, and of nothing else", () => {
+    const names: Array<string> = [];
+    const unsubscribe = followDrag(state => names.push(state.history.present.state.name));
+    const rename = (name: string): void => useDocumentStore.getState().change("Rename document", document => ({ ...document, name }));
+
+    rename("Before");
+    useToolStore.getState().hold(useDocumentStore.getState());
+    rename("First");
+    rename("Second");
+    useDocumentStore.getState().undo();
+    useToolStore.getState().hold(null);
+    rename("After");
+
+    expect(names).toEqual(["First", "Second", "First", "First"]);
+
+    unsubscribe();
+    useToolStore.getState().hold(useDocumentStore.getState());
+    rename("Unheard");
+
+    expect(names).toHaveLength(4);
   });
 });

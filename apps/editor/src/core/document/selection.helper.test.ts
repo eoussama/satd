@@ -1,8 +1,10 @@
 import { createDocument, createTextDraw } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
+import { useDocumentStore } from "../../state/document.state.ts";
 import { layOut } from "../../test/layout.ts";
-import { getSelectionBounds, isSameSelection, repairSelection } from "./selection.helper.ts";
+import { addSprite } from "../../test/pointer.ts";
+import { getSelectedTextDraws, getSelectionBounds, isSameSelection, repairSelection } from "./selection.helper.ts";
 
 
 
@@ -82,6 +84,28 @@ describe("a selection", () => {
     it("should be nothing when nothing is selected, or nothing the document has", () => {
       expect(getSelectionBounds([], sprites, layout)).toBeNull();
       expect(getSelectionBounds(["z"], sprites, layout)).toBeNull();
+    });
+  });
+
+  describe("the selected TextDraws", () => {
+    it("should come in the order of the document, and be the same list for the same state", () => {
+      addSprite("x", 0, 0);
+      addSprite("y", 0, 0);
+      addSprite("z", 0, 0);
+      useDocumentStore.getState().select(["z", "x"]);
+
+      const selected = getSelectedTextDraws(useDocumentStore.getState());
+
+      expect(selected.map(textdraw => textdraw.id)).toEqual(["x", "z"]);
+      expect(getSelectedTextDraws(useDocumentStore.getState())).toBe(selected);
+
+      useDocumentStore.getState().select(["y"]);
+
+      expect(getSelectedTextDraws(useDocumentStore.getState()).map(textdraw => textdraw.id)).toEqual(["y"]);
+
+      useDocumentStore.getState().select([]);
+
+      expect(getSelectedTextDraws(useDocumentStore.getState())).toEqual([]);
     });
   });
 });

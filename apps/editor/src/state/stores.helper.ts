@@ -24,8 +24,8 @@ export function readSettledDocument(): IDocumentState {
 /**
  * @description
  * Listen for a change of the document being edited, or of what is selected in it, and hear nothing of the many changes
- * a drag on the canvas makes until it ends. It is for everything around the canvas, which has nothing to say meanwhile:
- * a drag among thousands of TextDraws would wait for the panels to follow it.
+ * a drag on the canvas makes until it ends. It is for everything around the canvas that renders:
+ * a drag among thousands of TextDraws would wait for the panels to keep up with it.
  *
  * @param listener - Called after each change, and once when a drag ends
  * @returns Stops the listening
@@ -41,10 +41,28 @@ export function subscribeToSettledDocument(listener: () => void): () => void {
 
 /**
  * @description
+ * Listen for what a drag on the canvas makes of the document: with every move while it goes on, and once more as it ends,
+ * with the document as the drag leaves it or, when it is given up, as it was.
+ * It is for the few numbers around the canvas that go along with a drag, which are written where they show without rendering anything.
+ *
+ * @param follow - Called with the state of the document as the drag has it
+ * @returns Stops the listening
+ */
+export function followDrag(follow: (state: IDocumentState) => void): () => void {
+  const unsubscribes = [
+    useDocumentStore.subscribe(state => useToolStore.getState().held !== null && follow(state)),
+    useToolStore.subscribe((state, previous) => state.held === null && previous.held !== null && follow(useDocumentStore.getState())),
+  ];
+
+  return () => unsubscribes.forEach(unsubscribe => unsubscribe());
+}
+
+/**
+ * @description
  * Listen for a change of any store a command reads: the document, the settings, the view, what shows over the editor
  * and what is known of the user's game.
  * It is for what reads more than one of them, as a command does to tell whether it is available.
- * A drag on the canvas is told of once it ends, as nothing around the canvas follows one.
+ * A drag on the canvas is told of once it ends, as nothing around the canvas renders during one.
  * The store of the cursor is left out, which changes with every move of the pointer and decides nothing.
  * The store of the editor as an app is among them: a command can depend on what the browser offers.
  *

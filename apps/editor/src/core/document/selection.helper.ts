@@ -1,8 +1,9 @@
 import type { TNullable } from "@eoussama/core";
-import type { IDocument } from "@satd/model";
+import type { IDocument, ITextDraw } from "@satd/model";
 import type { IRect } from "@satd/snap";
 
 import type { IScreenLayout } from "../types/layout.type.ts";
+import type { IDocumentState } from "../types/state/document-state.type.ts";
 
 import { getBounds } from "@satd/snap";
 import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
@@ -50,4 +51,34 @@ export function getSelectionBounds(selection: ReadonlyArray<string>, document: I
   const selected = new Set(selection);
 
   return getBounds(document.textdraws.filter(textdraw => selected.has(textdraw.id)).map(textdraw => getTextDrawBounds(textdraw, layout)));
+}
+
+/**
+ * @description
+ * The selected TextDraws that were found last for each list of TextDraws, with the selection they were found for
+ */
+const found = new WeakMap<ReadonlyArray<ITextDraw>, { readonly selection: ReadonlyArray<string>; readonly textdraws: ReadonlyArray<ITextDraw> }>();
+
+/**
+ * @description
+ * Find the selected TextDraws of a document, in the order of the document. They are looked for once for each state,
+ * however many ask, as every number of the properties does with every move of a drag.
+ *
+ * @param state - The state of the document
+ * @returns The selected TextDraws, none when nothing is selected
+ */
+export function getSelectedTextDraws(state: Pick<IDocumentState, "history" | "selection">): ReadonlyArray<ITextDraw> {
+  const { textdraws } = state.history.present.state;
+  const known = found.get(textdraws);
+
+  if (known !== undefined && known.selection === state.selection) {
+    return known.textdraws;
+  }
+
+  const selected = new Set(state.selection);
+  const next = selected.size === 0 ? [] : textdraws.filter(textdraw => selected.has(textdraw.id));
+
+  found.set(textdraws, { selection: state.selection, textdraws: next });
+
+  return next;
 }

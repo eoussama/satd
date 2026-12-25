@@ -158,7 +158,8 @@ function findHandle(place: IPoint, reach: number): TNullable<THandle> {
  * - A drag of what is selected moves it, a drag of a handle resizes it, and a drag on nothing draws a rectangle that selects.
  *   What the keys held with a drag do is told where each drag is made. A key pressed or let go of in the middle counts at once.
  * - Escape gives a drag up, and leaves everything as it was. The other keys do nothing while a drag goes on.
- * - Nothing around the canvas follows a drag. The panels show what it did once it ends.
+ * - Nothing around the canvas renders while a drag goes on. The numbers it changes are written where they show,
+ *   and the panels show the rest of what it did once it ends.
  * - When the camera moves in the middle of a drag, by the wheel, what is dragged stays under the pointer.
  * - The cursor says what a press would do where the pointer is.
  *

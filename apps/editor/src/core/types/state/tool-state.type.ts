@@ -35,7 +35,8 @@ export interface IToolState {
   /**
    * @description
    * The document and what was selected in it as the drag that goes on found them, or null while there is none.
-   * It is what the panels show until the drag ends, so that nothing but the canvas has a drag to keep up with.
+   * It is what everything around the canvas renders until the drag ends. The few numbers that go along with the drag are written
+   * where they show, without rendering.
    */
   held: TNullable<IDocumentState>;
 
