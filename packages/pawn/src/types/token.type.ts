@@ -43,6 +43,13 @@ export interface IPawnTokens {
 
   /**
    * @description
+   * Where the comments of both kinds are, in the order they stand in the code: from the slashes that open one to the
+   * end of its line, or to the slash that closes it. One that is never closed goes on to the end of the code.
+   */
+  readonly comments: ReadonlyArray<IPawnRange>;
+
+  /**
+   * @description
    * What is wrong with the code as far as its pieces tell: a comment or a string that is never closed
    */
   readonly issues: ReadonlyArray<IPawnLocatedIssue>;

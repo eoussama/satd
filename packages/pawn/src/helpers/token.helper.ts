@@ -1,7 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 
 import type { TPawnIssueCode, TPawnTokenKind } from "../enums/index.ts";
-import type { IPawnLocatedIssue, IPawnToken, IPawnTokens } from "../types/index.ts";
+import type { IPawnLocatedIssue, IPawnRange, IPawnToken, IPawnTokens } from "../types/index.ts";
 
 import { EPawnIssueCode, EPawnTokenKind } from "../enums/index.ts";
 import { createLocatedIssue } from "./issue.helper.ts";
@@ -133,14 +133,18 @@ function readPiece(source: string, start: number): TPiece {
 
 /**
  * @description
- * Pass over what is not code: blanks, ends of lines, lines joined by a backslash, and comments of both kinds
+ * Pass over what is not code: blanks, ends of lines, lines joined by a backslash, comments of both kinds,
+ * and the message of a #warning or of an #error, which goes on to the end of its line. A comment in a message
+ * is one to the compiler, whatever quotes stand around it.
  *
  * @param source - The code
  * @param start - Where to look from
+ * @param isMessage - Whether the rest of the line is a message
+ * @param comments - Where the comments found so far are, which new ones are added to
  * @returns Where the next piece of code starts, how many lines ended on the way, and where a comment that is
  * never closed starts, if there is one
  */
-function skipBlanks(source: string, start: number): TGap {
+function skipBlanks(source: string, start: number, isMessage: boolean, comments: Array<IPawnRange>): TGap {
   let index = start;
   let lines = 0;
 
@@ -153,12 +157,18 @@ function skipBlanks(source: string, start: number): TGap {
       index = joined;
     }
     else if (source.startsWith("//", index)) {
-      index = findLineEnd(source, index);
+      const end = findLineEnd(source, index);
+
+      comments.push({ start: index, end });
+      index = end;
     }
     else if (close === -1) {
+      comments.push({ start: index, end: source.length });
+
       return [source.length, lines, index];
     }
     else if (close !== null) {
+      comments.push({ start: index, end: close + 2 });
       lines += source.slice(index, close).split(/\r\n|\r|\n/).length - 1;
       index = close + 2;
     }
@@ -166,7 +176,7 @@ function skipBlanks(source: string, start: number): TGap {
       index += source.startsWith("\r\n", index) ? 2 : 1;
       lines += 1;
     }
-    else if (character <= " ") {
+    else if (character <= " " || (isMessage && lines === 0)) {
       index += 1;
     }
     else {
@@ -185,7 +195,7 @@ function skipBlanks(source: string, start: number): TGap {
  * @param tokens - The pieces read so far
  * @returns True if the rest of the line is a message, false otherwise
  */
-function isMessage(tokens: ReadonlyArray<IPawnToken>): boolean {
+function startsMessage(tokens: ReadonlyArray<IPawnToken>): boolean {
   const [word, sign, before] = tokens.slice(-3).toReversed();
   const isFirst = before?.line !== sign?.line;
 
@@ -196,20 +206,22 @@ function isMessage(tokens: ReadonlyArray<IPawnToken>): boolean {
  * @description
  * Take Pawn code apart into its pieces, the way the compiler's own reader would: comments of both kinds and
  * blanks are passed over, a string is one piece whatever it holds, lines joined by a backslash are one line,
- * and the message of a #warning or of an #error is not code.
+ * and the message of a #warning or of an #error is not code. Where the comments are is told beside the pieces.
  * Nothing makes it fail. Code that is cut off in a comment or in a string gives the pieces before it and an issue.
  *
  * @param source - The code to take apart
- * @returns The pieces and the issues
+ * @returns The pieces, the comments and the issues
  */
 export function tokenize(source: string): IPawnTokens {
   const tokens: Array<IPawnToken> = [];
+  const comments: Array<IPawnRange> = [];
   const issues: Array<IPawnLocatedIssue> = [];
   let line = 0;
   let index = 0;
+  let isMessage = false;
 
   while (index < source.length) {
-    const [start, lines, open] = skipBlanks(source, index);
+    const [start, lines, open] = skipBlanks(source, index, isMessage, comments);
 
     line += lines;
     index = start;
@@ -222,7 +234,8 @@ export function tokenize(source: string): IPawnTokens {
       const [kind, end, problem] = readPiece(source, start);
 
       tokens.push({ kind, text: source.slice(start, end), start, end, line });
-      index = isMessage(tokens) ? findLineEnd(source, end) : end;
+      index = end;
+      isMessage = startsMessage(tokens);
 
       if (problem !== null) {
         issues.push(createLocatedIssue(problem, "A text between quotes is not closed on its line.", { start, end }));
@@ -230,5 +243,5 @@ export function tokenize(source: string): IPawnTokens {
     }
   }
 
-  return { tokens, issues };
+  return { tokens, comments, issues };
 }

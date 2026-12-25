@@ -20,6 +20,17 @@ function texts(source: string): Array<string> {
 
 /**
  * @description
+ * Take code apart and give the text of its comments
+ *
+ * @param source - The code
+ * @returns The comments as written
+ */
+function comments(source: string): Array<string> {
+  return tokenize(source).comments.map(comment => source.slice(comment.start, comment.end));
+}
+
+/**
+ * @description
  * Take code apart and give the kind of its pieces
  *
  * @param source - The code
@@ -100,7 +111,18 @@ describe("tokenize", () => {
       expect(texts("a/**/b")).toEqual(["a", "b"]);
     });
 
+    it("should tell where the comments of both kinds are, before, between and after the pieces", () => {
+      expect(tokenize("// a\r\nb /* c */ d // e").comments).toEqual([{ start: 0, end: 4 }, { start: 8, end: 15 }, { start: 18, end: 22 }]);
+      expect(comments("/* 1\n2 */ a /**/ b //\nc // d /* e\n/* f // g */")).toEqual(["/* 1\n2 */", "/**/", "//", "// d /* e", "/* f // g */"]);
+      expect(comments("a = b / c; d /= 2;")).toEqual([]);
+    });
+
+    it("should tell where a comment that is never closed is, which is to the end of the code", () => {
+      expect(comments("a // b\n/* c\nd")).toEqual(["// b", "/* c\nd"]);
+    });
+
     it("should not take what looks like a comment inside a string for one", () => {
+      expect(comments("\"http://x\" '//' \"/* not */\"")).toEqual([]);
       expect(texts("\"http://x\" a")).toEqual(["\"http://x\"", "a"]);
       expect(texts("\"/* not */\" a")).toEqual(["\"/* not */\"", "a"]);
     });
@@ -219,6 +241,24 @@ describe("tokenize", () => {
       expect(texts("  # warning it's a start")).toEqual(["#", "warning"]);
     });
 
+    it("should take a comment in a message for one, whatever quotes stand around it, as the compiler does", () => {
+      expect(comments("#warning isn't at http://x \"a\"\nb // c")).toEqual(["//x \"a\"", "// c"]);
+      expect(comments("#error a \"b /* c\" */ d // e")).toEqual(["/* c\" */", "// e"]);
+      expect(texts("#error a /* b */ don't\nc")).toEqual(["#", "error", "c"]);
+    });
+
+    it("should end a message where a comment in it goes on to another line, and read the code after that", () => {
+      const { tokens } = tokenize("#warning a /* don't\n */ new b;\nc");
+
+      expect(tokens.map(token => token.text)).toEqual(["#", "warning", "new", "b", ";", "c"]);
+      expect(tokens.map(token => token.line)).toEqual([0, 0, 1, 1, 1, 2]);
+    });
+
+    it("should go on with a message over a joined line", () => {
+      expect(texts("#warning a \\\n  don't\nb")).toEqual(["#", "warning", "b"]);
+      expect(tokenize("#warning a \\\n  don't\nb").issues).toEqual([]);
+    });
+
     it("should not take the two words for a message anywhere else", () => {
       expect(texts("x = warning + error;")).toEqual(["x", "=", "warning", "+", "error", ";"]);
       expect(texts("f(\"a\" #warning b)")).toEqual(["f", "(", "\"a\"", "#", "warning", "b", ")"]);
@@ -229,8 +269,8 @@ describe("tokenize", () => {
   });
 
   it("should give nothing for code that is empty, or only blanks and comments", () => {
-    expect(tokenize("")).toEqual({ tokens: [], issues: [] });
-    expect(tokenize(" \t\r\n // a\n/* b */\n")).toEqual({ tokens: [], issues: [] });
+    expect(tokenize("")).toEqual({ tokens: [], comments: [], issues: [] });
+    expect(tokenize(" \t\r\n // a\n/* b */\n")).toEqual({ tokens: [], comments: [{ start: 5, end: 9 }, { start: 10, end: 17 }], issues: [] });
   });
 
   it("should give back every character that is not a blank or a comment, in place", () => {
