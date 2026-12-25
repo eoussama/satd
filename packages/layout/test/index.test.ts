@@ -200,6 +200,7 @@ describe("the layout", () => {
       "cutPieces",
       "findClickedTextDraw",
       "findEmptied",
+      "findPaintedTextDraws",
       "findSlotless",
       "findTopTextDraw",
       "getAdvance",

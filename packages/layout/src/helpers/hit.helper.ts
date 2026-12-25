@@ -1,13 +1,38 @@
 import type { TNullable } from "@eoussama/core";
 import type { IVector2 } from "@satd/model";
 
-import type { IDisplayList } from "../types/index.ts";
+import type { IDisplayList, TRun } from "../types/index.ts";
 
 import { isDefined } from "@eoussama/core";
 
+import { GLYPH_RUN } from "../consts/index.ts";
+import { readPlace } from "./place.helper.ts";
 import { isPointInRectangle, normalizeRectangle } from "./rectangle.helper.ts";
+import { getRuns } from "./run.helper.ts";
 
 
+
+/**
+ * @description
+ * Check if the game paints something of a run at a point of the screen
+ *
+ * @param run - The run, or a command
+ * @param point - The point
+ * @returns True if a rectangle of the run holds the point, whichever way it is turned, false otherwise
+ */
+function isRunAt(run: TRun, point: IVector2): boolean {
+  if (run.kind !== GLYPH_RUN) {
+    return isPointInRectangle(normalizeRectangle(run.rectangle), point);
+  }
+
+  for (let glyph = run.first; glyph < run.first + run.count; glyph++) {
+    if (isPointInRectangle(normalizeRectangle(readPlace(run.places, glyph)), point)) {
+      return true;
+    }
+  }
+
+  return false;
+}
 
 /**
  * @description
@@ -24,9 +49,22 @@ import { isPointInRectangle, normalizeRectangle } from "./rectangle.helper.ts";
  * @returns The id of the TextDraw on top at the point, or null if the game paints nothing there
  */
 export function findTopTextDraw(list: IDisplayList, point: IVector2): TNullable<string> {
-  const top = list.commands.findLast(command => isPointInRectangle(normalizeRectangle(command.rectangle), point));
+  return getRuns(list).findLast(run => isRunAt(run, point))?.textdrawId ?? null;
+}
 
-  return top?.textdrawId ?? null;
+/**
+ * @description
+ * Find every TextDraw the game paints something of at a point of the screen, from the one seen over the others down:
+ * by what it paints last of each. The first is the one findTopTextDraw finds, and it goes by the same rectangles.
+ *
+ * @param list - The display list of the screen
+ * @param point - The point, in pixels from the left and the top of the screen
+ * @returns The ids of the TextDraws, each once, or none if the game paints nothing there
+ */
+export function findPaintedTextDraws(list: IDisplayList, point: IVector2): Array<string> {
+  const painted = getRuns(list).filter(run => isRunAt(run, point)).map(run => run.textdrawId);
+
+  return [...new Set(painted.reverse())];
 }
 
 /**

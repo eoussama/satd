@@ -8,7 +8,9 @@ import { createTextDraw, EAlignment, EFont, EScope } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { buildDisplayList } from "../../src/helpers/display.helper.ts";
-import { findClickedTextDraw, findTopTextDraw } from "../../src/helpers/hit.helper.ts";
+import { findClickedTextDraw, findPaintedTextDraws, findTopTextDraw } from "../../src/helpers/hit.helper.ts";
+import { isPointInRectangle, normalizeRectangle } from "../../src/helpers/rectangle.helper.ts";
+import { createRandom, randomTextDraw } from "../builders/random.builder.ts";
 
 
 
@@ -158,6 +160,30 @@ describe("findTopTextDraw", () => {
 
     expect(findTopTextDraw(build([...sprites, make("late", sprite)]), { x: 110, y: 55 })).toBeNull();
     expect(findTopTextDraw(build([...sprites.slice(1), make("late", sprite)]), { x: 110, y: 55 })).toBe("late");
+  });
+});
+
+describe("findPaintedTextDraws", () => {
+  it("should find every TextDraw that paints something at the point, the one on top first, each once", () => {
+    const list = build([make("under", BOX), make("text", { ...TEXT, shadow: 2 }), make("over", BOX), make("beside", { ...BOX, position: { x: 400, y: 50 }, textSize: { x: 500, y: 0 } })]);
+
+    // The text is painted after every box, since nothing makes the game empty its font buffer before the end.
+    expect(findPaintedTextDraws(list, { x: 125, y: 55 })).toEqual(["text", "over", "under"]);
+    expect(findPaintedTextDraws(list, { x: 200, y: 55 })).toEqual(["over", "under"]);
+    expect(findPaintedTextDraws(list, { x: 350, y: 55 })).toEqual([]);
+  });
+
+  it("should agree with the commands of the list, whichever way the rectangles are turned", () => {
+    const random = createRandom(31);
+    const list = buildDisplayList(Array.from({ length: 120 }, (_, index) => randomTextDraw(random, `t${index}`)), DATA, CANVAS);
+
+    for (let round = 0; round < 400; round++) {
+      const point = { x: Math.floor(random() * 640) + 0.5, y: Math.floor(random() * 448) + 0.5 };
+      const ids = list.commands.filter(command => isPointInRectangle(normalizeRectangle(command.rectangle), point)).map(command => command.textdrawId).reverse();
+
+      expect(findPaintedTextDraws(list, point)).toEqual([...new Set(ids)]);
+      expect(findTopTextDraw(list, point)).toBe(ids[0] ?? null);
+    }
   });
 });
 
