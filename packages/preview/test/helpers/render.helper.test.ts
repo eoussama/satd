@@ -366,5 +366,13 @@ describe("renderScene", () => {
 
       expect(() => renderScene(buildScene([buildPart(geometry, [buildSceneMaterial({ texture })])]), 0)).not.toThrow();
     });
+
+    it("should read a reflection at the corner of its picture past what the second set of texture coordinates holds", () => {
+      const reflection: ISceneReflection = { kind: EReflection.BLENDED, texture: buildTexture([buildFlatImage(1, [200, 100, 50, 255])]), strength: 0.5, scale: [1, 1], slide: [0, 0] };
+      const geometry = buildSquare(2, { coordinates: WHOLE, secondCoordinates: [[0, 0]] });
+      const picture = renderScene(buildScene([buildPart(geometry, [buildSceneMaterial({ ambient: 0.2, reflection })])]), 0);
+
+      expect(readPixel(picture, 128, 128)).toEqual([126, 76, 51, 255]);
+    });
   });
 });
