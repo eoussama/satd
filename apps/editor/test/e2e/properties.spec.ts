@@ -243,6 +243,22 @@ test.describe("the properties", () => {
     expect(await readSteps(page)).toBe(2);
   });
 
+  test("step a number by how far a trackpad scrolls over its field, and not with each of its small turns", async ({ page }) => {
+    await addTextDraw(page, "Text");
+
+    const field = property(page, "Position X");
+    const before = (await readTextDraws(page))[0]!.position.x;
+
+    await field.focus();
+    await field.hover();
+
+    for (let turn = 0; turn < 21; turn++) {
+      await page.mouse.wheel(0, -10);
+    }
+
+    await expect(field).toHaveValue(String(before + 2));
+  });
+
   test("scrub a number by its label, as one gesture that undo takes back", async ({ page }) => {
     await addTextDraw(page, "Text");
 
