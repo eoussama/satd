@@ -5,5 +5,6 @@ export * from "./limit.helper.ts";
 export * from "./program.helper.ts";
 export * from "./renderer.helper.ts";
 export * from "./resources.helper.ts";
+export * from "./screen.helper.ts";
 export * from "./target.helper.ts";
 export * from "./texture.helper.ts";
