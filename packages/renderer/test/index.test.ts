@@ -1,5 +1,7 @@
 import type {
   IBatch,
+  IBlock,
+  IBlockStore,
   ICardState,
   ICheckerboard,
   IEncoding,
@@ -7,6 +9,8 @@ import type {
   IFrameWriter,
   ILayer,
   ILimits,
+  IPainting,
+  IPaintingChange,
   IPixelGrid,
   IPlacement,
   IRenderer,
@@ -17,6 +21,7 @@ import type {
   ITextureTable,
   IView,
   IViewUniforms,
+  IWrittenRun,
   TPaintAttribute,
   TRendererErrorCode,
   TRunMode,
@@ -102,10 +107,16 @@ describe("the renderer", () => {
   it("should export its constants, enums, errors and helpers, and nothing else", () => {
     expect(Object.keys(renderer).sort()).toEqual([
       "ACROSS_OFFSET",
+      "AREA_COUNT",
+      "AREA_SLACK",
       "BELOW_ONE",
+      "BLOCK_GROWTH",
+      "BLOCK_QUADS",
+      "BLOCK_SPARE",
       "COARSE_BITS",
       "CORNERS",
       "DOWN_OFFSET",
+      "DRAW_GAP",
       "EPaintAttribute",
       "ERendererErrorCode",
       "ERunMode",
@@ -127,12 +138,15 @@ describe("the renderer", () => {
       "VIEW_CORNER_ATTRIBUTE",
       "VIEW_FRAGMENT_SHADER",
       "VIEW_VERTEX_SHADER",
+      "WHOLE_RUNS",
       "WHOLE_TOLERANCE",
+      "addArea",
       "assignGroups",
       "checkScreenSize",
       "checkTexture",
       "closeBatch",
       "createFrame",
+      "createPainting",
       "createProgram",
       "createRenderer",
       "createResources",
@@ -141,9 +155,12 @@ describe("the renderer", () => {
       "cutByWeight",
       "deleteResources",
       "deleteTarget",
+      "describePainting",
       "disposeRenderer",
       "disposeScreen",
+      "drawBlocks",
       "drawView",
+      "dropBlock",
       "dropButton",
       "dropPreview",
       "dropSheet",
@@ -156,6 +173,7 @@ describe("the renderer", () => {
       "getSpanEnd",
       "getSpanStart",
       "growCapacity",
+      "listDraws",
       "matchItems",
       "openBatch",
       "openWriter",
@@ -167,6 +185,7 @@ describe("the renderer", () => {
       "reserveQuads",
       "resizeScreen",
       "restoreRenderer",
+      "sendBlock",
       "takeResources",
       "takeUnit",
       "toCanvasColor",
@@ -175,6 +194,7 @@ describe("the renderer", () => {
       "toPixel",
       "toSkips",
       "toWholeScale",
+      "updatePainting",
       "uploadButton",
       "uploadPreview",
       "uploadSheet",
@@ -188,6 +208,8 @@ describe("the renderer", () => {
 
   it("should export its types", () => {
     expectType<IBatch>();
+    expectType<IBlock>();
+    expectType<IBlockStore>();
     expectType<ICardState>();
     expectType<ICheckerboard>();
     expectType<IEncoding>();
@@ -195,6 +217,8 @@ describe("the renderer", () => {
     expectType<IFrameWriter>();
     expectType<ILayer>();
     expectType<ILimits>();
+    expectType<IPainting>();
+    expectType<IPaintingChange>();
     expectType<IPixelGrid>();
     expectType<IPlacement>();
     expectType<IRenderer>();
@@ -205,6 +229,7 @@ describe("the renderer", () => {
     expectType<ITextureTable>();
     expectType<IView>();
     expectType<IViewUniforms>();
+    expectType<IWrittenRun>();
     expectType<TPaintAttribute>();
     expectType<TRendererErrorCode>();
     expectType<TRunMode>();

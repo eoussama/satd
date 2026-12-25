@@ -2,6 +2,7 @@ export * from "./card-state.type.ts";
 export * from "./encoding.type.ts";
 export * from "./frame.type.ts";
 export * from "./limits.type.ts";
+export * from "./painting.type.ts";
 export * from "./renderer.type.ts";
 export * from "./resources.type.ts";
 export * from "./screen.type.ts";

@@ -358,6 +358,8 @@ export function toSkips(run: TRun, place: number): Array<ISkip> {
  * A command that covers no pixel of the screen writes no quad, and a command whose texture is not held is skipped
  * and reported. Both still set what the game sets when it paints them.
  * The buffers are written over, and made larger only when the list takes more quads than any before it.
+ * It writes the list whole, whatever was written before. A screen that is painted again and again is written
+ * by updatePainting, which writes what changed.
  *
  * @param frame - The buffers to write into
  * @param list - The display list of the screen, laid out at the size of the screen
