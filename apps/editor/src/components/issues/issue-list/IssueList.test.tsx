@@ -106,6 +106,6 @@ describe("the issue list", () => {
     const rows = screen.getAllByRole("button");
 
     expect(rows.length).toBeLessThan(20);
-    expect((rows[1]?.parentElement as HTMLElement).style.top).toBe("72px");
+    expect((rows[1]?.parentElement as HTMLElement).style.top).toBe("84px");
   });
 });
