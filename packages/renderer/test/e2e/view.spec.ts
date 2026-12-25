@@ -99,6 +99,31 @@ test.describe("a screen shown by the renderer", () => {
     expect(outcome.enlarged?.differing, report(outcome.enlarged ?? outcome)).toBe(0);
   });
 
+  test("moves a screen that lands exactly halfway between two device pixels onto the one before it, across and down alike", async ({ page }) => {
+    // Each of the first three cameras puts the screen 2.5 device pixels right of the corner of the canvas and 1.5 below it,
+    // and the last one as far left of it and above it.
+    const cases = [
+      { camera: { x: -2.5, y: -1.5, zoom: 1 }, ratio: 1, scale: 1, left: 2, top: 1 },
+      { camera: { x: -0.625, y: -0.375, zoom: 4 }, ratio: 1, scale: 4, left: 2, top: 1 },
+      { camera: { x: -0.625, y: -0.375, zoom: 2 }, ratio: 2, scale: 4, left: 2, top: 1 },
+      { camera: { x: 2.5, y: 1.5, zoom: 1 }, ratio: 1, scale: 1, left: -3, top: -2 },
+    ];
+
+    for (const { camera, ratio, scale, left, top } of cases) {
+      const outcome = await page.evaluate(view => window.harness.view(view), {
+        ...PLAIN,
+        viewport: { width: 480 / ratio, height: 270 / ratio },
+        ratio,
+        screens: [{ scene: "sprite-blending", rect: { x: 0, y: 0, width: 96, height: 64 } }],
+        camera,
+        enlargement: { scale, left, top },
+      } satisfies IViewCase);
+
+      expectShown(outcome);
+      expect(outcome.enlarged?.differing, report(outcome.enlarged ?? outcome)).toBe(0);
+    }
+  });
+
   test("shows the same picture, or the same picture one device pixel further, from cameras a fraction of a device pixel apart", async ({ page }) => {
     const digests: Array<number> = [];
 

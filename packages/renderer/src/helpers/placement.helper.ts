@@ -29,14 +29,32 @@ export function toWholeScale(scale: number): TNullable<number> {
 
 /**
  * @description
+ * Move a place onto the nearest device pixel along one axis.
+ * A place halfway between two device pixels goes to the one before it, left or above, which is where snapCamera
+ * of @satd/viewport takes a camera that puts the origin of the world there. A place within a hair of halfway
+ * is taken to be halfway: a corner comes back from clip space a hair to one side of where the camera puts it,
+ * or to the other, and going by that hair would move the same screen one way across and the other way down.
+ *
+ * @param place - The place, in device pixels
+ * @returns The device pixel it is moved onto
+ */
+function toDevicePixel(place: number): number {
+  // Adding 0 leaves no negative zero behind.
+  return Math.ceil(place - 0.5 - WHOLE_TOLERANCE) + 0;
+}
+
+/**
+ * @description
  * Find where a screen that sits in the world lands on the canvas, through the camera.
  * The matrix of the camera takes the corners of its rectangle to clip space, and from there they go to device pixels,
  * counted from the top left corner of the canvas. Each axis is taken on its own.
  * Where a pixel of the screen takes a whole number of device pixels, the screen is moved onto the nearest
  * device pixel, by half a device pixel at most: every pixel of the screen then covers the same number of device
  * pixels, and two cameras a fraction of a device pixel apart show the same picture, or the same picture one
- * device pixel further. The same is done where a device pixel takes a whole number of pixels of the screen,
- * so that each device pixel shows whole pixels of the screen. At any other zoom the screen stays where the camera puts it.
+ * device pixel further. A screen that lands halfway between two device pixels is moved onto the one before it,
+ * left and up, every time and on both axes, which is where a camera that is snapped beforehand puts it.
+ * The same is done where a device pixel takes a whole number of pixels of the screen, so that each device pixel
+ * shows whole pixels of the screen. At any other zoom the screen stays where the camera puts it.
  * A rectangle with a width or a height below zero is the same area told from the opposite side:
  * the screen is not mirrored.
  *
@@ -61,7 +79,7 @@ export function placeLayer(matrix: TMatrix3, rect: IRect, width: number, height:
 
   const wholeAcross = toWholeScale(across);
   const wholeDown = toWholeScale(down);
-  const origin = { x: wholeAcross === null ? left : Math.round(left), y: wholeDown === null ? top : Math.round(top) };
+  const origin = { x: wholeAcross === null ? left : toDevicePixel(left), y: wholeDown === null ? top : toDevicePixel(top) };
   const scale = { x: wholeAcross ?? across, y: wholeDown ?? down };
   const bounds = {
     left: Math.max(Math.floor(origin.x), 0),

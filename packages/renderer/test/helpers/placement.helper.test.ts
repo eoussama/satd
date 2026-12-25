@@ -118,6 +118,53 @@ describe("placeLayer", () => {
     expect(place(camera).origin).toEqual(place({ x: 10.1, y: 5.3, zoom: 4 }).origin);
   });
 
+  it("should move a screen that lands exactly halfway between two device pixels onto the one before it, on both axes alike", () => {
+    // The camera puts the screen at 2.5 across and 1.5 down, and its corner comes back from clip space as 2.4999999999999 across.
+    expect(place({ x: -2.5, y: -1.5, zoom: 1 }).origin).toEqual({ x: 2, y: 1 });
+    expect(place({ x: 2.5, y: 1.5, zoom: 1 }).origin).toEqual({ x: -3, y: -2 });
+    expect(place({ x: -0.625, y: -0.375, zoom: 4 }).origin).toEqual({ x: 2, y: 1 });
+    expect(place({ x: -5, y: -3, zoom: 0.5 }).origin).toEqual({ x: 2, y: 1 });
+    expect(place({ x: -0.625, y: -0.375, zoom: 2 }, 2).origin).toEqual({ x: 2, y: 1 });
+  });
+
+  it("should move it the same way from every camera that puts it halfway, whatever comes back from clip space", () => {
+    const splits: Array<string> = [];
+
+    for (const viewport of [{ width: 480, height: 270 }, { width: 1366, height: 768 }, { width: 333, height: 777 }, { width: 1001, height: 499 }]) {
+      for (const [zoom, ratio] of [[1, 1], [4, 1], [1, 2], [8, 3], [0.5, 1], [0.25, 2]] as const) {
+        for (let pixel = -300; pixel <= 300; pixel += 7) {
+          // Halfway between a device pixel and the next one, on both axes, as a camera can hold it exactly.
+          const camera = { x: -(pixel + 0.5) / (zoom * ratio), y: -(pixel + 0.5) / (zoom * ratio), zoom };
+          const placement = placeLayer(toClipMatrix(camera, viewport), { x: 0, y: 0, width: 96, height: 64 }, 96, 64, viewport.width * ratio, viewport.height * ratio);
+
+          if (isDefined(placement) && (placement.origin.x !== pixel || placement.origin.y !== pixel)) {
+            splits.push(`${viewport.width} by ${viewport.height} at ${zoom} times ${ratio}: ${pixel + 0.5} lands on ${placement.origin.x} and ${placement.origin.y}`);
+          }
+        }
+      }
+    }
+
+    expect(splits).toEqual([]);
+  });
+
+  it("should put a screen that lands halfway where a camera that is snapped beforehand puts it", () => {
+    for (const camera of [{ x: -2.5, y: -1.5, zoom: 1 }, { x: 2.5, y: 1.5, zoom: 1 }, { x: 10.125, y: -5.375, zoom: 4 }, { x: -7, y: 9, zoom: 0.5 }]) {
+      expect(place(camera).origin).toEqual(place(snapCamera(camera, 1)).origin);
+      expect(place(camera, 2).origin).toEqual(place(snapCamera(camera, 2), 2).origin);
+    }
+  });
+
+  it("should take a corner within a hair of halfway for halfway, and one further from it for what it is", () => {
+    // At 100% the corner of the screen is where the camera is not: 2.5 and a billionth, then 2.5 and a thousandth.
+    expect(place({ x: -2.500_000_001, y: -2.499_999_999, zoom: 1 }).origin).toEqual({ x: 2, y: 2 });
+    expect(place({ x: -2.501, y: -2.499, zoom: 1 }).origin).toEqual({ x: 3, y: 2 });
+  });
+
+  it("should give a whole device pixel that is zero as zero, from either side of it", () => {
+    expect(Object.is(place({ x: -0.2, y: 0.2, zoom: 1 }).origin.x, 0)).toBe(true);
+    expect(Object.is(place({ x: -0.2, y: 0.2, zoom: 1 }).origin.y, 0)).toBe(true);
+  });
+
   it("should take each axis on its own when a rectangle of another shape stretches the screen", () => {
     const placement = placeLayer(toClipMatrix({ x: 0, y: 0, zoom: 1 }, VIEWPORT), { x: 10.4, y: 20.4, width: 192, height: 16 }, 96, 64, 480, 270);
 
