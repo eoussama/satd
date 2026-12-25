@@ -262,6 +262,34 @@ describe("formatFloat", () => {
     }
   });
 
+  it("should write what the model writes where one kind of number ends and another starts: around powers of ten and of two, the last whole numbers and the smallest floats", () => {
+    const view = new DataView(new ArrayBuffer(4));
+    const around = (value: number): Array<number> => {
+      view.setFloat32(0, value);
+
+      const bits = view.getUint32(0);
+
+      return Array.from({ length: 21 }, (_, index) => {
+        view.setUint32(0, bits + index - 10);
+
+        return view.getFloat32(0);
+      });
+    };
+    const values = [
+      ...Array.from({ length: 82 }, (_, index) => Number(`1e${index - 44}`)),
+      ...Array.from({ length: 254 }, (_, index) => 2 ** (index - 126)),
+      ...[16777215, 33554431, 2 ** -140, 1e-41],
+    ].flatMap(around).filter(value => value > 0);
+
+    expect(values.length).toBeGreaterThan(7000);
+
+    for (const value of values) {
+      const shown = formatFloat32(value);
+
+      expect(formatFloat(value)).toBe(shown.includes(".") ? shown : `${shown}.0`);
+    }
+  });
+
   it("should match the exact digits of the float32 in the classic style", () => {
     for (const value of sample(20000, -8, 8)) {
       const [whole = "", fraction = ""] = formatFloat(value, EFloatStyle.CLASSIC).replace("-", "").split(".");

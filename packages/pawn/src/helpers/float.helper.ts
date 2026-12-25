@@ -2,12 +2,51 @@ import type { TNullable } from "@eoussama/core";
 
 import type { TFloatStyle } from "../enums/index.ts";
 
-import { isDefined } from "@eoussama/core";
-
 import { CLASSIC_DECIMALS, FLOAT32_DIGITS, MAX_FIXED_DECIMALS } from "../consts/index.ts";
 import { EFloatStyle } from "../enums/index.ts";
 
 
+
+/**
+ * @description
+ * What the compiler takes for a float: digits, a point, digits, and an exponent it may leave out
+ */
+const FLOAT_LITERAL = /^(\d[\d_]*\.\d[\d_]*)(?:e(-?\d+))?$/;
+
+/**
+ * @description
+ * The largest number up to which every whole number is a float32, and none that is not whole lies between two of them
+ */
+const MAX_WHOLE_FLOAT32 = 2 ** 24;
+
+/**
+ * @description
+ * Read digits around a point the way the compiler does: one after another, in 64-bit arithmetic, the ones after the
+ * point as a whole number of their own that is scaled down at the end. Underscores between digits are passed over.
+ *
+ * @param text - The digits around their point
+ * @returns The number, before it is brought to a float32
+ */
+function readDecimal(text: string): number {
+  const point = text.indexOf(".");
+  let whole = 0;
+  let fraction = 0;
+  let scale = 1;
+
+  for (let index = 0; index < text.length; index++) {
+    const digit = text.charCodeAt(index) - 48;
+
+    if (digit >= 0 && digit <= 9 && index < point) {
+      whole = whole * 10 + digit;
+    }
+    else if (digit >= 0 && digit <= 9) {
+      fraction = fraction * 10 + digit;
+      scale = scale / 10;
+    }
+  }
+
+  return whole + fraction * scale;
+}
 
 /**
  * @description
@@ -22,27 +61,13 @@ import { EFloatStyle } from "../enums/index.ts";
  * @returns The float32 the compiler makes of the text, or null if the text is not a float to the compiler
  */
 export function parseFloatLiteral(text: string): TNullable<number> {
-  const match = /^(\d[\d_]*)\.(\d[\d_]*)(?:e(-?\d+))?$/.exec(text);
+  const [, digits, exponent] = FLOAT_LITERAL.exec(text) ?? [];
 
-  if (match === null) {
+  if (digits === undefined) {
     return null;
   }
 
-  const [, whole = "", fraction = "", exponent = "0"] = match;
-  let number = 0;
-  let decimals = 0;
-  let scale = 1;
-
-  for (const digit of whole.replaceAll("_", "")) {
-    number = number * 10 + Number(digit);
-  }
-
-  for (const digit of fraction.replaceAll("_", "")) {
-    decimals = decimals * 10 + Number(digit);
-    scale = scale / 10;
-  }
-
-  return Math.fround((number + decimals * scale) * Number(`1e${exponent}`));
+  return Math.fround(exponent === undefined ? readDecimal(digits) : readDecimal(digits) * Number(`1e${exponent}`));
 }
 
 /**
@@ -80,24 +105,55 @@ function toPrecise(value: number, precision: number): string {
 
 /**
  * @description
+ * Find a decimal with a number of significant digits that the compiler reads back as a positive float32.
+ * Two of them lie next to the float32, one on either side. The nearer one is tried first, and the other one too, since
+ * next to a power of two a float32 has more room on one side than on the other: 2 to the power of 87 is read back
+ * from 8 digits that lie above it, and not from the 8 nearest to it.
+ *
+ * @param value - The float32 to write, above zero
+ * @param precision - How many significant digits to write
+ * @returns The decimal, or null if the compiler reads neither of the two back as the float32
+ */
+function findDecimal(value: number, precision: number): TNullable<string> {
+  const nearest = toPrecise(value, precision);
+
+  if (Math.fround(readDecimal(nearest)) === value) {
+    return nearest;
+  }
+
+  const step = Number(`1e${Number(value.toExponential(precision - 1).split("e")[1]) - (precision - 1)}`);
+  const other = toPrecise(Number(nearest) > value ? Number(nearest) - step : Number(nearest) + step, precision);
+
+  return Math.fround(readDecimal(other)) === value ? other : null;
+}
+
+/**
+ * @description
  * Write a positive float32 as the shortest decimal the compiler reads back as the same float32.
- * With each number of digits, two decimals lie next to the float32, one on either side. The nearer one is tried
- * first, and the other one too, since next to a power of two a float32 has more room on one side than on the other:
- * 2 to the power of 87 is read back from 8 digits that lie above it, and not from the 8 nearest to it.
+ * A decimal can only be read back as a float32 that is as near to it as half the distance to the next one.
+ * So a number of digits is passed over when the decimal of that many digits next to the float32 is further away than
+ * twice the whole distance, which plain arithmetic tells and leaves room for what the arithmetic itself rounds.
  *
  * @param value - The float32 to write, above zero
  * @returns The shortest decimal that is the number to the compiler
  */
 function toShortest(value: number): string {
-  for (let precision = 1; precision < FLOAT32_DIGITS; precision++) {
-    const nearest = toPrecise(value, precision);
-    const step = Number(`1e${Number(value.toExponential(precision - 1).split("e")[1]) - (precision - 1)}`);
-    const other = toPrecise(Number(nearest) > value ? Number(nearest) - step : Number(nearest) + step, precision);
-    const found = [nearest, other].find(text => parseFloatLiteral(text) === value);
+  if (value <= MAX_WHOLE_FLOAT32 && Number.isInteger(value)) {
+    return `${value}.0`;
+  }
 
-    if (isDefined(found)) {
+  const room = Math.max(value * 2 ** -22, 2 ** -148);
+  let scale = 10 ** -Math.floor(Math.log10(value));
+
+  for (let precision = 1; precision < FLOAT32_DIGITS; precision++) {
+    const isNear = Math.abs(Math.round(value * scale) / scale - value) <= room;
+    const found = isNear ? findDecimal(value, precision) : null;
+
+    if (found !== null) {
       return found;
     }
+
+    scale *= 10;
   }
 
   return toPrecise(value, FLOAT32_DIGITS);
