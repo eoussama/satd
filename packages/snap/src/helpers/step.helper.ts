@@ -18,14 +18,32 @@ const DIRECTIONS: Record<TDirection, IPoint> = {
 
 /**
  * @description
+ * Read the power of ten a number is written with: 2 for 123.4, and -1 for 0.5
+ *
+ * @param value - The number to read
+ * @returns The power of ten of its first digit
+ */
+function getMagnitude(value: number): number {
+  return Number(value.toExponential().split("e")[1]);
+}
+
+/**
+ * @description
  * Drop the noise floats leave in a number, such as the 0.30000000000000004 that 0.1 and 0.2 add up to.
  * The number is kept to fifteen significant digits, twice what a float of the game holds.
+ * A sum holds no more digits than the largest of its terms does, so a sum given with its terms is kept to those:
+ * what is left of 100.3 less 100 comes out as 0.3, though floats hold fewer than fifteen digits of it right.
  *
  * @param value - The number to tidy
+ * @param terms - The numbers the value was added up from, when it is a sum
  * @returns The number without the noise
  */
-export function tidy(value: number): number {
-  return Number(value.toPrecision(15));
+export function tidy(value: number, ...terms: ReadonlyArray<number>): number {
+  const largest = Math.max(Math.abs(value), ...terms.map(Math.abs));
+  const lost = getMagnitude(largest) - getMagnitude(value);
+  const digits = lost > 0 ? 15 - lost : 15;
+
+  return digits > 0 ? Number(value.toPrecision(digits)) : 0;
 }
 
 /**
@@ -62,7 +80,8 @@ export function roundPointToStep(point: IPoint, step: number): IPoint {
 /**
  * @description
  * Nudge a position by a step in one direction.
- * The axis it moves on comes out tidy, so that three nudges of 0.1 make 0.3, and the other axis is left as it is.
+ * The axis it moves on comes out tidy, so that three nudges of 0.1 make 0.3 and a nudge there and back comes home,
+ * and the other axis is left as it is.
  *
  * @param point - The position to nudge
  * @param direction - The way to nudge it
@@ -73,7 +92,7 @@ export function nudge(point: IPoint, direction: TDirection, step: number): IPoin
   const { x, y } = DIRECTIONS[direction];
 
   return {
-    x: x === 0 ? point.x : tidy(point.x + x * step),
-    y: y === 0 ? point.y : tidy(point.y + y * step),
+    x: x === 0 ? point.x : tidy(point.x + x * step, point.x, step),
+    y: y === 0 ? point.y : tidy(point.y + y * step, point.y, step),
   };
 }

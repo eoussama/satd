@@ -24,14 +24,30 @@ describe("tidy", () => {
     expect(tidy(2 / 3)).toBe(0.666666666666667);
   });
 
+  it("should keep a sum to the digits the largest of its terms holds", () => {
+    expect(tidy(100.3 - 100)).toBe(0.299999999999997);
+    expect(tidy(100.3 - 100, 100.3, 100)).toBe(0.3);
+    expect(tidy(-99.9 + 100, -99.9, 100)).toBe(0.1);
+    expect(tidy(0.1 + 0.2, 0.1, 0.2)).toBe(0.3);
+    expect(tidy(640.25 + 0.5, 640.25, 0.5)).toBe(640.75);
+  });
+
+  it("should take for nothing a sum too small for its terms to hold a digit of", () => {
+    expect(0.1 + 0.2 - 0.3).not.toBe(0);
+    expect(tidy(0.1 + 0.2 - 0.3, 0.1, 0.2, 0.3)).toBe(0);
+    expect(tidy(0, 100.3, 100)).toBe(0);
+  });
+
   it("should make a negative zero a zero", () => {
     expect(tidy(-0)).toBe(0);
+    expect(tidy(-0, 5)).toBe(0);
   });
 
   it("should leave what is not a finite number as it is", () => {
     expect(tidy(Number.NaN)).toBeNaN();
     expect(tidy(Infinity)).toBe(Infinity);
     expect(tidy(-Infinity)).toBe(-Infinity);
+    expect(tidy(Infinity - 1, Infinity, 1)).toBe(Infinity);
   });
 });
 
@@ -125,6 +141,19 @@ describe("nudge", () => {
 
     expect(point).toEqual({ x: 0.3, y: 0.3 });
     expect(nudge({ x: 0.3, y: 0.3 }, EDirection.UP, 0.1)).toEqual({ x: 0.3, y: 0.2 });
+  });
+
+  it("should come home after a nudge there and back, however small beside the step the position is", () => {
+    expect(10.89 - 10).not.toBe(0.89);
+    expect(nudge(nudge({ x: 0.89, y: 0.09 }, EDirection.RIGHT, 10), EDirection.LEFT, 10)).toEqual({ x: 0.89, y: 0.09 });
+    expect(nudge(nudge({ x: 0.89, y: 0.09 }, EDirection.DOWN, 1), EDirection.UP, 1)).toEqual({ x: 0.89, y: 0.09 });
+    expect(nudge(nudge({ x: 6.29, y: 0 }, EDirection.LEFT, 100), EDirection.RIGHT, 100)).toEqual({ x: 6.29, y: 0 });
+  });
+
+  it("should leave no noise in a position much smaller than where it was nudged from", () => {
+    expect(nudge({ x: -99.9, y: 0 }, EDirection.RIGHT, 100)).toEqual({ x: 0.1, y: 0 });
+    expect(nudge({ x: 0, y: 10.3 }, EDirection.UP, 10)).toEqual({ x: 0, y: 0.3 });
+    expect(nudge({ x: 0.3, y: 0 }, EDirection.LEFT, 0.3)).toEqual({ x: 0, y: 0 });
   });
 
   it("should leave the axis it does not move on exactly as it is", () => {
