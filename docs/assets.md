@@ -204,6 +204,10 @@ The file is a tree of chunks. Every chunk starts with a 12-byte header of three 
 | 4      | Size       | Length of what follows the header, in bytes                                                |
 | 8      | Library id | The RenderWare version that wrote it. San Andreas files have `0x1803FFFF`, version 3.6.0.3 |
 
+The library id packs the version with a build number. When any of its upper 16 bits is set, the version is `(((id >> 14) & 0x3FF00) + 0x30000) | ((id >> 16) & 0x3F)`, which makes `0x36003` of `0x1803FFFF`. An id with none of them set is an older one that holds the version alone, and the version is `id << 8`.
+
+The game looks for a chunk by its type, and skips the chunks of any other type on the way. It refuses the chunk it finds when a RenderWare older than 3.4.0.0, which is `0x34000`, or newer than its own 3.6.0.3 wrote it. The version of a chunk it skips is not looked at.
+
 A TXD uses four types:
 
 | Type   | Name               | Holds                                            |
