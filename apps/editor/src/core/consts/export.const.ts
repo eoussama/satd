@@ -30,3 +30,16 @@ export const DEFAULT_EXPORT_SETTINGS: IExportSettings = { pawn: DEFAULT_PAWN_SET
  * How many times larger than the canvas a picture can be at most: 5120 by 3584 pixels
  */
 export const PICTURE_SCALE_MAX = 8;
+
+/**
+ * @description
+ * How many TextDraws a script has to have for it to take a while to write. The 2304 a player can be shown take a third of a second.
+ */
+export const LONG_SCRIPT = 500;
+
+/**
+ * @description
+ * How long the options have to stay as they are before a script that takes a while is written again, in milliseconds,
+ * so that it is not written for each letter of a name that is typed
+ */
+export const WRITING_DELAY = 150;

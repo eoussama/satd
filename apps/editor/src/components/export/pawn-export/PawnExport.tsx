@@ -9,12 +9,13 @@ import { useDeferredValue, useMemo, useState } from "react";
 import { copyText } from "../../../core/clipboard/text.helper.ts";
 import { formatLines } from "../../../core/code/code.helper.ts";
 import { getNoteHeight, mergeMarks } from "../../../core/code/note.helper.ts";
-import { DEFAULT_PAWN_SETTINGS } from "../../../core/consts/export.const.ts";
+import { DEFAULT_PAWN_SETTINGS, LONG_SCRIPT, WRITING_DELAY } from "../../../core/consts/export.const.ts";
 import { PAWN_FILE } from "../../../core/consts/file.const.ts";
 import { toScriptContent, writeScript } from "../../../core/export/script.helper.ts";
 import { isSameOptions } from "../../../core/export/settings.helper.ts";
 import { downloadFile, toFileName } from "../../../core/file/file.helper.ts";
 import { formatCount } from "../../../core/project/time.helper.ts";
+import { useRestedValue } from "../../../hooks/rested-value.hook.ts";
 import { useSelectedTextDraws } from "../../../hooks/selected-textdraws.hook.ts";
 import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
@@ -85,8 +86,9 @@ function PawnExport(): JSX.Element {
   const [reach, setReach] = useState<TReach>("all");
   const [picked, setPicked] = useState<TNullable<IPicked>>(null);
   const textdraws = reach === "selected" && selected.length > 0 ? selected : document.textdraws;
-  // An option changes at once, and the code of a screen of thousands follows a moment later.
-  const shown = useDeferredValue(settings);
+  // An option changes at once. The code follows it, and that of a screen of thousands waits until nothing is typed anymore.
+  const rested = useRestedValue(settings, WRITING_DELAY);
+  const shown = useDeferredValue(textdraws.length > LONG_SCRIPT ? rested : settings);
   const script = useMemo(() => writeScript(textdraws, shown), [textdraws, shown]);
   const notes = useMemo(() => {
     const names = new Map(textdraws.map(textdraw => [textdraw.id, textdraw.name]));

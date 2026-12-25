@@ -5,6 +5,7 @@ import { EFloatStyle, exportPawn } from "@satd/pawn";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { LONG_SCRIPT, WRITING_DELAY } from "../../../core/consts/export.const.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useExportStore } from "../../../state/export.state.ts";
 import { giveClipboard } from "../../../test/clipboard.ts";
@@ -45,6 +46,7 @@ describe("the export to Pawn", () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
@@ -54,6 +56,29 @@ describe("the export to Pawn", () => {
 
     expect(shown()).toBe(exportPawn(TEXTDRAWS).code);
     expect(screen.getByText(/^Speedometer\.pwn, 2 TextDraws, \d+ lines$/)).toBeDefined();
+  });
+
+  it("should write a long script again once nothing is typed anymore, and copy it as the options are at any time", async () => {
+    vi.useFakeTimers();
+
+    const textdraws = Array.from({ length: LONG_SCRIPT + 1 }, (_, index) => createTextDraw({ id: `${index}`, name: `td${index}` }));
+
+    act(() => useDocumentStore.getState().change("Fill", document => ({ ...document, textdraws })));
+    act(() => useExportStore.getState().setPawn({ functions: true }));
+    render(<TooltipProvider><PawnExport /></TooltipProvider>);
+    fireEvent.change(screen.getByRole("textbox", { name: "Function name" }), { target: { value: "Hud" } });
+
+    expect(shown()).toContain("CreateGlobalTextDraws()");
+
+    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+    await act(async () => vi.advanceTimersByTimeAsync(0));
+
+    expect(clipboard.text).toBe(exportPawn(textdraws, { functions: true, functionName: "Hud" }).code);
+    expect(shown()).toContain("CreateGlobalTextDraws()");
+
+    act(() => void vi.advanceTimersByTime(WRITING_DELAY));
+
+    expect(shown()).toContain("CreateGlobalHud()");
   });
 
   it("should write what is hidden in the editor too, and say so", () => {
