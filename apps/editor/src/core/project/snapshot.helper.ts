@@ -5,6 +5,7 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useExportStore } from "../../state/export.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { readKeptText } from "../sheet/engine.helper.ts";
 import { isSameContent, readProjectMark } from "./mark.helper.ts";
 import { createProject } from "./project.helper.ts";
 
@@ -13,12 +14,14 @@ import { createProject } from "./project.helper.ts";
 /**
  * @description
  * Make the project of what is being edited now: the document, and beside it what is hidden and locked,
- * the target screen, the camera, what the screen shows behind the TextDraws, the custom models and how the project is exported.
+ * the target screen, the camera, what the screen shows behind the TextDraws, the custom models, how the project is exported,
+ * and the text it is written as.
  * It is what is kept in the browser and saved to a file.
  *
  * @returns The project as it is now
  */
 export function snapshotProject(): IProject {
+  const sheet = readKeptText();
   const { history, hidden, locked } = useDocumentStore.getState();
   const { screen, camera, background } = useViewStore.getState();
 
@@ -30,6 +33,7 @@ export function snapshotProject(): IProject {
     background,
     customs: useCustomStore.getState().customs,
     export: useExportStore.getState().settings,
+    sheet,
   });
 }
 

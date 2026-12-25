@@ -138,11 +138,11 @@ function toSaidExport(document: IDocument, settings: TNullable<IExportSettings>)
  *
  * @param document - The document
  * @param editor - What the editor keeps beside it: what is hidden and locked, the target screen, the camera,
- * what the screen shows behind the TextDraws, the custom models and how the project is exported
+ * what the screen shows behind the TextDraws, the custom models, how the project is exported and the text it is written as
  * @returns The project, in the current version of the format
  */
 export function createProject(document: IDocument, editor: IEditorInit = {}): IProject {
-  const { hidden = [], locked = [], screen = null, camera = null, background = null, customs = [], export: exported = null } = editor;
+  const { hidden = [], locked = [], screen = null, camera = null, background = null, customs = [], export: exported = null, sheet = null } = editor;
 
   return {
     version: PROJECT_VERSION,
@@ -155,6 +155,7 @@ export function createProject(document: IDocument, editor: IEditorInit = {}): IP
       background,
       customs,
       export: toSaidExport(document, exported),
+      sheet,
     },
   };
 }
@@ -202,7 +203,7 @@ export function readDocumentValue(value: unknown): TResult<Error, IDocument> {
  * The value is not trusted. Its document is read by the model, which says everything wrong with it,
  * and a project whose document cannot be read is not read.
  * What the editor keeps beside the document is read leniently: whatever of it is missing or is not what the format expects
- * is taken as nothing hidden, nothing locked, no screen, no camera, no background, no custom model and nothing said of how it is exported,
+ * is taken as nothing hidden, nothing locked, no screen, no camera, no background, no custom model, nothing said of how it is exported and no text,
  * since none of it is worth refusing a project for.
  *
  * @param value - The value to read
@@ -233,6 +234,7 @@ export function readProjectValue(value: unknown): TResult<Error, IProject> {
     background: readBackground(editor.background),
     customs: readCustomEntries(editor.customs),
     export: readExportSettings(editor.export),
+    sheet: typeof editor.sheet === "string" ? editor.sheet.replaceAll(/\r\n?/g, "\n") : null,
   })];
 }
 

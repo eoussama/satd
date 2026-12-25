@@ -13,7 +13,7 @@ import type { IFileTie } from "./tie.type.ts";
  * @description
  * What the editor keeps of a project beside its document: how the user left its TextDraws in the editor,
  * the screen it is laid out for, where it was looked at from, what the screen shows behind the TextDraws, the custom models it uses,
- * and how it is exported.
+ * how it is exported, and the text it is written as.
  * None of it is the game's. It is saved with the project and never exported.
  */
 export interface IEditorData {
@@ -63,6 +63,14 @@ export interface IEditorData {
    * How the project is exported, or null in a project that does not say, which is then exported as any new one is
    */
   readonly export: TNullable<IExportSettings>;
+
+  /**
+   * @description
+   * The text the document is written as, with the comments, the groups and the named values of whoever wrote it (docs/dsl.md),
+   * or null in a project nobody wrote any of, whose document can be printed as text at any time.
+   * The document is what counts: a text that says something else is brought to it when the project is opened.
+   */
+  readonly sheet: TNullable<string>;
 }
 
 /**
@@ -112,6 +120,12 @@ export interface IEditorInit {
    * How the project is exported
    */
   readonly export?: TNullable<IExportSettings>;
+
+  /**
+   * @description
+   * The text the document is written as
+   */
+  readonly sheet?: TNullable<string>;
 }
 
 /**

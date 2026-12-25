@@ -29,11 +29,11 @@ describe("a project", () => {
 
       expect(project.version).toBe(1);
       expect(project.document).toBe(DOCUMENT);
-      expect(project.editor).toEqual({ hidden: ["b"], locked: ["a", "c"], screen: { width: 1280, height: 720 }, camera: { x: -40, y: 12, zoom: 2 }, background, customs: [], export: null });
+      expect(project.editor).toEqual({ hidden: ["b"], locked: ["a", "c"], screen: { width: 1280, height: 720 }, camera: { x: -40, y: 12, zoom: 2 }, background, customs: [], export: null, sheet: null });
     });
 
     it("should have nothing hidden, nothing locked, no screen, no camera, no background, no custom model and nothing said of how it is exported unless told", () => {
-      expect(createProject(DOCUMENT).editor).toEqual({ hidden: [], locked: [], screen: null, camera: null, background: null, customs: [], export: null });
+      expect(createProject(DOCUMENT).editor).toEqual({ hidden: [], locked: [], screen: null, camera: null, background: null, customs: [], export: null, sheet: null });
     });
 
     it("should list the ids in the order of the document, each once", () => {
@@ -124,8 +124,8 @@ describe("a project", () => {
       const [, missing] = parseProject(JSON.stringify({ version: 1, document: DOCUMENT }));
       const [, broken] = parseProject(JSON.stringify({ version: 1, document: DOCUMENT, editor: { hidden: "a", locked: 4, screen: "1080p", camera: [0, 0, 1], background: "blue", customs: { a: 1 } } }));
 
-      expect(missing?.editor).toEqual({ hidden: [], locked: [], screen: null, camera: null, background: null, customs: [], export: null });
-      expect(broken?.editor).toEqual({ hidden: [], locked: [], screen: null, camera: null, background: null, customs: [], export: null });
+      expect(missing?.editor).toEqual({ hidden: [], locked: [], screen: null, camera: null, background: null, customs: [], export: null, sheet: null });
+      expect(broken?.editor).toEqual({ hidden: [], locked: [], screen: null, camera: null, background: null, customs: [], export: null, sheet: null });
     });
 
     it("should read what the screen shows behind the TextDraws, and the color it keeps", () => {

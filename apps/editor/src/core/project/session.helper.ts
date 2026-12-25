@@ -12,6 +12,7 @@ import { useExportStore } from "../../state/export.state.ts";
 import { usePictureStore } from "../../state/picture.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
+import { useSheetStore } from "../../state/sheet.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { copyPicture, keepPicture, loadPicture, takePicture } from "../background/picture.helper.ts";
 import { holdUntilGone } from "../cleaning/clean.helper.ts";
@@ -65,7 +66,8 @@ function readId(value: unknown): TNullable<string> {
 /**
  * @description
  * Show a project in the editor, in place of the one that is there: its document with a history that starts anew,
- * what it has hidden and locked, its target screen, its camera, what its screen shows behind the TextDraws, its custom models and how it is exported.
+ * what it has hidden and locked, its target screen, its camera, what its screen shows behind the TextDraws, its custom models, how it is exported
+ * and the text it is written as.
  * A project that says no screen is laid out at the one the settings start a project with, one that says no camera
  * is shown whole, and one that says nothing of what is behind its TextDraws is shown over black.
  * The browser is told which project is open, so that the editor opens with it the next time, and other windows are kept from editing it.
@@ -88,6 +90,8 @@ export function showProject(id: string, project: IProject, tie: TNullable<IFileT
   report(ESaveStatus.SAVED);
   // The worker is handed the custom models before the document asks for a preview of one.
   void openCustoms(editor.customs);
+  // The text is there before the document, which is told of as soon as it is another.
+  useSheetStore.getState().open(editor.sheet);
   useDocumentStore.getState().open(document, editor.hidden, editor.locked);
   useViewStore.getState().restore(editor.screen ?? useSettingsStore.getState().settings.editor.screen, editor.camera, editor.background ?? DEFAULT_BACKGROUND);
   useExportStore.getState().open(editor.export);

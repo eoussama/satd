@@ -34,7 +34,7 @@ describe("the project as it is now", () => {
       const project = snapshotProject();
 
       expect(project.document).toBe(useDocumentStore.getState().history.present.state);
-      expect(project.editor).toEqual({ hidden: ["b"], locked: ["a"], screen: { width: 1280, height: 720 }, camera: useViewStore.getState().camera, background: useViewStore.getState().background, customs: [], export: null });
+      expect(project.editor).toEqual({ hidden: ["b"], locked: ["a"], screen: { width: 1280, height: 720 }, camera: useViewStore.getState().camera, background: useViewStore.getState().background, customs: [], export: null, sheet: null });
     });
 
     it("should hold how the project is exported once something was asked for", () => {
