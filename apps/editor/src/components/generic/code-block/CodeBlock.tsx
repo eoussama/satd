@@ -1,31 +1,15 @@
 import type { TNullable } from "@eoussama/core";
 import type { JSX } from "react";
 
-import type { TCodeTone } from "../../../core/enums/code-tone.enum.ts";
 import type { ICodeBlockProps } from "../../../core/types/props/code-block.props.type.ts";
 
 import { memo } from "react";
 import { toPieces, toShownText } from "../../../core/code/code.helper.ts";
-import { CODE_LINE_HEIGHT, CODE_MARGIN } from "../../../core/consts/code.const.ts";
-import { ECodeTone } from "../../../core/enums/code-tone.enum.ts";
+import { CODE_COLORS, CODE_LINE_HEIGHT, CODE_MARGIN } from "../../../core/consts/code.const.ts";
 import { useNear } from "../../../hooks/near.hook.ts";
 import IssueMark from "../../layers/issue-mark/IssueMark.tsx";
 
 
-
-/**
- * @description
- * The color of each kind of piece
- */
-const COLORS: Readonly<Record<TCodeTone, string>> = {
-  [ECodeTone.COMMENT]: "text-code-comment",
-  [ECodeTone.KEYWORD]: "text-code-keyword",
-  [ECodeTone.FUNCTION]: "text-code-function",
-  [ECodeTone.CONSTANT]: "text-code-constant",
-  [ECodeTone.TAG]: "text-code-tag",
-  [ECodeTone.NUMBER]: "text-code-number",
-  [ECodeTone.STRING]: "text-code-string",
-};
 
 /**
  * @description
@@ -69,7 +53,7 @@ function CodeBlock(props: ICodeBlockProps): JSX.Element {
         {near
           // The pieces of a block are told apart by where they are in it, and are made anew when the code changes.
           // eslint-disable-next-line react/no-array-index-key
-          ? toPieces(source, block).map(({ text, tone }, index) => tone === null ? text : <span key={index} className={COLORS[tone]}>{text}</span>)
+          ? toPieces(source, block).map(({ text, tone }, index) => tone === null ? text : <span key={index} className={CODE_COLORS[tone]}>{text}</span>)
           : toShownText(source, block.start, block.end)}
       </pre>
     </div>
