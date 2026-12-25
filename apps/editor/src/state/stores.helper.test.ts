@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { EPanel } from "../core/enums/panel.enum.ts";
+import { useAppStore } from "./app.state.ts";
 import { useCursorStore } from "./cursor.state.ts";
 import { useDialogStore } from "./dialog.state.ts";
 import { useDocumentStore } from "./document.state.ts";
@@ -46,6 +47,16 @@ describe("the stores", () => {
     const unsubscribe = subscribeToStores(listener);
 
     useDialogStore.getState().openSettings();
+    unsubscribe();
+
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it("should tell a listener of a change of what the browser offers of the editor as an app", () => {
+    const listener = vi.fn();
+    const unsubscribe = subscribeToStores(listener);
+
+    useAppStore.getState().offer(true);
     unsubscribe();
 
     expect(listener).toHaveBeenCalledTimes(1);

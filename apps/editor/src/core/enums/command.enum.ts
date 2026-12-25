@@ -37,6 +37,12 @@ export const ECommand = {
 
   /**
    * @description
+   * Install the editor as an app, where the browser offers to
+   */
+  INSTALL: "file.install",
+
+  /**
+   * @description
    * Undo the last step of the document
    */
   UNDO: "edit.undo",

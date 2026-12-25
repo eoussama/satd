@@ -5,6 +5,7 @@ import { deleteCommand } from "../commands/delete.command.ts";
 import { deselectCommand } from "../commands/deselect.command.ts";
 import { duplicateCommand } from "../commands/duplicate.command.ts";
 import { handToolCommand } from "../commands/hand-tool.command.ts";
+import { installCommand } from "../commands/install.command.ts";
 import { newBoxCommand } from "../commands/new-box.command.ts";
 import { newPreviewCommand } from "../commands/new-preview.command.ts";
 import { newProjectCommand } from "../commands/new-project.command.ts";
@@ -47,6 +48,7 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   saveFileCommand,
   saveFileAsCommand,
   settingsCommand,
+  installCommand,
   newTextDrawCommand,
   newBoxCommand,
   newSpriteCommand,

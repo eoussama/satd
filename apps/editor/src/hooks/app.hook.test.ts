@@ -1,4 +1,4 @@
-import { renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { EOfflineStatus } from "../core/enums/offline-status.enum.ts";
@@ -32,6 +32,18 @@ describe("useApp", () => {
     expect(container.registered).toEqual(["./sw.js"]);
 
     unmount();
+  });
+
+  it("should take the browser's offer to install the editor, until the editor is gone", () => {
+    const { unmount } = renderHook(() => useApp());
+
+    act(() => void window.dispatchEvent(Object.assign(new Event("beforeinstallprompt", { cancelable: true }), { prompt: vi.fn() })));
+
+    expect(useAppStore.getState().installable).toBe(true);
+
+    unmount();
+
+    expect(useAppStore.getState().installable).toBe(false);
   });
 
   it("should stop following the worker once the editor is gone", async () => {

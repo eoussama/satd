@@ -6,7 +6,7 @@ export const ECommandGroup = {
 
   /**
    * @description
-   * Commands that open, save and create projects, and the one that opens the settings
+   * Commands that open, save and create projects, and the ones that open the settings and install the editor
    */
   FILE: "file",
 
