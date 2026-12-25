@@ -6,15 +6,15 @@ import { EPawnIssueCode } from "@satd/pawn";
 
 /**
  * @description
- * What the names of files of Pawn code end with
+ * What the names of the files code is read from end with: scripts, and files of text, which code is often passed around in
  */
-export const SCRIPT_EXTENSIONS: ReadonlyArray<string> = [".pwn", ".inc", ".p"];
+export const SCRIPT_EXTENSIONS: ReadonlyArray<string> = [".pwn", ".inc", ".p", ".txt"];
 
 /**
  * @description
- * What a file input is told of the files code is read from: scripts, and any other file of text, which code is often passed around in
+ * What a file input is told of the files code is read from: those, and any other file of text
  */
-export const SCRIPT_ACCEPT = [...SCRIPT_EXTENSIONS, ".txt", "text/plain"].join(",");
+export const SCRIPT_ACCEPT = [...SCRIPT_EXTENSIONS, "text/plain"].join(",");
 
 /**
  * @description

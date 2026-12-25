@@ -99,7 +99,10 @@ describe("the code that is to be imported", () => {
     it("should be told by what its name ends with", () => {
       const script = new File([""], "HUD.PWN");
 
+      const text = new File([""], "hud.txt");
+
       expect(findDroppedScript(transfer(script))).toBe(script);
+      expect(findDroppedScript(transfer(text))).toBe(text);
       expect(findDroppedScript(transfer(new File([""], "hud.satd.json")))).toBeNull();
       expect(findDroppedScript(transfer(null))).toBeNull();
     });
