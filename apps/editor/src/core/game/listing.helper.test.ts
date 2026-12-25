@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createDrop, createFolderHandle, createInputFiles } from "../../test/folder.ts";
-import { hasDirectoryPicker, hasFolderInput, isGameDrop, isGameFile, listDrop, listFolder, listInput, pickFolder } from "./listing.helper.ts";
+import { hasDirectoryPicker, hasFolderInput, isGameDrop, isGameFile, listDrop, listFolder, listInput, pickFolder, takeDroppedFolder } from "./listing.helper.ts";
 
 
 
@@ -152,6 +152,22 @@ describe("the listings of a game folder", () => {
       const drop = { items: [], files: [new File([BYTES], "fonts.dat"), new File([BYTES], "photo.jpg")] } as unknown as DataTransfer;
 
       expect((await listDrop(drop)).map(file => file.path)).toEqual(["fonts.dat"]);
+    });
+
+    it("should give the handle of a dropped folder where the browser has one", async () => {
+      const handle = createFolderHandle(FOLDER);
+
+      expect(await takeDroppedFolder(createDrop(FOLDER, "GTA San Andreas", handle))).toBe(handle);
+    });
+
+    it("should give no handle of files, in a browser that has none, or of a folder the browser keeps pages out of", async () => {
+      const refused = createDrop(FOLDER);
+
+      Object.assign(refused.items[0]!, { getAsFileSystemHandle: async () => Promise.reject(new DOMException("It is not allowed.", "SecurityError")) });
+
+      expect(await takeDroppedFolder(createDrop(new Map([["fonts.dat", BYTES]]), null, createFolderHandle(FOLDER)))).toBeNull();
+      expect(await takeDroppedFolder(createDrop(FOLDER))).toBeNull();
+      expect(await takeDroppedFolder(refused)).toBeNull();
     });
 
     it("should tell a drop for the game from any other: a folder, or a file with the extension of one the editor reads", () => {

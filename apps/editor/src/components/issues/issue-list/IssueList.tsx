@@ -4,12 +4,14 @@ import type { IEditorIssue } from "../../../core/types/issue.type.ts";
 
 import { useMemo } from "react";
 import { DOCUMENT_ISSUE_TITLE, ISSUE_ROW_HEIGHT } from "../../../core/consts/issue.const.ts";
+import { EPreviewIssue } from "../../../core/enums/preview-issue.enum.ts";
 import { formatSeverity } from "../../../core/issues/issue.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
 import { useVirtualList } from "../../../hooks/virtual-list.hook.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useIssuesStore } from "../../../state/issues.state.ts";
 import IssueMark from "../../layers/issue-mark/IssueMark.tsx";
+import FolderButton from "../../models/folder-button/FolderButton.tsx";
 
 
 
@@ -19,6 +21,7 @@ import IssueMark from "../../layers/issue-mark/IssueMark.tsx";
  * Each issue shows the mark of how much it matters, the name of the TextDraw it is with, and what is wrong in plain words,
  * cut after three lines and whole in its tooltip. A click on one selects its TextDraw, so that its properties show
  * where to fix it, and the issues of the selected TextDraws are lit. An issue with the document as a whole selects nothing.
+ * One that goes away once the user's game folder is back within reach has the button that brings it back.
  * Only the rows in view are rendered, so a document with thousands of issues lists them at once.
  *
  * @returns The rendered list, or what stands in for it while the document has no issue
@@ -60,6 +63,7 @@ function IssueList(): JSX.Element {
         const index = window.start + offset;
         const title = issue.textdrawId === null ? DOCUMENT_ISSUE_TITLE : names.get(issue.textdrawId) ?? DOCUMENT_ISSUE_TITLE;
         const lit = issue.textdrawId !== null && selected.has(issue.textdrawId);
+        const needsFolder = issue.code === EPreviewIssue.AWAY;
 
         return (
           <li key={`${issue.textdrawId ?? ""}-${issue.code}-${index}`} className="absolute inset-x-0" style={{ top: index * ISSUE_ROW_HEIGHT, height: ISSUE_ROW_HEIGHT }}>
@@ -83,9 +87,11 @@ function IssueList(): JSX.Element {
                   {title}
                 </span>
 
-                <span className="line-clamp-3 text-muted-foreground">{issue.message}</span>
+                <span className={cn("text-muted-foreground", needsFolder ? "line-clamp-2" : "line-clamp-3")}>{issue.message}</span>
               </span>
             </button>
+
+            {needsFolder && <FolderButton className="absolute bottom-1.5 left-8.5 h-5" />}
           </li>
         );
       })}

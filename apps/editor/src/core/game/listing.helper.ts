@@ -231,3 +231,25 @@ export async function listDrop(transfer: DataTransfer): Promise<Array<IListedFil
 
   return listed;
 }
+
+/**
+ * @description
+ * Get the handle of a folder that was dropped on the page, with which the folder can be read again on a later visit.
+ * Only a browser with the File System Access API gives one, and it gives none of a folder it keeps pages out of.
+ * It has to be called while the drop is being told of, which is the only time the browser gives what was dropped.
+ *
+ * @param transfer - What was dropped, as the drop tells of it
+ * @returns A promise that settles with the handle, or with null when no folder was dropped, more than one was, or the browser gives none
+ */
+export async function takeDroppedFolder(transfer: DataTransfer): Promise<TNullable<FileSystemDirectoryHandle>> {
+  const folders = Array.from(transfer.items).filter(item => toEntry(item)?.isDirectory === true);
+  const [folder] = folders;
+
+  if (folder === undefined || folders.length > 1) {
+    return null;
+  }
+
+  const [, handle] = await tryCatch<Error, TNullable<FileSystemHandle>>(async () => await folder.getAsFileSystemHandle?.() ?? null);
+
+  return handle?.kind === "directory" ? handle as FileSystemDirectoryHandle : null;
+}

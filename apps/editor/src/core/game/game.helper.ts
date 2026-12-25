@@ -2,22 +2,31 @@ import type { TGameReading } from "../enums/game-reading.enum.ts";
 import type { IGameRead, IListedFile } from "../types/game.type.ts";
 
 import { toError, tryCatch } from "@eoussama/core";
+import { toPathKey } from "@satd/game";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
 import { FORGET_QUESTION, NOTHING_FOUND, NOTHING_USABLE } from "../consts/game-message.const.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
+import { EArchiveReach } from "../enums/archive-reach.enum.ts";
 import { EGameReading } from "../enums/game-reading.enum.ts";
 import { ESettingsSection } from "../enums/settings-section.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
+import { retryPreviews } from "../preview/previews.helper.ts";
 import { readGameFolder, writeGameFolder } from "../storage/game.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { getGameClient } from "./client.helper.ts";
 import { formatFiles } from "./format.helper.ts";
-import { listDrop, listFolder, listInput, pickFolder } from "./listing.helper.ts";
-import { resetTextures } from "./textures.helper.ts";
+import { listDrop, listFolder, listInput, pickFolder, takeDroppedFolder } from "./listing.helper.ts";
+import { resetTextures, retryTextures } from "./textures.helper.ts";
 import { announceUnreadable, withdrawUnreadable } from "./unreadable.helper.ts";
 
 
+
+/**
+ * @description
+ * The place of the archive most models are in, which only the folder of a whole game has
+ */
+const MAIN_ARCHIVE_PLACE = "models/gta3.img";
 
 /**
  * @description
@@ -95,6 +104,74 @@ export async function restoreGame(): Promise<void> {
   useGameStore.getState().take(kept);
   useGameStore.getState().keepFolder(folder !== null);
   announceUnreadable(kept);
+
+  // A browser the user told to let the editor into the folder on every visit needs no click. Nothing waits for it.
+  if (folder !== null && kept.archives === EArchiveReach.AWAY) {
+    void tryCatch(async () => folder.queryPermission?.({ mode: "read" })).then(async ([, state]) => state === "granted" ? attachFolder(folder) : false);
+  }
+}
+
+/**
+ * @description
+ * Take the way to the archives of the game from its folder, and have what was missing for want of them read and rendered again.
+ * What is kept of the game is not held against the folder: that is what reading it again does.
+ *
+ * @param folder - The handle of the folder
+ * @returns A promise that settles with whether the folder has archives the editor can read
+ */
+async function attachFolder(folder: FileSystemDirectoryHandle): Promise<boolean> {
+  const [error, game] = await tryCatch(async () => getGameClient().attach(await listFolder(folder)));
+
+  if (error !== null || game === null) {
+    return false;
+  }
+
+  retryPreviews();
+  retryTextures();
+  useGameStore.getState().take(game);
+
+  return true;
+}
+
+/**
+ * @description
+ * Bring the user's game folder back within reach, for the archives of models that are not kept in the browser.
+ * With the handle the browser keeps of the folder it takes one click, in which the browser asks the user to let the editor in:
+ * that is only possible while the user is clicking something. A folder that was read before the editor looked for models
+ * is read again on the way. Without a handle, when the editor is not let in, or when the folder is no longer there,
+ * the settings ask for the folder.
+ *
+ * @returns A promise that settles once the folder is back, or is being asked for
+ */
+export async function bringFolderBack(): Promise<void> {
+  const { game, begin } = useGameStore.getState();
+  const [, folder] = await readGameFolder();
+  const [, state] = folder === null ? [null, null] : await tryCatch(async () => folder.requestPermission?.({ mode: "read" }) ?? "granted");
+
+  if (folder !== null && state === "granted") {
+    if (game?.archives === EArchiveReach.UNREAD) {
+      if (await readListed(async () => listFolder(folder), EGameReading.REFRESH, "The folder could not be read again.")) {
+        return;
+      }
+    }
+    else {
+      begin();
+
+      if (await attachFolder(folder)) {
+        return;
+      }
+    }
+  }
+
+  const { failure } = useGameStore.getState();
+
+  useDialogStore.getState().openSettings(ESettingsSection.GAME);
+  useGameStore.getState().ask(EGameReading.REFRESH);
+
+  // Asking for the folder starts with nothing gone wrong, and why it is asked for is still to be said.
+  if (folder !== null && state === "granted") {
+    useGameStore.getState().fail(failure ?? "The folder was not found where it was. Give it to the editor again.");
+  }
 }
 
 /**
@@ -234,6 +311,8 @@ export async function takeGameInput(files: Iterable<File>, reading: TGameReading
  * which is the only time the browser gives what was dropped.
  * They are read for what the user is being asked a folder for. When the user is asked for none, they are held against
  * what is kept of the game, and are the first when nothing is.
+ * Where the browser gives a handle of a dropped folder it is kept, as that of a folder that was picked is.
+ * A folder that is held against what is kept has to be that of a whole game for that: it may be a few files of a mod.
  *
  * @param transfer - What was dropped, as the drop tells of it
  * @returns A promise that settles once what was dropped is read
@@ -241,10 +320,28 @@ export async function takeGameInput(files: Iterable<File>, reading: TGameReading
 export async function takeGameDrop(transfer: DataTransfer): Promise<void> {
   const { asking, game } = useGameStore.getState();
   const reading = asking ?? (game === null ? EGameReading.REPLACE : EGameReading.REFRESH);
+  // Both are asked for while the drop is being told of, and waited for later.
+  const dropped = takeDroppedFolder(transfer);
+  let isWhole = false;
 
-  if (await readListed(async () => listDrop(transfer), reading, "What was dropped could not be read.") && reading === EGameReading.REPLACE) {
-    await writeGameFolder(null);
-    useGameStore.getState().keepFolder(false);
+  const isRead = await readListed(async () => {
+    const files = await listDrop(transfer);
+
+    isWhole = files.some(file => toPathKey(file.path).endsWith(MAIN_ARCHIVE_PLACE));
+
+    return files;
+  }, reading, "What was dropped could not be read.");
+
+  if (!isRead || (reading === EGameReading.REFRESH && !isWhole)) {
+    return;
+  }
+
+  const folder = await dropped;
+
+  if (folder !== null || reading === EGameReading.REPLACE) {
+    const [unkept] = await writeGameFolder(folder);
+
+    useGameStore.getState().keepFolder(folder !== null && unkept === null);
   }
 }
 

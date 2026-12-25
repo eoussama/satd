@@ -1,10 +1,12 @@
 import type { JSX } from "react";
 
-import { FolderSync, RefreshCw, Trash2 } from "lucide-react";
+import { FolderSymlink, FolderSync, RefreshCw, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { MODELS_UNREAD } from "../../../core/consts/game-message.const.ts";
+import { EArchiveReach } from "../../../core/enums/archive-reach.enum.ts";
 import { EGameReading } from "../../../core/enums/game-reading.enum.ts";
 import { formatBytes, formatFiles } from "../../../core/game/format.helper.ts";
-import { forgetGame, readGameAgain } from "../../../core/game/game.helper.ts";
+import { bringFolderBack, forgetGame, readGameAgain } from "../../../core/game/game.helper.ts";
 import { formatAge } from "../../../core/project/time.helper.ts";
 import { useGameStore } from "../../../state/game.state.ts";
 import { Button } from "../../ui/button.tsx";
@@ -29,7 +31,7 @@ const ASKING_TITLES = {
  * @description
  * The game files section of the settings: where the user hands the editor their own game, and sees what it made of it.
  *
- * - Why: the editor ships nothing of the game's. It reads the fonts and the sprites from the user's own copy,
+ * - Why: the editor ships nothing of the game's. It reads the fonts, the sprites and the models from the user's own copy,
  *   in the browser, and nothing leaves it.
  * - While nothing is known of the game, every way the browser has of handing the folder over.
  * - While a folder is read, how far the reading is.
@@ -37,6 +39,7 @@ const ASKING_TITLES = {
  *   with them, which are to read the folder again, use another folder, or forget the files. A folder that is asked for
  *   then is asked for right under them. Last comes what was found of each thing the editor reads and what is missing,
  *   in the words of the game package: it is the longest, and nothing has to be reached past it.
+ *   While the archives of models are out of reach it is said what that means, with the way to bring them back.
  *
  * Reading again goes straight to the folder when the browser kept a handle of it, and asks for the folder otherwise.
  *
@@ -49,6 +52,7 @@ function GameSettings(): JSX.Element {
   const asking = useGameStore(state => state.asking);
   const { ask } = useGameStore.getState();
   const isReading = reading !== null;
+  const isAway = game?.archives === EArchiveReach.AWAY || game?.archives === EArchiveReach.UNREAD;
 
   // The time it is when the section shows, which what is known of the game is as old as it is by.
   const [now] = useState(() => Date.now());
@@ -61,13 +65,14 @@ function GameSettings(): JSX.Element {
     <div className="min-h-0 flex-1 overflow-y-auto">
       <SettingGroup title="Your own copy of the game">
         <p className="py-1 text-pretty">
-          SATD ships nothing of the game's. To draw text and sprites the way the game does, it reads the fonts and the textures
+          SATD ships nothing of the game's. To draw TextDraws the way the game does, it reads the fonts, the textures and the models
           from your own copy of GTA San Andreas: the folder that holds gta_sa.exe, with data and models in it.
         </p>
 
         <p className="py-1 text-pretty text-muted-foreground">
           The files are read here, in your browser, and kept in its storage for this site, so that you are asked once.
-          Nothing of them is uploaded, and nothing leaves this computer.
+          Nothing of them is uploaded, and nothing leaves this computer. The archives of models are close to a gigabyte and are not
+          copied: what your projects show of them is kept, and the folder is only needed again for a model none of them has shown.
         </p>
       </SettingGroup>
 
@@ -81,10 +86,22 @@ function GameSettings(): JSX.Element {
 
           {game.unkept !== null && <p role="alert" className="pb-1.5 text-xs text-pretty text-warning">{`This browser does not keep the files. ${game.unkept}`}</p>}
 
+          {isAway && !isReading && (
+            <p data-slot="archives-away" className="pb-1.5 text-xs text-pretty text-muted-foreground">
+              {game.archives === EArchiveReach.UNREAD ? MODELS_UNREAD : "The archives of models are out of reach. What your projects showed of them is kept, and any other model needs your folder back."}
+            </p>
+          )}
           {isReading && asking === null && <GameProgress progress={reading} />}
           {failure !== null && asking === null && <p role="alert" className="pb-1.5 text-xs text-pretty text-destructive">{failure}</p>}
 
           <div className="flex flex-wrap gap-1.5 pt-1.5 pb-1">
+            {game.archives === EArchiveReach.AWAY && (
+              <Button variant="outline" disabled={isReading} onClick={() => void bringFolderBack()}>
+                <FolderSymlink className="size-3.5" />
+                Bring the folder back
+              </Button>
+            )}
+
             <Button variant="outline" disabled={isReading} onClick={() => void readGameAgain()}>
               <RefreshCw className="size-3.5" />
               Read again

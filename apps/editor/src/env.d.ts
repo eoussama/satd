@@ -89,6 +89,12 @@ interface FileSystemHandle {
 
   /**
    * @description
+   * Tell whether the page may use the file or the folder now, without asking the user, where a browser has the File System Access API
+   */
+  queryPermission?: (options?: { mode?: "read" | "readwrite" }) => Promise<PermissionState>;
+
+  /**
+   * @description
    * Ask the user to let the page use the file or the folder again, where a browser has the File System Access API.
    * It has to be asked while the user is clicking or pressing something.
    */

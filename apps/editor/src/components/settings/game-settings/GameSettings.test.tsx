@@ -1,8 +1,10 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { MODELS_UNREAD } from "../../../core/consts/game-message.const.ts";
+import { EArchiveReach } from "../../../core/enums/archive-reach.enum.ts";
 import { EGameReading } from "../../../core/enums/game-reading.enum.ts";
-import { forgetGame, readGameAgain } from "../../../core/game/game.helper.ts";
+import { bringFolderBack, forgetGame, readGameAgain } from "../../../core/game/game.helper.ts";
 import { useGameStore } from "../../../state/game.state.ts";
 import { TEST_REPORT } from "../../../test/report.ts";
 import GameSettings from "./GameSettings.tsx";
@@ -14,6 +16,7 @@ vi.mock("../../../core/game/game.helper.ts", () => ({
   takeGameInput: vi.fn(async () => {}),
   readGameAgain: vi.fn(async () => {}),
   forgetGame: vi.fn(async () => {}),
+  bringFolderBack: vi.fn(async () => {}),
 }));
 
 describe("the game files section of the settings", () => {
@@ -94,6 +97,31 @@ describe("the game files section of the settings", () => {
 
       expect(document.querySelector("[data-slot=game-summary]")?.textContent).toMatch(/known until this window is closed\.$/);
       expect(screen.getByRole("alert").textContent).toBe("This browser does not keep the files. The storage of this browser is full.");
+    });
+
+    it("should say that the archives of models are out of reach, and bring them back from its button", () => {
+      useGameStore.getState().take({ ...TEST_REPORT, archives: EArchiveReach.AWAY });
+      render(<GameSettings />);
+
+      expect(document.querySelector("[data-slot=archives-away]")?.textContent).toMatch(/^The archives of models are out of reach\./);
+      fireEvent.click(screen.getByRole("button", { name: "Bring the folder back" }));
+      expect(bringFolderBack).toHaveBeenCalledOnce();
+    });
+
+    it("should say that a folder that was read before the editor showed models is to be read again", () => {
+      useGameStore.getState().take({ ...TEST_REPORT, archives: EArchiveReach.UNREAD });
+      render(<GameSettings />);
+
+      expect(document.querySelector("[data-slot=archives-away]")?.textContent).toBe(MODELS_UNREAD);
+      expect(screen.queryByRole("button", { name: "Bring the folder back" })).toBeNull();
+    });
+
+    it("should say nothing of the archives while they are at hand, or were never there", () => {
+      useGameStore.getState().take({ ...TEST_REPORT, archives: EArchiveReach.AT_HAND });
+      render(<GameSettings />);
+      act(() => useGameStore.getState().take(TEST_REPORT));
+
+      expect(document.querySelector("[data-slot=archives-away]")).toBeNull();
     });
 
     it("should read the folder again from its button", () => {

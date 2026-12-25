@@ -2,26 +2,34 @@ import type { IFakeIndexedDb } from "../../test/indexeddb.ts";
 import type { IAskedToast } from "../../test/toasts.ts";
 
 import { APPROXIMATE_FONT_DATA, EFontSheet } from "@satd/fonts";
+import { createTextDraw, EFont } from "@satd/model";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useDialogStore } from "../../state/dialog.state.ts";
+import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
+import { usePreviewStore } from "../../state/preview.state.ts";
 import { createDrop, createFolderHandle, createInputFiles } from "../../test/folder.ts";
 import { TEST_FONT_DATA } from "../../test/fonts.ts";
 import { buildDictionary, buildGameFiles, buildSprite } from "../../test/game.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { toListing } from "../../test/listing.ts";
+import { buildModelFiles } from "../../test/models.ts";
 import { TEST_SERVICE } from "../../test/service.ts";
 import { recordToasts } from "../../test/toasts.ts";
 import { NOTHING_FOUND } from "../consts/game-message.const.ts";
 import { GAME_FILE_PREFIX } from "../consts/game.const.ts";
 import { GAME_STORE } from "../consts/storage.const.ts";
+import { addTextDraw } from "../document/document.helper.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
+import { EArchiveReach } from "../enums/archive-reach.enum.ts";
 import { EGameReading } from "../enums/game-reading.enum.ts";
+import { EPreviewLack } from "../enums/preview-lack.enum.ts";
 import { ESettingsSection } from "../enums/settings-section.enum.ts";
+import { watchPreviews } from "../preview/previews.helper.ts";
 import { closeDatabase, transact } from "../storage/database.helper.ts";
 import { readGameFolder, readGameIndex, writeGameFolder } from "../storage/game.helper.ts";
-import { forgetGame, pickGameFolder, readGame, readGameAgain, restoreGame, takeGameDrop, takeGameInput } from "./game.helper.ts";
+import { bringFolderBack, forgetGame, pickGameFolder, readGame, readGameAgain, restoreGame, takeGameDrop, takeGameInput } from "./game.helper.ts";
 import { createGameService } from "./service.helper.ts";
 import { requestTextures, resetTextures, TEXTURES } from "./textures.helper.ts";
 
@@ -39,6 +47,7 @@ vi.mock("../storage/game.helper.ts", async (original) => {
 
 const FILES = buildGameFiles();
 const OTHER = new Map(FILES).set("models/hud.txd", buildDictionary([buildSprite("radardisc", 16, [250, 250, 250, 255], [10, 10, 10, 255])]));
+const MODELS = new Map([...FILES, ...buildModelFiles()]);
 const HOLIDAY = new Map([["photo.jpg", Uint8Array.from([1])]]);
 const SHEETS = { sheets: [EFontSheet.FONT1], libraries: [], sprites: [], buttons: [] };
 
@@ -323,6 +332,99 @@ describe("the user's game", () => {
     });
   });
 
+  describe("bringing the folder back for the archives of models", () => {
+    /**
+     * @description
+     * Read the folder with models of the tests, and start anew from what the browser kept of it
+     *
+     * @param files - The files of the folder
+     * @returns A promise that settles once what the browser kept is known
+     */
+    async function revisit(files: typeof FILES = MODELS): Promise<void> {
+      await readGame(toListing(files), EGameReading.REPLACE);
+      TEST_SERVICE.current = createGameService(() => 2000);
+      await restoreGame();
+    }
+
+    it("should take one click where the browser keeps a handle of the folder, with nothing read again", async () => {
+      const requestPermission = vi.fn(async () => "granted" as const);
+
+      await revisit();
+      expect(useGameStore.getState().game?.archives).toBe(EArchiveReach.AWAY);
+
+      vi.mocked(readGameFolder).mockResolvedValueOnce([null, Object.assign(createFolderHandle(MODELS), { requestPermission })]);
+      await bringFolderBack();
+
+      const { game, reading, asking } = useGameStore.getState();
+
+      expect(requestPermission).toHaveBeenCalledWith({ mode: "read" });
+      expect(game?.archives).toBe(EArchiveReach.AT_HAND);
+      expect(game?.readAt).toBe(1000);
+      expect([reading, asking, useDialogStore.getState().settings]).toEqual([null, null, false]);
+      expect(said()).toEqual(["The game's files were read."]);
+    });
+
+    it("should lead to the settings, which ask for the folder, without a handle and when the user does not let the editor in", async () => {
+      await revisit();
+      await bringFolderBack();
+
+      expect(useGameStore.getState().asking).toBe(EGameReading.REFRESH);
+      expect(useDialogStore.getState()).toMatchObject({ settings: true, section: ESettingsSection.GAME });
+
+      useGameStore.getState().ask(null);
+      useDialogStore.getState().closeSettings();
+      vi.mocked(readGameFolder).mockResolvedValueOnce([null, Object.assign(createFolderHandle(MODELS), { requestPermission: async () => "denied" as const })]);
+      await bringFolderBack();
+
+      expect(useGameStore.getState().asking).toBe(EGameReading.REFRESH);
+      expect(useGameStore.getState().failure).toBeNull();
+    });
+
+    it("should say that the folder is no longer where it was, and ask for it", async () => {
+      await revisit();
+      vi.mocked(readGameFolder).mockResolvedValueOnce([null, createFolderHandle(HOLIDAY)]);
+      await bringFolderBack();
+
+      expect(useGameStore.getState().asking).toBe(EGameReading.REFRESH);
+      expect(useGameStore.getState().failure).toMatch(/^The folder was not found where it was\./);
+      expect(useGameStore.getState().reading).toBeNull();
+    });
+
+    it("should read a folder again that was read before the editor looked for models", async () => {
+      await revisit();
+      useGameStore.getState().take({ ...useGameStore.getState().game!, archives: EArchiveReach.UNREAD });
+      vi.mocked(readGameFolder).mockResolvedValueOnce([null, createFolderHandle(MODELS)]);
+      await bringFolderBack();
+
+      expect(useGameStore.getState().game).toMatchObject({ archives: EArchiveReach.AT_HAND, readAt: 2000 });
+    });
+
+    it("should need no click where the browser lets the editor in on every visit", async () => {
+      await readGame(toListing(MODELS), EGameReading.REPLACE);
+      TEST_SERVICE.current = createGameService(() => 2000);
+      vi.mocked(readGameFolder).mockResolvedValueOnce([null, Object.assign(createFolderHandle(MODELS), { queryPermission: async () => "granted" as const })]);
+      await restoreGame();
+
+      await vi.waitFor(() => expect(useGameStore.getState().game?.archives).toBe(EArchiveReach.AT_HAND));
+    });
+
+    it("should have the previews shown that were missing for want of the folder", async () => {
+      await revisit();
+      useDocumentStore.getState().change("Add", document => addTextDraw(document, createTextDraw({ id: "car", name: "Car", font: EFont.PREVIEW, textSize: { x: 64, y: 64 }, preview: { model: 411 } })));
+
+      const unwatch = watchPreviews();
+
+      await vi.waitFor(() => expect(usePreviewStore.getState().notes.get("car")?.lack).toBe(EPreviewLack.AWAY));
+
+      vi.mocked(readGameFolder).mockResolvedValueOnce([null, createFolderHandle(MODELS)]);
+      await bringFolderBack();
+      await vi.waitFor(() => expect(TEXTURES.previews.has("car")).toBe(true));
+
+      expect(usePreviewStore.getState().notes.get("car")).toEqual({ model: 411, lack: null, reasons: [] });
+      unwatch();
+    });
+  });
+
   describe("a file input", () => {
     it("should read the folder it was given", async () => {
       await takeGameInput(createInputFiles(FILES), EGameReading.REPLACE);
@@ -400,6 +502,34 @@ describe("the user's game", () => {
 
       expect(useGameStore.getState().game?.files).toBe(2);
       expect(useGameStore.getState().asking).toBeNull();
+    });
+  });
+
+  describe("the handle of a dropped folder", () => {
+    // A handle as the browser's storage takes a copy of it, which the stand-in for a folder is without what it does.
+    const HANDLE = createFolderHandle(MODELS);
+
+    it("should be kept, for the folder to be read again without being dropped again", async () => {
+      await takeGameDrop(createDrop(MODELS, "GTA San Andreas", HANDLE));
+
+      expect(useGameStore.getState().hasFolder).toBe(true);
+      expect((await readGameFolder())[1]?.name).toBe("GTA San Andreas");
+    });
+
+    it("should be let go of when another folder is dropped of which the browser gives none", async () => {
+      await takeGameDrop(createDrop(MODELS, "GTA San Andreas", HANDLE));
+      useGameStore.getState().ask(EGameReading.REPLACE);
+      await takeGameDrop(createDrop(MODELS));
+
+      expect(useGameStore.getState().hasFolder).toBe(false);
+    });
+
+    it("should stay that of the game when a folder with a few files more is dropped", async () => {
+      await takeGameDrop(createDrop(MODELS, "GTA San Andreas", HANDLE));
+      await takeGameDrop(createDrop(new Map([["LD_MOD.txd", FILES.get("models/hud.txd")!]]), "My mod", createFolderHandle(HOLIDAY, "My mod")));
+
+      expect(useGameStore.getState().game?.libraries.map(library => library.name)).toContain("LD_MOD");
+      expect((await readGameFolder())[1]?.name).toBe("GTA San Andreas");
     });
   });
 

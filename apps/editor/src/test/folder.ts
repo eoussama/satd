@@ -135,9 +135,10 @@ export function createFolderHandle(files: TFolderFiles, name: string = "GTA San 
  *
  * @param files - The files, each by its path from the folder, or by its name when it is dropped on its own
  * @param folder - What the dropped folder is called, or null when the files are dropped on their own
+ * @param handle - The handle the browser gives of what was dropped, none in a browser that gives none
  * @returns What the drop tells of
  */
-export function createDrop(files: TFolderFiles, folder: string | null = "GTA San Andreas"): DataTransfer {
+export function createDrop(files: TFolderFiles, folder: string | null = "GTA San Andreas", handle: FileSystemHandle | null = null): DataTransfer {
   /**
    * @description
    * Make the entry of a file or of a folder of the tree
@@ -171,7 +172,7 @@ export function createDrop(files: TFolderFiles, folder: string | null = "GTA San
 
   return {
     types: ["Files"],
-    items: entries.map(entry => ({ kind: "file", webkitGetAsEntry: () => entry })),
+    items: entries.map(entry => ({ kind: "file", webkitGetAsEntry: () => entry, ...handle === null ? {} : { getAsFileSystemHandle: async () => handle } })),
     files: folder === null ? Array.from(files, ([path, bytes]) => new File([bytes], path)) : [new File([], folder)],
   } as unknown as DataTransfer;
 }

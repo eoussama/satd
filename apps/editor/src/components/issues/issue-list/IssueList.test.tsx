@@ -1,19 +1,20 @@
-import type { IIssue } from "@satd/model";
+import type { IEditorIssue } from "../../../core/types/issue.type.ts";
 
 import { createTextDraw, EIssueCode, ESeverity } from "@satd/model";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { addTextDraw } from "../../../core/document/document.helper.ts";
+import { EPreviewIssue } from "../../../core/enums/preview-issue.enum.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useIssuesStore } from "../../../state/issues.state.ts";
 import IssueList from "./IssueList.tsx";
 
 
 
-const EMPTY: IIssue = { code: EIssueCode.EMPTY_TEXT, severity: ESeverity.ERROR, textdrawId: "a", message: "The text is empty." };
-const COLOR: IIssue = { code: EIssueCode.EMBEDDED_COLOR, severity: ESeverity.WARNING, textdrawId: "b", message: "The text holds a color." };
-const TEXTURES: IIssue = { code: EIssueCode.TOO_MANY_TEXTURES, severity: ESeverity.WARNING, textdrawId: null, message: "There are 201 sprites and model previews." };
+const EMPTY: IEditorIssue = { code: EIssueCode.EMPTY_TEXT, severity: ESeverity.ERROR, textdrawId: "a", message: "The text is empty." };
+const COLOR: IEditorIssue = { code: EIssueCode.EMBEDDED_COLOR, severity: ESeverity.WARNING, textdrawId: "b", message: "The text holds a color." };
+const TEXTURES: IEditorIssue = { code: EIssueCode.TOO_MANY_TEXTURES, severity: ESeverity.WARNING, textdrawId: null, message: "There are 201 sprites and model previews." };
 
 /**
  * @description
@@ -21,7 +22,7 @@ const TEXTURES: IIssue = { code: EIssueCode.TOO_MANY_TEXTURES, severity: ESeveri
  *
  * @param issues - The issues the validation found
  */
-function list(issues: ReadonlyArray<IIssue>): void {
+function list(issues: ReadonlyArray<IEditorIssue>): void {
   act(() => useIssuesStore.getState().report(issues));
   render(<IssueList />);
 }
@@ -107,5 +108,17 @@ describe("the issue list", () => {
 
     expect(rows.length).toBeLessThan(20);
     expect((rows[1]?.parentElement as HTMLElement).style.top).toBe("84px");
+  });
+
+  it("should offer to bring the game folder back on an issue that needs it, and on no other", () => {
+    list([
+      { code: EPreviewIssue.AWAY, severity: ESeverity.WARNING, textdrawId: "a", message: "Infernus (411) is not kept in this browser." },
+      { code: EPreviewIssue.NOTED, severity: ESeverity.WARNING, textdrawId: "a", message: "No model has the number 12345." },
+    ]);
+
+    const rows = screen.getAllByRole("listitem");
+
+    expect(within(rows[0]!).getByRole("button", { name: "Bring the folder back" })).toBeTruthy();
+    expect(within(rows[1]!).queryByRole("button", { name: "Bring the folder back" })).toBeNull();
   });
 });

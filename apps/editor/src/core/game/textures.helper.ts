@@ -40,6 +40,12 @@ const asked = new Set<string>();
 
 /**
  * @description
+ * What stands before the name of a texture of a sprite in what was asked
+ */
+const SPRITE_PREFIX = "sprite ";
+
+/**
+ * @description
  * A count that goes up each time what is held is let go of. An answer that was asked of the game as it was before
  * is of files that are no longer the ones in force, and is dropped when it arrives.
  */
@@ -88,7 +94,7 @@ export function requestTextures(needs: IScreenNeeds): void {
 
   const wanted: ITextureNeeds = {
     sheets: needs.sheets.filter(sheet => isNew(`sheet ${sheet}`)),
-    sprites: needs.sprites.filter(sprite => isNew(`sprite ${toSpriteKey(sprite)}`)),
+    sprites: needs.sprites.filter(sprite => isNew(`${SPRITE_PREFIX}${toSpriteKey(sprite)}`)),
     buttons: needs.buttons.filter(button => isNew(`button ${button}`)),
   };
 
@@ -125,4 +131,22 @@ export function resetTextures(): void {
   buttons.clear();
   asked.clear();
   resetPreviews();
+}
+
+/**
+ * @description
+ * Have the textures of sprites asked for again that the game turned out not to have, once more is at hand of it than there was,
+ * or another file has the name of a library. What is held stays.
+ *
+ * @param library - The one library whose textures are let go of and asked for again whatever is held, or none for those that are missing
+ */
+export function retryTextures(library: string | null = null): void {
+  for (const key of asked) {
+    const name = key.startsWith(SPRITE_PREFIX) ? key.slice(SPRITE_PREFIX.length) : null;
+
+    if (name !== null && (!sprites.has(name) || (library !== null && name.startsWith(`${library}:`)))) {
+      sprites.delete(name);
+      asked.delete(key);
+    }
+  }
 }
