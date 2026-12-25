@@ -3,6 +3,7 @@ import type { JSX } from "react";
 import type { ILayerRowProps } from "../../../core/types/props/layer-row.props.type.ts";
 
 import { Eye, EyeOff, Lock, LockOpen } from "lucide-react";
+import { memo } from "react";
 import { ELayersTab } from "../../../core/enums/layers-tab.enum.ts";
 import { formatSeverity } from "../../../core/issues/issue.helper.ts";
 import { getLayerPreview } from "../../../core/layers/preview.helper.ts";
@@ -34,6 +35,8 @@ const ACTION_CLASS = "size-5 rounded-sm opacity-0 group-hover/row:opacity-100 gr
  * It is lit while the TextDraw is selected, and lighter while the pointer is over it, here or on the canvas.
  * A hidden TextDraw is written fainter. Its name is a field while it is renamed.
  * The row listens to nothing itself but its buttons: the list picks, drags and renames by where the pointer is.
+ * It renders again only when something it shows changes, so that an edit of one TextDraw, or a row scrolled into view,
+ * leaves the other rows of the list as they are.
  *
  * @param props - The layer row props
  * @returns The rendered row
@@ -154,4 +157,4 @@ function LayerRow(props: ILayerRowProps): JSX.Element {
   );
 }
 
-export default LayerRow;
+export default memo(LayerRow);

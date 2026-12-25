@@ -3,9 +3,10 @@ import type { TScope } from "@satd/model";
 import { undoLabel } from "@satd/history";
 import { createTextDraw, EIssueCode, EScope, ESeverity } from "@satd/model";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { addTextDraw } from "../../../core/document/document.helper.ts";
+import { getLayerPreview } from "../../../core/layers/preview.helper.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useHoverStore } from "../../../state/hover.state.ts";
 import { useIssuesStore } from "../../../state/issues.state.ts";
@@ -14,6 +15,13 @@ import { TooltipProvider } from "../../ui/tooltip.tsx";
 import LayerList from "./LayerList.tsx";
 
 
+
+// A row asks what it shows of its TextDraw each time it renders, so the asking counts the rows that render.
+vi.mock(import("../../../core/layers/preview.helper.ts"), async (original) => {
+  const actual = await original();
+
+  return { ...actual, getLayerPreview: vi.fn(actual.getLayerPreview) };
+});
 
 /**
  * @description
@@ -148,6 +156,25 @@ describe("the layer list", () => {
       act(() => useDocumentStore.getState().undo());
 
       expect(screen.queryByRole("option", { name: "d" })).toBeNull();
+    });
+
+    it("should render again only the rows that show something else, and leave the others as they are", () => {
+      list();
+      vi.mocked(getLayerPreview).mockClear();
+
+      act(() => useDocumentStore.getState().change("Edit text", document => ({
+        ...document,
+        textdraws: document.textdraws.map(textdraw => textdraw.id === "b" ? { ...textdraw, text: "Speed" } : textdraw),
+      })));
+
+      expect(row("b").textContent).toContain("Speed");
+      expect(vi.mocked(getLayerPreview).mock.calls.map(([textdraw]) => textdraw.id)).toEqual(["b"]);
+
+      vi.mocked(getLayerPreview).mockClear();
+      click("a");
+      click("c");
+
+      expect(new Set(vi.mocked(getLayerPreview).mock.calls.map(([textdraw]) => textdraw.id))).toEqual(new Set(["a", "c"]));
     });
 
     it("should mark the rows of the TextDraws that have issues, with the worst of each", () => {

@@ -455,13 +455,13 @@ function LayerList(): JSX.Element {
    *
    * @param left - Whether the field was left for something else
    */
-  const onRenamed = (left: boolean): void => {
+  const onRenamed = useCallback((left: boolean): void => {
     useLayersStore.getState().rename(null);
 
     if (!left) {
       ref.current?.focus();
     }
-  };
+  }, [ref]);
 
   if (rows.length === 0) {
     return (
