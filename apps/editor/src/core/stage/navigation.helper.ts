@@ -1,10 +1,11 @@
 import type { TNullable } from "@eoussama/core";
-import type { IPoint, TWheelMode } from "@satd/viewport";
+import type { IPoint } from "@satd/viewport";
 
-import { toWheelPixels, toZoomFactor } from "@satd/viewport";
 import { useCursorStore } from "../../state/cursor.state.ts";
+import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { takesKeys } from "../commands/shortcut.helper.ts";
+import { readWheel } from "./wheel.helper.ts";
 
 
 
@@ -87,8 +88,9 @@ function getMiddle(first: IPoint, second: IPoint): IPoint {
  * Make the stage navigable, the way a design tool is, and tell the cursor store where the pointer is over it.
  * Every handler changes a store and nothing else: what is drawn follows on the next frame, and no component renders.
  *
- * - The wheel pans, sideways with Shift held. With Control or Command held, and for the pinch of a trackpad,
- *   it zooms around the pointer. Off the stage a pinch does nothing, and never zooms the interface.
+ * - The wheel pans, sideways with Shift held, or zooms around the pointer, whichever the settings have it do.
+ *   With Control or Command held, and for the pinch of a trackpad, it always zooms around the pointer.
+ *   Off the stage a pinch does nothing, and never zooms the interface.
  * - A drag with the middle button pans, and so does a drag with the main button while Space is held or the hand tool is on.
  *   The stage keeps the pointer for the whole drag, and shows a hand that is open before it and closed during it.
  *   Space held is the hand and nothing else: it does not press the button a click left the focus on.
@@ -138,22 +140,11 @@ export function attachNavigation(container: HTMLElement): () => void {
    */
   const onWheel = (event: WheelEvent): void => {
     const { panBy, zoomBy } = useViewStore.getState();
-    const mode = event.deltaMode as TWheelMode;
+    const { zoom, pan } = readWheel(event, useSettingsStore.getState().settings.canvas.wheel);
 
     event.preventDefault();
-
-    if (event.ctrlKey || event.metaKey) {
-      // A browser tells the pinch of a trackpad as a wheel with Control held, in finer steps than a wheel has.
-      zoomBy(toZoomFactor(event.deltaY, mode, event.ctrlKey), locate(getPlace(event)));
-
-      return;
-    }
-
-    const x = toWheelPixels(event.deltaX, mode);
-    const y = toWheelPixels(event.deltaY, mode);
-
-    // Shift turns a wheel that only goes up and down sideways, where the browser has not done so already.
-    panBy(event.shiftKey && x === 0 ? { x: -y, y: 0 } : { x: -x, y: -y });
+    zoomBy(zoom, locate(getPlace(event)));
+    panBy(pan);
   };
 
   /**

@@ -2,7 +2,9 @@ import { screenToWorld } from "@satd/viewport";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useCursorStore } from "../../state/cursor.state.ts";
+import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { EWheelAction } from "../enums/wheel-action.enum.ts";
 import { attachNavigation } from "./navigation.helper.ts";
 
 
@@ -169,6 +171,26 @@ describe("the navigation of the stage", () => {
 
       // The deltas add up to 100 times the logarithm of 2: the fingers spread to twice as far apart.
       expect(camera().zoom).toBeCloseTo(2, 2);
+    });
+
+    it("should zoom around the pointer with the wheel alone, once the settings have the wheel zoom", () => {
+      useSettingsStore.getState().setCanvas({ wheel: EWheelAction.ZOOM });
+
+      const anchor = { x: 600 - 248, y: 400 - 41 };
+      const under = screenToWorld(camera(), anchor);
+
+      wheel({ deltaY: -100 });
+
+      expect(camera().zoom).toBeCloseTo(Math.exp(0.2), 10);
+      expect(screenToWorld(camera(), anchor).x).toBeCloseTo(under.x, 6);
+      expect(screenToWorld(camera(), anchor).y).toBeCloseTo(under.y, 6);
+    });
+
+    it("should still pan sideways with Shift held while the wheel zooms", () => {
+      useSettingsStore.getState().setCanvas({ wheel: EWheelAction.ZOOM });
+      wheel({ deltaY: 100, shiftKey: true });
+
+      expect(camera()).toEqual({ x: 100, y: 0, zoom: 1 });
     });
 
     it("should keep the page from scrolling and from zooming, whatever the wheel does", () => {
