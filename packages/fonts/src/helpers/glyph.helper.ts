@@ -119,7 +119,8 @@ export function getGlyph(source: IFontSource, byte: number): IGlyph {
 /**
  * @description
  * Check if a font draws a byte of text from a cell of its sheet.
- * It does not for a blank, for a tilde, which is never drawn, and for a byte whose slot is past the sheet.
+ * It does not for a blank, for a tilde, which is never drawn, and for a byte whose cell is past the sheet.
+ * The exclamation mark of font 3 is drawn from one: its slot is past the sheet, and its cell is cell 0.
  * Whether the cell holds the character the byte stands for is up to the sheet:
  * some cells of the stock sheets are empty, and some hold another character.
  *
