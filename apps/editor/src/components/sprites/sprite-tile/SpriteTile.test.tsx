@@ -77,6 +77,17 @@ describe("the sprite tile", () => {
     expect([document.querySelector("canvas")?.width, document.querySelector("canvas")?.height]).toEqual([2, 1]);
   });
 
+  it("should show a small texture larger than it is, and one with no room to grow as it is", () => {
+    const { rerender } = render(<SpriteTile library="LD_BEAT" texture={TEXTURE} selected={false} onPick={() => {}} />);
+
+    expect(document.querySelector("canvas")?.style.width).toBe("64px");
+    expect(document.querySelector("canvas")?.style.imageRendering).toBe("pixelated");
+
+    rerender(<SpriteTile library="LD_BEAT" texture={{ ...TEXTURE, width: 256, height: 256 }} selected={false} onPick={() => {}} />);
+
+    expect(document.querySelector("canvas")?.style.width).toBe("");
+  });
+
   it("should ask for its picture only once it comes near what shows of the list", async () => {
     const observers: Array<{ callback: IntersectionObserverCallback; disconnect: () => void }> = [];
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { getRecording } from "../../test/context.ts";
-import { paintThumbnail } from "./thumbnail.helper.ts";
+import { getThumbnailScale, paintThumbnail } from "./thumbnail.helper.ts";
 
 
 
@@ -18,5 +18,20 @@ describe("the small picture of a texture on a canvas", () => {
     expect([canvas.width, canvas.height]).toEqual([2, 1]);
     expect([image.width, image.height, Array.from(image.data)]).toEqual([2, 1, Array.from(pixels)]);
     expect(put?.args.slice(1)).toEqual([0, 0]);
+  });
+});
+
+describe("how many times larger a texture is shown", () => {
+  it("should be as many whole times as a tile has room for", () => {
+    expect(getThumbnailScale({ width: 16, height: 16 })).toBe(4);
+    expect(getThumbnailScale({ width: 8, height: 8 })).toBe(8);
+    expect(getThumbnailScale({ width: 24, height: 12 })).toBe(2);
+    expect(getThumbnailScale({ width: 8, height: 32 })).toBe(2);
+  });
+
+  it("should be its own size for a texture with no room to grow", () => {
+    expect(getThumbnailScale({ width: 64, height: 32 })).toBe(1);
+    expect(getThumbnailScale({ width: 48, height: 48 })).toBe(1);
+    expect(getThumbnailScale({ width: 512, height: 512 })).toBe(1);
   });
 });
