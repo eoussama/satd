@@ -11,6 +11,7 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { insertTextDraws, removeTextDraws } from "../document/document.helper.ts";
+import { readUnlocked } from "../document/locked.helper.ts";
 import { findFreeOffset } from "../document/place.helper.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { openScriptText } from "../import/source.helper.ts";
@@ -71,11 +72,12 @@ export function readTextDraws(text: string): TResult<Error, ReadonlyArray<ITextD
  * is saved in. So they can be pasted in another tab of the editor, and a text editor that is given them has a project file.
  * What is copied is kept in this tab too, for a browser that does not let the editor write to its clipboard.
  *
+ * @param ids - The ids of the ones to copy, all that are selected unless given
  * @returns A promise that settles once the clipboard has them, or the user was told that it does not
  */
-export async function copySelection(): Promise<void> {
-  const { history, selection } = useDocumentStore.getState();
-  const selected = new Set(selection);
+export async function copySelection(ids: ReadonlyArray<string> = useDocumentStore.getState().selection): Promise<void> {
+  const { history } = useDocumentStore.getState();
+  const selected = new Set(ids);
   const { name, textdraws } = history.present.state;
   const document = createDocument({ name, textdraws: textdraws.filter(textdraw => selected.has(textdraw.id)) });
   const text = serializeProject(createProject(document, { screen: useViewStore.getState().screen }));
@@ -96,15 +98,16 @@ export async function copySelection(): Promise<void> {
 
 /**
  * @description
- * Copy the selected TextDraws to the clipboard and take them out of the document, as one step
+ * Copy the selected TextDraws to the clipboard and take them out of the document, as one step. One that is locked stays,
+ * and is not on the clipboard either: what is pasted is what was taken out.
  *
  * @returns A promise that settles once the clipboard has them, or the user was told that it does not
  */
 export async function cutSelection(): Promise<void> {
-  const { selection, change } = useDocumentStore.getState();
-  const copying = copySelection();
+  const ids = readUnlocked();
+  const copying = copySelection(ids);
 
-  change("Cut", document => removeTextDraws(document, selection));
+  useDocumentStore.getState().change("Cut", document => removeTextDraws(document, ids));
 
   return copying;
 }

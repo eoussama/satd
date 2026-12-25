@@ -2,6 +2,7 @@ import type { ICommand } from "../types/command.type.ts";
 
 import { useDocumentStore } from "../../state/document.state.ts";
 import { removeTextDraws } from "../document/document.helper.ts";
+import { readUnlocked } from "../document/locked.helper.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
 
@@ -9,7 +10,7 @@ import { ECommand } from "../enums/command.enum.ts";
 
 /**
  * @description
- * Delete the selected TextDraws from the document, as one step
+ * Delete the selected TextDraws that are not locked from the document, as one step
  */
 export const deleteCommand: ICommand = {
   id: ECommand.DELETE,
@@ -18,10 +19,10 @@ export const deleteCommand: ICommand = {
   shortcuts: ["delete", "backspace"],
   whileTyping: false,
   repeats: false,
-  isAvailable: () => useDocumentStore.getState().selection.length > 0,
+  isAvailable: () => readUnlocked().length > 0,
   run: () => {
-    const { selection, change } = useDocumentStore.getState();
+    const ids = readUnlocked();
 
-    change("Delete", document => removeTextDraws(document, selection));
+    useDocumentStore.getState().change("Delete", document => removeTextDraws(document, ids));
   },
 };

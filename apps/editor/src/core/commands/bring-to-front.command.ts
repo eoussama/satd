@@ -1,6 +1,7 @@
 import type { ICommand } from "../types/command.type.ts";
 
 import { useDocumentStore } from "../../state/document.state.ts";
+import { readUnlocked } from "../document/locked.helper.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { bringToFront } from "../layers/reorder.helper.ts";
@@ -18,10 +19,10 @@ export const bringToFrontCommand: ICommand = {
   shortcuts: ["]"],
   whileTyping: false,
   repeats: false,
-  isAvailable: () => useDocumentStore.getState().selection.length > 0,
+  isAvailable: () => readUnlocked().length > 0,
   run: () => {
-    const { selection, change } = useDocumentStore.getState();
+    const ids = readUnlocked();
 
-    change("Bring to front", document => bringToFront(document, selection));
+    useDocumentStore.getState().change("Bring to front", document => bringToFront(document, ids));
   },
 };

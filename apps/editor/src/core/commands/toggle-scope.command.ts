@@ -5,6 +5,7 @@ import type { ICommand } from "../types/command.type.ts";
 import { EScope } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { SCOPE_TITLES } from "../consts/scope.const.ts";
+import { readUnlocked } from "../document/locked.helper.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { setScope } from "../layers/reorder.helper.ts";
@@ -18,9 +19,9 @@ import { setScope } from "../layers/reorder.helper.ts";
  * @returns The scope
  */
 export function getNextScope(): TScope {
-  const { history, selection } = useDocumentStore.getState();
-  const selected = new Set(selection);
-  const global = history.present.state.textdraws.every(textdraw => !selected.has(textdraw.id) || textdraw.scope === EScope.GLOBAL);
+  const { textdraws } = useDocumentStore.getState().history.present.state;
+  const selected = new Set(readUnlocked());
+  const global = textdraws.every(textdraw => !selected.has(textdraw.id) || textdraw.scope === EScope.GLOBAL);
 
   return global ? EScope.PLAYER : EScope.GLOBAL;
 }
@@ -37,11 +38,11 @@ export const toggleScopeCommand: ICommand = {
   shortcuts: [],
   whileTyping: false,
   repeats: false,
-  isAvailable: () => useDocumentStore.getState().selection.length > 0,
+  isAvailable: () => readUnlocked().length > 0,
   run: () => {
-    const { selection, change } = useDocumentStore.getState();
+    const ids = readUnlocked();
     const scope = getNextScope();
 
-    change(`Make ${SCOPE_TITLES[scope].toLowerCase()}`, document => setScope(document, selection, scope));
+    useDocumentStore.getState().change(`Make ${SCOPE_TITLES[scope].toLowerCase()}`, document => setScope(document, ids, scope));
   },
 };

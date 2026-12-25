@@ -5,7 +5,7 @@ import type { TNudge } from "../enums/nudge.enum.ts";
 import type { ICommand } from "../types/command.type.ts";
 
 import { EDirection } from "@satd/snap";
-import { useDocumentStore } from "../../state/document.state.ts";
+import { readUnlocked } from "../document/locked.helper.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { ENudge } from "../enums/nudge.enum.ts";
@@ -33,11 +33,7 @@ function createNudge(id: TCommand, title: string, shortcut: string, direction: T
     shortcuts: [shortcut],
     whileTyping: false,
     repeats: true,
-    isAvailable: () => {
-      const { selection, locked } = useDocumentStore.getState();
-
-      return selection.some(selected => !locked.has(selected));
-    },
+    isAvailable: () => readUnlocked().length > 0,
     run: () => nudgeSelection(direction, amount),
   };
 }

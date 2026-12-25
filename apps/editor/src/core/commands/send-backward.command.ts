@@ -1,6 +1,7 @@
 import type { ICommand } from "../types/command.type.ts";
 
 import { useDocumentStore } from "../../state/document.state.ts";
+import { readUnlocked } from "../document/locked.helper.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { sendBackward } from "../layers/reorder.helper.ts";
@@ -18,10 +19,10 @@ export const sendBackwardCommand: ICommand = {
   shortcuts: ["mod+["],
   whileTyping: false,
   repeats: true,
-  isAvailable: () => useDocumentStore.getState().selection.length > 0,
+  isAvailable: () => readUnlocked().length > 0,
   run: () => {
-    const { selection, change } = useDocumentStore.getState();
+    const ids = readUnlocked();
 
-    change("Send backward", document => sendBackward(document, selection));
+    useDocumentStore.getState().change("Send backward", document => sendBackward(document, ids));
   },
 };

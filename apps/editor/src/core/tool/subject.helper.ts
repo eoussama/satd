@@ -11,6 +11,7 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { readUnlocked } from "../document/locked.helper.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { createTargets, getSnapOptions } from "../move/snapping.helper.ts";
 import { getHandled } from "../resize/handled.helper.ts";
@@ -26,10 +27,9 @@ import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
  * @returns The TextDraws, in the order of the document
  */
 export function readMovable(): Array<ITextDraw> {
-  const { history, selection, locked } = useDocumentStore.getState();
-  const selected = new Set(selection);
+  const movable = new Set(readUnlocked());
 
-  return history.present.state.textdraws.filter(textdraw => selected.has(textdraw.id) && !locked.has(textdraw.id));
+  return useDocumentStore.getState().history.present.state.textdraws.filter(textdraw => movable.has(textdraw.id));
 }
 
 /**
