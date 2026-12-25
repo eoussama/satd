@@ -2,20 +2,18 @@ import type { TNullable } from "@eoussama/core";
 import type { JSX } from "react";
 
 import type { IChoice } from "../../../core/types/choice.type.ts";
-import type { ICodeMark } from "../../../core/types/code.type.ts";
 import type { INote } from "../../../core/types/note.type.ts";
 
 import { Copy, Download, RotateCcw } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 import { copyText } from "../../../core/clipboard/text.helper.ts";
 import { formatLines } from "../../../core/code/code.helper.ts";
-import { getNoteHeight } from "../../../core/code/note.helper.ts";
+import { getNoteHeight, mergeMarks } from "../../../core/code/note.helper.ts";
 import { DEFAULT_PAWN_SETTINGS } from "../../../core/consts/export.const.ts";
 import { PAWN_FILE } from "../../../core/consts/file.const.ts";
 import { toScriptContent, writeScript } from "../../../core/export/script.helper.ts";
 import { isSameOptions } from "../../../core/export/settings.helper.ts";
 import { downloadFile, toFileName } from "../../../core/file/file.helper.ts";
-import { toSeverities } from "../../../core/issues/issue.helper.ts";
 import { formatCount } from "../../../core/project/time.helper.ts";
 import { useSelectedTextDraws } from "../../../hooks/selected-textdraws.hook.ts";
 import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
@@ -99,10 +97,10 @@ function PawnExport(): JSX.Element {
       message: issue.message,
     }));
   }, [script, textdraws, document.name]);
-  const marks = useMemo(() => Array.from(toSeverities(script.issues), ([id, severity]): ICodeMark => ({
-    line: script.places.get(id)?.start ?? 0,
-    severity,
-    title: script.issues.filter(issue => issue.textdrawId === id).map(issue => issue.message).join("\n"),
+  const marks = useMemo(() => mergeMarks(script.issues.flatMap((issue) => {
+    const place = script.places.get(issue.textdrawId ?? "");
+
+    return place === undefined ? [] : [{ line: place.start, severity: issue.severity, title: issue.message }];
   })), [script]);
   // Lines of their own for each pick, so that a note that is clicked again brings its lines back into view.
   const range = useMemo(() => {
