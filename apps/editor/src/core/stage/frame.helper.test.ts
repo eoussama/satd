@@ -1,0 +1,103 @@
+import type { IFrame } from "../types/frame.type.ts";
+
+import { createDocument, createTextDraw } from "@satd/model";
+import { describe, expect, it } from "vitest";
+
+import { DEFAULT_SCREEN } from "../consts/screen.const.ts";
+import { DEFAULT_VIEW_OPTIONS } from "../consts/view.const.ts";
+import { findStale } from "./frame.helper.ts";
+
+
+
+const FRAME: IFrame = {
+  document: createDocument({ name: "Untitled" }),
+  camera: { x: -40, y: -60, zoom: 0.5 },
+  screen: DEFAULT_SCREEN,
+  pixels: { width: 944, height: 834 },
+  ratio: 1,
+  options: { grid: true, rulers: true, snapping: true, gridSize: 10 },
+  cursor: { x: 300, y: 200 },
+};
+
+const NOTHING = { content: false, overlay: false };
+const BOTH = { content: true, overlay: true };
+const CONTENT = { content: true, overlay: false };
+const OVERLAY = { content: false, overlay: true };
+
+describe("what of the stage needs redrawing", () => {
+  it("should be both canvases when nothing was drawn yet", () => {
+    expect(findStale(null, FRAME)).toEqual(BOTH);
+  });
+
+  it("should be nothing when nothing changed, however many times the stores said something did", () => {
+    expect(findStale(FRAME, FRAME)).toEqual(NOTHING);
+    expect(findStale(FRAME, { ...FRAME, camera: { ...FRAME.camera }, options: { ...FRAME.options }, cursor: { x: 300, y: 200 } })).toEqual(NOTHING);
+  });
+
+  it("should be nothing while the canvases have no pixels to draw on", () => {
+    expect(findStale(null, { ...FRAME, pixels: { width: 0, height: 834 } })).toEqual(NOTHING);
+    expect(findStale(FRAME, { ...FRAME, pixels: { width: 944, height: 0 } })).toEqual(NOTHING);
+  });
+
+  it("should be both canvases when the camera moves or zooms", () => {
+    expect(findStale(FRAME, { ...FRAME, camera: { ...FRAME.camera, x: -41 } })).toEqual(BOTH);
+    expect(findStale(FRAME, { ...FRAME, camera: { ...FRAME.camera, y: 0 } })).toEqual(BOTH);
+    expect(findStale(FRAME, { ...FRAME, camera: { ...FRAME.camera, zoom: 0.75 } })).toEqual(BOTH);
+  });
+
+  it("should be both canvases when they change size, or the display changes how many of its pixels a pixel takes", () => {
+    expect(findStale(FRAME, { ...FRAME, pixels: { width: 1192, height: 834 } })).toEqual(BOTH);
+    expect(findStale(FRAME, { ...FRAME, pixels: { width: 944, height: 600 } })).toEqual(BOTH);
+    expect(findStale(FRAME, { ...FRAME, ratio: 2 })).toEqual(BOTH);
+  });
+
+  it("should be both canvases when the target screen changes", () => {
+    expect(findStale(FRAME, { ...FRAME, screen: { width: 1024, height: 768 } })).toEqual(BOTH);
+  });
+
+  it("should be the content alone when the TextDraws of the document change", () => {
+    const document = { ...FRAME.document, textdraws: [createTextDraw({ id: "a", name: "A" })] };
+
+    expect(findStale(FRAME, { ...FRAME, document })).toEqual(CONTENT);
+  });
+
+  it("should be nothing when the document is only renamed, since its name is not drawn", () => {
+    expect(findStale(FRAME, { ...FRAME, document: { ...FRAME.document, name: "Speedometer" } })).toEqual(NOTHING);
+  });
+
+  it("should be the overlay alone when the grid or the rulers come or go", () => {
+    expect(findStale(FRAME, { ...FRAME, options: { ...FRAME.options, grid: false } })).toEqual(OVERLAY);
+    expect(findStale(FRAME, { ...FRAME, options: { ...FRAME.options, rulers: false } })).toEqual(OVERLAY);
+  });
+
+  it("should be the overlay alone when the grid changes size, and nothing while the grid is hidden", () => {
+    const hidden = { ...FRAME, options: { ...FRAME.options, grid: false } };
+
+    expect(findStale(FRAME, { ...FRAME, options: { ...FRAME.options, gridSize: 16 } })).toEqual(OVERLAY);
+    expect(findStale(hidden, { ...hidden, options: { ...hidden.options, gridSize: 16 } })).toEqual(NOTHING);
+  });
+
+  it("should be nothing when snapping is turned on or off, which draws nothing", () => {
+    expect(findStale(FRAME, { ...FRAME, options: { ...FRAME.options, snapping: false } })).toEqual(NOTHING);
+  });
+
+  it("should be the overlay alone when the pointer moves, comes or leaves while the rulers are shown", () => {
+    expect(findStale(FRAME, { ...FRAME, cursor: { x: 301, y: 200 } })).toEqual(OVERLAY);
+    expect(findStale(FRAME, { ...FRAME, cursor: { x: 300, y: 199 } })).toEqual(OVERLAY);
+    expect(findStale(FRAME, { ...FRAME, cursor: null })).toEqual(OVERLAY);
+    expect(findStale({ ...FRAME, cursor: null }, FRAME)).toEqual(OVERLAY);
+  });
+
+  it("should be nothing when the pointer moves while the rulers are hidden, since nothing shows where it is", () => {
+    const hidden = { ...FRAME, options: { ...DEFAULT_VIEW_OPTIONS, rulers: false } };
+
+    expect(findStale(hidden, { ...hidden, cursor: { x: 12, y: 700 } })).toEqual(NOTHING);
+    expect(findStale(hidden, { ...hidden, cursor: null })).toEqual(NOTHING);
+  });
+
+  it("should be the content and the overlay when the TextDraws change as the pointer moves", () => {
+    const document = { ...FRAME.document, textdraws: [createTextDraw({ id: "a", name: "A" })] };
+
+    expect(findStale(FRAME, { ...FRAME, document, cursor: { x: 1, y: 1 } })).toEqual(BOTH);
+  });
+});

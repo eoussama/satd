@@ -1,0 +1,83 @@
+import type { TNullable } from "@eoussama/core";
+import type { IDocument } from "@satd/model";
+import type { ICamera, IPoint, ISize } from "@satd/viewport";
+
+import type { IViewOptions } from "./view.type.ts";
+
+
+
+/**
+ * @description
+ * What the content of the stage is painted from: the document, how it is looked at, and the canvas it is painted on.
+ * It is a picture of the stores taken when a frame is drawn, and nothing of it changes afterwards.
+ */
+export interface IContentFrame {
+
+  /**
+   * @description
+   * The document to paint
+   */
+  readonly document: IDocument;
+
+  /**
+   * @description
+   * The camera the document is looked at from, as the view store has it: in world units and CSS pixels
+   */
+  readonly camera: ICamera;
+
+  /**
+   * @description
+   * The target screen, in pixels. The game's screen lies in the world from the origin, as large as it.
+   */
+  readonly screen: ISize;
+
+  /**
+   * @description
+   * How large the canvas is, in device pixels, which are the pixels it is painted in
+   */
+  readonly pixels: ISize;
+
+  /**
+   * @description
+   * How many device pixels a CSS pixel takes
+   */
+  readonly ratio: number;
+}
+
+/**
+ * @description
+ * What a whole frame of the stage is drawn from: the content, and what the overlay shows over it
+ */
+export interface IFrame extends IContentFrame {
+
+  /**
+   * @description
+   * The view options, which say whether the grid and the rulers are drawn and how large the grid is
+   */
+  readonly options: IViewOptions;
+
+  /**
+   * @description
+   * Where the pointer is over the stage, in CSS pixels from its top left corner, or null while it is not over it
+   */
+  readonly cursor: TNullable<IPoint>;
+}
+
+/**
+ * @description
+ * Which canvases of the stage no longer show what they should, and are to be drawn again
+ */
+export interface IStale {
+
+  /**
+   * @description
+   * Whether the content canvas is to be drawn again: the surround, the game's screen and the TextDraws
+   */
+  readonly content: boolean;
+
+  /**
+   * @description
+   * Whether the overlay canvas is to be drawn again: the grid, the rulers and the marks of the cursor
+   */
+  readonly overlay: boolean;
+}

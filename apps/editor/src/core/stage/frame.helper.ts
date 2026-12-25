@@ -1,0 +1,46 @@
+import type { TNullable } from "@eoussama/core";
+
+import type { IFrame, IStale } from "../types/frame.type.ts";
+
+import { isSameCamera } from "../view/camera.helper.ts";
+import { isSameSize } from "../view/screen.helper.ts";
+
+
+
+/**
+ * @description
+ * Tell which canvases of the stage have to be drawn again, from the frame they show and the one they should show.
+ * This is all that decides whether anything is drawn: a change that neither canvas shows draws nothing.
+ *
+ * - A canvas with no pixels shows nothing, and is never drawn.
+ * - Nothing drawn yet, another size of canvas, another camera or another target screen changes both canvases.
+ * - Other TextDraws change the content only. Neither the name of the document nor the selection is drawn, so they change nothing.
+ * - The grid or the rulers coming or going changes the overlay only, and so does another size of grid while the grid is shown.
+ * - The pointer moving changes the overlay only, and only while the rulers are shown, which carry its marks.
+ * - Snapping draws nothing, so turning it on or off changes nothing.
+ *
+ * @param drawn - The frame the canvases show, or null when nothing was drawn or what was drawn is lost
+ * @param next - The frame they should show
+ * @returns Which canvases to draw again
+ */
+export function findStale(drawn: TNullable<IFrame>, next: IFrame): IStale {
+  if (next.pixels.width <= 0 || next.pixels.height <= 0) {
+    return { content: false, overlay: false };
+  }
+
+  const both = drawn === null
+    || !isSameSize(drawn.pixels, next.pixels)
+    || drawn.ratio !== next.ratio
+    || !isSameCamera(drawn.camera, next.camera)
+    || !isSameSize(drawn.screen, next.screen);
+
+  if (both) {
+    return { content: true, overlay: true };
+  }
+
+  const grid = drawn.options.grid !== next.options.grid || (next.options.grid && drawn.options.gridSize !== next.options.gridSize);
+  const rulers = drawn.options.rulers !== next.options.rulers;
+  const cursor = next.options.rulers && (drawn.cursor?.x !== next.cursor?.x || drawn.cursor?.y !== next.cursor?.y);
+
+  return { content: drawn.document.textdraws !== next.document.textdraws, overlay: grid || rulers || cursor };
+}
