@@ -413,6 +413,20 @@ describe("the pointer on the canvas", () => {
       expect(position("over")).toEqual({ x: 350, y: 260 });
     });
 
+    it("should move the one on top again once something else was selected since a click reached the one below", () => {
+      stage.click(380, 290);
+      stage.click(380, 290);
+
+      expect(selected()).toEqual(["b"]);
+
+      useDocumentStore.getState().select([]);
+      useDocumentStore.getState().select(["b"]);
+      stage.drag([370, 300], [380, 300]);
+
+      expect(position("b")).toEqual({ x: 300, y: 210 });
+      expect(position("over")).toEqual({ x: 360, y: 260 });
+    });
+
     it("should move the one on top of what is selected, also when a click on that one is what selected it", () => {
       stage.click(320, 230);
       stage.drag([370, 280], [380, 280]);

@@ -2,6 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { THandle } from "@satd/snap";
 import type { IPoint } from "@satd/viewport";
 
+import type { IDocumentState } from "../types/state/document-state.type.ts";
 import type { IDragKeys, IToolDrag } from "../types/tool.type.ts";
 import type { IEdgePan } from "./edge-pan.helper.ts";
 import type { IPick, IPickedPlace } from "./pick.helper.ts";
@@ -15,6 +16,7 @@ import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { runCommand } from "../commands/command.helper.ts";
 import { DRAG_SLOP, HANDLE_REACH, HANDLE_TOUCH_REACH, HOVER_SLACK } from "../consts/stage.const.ts";
+import { isSameSelection } from "../document/selection.helper.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { findHandleAt, HANDLE_CURSORS, toStageRect } from "../stage/handle.helper.ts";
@@ -553,6 +555,28 @@ export function attachPointer(container: HTMLElement): () => void {
     follow();
   };
 
+  /**
+   * @description
+   * Follow what is done to the document and to what is selected in it. A TextDraw that was reached under another is one that is
+   * meant only until something else is selected: picked again later in the list of layers, it is one like any other.
+   * A drag changes the document itself, and says so to nobody it is told of here.
+   *
+   * @param state - The document, with what is selected
+   */
+  const onDocument = (state: IDocumentState): void => {
+    if (drag !== null) {
+      return;
+    }
+
+    const { reached, reach } = useToolStore.getState();
+
+    if (reached !== null && !isSameSelection(state.selection, [reached])) {
+      reach(null);
+    }
+
+    refresh();
+  };
+
   const unsubscribes = [
     useViewStore.subscribe((state, previous) => {
       if (state.camera !== previous.camera || state.stage !== previous.stage) {
@@ -560,8 +584,7 @@ export function attachPointer(container: HTMLElement): () => void {
         follow();
       }
     }),
-    // A drag changes the document itself, and says so to nobody it is told of here.
-    useDocumentStore.subscribe(() => drag === null && refresh()),
+    useDocumentStore.subscribe(onDocument),
     useHoverStore.subscribe(() => drag === null && refresh()),
     useCursorStore.subscribe(() => drag === null && refresh()),
   ];
