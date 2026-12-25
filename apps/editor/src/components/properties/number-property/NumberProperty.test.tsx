@@ -5,7 +5,7 @@ import type { INumberField } from "../../../core/types/property.type.ts";
 
 import { undoLabel } from "@satd/history";
 import { createTextDraw } from "@satd/model";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, createEvent, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { NUMBER_FIELDS } from "../../../core/consts/fields.const.ts";
@@ -43,6 +43,23 @@ function field(field: INumberField, ids: ReadonlyArray<string>): HTMLInputElemen
   render(<Selected field={field} />);
 
   return screen.getByRole<HTMLInputElement>("textbox", { name: field.title });
+}
+
+/**
+ * @description
+ * Press a key in a field at a given time. The test DOM stamps an event with the time it is made at,
+ * so the time is put on the event by hand.
+ *
+ * @param input - The field
+ * @param key - The key that is pressed
+ * @param timeStamp - When the key was pressed, in milliseconds
+ * @param repeat - Whether the press is a repeat of a key that is held down
+ */
+function press(input: HTMLInputElement, key: string, timeStamp: number, repeat: boolean = false): void {
+  const event = createEvent.keyDown(input, { key, repeat });
+
+  Object.defineProperty(event, "timeStamp", { value: timeStamp });
+  fireEvent(input, event);
 }
 
 /**
@@ -125,22 +142,25 @@ describe("the number property", () => {
     expect(textdraws().map(textdraw => textdraw.position.x)).toEqual([21, 10, 61]);
   });
 
-  it("should make each press of an arrow key one step, and the repeats of a held key part of its step", () => {
+  it("should make a run of presses of the arrow keys one step, the repeats of a held key with it, and a press after a rest another", () => {
     const input = field(NUMBER_FIELDS.positionX, ["a"]);
     const before = steps();
 
-    fireEvent.keyDown(input, { key: "ArrowUp" });
-    fireEvent.keyDown(input, { key: "ArrowUp", repeat: true });
-    fireEvent.keyDown(input, { key: "ArrowUp", repeat: true });
+    press(input, "ArrowUp", 1000);
+    press(input, "ArrowUp", 1300, true);
+    press(input, "ArrowUp", 1600);
 
     expect(steps()).toBe(before + 1);
     expect(textdraws()[0]?.position.x).toBe(13);
 
-    fireEvent.keyDown(input, { key: "ArrowDown" });
+    press(input, "ArrowDown", 3000);
 
     expect(steps()).toBe(before + 2);
 
     act(() => useDocumentStore.getState().undo());
+
+    expect(textdraws()[0]?.position.x).toBe(13);
+
     act(() => useDocumentStore.getState().undo());
 
     expect(textdraws()[0]?.position.x).toBe(10);

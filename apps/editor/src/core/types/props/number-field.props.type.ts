@@ -52,7 +52,7 @@ export interface INumberFieldProps extends INumberLimits {
    * Called to add to the number, for an arrow key or a notch of the wheel
    *
    * @param delta - How much to add, which is below zero to take away
-   * @param burst - What tells the steps that belong together: the repeats of one held key, or the notches of one turn of the wheel
+   * @param burst - What tells the steps that belong together: the repeats of a held key, and the steps that follow one another within a moment
    */
   onStep: (delta: number, burst: string) => void;
 

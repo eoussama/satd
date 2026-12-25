@@ -72,9 +72,10 @@ const SCRUB_SLOP = 3;
 
 /**
  * @description
- * How long the wheel has to rest before its next notch starts another step of the history, in milliseconds
+ * How long the arrow keys and the wheel have to rest before the next step starts another burst, in milliseconds.
+ * Steps that follow one another faster are one run, which one undo takes back.
  */
-const WHEEL_REST = 400;
+const STEP_REST = 500;
 
 /**
  * @description
@@ -91,9 +92,10 @@ let bursts = 0;
  *   What is not a number changes nothing, and a number beyond the limits stops at them.
  *   What is typed is given up when the number changes under it, as it does when something else is selected.
  * - Arrow keys: up and down add and take away a step, ten steps with Shift and a tenth of one with Alt.
- *   A key that is held tells its steps as one burst, so that they can be undone together.
- * - Wheel: while the field has the focus, a notch of the wheel is a step, and the notches of one turn are one burst.
+ * - Wheel: while the field has the focus, a notch of the wheel is a step.
  *   The panel the field is in does not scroll then. Without the focus the wheel is left alone.
+ * - The steps of a key that is held, and the steps that follow one another within a moment, are told as one burst,
+ *   so that a run of them can be undone together. A step after a rest starts another.
  * - Scrubbing: dragging the label sideways adds a step for each pixel, as one gesture, which Escape gives up.
  *   A click on the label enters the field.
  *
@@ -111,8 +113,7 @@ function NumberField(props: INumberFieldProps): JSX.Element {
   const draftRef = useRef<TNullable<IDraft>>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const scrubRef = useRef<TNullable<IScrub>>(null);
-  const holdRef = useRef("");
-  const wheelRef = useRef({ time: -Infinity, burst: "" });
+  const burstRef = useRef({ time: -Infinity, name: "" });
   const id = useId();
 
   /**
@@ -145,6 +146,27 @@ function NumberField(props: INumberFieldProps): JSX.Element {
 
   /**
    * @description
+   * Tell which burst a step belongs to: the burst of the step before it when that one was a moment ago,
+   * or when the step is one more of a key that is held, and a new burst otherwise
+   *
+   * @param time - When the step was asked for, in milliseconds
+   * @param held - Whether the step is a repeat of a key that is held down
+   * @returns What the burst is called
+   */
+  const toBurst = (time: number, held: boolean): string => {
+    const burst = burstRef.current;
+
+    if (burst.name === "" || (!held && time - burst.time > STEP_REST)) {
+      burst.name = `burst-${++bursts}`;
+    }
+
+    burst.time = time;
+
+    return burst.name;
+  };
+
+  /**
+   * @description
    * Set what was typed on Enter and keep the field, give up on it on Escape and leave the field,
    * and step the number with the arrow keys
    *
@@ -168,12 +190,7 @@ function NumberField(props: INumberFieldProps): JSX.Element {
     else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
       event.preventDefault();
       commit();
-
-      if (!event.repeat) {
-        holdRef.current = `key-${++bursts}`;
-      }
-
-      onStep((event.key === "ArrowUp" ? 1 : -1) * tidy(step * getStepScale(event, limits)), holdRef.current);
+      onStep((event.key === "ArrowUp" ? 1 : -1) * tidy(step * getStepScale(event, limits)), toBurst(event.timeStamp, event.repeat));
     }
   };
 
@@ -194,13 +211,7 @@ function NumberField(props: INumberFieldProps): JSX.Element {
 
       event.preventDefault();
       commit();
-
-      if (event.timeStamp - wheelRef.current.time > WHEEL_REST) {
-        wheelRef.current.burst = `wheel-${++bursts}`;
-      }
-
-      wheelRef.current.time = event.timeStamp;
-      onStep(-Math.sign(event.deltaY) * tidy(step * getStepScale(event, limits)), wheelRef.current.burst);
+      onStep(-Math.sign(event.deltaY) * tidy(step * getStepScale(event, limits)), toBurst(event.timeStamp, false));
     };
 
     input?.addEventListener("wheel", onWheel, { passive: false });

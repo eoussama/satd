@@ -108,7 +108,7 @@ test.describe("the properties", () => {
     expect(await readSteps(page)).toBe(1);
   });
 
-  test("step a number with the arrow keys, more with Shift and less with Alt, each press one step", async ({ page }) => {
+  test("step a number with the arrow keys, more with Shift and less with Alt, a run of presses one step", async ({ page }) => {
     await addTextDraw(page, "Text");
     await property(page, "Letter size Y").focus();
     await page.keyboard.press("ArrowUp");
@@ -117,11 +117,28 @@ test.describe("the properties", () => {
 
     expect((await readTextDraws(page))[0]!.letterSize.y).toBe(1.229);
     await expect(property(page, "Letter size Y")).toHaveValue("1.229");
-    expect(await readSteps(page)).toBe(4);
+    expect(await readSteps(page)).toBe(2);
 
     await page.getByRole("button", { name: "Undo" }).click();
 
-    expect((await readTextDraws(page))[0]!.letterSize.y).toBe(1.23);
+    expect((await readTextDraws(page))[0]!.letterSize.y).toBe(1.12);
+  });
+
+  test("start another step with an arrow key that is pressed after a rest", async ({ page }) => {
+    await addTextDraw(page, "Text");
+    await property(page, "Letter size Y").focus();
+    await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("ArrowUp");
+    await page.waitForTimeout(700);
+    await page.keyboard.press("ArrowUp");
+
+    expect((await readTextDraws(page))[0]!.letterSize.y).toBe(1.15);
+    expect(await readSteps(page)).toBe(3);
+
+    await page.keyboard.press("Tab");
+    await page.getByRole("button", { name: "Undo" }).click();
+
+    expect((await readTextDraws(page))[0]!.letterSize.y).toBe(1.14);
   });
 
   test("make one step of an arrow key that is held", async ({ page }) => {

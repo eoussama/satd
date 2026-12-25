@@ -1,6 +1,6 @@
 import type { INumberFieldProps } from "../../../core/types/props/number-field.props.type.ts";
 
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, createEvent, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MIXED } from "../../../core/properties/mixed.helper.ts";
@@ -53,6 +53,26 @@ function field(change: Partial<INumberFieldProps> = {}): HTMLInputElement {
 function type(input: HTMLInputElement, text: string): void {
   act(() => input.focus());
   fireEvent.change(input, { target: { value: text } });
+}
+
+/**
+ * @description
+ * Press a key in a field at a given time. The test DOM stamps an event with the time it is made at,
+ * so the time is put on the event by hand.
+ *
+ * @param input - The field
+ * @param key - The key that is pressed
+ * @param extra - What else the press says: the keys held with it, whether it repeats a held key, and when it happened
+ * @param extra.shiftKey - Whether Shift is held
+ * @param extra.repeat - Whether the press is a repeat of a key that is held down
+ * @param extra.timeStamp - When the key was pressed, in milliseconds
+ */
+function press(input: HTMLInputElement, key: string, extra: { shiftKey?: boolean; repeat?: boolean; timeStamp: number }): void {
+  const { timeStamp, ...init } = extra;
+  const event = createEvent.keyDown(input, { key, ...init });
+
+  Object.defineProperty(event, "timeStamp", { value: timeStamp });
+  fireEvent(input, event);
 }
 
 /**
@@ -259,19 +279,42 @@ describe("the number field", () => {
       expect(onStep.mock.calls[0]?.[0]).toBe(1);
     });
 
-    it("should tell the repeats of a held key as one burst, and each new press as another", () => {
+    it("should tell the repeats of a held key as one burst, however long the key is held", () => {
       const input = field();
 
-      fireEvent.keyDown(input, { key: "ArrowUp" });
-      fireEvent.keyDown(input, { key: "ArrowUp", repeat: true });
-      fireEvent.keyDown(input, { key: "ArrowUp", repeat: true });
-      fireEvent.keyDown(input, { key: "ArrowUp" });
+      press(input, "ArrowUp", { timeStamp: 1000 });
+      press(input, "ArrowUp", { repeat: true, timeStamp: 1900 });
+      press(input, "ArrowUp", { repeat: true, timeStamp: 2800 });
+
+      const [first, second, third] = onStep.mock.calls.map(([, burst]) => burst);
+
+      expect(second).toBe(first);
+      expect(third).toBe(first);
+    });
+
+    it("should tell the presses that follow one another within a moment as one burst, and a press after a rest as another", () => {
+      const input = field();
+
+      press(input, "ArrowUp", { timeStamp: 1000 });
+      press(input, "ArrowUp", { timeStamp: 1300 });
+      press(input, "ArrowDown", { shiftKey: true, timeStamp: 1700 });
+      press(input, "ArrowUp", { timeStamp: 2400 });
 
       const [first, second, third, fourth] = onStep.mock.calls.map(([, burst]) => burst);
 
       expect(second).toBe(first);
       expect(third).toBe(first);
       expect(fourth).not.toBe(first);
+    });
+
+    it("should tell a notch of the wheel right after a press as part of the same burst", () => {
+      const input = field();
+
+      act(() => input.focus());
+      press(input, "ArrowUp", { timeStamp: 1000 });
+      wheel(input, -100, { timeStamp: 1200 });
+
+      expect(onStep.mock.calls[1]?.[1]).toBe(onStep.mock.calls[0]?.[1]);
     });
 
     it("should never call two bursts the same, whichever fields they come from", () => {
