@@ -1,7 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 import type { ITextDraw, TFont, TScope } from "@satd/model";
 
-import type { TPawnProperty } from "../enums/index.ts";
+import type { TLineEnding, TPawnArgument, TPawnIssueCode, TPawnProperty } from "../enums/index.ts";
 import type { IPawnExport, IPawnExportOptions, IPawnIssue, IPawnParameter, IPawnPlace, TPawnExportInit } from "../types/index.ts";
 
 import { isDefined } from "@eoussama/core";
@@ -85,21 +85,64 @@ interface IBlock {
 
 /**
  * @description
+ * A TextDraw while its calls are written: what they are written from and by, and what there is to tell of it
+ */
+interface IWriting {
+
+  /**
+   * @description
+   * The TextDraw
+   */
+  readonly textdraw: ITextDraw;
+
+  /**
+   * @description
+   * How it is written
+   */
+  readonly options: IPawnExportOptions;
+
+  /**
+   * @description
+   * The arguments that are written as they are given, and not from the TextDraw
+   */
+  readonly verbatim: Readonly<Partial<Record<TPawnArgument, string>>>;
+
+  /**
+   * @description
+   * The issues found so far, of the TextDraws before it too, which new ones are added to
+   */
+  readonly issues: Array<IPawnIssue>;
+
+  /**
+   * @description
+   * The floats written so far that the compiler reads back as others, since the style does not hold them
+   */
+  readonly inexact: Array<TPawnArgument>;
+}
+
+/**
+ * @description
  * Code on its way out, line by line
  */
 interface IOutput {
 
   /**
    * @description
-   * What was written so far, an entry for each call. A call whose arguments were given as they are may run over lines.
+   * What every line ends with
    */
-  readonly entries: Array<string>;
+  readonly lineEnding: TLineEnding;
 
   /**
    * @description
    * Where each TextDraw is among the lines
    */
   readonly places: Array<IPawnPlace>;
+
+  /**
+   * @description
+   * What was written so far
+   */
+  code: string;
 
   /**
    * @description
@@ -165,23 +208,23 @@ function findOption<T>(values: Readonly<Record<string, T>>, id: string): T | und
  * So is one the kind of the TextDraw reads and SA-MP's default is not known for, when the code is for SA-MP
  * and such setters are asked for: the engine's default is then open.mp's alone, and nothing to leave a setter out by.
  *
- * @param textdraw - The TextDraw to write
- * @param options - How it is written
+ * @param writing - The TextDraw to write
  * @returns The properties to write a setter for
  */
-function toProperties(textdraw: ITextDraw, options: IPawnExportOptions): Array<TPawnProperty> {
+function toProperties(writing: IWriting): ReadonlyArray<TPawnProperty> {
+  const { options, textdraw, verbatim } = writing;
   const explicit = (findOption(options.explicit, textdraw.id) ?? []).filter(property => SETTER_ORDER.includes(property));
-  const verbatim = findOption(options.verbatim, textdraw.id) ?? {};
   const read = toReadProperties(textdraw.font);
   const unknown = options.unknownDefaults && options.target === EPawnTarget.SAMP ? SAMP_UNKNOWN_DEFAULTS : [];
-  const others = SETTER_ORDER.filter((property) => {
-    const isKept = SETTER_PARAMETERS[property].some(parameter => isDefined(verbatim[parameter.argument]));
-    const isNeeded = read.includes(property) && (unknown.includes(property) || !isDefault(textdraw, property));
+  const others = options.setters === ESetterPolicy.ALL
+    ? SETTER_ORDER
+    : SETTER_ORDER.filter((property) => {
+        const isNeeded = read.includes(property) && (unknown.includes(property) || !isDefault(textdraw, property));
 
-    return options.setters === ESetterPolicy.ALL || isKept || isNeeded;
-  });
+        return isNeeded || SETTER_PARAMETERS[property].some(parameter => isDefined(verbatim[parameter.argument]));
+      });
 
-  return [...new Set([...explicit, ...others])];
+  return explicit.length === 0 ? others : [...new Set([...explicit, ...others])];
 }
 
 /**
@@ -203,77 +246,75 @@ function toSetterName(property: TPawnProperty, options: IPawnExportOptions): str
 
 /**
  * @description
- * Write a float, and tell of one that no float can write
+ * Tell of a value that could not be written as the TextDraw has it
  *
- * @param value - The number to write
- * @param label - What the number is, for the message
- * @param textdraw - The TextDraw the number is of
- * @param options - How it is written
- * @param issues - The issues found so far, which a new one is added to
- * @returns The float as Pawn code
+ * @param writing - The TextDraw the value is of
+ * @param code - What went wrong
+ * @param message - What went wrong and what was done about it
  */
-function writeFloat(value: number, label: string, textdraw: ITextDraw, options: IPawnExportOptions, issues: Array<IPawnIssue>): string {
-  const text = formatFloat(value, options.floatStyle, options.decimals);
-
-  if (!Number.isFinite(Math.fround(value))) {
-    issues.push(createPawnIssue(EPawnIssueCode.INVALID_NUMBER, `The value of ${label} is ${value}, which no float can hold. It is written as ${text}.`, textdraw.id));
-  }
-
-  return text;
+function tell(writing: IWriting, code: TPawnIssueCode, message: string): void {
+  writing.issues.push(createPawnIssue(code, message, writing.textdraw.id));
 }
 
 /**
  * @description
- * Check if the style floats are written in holds a float: the compiler reads the text back as the same float32.
- * A number that is not finite is no float at all, and is told of on its own.
+ * Write a float. One that no float can write is told of, and one the style does not hold, which the compiler reads
+ * back as another float32, is noted to be told of with the others of the TextDraw.
  *
- * @param value - The number that is written
- * @param options - How it is written
- * @returns True if the text reads back as the same float32 or the number is not finite, false otherwise
+ * @param writing - The TextDraw the number is of
+ * @param argument - Which value of the TextDraw it is
+ * @param value - The number to write
+ * @returns The float as Pawn code
  */
-function isExact(value: number, options: IPawnExportOptions): boolean {
-  const size = Math.abs(Math.fround(value));
+function writeFloat(writing: IWriting, argument: TPawnArgument, value: number): string {
+  const { decimals, floatStyle } = writing.options;
+  const float = Math.fround(value);
+  const text = formatFloat(float, floatStyle, decimals);
 
-  return !Number.isFinite(size) || parseFloatLiteral(formatFloat(size, options.floatStyle, options.decimals)) === size;
+  if (!Number.isFinite(float)) {
+    tell(writing, EPawnIssueCode.INVALID_NUMBER, `The value of ${argument} is ${value}, which no float can hold. It is written as ${text}.`);
+  }
+  else if (parseFloatLiteral(text.startsWith("-") ? text.slice(1) : text) !== Math.abs(float)) {
+    writing.inexact.push(argument);
+  }
+
+  return text;
 }
 
 /**
  * @description
  * Write a whole number, and tell of one that is not whole or does not fit in a cell
  *
+ * @param writing - The TextDraw the number is of
+ * @param argument - Which value of the TextDraw it is
  * @param value - The number to write
- * @param label - What the number is, for the message
- * @param textdraw - The TextDraw the number is of
- * @param issues - The issues found so far, which a new one is added to
  * @returns The whole number as Pawn code
  */
-function writeInteger(value: number, label: string, textdraw: ITextDraw, issues: Array<IPawnIssue>): string {
-  const text = String(toCell(value));
+function writeInteger(writing: IWriting, argument: TPawnArgument, value: number): string {
+  const cell = toCell(value);
 
-  if (Number(text) !== value) {
-    issues.push(createPawnIssue(EPawnIssueCode.INVALID_NUMBER, `The value of ${label} is ${value}, which is not a whole number a cell can hold. It is written as ${text}.`, textdraw.id));
+  if (cell !== value) {
+    tell(writing, EPawnIssueCode.INVALID_NUMBER, `The value of ${argument} is ${value}, which is not a whole number a cell can hold. It is written as ${cell}.`);
   }
 
-  return text;
+  return String(cell);
 }
 
 /**
  * @description
  * Write a color, and tell of one that is not a whole number from 0 to 0xFFFFFFFF
  *
+ * @param writing - The TextDraw the color is of
+ * @param argument - Which value of the TextDraw it is
  * @param value - The color to write
- * @param label - What the color is, for the message
- * @param textdraw - The TextDraw the color is of
- * @param options - How it is written
- * @param issues - The issues found so far, which a new one is added to
  * @returns The color as Pawn code
  */
-function writeColor(value: number, label: string, textdraw: ITextDraw, options: IPawnExportOptions, issues: Array<IPawnIssue>): string {
+function writeColor(writing: IWriting, argument: TPawnArgument, value: number): string {
   const color = toCell(value) >>> 0;
-  const text = options.colorStyle === EColorStyle.DECIMAL ? formatDecimalColor(color) : formatHexColor(color);
+  const text = writing.options.colorStyle === EColorStyle.DECIMAL ? formatDecimalColor(color) : formatHexColor(color);
 
   if (color !== value) {
-    issues.push(createPawnIssue(EPawnIssueCode.INVALID_NUMBER, `The value of ${label} is ${value}, which is not a color. It is written as ${text}.`, textdraw.id));
+    tell(writing, EPawnIssueCode.INVALID_NUMBER, `The value of ${argument} is ${value}, which is not a color. It is written as ${text}.`);
   }
 
   return text;
@@ -285,22 +326,20 @@ function writeColor(value: number, label: string, textdraw: ITextDraw, options: 
  * One the game does not have has no name, and no place in a TextDraw. The engine's default is written in
  * its place, and told of.
  *
+ * @param writing - The TextDraw the value is of
+ * @param argument - Which value of the TextDraw it is
  * @param value - The font or the alignment to write
  * @param names - The name open.mp code gives each one the game has
  * @param initial - The one the engine gives a TextDraw before any setter is called
- * @param label - What the value is, for the message
- * @param textdraw - The TextDraw the value is of
- * @param options - How it is written
- * @param issues - The issues found so far, which a new one is added to
  * @returns The font or the alignment as Pawn code
  */
-function writeNamed<T extends number>(value: number, names: Readonly<Record<T, string>>, initial: T, label: string, textdraw: ITextDraw, options: IPawnExportOptions, issues: Array<IPawnIssue>): string {
+function writeNamed<T extends number>(writing: IWriting, argument: TPawnArgument, value: number, names: Readonly<Record<T, string>>, initial: T): string {
   const isKnown = (candidate: number): candidate is T => Object.hasOwn(names, candidate);
   const written = isKnown(value) ? value : initial;
-  const text = options.target === EPawnTarget.OPEN_MP ? names[written] : String(written);
+  const text = writing.options.target === EPawnTarget.OPEN_MP ? names[written] : String(written);
 
   if (written !== value) {
-    issues.push(createPawnIssue(EPawnIssueCode.INVALID_NUMBER, `The value of ${label} is ${value}, which is not one the game has. It is written as ${text}.`, textdraw.id));
+    tell(writing, EPawnIssueCode.INVALID_NUMBER, `The value of ${argument} is ${value}, which is not one the game has. It is written as ${text}.`);
   }
 
   return text;
@@ -312,21 +351,19 @@ function writeNamed<T extends number>(value: number, names: Readonly<Record<T, s
  * The bytes are the ones the fonts give the text, which are the ones the layout draws:
  * a character the game has no byte for is left out of both.
  *
+ * @param writing - The TextDraw the text is of
  * @param value - The text to write
- * @param textdraw - The TextDraw the text is of
- * @param options - How it is written
- * @param issues - The issues found so far, which a new one is added to
  * @returns The text as a Pawn string
  */
-function writeText(value: string, textdraw: ITextDraw, options: IPawnExportOptions, issues: Array<IPawnIssue>): string {
+function writeText(writing: IWriting, value: string): string {
   const { bytes, unencodable } = encodeText(value);
   const characters = [...new Set(unencodable.map(({ character }) => character))];
 
   if (characters.length > 0) {
-    issues.push(createPawnIssue(EPawnIssueCode.UNENCODABLE_CHARACTER, `The game has no byte for ${characters.map(character => JSON.stringify(character)).join(", ")}. ${characters.length === 1 ? "It is" : "Each is"} left out of what is written, as it is of what is drawn.`, textdraw.id));
+    tell(writing, EPawnIssueCode.UNENCODABLE_CHARACTER, `The game has no byte for ${characters.map(character => JSON.stringify(character)).join(", ")}. ${characters.length === 1 ? "It is" : "Each is"} left out of what is written, as it is of what is drawn.`);
   }
 
-  return formatString(bytes, { accents: options.accents });
+  return formatString(bytes, { accents: writing.options.accents });
 }
 
 /**
@@ -347,21 +384,19 @@ function hasFormatArguments(text: string): boolean {
  * Write one argument of a call: the text given for it if there is one, and its value in the TextDraw otherwise,
  * the way the target and the options have a value of its type written
  *
- * @param textdraw - The TextDraw the call is for
+ * @param writing - The TextDraw the call is for
  * @param parameter - The parameter the argument is passed for
- * @param options - How it is written
- * @param issues - The issues found so far, which new ones are added to
  * @returns The argument as Pawn code
  */
-function writeArgument(textdraw: ITextDraw, parameter: IPawnParameter, options: IPawnExportOptions, issues: Array<IPawnIssue>): string {
+function writeArgument(writing: IWriting, parameter: IPawnParameter): string {
   const { argument, type } = parameter;
-  const verbatim = findOption(options.verbatim, textdraw.id)?.[argument];
-  const value = getArgumentValue(textdraw, argument);
-  const isOpenMp = options.target === EPawnTarget.OPEN_MP;
+  const verbatim = writing.verbatim[argument];
+  const value = getArgumentValue(writing.textdraw, argument);
+  const isOpenMp = writing.options.target === EPawnTarget.OPEN_MP;
 
   if (isDefined(verbatim)) {
     if (type === EPawnType.STRING && !isOpenMp && hasFormatArguments(verbatim)) {
-      issues.push(createPawnIssue(EPawnIssueCode.FORMAT_ARGUMENTS, `The text is written as it is given, with format arguments after it: ${verbatim}. Only open.mp takes those. A script for SA-MP fills the text in with format first, and passes what comes of it.`, textdraw.id));
+      tell(writing, EPawnIssueCode.FORMAT_ARGUMENTS, `The text is written as it is given, with format arguments after it: ${verbatim}. Only open.mp takes those. A script for SA-MP fills the text in with format first, and passes what comes of it.`);
     }
 
     return verbatim;
@@ -369,49 +404,44 @@ function writeArgument(textdraw: ITextDraw, parameter: IPawnParameter, options: 
 
   switch (type) {
     case EPawnType.FLOAT:
-      return writeFloat(Number(value), argument, textdraw, options, issues);
+      return writeFloat(writing, argument, Number(value));
 
     case EPawnType.COLOR:
-      return writeColor(Number(value), argument, textdraw, options, issues);
+      return writeColor(writing, argument, Number(value));
 
     case EPawnType.BOOLEAN:
       return isOpenMp ? String(value === true) : String(Number(value === true));
 
     case EPawnType.FONT:
-      return writeNamed(Number(value), FONT_NAMES, DEFAULT_TEXTDRAW.font, argument, textdraw, options, issues);
+      return writeNamed(writing, argument, Number(value), FONT_NAMES, DEFAULT_TEXTDRAW.font);
 
     case EPawnType.ALIGNMENT:
-      return writeNamed(Number(value), ALIGNMENT_NAMES, DEFAULT_TEXTDRAW.alignment, argument, textdraw, options, issues);
+      return writeNamed(writing, argument, Number(value), ALIGNMENT_NAMES, DEFAULT_TEXTDRAW.alignment);
 
     case EPawnType.STRING:
-      return writeText(String(value), textdraw, options, issues);
+      return writeText(writing, String(value));
 
     default:
-      return writeInteger(Number(value), argument, textdraw, issues);
+      return writeInteger(writing, argument, Number(value));
   }
 }
 
 /**
  * @description
- * Write a call to one of the TextDraw functions for a TextDraw.
- * A global function takes the handle first, and a per-player one the player and then the handle.
+ * Write the arguments of a call that follow the handle, or the player for a create
  *
- * @param name - The name of the function for a global TextDraw
- * @param playerName - The name of the function for a per-player TextDraw
- * @param scope - The scope of the TextDraw
- * @param handle - The handle of the TextDraw
- * @param values - The arguments after the handle
- * @returns The call, with its semicolon
+ * @param writing - The TextDraw the call is for
+ * @param parameters - The parameters the arguments are passed for
+ * @returns The arguments, with a comma between two of them
  */
-function writeCall(name: string, playerName: string, scope: TScope, handle: string, values: ReadonlyArray<string> = []): string {
-  return scope === EScope.PLAYER
-    ? `${playerName}(${[PLAYER, handle, ...values].join(", ")});`
-    : `${name}(${[handle, ...values].join(", ")});`;
+function writeArguments(writing: IWriting, parameters: ReadonlyArray<IPawnParameter>): string {
+  return parameters.map(parameter => writeArgument(writing, parameter)).join(", ");
 }
 
 /**
  * @description
- * Write the call that creates a TextDraw and the setters it needs, one call for each line
+ * Write the call that creates a TextDraw and the setters it needs, one call for each line.
+ * A global function takes the handle first, and a per-player one the player and then the handle.
  *
  * @param textdraw - The TextDraw to write
  * @param handle - The expression its handle is kept in
@@ -420,31 +450,22 @@ function writeCall(name: string, playerName: string, scope: TScope, handle: stri
  * @returns The lines
  */
 function writeLines(textdraw: ITextDraw, handle: string, options: IPawnExportOptions, issues: Array<IPawnIssue>): Array<string> {
-  const { scope } = textdraw;
-  const properties = toProperties(textdraw, options);
-  const verbatim = findOption(options.verbatim, textdraw.id) ?? {};
-  const write = (parameter: IPawnParameter): string => writeArgument(textdraw, parameter, options, issues);
-  const created = CREATE_PARAMETERS.map(write).join(", ");
-  const create = scope === EScope.PLAYER
-    ? `${handle} = CreatePlayerTextDraw(${PLAYER}, ${created});`
-    : `${handle} = TextDrawCreate(${created});`;
-  const inexact = [...CREATE_PARAMETERS, ...properties.flatMap(property => SETTER_PARAMETERS[property])]
-    .filter(parameter => parameter.type === EPawnType.FLOAT && !isDefined(verbatim[parameter.argument]))
-    .filter(parameter => !isExact(Number(getArgumentValue(textdraw, parameter.argument)), options))
-    .map(parameter => parameter.argument);
+  const writing: IWriting = { textdraw, options, verbatim: findOption(options.verbatim, textdraw.id) ?? {}, issues, inexact: [] };
+  const isPlayer = textdraw.scope === EScope.PLAYER;
+  const created = writeArguments(writing, CREATE_PARAMETERS);
+  const lines = [`${handle} = ${isPlayer ? `CreatePlayerTextDraw(${PLAYER}, ` : "TextDrawCreate("}${created});`];
+  const told = issues.length;
 
-  if (inexact.length > 0) {
-    issues.push(createPawnIssue(EPawnIssueCode.INEXACT_FLOAT, `The style its floats are written in does not hold ${inexact.join(", ")}: the compiler reads what is written as another float, next to the one meant. The shortest style holds every float.`, textdraw.id));
+  for (const property of toProperties(writing)) {
+    lines.push(`${isPlayer ? "PlayerTextDraw" : "TextDraw"}${toSetterName(property, options)}(${isPlayer ? `${PLAYER}, ` : ""}${handle}, ${writeArguments(writing, SETTER_PARAMETERS[property])});`);
   }
 
-  return [
-    create,
-    ...properties.map((property) => {
-      const name = toSetterName(property, options);
+  if (writing.inexact.length > 0) {
+    // One issue for all of them, which stands behind the ones with the create and before the ones with a setter.
+    issues.splice(told, 0, createPawnIssue(EPawnIssueCode.INEXACT_FLOAT, `The style its floats are written in does not hold ${writing.inexact.join(", ")}: the compiler reads what is written as another float, next to the one meant. The shortest style holds every float.`, textdraw.id));
+  }
 
-      return writeCall(`TextDraw${name}`, `PlayerTextDraw${name}`, scope, handle, SETTER_PARAMETERS[property].map(write));
-    }),
-  ];
+  return lines;
 }
 
 /**
@@ -535,13 +556,13 @@ function toBlocks(textdraws: ReadonlyArray<ITextDraw>, options: IPawnExportOptio
  * Write lines after the ones that were written already
  *
  * @param output - The code on its way out, which the lines are added to
- * @param entries - The lines, which may each run over several when an argument in it does
+ * @param lines - The lines, each of which runs over several when an argument in it does that was given as it is
  * @param indent - What each of them starts with
  */
-function append(output: IOutput, entries: ReadonlyArray<string>, indent: string = ""): void {
-  for (const entry of entries) {
-    output.entries.push(`${indent}${entry}`);
-    output.count += 1 + (entry.match(/\r\n|\r|\n/g)?.length ?? 0);
+function append(output: IOutput, lines: ReadonlyArray<string>, indent: string = ""): void {
+  for (const line of lines) {
+    output.code += `${indent}${line}${output.lineEnding}`;
+    output.count += /[\r\n]/.test(line) ? line.split(/\r\n|\r|\n/).length : 1;
   }
 }
 
@@ -656,7 +677,7 @@ export function exportPawn(textdraws: ReadonlyArray<ITextDraw>, init: TPawnExpor
   const functions = toFunctionNames(options);
   const reserved = [PLAYER, "MAX_PLAYERS", ...Object.keys(PAWN_NATIVES), ...Object.keys(PAWN_CONSTANTS), ...(options.functions ? Object.values(functions).flat() : [])];
   const [blocks, declarations] = toBlocks(textdraws, options, reserved, issues);
-  const output: IOutput = { entries: [], places: [], count: 0 };
+  const output: IOutput = { lineEnding: options.lineEnding, places: [], code: "", count: 0 };
 
   if (options.declarations) {
     append(output, declarations);
@@ -686,5 +707,5 @@ export function exportPawn(textdraws: ReadonlyArray<ITextDraw>, init: TPawnExpor
     }
   }
 
-  return { code: output.entries.map(entry => `${entry}${options.lineEnding}`).join(""), places: output.places, issues };
+  return { code: output.code, places: output.places, issues };
 }
