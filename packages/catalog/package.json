@@ -1,0 +1,19 @@
+{
+  "name": "@satd/catalog",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "description": "What SA-MP and open.mp add and what they call things, as data: the vehicle colors, the models by number and by name, the sprites and the text colors",
+  "license": "MIT",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@satd/model": "workspace:*"
+  }
+}

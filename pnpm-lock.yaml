@@ -313,6 +313,12 @@ importers:
         specifier: workspace:*
         version: link:../fonts
 
+  packages/catalog:
+    dependencies:
+      '@satd/model':
+        specifier: workspace:*
+        version: link:../model
+
   packages/dsl:
     dependencies:
       '@eoussama/core':
