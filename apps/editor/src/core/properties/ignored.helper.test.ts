@@ -1,4 +1,4 @@
-import type { TTextDrawInit } from "@satd/model";
+import type { TFont, TTextDrawInit } from "@satd/model";
 
 import type { TProperty } from "../enums/property.enum.ts";
 
@@ -6,7 +6,7 @@ import { createTextDraw, EFont } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { EProperty } from "../enums/property.enum.ts";
-import { getIgnoredReason, getSharedIgnoredReason } from "./ignored.helper.ts";
+import { getIgnoredReason, getSharedIgnoredReason, getVehicleColorsHint } from "./ignored.helper.ts";
 
 
 
@@ -114,15 +114,29 @@ describe("what the game ignores of a TextDraw", () => {
       expect(getIgnoredReason(EProperty.PROPORTIONAL, PREVIEW)).toBe("A model preview does not read the proportional setting.");
     });
 
-    it("should read the vehicle colors of a vehicle once both are set", () => {
+    it("should read the vehicle colors of a vehicle, and of nothing else", () => {
       const vehicle = (model: number, vehicleColors: readonly [number, number]) => createTextDraw({ id: "a", name: "A", font: EFont.PREVIEW, preview: { model, vehicleColors } });
 
       expect(getIgnoredReason(EProperty.VEHICLE_COLORS, vehicle(411, [3, 6]))).toBeNull();
       expect(getIgnoredReason(EProperty.VEHICLE_COLORS, vehicle(400, [0, 0]))).toBeNull();
       expect(getIgnoredReason(EProperty.VEHICLE_COLORS, vehicle(611, [1, 1]))).toBeNull();
-      expect(getIgnoredReason(EProperty.VEHICLE_COLORS, vehicle(411, [3, -1]))).toBe("The game paints a vehicle only when both colors are set, and -1 is not set.");
+      expect(getIgnoredReason(EProperty.VEHICLE_COLORS, vehicle(411, [3, -1]))).toBeNull();
+      expect(getIgnoredReason(EProperty.VEHICLE_COLORS, vehicle(411, [-1, -1]))).toBeNull();
       expect(getIgnoredReason(EProperty.VEHICLE_COLORS, vehicle(399, [3, 6]))).toBe("The model is not a vehicle.");
       expect(getIgnoredReason(EProperty.VEHICLE_COLORS, vehicle(612, [3, 6]))).toBe("The model is not a vehicle.");
+    });
+
+    it("should say what the colors of a vehicle wait for until both are set, and nothing of any other model or kind", () => {
+      const colors = (font: TFont, model: number, vehicleColors: readonly [number, number]) => createTextDraw({ id: "a", name: "A", font, preview: { model, vehicleColors } });
+      const hint = "The game paints a vehicle only when both colors are set, and -1 is not set.";
+
+      expect(getVehicleColorsHint([colors(EFont.PREVIEW, 411, [-1, -1])])).toBe(hint);
+      expect(getVehicleColorsHint([colors(EFont.PREVIEW, 411, [3, -1])])).toBe(hint);
+      expect(getVehicleColorsHint([colors(EFont.PREVIEW, 411, [3, 6]), colors(EFont.PREVIEW, 400, [-1, 6])])).toBe(hint);
+      expect(getVehicleColorsHint([colors(EFont.PREVIEW, 411, [3, 6])])).toBeUndefined();
+      expect(getVehicleColorsHint([colors(EFont.PREVIEW, 0, [-1, -1])])).toBeUndefined();
+      expect(getVehicleColorsHint([colors(EFont.SPRITE, 411, [-1, -1])])).toBeUndefined();
+      expect(getVehicleColorsHint([])).toBeUndefined();
     });
   });
 

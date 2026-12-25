@@ -16,7 +16,7 @@ import { EProperty } from "../../../core/enums/property.enum.ts";
 import { ESide } from "../../../core/enums/side.enum.ts";
 import { setScope } from "../../../core/layers/reorder.helper.ts";
 import { changeSelection, toSetEdit } from "../../../core/properties/edit.helper.ts";
-import { getSharedIgnoredReason } from "../../../core/properties/ignored.helper.ts";
+import { getSharedIgnoredReason, getVehicleColorsHint } from "../../../core/properties/ignored.helper.ts";
 import { describeEdge, getSharedTextSizeMeaning } from "../../../core/properties/meaning.helper.ts";
 import { getShared, isMixed } from "../../../core/properties/mixed.helper.ts";
 import { getTextDrawKind } from "../../../core/textdraw/kind.helper.ts";
@@ -61,6 +61,7 @@ function SelectionProperties(props: ITextDrawsProps): JSX.Element {
   const [first] = textdraws;
   const kind = getShared(textdraws, getTextDrawKind);
   const size = getSharedTextSizeMeaning(textdraws);
+  const colorsHint = getVehicleColorsHint(textdraws);
   const hasText = textdraws.some(textdraw => isTextFont(textdraw.font));
   const subject = textdraws.length === 1 && first !== undefined ? first.name : `${textdraws.length} TextDraws`;
 
@@ -215,8 +216,8 @@ function SelectionProperties(props: ITextDrawsProps): JSX.Element {
         </PropertyRow>
 
         <PropertyRow label="Vehicle" ignored={ignored(EProperty.PREVIEW) === null ? ignored(EProperty.VEHICLE_COLORS) : null}>
-          <NumberProperty textdraws={textdraws} field={NUMBER_FIELDS.vehicleColor1} />
-          <NumberProperty textdraws={textdraws} field={NUMBER_FIELDS.vehicleColor2} />
+          <NumberProperty textdraws={textdraws} field={NUMBER_FIELDS.vehicleColor1} hint={colorsHint} />
+          <NumberProperty textdraws={textdraws} field={NUMBER_FIELDS.vehicleColor2} hint={colorsHint} />
         </PropertyRow>
       </PropertySection>
     </div>
