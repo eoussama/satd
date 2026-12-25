@@ -13,7 +13,7 @@ describe("the places of a preview", () => {
 
   it("should stand skin 162 higher", () => {
     expect(RAISED_SKIN_MODEL).toBe(162);
-    expect(RAISED_SKIN_HEIGHT).toBeCloseTo(50.15, 5);
+    expect(new Float32Array([RAISED_SKIN_HEIGHT])).toEqual(new Float32Array(new Uint32Array([0x42489999]).buffer));
   });
 
   it("should stop drawing a skin from 84.9 units on", () => {

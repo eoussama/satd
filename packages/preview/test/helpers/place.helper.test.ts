@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { RAISED_SKIN_HEIGHT } from "../../src/consts/place.const.ts";
 import { transformPoint, transformVector } from "../../src/helpers/matrix.helper.ts";
 import { placeObject, placeSkin, placeVehicle, toPlacement } from "../../src/helpers/place.helper.ts";
 import { toList } from "../builders/matrix.builder.ts";
@@ -54,7 +55,7 @@ describe("placeSkin", () => {
   });
 
   it("should stand skin 162 higher", () => {
-    expect(placeSkin(162, 1)).toEqual({ x: 0, y: -2.25, z: Math.fround(50.15) });
+    expect(placeSkin(162, 1)).toEqual({ x: 0, y: -2.25, z: RAISED_SKIN_HEIGHT });
   });
 });
 

@@ -77,7 +77,7 @@ describe("buildSkinParts", () => {
   it("should stand skin 162 higher", () => {
     const { parts } = buildSkinParts(buildSubject(162), buildPreview(), buildSource(CLUMP, { animation: WAVE }));
 
-    expect(toList(transformPoint(ORIGIN, parts[0]?.matrix ?? moveTo(0, 0, 0)))).toEqual([0, -2.25, 50.150002]);
+    expect(toList(transformPoint(ORIGIN, parts[0]?.matrix ?? moveTo(0, 0, 0)))).toEqual([0, -2.25, 50.149998]);
   });
 
   it("should draw a skin as its vertices stand in its file when its animation is not handed in, and say so", () => {

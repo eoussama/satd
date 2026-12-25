@@ -21,9 +21,10 @@ export const RAISED_SKIN_MODEL = 162;
 
 /**
  * @description
- * How high the origin of that skin stands
+ * How high the origin of that skin stands: a tenth above the others, added in 32-bit floats as the client adds it,
+ * which comes out one step of a float below 50.15
  */
-export const RAISED_SKIN_HEIGHT = Math.fround(50.15);
+export const RAISED_SKIN_HEIGHT = Math.fround(SKIN_HEIGHT + Math.fround(0.1));
 
 /**
  * @description
