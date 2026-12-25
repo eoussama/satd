@@ -8,9 +8,12 @@ import type {
   ICollisionBounds,
   IEnvironmentMap,
   IExtension,
+  IFileList,
   IFrame,
   IGeometry,
   IHighlight,
+  ILine,
+  IListedFile,
   IMaterial,
   IMatrix,
   IMesh,
@@ -23,9 +26,11 @@ import type {
   TBoneFlag,
   TCollisionFormat,
   TGeometryFlag,
+  TListedFileKind,
   TModelChunkType,
   TModelExtensionType,
   TModelFileErrorCode,
+  TScanned,
 } from "../src/index.ts";
 
 import { describe, expect, it } from "vitest";
@@ -57,11 +62,14 @@ describe("the models", () => {
       "EBoneFlag",
       "ECollisionFormat",
       "EGeometryFlag",
+      "EListedFileKind",
       "EModelChunkType",
       "EModelExtensionType",
       "EModelFileErrorCode",
+      "MAX_LINE_LENGTH",
       "ModelFileError",
       "checkChunkSize",
+      "cleanLine",
       "findArchiveEntry",
       "findModelChunk",
       "findStruct",
@@ -70,17 +78,21 @@ describe("the models", () => {
       "parseArchive",
       "parseClump",
       "parseCollisionFile",
+      "parseFileList",
       "readArchive",
       "readArchiveEntry",
       "readExtension",
       "readFloats",
       "readFrames",
       "readGeometry",
+      "readLines",
       "readMaterials",
       "readModelChunk",
       "readSkin",
       "readString",
       "readVector",
+      "scanLine",
+      "scanValues",
     ]);
   });
 
@@ -94,9 +106,12 @@ describe("the models", () => {
     expectType<ICollisionBounds>();
     expectType<IEnvironmentMap>();
     expectType<IExtension>();
+    expectType<IFileList>();
     expectType<IFrame>();
     expectType<IGeometry>();
     expectType<IHighlight>();
+    expectType<ILine>();
+    expectType<IListedFile>();
     expectType<IMaterial>();
     expectType<IMatrix>();
     expectType<IMesh>();
@@ -109,9 +124,11 @@ describe("the models", () => {
     expectType<TBoneFlag>();
     expectType<TCollisionFormat>();
     expectType<TGeometryFlag>();
+    expectType<TListedFileKind>();
     expectType<TModelChunkType>();
     expectType<TModelExtensionType>();
     expectType<TModelFileErrorCode>();
+    expectType<TScanned<"ds">>();
   });
 
   it("should take one file out of an archive by its name, reading its directory and its sectors alone", async () => {
