@@ -173,6 +173,22 @@ describe("snapMove", () => {
     expect(snapMove({ x: 100, y: 0, width: 20, height: 10 }, pulledRight, OPTIONS).rect.x).toBe(98);
   });
 
+  it("should prefer the left of two candidates that only the noise of floats tells apart", () => {
+    const around = createSnapTargets(toGuideCandidates([
+      { id: "left", axis: EAxis.X, position: 0.3 },
+      { id: "right", axis: EAxis.X, position: 0.5 },
+    ]));
+    const outside = createSnapTargets(toGuideCandidates([
+      { id: "left", axis: EAxis.X, position: 0 },
+      { id: "right", axis: EAxis.X, position: 1.2 },
+    ]));
+
+    expect(0.5 - 0.4).toBeLessThan(0.4 - 0.3);
+    expect(snapMove({ x: 0.4, y: 0, width: 7, height: 1 }, around, { threshold: 0.2 }).rect.x).toBe(0.3);
+    expect((1.2 - 1) - 0.1).toBeLessThan(0.1 - 0);
+    expect(snapMove({ x: 0.1, y: 0, width: 1, height: 1 }, outside, { threshold: 0.2 }).rect.x).toBe(0);
+  });
+
   it("should give the line of the candidate it snapped to, from the rectangle to what the candidate came from", () => {
     const below = snapMove({ x: 97, y: 200, width: 20, height: 10 }, TARGETS, OPTIONS);
     const above = snapMove({ x: 97, y: 20, width: 20, height: 10 }, TARGETS, OPTIONS);
@@ -760,6 +776,13 @@ describe("snapResize", () => {
     expect(snapResize(RECT, EHandle.RIGHT, upright(248, 252), OPTIONS).rect.width).toBe(48);
     expect(snapResize(RECT, EHandle.LEFT, upright(198, 202), OPTIONS).rect.x).toBe(198);
     expect(snapResize(RECT, EHandle.BOTTOM, level, OPTIONS).rect.height).toBe(28);
+  });
+
+  it("should snap an edge to the left of two candidates that only the noise of floats tells apart", () => {
+    const result = snapResize({ x: 0.4, y: 0, width: 7, height: 1 }, EHandle.LEFT, upright(0.3, 0.5), { threshold: 0.2 });
+
+    expect(0.5 - 0.4).toBeLessThan(0.4 - 0.3);
+    expect(result.rect.x).toBe(0.3);
   });
 
   it("should keep the edge across from a dragged one where it is", () => {

@@ -92,6 +92,7 @@ function findIndex(candidates: ReadonlyArray<ISnapCandidate>, position: number):
  * Only a candidate within the threshold counts, and only one after the floor and before the ceiling,
  * which keep a dragged edge on its side of the edge across from it. A candidate the line is on already always counts.
  * Of a candidate before the line and one after it, as near as each other, the one before wins.
+ * The two are as near as each other when the tolerance cannot tell how far they are, as when only the noise of floats does.
  *
  * @param candidates - The candidates of one axis, sorted by position
  * @param start - Where the rectangle starts on the axis
@@ -109,7 +110,7 @@ function findNearest(candidates: ReadonlyArray<ISnapCandidate>, start: number, o
   const isBeforeNear = before !== undefined && before.position > floor && line - before.position <= threshold;
   const isAfterNear = after !== undefined && (after.position < ceiling || after.position === line) && after.position - line <= threshold;
 
-  if (isBeforeNear && (!isAfterNear || line - before.position <= after.position - line)) {
+  if (isBeforeNear && (!isAfterNear || line - before.position <= after.position - line + SNAP_TOLERANCE)) {
     return before.position - offset;
   }
 
@@ -120,6 +121,7 @@ function findNearest(candidates: ReadonlyArray<ISnapCandidate>, start: number, o
  * @description
  * Pick, of two places a rectangle could start at, the one nearer to where it starts now.
  * Of two as near as each other, the one toward the start of the axis wins.
+ * The two are as near as each other when the tolerance cannot tell how far they are, as when only the noise of floats does.
  *
  * @param start - Where the rectangle starts now
  * @param one - A place it could start at, or null if there is none
@@ -133,7 +135,7 @@ function closer(start: number, one: TNullable<number>, other: TNullable<number>)
 
   const lead = Math.abs(one - start) - Math.abs(other - start);
 
-  if (lead === 0) {
+  if (Math.abs(lead) <= SNAP_TOLERANCE) {
     return Math.min(one, other);
   }
 
