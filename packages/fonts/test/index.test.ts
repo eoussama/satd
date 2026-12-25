@@ -226,6 +226,17 @@ describe("the fonts", () => {
     }
   });
 
+  it("should give the inverted exclamation mark a byte every font draws from a cell of its own, which the byte the game's own table gives it is not", () => {
+    const cells = (byte: number): Array<TNullable<number>> => Object.values(fonts.FONT_SOURCES).map(source => fonts.getGlyph(source, byte).cell);
+    const [byte = 0] = fonts.encodeText("\u00A1").bytes;
+
+    expect(cells(byte)).toEqual([62, 62, 32, 32]);
+    expect(cells(176)).toEqual([144, 144, 144, 144]);
+    expect(cells(176).slice(2)).toEqual(cells(fonts.encodeText("0").bytes[0]!).slice(2));
+    expect(cells(177)).toEqual([64, 64, 145, 145]);
+    expect(cells(95)).toEqual([null, null, null, null]);
+  });
+
   it("should tell what of a text a font draws from its sheet, and what the game's set has no byte for", () => {
     const { bytes, unencodable } = fonts.encodeText("Añ€ _\uE0C8");
     const drawn = (font: TTextFont): Array<boolean> => bytes.map(byte => fonts.hasGlyph(fonts.FONT_SOURCES[font], byte));

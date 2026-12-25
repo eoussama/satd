@@ -84,6 +84,17 @@ describe("encodeText", () => {
     expect(encodeText(signs).unencodable).toHaveLength(62);
   });
 
+  it("should have no byte for the acute accent and the masculine ordinal, which the stock sheets do not draw where the game's own table sends them", () => {
+    expect(encodeText("\u00B4")).toEqual({ bytes: [], unencodable: [{ index: 0, character: "\u00B4" }] });
+    expect(encodeText("\u00BA")).toEqual({ bytes: [], unencodable: [{ index: 0, character: "\u00BA" }] });
+    expect(encodeText("n\u00BA 1").bytes).toEqual([110, 32, 49]);
+  });
+
+  it("should not give the inverted exclamation mark byte 176, where the game's own table has it and the stock sheets hold a digit", () => {
+    expect(encodeText("\u00A1").bytes).not.toEqual([176]);
+    expect(encodeText("\u00A1").bytes).toEqual([94]);
+  });
+
   it("should have no byte for letters of other alphabets", () => {
     expect(encodeText("Жλあ")).toEqual({
       bytes: [],
@@ -141,6 +152,13 @@ describe("decodeText", () => {
 
   it("should give the byte of the caret back as a caret", () => {
     expect(decodeText([94])).toBe("^");
+  });
+
+  it("should give the bytes the game's own table has three more signs at back as what a font draws from them, not as those signs", () => {
+    expect(decodeText([176])).toBe("\uE0B0");
+    expect(decodeText([177])).toBe("\uE0B1");
+    expect(decodeText([95])).toBe("_");
+    expect(decodeText([176, 177, 95])).not.toMatch(/[\u00A1\u00B4\u00BA]/);
   });
 
   it("should end the text at the first zero byte", () => {

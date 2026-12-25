@@ -87,6 +87,8 @@ function toCharacter(byte: number): string {
  * Every other character has no byte: it is left out, and told with its place. So is the character U+0000,
  * since a zero byte ends a text. Accents are not put together here: a letter followed by a combining accent
  * is a letter and a character with no byte.
+ * The acute accent and the masculine ordinal have none either, though the game's own table of characters gives
+ * each one: the stock sheets draw neither sign from it.
  * Which bytes a font then draws something for is for the font to say.
  *
  * @param text - The text to turn into bytes
@@ -119,7 +121,9 @@ export function encodeText(text: string): IEncodedText {
  * The text ends at the first zero byte, as it does for the game. A byte from 1 to 127 is the character of that number,
  * a byte from 128 to 175 its accented character, and a byte from 176 up, which stands for no character,
  * its stand-in in the private use area. Encoding the text gives the same bytes back.
- * The byte of the caret comes back as a caret, though it draws an inverted exclamation mark.
+ * The byte of the caret comes back as a caret, though it draws an inverted exclamation mark: it is what a script
+ * writes the byte as. Bytes 176 and 177 come back as stand-ins, not as the inverted exclamation mark and the acute
+ * accent the game's own table of characters has there, since no font draws those signs from them.
  *
  * @param bytes - The bytes of the text, of each of which the low 8 bits count
  * @returns The text

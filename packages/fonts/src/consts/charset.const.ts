@@ -3,6 +3,11 @@
  * The accented characters of the game's set, in the order of their bytes.
  * They are not where any Windows or ISO character set has them: the first, the A with a grave accent, is byte 128.
  * The game has no other accented letter, and no letter outside the Latin alphabet.
+ * They are the game's own table of characters, read the other way. That table has three more signs, which the stock
+ * sheets do not draw from the bytes it gives them, and which are left out here: the inverted exclamation mark at
+ * byte 176, the acute accent at byte 177 and the masculine ordinal at byte 95.
+ * Byte 177 draws a grave accent in font 1, nothing in font 0 and the digit 1 in fonts 2 and 3,
+ * and byte 95 is the underscore, which the game draws as a blank. Neither sign has a byte.
  */
 export const ACCENTED_CHARACTERS = "ÀÁÂÄÆÇÈÉÊËÌÍÎÏÒÓÔÖÙÚÛÜßàáâäæçèéêëìíîïòóôöùúûüÑñ¿";
 
@@ -21,7 +26,10 @@ export const INVERTED_EXCLAMATION = "¡";
 
 /**
  * @description
- * The byte of the caret, which draws an inverted exclamation mark
+ * The byte of the caret, which draws an inverted exclamation mark in all four fonts.
+ * The game's own table of characters sends the inverted exclamation mark to byte 176 instead.
+ * On the stock sheets that byte is the first cell of the lower rows, which holds the digit 0 of fonts 2 and 3:
+ * it draws that digit in every font, so the sheets decide and the byte is the caret's.
  */
 export const INVERTED_EXCLAMATION_BYTE = 94;
 
