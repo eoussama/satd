@@ -258,9 +258,9 @@ Then, in order:
 1. A palette, only when the raster format says so. An 8-bit palette is 256 entries of 4 bytes: red, green, blue, alpha. A 4-bit palette is 32 entries of the same 4 bytes, whatever the depth: that is what the game's own code writes and would read, and it looks at the 4-bit flag first. No stock file examined has a palette.
 2. For each mip level: a uint32 giving the length of the level's data in bytes, then the data.
 
-A name is the bytes up to the first zero byte, and what follows that byte is not always zero. In the 504 stock textures examined the name fields are clean, but 308 of the mask fields start with a zero byte and then hold leftover bytes. A parser that only strips zero bytes from the end reads those as names.
+A name is the bytes up to the first zero byte, and what follows that byte is not always zero. In the 504 stock textures examined the name fields are clean, but 308 of the mask fields start with a zero byte and then hold leftover bytes. A parser that only strips zero bytes from the end reads those as names. A name that fills its 32 bytes with no zero byte among them is cut by the game at 31 characters.
 
-Names are compared without regard to case. The stock files mix cases freely (`radar_ZERO`, `Health`, `DUALITY`), the game finds a dictionary by an uppercase form of its name, and every tool read for this document lowercases texture names before comparing them.
+The game compares the names of textures without regard to the case of the letters a to z, and of those only: it brings these 26 letters to capitals and compares every other byte as it is. Two names that differ in the case of an accented letter are two names to it. When a dictionary holds several textures of one name, the game finds the one that comes last in the file. The stock files mix cases freely (`radar_ZERO`, `Health`, `DUALITY`), the game finds a dictionary by an uppercase form of its name, and every tool read for this document lowercases texture names before comparing them.
 
 Filter mode is 1 for nearest, 2 for linear, 3 to 6 for the four mip variants. Addressing is 1 for wrap, 2 for mirror, 3 for clamp, 4 for border. Of the 504 stock textures examined, 503 say nearest and all say wrap. The game sets the filter itself when it draws text and sprites, so the renderer does not take its sampling from these fields.
 
