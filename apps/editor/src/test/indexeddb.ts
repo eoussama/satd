@@ -69,6 +69,12 @@ export interface IFakeIndexedDb {
    * How many transactions that wrote something were kept
    */
   writes: number;
+
+  /**
+   * @description
+   * What a test has happen while the browser is writing, between the asking and the answer, or null for nothing
+   */
+  onWrite: TNullable<() => void>;
 }
 
 /**
@@ -86,6 +92,7 @@ export function createFakeIndexedDb(): IFakeIndexedDb {
     silent: false,
     full: false,
     writes: 0,
+    onWrite: null,
   };
 
   /**
@@ -173,6 +180,7 @@ export function createFakeIndexedDb(): IFakeIndexedDb {
       }
 
       wrote = true;
+      fake.onWrite?.();
 
       return write();
     };

@@ -549,6 +549,26 @@ describe("the session of the editor", () => {
       expect(toasts).toEqual([]);
     });
 
+    it("should still have to keep what changes while the browser keeps the project of the file", async () => {
+      await seed("one");
+      pick("menu.satd.json", serializeProject(MENU));
+
+      fake.onWrite = () => {
+        fake.onWrite = null;
+        add("late");
+      };
+
+      await openProjectFile();
+
+      expect(shown()).toBe("Menu");
+      expect(kept(useProjectStore.getState().id)?.count).toBe(1);
+      expect(hasUnkeptChanges()).toBe(true);
+
+      await keepProject();
+
+      expect(kept(useProjectStore.getState().id)?.count).toBe(2);
+    });
+
     it("should keep what the browser has yet to keep of the project being left", async () => {
       await seed("one");
       add("c");

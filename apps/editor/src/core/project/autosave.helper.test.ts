@@ -250,11 +250,14 @@ describe("keeping the project in the browser", () => {
     });
 
     it("should keep what changed while the browser was writing, in a writing of its own", async () => {
+      fake.onWrite = () => {
+        fake.onWrite = null;
+        add("c");
+      };
       add("b");
-      await vi.advanceTimersByTimeAsync(DELAY);
-      add("c");
       await pass();
 
+      expect(fake.writes).toBe(3);
       expect(kept()?.count).toBe(3);
       expect(useProjectStore.getState().status).toBe(ESaveStatus.SAVED);
     });

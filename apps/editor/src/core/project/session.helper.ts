@@ -254,10 +254,12 @@ async function showFile(file: IOpenedFile): Promise<void> {
   showProject(id, project, file);
 
   // The project is kept at once and not at its first change: it is someone's work, already.
+  // What it holds is noted before the browser is asked, so that what changes while the browser writes is still to be kept.
+  const mark = readProjectMark();
   const [error, summary] = await writeProject(id, snapshotProject(), Date.now());
 
   if (error === null) {
-    useProjectStore.getState().keep(summary, readProjectMark());
+    useProjectStore.getState().keep(summary, mark);
   }
   else {
     useProjectStore.getState().report(ESaveStatus.FAILED, error.failure);
