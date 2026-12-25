@@ -15,7 +15,11 @@
   },
   "dependencies": {
     "@eoussama/core": "^0.1.2",
+    "@satd/history": "workspace:*",
+    "@satd/keymap": "workspace:*",
     "@satd/model": "workspace:*",
+    "@satd/snap": "workspace:*",
+    "@satd/viewport": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

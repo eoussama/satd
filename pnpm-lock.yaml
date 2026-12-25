@@ -215,9 +215,21 @@ importers:
       '@eoussama/core':
         specifier: ^0.1.2
         version: 0.1.2
+      '@satd/history':
+        specifier: workspace:*
+        version: link:../../packages/history
+      '@satd/keymap':
+        specifier: workspace:*
+        version: link:../../packages/keymap
       '@satd/model':
         specifier: workspace:*
         version: link:../../packages/model
+      '@satd/snap':
+        specifier: workspace:*
+        version: link:../../packages/snap
+      '@satd/viewport':
+        specifier: workspace:*
+        version: link:../../packages/viewport
       react:
         specifier: ^19.3.1
         version: 19.3.1
