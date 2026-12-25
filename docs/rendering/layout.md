@@ -198,7 +198,7 @@ On a normal frame the HUD pass runs before the TextDraws and leaves `R` at 0. Th
 
 On a frame where the HUD pass did not run and an area name was drawn the frame before, `R` is still `180 * sx`.
 
-This is read from the code and was not checked in the game. The scripting documentation says something else, that the text size is the left corner of the box, and another editor draws a third thing. It is listed in [Still unknown](unknowns.md).
+The scripting documentation says something else, that the text size is the left corner of the box, and another editor draws a third thing. A [picture of the game](pictures.md) shows the box as the code has it: a right aligned text at `x = 501.5` with a text size of (501, 0) has a box from the left edge of the screen to 4 pixels right of the text. What the box does while an area name shows was not seen. That is listed in [Still unknown](unknowns.md).
 
 ## Example: centered text
 
@@ -256,23 +256,23 @@ The same text and sizes, right aligned at (600, 100), with `R` at 0. `X = 1800` 
 
 ## How this is known
 
-| Rule                                                          | Known from | Where                                                                                          |
-| ------------------------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------- |
-| Start value and limit per alignment                           | source     | `gta-m` `font.cpp` (`ProcessCurrentString`); `gta-r` `Font.cpp`                                |
-| The measure of a piece, and its copy of 399 bytes             | source     | `gta-m` `font.cpp` (`GetStringWidth`, `GetNextSpace`), `font.h`                                |
-| The loop, the width test and `first`                          | source     | `gta-m` `font.cpp` (`ProcessCurrentString`); `gta-r` `Font.cpp`                                |
-| Where each line is drawn                                      | source     | `gta-m` `font.cpp` (`ProcessCurrentString`)                                                    |
-| The advance of a space includes the outline                   | source     | `gta-m` `font.cpp` (`GetCharacterSize`)                                                        |
-| Two tokens side by side, or a space, clear `first`            | derived    | Follows from `GetStringWidth` and the loop. Not seen in game                                   |
-| A line ending in a space, and the half space shift            | derived    | Follows from the loop. Not seen in game                                                        |
-| A string ending in a space loses its last line                | source     | `gta-m` `font.cpp` and `gta-r` `Font.cpp` agree. Not seen in game                              |
-| open.mp removes spaces at the end                             | source     | `omp` `Server/Components/TextDraws/textdraw.hpp` (`trimText`)                                  |
-| The three-byte assumption for `~n~` and buttons               | source     | `gta-m` `font.cpp` (`ProcessCurrentString`)                                                    |
-| A longer button leaves a tilde unpaired where a line wraps    | derived    | From the row above and `gta-m` `font.cpp` (`RenderString`, `ParseToken`). Not seen in game     |
-| Left: `sizeX` is the right edge. Center: `sizeY` is the width | source     | `samp-r3` `CTextDraw.cpp`; `samp-r5`; `gta-m` `font.cpp`                                       |
-| The client never sets `R`                                     | source     | `samp-r3`; `samp-r5`; `samp-r4` section 14.2; `samp-2008`, where the call is commented out     |
-| Who writes `R`, and with what                                 | source     | `gta-m` `hud.cpp`, `Frontend.cpp`                                                              |
-| What right aligned text does in a real session                | derived    | From the two rows above. Not seen in game, and contradicted by `omp-docs` and by `leonardo541` |
-| The worked examples                                           | derived    | Computed from the rules and the stock width table                                              |
+| Rule                                                          | Known from    | Where                                                                                                                                                                |
+| ------------------------------------------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Start value and limit per alignment                           | source, game  | `gta-m` `font.cpp` (`ProcessCurrentString`); `gta-r` `Font.cpp`; the lines and the breaks of the [pictures](pictures.md)                                             |
+| The measure of a piece, and its copy of 399 bytes             | source        | `gta-m` `font.cpp` (`GetStringWidth`, `GetNextSpace`), `font.h`                                                                                                      |
+| The loop, the width test and `first`                          | source, game  | `gta-m` `font.cpp` (`ProcessCurrentString`); `gta-r` `Font.cpp`; twelve captions of the [pictures](pictures.md), broken where the loop breaks them                   |
+| Where each line is drawn                                      | source, game  | `gta-m` `font.cpp` (`ProcessCurrentString`); the three alignments of the [pictures](pictures.md). A right aligned line that is not the last was not seen             |
+| The advance of a space includes the outline                   | source, game  | `gta-m` `font.cpp` (`GetCharacterSize`); the outlined texts of the [pictures](pictures.md)                                                                           |
+| Two tokens side by side, or a space, clear `first`            | derived       | Follows from `GetStringWidth` and the loop. Not seen in game                                                                                                         |
+| A line ending in a space, and the half space shift            | derived       | Follows from the loop. Not seen in game                                                                                                                              |
+| A string ending in a space loses its last line                | source        | `gta-m` `font.cpp` and `gta-r` `Font.cpp` agree. Not seen in game                                                                                                    |
+| open.mp removes spaces at the end                             | source        | `omp` `Server/Components/TextDraws/textdraw.hpp` (`trimText`)                                                                                                        |
+| The three-byte assumption for `~n~` and buttons               | source        | `gta-m` `font.cpp` (`ProcessCurrentString`)                                                                                                                          |
+| A longer button leaves a tilde unpaired where a line wraps    | derived       | From the row above and `gta-m` `font.cpp` (`RenderString`, `ParseToken`). Not seen in game                                                                           |
+| Left: `sizeX` is the right edge. Center: `sizeY` is the width | source, game  | `samp-r3` `CTextDraw.cpp`; `samp-r5`; `gta-m` `font.cpp`; the boxes of the [pictures](pictures.md)                                                                   |
+| The client never sets `R`                                     | source        | `samp-r3`; `samp-r5`; `samp-r4` section 14.2; `samp-2008`, where the call is commented out                                                                           |
+| Who writes `R`, and with what                                 | source        | `gta-m` `hud.cpp`, `Frontend.cpp`                                                                                                                                    |
+| What right aligned text does in a real session                | derived, game | From the two rows above. The box and the place of the line were seen: [pictures](pictures.md). A line that wraps was not. `omp-docs` and `leonardo541` say otherwise |
+| The worked examples                                           | derived       | Computed from the rules and the stock width table                                                                                                                    |
 
 The keys in the last column are listed in [Sources](sources.md).

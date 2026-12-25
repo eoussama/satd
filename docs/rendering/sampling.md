@@ -8,6 +8,8 @@ The parts before this one say where every rectangle goes. This one says how its 
 
 Every rectangle, of a glyph, a box, a sprite or a preview, is handed to the graphics card at its fractional position. Nothing is rounded to whole pixels on the way.
 
+What this part says of glyphs, boxes and sprites was held to [pictures of the running game](pictures.md), pixel by pixel. Where that is so the table at the end says it.
+
 ## Glyphs
 
 | Property | Value                                                                                        |
@@ -52,7 +54,7 @@ A box has no texture. Each pixel it covers gets the box color: solid if the alph
 | Texture coordinates | From `1 / 1024` to `1 + 1 / 1024`, across and down                 |
 | Color               | The texel times the text color, channel by channel, alpha included |
 
-The texture coordinates are not 0 to 1. The game shifts every picture by 1/1024 of its own size.
+The texture coordinates are not 0 to 1. The game shifts every picture by 1/1024 of its own size. That is small, and seen: without it, the sprites of 128 by 128 texels in a [picture of the game](pictures.md) would be off by 6.9 of 255 on average, where they are off by 0.5.
 
 | Texture size | The shift in texels |
 | ------------ | ------------------- |
@@ -77,7 +79,7 @@ alpha after = a * a + alpha before * (1 - a)
 
 `a` is the alpha a pixel is blended by, from 0 to 1. The 2D pass blends by the alpha of what it draws and never by the alpha of the screen, so nothing in it reads that channel back, and a player never sees it. A renderer can keep in the alpha of its own surface whatever it has a use for.
 
-## What is not settled
+## Pixels and edges
 
 ### Half a pixel
 
@@ -85,7 +87,7 @@ Direct3D 9, which the game draws with, counts a pixel's center as a whole coordi
 
 The game's engine does not correct for this. Its 2D layer copies the corners it is given into the buffer that Direct3D draws from, unchanged, and the game's own drawing routines add nothing on the way. So the Direct3D rule applies as it stands. A renderer that counts pixel centers at halves gets the same pixels by drawing everything half a pixel further right and further down.
 
-No screenshot has confirmed this. The editor's renderer keeps the offset in one place, so that one screenshot can.
+[Pictures of the running game](pictures.md#where-a-pixels-center-is) confirm it. Text painted with pixel centers at whole coordinates falls on the game's to a hundredth of a pixel. Painted with centers at halves, it is off by as much as 211 of 255 along the edges of its letters, and boxes start or end a row or a column too early.
 
 #### The left edge of a glyph
 
@@ -101,11 +103,33 @@ Most cells end in empty texels, so nothing shows. On the stock sheets three cell
 | `font2` | Slot 100, the `Æ` of font 0: 5 texels             | Slot 101, the `Ç` of font 0            |
 | `font2` | Slot 177, the `W` of font 2: 1 texel              | Slot 178, the `X` of font 2            |
 
-`font1` has none. So an `X` of font 0 should have a faint line down its left side: the right edge of the `W`, at half its alpha where the pen is on a whole pixel, and fainter at other places. If the game counted pixel centers at halves, an `X` drawn one texel to a pixel with its pen on a whole pixel would have no such line. That makes it the cheapest picture to settle the half pixel with, and it is listed in [Still unknown](unknowns.md).
+`font1` has none. So an `X` of font 0 has a faint line down its left side: the right edge of the `W`, at half its alpha where the pen is on a whole pixel, and fainter at other places. No picture at hand has such an `X`. Every rule that gives the line was seen on other letters.
 
 ### Edges
 
-A box or a sprite ends where its fractional edge falls. Without antialiasing a pixel is either inside or outside: it is drawn when its center lies inside the rectangle. Direct3D takes a center that lies right on the left or the top edge as inside, and one right on the right or the bottom edge as outside, so that two rectangles side by side draw no pixel twice and leave none out. With multisampling switched on, the edge is smoothed. Which of the two a player sees depends on their settings. No measurement was made.
+A box or a sprite ends where its fractional edge falls. Without antialiasing a pixel is either inside or outside: it is drawn when its center lies inside the rectangle. Direct3D takes a center that lies right on the left or the top edge as inside, and one right on the right or the bottom edge as outside, so that two rectangles side by side draw no pixel twice and leave none out. Pictures show it so for boxes, sprites and previews.
+
+With multisampling switched on, the edge is smoothed. That was seen too, on a card that takes four samples a pixel and puts them together as light. See [What pictures of the game show](pictures.md#with-antialiasing-on). Which of the two a player sees depends on their settings. The editor draws hard edges, which is the game with antialiasing off.
+
+### The edge of a texture
+
+Neither the font code nor the sprite routine sets how a texture is read past its own edge. Whatever was set last is used.
+
+- The game's HUD pass sets it at its start: the read is held at the edge. The pass the game runs after its screen fade sets the same.
+- Before it draws the 3D scene, the game sets it to wrap around to the other side.
+
+So on a frame where the HUD pass ran, the read is held at the edge while the TextDraws are drawn. [Pictures of the game](pictures.md) show it held, on the letters `p` and `P` of font 1: their cells are the first of a row of the sheet, and a pixel near the left edge of the glyph reads past the left edge of the sheet. On a frame where the HUD pass did not run, wrapping may still be in force. That was not seen. The text that is drawn after the fade is read held at the edge on either frame. See [The text that is drawn after the fade](#the-text-that-is-drawn-after-the-fade).
+
+It matters in four places.
+
+- The left edge of a glyph whose cell is in the first column of a sheet.
+- The last row of a sheet. Its short glyphs are sampled down to the bottom edge of the sheet and a little past it.
+- The right and bottom edges of a sprite, whose texture coordinates end 1/1024 past the edge.
+- The extra glyph after a token that ends a line, which lies wholly off the sheet. See [Inline tokens](tokens.md).
+
+The extra glyph was not seen. It is listed in [Still unknown](unknowns.md).
+
+## What is not settled
 
 ### Dithering
 
@@ -137,7 +161,7 @@ So the bit in the header counts for a compressed texture, and for a cube map, wh
 
 `LD_SPAC:white`, the usual texture for a flat rectangle, is not flagged: it is compressed, as DXT1, and the bit in its header is off. A half transparent rectangle made from it should come out solid when a TextDraw with a box and a lower id is on the screen and no text was emptied from the buffer between the two. A model preview is drawn from a texture that the client creates with alpha.
 
-This is read from the code. None of it was seen in the game.
+Two of the cases were seen in [pictures of the game](pictures.md). A sprite that is not flagged is blended by its tint where no box was drawn before it, and one that is flagged is blended right after a box. The third, a sprite that is not flagged after a box, was not seen. It is listed in [Still unknown](unknowns.md).
 
 ### The alpha test
 
@@ -149,23 +173,6 @@ Whenever it blends, the engine's driver also tests the alpha of each pixel it is
 | The game, before it draws the 3D scene and before it draws its menus | 2   | Pixels with an alpha of 0, 1 or 2                     |
 
 The font code, the box routine, the sprite routine and the client set neither the test nor the reference. So on a frame where the HUD pass ran, the reference is 0 while the TextDraws are drawn, and the test changes no pixel. On a frame where it did not run, the reference may still be 2, and the faintest pixels would be left out: those whose alpha comes to 1 or 2 of 255. Neither was seen. The editor draws the frame on which the HUD pass ran.
-
-### The edge of a texture
-
-Neither the font code nor the sprite routine sets how a texture is read past its own edge. Whatever was set last is used.
-
-- The game's HUD pass sets it at its start: the read is held at the edge. The pass the game runs after its screen fade sets the same.
-- Before it draws the 3D scene, the game sets it to wrap around to the other side.
-
-So on a frame where the HUD pass ran, the read should be held at the edge while the TextDraws are drawn. On a frame where it did not run, wrapping may still be in force. Neither was seen. The text that is drawn after the fade is read held at the edge on either frame, which is the next section.
-
-It matters in three places.
-
-- The last row of a sheet. Its short glyphs are sampled down to the bottom edge of the sheet and a little past it.
-- The right and bottom edges of a sprite, whose texture coordinates end 1/1024 past the edge.
-- The extra glyph after a token that ends a line, which lies wholly off the sheet. See [Inline tokens](tokens.md).
-
-The half pixel, the edges, the blending of a sprite after a box and the read past an edge are each listed in [Still unknown](unknowns.md). The row there on a line that ends in a token is the one that shows how the edge is read.
 
 ### The text that is drawn after the fade
 
@@ -193,7 +200,7 @@ The rules of this part say what the game asks the graphics card for. A few thing
 - Whether it smooths edges, when multisampling is on. See the section on edges above.
 - Whether and how it dithers in a 16-bit mode. See the section on dithering above.
 
-The editor's reference works every pixel out exactly and rounds it once, to the nearest whole number. Its picture is the game's to the last bit only on a card that does the same. On any other, a pixel right at an edge and the last step of a color can differ.
+The editor's reference works every pixel out exactly and rounds it once, to the nearest whole number. Its picture is the game's to the last bit only on a card that does the same. On any other, a pixel right at an edge and the last step of a color can differ. On the cards that [pictures of the game](pictures.md) were taken with, letters and flat colors come out within 3 of 255 of the exact value, nearly all of them within 1, and pictures from a compressed texture within 6.
 
 ## A crisp view is an inspection mode
 
@@ -219,41 +226,42 @@ The same goes the other way. Text drawn from an outline font, or smoothed by the
 
 ## How this is known
 
-| Rule                                                        | Known from | Where                                                                                                                           |
-| ----------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Rectangles are passed on as floats                          | source     | `gta-m` `font.cpp` (`PrintChar`), `sprite2d.cpp`                                                                                |
-| Glyphs are drawn with the linear filter                     | source     | `gta-m` `sprite2d.cpp` (`RenderVertexBuffer`); `gta-r` `Sprite2d.cpp`                                                           |
-| The sheets have one mip level and are flagged unfiltered    | file       | `stock` `models/fonts.txd`, parsed                                                                                              |
-| The sheets are white, and their alpha levels                | file       | `stock` `models/fonts.txd`, decoded for this reference                                                                          |
-| Alpha blending in the 2D pass                               | source     | `gta-r` `app_game.cpp` (`Render2dStuff`); `gta-m` `hud.cpp`, `font.cpp` (`RenderFontBuffer`)                                    |
-| The scale figures at 1920 by 1080                           | derived    | From the glyph rectangle and the sampled part of the cell                                                                       |
-| A box is solid at alpha 255 and blended otherwise           | source     | `gta-m` `sprite2d.cpp` (`DrawRect`)                                                                                             |
-| Sprites are drawn with the linear filter                    | source     | `samp-r3` `ScriptAndTasks.cpp`; `samp-r5` `closure_textdraw_native_sprite.cpp`; `gta-r` `rwplcore.h` for the name of the filter |
-| Texture coordinates start at 1/1024                         | source     | `gta-m` `sprite2d.cpp` (`SetVertices`)                                                                                          |
-| Where Direct3D 9 puts a pixel's center                      | derived    | General knowledge of Direct3D 9, not read in these sources                                                                      |
-| Which pixels right on an edge Direct3D 9 draws              | derived    | General knowledge of Direct3D 9, not read in these sources                                                                      |
-| The engine hands rectangles on unchanged                    | source     | `gta-m` `d3d92drend.c` in its RenderWare part, `handy.cpp`, `sprite2d.cpp`                                                      |
-| A glyph is sampled from the left edge of its cell           | source     | `gta-m` `font.cpp` (`PrintChar`)                                                                                                |
-| The cells whose last column of texels has ink               | file       | `stock` `models/fonts.txd`, decoded for this reference                                                                          |
-| The line left of an `X` of font 0                           | derived    | From the two rows above, the two rows on Direct3D 9, and the linear filter. Not seen in game                                    |
-| What sets the read past a texture's edge                    | source     | `gta-m` `hud.cpp` (`Draw`, `DrawAfterFade`), `handy.cpp` (`DefinedState`)                                                       |
-| What the pass after the fade sets                           | source     | `gta-m` `hud.cpp` (`DrawAfterFade`), `Main.cpp` (`Render2dStuffAfterFade`)                                                      |
-| What the text left at the end is drawn under                | derived    | From the row above and `gta-m` `font.cpp` (`RenderFontBuffer`), `sprite2d.cpp` (`RenderVertexBuffer`, `Draw`). Not seen in game |
-| Which routines switch blending by vertex alpha              | source     | `gta-m` `sprite2d.cpp` (`DrawRect`, `Draw`), `font.cpp` (`RenderFontBuffer`)                                                    |
-| The text of a sprite with no slot switches it back on too   | derived    | From the row above and `gta-m` `font.cpp` (`SetFontStyle`, `RenderString`). Not seen in game                                    |
-| The driver blends for the state or for a texture's alpha    | source     | `gta-m` `d3d9rendst.c`, in its RenderWare part                                                                                  |
-| Where the flag of a texture comes from when it is read      | source     | `gta-m` `d3d9texdic.c` (`_rwD3D9NativeTextureRead`), `d3d9raster.c` (the table of pixel formats)                                |
-| The header and the format agree in the stock files          | file       | `stock` `models/fonts.txd`, `models/hud.txd`, `models/particle.txd` and `models/txd`, parsed for this reference                 |
-| `LD_SPAC:white` is compressed, with the bit off             | file       | `stock` `models/txd/LD_SPAC.txd`, parsed for this reference                                                                     |
-| A sprite with no alpha is solid after a box                 | derived    | From the rows above on blending and on the flag. Not seen in game                                                               |
-| What the graphics card settles by itself                    | derived    | General knowledge of graphics cards, not read in these sources. Not seen in game                                                |
-| Dithering is on where the card offers it                    | source     | `gta-m` `d3d9rendst.c`, in its RenderWare part                                                                                  |
-| Dithering shows in a 16-bit mode only                       | derived    | General knowledge of Direct3D 9, not read in these sources. Not seen in game                                                    |
-| The back buffer has an alpha channel where the card has one | source     | `gta-m` `d3d9device.c`, in its RenderWare part                                                                                  |
-| No blend is set for the alpha channel alone                 | source     | `gta-m` `d3d9rendst.c`, which sets no such state; `Main.cpp` (`Render2dStuff`) and `hud.cpp` (`Draw`) for the factors           |
-| What the alpha of the screen comes to                       | derived    | From the two rows above and how Direct3D 9 blends, which is general knowledge. Not seen in game                                 |
-| The alpha test goes with the blending, and its function     | source     | `gta-m` `d3d9rendst.c` (`_rwD3D9RenderStateVertexAlphaEnable`, `_rwD3D9RWSetRasterStage`)                                       |
-| Who sets the reference of the alpha test, and to what       | source     | `gta-m` `hud.cpp` (`Draw`), `handy.cpp` (`DefinedState`, `DefinedState2d`), `Main.cpp` (`Idle`, `FrontendIdle`)                 |
-| What the alpha test leaves out on each kind of frame        | derived    | From the two rows above. Not seen in game                                                                                       |
+| Rule                                                            | Known from    | Where                                                                                                                                                                                           |
+| --------------------------------------------------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rectangles are passed on as floats                              | source, game  | `gta-m` `font.cpp` (`PrintChar`), `sprite2d.cpp`, and the [pictures](pictures.md)                                                                                                               |
+| Glyphs are drawn with the linear filter                         | source, game  | `gta-m` `sprite2d.cpp` (`RenderVertexBuffer`); `gta-r` `Sprite2d.cpp`, and the [pictures](pictures.md)                                                                                          |
+| The sheets have one mip level and are flagged unfiltered        | file          | `stock` `models/fonts.txd`, parsed                                                                                                                                                              |
+| The sheets are white, and their alpha levels                    | file, game    | `stock` `models/fonts.txd`, decoded for this reference. That fonts 1 and 3 stop at 221 was seen: [pictures](pictures.md)                                                                        |
+| Alpha blending in the 2D pass                                   | source, game  | `gta-r` `app_game.cpp` (`Render2dStuff`); `gta-m` `hud.cpp`, `font.cpp` (`RenderFontBuffer`), and the [pictures](pictures.md)                                                                   |
+| The scale figures at 1920 by 1080                               | derived       | From the glyph rectangle and the sampled part of the cell                                                                                                                                       |
+| A box is solid at alpha 255 and blended otherwise               | source, game  | `gta-m` `sprite2d.cpp` (`DrawRect`), and the [pictures](pictures.md)                                                                                                                            |
+| Sprites are drawn with the linear filter                        | source, game  | `samp-r3` `ScriptAndTasks.cpp`; `samp-r5` `closure_textdraw_native_sprite.cpp`; `gta-r` `rwplcore.h` for the name of the filter; the [pictures](pictures.md)                                    |
+| Texture coordinates start at 1/1024                             | source, game  | `gta-m` `sprite2d.cpp` (`SetVertices`), and the [pictures](pictures.md)                                                                                                                         |
+| Where Direct3D 9 puts a pixel's center                          | derived, game | General knowledge of Direct3D 9, not read in these sources. Seen in every one of the [pictures](pictures.md)                                                                                    |
+| Which pixels right on an edge Direct3D 9 draws                  | derived, game | General knowledge of Direct3D 9, not read in these sources. Seen on the left edges of boxes, sprites and glyphs that fall on a whole pixel, and on right edges that do: [pictures](pictures.md) |
+| The engine hands rectangles on unchanged                        | source, game  | `gta-m` `d3d92drend.c` in its RenderWare part, `handy.cpp`, `sprite2d.cpp`, and the [pictures](pictures.md)                                                                                     |
+| A glyph is sampled from the left edge of its cell               | source, game  | `gta-m` `font.cpp` (`PrintChar`), and the [pictures](pictures.md)                                                                                                                               |
+| The cells whose last column of texels has ink                   | file          | `stock` `models/fonts.txd`, decoded for this reference                                                                                                                                          |
+| The line left of an `X` of font 0                               | derived       | From the two rows above, the two rows on Direct3D 9, and the linear filter, each of which was seen. The line itself was not                                                                     |
+| What sets the read past a texture's edge                        | source, game  | `gta-m` `hud.cpp` (`Draw`, `DrawAfterFade`), `handy.cpp` (`DefinedState`). That it is held while the TextDraws are drawn was seen: [pictures](pictures.md)                                      |
+| What the pass after the fade sets                               | source        | `gta-m` `hud.cpp` (`DrawAfterFade`), `Main.cpp` (`Render2dStuffAfterFade`)                                                                                                                      |
+| What the text left at the end is drawn under                    | derived       | From the row above and `gta-m` `font.cpp` (`RenderFontBuffer`), `sprite2d.cpp` (`RenderVertexBuffer`, `Draw`). Not seen in game                                                                 |
+| Which routines switch blending by vertex alpha                  | source        | `gta-m` `sprite2d.cpp` (`DrawRect`, `Draw`), `font.cpp` (`RenderFontBuffer`)                                                                                                                    |
+| The text of a sprite with no slot switches it back on too       | derived       | From the row above and `gta-m` `font.cpp` (`SetFontStyle`, `RenderString`). Not seen in game                                                                                                    |
+| The driver blends for the state or for a texture's alpha        | source        | `gta-m` `d3d9rendst.c`, in its RenderWare part                                                                                                                                                  |
+| Where the flag of a texture comes from when it is read          | source        | `gta-m` `d3d9texdic.c` (`_rwD3D9NativeTextureRead`), `d3d9raster.c` (the table of pixel formats)                                                                                                |
+| The header and the format agree in the stock files              | file          | `stock` `models/fonts.txd`, `models/hud.txd`, `models/particle.txd` and `models/txd`, parsed for this reference                                                                                 |
+| `LD_SPAC:white` is compressed, with the bit off                 | file          | `stock` `models/txd/LD_SPAC.txd`, parsed for this reference                                                                                                                                     |
+| A sprite with no alpha is solid after a box                     | derived       | From the rows above on blending and on the flag. Not seen in game. That one with alpha is not, and that one without is blended where there was no box, was: [pictures](pictures.md)             |
+| What the graphics card settles by itself                        | derived       | General knowledge of graphics cards, not read in these sources                                                                                                                                  |
+| Smoothed edges with multisampling on, and how far off a card is | game          | The [pictures](pictures.md)                                                                                                                                                                     |
+| Dithering is on where the card offers it                        | source        | `gta-m` `d3d9rendst.c`, in its RenderWare part                                                                                                                                                  |
+| Dithering shows in a 16-bit mode only                           | derived       | General knowledge of Direct3D 9, not read in these sources. Not seen in game                                                                                                                    |
+| The back buffer has an alpha channel where the card has one     | source        | `gta-m` `d3d9device.c`, in its RenderWare part                                                                                                                                                  |
+| No blend is set for the alpha channel alone                     | source        | `gta-m` `d3d9rendst.c`, which sets no such state; `Main.cpp` (`Render2dStuff`) and `hud.cpp` (`Draw`) for the factors                                                                           |
+| What the alpha of the screen comes to                           | derived       | From the two rows above and how Direct3D 9 blends, which is general knowledge. Not seen in game                                                                                                 |
+| The alpha test goes with the blending, and its function         | source        | `gta-m` `d3d9rendst.c` (`_rwD3D9RenderStateVertexAlphaEnable`, `_rwD3D9RWSetRasterStage`)                                                                                                       |
+| Who sets the reference of the alpha test, and to what           | source        | `gta-m` `hud.cpp` (`Draw`), `handy.cpp` (`DefinedState`, `DefinedState2d`), `Main.cpp` (`Idle`, `FrontendIdle`)                                                                                 |
+| What the alpha test leaves out on each kind of frame            | derived       | From the two rows above. Not seen in game                                                                                                                                                       |
 
 The keys in the last column are listed in [Sources](sources.md).

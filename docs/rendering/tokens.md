@@ -250,42 +250,42 @@ The documentation puts this as color codes beyond the 255th character. The rule 
 
 ## How this is known
 
-| Rule                                                           | Known from   | Where                                                                                         |
-| -------------------------------------------------------------- | ------------ | --------------------------------------------------------------------------------------------- |
-| Only the first byte counts, capitals work, `l` is small only   | source       | `gta-m` `font.cpp` (`ParseToken`); `gta-r` `Font.cpp`                                         |
-| The color values                                               | source       | `gta-m` `hud_colour.cpp`; `gta-r` `HudColours.cpp`. Cross-checked with `sa-map-studio`        |
-| Colors keep the alpha                                          | source       | `gta-m` `font.cpp` (`ParseToken`)                                                             |
-| `~h~` is times 1.5, capped at 255                              | source       | `gta-m` `font.cpp` (`ParseToken`), `font.h`                                                   |
-| The lighter table                                              | derived      | Computed from the rule. `omp-docs` `gametextstyles.md` shows the same stacking                |
-| Tokens are kept in the text and a key token becomes a key name | source, game | `samp-r3` `CTextDraw.cpp`; `gta-m` `messages.cpp`; `libsamp` trace of the original client     |
-| How an unknown action name is handled, and `~K~`               | derived      | From `gta-m` `messages.cpp` and `font.cpp`. Not seen in game                                  |
-| The name of a key can land inside another token                | derived      | From `gta-m` `messages.cpp` and `samp-r3` `CTextDraw.cpp` (`SetText`). Not seen in game       |
-| The action names                                               | source       | `gta-m` `ControllerConfig.cpp`                                                                |
-| Eight of the names are too long for a pair of tildes           | derived      | From the row above and the 23 bytes of [Validation and limits](limits.md). Not seen in game   |
-| The measuring routine replaces key tokens in its copy          | source       | `gta-m` `font.cpp` (`GetStringWidth`), `messages.cpp`                                         |
-| A letter `k` between two tokens is measured wrong              | derived      | From the row above. Not seen in game                                                          |
-| Button size, place, color and pen move                         | source       | `gta-m` `font.cpp` (`PrintChar`, `RenderFontBuffer`)                                          |
-| A button's picture has the texture coordinates of a sprite     | source       | `gta-m` `font.cpp` (`PrintChar`), `sprite2d.cpp` (`Draw`, `SetVertices`)                      |
-| No filter is set for a button                                  | source       | `gta-m` `sprite2d.cpp` (`Draw`, `SetRenderState`, `RenderVertexBuffer`), `hud.cpp` (`Draw`)   |
-| The filter a button is read with on each kind of frame         | derived      | From the row above and `gta-m` `Main.cpp` (`Render2dStuff`). Not seen in game                 |
-| The buttons of the text left at the end are read nearest       | derived      | From `gta-m` `hud.cpp` (`DrawAfterFade`) and the rows above. Not seen in game                 |
-| A button is drawn at once, glyphs 384 at a time and at the end | source       | `gta-m` `font.cpp` (`PrintChar`), `sprite2d.cpp` (`Draw`, `AddToBuffer`), `Sprite.h`          |
-| Only four button pictures are loaded on PC                     | source       | `gta-m` `Init_overlay.cpp` (`CFont::Initialise`), `font.cpp` (`Shutdown`); `gta-r` `Font.cpp` |
-| The file the four pictures come from, and their names          | source       | `gta-m` `Init_overlay.cpp` (`CFont::Initialise`); `gta-r` `Font.cpp`. The file was not read   |
-| The other buttons are white squares                            | derived      | From `gta-m` `sprite2d.cpp`. Not seen in game                                                 |
-| Unknown tokens are skipped, a tilde cannot be shown            | source       | `gta-m` `font.cpp` (`ParseToken`)                                                             |
-| Numbers are never filled in                                    | source       | `samp-dashr` `saco/game/font.cpp`; `samp-r3` `FontMenuPad.cpp`                                |
-| Braces are not parsed                                          | source       | `gta-m` `font.cpp`; `samp-r3` `CTextDraw.cpp` (`SetText`)                                     |
-| One more glyph after a token that ends a line                  | source       | `gta-m` `font.cpp` (`RenderFontBuffer`, `PrintChar`); `gta-r` `Font.cpp` has the same         |
-| An entry with no bytes prints it too, unless it is the first   | source       | `gta-m` `font.cpp` (`RenderFontBuffer`) and its original machine code. Not seen in game       |
-| What that glyph would show on each sheet                       | derived      | From the row above and `stock` `models/fonts.txd`, decoded. Not seen in game                  |
-| A line starts in the color the last one ended in               | source       | `gta-m` `font.cpp` (`RenderString`). Not seen in game                                         |
-| The last color token is put back                               | source       | `gta-m` `font.cpp` (`ProcessCurrentString`)                                                   |
-| The rest is lost when it starts right after that token         | source       | `gta-m` `font.cpp` (`ProcessCurrentString`) and its original machine code. Not seen in game   |
-| A button before a piece too wide for a line loses the rest     | derived      | From the row above and the loop of [Line breaking and alignment](layout.md). Not seen in game |
-| The flag that switches the first rule off                      | source       | `gta-m` `font.cpp` (`RenderString`, `RenderFontBuffer`). Not seen in game                     |
-| An outlined line of 8 bytes or more always switches it off     | derived      | From the row above and the two tests of [Draw order](order.md). Not seen in game              |
-| The 256 byte buffer and the unchecked copy                     | source       | `gta-m` `font.cpp` (`ProcessCurrentString`). `gta-r` has a checked copy, which is its own fix |
-| The crash                                                      | derived      | From the row above. `omp-docs` `limits.md` warns of a crash in other words                    |
+| Rule                                                           | Known from   | Where                                                                                                                                                           |
+| -------------------------------------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Only the first byte counts, capitals work, `l` is small only   | source       | `gta-m` `font.cpp` (`ParseToken`); `gta-r` `Font.cpp`                                                                                                           |
+| The color values                                               | source, game | `gta-m` `hud_colour.cpp`; `gta-r` `HudColours.cpp`. Cross-checked with `sa-map-studio`. All but black were seen, blue only after `~h~`: [pictures](pictures.md) |
+| Colors keep the alpha                                          | source       | `gta-m` `font.cpp` (`ParseToken`)                                                                                                                               |
+| `~h~` is times 1.5, capped at 255                              | source, game | `gta-m` `font.cpp` (`ParseToken`), `font.h`. Seen once after `~g~` and after `~b~`: [pictures](pictures.md)                                                     |
+| The lighter table                                              | derived      | Computed from the rule. `omp-docs` `gametextstyles.md` shows the same stacking                                                                                  |
+| Tokens are kept in the text and a key token becomes a key name | source, game | `samp-r3` `CTextDraw.cpp`; `gta-m` `messages.cpp`; `libsamp` trace of the original client                                                                       |
+| How an unknown action name is handled, and `~K~`               | derived      | From `gta-m` `messages.cpp` and `font.cpp`. Not seen in game                                                                                                    |
+| The name of a key can land inside another token                | derived      | From `gta-m` `messages.cpp` and `samp-r3` `CTextDraw.cpp` (`SetText`). Not seen in game                                                                         |
+| The action names                                               | source       | `gta-m` `ControllerConfig.cpp`                                                                                                                                  |
+| Eight of the names are too long for a pair of tildes           | derived      | From the row above and the 23 bytes of [Validation and limits](limits.md). Not seen in game                                                                     |
+| The measuring routine replaces key tokens in its copy          | source       | `gta-m` `font.cpp` (`GetStringWidth`), `messages.cpp`                                                                                                           |
+| A letter `k` between two tokens is measured wrong              | derived      | From the row above. Not seen in game                                                                                                                            |
+| Button size, place, color and pen move                         | source       | `gta-m` `font.cpp` (`PrintChar`, `RenderFontBuffer`)                                                                                                            |
+| A button's picture has the texture coordinates of a sprite     | source       | `gta-m` `font.cpp` (`PrintChar`), `sprite2d.cpp` (`Draw`, `SetVertices`)                                                                                        |
+| No filter is set for a button                                  | source       | `gta-m` `sprite2d.cpp` (`Draw`, `SetRenderState`, `RenderVertexBuffer`), `hud.cpp` (`Draw`)                                                                     |
+| The filter a button is read with on each kind of frame         | derived      | From the row above and `gta-m` `Main.cpp` (`Render2dStuff`). Not seen in game                                                                                   |
+| The buttons of the text left at the end are read nearest       | derived      | From `gta-m` `hud.cpp` (`DrawAfterFade`) and the rows above. Not seen in game                                                                                   |
+| A button is drawn at once, glyphs 384 at a time and at the end | source       | `gta-m` `font.cpp` (`PrintChar`), `sprite2d.cpp` (`Draw`, `AddToBuffer`), `Sprite.h`                                                                            |
+| Only four button pictures are loaded on PC                     | source       | `gta-m` `Init_overlay.cpp` (`CFont::Initialise`), `font.cpp` (`Shutdown`); `gta-r` `Font.cpp`                                                                   |
+| The file the four pictures come from, and their names          | source       | `gta-m` `Init_overlay.cpp` (`CFont::Initialise`); `gta-r` `Font.cpp`. The file was not read                                                                     |
+| The other buttons are white squares                            | derived      | From `gta-m` `sprite2d.cpp`. Not seen in game                                                                                                                   |
+| Unknown tokens are skipped, a tilde cannot be shown            | source       | `gta-m` `font.cpp` (`ParseToken`)                                                                                                                               |
+| Numbers are never filled in                                    | source       | `samp-dashr` `saco/game/font.cpp`; `samp-r3` `FontMenuPad.cpp`                                                                                                  |
+| Braces are not parsed                                          | source       | `gta-m` `font.cpp`; `samp-r3` `CTextDraw.cpp` (`SetText`)                                                                                                       |
+| One more glyph after a token that ends a line                  | source       | `gta-m` `font.cpp` (`RenderFontBuffer`, `PrintChar`); `gta-r` `Font.cpp` has the same                                                                           |
+| An entry with no bytes prints it too, unless it is the first   | source       | `gta-m` `font.cpp` (`RenderFontBuffer`) and its original machine code. Not seen in game                                                                         |
+| What that glyph would show on each sheet                       | derived      | From the row above and `stock` `models/fonts.txd`, decoded. Not seen in game                                                                                    |
+| A line starts in the color the last one ended in               | source       | `gta-m` `font.cpp` (`RenderString`). Not seen in game                                                                                                           |
+| The last color token is put back                               | source       | `gta-m` `font.cpp` (`ProcessCurrentString`)                                                                                                                     |
+| The rest is lost when it starts right after that token         | source       | `gta-m` `font.cpp` (`ProcessCurrentString`) and its original machine code. Not seen in game                                                                     |
+| A button before a piece too wide for a line loses the rest     | derived      | From the row above and the loop of [Line breaking and alignment](layout.md). Not seen in game                                                                   |
+| The flag that switches the first rule off                      | source       | `gta-m` `font.cpp` (`RenderString`, `RenderFontBuffer`). Not seen in game                                                                                       |
+| An outlined line of 8 bytes or more always switches it off     | derived      | From the row above and the two tests of [Draw order](order.md). Not seen in game                                                                                |
+| The 256 byte buffer and the unchecked copy                     | source       | `gta-m` `font.cpp` (`ProcessCurrentString`). `gta-r` has a checked copy, which is its own fix                                                                   |
+| The crash                                                      | derived      | From the row above. `omp-docs` `limits.md` warns of a crash in other words                                                                                      |
 
 The keys in the last column are listed in [Sources](sources.md).

@@ -107,7 +107,7 @@ The editor computes these values in the client's order, so that it drops the gly
 
 ## Positions are not rounded
 
-`x`, `y` and everything computed from them stay fractional. The game does not snap a TextDraw to whole pixels.
+`x`, `y` and everything computed from them stay fractional. The game does not snap a TextDraw to whole pixels. [Pictures of the game](pictures.md) show it: every text in them stands where the formulas put it, to a hundredth of a pixel.
 
 A position may be negative or lie beyond 640 or 448. The game does not clamp it. What happens to text that starts off the screen is in [Text](text.md).
 
@@ -135,20 +135,20 @@ This is why the editor lays a screen out at a chosen resolution. A picture laid 
 
 ## How this is known
 
-| Rule                                           | Known from | Where                                                                                            |
-| ---------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------ |
-| The canvas is 640 by 448                       | source     | `gta-m` `dma.h`; `gta-r` `common.h`; `samp-r3` `CTextDraw.cpp`; `samp-r5`; `samp-2008`           |
-| Text position formula                          | source     | `samp-r3` `CTextDraw.cpp`; `samp-r5` `closure_textdraw_render_text.cpp`; `samp-r4`; `samp-2008`  |
-| Sprite position formula                        | source     | `samp-r3` `CTextDraw.cpp`; `samp-r4` section 14.3                                                |
-| `ux` and `uy` are read on every frame          | source     | `samp-r3`; `samp-r5`; `samp-r4` section 14.2                                                     |
-| The order of the client's multiplications      | source     | `samp-r3` `CTextDraw.cpp`; `samp-r5` `closure_textdraw_render_text.cpp`                          |
-| Every step is rounded to a 32-bit float        | source     | A work note of `gta-m`, measured in the original game under Wine, without the client             |
-| `Y` at `y = 0` falls below 0 on some screens   | derived    | Computed from the two rows above and the stock values of `ux` and `uy`. Not seen in game         |
-| TextDraws span the full width of a wide screen | game       | `libsamp`: screenshots of the original 0.3.7-R5 client at 2560 by 1440                           |
-| No aspect correction for TextDraws             | source     | `samp-r4` sections 2.5 and 9; `resamp` `ScreenScale.h`                                           |
-| The stretch table                              | derived    | Arithmetic on the two formulas                                                                   |
-| The documentation says 640 by 480              | source     | `omp-docs` `TextDrawCreate.md`, `TextDrawTextSize.md`, `CreatePlayerTextDraw.md`, `textdraws.md` |
-| `sizeY` of text is scaled by `sx`              | source     | `samp-r3` `CTextDraw.cpp`; `samp-r5`; `samp-2008`                                                |
-| The sizes that are in pixels                   | source     | `gta-m` `font.cpp`, `font.h`; `samp-r3` `CTextDraw.cpp`. Each is detailed in its own part        |
+| Rule                                           | Known from   | Where                                                                                                                                                                              |
+| ---------------------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The canvas is 640 by 448                       | source       | `gta-m` `dma.h`; `gta-r` `common.h`; `samp-r3` `CTextDraw.cpp`; `samp-r5`; `samp-2008`                                                                                             |
+| Text position formula                          | source, game | `samp-r3` `CTextDraw.cpp`; `samp-r5` `closure_textdraw_render_text.cpp`; `samp-r4`; `samp-2008`; the texts of the [pictures](pictures.md)                                          |
+| Sprite position formula                        | source, game | `samp-r3` `CTextDraw.cpp`; `samp-r4` section 14.3; `samp-r4`: a call log of the original client; the sprites of the [pictures](pictures.md)                                        |
+| `ux` and `uy` are read on every frame          | source       | `samp-r3`; `samp-r5`; `samp-r4` section 14.2                                                                                                                                       |
+| The order of the client's multiplications      | source       | `samp-r3` `CTextDraw.cpp`; `samp-r5` `closure_textdraw_render_text.cpp`                                                                                                            |
+| Every step is rounded to a 32-bit float        | source       | A work note of `gta-m`, measured in the original game under Wine, without the client                                                                                               |
+| `Y` at `y = 0` falls below 0 on some screens   | derived      | Computed from the two rows above and the stock values of `ux` and `uy`. Not seen in game                                                                                           |
+| TextDraws span the full width of a wide screen | game         | `libsamp`: screenshots of the original 0.3.7-R5 client at 2560 by 1440                                                                                                             |
+| No aspect correction for TextDraws             | source       | `samp-r4` sections 2.5 and 9; `resamp` `ScreenScale.h`                                                                                                                             |
+| The stretch table                              | derived      | Arithmetic on the two formulas                                                                                                                                                     |
+| The documentation says 640 by 480              | source       | `omp-docs` `TextDrawCreate.md`, `TextDrawTextSize.md`, `CreatePlayerTextDraw.md`, `textdraws.md`                                                                                   |
+| `sizeY` of text is scaled by `sx`              | source       | `samp-r3` `CTextDraw.cpp`; `samp-r5`; `samp-2008`                                                                                                                                  |
+| The sizes that are in pixels                   | source, game | `gta-m` `font.cpp`, `font.h`; `samp-r3` `CTextDraw.cpp`. Each is detailed in its own part. The 4 of the box was seen on screens of 720, 900 and 1080 rows: [pictures](pictures.md) |
 
 The keys in the last column are listed in [Sources](sources.md).

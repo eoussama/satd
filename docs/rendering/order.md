@@ -38,7 +38,7 @@ The font code does not draw a line when it is asked to. It writes the line into 
 
 A box is drawn before the text of its own TextDraw is written into the buffer, so a TextDraw's text is always above its own box.
 
-For everything else, the rule is this: text is above every box, sprite and preview that is drawn before the buffer is next emptied, including those of TextDraws with a higher id. It is below every box, sprite and preview drawn after that.
+For everything else, the rule is this: text is above every box, sprite and preview that is drawn before the buffer is next emptied, including those of TextDraws with a higher id. It is below every box, sprite and preview drawn after that. A [picture of the game](pictures.md) shows the first half: a title that is wholly covered by the opaque box of the TextDraw created right after it, and is read all the same.
 
 ## The font buffer
 
@@ -140,26 +140,28 @@ The buffer was emptied between the shadow of 4 and its line. That is the case in
 
 ## How this is known
 
-| Rule                                                      | Known from   | Where                                                                                                                              |
-| --------------------------------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| TextDraws are drawn right after the game's 2D pass        | source       | `samp-r3` `SampMain.cpp`; `samp-r4` section 2.4                                                                                    |
-| Not drawn with the pause menu or the scoreboard open      | source       | `samp-r3` `SampMain.cpp`, `SimplePools.cpp`; `samp-r4` sections 2.4 and 14.1                                                       |
-| The client's own interface is drawn at present time       | source       | `samp-r4` sections 1 and 2.3                                                                                                       |
-| Ids 0 to 2303 in rising order                             | source, game | `samp-r3` `SimplePools.cpp`, `Pools.h`; `samp-r4` section 14.1; `libsamp` trace: a preview and the next TextDraw drawn in id order |
-| Player TextDraws are ids 2048 and up                      | source       | `omp` `Shared/NetCode/textdraw.hpp`; `omp-sdk` `values.hpp`                                                                        |
-| The server gives the lowest free id                       | source       | `omp-sdk` `include/Impl/pool_impl.hpp`; `samp-2008` `server/textdrawpool.cpp`                                                      |
-| The box is drawn at once, the text is written to a buffer | source       | `gta-m` `font.cpp` (`PrintString`, `RenderString`)                                                                                 |
-| Sprites and previews are drawn at once                    | source       | `samp-r3` `CTextDraw.cpp`, `ScriptAndTasks.cpp`                                                                                    |
-| Buffer size, entry size, the two tests                    | source       | `gta-m` `font.cpp` (`RenderString`), `font.h`, and the original machine code of `RenderString`                                     |
-| Fonts 4 and 5 count as sheets of their own                | source       | `gta-m` `font.cpp` (`SetFontStyle`, `RenderString`). Not seen in game                                                              |
-| A line cut inside a token is tested with 3 bytes fewer    | source       | `gta-m` `font.cpp` (`RenderString`, `ProcessCurrentString`), and the original machine code of `RenderString`                       |
-| A button is drawn at once, glyphs 384 at a time           | source       | `gta-m` `font.cpp` (`PrintChar`, `RenderFontBuffer`), `sprite2d.cpp` (`AddToBuffer`, `IsVertexBufferFull`), `Sprite.h`             |
-| The buffer is empty when the TextDraws start              | source       | `gta-r` `app_game.cpp` (`Render2dStuff`)                                                                                           |
-| The numbers of entries that fit                           | derived      | Computed from the two tests                                                                                                        |
-| A line of more than 463 bytes overruns the buffer         | derived      | From `gta-m` `font.cpp` and the addresses of the buffer and the width tables. Not seen in game                                     |
-| What the game does after the TextDraws, and the fade      | source       | `gta-r` `app_game.cpp` (`Idle`); `samp-r4` section 2.4, which marks the effect on screen as inferred                               |
-| Text over later boxes, text over the fade                 | derived      | From the rows above. Not seen in game                                                                                              |
-| What the text left at the end is drawn under              | derived      | From `gta-m` `hud.cpp` (`DrawAfterFade`) and the rows of [Sampling](sampling.md). Not seen in game                                 |
-| The worked example                                        | derived      | Computed from the rules                                                                                                            |
+| Rule                                                      | Known from    | Where                                                                                                                                    |
+| --------------------------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| TextDraws are drawn right after the game's 2D pass        | source        | `samp-r3` `SampMain.cpp`; `samp-r4` section 2.4                                                                                          |
+| Not drawn with the pause menu or the scoreboard open      | source        | `samp-r3` `SampMain.cpp`, `SimplePools.cpp`; `samp-r4` sections 2.4 and 14.1                                                             |
+| The client's own interface is drawn at present time       | source        | `samp-r4` sections 1 and 2.3                                                                                                             |
+| Ids 0 to 2303 in rising order                             | source, game  | `samp-r3` `SimplePools.cpp`, `Pools.h`; `samp-r4` section 14.1; `libsamp` trace: a preview and the next TextDraw drawn in id order       |
+| Player TextDraws are ids 2048 and up                      | source        | `omp` `Shared/NetCode/textdraw.hpp`; `omp-sdk` `values.hpp`                                                                              |
+| The server gives the lowest free id                       | source        | `omp-sdk` `include/Impl/pool_impl.hpp`; `samp-2008` `server/textdrawpool.cpp`                                                            |
+| The box is drawn at once, the text is written to a buffer | source, game  | `gta-m` `font.cpp` (`PrintString`, `RenderString`), and the title of a shop in the [pictures](pictures.md), which shows over a later box |
+| Sprites and previews are drawn at once                    | source        | `samp-r3` `CTextDraw.cpp`, `ScriptAndTasks.cpp`                                                                                          |
+| Buffer size, entry size, the two tests                    | source        | `gta-m` `font.cpp` (`RenderString`), `font.h`, and the original machine code of `RenderString`                                           |
+| Fonts 4 and 5 count as sheets of their own                | source        | `gta-m` `font.cpp` (`SetFontStyle`, `RenderString`). Not seen in game                                                                    |
+| A line cut inside a token is tested with 3 bytes fewer    | source        | `gta-m` `font.cpp` (`RenderString`, `ProcessCurrentString`), and the original machine code of `RenderString`                             |
+| A button is drawn at once, glyphs 384 at a time           | source        | `gta-m` `font.cpp` (`PrintChar`, `RenderFontBuffer`), `sprite2d.cpp` (`AddToBuffer`, `IsVertexBufferFull`), `Sprite.h`                   |
+| The buffer is empty when the TextDraws start              | source        | `gta-r` `app_game.cpp` (`Render2dStuff`)                                                                                                 |
+| The numbers of entries that fit                           | derived       | Computed from the two tests                                                                                                              |
+| A line of more than 463 bytes overruns the buffer         | derived       | From `gta-m` `font.cpp` and the addresses of the buffer and the width tables. Not seen in game                                           |
+| What the game does after the TextDraws, and the fade      | source        | `gta-r` `app_game.cpp` (`Idle`); `samp-r4` section 2.4, which marks the effect on screen as inferred                                     |
+| Text over later boxes                                     | derived, game | From the rows above. Seen while the buffer is not emptied between the two: [pictures](pictures.md)                                       |
+| Text under later boxes once the buffer is emptied         | derived       | From the rows above. Not seen in game                                                                                                    |
+| Text over the fade                                        | derived       | From the rows above. Not seen in game                                                                                                    |
+| What the text left at the end is drawn under              | derived       | From `gta-m` `hud.cpp` (`DrawAfterFade`) and the rows of [Sampling](sampling.md). Not seen in game                                       |
+| The worked example                                        | derived       | Computed from the rules                                                                                                                  |
 
 The keys in the last column are listed in [Sources](sources.md).

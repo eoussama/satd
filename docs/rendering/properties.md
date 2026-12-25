@@ -136,23 +136,23 @@ Three of these defaults surprise people.
 
 ## How this is known
 
-| Rule                                                       | Known from | Where                                                                                    |
-| ---------------------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------- |
-| The values sent and their types                            | source     | `omp` `Shared/NetCode/textdraw.hpp`; `samp-r3` `CTextDraw.cpp`; `samp-r5`                |
-| Id ranges                                                  | source     | `omp-sdk` `values.hpp`; `omp` `Shared/NetCode/textdraw.hpp`; `samp-r3` `Pools.h`         |
-| Right is tested before center, and left is the rest        | source     | `samp-r3` `CTextDraw.cpp`; `samp-r5` `closure_textdraw_render_text.cpp`; `samp-2008`     |
-| Setters only store, and only the text is sent at once      | source     | `omp` `Server/Components/TextDraws/textdraw.hpp`; `samp-2008` `server/textdrawpool.cpp`  |
-| Texture slot decides the draw path                         | source     | `samp-r3` `CTextDraw.cpp`; `samp-r4` section 14.3a                                       |
-| 200 slots shared by sprites and previews                   | source     | `samp-r3` `ScriptAndTasks.cpp`; `samp-r4` section 14.3a; `resamp`                        |
-| Fonts 4 and 5 without a slot go through the font code      | source     | `samp-r3` `CTextDraw.cpp`; `samp-r4` section 14.3a; `gta-m` `font.cpp`. Not seen in game |
-| What fonts 4 and 5 read in place of a sheet and a table    | source     | `gta-m` `font.cpp`, `Init_overlay.cpp`, `glass.h`, its data listing. Not seen in game    |
-| Every glyph is 0 wide before any glass has broken          | derived    | From the row above                                                                       |
-| A TextDraw without a slot runs through the whole text path | source     | `samp-r3` `CTextDraw.cpp` (`Draw`, `RenderText`); `gta-m` `font.cpp` (`PrintString`)     |
-| Fonts 4 and 5 are each kept apart in the font buffer       | source     | `gta-m` `font.cpp` (`SetFontStyle`, `RenderString`), and the machine code of both        |
-| What it draws while those bytes are zero                   | derived    | From the rows above and `gta-m` `font.cpp` (`PrintChar`). Not seen in game               |
-| What each kind reads                                       | source     | `samp-r3` `CTextDraw.cpp`, `Snapshot.cpp`; `samp-r5`                                     |
-| Preview drawn with the text color and the sprite rectangle | game       | `samp-r4` section 14.3a, from a Direct3D call log of the original client                 |
-| Defaults                                                   | source     | `omp` `Server/Components/TextDraws/textdraw.hpp`; `samp-2008` `server/textdrawpool.cpp`  |
-| Sprites and previews look dim by default                   | derived    | The tint rule and the default text color                                                 |
+| Rule                                                       | Known from | Where                                                                                                     |
+| ---------------------------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------- |
+| The values sent and their types                            | source     | `omp` `Shared/NetCode/textdraw.hpp`; `samp-r3` `CTextDraw.cpp`; `samp-r5`                                 |
+| Id ranges                                                  | source     | `omp-sdk` `values.hpp`; `omp` `Shared/NetCode/textdraw.hpp`; `samp-r3` `Pools.h`                          |
+| Right is tested before center, and left is the rest        | source     | `samp-r3` `CTextDraw.cpp`; `samp-r5` `closure_textdraw_render_text.cpp`; `samp-2008`                      |
+| Setters only store, and only the text is sent at once      | source     | `omp` `Server/Components/TextDraws/textdraw.hpp`; `samp-2008` `server/textdrawpool.cpp`                   |
+| Texture slot decides the draw path                         | source     | `samp-r3` `CTextDraw.cpp`; `samp-r4` section 14.3a                                                        |
+| 200 slots shared by sprites and previews                   | source     | `samp-r3` `ScriptAndTasks.cpp`; `samp-r4` section 14.3a; `resamp`                                         |
+| Fonts 4 and 5 without a slot go through the font code      | source     | `samp-r3` `CTextDraw.cpp`; `samp-r4` section 14.3a; `gta-m` `font.cpp`. Not seen in game                  |
+| What fonts 4 and 5 read in place of a sheet and a table    | source     | `gta-m` `font.cpp`, `Init_overlay.cpp`, `glass.h`, its data listing. Not seen in game                     |
+| Every glyph is 0 wide before any glass has broken          | derived    | From the row above                                                                                        |
+| A TextDraw without a slot runs through the whole text path | source     | `samp-r3` `CTextDraw.cpp` (`Draw`, `RenderText`); `gta-m` `font.cpp` (`PrintString`)                      |
+| Fonts 4 and 5 are each kept apart in the font buffer       | source     | `gta-m` `font.cpp` (`SetFontStyle`, `RenderString`), and the machine code of both                         |
+| What it draws while those bytes are zero                   | derived    | From the rows above and `gta-m` `font.cpp` (`PrintChar`). Not seen in game                                |
+| What each kind reads                                       | source     | `samp-r3` `CTextDraw.cpp`, `Snapshot.cpp`; `samp-r5`                                                      |
+| Preview drawn with the text color and the sprite rectangle | game       | `samp-r4` section 14.3a, from a Direct3D call log of the original client, and the [pictures](pictures.md) |
+| Defaults                                                   | source     | `omp` `Server/Components/TextDraws/textdraw.hpp`; `samp-2008` `server/textdrawpool.cpp`                   |
+| Sprites and previews look dim by default                   | derived    | The tint rule and the default text color                                                                  |
 
 The keys in the last column are listed in [Sources](sources.md).

@@ -25,7 +25,7 @@ One renderer covers R3-1, R4 and R5. Nothing was read for R1 and R2. The documen
 
 The code for both is already in the 0.3.7-R3-1 and R5 clients. It is used only when the client has its custom model manager, which is what 0.3.DL adds.
 
-No rebuild of a 0.3.DL client was read. Nothing suggests that it draws text differently. It is not known.
+No rebuild of a 0.3.DL client was read. It was seen: seven [pictures](pictures.md) of 0.3.DL-R1 were compared, with 74 texts, their boxes and four sprites, and each is where the rules of this reference put it.
 
 ## open.mp
 
@@ -42,7 +42,7 @@ A design made for one server can therefore reach the client differently on the o
 
 ### The client
 
-open.mp has a client of its own, which its launcher starts with the game. Its code was not available to read. Nothing read for this reference says that it changes how a TextDraw is drawn, and nothing says that it does not.
+open.mp has a launcher of its own, which starts the SA-MP client with a modification of open.mp's added. Its code was not available to read. The client in those pictures of 0.3.DL-R1 names that modification in its first line, and it draws like the others. So as far as the pictures go, the modification changes nothing of how a TextDraw is drawn.
 
 ## Mobile clients
 
@@ -90,17 +90,18 @@ The editor draws the PC target with stock files. It names the other targets and 
 
 ## How this is known
 
-| Rule                                     | Known from | Where                                                                                                                 |
-| ---------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------- |
-| R3-1, R4 and R5 share the draw path      | source     | `samp-r3`; `samp-r4`, whose header says its two builds were compared; `samp-r5`; `resamp`; `libsamp`                  |
-| The 2008 client has the same mapping     | source     | `samp-2008` `saco/game/textdraw.cpp`                                                                                  |
-| The warning about R1                     | source     | `sa-map-studio` `docs/multiplayer/test-server.md`. A statement of that project, not checked                           |
-| The custom model code is in R3-1 and R5  | source     | `samp-r3` `CTextDraw.cpp`; `samp-r5` `closure_textdraw_texture_loader.cpp`                                            |
-| R4 has no custom model table             | source     | `samp-r4` section 14.3a                                                                                               |
-| What the open.mp server changes          | source     | `omp` `Server/Components/TextDraws/textdraw.hpp`, `Natives.cpp`, `PlayerNatives.cpp`; `omp-stdlib` `omp_textdraw.inc` |
-| The Android build's font code            | source     | `gta-android` `src/Code/Renderer/font.cpp`; the comments in `gta-m` `font.cpp` on where the two differ                |
-| The preview drawn upside down on Android | source     | `samp-mobile` `game/textdraw.cpp`                                                                                     |
-| The effect of a changed `ux` or `uy`     | derived    | From the position formulas in `samp-r3` `CTextDraw.cpp`                                                               |
-| `/hudscalefix` leaves TextDraws alone    | source     | `samp-r4` sections 2.5 and 9                                                                                          |
+| Rule                                                   | Known from | Where                                                                                                                 |
+| ------------------------------------------------------ | ---------- | --------------------------------------------------------------------------------------------------------------------- |
+| R3-1, R4 and R5 share the draw path                    | source     | `samp-r3`; `samp-r4`, whose header says its two builds were compared; `samp-r5`; `resamp`; `libsamp`                  |
+| The 2008 client has the same mapping                   | source     | `samp-2008` `saco/game/textdraw.cpp`                                                                                  |
+| The warning about R1                                   | source     | `sa-map-studio` `docs/multiplayer/test-server.md`. A statement of that project, not checked                           |
+| The custom model code is in R3-1 and R5                | source     | `samp-r3` `CTextDraw.cpp`; `samp-r5` `closure_textdraw_texture_loader.cpp`                                            |
+| 0.3.DL-R1, with open.mp's modification, draws the same | game       | `wild-west`: see [What pictures of the game show](pictures.md)                                                        |
+| R4 has no custom model table                           | source     | `samp-r4` section 14.3a                                                                                               |
+| What the open.mp server changes                        | source     | `omp` `Server/Components/TextDraws/textdraw.hpp`, `Natives.cpp`, `PlayerNatives.cpp`; `omp-stdlib` `omp_textdraw.inc` |
+| The Android build's font code                          | source     | `gta-android` `src/Code/Renderer/font.cpp`; the comments in `gta-m` `font.cpp` on where the two differ                |
+| The preview drawn upside down on Android               | source     | `samp-mobile` `game/textdraw.cpp`                                                                                     |
+| The effect of a changed `ux` or `uy`                   | derived    | From the position formulas in `samp-r3` `CTextDraw.cpp`                                                               |
+| `/hudscalefix` leaves TextDraws alone                  | source     | `samp-r4` sections 2.5 and 9                                                                                          |
 
 The keys in the last column are listed in [Sources](sources.md).

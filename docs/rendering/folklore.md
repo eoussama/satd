@@ -45,7 +45,7 @@ The keys in the first column are listed in [Sources](sources.md).
 
 When the editor and a tutorial give different numbers, the tutorial is usually repeating one of the rows above. The editor shows the rule it used and where that rule was read, so that the user can check it instead of taking either side on trust.
 
-Some of the editor's own rules have not been seen in the running game either. Those are in [Still unknown](unknowns.md).
+Many of the editor's own rules have been seen in the running game, and [What pictures of the game show](pictures.md) says which and how closely. Among them are three of the rows above: the 4 pixels around a box, the box of right aligned text, and a text that keeps its own alpha. Those that have not been seen are in [Still unknown](unknowns.md).
 
 ## How this is known
 

@@ -54,7 +54,7 @@ One flat rectangle in the box color. It has no texture and no border.
 - With an alpha of 255 it is drawn solid.
 - With any other alpha it is blended over what is behind it, by that alpha.
 
-The game does not check that the left edge is left of the right edge, or the top above the bottom. A box whose `sizeX` is smaller than its `x` is still drawn, between the same two edges. The 2D pass of the game runs with culling off, so a rectangle that is wound backward is not dropped.
+The game does not check that the left edge is left of the right edge, or the top above the bottom. A box whose `sizeX` is smaller than its `x` is still drawn, between the same two edges. There are gamemodes that give all their panels that way, and [pictures](pictures.md) show them. The 2D pass of the game runs with culling off, so a rectangle that is wound backward is not dropped.
 
 The box is drawn at once, before the text of its own TextDraw. How it stacks with other TextDraws is in [Draw order](order.md).
 
@@ -71,6 +71,10 @@ letterY = h / 9 - 8 / (9 * sy)
 The second term depends on the screen: it is 0.83 at 640 by 480 and 0.37 at 1920 by 1080. No letter size gives the same height in units on every screen. Its top edge is 4 pixels above `y`, not at `y`.
 
 A sprite of a plain white texture, tinted, is the way to get a rectangle whose size is exact. See [Sprites](sprites.md).
+
+### A letter size of zero or less
+
+A letter size of 0 across makes every glyph 0 wide, so any word does the work of the underscore, and scripts use that. A letter size below 0 down makes `pitch` negative, and the box thinner than its padding: -0.25 gives a line 2.6 pixels high on a screen of 1080 rows. Both were seen in [pictures of the game](pictures.md). Letters drawn at a size below 0 were not.
 
 ### No lines at all
 
@@ -104,20 +108,20 @@ The text takes 40.5 units of height on both screens. The rest is the padding: 7.
 
 ## How this is known
 
-| Rule                                              | Known from | Where                                                                         |
-| ------------------------------------------------- | ---------- | ----------------------------------------------------------------------------- |
-| The box is the background of the text             | source     | `gta-m` `font.cpp` (`PrintString`); `samp-r3` `CTextDraw.cpp`                 |
-| No box for an empty string or a leading asterisk  | source     | `gta-m` `font.cpp` (`PrintString`)                                            |
-| The four edges                                    | source     | `gta-m` `font.cpp` (`GetTextRect`), `font.h`; `gta-r` `Font.cpp`              |
-| The padding is 4 and is not scaled                | source     | `gta-m` `font.h`, `font.cpp`. Cross-checked with `leonardo541` and `samp-web` |
-| The line count comes from the line breaking loop  | source     | `gta-m` `font.cpp` (`GetTextRect`, `GetNumberLines`)                          |
-| Solid at alpha 255, blended otherwise             | source     | `gta-m` `sprite2d.cpp` (`DrawRect`)                                           |
-| No check on the order of the edges                | source     | `gta-m` `sprite2d.cpp` (`DrawRect`, `SetVertices`)                            |
-| Culling is off in the 2D pass                     | source     | `gta-r` `app_game.cpp` (`Render2dStuff`)                                      |
-| An inverted box is drawn                          | derived    | From the two rows above. Not seen in game by this project                     |
-| The box is drawn before its text                  | source     | `gta-m` `font.cpp` (`PrintString`)                                            |
-| The height formula for a box with no text         | derived    | From the bottom edge with `N = 1`                                             |
-| A box of no lines, and the count held in one byte | derived    | From the loop and from `GetTextRect`. Not seen in game                        |
-| The worked example                                | derived    | Computed from the rules                                                       |
+| Rule                                              | Known from    | Where                                                                                                                             |
+| ------------------------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| The box is the background of the text             | source        | `gta-m` `font.cpp` (`PrintString`); `samp-r3` `CTextDraw.cpp`                                                                     |
+| No box for an empty string or a leading asterisk  | source        | `gta-m` `font.cpp` (`PrintString`)                                                                                                |
+| The four edges                                    | source, game  | `gta-m` `font.cpp` (`GetTextRect`), `font.h`; `gta-r` `Font.cpp`; the boxes of the [pictures](pictures.md)                        |
+| The padding is 4 and is not scaled                | source, game  | `gta-m` `font.h`, `font.cpp`. Cross-checked with `leonardo541` and `samp-web`, and seen on three screens: [pictures](pictures.md) |
+| The line count comes from the line breaking loop  | source        | `gta-m` `font.cpp` (`GetTextRect`, `GetNumberLines`)                                                                              |
+| Solid at alpha 255, blended otherwise             | source, game  | `gta-m` `sprite2d.cpp` (`DrawRect`), and the [pictures](pictures.md)                                                              |
+| No check on the order of the edges                | source        | `gta-m` `sprite2d.cpp` (`DrawRect`, `SetVertices`)                                                                                |
+| Culling is off in the 2D pass                     | source        | `gta-r` `app_game.cpp` (`Render2dStuff`)                                                                                          |
+| An inverted box is drawn                          | derived, game | From the two rows above. Seen turned around across: [pictures](pictures.md)                                                       |
+| The box is drawn before its text                  | source, game  | `gta-m` `font.cpp` (`PrintString`), and the [pictures](pictures.md)                                                               |
+| The height formula for a box with no text         | derived, game | From the bottom edge with `N = 1`, and the boxes of the [pictures](pictures.md), of letter sizes from -0.28 to 23                 |
+| A box of no lines, and the count held in one byte | derived       | From the loop and from `GetTextRect`. Not seen in game                                                                            |
+| The worked example                                | derived       | Computed from the rules                                                                                                           |
 
 The keys in the last column are listed in [Sources](sources.md).
