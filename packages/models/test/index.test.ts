@@ -1,5 +1,7 @@
 import type {
   IAnimatedClumpDefinition,
+  IAnimationGroup,
+  IAnimationGroups,
   IArchive,
   IArchiveEntry,
   IAtomic,
@@ -110,16 +112,20 @@ describe("the models", () => {
       "EModelKind",
       "EObjectFlag",
       "EVehicleKind",
+      "IDLE_ANIMATION_PLACE",
       "MAX_LINE_LENGTH",
       "ModelFileError",
+      "PLAYER_ANIMATION_GROUP",
       "checkChunkSize",
       "cleanLine",
+      "findAnimationGroup",
       "findArchiveEntry",
       "findHandling",
       "findModelChunk",
       "findStruct",
       "locate",
       "measureArchiveDirectory",
+      "parseAnimationGroups",
       "parseArchive",
       "parseClump",
       "parseCollisionFile",
@@ -146,6 +152,8 @@ describe("the models", () => {
 
   it("should export its types", () => {
     expectType<IAnimatedClumpDefinition>();
+    expectType<IAnimationGroup>();
+    expectType<IAnimationGroups>();
     expectType<IArchive>();
     expectType<IArchiveEntry>();
     expectType<IAtomic>();

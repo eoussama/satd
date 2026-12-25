@@ -1,3 +1,4 @@
+export * from "./animation-group.type.ts";
 export * from "./archive-entry.type.ts";
 export * from "./archive.type.ts";
 export * from "./atomic.type.ts";
