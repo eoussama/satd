@@ -1,0 +1,66 @@
+import type { TNullable } from "@eoussama/core";
+
+
+
+/**
+ * @description
+ * A kind of file the editor opens and saves, as a file picker is told of it
+ */
+export interface IFileKind {
+
+  /**
+   * @description
+   * What files of the kind are called in a picker, such as "SATD project"
+   */
+  readonly description: string;
+
+  /**
+   * @description
+   * What the name of a file of the kind ends with, from its first dot, such as ".satd.json"
+   */
+  readonly extension: string;
+}
+
+/**
+ * @description
+ * A file the user handed the editor: picked, or dropped on the window
+ */
+export interface IOpenedFile {
+
+  /**
+   * @description
+   * What the file is called, with its extension
+   */
+  readonly name: string;
+
+  /**
+   * @description
+   * What the file holds, as text
+   */
+  readonly text: string;
+
+  /**
+   * @description
+   * What the browser gave to write back to the file with, or null where it gives nothing of the kind
+   */
+  readonly handle: TNullable<FileSystemFileHandle>;
+}
+
+/**
+ * @description
+ * A file the editor saved
+ */
+export interface ISavedFile {
+
+  /**
+   * @description
+   * What the file is called, with its extension
+   */
+  readonly name: string;
+
+  /**
+   * @description
+   * What the browser gave to write to the file again with, or null where the file was downloaded
+   */
+  readonly handle: TNullable<FileSystemFileHandle>;
+}
