@@ -761,6 +761,31 @@ describe("exportPawn", () => {
     }
   });
 
+  describe("the options", () => {
+    it("should take an option that is given as nothing for one that is not given", () => {
+      const nothing = { target: undefined, indent: undefined, lineEnding: undefined, functions: undefined, explicit: undefined, verbatim: undefined, floatStyle: undefined };
+
+      expect(exportPawn([SCORE], nothing).code).toBe(exportPawn([SCORE]).code);
+      expect(exportPawn([SCORE], { functionName: undefined, functions: true }).code).toBe(exportPawn([SCORE], { functions: true }).code);
+    });
+
+    it("should write for open.mp when the target is neither of the two", () => {
+      expect(exportPawn([SCORE], { target: "sa-mp 0.4" as "samp" }).code).toBe(exportPawn([SCORE]).code);
+    });
+
+    it("should start a line with blanks only, and end it with a line feed, alone or after a carriage return", () => {
+      const odd = exportPawn([SCORE], { functions: true, indent: " \t// x ", lineEnding: ";\n" as "\n" }).code;
+
+      expect(odd).toBe(exportPawn([SCORE], { functions: true, indent: " \t  " }).code);
+    });
+
+    it("should fall back on the shortest floats, hexadecimal colors, escapes, changed setters and named variables for a style it does not know", () => {
+      const unknown = { floatStyle: "pretty" as "fixed", colorStyle: "css" as "hex", accents: "utf8" as "raw", setters: "some" as "all", variables: "struct" as "array" };
+
+      expect(exportPawn([SCORE], unknown).code).toBe(exportPawn([SCORE]).code);
+    });
+  });
+
   it("should change nothing of what it is given", () => {
     const textdraws = Object.freeze([Object.freeze(SCORE)]);
     const init = Object.freeze({ explicit: Object.freeze({ score: Object.freeze([EPawnProperty.FONT]) }), verbatim: Object.freeze({ score: Object.freeze({ [EPawnArgument.X]: "x" }) }) });

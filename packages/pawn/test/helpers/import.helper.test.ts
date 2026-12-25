@@ -112,6 +112,8 @@ describe("importPawn", () => {
 
     it("should start the ids with what is asked", () => {
       expect(importPawn("a = TextDrawCreate(1.0, 2.0, \"A\");", { idPrefix: "hud:" }).textdraws[0]?.textdraw.id).toBe("hud:1");
+      expect(importPawn("a = TextDrawCreate(1.0, 2.0, \"A\");", { idPrefix: "" }).textdraws[0]?.textdraw.id).toBe("1");
+      expect(importPawn("a = TextDrawCreate(1.0, 2.0, \"A\");", { idPrefix: undefined }).textdraws[0]?.textdraw.id).toBe("textdraw-1");
     });
 
     it("should read a create under the name of a wrapper or of the streamer plugin", () => {

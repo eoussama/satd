@@ -23,7 +23,7 @@ import {
   SPRITE_PROPERTIES,
   TEXT_PROPERTIES,
 } from "../consts/index.ts";
-import { EColorStyle, EPawnArgument, EPawnIssueCode, EPawnTarget, EPawnType, ESetterPolicy, EVariableShape } from "../enums/index.ts";
+import { EColorStyle, ELineEnding, EPawnArgument, EPawnIssueCode, EPawnTarget, EPawnType, ESetterPolicy, EVariableShape } from "../enums/index.ts";
 import { toCell } from "./cell.helper.ts";
 import { encodeText } from "./charset.helper.ts";
 import { formatFloat, parseFloatLiteral } from "./float.helper.ts";
@@ -491,6 +491,27 @@ function writeFunctions(blocks: ReadonlyArray<IBlock>, scope: TScope, names: TFu
 
 /**
  * @description
+ * Complete the options an export is asked for with the default ones, and keep them to what gives code that
+ * compiles: an option that is given as nothing is taken as not given, a target that is not SA-MP is open.mp,
+ * a line starts with blanks only, and ends with a line feed, alone or after a carriage return.
+ *
+ * @param init - Whatever differs from the default options
+ * @returns Every option
+ */
+function toOptions(init: TPawnExportInit): IPawnExportOptions {
+  const given = Object.fromEntries(Object.entries(init).filter(([, value]) => isDefined(value)));
+  const options: IPawnExportOptions = { ...DEFAULT_EXPORT_OPTIONS, ...given };
+
+  return {
+    ...options,
+    target: options.target === EPawnTarget.SAMP ? EPawnTarget.SAMP : EPawnTarget.OPEN_MP,
+    indent: options.indent.replaceAll(/[^ \t]/g, ""),
+    lineEnding: options.lineEnding === ELineEnding.CRLF ? ELineEnding.CRLF : ELineEnding.LF,
+  };
+}
+
+/**
+ * @description
  * Write TextDraws as Pawn code for SA-MP or for open.mp.
  * Each TextDraw gets the call that creates it and, after it, the setters its kind needs, in the order scripts
  * write them. A setter is left out only when its value is the engine's default, never because it is 0 or false.
@@ -502,7 +523,7 @@ function writeFunctions(blocks: ReadonlyArray<IBlock>, scope: TScope, names: TFu
  * @returns The code and the issues
  */
 export function exportPawn(textdraws: ReadonlyArray<ITextDraw>, init: TPawnExportInit = {}): IPawnExport {
-  const options: IPawnExportOptions = { ...DEFAULT_EXPORT_OPTIONS, ...init };
+  const options = toOptions(init);
   const issues: Array<IPawnIssue> = [];
   const functions = toFunctionNames(options);
   const reserved = [PLAYER, "MAX_PLAYERS", ...Object.keys(PAWN_NATIVES), ...Object.keys(PAWN_CONSTANTS), ...(options.functions ? Object.values(functions).flat() : [])];

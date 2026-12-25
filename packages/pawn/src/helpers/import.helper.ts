@@ -636,7 +636,7 @@ function findEscapeChange(tokens: ReadonlyArray<IPawnToken>): TNullable<IPawnRan
  * @returns The TextDraws with where they stand in the code, the calls that belong to none, and the issues
  */
 export function importPawn(source: string, init: TPawnImportInit = {}): IPawnImport {
-  const { idPrefix } = { ...DEFAULT_IMPORT_OPTIONS, ...init };
+  const idPrefix = init.idPrefix ?? DEFAULT_IMPORT_OPTIONS.idPrefix;
   const tokenized = tokenize(source);
   const { tokens } = tokenized;
   const issues: Array<IPawnLocatedIssue> = [...tokenized.issues];
