@@ -6,7 +6,7 @@ import type { TProperty } from "../../../core/enums/property.enum.ts";
 import type { ITextDrawsProps } from "../../../core/types/props/textdraws.props.type.ts";
 
 import { isPreviewFont, isTextFont } from "@satd/model";
-import { Copy, Trash2 } from "lucide-react";
+import { CopyPlus, Trash2 } from "lucide-react";
 import { COLOR_FIELDS, FONT_FIELD, NUMBER_FIELDS, TOGGLE_FIELDS } from "../../../core/consts/fields.const.ts";
 import { KINDS } from "../../../core/consts/kind.const.ts";
 import { FONT_OPTIONS, SCOPE_OPTIONS } from "../../../core/consts/options.const.ts";
@@ -107,7 +107,7 @@ function SelectionProperties(props: ITextDrawsProps): JSX.Element {
         </p>
 
         <CommandButton command={ECommand.DUPLICATE} small align={ESide.RIGHT}>
-          <Copy />
+          <CopyPlus />
         </CommandButton>
 
         <CommandButton command={ECommand.DELETE} small align={ESide.RIGHT}>

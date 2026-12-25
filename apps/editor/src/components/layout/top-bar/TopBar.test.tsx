@@ -140,6 +140,7 @@ describe("the top bar", () => {
       "DocumentUntitled",
       "Undo",
       "Redo",
+      "Edit",
       "Hand tool",
       "New",
       "View",
