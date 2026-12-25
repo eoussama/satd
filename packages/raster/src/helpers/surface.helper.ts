@@ -1,12 +1,15 @@
 import type { TNullable, TResult } from "@eoussama/core";
+import type { TColor } from "@satd/model";
 
 import type { ISurface } from "../types/index.ts";
 
 import { isDefined } from "@eoussama/core";
+import { toChannels } from "@satd/model";
 
 import { BYTES_PER_PIXEL, MAX_SURFACE_SIZE } from "../consts/index.ts";
 import { ERasterErrorCode } from "../enums/index.ts";
 import { RasterError } from "../errors/index.ts";
+import { blendChannel } from "./blend.helper.ts";
 
 
 
@@ -62,20 +65,33 @@ export function checkSurface(surface: ISurface): TNullable<RasterError> {
 
 /**
  * @description
- * Create a surface that holds nothing: every pixel hides nothing of what lies behind it.
+ * Create a surface of one color throughout. With no color it holds nothing: every pixel hides nothing
+ * of what lies behind it. With an opaque color it stands for the frame the game has drawn before the TextDraws.
  * It is the size of the screen the TextDraws are laid out on, since the game draws at the player's resolution
- * and a picture drawn at another one and scaled does not match. See "What the renderer does" in docs/rendering/sampling.md.
+ * and a picture drawn at another one and scaled does not match.
+ * See "What the renderer does" in docs/rendering/sampling.md.
  *
  * @param width - How many pixels wide the surface is
  * @param height - How many pixels tall the surface is
+ * @param color - The color of every pixel, alpha included. Nothing at all if not given.
  * @returns The surface, or an error if a surface cannot have that size
  */
-export function createSurface(width: number, height: number): TResult<RasterError, ISurface> {
+export function createSurface(width: number, height: number, color: TColor = 0x00000000): TResult<RasterError, ISurface> {
   const error = checkSize(width, height);
 
   if (isDefined(error)) {
     return [error, null];
   }
 
-  return [null, { width, height, pixels: new Uint8Array(width * height * BYTES_PER_PIXEL) }];
+  const pixels = new Uint8Array(width * height * BYTES_PER_PIXEL);
+  const { red, green, blue, alpha } = toChannels(color);
+
+  for (let offset = 0; offset < pixels.length; offset += BYTES_PER_PIXEL) {
+    pixels[offset] = blendChannel(red, 0, alpha);
+    pixels[offset + 1] = blendChannel(green, 0, alpha);
+    pixels[offset + 2] = blendChannel(blue, 0, alpha);
+    pixels[offset + 3] = alpha;
+  }
+
+  return [null, { width, height, pixels }];
 }

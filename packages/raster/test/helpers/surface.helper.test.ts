@@ -21,6 +21,25 @@ describe("createSurface", () => {
     expect(createSurface(1, 16384)[1]?.pixels).toHaveLength(65536);
   });
 
+  it("should give every pixel an opaque color as it is", () => {
+    const [, surface] = createSurface(2, 1, 0x3A506BFF);
+
+    expect([...surface?.pixels ?? []]).toEqual([58, 80, 107, 255, 58, 80, 107, 255]);
+  });
+
+  it("should multiply a color by its alpha", () => {
+    // 255 * 128 / 255 = 128, 128 * 128 / 255 = 64.25, and 3 * 128 / 255 = 1.506
+    const [, surface] = createSurface(1, 1, 0xFF800380);
+
+    expect([...surface?.pixels ?? []]).toEqual([128, 64, 2, 128]);
+  });
+
+  it("should hold nothing for a color with no alpha", () => {
+    const [, surface] = createSurface(1, 2, 0xFFFFFF00);
+
+    expect([...surface?.pixels ?? []]).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
+  });
+
   it("should refuse a side that is not a whole number from 1 to 16384", () => {
     for (const side of [0, -1, 1.5, 16385, Number.NaN, Number.POSITIVE_INFINITY]) {
       for (const [error, surface] of [createSurface(side, 4), createSurface(4, side)]) {
