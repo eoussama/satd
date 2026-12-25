@@ -1,0 +1,117 @@
+import type { TCommand } from "../core/enums/command.enum.ts";
+
+import { act, renderHook } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { runCommand } from "../core/commands/command.helper.ts";
+import { ECommand } from "../core/enums/command.enum.ts";
+import { EPanel } from "../core/enums/panel.enum.ts";
+import { useDocumentStore } from "../state/document.state.ts";
+import { useSettingsStore } from "../state/settings.state.ts";
+import { useCommand } from "./command.hook.ts";
+
+
+
+describe("useCommand", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("should give the title of the command", () => {
+    const { result } = renderHook(() => useCommand(ECommand.SELECT_ALL));
+
+    expect(result.current.title).toBe("Select all");
+  });
+
+  it("should write the shortcut the way the user's platform writes one", () => {
+    vi.stubGlobal("navigator", { platform: "Win32" });
+
+    expect(renderHook(() => useCommand(ECommand.REDO)).result.current.shortcut).toBe("Ctrl+Shift+Z");
+
+    vi.stubGlobal("navigator", { platform: "MacIntel" });
+
+    expect(renderHook(() => useCommand(ECommand.REDO)).result.current.shortcut).toBe("⇧⌘Z");
+  });
+
+  it("should give no shortcut for a command nothing runs", () => {
+    const { result } = renderHook(() => useCommand(ECommand.NEW_TEXTDRAW));
+
+    expect(result.current.shortcut).toBeNull();
+  });
+
+  it("should tell whether the command is available, as soon as that changes", () => {
+    const { result } = renderHook(() => useCommand(ECommand.UNDO));
+
+    expect(result.current.available).toBe(false);
+
+    act(() => void runCommand(ECommand.NEW_TEXTDRAW));
+
+    expect(result.current.available).toBe(true);
+
+    act(() => useDocumentStore.getState().undo());
+
+    expect(result.current.available).toBe(false);
+  });
+
+  it("should tell what the command would act on, and nothing for a command that says none", () => {
+    const undo = renderHook(() => useCommand(ECommand.UNDO));
+    const remove = renderHook(() => useCommand(ECommand.DELETE));
+
+    expect(undo.result.current.detail).toBeNull();
+
+    act(() => void runCommand(ECommand.NEW_TEXTDRAW));
+
+    expect(undo.result.current.detail).toBe("Add TextDraw");
+    expect(remove.result.current.detail).toBeNull();
+  });
+
+  it("should tell whether what the command toggles is on, and nothing for a command that toggles nothing", () => {
+    const toggle = renderHook(() => useCommand(ECommand.TOGGLE_LAYERS));
+    const undo = renderHook(() => useCommand(ECommand.UNDO));
+
+    expect(toggle.result.current.active).toBe(true);
+    expect(undo.result.current.active).toBeNull();
+
+    act(() => useSettingsStore.getState().togglePanel(EPanel.LAYERS));
+
+    expect(toggle.result.current.active).toBe(false);
+  });
+
+  it("should run the command", () => {
+    const { result } = renderHook(() => useCommand(ECommand.NEW_TEXTDRAW));
+
+    act(() => result.current.run());
+
+    expect(useDocumentStore.getState().history.present.state.textdraws).toHaveLength(1);
+  });
+
+  it("should run nothing when the command is not available", () => {
+    const { result } = renderHook(() => useCommand(ECommand.UNDO));
+    const { history } = useDocumentStore.getState();
+
+    act(() => result.current.run());
+
+    expect(useDocumentStore.getState().history).toBe(history);
+  });
+
+  it("should not render again for a change that leaves what it shows as it was", () => {
+    let renders = 0;
+
+    renderHook(() => {
+      renders += 1;
+
+      return useCommand(ECommand.TOGGLE_LAYERS);
+    });
+
+    const before = renders;
+
+    act(() => void runCommand(ECommand.NEW_TEXTDRAW));
+    act(() => useSettingsStore.getState().togglePanel(EPanel.PROPERTIES));
+
+    expect(renders).toBe(before);
+  });
+
+  it("should throw for an id the editor has no command under", () => {
+    expect(() => renderHook(() => useCommand("edit.paste" as TCommand))).toThrow("edit.paste");
+  });
+});

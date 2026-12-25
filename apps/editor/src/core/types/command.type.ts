@@ -82,3 +82,47 @@ export interface ICommand {
    */
   readonly run: () => void;
 }
+
+/**
+ * @description
+ * A command as a component shows it now: what to call it, whether it can run, and how to run it.
+ * It is read again whenever a store changes, so a button is enabled the moment its command becomes available.
+ */
+export interface ICommandView {
+
+  /**
+   * @description
+   * What the command is called
+   */
+  readonly title: string;
+
+  /**
+   * @description
+   * What the command would act on now, to say after its title, or null when there is nothing to say
+   */
+  readonly detail: TNullable<string>;
+
+  /**
+   * @description
+   * The shortcut to show for the command, written the way the user's platform writes one, or null if nothing runs it
+   */
+  readonly shortcut: TNullable<string>;
+
+  /**
+   * @description
+   * Whether the command can run now
+   */
+  readonly available: boolean;
+
+  /**
+   * @description
+   * Whether what the command toggles is on now, or null for a command that toggles nothing
+   */
+  readonly active: TNullable<boolean>;
+
+  /**
+   * @description
+   * Run the command, if it is available
+   */
+  readonly run: () => void;
+}
