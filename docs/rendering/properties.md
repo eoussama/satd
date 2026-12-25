@@ -55,7 +55,16 @@ The client does not look at the font when it draws. It looks at whether the Text
 
 A sprite takes a slot when the client creates it. A preview takes a slot once its model has been rendered into a texture.
 
-A sprite or a preview that has no slot is drawn as text, with font 4 or 5. That happens to a sprite when all 200 slots are taken, and to a preview until its model has been rendered, or forever if the model is one the client never renders. The font code has no texture and no width table for fonts 4 and 5: it reads whatever lies next to its own in memory. The editor treats this as an error to warn about, not as something to draw.
+A sprite or a preview that has no slot is drawn as text, with font 4 or 5. That happens to a sprite when all 200 slots are taken, and to a preview until its model has been rendered, or forever if the model is one the client never renders. The font code has no texture and no width table for fonts 4 and 5. It uses the font as an index all the same, and reads what lies behind its own two sheets and two tables in memory.
+
+| Font | In place of a sheet            | In place of a width table                                |
+| ---- | ------------------------------ | -------------------------------------------------------- |
+| 4    | The picture of the down button | The first 210 bytes of the game's panes of falling glass |
+| 5    | The picture of the left button | The 210 bytes after those                                |
+
+The two sheets are followed in memory by the pictures of the buttons a token can draw, and fonts 4 and 5 land on two of them. The two tables are followed by the rest of the font code's own data and then by the records the game keeps of the panes of a window that broke, which start where a fifth table would. So the width of a glyph is a byte of whatever the last broken windows left there. Before any glass has broken, those bytes are zero: every glyph is 0 wide, and nothing shows.
+
+A glyph is then cut from the button's picture as from a grid of 16 by 16 cells, `width * Sx` wide and `16 * Sy` high. The editor treats all of this as an error to warn about, not as something to draw.
 
 ## What each kind reads
 
@@ -121,6 +130,8 @@ Three of these defaults surprise people.
 | Texture slot decides the draw path                         | source     | `samp-r3` `CTextDraw.cpp`; `samp-r4` section 14.3a                                       |
 | 200 slots shared by sprites and previews                   | source     | `samp-r3` `ScriptAndTasks.cpp`; `samp-r4` section 14.3a; `resamp`                        |
 | Fonts 4 and 5 without a slot go through the font code      | source     | `samp-r3` `CTextDraw.cpp`; `samp-r4` section 14.3a; `gta-m` `font.cpp`. Not seen in game |
+| What fonts 4 and 5 read in place of a sheet and a table    | source     | `gta-m` `font.cpp`, `Init_overlay.cpp`, `glass.h`, its data listing. Not seen in game    |
+| Every glyph is 0 wide before any glass has broken          | derived    | From the row above                                                                       |
 | What each kind reads                                       | source     | `samp-r3` `CTextDraw.cpp`, `Snapshot.cpp`; `samp-r5`                                     |
 | Preview drawn with the text color and the sprite rectangle | game       | `samp-r4` section 14.3a, from a Direct3D call log of the original client                 |
 | Defaults                                                   | source     | `omp` `Server/Components/TextDraws/textdraw.hpp`; `samp-2008` `server/textdrawpool.cpp`  |
