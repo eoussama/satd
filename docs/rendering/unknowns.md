@@ -121,6 +121,35 @@ Take the picture right after joining, before any glass has broken in the session
 
 A second picture is worth taking if the first shows the empty box: the same screen after a pane of glass has broken near the player. The code says that pieces of the left button's picture then show in the box, one for each letter, as wide as the bytes the broken glass left.
 
+### The text that is lost after a color token
+
+When a line ends after a color token, the game writes that token again in front of the rest of the text. The code says that it loses the rest when a button follows the token it has put back and the word after the button is too wide for a line of its own. See [Inline tokens](tokens.md). The first TextDraw below has the color token, and the second is the same without it.
+
+```pawn
+new Text:lost = TextDrawCreate(100.0, 100.0, "~r~A ~u~Hello World");
+TextDrawTextSize(lost, 130.0, 0.0);
+TextDrawUseBox(lost, true);
+TextDrawBoxColor(lost, 0x000000FF);
+TextDrawSetShadow(lost, 0);
+TextDrawShowForPlayer(playerid, lost);
+
+new Text:kept = TextDrawCreate(300.0, 100.0, "A ~u~Hello World");
+TextDrawTextSize(kept, 330.0, 0.0);
+TextDrawUseBox(kept, true);
+TextDrawBoxColor(kept, 0x000000FF);
+TextDrawSetShadow(kept, 0);
+TextDrawShowForPlayer(playerid, kept);
+```
+
+Both have a black box 98 pixels wide, from row 238 to row 317, which is three lines high. The first starts at column 296 and the second at column 896. Look at what each box holds.
+
+| What the picture shows                                                                                             | What it means                                                              |
+| ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
+| First box: a red `A` on its first line and nothing else. Second: `A`, then the up button and `Hello`, then `World` | As the code says: the button, `Hello` and `World` are lost                 |
+| First box: the button, `Hello` or `World` show somewhere                                                           | The rest is not lost. The reading of the machine code is wrong             |
+| First box: more or fewer than three lines high                                                                     | The line breaking of two tokens side by side is not what the code says     |
+| Second box: anything but the three lines above                                                                     | The widths or the wrap are not the stock ones. The first box tells nothing |
+
 ## Other clients
 
 Nothing is predicted for these. The same pictures as above, taken on each, would show whether the client draws like the PC 0.3.7 client.
