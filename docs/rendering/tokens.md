@@ -8,7 +8,7 @@ A token is a tilde, some bytes and a closing tilde, written inside the text. Tok
 
 The game looks at the first byte after the opening tilde and at nothing else. It then skips everything up to the closing tilde.
 
-Tokens are written with exactly one byte between the tildes, three bytes in all. The code that breaks lines assumes that length for `~n~` and for buttons.
+Tokens are written with exactly one byte between the tildes, three bytes in all. The code that breaks lines assumes that length for `~n~` and for buttons. What a longer one does to a line is in [Line breaking and alignment](layout.md).
 
 A token draws no glyph and has no width when lines are measured.
 

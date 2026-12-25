@@ -146,6 +146,20 @@ The open.mp server removes the spaces at the end of a text before it sends it, s
 
 A button token is not measured, so it never makes a line too long by itself. If the piece that follows it does not fit, the button goes to the next line together with that piece.
 
+The game takes the button there by stepping back three bytes from the end of its token. For a button written longer, such as `~up~`, that is a place inside the token.
+
+- The line that ends is written with the whole token, because its opening tilde is on the line. The button is drawn at the end of that line and does not move.
+- The next line starts at the last two bytes between the tildes, which are now read as glyphs, and the closing tilde comes after them. That tilde now opens a token. Every tilde after it is paired the other way around, and the last one is left with no partner.
+
+```text
+Hello ~up~World   with a limit that World does not fit in after Hello
+
+line 1    Hello ~up~     the button is drawn here
+line 2    up~World       two glyphs, then a token that nothing closes
+```
+
+The font code looks for the closing tilde of a token without watching for the end of the text, so it reads on into the memory behind the text, as it does for a key token with an unknown action name. See [Inline tokens](tokens.md). A longer button whose piece fits, or that is the first piece of its line, is skipped whole and does no harm. The editor warns about a button token written longer than three bytes.
+
 ## The three meanings of the text size
 
 `TextDrawTextSize` means something different for each alignment.
@@ -254,6 +268,7 @@ The same text and sizes, right aligned at (600, 100), with `R` at 0. `X = 1800` 
 | A string ending in a space loses its last line                | source     | `gta-m` `font.cpp` and `gta-r` `Font.cpp` agree. Not seen in game                              |
 | open.mp removes spaces at the end                             | source     | `omp` `Server/Components/TextDraws/textdraw.hpp` (`trimText`)                                  |
 | The three-byte assumption for `~n~` and buttons               | source     | `gta-m` `font.cpp` (`ProcessCurrentString`)                                                    |
+| A longer button leaves a tilde unpaired where a line wraps    | derived    | From the row above and `gta-m` `font.cpp` (`RenderString`, `ParseToken`). Not seen in game     |
 | Left: `sizeX` is the right edge. Center: `sizeY` is the width | source     | `samp-r3` `CTextDraw.cpp`; `samp-r5`; `gta-m` `font.cpp`                                       |
 | The client never sets `R`                                     | source     | `samp-r3`; `samp-r5`; `samp-r4` section 14.2; `samp-2008`, where the call is commented out     |
 | Who writes `R`, and with what                                 | source     | `gta-m` `hud.cpp`, `Frontend.cpp`                                                              |

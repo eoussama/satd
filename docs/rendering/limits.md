@@ -99,6 +99,7 @@ These pass the server and the client and then go wrong in the game. The editor r
 | A single line of more than 463 bytes                                     | The game writes past its font buffer, into its width tables | [Draw order](order.md)                     |
 | In fonts 2 and 3, a byte below 32 or above 239                           | The game reads past its sheets and tables                   | [Text](text.md)                            |
 | A key token whose action name the game does not know                     | A tilde is left unpaired: the game reads past the text      | [Inline tokens](tokens.md)                 |
+| A button token written longer than three bytes, where a line wraps at it | The same                                                    | [Line breaking and alignment](layout.md)   |
 | A sprite or a preview with no texture slot                               | It is drawn as text in a font that does not exist           | [One primitive, many looks](properties.md) |
 | A preview of a model number that is never rendered                       | The same                                                    | [Model previews](previews.md)              |
 | A preview of model 20000 or more                                         | The client can crash                                        | [Model previews](previews.md)              |
