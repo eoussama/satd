@@ -62,10 +62,8 @@ describe("what is told of a model preview", () => {
       expect(describePreview(read(411, { problems: [problem, problem] })).reasons).toEqual([problem.message]);
     });
 
-    it("should say that a vehicle color is none, and that a part has no place", () => {
-      const issues = [{ problem: EPreviewProblem.MISSING_COLOR, subject: "300" }, { problem: EPreviewProblem.MISSING_PART, subject: "infernus" }];
-
-      expect(describePreview(read(411, { issues })).reasons).toEqual(["There is no vehicle color 300. The colors go from 0 to 255.", "A part of Infernus (411) has no place in it, and is left out."]);
+    it("should say that a part has no place", () => {
+      expect(describePreview(read(411, { issues: [{ problem: EPreviewProblem.MISSING_PART, subject: "infernus" }] })).reasons).toEqual(["A part of Infernus (411) has no place in it, and is left out."]);
     });
 
     it("should say that a texture is missing for a custom model alone, whose files are the user's own", () => {
@@ -73,6 +71,19 @@ describe("what is told of a model preview", () => {
 
       expect(describePreview(read(411, { issues })).reasons).toEqual([]);
       expect(describePreview(read(-2000, { issues })).reasons).toEqual(["The texture dictionary has no texture logo. What is painted with it has its plain color."]);
+    });
+
+    it("should say of all the textures a custom model lacks at once, and name the first of them", () => {
+      const issues = ["seat", "wheel", "frame", "spokes", "logo"].map(subject => ({ problem: EPreviewProblem.MISSING_TEXTURE, subject }));
+
+      expect(describePreview(read(-2000, { issues })).reasons).toEqual(["The texture dictionary lacks 5 textures the model names: seat, wheel, frame and 2 more. What is painted with them has its plain color."]);
+      expect(describePreview(read(-2000, { issues: issues.slice(0, 2) })).reasons).toEqual(["The texture dictionary lacks 2 textures the model names: seat, wheel. What is painted with them has its plain color."]);
+    });
+
+    it("should say nothing of the textures of a placeholder, which is no model of the project", () => {
+      const issues = [{ problem: EPreviewProblem.MISSING_TEXTURE, subject: "nothing" }];
+
+      expect(describePreview(read(-2000, { drawn: 18631, kind: EPreviewKind.OBJECT, issues })).reasons).toEqual(["The project has no custom model -2000. The game shows a placeholder for a model it does not have."]);
     });
   });
 

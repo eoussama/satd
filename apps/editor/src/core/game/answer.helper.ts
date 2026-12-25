@@ -23,6 +23,12 @@ const FIRST_UNSAFE_MODEL = 20000;
 
 /**
  * @description
+ * How many of the textures a custom model lacks are named, before the rest of them are counted
+ */
+const TEXTURES_TOLD = 3;
+
+/**
+ * @description
  * What was read of the game for a model preview, to tell the user of
  */
 export interface IPreviewReading {
@@ -125,28 +131,28 @@ function describeStandIn(number: number, subject: IPreviewSubject, isLost: boole
 
 /**
  * @description
- * Say what of a picture is not what the client renders, in words to show a user. A texture a stock model names
- * and none of its dictionaries has is no news: the game draws the model without it too.
- * Of a custom model it is, since the two files are the user's own to mend.
+ * Say what of a picture is not what the client renders, in words to show a user. A texture a model names and none
+ * of its dictionaries has is no news of a stock model: the game draws it without the texture too.
+ * Of a custom model it is, since the two files are the user's own to mend. All that are missing are said at once:
+ * a dictionary that is of another model has none of them.
  *
- * @param number - The model number the preview asks for
- * @param issue - What is not
- * @returns What to say of it, or null when there is nothing to say
+ * @param subject - What the client draws
+ * @param issues - What is not as the client renders it
+ * @returns What to say, nothing when there is nothing to say
  */
-function describeIssue(number: number, issue: IPreviewIssue): TNullable<string> {
-  switch (issue.problem) {
-    case EPreviewProblem.MISSING_COLOR:
-      return `There is no vehicle color ${issue.subject}. The colors go from 0 to 255.`;
+function describeIssues(subject: IPreviewSubject, issues: ReadonlyArray<IPreviewIssue>): ReadonlyArray<string> {
+  const textures = isCustomNumber(subject.model) ? issues.filter(issue => issue.problem === EPreviewProblem.MISSING_TEXTURE).map(issue => issue.subject) : [];
+  const [texture] = textures;
+  const others = textures.length - TEXTURES_TOLD;
+  const reasons = issues.some(issue => issue.problem === EPreviewProblem.MISSING_PART) ? [`A part of ${toTitle(subject.model, subject.definition)} has no place in it, and is left out.`] : [];
 
-    case EPreviewProblem.MISSING_PART:
-      return `A part of ${toTitle(number)} has no place in it, and is left out.`;
-
-    case EPreviewProblem.MISSING_TEXTURE:
-      return isCustomNumber(number) ? `The texture dictionary has no texture ${issue.subject}. What is painted with it has its plain color.` : null;
-
-    default:
-      return null;
+  if (texture === undefined) {
+    return reasons;
   }
+
+  return [...reasons, textures.length === 1
+    ? `The texture dictionary has no texture ${texture}. What is painted with it has its plain color.`
+    : `The texture dictionary lacks ${textures.length} textures the model names: ${textures.slice(0, TEXTURES_TOLD).join(", ")}${others > 0 ? ` and ${others} more` : ""}. What is painted with them has its plain color.`];
 }
 
 /**
@@ -215,7 +221,7 @@ export function describePreview(reading: IPreviewReading): IPreviewAnswer {
   }
 
   const wrong: ReadonlyArray<IGameProblem> = problems;
-  const reasons = [describeStandIn(number, subject, isLost), ...wrong.map(problem => problem.message), ...issues.map(issue => describeIssue(number, issue))];
+  const reasons = [describeStandIn(number, subject, isLost), ...wrong.map(problem => problem.message), ...describeIssues(subject, issues)];
 
   return { picture, lack: null, reasons: Array.from(new Set(reasons.filter(reason => reason !== null))) };
 }
