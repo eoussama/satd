@@ -5,6 +5,7 @@ import type { ISpriteTileProps } from "../../../core/types/props/sprite-tile.pro
 import { ImageOff } from "lucide-react";
 import { toSpriteText } from "../../../core/sprite/sprite.helper.ts";
 import { getThumbnailScale } from "../../../core/sprite/thumbnail.helper.ts";
+import { reveal } from "../../../core/utils/reveal.ts";
 import { useThumbnail } from "../../../hooks/thumbnail.hook.ts";
 
 
@@ -13,7 +14,7 @@ import { useThumbnail } from "../../../hooks/thumbnail.hook.ts";
  * @description
  * A texture of a sprite library, as the sprite picker offers it: its picture, small, over the squares that show
  * where it is see-through, with its name and its size in pixels under it. It is a button that picks the texture,
- * and is marked while the texture is the one the sprite names. A texture of a few pixels is shown larger than it is, pixel by pixel.
+ * and is marked and brought into view while the texture is the one the sprite names. A texture of a few pixels is shown larger than it is, pixel by pixel.
  * The picture is asked for when the tile comes near what shows of the list. A texture the game turns out
  * to have no picture for says so with a mark in its place.
  *
@@ -28,6 +29,7 @@ function SpriteTile(props: ISpriteTileProps): JSX.Element {
 
   return (
     <button
+      ref={selected ? reveal : undefined}
       type="button"
       data-slot="sprite-tile"
       aria-pressed={selected}

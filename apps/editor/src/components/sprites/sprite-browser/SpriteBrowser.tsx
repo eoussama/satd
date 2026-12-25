@@ -3,13 +3,16 @@ import type { ChangeEvent, JSX, KeyboardEvent } from "react";
 
 import type { ISpriteBrowserProps } from "../../../core/types/props/sprite-browser.props.type.ts";
 
-import { Search } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Search, X } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
 import { isMixed } from "../../../core/properties/mixed.helper.ts";
 import { findSpriteLibrary, isSpriteText, keyTextures, matchesLibrary, matchesSprite, toSpriteQuery, toSpriteText } from "../../../core/sprite/sprite.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
+import { reveal } from "../../../core/utils/reveal.ts";
 import { useLibraryListings } from "../../../hooks/library-listings.hook.ts";
+import { Button } from "../../ui/button.tsx";
 import { Input } from "../../ui/input.tsx";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 import SpriteTile from "../sprite-tile/SpriteTile.tsx";
 
 
@@ -19,7 +22,7 @@ import SpriteTile from "../sprite-tile/SpriteTile.tsx";
  * The sprite libraries of the user's game, to pick a texture from: a field to search with, the libraries in a list,
  * and the textures of the library that is chosen, each with its picture and its size.
  *
- * - It opens on the library the sprite names now, with its texture marked, or on the first library.
+ * - It opens on the library the sprite names now, with its texture marked and brought into view, or on the first library.
  * - A library is read when it is first shown, and a picture when its tile comes near what shows. So opening the picker
  *   reads one library, however many the game has.
  * - What is typed is looked for in the text a sprite names a texture with, whatever its letter case:
@@ -34,6 +37,7 @@ import SpriteTile from "../sprite-tile/SpriteTile.tsx";
  */
 function SpriteBrowser(props: ISpriteBrowserProps): JSX.Element {
   const { libraries, text, onPick } = props;
+  const inputRef = useRef<HTMLInputElement>(null);
   const [typed, setTyped] = useState("");
   const [chosen, setChosen] = useState<TNullable<string>>(() => isMixed(text) ? null : findSpriteLibrary(text, libraries));
   const query = toSpriteQuery(typed);
@@ -65,10 +69,11 @@ function SpriteBrowser(props: ISpriteBrowserProps): JSX.Element {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="relative border-b p-2">
-        <Search aria-hidden className="pointer-events-none absolute top-1/2 left-4 size-3.5 -translate-y-1/2 text-muted-foreground" />
+      <div className="relative flex items-center border-b p-2">
+        <Search aria-hidden className="pointer-events-none absolute left-4 size-3.5 text-muted-foreground" />
 
         <Input
+          ref={inputRef}
           autoFocus
           type="search"
           aria-label="Search sprites"
@@ -76,14 +81,37 @@ function SpriteBrowser(props: ISpriteBrowserProps): JSX.Element {
           spellCheck={false}
           autoComplete="off"
           value={typed}
-          className="pl-7"
+          className="px-7 [&::-webkit-search-cancel-button]:hidden"
           onChange={(event: ChangeEvent<HTMLInputElement>) => setTyped(event.target.value)}
           onKeyDown={onKeyDown}
         />
+
+        {typed !== "" && (
+          <Tooltip>
+            <TooltipTrigger
+              render={(
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Clear the search"
+                  className="absolute right-2.5"
+                  onClick={() => {
+                    setTyped("");
+                    inputRef.current?.focus();
+                  }}
+                />
+              )}
+            >
+              <X className="size-3.5" />
+            </TooltipTrigger>
+
+            <TooltipContent>Clear the search</TooltipContent>
+          </Tooltip>
+        )}
       </div>
 
       <div className="flex min-h-0 flex-1">
-        <nav aria-label="Libraries" className="flex w-44 shrink-0 flex-col gap-0.5 overflow-y-auto border-r bg-panel p-2">
+        <nav aria-label="Libraries" className="flex w-44 shrink-0 scroll-p-2 flex-col gap-0.5 overflow-y-auto border-r bg-panel p-2">
           {listed.map((library) => {
             const known = listings.get(library.name);
             const count = known?.textures.filter(texture => matchesSprite(library.name, texture.name, query)).length;
@@ -91,6 +119,7 @@ function SpriteBrowser(props: ISpriteBrowserProps): JSX.Element {
             return (
               <button
                 key={library.name}
+                ref={library.name === active ? reveal : undefined}
                 type="button"
                 aria-current={library.name === active ? "true" : undefined}
                 className="flex h-6 shrink-0 items-center justify-between gap-2 rounded-sm px-2 text-left text-xs transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/40 aria-[current]:bg-accent aria-[current]:text-accent-foreground"
@@ -105,7 +134,8 @@ function SpriteBrowser(props: ISpriteBrowserProps): JSX.Element {
           {searching && query !== "" && <p role="status" className="px-2 py-1 text-xs text-muted-foreground">Searching the libraries</p>}
         </nav>
 
-        <div data-slot="sprite-textures" className={cn("min-h-0 min-w-0 flex-1 overflow-y-auto p-2", textures.length > 0 && "grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] content-start gap-1")}>
+        {/* It is another list for another library, which starts at its top wherever the one before was scrolled to. */}
+        <div key={active} data-slot="sprite-textures" className={cn("min-h-0 min-w-0 flex-1 scroll-p-2 overflow-y-auto p-2", textures.length > 0 && "grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] content-start gap-1")}>
           {active !== null && keyTextures(textures).map(([key, texture]) => (
             <SpriteTile
               key={`${active}:${key}`}

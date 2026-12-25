@@ -103,6 +103,20 @@ describe("the sprite browser", () => {
     expect(screen.getByRole("button", { name: "LD_BEAT:chit, 32 × 32" }).getAttribute("aria-pressed")).toBe("false");
   });
 
+  it("should bring the library and the texture the sprite names into view", async () => {
+    const shown: Array<string | null> = [];
+
+    const spy = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (this: Element) {
+      shown.push(this.getAttribute("aria-label") ?? this.textContent);
+    });
+
+    mount("ld_beat:CRING");
+
+    await waitFor(() => expect(shown).toEqual(["LD_BEAT", "LD_BEAT:cring, 64 × 64"]));
+
+    spy.mockRestore();
+  });
+
   it("should open on the first library, with nothing marked, for sprites whose texts differ", async () => {
     mount(MIXED);
 
@@ -190,6 +204,19 @@ describe("the sprite browser", () => {
 
       expect(await screen.findByText("No library and no texture matches.")).toBeDefined();
       expect(within(screen.getByRole("navigation", { name: "Libraries" })).queryAllByRole("button")).toEqual([]);
+    });
+
+    it("should clear what was typed with its button, which shows while there is something to clear, and go on searching", () => {
+      mount("_");
+
+      expect(screen.queryByRole("button", { name: "Clear the search" })).toBeNull();
+
+      search("cring");
+      fireEvent.click(screen.getByRole("button", { name: "Clear the search" }));
+
+      expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("");
+      expect(document.activeElement).toBe(screen.getByRole("searchbox"));
+      expect(screen.queryByRole("button", { name: "Clear the search" })).toBeNull();
     });
 
     it("should clear what was typed on Escape, and keep the key to itself", async () => {
