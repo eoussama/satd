@@ -1,0 +1,30 @@
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+
+import PropertySection from "./PropertySection.tsx";
+
+
+
+describe("the property section", () => {
+  it("should be a region named by its heading, which holds its rows", () => {
+    render(<PropertySection title="Layout"><p>Rows</p></PropertySection>);
+
+    const region = screen.getByRole("region", { name: "Layout" });
+
+    expect(region.contains(screen.getByRole("heading", { level: 3, name: "Layout" }))).toBe(true);
+    expect(region.contains(screen.getByText("Rows"))).toBe(true);
+  });
+
+  it("should carry no mark while the game reads something of it", () => {
+    render(<PropertySection title="Layout"><p>Rows</p></PropertySection>);
+
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("should mark a section the game ignores as a whole, with why", () => {
+    render(<PropertySection title="Model preview" ignored="Only a model preview reads it."><p>Rows</p></PropertySection>);
+
+    expect(screen.getByRole("button").getAttribute("aria-label")).toBe("Model preview: ignored by the game. Only a model preview reads it.");
+    expect(screen.getByRole("region").hasAttribute("data-ignored")).toBe(true);
+  });
+});
