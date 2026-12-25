@@ -39,6 +39,15 @@ describe("the panel", () => {
     expect(panel.style.width).toBe("320px");
   });
 
+  it("should show what it is given in its header in place of its title, which is still its heading", () => {
+    render(<Panel panel={EPanel.LAYERS} header={<p>Tabs</p>} />);
+
+    const heading = screen.getByRole("heading", { level: 2, name: "Layers" });
+
+    expect(heading.classList.contains("sr-only")).toBe(true);
+    expect(heading.parentElement?.contains(screen.getByText("Tabs"))).toBe(true);
+  });
+
   it("should show what it holds", () => {
     render(<Panel panel={EPanel.LAYERS}><p>Its content</p></Panel>);
 

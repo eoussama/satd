@@ -16,7 +16,7 @@ import PanelResizer from "../panel-resizer/PanelResizer.tsx";
 
 /**
  * @description
- * A panel at a side of the stage: a header with its title and the button that collapses it,
+ * A panel at a side of the stage: a header with its title, or what it is given in its place, and the button that collapses it,
  * what it holds in a part that scrolls by itself, and the edge that resizes it.
  * It is as wide as the settings say, and is not rendered at all while it is collapsed.
  * When it collapses with the focus in it, the focus goes to the other button that toggles it, which opens it again.
@@ -25,7 +25,7 @@ import PanelResizer from "../panel-resizer/PanelResizer.tsx";
  * @returns The rendered panel, or null while it is collapsed
  */
 function Panel(props: IPanelProps): TNullable<JSX.Element> {
-  const { panel, children } = props;
+  const { panel, header, children } = props;
   const { title, side, command } = PANELS[panel];
   const width = useSettingsStore(state => state.settings.panels[panel].width);
   const collapsed = useSettingsStore(state => state.settings.panels[panel].collapsed);
@@ -54,15 +54,16 @@ function Panel(props: IPanelProps): TNullable<JSX.Element> {
       className={cn("relative flex min-w-0 shrink-0 flex-col bg-panel", side === ESide.LEFT ? "border-r" : "border-l")}
       style={{ width }}
     >
-      <div className="box-content flex h-8 shrink-0 items-center justify-between border-b pr-2 pl-3">
-        <h2 className="text-xs font-semibold">{title}</h2>
+      <div className={cn("box-content flex h-8 shrink-0 items-center justify-between border-b pr-2", header === undefined ? "pl-3" : "pl-1.5")}>
+        <h2 className={header === undefined ? "text-xs font-semibold" : "sr-only"}>{title}</h2>
+        {header}
 
         <CommandButton command={command} small align={side}>
           {side === ESide.LEFT ? <PanelLeftClose /> : <PanelRightClose />}
         </CommandButton>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         {children}
       </div>
 
