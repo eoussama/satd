@@ -17,14 +17,18 @@ cs   = sizeY * sx
 
 Both are scaled by `sx`, also where they are used as a height.
 
-| TextDraw           | Left                  | Top             | Right                      | Bottom                    |
-| ------------------ | --------------------- | --------------- | -------------------------- | ------------------------- |
-| Left aligned text  | `trunc(X)`            | `trunc(Y)`      | `trunc(wrap)`              | `trunc(Y + cs)`           |
-| Centered text      | `trunc(X - cs / 2)`   | `trunc(Y)`      | left + `trunc(cs)`         | `trunc(Y + wrap)`         |
-| Right aligned text | `trunc(2 * X - wrap)` | `trunc(Y)`      | `trunc(X)`                 | `trunc(Y + cs)`           |
-| Sprite or preview  | `trunc(x * sx)`       | `trunc(y * sy)` | `trunc(left + sizeX * sx)` | `trunc(top + sizeY * sy)` |
+| TextDraw           | Left                    | Top             | Right                      | Bottom                    |
+| ------------------ | ----------------------- | --------------- | -------------------------- | ------------------------- |
+| Left aligned text  | `trunc(X)`              | `trunc(Y)`      | `trunc(wrap)`              | `trunc(Y + cs)`           |
+| Centered text      | `trunc(X - cs / 2)`     | `trunc(Y)`      | left + `trunc(cs)`         | `trunc(Y + wrap)`         |
+| Right aligned text | `trunc(X - (wrap - X))` | `trunc(Y)`      | `trunc(X)`                 | `trunc(Y + cs)`           |
+| Sprite or preview  | `trunc(x * sx)`         | `trunc(y * sy)` | `trunc(left + sizeX * sx)` | `trunc(top + sizeY * sy)` |
 
 In the last row, left and top are the truncated values of the same row.
+
+The client writes the left edge of right aligned text as `X - (wrap - X)`, in that order, and rounds each step to a 32-bit float as [The canvas](canvas.md) describes. That is `2 * X - wrap` in plain numbers, but a rounded step can land on the other side of a whole pixel. On a screen 1024 pixels wide, a TextDraw at `x = 171.75` with `sizeX = 21` stores a left edge of 516, where `2 * X - wrap` is 515.99997 and would store 515.
+
+The right edge of left aligned text is written as `(wrap - X) + X`. In every case that was computed, that is `trunc(wrap)`.
 
 What the two values of the text size mean here:
 
@@ -84,6 +88,8 @@ The first one is 60 pixels high, which is 24.9 units, for a `sizeY` of 20.
 | Rule                                                 | Known from | Where                                                                                                |
 | ---------------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------------- |
 | The four rectangles and their truncation             | source     | `samp-r3` `CTextDraw.cpp`; `samp-r5` `closure_textdraw_render_text.cpp`; `samp-r4` section 22        |
+| The order of the sums in the left and right edges    | source     | `samp-r3` `CTextDraw.cpp`; `resamp` `GUI/TextDraw/TextDraw.cpp`                                      |
+| The edge that differs from the plain sum by a pixel  | derived    | Computed from the row above and the rounding of [The canvas](canvas.md). Not seen in game            |
 | Stored on every draw, whatever the box               | source     | `samp-r3` `CTextDraw.cpp`; `samp-r4` section 22                                                      |
 | The hit test and its edges                           | source     | `samp-r3` `CObjectSelection.cpp`, which uses the Windows `PtInRect` test                             |
 | All ids are tested and the last hit wins             | source     | `samp-r3` `CObjectSelection.cpp`; `samp-r4` section 14.4                                             |
