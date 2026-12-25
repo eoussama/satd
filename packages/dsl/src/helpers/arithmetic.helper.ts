@@ -1,6 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 
-import type { ISheetProblem, ISheetToken } from "../types/index.ts";
+import type { ISheetArithmetic, ISheetProblem, ISheetToken } from "../types/index.ts";
 
 import { isNil } from "@eoussama/core";
 
@@ -8,25 +8,6 @@ import { ESheetProblemCode, ESheetTokenKind } from "../enums/index.ts";
 import { createSheetProblem } from "./problem.helper.ts";
 
 
-
-/**
- * @description
- * What arithmetic comes to
- */
-interface IComputed {
-
-  /**
-   * @description
-   * The number it gives, or null when it gives none
-   */
-  readonly value: TNullable<number>;
-
-  /**
-   * @description
-   * What is wrong with the way it is written
-   */
-  readonly problems: ReadonlyArray<ISheetProblem>;
-}
 
 /**
  * @description
@@ -206,7 +187,7 @@ function readSum(cursor: ICursor): TNullable<number> {
  * @param resolve - Gives the number a variable holds, or null when it holds none, which it tells of itself
  * @returns The number, or null when the pieces are no arithmetic or a variable holds no number, and what is wrong
  */
-export function evaluateSheetArithmetic(source: string, tokens: ReadonlyArray<ISheetToken>, resolve: (variable: ISheetToken) => TNullable<number>): IComputed {
+export function evaluateSheetArithmetic(source: string, tokens: ReadonlyArray<ISheetToken>, resolve: (variable: ISheetToken) => TNullable<number>): ISheetArithmetic {
   const cursor: ICursor = { source, tokens, resolve, problems: [], index: 0 };
   const value = readUnary(cursor);
 

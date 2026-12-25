@@ -1,3 +1,5 @@
+import type { TNullable } from "@eoussama/core";
+
 import type { TSheetProperty, TSheetPropertyKind } from "../enums/index.ts";
 import type { TSheetScalar } from "./scalar.type.ts";
 
@@ -46,3 +48,10 @@ export interface ISheetPropertySpec {
  * It is a TextDraw laid out the way a sheet writes one.
  */
 export type TSheetFields = Readonly<Record<TSheetProperty, ReadonlyArray<TSheetScalar>>>;
+
+/**
+ * @description
+ * The values a sheet has read for a TextDraw: for each property, one value for each number it takes.
+ * A property, or a number of one, that nobody wrote is not there.
+ */
+export type TSheetWrittenFields = Readonly<Partial<Record<TSheetProperty, ReadonlyArray<TNullable<TSheetScalar> | undefined>>>>;

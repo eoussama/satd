@@ -2,7 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { ITextDraw, IVector2 } from "@satd/model";
 
 import type { TSheetProperty } from "../enums/index.ts";
-import type { TSheetFields, TSheetScalar } from "../types/index.ts";
+import type { TSheetFields, TSheetScalar, TSheetWrittenFields } from "../types/index.ts";
 
 import { DEFAULT_TEXTDRAW, EAlignment, EFont, EScope, toFloat32 } from "@satd/model";
 
@@ -10,13 +10,6 @@ import { SHEET_PROPERTY_SPECS } from "../consts/index.ts";
 import { ESheetProperty, ESheetPropertyKind } from "../enums/index.ts";
 
 
-
-/**
- * @description
- * The values a sheet has read for a TextDraw: for each property, one value for each number it takes.
- * A property, or a number of one, that nobody wrote is not there.
- */
-type TWrittenFields = Readonly<Partial<Record<TSheetProperty, ReadonlyArray<TNullable<TSheetScalar> | undefined>>>>;
 
 /**
  * @description
@@ -126,7 +119,7 @@ function toText(value: TNullable<TSheetScalar> | undefined, fallback: string): s
  * @param fields - The values that were read for it, by property
  * @returns The TextDraw
  */
-export function toSheetTextDraw(id: string, name: string, fields: TWrittenFields): ITextDraw {
+export function toSheetTextDraw(id: string, name: string, fields: TSheetWrittenFields): ITextDraw {
   const { letterSize, position, preview, textSize } = DEFAULT_TEXTDRAW;
   const read = (property: TSheetProperty, component: number = 0) => fields[property]?.[component];
 

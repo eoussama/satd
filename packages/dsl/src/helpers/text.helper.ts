@@ -1,37 +1,6 @@
-import type { ISheetRange } from "../types/index.ts";
+import type { ISheetRange, ISheetText } from "../types/index.ts";
 
 
-
-/**
- * @description
- * What a text of a sheet reads as
- */
-interface IReadText {
-
-  /**
-   * @description
-   * Where the text ends: after its closing quote, or at the end of its line when it has none
-   */
-  readonly end: number;
-
-  /**
-   * @description
-   * The characters it holds
-   */
-  readonly value: string;
-
-  /**
-   * @description
-   * Whether it has a closing quote
-   */
-  readonly closed: boolean;
-
-  /**
-   * @description
-   * Where a backslash stands before something that is no escape
-   */
-  readonly invalid: ReadonlyArray<ISheetRange>;
-}
 
 /**
  * @description
@@ -85,7 +54,7 @@ function readEscape(source: string, start: number): readonly [value: string, end
  * @param start - Where the opening quote stands
  * @returns The characters of the text, where it ends, whether it is closed, and its backslashes that escape nothing
  */
-export function readSheetText(source: string, start: number): IReadText {
+export function readSheetText(source: string, start: number): ISheetText {
   const invalid: Array<ISheetRange> = [];
   let value = "";
   let index = start + 1;

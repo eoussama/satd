@@ -1,6 +1,7 @@
 import type {
   ISheet,
   ISheetAddEdit,
+  ISheetArithmetic,
   ISheetChange,
   ISheetDeclaration,
   ISheetDeclarationStatement,
@@ -16,12 +17,15 @@ import type {
   ISheetProblem,
   ISheetPropertySpec,
   ISheetRange,
+  ISheetRemoval,
   ISheetRemoveEdit,
   ISheetRenameEdit,
   ISheetRule,
   ISheetRuleStatement,
   ISheetSetEdit,
+  ISheetSlot,
   ISheetStatements,
+  ISheetText,
   ISheetTitle,
   ISheetToken,
   ISheetTokens,
@@ -42,6 +46,7 @@ import type {
   TSheetStatementKind,
   TSheetTokenKind,
   TSheetValueKind,
+  TSheetWrittenFields,
 } from "../src/index.ts";
 
 import { isObject } from "@eoussama/core";
@@ -160,6 +165,7 @@ describe("the sheet language", () => {
 
   it("should export its types", () => {
     expectType<ISheet>();
+    expectType<ISheetArithmetic>();
     expectType<ISheetAddEdit>();
     expectType<ISheetChange>();
     expectType<ISheetDeclaration>();
@@ -176,12 +182,15 @@ describe("the sheet language", () => {
     expectType<ISheetProblem>();
     expectType<ISheetPropertySpec>();
     expectType<ISheetRange>();
+    expectType<ISheetRemoval>();
     expectType<ISheetRemoveEdit>();
     expectType<ISheetRenameEdit>();
     expectType<ISheetRule>();
     expectType<ISheetRuleStatement>();
     expectType<ISheetSetEdit>();
+    expectType<ISheetSlot>();
     expectType<ISheetStatements>();
+    expectType<ISheetText>();
     expectType<ISheetTitle>();
     expectType<ISheetToken>();
     expectType<ISheetTokens>();
@@ -202,6 +211,7 @@ describe("the sheet language", () => {
     expectType<TSheetStatementKind>();
     expectType<TSheetTokenKind>();
     expectType<TSheetValueKind>();
+    expectType<TSheetWrittenFields>();
   });
 
   it("should read a sheet into a document the model has nothing to say about, and print it back", () => {

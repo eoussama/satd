@@ -1,50 +1,10 @@
-import type { TNullable } from "@eoussama/core";
-
-import type { ISheetChange, ISheetDeclaration, ISheetOutline, ISheetRange, ISheetRule } from "../types/index.ts";
+import type { ISheetChange, ISheetDeclaration, ISheetOutline, ISheetRange, ISheetRemoval, ISheetRule, ISheetSlot } from "../types/index.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
 
 import { findLineEnd, findLineStart, findPreviousLine, getIndent, isBlank, skipLineEnding } from "./line.helper.ts";
 
 
-
-/**
- * @description
- * Where a rule goes in the text: after a block, before one, or at the end of a text that has none
- */
-interface ISlot {
-
-  /**
-   * @description
-   * The block it is written after, when a TextDraw stands before it in the order
-   */
-  readonly after: TNullable<ISheetRange>;
-
-  /**
-   * @description
-   * The block it is written before, when it is the first in the order
-   */
-  readonly before: TNullable<ISheetRange>;
-}
-
-/**
- * @description
- * A rule as it is taken out of a text: what to take out, and the rule as it was written
- */
-interface IRemoval {
-
-  /**
-   * @description
-   * What goes: the rule, the comment lines right above it and one of the blank lines around it
-   */
-  readonly change: ISheetChange;
-
-  /**
-   * @description
-   * The rule with the comment lines right above it, as they are written, from the start of the first line
-   */
-  readonly text: string;
-}
 
 /**
  * @description
@@ -78,7 +38,7 @@ function listGroups(outline: ISheetOutline, rule: ISheetRule): Array<number> {
  * @param index - The place it takes among them, from 0
  * @returns The block it is written after or before, or neither when the sheet has no rule
  */
-export function findSheetSlot(outline: ISheetOutline, rules: ReadonlyArray<ISheetRule>, index: number): ISlot {
+export function findSheetSlot(outline: ISheetOutline, rules: ReadonlyArray<ISheetRule>, index: number): ISheetSlot {
   const previous = rules[index - 1];
   const next = rules[index];
   const around = isNil(previous) ? [] : listGroups(outline, previous);
@@ -132,7 +92,7 @@ export function findAttachedStart(source: string, comments: ReadonlyArray<ISheet
  * @param rule - The rule
  * @returns What to take out, and the rule as it was written
  */
-export function removeSheetRule(source: string, comments: ReadonlyArray<ISheetRange>, rule: ISheetRange): IRemoval {
+export function removeSheetRule(source: string, comments: ReadonlyArray<ISheetRange>, rule: ISheetRange): ISheetRemoval {
   const top = findAttachedStart(source, comments, rule.start);
   const lineEnd = findLineEnd(source, rule.end);
   const isAlone = isBlank(source.slice(findLineStart(source, top), top)) && isBlank(source.slice(rule.end, lineEnd));
@@ -172,7 +132,7 @@ export function removeSheetRule(source: string, comments: ReadonlyArray<ISheetRa
  * @param ending - What ends a line in the sheet
  * @returns What to put into the text
  */
-export function insertSheetRule(source: string, comments: ReadonlyArray<ISheetRange>, slot: ISlot, block: string, ending: string): ISheetChange {
+export function insertSheetRule(source: string, comments: ReadonlyArray<ISheetRange>, slot: ISheetSlot, block: string, ending: string): ISheetChange {
   if (isDefined(slot.after)) {
     const lineEnd = findLineEnd(source, slot.after.end);
     const rest = source.slice(slot.after.end, lineEnd);
@@ -206,7 +166,7 @@ export function insertSheetRule(source: string, comments: ReadonlyArray<ISheetRa
  * @param slot - The block the rule goes after or before
  * @returns The blanks to start each line of the rule with
  */
-export function getSlotIndent(source: string, slot: ISlot): string {
+export function getSlotIndent(source: string, slot: ISheetSlot): string {
   const block = slot.after ?? slot.before;
 
   return isNil(block) ? "" : getIndent(source, block.start);
