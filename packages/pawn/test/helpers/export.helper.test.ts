@@ -19,6 +19,8 @@ import { EPawnTarget } from "../../src/enums/target.enum.ts";
 import { EVariableShape } from "../../src/enums/variable-shape.enum.ts";
 import { exportPawn } from "../../src/helpers/export.helper.ts";
 import { isPawnName } from "../../src/helpers/name.helper.ts";
+import { findPartners } from "../../src/helpers/syntax.helper.ts";
+import { tokenize } from "../../src/helpers/token.helper.ts";
 
 
 
@@ -692,6 +694,24 @@ describe("exportPawn", () => {
       expect(exportPawn([fits]).issues).toEqual([]);
       expect(exportPawn([fits], { functions: true }).issues).toHaveLength(1);
     });
+  });
+
+  it("should write statements that all end and brackets that all close, in every shape and for both targets", () => {
+    const textdraws = [SCORE, make("box", { useBox: true, text: "a (b] {c \"d\"" }), make("car", { scope: EScope.PLAYER, font: EFont.PREVIEW, preview: { model: 411 } })];
+
+    for (const target of Object.values(EPawnTarget)) {
+      for (const variables of Object.values(EVariableShape)) {
+        for (const functions of [true, false]) {
+          const { code } = exportPawn(textdraws, { target, variables, functions, setters: ESetterPolicy.ALL });
+          const { issues, tokens } = tokenize(code);
+          const partners = findPartners(tokens);
+
+          expect(issues).toEqual([]);
+          expect(tokens.filter((token, index) => "()[]{}".includes(token.text) && token.kind === "punctuator" && partners[index] === -1)).toEqual([]);
+          expect(code.split("\n").filter(line => !/^(?:.*;|stock \w+\((?:playerid)?\)|[{}])?$/.test(line))).toEqual([]);
+        }
+      }
+    }
   });
 
   it("should change nothing of what it is given", () => {
