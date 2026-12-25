@@ -19,13 +19,13 @@ import type {
   TPawnImportInit,
 } from "../types/index.ts";
 
+import { ACCENTED_CHARACTERS, decodeText, FIRST_ACCENTED_BYTE, FIRST_GLYPH_BYTE, TILDE_BYTE } from "@satd/fonts";
 import { createTextDraw, EAlignment, EFont, EScope, toFloat32 } from "@satd/model";
 
 import { DEFAULT_IMPORT_OPTIONS } from "../consts/index.ts";
 import { EPawnArgument, EPawnCall, EPawnIssueCode, EPawnType, EPawnValue, ETokenKind } from "../enums/index.ts";
 import { findCalls } from "./call.helper.ts";
 import { cellToFloat, floatToCell } from "./cell.helper.ts";
-import { decodeText } from "./charset.helper.ts";
 import { readConstants } from "./constant.helper.ts";
 import { evaluateExpression } from "./expression.helper.ts";
 import { createLocatedIssue } from "./issue.helper.ts";
@@ -190,6 +190,21 @@ interface IDraft {
 
 /**
  * @description
+ * Check if a byte stands for a character of the game's set: one from the space to the tilde, or an accented one.
+ * A control byte, byte 127 and a byte past the accented characters stand for none.
+ *
+ * @param byte - The byte, from 1 to 255
+ * @returns True if the game's set has a character for the byte, false otherwise
+ */
+function hasCharacter(byte: number): boolean {
+  const isPlain = byte >= FIRST_GLYPH_BYTE && byte <= TILDE_BYTE;
+  const isAccented = byte >= FIRST_ACCENTED_BYTE && byte < FIRST_ACCENTED_BYTE + ACCENTED_CHARACTERS.length;
+
+  return isPlain || isAccented;
+}
+
+/**
+ * @description
  * Tell where a run of pieces stands in the code
  *
  * @param tokens - The pieces, at least one
@@ -280,6 +295,8 @@ function toNumber(result: IPawnNumber, parameter: IPawnParameter): readonly [val
  * @description
  * Read one argument of a call: work out what it comes to, and make of it what the TextDraw holds for it.
  * Whatever cannot be read from the code alone, or that the TextDraw has no place for, is locked and told of.
+ * A text is read as the fonts read its bytes, one character for each: a byte the game's set has no character for
+ * is held as the character that stands in for it, which is written back as the same byte, and is told of.
  *
  * @param code - The code being read
  * @param parameter - The parameter the argument is passed for
@@ -307,13 +324,13 @@ function readArgument(code: ICode, parameter: IPawnParameter, tokens: ReadonlyAr
   }
 
   if (result.kind === EPawnValue.STRING) {
-    const { rejected, text } = decodeText(result.bytes);
+    const unknown = [...new Set(result.bytes.filter(byte => !hasCharacter(byte)))];
 
-    if (rejected.length > 0) {
-      tell(EPawnIssueCode.UNKNOWN_BYTE, `The text holds ${rejected.length === 1 ? "a byte" : "bytes"} the game's fonts have no character for: ${rejected.join(", ")}. A question mark is shown in the place of each, and the text is kept as written.`);
+    if (unknown.length > 0) {
+      tell(EPawnIssueCode.UNKNOWN_BYTE, `The text holds ${unknown.length === 1 ? "a byte" : "bytes"} the game's set has no character for: ${unknown.join(", ")}. ${unknown.length === 1 ? "It is" : "Each is"} kept, as the character that stands in for it.`);
     }
 
-    return give(text, rejected.length > 0);
+    return give(decodeText(result.bytes));
   }
 
   const [value, isMismatched] = toNumber(result, parameter);
@@ -375,7 +392,7 @@ function readFormat(code: ICode, parameter: IPawnParameter, passed: ReadonlyArra
   const range = toRange(passed.flat());
   const source = code.source.slice(range.start, range.end);
   const result = evaluateExpression(passed.slice(0, 1).flat(), code.source, code.constants);
-  const shown = result?.kind === EPawnValue.STRING ? decodeText(result.bytes).text : null;
+  const shown = result?.kind === EPawnValue.STRING ? decodeText(result.bytes) : null;
 
   issues.push(createLocatedIssue(EPawnIssueCode.COMPUTED_ARGUMENT, `The text is followed by format arguments, which the server fills in while it runs: ${source}. It is kept as written.`, range, textdrawId));
 

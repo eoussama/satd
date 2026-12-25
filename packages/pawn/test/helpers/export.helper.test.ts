@@ -2,6 +2,7 @@ import type { ITextDraw, TTextDrawInit } from "@satd/model";
 
 import type { TPawnExportInit } from "../../src/types/export.type.ts";
 
+import { encodeText } from "@satd/fonts";
 import { createTextDraw, EAlignment, EFont, EScope, ESeverity } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
@@ -19,6 +20,7 @@ import { EPawnTarget } from "../../src/enums/target.enum.ts";
 import { EVariableShape } from "../../src/enums/variable-shape.enum.ts";
 import { exportPawn } from "../../src/helpers/export.helper.ts";
 import { isPawnName } from "../../src/helpers/name.helper.ts";
+import { parseString } from "../../src/helpers/string.helper.ts";
 import { findPartners } from "../../src/helpers/syntax.helper.ts";
 import { tokenize } from "../../src/helpers/token.helper.ts";
 
@@ -605,17 +607,35 @@ describe("exportPawn", () => {
       expect(issues).toEqual([]);
     });
 
-    it("should write a question mark for a character the game has no byte for, and tell which", () => {
-      const { code, issues } = exportPawn([make("td", { text: "São 日本 ã\n" })]);
+    it("should leave out a character the game has no byte for, as the layout does, and tell which", () => {
+      const { code, issues } = exportPawn([make("td", { text: "São 日本 ã😀" })]);
 
-      expect(code).toContain("\"S?o ?? ??\"");
+      expect(code).toContain("\"So  \"");
       expect(issues).toEqual([{
         code: EPawnIssueCode.UNENCODABLE_CHARACTER,
         severity: ESeverity.ERROR,
         textdrawId: "td",
         range: null,
-        message: "The game has no byte for \"ã\", \"日\", \"本\", \"\\n\". A question mark is written in the place of each.",
+        message: "The game has no byte for \"ã\", \"日\", \"本\", \"😀\". Each is left out of what is written, as it is of what is drawn.",
       }]);
+      expect(exportPawn([make("td", { text: "São" })]).issues[0]?.message).toBe("The game has no byte for \"ã\". It is left out of what is written, as it is of what is drawn.");
+    });
+
+    it("should write the bytes the fonts give a text, which are the ones the layout draws", () => {
+      for (const text of ["¿Qué tal, señor?", "~y~Ça va, Füße & Æther: 100%", "¡Hola!", "say \"hi\" \\", "a\tb\u007F", "\uE0B0\uE0C8\uE0FF", "n\u00BA 1 \u00B4", "São 日本"]) {
+        for (const accents of Object.values(EAccentStyle)) {
+          const [, , create = ""] = lines([make("td", { text })], { accents });
+
+          expect(parseString(create.slice(create.indexOf("\""), create.lastIndexOf("\"") + 1))).toEqual(encodeText(text).bytes);
+        }
+      }
+    });
+
+    it("should write a control character and a stand-in as the escape of its byte, with nothing to tell", () => {
+      const { code, issues } = exportPawn([make("td", { text: "a\tb\uE0C8c\u007F" })]);
+
+      expect(code).toContain("td = TextDrawCreate(0.0, 0.0, \"a\\x09;b\\xC8;c\\x7F;\");");
+      expect(issues).toEqual([]);
     });
   });
 

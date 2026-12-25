@@ -5,6 +5,7 @@ import type { TPawnArgument, TPawnProperty } from "../enums/index.ts";
 import type { IPawnExport, IPawnExportOptions, IPawnIssue, IPawnParameter, TPawnExportInit } from "../types/index.ts";
 
 import { isDefined } from "@eoussama/core";
+import { encodeText } from "@satd/fonts";
 import { DEFAULT_TEXTDRAW, EScope, formatDecimalColor, formatHexColor, isPreviewFont, isSpriteFont, toFloat32 } from "@satd/model";
 
 import {
@@ -25,7 +26,6 @@ import {
 } from "../consts/index.ts";
 import { EColorStyle, ELineEnding, EPawnArgument, EPawnIssueCode, EPawnTarget, EPawnType, ESetterPolicy, EVariableShape } from "../enums/index.ts";
 import { toCell } from "./cell.helper.ts";
-import { encodeText } from "./charset.helper.ts";
 import { formatFloat, parseFloatLiteral } from "./float.helper.ts";
 import { createPawnIssue } from "./issue.helper.ts";
 import { toFreePawnName, toPawnName, withPawnNames } from "./name.helper.ts";
@@ -276,7 +276,9 @@ function writeNamed<T extends number>(value: number, names: Readonly<Record<T, s
 
 /**
  * @description
- * Write a text as a string, and tell of the characters the game has no byte for
+ * Write a text as a string of the bytes the game receives for it, and tell of the characters that have none.
+ * The bytes are the ones the fonts give the text, which are the ones the layout draws:
+ * a character the game has no byte for is left out of both.
  *
  * @param value - The text to write
  * @param textdraw - The TextDraw the text is of
@@ -285,10 +287,11 @@ function writeNamed<T extends number>(value: number, names: Readonly<Record<T, s
  * @returns The text as a Pawn string
  */
 function writeText(value: string, textdraw: ITextDraw, options: IPawnExportOptions, issues: Array<IPawnIssue>): string {
-  const { bytes, rejected } = encodeText(value);
+  const { bytes, unencodable } = encodeText(value);
+  const characters = [...new Set(unencodable.map(({ character }) => character))];
 
-  if (rejected.length > 0) {
-    issues.push(createPawnIssue(EPawnIssueCode.UNENCODABLE_CHARACTER, `The game has no byte for ${rejected.map(character => JSON.stringify(character)).join(", ")}. A question mark is written in the place of each.`, textdraw.id));
+  if (characters.length > 0) {
+    issues.push(createPawnIssue(EPawnIssueCode.UNENCODABLE_CHARACTER, `The game has no byte for ${characters.map(character => JSON.stringify(character)).join(", ")}. ${characters.length === 1 ? "It is" : "Each is"} left out of what is written, as it is of what is drawn.`, textdraw.id));
   }
 
   return formatString(bytes, { accents: options.accents });

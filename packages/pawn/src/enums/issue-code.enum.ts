@@ -6,7 +6,7 @@ export const EPawnIssueCode = {
   /**
    * @description
    * A text holds a character the game has no byte for.
-   * A question mark is written in its place.
+   * It is left out of the string that is written, as it is left out of what is drawn.
    */
   UNENCODABLE_CHARACTER: "unencodable-character",
 
@@ -78,8 +78,9 @@ export const EPawnIssueCode = {
 
   /**
    * @description
-   * A text holds a byte the game's fonts have no character for, such as a control byte or one above 175.
-   * The TextDraw shows a question mark in its place, and the argument is to be written back as it is.
+   * A text holds a byte the game's set has no character for, such as a control byte or one above 175.
+   * The byte is kept: the TextDraw holds the character that stands in for it, which is written back as the same byte.
+   * It is often an accented letter typed in another character set, which the game's fonts draw as something else or not at all.
    */
   UNKNOWN_BYTE: "unknown-byte",
 

@@ -1,5 +1,6 @@
 import type { IPawnImport } from "../src/types/import.type.ts";
 
+import { decodeText, encodeText } from "@satd/fonts";
 import { createTextDraw, DEFAULT_TEXTDRAW, EAlignment, EFont, EScope, validateDocument } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
@@ -378,6 +379,21 @@ describe("the round trip", () => {
         expect(issues).toEqual([]);
         expect(read.issues).toEqual([]);
         expect(read.textdraws.map(({ textdraw }) => textdraw)).toEqual(textdraws);
+      }
+    });
+
+    it("should write every byte a text can hold as the fonts give it, and read the same text back", () => {
+      const bytes = Array.from({ length: 255 }, (_, index) => index + 1);
+      const all = createTextDraw({ id: "textdraw-1", name: "gAll", text: decodeText(bytes) });
+
+      for (const accents of Object.values(EAccentStyle)) {
+        const { code, issues } = exportPawn([all], { accents });
+        const read = importPawn(code);
+
+        expect(issues).toEqual([]);
+        expect(read.textdraws.map(({ textdraw }) => textdraw)).toEqual([all]);
+        expect(read.issues.map(issue => issue.code)).toEqual([EPawnIssueCode.UNKNOWN_BYTE]);
+        expect(encodeText(read.textdraws[0]?.textdraw.text ?? "")).toEqual({ bytes, unencodable: [] });
       }
     });
 

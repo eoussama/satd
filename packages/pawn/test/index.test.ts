@@ -1,6 +1,4 @@
 import type {
-  IDecodedText,
-  IEncodedText,
   IPawnArgument,
   IPawnCall,
   IPawnConstant,
@@ -77,7 +75,6 @@ function freeze<T>(value: T): T {
 describe("the pawn package", () => {
   it("should export its constants, enums, errors and helpers, and nothing else", () => {
     expect(Object.keys(pawn).sort()).toEqual([
-      "ACCENTS",
       "ALIGNMENT_NAMES",
       "CLASSIC_DECIMALS",
       "CP1252_SPECIALS",
@@ -100,19 +97,15 @@ describe("the pawn package", () => {
       "EVariableShape",
       "EncodingError",
       "FALLBACK_NAME",
-      "FIRST_ACCENT_BYTE",
       "FIRST_CP1252_SPECIAL_BYTE",
       "FLOAT32_DIGITS",
       "FONT_NAMES",
-      "INVERTED_EXCLAMATION",
-      "INVERTED_EXCLAMATION_BYTE",
       "MAX_FIXED_DECIMALS",
       "MAX_LINE_LENGTH",
       "MAX_NAME_LENGTH",
       "PAWN_CONSTANTS",
       "PAWN_NATIVES",
       "PREVIEW_PROPERTIES",
-      "REPLACEMENT_BYTE",
       "RESERVED_WORDS",
       "SETTER_NAMES",
       "SETTER_ORDER",
@@ -122,9 +115,7 @@ describe("the pawn package", () => {
       "cellToFloat",
       "createLocatedIssue",
       "createPawnIssue",
-      "decodeText",
       "encodeCp1252",
-      "encodeText",
       "evaluateExpression",
       "exportPawn",
       "findCalls",
@@ -148,8 +139,6 @@ describe("the pawn package", () => {
       "toCp1252Byte",
       "toCp1252Character",
       "toFreePawnName",
-      "toGameByte",
-      "toGameCharacter",
       "toPawnName",
       "toPawnNames",
       "tokenAt",
@@ -159,8 +148,6 @@ describe("the pawn package", () => {
   });
 
   it("should export its types", () => {
-    expectType<IDecodedText>();
-    expectType<IEncodedText>();
     expectType<IPawnArgument>();
     expectType<IPawnCall>();
     expectType<IPawnConstant>();
@@ -232,7 +219,6 @@ describe("the pawn package", () => {
     expect(() => pawn.findCalls(tokens)).not.toThrow();
     expect(() => pawn.evaluateExpression(tokens.slice(0, 1), code, freeze(new Map()))).not.toThrow();
     expect(pawn.importPawn(code, freeze({ idPrefix: "x" })).textdraws[0]?.verbatim).toEqual({ [pawn.EPawnArgument.X]: "HUD_X" });
-    expect(pawn.encodeText(design[0]?.text ?? "").rejected).toEqual([]);
     expect(pawn.toPawnNames(freeze(["a", "a"]), freeze(["a"]))).toEqual(["a_2", "a_3"]);
   });
 

@@ -2,6 +2,7 @@ import type { ITextDraw } from "@satd/model";
 
 import type { IPawnImport, IPawnImported } from "../../src/types/import.type.ts";
 
+import { decodeText, encodeText } from "@satd/fonts";
 import { createTextDraw, DEFAULT_TEXTDRAW, EAlignment, EFont, EScope, ESeverity } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
@@ -389,21 +390,46 @@ describe("importPawn", () => {
       expect(read("td = TextDrawCreate(1.0, 2.0, \"~r~HP: ~w~100~n~_\");").text).toBe("~r~HP: ~w~100~n~_");
     });
 
-    it("should show a question mark for a byte the game has no character for, lock the text and tell of it", () => {
+    it("should keep a byte the game has no character for as the character the fonts have stand in for it, and tell of it", () => {
       const source = "td = TextDrawCreate(1.0, 2.0, \"a\\xC8;b\\tc\\xC8;\");";
       const imported = first(source);
 
-      expect(imported.textdraw.text).toBe("a?b?c?");
-      expect(imported.create.arguments[2]).toMatchObject({ isLocked: true, source: "\"a\\xC8;b\\tc\\xC8;\"" });
-      expect(imported.verbatim).toEqual({ [EPawnArgument.TEXT]: "\"a\\xC8;b\\tc\\xC8;\"" });
+      expect(imported.textdraw.text).toBe("a\uE0C8b\tc\uE0C8");
+      expect(encodeText(imported.textdraw.text)).toEqual({ bytes: [97, 200, 98, 9, 99, 200], unencodable: [] });
+      expect(imported.create.arguments[2]).toMatchObject({ isLocked: false, source: "\"a\\xC8;b\\tc\\xC8;\"" });
+      expect(imported.verbatim).toEqual({});
       expect(importPawn(source).issues).toEqual([{
         code: EPawnIssueCode.UNKNOWN_BYTE,
         severity: ESeverity.WARNING,
         textdrawId: "textdraw-1",
         range: { start: 30, end: 47 },
-        message: "The text holds bytes the game's fonts have no character for: 200, 9. A question mark is shown in the place of each, and the text is kept as written.",
+        message: "The text holds bytes the game's set has no character for: 200, 9. Each is kept, as the character that stands in for it.",
       }]);
-      expect(importPawn("td = TextDrawCreate(1.0, 2.0, \"\\xC8;\");").issues[0]?.message).toContain("holds a byte the game's fonts");
+      expect(importPawn("td = TextDrawCreate(1.0, 2.0, \"\\xC8;\");").issues[0]?.message).toBe("The text holds a byte the game's set has no character for: 200. It is kept, as the character that stands in for it.");
+    });
+
+    it("should tell of every byte from 1 to 255 that stands for no character, and of no other", () => {
+      const unknown = Array.from({ length: 255 }, (_, index) => index + 1).filter((byte) => {
+        const escape = `\\x${byte.toString(16).padStart(2, "0")};`;
+
+        return importPawn(`td = TextDrawCreate(1.0, 2.0, "${escape}");`).issues.some(issue => issue.code === EPawnIssueCode.UNKNOWN_BYTE);
+      });
+
+      expect(unknown).toEqual([...Array.from({ length: 31 }, (_, index) => index + 1), 127, ...Array.from({ length: 80 }, (_, index) => index + 176)]);
+    });
+
+    it("should read every byte from 1 to 255 as the character the fonts read it as, which they write back as the same byte", () => {
+      for (let byte = 1; byte <= 255; byte++) {
+        const { text } = read(`td = TextDrawCreate(1.0, 2.0, "\\x${byte.toString(16).padStart(2, "0")};");`);
+
+        expect(text).toBe(decodeText([byte]));
+        expect(encodeText(text).bytes).toEqual([byte]);
+      }
+    });
+
+    it("should read the byte of the caret as a caret, though the game draws an inverted exclamation mark from it", () => {
+      expect(read("td = TextDrawCreate(1.0, 2.0, \"^Hola!\");").text).toBe("^Hola!");
+      expect(importPawn("td = TextDrawCreate(1.0, 2.0, \"^Hola!\");").issues).toEqual([]);
     });
 
     it("should take the text of a set-string in the function that creates, before the TextDraw is shown", () => {
