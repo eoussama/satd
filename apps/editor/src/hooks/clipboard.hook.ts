@@ -21,9 +21,9 @@ export function useClipboard(): void {
      * @param event - The paste, as the browser tells of it
      */
     const onPaste = (event: ClipboardEvent): void => {
-      const { question, settings } = useDialogStore.getState();
+      const { question, settings, dialog } = useDialogStore.getState();
 
-      if (event.clipboardData === null || takesKeys(event.target) || question !== null || settings) {
+      if (event.clipboardData === null || takesKeys(event.target) || question !== null || settings || dialog !== null) {
         return;
       }
 

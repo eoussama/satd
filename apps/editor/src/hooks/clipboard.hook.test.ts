@@ -2,6 +2,7 @@ import { createDocument, createTextDraw, serializeDocument } from "@satd/model";
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { EDialog } from "../core/enums/dialog.enum.ts";
 import { useDialogStore } from "../state/dialog.state.ts";
 import { useDocumentStore } from "../state/document.state.ts";
 import { useClipboard } from "./clipboard.hook.ts";
@@ -54,8 +55,10 @@ describe("the clipboard hook", () => {
     expect(count()).toBe(0);
   });
 
-  it("should do nothing while the settings or a question stand over the document", () => {
+  it("should do nothing while the settings, a dialog that exports or imports, or a question stand over the document", () => {
     act(() => useDialogStore.getState().openSettings());
+    paste();
+    act(() => useDialogStore.getState().openDialog(EDialog.EXPORT_PAWN));
     paste();
 
     expect(count()).toBe(0);
