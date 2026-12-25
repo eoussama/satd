@@ -6,7 +6,8 @@ export const EFlushCause = {
   /**
    * @description
    * The print the game is about to write is cut from another sheet than the text the buffer holds.
-   * Fonts 0 and 2 are cut from one sheet, fonts 1 and 3 from the other.
+   * Fonts 0 and 2 are cut from one sheet, fonts 1 and 3 from the other. The text of a sprite or of a model preview
+   * without a texture slot is cut from neither, and counts as text of a sheet of its own for each of the two.
    */
   SHEET: 0,
 

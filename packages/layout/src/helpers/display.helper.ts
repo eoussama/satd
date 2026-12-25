@@ -18,16 +18,13 @@ import type {
 } from "../types/index.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
-import { encodeText } from "@satd/fonts";
 
 import { EMPTY_FONT_BUFFER } from "../consts/index.ts";
 import { ECommandKind, EFlushCause, ELayoutKind } from "../enums/index.ts";
-import { getClickArea } from "./click.helper.ts";
 import { layoutTextDraw } from "./layout.helper.ts";
 import { toDrawOrder } from "./order.helper.ts";
 import { paintPrints } from "./paint.helper.ts";
 import { findSlotless } from "./slot.helper.ts";
-import { isTextPrinted, toPrintedText } from "./text.helper.ts";
 
 
 
@@ -79,8 +76,9 @@ function emptyFontBuffer(pass: IPass, cause: TFlushCause): void {
 
 /**
  * @description
- * Draw a TextDraw that draws text: paint its box at once, then write its prints to the font buffer,
- * which is emptied first each time a print has to make room or is cut from another sheet than what the buffer holds
+ * Draw a TextDraw the client draws as text: paint its box at once, then write its prints to the font buffer,
+ * which is emptied first each time a print has to make room or is cut from another sheet than what the buffer holds.
+ * A sprite or a model preview that holds no texture slot is drawn this way too, as text of a sheet of its own.
  *
  * @param pass - How far the game is into the TextDraws of the screen
  * @param textdrawId - The id of the TextDraw
@@ -124,32 +122,6 @@ function drawPicture(pass: IPass, textdrawId: string, layout: ISpriteLayout | IP
 
 /**
  * @description
- * Draw a sprite or a model preview that holds no texture slot, the way the client does: as text.
- * The game prints its text in a font that has neither a sheet nor widths, and what that draws cannot be told,
- * so nothing is painted. The text is taken to break into a line at least, as every text does that does not end
- * in a space. Whatever the font buffer holds is text of another sheet to the game, which empties it first.
- * The text the game then writes there is emptied in its turn before the next text of a real font is written,
- * which so finds the buffer empty, and last emptied on a line.
- * See "Which kind it is" in docs/rendering/properties.md.
- *
- * @param pass - How far the game is into the TextDraws of the screen
- * @param textdraw - The TextDraw
- * @param keyNames - The name of the key to show for each action a key token can name
- */
-function drawSlotless(pass: IPass, textdraw: ITextDraw, keyNames: TKeyNames): void {
-  if (!isTextPrinted(toPrintedText(encodeText(textdraw.text).bytes, keyNames))) {
-    return;
-  }
-
-  if (pass.held.length > 0) {
-    emptyFontBuffer(pass, EFlushCause.SHEET);
-  }
-
-  pass.buffer = EMPTY_FONT_BUFFER;
-}
-
-/**
- * @description
  * List what the game paints for the TextDraws of a screen, in the order it paints it.
  * The client draws the TextDraws by id, the global ones before a player's own. A box, a sprite and a model preview
  * are painted at once, in the turn of their TextDraw. Text is not: the game writes every line to its font buffer,
@@ -160,9 +132,11 @@ function drawSlotless(pass: IPass, textdraw: ITextDraw, keyNames: TKeyNames): vo
  * before the buffer is next emptied, those of TextDraws with a higher id included.
  * Every TextDraw given is taken to be shown, all of them together, and the font buffer to be empty when the first
  * is drawn, as the game's own 2D pass leaves it. Whether a server can create that many TextDraws is not looked at.
- * Sprites and model previews share 200 texture slots. One that is left without a slot is not painted,
- * and neither is a sprite whose text names no texture. See what the list tells of each TextDraw.
- * See docs/rendering/order.md.
+ * Sprites and model previews share 200 texture slots. The client draws one that is left without a slot as text:
+ * its box is painted at once, and its prints go through the font buffer like any other, which empties the buffer
+ * of the text it holds and is emptied of them in its turn. See what the list tells of each TextDraw.
+ * A sprite whose text names no texture is not painted.
+ * See docs/rendering/order.md and "Which kind it is" in docs/rendering/properties.md.
  *
  * @param textdraws - The TextDraws that are shown, in the order a script creates them
  * @param data - The widths of the glyphs, as a fonts.dat gives them
@@ -177,16 +151,12 @@ export function buildDisplayList(textdraws: ReadonlyArray<ITextDraw>, data: IFon
   const drawn: Array<IDrawnTextDraw> = [];
 
   for (const textdraw of ordered) {
-    const layout = layoutTextDraw(textdraw, data, screen, keyNames, pass.buffer);
     const isSlotless = slotless.has(textdraw);
+    const layout = layoutTextDraw(textdraw, data, screen, keyNames, pass.buffer, !isSlotless);
 
     if (isNil(layout)) {
       // The client creates nothing for a text of 800 bytes or more.
       drawn.push({ id: textdraw.id, clickArea: null, slotless: false });
-    }
-    else if (isSlotless) {
-      drawSlotless(pass, textdraw, keyNames);
-      drawn.push({ id: textdraw.id, clickArea: textdraw.selectable ? getClickArea(textdraw, screen, false) : null, slotless: true });
     }
     else {
       if (layout.kind === ELayoutKind.TEXT) {
@@ -196,7 +166,7 @@ export function buildDisplayList(textdraws: ReadonlyArray<ITextDraw>, data: IFon
         drawPicture(pass, textdraw.id, layout);
       }
 
-      drawn.push({ id: textdraw.id, clickArea: layout.clickArea, slotless: false });
+      drawn.push({ id: textdraw.id, clickArea: layout.clickArea, slotless: isSlotless });
     }
   }
 

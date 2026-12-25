@@ -25,7 +25,7 @@ export interface IFlush {
   /**
    * @description
    * The place in the list right after the last command it paints.
-   * It is the same place as the start when the prints the buffer held draw nothing.
+   * It is the same place as the start when the prints the buffer held draw nothing, or nothing the list holds.
    */
   readonly end: number;
 }

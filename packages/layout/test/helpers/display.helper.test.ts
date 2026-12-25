@@ -152,6 +152,12 @@ interface IWalkedLine {
    * The sheet the line is cut from, as the number the game keeps for it
    */
   readonly sheet: number;
+
+  /**
+   * @description
+   * How many glyphs each print of the line paints: one for each byte, or none for a line that is cut from no sheet
+   */
+  readonly glyphs: number;
 }
 
 /**
@@ -192,7 +198,7 @@ function walkBuffer(lines: ReadonlyArray<IWalkedLine>): Array<number> {
       }
 
       used += Math.ceil((48 + line.size + 1) / 4) * 4;
-      glyphs += line.size;
+      glyphs += line.glyphs;
     }
   }
 
@@ -600,8 +606,39 @@ describe("buildDisplayList", () => {
         })));
 
         // Fonts 0 and 2 are cut from one sheet and fonts 1 and 3 from the other.
-        expect(list.flushes.map(flush => flush.end - flush.start)).toEqual(walkBuffer(texts.map(text => ({ size: text.size, copies: text.copies, sheet: text.font % 2 }))));
+        expect(list.flushes.map(flush => flush.end - flush.start)).toEqual(walkBuffer(texts.map(text => ({ size: text.size, copies: text.copies, sheet: text.font % 2, glyphs: text.size }))));
         expect(list.commands).toHaveLength(texts.reduce((sum, text) => sum + text.size * (text.copies + 1), 0));
+      }
+    });
+
+    it("should empty the buffer at the same prints when sprites and model previews without a slot are printed among the texts", () => {
+      const fonts = [EFont.GOTHIC, EFont.SUBTITLES, EFont.MENU, EFont.PRICEDOWN, EFont.SPRITE, EFont.PREVIEW];
+      const served = many(200, "s", { font: EFont.SPRITE, text: "hud:radardisc" });
+      let seed = 2048;
+
+      // A fixed run of numbers that looks random, so that the same screens are made every time.
+      const next = (below: number): number => {
+        seed = (Math.imul(seed, 1103515245) + 12345) & 0x7FFFFFFF;
+
+        return (seed >>> 8) % below;
+      };
+
+      for (let screen = 0; screen < 300; screen++) {
+        const texts = Array.from({ length: 1 + next(12) }, () => ({ size: 1 + next(40), copies: [0, 1, 1, 8][next(4)]!, font: next(6) }));
+        const list = build([...served, ...texts.map((text, index) => make(`t${index}`, {
+          text: "A".repeat(text.size),
+          font: fonts[text.font]!,
+          shadow: text.copies === 1 ? 2 : 0,
+          outline: text.copies === 8 ? 1 : 0,
+          letterSize: { x: 0.01, y: 0.1 },
+        }))]);
+
+        // The game keeps the text of font 4 and of font 5 apart by the font itself, and the list paints no glyph of either.
+        const walked = texts.map(text => ({ size: text.size, copies: text.copies, sheet: text.font < 4 ? text.font % 2 : text.font, glyphs: text.font < 4 ? text.size : 0 }));
+
+        expect(list.flushes.map(flush => flush.end - flush.start)).toEqual(walkBuffer(walked));
+        expect(list.commands).toHaveLength(200 + walked.reduce((sum, line) => sum + line.glyphs * (line.copies + 1), 0));
+        expect(list.textdraws.slice(200).map(textdraw => textdraw.slotless)).toEqual(texts.map(text => text.font >= 4));
       }
     });
   });
@@ -646,7 +683,9 @@ describe("buildDisplayList", () => {
       expect(list.commands.every(command => command.kind === ECommandKind.SPRITE)).toBe(true);
       expect(list.commands.map(command => command.textdrawId)).toEqual(Array.from({ length: 200 }, (_, index) => `s${index}`));
       expect(list.textdraws.filter(textdraw => textdraw.slotless).map(textdraw => textdraw.id)).toEqual(["s200"]);
-      expect(list.flushes).toEqual([]);
+
+      // The client prints the text of the last one, which is still in the font buffer when the frame ends.
+      expect(list.flushes).toEqual([{ cause: EFlushCause.END, start: 200, end: 200 }]);
     });
 
     it("should serve the sprites before the model previews, each kind in the order it is drawn", () => {
@@ -674,15 +713,27 @@ describe("buildDisplayList", () => {
       expect(runsOf(served).slice(200)).toEqual(["b box", "a text x2", "b text x2"]);
       expect(served.flushes).toEqual([{ cause: EFlushCause.END, start: 201, end: 205 }]);
       expect(runsOf(unserved).slice(200)).toEqual(["a text x2", "b box", "b text x2"]);
-      expect(unserved.flushes).toEqual([{ cause: EFlushCause.SHEET, start: 200, end: 202 }, { cause: EFlushCause.END, start: 203, end: 205 }]);
+
+      // The text of the sprite without a slot is emptied in its turn, for the text that is printed after it,
+      // once the box of that text is painted. It paints nothing.
+      expect(unserved.flushes).toEqual([
+        { cause: EFlushCause.SHEET, start: 200, end: 202 },
+        { cause: EFlushCause.SHEET, start: 203, end: 203 },
+        { cause: EFlushCause.END, start: 203, end: 205 },
+      ]);
     });
 
-    it("should have the text after a TextDraw without a slot find the font buffer empty", () => {
+    it("should empty the font buffer of the text of a TextDraw without a slot before the text after it is written", () => {
       const sprites = many(200, "s", { font: EFont.SPRITE, text: "hud:radardisc" });
       const late = make("late", { font: EFont.SPRITE, text: "hud:radardisc" });
       const list = build([...many(4, "t", { text: TWENTY }), ...sprites, late, ...many(7, "u", { text: TWENTY })]);
 
-      expect(list.flushes).toEqual([{ cause: EFlushCause.SHEET, start: 200, end: 280 }, { cause: EFlushCause.END, start: 280, end: 420 }]);
+      // The seven lines take 504 bytes of the buffer, which they could not with the 64 bytes of the sprite's text still in it.
+      expect(list.flushes).toEqual([
+        { cause: EFlushCause.SHEET, start: 200, end: 280 },
+        { cause: EFlushCause.SHEET, start: 280, end: 280 },
+        { cause: EFlushCause.END, start: 280, end: 420 },
+      ]);
     });
 
     it("should have the text after a TextDraw without a slot find the buffer last emptied on a line", () => {
@@ -700,10 +751,53 @@ describe("buildDisplayList", () => {
       expect(unserved.commands.slice(-2).map(command => command.color)).toEqual([0xFF252BFF, 0xFF3740FF]);
     });
 
-    it("should empty nothing for a TextDraw without a slot when the font buffer holds nothing", () => {
+    it("should empty nothing for a TextDraw without a slot that finds nothing in the font buffer, and leave its text there for the next text to empty", () => {
       const list = build([...many(202, "s", { font: EFont.SPRITE, text: "hud:radardisc" }), make("a", { text: "AB" })]);
 
-      expect(list.flushes).toEqual([{ cause: EFlushCause.END, start: 200, end: 202 }]);
+      expect(list.flushes).toEqual([{ cause: EFlushCause.SHEET, start: 200, end: 200 }, { cause: EFlushCause.END, start: 200, end: 202 }]);
+    });
+
+    it("should leave the text of a TextDraw without a slot in the font buffer while the sprites after it are drawn, for the next text to empty", () => {
+      const sprites = many(200, "s", { font: EFont.SPRITE, text: "hud:radardisc" });
+      const list = build([make("early", { font: EFont.PREVIEW, text: "AB" }), ...sprites, make("a", { text: "_", useBox: true })]);
+
+      // The 200 sprites take every slot, and the model preview that is drawn before them is left without one.
+      expect(list.textdraws.at(0)).toEqual({ id: "early", clickArea: null, slotless: true });
+      expect(list.commands.map(command => command.textdrawId)).toEqual([...sprites.map(sprite => sprite.id), "a"]);
+      expect(list.flushes).toEqual([{ cause: EFlushCause.SHEET, start: 201, end: 201 }, { cause: EFlushCause.END, start: 201, end: 201 }]);
+    });
+
+    it("should tell the text of a sprite without a slot from that of a model preview without one, and empty the buffer between the two", () => {
+      const sprites = many(200, "s", { font: EFont.SPRITE, text: "hud:radardisc" });
+      const list = build([...sprites, make("sprite", { font: EFont.SPRITE, text: "hud:radardisc" }), make("preview", { font: EFont.PREVIEW, text: "AB" }), make("other", { font: EFont.PREVIEW, text: "CD" })]);
+
+      expect(list.flushes).toEqual([{ cause: EFlushCause.SHEET, start: 200, end: 200 }, { cause: EFlushCause.END, start: 200, end: 200 }]);
+    });
+
+    it("should keep the texts of sprites without a slot together in the font buffer until it has no room left", () => {
+      const init = { font: EFont.SPRITE, text: "hud:radardisc", shadow: 2 };
+
+      // Each of them prints twice, 64 bytes a print. The eighth print finds 448 bytes in use, and the buffer is emptied for it.
+      expect(build(many(203, "s", init)).flushes).toEqual([{ cause: EFlushCause.END, start: 200, end: 200 }]);
+      expect(build(many(204, "s", init)).flushes).toEqual([{ cause: EFlushCause.FULL, start: 200, end: 200 }, { cause: EFlushCause.END, start: 200, end: 200 }]);
+    });
+
+    it("should not empty the font buffer for a TextDraw without a slot whose text ends in a space, of which the game prints no line", () => {
+      const sprites = many(200, "s", { font: EFont.SPRITE, text: "hud:radardisc" });
+      const list = build([make("a", { text: "AB" }), ...sprites, make("late", { font: EFont.SPRITE, text: "hud:radardisc " }), make("b", { text: "_", useBox: true })]);
+
+      expect(runsOf(list).slice(200)).toEqual(["b box", "a text x2"]);
+      expect(list.flushes).toEqual([{ cause: EFlushCause.END, start: 201, end: 203 }]);
+    });
+
+    it("should empty it for a text that ends in a space when a line of that text is printed all the same, at a new line token or where the limit breaks it", () => {
+      const sprites = many(200, "s", { font: EFont.SPRITE, text: "hud:radardisc" });
+
+      for (const init of [{ text: "hud~n~radardisc " }, { text: "hud radardisc ", textSize: { x: 5, y: 0 } }]) {
+        const list = build([make("a", { text: "AB" }), ...sprites, make("late", { font: EFont.SPRITE, ...init }), make("b", { text: "_", useBox: true })]);
+
+        expect(runsOf(list).slice(200)).toEqual(["a text x2", "b box"]);
+      }
     });
 
     it("should leave the font buffer alone for a TextDraw without a slot whose text the game prints nothing of", () => {
@@ -729,12 +823,36 @@ describe("buildDisplayList", () => {
       expect(runsOf(buildDisplayList(textdraws, DATA, CANVAS, { PED_SPRINT: "AB" })).slice(200)).toEqual(["a text x2", "b box"]);
     });
 
-    it("should paint nothing for a TextDraw without a slot, whatever its box and its text", () => {
+    it("should paint the box of a TextDraw without a slot at once, as high as the lines its text breaks into, and no glyph of that text", () => {
       const sprites = many(200, "s", { font: EFont.SPRITE, text: "hud:radardisc" });
-      const list = build([...sprites, make("late", { font: EFont.PREVIEW, text: "AB", useBox: true, outline: 1 })]);
+      const list = build([...sprites, make("late", { font: EFont.PREVIEW, text: "AB~n~CD", useBox: true, boxColor: 0x11223344, textSize: { x: 100, y: 0 }, outline: 1 })]);
 
-      expect(list.commands).toHaveLength(200);
-      expect(list.commands.some(command => command.textdrawId === "late")).toBe(false);
+      expect(list.commands.slice(200)).toEqual([{ kind: ECommandKind.RECTANGLE, textdrawId: "late", rectangle: { left: 6, top: 46, right: 104, bottom: 72 }, color: 0x11223344 }]);
+    });
+
+    it("should paint that box before the text the font buffer holds, which the first print of the TextDraw empties the buffer of", () => {
+      const sprites = many(200, "s", { font: EFont.SPRITE, text: "hud:radardisc" });
+      const list = build([make("a", { text: "AB" }), ...sprites, make("late", { font: EFont.SPRITE, text: "hud:radardisc", useBox: true })]);
+
+      expect(runsOf(list).slice(200)).toEqual(["late box", "a text x2"]);
+      expect(list.flushes).toEqual([{ cause: EFlushCause.SHEET, start: 201, end: 203 }, { cause: EFlushCause.END, start: 203, end: 203 }]);
+    });
+
+    it("should paint a box of 8 pixels for a TextDraw without a slot whose text ends in a space, and leave the font buffer alone", () => {
+      const sprites = many(200, "s", { font: EFont.SPRITE, text: "hud:radardisc" });
+      const list = build([make("a", { text: "AB" }), ...sprites, make("late", { font: EFont.SPRITE, text: "hud:radardisc ", useBox: true, textSize: { x: 100, y: 0 } })]);
+
+      expect(list.commands.at(200)).toMatchObject({ kind: ECommandKind.RECTANGLE, textdrawId: "late", rectangle: { left: 6, top: 46, right: 104, bottom: 54 } });
+      expect(list.flushes).toEqual([{ cause: EFlushCause.END, start: 201, end: 203 }]);
+    });
+
+    it("should paint the buttons of the text of a TextDraw without a slot when the buffer is emptied of it", () => {
+      const sprites = many(200, "s", { font: EFont.SPRITE, text: "hud:radardisc" });
+      const list = build([...sprites, make("late", { font: EFont.PREVIEW, text: "AB~u~" }), make("b", { text: "_", useBox: true })]);
+
+      expect(runsOf(list).slice(200)).toEqual(["b box", "late button"]);
+      expect(list.commands.at(201)).toMatchObject({ kind: ECommandKind.BUTTON, button: EButton.UP, rectangle: { left: 10, top: 51, right: 18.5, bottom: 59.5 } });
+      expect(list.flushes).toEqual([{ cause: EFlushCause.SHEET, start: 201, end: 202 }, { cause: EFlushCause.END, start: 202, end: 202 }]);
     });
 
     it("should store the click area of text for a TextDraw without a slot, and none when its text is empty", () => {
@@ -851,12 +969,19 @@ describe("summarizeDisplayList", () => {
     });
   });
 
-  it("should count no quad for a sprite that holds no texture slot", () => {
+  it("should count no quad for a sprite that holds no texture slot, and the time the buffer is emptied of its text", () => {
     const summary = summarizeDisplayList(build(many(201, "s", { font: EFont.SPRITE, text: "hud:radardisc" })));
 
     expect(summary.quads).toBe(200);
+    expect(summary.flushes).toBe(1);
     expect(summary.textdraws.at(199)).toEqual({ id: "s199", quads: 1 });
     expect(summary.textdraws.at(200)).toEqual({ id: "s200", quads: 0 });
+  });
+
+  it("should count the box and the buttons of a sprite that holds no texture slot", () => {
+    const summary = summarizeDisplayList(build([...many(200, "s", { font: EFont.SPRITE, text: "hud:radardisc" }), make("late", { font: EFont.SPRITE, text: "A~u~B~d~", useBox: true })]));
+
+    expect(summary.textdraws.at(200)).toEqual({ id: "late", quads: 3 });
   });
 
   it("should list the TextDraws in the order the game draws them", () => {
