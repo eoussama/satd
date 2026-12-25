@@ -102,6 +102,7 @@ describe("the document name field", () => {
 
     expect(fireEvent.keyDown(field, { key: "Enter", isComposing: true })).toBe(true);
     expect(fireEvent.keyDown(field, { key: "Escape", isComposing: true })).toBe(true);
+    expect(fireEvent.keyDown(field, { key: "Enter", keyCode: 229 })).toBe(true);
     expect(onCommit).not.toHaveBeenCalled();
     expect(onCancel).not.toHaveBeenCalled();
 
