@@ -158,7 +158,7 @@ line 1    Hello ~up~     the button is drawn here
 line 2    up~World       two glyphs, then a token that nothing closes
 ```
 
-The font code looks for the closing tilde of a token without watching for the end of the text, so it reads on into the memory behind the text, as it does for a key token with an unknown action name. See [Inline tokens](tokens.md). A longer button whose piece fits, or that is the first piece of its line, is skipped whole and does no harm. The editor warns about a button token written longer than three bytes.
+The font code looks for the closing tilde of a token without watching for the end of the text, so it reads on into the memory behind the text, as it does for a key token with an unknown action name. See [Inline tokens](tokens.md). A longer button whose piece fits, or that is the first piece of its line, is skipped whole and does no harm. The editor warns about a button token written longer than three bytes. None of this was seen, and it is listed in [Still unknown](unknowns.md).
 
 ## The three meanings of the text size
 

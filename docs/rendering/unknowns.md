@@ -265,6 +265,37 @@ Each `X` is white on a black box, and starts at the fifth column of its box: col
 
 The strokes of the first `X` start at column 302. The picture has to be the full 1920 by 1080: on a screen of another width the pen is at another pixel, and the letter size that draws a texel to a pixel is 640 divided by the width.
 
+### A button token written longer than three bytes
+
+This one is a hazard: the code says the game reads the memory behind the text. Take it on a session that may be lost.
+
+A button token whose word does not fit on the line moves to the next line with it. The game takes it there by stepping back three bytes, which is the whole token only when the token is written with one letter. The code says that for `~up~` the button stays on the first line, the next line starts inside the token, and the tilde that closed it is left without its partner. See [Line breaking and alignment](layout.md). The first TextDraw below has the token written longer, and the second has it as it should be.
+
+```pawn
+new Text:longer = TextDrawCreate(100.0, 100.0, "Hello ~up~World");
+TextDrawTextSize(longer, 160.0, 0.0);
+TextDrawUseBox(longer, true);
+TextDrawBoxColor(longer, 0x000000FF);
+TextDrawSetShadow(longer, 0);
+TextDrawShowForPlayer(playerid, longer);
+
+new Text:exact = TextDrawCreate(300.0, 100.0, "Hello ~u~World");
+TextDrawTextSize(exact, 360.0, 0.0);
+TextDrawUseBox(exact, true);
+TextDrawBoxColor(exact, 0x000000FF);
+TextDrawSetShadow(exact, 0);
+TextDrawShowForPlayer(playerid, exact);
+```
+
+The second shows a black box two lines high, from column 896 to column 1083 and from row 238 to row 293, with `Hello` on its first line and the up button and `World` on its second. Look at the first, which starts at column 296.
+
+| What the picture shows                                                                                                | What it means                                                                        |
+| --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| First: `Hello` and the up button on one line, then `up` and stray glyphs, a box of another height, or the game closes | As the code says: the line is cut inside the token, and the game reads past the text |
+| First: the same as the second                                                                                         | The game steps back over the whole token. Three bytes are not assumed for a button   |
+| First: `Hello` and the button on one line, `World` alone on the next                                                  | The line is cut inside the token, but the next line starts after it                  |
+| Second: anything but the two lines above                                                                              | The widths or the wrap are not the stock ones. The first tells nothing               |
+
 ## Other clients
 
 Nothing is predicted for these. The same pictures as above, taken on each, would show whether the client draws like the PC 0.3.7 client.
