@@ -27,6 +27,7 @@ Read them in this order. Each part stands on the ones before it.
 | [Validation and limits](rendering/limits.md)                           | What the client and the server check or change, how many of each thing there can be, and what nothing checks |
 | [Differences and targets](rendering/targets.md)                        | Other client builds, 0.3.DL, open.mp, mobile clients and widescreen mods: what is known and what is not      |
 | [What the documentation and folklore get wrong](rendering/folklore.md) | Claims that scripters meet, set against what the code says                                                   |
+| [What pictures of the game show](rendering/pictures.md)                | Pictures of the running game, and how close the editor comes to each                                         |
 | [Still unknown](rendering/unknowns.md)                                 | The open points, each with the screenshot that would settle it                                               |
 | [Sources](rendering/sources.md)                                        | Where each rule was read, and how far each source can be trusted                                             |
 
@@ -63,10 +64,10 @@ Every part ends with a table that says how each of its rules is known.
 | ------- | --------------------------------------------------------------------------------------- |
 | source  | Read in the code of the game or of the client, decompiled or rebuilt. Not seen running  |
 | file    | Read from the game's own data files                                                     |
-| game    | Seen in the running game, on the original client                                        |
+| game    | Seen in the running game, on the client the row names, or on the original one           |
 | derived | Worked out from rules marked source or file. Not written anywhere as such, and not seen |
 
-Most rules are marked source. Very little of this reference was measured in the running game.
+Most rules were read in code. What pictures of the running game could show was held to them, pixel by pixel: where a text, a box and a sprite land, how they are filtered, and how lines wrap. See [What pictures of the game show](rendering/pictures.md). What no picture shows is under [Still unknown](rendering/unknowns.md).
 
 ## The rules in short
 
