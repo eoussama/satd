@@ -1,0 +1,162 @@
+import type { TNullable, TResult } from "@eoussama/core";
+
+import type { IProject } from "../types/project.type.ts";
+import type { IProjectRecord, IProjectSummary } from "../types/storage.type.ts";
+
+import { isObject } from "@eoussama/core";
+import { RECORD_VERSION } from "../consts/storage.const.ts";
+import { EStorageFailure } from "../enums/storage-failure.enum.ts";
+import { StorageError } from "../errors/storage.error.ts";
+import { parseProject, serializeProject } from "../project/project.helper.ts";
+import { transact } from "./database.helper.ts";
+
+
+
+/**
+ * @description
+ * Read the record of a project from what the browser kept, which is not trusted: it has to be a record in the version
+ * this build reads, with each of its fields of its type. Its project is still text here, and is checked when it is opened.
+ *
+ * @param value - What the browser kept
+ * @returns The record, or null if what was kept is not one
+ */
+function readRecord(value: unknown): TNullable<IProjectRecord> {
+  if (!isObject(value) || value.version !== RECORD_VERSION) {
+    return null;
+  }
+
+  const { id, name, count, updatedAt, project } = value;
+
+  return typeof id === "string" && typeof name === "string" && typeof project === "string"
+    && typeof count === "number" && Number.isFinite(count)
+    && typeof updatedAt === "number" && Number.isFinite(updatedAt)
+    ? { version: RECORD_VERSION, id, name, count, updatedAt, project }
+    : null;
+}
+
+/**
+ * @description
+ * Tell what the lists of projects show of a record
+ *
+ * @param record - The record of a project
+ * @returns What the project is called, how many TextDraws it has and when it was last kept, under its id
+ */
+function toSummary(record: IProjectRecord): IProjectSummary {
+  return { id: record.id, name: record.name, count: record.count, updatedAt: record.updatedAt };
+}
+
+/**
+ * @description
+ * Make the record a project is kept as
+ *
+ * @param id - The id of the project
+ * @param project - The project
+ * @param time - When it is kept, in milliseconds since the first of January 1970
+ * @returns The record, with the project as the JSON text the editor saves
+ */
+export function toProjectRecord(id: string, project: IProject, time: number): IProjectRecord {
+  return {
+    version: RECORD_VERSION,
+    id,
+    name: project.document.name,
+    count: project.document.textdraws.length,
+    updatedAt: time,
+    project: serializeProject(project),
+  };
+}
+
+/**
+ * @description
+ * List the projects the browser keeps, the one kept last first. What it keeps that is not the record of a project is left out.
+ *
+ * @returns A promise that settles with what the lists show of each project, or with the error that says why they cannot be listed
+ */
+export async function listProjects(): Promise<TResult<StorageError, ReadonlyArray<IProjectSummary>>> {
+  const [error, kept] = await transact("readonly", store => store.getAll());
+
+  if (error !== null) {
+    return [error, null];
+  }
+
+  const records = kept.map(readRecord).filter(record => record !== null);
+
+  return [null, records.map(toSummary).toSorted((first, second) => second.updatedAt - first.updatedAt)];
+}
+
+/**
+ * @description
+ * Read the record of a project as the browser keeps it, without opening the project in it.
+ * It is what a project is brought back from after it was deleted.
+ *
+ * @param id - The id of the project
+ * @returns A promise that settles with the record, with null if the browser keeps no project under the id, or with the error
+ */
+export async function readProjectRecord(id: string): Promise<TResult<StorageError, TNullable<IProjectRecord>>> {
+  const [error, kept] = await transact<unknown>("readonly", store => store.get(id));
+
+  return error === null ? [null, readRecord(kept)] : [error, null];
+}
+
+/**
+ * @description
+ * Read a project the browser keeps. What it keeps is read the way a file is: through the check of the project,
+ * whose document the model reads. A record that does not pass is not opened, and is left where it is.
+ *
+ * @param id - The id of the project
+ * @returns A promise that settles with the project, with null if the browser keeps none under the id, or with the error that says why it cannot be read
+ */
+export async function readProject(id: string): Promise<TResult<StorageError, TNullable<IProject>>> {
+  const [error, record] = await readProjectRecord(id);
+
+  if (error !== null) {
+    return [error, null];
+  }
+
+  if (record === null) {
+    return [null, null];
+  }
+
+  const [problem, project] = parseProject(record.project);
+
+  return problem === null ? [null, project] : [new StorageError(EStorageFailure.UNREADABLE, problem.message), null];
+}
+
+/**
+ * @description
+ * Keep a record in the browser, in place of the one of the same project. It is written whole or not at all:
+ * when the writing fails, what the browser kept of the project is what it kept before.
+ *
+ * @param record - The record of the project
+ * @returns A promise that settles with what the lists show of the project as it is kept now, or with the error that says why it is not
+ */
+export async function writeProjectRecord(record: IProjectRecord): Promise<TResult<StorageError, IProjectSummary>> {
+  const [error] = await transact("readwrite", store => store.put(record));
+
+  return error === null ? [null, toSummary(record)] : [error, null];
+}
+
+/**
+ * @description
+ * Keep a project in the browser, in place of what it kept of it
+ *
+ * @param id - The id of the project
+ * @param project - The project as it is now
+ * @param time - When it is kept, in milliseconds since the first of January 1970
+ * @returns A promise that settles with what the lists show of the project as it is kept now, or with the error that says why it is not
+ */
+export async function writeProject(id: string, project: IProject, time: number): Promise<TResult<StorageError, IProjectSummary>> {
+  return writeProjectRecord(toProjectRecord(id, project, time));
+}
+
+/**
+ * @description
+ * Take a project out of the browser. Deleting one it does not keep is no failure.
+ *
+ * @param id - The id of the project
+ * @returns A promise that settles once the project is gone, or with the error that says why it is not
+ */
+export async function deleteProject(id: string): Promise<TResult<StorageError, null>> {
+  const [error] = await transact("readwrite", store => store.delete(id));
+
+  return error === null ? [null, null] : [error, null];
+}

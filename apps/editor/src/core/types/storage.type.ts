@@ -1,0 +1,51 @@
+/**
+ * @description
+ * What the lists of projects show of a project, without reading the project itself
+ */
+export interface IProjectSummary {
+
+  /**
+   * @description
+   * What tells the project from every other the browser keeps
+   */
+  readonly id: string;
+
+  /**
+   * @description
+   * What the project is called, which is the name of its document
+   */
+  readonly name: string;
+
+  /**
+   * @description
+   * How many TextDraws the project has
+   */
+  readonly count: number;
+
+  /**
+   * @description
+   * When the project was last kept, in milliseconds since the first of January 1970
+   */
+  readonly updatedAt: number;
+}
+
+/**
+ * @description
+ * A project as the browser keeps it: one record, written whole or not at all.
+ * The project itself is in it as the JSON text the editor saves, so that reading it back goes through the same check
+ * as reading a file: nothing the browser kept is trusted more than that.
+ */
+export interface IProjectRecord extends IProjectSummary {
+
+  /**
+   * @description
+   * The version of the format the record is in, which tells a record an older build kept from the ones this build reads
+   */
+  readonly version: 1;
+
+  /**
+   * @description
+   * The project, as the JSON text the editor saves
+   */
+  readonly project: string;
+}
