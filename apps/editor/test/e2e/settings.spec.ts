@@ -2,7 +2,7 @@ import { readFile, writeFile } from "node:fs/promises";
 
 import { expect, test } from "@playwright/test";
 
-import { addTextDraw, readTextDraws } from "./helpers/document.helper.ts";
+import { addTextDraw, property, readTextDraws } from "./helpers/document.helper.ts";
 import { closeSettings, openEditor, openSettings, recordShortcut, shortcut, toast, withoutFilePickers } from "./helpers/project.helper.ts";
 import { readCamera } from "./helpers/stores.helper.ts";
 
@@ -118,6 +118,32 @@ test.describe("the settings", () => {
 
     await expect(button).toHaveText(UNDO);
     await expect(dialog).toBeVisible();
+  });
+
+  test("leave a letter to the field it is typed in, whatever command was given it", async ({ page }) => {
+    await addTextDraw(page);
+
+    const dialog = await openSettings(page);
+
+    // Zooming in runs while typing, by Control or Command and the plus. A letter given to it is still a letter in a field.
+    await recordShortcut(page, "Add a shortcut to Zoom in", "x");
+    await dialog.getByRole("textbox", { name: "Search commands" }).pressSequentially("xx");
+    await expect(dialog.getByRole("textbox", { name: "Search commands" })).toHaveValue("xx");
+    await closeSettings(page);
+
+    const before = await readCamera(page);
+
+    await property(page, "Name").fill("");
+    await property(page, "Name").pressSequentially("Box");
+    await page.keyboard.press("Enter");
+
+    await expect(property(page, "Name")).toHaveValue("Box");
+    expect(await readCamera(page)).toEqual(before);
+
+    // On the canvas the letter is the shortcut it was made.
+    await page.getByRole("main").click({ position: { x: 5, y: 300 } });
+    await page.keyboard.press("x");
+    await expect.poll(async () => (await readCamera(page)).zoom).toBeGreaterThan(before.zoom);
   });
 
   test("show a conflict as it arises, with the other command, and settle it by taking the shortcut over", async ({ page }) => {

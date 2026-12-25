@@ -1,12 +1,14 @@
-import { EPlatform } from "@satd/keymap";
+import type { IShortcut } from "@satd/keymap";
+
+import { createKeymap, EPlatform } from "@satd/keymap";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
-import { KEYMAP } from "../consts/keymap.const.ts";
+import { COMMAND_DEFAULTS, KEYMAP } from "../consts/keymap.const.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { runCommand } from "./command.helper.ts";
-import { isSettled, readTyped, runKeyPress, takesKeys, undoesElsewhere } from "./shortcut.helper.ts";
+import { isFieldKey, isSettled, readTyped, runKeyPress, takesKeys, undoesElsewhere } from "./shortcut.helper.ts";
 
 
 
@@ -38,6 +40,17 @@ function press(init: KeyboardEventInit, target: Element = document.body): Keyboa
   target.dispatchEvent(event);
 
   return event;
+}
+
+/**
+ * @description
+ * Make a shortcut of a key and what is held with it, nothing unless given
+ *
+ * @param init - The key, and the modifiers that are held
+ * @returns The shortcut
+ */
+function shortcut(init: Partial<IShortcut> & Pick<IShortcut, "key">): IShortcut {
+  return { mod: false, alt: false, shift: false, ...init };
 }
 
 /**
@@ -239,6 +252,29 @@ describe("the shortcuts", () => {
       expect(event.defaultPrevented).toBe(true);
     });
 
+    it("should leave a letter to the field when a command that runs while typing was given it, and run the command elsewhere", () => {
+      const keymap = createKeymap(COMMAND_DEFAULTS, { [ECommand.TOGGLE_LAYERS]: [shortcut({ key: "x" })], [ECommand.UNDO]: [shortcut({ key: "u" })] });
+      const typed = press({ key: "x", code: "KeyX" }, mount("<input />"));
+      const settled = press({ key: "u", code: "KeyU" }, mount("<input data-settled />"));
+
+      expect(runKeyPress(typed, keymap, EPlatform.OTHER)).toBeNull();
+      expect(runKeyPress(settled, keymap, EPlatform.OTHER)).toBeNull();
+      expect(typed.defaultPrevented).toBe(false);
+      expect(settled.defaultPrevented).toBe(false);
+      expect(useSettingsStore.getState().settings.panels.layers.collapsed).toBe(false);
+
+      expect(runKeyPress(press({ key: "x", code: "KeyX" }), keymap, EPlatform.OTHER)?.id).toBe(ECommand.TOGGLE_LAYERS);
+      expect(useSettingsStore.getState().settings.panels.layers.collapsed).toBe(true);
+    });
+
+    it("should run a command that runs while typing by a function key it was given, which no field needs", () => {
+      const keymap = createKeymap(COMMAND_DEFAULTS, { [ECommand.TOGGLE_LAYERS]: [shortcut({ key: "f9" })] });
+      const event = press({ key: "F9", code: "F9" }, mount("<input />"));
+
+      expect(runKeyPress(event, keymap, EPlatform.OTHER)?.id).toBe(ECommand.TOGGLE_LAYERS);
+      expect(event.defaultPrevented).toBe(true);
+    });
+
     it("should leave Escape to a menu that is open", () => {
       runCommand(ECommand.NEW_TEXTDRAW);
 
@@ -246,6 +282,23 @@ describe("the shortcuts", () => {
 
       expect(runKeyPress(press({ key: "Escape", code: "Escape" }, item), KEYMAP, EPlatform.OTHER)).toBeNull();
       expect(useDocumentStore.getState().selection).toHaveLength(1);
+    });
+  });
+
+  describe("a shortcut a field needs for itself", () => {
+    it("should be any key without Control or Command: a letter, a symbol, Enter, an arrow, with Shift or Alt or alone", () => {
+      expect(isFieldKey(shortcut({ key: "s" }))).toBe(true);
+      expect(isFieldKey(shortcut({ key: "?" }))).toBe(true);
+      expect(isFieldKey(shortcut({ key: "enter" }))).toBe(true);
+      expect(isFieldKey(shortcut({ key: "arrowleft", shift: true }))).toBe(true);
+      expect(isFieldKey(shortcut({ key: "e", alt: true }))).toBe(true);
+    });
+
+    it("should not be a key with Control or Command, nor a function key", () => {
+      expect(isFieldKey(shortcut({ key: "s", mod: true }))).toBe(false);
+      expect(isFieldKey(shortcut({ key: "s", mod: true, alt: true, shift: true }))).toBe(false);
+      expect(isFieldKey(shortcut({ key: "f2" }))).toBe(false);
+      expect(isFieldKey(shortcut({ key: "f12", shift: true }))).toBe(false);
     });
   });
 

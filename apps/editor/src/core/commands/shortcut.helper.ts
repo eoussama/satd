@@ -1,5 +1,5 @@
 import type { TNullable } from "@eoussama/core";
-import type { TKeymap, TPlatform } from "@satd/keymap";
+import type { IShortcut, TKeymap, TPlatform } from "@satd/keymap";
 
 import type { ICommand } from "../types/command.type.ts";
 
@@ -55,6 +55,12 @@ const HISTORY_INPUTS: ReadonlyArray<string> = ["historyUndo", "historyRedo"];
 
 /**
  * @description
+ * What a function key is written as in a shortcut, f1 to f24
+ */
+const FUNCTION_KEY = /^f\d{1,2}$/;
+
+/**
+ * @description
  * Check if what a key is pressed on takes keys for itself, so that a letter typed there is a letter and not a shortcut.
  * It does when it is a field being typed in or is inside one, or is inside a menu, a list or a dialog,
  * unless the list is one that welcomes the shortcuts.
@@ -64,6 +70,20 @@ const HISTORY_INPUTS: ReadonlyArray<string> = ["historyUndo", "historyRedo"];
  */
 export function takesKeys(target: TNullable<EventTarget>): boolean {
   return target instanceof Element && target.closest(KEY_TAKERS) !== null;
+}
+
+/**
+ * @description
+ * Check if a shortcut is one a field needs for itself, whatever command has it. Without Control or Command a key types
+ * a character, moves the caret or ends the typing, and only a function key does none of that.
+ * Any command can be given any shortcut, so one that runs while typing may be given a letter:
+ * it still does not run where the letter is typed.
+ *
+ * @param shortcut - The shortcut pressed
+ * @returns True if a field is to have the press, false otherwise
+ */
+export function isFieldKey(shortcut: IShortcut): boolean {
+  return !shortcut.mod && !FUNCTION_KEY.test(shortcut.key);
 }
 
 /**
@@ -115,6 +135,7 @@ export function readTyped(value: string, shown: string, inputType: unknown): TNu
  * - A press on what takes keys for itself runs only a command whose shortcuts run while typing.
  *   Any other is left to what it is pressed on, so mod+z in a field undoes the typing.
  * - A field in which nothing is being typed has no typing to undo: undo and redo run from it.
+ * - A press a field needs for itself is left to what takes keys whatever command has it, so a letter is always typed.
  * - A press that stands for a command is kept from the browser, whether the command then runs or not,
  *   so mod+d never opens the browser's bookmarks.
  * - A key that is held runs only a command that repeats, and a command that is not available does not run.
@@ -134,11 +155,11 @@ export function runKeyPress(event: KeyboardEvent, keymap: TKeymap, platform: TPl
   const shortcut = readShortcut(event, platform);
   const command = shortcut === null ? null : findCommand(resolveCommand(keymap, shortcut) ?? "");
 
-  if (command === null) {
+  if (shortcut === null || command === null) {
     return null;
   }
 
-  const allowed = command.whileTyping || (isSettled(event.target) && HISTORY_COMMANDS.includes(command.id));
+  const allowed = !isFieldKey(shortcut) && (command.whileTyping || (isSettled(event.target) && HISTORY_COMMANDS.includes(command.id)));
 
   if (takesKeys(event.target) && !allowed) {
     return null;
