@@ -56,7 +56,8 @@ export interface IGameFolder {
   /**
    * @description
    * The files of the game's folder, each under its place in it: its path from the folder in small letters,
-   * with a slash between its names. Of two files that have one place, the first of the listing is kept.
+   * with a slash between its names. A file that was taken by its name alone is under the place the game
+   * keeps a file of that name in. Of two files that have one place, the first of the listing is kept.
    */
   readonly files: ReadonlyMap<string, IGameFile>;
 
