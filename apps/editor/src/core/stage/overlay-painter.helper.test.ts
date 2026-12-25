@@ -236,6 +236,14 @@ describe("the overlay painter", () => {
       expect(fills(paint(frame({ document, hidden, hovered: "a" })), "select")).toHaveLength(4);
     });
 
+    it("should lie around the pixels the game fills in the game view, and on the edges of the rectangle in outline", () => {
+      const between = createDocument({ name: "Untitled", textdraws: [createTextDraw({ id: "a", name: "A", font: EFont.SPRITE, position: { x: 10.25, y: 20.25 }, textSize: { x: 100, y: 50 } })] });
+
+      // The rectangle runs from 10.25 to 110.25, and the game fills the pixels from 11 to 110 for it. A pixel is two of the canvas.
+      expect(fills(paint(frame({ document: between, selection: ["a"] })), "select")[0]?.args).toEqual([121, 101, 200, 1]);
+      expect(fills(paint(frame({ document: between, selection: ["a"], mode: EViewMode.GAME }), new Set()), "select")[0]?.args).toEqual([122, 102, 200, 1]);
+    });
+
     it("should draw a TextDraw with no size as a line that can be seen", () => {
       const flat = createDocument({ name: "Untitled", textdraws: [createTextDraw({ id: "a", name: "A", font: EFont.SPRITE, textSize: { x: 0, y: 0 } })] });
       const [top] = fills(paint(frame({ document: flat, selection: ["a"] })), "select");
@@ -268,6 +276,14 @@ describe("the overlay painter", () => {
       expect(fills(calls, "text").map(call => call.args)[0]).toEqual([120, 100, 200, 1]);
       expect(fills(calls, "text")).toHaveLength(4);
       expect(calls.filter(call => call.method === "fillText").map(call => call.args[0])).toEqual(["Model 0", "A"]);
+    });
+
+    it("should be drawn on the edges its frame has, which are those of the pixels the game would fill", () => {
+      const between = createDocument({ name: "Untitled", textdraws: [createTextDraw({ id: "a", name: "A", font: EFont.PREVIEW, position: { x: 10.25, y: 20.25 }, textSize: { x: 100, y: 50 } })] });
+      const calls = paint(frame({ document: between, mode: EViewMode.GAME, selection: ["a"] }), new Set(["a"]));
+
+      expect(fills(calls, "text").map(call => call.args)).toEqual(fills(calls, "select").map(call => call.args));
+      expect(fills(calls, "text")[0]?.args).toEqual([122, 102, 200, 1]);
     });
 
     it("should be nothing when the game view painted everything, or is not the view that shows", () => {

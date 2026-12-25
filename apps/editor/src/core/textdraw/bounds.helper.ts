@@ -7,6 +7,7 @@ import type { IScreenLayout } from "../types/layout.type.ts";
 
 import { layoutTextDraw, normalizeRectangle, toSpriteRectangle, toTextPosition } from "@satd/layout";
 import { isTextFont } from "@satd/model";
+import { PIXEL_CENTER } from "@satd/raster";
 
 
 
@@ -22,6 +23,26 @@ export function toRect(rectangle: IRectangle): IRect {
   const { left, top, right, bottom } = normalizeRectangle(rectangle);
 
   return { x: left, y: top, width: right - left, height: bottom - top };
+}
+
+/**
+ * @description
+ * Tell the pixels of the screen the game fills for a rectangle, as the smallest rectangle around them.
+ * A rectangle is not snapped to pixels, and the game fills a pixel or leaves it: the ones whose center the rectangle holds.
+ * It counts that center from the corner of the pixel, as Direct3D 9 does, so each edge ends up at the next whole pixel.
+ * The pixels are up to one off the rectangle then, which shows once a pixel of the game is many of the display:
+ * what is drawn around something the game view painted goes by them.
+ * One so thin that it holds no center fills nothing, and is a line where it is.
+ * See "Rectangles are not snapped" and "Half a pixel" in docs/rendering/sampling.md.
+ *
+ * @param rect - The rectangle, in world units, which are the pixels of the screen
+ * @returns The rectangle its pixels take, in world units, with whole edges
+ */
+export function toPaintedRect(rect: IRect): IRect {
+  const x = Math.ceil(rect.x - PIXEL_CENTER);
+  const y = Math.ceil(rect.y - PIXEL_CENTER);
+
+  return { x, y, width: Math.ceil(rect.x + rect.width - PIXEL_CENTER) - x, height: Math.ceil(rect.y + rect.height - PIXEL_CENTER) - y };
 }
 
 /**

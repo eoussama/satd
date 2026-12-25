@@ -1,7 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 import type { IRectangle, TLayout } from "@satd/layout";
 import type { ITextDraw, TAlignment } from "@satd/model";
-import type { ICamera, IRect } from "@satd/viewport";
+import type { IRect } from "@satd/viewport";
 
 import type { IContentFrame } from "../types/frame.type.ts";
 import type { IOutlinePainter } from "../types/painter.type.ts";
@@ -14,7 +14,7 @@ import { snapCamera, worldToDevicePixelRect } from "@satd/viewport";
 import { OUTLINE_MIN_NAME_ROOM, OUTLINE_MIN_TEXT, OUTLINE_TEXT_FILL, STAGE_LABEL_GAP, STAGE_SHADE_ALPHA, STAGE_SHADE_WIDTH, STAGE_SMALL_TEXT } from "../consts/stage.const.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { EViewMode } from "../enums/view-mode.enum.ts";
-import { getLayoutBounds, toRect } from "../textdraw/bounds.helper.ts";
+import { getLayoutBounds, toPaintedRect, toRect } from "../textdraw/bounds.helper.ts";
 import { getLineWidth, toDevicePixels } from "./pixel.helper.ts";
 
 
@@ -414,11 +414,10 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
    * so that it is no darker where two of them cross.
    *
    * @param context - The context to draw on
-   * @param camera - The camera, on whole device pixels
-   * @param ratio - How many device pixels a CSS pixel takes
+   * @param locate - Tells where a rectangle of the world lies on the canvas, in whole device pixels
    * @param line - How thick the lines are, in device pixels
    */
-  const shade = (context: CanvasRenderingContext2D, camera: ICamera, ratio: number, line: number): void => {
+  const shade = (context: CanvasRenderingContext2D, locate: (rect: IRect) => IRect, line: number): void => {
     const add = (rect: IRect): void => {
       context.rect(rect.x + line / 2, rect.y + line / 2, Math.max(rect.width - line, 0), Math.max(rect.height - line, 0));
     };
@@ -430,7 +429,7 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
 
     for (const outline of shown) {
       if (outline.frame !== null) {
-        const rect = worldToDevicePixelRect(camera, ratio, outline.frame);
+        const rect = locate(outline.frame);
 
         add(rect);
 
@@ -440,7 +439,7 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
       }
 
       for (const text of outline.lines) {
-        add(worldToDevicePixelRect(camera, ratio, text.rect));
+        add(locate(text.rect));
       }
     }
 
@@ -457,6 +456,16 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
       const label = toDevicePixels(STAGE_SMALL_TEXT + STAGE_LABEL_GAP, ratio);
       let count = 0;
 
+      /**
+       * @description
+       * Tell where a rectangle of the world lies on the canvas. Over what the game view painted it is
+       * where the pixels the game would fill for it lie, as it is for the frames of what is selected.
+       *
+       * @param rect - The rectangle, in world units
+       * @returns The rectangle, in whole device pixels
+       */
+      const locate = (rect: IRect): IRect => worldToDevicePixelRect(camera, ratio, frame.mode === EViewMode.GAME ? toPaintedRect(rect) : rect);
+
       for (const textdraw of frame.document.textdraws) {
         // One that is hidden in the editor is not drawn, though the game would draw it.
         if (frame.hidden.has(textdraw.id) || !isOutlined(textdraw.id)) {
@@ -464,7 +473,7 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
         }
 
         const outline = read(context, textdraw, frame);
-        const place = worldToDevicePixelRect(camera, ratio, outline.bounds);
+        const place = locate(outline.bounds);
 
         // One that is nowhere on the canvas, its name included, is not drawn.
         if (place.x < pixels.width && place.x + Math.max(place.width, line) > 0 && place.y - label < pixels.height && place.y + Math.max(place.height, line) > 0) {
@@ -483,7 +492,7 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
       }
 
       if (isShaded) {
-        shade(context, camera, ratio, line);
+        shade(context, locate, line);
       }
 
       context.globalAlpha = 1;
@@ -491,7 +500,7 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
 
       for (const outline of shown) {
         if (outline.frame !== null) {
-          strokeRect(context, worldToDevicePixelRect(camera, ratio, outline.frame), line);
+          strokeRect(context, locate(outline.frame), line);
         }
       }
 
@@ -503,11 +512,11 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
 
       for (const outline of shown) {
         for (const text of outline.lines) {
-          strokeRect(context, worldToDevicePixelRect(camera, ratio, text.rect), line);
+          strokeRect(context, locate(text.rect), line);
         }
 
         if (outline.isPicture && outline.frame !== null) {
-          crossRect(context, worldToDevicePixelRect(camera, ratio, outline.frame));
+          crossRect(context, locate(outline.frame));
         }
       }
 
@@ -526,7 +535,7 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
 
       for (const outline of shown) {
         for (const text of outline.lines) {
-          const { x, y, width, height } = worldToDevicePixelRect(camera, ratio, text.rect);
+          const { x, y, width, height } = locate(text.rect);
           const size = height * OUTLINE_TEXT_FILL;
 
           // Nothing is drawn once the letters would be specks.

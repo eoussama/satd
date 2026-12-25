@@ -87,6 +87,16 @@ describe("the TextDraw a place of the screen is over", () => {
     expect(find([text, box], 60, 95)).toBe("box");
   });
 
+  it("should be the one that fills the pixel the place is in, however near the edge of its rectangle that is", () => {
+    // The game fills the pixels from 11 to 30 for a rectangle from 10.4 to 30.4.
+    const textdraws = [sprite("under", 0, 0, 100, 100), sprite("over", 10.4, 10.4, 20, 20)];
+
+    expect(find(textdraws, 10.9, 20)).toBe("under");
+    expect(find(textdraws, 11, 20)).toBe("over");
+    expect(find(textdraws, 30.9, 30.9)).toBe("over");
+    expect(find(textdraws, 31, 20)).toBe("under");
+  });
+
   it("should pass over a TextDraw that is skipped, to the one under it", () => {
     const textdraws = [sprite("a", 0, 0, 20, 20), sprite("b", 0, 0, 20, 20)];
 

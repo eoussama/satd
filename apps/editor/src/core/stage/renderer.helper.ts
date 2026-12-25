@@ -180,11 +180,16 @@ export function createRenderer(container: HTMLElement): IRenderer {
     if (stale.content) {
       unpainted = next.mode === EViewMode.GAME ? graphics?.paint(next) ?? null : null;
       game.style.visibility = unpainted === null ? "hidden" : "visible";
-      painter.paint(unpainted === null ? { ...next, mode: EViewMode.OUTLINE } : next);
+    }
+
+    const shown = unpainted === null ? { ...next, mode: EViewMode.OUTLINE } : next;
+
+    if (stale.content) {
+      painter.paint(shown);
     }
 
     if (stale.overlay) {
-      paintOverlay(context, next, theme, outlines, unpainted);
+      paintOverlay(context, shown, theme, outlines, unpainted);
     }
 
     drawn = next;

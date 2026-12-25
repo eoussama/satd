@@ -4,11 +4,12 @@ import type { IScreenLayout } from "../types/layout.type.ts";
 
 import { ELayoutKind, layoutTextDraw, toTextPosition } from "@satd/layout";
 import { createTextDraw, EAlignment, EFont, MAX_TEXTURES } from "@satd/model";
+import { getPixelSpan } from "@satd/raster";
 import { describe, expect, it } from "vitest";
 
 import { TEST_FONT_DATA } from "../../test/fonts.ts";
 import { createLayouter } from "../layout/layouter.helper.ts";
-import { getLayoutBounds, getTextDrawBounds, toRect } from "./bounds.helper.ts";
+import { getLayoutBounds, getTextDrawBounds, toPaintedRect, toRect } from "./bounds.helper.ts";
 
 
 
@@ -35,6 +36,30 @@ describe("the bounds of a TextDraw", () => {
 
     it("should tell a rectangle that is turned around the right way around", () => {
       expect(toRect({ left: 110, top: 70, right: 10, bottom: 20 })).toEqual({ x: 10, y: 20, width: 100, height: 50 });
+    });
+  });
+
+  describe("toPaintedRect", () => {
+    it("should be the pixels whose corner the rectangle holds, from its near edges up to its far ones", () => {
+      expect(toPaintedRect({ x: 10.25, y: 20, width: 5, height: 5 })).toEqual({ x: 11, y: 20, width: 5, height: 5 });
+      expect(toPaintedRect({ x: 10.25, y: -4.5, width: 5.75, height: 3 })).toEqual({ x: 11, y: -4, width: 5, height: 3 });
+    });
+
+    it("should have no width for a rectangle that lies between two pixels", () => {
+      expect(toPaintedRect({ x: 10.25, y: 20, width: 0.5, height: 5 })).toEqual({ x: 11, y: 20, width: 0, height: 5 });
+    });
+
+    it("should be the pixels the reference for the game's fills, wherever a TextDraw lies", () => {
+      for (let step = 0; step < 400; step++) {
+        const sprite = createTextDraw({ id: "a", name: "A", font: EFont.SPRITE, text: "hud:radardisc", position: { x: step * 1.37, y: step * 0.91 }, textSize: { x: 3 + step * 0.13, y: 40 - step * 0.07 } });
+        const bounds = getTextDrawBounds(sprite, layOut([sprite]));
+        const painted = toPaintedRect(bounds);
+        const rectangle = layoutTextDraw(sprite, TEST_FONT_DATA, SCREEN)?.bounds;
+        const across = getPixelSpan(rectangle!.left, rectangle!.right, Number.MAX_SAFE_INTEGER);
+        const down = getPixelSpan(rectangle!.top, rectangle!.bottom, Number.MAX_SAFE_INTEGER);
+
+        expect(painted).toEqual({ x: across.start, y: down.start, width: across.end - across.start, height: down.end - down.start });
+      }
     });
   });
 

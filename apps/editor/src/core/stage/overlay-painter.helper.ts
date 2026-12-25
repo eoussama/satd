@@ -10,7 +10,8 @@ import { deviceToWorld, snapCamera, worldToDevicePixel, worldToDevicePixelRect }
 import { GRID_MAJOR_ALPHA, GRID_MINOR_ALPHA, RULER_TICK_ALPHA, RULER_TICK_LENGTH, STAGE_SMALL_TEXT } from "../consts/stage.const.ts";
 import { RULER_SIZE } from "../consts/view.const.ts";
 import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
-import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
+import { EViewMode } from "../enums/view-mode.enum.ts";
+import { getTextDrawBounds, toPaintedRect } from "../textdraw/bounds.helper.ts";
 import { getScreenRect, getUnitSize } from "../view/units.helper.ts";
 import { getGridSteps } from "./grid.helper.ts";
 import { getLineWidth, toDevicePixels } from "./pixel.helper.ts";
@@ -90,9 +91,10 @@ function paintGrid(context: CanvasRenderingContext2D, frame: IFrame, camera: ICa
  * @description
  * Draw a frame around the TextDraws that are selected, and a thicker one around the TextDraw the pointer is over.
  * A frame lies on the edges of its TextDraw's rectangle, which comes from the one place the editor takes it from,
- * getTextDrawBounds, where the layout of the frame puts it, and is sharp at any zoom. The frame of the one pointed at
- * grows outward, so that it shows around the frame of a selected one. A hidden TextDraw is framed only while it is pointed at, in the list of layers:
- * that is how to see where it would be.
+ * getTextDrawBounds, where the layout of the frame puts it, and is sharp at any zoom. In the game view it lies around the pixels
+ * the game fills for that rectangle, so that nothing of what is framed sticks out of the frame however far the view is zoomed in.
+ * The frame of the one pointed at grows outward, so that it shows around the frame of a selected one.
+ * A hidden TextDraw is framed only while it is pointed at, in the list of layers: that is how to see where it would be.
  *
  * @param context - The context to draw on
  * @param frame - The frame being drawn
@@ -100,7 +102,7 @@ function paintGrid(context: CanvasRenderingContext2D, frame: IFrame, camera: ICa
  * @param theme - The theme of the stage
  */
 function paintFrames(context: CanvasRenderingContext2D, frame: IFrame, camera: ICamera, theme: IStageTheme): void {
-  const { document, selection, hovered, hidden, layout, ratio } = frame;
+  const { document, selection, hovered, hidden, layout, mode, ratio } = frame;
 
   if (selection.length === 0 && hovered === null) {
     return;
@@ -118,7 +120,8 @@ function paintFrames(context: CanvasRenderingContext2D, frame: IFrame, camera: I
       continue;
     }
 
-    const rect = worldToDevicePixelRect(camera, ratio, getTextDrawBounds(textdraw, layout));
+    const bounds = getTextDrawBounds(textdraw, layout);
+    const rect = worldToDevicePixelRect(camera, ratio, mode === EViewMode.GAME ? toPaintedRect(bounds) : bounds);
     const grown = pointed ? line : 0;
     const thick = line + grown;
     const x = rect.x - grown;
