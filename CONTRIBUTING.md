@@ -47,8 +47,8 @@ The end-to-end tests do not run against the build `pnpm build` makes. They make 
 
 The editor, under `apps/editor`, follows the same conventions, and these of its own.
 
-- `src/` is split by what a file is to React. `components/` holds the components, `hooks/` the hooks, `state/` the stores, and `core/` everything that knows nothing of React. `styles/` holds the style sheet, and `test/` what sets the unit tests up.
-- `core/` has a folder for each subject, such as `commands/`, `stage/` and `view/`, which holds the helpers of that subject. What the subjects share lies by kind: `consts/`, `enums/`, `types/`, and `utils/` for small tools under plain names.
+- `src/` is split by what a file is to React. `components/` holds the components, `hooks/` the hooks, `state/` the stores, and `core/` everything else: plain TypeScript that renders nothing, the types of the props of the components included. `styles/` holds the style sheet, and `test/` what sets the unit tests up.
+- `core/` has a folder for each subject, such as `commands/`, `stage/` and `view/`, which holds the helpers of that subject. What the subjects share lies by kind: `consts/`, `enums/`, `errors/`, `types/`, and `utils/` for small tools under plain names.
 - The app has no barrels. A file is imported by its own path, with its extension, and a package by its name.
 
 A file's name says what it holds, as in a package:
@@ -64,7 +64,7 @@ A file's name says what it holds, as in a package:
 | `*.test.ts`, `*.test.tsx`                    | The unit tests of the file beside it                     | `zoom-in.command.test.ts`                               |
 | `*.spec.ts`, under `apps/editor/test/e2e/`   | End-to-end tests, with what they share in `helpers/`     | `canvas.spec.ts`                                        |
 
-- A component has a folder of its own, named in kebab-case, under the part of the editor it belongs to: `components/generic/command-button/CommandButton.tsx`. It is a function named as its file, which takes its props as one `props` and is the default export of the file. Nothing else is exported from it.
+- A component has a folder of its own, named in kebab-case, under the part of the editor it belongs to: `components/generic/command-button/CommandButton.tsx`. It is a function named as its file, which takes its props as one `props` and is the default export of the file, as it is or wrapped in `memo`. Nothing else is exported from it.
 - A store is made with zustand, and holds its values and the functions that change them in one object. Code outside React reads it with `getState()`.
 - One thing the editor can do is one command. A button, a menu item and a shortcut that do the same thing run that command, so none of them does what the others would not.
 - The components under `components/ui` are shadcn/ui's, copied in from its registry as `components.json` sets it up. They are left the way the registry writes them: file names in kebab-case, named exports, imports through the `@/` alias, and no `@description` blocks, which the linter does not ask of that folder. Only their looks are changed there. What the editor adds is built on them in the other folders.
