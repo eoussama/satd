@@ -121,6 +121,27 @@ test.describe("a screen shown by the renderer", () => {
     expect(digests.indexOf(digests.at(-1) ?? 0)).toBe(7);
   });
 
+  test("shows the same picture, or the same picture one device pixel further, from cameras a fraction of a device pixel apart at 25%", async ({ page }) => {
+    const digests: Array<number> = [];
+
+    // Thirteen cameras, each 0.08 device pixels right of the one before: the screen moves by one device pixel once,
+    // and every device pixel shows sixteen whole pixels of it before and after.
+    for (let step = 0; step <= 12; step++) {
+      const outcome = await page.evaluate(view => window.harness.view(view), {
+        ...PLAIN,
+        screens: [{ scene: "text-640x448", rect: { x: 0, y: 0, width: 640, height: 448 } }],
+        camera: { x: 40 + step * 0.32, y: 20, zoom: 0.25 },
+      } satisfies IViewCase);
+
+      expectShown(outcome, true);
+
+      digests.push(outcome.digest);
+    }
+
+    expect(new Set(digests).size).toBe(2);
+    expect(digests.indexOf(digests.at(-1) ?? 0)).toBe(7);
+  });
+
   test("shows the average of what lies under each device pixel at a zoom above 100% that is not whole, and leaves the screen where the camera puts it", async ({ page }) => {
     for (const [zoom, ratio] of [[1.5, 1], [1, 1.5], [3, 1.5], [2.371, 1]] as const) {
       expectShown(await page.evaluate(view => window.harness.view(view), {
