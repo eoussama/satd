@@ -1,4 +1,4 @@
-import type { IColorChannels, IDocument, IIssue, IParseProblem, IPreview, ISpriteText, ITextDraw, IVector2, IVector3, TAlignment, TColor, TDocumentInit, TFont, TIssueCode, TPreviewFont, TScope, TSeverity, TSpriteFont, TSpriteLibrary, TTextDrawInit, TTextFont } from "../src/index.ts";
+import type { IColorChannels, IDocument, IIssue, IParseProblem, IPreview, ISpriteText, ITextDraw, IVector2, IVector3, TAlignment, TColor, TDocumentInit, TFont, TIssueCode, TKeyAction, TPreviewFont, TScope, TSeverity, TSpriteFont, TSpriteLibrary, TTextDrawInit, TTextFont } from "../src/index.ts";
 
 import { isObject } from "@eoussama/core";
 import { describe, expect, it } from "vitest";
@@ -41,6 +41,7 @@ describe("the model", () => {
       "EAlignment",
       "EFont",
       "EIssueCode",
+      "EKeyAction",
       "EScope",
       "ESeverity",
       "ESpriteLibrary",
@@ -86,6 +87,7 @@ describe("the model", () => {
     expectType<TDocumentInit>();
     expectType<TFont>();
     expectType<TIssueCode>();
+    expectType<TKeyAction>();
     expectType<TPreviewFont>();
     expectType<TScope>();
     expectType<TSeverity>();
