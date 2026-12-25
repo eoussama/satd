@@ -1,5 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 
+import type { IToastAction } from "../types/toast.type.ts";
+
 import { isNil, tryCatch } from "@eoussama/core";
 import { useAppStore } from "../../state/app.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
@@ -44,7 +46,8 @@ function reload(): void {
  * - The project is settled first, as before any leaving: its file, which the user may stop at, and what the browser
  *   has yet to keep of it. A project the browser could not keep and no file has would be lost: the editor is not reloaded over it.
  * - The worker that waits is then asked to take over, and the page is reloaded once it has.
- *   It refuses while another window of the editor is open, whose files would go with the old version: that is said, and nothing changes.
+ *   It refuses while another window of the editor is open, whose files would go with the old version: that is said, with the way
+ *   to ask again once that window is closed, and nothing changes.
  * - With no worker waiting, the page is reloaded as it is.
  *
  * @returns A promise that settles once the worker was asked, the page is being reloaded, or the editor stays as it is
@@ -73,6 +76,12 @@ export async function reloadIntoUpdate(): Promise<void> {
   reloading = true;
   waiting.postMessage(TAKE_OVER_MESSAGE);
 }
+
+/**
+ * @description
+ * What a toast about the new version offers: to reload the editor into it
+ */
+const RELOAD_ACTION: IToastAction = { label: "Reload", run: () => void reloadIntoUpdate() };
 
 /**
  * @description
@@ -117,7 +126,7 @@ export function watchWorker(): () => void {
   const announce = (): void => {
     if (!useAppStore.getState().update) {
       useAppStore.getState().announce();
-      notify("A new version of SATD is ready", { action: { label: "Reload", run: () => void reloadIntoUpdate() } });
+      notify("A new version of SATD is ready", { action: RELOAD_ACTION });
     }
   };
 
@@ -226,7 +235,7 @@ export function watchWorker(): () => void {
     listen(navigator.serviceWorker, "message", (event) => {
       if ((event as MessageEvent).data === HELD_MESSAGE) {
         reloading = false;
-        notify("SATD was not reloaded. Close its other windows first: the new version takes over once this is the only one.", { tone: EToastTone.ERROR });
+        notify("SATD was not reloaded: it is open in another window too. Close that one, then reload.", { tone: EToastTone.ERROR, action: RELOAD_ACTION });
       }
     });
 

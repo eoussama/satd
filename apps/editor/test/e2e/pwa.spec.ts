@@ -242,14 +242,13 @@ test.describe("the editor as an app", () => {
     await expect(ready).toHaveCount(1);
     expect(await readVersion(page)).toBeNull();
 
+    // What was just done is not lost to the reload that is asked for.
+    await addTextDraw(page, "Box");
+
     const dialog = await openSettings(page, "About");
 
     await expect(dialog.getByText("A new version is ready")).toBeVisible();
-    await closeSettings(page);
-
-    // What was just done is not lost to the reload that is asked for.
-    await addTextDraw(page, "Box");
-    await ready.getByRole("button", { name: "Reload" }).click();
+    await dialog.getByRole("button", { name: "Reload into the new version" }).click();
 
     await expect.poll(async () => readVersion(page)).toBe("second");
     await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
@@ -271,7 +270,9 @@ test.describe("the editor as an app", () => {
     await reload(page);
     await toast(page, "A new version of SATD is ready").getByRole("button", { name: "Reload" }).click();
 
-    await expect(toast(page, "SATD was not reloaded. Close its other windows first: the new version takes over once this is the only one.")).toBeVisible();
+    const held = toast(page, "SATD was not reloaded: it is open in another window too. Close that one, then reload.");
+
+    await expect(held).toBeVisible();
     expect(await readVersion(page)).toBeNull();
     expect(await readCaches(page)).toHaveLength(2);
 
@@ -280,9 +281,8 @@ test.describe("the editor as an app", () => {
     expect(await readVersion(other)).toBeNull();
     await other.close();
 
-    const dialog = await openSettings(page, "About");
-
-    await dialog.getByRole("button", { name: "Reload into the new version" }).click();
+    // A toast that says something could not be done is announced as it comes, and hidden from what reads the page until it is focused.
+    await held.getByRole("button", { name: "Reload", includeHidden: true }).click();
     await expect.poll(async () => readVersion(page)).toBe("second");
     await expect.poll(async () => readCaches(page)).toHaveLength(1);
   });

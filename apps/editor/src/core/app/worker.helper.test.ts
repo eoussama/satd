@@ -392,12 +392,27 @@ describe("the service worker of the editor", () => {
       container.tell(HELD_MESSAGE);
 
       expect(waiting.messages).toEqual([TAKE_OVER_MESSAGE]);
-      expect(recording.toasts.at(-1)).toMatchObject({ description: "SATD was not reloaded. Close its other windows first: the new version takes over once this is the only one.", type: "error" });
+      expect(recording.toasts.at(-1)).toMatchObject({ description: "SATD was not reloaded: it is open in another window too. Close that one, then reload.", type: "error" });
 
-      // The window that was open is closed later, and the new version takes over by itself: nothing asks for a reload anymore.
+      // Nothing asks for a reload anymore, whatever worker takes over from here on.
       container.registration.activate();
 
       expect(reload).not.toHaveBeenCalled();
+    });
+
+    it("should ask the worker again from the toast that said why, once the other window is closed", async () => {
+      const waiting = await wait();
+
+      await reloadIntoUpdate();
+      container.tell(HELD_MESSAGE);
+      recording.toasts.at(-1)?.actionProps?.onClick();
+      await settle();
+
+      expect(waiting.messages).toEqual([TAKE_OVER_MESSAGE, TAKE_OVER_MESSAGE]);
+
+      container.registration.activate();
+
+      expect(reload).toHaveBeenCalledTimes(1);
     });
 
     it("should do nothing about any other message of the worker", async () => {
