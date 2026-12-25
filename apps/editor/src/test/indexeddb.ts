@@ -87,6 +87,18 @@ export interface IFakeIndexedDb {
 
   /**
    * @description
+   * Whether another window holds a database that is to be opened at a later version, so that opening it says so and never answers
+   */
+  blocked: boolean;
+
+  /**
+   * @description
+   * Clear everything that is kept, as a user does from the settings of the browser: what was open is closed, and is told so
+   */
+  readonly clear: () => void;
+
+  /**
+   * @description
    * How many transactions that wrote something were kept
    */
   writes: number;
@@ -120,6 +132,7 @@ function copy(value: unknown): unknown {
  */
 export function createFakeIndexedDb(): IFakeIndexedDb {
   const keyPaths = new Map<TFakeStore, TNullable<string>>();
+  const opened = new Set<EventTarget>();
   const fake: IFakeIndexedDb = {
     factory: { open } as unknown as IDBFactory,
     databases: new Map(),
@@ -129,6 +142,13 @@ export function createFakeIndexedDb(): IFakeIndexedDb {
     full: false,
     late: false,
     handles: true,
+    blocked: false,
+    clear: () => {
+      fake.databases.clear();
+      fake.versions.clear();
+      Array.from(opened).forEach(database => database.dispatchEvent(new Event("close")));
+      opened.clear();
+    },
     writes: 0,
     onWrite: null,
   };
@@ -235,6 +255,7 @@ export function createFakeIndexedDb(): IFakeIndexedDb {
         get: (key: IDBValidKey) => ask(() => copy(staged.get(key))),
         getAll: () => ask(() => [...staged.values()].map(copy)),
         getAllKeys: () => ask(() => [...staged.keys()]),
+        count: () => ask(() => staged.size),
         put: (value: unknown, given?: IDBValidKey) => ask(() => write(() => {
           // A store whose records hold their key reads it from the record, and any other takes the key it is given.
           const path = keyPaths.get(store) ?? null;
@@ -279,6 +300,19 @@ export function createFakeIndexedDb(): IFakeIndexedDb {
         return;
       }
 
+      if (fake.blocked) {
+        request.dispatchEvent(new Event("blocked"));
+
+        return;
+      }
+
+      if (version < (fake.versions.get(name) ?? 0)) {
+        request.error = new DOMException("The requested version is less than the existing version.", "VersionError");
+        request.dispatchEvent(new Event("error"));
+
+        return;
+      }
+
       if (fake.refused !== null) {
         request.error = fake.refused;
         request.dispatchEvent(new Event("error"));
@@ -291,7 +325,8 @@ export function createFakeIndexedDb(): IFakeIndexedDb {
 
       fake.databases.set(name, stores);
       fake.versions.set(name, Math.max(fake.versions.get(name) ?? 0, version));
-      request.result = Object.assign(new EventTarget(), {
+
+      const database = Object.assign(new EventTarget(), {
         objectStoreNames: { contains: (store: string) => stores.has(store) },
         createObjectStore: (store: string, options?: { keyPath: string }) => {
           const records: TFakeStore = new Map();
@@ -308,8 +343,11 @@ export function createFakeIndexedDb(): IFakeIndexedDb {
 
           return transact(records);
         },
-        close: () => {},
+        close: () => void opened.delete(database),
       });
+
+      opened.add(database);
+      request.result = database;
 
       if (upgraded) {
         request.dispatchEvent(new Event("upgradeneeded"));

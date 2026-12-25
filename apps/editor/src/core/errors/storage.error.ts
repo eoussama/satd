@@ -12,6 +12,8 @@ import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 const MESSAGES: Readonly<Record<TStorageFailure, string>> = {
   [EStorageFailure.UNAVAILABLE]: "This browser keeps nothing: its storage is turned off, or does not answer.",
   [EStorageFailure.FULL]: "The storage of this browser is full.",
+  [EStorageFailure.OUTDATED]: "A newer version of SATD is open in another window and has the storage of this browser. Reload this window.",
+  [EStorageFailure.BLOCKED]: "An older version of SATD is open in another window and holds the storage of this browser. Close that window.",
   [EStorageFailure.UNREADABLE]: "What this browser kept cannot be read.",
   [EStorageFailure.ELSEWHERE]: "This browser keeps a later version of the project than this window has.",
   [EStorageFailure.FAILED]: "The storage of this browser failed.",

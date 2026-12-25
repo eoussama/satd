@@ -38,6 +38,7 @@ import { claimProject } from "../window/claim.helper.ts";
 import { holdProject, isHeld, releaseOthers, releaseProject } from "../window/hold.helper.ts";
 import { keepProject } from "./autosave.helper.ts";
 import { isSameProject } from "./content.helper.ts";
+import { announceFailure } from "./failure.helper.ts";
 import { settleFile } from "./file.helper.ts";
 import { readProjectMark } from "./mark.helper.ts";
 import { createProject, parseProject } from "./project.helper.ts";
@@ -241,6 +242,7 @@ export async function restoreSession(): Promise<void> {
 
     showProject(isOurs ? id ?? createId() : createId(), project ?? createProject(createDocument({ name: DEFAULT_DOCUMENT_NAME })));
     report(ESaveStatus.FAILED, error.failure);
+    announceFailure(error.failure, project !== null);
 
     return;
   }

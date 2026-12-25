@@ -32,8 +32,8 @@ const TONES: Readonly<Record<TSaveTone, readonly [icon: LucideIcon, color: strin
  * says when that file is behind, and says why when the browser could not keep the project at all.
  * Its tooltip says what that means for the work. When saving to a file is what there is to do about it,
  * it is a button that does: the file is brought up to date, or the work the browser does not keep is put somewhere safe.
- * Whoever does not see it is told at once when the project could not be kept, and of nothing else:
- * being told that it is saved after every change would say nothing, over and over.
+ * It announces nothing by itself: that the project could not be kept is said in a toast,
+ * and being told that it is saved after every change would say nothing, over and over.
  *
  * @returns The rendered saving
  */
@@ -42,25 +42,21 @@ function SaveStatus(): JSX.Element {
   const [Icon, color] = TONES[tone];
 
   return (
-    <>
-      {tone === ESaveTone.FAILED && <span role="alert" className="sr-only">{`${text}. ${hint}`}</span>}
+    // It is made anew with what it is on: one that went on following the paragraph it was on never showed over the button.
+    <Tooltip key={actionable ? "button" : "text"}>
+      <TooltipTrigger
+        render={actionable
+          ? <Button variant="ghost" size="sm" className={cn("h-5 gap-1 px-1.5 font-normal", color)} onClick={() => void runCommand(ECommand.SAVE_FILE)} />
+          : <p tabIndex={0} className="flex h-5 items-center gap-1 rounded-md px-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring/60" />}
+      >
+        <Icon className={cn("size-3.5 shrink-0", tone === ESaveTone.BUSY && "animate-spin")} />
+        <span data-slot="save-status" data-tone={tone} className="max-w-72 truncate">{text}</span>
+      </TooltipTrigger>
 
-      {/* The tooltip is made anew with what it is on: one that went on following the paragraph it was on never showed over the button. */}
-      <Tooltip key={actionable ? "button" : "text"}>
-        <TooltipTrigger
-          render={actionable
-            ? <Button variant="ghost" size="sm" className={cn("h-5 gap-1 px-1.5 font-normal", color)} onClick={() => void runCommand(ECommand.SAVE_FILE)} />
-            : <p tabIndex={0} className="flex h-5 items-center gap-1 rounded-md px-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring/60" />}
-        >
-          <Icon className={cn("size-3.5 shrink-0", tone === ESaveTone.BUSY && "animate-spin")} />
-          <span data-slot="save-status" data-tone={tone} className="max-w-72 truncate">{text}</span>
-        </TooltipTrigger>
-
-        <TooltipContent side="top" align="start" className="h-auto max-w-64 py-1 whitespace-normal">
-          {actionable ? `${hint} Click to save a file.` : hint}
-        </TooltipContent>
-      </Tooltip>
-    </>
+      <TooltipContent side="top" align="start" className="h-auto max-w-64 py-1 whitespace-normal">
+        {actionable ? `${hint} Click to save a file.` : hint}
+      </TooltipContent>
+    </Tooltip>
   );
 }
 

@@ -4,35 +4,12 @@ import type { TSaveStatus } from "../enums/save-status.enum.ts";
 import type { TStorageFailure } from "../enums/storage-failure.enum.ts";
 import type { ISaveReport } from "../types/save.type.ts";
 
+import { FAILURES } from "../consts/failure.const.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { ESaveTone } from "../enums/save-tone.enum.ts";
 import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 
 
-
-/**
- * @description
- * What is said of each reason the browser did not keep the project
- */
-const FAILURES: Readonly<Record<TStorageFailure, string>> = {
-  [EStorageFailure.UNAVAILABLE]: "Not saved: this browser keeps nothing",
-  [EStorageFailure.FULL]: "Not saved: the storage of this browser is full",
-  [EStorageFailure.UNREADABLE]: "Not saved: the storage of this browser failed",
-  [EStorageFailure.ELSEWHERE]: "Not saved: this browser keeps a later version",
-  [EStorageFailure.FAILED]: "Not saved: the storage of this browser failed",
-};
-
-/**
- * @description
- * What a project the browser did not keep means for the work, and what there is to do about it
- */
-const LOST_HINT = "Your work is only in this window. Save it to a file to keep it.";
-
-/**
- * @description
- * What it means that the browser keeps a later version of the project, and what there is to do about it
- */
-const ELSEWHERE_HINT = "The project was changed in another window, or kept before this one opened. Reload to open it as it is kept. What this window has is only here: save it to a file to keep it.";
 
 /**
  * @description
@@ -53,12 +30,9 @@ const ELSEWHERE_HINT = "The project was changed in another window, or kept befor
  */
 export function describeSaving(status: TSaveStatus, failure: TNullable<TStorageFailure>, file: TNullable<string>, behind: boolean): ISaveReport {
   if (status === ESaveStatus.FAILED && (file === null || behind)) {
-    return {
-      tone: ESaveTone.FAILED,
-      text: FAILURES[failure ?? EStorageFailure.FAILED],
-      hint: failure === EStorageFailure.ELSEWHERE ? ELSEWHERE_HINT : LOST_HINT,
-      actionable: true,
-    };
+    const [text, hint] = FAILURES[failure ?? EStorageFailure.FAILED];
+
+    return { tone: ESaveTone.FAILED, text, hint, actionable: true };
   }
 
   if (file !== null && behind) {

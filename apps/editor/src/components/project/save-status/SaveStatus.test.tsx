@@ -89,11 +89,4 @@ describe("the saving in the status bar", () => {
     expect(screen.getByRole("button", { name: "Not saved: this browser keeps nothing" })).toBeDefined();
     expect(document.querySelector("[data-slot=save-status]")?.getAttribute("data-tone")).toBe("failed");
   });
-
-  it("should tell whoever does not see it at once that the project could not be kept, and what that means", () => {
-    mount();
-    act(() => useProjectStore.getState().report(ESaveStatus.FAILED, EStorageFailure.FULL));
-
-    expect(screen.getByRole("alert").textContent).toBe("Not saved: the storage of this browser is full. Your work is only in this window. Save it to a file to keep it.");
-  });
 });

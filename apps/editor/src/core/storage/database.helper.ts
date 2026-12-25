@@ -1,11 +1,9 @@
 import type { TNullable, TResult } from "@eoussama/core";
 
-import type { StorageError } from "../errors/storage.error.ts";
-
-import { toError, tryCatch, withTimeout } from "@eoussama/core";
+import { toError, tryCatch, wait, withTimeout } from "@eoussama/core";
 import { DATABASE_NAME, DATABASE_STORES, DATABASE_TIMEOUT, DATABASE_VERSION } from "../consts/storage.const.ts";
 import { EStorageFailure } from "../enums/storage-failure.enum.ts";
-import { toStorageError } from "../errors/storage.error.ts";
+import { StorageError, toStorageError } from "../errors/storage.error.ts";
 
 
 
@@ -15,6 +13,36 @@ import { toStorageError } from "../errors/storage.error.ts";
  * It is forgotten when it fails to open or is closed, so that the next asking opens it anew.
  */
 let connection: TNullable<Promise<IDBDatabase>> = null;
+
+/**
+ * @description
+ * What is told that the browser closed the database by itself, or null while nothing listens
+ */
+let onTaken: TNullable<() => void> = null;
+
+/**
+ * @description
+ * What a browser calls the error of a database that is asked for at an older version than it has
+ */
+const OUTDATED = "VersionError";
+
+/**
+ * @description
+ * What a browser calls the error of a database that is asked for while it is still clearing it away
+ */
+const CLEARING = "AbortError";
+
+/**
+ * @description
+ * How many times a database that is being cleared away is asked for before it counts as one that does not open
+ */
+const ATTEMPTS = 5;
+
+/**
+ * @description
+ * How long to wait before a database that is being cleared away is asked for again, in milliseconds
+ */
+const PAUSE = 100;
 
 /**
  * @description
@@ -50,10 +78,14 @@ async function finish(transaction: IDBTransaction): Promise<void> {
  * Open the database, and give it the stores it lacks: all of them the first time, and the ones a newer version adds
  * when a browser kept the database of an older one. What the stores it had hold stays as it was.
  * A browser without a database, one that refuses to open it and one that does not answer in time all reject.
+ * So does one whose database a newer version of the editor has changed since, and one in which a window of an older version
+ * does not let go of the database, which each say so.
+ * One that the browser is just clearing away is asked for again a moment later, when it is a new one.
  *
+ * @param attempts - How many times to ask for it at the most
  * @returns A promise that settles with the open database
  */
-async function connect(): Promise<IDBDatabase> {
+async function connect(attempts: number = ATTEMPTS): Promise<IDBDatabase> {
   const request = indexedDB.open(DATABASE_NAME, DATABASE_VERSION);
 
   request.addEventListener("upgradeneeded", () => {
@@ -64,13 +96,50 @@ async function connect(): Promise<IDBDatabase> {
     }
   });
 
-  const database = await withTimeout(settle(request), DATABASE_TIMEOUT);
+  let isBlocked = false;
 
-  // A newer build in another tab asks for the database to be let go of, and a browser may close it by itself.
+  request.addEventListener("blocked", () => {
+    isBlocked = true;
+  });
+
+  const [error, database] = await tryCatch<Error, IDBDatabase>(async () => withTimeout(settle(request), DATABASE_TIMEOUT));
+
+  if (error?.name === CLEARING && attempts > 1) {
+    await wait(PAUSE);
+
+    return connect(attempts - 1);
+  }
+
+  if (error !== null) {
+    // One that opens after all is not waited for anymore, and would keep other windows from it.
+    request.addEventListener("success", () => request.result.close());
+
+    throw isBlocked ? new StorageError(EStorageFailure.BLOCKED) : error.name === OUTDATED ? new StorageError(EStorageFailure.OUTDATED) : error;
+  }
+
+  // A newer build in another tab asks for the database to be let go of, and a browser closes it by itself as its data is cleared.
   database.addEventListener("versionchange", closeDatabase);
-  database.addEventListener("close", closeDatabase);
+  database.addEventListener("close", () => {
+    closeDatabase();
+    onTaken?.();
+  });
 
   return database;
+}
+
+/**
+ * @description
+ * Listen for the browser closing the database by itself, which it does as the user clears what it keeps
+ *
+ * @param listener - Told of it
+ * @returns Stops the listening
+ */
+export function watchDatabase(listener: () => void): () => void {
+  onTaken = listener;
+
+  return () => {
+    onTaken = null;
+  };
 }
 
 /**

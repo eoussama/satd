@@ -13,6 +13,7 @@ import { EConfirmation } from "../enums/confirmation.enum.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { toProjectRecord, writeProject } from "../storage/projects.helper.ts";
 import { removeStorage, writeStorage } from "../storage/storage.helper.ts";
+import { announceFailure, quietFailure, withdrawFailure } from "./failure.helper.ts";
 import { isSameContent, isSameMark, readProjectMark } from "./mark.helper.ts";
 import { isFileBehind, isFileUnsettled, isProjectKept, snapshotProject } from "./snapshot.helper.ts";
 
@@ -149,6 +150,10 @@ async function write(): Promise<void> {
   if (error !== null) {
     if (current === id) {
       report(ESaveStatus.FAILED, error.failure);
+
+      if (hasUnkeptEdits()) {
+        announceFailure(error.failure, true);
+      }
     }
 
     return;
@@ -162,6 +167,7 @@ async function write(): Promise<void> {
   }
 
   if (current === id) {
+    withdrawFailure();
     report(hasUnkeptEdits() ? ESaveStatus.SAVING : ESaveStatus.SAVED);
     follow();
   }
@@ -321,6 +327,10 @@ export function watchProject(delay: number = AUTOSAVE_DELAY): () => void {
     useProjectStore.subscribe((state, previous) => {
       if (state.kept !== previous.kept) {
         follow();
+      }
+
+      if (state.file !== previous.file && state.file !== null && !isFileBehind()) {
+        quietFailure();
       }
     }),
   ];

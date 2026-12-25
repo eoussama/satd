@@ -103,6 +103,16 @@ export async function listProjects(): Promise<TResult<StorageError, ReadonlyArra
 
 /**
  * @description
+ * Count what the browser keeps where the projects are, without reading any of it
+ *
+ * @returns A promise that settles with how many there are, or with the error
+ */
+export async function countProjects(): Promise<TResult<StorageError, number>> {
+  return transact(PROJECTS_STORE, "readonly", store => store.count());
+}
+
+/**
+ * @description
  * Read the record of a project as the browser keeps it, without opening the project in it.
  * It is what a project is brought back from after it was deleted.
  *

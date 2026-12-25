@@ -18,6 +18,18 @@ export const EStorageFailure = {
 
   /**
    * @description
+   * A newer version of the editor that is open in another window changed the storage, which this one no longer opens
+   */
+  OUTDATED: "outdated",
+
+  /**
+   * @description
+   * An older version of the editor that is open in another window keeps the storage from being opened by this one
+   */
+  BLOCKED: "blocked",
+
+  /**
+   * @description
    * What the browser kept is not a project this build reads
    */
   UNREADABLE: "unreadable",

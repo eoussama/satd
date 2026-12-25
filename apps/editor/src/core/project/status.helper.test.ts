@@ -50,7 +50,16 @@ describe("what the status bar says of the saving", () => {
 
     expect(report).toMatchObject({ tone: ESaveTone.FAILED, text: "Not saved: this browser keeps a later version", actionable: true });
     expect(report.hint).toContain("Reload to open it as it is kept.");
-    expect(describeSaving(ESaveStatus.FAILED, EStorageFailure.FULL, null, false).hint).toBe("Your work is only in this window. Save it to a file to keep it.");
+    expect(describeSaving(ESaveStatus.FAILED, EStorageFailure.FULL, null, false).hint).toBe("Your last changes are only in this window. Save them to a file to keep them, or make room under Game files in the settings.");
+  });
+
+  it("should say each reason in words of its own, with what there is to do about it", () => {
+    for (const failure of Object.values(EStorageFailure)) {
+      const { text, hint } = describeSaving(ESaveStatus.FAILED, failure, null, false);
+
+      expect(text).toMatch(/^Not saved: /);
+      expect(hint).toMatch(/file/);
+    }
   });
 
   it("should say that the project is not kept before that its file is behind", () => {

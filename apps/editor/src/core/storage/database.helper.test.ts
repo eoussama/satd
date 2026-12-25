@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { DATABASE_NAME, DATABASE_TIMEOUT, GAME_STORE, PICTURES_STORE, PROJECTS_STORE } from "../consts/storage.const.ts";
 import { EStorageFailure } from "../enums/storage-failure.enum.ts";
-import { closeDatabase, openDatabase, transact } from "./database.helper.ts";
+import { closeDatabase, openDatabase, transact, watchDatabase } from "./database.helper.ts";
 
 
 
@@ -98,6 +98,51 @@ describe("the database of the editor", () => {
       await vi.advanceTimersByTimeAsync(DATABASE_TIMEOUT + 1);
 
       expect((await opening)[0]?.failure).toBe(EStorageFailure.UNAVAILABLE);
+    });
+
+    it("should say that a newer version of the editor has changed the database, which this one does not open", async () => {
+      fake.versions.set(DATABASE_NAME, 99);
+
+      expect((await openDatabase())[0]?.failure).toBe(EStorageFailure.OUTDATED);
+    });
+
+    it("should say that an older version of the editor is in the way when it does not let go of the database", async () => {
+      vi.useFakeTimers();
+      fake.blocked = true;
+
+      const opening = openDatabase();
+
+      await vi.advanceTimersByTimeAsync(DATABASE_TIMEOUT + 1);
+
+      expect((await opening)[0]?.failure).toBe(EStorageFailure.BLOCKED);
+    });
+
+    it("should be told of as the browser closes it by itself, and open anew the next time", async () => {
+      const taken = vi.fn();
+      const stop = watchDatabase(taken);
+
+      await transact(PROJECTS_STORE, "readwrite", store => store.put({ id: "a" }));
+      fake.clear();
+
+      expect(taken).toHaveBeenCalledOnce();
+      expect(await transact(PROJECTS_STORE, "readonly", store => store.getAll())).toEqual([null, []]);
+
+      stop();
+      fake.clear();
+
+      expect(taken).toHaveBeenCalledOnce();
+    });
+
+    it("should be asked for again while the browser is still clearing it away", async () => {
+      fake.refused = new DOMException("The connection was closed.", "AbortError");
+
+      const opening = openDatabase();
+
+      setTimeout(() => {
+        fake.refused = null;
+      }, 50);
+
+      expect((await opening)[0]).toBeNull();
     });
 
     it("should try again the next time, after a failure", async () => {

@@ -18,6 +18,7 @@ import { createId } from "../utils/id.ts";
 import { claimProject } from "../window/claim.helper.ts";
 import { keepProject } from "./autosave.helper.ts";
 import { isSameProject } from "./content.helper.ts";
+import { announceFailure } from "./failure.helper.ts";
 import { findKnownProject } from "./known.helper.ts";
 import { readProjectMark } from "./mark.helper.ts";
 import { bringProjectBack, leaveProject, showKept, showProject } from "./session.helper.ts";
@@ -50,6 +51,7 @@ async function showFiled(id: string, project: IProject, tie: IFileTie): Promise<
   }
   else {
     useProjectStore.getState().report(ESaveStatus.FAILED, error.failure);
+    announceFailure(error.failure, true);
   }
 }
 
