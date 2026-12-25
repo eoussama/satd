@@ -124,6 +124,7 @@ describe("the models", () => {
       "PLAYER_ANIMATION_GROUP",
       "checkChunkSize",
       "cleanLine",
+      "cutCollisionFile",
       "findAnimation",
       "findAnimationGroup",
       "findArchiveEntry",

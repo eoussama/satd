@@ -44,6 +44,59 @@ const LAYOUTS: Readonly<Record<TCollisionFormat, { readonly min: number; readonl
 
 /**
  * @description
+ * A collision model of a file: what form it is written in, and where it starts
+ */
+interface ICollisionPlace {
+
+  /**
+   * @description
+   * The form it is written in
+   */
+  readonly format: TCollisionFormat;
+
+  /**
+   * @description
+   * Where it starts in the file
+   */
+  readonly offset: number;
+}
+
+/**
+ * @description
+ * Walk through the collision models of a file, from each to the next by its length.
+ * Like the game, it stops at the first thing that does not start with the tag of a collision model.
+ *
+ * @param bytes - The bytes of the file
+ * @returns Where each collision model is, or an error if the file ends inside the bounds of one
+ */
+function listCollisionModels(bytes: Uint8Array): TResult<ModelFileError, ReadonlyArray<ICollisionPlace>> {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const places: Array<ICollisionPlace> = [];
+  let offset = 0;
+
+  while (bytes.length - offset > TAG_SIZE) {
+    const format = Object.values(ECollisionFormat).find(tag => tag === readString(bytes, offset, offset + 4));
+
+    if (isNil(format)) {
+      break;
+    }
+
+    const length = TAG_SIZE + view.getUint32(offset + 4, true);
+    const there = Math.min(length, bytes.length - offset);
+
+    if (there < BOUNDS_END) {
+      return [new ModelFileError(EModelFileErrorCode.TRUNCATED, `The bounds of a collision model take ${BOUNDS_END} bytes, and ${there} are there`, offset), null];
+    }
+
+    places.push({ format, offset });
+    offset += length;
+  }
+
+  return [null, places];
+}
+
+/**
+ * @description
  * Read the bounds of the collision models a collision file holds, one after the other: for each its name,
  * the model number it carries, its box and its sphere. The rest of a collision model is stepped over by its length.
  * The bytes of the collision model a model file carries read the same way, as a file of one.
@@ -55,36 +108,54 @@ const LAYOUTS: Readonly<Record<TCollisionFormat, { readonly min: number; readonl
  * @returns The bounds of each collision model in the order of the file, or an error if the file ends inside the bounds of one
  */
 export function parseCollisionFile(bytes: Uint8Array): TResult<ModelFileError, ReadonlyArray<ICollisionBounds>> {
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const models: Array<ICollisionBounds> = [];
-  let position = 0;
+  const [error, places] = listCollisionModels(bytes);
 
-  while (bytes.length - position > TAG_SIZE) {
-    const format = Object.values(ECollisionFormat).find(tag => tag === readString(bytes, position, position + 4));
-
-    if (isNil(format)) {
-      break;
-    }
-
-    const length = TAG_SIZE + view.getUint32(position + 4, true);
-
-    if (Math.min(length, bytes.length - position) < BOUNDS_END) {
-      return [new ModelFileError(EModelFileErrorCode.TRUNCATED, `The bounds of a collision model take ${BOUNDS_END} bytes, and ${Math.min(length, bytes.length - position)} are there`, position), null];
-    }
-
-    const layout = LAYOUTS[format];
-
-    models.push({
-      format,
-      name: readString(bytes, position + TAG_SIZE, position + TAG_SIZE + NAME_SIZE),
-      modelId: view.getUint16(position + TAG_SIZE + NAME_SIZE, true),
-      min: readVector(view, position + layout.min),
-      max: readVector(view, position + layout.max),
-      center: readVector(view, position + layout.center),
-      radius: view.getFloat32(position + layout.radius, true),
-    });
-    position += length;
+  if (error !== null) {
+    return [error, null];
   }
 
-  return [null, models];
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+
+  return [null, places.map(({ format, offset }) => {
+    const layout = LAYOUTS[format];
+
+    return {
+      format,
+      name: readString(bytes, offset + TAG_SIZE, offset + TAG_SIZE + NAME_SIZE),
+      modelId: view.getUint16(offset + TAG_SIZE + NAME_SIZE, true),
+      min: readVector(view, offset + layout.min),
+      max: readVector(view, offset + layout.max),
+      center: readVector(view, offset + layout.center),
+      radius: view.getFloat32(offset + layout.radius, true),
+    };
+  })];
+}
+
+/**
+ * @description
+ * Cut a collision file down to what a preview reads of it: the 72 bytes each collision model starts with,
+ * with the length of each made to end there. What comes back is a collision file like any other, which reads
+ * the same bounds. The collision files of the game are some tens of megabytes, and what is left of them
+ * is under one, so their bounds can be kept where the files cannot.
+ * See "Collision bounds" in docs/models.md.
+ *
+ * @param bytes - The bytes of the file
+ * @returns The bytes of the shorter file, or an error if the file ends inside the bounds of a collision model
+ */
+export function cutCollisionFile(bytes: Uint8Array): TResult<ModelFileError, Uint8Array> {
+  const [error, places] = listCollisionModels(bytes);
+
+  if (error !== null) {
+    return [error, null];
+  }
+
+  const cut = new Uint8Array(places.length * BOUNDS_END);
+  const view = new DataView(cut.buffer);
+
+  places.forEach(({ offset }, index) => {
+    cut.set(bytes.subarray(offset, offset + BOUNDS_END), index * BOUNDS_END);
+    view.setUint32(index * BOUNDS_END + 4, BOUNDS_END - TAG_SIZE, true);
+  });
+
+  return [null, cut];
 }

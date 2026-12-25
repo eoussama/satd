@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { EModelFileErrorCode } from "../../src/enums/model-file-error-code.enum.ts";
 import { ModelFileError } from "../../src/errors/model-file.error.ts";
-import { parseCollisionFile } from "../../src/helpers/collision.helper.ts";
+import { cutCollisionFile, parseCollisionFile } from "../../src/helpers/collision.helper.ts";
 import { join, toText } from "../builders/bytes.builder.ts";
 import { buildCollision } from "../builders/collision.builder.ts";
 
@@ -139,6 +139,43 @@ describe("parseCollisionFile", () => {
     const copy = bytes.slice();
 
     parseCollisionFile(bytes);
+
+    expect(bytes).toEqual(copy);
+  });
+});
+
+describe("cutCollisionFile", () => {
+  it("should keep the 72 bytes each collision model starts with, and nothing of what follows them", () => {
+    const [, cut] = cutCollisionFile(join(buildCollision({ name: "a", rest: Array.from<number>({ length: 500 }).fill(7) }), buildCollision({ name: "b" })));
+
+    expect(cut).toEqual(join(buildCollision({ name: "a" }), buildCollision({ name: "b" })));
+  });
+
+  it("should give a file that reads the same bounds, in every form", () => {
+    const file = join(...["COLL", "COL2", "COL3", "COL4"].map((tag, index) => buildCollision({ tag, name: `m${index}`, modelId: index, center: [index, 2, 3], radius: 4 + index, rest: Array.from<number>({ length: index * 9 }).fill(index) })));
+    const [, cut] = cutCollisionFile(file);
+
+    expect(parseCollisionFile(cut ?? new Uint8Array(0))).toEqual(parseCollisionFile(file));
+    expect(cut).toHaveLength(4 * 72);
+  });
+
+  it("should leave out what follows the last collision model, such as the filling of an archive", () => {
+    expect(cutCollisionFile(join(buildCollision(), new Uint8Array(100)))).toEqual([null, buildCollision()]);
+    expect(cutCollisionFile(new Uint8Array(2048))).toEqual([null, new Uint8Array(0)]);
+  });
+
+  it("should give nothing but the error for a file that ends inside the bounds of a collision model", () => {
+    const [error, cut] = cutCollisionFile(join(buildCollision(), buildCollision().subarray(0, 40)));
+
+    expect(error?.code).toBe(EModelFileErrorCode.TRUNCATED);
+    expect(cut).toBeNull();
+  });
+
+  it("should give bytes of its own, and change nothing of the ones it is given", () => {
+    const bytes = buildCollision({ rest: [1, 2, 3] });
+    const copy = bytes.slice();
+
+    cutCollisionFile(bytes)[1]?.fill(9);
 
     expect(bytes).toEqual(copy);
   });
