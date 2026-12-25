@@ -27,6 +27,8 @@ const VERSION_LENGTH = 12;
  *
  * - As it is installed it keeps every file, in a cache named after the version, and then waits.
  *   It never takes the place of a worker that serves a window by itself.
+ * - Each file is asked for with the version after its address. A host may go on answering for an address with the file
+ *   of the build before for a while, and a page of one build kept with the scripts of another would not open.
  * - It takes over when a window asks it to and no other window of the editor is open, or once they are all closed.
  *   Only then do the caches of the other versions go, so that no window loses the files it has yet to load.
  * - It answers a GET for a file of the build with what it kept, whether there is a network or not, the page included.
@@ -42,16 +44,17 @@ export function createServiceWorker(files: ReadonlyArray<string>, version: strin
   return `// Written when the editor is built, from the files of the build. Do not edit.
 const PREFIX = ${JSON.stringify(CACHE_PREFIX)};
 const CACHE = ${JSON.stringify(`${CACHE_PREFIX}${version}`)};
+const VERSION = ${JSON.stringify(`?${version}`)};
 const URLS = ${JSON.stringify(urls)};
 const ROOT = new URL("./", self.location.href).href;
 const PAGE = ROOT + ${JSON.stringify(PAGE_FILE)};
 const KEPT = new Set(URLS.map(url => new URL(url, ROOT).href));
 
-// Every file of the build is kept before the worker counts as installed. Each is asked of the server anew,
-// and not taken from what the browser has of it, which may be of another build. One that is missing fails them all.
-// The worker then waits: it does not take the place of one that serves a window that is open.
+// Every file of the build is kept before the worker counts as installed. Each is asked of the server anew, under
+// the version of the build: what the browser has of it, or a cache on the way to the server, may be of another build.
+// One that is missing fails them all. The worker then waits: it does not take the place of one that serves a window that is open.
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(URLS.map(url => new Request(url, { cache: "reload" })))));
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(URLS.map(url => new Request(url + VERSION, { cache: "reload" })))));
 });
 
 // A window asks the worker to take over. It does when that window is the only one of the editor that is open:
@@ -98,7 +101,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   event.respondWith(caches.open(CACHE)
-    .then(cache => cache.match(kept, { ignoreVary: true }))
+    .then(cache => cache.match(kept + VERSION, { ignoreVary: true }))
     .then(response => response ?? fetch(event.request)));
 });
 `;

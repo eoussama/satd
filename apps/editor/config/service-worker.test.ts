@@ -117,9 +117,17 @@ interface IWorld {
 
   /**
    * @description
-   * What the server has, by address. A request for anything else is answered as missing.
+   * What the server has, by address, whatever follows the address after a question mark.
+   * A request for anything else is answered as missing.
    */
   readonly server: Map<string, string>;
+
+  /**
+   * @description
+   * What a cache on the way to the server has, by address with what follows it after a question mark.
+   * It answers for what it has before the server is asked, as the caches of a host do for a while after a new build.
+   */
+  readonly edge: Map<string, string>;
 
   /**
    * @description
@@ -203,6 +211,7 @@ function openWindow(world: IWorld, id: string, url: string): IWindow {
 function runWorker(source: string, location: string = "https://satd.test/sw.js"): IWorld {
   const listeners = new Map<string, Array<(event: unknown) => void>>();
   const server = new Map<string, string>();
+  const edge = new Map<string, string>();
   const stores = new Map<string, Map<string, IResponse>>();
   const asked: Array<IRequest> = [];
   const windows: Array<IWindow> = [];
@@ -211,7 +220,7 @@ function runWorker(source: string, location: string = "https://satd.test/sw.js")
 
   /**
    * @description
-   * Answer a request the way the network does: with what the server has, as missing, or not at all with no network
+   * Answer a request the way the network does: with what the nearest that has it has, as missing, or not at all with no network
    *
    * @param request - The request
    * @returns A promise that settles with the answer
@@ -223,7 +232,7 @@ function runWorker(source: string, location: string = "https://satd.test/sw.js")
       throw new TypeError("Failed to fetch");
     }
 
-    const body = server.get(request.url);
+    const body = edge.get(request.url) ?? server.get(request.url.replace(/\?.*$/, ""));
 
     return body === undefined ? { ok: false, body: "" } : { ok: true, body };
   };
@@ -310,6 +319,7 @@ function runWorker(source: string, location: string = "https://satd.test/sw.js")
 
   return {
     server,
+    edge,
     caches: stores,
     asked,
     windows,
@@ -343,20 +353,20 @@ function runBuild(version: string = "one", location: string = `${ORIGIN}/sw.js`)
 
 describe("the service worker of a build", () => {
   describe("as it is installed", () => {
-    it("should keep every file of the build under the name of its version, the page under the address of its folder", async () => {
+    it("should keep every file of the build in a cache named after its version, the page under the address of its folder", async () => {
       const world = runBuild();
 
       await world.dispatch("install");
 
       expect([...world.caches.keys()]).toEqual(["satd-one"]);
       expect([...world.caches.get("satd-one")?.keys() ?? []]).toEqual([
-        `${ORIGIN}/assets/index-abc.js`,
-        `${ORIGIN}/assets/worker-def.js`,
-        `${ORIGIN}/favicon.svg`,
-        `${ORIGIN}/`,
-        `${ORIGIN}/site.webmanifest`,
+        `${ORIGIN}/assets/index-abc.js?one`,
+        `${ORIGIN}/assets/worker-def.js?one`,
+        `${ORIGIN}/favicon.svg?one`,
+        `${ORIGIN}/?one`,
+        `${ORIGIN}/site.webmanifest?one`,
       ]);
-      expect(world.caches.get("satd-one")?.get(`${ORIGIN}/`)?.body).toBe("page of one");
+      expect(world.caches.get("satd-one")?.get(`${ORIGIN}/?one`)?.body).toBe("page of one");
     });
 
     it("should ask the server for each file anew, past what the browser has of it", async () => {
@@ -366,6 +376,16 @@ describe("the service worker of a build", () => {
 
       expect(world.asked).toHaveLength(FILES.length);
       expect(world.asked.every(request => request.cache === "reload")).toBe(true);
+    });
+
+    it("should keep the page of its own build while a cache on the way to the server still has the one before", async () => {
+      const world = runBuild("two");
+
+      world.edge.set(`${ORIGIN}/`, "page of one");
+      world.edge.set(`${ORIGIN}/?one`, "page of one");
+      await world.dispatch("install");
+
+      expect((await world.request(`${ORIGIN}/`)).response?.body).toBe("page of two");
     });
 
     it("should not be installed when a file of the build is missing", async () => {
@@ -397,8 +417,8 @@ describe("the service worker of a build", () => {
 
       await world.dispatch("install");
 
-      expect([...world.caches.get("satd-one")?.keys() ?? []]).toContain(`${ORIGIN}/satd/`);
-      expect([...world.caches.get("satd-one")?.keys() ?? []]).toContain(`${ORIGIN}/satd/assets/index-abc.js`);
+      expect([...world.caches.get("satd-one")?.keys() ?? []]).toContain(`${ORIGIN}/satd/?one`);
+      expect([...world.caches.get("satd-one")?.keys() ?? []]).toContain(`${ORIGIN}/satd/assets/index-abc.js?one`);
     });
   });
 
@@ -540,15 +560,15 @@ describe("the service worker of a build", () => {
     });
 
     it("should ask the network for a file of the build its cache lost, and keep nothing of the answer", async () => {
-      world.caches.get("satd-one")?.delete(`${ORIGIN}/favicon.svg`);
+      world.caches.get("satd-one")?.delete(`${ORIGIN}/favicon.svg?one`);
 
       expect((await world.request(`${ORIGIN}/favicon.svg`)).response?.body).toBe("favicon.svg of one");
       expect(world.asked).toEqual([{ url: `${ORIGIN}/favicon.svg`, method: "GET" }]);
-      expect(world.caches.get("satd-one")?.has(`${ORIGIN}/favicon.svg`)).toBe(false);
+      expect(world.caches.get("satd-one")?.has(`${ORIGIN}/favicon.svg?one`)).toBe(false);
     });
 
     it("should answer from the cache of its own version while another version has one", async () => {
-      world.caches.set("satd-two", new Map([[`${ORIGIN}/`, { ok: true, body: "page of two" }]]));
+      world.caches.set("satd-two", new Map([[`${ORIGIN}/?two`, { ok: true, body: "page of two" }]]));
 
       expect((await world.request(`${ORIGIN}/`)).response?.body).toBe("page of one");
     });
