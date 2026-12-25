@@ -207,6 +207,40 @@ describe("printSheet", () => {
 
       expect(parseSheet(printSheet(document)).document).toEqual(saved);
     });
+
+    it("should give back a TextDraw that is created with a zero that has a sign in each of its numbers", () => {
+      const textdraw = createTextDraw({
+        id: "a",
+        name: "a",
+        position: { x: -0, y: -0 },
+        letterSize: { x: -0, y: -0 },
+        textSize: { x: -0, y: -0 },
+        color: -0,
+        boxColor: -0,
+        shadow: -0,
+        outline: -0,
+        backgroundColor: -0,
+        preview: { model: -0, rotation: { x: -0, y: -0, z: -0 }, zoom: -0, vehicleColors: [-0, -0] },
+      });
+      const document = createDocument({ name: "", textdraws: [textdraw] });
+      const { document: read, problems } = parseSheet(printSheet(document));
+
+      expect(problems).toEqual([]);
+      expect(read).toEqual(document);
+    });
+
+    it("should give back a document the model reads from a text that writes every zero with a sign", () => {
+      const written = serializeDocument(createDocument({ name: "", textdraws: [CUSTOM, createTextDraw({ id: "a", name: "a", color: 0, boxColor: 0, backgroundColor: 0, outline: 0, preview: { vehicleColors: [0, 0] } })] }));
+      const signed = written.replace(/(?<![\d.-])0(?![\d.])/g, "-0");
+      const [error, document] = parseDocument(signed);
+      const { document: read, problems } = parseSheet(printSheet(document ?? createDocument({ name: "" })));
+
+      expect(signed.split("-0")).toHaveLength(16);
+      expect(error).toBeNull();
+      expect(problems).toEqual([]);
+      expect(read).toEqual(document);
+      expect(parseDocument(serializeDocument(read))).toEqual([null, document]);
+    });
   });
 
   describe("a document the model would not accept", () => {

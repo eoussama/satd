@@ -595,7 +595,7 @@ The list of characters that are written as they are is fixed here and taken from
 - A field that is written reads back as itself. `formatFloat32` and `toFloat32` are each other's inverse on a float32. The decimal of a number reads back as that number. Eight digits are the color. The words are one to one with what they stand for. Every escape names one code point or one code unit, and reads back as it.
 - The id is left out only when it is what the name gives, and the printer works that out over the ids above as the parser will.
 
-So for every document that `parseDocument` of the model accepts, `parseSheet(printSheet(document))` has no problem and gives that document back, field for field. One thing is not told apart: a zero with a sign, which the model reads from JSON and writes back to it as `0`. A sheet writes it as `0` too.
+So for every document that `parseDocument` of the model accepts, `parseSheet(printSheet(document))` has no problem and gives that document back, field for field. A zero is no exception: the model holds none with a sign, in a float, a whole number or a color. It reads `-0` from JSON as `0`, which is what a sheet writes and reads too.
 
 `printSheet` of what a sheet parses to is the plain form of that sheet: two sheets describe the same screen exactly when their plain forms are the same text.
 
