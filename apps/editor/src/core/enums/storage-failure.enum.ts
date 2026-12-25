@@ -1,0 +1,32 @@
+/**
+ * @description
+ * Why the browser did not keep or give back a project
+ */
+export const EStorageFailure = {
+
+  /**
+   * @description
+   * The browser keeps nothing: its storage is turned off, as a private window may have it, or does not answer
+   */
+  UNAVAILABLE: "unavailable",
+
+  /**
+   * @description
+   * The browser has no room left for what it was asked to keep
+   */
+  FULL: "full",
+
+  /**
+   * @description
+   * What the browser kept is not a project this build reads
+   */
+  UNREADABLE: "unreadable",
+
+  /**
+   * @description
+   * The browser failed for a reason of its own, which its message says
+   */
+  FAILED: "failed",
+} as const;
+
+export type TStorageFailure = (typeof EStorageFailure)[keyof typeof EStorageFailure];
