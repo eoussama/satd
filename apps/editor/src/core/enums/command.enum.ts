@@ -30,6 +30,11 @@ export const ECommand = {
    * Delete the selected TextDraws
    */
   DELETE: "edit.delete",
+  /**
+   * @description
+   * Duplicate the selected TextDraws
+   */
+  DUPLICATE: "edit.duplicate",
 } as const;
 
 export type TCommand = (typeof ECommand)[keyof typeof ECommand];

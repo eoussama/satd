@@ -1,0 +1,83 @@
+import type { ITextDraw } from "@satd/model";
+
+import { undoLabel } from "@satd/history";
+import { createTextDraw } from "@satd/model";
+import { describe, expect, it } from "vitest";
+
+import { useDocumentStore } from "../../state/document.state.ts";
+import { addTextDraw } from "../document/document.helper.ts";
+import { duplicateCommand } from "./duplicate.command.ts";
+
+
+
+/**
+ * @description
+ * Add a TextDraw to the store's document
+ *
+ * @param id - The id of the TextDraw, which its name is made from
+ */
+function add(id: string): void {
+  useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id, name: id.toUpperCase() })));
+}
+
+/**
+ * @description
+ * Read the TextDraws the store's document has
+ *
+ * @returns The TextDraws, in the order of the document
+ */
+function textdraws(): ReadonlyArray<ITextDraw> {
+  return useDocumentStore.getState().history.present.state.textdraws;
+}
+
+describe("the duplicate command", () => {
+  it("should not be available when nothing is selected", () => {
+    add("a");
+
+    expect(duplicateCommand.isAvailable()).toBe(false);
+  });
+
+  it("should put a copy of each selected TextDraw right after it, under a name of its own", () => {
+    add("a");
+    add("b");
+    useDocumentStore.getState().select(["a"]);
+
+    expect(duplicateCommand.isAvailable()).toBe(true);
+
+    duplicateCommand.run();
+
+    expect(textdraws().map(textdraw => textdraw.name)).toEqual(["A", "A2", "B"]);
+    expect(new Set(textdraws().map(textdraw => textdraw.id)).size).toBe(3);
+  });
+
+  it("should select the copies in place of what was selected", () => {
+    add("a");
+    add("b");
+    useDocumentStore.getState().select(["b", "a"]);
+
+    duplicateCommand.run();
+
+    const copies = textdraws().filter(textdraw => !["a", "b"].includes(textdraw.id)).map(textdraw => textdraw.id);
+
+    expect(copies).toHaveLength(2);
+    expect(useDocumentStore.getState().selection).toEqual(copies);
+  });
+
+  it("should be one step, which one undo takes back along with the selection of the copies", () => {
+    add("a");
+    useDocumentStore.getState().select(["a"]);
+
+    duplicateCommand.run();
+
+    expect(undoLabel(useDocumentStore.getState().history)).toBe("Duplicate");
+
+    useDocumentStore.getState().undo();
+
+    expect(textdraws().map(textdraw => textdraw.id)).toEqual(["a"]);
+    expect(useDocumentStore.getState().selection).toEqual([]);
+  });
+
+  it("should not duplicate again while its shortcut is held", () => {
+    expect(duplicateCommand.repeats).toBe(false);
+  });
+});
