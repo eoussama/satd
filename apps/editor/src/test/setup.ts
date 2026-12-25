@@ -4,6 +4,7 @@ import { afterEach } from "vitest";
 import { DEFAULT_SETTINGS } from "../core/consts/settings.const.ts";
 import { useCursorStore } from "../state/cursor.state.ts";
 import { useDocumentStore } from "../state/document.state.ts";
+import { useHoverStore } from "../state/hover.state.ts";
 import { useSettingsStore } from "../state/settings.state.ts";
 import { useViewStore } from "../state/view.state.ts";
 import { installRecordingContexts } from "./context.ts";
@@ -14,7 +15,7 @@ import { installRecordingContexts } from "./context.ts";
 installRecordingContexts();
 
 // Each test starts from an editor nobody has touched: nothing rendered, nothing kept in the browser,
-// an empty document with nothing to undo, the default settings, a view nobody has moved and the pointer off the stage.
+// an empty document with nothing to undo, the default settings, a view nobody has moved and the pointer off the stage and over no TextDraw.
 afterEach(() => {
   cleanup();
   localStorage.clear();
@@ -22,4 +23,5 @@ afterEach(() => {
   useSettingsStore.setState({ settings: DEFAULT_SETTINGS });
   useViewStore.setState(useViewStore.getInitialState(), true);
   useCursorStore.setState(useCursorStore.getInitialState(), true);
+  useHoverStore.setState(useHoverStore.getInitialState(), true);
 });
