@@ -23,7 +23,7 @@ import { getCopyMargin, layoutLetters, measureLetters } from "./letters.helper.t
  * @description
  * Every handle a rectangle has, clockwise from the top left corner
  */
-const EVERY: ReadonlyArray<THandle> = [
+export const EVERY_HANDLE: ReadonlyArray<THandle> = [
   EHandle.TOP_LEFT,
   EHandle.TOP,
   EHandle.TOP_RIGHT,
@@ -88,7 +88,7 @@ export function hasRoom(textdraw: ITextDraw): boolean {
  * @param width - How many pixels a unit is wide
  * @returns The two places, in world units
  */
-function getRoom(textdraw: ITextDraw, width: number): readonly [near: number, far: number] {
+export function getRoom(textdraw: ITextDraw, width: number): readonly [near: number, far: number] {
   const { alignment, position, textSize } = textdraw;
 
   if (alignment === EAlignment.CENTER) {
@@ -114,7 +114,7 @@ function getBoxFrame(textdraw: ITextDraw, text: ITextLayout, box: NonNullable<IT
   const isFlat = text.lines.length % BOX_LINE_COUNTS === 0;
   const isRight = textdraw.alignment === EAlignment.RIGHT;
   const [near, far] = getRoom(textdraw, unit.x);
-  const handles = isFlat ? isRight ? [EHandle.RIGHT] : SIDES : isRight ? NOT_LEFT : EVERY;
+  const handles = isFlat ? isRight ? [EHandle.RIGHT] : SIDES : isRight ? NOT_LEFT : EVERY_HANDLE;
 
   if (hasNothingToRead(textdraw)) {
     const mirrored = { x: rectangle.right < rectangle.left, y: rectangle.bottom < rectangle.top };
@@ -152,7 +152,7 @@ function findFrame(textdraw: ITextDraw, layout: IScreenLayout): TNullable<IResiz
     const rectangle = toSpriteRectangle(textdraw.position, textdraw.textSize, screen);
     const mirrored = { x: textdraw.textSize.x < 0, y: textdraw.textSize.y < 0 };
 
-    return { form: EResizeForm.PICTURE, rect: toRect(rectangle), margin: NONE, mirrored, handles: EVERY };
+    return { form: EResizeForm.PICTURE, rect: toRect(rectangle), margin: NONE, mirrored, handles: EVERY_HANDLE };
   }
 
   const text = layoutLetters(textdraw, data, screen);
@@ -179,10 +179,10 @@ function findFrame(textdraw: ITextDraw, layout: IScreenLayout): TNullable<IResiz
   if (hasRoom(textdraw)) {
     const [near, far] = getRoom(textdraw, getUnitSize(screen).x);
 
-    return { form: EResizeForm.ROOM, rect: { ...rect, x: near, width: far - near }, margin: copies, mirrored, handles: EVERY };
+    return { form: EResizeForm.ROOM, rect: { ...rect, x: near, width: far - near }, margin: copies, mirrored, handles: EVERY_HANDLE };
   }
 
-  return { form: EResizeForm.LETTERS, rect, margin: copies, mirrored, handles: textdraw.alignment === EAlignment.RIGHT ? NOT_SIDES : EVERY };
+  return { form: EResizeForm.LETTERS, rect, margin: copies, mirrored, handles: textdraw.alignment === EAlignment.RIGHT ? NOT_SIDES : EVERY_HANDLE };
 }
 
 /**

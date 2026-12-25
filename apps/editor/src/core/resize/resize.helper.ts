@@ -351,7 +351,7 @@ function solveHeight(textdraw: ITextDraw, edges: IEdges, context: IResizeContext
  * @param context - The screen and the widths
  * @returns The letter size, turned the way the one of the text is
  */
-function findLetterWidth(textdraw: ITextDraw, width: number, context: IResizeContext): number {
+export function findLetterWidth(textdraw: ITextDraw, width: number, context: IResizeContext): number {
   const { data, screen } = context;
   const size = textdraw.letterSize.x === 0 ? 1 : textdraw.letterSize.x;
   const measure = (x: number): ReturnType<typeof measureLetters> => measureLetters({ ...textdraw, letterSize: { x, y: textdraw.letterSize.y } }, data, screen);
@@ -691,7 +691,7 @@ function resizeText(textdraw: ITextDraw, frame: IResizeFrame, x: IEdges, y: IEdg
  * @param next - The resized TextDraw
  * @returns The resized TextDraw as the game holds it, or the very TextDraw it was when nothing of it changed
  */
-function toHeld(previous: ITextDraw, next: ITextDraw): ITextDraw {
+export function toHeld(previous: ITextDraw, next: ITextDraw): ITextDraw {
   const fields = ["position", "letterSize", "textSize"] as const;
   const [position, letterSize, textSize] = fields.map(field => ({ x: toFloat32(next[field].x), y: toFloat32(next[field].y) }));
   const held = { ...previous, position, letterSize, textSize } as ITextDraw;
