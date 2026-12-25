@@ -340,6 +340,12 @@ importers:
         specifier: workspace:*
         version: link:../model
 
+  packages/raster:
+    dependencies:
+      '@eoussama/core':
+        specifier: ^0.1.2
+        version: 0.1.2
+
   packages/snap:
     dependencies:
       '@eoussama/core':
