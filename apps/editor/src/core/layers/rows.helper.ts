@@ -48,3 +48,14 @@ export function toLayerRows(textdraws: ReadonlyArray<ITextDraw>): Array<TLayerRo
 export function toLayerOrder(rows: ReadonlyArray<TLayerRow>): Array<string> {
   return rows.flatMap(row => row.type === "textdraw" ? [row.textdraw.id] : []);
 }
+
+/**
+ * @description
+ * Make the id the row of a TextDraw has on the page, by which the list says which of its rows the keyboard is on
+ *
+ * @param id - The id of the TextDraw
+ * @returns The id of its row
+ */
+export function toLayerRowId(id: string): string {
+  return `layer-${id}`;
+}

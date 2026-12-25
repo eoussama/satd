@@ -1,7 +1,7 @@
 import { createTextDraw, EScope } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
-import { toLayerOrder, toLayerRows } from "./rows.helper.ts";
+import { toLayerOrder, toLayerRowId, toLayerRows } from "./rows.helper.ts";
 
 
 
@@ -48,5 +48,12 @@ describe("the rows of the list of layers", () => {
     const rows = toLayerRows(TEXTDRAWS);
 
     expect(rows[1]).toEqual({ type: "textdraw", textdraw: TEXTDRAWS[3] });
+  });
+});
+
+describe("the id of a row of the list of layers", () => {
+  it("should be made from the id of its TextDraw, and differ from one TextDraw to another", () => {
+    expect(toLayerRowId("a")).toBe("layer-a");
+    expect(toLayerRowId("b")).not.toBe(toLayerRowId("a"));
   });
 });
