@@ -14,19 +14,20 @@ Every statement was read in the source named in the table that ends its section,
 - [Which files a number means](#which-files-a-number-means)
 - [Collision bounds](#collision-bounds)
 - [What the client builds](#what-the-client-builds)
+- [Where the model is put](#where-the-model-is-put)
 - [Sources](#sources)
 
 ## From a number to a picture
 
 A preview holds a model number. The client turns it into a picture in five steps, and each step reads something else.
 
-| Step                                           | Reads                                                                         | Section                                                   |
-| ---------------------------------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------- |
-| Decide what the number is                      | The definition files: a skin, a vehicle, an object, or nothing                | [Which files a number means](#which-files-a-number-means) |
-| Find the model file and its texture dictionary | The definition files for the two names, the archives for the bytes            | [The archive](#the-archive)                               |
-| Read the model                                 | A DFF file                                                                    | [The model file](#the-model-file)                         |
-| Build what is drawn                            | The game's own rules for an object, a vehicle and a skin                      | [What the client builds](#what-the-client-builds)         |
-| Put it in front of the camera and draw it      | The model's collision bounds, the rotation, the zoom, the light and the state | Where the model is put, How it is drawn                   |
+| Step                                           | Reads                                                                         | Section                                                            |
+| ---------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Decide what the number is                      | The definition files: a skin, a vehicle, an object, or nothing                | [Which files a number means](#which-files-a-number-means)          |
+| Find the model file and its texture dictionary | The definition files for the two names, the archives for the bytes            | [The archive](#the-archive)                                        |
+| Read the model                                 | A DFF file                                                                    | [The model file](#the-model-file)                                  |
+| Build what is drawn                            | The game's own rules for an object, a vehicle and a skin                      | [What the client builds](#what-the-client-builds)                  |
+| Put it in front of the camera and draw it      | The model's collision bounds, the rotation, the zoom, the light and the state | [Where the model is put](#where-the-model-is-put), How it is drawn |
 
 The policy of [The game files the editor reads](assets.md#policy) holds for all of it. No model, no texture and no table of the game is in the repository, and the examples below quote single values only.
 
@@ -261,7 +262,7 @@ followed by a position of 3 float32 for each vertex, when the first of the two s
 - A morph target is one shape of the geometry. Every geometry measured has exactly one. A reader takes the first and skips any other by its size.
 - A vertex index is 16 bits, and the engine refuses a geometry of 65,536 vertices or more.
 - A geometry written by a RenderWare older than 3.4.0.1 has 12 more bytes after the first 16: three float32 that give its materials their surface values. The game refuses such a file for its version, so a reader need not read them.
-- The sphere is not what the preview camera goes by. That is the collision sphere: see Where the model is put.
+- The sphere is not what the preview camera goes by. That is the collision sphere: see [Where the model is put](#where-the-model-is-put).
 
 A texture coordinate is used as it is: `u` runs across the texture and `v` down it, from the top left texel, as Direct3D has it.
 
@@ -824,7 +825,7 @@ The other kinds of vehicle have lists of their own, with the same rules. A bike'
 
 #### Far and near
 
-`d` is the distance from the camera to the vehicle's origin, which in a preview is the placement distance of Where the model is put, and `g` and `l` are two multipliers the game takes from its own camera, both 1 on a screen of the usual shape.
+`d` is the distance from the camera to the vehicle's origin, which in a preview is the placement distance of [Where the model is put](#where-the-model-is-put), and `g` and `l` are two multipliers the game takes from its own camera, both 1 on a screen of the usual shape.
 
 | Distance                           | What is drawn                                           |
 | ---------------------------------- | ------------------------------------------------------- |
@@ -1022,6 +1023,115 @@ Skin 0 and custom skins follow the same steps once they have a clump, with one d
 | `t = 100 mod length`                                                        | derived    | From the row above                                                                                                                                                                                    |
 | The lengths                                                                 | file       | `stock` `animations/ped.ifp`, 1,433,248 bytes, 294 animations                                                                                                                                         |
 | The bones are updated from the pose before the draw                         | source     | `gta-m` `Peds/Ped.cpp` (`PreRenderAfterTest`), `Core/Entity.cpp` (`UpdateRpHAnim`)                                                                                                                    |
+
+## Where the model is put
+
+### The camera as numbers
+
+The camera of [Model previews](rendering/previews.md#the-camera) stands at (0, 0, 50) and looks along `-y`, with `+z` up. Its frame is the identity moved to (0, 0, 50) and then turned 90 degrees about `x`, which gives it these three axes:
+
+| Axis    | Points to  | In the picture |
+| ------- | ---------- | -------------- |
+| `right` | (1, 0, 0)  | Left           |
+| `up`    | (0, 0, 1)  | Up             |
+| `at`    | (0, -1, 0) | Into the scene |
+
+The engine's `right` is the viewer's left. That is not a mirror: the game's world is right handed, and a camera that looks south with the sky above has the east, `+x`, on its left.
+
+A point (X, Y, Z) of the world is `depth = -Y` in front of the camera, and lands in the picture of 256 by 256 at:
+
+```text
+column = 128 - 256 * X / depth
+row    = 128 - 256 * (Z - 50) / depth
+```
+
+with the column counted to the right and the row down. Direct3D 9 puts the center of the pixel (i, j) at exactly (i, j), [half a pixel off](rendering/sampling.md#half-a-pixel) where WebGL has it. What is drawn has a depth from 0.01 to 300; the depth buffer holds `(300 / 299.99) * (1 - 0.01 / depth)`.
+
+### Rotation
+
+The three rotation values are angles in degrees about `x`, `y` and `z`. Each is a turn by the right hand rule, counterclockwise for a viewer the axis points at. As matrices of three rows, in the engine's form where a point is a row and is multiplied from the left:
+
+```text
+Rx = ( 1      0       0     )    Ry = ( cos b  0  -sin b )    Rz = (  cos c  sin c  0 )
+     ( 0      cos a   sin a )         ( 0      1   0     )         ( -sin c  cos c  0 )
+     ( 0     -sin a   cos a )         ( sin b  0   cos b )         (  0      0      1 )
+```
+
+The client applies `x`, then `y`, then `z`, each in front of what it already has. A point `p` of the model therefore goes through `z` first:
+
+```text
+p' = p * Rz * Ry * Rx + place
+```
+
+The model turns about its own origin, and the place is not turned. An angle of 0 is skipped, which changes nothing.
+
+What each angle does to a model that faces the camera, as models with no rotation do:
+
+| Angle        | Turns                                          | In the picture                               |
+| ------------ | ---------------------------------------------- | -------------------------------------------- |
+| `z` positive | The front toward `-x`                          | The front swings to the right                |
+| `x` positive | The front upward, the top away from the camera | The model leans back and shows its underside |
+| `x` negative | The front downward, the top toward the camera  | The model shows its roof                     |
+| `y` positive | The top toward `+x`                            | The model rolls counterclockwise             |
+
+### A skin
+
+```text
+place = (0, -2.25 * zoom, 50.05)
+```
+
+and 50.15 for skin 162. The place is that of the ped's origin, which is its root bone, near the hips. At zoom 1 the skin is 2.25 units from the camera and the picture is 2.25 units wide and high there, so a unit is 113.8 pixels. The hips are at row `128 - 256 * 0.05 / 2.25`, which is 122.3, a little above the middle.
+
+### A vehicle
+
+```text
+place = (0, -(1 + 2 * r) * zoom, 50)
+```
+
+with `r` the radius of [the collision sphere of a vehicle](#the-collision-sphere-of-a-vehicle), after the game has grown it. For a boat the zoom is not used and the radius is the file's own:
+
+```text
+place = (0, -(5.5 + 2.5 * r), 50)
+```
+
+The place is that of the vehicle's origin. The center of the sphere plays no part.
+
+For model 411 at zoom 1 with no rotation, `r` is 3.1989 and the vehicle's origin is at (0, -7.3978, 50). Its sides, 1.19 units from the origin, are at the columns `128 - 256 * 1.187 / 7.3978`, which is 86.9, and `128 + 256 * 1.1953 / 7.3978`, which is 169.4. Its roof, 0.6859 above the origin, is at row `128 - 256 * 0.6859 / 7.3978`, which is 104.3. The nose is 2.89 units nearer than the origin and so drawn larger. With the radius the file holds, 2.7614, the distance would be 6.5228 and everything 13% larger: the growth of the sphere is not a detail.
+
+### An object
+
+```text
+place = (-cx, -(0.1 + 2.25 * r) * zoom, 50 - cz)
+```
+
+with `r` the radius and (cx, cy, cz) the center of the object's [collision sphere](#collision-bounds). The place is that of the object's origin. With no rotation it puts the center of the sphere on the camera's axis, at a depth of `(0.1 + 2.25 * r) * zoom - cy`: the `y` of the center is not taken out. The rotation turns the object about its origin and not about the center of the sphere, so a sphere that is off the origin swings out of the middle as the object turns.
+
+- For an object whose sphere has the center (0.5, 0.2, 1.0) and the radius 2, at zoom 1: the place is (-0.5, -4.6, 49), and the center of the sphere is at (0, -4.4, 50). At its depth of 4.4 the picture is 4.4 units wide, and the sphere of 4 units across fills 91% of it.
+- For a weapon, `r` is 0.25 and the center is the origin: the place is (0, -0.6625 * zoom, 50). At zoom 1 the picture is 0.66 units wide at the weapon, which holds a pistol and cuts a rifle off.
+- For a `hier` clump, `r` is 2 and the place is (0, -4.6 * zoom, 50).
+- For an object with no collision data the place is (0, -0.1 * zoom, 50), ten times the near plane away.
+- The placeholder is placed like any object and then turned 180 degrees about `z`. The rotation of the TextDraw is not used for it.
+
+### Zoom
+
+The zoom multiplies the distance and nothing else. The picture's width at the model is the distance, so the model's size in the picture is in proportion to `1 / zoom`. It does not multiply the two sideways terms of an object's place, and it does nothing for a boat.
+
+### How this is known
+
+| Rule                                                        | Known from | Where                                                                                                                    |
+| ----------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------ |
+| The camera's frame: moved, then turned 90 degrees about `x` | source     | `samp-r5` `closure_preview_renderer_owner.cpp`; `samp-r3` `gui/Labels.cpp`; `resamp` `GUI/TextDraw/ModelPreview.cpp`     |
+| The client's turn is always put in front                    | source     | `samp-r5` `game/rwstuff.cpp` (`RwFrameRotate`), `closure_preview_matrix_rotate.cpp`; `samp-r3` `game/util/RwHelpers.cpp` |
+| The matrix of a turn, and what in front means               | source     | `gta-m` `src/plcore/bamatrix.c` (`RwMatrixRotate`, `RwMatrixRotateOneMinusCosineSine`, `RwMatrixTranslate`)              |
+| The three axes of the camera                                | derived    | From the two rows above                                                                                                  |
+| Where a point lands in the picture, and the depth           | source     | `gta-m` `driver/d3d9/d3d9device.c` (`_rwD3D9CameraBeginUpdate`): the view is the inverse of the frame with `x` negated   |
+| The half pixel                                              | derived    | As in [Sampling](rendering/sampling.md#half-a-pixel)                                                                     |
+| `p' = p * Rz * Ry * Rx + place`                             | derived    | From the order of the client's calls and the matrix of a turn                                                            |
+| What each angle does in the picture                         | derived    | From the same. Not seen in game                                                                                          |
+| The place of a skin and of a vehicle                        | source     | `samp-r5` `closure_ped_preview_render.cpp`, `closure_vehicle_preview_render.cpp`; `samp-r3` `gui/Snapshot.cpp`; `resamp` |
+| The radius is read after the vehicle is made                | source     | `samp-r5` `closure_vehicle_preview_render.cpp`; `gta-m` `Vehicles/Automobile.cpp` (`SetupSuspensionLines`)               |
+| The place of an object, and the placeholder's turn          | source     | `samp-r3` `gui/Snapshot.cpp`; `resamp` `GUI/TextDraw/ModelPreview.cpp`                                                   |
+| The worked examples                                         | derived    | From the formulas, with the values of [The collision sphere of a vehicle](#the-collision-sphere-of-a-vehicle)            |
 
 ## Sources
 
