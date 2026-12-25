@@ -1,0 +1,434 @@
+import type { IDocument } from "@satd/model";
+
+import type { ISheetRange, TSheetEdit, TSheetSetFields } from "../src/index.ts";
+import type { IRandom } from "./fixtures/random.fixture.ts";
+
+import { createTextDraw, EAlignment, EFont, EScope, parseDocument, serializeDocument } from "@satd/model";
+import { describe, expect, it } from "vitest";
+
+import { applySheetChanges, editSheet, ESheetEditKind, ESheetProperty, formatSheetName, parseSheet, parseSheetColor, printSheet, SHEET_PROPERTY_SPECS, tokenizeSheet } from "../src/index.ts";
+import { createRandom, randomDocument, randomGarbage, randomSheet, randomText } from "./fixtures/random.fixture.ts";
+
+
+
+/**
+ * @description
+ * Check that a stretch lies in a text, and take its characters
+ *
+ * @param source - The text
+ * @param range - The stretch
+ * @returns The characters of the stretch
+ */
+function slice(source: string, range: ISheetRange): string {
+  expect(range.start).toBeGreaterThanOrEqual(0);
+  expect(range.end).toBeGreaterThanOrEqual(range.start);
+  expect(range.end).toBeLessThanOrEqual(source.length);
+
+  return source.slice(range.start, range.end);
+}
+
+/**
+ * @description
+ * Check that everything a sheet tells of where things stand points at exactly what it claims:
+ * its problems, its rules, its groups, its declarations, their values and its definitions
+ *
+ * @param source - The text of the sheet
+ */
+function expectPlaces(source: string): void {
+  const { document, outline, problems } = parseSheet(source);
+
+  for (const problem of problems) {
+    const before = source.slice(0, problem.offset).split(/\r\n|[\r\n]/);
+
+    expect(problem.length).toBeGreaterThanOrEqual(1);
+    expect(problem.offset + problem.length).toBeLessThanOrEqual(source.length);
+    expect([problem.line, problem.column]).toEqual([before.length, (before.at(-1) ?? "").length + 1]);
+  }
+
+  expect(problems.map(problem => problem.offset)).toEqual(problems.map(problem => problem.offset).toSorted((first, second) => first - second));
+  expect(outline.rules.map(rule => [rule.id, rule.name])).toEqual(document.textdraws.map(textdraw => [textdraw.id, textdraw.name]));
+
+  for (const block of [...outline.rules, ...outline.groups]) {
+    const text = slice(source, block);
+
+    expect(source.charAt(block.open)).toBe("{");
+    expect(block.open).toBeGreaterThanOrEqual(block.head.end);
+    expect(block.head.start).toBe(block.start);
+    expect(text.endsWith("}")).toBe(block.closed || text.endsWith("}"));
+
+    for (const declaration of block.declarations) {
+      expect(declaration.start).toBeGreaterThan(block.open);
+      expect(declaration.end).toBeLessThanOrEqual(block.end);
+      expect(declaration.name.start).toBe(declaration.start);
+      expect(slice(source, declaration.name)).toBe(declaration.property ?? slice(source, declaration.name));
+
+      for (const value of declaration.values) {
+        const written = slice(source, value);
+
+        expect(value.start).toBeGreaterThan(declaration.name.end);
+        expect(value.end).toBeLessThanOrEqual(declaration.end);
+
+        if (value.kind === "number" && value.value !== null && declaration.property !== ESheetProperty.FONT) {
+          expect(Number(written) + 0).toBe(value.value);
+        }
+
+        if (value.kind === "color" && value.value !== null) {
+          expect(parseSheetColor(written)).toBe(value.value);
+        }
+
+        if (value.kind === "text") {
+          expect(written.startsWith("\"")).toBe(true);
+        }
+
+        if (value.kind === "variable") {
+          expect(written).toMatch(/^\$\w+$/);
+        }
+      }
+    }
+  }
+
+  for (const rule of outline.rules) {
+    const head = slice(source, rule.head);
+
+    expect(head === rule.name || head === formatSheetName(rule.name) || head.startsWith("\"") || parseSheet(source).problems.some(problem => problem.code === "invalid-name")).toBe(true);
+  }
+
+  for (const group of outline.groups) {
+    expect(slice(source, group.head)).toMatch(/^@/);
+    expect(group.rules.every(index => (outline.rules[index]?.start ?? -1) > group.open && (outline.rules[index]?.end ?? Infinity) <= group.end)).toBe(true);
+  }
+
+  for (const definition of outline.definitions) {
+    expect(slice(source, definition).startsWith(definition.name)).toBe(true);
+  }
+}
+
+/**
+ * @description
+ * Draw fields to set, of every kind
+ *
+ * @param random - The source of numbers
+ * @returns One to three fields with new values
+ */
+function randomFields(random: IRandom): TSheetSetFields {
+  const float = () => random.pick([0, 1, -1, 0.5, 320, 448, 0.48, 1.12, 0.3, 210.3, 16.25, 1280, 440, Math.round(random.next() * 6400) / 10, random.next() * 640]);
+  const all: ReadonlyArray<TSheetSetFields> = [
+    { scope: random.pick(Object.values(EScope)) },
+    { text: random.pick(["New", "_", "a\"b\\c", "ñ ~r~", "", randomText(random)]) },
+    { position: { x: float(), y: float() } },
+    { letterSize: { x: float(), y: float() } },
+    { textSize: { x: float(), y: float() } },
+    { alignment: random.pick(Object.values(EAlignment)) },
+    { color: random.pick([0xFFFFFFFF, 0xE1E1E1FF, 0x12345678]) },
+    { useBox: random.chance(0.5) },
+    { boxColor: random.pick([0x80808080, 0xFF]) },
+    { shadow: random.pick([0, 1, 2]) },
+    { outline: random.pick([0, 1]) },
+    { backgroundColor: random.pick([0xFF, 0x11223344]) },
+    { font: random.pick(Object.values(EFont)) },
+    { proportional: random.chance(0.5) },
+    { selectable: random.chance(0.5) },
+    { preview: random.pick([{ model: 411 }, { zoom: 0.5 }, { rotation: { x: 1, y: 2, z: 3 } }, { vehicleColors: [1, 2] as const }, { model: 0, zoom: 1 }]) },
+  ];
+
+  return Object.assign({}, ...Array.from({ length: 1 + random.below(3) }, () => random.pick(all))) as TSheetSetFields;
+}
+
+/**
+ * @description
+ * Draw an edit a sheet can take, and work out the document it asks for
+ *
+ * @param random - The source of numbers
+ * @param document - The document of the sheet
+ * @returns The edit and the document with exactly that change, or null when the document has nothing to edit
+ */
+function randomEdit(random: IRandom, document: IDocument): readonly [edit: TSheetEdit, wanted: IDocument] | null {
+  const { textdraws } = document;
+  const kind = random.pick([ESheetEditKind.SET, ESheetEditKind.SET, ESheetEditKind.SET, ESheetEditKind.ADD, ESheetEditKind.REMOVE, ESheetEditKind.RENAME, ESheetEditKind.MOVE]);
+  const index = random.below(textdraws.length);
+  const current = textdraws[index];
+
+  if (kind === ESheetEditKind.ADD) {
+    let id = random.pick(["new", "row", "k1", "zz"]);
+
+    while (textdraws.some(textdraw => textdraw.id === id)) {
+      id += "x";
+    }
+
+    const textdraw = createTextDraw({ id, name: random.pick(["fresh", "row", "x y"]), ...randomFields(random) });
+    const place = random.below(textdraws.length + 1);
+
+    return [{ kind, textdraw, index: place }, { ...document, textdraws: textdraws.toSpliced(place, 0, textdraw) }];
+  }
+
+  if (current === undefined) {
+    return null;
+  }
+
+  if (kind === ESheetEditKind.SET) {
+    const fields = randomFields(random);
+    const textdraw = createTextDraw({ ...current, ...fields, preview: { ...current.preview, ...fields.preview } });
+
+    return [{ kind, id: current.id, fields }, { ...document, textdraws: textdraws.with(index, textdraw) }];
+  }
+
+  if (kind === ESheetEditKind.REMOVE) {
+    return [{ kind, id: current.id }, { ...document, textdraws: textdraws.toSpliced(index, 1) }];
+  }
+
+  if (kind === ESheetEditKind.RENAME) {
+    const name = random.pick(["renamed", "row", "title", "x y", ""]);
+
+    return [{ kind, id: current.id, name }, { ...document, textdraws: textdraws.with(index, { ...current, name }) }];
+  }
+
+  const place = random.below(textdraws.length);
+
+  return [{ kind, id: current.id, index: place }, { ...document, textdraws: textdraws.toSpliced(index, 1).toSpliced(place, 0, current) }];
+}
+
+/**
+ * @description
+ * Write random edits into random sheets, and check what a write-back promises of each
+ *
+ * @param seed - Where the numbers start from
+ * @param count - How many sheets to edit
+ * @param isBroken - Whether the sheets may be broken
+ * @returns How many of the sheets were printed anew
+ */
+function expectEdits(seed: number, count: number, isBroken: boolean): number {
+  const random = createRandom(seed);
+  let reprinted = 0;
+
+  for (let round = 0; round < count; round++) {
+    const source = randomSheet(random, isBroken);
+    const drawn = randomEdit(random, parseSheet(source).document);
+
+    if (drawn !== null) {
+      const [edit, wanted] = drawn;
+      const [error, edited] = editSheet(source, [edit]);
+      const context = `seed ${seed}, round ${round}: ${JSON.stringify(edit)} in\n${source}`;
+
+      expect(error, context).toBeNull();
+      expect(edited?.sheet.document, context).toEqual(wanted);
+      expect(applySheetChanges(source, edited?.changes ?? []), context).toBe(edited?.source);
+      expect(parseSheet(edited?.source ?? "").document, context).toEqual(wanted);
+
+      reprinted += edited?.reprinted === true ? 1 : 0;
+    }
+  }
+
+  return reprinted;
+}
+
+describe("a printed document", () => {
+  it("should parse back as the same document, with no problem, whatever it holds", () => {
+    const random = createRandom(20240601);
+
+    for (let round = 0; round < 400; round++) {
+      const document = randomDocument(random);
+      const printed = printSheet(document);
+      const { document: read, problems } = parseSheet(printed);
+
+      expect(problems, printed).toEqual([]);
+      expect(read, printed).toEqual(document);
+    }
+  });
+
+  it("should be a document the model accepts, and print the same way again", () => {
+    const random = createRandom(7);
+
+    for (let round = 0; round < 200; round++) {
+      const document = randomDocument(random);
+      const printed = printSheet(document);
+
+      expect(parseDocument(serializeDocument(document))[0]).toBeNull();
+      expect(printSheet(parseSheet(printed).document)).toBe(printed);
+      expect(printSheet(document)).toBe(printed);
+    }
+  });
+
+  it("should hold nothing but characters that can be seen, and line feeds", () => {
+    const random = createRandom(99);
+
+    for (let round = 0; round < 200; round++) {
+      expect(printSheet(randomDocument(random))).toMatch(/^[\n\u0020-\u007E\u00A1-\u00AC\u00AE-\u00FF]*$/);
+    }
+  });
+
+  it("should point at exactly what it claims", () => {
+    const random = createRandom(31);
+
+    for (let round = 0; round < 100; round++) {
+      expectPlaces(printSheet(randomDocument(random)));
+    }
+  });
+});
+
+describe("any string", () => {
+  it("should parse without a throw, into a document the model accepts", () => {
+    const random = createRandom(1);
+
+    for (let round = 0; round < 1500; round++) {
+      const source = randomGarbage(random);
+      const { document } = parseSheet(source);
+      const [error, saved] = parseDocument(serializeDocument(document));
+
+      expect(error, source).toBeNull();
+      expect(saved, source).toEqual(document);
+      expect(new Set(document.textdraws.map(textdraw => textdraw.id)).size, source).toBe(document.textdraws.length);
+    }
+  });
+
+  it("should point at exactly what it claims, however broken it is", () => {
+    const random = createRandom(2);
+
+    for (let round = 0; round < 600; round++) {
+      expectPlaces(randomGarbage(random));
+    }
+  });
+
+  it("should give a document whose print parses back as that document", () => {
+    const random = createRandom(3);
+
+    for (let round = 0; round < 600; round++) {
+      const { document } = parseSheet(randomGarbage(random));
+      const again = parseSheet(printSheet(document));
+
+      expect(again.problems).toEqual([]);
+      expect(again.document).toEqual(document);
+    }
+  });
+
+  it("should take apart into pieces that lie in the text, one after the other", () => {
+    const random = createRandom(4);
+
+    for (let round = 0; round < 600; round++) {
+      const source = randomGarbage(random);
+      const { tokens } = tokenizeSheet(source);
+
+      tokens.forEach((token, index) => {
+        expect(token.start).toBeGreaterThanOrEqual(tokens[index - 1]?.end ?? 0);
+        expect(slice(source, token).length).toBeGreaterThan(0);
+        expect(token.kind === "number" ? Number(slice(source, token)) : token.value).toBe(token.value);
+      });
+    }
+  });
+
+  it("should parse without a throw though it is made of the characters of texts", () => {
+    const random = createRandom(5);
+
+    for (let round = 0; round < 600; round++) {
+      const source = `${randomText(random)}{${randomText(random)}:${randomText(random)}"${randomText(random)}`;
+
+      expect(() => parseSheet(source), JSON.stringify(source)).not.toThrow();
+      expectPlaces(source);
+    }
+  });
+});
+
+describe("a sheet as a person writes one", () => {
+  it("should parse with no error, and point at exactly what it claims", () => {
+    const random = createRandom(11);
+
+    for (let round = 0; round < 300; round++) {
+      const source = randomSheet(random);
+      const errors = parseSheet(source).problems.filter(problem => problem.severity === 1 && problem.code !== "duplicate-id");
+
+      expect(errors, source).toEqual([]);
+      expectPlaces(source);
+    }
+  });
+
+  it("should point at exactly what it claims when it is broken", () => {
+    const random = createRandom(12);
+
+    for (let round = 0; round < 300; round++) {
+      expectPlaces(randomSheet(random, true));
+    }
+  });
+
+  it("should change exactly the field whose value is replaced where the outline says it stands", () => {
+    const random = createRandom(13);
+
+    for (let round = 0; round < 300; round++) {
+      const source = randomSheet(random);
+      const { document, outline } = parseSheet(source);
+      const index = random.below(outline.rules.length);
+      const shadow = outline.rules[index]?.declarations.findLast(declaration => declaration.property === ESheetProperty.SHADOW)?.values[0];
+
+      if (shadow !== undefined) {
+        const changed = parseSheet(`${source.slice(0, shadow.start)}7${source.slice(shadow.end)}`).document;
+
+        expect(changed).toEqual({ ...document, textdraws: document.textdraws.map((textdraw, at) => at === index ? { ...textdraw, shadow: 7 } : textdraw) });
+      }
+    }
+  });
+});
+
+describe("a write-back", () => {
+  it("should give the document with exactly the change, in place, for a sheet as a person writes one", () => {
+    expect(expectEdits(101, 500, false)).toBe(0);
+  });
+
+  it("should give the document with exactly the change for a sheet that is broken", () => {
+    expect(expectEdits(202, 500, true)).toBeLessThan(500);
+  });
+
+  it("should leave every rule it does not touch as it is written", () => {
+    const random = createRandom(303);
+
+    for (let round = 0; round < 200; round++) {
+      const source = randomSheet(random);
+      const { document, outline } = parseSheet(source);
+      const index = random.below(document.textdraws.length);
+      const textdraw = document.textdraws[index];
+
+      if (textdraw !== undefined) {
+        const [, edited] = editSheet(source, [{ kind: ESheetEditKind.SET, id: textdraw.id, fields: randomFields(random) }]);
+        const rule = outline.rules[index] ?? { start: 0, end: 0 };
+
+        expect(edited?.changes.every(change => change.start >= rule.start && change.end <= rule.end), source).toBe(true);
+      }
+    }
+  });
+
+  it("should give the typed text back when a field is set and then set back", () => {
+    const random = createRandom(404);
+
+    for (let round = 0; round < 200; round++) {
+      const typed = randomSheet(random);
+      const { document } = parseSheet(typed);
+      const textdraw = document.textdraws[random.below(document.textdraws.length)];
+      const property = random.pick([["useBox", !textdraw?.useBox, textdraw?.useBox] as const, ["outline", (textdraw?.outline ?? 0) + 1, textdraw?.outline] as const, ["selectable", !textdraw?.selectable, textdraw?.selectable] as const]);
+
+      if (textdraw !== undefined) {
+        const [field, changed, original] = property;
+        const [, there] = editSheet(typed, [{ kind: ESheetEditKind.SET, id: textdraw.id, fields: { [field]: changed } }], typed);
+        const [, back] = editSheet(there?.source ?? "", [{ kind: ESheetEditKind.SET, id: textdraw.id, fields: { [field]: original } }], typed);
+
+        expect(there?.sheet.document.textdraws.find(candidate => candidate.id === textdraw.id)).toMatchObject({ [field]: changed });
+        expect(back?.sheet.document, typed).toEqual(document);
+        expect(back?.source.length, typed).toBeLessThanOrEqual(typed.length + SHEET_PROPERTY_SPECS[ESheetProperty.USE_BOX].name.length);
+      }
+    }
+  });
+
+  it("should give the typed text back, byte for byte, when a line it added is no longer needed", () => {
+    const random = createRandom(505);
+
+    for (let round = 0; round < 200; round++) {
+      const typed = printSheet(randomDocument(random));
+      const { document } = parseSheet(typed);
+      const textdraw = document.textdraws.find(candidate => !candidate.selectable);
+
+      if (textdraw !== undefined) {
+        const [, there] = editSheet(typed, [{ kind: ESheetEditKind.SET, id: textdraw.id, fields: { selectable: true } }], typed);
+        const [, back] = editSheet(there?.source ?? "", [{ kind: ESheetEditKind.SET, id: textdraw.id, fields: { selectable: false } }], typed);
+
+        expect(there?.source).not.toBe(typed);
+        expect(back?.source).toBe(typed);
+      }
+    }
+  });
+});
