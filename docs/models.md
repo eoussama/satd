@@ -12,6 +12,7 @@ Every statement was read in the source named in the table that ends its section,
 - [The archive](#the-archive)
 - [The model file](#the-model-file)
 - [Which files a number means](#which-files-a-number-means)
+- [Collision bounds](#collision-bounds)
 - [Sources](#sources)
 
 ## From a number to a picture
@@ -464,7 +465,7 @@ The chunk `0x0253F2F3` of an atomic is one uint32. The game knows three values: 
 
 #### Collision in a model file
 
-The chunk `0x0253F2FA` in the extension of a clump holds a collision model, the same bytes as an entry of a collision file: see Collision bounds. The game reads it for vehicles, whose collision is nowhere else. All 98 stock vehicle files measured have it, as a `COL3`, and in the 97 looked at closer it is named after the model with `_col` added.
+The chunk `0x0253F2FA` in the extension of a clump holds a collision model, the same bytes as an entry of a collision file: see [Collision bounds](#collision-bounds). The game reads it for vehicles, whose collision is nowhere else. All 98 stock vehicle files measured have it, as a `COL3`, and in the 97 looked at closer it is named after the model with `_col` added.
 
 The chunk `0x0253F2FF` is SA-MP's. 1,300 of the 2,187 custom objects measured carry it in the extension of their clump: a collision model named `samp`. The game does not know the type and skips it; the client reads it for the models a server hands out. See [Custom models](#custom-models).
 
@@ -700,6 +701,62 @@ A server can hand its players models of its own, on a client that downloads them
 | The chunk `0x0253F2FF` and its limits                       | source       | `samp-r3` `game/FontMenuPad.cpp` (`ReadCustomCollision`, `RegisterCollisionChunk`)                                                                                                              |
 | What the custom dictionaries hold                           | file         | The dictionaries of three gamemodes: see [Sources](#sources)                                                                                                                                    |
 
+## Collision bounds
+
+The preview camera does not look at a model's vertices to decide how far away to stand. It reads two values of the model's collision data: the radius of its bounding sphere, and for an object the center of that sphere. Where those come from depends on the kind of model.
+
+| Kind                             | The bounds come from                                                                 |
+| -------------------------------- | ------------------------------------------------------------------------------------ |
+| Object, `objs`, `tobj` or `anim` | A collision file in an archive                                                       |
+| Weapon, `weap`                   | One collision model all weapons share: radius 0.25, center (0, 0, 0)                 |
+| Clump, `hier`                    | One all of them share: radius 2, center (0, 0, 0)                                    |
+| Vehicle                          | The chunk `0x0253F2FA` of its model file, which the game then changes: see A vehicle |
+| Custom object                    | The chunk `0x0253F2FF` of its model file                                             |
+| Skin                             | Not read: a skin stands at a fixed distance                                          |
+| A model with no collision data   | Radius 0 and center (0, 0, 0)                                                        |
+
+### A collision model
+
+A collision file, with the extension `.col`, is a run of collision models one after the other. Each starts with 32 bytes:
+
+| Offset | Size | Type   | Field                                                                    |
+| ------ | ---- | ------ | ------------------------------------------------------------------------ |
+| 0      | 4    | bytes  | A tag: `COLL`, `COL2`, `COL3` or `COL4`                                  |
+| 4      | 4    | uint32 | The length of what follows this field, so the model is this plus 8 bytes |
+| 8      | 22   | bytes  | The name of the model it belongs to, ended by a zero byte                |
+| 30     | 2    | uint16 | A model number                                                           |
+
+and goes on with the bounds. For `COL2`, `COL3` and `COL4`:
+
+| Offset | Size | Type      | Field                     |
+| ------ | ---- | --------- | ------------------------- |
+| 32     | 12   | 3 float32 | The least corner of a box |
+| 44     | 12   | 3 float32 | Its greatest corner       |
+| 56     | 12   | 3 float32 | The center of the sphere  |
+| 68     | 4    | float32   | The radius of the sphere  |
+
+For `COLL`, the form of the earlier games, the same four values come in another order: the radius at 32, the center at 36, the least corner at 48 and the greatest at 60.
+
+The rest of a collision model, its spheres, boxes and triangles, is of no use to a preview. A reader takes the 72 bytes and steps to the next model by the length.
+
+The game gives a collision model to the model with the number at offset 30 when that model has the name at offset 8, and otherwise to the model of that name. A reader goes by the name, without regard to case.
+
+The collision files are entries of the archives like any other. Another reader counts 251 of them in an install, with 10,161 collision models: 9,270 `COL3`, 885 `COL2` and 6 `COLL`. The game reads the bounds of all of them when it starts, so the sphere of an object is known before the object is. None of these files was on disk, and the layout above was run only against the collision chunks of model files: 98 of vehicles and 1,300 of custom objects, all `COL3`, each as long as its length field says.
+
+### How this is known
+
+| Rule                                           | Known from | Where                                                                                                                                 |
+| ---------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| The client reads the radius and the center     | source     | `samp-r5` `closure_model_preview_utilities.cpp`; `samp-r3` `game/util/GameUtils.cpp` (`GetModelColRadius`)                            |
+| Radius 0 with no collision data                | source     | The same                                                                                                                              |
+| Weapons and clumps share a collision model     | source     | `gta-m` `Core/FileLoader_overlay.cpp` (`LoadWeaponObject`, `LoadClumpObject`), `Core/Init_overlay.cpp` (`CTempColModels::Initialise`) |
+| A collision file does not replace a shared one | source     | `gta-m` `Core/FileLoader.cpp` (`LoadCollisionFile`): only a model that owns its collision model is given one                          |
+| The header and the two orders of the bounds    | source     | `gta-m` `Core/FileLoader.cpp` (`LoadCollisionFile`, `LoadBoundingBox`, `LoadCollisionModelVer2`), `Collision/ColModel.h`              |
+| By number if the name agrees, else by name     | source     | `gta-m` `Core/FileLoader.cpp` (`LoadCollisionFile`)                                                                                   |
+| The bounds of all are read at the start        | source     | `gta-m` `Core/FileLoader_overlay.cpp` (`LoadLevel`: `CColStore::LoadAllBoundingBoxes`)                                                |
+| The counts over a whole install                | file       | `sa-engine` `docs/re/formats.md`, another reader's                                                                                    |
+| The chunks measured                            | file       | The model files on disk                                                                                                               |
+
 ## Sources
 
 The files were read from clones and copies made on 24 and 25 December 2026. The game's files were read where they lay and are not in this repository. The scripts that measured them are not part of it either.
@@ -723,6 +780,6 @@ The game's files:
 
 The model files and dictionaries measured:
 
-- 143 stock model files, 98 vehicles and 45 skins and weapons, that [Fiki-io/textdraw-samp-mobile](https://github.com/Fiki-io/textdraw-samp-mobile/tree/a61a90a343bef6200db5ca5f92c4aa39a0588a7e) carries at `a61a90a` under `app/src/main/assets/models_3d`.
-- The test files of two parsers: [DepsCian/RWKit](https://github.com/DepsCian/RWKit/tree/778942f882d407a7e79d207b7dc13cb59db1ae12) at `778942f`, `tests/assets`, and one more in `stock`, a fixture of version 3.2.0.0.
+- 143 stock model files, 97 of them vehicles and the rest skins and weapons, that [Fiki-io/textdraw-samp-mobile](https://github.com/Fiki-io/textdraw-samp-mobile/tree/a61a90a343bef6200db5ca5f92c4aa39a0588a7e) carries at `a61a90a` under `app/src/main/assets/models_3d`.
+- 27 more that come with tools: the ten body parts under `player` in `stock`, and the test files of [DepsCian/RWKit](https://github.com/DepsCian/RWKit/tree/778942f882d407a7e79d207b7dc13cb59db1ae12) at `778942f` and of the repository `stock` is part of.
 - The custom models and dictionaries of three gamemodes: [DignitySAMP/gta-chronicles](https://github.com/DignitySAMP/gta-chronicles/tree/73ab10c17fd6def214af0377076f4cfd2906ddd1) at `73ab10c`, [DignitySAMP/SP-RP](https://github.com/DignitySAMP/SP-RP/tree/b4dea02d73ad4660c7a02536b2d11be7c2a42ded) at `b4dea02` and [DignitySAMP/Wild-West-Roleplay](https://github.com/DignitySAMP/Wild-West-Roleplay/tree/97717002a9a6e06472a8069936f1726fdcb5129e) at `9771700`: 2,656 model files and 1,152 dictionaries that differ in content.
