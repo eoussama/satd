@@ -7,6 +7,8 @@ import { useCustomStore } from "../../state/custom.state.ts";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
+import { holdUntilGone, pauseCleaning } from "../cleaning/clean.helper.ts";
+import { listUses } from "../cleaning/uses.helper.ts";
 import { getGameClient } from "../game/client.helper.ts";
 import { forgetLibrary } from "../game/libraries.helper.ts";
 import { retryTextures } from "../game/textures.helper.ts";
@@ -119,7 +121,10 @@ export async function openCustoms(customs: ReadonlyArray<ICustomEntry>): Promise
  */
 export async function addCustom(custom: ICustomModel, shape: File, textures: File): Promise<readonly [taken: boolean, problems: ReadonlyArray<string>]> {
   const { id } = useProjectStore.getState();
+  const resume = pauseCleaning();
   const [error, taking] = await tryCatch(async () => getGameClient().takeCustom(custom, { name: shape.name, file: shape }, { name: textures.name, file: textures }));
+
+  resume();
 
   if (error !== null) {
     return [false, [`The files could not be read. ${toError(error).message}`]];
@@ -150,12 +155,13 @@ export async function addCustom(custom: ICustomModel, shape: File, textures: Fil
 /**
  * @description
  * Take a custom model out of the project being edited, with a toast that offers to bring it back:
- * its files stay in the browser. A preview of it shows what the game shows for a number no model has.
+ * its files stay in the browser until then, and for as long as any project has them. A preview of it shows what the game shows for a number no model has.
  *
  * @param entry - The custom model
  */
 export function removeCustom(entry: ICustomEntry): void {
   const { id } = useProjectStore.getState();
+  const letGo = holdUntilGone(listUses([], [entry]));
 
   useCustomStore.getState().remove(entry.model);
   void settleCustoms();
@@ -169,7 +175,10 @@ export function removeCustom(entry: ICustomEntry): void {
           useCustomStore.getState().put(entry);
           void settleCustoms();
         }
+
+        letGo();
       },
     },
+    onExpire: letGo,
   });
 }

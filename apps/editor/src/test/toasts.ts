@@ -33,6 +33,12 @@ export interface IAskedToast {
    * What the button of the toast is given, when the toast offers to do something
    */
   readonly actionProps?: { readonly children: string; readonly onClick: () => void };
+
+  /**
+   * @description
+   * What is told that the toast is gone, taken up on what it offers or not
+   */
+  readonly onClose: () => void;
 }
 
 /**

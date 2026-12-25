@@ -358,6 +358,25 @@ export interface IThumbnail {
 
 /**
  * @description
+ * How much is known of the game
+ */
+export interface IGameTally {
+
+  /**
+   * @description
+   * How many files are known of the game
+   */
+  readonly files: number;
+
+  /**
+   * @description
+   * How many bytes they are together
+   */
+  readonly bytes: number;
+}
+
+/**
+ * @description
  * What reads the user's game and answers for it: the one place its files, and what is made of them, are held.
  * It runs in a worker, so that nothing it reads or decodes holds the page up.
  */
@@ -440,6 +459,26 @@ export interface IGameService {
    * @returns A promise that settles with null, or with why the browser could not keep it, in words to show a user
    */
   readonly keep: (models: ReadonlyArray<number>, libraries: ReadonlyArray<string>) => Promise<TNullable<string>>;
+
+  /**
+   * @description
+   * Tell which of the files the browser keeps for models are of none that is used. The files the game folder was read for,
+   * such as the fonts and the sprite libraries, are not looked at, and neither is what every model goes by.
+   *
+   * @param models - The numbers of every model that is used
+   * @param libraries - The names of every sprite library that is used
+   * @returns A promise that settles with the files, or with null when it cannot be told which model a file is of
+   */
+  readonly unused: (models: ReadonlyArray<number>, libraries: ReadonlyArray<string>) => Promise<TNullable<ReadonlyArray<IKeptFile>>>;
+
+  /**
+   * @description
+   * Take files of the game out of the browser. One that is needed again is read from the game folder again.
+   *
+   * @param paths - The places of the files in the game's folder
+   * @returns A promise that settles with how much is known of the game then, or rejects when the browser did not let go of them
+   */
+  readonly drop: (paths: ReadonlyArray<string>) => Promise<IGameTally>;
 
   /**
    * @description

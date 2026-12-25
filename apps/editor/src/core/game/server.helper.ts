@@ -56,6 +56,12 @@ export function serveGame(service: IGameService, reply: (message: TGameReply) =>
       case EGameCall.KEEP:
         return service.keep(request.models, request.libraries);
 
+      case EGameCall.UNUSED:
+        return service.unused(request.models, request.libraries);
+
+      case EGameCall.DROP:
+        return service.drop(request.paths);
+
       case EGameCall.CUSTOMS:
         return service.customs(request.entries);
 

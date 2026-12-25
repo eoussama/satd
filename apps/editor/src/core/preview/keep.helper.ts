@@ -1,13 +1,12 @@
 import type { TNullable } from "@eoussama/core";
 
-import { isPreviewFont, isSpriteFont, splitSpriteText } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
+import { listUses } from "../cleaning/uses.helper.ts";
 import { KEEP_DELAY } from "../consts/preview.const.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { getGameClient } from "../game/client.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
-import { toModelNumber } from "./command.helper.ts";
 
 
 
@@ -37,10 +36,8 @@ async function keepUsed(): Promise<void> {
     return;
   }
 
-  const { textdraws } = useDocumentStore.getState().history.present.state;
-  const models = textdraws.flatMap(({ font, preview }) => isPreviewFont(font) ? [toModelNumber(preview.model)] : []);
-  const libraries = textdraws.flatMap(({ font, text }) => isSpriteFont(font) ? splitSpriteText(text)?.library ?? [] : []);
-  const failure = await getGameClient().keep(Array.from(new Set(models)), Array.from(new Set(libraries))).catch(() => null);
+  const { models, libraries } = listUses([useDocumentStore.getState().history.present.state], []);
+  const failure = await getGameClient().keep(Array.from(models), Array.from(libraries)).catch(() => null);
 
   if (failure !== null && failure !== told) {
     notify(`The models of this project could not be kept. ${failure} They show until this window is closed.`, { tone: EToastTone.ERROR });

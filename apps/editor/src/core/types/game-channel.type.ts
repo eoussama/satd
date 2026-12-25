@@ -21,6 +21,8 @@ export type TGameRequest
     | { readonly id: number; readonly call: typeof EGameCall.PREVIEW; readonly command: IPreviewCommand }
     | { readonly id: number; readonly call: typeof EGameCall.PORTRAIT; readonly command: IPreviewCommand; readonly size: number }
     | { readonly id: number; readonly call: typeof EGameCall.KEEP; readonly models: ReadonlyArray<number>; readonly libraries: ReadonlyArray<string> }
+    | { readonly id: number; readonly call: typeof EGameCall.UNUSED; readonly models: ReadonlyArray<number>; readonly libraries: ReadonlyArray<string> }
+    | { readonly id: number; readonly call: typeof EGameCall.DROP; readonly paths: ReadonlyArray<string> }
     | { readonly id: number; readonly call: typeof EGameCall.CUSTOMS; readonly entries: ReadonlyArray<ICustomEntry> }
     | { readonly id: number; readonly call: typeof EGameCall.TAKE_CUSTOM; readonly custom: ICustomModel; readonly shape: ICustomGiven; readonly textures: ICustomGiven }
     | { readonly id: number; readonly call: typeof EGameCall.NAMES }

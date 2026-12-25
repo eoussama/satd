@@ -3,7 +3,7 @@ import type { IFontData } from "@satd/fonts";
 import type { IGameProblem } from "@satd/game";
 
 import type { TGameReading } from "../core/enums/game-reading.enum.ts";
-import type { IGameProgress, IGameReport } from "../core/types/game.type.ts";
+import type { IGameProgress, IGameReport, IGameTally } from "../core/types/game.type.ts";
 import type { IGameState } from "../core/types/state/game-state.type.ts";
 
 import { APPROXIMATE_FONT_DATA } from "@satd/fonts";
@@ -164,5 +164,19 @@ export const useGameStore = create<IGameState>((set, get) => ({
    */
   bump(): void {
     set({ revision: get().revision + 1 });
+  },
+
+  /**
+   * @description
+   * Take how much is kept of the game
+   *
+   * @param tally - How many files there are, and how many bytes they are
+   */
+  recount(tally: IGameTally): void {
+    const { game } = get();
+
+    if (game !== null) {
+      set({ game: { ...game, ...tally } });
+    }
   },
 }));

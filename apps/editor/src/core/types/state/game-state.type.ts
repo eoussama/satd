@@ -3,7 +3,7 @@ import type { IFontData } from "@satd/fonts";
 import type { IGameProblem } from "@satd/game";
 
 import type { TGameReading } from "../../enums/game-reading.enum.ts";
-import type { IGameProgress, IGameReport } from "../game.type.ts";
+import type { IGameProgress, IGameReport, IGameTally } from "../game.type.ts";
 
 
 
@@ -121,4 +121,12 @@ export interface IGameState {
    * Take note that textures of the game arrived or were let go of
    */
   bump: () => void;
+
+  /**
+   * @description
+   * Take how much is kept of the game, once files of it were let go of that nothing uses
+   *
+   * @param tally - How many files there are, and how many bytes they are
+   */
+  recount: (tally: IGameTally) => void;
 }

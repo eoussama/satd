@@ -6,7 +6,7 @@ import type { IModelTable } from "@satd/preview";
 import type { TArchiveReach } from "../enums/archive-reach.enum.ts";
 import type { TGameReading } from "../enums/game-reading.enum.ts";
 import type { ICustomEntry, ICustomGiven, ICustomStatus, ICustomTaking } from "../types/custom.type.ts";
-import type { IGameIndex, IGameProgress, IGameRead, IGameReport, IGameService, IKeptFile, ILibraryListing, IListedFile, ITextureBundle, ITextureNeeds, IThumbnail } from "../types/game.type.ts";
+import type { IGameIndex, IGameProgress, IGameRead, IGameReport, IGameService, IGameTally, IKeptFile, ILibraryListing, IListedFile, ITextureBundle, ITextureNeeds, IThumbnail } from "../types/game.type.ts";
 import type { IModelNames, IPreviewAnswer } from "../types/preview.type.ts";
 import type { IPlacedFile } from "./folder.helper.ts";
 
@@ -58,7 +58,7 @@ import { checkBase, findCustomFiles, isCustomPlace, readWhole } from "../custom/
 import { EArchiveReach } from "../enums/archive-reach.enum.ts";
 import { EGameReading } from "../enums/game-reading.enum.ts";
 import { writeCustomFiles } from "../storage/customs.helper.ts";
-import { addGameFiles, clearGame, readGameIndex, toKeptFile, writeGameFiles } from "../storage/game.helper.ts";
+import { addGameFiles, clearGame, readGameIndex, removeGameFiles, toKeptFile, writeGameFiles } from "../storage/game.helper.ts";
 import { describePreview } from "./answer.helper.ts";
 import { isArchivePlace, placeFiles, toFolder, toGameFile, toKeptFiles } from "./folder.helper.ts";
 import { toThumbnail } from "./thumbnail.helper.ts";
@@ -95,6 +95,23 @@ const DEFINITION_PLACES: ReadonlySet<string> = new Set([DEFAULT_LIST_PATH, ...DE
  * The rectangle of a command that is listed only to name the texture it reads, and paints nothing
  */
 const NOWHERE: IRectangle = { left: 0, top: 0, right: 0, bottom: 0 };
+
+/**
+ * @description
+ * The bytes of a file that is only told of
+ */
+const NO_BYTES = new Uint8Array(0);
+
+/**
+ * @description
+ * Tell how much files are together
+ *
+ * @param files - The files
+ * @returns How many there are, and how many bytes they are
+ */
+function tally(files: ReadonlyArray<IKeptFile>): IGameTally {
+  return { files: files.length, bytes: files.reduce((bytes, file) => bytes + file.size, 0) };
+}
 
 /**
  * @description
@@ -305,8 +322,7 @@ export function createGameService(now: () => number = Date.now): IGameService {
       sheets: sheets.kind,
       libraries: listLibraries(from),
       archives: toReach(about),
-      files: about.files.length,
-      bytes: about.files.reduce((bytes, file) => bytes + file.size, 0),
+      ...tally(about.files),
       unkept,
     };
   };
@@ -593,6 +609,35 @@ export function createGameService(now: () => number = Date.now): IGameService {
       cache = { ...cache, files: new Map(Array.from(cache.files).filter(([place]) => findArchivePath(place) === null)) };
 
       return null;
+    },
+
+    async unused(models: ReadonlyArray<number>, libraries: ReadonlyArray<string>): Promise<TNullable<ReadonlyArray<IKeptFile>>> {
+      if (folder === null || index === null || await readTable() === null) {
+        return null;
+      }
+
+      // The game package tells which files it would let go of by where they are kept, and is asked about all of them. None of them is read.
+      const kept = index.files.filter(file => findArchivePath(file.path) !== null);
+      const listed = kept.map(file => [file.path, { path: file.path, size: file.size, hash: file.hash, bytes: NO_BYTES }] as const);
+      const { cache: { files: left } } = await trimGameCache(folder, [toUsedList(models, libraries)], { ...cache, files: new Map([...cache.files, ...listed]) });
+
+      return kept.filter(file => !left.has(file.path));
+    },
+
+    async drop(paths: ReadonlyArray<string>): Promise<IGameTally> {
+      const [error] = await removeGameFiles(paths);
+
+      if (error !== null) {
+        throw error;
+      }
+
+      const gone = new Set(paths);
+
+      index = index === null ? null : { ...index, files: index.files.filter(file => !gone.has(file.path)) };
+      paths.forEach(path => placed.delete(path));
+      cache = { ...cache, files: new Map(Array.from(cache.files).filter(([place]) => !gone.has(place))) };
+
+      return tally(index?.files ?? []);
     },
 
     async customs(entries: ReadonlyArray<ICustomEntry>): Promise<ReadonlyArray<ICustomStatus>> {

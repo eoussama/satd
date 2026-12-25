@@ -9,6 +9,8 @@ import type { IKnownProject } from "./known.helper.ts";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
+import { holdUntilGone } from "../cleaning/clean.helper.ts";
+import { listProjectUses } from "../cleaning/uses.helper.ts";
 import { EAdding } from "../enums/adding.enum.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
@@ -108,7 +110,8 @@ async function takeFiled(known: IKnownProject, file: IOpenedFile, project: IProj
   await showFiled(id, project, toFileTie(file, project));
 
   const { history } = useDocumentStore.getState();
-  const toast = notify(`${project.document.name} is now as ${file.name} has it`, { action: { label: "Undo", run: () => void bringProjectBack(record, tie, null) } });
+  const letGo = holdUntilGone(listProjectUses(known.project));
+  const toast = notify(`${project.document.name} is now as ${file.name} has it`, { action: { label: "Undo", run: () => void bringProjectBack(record, tie, null).finally(letGo) }, onExpire: letGo });
   const stop = useDocumentStore.subscribe((state) => {
     if (state.history !== history) {
       stop();

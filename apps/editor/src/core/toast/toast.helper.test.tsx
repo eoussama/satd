@@ -109,4 +109,25 @@ describe("the toasts of the editor", () => {
 
     expect(toasts().map(toast => toast.id)).toEqual([second]);
   });
+
+  it("should tell once it is gone that it was not taken up on what it offers, and not when it was", () => {
+    const toasts = read();
+    const onExpire = vi.fn();
+    const run = vi.fn();
+
+    act(() => void notify("Deleted Hud", { action: { label: "Undo", run }, onExpire }));
+    act(() => toasts()[0]?.actionProps?.onClick?.({} as never));
+
+    expect(run).toHaveBeenCalledOnce();
+    expect(onExpire).not.toHaveBeenCalled();
+
+    let id = "";
+
+    act(() => {
+      id = notify("Deleted Menu", { action: { label: "Undo", run }, onExpire });
+    });
+    act(() => dismissToast(id));
+
+    expect(onExpire).toHaveBeenCalledOnce();
+  });
 });

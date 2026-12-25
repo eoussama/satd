@@ -6,7 +6,7 @@ import type { IFileTie } from "../types/tie.type.ts";
 import { isObject } from "@eoussama/core";
 import { TIES_STORE } from "../consts/storage.const.ts";
 import { EStorageFailure } from "../enums/storage-failure.enum.ts";
-import { transact } from "./database.helper.ts";
+import { deleteRecords, transact } from "./database.helper.ts";
 
 
 
@@ -93,4 +93,15 @@ export async function deleteTie(id: string): Promise<TResult<StorageError, null>
   const [error] = await transact(TIES_STORE, "readwrite", store => store.delete(id));
 
   return error === null ? [null, null] : [error, null];
+}
+
+/**
+ * @description
+ * Take what ties several projects to their files out of the browser
+ *
+ * @param ids - The ids of the projects
+ * @returns A promise that settles once it is gone, or with the error that says why it is not
+ */
+export async function deleteTies(ids: ReadonlyArray<string>): Promise<TResult<StorageError, null>> {
+  return deleteRecords(TIES_STORE, ids);
 }

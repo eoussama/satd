@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { DATABASE_NAME, DATABASE_TIMEOUT, GAME_STORE, PICTURES_STORE, PROJECTS_STORE } from "../consts/storage.const.ts";
 import { EStorageFailure } from "../enums/storage-failure.enum.ts";
-import { closeDatabase, openDatabase, transact, watchDatabase } from "./database.helper.ts";
+import { closeDatabase, deleteRecords, measureRecords, openDatabase, transact, watchDatabase } from "./database.helper.ts";
 
 
 
@@ -272,6 +272,25 @@ describe("the database of the editor", () => {
 
       expect(error?.failure).toBe(EStorageFailure.FAILED);
       expect(error?.message).toContain("The record has no key.");
+    });
+  });
+
+  describe("many records", () => {
+    it("should be measured one by one, by their key, and be taken out together", async () => {
+      await transact(PICTURES_STORE, "readwrite", store => store.put([1, 2, 3], "a"));
+      await transact(PICTURES_STORE, "readwrite", store => store.put([1], "b"));
+
+      expect(Array.from((await measureRecords(PICTURES_STORE, value => (value as Array<number>).length))[1] ?? [])).toEqual([["a", 3], ["b", 1]]);
+      expect(await deleteRecords(PICTURES_STORE, ["a", "missing"])).toEqual([null, null]);
+      expect(await deleteRecords(PICTURES_STORE, [])).toEqual([null, null]);
+      expect(Array.from((await measureRecords(PICTURES_STORE, () => 0))[1]?.keys() ?? [])).toEqual(["b"]);
+    });
+
+    it("should be said why they cannot be", async () => {
+      fake.refused = new DOMException("The operation is insecure.", "SecurityError");
+
+      expect((await measureRecords(PICTURES_STORE, () => 0))[0]?.failure).toBe(EStorageFailure.UNAVAILABLE);
+      expect((await deleteRecords(PICTURES_STORE, ["a"]))[0]?.failure).toBe(EStorageFailure.UNAVAILABLE);
     });
   });
 });

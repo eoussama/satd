@@ -55,15 +55,17 @@ export function showToasts(): () => void {
  * @returns The id of the toast, by which it is dismissed
  */
 export function notify(message: string, options: IToastOptions = {}): string {
-  const { tone = EToastTone.INFO, action } = options;
+  const { tone = EToastTone.INFO, action, onExpire } = options;
   const error = tone === EToastTone.ERROR;
   const id = createId();
+  let isTaken = false;
 
   /**
    * @description
    * Do what the toast offers, and take the toast away
    */
   const onAction = (): void => {
+    isTaken = true;
     toastManager.close(id);
     action?.run();
   };
@@ -79,6 +81,7 @@ export function notify(message: string, options: IToastOptions = {}): string {
       type: tone,
       priority: error ? "high" : "low",
       timeout: error ? 0 : action === undefined ? TOAST_DURATION : TOAST_ACTION_DURATION,
+      onClose: () => isTaken || onExpire?.(),
       actionProps: action === undefined ? undefined : { children: action.label, onClick: onAction },
     });
   };

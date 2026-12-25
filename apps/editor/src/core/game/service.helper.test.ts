@@ -454,6 +454,49 @@ describe("the game service", () => {
       expect((await later.textures(needs)).sprites).toHaveLength(1);
     });
 
+    it("should tell which of the kept files are of no model that is used, whatever its dictionary is shared with", async () => {
+      const service = await createWithModels();
+
+      await service.preview(createPreviewCommand(1500));
+      await service.preview(createPreviewCommand(411));
+      await service.keep([411, 1500], []);
+
+      expect((await service.unused([411, 1500], []))).toEqual([]);
+      expect((await service.unused([1500], []))?.map(file => file.path)).toEqual(["models/gta3.img/infernus.dff", "models/gta3.img/infernus.txd"]);
+      expect((await service.unused([], []))?.map(file => file.path)).toEqual([
+        "models/gta3.img/test_crate.dff",
+        "models/gta3.img/test_crates.txd",
+        "models/gta3.img/infernus.dff",
+        "models/gta3.img/infernus.txd",
+      ]);
+      expect(await createGameService().unused([], [])).toBeNull();
+    });
+
+    it("should let go of files that are kept, and read them from the folder again when they are needed", async () => {
+      const service = await createWithModels();
+      const command = createPreviewCommand(411);
+
+      await service.preview(command);
+      await service.keep([411], []);
+
+      const { files } = fake.databases.get(DATABASE_NAME)!.get(GAME_STORE)!.get("index") as IGameIndex;
+      const tally = await service.drop(["models/gta3.img/infernus.dff", "models/gta3.img/infernus.txd"]);
+      const later = createGameService();
+
+      expect(tally.files).toBe(files.length - 2);
+      expect((await later.restore())?.files).toBe(tally.files);
+      expect(await later.preview(command)).toMatchObject({ picture: null, lack: EPreviewLack.AWAY });
+      expect((await service.preview(command)).picture).not.toBeNull();
+    });
+
+    it("should say why when the browser does not let go of files", async () => {
+      const service = await createWithModels();
+
+      fake.full = true;
+
+      await expect(service.drop(["models/hud.txd"])).rejects.toThrow("The storage of this browser is full.");
+    });
+
     it("should say why when the browser has no room to keep them, and go on", async () => {
       const service = await createWithModels();
 

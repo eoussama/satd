@@ -191,6 +191,35 @@ export async function addGameFiles(files: ReadonlyArray<ISourceFile>): Promise<T
 
 /**
  * @description
+ * Take files of the game out of the browser, with what the index tells of them. The index is read and written in the one transaction,
+ * so that what another window added meanwhile stays in it.
+ *
+ * @param paths - The places of the files in the game's folder
+ * @returns A promise that settles once the files are gone, or with the error that says why they are not
+ */
+export async function removeGameFiles(paths: ReadonlyArray<string>): Promise<TResult<StorageError, null>> {
+  const gone = new Set(paths);
+
+  const [error] = await transact(GAME_STORE, "readwrite", (store) => {
+    const kept: IDBRequest<unknown> = store.get(GAME_INDEX_KEY);
+
+    kept.addEventListener("success", () => {
+      const index = parseGameIndex(kept.result);
+
+      if (index !== null) {
+        paths.forEach(path => store.delete(`${GAME_FILE_PREFIX}${path}`));
+        store.put({ ...index, files: index.files.filter(file => !gone.has(file.path)) }, GAME_INDEX_KEY);
+      }
+    }, { once: true });
+
+    return kept;
+  });
+
+  return error === null ? [null, null] : [error, null];
+}
+
+/**
+ * @description
  * Take everything the browser keeps of the game out of it: its files, their index and the handle of its folder.
  * Emptying a store that holds nothing is no failure.
  *

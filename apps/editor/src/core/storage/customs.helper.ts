@@ -4,7 +4,7 @@ import type { StorageError } from "../errors/storage.error.ts";
 
 import { hashBytes } from "@satd/game";
 import { CUSTOMS_STORE } from "../consts/storage.const.ts";
-import { transact } from "./database.helper.ts";
+import { deleteRecords, measureRecords, transact } from "./database.helper.ts";
 
 
 
@@ -41,4 +41,26 @@ export async function writeCustomFiles(files: ReadonlyMap<string, Uint8Array>): 
   });
 
   return error === null ? [null, null] : [error, null];
+}
+
+/**
+ * @description
+ * List the files of custom models the browser keeps, with how large each is. They are read one at a time:
+ * all of them at once can be more than a page should hold.
+ *
+ * @returns A promise that settles with the size of each file in bytes, by its hash, or with the error
+ */
+export async function listCustomFiles(): Promise<TResult<StorageError, ReadonlyMap<string, number>>> {
+  return measureRecords(CUSTOMS_STORE, value => value instanceof Uint8Array ? value.length : 0);
+}
+
+/**
+ * @description
+ * Take files of custom models out of the browser. Taking out one it does not have is no failure.
+ *
+ * @param hashes - The hashes of the files
+ * @returns A promise that settles once they are gone, or with the error that says why they are not
+ */
+export async function deleteCustomFiles(hashes: ReadonlyArray<string>): Promise<TResult<StorageError, null>> {
+  return deleteRecords(CUSTOMS_STORE, hashes);
 }

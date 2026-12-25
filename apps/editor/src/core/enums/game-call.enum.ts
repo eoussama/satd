@@ -54,6 +54,18 @@ export const EGameCall = {
 
   /**
    * @description
+   * Tell which of the files kept for models nothing uses
+   */
+  UNUSED: "unused",
+
+  /**
+   * @description
+   * Let go of files that are kept
+   */
+  DROP: "drop",
+
+  /**
+   * @description
    * Take the custom models of a project
    */
   CUSTOMS: "customs",

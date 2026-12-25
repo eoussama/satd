@@ -201,3 +201,55 @@ export async function transact<T>(name: string, mode: IDBTransactionMode, work: 
 
   return error === null ? [null, result] : [toStorageError(error), null];
 }
+
+/**
+ * @description
+ * Measure each record of a store. They are read one after the other, and none is held on to:
+ * the records of a store can be more together than a page should hold.
+ *
+ * @param name - The store
+ * @param measure - Tells how many bytes a record takes
+ * @returns A promise that settles with the size of each record, by its key, or with the error that says why the store cannot be read
+ */
+export async function measureRecords(name: string, measure: (value: unknown) => number): Promise<TResult<StorageError, ReadonlyMap<string, number>>> {
+  const sizes = new Map<string, number>();
+  const [error, keys] = await transact(name, "readonly", store => store.getAllKeys());
+
+  if (error !== null) {
+    return [error, null];
+  }
+
+  for (const key of keys.filter(key => typeof key === "string")) {
+    const [unread, value] = await transact<unknown>(name, "readonly", store => store.get(key));
+
+    if (unread !== null) {
+      return [unread, null];
+    }
+
+    sizes.set(key, measure(value));
+  }
+
+  return [null, sizes];
+}
+
+/**
+ * @description
+ * Take records out of a store, all of them or none. Taking out one that is not there is no failure.
+ *
+ * @param name - The store
+ * @param keys - The keys of the records
+ * @returns A promise that settles once they are gone, or with the error that says why they are not
+ */
+export async function deleteRecords(name: string, keys: ReadonlyArray<string>): Promise<TResult<StorageError, null>> {
+  if (keys.length === 0) {
+    return [null, null];
+  }
+
+  const [error] = await transact<number>(name, "readwrite", (store) => {
+    keys.forEach(key => store.delete(key));
+
+    return store.count();
+  });
+
+  return error === null ? [null, null] : [error, null];
+}

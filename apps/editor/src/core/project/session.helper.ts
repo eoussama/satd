@@ -13,6 +13,8 @@ import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { copyPicture, keepPicture, loadPicture, takePicture } from "../background/picture.helper.ts";
+import { holdUntilGone } from "../cleaning/clean.helper.ts";
+import { listProjectUses } from "../cleaning/uses.helper.ts";
 import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
 import { DEFAULT_DOCUMENT_NAME } from "../consts/document.const.ts";
 import { COPY_SUFFIX, RECOVERED_SUFFIX } from "../consts/project.const.ts";
@@ -35,6 +37,7 @@ import { deleteTie, readTie } from "../storage/ties.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { createId } from "../utils/id.ts";
 import { claimProject } from "../window/claim.helper.ts";
+import { joinWindows } from "../window/company.helper.ts";
 import { holdProject, isHeld, releaseOthers, releaseProject } from "../window/hold.helper.ts";
 import { keepProject } from "./autosave.helper.ts";
 import { isSameProject } from "./content.helper.ts";
@@ -231,6 +234,8 @@ async function takeAsides(id: TNullable<string>): Promise<TNullable<IProjectReco
  * @returns A promise that settles once a project is shown
  */
 export async function restoreSession(): Promise<void> {
+  await joinWindows();
+
   const { list, report, leave } = useProjectStore.getState();
   const id = readStorage(PROJECT_STORAGE_KEY, readId, EStorageArea.WINDOW) ?? readStorage(PROJECT_STORAGE_KEY, readId);
   const isOurs = id === null || await holdProject(id, { wait: HOLD_WAIT });
@@ -456,6 +461,9 @@ export async function removeProject(): Promise<void> {
   }
 
   if (kept || project.document.textdraws.length > 0) {
-    notify(`Deleted ${name}`, { action: { label: "Undo", run: () => void bringProjectBack(record, file, picture) } });
+    // What the project used stays in the browser for as long as the project can be brought back.
+    const letGo = holdUntilGone(listProjectUses(project));
+
+    notify(`Deleted ${name}`, { action: { label: "Undo", run: () => void bringProjectBack(record, file, picture).finally(letGo) }, onExpire: letGo });
   }
 }

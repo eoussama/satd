@@ -14,6 +14,7 @@ import GamePart from "../game-part/GamePart.tsx";
 import GameProgress from "../game-progress/GameProgress.tsx";
 import GameWays from "../game-ways/GameWays.tsx";
 import SettingGroup from "../setting-group/SettingGroup.tsx";
+import StorageSettings from "../storage-settings/StorageSettings.tsx";
 
 
 
@@ -37,7 +38,8 @@ const ASKING_TITLES = {
  * - While a folder is read, how far the reading is.
  * - Once files are known: where the files came from and that the browser keeps them, with the three things to do
  *   with them, which are to read the folder again, use another folder, or forget the files. A folder that is asked for
- *   then is asked for right under them. Last comes what was found of each thing the editor reads and what is missing,
+ *   then is asked for right under them. Then comes what the browser keeps of the editor's in all, the projects among it,
+ *   with the ways to make room, known game or not. Last comes what was found of each thing the editor reads and what is missing,
  *   in the words of the game package: it is the longest, and nothing has to be reached past it.
  *   The asking is brought into view, and starts with why the folder is asked for: it can come from a click elsewhere.
  *   While the archives of models are out of reach it is said what that means, with the way to bring them back.
@@ -138,6 +140,8 @@ function GameSettings(): JSX.Element {
           )}
         </SettingGroup>
       )}
+
+      <StorageSettings />
 
       {game !== null && (
         <SettingGroup title="What was found">

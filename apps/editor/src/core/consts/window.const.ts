@@ -23,3 +23,15 @@ export const HOLD_WAIT = 500;
  * One that has not answered by then is asleep or stuck, and is not waited for: what it had was kept as it was hidden.
  */
 export const HANDOVER_WAIT = 1500;
+
+/**
+ * @description
+ * The name of the lock every window of the editor holds beside the others for as long as it is open, by which they are counted
+ */
+export const WINDOW_LOCK = "satd.window";
+
+/**
+ * @description
+ * The name of the lock the storage is cleaned under. A window that opens waits for a cleaning that is under way.
+ */
+export const CLEANING_LOCK = "satd.cleaning";

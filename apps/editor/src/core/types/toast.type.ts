@@ -38,4 +38,10 @@ export interface IToastOptions {
    * What the toast offers to do about what it says, nothing unless given
    */
   readonly action?: IToastAction;
+
+  /**
+   * @description
+   * Called once the toast is gone without having been taken up on what it offers, after which that can no longer be done
+   */
+  readonly onExpire?: () => void;
 }

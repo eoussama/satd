@@ -159,4 +159,14 @@ describe("the game store", () => {
       expect(useGameStore.getState().hasFolder).toBe(false);
     });
   });
+
+  it("should take how much is kept of the game once files were let go of, and stay without a game that has none", () => {
+    useGameStore.getState().recount({ files: 1, bytes: 2 });
+    expect(useGameStore.getState().game).toBeNull();
+
+    useGameStore.getState().take(TEST_REPORT);
+    useGameStore.getState().recount({ files: 1, bytes: 2 });
+
+    expect(useGameStore.getState().game).toEqual({ ...TEST_REPORT, files: 1, bytes: 2 });
+  });
 });

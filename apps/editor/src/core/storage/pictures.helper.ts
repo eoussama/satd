@@ -5,7 +5,7 @@ import type { IPictureRecord } from "../types/picture.type.ts";
 
 import { isObject } from "@eoussama/core";
 import { PICTURES_STORE } from "../consts/storage.const.ts";
-import { transact } from "./database.helper.ts";
+import { deleteRecords, measureRecords, transact } from "./database.helper.ts";
 
 
 
@@ -50,6 +50,27 @@ export async function writePicture(id: string, picture: IPictureRecord): Promise
   const [error] = await transact(PICTURES_STORE, "readwrite", store => store.put(picture, id));
 
   return error === null ? [null, null] : [error, null];
+}
+
+/**
+ * @description
+ * List the pictures the browser keeps, with how large each is, one read after the other
+ *
+ * @returns A promise that settles with the size of each picture in bytes, by the id of its project, or with the error
+ */
+export async function listPictures(): Promise<TResult<StorageError, ReadonlyMap<string, number>>> {
+  return measureRecords(PICTURES_STORE, value => parsePictureRecord(value)?.bytes.length ?? 0);
+}
+
+/**
+ * @description
+ * Take the pictures of projects out of the browser. Deleting one it does not keep is no failure.
+ *
+ * @param ids - The ids of the projects
+ * @returns A promise that settles once the pictures are gone, or with the error that says why they are not
+ */
+export async function deletePictures(ids: ReadonlyArray<string>): Promise<TResult<StorageError, null>> {
+  return deleteRecords(PICTURES_STORE, ids);
 }
 
 /**

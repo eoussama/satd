@@ -22,7 +22,7 @@ export interface ISettingRowProps {
 
   /**
    * @description
-   * The control of the setting, which is called the same as the setting
+   * The control of the setting, which is called the same as the setting. A row that only says something has none.
    */
-  children: ReactNode;
+  children?: ReactNode;
 }

@@ -42,6 +42,8 @@ function createService(): { [K in keyof IGameService]: ReturnType<typeof vi.fn<I
     preview: vi.fn<IGameService["preview"]>(async () => ANSWER),
     portrait: vi.fn<IGameService["portrait"]>(async () => null),
     keep: vi.fn<IGameService["keep"]>(async () => null),
+    unused: vi.fn<IGameService["unused"]>(async () => []),
+    drop: vi.fn<IGameService["drop"]>(async () => ({ files: 1, bytes: 5 })),
     customs: vi.fn<IGameService["customs"]>(async () => []),
     takeCustom: vi.fn<IGameService["takeCustom"]>(async () => ({ entry: null, problems: ["Wrong."] })),
     names: vi.fn<IGameService["names"]>(async () => NAMES),
@@ -89,6 +91,8 @@ describe("the page's side of the channel to the worker that reads the game", () 
     expect(await client.preview(command)).toEqual(ANSWER);
     expect(await client.portrait(command, 96)).toBeNull();
     expect(await client.keep([411], ["colt45"])).toBeNull();
+    expect(await client.unused([411], ["colt45"])).toEqual([]);
+    expect(await client.drop(["models/hud.txd"])).toEqual({ files: 1, bytes: 5 });
     expect(await client.customs([custom])).toEqual([]);
     expect(await client.takeCustom({ model: -2000, base: 1500 }, given, given)).toEqual({ entry: null, problems: ["Wrong."] });
     expect(await client.names()).toEqual(NAMES);
@@ -101,6 +105,8 @@ describe("the page's side of the channel to the worker that reads the game", () 
     expect(service.preview).toHaveBeenCalledWith(command);
     expect(service.portrait).toHaveBeenCalledWith(command, 96);
     expect(service.keep).toHaveBeenCalledWith([411], ["colt45"]);
+    expect(service.unused).toHaveBeenCalledWith([411], ["colt45"]);
+    expect(service.drop).toHaveBeenCalledWith(["models/hud.txd"]);
     expect(service.customs).toHaveBeenCalledWith([custom]);
     expect(service.takeCustom).toHaveBeenCalledWith({ model: -2000, base: 1500 }, given, given);
     expect(service.library).toHaveBeenCalledWith("hud");
