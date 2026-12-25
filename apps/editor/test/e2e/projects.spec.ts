@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { addTextDraw, layer, readTextDraws } from "./helpers/document.helper.ts";
-import { closeSettings, openEditor, openRecent, openSettings, pickFromDocumentMenu, renameDocument, saveStatus, toast, waitUntilSaved } from "./helpers/project.helper.ts";
+import { closeSettings, openEditor, openRecent, openSettings, pickFromDocumentMenu, renameDocument, saveStatus, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
 import { readCamera, readScreen } from "./helpers/stores.helper.ts";
 
 
@@ -255,5 +255,29 @@ test.describe("a browser that keeps nothing", () => {
     await expect(page.getByRole("status")).toHaveText(/^2 TextDraws/);
     await expect(saveStatus(page)).toHaveText("Not saved: this browser keeps nothing");
     await expect(page.getByRole("button", { name: "Not saved: this browser keeps nothing" })).toBeVisible();
+  });
+
+  test("says that the work is saved once a file has it, and holds the window only over what the file does not have", async ({ page }) => {
+    // Whether the window would be held, told the way a browser asks: by an event that can be kept from going on.
+    const held = "(() => { const event = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(event); return event.defaultPrevented; })()";
+
+    await page.addInitScript("Object.defineProperty(window, \"indexedDB\", { value: undefined, configurable: true });");
+    await withoutFilePickers(page);
+    await openEditor(page);
+    await addTextDraw(page);
+
+    expect(await page.evaluate(held)).toBe(true);
+
+    const [download] = await Promise.all([page.waitForEvent("download"), page.keyboard.press("ControlOrMeta+s")]);
+
+    expect(download.suggestedFilename()).toBe("Untitled.satd.json");
+    await expect(saveStatus(page)).toHaveText("Saved to Untitled.satd.json");
+    await expect(page.getByRole("alert")).toHaveCount(0);
+    expect(await page.evaluate(held)).toBe(false);
+
+    await addTextDraw(page, "Box");
+
+    await expect(saveStatus(page)).toHaveText("Not saved: this browser keeps nothing");
+    expect(await page.evaluate(held)).toBe(true);
   });
 });

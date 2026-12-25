@@ -45,8 +45,20 @@ describe("what the status bar says of the saving", () => {
     expect(describeSaving(ESaveStatus.FAILED, null, null, false).text).toBe("Not saved: the storage of this browser failed");
   });
 
-  it("should say that the project is not kept before anything of its file", () => {
-    expect(describeSaving(ESaveStatus.FAILED, EStorageFailure.FULL, "hud.satd.json", true).tone).toBe(ESaveTone.FAILED);
-    expect(describeSaving(ESaveStatus.FAILED, EStorageFailure.FULL, "hud.satd.json", false).tone).toBe(ESaveTone.FAILED);
+  it("should say that the project is not kept before that its file is behind", () => {
+    expect(describeSaving(ESaveStatus.FAILED, EStorageFailure.FULL, "hud.satd.json", true)).toMatchObject({
+      tone: ESaveTone.FAILED,
+      text: "Not saved: the storage of this browser is full",
+      actionable: true,
+    });
+  });
+
+  it("should say that the project is saved to its file when the file has every change, though the browser keeps none", () => {
+    expect(describeSaving(ESaveStatus.FAILED, EStorageFailure.UNAVAILABLE, "hud.satd.json", false)).toEqual({
+      tone: ESaveTone.DONE,
+      text: "Saved to hud.satd.json",
+      hint: "The file has every change. This browser keeps none of them.",
+      actionable: false,
+    });
   });
 });

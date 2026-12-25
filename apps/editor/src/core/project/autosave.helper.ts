@@ -226,16 +226,19 @@ function follow(): void {
 
 /**
  * @description
- * Check if closing the window now would lose something: the project could not be kept in the browser and was edited since,
- * or its file is behind and the settings have the editor ask before leaving it. Where it is looked at from is nothing to lose.
+ * Check if closing the window now would lose something: the project could not be kept in the browser, was edited since
+ * and has no file that has it as it is, or its file is behind and the settings have the editor ask before leaving it.
+ * Where it is looked at from is nothing to lose.
  *
  * @returns True if the user is to be asked before the window closes, false otherwise
  */
 export function isLeavingUnsafe(): boolean {
-  const { status } = useProjectStore.getState();
+  const { status, file } = useProjectStore.getState();
   const { confirmations } = useSettingsStore.getState().settings.editor;
+  const behind = isFileBehind();
+  const filed = file !== null && !behind;
 
-  return (status === ESaveStatus.FAILED && hasUnkeptEdits()) || (confirmations[EConfirmation.LEAVE_FILE] && isFileBehind());
+  return (status === ESaveStatus.FAILED && hasUnkeptEdits() && !filed) || (confirmations[EConfirmation.LEAVE_FILE] && behind);
 }
 
 /**

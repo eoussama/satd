@@ -25,10 +25,12 @@ const FAILURES: Readonly<Record<TStorageFailure, string>> = {
  * @description
  * Tell what the status bar says of the saving of the project, the worst of it first.
  *
- * - A project the browser could not keep is safe nowhere but in the window, whatever its file has: that is said, with why.
+ * - A project the browser could not keep, with no file that has it as it is, is safe nowhere but in the window:
+ *   that is said, with why.
  * - A project whose file is behind says so, with the name of the file. The browser keeps the changes all the same.
  * - A project that is being kept says that it is being saved.
  * - Otherwise everything is saved: to the file, when the project has one, and in the browser.
+ *   A file that has every change is said to, even when the browser keeps none: the work is safe there.
  *
  * @param status - Whether the browser keeps the project as it is now
  * @param failure - Why the browser could not keep it, or null
@@ -37,7 +39,7 @@ const FAILURES: Readonly<Record<TStorageFailure, string>> = {
  * @returns What to say, how it is to be taken, and whether saving to a file is what there is to do about it
  */
 export function describeSaving(status: TSaveStatus, failure: TNullable<TStorageFailure>, file: TNullable<string>, behind: boolean): ISaveReport {
-  if (status === ESaveStatus.FAILED) {
+  if (status === ESaveStatus.FAILED && (file === null || behind)) {
     return {
       tone: ESaveTone.FAILED,
       text: FAILURES[failure ?? EStorageFailure.FAILED],
@@ -59,7 +61,11 @@ export function describeSaving(status: TSaveStatus, failure: TNullable<TStorageF
     return { tone: ESaveTone.BUSY, text: "Saving", hint: "The last changes are being kept in this browser.", actionable: false };
   }
 
-  return file === null
-    ? { tone: ESaveTone.DONE, text: "Saved", hint: "Every change is kept in this browser.", actionable: false }
+  if (file === null) {
+    return { tone: ESaveTone.DONE, text: "Saved", hint: "Every change is kept in this browser.", actionable: false };
+  }
+
+  return status === ESaveStatus.FAILED
+    ? { tone: ESaveTone.DONE, text: `Saved to ${file}`, hint: "The file has every change. This browser keeps none of them.", actionable: false }
     : { tone: ESaveTone.DONE, text: `Saved to ${file}`, hint: "The file has every change, and so does this browser.", actionable: false };
 }

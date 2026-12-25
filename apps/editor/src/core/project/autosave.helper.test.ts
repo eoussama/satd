@@ -406,6 +406,25 @@ describe("keeping the project in the browser", () => {
       expect(close()).toBe(true);
     });
 
+    it("should let the window close when the project could not be kept and its file has every change, until the next one", async () => {
+      fake.full = true;
+      add("a");
+      await pass();
+      useProjectStore.getState().attach({ name: "hud.satd.json", handle: null, mark: readProjectMark() });
+
+      expect(useProjectStore.getState().status).toBe(ESaveStatus.FAILED);
+      expect(isLeavingUnsafe()).toBe(false);
+      expect(close()).toBe(false);
+
+      add("b");
+
+      expect(close()).toBe(true);
+
+      useSettingsStore.getState().setEditor({ confirmations: { ...useSettingsStore.getState().settings.editor.confirmations, [EConfirmation.LEAVE_FILE]: false } });
+
+      expect(close()).toBe(true);
+    });
+
     it("should let the window close when what could not be kept is only where the project is looked at from", async () => {
       add("a");
       await pass();
