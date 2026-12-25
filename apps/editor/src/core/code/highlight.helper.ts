@@ -1,5 +1,5 @@
 import type { TNullable } from "@eoussama/core";
-import type { IPawnToken } from "@satd/pawn";
+import type { IPawnToken, IPawnTokens } from "@satd/pawn";
 
 import type { TCodeTone } from "../enums/code-tone.enum.ts";
 import type { ICodeSpan } from "../types/code.type.ts";
@@ -9,12 +9,6 @@ import { EPawnTokenKind, PAWN_CONSTANTS, RESERVED_WORDS } from "@satd/pawn";
 import { ECodeTone } from "../enums/code-tone.enum.ts";
 
 
-
-/**
- * @description
- * A comment of either kind. One that is never closed goes on to the end of the code.
- */
-const COMMENT = /\/\/[^\r\n]*|\/\*[\s\S]*?(?:\*\/|$)/g;
 
 /**
  * @description
@@ -97,50 +91,24 @@ function toTone(tokens: ReadonlyArray<IPawnToken>, index: number): TNullable<TCo
 /**
  * @description
  * Tell which stretches of Pawn code have a color, and what each is. It goes by the pieces the pawn package takes the code
- * apart into, so what is a string and what is a comment is what the compiler takes for one. The package passes over comments,
- * so they are looked for in what lies between its pieces.
+ * apart into, so what is a string and what is a comment is what the compiler takes for one.
  * It looks at no more than a piece and its neighbors: it is for reading code, not for checking it.
  *
- * @param source - The code
- * @param tokens - The pieces of the code, as the package gives them
+ * @param code - The code, taken apart by the pawn package
+ * @param code.tokens - The pieces of the code
+ * @param code.comments - Where its comments are
  * @returns The stretches that have a color, in the order they stand in the code
  */
-export function highlightPawn(source: string, tokens: ReadonlyArray<IPawnToken>): Array<ICodeSpan> {
-  const spans: Array<ICodeSpan> = [];
+export function highlightPawn({ tokens, comments }: Pick<IPawnTokens, "comments" | "tokens">): Array<ICodeSpan> {
+  const spans: Array<ICodeSpan> = comments.map(({ start, end }) => ({ start, end, tone: ECodeTone.COMMENT }));
 
-  /**
-   * @description
-   * Look for comments between two pieces
-   *
-   * @param start - Where the first piece ends
-   * @param end - Where the second one starts
-   */
-  const addComments = (start: number, end: number): void => {
-    // Most of what lies between two pieces is a blank or nothing at all.
-    if (end - start < 2) {
-      return;
-    }
-
-    for (const match of source.slice(start, end).matchAll(COMMENT)) {
-      spans.push({ start: start + match.index, end: start + match.index + match[0].length, tone: ECodeTone.COMMENT });
-    }
-  };
-
-  let end = 0;
-
-  for (const [index, token] of tokens.entries()) {
+  for (const [index, { start, end }] of tokens.entries()) {
     const tone = toTone(tokens, index);
 
-    addComments(end, token.start);
-
     if (tone !== null) {
-      spans.push({ start: token.start, end: token.end, tone });
+      spans.push({ start, end, tone });
     }
-
-    end = token.end;
   }
 
-  addComments(end, source.length);
-
-  return spans;
+  return spans.sort((left, right) => left.start - right.start);
 }

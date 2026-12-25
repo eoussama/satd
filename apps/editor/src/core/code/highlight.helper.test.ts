@@ -17,7 +17,7 @@ import { highlightPawn } from "./highlight.helper.ts";
  * @returns Each stretch that has a color, as its text and what it is
  */
 function highlight(source: string): Array<readonly [string, TCodeTone]> {
-  return highlightPawn(source, tokenize(source).tokens).map(({ start, end, tone }) => [source.slice(start, end), tone] as const);
+  return highlightPawn(tokenize(source)).map(({ start, end, tone }) => [source.slice(start, end), tone] as const);
 }
 
 describe("the colors of Pawn code", () => {
@@ -58,6 +58,15 @@ describe("the colors of Pawn code", () => {
     expect(highlight("//")).toEqual([["//", ECodeTone.COMMENT]]);
   });
 
+  it("should tell a comment in the message of a warning, which is no code", () => {
+    expect(highlight("#warning don't // yet\nx = 3;")).toEqual([
+      ["#", ECodeTone.KEYWORD],
+      ["warning", ECodeTone.KEYWORD],
+      ["// yet", ECodeTone.COMMENT],
+      ["3", ECodeTone.NUMBER],
+    ]);
+  });
+
   it("should tell a directive, and a name in capitals after it", () => {
     expect(highlight("#define HUD_X 320.0\n#include <a_samp>")).toEqual([
       ["#", ECodeTone.KEYWORD],
@@ -78,7 +87,7 @@ describe("the colors of Pawn code", () => {
       createTextDraw({ id: "a", name: "a", text: "say \\ \"hi\" // é", font: EFont.MENU }),
       createTextDraw({ id: "b", name: "b", scope: EScope.PLAYER }),
     ], { functions: true });
-    const spans = highlightPawn(code, tokenize(code).tokens);
+    const spans = highlightPawn(tokenize(code));
 
     expect(spans.length).toBeGreaterThan(10);
     expect(spans.every((span, index) => span.start < span.end && span.start >= (spans[index - 1]?.end ?? 0))).toBe(true);

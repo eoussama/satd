@@ -116,10 +116,10 @@ function toBlocks(source: string, starts: ReadonlyArray<number>, spans: Readonly
  * @returns The code with its pieces, its lines and the blocks it is shown in
  */
 export function createCode(source: string): ICode {
-  const { tokens } = tokenize(source);
+  const pieces = tokenize(source);
   const starts = findLineStarts(source);
 
-  return { source, tokens, starts, blocks: toBlocks(source, starts, highlightPawn(source, tokens)) };
+  return { source, tokens: pieces.tokens, starts, blocks: toBlocks(source, starts, highlightPawn(pieces)) };
 }
 
 /**
