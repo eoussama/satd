@@ -77,6 +77,10 @@ pnpm dev
 
 For contributing guidelines, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Support
+
+SATD is free and open source. If you find it useful, you can [support its development](https://to.ouss.es/tip) or [sponsor it on GitHub](https://github.com/sponsors/eoussama).
+
 ## License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
