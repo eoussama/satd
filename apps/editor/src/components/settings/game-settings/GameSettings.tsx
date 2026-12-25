@@ -39,6 +39,7 @@ const ASKING_TITLES = {
  *   with them, which are to read the folder again, use another folder, or forget the files. A folder that is asked for
  *   then is asked for right under them. Last comes what was found of each thing the editor reads and what is missing,
  *   in the words of the game package: it is the longest, and nothing has to be reached past it.
+ *   The asking is brought into view, and starts with why the folder is asked for: it can come from a click elsewhere.
  *   While the archives of models are out of reach it is said what that means, with the way to bring them back.
  *
  * Reading again goes straight to the folder when the browser kept a handle of it, and asks for the folder otherwise.
@@ -121,15 +122,14 @@ function GameSettings(): JSX.Element {
       )}
 
       {(game === null || asking !== null) && (
-        <SettingGroup title={ASKING_TITLES[asking ?? "first"]}>
+        <SettingGroup title={ASKING_TITLES[asking ?? "first"]} revealed={asking !== null}>
+          {failure !== null && <p role="alert" className="py-1 text-xs text-pretty text-destructive">{failure}</p>}
           {asking === EGameReading.REFRESH && <p className="py-1 text-xs text-pretty text-muted-foreground">Each file is held against the one that is kept. The ones that changed are read again, and the rest stay as they are.</p>}
           {asking === EGameReading.REPLACE && <p className="py-1 text-xs text-pretty text-muted-foreground">The files of the folder you give take the place of everything that is kept.</p>}
 
           <GameWays reading={asking ?? EGameReading.REPLACE} disabled={isReading} />
 
           {isReading && <GameProgress progress={reading} />}
-
-          {failure !== null && <p role="alert" className="py-1.5 text-xs text-pretty text-destructive">{failure}</p>}
 
           {asking !== null && (
             <div className="flex pt-1.5 pb-1">

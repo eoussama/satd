@@ -145,6 +145,25 @@ describe("the game files section of the settings", () => {
       expect(screen.getByText(/Each file is held against the one that is kept\./)).toBeDefined();
     });
 
+    it("should bring the asking into view, which starts with why the folder is asked for", () => {
+      const seen: Array<string | null> = [];
+      const spy = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (this: Element) {
+        seen.push(this.textContent);
+      });
+
+      useGameStore.getState().take(TEST_REPORT);
+      render(<GameSettings />);
+      expect(seen).toEqual([]);
+
+      act(() => {
+        useGameStore.getState().ask(EGameReading.REFRESH);
+        useGameStore.getState().fail("The folder was not found where it was.");
+      });
+
+      expect(seen).toEqual([expect.stringMatching(/^Read the folder againThe folder was not found where it was\./)]);
+      spy.mockRestore();
+    });
+
     it("should ask for another folder from its button, and say that it takes the place of everything", () => {
       useGameStore.getState().take(TEST_REPORT);
       render(<GameSettings />);
