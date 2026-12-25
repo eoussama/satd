@@ -3,7 +3,7 @@ import type { TVehicleKind } from "@satd/models";
 import { EVehicleKind } from "@satd/models";
 import { describe, expect, it } from "vitest";
 
-import { BAGGAGE_TRAILER_MODELS, BOOT_TOP_SHARE, COMBINE_MODEL, COMBINE_WHEEL_LIFT, COMBINE_WHEEL_SIZE, DOOR_TOP_SHARE, DOUBLE_REAR_WHEELS_FLAG, DOUBLE_WHEEL_OFFSET, EXTRA_FRAMES, FAR_SIDE_SHARE, FAR_SIDE_SQUARED, FRONT_WHEEL_FLAG, HIDDEN_WHEELS, HIGH_BOOT_FLAG, KART_MODEL, KART_WHEEL_WIDTH, LAMP_MARKERS, LAMP_TEXTURE, LARGE_FAR_SIDE_SQUARED, LARGE_LOW_DETAIL_SQUARED, LOW_DETAIL_SQUARED, MODELED_WHEEL_SIZE, PAINT_MARKERS, PLATE_BACK_DESIGN, PLATE_BACK_TEXTURE, PLATE_COLOR, PLATE_TEXTURE, RC_BANDIT_MODEL, RC_BANDIT_RADIUS, REAR_WHEEL_FLAG, RHINO_MODEL, RHINO_ROAD_WHEELS, STILL_FRAMES, TURNING_FRAMES, VAN_FLAG, VEHICLE_LAYOUTS, WHEEL_WIDTHS, WINDSCREEN_KEY } from "../../src/consts/vehicle.const.ts";
+import { BOOT_TOP_SHARE, DOOR_TOP_SHARE, DOUBLE_REAR_WHEELS_FLAG, DOUBLE_WHEEL_OFFSET, EXTRA_FRAMES, FAR_SIDE_SHARE, FAR_SIDE_SQUARED, HIDDEN_WHEELS, HIGH_BOOT_FLAG, LAMP_MARKERS, LAMP_TEXTURE, LARGE_FAR_SIDE_SQUARED, LARGE_LOW_DETAIL_SQUARED, LOW_DETAIL_SQUARED, MODELED_WHEEL_SIZE, PAINT_MARKERS, PLATE_BACK_DESIGN, PLATE_BACK_TEXTURE, PLATE_COLOR, PLATE_TEXTURE, RC_BANDIT_MODEL, RC_BANDIT_RADIUS, REAR_WHEEL_FLAG, RHINO_MODEL, RHINO_ROAD_WHEELS, STILL_FRAMES, TURNING_FRAMES, VAN_FLAG, VEHICLE_LAYOUTS, WHEEL_WIDTHS, WINDSCREEN_KEY } from "../../src/consts/vehicle.const.ts";
 import { EPartFlag } from "../../src/enums/part-flag.enum.ts";
 import { ESuspension } from "../../src/enums/suspension.enum.ts";
 
@@ -49,7 +49,6 @@ describe("the constants of a vehicle", () => {
     expect(MODELED_WHEEL_SIZE).toBe(0.7);
     expect(DOUBLE_WHEEL_OFFSET).toBeCloseTo(-0.2875, 10);
     expect(WHEEL_WIDTHS).toEqual([0.65, 0.8, 1.1, 1.25]);
-    expect(FRONT_WHEEL_FLAG).toBe(0x100);
     expect(REAR_WHEEL_FLAG).toBe(0x1000);
   });
 
@@ -59,9 +58,7 @@ describe("the constants of a vehicle", () => {
     expect(HIGH_BOOT_FLAG).toBe(0x80000000);
   });
 
-  it("should hold the three models with rules of their own", () => {
-    expect([KART_MODEL, KART_WHEEL_WIDTH]).toEqual([571, 3]);
-    expect([COMBINE_MODEL, COMBINE_WHEEL_SIZE, COMBINE_WHEEL_LIFT]).toEqual([532, 1.7, 0.45]);
+  it("should hold the RC Bandit, whose sphere has a radius of its own", () => {
     expect([RC_BANDIT_MODEL, RC_BANDIT_RADIUS]).toEqual([441, 2]);
   });
 
@@ -77,24 +74,9 @@ describe("the constants of a vehicle", () => {
     }
   });
 
-  it("should place all six wheels of what is built on a car, and the four at the corners of a helicopter and of a plane", () => {
-    const corners = ["wheel_rf_dummy", "wheel_rb_dummy", "wheel_lf_dummy", "wheel_lb_dummy"];
-
-    for (const kind of [EVehicleKind.CAR, EVehicleKind.MONSTER_TRUCK, EVehicleKind.QUAD, EVehicleKind.TRAILER]) {
-      expect(VEHICLE_LAYOUTS[kind].placed).toEqual(["wheel_rf_dummy", "wheel_rm_dummy", "wheel_rb_dummy", "wheel_lf_dummy", "wheel_lm_dummy", "wheel_lb_dummy"]);
-    }
-
-    expect(VEHICLE_LAYOUTS[EVehicleKind.HELICOPTER].placed).toEqual(corners);
-    expect(VEHICLE_LAYOUTS[EVehicleKind.PLANE].placed).toEqual(corners);
-  });
-
   it("should give the Rhino four road wheels a side and hide the copies of the wheel the game hides", () => {
     expect([RHINO_MODEL, RHINO_ROAD_WHEELS]).toEqual([432, 4]);
     expect([...HIDDEN_WHEELS]).toEqual([[432, ["wheel_lm_dummy", "wheel_rm_dummy"]], [519, ["wheel_lf_dummy"]], [513, ["wheel_lb_dummy", "wheel_rb_dummy"]]]);
-  });
-
-  it("should know the two baggage trailers, which have no supports", () => {
-    expect([...BAGGAGE_TRAILER_MODELS]).toEqual([606, 607]);
   });
 
   it("should set each kind on its wheels by the rule the game has for it", () => {
@@ -110,7 +92,7 @@ describe("the constants of a vehicle", () => {
       f_plane: ESuspension.NONE,
       bike: ESuspension.BIKE,
       bmx: ESuspension.BIKE,
-      trailer: ESuspension.TRAILER,
+      trailer: ESuspension.CAR,
     });
   });
 
@@ -122,12 +104,11 @@ describe("the constants of a vehicle", () => {
     expect(VEHICLE_LAYOUTS[EVehicleKind.TRAIN].wheel).toBe("wheel_rf1_dummy");
     expect(VEHICLE_LAYOUTS[EVehicleKind.TRAIN].wheels).toHaveLength(11);
     expect(VEHICLE_LAYOUTS[EVehicleKind.TRAIN].copy).toEqual(["bogie_front", "bogie_rear"]);
-    expect(VEHICLE_LAYOUTS[EVehicleKind.TRAIN].placed).toEqual([]);
   });
 
   it("should leave a boat, a bike and a bicycle as their files have them", () => {
     for (const kind of [EVehicleKind.BOAT, EVehicleKind.BIKE, EVehicleKind.BMX, EVehicleKind.FAKE_PLANE]) {
-      expect(VEHICLE_LAYOUTS[kind]).toMatchObject({ parts: [], wheel: null, wheels: [], placed: [], copy: null });
+      expect(VEHICLE_LAYOUTS[kind]).toMatchObject({ parts: [], wheel: null, wheels: [], copy: null });
     }
 
     expect(VEHICLE_LAYOUTS[EVehicleKind.FAKE_HELICOPTER].parts).toEqual(["chassis_dummy"]);

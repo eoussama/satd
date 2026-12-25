@@ -3,7 +3,6 @@ import type { ITextures } from "@satd/raster";
 import type {
   IAnimationKey,
   IAnimationTrack,
-  IAxlePart,
   IBonePose,
   IClipPoint,
   IDrawState,
@@ -28,11 +27,9 @@ import type {
   ISceneReflection,
   ISun,
   ITarget,
-  ITurnedPart,
   IVehicleHandling,
   IVehicleLayout,
   IVertex,
-  IWheelArm,
   TAxis,
   TPartFlag,
   TPreviewKind,
@@ -89,9 +86,6 @@ describe("the preview", () => {
     expect(Object.keys(preview).sort()).toEqual([
       "ADDED_REFLECTION_LEVEL",
       "ANIMATION_STEP",
-      "AXLE_PARTS_BY_KIND",
-      "AXLE_PARTS_BY_MODEL",
-      "BAGGAGE_TRAILER_MODELS",
       "BLENDED_REFLECTION_LEVEL",
       "BLENDED_REFLECTION_PREFIX",
       "BOAT_GROUND_LIGHT",
@@ -101,9 +95,6 @@ describe("the preview", () => {
       "CAMERA_POSITION",
       "CLIENT_LIGHT",
       "CLUMP_RADIUS",
-      "COMBINE_MODEL",
-      "COMBINE_WHEEL_LIFT",
-      "COMBINE_WHEEL_SIZE",
       "DAY_GROUND_LIGHT",
       "DEFAULT_GAME_STATE",
       "DEPTH_MAX",
@@ -124,7 +115,6 @@ describe("the preview", () => {
       "FIRST_OBJECT_MODEL",
       "FIRST_VEHICLE_MODEL",
       "FIRST_WEAPON_MODEL",
-      "FRONT_WHEEL_FLAG",
       "GLOSS_SCALE",
       "HIDDEN_WHEELS",
       "HIGHLIGHT_DIRECTION",
@@ -133,8 +123,6 @@ describe("the preview", () => {
       "HIGHLIGHT_SCALE",
       "HIGH_BOOT_FLAG",
       "IDENTITY_MATRIX",
-      "KART_MODEL",
-      "KART_WHEEL_WIDTH",
       "LAMP_MARKERS",
       "LAMP_TEXTURE",
       "LARGE_FAR_SIDE_SQUARED",
@@ -178,10 +166,6 @@ describe("the preview", () => {
       "STILL_FRAMES",
       "SUN_DIRECTION",
       "SUN_LEVEL",
-      "SUPPORT_FORCE",
-      "SWINGING_CHASSIS_FLAG",
-      "TURNED_PARTS_BY_KIND",
-      "TURNED_PARTS_BY_MODEL",
       "TURNING_FRAMES",
       "VAN_FLAG",
       "VEHICLE_DICTIONARY",
@@ -189,7 +173,6 @@ describe("the preview", () => {
       "VEHICLE_MARGIN",
       "VIEW_WINDOW",
       "WEAPON_RADIUS",
-      "WHEEL_ARMS",
       "WHEEL_WIDTHS",
       "WINDSCREEN_KEY",
       "buildObjectParts",
@@ -204,10 +187,8 @@ describe("the preview", () => {
       "findFramePlace",
       "findModelTexture",
       "findPaint",
-      "findStance",
       "findVehicleRadius",
       "findWheelHeight",
-      "findWheelShare",
       "hasTextureAlpha",
       "invertMatrix",
       "lightVertex",
@@ -248,7 +229,6 @@ describe("the preview", () => {
       "toScenePart",
       "toTranslationMatrix",
       "toVehicleMaterial",
-      "toWheelMatrix",
       "transformPoint",
       "transformVector",
       "usesTextureLevels",
@@ -258,7 +238,6 @@ describe("the preview", () => {
   it("should export its types", () => {
     expectType<IAnimationKey>();
     expectType<IAnimationTrack>();
-    expectType<IAxlePart>();
     expectType<IBonePose>();
     expectType<IClipPoint>();
     expectType<IDrawState>();
@@ -283,11 +262,9 @@ describe("the preview", () => {
     expectType<ISceneReflection>();
     expectType<ISun>();
     expectType<ITarget>();
-    expectType<ITurnedPart>();
     expectType<IVehicleHandling>();
     expectType<IVehicleLayout>();
     expectType<IVertex>();
-    expectType<IWheelArm>();
     expectType<TAxis>();
     expectType<TPartFlag>();
     expectType<TPreviewKind>();

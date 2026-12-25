@@ -13,7 +13,7 @@ export const ESuspension = {
 
   /**
    * @description
-   * That of a car, which a quad bike and a helicopter share: the box is lowered to where the front left wheel
+   * That of a car, which a quad bike, a helicopter and a trailer share: the box is lowered to where the front left wheel
    * reaches at its lowest, by the place of its frame in the frame above it
    */
   CAR: "car",
@@ -31,12 +31,6 @@ export const ESuspension = {
    * the middle of a wheel, which is no lower than the box in any model made as the game's are
    */
   MONSTER_TRUCK: "monster-truck",
-
-  /**
-   * @description
-   * That of a trailer, which stands on its wheels and on its supports: the box is lowered as a car's is
-   */
-  TRAILER: "trailer",
 
   /**
    * @description

@@ -189,19 +189,31 @@ describe("buildVehicleParts", () => {
   });
 
   describe("the wheels", () => {
-    it("should put the one wheel of the file in four places", () => {
+    it("should put the one wheel of the file on its four wheel frames, where the file has them and not where the suspension would", () => {
       const wheels = build().parts.filter(part => part.geometry === wheel);
       const places = wheels.map(part => round(toList(transformPoint(ORIGIN, part.matrix))));
 
       // The wheel of the file on the right front frame, then its copies on the right rear, the left front and the left rear one.
-      // All four are at the height the suspension gives the front left frame: -0.35 + 0.25 - 0.35 * (1 - 1 / 4.8).
-      expect(places).toEqual([[1, -3.5, 49.6229], [1, -6.5, 49.6229], [-1, -3.5, 49.6229], [-1, -6.5, 49.6229]]);
+      expect(places).toEqual([[1, -3.5, 49.65], [1, -6.5, 49.7], [-1, -3.5, 49.65], [-1, -6.5, 49.7]]);
     });
 
-    it("should turn the wheels on the left side round, and make the rear ones wider by the handling flags", () => {
-      const wheels = build().parts.filter(part => part.geometry === wheel);
+    it("should turn a wheel as the file turns its frame, and make none wider by the handling flags or the wheels of the definition", () => {
+      const car = buildCar();
+      const turned = { right: { x: -1, y: 0, z: 0 }, up: { x: 0, y: -1, z: 0 } };
+      const clump = { ...car, frames: car.frames.map(frame => frame.name === "wheel_lf_dummy" ? { ...frame, matrix: { ...frame.matrix, ...turned } } : frame) };
+      const subject = { ...buildSubject(), definition: buildVehicle(411, EVehicleKind.CAR, { model: -1, frontSize: 0.84, rearSize: 1.05 }) };
+      const { parts } = buildVehicleParts(subject, buildPreview(), buildSource(clump, { handling: HANDLING }));
 
-      expect(wheels.map(part => round(toList(transformVector({ x: 1, y: 0, z: 0 }, part.matrix))))).toEqual([[1, 0, 0], [1.1, 0, 0], [-1, 0, 0], [-1.1, 0, 0]]);
+      expect(parts.filter(part => part.geometry === wheel).map(part => toList(transformVector({ x: 1, y: 0, z: 0 }, part.matrix)))).toEqual([[1, 0, 0], [1, 0, 0], [-1, 0, 0], [1, 0, 0]]);
+    });
+
+    it("should leave what the game turns before it draws, such as the turret of the Rhino, as the file has it", () => {
+      const car = buildCar();
+      const raised = { ...moveTo(0, 0, 1), up: { x: 0, y: 0, z: 1 }, at: { x: 0, y: -1, z: 0 } };
+      const clump = { ...car, frames: [...car.frames, buildFrame("misc_a", 1, raised)], atomics: [...car.atomics, buildAtomic(17, 1)] };
+      const { parts } = buildVehicleParts(buildSubject(EVehicleKind.CAR, 432), buildPreview(), buildSource(clump, { handling: HANDLING }));
+
+      expect(parts.filter(part => part.geometry === chassis).map(part => toList(transformVector({ x: 0, y: 1, z: 0 }, part.matrix)))).toEqual([[0, 1, 0], [0, 0, 1]]);
     });
 
     it("should lose the matrix of the frame the wheel was on below its wheel frame", () => {
@@ -214,9 +226,8 @@ describe("buildVehicleParts", () => {
       const wheels = build({}, { handling: { ...HANDLING, modelFlags: 0x20000000 } }).parts.filter(part => part.geometry === wheel);
       const places = wheels.map(part => Math.round(transformPoint(ORIGIN, part.matrix).x * 1e3) / 1e3);
 
-      // The second wheel sits 0.2875 back along the x of its frame: inward on either side, since a left wheel is turned round,
-      // and 1.1 times as far on a rear wheel that is that much wider, which is 0.316.
-      expect(places).toEqual([1, 1, 0.684, -1, -1, -0.684]);
+      // The second wheel sits 0.2875 back along the x of its frame. The frames of this car are not turned, on either side.
+      expect(places).toEqual([1, 1, 0.713, -1, -1, -1.287]);
     });
 
     it("should copy the wheel of the right front frame itself when it hangs there", () => {
@@ -232,12 +243,10 @@ describe("buildVehicleParts", () => {
       expect(build({}, {}, { ...car, atomics: car.atomics.slice(1) }).parts.map(part => part.geometry)).not.toContain(wheel);
     });
 
-    it("should leave the wheel frames as the file has them without the handling line, and say so", () => {
+    it("should draw the same wheels without the handling line, and say that it is missing", () => {
       const { parts, issues } = build({}, { handling: null });
-      const wheels = parts.filter(part => part.geometry === wheel);
 
-      expect(wheels.map(part => round(toList(transformPoint(ORIGIN, part.matrix))))).toEqual([[1, -3.5, 49.65], [1, -6.5, 49.7], [-1, -3.5, 49.65], [-1, -6.5, 49.7]]);
-      expect(wheels.map(part => toList(transformVector({ x: 1, y: 0, z: 0 }, part.matrix)))).toEqual([[1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0]]);
+      expect(parts).toEqual(build().parts);
       expect(issues).toEqual([{ problem: EPreviewProblem.MISSING_HANDLING, subject: "CART" }]);
     });
 
@@ -269,10 +278,10 @@ describe("buildVehicleParts", () => {
       expect(issues).toEqual([]);
       expect(parts.map(part => part.geometry)).toEqual([wheel, chassis, doorOk, bumper, wheel, wheel, wheel, wheel, wheel, wheel, wheel, wheel, wheel, wheel, wheel, windscreen]);
 
-      // The four wheels at the corners, then four road wheels on the left and four on the right, 0.6 apart. A road wheel
+      // The four wheels at the corners, where the file has them, then four road wheels on the left and four on the right, 0.6 apart. A road wheel
       // hangs 0.35 below the top of the travel of a wheel: 0.44 below the origin a fifth of the way back, where the frames
       // are 0.34 down, and 0.41 below it four fifths of the way back.
-      expect(wheels.slice(0, 4)).toEqual([[1, -3.5, 49.6229], [1, -6.5, 49.6229], [-1, -3.5, 49.6229], [-1, -6.5, 49.6229]]);
+      expect(wheels.slice(0, 4)).toEqual([[1, -3.5, 49.65], [1, -6.5, 49.7], [-1, -3.5, 49.65], [-1, -6.5, 49.7]]);
       expect(wheels.slice(4)).toEqual([
         [-1, -4.1, 49.56],
         [-1, -4.7, 49.57],
@@ -304,7 +313,7 @@ describe("buildVehicleParts", () => {
       expect(round(toList(transformPoint(ORIGIN, first?.matrix ?? moveTo(0, 0, 0))))).toEqual([-1, 0.9, -0.44]);
     });
 
-    it("should copy the wheels of a train and its second bogie, and place none of them anew", () => {
+    it("should copy the wheels of a train and its second bogie", () => {
       const bogie = buildSquare(1.5);
       const train = buildClump(
         [buildFrame("train"), buildFrame("wheel_rf1_dummy", 0, moveTo(1, 3, 0)), buildFrame("wheel_lb3_dummy", 0, moveTo(-1, -3, 0)), buildFrame("bogie_front", 0, moveTo(0, 3, 0)), buildFrame("bogie_rear", 0, moveTo(0, -3, 0))],

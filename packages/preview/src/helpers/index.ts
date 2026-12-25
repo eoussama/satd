@@ -13,7 +13,6 @@ export * from "./reflection.helper.ts";
 export * from "./render.helper.ts";
 export * from "./scene.helper.ts";
 export * from "./skin.helper.ts";
-export * from "./stance.helper.ts";
 export * from "./subject.helper.ts";
 export * from "./table.helper.ts";
 export * from "./target.helper.ts";

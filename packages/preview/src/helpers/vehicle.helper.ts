@@ -16,7 +16,6 @@ import { findPaint, listVehicleColors, toVehicleMaterial } from "./paint.helper.
 import { listMissingTextures } from "./part.helper.ts";
 import { placeVehicle, toPlacement } from "./place.helper.ts";
 import { toReflection } from "./reflection.helper.ts";
-import { findStance } from "./stance.helper.ts";
 import { findVehicleRadius, listRoadWheels } from "./wheel.helper.ts";
 
 
@@ -357,8 +356,8 @@ function orderAtomics(atomics: ReadonlyArray<IVehicleAtomic>, definition: IVehic
 /**
  * @description
  * Build what the client draws for a vehicle, as the game makes one from its model file: the parts that are shown
- * near or far, the wheel copied onto its frames and placed by the suspension, the parts the game turns, the paint of the four colors,
- * and lamps that are off, in the order the game draws them. A rotor of a helicopter
+ * near or far, the wheel copied onto its frames, the paint of the four colors, and lamps that are off,
+ * in the order the game draws them. A rotor of a helicopter
  * and a propeller of a plane or of a boat that stand still are made opaque, whatever alpha their file gives
  * their materials, and their materials tint them.
  * The game keeps the place of the vehicle in the root of its clump, so the matrix the file gives that frame
@@ -366,11 +365,12 @@ function orderAtomics(atomics: ReadonlyArray<IVehicleAtomic>, definition: IVehic
  * What the game leaves to chance has one result here: no extra is drawn. How dirty the game makes a new vehicle
  * shows nowhere: the client keeps the game from laying the dirt of its level on it, so the dirt texture is drawn
  * as its dictionary has it.
- * The frames the game moves itself before it draws a vehicle are put where it puts them, but for a train,
- * which stands by the frames of its file. Without its handling line a vehicle keeps its wheels and what holds them
- * as its file has them, and that is said.
+ * Every frame below the root stands where the file has it. Before it draws a vehicle the game puts the wheels
+ * where the suspension has them and turns what holds them, the rotors and the guns, but the client has it work out
+ * where every frame stands in the world just before, and only the road wheels of the Rhino make it do so again.
+ * Without its handling line a vehicle may stand nearer than the client has it, and that is said.
  * A vehicle's material that is neither lit nor has vertex colors is drawn black, without its texture.
- * See "A vehicle" and "Where a vehicle stands" in docs/models.md.
+ * See "A vehicle", "Where a vehicle stands" and "What the game moves before it draws" in docs/models.md.
  *
  * @param subject - What the client draws: a vehicle
  * @param preview - What the preview shows
@@ -389,8 +389,7 @@ export function buildVehicleParts(subject: IPreviewSubject, preview: IPreview, s
   const layout = VEHICLE_LAYOUTS[definition.vehicleKind];
   const place = placeVehicle(findVehicleRadius(clump, definition, handling), preview.zoom, definition.vehicleKind === EVehicleKind.BOAT);
   const placement = toPlacement(place, preview.rotation);
-  const stance = findStance(clump, definition, handling);
-  const locals = clump.frames.map(frame => isNil(frame.parent) ? placement : stance.get(toFrameKey(frame.name)) ?? frame.matrix);
+  const locals = clump.frames.map(frame => isNil(frame.parent) ? placement : frame.matrix);
   const matrices = toFrameMatrices(locals, clump.frames.map(frame => frame.parent));
   const modelFlags = handling?.modelFlags ?? 0;
   const roadWheels = isDefined(handling) ? listRoadWheels(clump, definition, handling) : [];

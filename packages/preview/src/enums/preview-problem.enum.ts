@@ -31,8 +31,8 @@ export const EPreviewProblem = {
 
   /**
    * @description
-   * The line of the handling file of a vehicle was not handed in: its wheels stay where its file puts their frames,
-   * and its collision sphere is not grown, so it stands nearer than the client puts it
+   * The line of the handling file of a vehicle was not handed in: its collision sphere is not grown to hold its wheels,
+   * so it may stand nearer than the client puts it, and it has no double rear wheels and no road wheels
    */
   MISSING_HANDLING: "missing-handling",
 
