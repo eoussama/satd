@@ -50,7 +50,7 @@ function AppStatus(): TNullable<JSX.Element> {
       )}
 
       {update && (
-        <SettingRow label="A new version is ready" hint="It takes over once SATD is reloaded. Your project is kept first.">
+        <SettingRow label="A new version is ready" hint="It takes over when you reload from here, or once every window of SATD is closed. Your project is kept.">
           <Button variant="outline" aria-label="Reload into the new version" onClick={() => void reloadIntoUpdate()}>Reload</Button>
         </SettingRow>
       )}
