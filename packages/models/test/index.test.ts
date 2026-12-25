@@ -1,8 +1,10 @@
 import type {
   IArchive,
   IArchiveEntry,
+  IAtomic,
   IBone,
   IByteSource,
+  IClump,
   IEnvironmentMap,
   IExtension,
   IFrame,
@@ -15,6 +17,8 @@ import type {
   ISkin,
   ITextureName,
   TArchiveEntryKind,
+  TAtomicFlag,
+  TAtomicPipeline,
   TBoneFlag,
   TGeometryFlag,
   TModelChunkType,
@@ -46,6 +50,8 @@ describe("the models", () => {
       "ARCHIVE_SECTOR_SIZE",
       "ARCHIVE_TAG",
       "EArchiveEntryKind",
+      "EAtomicFlag",
+      "EAtomicPipeline",
       "EBoneFlag",
       "EGeometryFlag",
       "EModelChunkType",
@@ -59,6 +65,7 @@ describe("the models", () => {
       "locate",
       "measureArchiveDirectory",
       "parseArchive",
+      "parseClump",
       "readArchive",
       "readArchiveEntry",
       "readExtension",
@@ -76,8 +83,10 @@ describe("the models", () => {
   it("should export its types", () => {
     expectType<IArchive>();
     expectType<IArchiveEntry>();
+    expectType<IAtomic>();
     expectType<IBone>();
     expectType<IByteSource>();
+    expectType<IClump>();
     expectType<IEnvironmentMap>();
     expectType<IExtension>();
     expectType<IFrame>();
@@ -90,6 +99,8 @@ describe("the models", () => {
     expectType<ISkin>();
     expectType<ITextureName>();
     expectType<TArchiveEntryKind>();
+    expectType<TAtomicFlag>();
+    expectType<TAtomicPipeline>();
     expectType<TBoneFlag>();
     expectType<TGeometryFlag>();
     expectType<TModelChunkType>();

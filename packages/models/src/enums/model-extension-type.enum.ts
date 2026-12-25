@@ -31,6 +31,12 @@ export const EModelExtensionType = {
 
   /**
    * @description
+   * In an atomic: which of the game's own ways of drawing the atomic asks for
+   */
+  PIPELINE: 0x0253F2F3,
+
+  /**
+   * @description
    * In a material: a specular highlight
    */
   HIGHLIGHT: 0x0253F2F6,
@@ -43,6 +49,12 @@ export const EModelExtensionType = {
 
   /**
    * @description
+   * In a clump: the collision model of a vehicle
+   */
+  COLLISION: 0x0253F2FA,
+
+  /**
+   * @description
    * In a material: how the environment map is laid on
    */
   REFLECTION: 0x0253F2FC,
@@ -52,6 +64,12 @@ export const EModelExtensionType = {
    * In a frame: the frame's name, by which the game tells the parts of a model apart
    */
   FRAME_NAME: 0x0253F2FE,
+
+  /**
+   * @description
+   * In a clump: the collision model of a custom object, which is SA-MP's own addition
+   */
+  CUSTOM_COLLISION: 0x0253F2FF,
 } as const;
 
 export type TModelExtensionType = (typeof EModelExtensionType)[keyof typeof EModelExtensionType];

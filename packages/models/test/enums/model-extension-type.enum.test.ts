@@ -11,10 +11,13 @@ describe("the additions of a model file", () => {
       BONES: 0x0000011E,
       MATERIAL_EFFECTS: 0x00000120,
       MESHES: 0x0000050E,
+      PIPELINE: 0x0253F2F3,
       HIGHLIGHT: 0x0253F2F6,
       NIGHT_COLORS: 0x0253F2F9,
+      COLLISION: 0x0253F2FA,
       REFLECTION: 0x0253F2FC,
       FRAME_NAME: 0x0253F2FE,
+      CUSTOM_COLLISION: 0x0253F2FF,
     });
   });
 
