@@ -322,7 +322,8 @@ export function attachNavigation(container: HTMLElement): () => void {
    * @param event - The key going down
    */
   const onKeyDown = (event: KeyboardEvent): void => {
-    if (event.key === "Tab") {
+    // Tab with Alt, Control or Command goes to another window or another tab, and moves no focus in this one.
+    if (event.key === "Tab" && !event.altKey && !event.ctrlKey && !event.metaKey) {
       tabbed = true;
     }
 

@@ -373,6 +373,18 @@ describe("the navigation of the stage", () => {
       button.remove();
     });
 
+    it("should stay the hand on a button after Tab went to another window or another tab, which moves no focus here", () => {
+      const button = document.body.appendChild(document.createElement("button"));
+
+      window.dispatchEvent(new KeyboardEvent("keydown", { code: "Tab", key: "Tab", altKey: true }));
+      window.dispatchEvent(new KeyboardEvent("keydown", { code: "Tab", key: "Tab", ctrlKey: true }));
+
+      expect(key("keydown", "Space", button).defaultPrevented).toBe(true);
+      expect(container.style.cursor).toBe("grab");
+
+      button.remove();
+    });
+
     it("should be the hand on a button again once the pointer is pressed anywhere in the window", () => {
       const button = document.body.appendChild(document.createElement("button"));
 
