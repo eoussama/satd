@@ -222,6 +222,38 @@ test.describe("the import from Pawn", () => {
     });
   }
 
+  test("gives back what the game does not read of a sprite, such as its shadow, from code that was exported with all setters", async ({ page }) => {
+    await setTextDraws(page, [{ name: "Needle", text: "ld_beat:chit", font: EFont.SPRITE, shadow: 0, letterSize: { x: 0.29, y: 1.7999 } }]);
+
+    const [before] = await readTextDraws(page);
+
+    await page.keyboard.press("ControlOrMeta+e");
+    await page.getByRole("button", { name: "All", exact: true }).click();
+    await expect(page.getByRole("region", { name: "Exported code" })).toContainText("TextDrawSetShadow(Needle, 0);");
+    await page.getByRole("button", { name: "Copy", exact: true }).click();
+    await expect.poll(async () => page.evaluate<string>("navigator.clipboard.readText()")).toContain("TextDrawSetShadow(Needle, 0);");
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("ControlOrMeta+i");
+    await page.getByRole("textbox", { name: "Pawn code" }).fill(await page.evaluate<string>("navigator.clipboard.readText()"));
+    await bringIn(page, "Replace the document");
+
+    expect((await readTextDraws(page)).map(textdraw => ({ ...textdraw, id: before?.id }))).toEqual([before]);
+  });
+
+  test("says of a text with format arguments that is exported for SA-MP that only open.mp takes them", async ({ page }) => {
+    const told = page.getByRole("list", { name: "Could not be written as it is" });
+
+    await page.keyboard.press("ControlOrMeta+i");
+    await page.getByRole("textbox", { name: "Pawn code" }).fill("Score = TextDrawCreate(10.0, 20.0, \"Score: %d\", score);");
+    await bringIn(page, "Add to the document");
+    await page.keyboard.press("ControlOrMeta+e");
+    await expect(page.getByRole("region", { name: "Exported code" })).toContainText("TextDrawCreate(10.0, 20.0, \"Score: %d\", score);");
+    await expect(told).toHaveCount(0);
+
+    await page.getByRole("button", { name: "SA-MP", exact: true }).click();
+    await expect(told.getByRole("button")).toHaveText([/Score.*has format arguments.*only open\.mp takes/]);
+  });
+
   test("reads whole numbers as the floats a script gets for them, and keeps a project that can be opened again when one is no number", async ({ page }) => {
     await setTextDraws(page, [{ name: "Mine" }]);
     await page.keyboard.press("ControlOrMeta+i");

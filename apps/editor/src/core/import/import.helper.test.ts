@@ -157,6 +157,20 @@ describe("importing from Pawn", () => {
       expect(read()).toEqual(before);
     });
 
+    it("should give what the game does not read of a TextDraw back only when all setters were written", () => {
+      const sprite = createTextDraw({ id: "a", name: "Needle", text: "ld_beat:chit", font: EFont.SPRITE, shadow: 0 });
+      const shadowOf = (setters: IPawnSettings["setters"]): number | undefined => {
+        const { code } = writeScript([sprite], { ...DEFAULT_EXPORT_SETTINGS, pawn: { ...DEFAULT_PAWN_SETTINGS, setters } });
+
+        importTextDraws(readScript(code.source), true);
+
+        return read()[0]?.shadow;
+      };
+
+      expect(shadowOf(ESetterPolicy.ALL)).toBe(0);
+      expect(shadowOf(ESetterPolicy.CHANGED)).toBe(2);
+    });
+
     it("should give the same TextDraws under the names of their places when they are kept in arrays", () => {
       const { code } = writeScript(TEXTDRAWS, { ...DEFAULT_EXPORT_SETTINGS, pawn: { ...DEFAULT_PAWN_SETTINGS, variables: EVariableShape.ARRAY, globalArray: "hud", playerArray: "playerHud" } });
 
