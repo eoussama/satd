@@ -73,7 +73,7 @@ function makeSheetAlpha(seed: number): Uint8Array {
  *
  * @returns The sheets, each under its name
  */
-function makeSheets(): Map<"font1" | "font2", ISheet> {
+export function makeSheets(): Map<"font1" | "font2", ISheet> {
   return new Map([
     [EFontSheet.FONT1, { width: 512, height: 512, alpha: makeSheetAlpha(11), pixels: null }],
     [EFontSheet.FONT2, { width: 512, height: 512, alpha: makeSheetAlpha(12), pixels: null }],

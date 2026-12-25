@@ -82,7 +82,7 @@ function time(run: () => void): number {
 /**
  * @description
  * Time the renderer on a screen of 1920 by 1080 with a display list of a length: writing the list into buffers,
- * painting it, and showing the painted screen at a few zooms. The graphics card is made to finish by reading
+ * painting it, painting it again after one command changed, and showing the painted screen at a few zooms. The graphics card is made to finish by reading
  * one pixel back, since it otherwise draws when it likes.
  *
  * @param renderer - The renderer
@@ -113,11 +113,33 @@ export function measure(renderer: IRenderer, canvas: HTMLCanvasElement, commands
 
   const softwareTime = performance.now() - softwareStart;
   const encodeTime = time(() => encodeDisplayList(frame, scene.list, renderer.textures, scene.width, scene.height));
-  const paintTime = time(() => paintScreen(renderer, screen, scene.list, scene.clear));
-  const finishTime = time(() => {
-    paintScreen(renderer, screen, scene.list, scene.clear);
+
+
+  // A screen that starts from another color each time is painted whole each time.
+  let color = 0;
+  const paintWhole = (): void => {
+    color = (color + 0x100) & 0xFF00;
+    paintScreen(renderer, screen, scene.list, (scene.clear | color) >>> 0);
+  };
+
+  // A box is moved a pixel each time, in the middle of the list.
+  const middle = Math.floor(commands / 200) * 100;
+  let shift = 0;
+  const paintChange = (): void => {
+    shift++;
+    paintScreen(renderer, screen, listOf(scene.list.commands.with(middle, boxOf(rectangleOf(600 + shift, 500, 700 + shift, 530), 0xFF000080))), (scene.clear | color) >>> 0);
+  };
+  const finish = (run: () => void) => (): void => {
+    run();
     readScreen(renderer, screen, pixel);
-  });
+  };
+  const paintTime = time(paintWhole);
+  const finishTime = time(finish(paintWhole));
+
+  paintChange();
+
+  const changeTime = time(paintChange);
+  const changeFinishTime = time(finish(paintChange));
   const views = ZOOMS.map(zoom => ({
     zoom,
     time: time(() => {
@@ -129,5 +151,5 @@ export function measure(renderer: IRenderer, canvas: HTMLCanvasElement, commands
   disposeScreen(renderer, screen);
   dropTextures(renderer, scene.textures);
 
-  return { commands, quads: encoding.quads, drawCalls: encoding.batches, encodeTime, paintTime, finishTime, softwareTime, views };
+  return { commands, quads: encoding.quads, drawCalls: encoding.batches, encodeTime, paintTime, finishTime, changeTime, changeFinishTime, softwareTime, views };
 }

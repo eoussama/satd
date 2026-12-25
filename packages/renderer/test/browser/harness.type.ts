@@ -331,15 +331,27 @@ export interface IMeasurement {
 
   /**
    * @description
-   * How long painting the screen takes until the graphics card has every command it needs
+   * How long painting the whole screen takes until the graphics card has every command it needs
    */
   readonly paintTime: number;
 
   /**
    * @description
-   * How long painting the screen takes until the graphics card has drawn all of it
+   * How long painting the whole screen takes until the graphics card has drawn all of it
    */
   readonly finishTime: number;
+
+  /**
+   * @description
+   * How long painting the screen again takes once one command of the list is another, until the graphics card has every command it needs
+   */
+  readonly changeTime: number;
+
+  /**
+   * @description
+   * How long that takes until the graphics card has drawn all of it
+   */
+  readonly changeFinishTime: number;
 
   /**
    * @description
@@ -352,6 +364,43 @@ export interface IMeasurement {
    * How long showing the painted screen takes, at a few zooms
    */
   readonly views: ReadonlyArray<IViewTime>;
+}
+
+/**
+ * @description
+ * What came of a screen that was painted step by step while its document was edited
+ */
+export interface IChangeOutcome {
+
+  /**
+   * @description
+   * How many times it was painted
+   */
+  readonly steps: number;
+
+  /**
+   * @description
+   * How many pixels were held to those of a screen that was painted afresh, all steps together
+   */
+  readonly pixels: number;
+
+  /**
+   * @description
+   * How many quads the lists took, all steps together
+   */
+  readonly quads: number;
+
+  /**
+   * @description
+   * What differed at each step from the screen that was painted afresh, which is nothing at all when all is well
+   */
+  readonly places: ReadonlyArray<string>;
+
+  /**
+   * @description
+   * How the last picture compares with the software paint
+   */
+  readonly software: IComparison;
 }
 
 /**
@@ -528,6 +577,17 @@ export interface IHarness {
    * @returns How long each part takes
    */
   readonly measure: (commands: number) => IMeasurement;
+
+  /**
+   * @description
+   * Paint a screen step by step while its document is edited at random, and hold it to one that is painted afresh after every step
+   *
+   * @param seed - What the document and its edits are picked from
+   * @param count - How many TextDraws the document starts with
+   * @param steps - How many times it is edited
+   * @returns What came of it
+   */
+  readonly change: (seed: number, count: number, steps: number) => Promise<IChangeOutcome>;
 
   /**
    * @description
