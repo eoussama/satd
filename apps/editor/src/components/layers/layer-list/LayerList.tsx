@@ -126,6 +126,7 @@ function findRow(target: EventTarget): TNullable<string> {
  *
  * Only the rows in view are rendered, so a document as full as a server holds is as quick as one of ten TextDraws.
  * The list is one stop of the Tab key, and welcomes the shortcuts of the editor: Delete deletes what is selected in it.
+ * The keyboard shows on the row it is on, and around the whole list while it is on none.
  *
  * @returns The rendered list, or what stands in for it while the document has no TextDraw
  */
@@ -485,7 +486,7 @@ function LayerList(): JSX.Element {
             tabIndex={0}
             data-shortcuts=""
             data-dragging={drag === null ? undefined : ""}
-            className="group/list relative h-full overflow-x-hidden overflow-y-auto outline-none data-dragging:cursor-grabbing"
+            className="group/list relative h-full overflow-x-hidden overflow-y-auto outline-none not-[[aria-activedescendant]]:focus-visible:ring-1 not-[[aria-activedescendant]]:focus-visible:ring-ring not-[[aria-activedescendant]]:focus-visible:ring-inset data-dragging:cursor-grabbing"
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
