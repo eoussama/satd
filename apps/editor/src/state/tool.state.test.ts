@@ -1,0 +1,40 @@
+import { EHandle } from "@satd/snap";
+import { describe, expect, it, vi } from "vitest";
+
+import { EDragKind } from "../core/enums/drag-kind.enum.ts";
+import { useToolStore } from "./tool.state.ts";
+
+
+
+describe("the tool store", () => {
+  it("should start with the pointer over nothing and no drag", () => {
+    const { cursor, handle, drag } = useToolStore.getState();
+
+    expect([cursor, handle, drag]).toEqual(["", null, null]);
+  });
+
+  it("should take what a press would do, and tell no listener when it is what it was", () => {
+    const listener = vi.fn();
+    const unsubscribe = useToolStore.subscribe(listener);
+
+    useToolStore.getState().point("ew-resize", EHandle.RIGHT);
+    useToolStore.getState().point("ew-resize", EHandle.RIGHT);
+    unsubscribe();
+
+    expect(useToolStore.getState().handle).toBe(EHandle.RIGHT);
+    expect(useToolStore.getState().cursor).toBe("ew-resize");
+    expect(listener).toHaveBeenCalledOnce();
+  });
+
+  it("should take what a drag shows, and that it is over", () => {
+    const drag = { kind: EDragKind.MOVE, marquee: null, guides: null, readout: "" };
+
+    useToolStore.getState().show(drag);
+
+    expect(useToolStore.getState().drag).toBe(drag);
+
+    useToolStore.getState().show(null);
+
+    expect(useToolStore.getState().drag).toBeNull();
+  });
+});

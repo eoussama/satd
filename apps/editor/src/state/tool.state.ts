@@ -1,0 +1,60 @@
+import type { TNullable } from "@eoussama/core";
+import type { THandle } from "@satd/snap";
+
+import type { IToolState } from "../core/types/state/tool-state.type.ts";
+import type { IDragView } from "../core/types/tool.type.ts";
+
+import { create } from "zustand";
+
+
+
+/**
+ * @description
+ * State management store for the pointer on the canvas: what a press would do where it is, and the drag that goes on.
+ * It starts with the pointer over nothing and no drag.
+ */
+export const useToolStore = create<IToolState>((set, get) => ({
+
+  /**
+   * @description
+   * The cursor that says what a press would do where the pointer is
+   */
+  cursor: "",
+
+  /**
+   * @description
+   * The handle the pointer is over, or null while it is over none
+   */
+  handle: null,
+
+  /**
+   * @description
+   * What the drag that goes on shows, or null while there is none
+   */
+  drag: null,
+
+  /**
+   * @description
+   * Take what a press would do where the pointer is now
+   *
+   * @param cursor - The cursor that says it
+   * @param handle - The handle the pointer is over, or null
+   */
+  point(cursor: string, handle: TNullable<THandle>): void {
+    if (cursor !== get().cursor || handle !== get().handle) {
+      set({ cursor, handle });
+    }
+  },
+
+  /**
+   * @description
+   * Take what a drag shows now, or that it is over
+   *
+   * @param drag - What it shows, or null once it is over
+   */
+  show(drag: TNullable<IDragView>): void {
+    if (drag !== get().drag) {
+      set({ drag });
+    }
+  },
+}));
