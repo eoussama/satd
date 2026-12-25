@@ -9,6 +9,7 @@ import { usePictureStore } from "../../state/picture.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { PICTURE_MAX_BYTES } from "../consts/background.const.ts";
+import { SCREEN_MAX } from "../consts/screen.const.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { pickFile } from "../file/file.helper.ts";
@@ -19,13 +20,38 @@ import { notify } from "../toast/toast.helper.ts";
 
 /**
  * @description
- * Decode a picture the way a canvas draws one
+ * Bring a decoded picture down to the largest screen, along each axis that is longer. A file of a megabyte can hold
+ * a picture that takes a gigabyte once it is decoded, and none of what is over the largest screen would ever show:
+ * the picture is stretched over the screen whatever its shape.
+ *
+ * @param image - The picture as it was decoded
+ * @returns A promise that settles with the picture, no larger than the largest screen
+ */
+async function shrinkPicture(image: ImageBitmap): Promise<ImageBitmap> {
+  if (image.width <= SCREEN_MAX.width && image.height <= SCREEN_MAX.height) {
+    return image;
+  }
+
+  const small = await createImageBitmap(image, {
+    resizeWidth: Math.min(image.width, SCREEN_MAX.width),
+    resizeHeight: Math.min(image.height, SCREEN_MAX.height),
+    resizeQuality: "high",
+  });
+
+  image.close();
+
+  return small;
+}
+
+/**
+ * @description
+ * Decode a picture the way a canvas draws one, no larger than the largest screen
  *
  * @param record - The file of the picture
  * @returns A promise that settles with the picture, or with the error that says the file is no picture the browser reads
  */
 async function decodePicture(record: IPictureRecord): Promise<TResult<Error, IBackdropPicture>> {
-  const [error, image] = await tryCatch<Error, ImageBitmap>(async () => createImageBitmap(new Blob([record.bytes], { type: record.type })));
+  const [error, image] = await tryCatch<Error, ImageBitmap>(async () => shrinkPicture(await createImageBitmap(new Blob([record.bytes], { type: record.type }))));
 
   return error === null ? [null, { name: record.name, width: image.width, height: image.height, image }] : [error, null];
 }

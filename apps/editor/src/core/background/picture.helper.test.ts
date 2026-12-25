@@ -85,6 +85,19 @@ describe("the picture a project is laid over", () => {
       expect(usePictureStore.getState().picture).toMatchObject({ name: "server.png", width: 640, height: 448 });
     });
 
+    it("should be brought down to the largest screen along each axis it is longer on, and let go of as it was", async () => {
+      const close = vi.fn();
+      const decode = vi.fn(async (_source: unknown, options?: ImageBitmapOptions) => ({ width: options?.resizeWidth ?? 20000, height: options?.resizeHeight ?? 1000, close }));
+
+      vi.stubGlobal("createImageBitmap", decode);
+      await writePicture("one", RECORD);
+      await loadPicture("one");
+
+      expect(decode.mock.calls[1]?.[1]).toEqual({ resizeWidth: 7680, resizeHeight: 1000, resizeQuality: "high" });
+      expect(close).toHaveBeenCalledOnce();
+      expect(usePictureStore.getState().picture).toMatchObject({ width: 7680, height: 1000 });
+    });
+
     it("should show none for a project the browser keeps no picture for, in place of the one that showed", async () => {
       usePictureStore.getState().show({ name: "other.png", width: 1, height: 1, image: {} as CanvasImageSource });
       await loadPicture("one");
