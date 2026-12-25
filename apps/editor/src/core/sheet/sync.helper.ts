@@ -563,6 +563,7 @@ export function typeSheet(source: string, change: ISheetChange, how: ISheetTypin
 /**
  * @description
  * Select the TextDraws of the rules a caret or a selection of the text is in. Outside of every rule what is selected stays so.
+ * What is typed after the caret went somewhere is a step of its own.
  *
  * @param from - Where the selection starts, which is where it ends for a caret
  * @param to - Where it ends
@@ -570,6 +571,8 @@ export function typeSheet(source: string, change: ISheetChange, how: ISheetTypin
 export function pickFromSheet(from: number, to: number): void {
   const { draft, said } = useSheetStore.getState();
   const picked = draft !== null || said === null ? [] : findPicked(said.reading, from, to);
+
+  burst = { ...burst, time: Number.NEGATIVE_INFINITY };
 
   if (picked.length > 0) {
     useDocumentStore.getState().select(picked);

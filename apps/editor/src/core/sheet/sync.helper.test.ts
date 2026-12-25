@@ -526,6 +526,22 @@ describe("the text and the document", () => {
     });
   });
 
+  it("should make a step of its own of what is typed after the caret went somewhere", () => {
+    open();
+
+    const before = steps();
+
+    type("Bank", "Banks");
+    type("Banks", "Banksy");
+
+    expect(steps()).toBe(before + 1);
+
+    pickFromSheet(text().indexOf("Banksy"), text().indexOf("Banksy"));
+    type("Banksy", "Banksys");
+
+    expect(steps()).toBe(before + 2);
+  });
+
   it("should select the TextDraw of the rule the caret goes to, and leave the selection alone outside of every rule", () => {
     open();
     pickFromSheet(SOURCE.indexOf("back"), SOURCE.indexOf("back"));

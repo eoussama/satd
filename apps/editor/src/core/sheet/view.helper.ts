@@ -249,10 +249,11 @@ export function attachSheet(parent: HTMLElement, listeners: ISheetListeners): IS
 
   /**
    * @description
-   * Bring the rule of what was selected first into view, unfolded, unless the caret is in the text and stands where the user put it
+   * Bring the rule of what was selected first into view, unfolded, unless the caret is in the text and stands where the user put it.
+   * That is told a moment later: a press on the canvas or on a layer selects before it takes the focus.
    */
   const reveal = (): void => {
-    if (revealing !== null || view.hasFocus) {
+    if (revealing !== null) {
       return;
     }
 
@@ -263,7 +264,7 @@ export function attachSheet(parent: HTMLElement, listeners: ISheetListeners): IS
       const rule = view.state.field(readingField)?.rules.find(candidate => candidate.id === id);
       const effects: Array<NonNullable<TransactionSpec["effects"]>> = [];
 
-      if (rule === undefined) {
+      if (rule === undefined || view.hasFocus) {
         return;
       }
 
