@@ -950,7 +950,24 @@ sx = 1 in front, 1.1 at the rear          its handling flags, C04000, hold 0x400
 
 So its wheels sit 0.027 units below their frames, and the rear ones are a tenth wider than the file makes them.
 
-These rules are those of a car. Helicopters and planes are built on cars and share them for the wheel frames they have. Monster trucks, quad bikes, trailers and bikes change parts of them with code of their own, which was read in less detail, and a boat has no wheels: see [What is not known](#what-is-not-known).
+These rules are those of a car, and a quad bike follows them as they stand. The other kinds that are built on a car differ, each in the code of its own kind:
+
+- A helicopter and a plane place only the wheels of the four corner frames, `wheel_rf_dummy`, `wheel_rb_dummy`, `wheel_lf_dummy` and `wheel_lb_dummy`. A copy of the wheel on a middle frame stays as its frame has it in the file.
+- A plane takes `z0` in the space of the model, and then takes out of each wheel's height what the frame of that wheel has above it: `h + z - zm`, with `z` the height of the wheel's frame in its parent and `zm` its height in the space of the model. For a wheel whose frame hangs on the same parent as the front left one that is `h` again. A wheel on another leg is moved by how much higher or lower its leg hangs.
+- A monster truck sets all its wheels at the `h` of a front wheel, without the half difference of the two sizes, and holds each to `upper` above its own frame, a middle wheel to that of the rear frame of its side.
+- A trailer rests on two supports beside its wheels, at the front of its collision box. `s` is the share of its weight that is on the wheels, `Y / (Y + |yf + yb| / 2)`, with `Y` the `y` of the front of the box and `yf` and `yb` those of the front left and the rear left wheel frame. Every wheel is at `z0 + upper - (upper - lower) * (1 - s / (4 * force))`. The two baggage trailers, models 606 and 607, have no supports and follow a car.
+
+Three models have copies of the wheel that the game hides as it makes the vehicle: those of the two middle frames of model 432, the Rhino, that of the front left frame of model 519, the Shamal, whose nose has one wheel, and those of the two rear frames of model 513, the Stuntplane, whose tail wheel is part of its body.
+
+The Rhino has road wheels in the place of its middle ones. After everything else of it that is not held back, the game draws four more wheels a side with the copy of the wheel on the rear frame of that side, moved along the side: a fifth, two fifths, three fifths and four fifths of the way from the front wheel frame to the rear one. Its `x` and `y` are that far between those of the two frames, and its height is:
+
+```text
+z = zw + upper - (upper - lower + size / 2) * (upper - lower) / (upper - lower + front / 2)
+```
+
+with `zw` the height of the wheel frames and `size` the size of the wheels, each taken as far between the front one and the rear one as the road wheel is.
+
+A bike and a bicycle have no wheel frames of a car. The game poses one anew each time it draws it, its fork, its swing arm, its two wheels and its chassis, by its suspension and by how far it leans, and a boat has no wheels: see [What is not known](#what-is-not-known).
 
 #### The handling line
 
@@ -1192,6 +1209,10 @@ Skin 0 and custom skins follow the same steps once they have a clump, with one d
 | A helicopter's thresholds, and its rotor's                                  | source       | `gta-m` `ModelInfo/VehicleModelInfo.cpp` (`SetAtomicRenderCallbacks`, `SetAtomicRendererCB_RealHeli`), `RwStuff/VisibilityPlugins.cpp` (`RenderHeliRotorAlphaCB`)                                     |
 | The same distances in units                                                 | derived      | The game compares squares: `2 * (70 * g)^2`, `(20 * l)^2`, `2 * (45 * g)^2`, `2 * (60 * l)^2`                                                                                                         |
 | How a wheel is placed                                                       | source       | `gta-m` `Vehicles/Automobile.cpp` (`CAutomobile::CAutomobile`, `SetupSuspensionLines`, `UpdateWheelMatrix`, `PreRender`)                                                                              |
+| Which wheels a helicopter and a plane place, and a plane's heights          | source       | `gta-m` `Vehicles/Heli.cpp`, `Planes.cpp` (`PreRender` of each, `CPlane::CPlane`), `ModelInfo/VehicleModelInfo.cpp` (`GetWheelPosn`)                                                                  |
+| The wheels of a monster truck and of a trailer                              | source       | `gta-m` `Vehicles/MonsterTruck.cpp` (`SetupSuspensionLines`, `PreRender`), `Trailer.cpp` (`CTrailer::CTrailer`, `SetupSuspensionLines`)                                                               |
+| The copies of the wheel that are hidden, and the Rhino's road wheels        | source       | `gta-m` `Vehicles/Automobile.cpp` (`CAutomobile::CAutomobile`, `SetupSuspensionLines`, `Render`), `Planes.cpp` (`CPlane::CPlane`)                                                                     |
+| A bike is posed anew each time it is drawn                                  | source       | `gta-m` `Vehicles/Bike.cpp` (`CBike::PreRender`)                                                                                                                                                      |
 | The values of a handling line                                               | source, file | `gta-m` `Core/Init_overlay.cpp`, where the line is split and each value taken by its place; `stock` `vehicles/handling.cfg`, whose comments name them                                                 |
 | The flags of a handling line                                                | source       | `gta-m` `Vehicles/handlingMgr.h`                                                                                                                                                                      |
 | The Kart and the Combine Harvester                                          | source       | `gta-m` `Vehicles/Automobile.cpp` (`UpdateWheelMatrix`)                                                                                                                                               |
