@@ -1,0 +1,264 @@
+import type { ISheetPickedColor, ISheetProblemLine, ISheetView } from "../types/sheet.type.ts";
+
+import { foldable, foldCode, foldedRanges } from "@codemirror/language";
+import { EditorView, runScopeHandlers } from "@codemirror/view";
+import { createDocument, createTextDraw } from "@satd/model";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { useDocumentStore } from "../../state/document.state.ts";
+import { useSettingsStore } from "../../state/settings.state.ts";
+import { useSheetStore } from "../../state/sheet.state.ts";
+import { SHEET_PAUSE } from "../consts/sheet.const.ts";
+import { EPanel } from "../enums/panel.enum.ts";
+import { watchSheet } from "./sync.helper.ts";
+import { attachSheet } from "./view.helper.ts";
+
+
+
+const SOURCE = "$gold: #F2C14E;\n\n@group panel {\n  origin: 100 100;\n\n  back {\n    use-box: true;\n  }\n\n  title {\n    text: \"Bank\";\n    color: $gold;\n  }\n}\n";
+
+let parent: HTMLElement;
+let field: ISheetView;
+let stop: () => void;
+let problems: ReadonlyArray<ISheetProblemLine> = [];
+let picked: ISheetPickedColor | null = null;
+
+/**
+ * @description
+ * Get the editor of code the field is made with
+ *
+ * @returns The editor
+ */
+function view(): EditorView {
+  return EditorView.findFromDOM(parent)!;
+}
+
+/**
+ * @description
+ * Read the text the field shows
+ *
+ * @returns The text
+ */
+function shown(): string {
+  return view().state.doc.toString();
+}
+
+/**
+ * @description
+ * Type something in the field, in place of something it has
+ *
+ * @param find - What the caret is put behind, and what is replaced when something is
+ * @param text - What is typed
+ * @param length - How much of the end of what is found is replaced, nothing unless given
+ */
+function type(find: string, text: string, length: number = 0): void {
+  const to = shown().indexOf(find) + find.length;
+
+  view().dispatch({ changes: { from: to - length, to, insert: text }, selection: { anchor: to - length + text.length }, userEvent: "input.type" });
+}
+
+/**
+ * @description
+ * Press a key in the field
+ *
+ * @param key - The key
+ */
+function press(key: string): void {
+  runScopeHandlers(view(), new KeyboardEvent("keydown", { key }), "editor");
+}
+
+/**
+ * @description
+ * Read the lines that are marked as those of what is selected
+ *
+ * @returns What each holds
+ */
+function marked(): Array<string | null> {
+  return Array.from(parent.querySelectorAll(".cm-picked"), line => line.textContent);
+}
+
+describe("the field of the text of the document", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame", "performance"] });
+    useSettingsStore.getState().togglePanel(EPanel.SHEET);
+    useSheetStore.getState().open(SOURCE);
+    useDocumentStore.getState().open(createDocument({
+      name: "Bank",
+      textdraws: [createTextDraw({ id: "back", name: "back", position: { x: 100, y: 100 }, useBox: true }), createTextDraw({ id: "title", name: "title", position: { x: 100, y: 100 }, text: "Bank", color: 0xF2C14EFF })],
+    }));
+    stop = watchSheet();
+    parent = document.createElement("div");
+    document.body.append(parent);
+    field = attachSheet(parent, {
+      onProblems: (found) => {
+        problems = found;
+      },
+      onColor: (color) => {
+        picked = color;
+      },
+    });
+    vi.runAllTimers();
+  });
+
+  afterEach(() => {
+    field.dispose();
+    stop();
+    parent.remove();
+    vi.useRealTimers();
+  });
+
+  it("should show the text, under a name, in its colors, as a field whose typing is in the history of the document", () => {
+    const content = parent.querySelector(".cm-content");
+
+    expect(shown()).toBe(SOURCE);
+    expect(content?.getAttribute("aria-label")).toBe("Text of the document");
+    expect(content?.hasAttribute("data-settled")).toBe(true);
+    expect(parent.querySelector(".text-code-keyword")?.textContent).toBe("$gold");
+    expect(parent.querySelectorAll(".cm-swatch")).toHaveLength(1);
+  });
+
+  it("should have the document say what is typed, and select what it is typed in", () => {
+    type("Bank", "s");
+
+    expect(useDocumentStore.getState().history.present.state.textdraws[1]?.text).toBe("Banks");
+    expect(useDocumentStore.getState().selection).toEqual(["title"]);
+  });
+
+  it("should show what is done on the canvas where it changed, and nothing of it as typed", () => {
+    const { past } = useDocumentStore.getState().history;
+
+    useDocumentStore.getState().change("Set", document => ({ ...document, textdraws: document.textdraws.map(textdraw => ({ ...textdraw, position: { x: 108, y: 104 } })) }));
+
+    expect(shown()).toBe(SOURCE.replace("use-box: true;", "use-box: true;\n    position: 8 4;").replace("color: $gold;", "color: $gold;\n    position: 8 4;"));
+    expect(useDocumentStore.getState().history.past).toHaveLength(past.length + 1);
+  });
+
+  it("should show the text of a step that is undone", () => {
+    type("Bank", "s");
+    useDocumentStore.getState().undo();
+
+    expect(shown()).toBe(SOURCE);
+  });
+
+  it("should start anew with the text of another project", () => {
+    view().dispatch({ selection: { anchor: 20 } });
+    useSheetStore.getState().open("other { }\n");
+    useDocumentStore.getState().open(createDocument({ name: "Other", textdraws: [createTextDraw({ id: "other", name: "other" })] }));
+
+    expect(shown()).toBe("other { }\n");
+    expect(view().state.selection.main.head).toBe(0);
+  });
+
+  it("should select the TextDraw of the rule the caret goes to, and mark its lines", () => {
+    view().dispatch({ selection: { anchor: SOURCE.indexOf("use-box") } });
+
+    expect(useDocumentStore.getState().selection).toEqual(["back"]);
+    expect(marked()).toEqual(["  back {", "    use-box: true;", "  }"]);
+  });
+
+  it("should mark what is selected elsewhere, without the focus and the caret, and unfold it", () => {
+    const start = SOURCE.indexOf("title");
+
+    view().dispatch({ selection: { anchor: start } });
+    foldCode(view());
+
+    expect(foldedRanges(view().state).size).toBe(1);
+
+    useDocumentStore.getState().select(["back"]);
+    useDocumentStore.getState().select(["title"]);
+    vi.runAllTimers();
+
+    expect(foldedRanges(view().state).size).toBe(0);
+    expect(marked()[0]).toBe("  title {");
+    expect(view().state.selection.main.head).toBe(start);
+    expect(parent.contains(document.activeElement)).toBe(false);
+  });
+
+  it("should fold a rule and a group where they open", () => {
+    const { state } = view();
+    const fold = (find: string): { from: number; to: number } | null => {
+      const line = state.doc.lineAt(SOURCE.indexOf(find));
+
+      return foldable(state, line.from, line.to);
+    };
+
+    expect(fold("@group")).toEqual({ from: SOURCE.indexOf("{") + 1, to: SOURCE.lastIndexOf("}") });
+    expect(fold("title")).toEqual({ from: SOURCE.indexOf("title {") + 7, to: SOURCE.indexOf("  }\n}") + 2 });
+    expect(fold("origin")).toBeNull();
+  });
+
+  it("should tell what is wrong with its line and its TextDraw, on the line that is typed once the typing rests", () => {
+    type("$gold;", " red", 1);
+    type("true;", "tru;", 5);
+
+    expect(problems.map(({ line, name }) => [line, name])).toEqual([[12, "title"]]);
+
+    vi.advanceTimersByTime(SHEET_PAUSE);
+
+    expect(problems.map(({ line, name }) => [line, name])).toEqual([[7, "back"], [12, "title"]]);
+    expect(parent.querySelectorAll(".cm-fault")).toHaveLength(2);
+    expect(parent.querySelectorAll(".cm-lineNumbers .cm-fault-line")).toHaveLength(2);
+
+    field.goTo(problems[1]!);
+
+    expect(view().state.sliceDoc(view().state.selection.main.from, view().state.selection.main.to)).toBe("red");
+  });
+
+  it("should write the colors that are picked for a color of the text, as steps the user can undo", () => {
+    parent.querySelector<HTMLElement>(".cm-swatch")?.click();
+
+    expect(picked?.color).toBe(0xF2C14EFF);
+    expect(picked?.place()).toBeInstanceOf(DOMRect);
+
+    const { length } = useDocumentStore.getState().history.past;
+
+    field.paint(0x112233FF, "one");
+    field.paint(0x11223380, "one");
+
+    expect(shown()).toContain("$gold: #11223380;");
+    expect(useDocumentStore.getState().history.past).toHaveLength(length + 1);
+    expect(useDocumentStore.getState().history.present.state.textdraws[1]?.color).toBe(0x11223380);
+
+    field.paint(0x112233FF, "two");
+
+    expect(useDocumentStore.getState().history.past).toHaveLength(length + 2);
+
+    field.endColor();
+    field.paint(0, "three");
+
+    expect(shown()).toContain("$gold: #112233FF;");
+  });
+
+  it("should indent a new line as the one before it, and one step more in a block that opens", () => {
+    view().dispatch({ selection: { anchor: SOURCE.indexOf("use-box: true;") + 14 } });
+    press("Enter");
+    view().dispatch({ changes: { from: view().state.selection.main.head, insert: "x" } });
+
+    expect(shown()).toContain("    use-box: true;\n    x\n  }");
+
+    view().dispatch({ selection: { anchor: shown().indexOf("title {") + 7 } });
+    press("Enter");
+    view().dispatch({ changes: { from: view().state.selection.main.head, insert: "y" } });
+
+    expect(shown()).toContain("  title {\n    y\n    text:");
+  });
+
+  it("should show what a TextDraw looks like for as long as the text has none", () => {
+    expect(parent.querySelector(".cm-sample")).toBeNull();
+
+    useDocumentStore.getState().change("Delete", document => ({ ...document, textdraws: [] }));
+
+    expect(parent.querySelector(".cm-sample")?.textContent).toContain("title {");
+  });
+
+  it("should undo a step of the document when the browser is asked to undo what was typed", () => {
+    type("Bank", "s");
+
+    const event = new InputEvent("beforeinput", { inputType: "historyUndo", bubbles: true, cancelable: true });
+
+    parent.querySelector(".cm-content")?.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(shown()).toBe(SOURCE);
+  });
+});
