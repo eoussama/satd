@@ -1,7 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 import type { ITextDraw, TFont, TScope } from "@satd/model";
 
-import type { TPawnArgument, TPawnProperty } from "../enums/index.ts";
+import type { TPawnProperty } from "../enums/index.ts";
 import type { IPawnExport, IPawnExportOptions, IPawnIssue, IPawnParameter, TPawnExportInit } from "../types/index.ts";
 
 import { isDefined } from "@eoussama/core";
@@ -25,7 +25,8 @@ import {
   SPRITE_PROPERTIES,
   TEXT_PROPERTIES,
 } from "../consts/index.ts";
-import { EColorStyle, ELineEnding, EPawnArgument, EPawnIssueCode, EPawnProperty, EPawnTarget, EPawnType, ESetterPolicy, EVariableShape } from "../enums/index.ts";
+import { EColorStyle, ELineEnding, EPawnIssueCode, EPawnProperty, EPawnTarget, EPawnType, ESetterPolicy, EVariableShape } from "../enums/index.ts";
+import { getArgumentValue } from "./argument.helper.ts";
 import { toCell } from "./cell.helper.ts";
 import { formatFloat, parseFloatLiteral } from "./float.helper.ts";
 import { createPawnIssue } from "./issue.helper.ts";
@@ -53,37 +54,6 @@ type TFunctionNames = readonly [create: string, show: string, hide: string];
 const FUNCTION_PREFIXES: Readonly<Record<TScope, TFunctionNames>> = {
   [EScope.GLOBAL]: ["CreateGlobal", "ShowGlobal", "HideGlobal"],
   [EScope.PLAYER]: ["CreatePlayer", "ShowPlayer", "HidePlayer"],
-};
-
-/**
- * @description
- * How each value a script passes is read from a TextDraw
- */
-const ARGUMENT_VALUES: Readonly<Record<TPawnArgument, (textdraw: Omit<ITextDraw, "id" | "name">) => number | boolean | string>> = {
-  [EPawnArgument.X]: textdraw => textdraw.position.x,
-  [EPawnArgument.Y]: textdraw => textdraw.position.y,
-  [EPawnArgument.TEXT]: textdraw => textdraw.text,
-  [EPawnArgument.LETTER_WIDTH]: textdraw => textdraw.letterSize.x,
-  [EPawnArgument.LETTER_HEIGHT]: textdraw => textdraw.letterSize.y,
-  [EPawnArgument.TEXT_WIDTH]: textdraw => textdraw.textSize.x,
-  [EPawnArgument.TEXT_HEIGHT]: textdraw => textdraw.textSize.y,
-  [EPawnArgument.ALIGNMENT]: textdraw => textdraw.alignment,
-  [EPawnArgument.COLOR]: textdraw => textdraw.color,
-  [EPawnArgument.USE_BOX]: textdraw => textdraw.useBox,
-  [EPawnArgument.BOX_COLOR]: textdraw => textdraw.boxColor,
-  [EPawnArgument.SHADOW]: textdraw => textdraw.shadow,
-  [EPawnArgument.OUTLINE]: textdraw => textdraw.outline,
-  [EPawnArgument.BACKGROUND_COLOR]: textdraw => textdraw.backgroundColor,
-  [EPawnArgument.FONT]: textdraw => textdraw.font,
-  [EPawnArgument.PROPORTIONAL]: textdraw => textdraw.proportional,
-  [EPawnArgument.SELECTABLE]: textdraw => textdraw.selectable,
-  [EPawnArgument.PREVIEW_MODEL]: textdraw => textdraw.preview.model,
-  [EPawnArgument.PREVIEW_ROTATION_X]: textdraw => textdraw.preview.rotation.x,
-  [EPawnArgument.PREVIEW_ROTATION_Y]: textdraw => textdraw.preview.rotation.y,
-  [EPawnArgument.PREVIEW_ROTATION_Z]: textdraw => textdraw.preview.rotation.z,
-  [EPawnArgument.PREVIEW_ZOOM]: textdraw => textdraw.preview.zoom,
-  [EPawnArgument.VEHICLE_COLOR_1]: textdraw => textdraw.preview.vehicleColors[0],
-  [EPawnArgument.VEHICLE_COLOR_2]: textdraw => textdraw.preview.vehicleColors[1],
 };
 
 /**
@@ -138,8 +108,8 @@ function toReadProperties(font: TFont): ReadonlyArray<TPawnProperty> {
  */
 function isDefault(textdraw: ITextDraw, property: TPawnProperty): boolean {
   return SETTER_PARAMETERS[property].every(({ argument, type }) => {
-    const value = ARGUMENT_VALUES[argument](textdraw);
-    const initial = ARGUMENT_VALUES[argument](DEFAULT_TEXTDRAW);
+    const value = getArgumentValue(textdraw, argument);
+    const initial = getArgumentValue(DEFAULT_TEXTDRAW, argument);
 
     return type === EPawnType.FLOAT ? toFloat32(Number(value)) === initial : value === initial;
   });
@@ -346,7 +316,7 @@ function writeText(value: string, textdraw: ITextDraw, options: IPawnExportOptio
 function writeArgument(textdraw: ITextDraw, parameter: IPawnParameter, options: IPawnExportOptions, issues: Array<IPawnIssue>): string {
   const { argument, type } = parameter;
   const verbatim = findOption(options.verbatim, textdraw.id)?.[argument];
-  const value = ARGUMENT_VALUES[argument](textdraw);
+  const value = getArgumentValue(textdraw, argument);
   const isOpenMp = options.target === EPawnTarget.OPEN_MP;
 
   if (isDefined(verbatim)) {
@@ -416,7 +386,7 @@ function writeLines(textdraw: ITextDraw, handle: string, options: IPawnExportOpt
     : `${handle} = TextDrawCreate(${created});`;
   const inexact = [...CREATE_PARAMETERS, ...properties.flatMap(property => SETTER_PARAMETERS[property])]
     .filter(parameter => parameter.type === EPawnType.FLOAT && !isDefined(verbatim[parameter.argument]))
-    .filter(parameter => !isExact(Number(ARGUMENT_VALUES[parameter.argument](textdraw)), options))
+    .filter(parameter => !isExact(Number(getArgumentValue(textdraw, parameter.argument)), options))
     .map(parameter => parameter.argument);
 
   if (inexact.length > 0) {

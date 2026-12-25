@@ -15,6 +15,7 @@ import type {
   IPawnParameter,
   IPawnRange,
   IPawnToken,
+  TPawnArgumentValue,
   TPawnConstants,
   TPawnImportInit,
 } from "../types/index.ts";
@@ -37,16 +38,10 @@ import { tokenize } from "./token.helper.ts";
 
 /**
  * @description
- * What a TextDraw holds for one of the values a script passes
- */
-type TValue = number | boolean | string;
-
-/**
- * @description
  * How each value a script passes is put into a TextDraw, which is not changed: a new one comes back.
  * A float is put in as the model holds one: the float32 the script passes, with a zero that has no sign.
  */
-const ARGUMENT_WRITERS: Readonly<Record<TPawnArgument, (textdraw: ITextDraw, value: TValue) => ITextDraw>> = {
+const ARGUMENT_WRITERS: Readonly<Record<TPawnArgument, (textdraw: ITextDraw, value: TPawnArgumentValue) => ITextDraw>> = {
   [EPawnArgument.X]: (textdraw, value) => ({ ...textdraw, position: { ...textdraw.position, x: toFloat32(Number(value)) } }),
   [EPawnArgument.Y]: (textdraw, value) => ({ ...textdraw, position: { ...textdraw.position, y: toFloat32(Number(value)) } }),
   [EPawnArgument.TEXT]: (textdraw, value) => ({ ...textdraw, text: String(value) }),
@@ -128,7 +123,7 @@ interface IAssignment {
    * @description
    * What to put in the TextDraw, or null if the TextDraw is to keep what it has
    */
-  readonly value: TNullable<TValue>;
+  readonly value: TNullable<TPawnArgumentValue>;
 
   /**
    * @description
@@ -311,7 +306,7 @@ function readArgument(code: ICode, parameter: IPawnParameter, tokens: ReadonlyAr
   const source = code.source.slice(range.start, range.end);
   const result = evaluateExpression(tokens, code.source, code.constants);
   const tell = (issue: TPawnIssueCode, message: string): number => issues.push(createLocatedIssue(issue, message, range, textdrawId));
-  const give = (value: TNullable<TValue>, isLocked: boolean = false): IAssignment => ({ argument, value, written: { argument, source, range, isLocked } });
+  const give = (value: TNullable<TPawnArgumentValue>, isLocked: boolean = false): IAssignment => ({ argument, value, written: { argument, source, range, isLocked } });
 
   if (result === null || (result.kind === EPawnValue.STRING) !== (type === EPawnType.STRING)) {
     tell(EPawnIssueCode.COMPUTED_ARGUMENT, `The value of ${argument} is not in the code: it is given as ${source}. It is kept as written.`);

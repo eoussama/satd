@@ -26,6 +26,7 @@ import type {
   TFloatStyle,
   TLineEnding,
   TPawnArgument,
+  TPawnArgumentValue,
   TPawnCall,
   TPawnConstants,
   TPawnExportInit,
@@ -127,6 +128,7 @@ describe("the pawn package", () => {
       "floatToCell",
       "formatFloat",
       "formatString",
+      "getArgumentValue",
       "importPawn",
       "isPawnName",
       "parseCellLiteral",
@@ -176,6 +178,7 @@ describe("the pawn package", () => {
     expectType<TFloatStyle>();
     expectType<TLineEnding>();
     expectType<TPawnArgument>();
+    expectType<TPawnArgumentValue>();
     expectType<TPawnCall>();
     expectType<TPawnConstants>();
     expectType<TPawnExportInit>();
