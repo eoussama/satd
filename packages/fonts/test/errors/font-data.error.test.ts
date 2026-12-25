@@ -33,6 +33,15 @@ describe("the font data error", () => {
     expect(error.message).toBe("The font data cannot be read. Line 12: expected 8 whole numbers after [PROP], found 5");
   });
 
+  it("should count a single other problem", () => {
+    const error = new FontDataError([
+      { line: 12, message: "expected 8 whole numbers after [PROP], found 5" },
+      { line: null, message: "expected a [PROP] section for table 1" },
+    ]);
+
+    expect(error.message).toBe("The font data cannot be read. Line 12: expected 8 whole numbers after [PROP], found 5, and 1 more");
+  });
+
   it("should tell the first problem and count the others", () => {
     const error = new FontDataError([
       { line: 12, message: "expected 8 whole numbers after [PROP], found 5" },
