@@ -6,5 +6,5 @@
     },
     "types": ["node"]
   },
-  "include": ["test/e2e", "vite.config.ts", "vitest.config.ts", "playwright.config.ts"]
+  "include": ["config", "test/e2e", "vite.config.ts", "vitest.config.ts", "playwright.config.ts"]
 }
