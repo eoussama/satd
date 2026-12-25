@@ -67,6 +67,22 @@ describe("the settings dialog", () => {
     await vi.waitFor(() => expect(within(dialog).queryByRole("textbox", { name: "Search commands" })).toBeNull());
   });
 
+  it("should go from a section to the next with the arrow keys that go down and up, as its list is laid out", async () => {
+    const dialog = mount();
+    const tabs = within(dialog).getByRole("tablist");
+
+    expect(tabs.getAttribute("aria-orientation")).toBe("vertical");
+
+    act(() => within(dialog).getByRole("tab", { name: "Shortcuts" }).focus());
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowDown" });
+
+    await vi.waitFor(() => expect(document.activeElement).toBe(within(dialog).getByRole("tab", { name: "Canvas" })));
+
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowUp" });
+
+    await vi.waitFor(() => expect(document.activeElement).toBe(within(dialog).getByRole("tab", { name: "Shortcuts" })));
+  });
+
   it("should open on the section it is told to", () => {
     const dialog = mount(ESettingsSection.ABOUT);
 

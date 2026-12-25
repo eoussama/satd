@@ -35,6 +35,23 @@ test.describe("the settings", () => {
     await expect(dialog).toBeHidden();
   });
 
+  test("go from section to section with the keyboard alone, down and up their list", async ({ page }) => {
+    const dialog = page.getByRole("dialog", { name: "Settings" });
+
+    await page.keyboard.press("ControlOrMeta+,");
+    await expect(dialog.getByRole("tab", { name: "Shortcuts" })).toBeFocused();
+
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    await expect(dialog.getByRole("tab", { name: "Editor" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(dialog.getByRole("heading", { name: "Editor", level: 2 })).toBeVisible();
+
+    await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("Enter");
+    await expect(dialog.getByRole("heading", { name: "Canvas", level: 2 })).toBeVisible();
+  });
+
   test("list every command with its shortcut, and keep the keys of the editor away while they are open", async ({ page }) => {
     const dialog = await openSettings(page);
 

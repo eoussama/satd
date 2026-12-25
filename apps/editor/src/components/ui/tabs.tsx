@@ -12,6 +12,7 @@ function Tabs({
     <TabsPrimitive.Root
       data-slot="tabs"
       data-orientation={orientation}
+      orientation={orientation}
       className={cn("flex min-h-0 flex-col", className)}
       {...props}
     />
