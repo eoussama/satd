@@ -397,6 +397,19 @@ describe("the game service", () => {
       expect((await later.textures({ sheets: [EFontSheet.FONT1], sprites: [sprite("hud", "radardisc")], buttons: [] })).problems).toEqual([]);
     });
 
+    it("should leave nothing in the browser of a game that was kept before one it had no room for", async () => {
+      const service = createGameService();
+      const fonts = new Map([...FILES].filter(([path]) => path.includes("fonts")));
+
+      await service.read(toListing(FILES), EGameReading.REPLACE, quiet);
+      fake.full = true;
+      await service.read(toListing(fonts), EGameReading.REPLACE, quiet);
+      fake.full = false;
+      await service.read(toListing(fonts), EGameReading.REFRESH, quiet);
+
+      expect([...fake.databases.get(DATABASE_NAME)!.get(GAME_STORE)!.keys()].toSorted()).toEqual(["file:data/fonts.dat", "file:models/fonts.txd", "index"]);
+    });
+
     it("should keep a file anew that was damaged while it was kept, though the folder has it as it was", async () => {
       const service = await createRead();
       const store = fake.databases.get(DATABASE_NAME)!.get(GAME_STORE)!;
