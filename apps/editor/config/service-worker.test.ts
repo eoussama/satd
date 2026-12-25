@@ -8,7 +8,7 @@ import { runInNewContext } from "node:vm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { HELD_MESSAGE, TAKE_OVER_MESSAGE, WORKER_FILE } from "../src/core/consts/worker.const.ts";
-import { createServiceWorker, hashFiles, listFiles, writeServiceWorker } from "./service-worker.ts";
+import { createServiceWorker, hashFiles, listFiles, serviceWorker, writeServiceWorker } from "./service-worker.ts";
 
 
 
@@ -632,5 +632,18 @@ describe("the files of a build", () => {
 
     expect(second).toBe(first);
     expect(await writeServiceWorker(root)).not.toBe(first);
+  });
+
+  it("should have their worker written by the plugin once a build is over, into the folder the build went to", async () => {
+    const plugin = serviceWorker();
+
+    await rm(join(root, "assets"), { recursive: true });
+    await mkdir(join(root, "out", "assets"), { recursive: true });
+    await writeFile(join(root, "out", "index.html"), "<!doctype html>");
+    (plugin.configResolved as (config: unknown) => void)({ root, build: { outDir: "out" } });
+    await (plugin.closeBundle as () => Promise<void>)();
+
+    expect(plugin.apply).toBe("build");
+    expect(await readFile(join(root, "out", WORKER_FILE), "utf8")).toContain(JSON.stringify(["./"]));
   });
 });

@@ -1,6 +1,8 @@
+import type { Plugin } from "vite";
+
 import { createHash } from "node:crypto";
 import { readdir, readFile, writeFile } from "node:fs/promises";
-import { join, relative, sep } from "node:path";
+import { join, relative, resolve, sep } from "node:path";
 
 import { CACHE_PREFIX, HELD_MESSAGE, TAKE_OVER_MESSAGE, WORKER_FILE } from "../src/core/consts/worker.const.ts";
 
@@ -152,4 +154,26 @@ export async function writeServiceWorker(root: string): Promise<string> {
   await writeFile(join(root, WORKER_FILE), createServiceWorker(files, version));
 
   return version;
+}
+
+/**
+ * @description
+ * A Vite plugin that writes the service worker of the editor into a build, once everything else of the build is written.
+ * The development server has none: it serves files that change with every edit.
+ *
+ * @returns The plugin
+ */
+export function serviceWorker(): Plugin {
+  let root = "dist";
+
+  return {
+    name: "satd:service-worker",
+    apply: "build",
+    configResolved(config) {
+      root = resolve(config.root, config.build.outDir);
+    },
+    async closeBundle() {
+      await writeServiceWorker(root);
+    },
+  };
 }
