@@ -460,8 +460,8 @@ test.describe("the models of the game", () => {
 
     await chooser.setFiles(path);
     await expect(toast(other, "This browser does not have the files of a custom model of the project: -2000.")).toBeVisible();
-    await toast(other, "This browser does not have the files").getByText("Custom models", { exact: true }).click();
-    await other.getByRole("dialog", { name: "Custom models" }).getByRole("button", { name: "Give its files" }).click();
+    await toast(other, "This browser does not have the files").getByRole("button", { name: "Give its files" }).click();
+    await expect(other.getByRole("dialog", { name: "Custom models" }).getByRole("heading", { name: "Give the files of model -2000" })).toBeVisible();
     await giveChair(other, "Give files");
     await expect(other.locator("[data-slot=toast]")).toHaveCount(0);
     await other.evaluate("window.__SATD__.document.getState().select([])");

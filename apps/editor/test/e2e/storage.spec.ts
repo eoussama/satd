@@ -3,16 +3,27 @@ import type { Locator, Page } from "@playwright/test";
 import { Buffer } from "node:buffer";
 
 import { expect, test } from "@playwright/test";
+import { addCustomModel, EMPTY_GAME_CACHE } from "@satd/game";
+import { createDocument, createTextDraw, EFont } from "@satd/model";
 
 import { buildDictionary, buildGameFiles, buildSprite } from "../../src/test/game.ts";
 import { buildModel, buildModelFiles } from "../../src/test/models.ts";
-import { addTextDraw, property } from "./helpers/document.helper.ts";
-import { playGame, removeFolder, writeFolder } from "./helpers/game.helper.ts";
+import { addTextDraw, layer, property } from "./helpers/document.helper.ts";
+import { giveFolder, playGame, removeFolder, writeFolder } from "./helpers/game.helper.ts";
 import { closeSettings, openEditor, openSettings, pickFromDocumentMenu, renameDocument, toast, waitUntilSaved } from "./helpers/project.helper.ts";
 
 
 
 const FILES = new Map([...buildGameFiles(), ...buildModelFiles()]);
+
+/**
+ * @description
+ * The two files of a custom model of the tests, as a file input is given them
+ */
+const CHAIR = [
+  { name: "chair.dff", mimeType: "application/octet-stream", buffer: Buffer.from(buildModel({ texture: "logo", size: [1, 1, 2] })) },
+  { name: "chair.txd", mimeType: "application/octet-stream", buffer: Buffer.from(buildDictionary([buildSprite("logo", 32, [20, 160, 220, 255], [10, 60, 110, 255])])) },
+] as const;
 
 let game = "";
 
@@ -123,18 +134,13 @@ test.describe("what the browser keeps beside the projects", () => {
   });
 
   test("goes with a custom model that is taken out of the project, and not before that can be undone", async ({ page }) => {
-    const files = [
-      { name: "chair.dff", mimeType: "application/octet-stream", buffer: Buffer.from(buildModel({ texture: "logo", size: [1, 1, 2] })) },
-      { name: "chair.txd", mimeType: "application/octet-stream", buffer: Buffer.from(buildDictionary([buildSprite("logo", 32, [20, 160, 220, 255], [10, 60, 110, 255])])) },
-    ];
-
     await page.getByRole("button", { name: "Manage custom models" }).click();
 
     const dialog = page.getByRole("dialog", { name: "Custom models" });
 
     await dialog.getByRole("textbox", { name: "Base number" }).fill("1500");
     await dialog.getByRole("textbox", { name: "Base number" }).press("Tab");
-    await dialog.getByLabel("The model file and the texture dictionary").setInputFiles(files);
+    await dialog.getByLabel("The model file and the texture dictionary").setInputFiles([...CHAIR]);
     await dialog.getByRole("button", { name: "Add model" }).click();
     await expect(dialog.locator("[data-slot=custom-row]")).toContainText("chair");
     expect(await readKeys(page, "customs")).toHaveLength(2);
@@ -195,5 +201,77 @@ test.describe("what the browser keeps beside the projects", () => {
     await expect(toast(page, "Let go of 2 files,")).toBeVisible();
     await expect(dialog.getByRole("button", { name: "Let go of what no project uses" })).toHaveCount(0);
     expect(await readModels(page)).toEqual(["infernus.dff", "infernus.txd"]);
+  });
+
+  test("can be lost by it: a model whose file is gone says so where it is chosen, and is had back from the folder", async ({ page }) => {
+    await startWith(page, "Cars", 411, "infernus.dff");
+    await page.evaluate(`new Promise((resolve) => {
+      const opening = indexedDB.open("satd");
+
+      opening.onsuccess = () => {
+        const transaction = opening.result.transaction("game", "readwrite");
+
+        transaction.objectStore("game").delete("file:models/gta3.img/infernus.dff");
+        transaction.oncomplete = () => { opening.result.close(); resolve(); };
+      };
+    })`);
+    await page.reload();
+    await layer(page, "TextDraw1").click();
+
+    const note = page.locator("[data-slot=model-note]");
+
+    await expect(note).toContainText("Infernus (411) is not kept in this browser, and your game folder is out of reach.");
+    await note.getByRole("button", { name: "Bring the folder back" }).click();
+    await giveFolder(page, game);
+    await closeSettings(page);
+    await expect(note).toHaveCount(0);
+    await expect.poll(async () => readModels(page)).toContain("infernus.dff");
+  });
+
+  test("is not all a project from another browser needs: a custom model asks for its files where it is chosen", async ({ page }) => {
+    const [shape, textures] = CHAIR;
+    const { cache } = addCustomModel({ model: -2000, base: 1500 }, { model: shape.buffer, dictionary: textures.buffer }, EMPTY_GAME_CACHE);
+    const [dff, txd] = Array.from(cache.files.values(), ({ size, hash }) => ({ size, hash }));
+    const preview = createTextDraw({ id: "a", name: "Chair", font: EFont.PREVIEW });
+    const project = {
+      version: 1,
+      document: createDocument({ name: "Furniture", textdraws: [{ ...preview, textSize: { x: 100, y: 100 }, preview: { ...preview.preview, model: -2000 } }] }),
+      editor: { customs: [{ model: -2000, base: 1500, shape: { name: "chair.dff", ...dff }, textures: { name: "chair.txd", ...txd } }], background: { kind: "picture", color: 255 } },
+    };
+
+    await page.evaluate(`(() => {
+      const transfer = new DataTransfer();
+
+      transfer.items.add(new File([${JSON.stringify(JSON.stringify(project))}], "Furniture.satd.json", { type: "application/json" }));
+      window.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: transfer }));
+    })()`);
+
+    await expect(toast(page, "This browser does not have the files of a custom model of the project: -2000.").getByRole("button", { name: "Give its files" })).toBeVisible();
+    await expect(page.locator("[data-slot=picture-missing]")).toContainText("This browser has no picture for the project, and shows black.");
+    await layer(page, "Chair").click();
+
+    const note = page.locator("[data-slot=model-note]");
+
+    await expect(note).toContainText("The files of custom model -2000 are not in this browser.");
+
+    await page.getByRole("tab", { name: "Issues" }).click();
+    await expect(page.getByRole("list", { name: "Issues" }).getByRole("button", { name: "Give its files" })).toHaveCount(1);
+
+    // One of the two alone is not enough, and the dialog goes on asking.
+    const [first] = await Promise.all([page.waitForEvent("filechooser"), note.getByRole("button", { name: "Give its files" }).click()]);
+
+    await first.setFiles([shape]);
+    await expect(toast(page, "chair needs two files, chosen together")).toBeVisible();
+
+    const dialog = page.getByRole("dialog", { name: "Custom models" });
+
+    await expect(dialog.getByRole("heading", { name: "Give the files of model -2000" })).toBeVisible();
+    await dialog.getByRole("button", { name: "Close" }).click();
+
+    const [second] = await Promise.all([page.waitForEvent("filechooser"), note.getByRole("button", { name: "Give its files" }).click()]);
+
+    await second.setFiles([shape, textures]);
+    await expect(note).toHaveCount(0);
+    expect(await readKeys(page, "customs")).toHaveLength(2);
   });
 });
