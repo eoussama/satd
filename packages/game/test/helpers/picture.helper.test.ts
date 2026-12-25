@@ -243,4 +243,17 @@ describe("loadLibrary", () => {
     expect(loaded.textures).toEqual([]);
     expect(loaded.problems.map(problem => problem.code)).toEqual([EGameProblemCode.INVALID_DICTIONARY]);
   });
+
+  it("should give nothing of a library the game gives up for one texture, not even the textures that are sound", async () => {
+    const bytes = buildDictionary([buildTexture({ name: "sound" }), buildTexture({ name: "unflagged", flags: 0x01 })]);
+    const folder = findGameFolder([buildFile("models/txd/ld_test.txd", bytes)]);
+    const library = await loadLibrary(folder, "ld_test");
+    const sprite = await loadSprite(folder, "ld_test", "sound", library.cache);
+
+    expect(library.textures).toEqual([]);
+    expect(sprite.picture).toBeNull();
+    expect(sprite.cache.pictures.size).toBe(0);
+    expect(sprite.problems).toEqual(library.problems);
+    expect(sprite.problems.map(problem => problem.code)).toEqual([EGameProblemCode.INVALID_DICTIONARY]);
+  });
 });

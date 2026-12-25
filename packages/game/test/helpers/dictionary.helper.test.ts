@@ -1,6 +1,6 @@
 import type { ITextureDictionary } from "@satd/assets";
 
-import { decodeTexture, parseTextureDictionary } from "@satd/assets";
+import { decodeTexture, ETextureFormat, parseTextureDictionary } from "@satd/assets";
 import { describe, expect, it } from "vitest";
 
 import { EMPTY_GAME_CACHE } from "../../src/consts/cache.const.ts";
@@ -98,6 +98,34 @@ describe("loadDictionary", () => {
 
     expect(loaded.dictionary).toBeNull();
     expect(loaded.problems.map(problem => problem.code)).toEqual([EGameProblemCode.INVALID_DICTIONARY]);
+  });
+
+  it("should give no dictionary for a file with a texture in a format the game refuses, though the others can be read", async () => {
+    const unflagged = buildTexture({ name: "hmost", flags: 0x00 });
+    const mismatched = buildTexture({ name: "plain", rasterFormat: 0x0500, d3dFormat: 22, flags: 0x00, level: new Uint8Array(64) });
+
+    for (const [texture, name] of [[unflagged, "hmost"], [mismatched, "plain"]] as const) {
+      const bytes = buildDictionary([buildTexture({ name: "fine" }), texture, buildTexture({ name: "last" })]);
+      const loaded = await loadDictionary(findGameFolder([buildFile("models/txd/kerchief.txd", bytes)]), "models/txd/kerchief.txd");
+
+      expect(parseTextureDictionary(bytes)[1]?.textures.map(parsed => parsed.format)).toEqual([ETextureFormat.DXT3, null, ETextureFormat.DXT3]);
+      expect(loaded.dictionary).toBeNull();
+      expect(loaded.cache.files.has("models/txd/kerchief.txd")).toBe(true);
+      expect(loaded.cache.dictionaries.size).toBe(0);
+      expect(loaded.problems).toEqual([{
+        code: EGameProblemCode.INVALID_DICTIONARY,
+        path: "models/txd/kerchief.txd",
+        message: `models/txd/kerchief.txd is not a texture dictionary the game reads. Its texture "${name}" is not flagged as compressed, and its header names no layout the game makes such a texture in. The game gives up a whole dictionary for one texture.`,
+      }]);
+    }
+  });
+
+  it("should read a dictionary with a compressed texture in a format only a graphics card can tell of", async () => {
+    const bytes = buildDictionary([buildTexture({ name: "fine" }), buildTexture({ name: "other", d3dFormat: 0x32495441 })]);
+    const loaded = await loadDictionary(findGameFolder([buildFile("models/hud.txd", bytes)]), "models/hud.txd");
+
+    expect(loaded.problems).toEqual([]);
+    expect(loaded.dictionary?.textures.map(texture => texture.format)).toEqual([ETextureFormat.DXT3, null]);
   });
 });
 
