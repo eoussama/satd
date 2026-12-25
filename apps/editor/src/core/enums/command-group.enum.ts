@@ -1,0 +1,26 @@
+/**
+ * @description
+ * The groups commands are listed in, each named after what its commands act on
+ */
+export const ECommandGroup = {
+
+  /**
+   * @description
+   * Commands that act on the document as a whole
+   */
+  DOCUMENT: "document",
+
+  /**
+   * @description
+   * Commands that change what the document holds or what is selected in it
+   */
+  EDIT: "edit",
+
+  /**
+   * @description
+   * Commands that change how the editor is laid out, and nothing of the document
+   */
+  VIEW: "view",
+} as const;
+
+export type TCommandGroup = (typeof ECommandGroup)[keyof typeof ECommandGroup];

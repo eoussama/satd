@@ -1,0 +1,84 @@
+import type { TNullable } from "@eoussama/core";
+
+import type { TCommandGroup } from "../enums/command-group.enum.ts";
+import type { TCommand } from "../enums/command.enum.ts";
+
+
+
+/**
+ * @description
+ * A command: one thing the editor can do, as plain data.
+ * A button, a menu item and a shortcut that do the same thing all run the one command,
+ * so they are available together, and show the same title and the same shortcut.
+ */
+export interface ICommand {
+
+  /**
+   * @description
+   * What tells the command from every other, and what its shortcuts are kept under
+   */
+  readonly id: TCommand;
+
+  /**
+   * @description
+   * What the command is called on a button, in a menu and in a tooltip
+   */
+  readonly title: string;
+
+  /**
+   * @description
+   * The group the command is listed in
+   */
+  readonly group: TCommandGroup;
+
+  /**
+   * @description
+   * The shortcuts that run the command until the user changes them, written the way the keymap package reads them,
+   * such as "mod+shift+z". The first is the one shown for the command. A command can have none.
+   */
+  readonly shortcuts: ReadonlyArray<string>;
+
+  /**
+   * @description
+   * Whether its shortcuts run the command while the user types in a field or browses a menu.
+   * Most do not: there mod+z undoes the typing, and Backspace deletes a letter.
+   */
+  readonly whileTyping: boolean;
+
+  /**
+   * @description
+   * Whether holding one of its shortcuts down runs the command again and again, as holding mod+z keeps undoing
+   */
+  readonly repeats: boolean;
+
+  /**
+   * @description
+   * Check if the command can run now. One that cannot is shown disabled, and its shortcuts do nothing.
+   *
+   * @returns True if running the command would do something, false otherwise
+   */
+  readonly isAvailable: () => boolean;
+
+  /**
+   * @description
+   * Check if what the command toggles is on now. Only a command that toggles something has it.
+   *
+   * @returns True if it is on, false otherwise
+   */
+  readonly isActive?: () => boolean;
+
+  /**
+   * @description
+   * Tell what the command would act on now, to say after its title, as in "Undo Move".
+   * Only a command whose title alone does not say it has it.
+   *
+   * @returns What it would act on, or null when there is nothing to say
+   */
+  readonly detail?: () => TNullable<string>;
+
+  /**
+   * @description
+   * Do what the command does. It is only called when the command is available.
+   */
+  readonly run: () => void;
+}
