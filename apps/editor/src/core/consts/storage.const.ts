@@ -13,9 +13,9 @@ export const DATABASE_NAME = "satd";
  * @description
  * The version of the database, which goes up when its stores change.
  * Version 1 had the store of the projects alone. Version 2 added the store of the game and the store of the pictures,
- * and version 3 the store of the files of custom models.
+ * version 3 the store of the files of custom models, and version 4 the store of what ties projects to their files.
  */
-export const DATABASE_VERSION = 3;
+export const DATABASE_VERSION = 4;
 
 /**
  * @description
@@ -53,6 +53,12 @@ export const CUSTOMS_STORE = "customs";
 
 /**
  * @description
+ * The store of the database that holds what ties a project to the file it was opened from or saved to, under the id of the project
+ */
+export const TIES_STORE = "ties";
+
+/**
+ * @description
  * The stores of the database, each with the field of a record that is its key in the store,
  * or null for a store whose records are given their key as they are written
  */
@@ -61,6 +67,7 @@ export const DATABASE_STORES: ReadonlyArray<readonly [store: string, key: string
   [GAME_STORE, null],
   [PICTURES_STORE, null],
   [CUSTOMS_STORE, null],
+  [TIES_STORE, null],
 ];
 
 /**

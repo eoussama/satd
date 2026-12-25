@@ -1,5 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 
+import { isObject } from "@eoussama/core";
+
 
 
 /**
@@ -79,6 +81,12 @@ export interface IFakeIndexedDb {
 
   /**
    * @description
+   * Whether the browser keeps handles of files. One that does not throws as it is given a record that holds one.
+   */
+  handles: boolean;
+
+  /**
+   * @description
    * How many transactions that wrote something were kept
    */
   writes: number;
@@ -88,6 +96,20 @@ export interface IFakeIndexedDb {
    * What a test has happen while the browser is writing, between the asking and the answer, or null for nothing
    */
   onWrite: TNullable<() => void>;
+}
+
+/**
+ * @description
+ * Copy a value the way the database does as it takes it and as it hands it back. A handle of a file is the one thing that is
+ * not copied: a browser hands back one that is of the same file, which no copy of a stand-in would be.
+ *
+ * @param value - The value
+ * @returns The copy
+ */
+function copy(value: unknown): unknown {
+  const handle: unknown = isObject(value) ? value.handle : null;
+
+  return isObject(value) && isObject(handle) ? { ...structuredClone({ ...value, handle: null }), handle } : structuredClone(value);
 }
 
 /**
@@ -106,6 +128,7 @@ export function createFakeIndexedDb(): IFakeIndexedDb {
     silent: false,
     full: false,
     late: false,
+    handles: true,
     writes: 0,
     onWrite: null,
   };
@@ -209,8 +232,8 @@ export function createFakeIndexedDb(): IFakeIndexedDb {
 
     Object.assign(transaction, {
       objectStore: () => ({
-        get: (key: IDBValidKey) => ask(() => structuredClone(staged.get(key))),
-        getAll: () => ask(() => [...staged.values()].map(value => structuredClone(value))),
+        get: (key: IDBValidKey) => ask(() => copy(staged.get(key))),
+        getAll: () => ask(() => [...staged.values()].map(copy)),
         getAllKeys: () => ask(() => [...staged.keys()]),
         put: (value: unknown, given?: IDBValidKey) => ask(() => write(() => {
           // A store whose records hold their key reads it from the record, and any other takes the key it is given.
@@ -221,7 +244,11 @@ export function createFakeIndexedDb(): IFakeIndexedDb {
             throw new DOMException("The record has no key.", "DataError");
           }
 
-          staged.set(key, structuredClone(value));
+          if (!fake.handles && isObject(value) && isObject(value.handle)) {
+            throw new DOMException("The handle could not be cloned.", "DataCloneError");
+          }
+
+          staged.set(key, copy(value));
 
           return key;
         })),
