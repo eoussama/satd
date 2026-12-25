@@ -1,44 +1,22 @@
+import type { IAskedToast } from "../../test/toasts.ts";
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
+import { recordToasts } from "../../test/toasts.ts";
 import { DEFAULT_SETTINGS } from "../consts/settings.const.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
-import { toastManager } from "../toast/toast.helper.ts";
 import { exportSettings, importSettings, resetSettings } from "./file.helper.ts";
 import { serializeSettings } from "./settings.helper.ts";
 
 
 
-/**
- * @description
- * A toast as the editor asked for it
- */
-interface IAskedToast {
-
-  /**
-   * @description
-   * What the toast says
-   */
-  readonly description: string;
-
-  /**
-   * @description
-   * What the toast is for
-   */
-  readonly type: string;
-
-  /**
-   * @description
-   * What the button of the toast is given, when the toast offers to do something
-   */
-  readonly actionProps?: { readonly children: string; readonly onClick: () => void };
-}
-
 const CHANGED = { ...DEFAULT_SETTINGS, canvas: { ...DEFAULT_SETTINGS.canvas, nudge: 4 } };
 
 let toasts: Array<IAskedToast> = [];
+let stop: () => void = () => {};
 
 /**
  * @description
@@ -56,15 +34,11 @@ function pick(name: string, text: string): void {
 
 describe("the file of the settings", () => {
   beforeEach(() => {
-    toasts = [];
-    vi.spyOn(toastManager, "add").mockImplementation((toast) => {
-      toasts.push(toast as IAskedToast);
-
-      return "toast";
-    });
+    ({ toasts, stop } = recordToasts());
   });
 
   afterEach(() => {
+    stop();
     vi.restoreAllMocks();
   });
 

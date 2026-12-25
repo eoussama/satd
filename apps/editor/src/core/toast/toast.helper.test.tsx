@@ -2,11 +2,11 @@ import type { JSX, ReactNode } from "react";
 
 import { Toast } from "@base-ui/react/toast";
 import { act, renderHook } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TOAST_ACTION_DURATION, TOAST_DURATION } from "../consts/toast.const.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
-import { dismissToast, notify, toastManager } from "./toast.helper.ts";
+import { dismissToast, notify, showToasts, toastManager } from "./toast.helper.ts";
 
 
 
@@ -35,8 +35,30 @@ function read(): () => ReturnType<typeof Toast.useToastManager>["toasts"] {
 }
 
 describe("the toasts of the editor", () => {
+  let hide: () => void = () => {};
+
+  beforeEach(() => {
+    hide = showToasts();
+  });
+
   afterEach(() => {
     act(() => toastManager.close());
+    hide();
+  });
+
+  it("should keep a toast asked for before the editor shows, and add it once it does", () => {
+    const toasts = read();
+
+    hide();
+    act(() => void notify("Speedometer could not be opened"));
+
+    expect(toasts()).toEqual([]);
+
+    act(() => {
+      hide = showToasts();
+    });
+
+    expect(toasts().map(toast => toast.description)).toEqual(["Speedometer could not be opened"]);
   });
 
   it("should say that something was done, quietly and for a moment", () => {

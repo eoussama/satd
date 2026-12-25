@@ -4,6 +4,7 @@ import { TOAST_LIMIT } from "../../../core/consts/toast.const.ts";
 import { toastManager } from "../../../core/toast/toast.helper.ts";
 import { useIssues } from "../../../hooks/issues.hook.ts";
 import { useShortcuts } from "../../../hooks/shortcuts.hook.ts";
+import { useToasts } from "../../../hooks/toasts.hook.ts";
 import SettingsDialog from "../../settings/settings-dialog/SettingsDialog.tsx";
 import { ToastProvider } from "../../ui/toast.tsx";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
@@ -29,6 +30,7 @@ import TopBar from "../top-bar/TopBar.tsx";
 function App(): JSX.Element {
   useShortcuts();
   useIssues();
+  useToasts();
 
   return (
     <TooltipProvider delay={500}>

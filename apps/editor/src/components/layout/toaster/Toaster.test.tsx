@@ -1,11 +1,11 @@
 import type { JSX } from "react";
 
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TOAST_ACTION_DURATION, TOAST_DURATION, TOAST_LIMIT } from "../../../core/consts/toast.const.ts";
 import { EToastTone } from "../../../core/enums/toast-tone.enum.ts";
-import { dismissToast, notify, toastManager } from "../../../core/toast/toast.helper.ts";
+import { dismissToast, notify, showToasts, toastManager } from "../../../core/toast/toast.helper.ts";
 import { ToastProvider } from "../../ui/toast.tsx";
 import Toaster from "./Toaster.tsx";
 
@@ -36,8 +36,15 @@ function Subject(): JSX.Element {
 }
 
 describe("the toaster", () => {
+  let hide: () => void = () => {};
+
+  beforeEach(() => {
+    hide = showToasts();
+  });
+
   afterEach(() => {
     act(() => toastManager.close());
+    hide();
     vi.useRealTimers();
   });
 
