@@ -41,15 +41,34 @@ describe("loadDictionary", () => {
     expect(Array.from(loaded.cache.files.keys())).toEqual(["models/txd/ld_test.txd"]);
   });
 
-  it("should read the file once, and the dictionary from what was read after that", async () => {
+  it("should read the file and its headers once, and take the dictionary from what was read after that", async () => {
     const reads: Array<string> = [];
     const folder = findGameFolder([buildFile("models/hud.txd", LIBRARY, reads)]);
     const first = await loadDictionary(folder, "models/hud.txd");
-    const second = await loadDictionary(null, "models/hud.txd", first.cache);
+    const second = await loadDictionary(folder, "MODELS\\HUD.TXD", first.cache);
+    const third = await loadDictionary(null, "models/hud.txd", first.cache);
 
     expect(reads).toEqual(["models/hud.txd"]);
-    expect(second.dictionary).toEqual(first.dictionary);
+    expect(first.cache.dictionaries.get("models/hud.txd")).toBe(first.dictionary);
+    expect(second.dictionary).toBe(first.dictionary);
+    expect(third.dictionary).toBe(first.dictionary);
     expect(second.cache).toBe(first.cache);
+    expect(EMPTY_GAME_CACHE.dictionaries.size).toBe(0);
+  });
+
+  it("should read the headers again of a file that was kept without them", async () => {
+    const first = await loadDictionary(findGameFolder([buildFile("models/hud.txd", LIBRARY)]), "models/hud.txd");
+    const second = await loadDictionary(null, "models/hud.txd", { ...first.cache, dictionaries: new Map() });
+
+    expect(second.dictionary).toEqual(first.dictionary);
+    expect(second.dictionary).not.toBe(first.dictionary);
+    expect(second.cache.dictionaries.size).toBe(1);
+  });
+
+  it("should give the textures of a dictionary as views on the bytes of the file that was kept", async () => {
+    const loaded = await loadDictionary(findGameFolder([buildFile("models/hud.txd", LIBRARY)]), "models/hud.txd");
+
+    expect(loaded.dictionary?.textures[0]?.levels[0]?.data.buffer).toBe(loaded.cache.files.get("models/hud.txd")?.bytes.buffer);
   });
 
   it("should give the problem of a file that is not there, and no dictionary", async () => {
@@ -65,6 +84,7 @@ describe("loadDictionary", () => {
 
     expect(loaded.dictionary).toBeNull();
     expect(loaded.cache.files.has("models/hud.txd")).toBe(true);
+    expect(loaded.cache.dictionaries.size).toBe(0);
     expect(loaded.problems).toEqual([{
       code: EGameProblemCode.INVALID_DICTIONARY,
       path: "models/hud.txd",

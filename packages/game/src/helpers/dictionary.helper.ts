@@ -9,13 +9,14 @@ import { findTexture, parseTextureDictionary } from "@satd/assets";
 import { EMPTY_GAME_CACHE } from "../consts/index.ts";
 import { EGameProblemCode } from "../enums/index.ts";
 import { loadGameFile } from "./file.helper.ts";
+import { toPathKey } from "./path.helper.ts";
 
 
 
 /**
  * @description
- * Read a texture dictionary of the game. Its file is read once and kept. The dictionary is read from the bytes
- * each time: that is a walk over its headers, and no pixel is decoded.
+ * Read a texture dictionary of the game. Its file is read once, and so are its headers: a dictionary that was read
+ * before is taken from what was read. No pixel is decoded.
  * Like the game, it takes a dictionary whole or not at all: a file with one texture the game cannot read
  * gives a problem and no dictionary.
  *
@@ -25,6 +26,13 @@ import { loadGameFile } from "./file.helper.ts";
  * @returns The dictionary, what has been read of the game, and what kept the dictionary from being read if anything did
  */
 export async function loadDictionary(folder: TNullable<IGameFolder>, path: string, cache: IGameCache = EMPTY_GAME_CACHE): Promise<ILoadedDictionary> {
+  const place = toPathKey(path);
+  const kept = cache.dictionaries.get(place);
+
+  if (!isNil(kept)) {
+    return { dictionary: kept, cache, problems: [] };
+  }
+
   const loaded = await loadGameFile(folder, path, cache);
 
   if (isNil(loaded.file)) {
@@ -39,7 +47,7 @@ export async function loadDictionary(folder: TNullable<IGameFolder>, path: strin
     return { dictionary: null, cache: loaded.cache, problems: [{ code: EGameProblemCode.INVALID_DICTIONARY, path, message }] };
   }
 
-  return { dictionary, cache: loaded.cache, problems: [] };
+  return { dictionary, cache: { ...loaded.cache, dictionaries: new Map(loaded.cache.dictionaries).set(place, dictionary) }, problems: [] };
 }
 
 /**

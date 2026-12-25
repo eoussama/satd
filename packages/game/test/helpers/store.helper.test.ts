@@ -110,6 +110,7 @@ describe("restoreGameCache", () => {
 
     expect(restored.problems).toEqual([]);
     expect(restored.cache.files).toEqual(cache.files);
+    expect(restored.cache.dictionaries.size).toBe(0);
     expect(restored.cache.sheets.size).toBe(0);
     expect(restored.cache.pictures.size).toBe(0);
   });
@@ -226,10 +227,13 @@ describe("refreshGameCache", () => {
     expect(refreshed.changed).toEqual(["models/hud.txd"]);
     expect(refreshed.cache.files.get("models/hud.txd")).toEqual({ path: "models/hud.txd", size: hud.length, hash: hashBytes(hud), bytes: hud });
     expect(refreshed.cache.pictures.has("models/hud.txd")).toBe(false);
+    expect(refreshed.cache.dictionaries.has("models/hud.txd")).toBe(false);
     expect(refreshed.cache.pictures.get("models/pcbtns.txd")).toBe(cache.pictures.get("models/pcbtns.txd"));
+    expect(refreshed.cache.dictionaries.get("models/pcbtns.txd")).toBe(cache.dictionaries.get("models/pcbtns.txd"));
     expect(refreshed.cache.sheets).toBe(cache.sheets);
     expect(refreshed.cache.files.get("data/fonts.dat")).toBe(cache.files.get("data/fonts.dat"));
     expect(cache.pictures.has("models/hud.txd")).toBe(true);
+    expect(cache.dictionaries.has("models/hud.txd")).toBe(true);
   });
 
   it("should give the picture of the new file once it was refreshed, with no folder", async () => {

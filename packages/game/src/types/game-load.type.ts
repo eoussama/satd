@@ -174,7 +174,7 @@ export interface IRefreshedGame extends IGameLoad {
   /**
    * @description
    * The files the folder now holds with other bytes than were kept, each by its place in the game's folder.
-   * What was read of the game holds the new bytes of each, and nothing that was decoded from the old ones.
+   * What was read of the game holds the new bytes of each, and nothing that was made of the old ones.
    */
   readonly changed: ReadonlyArray<string>;
 }
