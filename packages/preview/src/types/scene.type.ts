@@ -178,3 +178,23 @@ export interface IScene {
    */
   readonly issues: ReadonlyArray<IPreviewIssue>;
 }
+
+/**
+ * @description
+ * The atomics the game builds from the model file of one kind of model, with what kept them from being
+ * what the client draws
+ */
+export interface ISceneParts {
+
+  /**
+   * @description
+   * The atomics, in the order they are drawn
+   */
+  readonly parts: ReadonlyArray<IScenePart>;
+
+  /**
+   * @description
+   * What kept them from being what the client draws
+   */
+  readonly issues: ReadonlyArray<IPreviewIssue>;
+}
