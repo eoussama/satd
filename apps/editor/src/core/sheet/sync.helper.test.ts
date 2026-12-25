@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useSheetStore } from "../../state/sheet.state.ts";
-import { SHEET_LIVE, SHEET_MANY, SHEET_PAUSE, SHEET_REST, SHEET_SETTLE } from "../consts/sheet.const.ts";
+import { SHEET_LIVE, SHEET_MANY, SHEET_MISSES, SHEET_PAUSE, SHEET_REST, SHEET_SETTLE } from "../consts/sheet.const.ts";
 import { EPanel } from "../enums/panel.enum.ts";
 import { findChange } from "./diff.helper.ts";
 import { OUTDATED_NOTE } from "./note.helper.ts";
@@ -376,6 +376,53 @@ describe("the text and the document", () => {
       useDocumentStore.getState().undo();
 
       expect(text()).toBe(SOURCE);
+    });
+
+    it("should be tried again while a drag goes on when it took too long once, and be left for its end after a few times", () => {
+      open();
+
+      const { beginGesture, commitGesture, updateGesture } = useDocumentStore.getState();
+      const drag = (x: number): void => updateGesture(document => ({ ...document, textdraws: document.textdraws.map(textdraw => ({ ...textdraw, position: { ...textdraw.position, x } })) }));
+
+      /**
+       * @description
+       * Have every look at the clock find the time that was left gone, as on a machine that has other things to do
+       *
+       * @returns The clock, to be put right again
+       */
+      const slow = (): { mockRestore: () => void } => {
+        let time = performance.now();
+
+        return vi.spyOn(performance, "now").mockImplementation(() => time += 1000);
+      };
+
+      beginGesture("Move");
+      drag(110);
+
+      const clock = slow();
+
+      vi.advanceTimersByTime(SHEET_LIVE);
+
+      expect(text()).toBe(SOURCE);
+
+      clock.mockRestore();
+      vi.advanceTimersByTime(SHEET_LIVE);
+
+      expect(text()).toContain("position: 10 4;");
+
+      drag(111);
+
+      const other = slow();
+
+      vi.advanceTimersByTime(SHEET_LIVE * SHEET_MISSES);
+      other.mockRestore();
+      vi.advanceTimersByTime(SHEET_LIVE * 2);
+
+      expect(text()).toContain("position: 10 4;");
+
+      commitGesture();
+
+      expect(text()).toContain("position: 11 4;");
     });
 
     it("should give the text back when a drag is given up", () => {

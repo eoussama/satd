@@ -9,7 +9,7 @@ import { ESeverity } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useSheetStore } from "../../state/sheet.state.ts";
-import { SHEET_LIVE, SHEET_LONG, SHEET_MANY, SHEET_PAUSE, SHEET_REST, SHEET_SETTLE, SHEET_SLICE, SHEET_STEP } from "../consts/sheet.const.ts";
+import { SHEET_LIVE, SHEET_LONG, SHEET_MANY, SHEET_MISSES, SHEET_PAUSE, SHEET_REST, SHEET_SETTLE, SHEET_SLICE, SHEET_STEP } from "../consts/sheet.const.ts";
 import { listIds } from "../document/id.helper.ts";
 import { carryTraces, forgetTraces } from "../document/trace.helper.ts";
 import { EPanel } from "../enums/panel.enum.ts";
@@ -140,9 +140,9 @@ let following: TNullable<ReturnType<typeof setTimeout>> = null;
 
 /**
  * @description
- * Whether the drag that goes on changes too much to be written before it ends
+ * How many times in a row what the drag that goes on changes could not be written in time
  */
-let isHeavy = false;
+let misses = 0;
 
 /**
  * @description
@@ -367,7 +367,7 @@ function followSoon(): void {
 /**
  * @description
  * Hear of a change of the document: write it into the text once it is over, and while a drag goes on as often as it is told of.
- * A drag that changes more than can be written in a slice is written when it ends.
+ * A drag that changes more than can be written in a slice, time after time, is written when it ends.
  */
 function onDocument(): void {
   const isDragged = useDocumentStore.getState().history.gesture !== null;
@@ -378,19 +378,24 @@ function onDocument(): void {
 
   if (!isDragged) {
     following = giveUp(following);
-    isHeavy = false;
+    misses = 0;
     followSoon();
 
     return;
   }
 
-  if (following === null && !isHeavy) {
+  if (following === null && misses < SHEET_MISSES) {
     following = setTimeout(() => {
       following = null;
-      isHeavy = !follow(SHEET_SLICE);
 
-      if (isHeavy) {
+      if (follow(SHEET_SLICE)) {
+        misses = 0;
+      }
+      else {
+        misses++;
         job = null;
+        // The drag may rest where it is, and tell of nothing more.
+        onDocument();
       }
     }, SHEET_LIVE);
   }
@@ -702,7 +707,7 @@ export function watchSheet(): () => void {
     stopShowing();
     job = null;
     typing = null;
-    isHeavy = false;
+    misses = 0;
     burst = { ...burst, time: Number.NEGATIVE_INFINITY };
   };
 }

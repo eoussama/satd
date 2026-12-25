@@ -43,6 +43,13 @@ export const SHEET_LIVE = 80;
 
 /**
  * @description
+ * How many times in a row what a drag changes may not be written in time before it is left for when the drag ends.
+ * Once says nothing: the first of anything is slow.
+ */
+export const SHEET_MISSES = 3;
+
+/**
+ * @description
  * What the field shows under a text that has no TextDraw yet: what one looks like there
  */
 export const SHEET_SAMPLE = "title {\n  text: \"San Andreas\";\n  position: 320 200;\n}";
