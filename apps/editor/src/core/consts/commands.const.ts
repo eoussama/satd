@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { bringToFrontCommand } from "../commands/bring-to-front.command.ts";
 import { deleteCommand } from "../commands/delete.command.ts";
 import { deselectCommand } from "../commands/deselect.command.ts";
 import { duplicateCommand } from "../commands/duplicate.command.ts";
@@ -9,11 +10,16 @@ import { newPreviewCommand } from "../commands/new-preview.command.ts";
 import { newSpriteCommand } from "../commands/new-sprite.command.ts";
 import { newTextDrawCommand } from "../commands/new-textdraw.command.ts";
 import { redoCommand } from "../commands/redo.command.ts";
+import { renameCommand } from "../commands/rename.command.ts";
 import { selectAllCommand } from "../commands/select-all.command.ts";
+import { sendToBackCommand } from "../commands/send-to-back.command.ts";
 import { toggleGridCommand } from "../commands/toggle-grid.command.ts";
+import { toggleHiddenCommand } from "../commands/toggle-hidden.command.ts";
 import { toggleLayersCommand } from "../commands/toggle-layers.command.ts";
+import { toggleLockedCommand } from "../commands/toggle-locked.command.ts";
 import { togglePropertiesCommand } from "../commands/toggle-properties.command.ts";
 import { toggleRulersCommand } from "../commands/toggle-rulers.command.ts";
+import { toggleScopeCommand } from "../commands/toggle-scope.command.ts";
 import { toggleSnappingCommand } from "../commands/toggle-snapping.command.ts";
 import { undoCommand } from "../commands/undo.command.ts";
 import { zoomActualCommand } from "../commands/zoom-actual.command.ts";
@@ -41,6 +47,12 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   deselectCommand,
   duplicateCommand,
   deleteCommand,
+  renameCommand,
+  bringToFrontCommand,
+  sendToBackCommand,
+  toggleScopeCommand,
+  toggleHiddenCommand,
+  toggleLockedCommand,
   toggleLayersCommand,
   togglePropertiesCommand,
   zoomInCommand,

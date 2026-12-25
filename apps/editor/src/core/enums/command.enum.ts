@@ -43,6 +43,42 @@ export const ECommand = {
 
   /**
    * @description
+   * Rename the selected TextDraw, in the list of layers
+   */
+  RENAME: "edit.rename",
+
+  /**
+   * @description
+   * Move the selected TextDraws over all the others of their scope
+   */
+  BRING_TO_FRONT: "edit.bring-to-front",
+
+  /**
+   * @description
+   * Move the selected TextDraws under all the others of their scope
+   */
+  SEND_TO_BACK: "edit.send-to-back",
+
+  /**
+   * @description
+   * Give the selected TextDraws the other scope: a player's own when they are all global, and global otherwise
+   */
+  TOGGLE_SCOPE: "edit.toggle-scope",
+
+  /**
+   * @description
+   * Hide the selected TextDraws in the editor, or show them again
+   */
+  TOGGLE_HIDDEN: "edit.toggle-hidden",
+
+  /**
+   * @description
+   * Lock the selected TextDraws in the editor, or unlock them
+   */
+  TOGGLE_LOCKED: "edit.toggle-locked",
+
+  /**
+   * @description
    * Add a text TextDraw to the document
    */
   NEW_TEXTDRAW: "document.new-textdraw",
