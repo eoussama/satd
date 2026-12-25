@@ -108,6 +108,7 @@ function toPreview(preview: IPreview): IPreview {
  * The client checks the text and has the game put the names of keys in it when it found a key token.
  * The game then draws nothing of a text that is empty or starts with an asterisk: no line and no box.
  * Otherwise it draws the box first, sized by the number of lines, then prints the lines.
+ * See "Text that draws nothing" in docs/rendering/text.md and "When there is a box" in docs/rendering/box.md.
  *
  * @param textdraw - The TextDraw
  * @param state - The state of the font code for it
@@ -140,7 +141,8 @@ function layoutText(textdraw: ITextDraw, state: IFontState, bytes: ReadonlyArray
 
 /**
  * @description
- * Lay out a sprite: one rectangle from the position and the text size, tinted by the color of the TextDraw
+ * Lay out a sprite: one rectangle from the position and the text size, tinted by the color of the TextDraw.
+ * See "What is drawn" in docs/rendering/sprites.md.
  *
  * @param textdraw - The TextDraw
  * @param screen - The screen
@@ -163,7 +165,8 @@ function layoutSprite(textdraw: ITextDraw, screen: IScreen, clickArea: TNullable
 /**
  * @description
  * Lay out a model preview: the rectangle of a sprite, tinted by the color of the TextDraw,
- * for a picture of the model drawn on the background color
+ * for a picture of the model drawn on the background color.
+ * See "How the result is drawn" in docs/rendering/previews.md.
  *
  * @param textdraw - The TextDraw
  * @param screen - The screen

@@ -225,12 +225,14 @@ export function breakLines(state: IFontState, text: ReadonlyArray<number>, posit
     cursor = token?.end ?? cursor;
     carried = isDefined(token) && CARRIED_KINDS.includes(token.kind) ? token.letter : carried;
 
+    // "The first piece of a line always fits" and "What ~n~ does" in docs/rendering/layout.md:
+    // the width test is skipped for the first piece of a line, and a new line token ends the line whatever its width.
     if ((Math.fround(width + measure) > limit && !isFirst) || isNewLine) {
       // The game steps back three bytes over the token it has just read, whatever the token's real length.
       // Here it steps back no further than the token's own tilde, where a token the text leaves open is shorter than that.
       const back = Math.max(cursor - TOKEN_LENGTH, opening);
 
-      // A button whose piece does not fit starts the next line.
+      // "A button moves to the next line" in docs/rendering/layout.md: a button whose piece does not fit starts the next line.
       cursor = isButton ? back : cursor;
 
       // The line holds the bytes up to the cursor, or up to just before the token for a new line.
@@ -238,12 +240,14 @@ export function breakLines(state: IFontState, text: ReadonlyArray<number>, posit
       const tokens = findTokens(bytes, start, isNewLine ? back : cursor);
       const end = Math.max(isNewLine ? back : cursor, tokens.at(-1)?.end ?? start);
 
-      // Text aligned to the right gives back the space it counted with its last word.
+      // "A space is counted with the word before it" in docs/rendering/layout.md:
+      // text aligned to the right gives back the space it counted with its last word, also when it counted none.
       width = state.alignment === EAlignment.RIGHT ? Math.fround(width - space) : width;
       lines.push({ bytes: bytes.slice(start, end), x: toLineStart(state, position.x, width), y: top, width, color });
       color = toCarriedColor(color, tokens, isButton && !hasCopies);
 
       if (isDefined(carried)) {
+        // "Colors across lines" in docs/rendering/tokens.md: the last color token is written again in front of the rest.
         // The game writes the token and the byte that ends a text at the start of its buffer, then appends the rest.
         // When the text already is that buffer and the rest starts right after the token, that byte has just
         // overwritten the first byte of the rest: nothing is appended, and the rest of the text is lost.
@@ -264,6 +268,8 @@ export function breakLines(state: IFontState, text: ReadonlyArray<number>, posit
       width = Math.fround(width + measure);
       cursor = findStop(bytes, cursor);
 
+      // "A string that ends in a space loses its last line" in docs/rendering/layout.md:
+      // the last line is drawn only when a piece runs to the end of the text, not when a space does.
       if (cursor === bytes.length) {
         lines.push({ bytes: bytes.slice(start), x: toLineStart(state, position.x, width), y: top, width, color });
       }
