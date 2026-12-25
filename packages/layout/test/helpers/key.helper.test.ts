@@ -1,9 +1,10 @@
 import type { TKeyNames } from "../../src/types/key-names.type.ts";
 
-import { EKeyAction } from "@satd/model";
+import { createTextDraw, EIssueCode, EKeyAction, validateTextDraw } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { insertKeyNames } from "../../src/helpers/key.helper.ts";
+import { checkText } from "../../src/helpers/text.helper.ts";
 
 
 
@@ -39,6 +40,63 @@ function bytesOf(text: string): Array<number> {
  */
 function insert(text: string, names: TKeyNames = NAMES): string {
   return String.fromCharCode(...insertKeyNames(bytesOf(text), names));
+}
+
+/**
+ * @description
+ * A key token as the game takes it out of a text, written on its own: a tilde, a small k and a tilde, the one byte
+ * after them, and then the name of an action and its closing tilde, where they follow
+ */
+const KEY_TOKEN = new RegExp(`~k~[\\s\\S]?(?:(${Object.values(EKeyAction).join("|")})~)?`, "g");
+
+/**
+ * @description
+ * What texts are made of to set the key tokens of the layout against the ones the model checks:
+ * whole tokens, cut ones, the names of actions on their own, and what stands between them in a real text
+ */
+const PIECES: ReadonlyArray<string> = [
+  "~k~",
+  "~K~",
+  "~k",
+  "k~",
+  "~kx~",
+  "~k~~",
+  "~k~~PED_SPRINT~",
+  "~k~~PED_SPRINT",
+  "~k~PED_SPRINT~",
+  "~k~~ped_sprint~",
+  "~k~~PED_FIREWEAPON_ALT~",
+  "~k~~PED_FIREWEAPON_~",
+  "~K~~GO_LEFT~",
+  "~k~~JUMP~",
+  "~k~~VEHICLE_ENTER_EXIT~",
+  "~r~k~w~",
+  "~r~",
+  "~n~",
+  "~",
+  "PED_SPRINT",
+  "GO_LEFT~",
+  "Press ",
+  "a",
+  " ",
+];
+
+/**
+ * @description
+ * Make texts out of the pieces, the same ones on every run
+ *
+ * @param count - How many texts to make
+ * @returns The texts, of one to six pieces each
+ */
+function makeTexts(count: number): Array<string> {
+  let state = 20261225;
+  const next = (below: number): number => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+
+    return Math.floor(state / 0x100000000 * below);
+  };
+
+  return Array.from({ length: count }, () => Array.from({ length: 1 + next(6) }, () => PIECES[next(PIECES.length)]).join(""));
 }
 
 describe("insertKeyNames", () => {
@@ -108,5 +166,21 @@ describe("insertKeyNames", () => {
 
   it("should not look for a key token in a name it has put in place", () => {
     expect(insert("~k~~PED_SPRINT~", { PED_SPRINT: "~k~~PED_DUCK~" })).toBe("~k~~PED_DUCK~");
+  });
+
+  it("should take out the key tokens the model checks, and leave one unnamed where the model tells of an unknown action", () => {
+    const kept = makeTexts(4000).filter(text => insert(text, {}) !== text && String.fromCharCode(...checkText(bytesOf(text)).bytes) === text);
+    const unnamed = kept.filter(text => checkText(bytesOf(text)).hasKeyToken && [...text.matchAll(KEY_TOKEN)].some(([, action]) => action === undefined));
+
+    expect(kept.length).toBeGreaterThan(500);
+    expect(unnamed.length).toBeGreaterThan(100);
+    expect(kept.length - unnamed.length).toBeGreaterThan(100);
+
+    for (const text of kept) {
+      const issues = validateTextDraw(createTextDraw({ id: "a", name: "a", text })).map(issue => issue.code);
+
+      expect(insert(text, {})).toBe(text.replaceAll(KEY_TOKEN, ""));
+      expect(issues.includes(EIssueCode.UNKNOWN_KEY_ACTION)).toBe(unnamed.includes(text));
+    }
   });
 });
