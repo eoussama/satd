@@ -163,6 +163,21 @@ describe("the color field", () => {
       expect(document.activeElement).not.toBe(input);
     });
 
+    it("should give up on what was typed when the color changes under it, as it does when something else is selected", () => {
+      const props = { title: "Color", onSet, onDragStart, onDrag, onDragEnd };
+      const { rerender } = render(<ColorField {...props} value={0xE1E1E1FF} />);
+      const input = screen.getByRole<HTMLInputElement>("textbox");
+
+      type(input, "0x00FF00FF");
+      rerender(<ColorField {...props} value={0x000000FF} />);
+
+      expect(input.value).toBe("0x000000FF");
+
+      act(() => input.blur());
+
+      expect(onSet).not.toHaveBeenCalled();
+    });
+
     it("should set nothing when the field is entered and left with nothing typed", () => {
       const input = field();
 

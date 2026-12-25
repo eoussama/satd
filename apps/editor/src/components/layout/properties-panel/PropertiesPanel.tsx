@@ -12,7 +12,8 @@ import Panel from "../panel/Panel.tsx";
  * @description
  * The properties panel, at the right of the stage. It shows the properties of the selected TextDraws,
  * and the settings of the document and of the screen while nothing is selected.
- * The properties are made anew for each selection, so that nothing half typed for one is ever left in a field for another.
+ * The fields stay as they are from one selection to the next, which costs a fraction of making them anew:
+ * each gives up what was half typed in it once it shows the value of something else.
  *
  * @returns The rendered panel
  */
@@ -23,7 +24,7 @@ function PropertiesPanel(): JSX.Element {
     <Panel panel={EPanel.PROPERTIES}>
       {textdraws.length === 0
         ? <DocumentProperties />
-        : <SelectionProperties key={textdraws.map(textdraw => textdraw.id).join(" ")} textdraws={textdraws} />}
+        : <SelectionProperties textdraws={textdraws} />}
     </Panel>
   );
 }

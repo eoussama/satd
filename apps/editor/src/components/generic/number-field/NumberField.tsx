@@ -1,6 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 import type { ChangeEvent, FocusEvent, JSX, KeyboardEvent, PointerEvent } from "react";
 
+import type { TShared } from "../../../core/properties/mixed.helper.ts";
 import type { INumberFieldProps } from "../../../core/types/props/number-field.props.type.ts";
 
 import { tidy } from "@satd/snap";
@@ -10,6 +11,26 @@ import { clampNumber, formatNumber, getStepScale, parseNumber } from "../../../c
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 
 
+
+/**
+ * @description
+ * What is being typed in the field, and the number it is typed over
+ */
+interface IDraft {
+
+  /**
+   * @description
+   * What the field holds while it is typed in
+   */
+  readonly text: string;
+
+  /**
+   * @description
+   * The number the field showed when the typing began. What is typed is given up once the field has another:
+   * it was typed for that number, and what the field edits may no longer be what it edited then.
+   */
+  readonly over: TShared<number>;
+}
 
 /**
  * @description
@@ -68,6 +89,7 @@ let bursts = 0;
  *
  * - Typing: a number typed in it is set on Enter and when the field is left, and Escape gives up on it.
  *   What is not a number changes nothing, and a number beyond the limits stops at them.
+ *   What is typed is given up when the number changes under it, as it does when something else is selected.
  * - Arrow keys: up and down add and take away a step, ten steps with Shift and a tenth of one with Alt.
  *   A key that is held tells its steps as one burst, so that they can be undone together.
  * - Wheel: while the field has the focus, a notch of the wheel is a step, and the notches of one turn are one burst.
@@ -84,9 +106,9 @@ let bursts = 0;
 function NumberField(props: INumberFieldProps): JSX.Element {
   const { label, title, hint, value, step, min, max, integer, onSet, onStep, onScrubStart, onScrub, onScrubEnd } = props;
   const limits = { min, max, integer };
-  const [draft, setDraft] = useState<TNullable<string>>(null);
+  const [draft, setDraft] = useState<TNullable<IDraft>>(null);
   const [scrubbing, setScrubbing] = useState(false);
-  const draftRef = useRef<TNullable<string>>(null);
+  const draftRef = useRef<TNullable<IDraft>>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const scrubRef = useRef<TNullable<IScrub>>(null);
   const holdRef = useRef("");
@@ -100,16 +122,19 @@ function NumberField(props: INumberFieldProps): JSX.Element {
    * @param text - What the field holds while it is typed in, or null once it is not
    */
   const edit = (text: TNullable<string>): void => {
-    draftRef.current = text;
-    setDraft(text);
+    const next: TNullable<IDraft> = text === null ? null : { text, over: value };
+
+    draftRef.current = next;
+    setDraft(next);
   };
 
   /**
    * @description
-   * Set the number that was typed, if it is one, and show the number again
+   * Set the number that was typed, if it is one and was typed over the number the field has now, and show the number again
    */
   const commit = (): void => {
-    const typed = draftRef.current === null ? null : parseNumber(draftRef.current);
+    const current = draftRef.current;
+    const typed = current !== null && Object.is(current.over, value) ? parseNumber(current.text) : null;
 
     edit(null);
 
@@ -325,7 +350,7 @@ function NumberField(props: INumberFieldProps): JSX.Element {
         inputMode="decimal"
         spellCheck={false}
         autoComplete="off"
-        value={draft ?? (isMixed(value) ? "" : formatNumber(value))}
+        value={draft !== null && Object.is(draft.over, value) ? draft.text : isMixed(value) ? "" : formatNumber(value)}
         placeholder={isMixed(value) ? "Mixed" : undefined}
         className="h-full w-full min-w-0 bg-transparent pr-1.5 text-foreground tabular-nums outline-none placeholder:text-muted-foreground"
         onChange={(event: ChangeEvent<HTMLInputElement>) => edit(event.target.value)}

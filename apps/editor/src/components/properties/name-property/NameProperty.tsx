@@ -12,6 +12,25 @@ import { Input } from "../../ui/input.tsx";
 
 /**
  * @description
+ * What is being typed in the field, and the TextDraw it is typed for
+ */
+interface IDraft {
+
+  /**
+   * @description
+   * What the field holds while it is typed in
+   */
+  readonly text: string;
+
+  /**
+   * @description
+   * The id of the TextDraw the name is typed for. What is typed is given up once another TextDraw is selected.
+   */
+  readonly id: string;
+}
+
+/**
+ * @description
  * The field of the name of the selected TextDraw, which is the Pawn variable it is exported as.
  * A name typed in it is given on Enter and when the field is left, as one step, and Escape gives up on it.
  * A name the TextDraw cannot take, an empty one or the name of another TextDraw, is said to be wrong as it is typed, with why:
@@ -25,11 +44,12 @@ function NameProperty(props: INamePropertyProps): JSX.Element {
   const { textdraws } = props;
   const [textdraw] = textdraws;
   const single = textdraws.length === 1 && textdraw !== undefined;
-  const [draft, setDraft] = useState<TNullable<string>>(null);
-  const draftRef = useRef<TNullable<string>>(null);
+  const [draft, setDraft] = useState<TNullable<IDraft>>(null);
+  const draftRef = useRef<TNullable<IDraft>>(null);
   const problemId = useId();
-  const problem = single && draft !== null && draft !== textdraw.name
-    ? checkName(useDocumentStore.getState().history.present.state, textdraw.id, draft)
+  const typed = single && draft !== null && draft.id === textdraw.id ? draft.text : null;
+  const problem = single && typed !== null && typed !== textdraw.name
+    ? checkName(useDocumentStore.getState().history.present.state, textdraw.id, typed)
     : null;
 
   /**
@@ -39,8 +59,10 @@ function NameProperty(props: INamePropertyProps): JSX.Element {
    * @param text - What the field holds while it is typed in, or null once it is not
    */
   const edit = (text: TNullable<string>): void => {
-    draftRef.current = text;
-    setDraft(text);
+    const next = text === null || textdraw === undefined ? null : { text, id: textdraw.id };
+
+    draftRef.current = next;
+    setDraft(next);
   };
 
   /**
@@ -50,18 +72,20 @@ function NameProperty(props: INamePropertyProps): JSX.Element {
    * @returns True if nothing was typed or the name was given, false if the TextDraw cannot take the name
    */
   const commit = (): boolean => {
-    const typed = draftRef.current;
+    const current = draftRef.current;
 
-    if (typed === null || !single) {
+    if (current === null || !single || current.id !== textdraw.id) {
+      edit(null);
+
       return true;
     }
 
-    if (checkName(useDocumentStore.getState().history.present.state, textdraw.id, typed) !== null) {
+    if (checkName(useDocumentStore.getState().history.present.state, textdraw.id, current.text) !== null) {
       return false;
     }
 
     edit(null);
-    useDocumentStore.getState().change("Rename", document => renameTextDraw(document, textdraw.id, typed));
+    useDocumentStore.getState().change("Rename", document => renameTextDraw(document, textdraw.id, current.text));
 
     return true;
   };
@@ -110,7 +134,7 @@ function NameProperty(props: INamePropertyProps): JSX.Element {
         spellCheck={false}
         autoComplete="off"
         disabled={!single}
-        value={single ? draft ?? textdraw.name : ""}
+        value={single ? typed ?? textdraw.name : ""}
         placeholder={single ? undefined : `${textdraws.length} TextDraws`}
         className="h-6 px-2 text-xs"
         onChange={(event: ChangeEvent<HTMLInputElement>) => edit(event.target.value)}

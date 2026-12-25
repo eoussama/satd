@@ -1,6 +1,8 @@
 import type { TNullable } from "@eoussama/core";
+import type { TColor } from "@satd/model";
 import type { ChangeEvent, FocusEvent, JSX, KeyboardEvent } from "react";
 
+import type { TShared } from "../../../core/properties/mixed.helper.ts";
 import type { IColorFieldProps } from "../../../core/types/props/color-field.props.type.ts";
 
 import { formatHexColor } from "@satd/model";
@@ -18,10 +20,31 @@ import ColorPicker from "../color-picker/ColorPicker.tsx";
 
 /**
  * @description
+ * What is being typed in the field, and the color it is typed over
+ */
+interface IDraft {
+
+  /**
+   * @description
+   * What the field holds while it is typed in
+   */
+  readonly text: string;
+
+  /**
+   * @description
+   * The color the field showed when the typing began. What is typed is given up once the field has another:
+   * it was typed for that color, and what the field edits may no longer be what it edited then.
+   */
+  readonly over: TShared<TColor>;
+}
+
+/**
+ * @description
  * A field for a color: a swatch that opens the picker, and the color written as Pawn writes it, 0xRRGGBBAA.
  * A color typed in the field is set on Enter and when the field is left. It is read with or without its alpha,
  * after 0x or a #, and as the signed decimal number older editors wrote. What is not a color is said to be wrong on Enter,
- * and given up on when the field is left or on Escape.
+ * and given up on when the field is left or on Escape. What is typed is given up too when the color changes under it,
+ * as it does when something else is selected.
  * Colors that differ show as Mixed, with a swatch that says so, and the picker then starts from white.
  *
  * @param props - The color field props
@@ -29,10 +52,11 @@ import ColorPicker from "../color-picker/ColorPicker.tsx";
  */
 function ColorField(props: IColorFieldProps): JSX.Element {
   const { title, value, onSet, onDragStart, onDrag, onDragEnd } = props;
-  const [draft, setDraft] = useState<TNullable<string>>(null);
+  const [draft, setDraft] = useState<TNullable<IDraft>>(null);
   const [invalid, setInvalid] = useState(false);
-  const draftRef = useRef<TNullable<string>>(null);
+  const draftRef = useRef<TNullable<IDraft>>(null);
   const mixed = isMixed(value);
+  const typed = draft !== null && draft.over === value ? draft.text : null;
 
   /**
    * @description
@@ -41,8 +65,10 @@ function ColorField(props: IColorFieldProps): JSX.Element {
    * @param text - What the field holds while it is typed in, or null once it is not
    */
   const edit = (text: TNullable<string>): void => {
-    draftRef.current = text;
-    setDraft(text);
+    const next: TNullable<IDraft> = text === null ? null : { text, over: value };
+
+    draftRef.current = next;
+    setDraft(next);
     setInvalid(false);
   };
 
@@ -53,11 +79,15 @@ function ColorField(props: IColorFieldProps): JSX.Element {
    * @returns True if nothing was typed or what was typed is a color, false otherwise
    */
   const commit = (): boolean => {
-    if (draftRef.current === null) {
+    const current = draftRef.current;
+
+    if (current === null || current.over !== value) {
+      edit(null);
+
       return true;
     }
 
-    const [error, color] = readColor(draftRef.current);
+    const [error, color] = readColor(current.text);
 
     if (error !== null) {
       return false;
@@ -137,10 +167,10 @@ function ColorField(props: IColorFieldProps): JSX.Element {
 
       <Input
         aria-label={title}
-        aria-invalid={invalid || undefined}
+        aria-invalid={(invalid && typed !== null) || undefined}
         spellCheck={false}
         autoComplete="off"
-        value={draft ?? (mixed ? "" : formatHexColor(value))}
+        value={typed ?? (mixed ? "" : formatHexColor(value))}
         placeholder={mixed ? "Mixed" : undefined}
         className="h-6 px-2 text-xs tabular-nums"
         onChange={(event: ChangeEvent<HTMLInputElement>) => edit(event.target.value)}

@@ -197,6 +197,21 @@ describe("the number field", () => {
       expect(onSet).toHaveBeenCalledExactlyOnceWith(50);
     });
 
+    it("should give up on what was typed when the number changes under it, as it does when something else is selected", () => {
+      const props = { label: "X", title: "Position X", step: 1, onSet, onStep, onScrubStart, onScrub, onScrubEnd };
+      const { rerender } = render(<NumberField {...props} value={10} />);
+      const input = screen.getByRole<HTMLInputElement>("textbox");
+
+      type(input, "999");
+      rerender(<NumberField {...props} value={20} />);
+
+      expect(input.value).toBe("20");
+
+      act(() => input.blur());
+
+      expect(onSet).not.toHaveBeenCalled();
+    });
+
     it("should leave Enter to an input method that is composing what is typed", () => {
       const input = field();
 

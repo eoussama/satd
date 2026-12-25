@@ -153,6 +153,19 @@ describe("the name property", () => {
     expect(input.value).toBe("Dial");
   });
 
+  it("should give up on what was typed for one TextDraw when another is selected", () => {
+    const input = field(["a"]);
+
+    type(input, "Dial");
+    act(() => useDocumentStore.getState().select(["b"]));
+
+    expect(input.value).toBe("Needle");
+
+    act(() => input.blur());
+
+    expect(names()).toEqual(["Frame", "Needle"]);
+  });
+
   it("should only say how many TextDraws are selected when there are several, since a name is given to one", () => {
     const input = field(["a", "b"]);
 
