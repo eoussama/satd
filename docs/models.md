@@ -1033,6 +1033,13 @@ The game has a step that was meant to change that. It gives a new vehicle a dirt
 
 So two previews of one model do not differ in how dirty they are, and each is as dirty as the texture makes it.
 
+#### Number plates
+
+Two textures of `vehicle.txd` are placeholders, white from edge to edge, and something else is drawn for each. Of the 97 stock vehicles looked at closer, 69 use `carplate`, for the plate itself, and 67 `carpback`, for what is around it.
+
+- For `carpback` the game puts one of its three designs, `plateback1`, `plateback2` or `plateback3` of `vehicle.txd`, read without wrapping. It goes by where the player is when the model is loaded: `plateback3` in Los Santos, `plateback2` in Las Venturas and its desert, and `plateback1` anywhere else.
+- For `carplate` the game would write a text at random. The client draws a texture of its own in the place of that one: 64 by 32, cleared to (190, 182, 168), with the text of the plate on it. A vehicle that was given no text, as that of a preview, has `XYZSR998`. The text is written in the font the player has set for the chat, in (68, 68, 112).
+
 #### What the game moves before it draws
 
 The wheels are not all the game moves. Each time it draws a vehicle it first poses some of its frames, by what the vehicle is doing: a rotor, a gun, a hoist, the fork of a bike. A vehicle made for a preview does nothing yet, but it is posed all the same. For most of these parts the game puts a turn of its own in the place of the one in the file. So the turn the file gives such a part is lost, and only its position is kept.
@@ -1291,6 +1298,8 @@ Skin 0 and custom skins follow the same steps once they have a clump, with one d
 | Which wheels a helicopter and a plane place, and a plane's heights          | source       | `gta-m` `Vehicles/Heli.cpp`, `Planes.cpp` (`PreRender` of each, `CPlane::CPlane`), `ModelInfo/VehicleModelInfo.cpp` (`GetWheelPosn`)                                                                  |
 | The wheels of a monster truck and of a trailer                              | source       | `gta-m` `Vehicles/MonsterTruck.cpp` (`SetupSuspensionLines`, `PreRender`), `Trailer.cpp` (`CTrailer::CTrailer`, `SetupSuspensionLines`)                                                               |
 | The copies of the wheel that are hidden, and the Rhino's road wheels        | source       | `gta-m` `Vehicles/Automobile.cpp` (`CAutomobile::CAutomobile`, `SetupSuspensionLines`, `Render`), `Planes.cpp` (`CPlane::CPlane`)                                                                     |
+| What the game draws for the textures of a number plate                      | source, file | `gta-m` `Renderer/CustomCarPlateMgr.cpp` (`Initialise`, `SetupClump`, `GetMapRegionPlateDesign`); `vehicle.txd` for the two placeholders                                                                                                        |
+| The plate the client draws                                                  | source       | `samp-r5` `closure_vehicle_plate_renderer.cpp`; `samp-r4` `docs/re/subsystems/vehicles.md`, "Number plates"                                                                                                                                     |
 | The frames the game poses before it draws                                   | source       | `gta-m` `PreRender` of `Vehicles/Automobile.cpp`, `MonsterTruck.cpp`, `QuadBike.cpp`, `Trailer.cpp`, `Heli.cpp`, `Planes.cpp`, `boat.cpp`, `Bike.cpp` and `Bmx.cpp`, `Vehicles/Vehicle.cpp` (`SetComponentRotation`, `SetTransmissionRotation`) |
 | What each of them goes by on a vehicle that was just made                   | source       | The constructors in the same files; `gta-m` `Control/carctrl.cpp` (`CreateCarForScript`), which leaves the vehicle abandoned, so that a plane keeps its rudder and flaps as the file has them         |
 | How far the poses are from the files                                        | derived, file | The stock vehicle files with the lines of `vehicles/handling.cfg`                                                                                                                                     |
