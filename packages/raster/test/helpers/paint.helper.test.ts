@@ -417,7 +417,7 @@ describe("paintDisplayList", () => {
     });
   });
 
-  // "What the pictures are" in docs/rendering/pictures.md names each picture. With the centers of pixels at halves,
+  // "The pictures" in docs/rendering/pictures.md names each picture. With the centers of pixels at halves,
   // each of these would start or end a row or a column earlier.
   describe("for the pixels that pictures of the running game show covered", () => {
     it("should cover the box, the sprite and the preview of a picture 1600 pixels wide as the game does", () => {
