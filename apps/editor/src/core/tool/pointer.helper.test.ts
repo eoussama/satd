@@ -221,6 +221,22 @@ describe("the pointer on the canvas", () => {
       expect(usePropertiesStore.getState().typing).toBe(true);
     });
 
+    it("should leave hold of a text that was reached under another, for a drag to move", () => {
+      // The game paints text over every sprite, so it takes another text to cover one.
+      useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "cover", name: "cover", text: "Wasted", position: { x: 90, y: 310 }, letterSize: { x: 1.2, y: 5 } })));
+      stage.click(130, 340);
+      stage.click(130, 340);
+
+      expect(selected()).toEqual(["text"]);
+
+      stage.click(130, 340, { detail: 1 });
+      stage.click(130, 340, { detail: 2 });
+      stage.drag([140, 345], [150, 345]);
+
+      expect(position("text")?.x).toBe(110);
+      expect(position("cover")?.x).toBe(90);
+    });
+
     it("should reach the TextDraw below on a sprite, which has no text to edit", () => {
       stage.click(380, 290);
       stage.click(380, 290, { detail: 2 });
@@ -298,6 +314,19 @@ describe("the pointer on the canvas", () => {
       expect(position("a")).toEqual({ x: 140, y: 100 });
 
       key("keyup", "Shift");
+
+      expect(position("a")).toEqual({ x: 140, y: 120 });
+
+      stage.pointer("pointerup", 190, 170);
+    });
+
+    it("should take Shift for let go of when the window loses the keyboard, whose release it would not hear", () => {
+      stage.pointer("pointerdown", 150, 150, { shiftKey: true });
+      stage.pointer("pointermove", 190, 170, { shiftKey: true });
+
+      expect(position("a")).toEqual({ x: 140, y: 100 });
+
+      window.dispatchEvent(new Event("blur"));
 
       expect(position("a")).toEqual({ x: 140, y: 120 });
 
