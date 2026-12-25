@@ -1,0 +1,207 @@
+import { expect, test } from "@playwright/test";
+
+import { buildGameFiles } from "../../src/test/game.ts";
+import { addTextDraw } from "./helpers/document.helper.ts";
+import { gameCanvas, giveFolder, removeFolder, useGame, viewStatus, writeFolder, writeGameFolder } from "./helpers/game.helper.ts";
+import { closeSettings, openEditor, openSettings, toast } from "./helpers/project.helper.ts";
+
+
+
+const folders: Array<string> = [];
+let game = "";
+
+test.describe("the game's files", () => {
+  test.beforeAll(async () => {
+    game = await writeGameFolder();
+    folders.push(game);
+  });
+
+  test.afterAll(async () => {
+    await Promise.all(folders.map(removeFolder));
+  });
+
+  test.beforeEach(async ({ page }) => {
+    await openEditor(page);
+  });
+
+  test.describe("before any are known", () => {
+    test("the stage says once that it shows the outline view, with the way to hand the files over", async ({ page }) => {
+      const notice = page.getByRole("note", { name: "Outline view" });
+
+      await expect(notice).toContainText("This is the outline view. SATD ships nothing of the game's");
+      await expect(viewStatus(page)).toHaveText("Outline · no game files");
+      await expect(gameCanvas(page)).toBeHidden();
+
+      await notice.getByRole("button", { name: "Game files" }).click();
+      await expect(page.getByRole("dialog", { name: "Settings" }).getByRole("heading", { name: "Game files", level: 2 })).toBeVisible();
+      await closeSettings(page);
+
+      await notice.getByRole("button", { name: "Dismiss" }).click();
+      await expect(notice).toHaveCount(0);
+
+      // Sent away, it stays away: on the next visit the status bar alone says which view shows.
+      await page.reload();
+      await expect(viewStatus(page)).toHaveText("Outline · no game files");
+      await expect(notice).toHaveCount(0);
+    });
+
+    test("the settings say why the files are asked for, and offer every way to give them", async ({ page }) => {
+      const dialog = await openSettings(page, "Game files");
+
+      await expect(dialog.getByText("SATD ships nothing of the game's.")).toBeVisible();
+      await expect(dialog.getByText("Nothing of them is uploaded, and nothing leaves this computer.")).toBeVisible();
+      await expect(dialog.getByRole("button", { name: "Pick folder" })).toBeVisible();
+      await expect(dialog.getByText("Chrome and Edge refuse a folder under Program Files")).toBeVisible();
+      await expect(dialog.getByText("Drop the folder")).toBeVisible();
+      await expect(dialog.getByRole("button", { name: "Choose folder" })).toBeVisible();
+      await expect(dialog.getByRole("button", { name: "Choose files" })).toBeVisible();
+    });
+
+    test("the status bar opens the settings on the game's files", async ({ page }) => {
+      await viewStatus(page).click();
+
+      await expect(page.getByRole("dialog", { name: "Settings" }).getByRole("heading", { name: "Game files", level: 2 })).toBeVisible();
+    });
+  });
+
+  test.describe("a folder given through the folder input", () => {
+    test("is read, and what was found is said part by part", async ({ page }) => {
+      const dialog = await giveFolder(page, game);
+      const parts = dialog.locator("[data-slot=game-part]");
+
+      await expect(parts).toHaveCount(5);
+      await expect(parts.nth(0)).toContainText("Glyph widths");
+      await expect(parts.nth(0)).toHaveAttribute("data-state", "found");
+      await expect(parts.nth(1)).toContainText("Font sheets");
+      await expect(parts.nth(1)).toHaveAttribute("data-state", "found");
+      // A part of which the folder has some and lacks some says how much it has, and what it lacks in the words of the game package.
+      await expect(parts.nth(2)).toContainText("Sprite libraries");
+      await expect(parts.nth(2)).toContainText("2 files");
+      await expect(parts.nth(2)).toHaveAttribute("data-state", "partial");
+      await expect(parts.nth(2)).toContainText("models/particle.txd was not found.");
+      await expect(parts.nth(3)).toContainText("Button pictures");
+      await expect(parts.nth(3)).toHaveAttribute("data-state", "found");
+
+      // What the folder has nothing of says so, with what the editor does without it.
+      await expect(parts.nth(4)).toContainText("SA-MP sprite libraries");
+      await expect(parts.nth(4)).toHaveAttribute("data-state", "missing");
+      await expect(parts.nth(4).locator("p")).not.toBeEmpty();
+
+      await expect(dialog.locator("[data-slot=game-summary]")).toContainText("Read from GTA San Andreas");
+      await expect(dialog.locator("[data-slot=game-summary]")).toContainText("5 files");
+      await expect(dialog.locator("[data-slot=game-summary]")).toContainText("kept in this browser.");
+      await expect(toast(page, "The game's files were read.")).toBeVisible();
+    });
+
+    test("turns the game view on", async ({ page }) => {
+      await useGame(page, game);
+
+      await expect(viewStatus(page)).toHaveText("Game · modified fonts");
+      await expect(gameCanvas(page)).toBeVisible();
+      await expect(page.getByRole("note", { name: "Outline view" })).toHaveCount(0);
+    });
+
+    test("is kept: the next visit starts with the files, without the folder", async ({ page }) => {
+      await useGame(page, game);
+      await page.reload();
+
+      await expect(viewStatus(page)).toHaveText("Game · modified fonts");
+      await expect(gameCanvas(page)).toBeVisible();
+
+      const dialog = await openSettings(page, "Game files");
+
+      await expect(dialog.locator("[data-slot=game-part]")).toHaveCount(5);
+      await expect(dialog.locator("[data-slot=game-summary]")).toContainText("Read from GTA San Andreas");
+      await expect(dialog.getByRole("button", { name: "Read again" })).toBeVisible();
+      await expect(dialog.getByRole("button", { name: "Use another folder" })).toBeVisible();
+      await expect(dialog.getByRole("button", { name: "Forget the files" })).toBeVisible();
+    });
+
+    test("is read again when asked, and the editor says that nothing had changed", async ({ page }) => {
+      const dialog = await giveFolder(page, game);
+
+      // The folder came through an input, so the browser kept no way back into it: it is asked for again.
+      await dialog.getByRole("button", { name: "Read again" }).click();
+      await expect(dialog.getByText("Each file is held against the one that is kept.")).toBeVisible();
+      await dialog.getByLabel("Game folder", { exact: true }).setInputFiles(game);
+
+      await expect(toast(page, "The game's files were read again. None had changed.")).toBeVisible();
+    });
+
+    test("gives way to another folder, whose files take the place of the ones that were kept", async ({ page }) => {
+      const files = buildGameFiles();
+
+      files.delete("models/txd/LD_TEST.txd");
+
+      const other = await writeFolder(files, "Another game");
+
+      folders.push(other);
+
+      const dialog = await giveFolder(page, game);
+
+      await dialog.getByRole("button", { name: "Use another folder" }).click();
+      await expect(dialog.getByText("The files of the folder you give take the place of everything that is kept.")).toBeVisible();
+      await dialog.getByLabel("Game folder", { exact: true }).setInputFiles(other);
+
+      await expect(dialog.locator("[data-slot=game-summary]")).toContainText("Read from Another game");
+      await expect(dialog.locator("[data-slot=game-summary]")).toContainText("4 files");
+      await expect(dialog.locator("[data-slot=game-part]").nth(2)).toContainText("1 file");
+    });
+
+    test("is forgotten when asked, and the editor draws in outline again", async ({ page }) => {
+      const dialog = await giveFolder(page, game);
+
+      await dialog.getByRole("button", { name: "Forget the files" }).click();
+      await page.getByRole("alertdialog", { name: "Forget the game's files?" }).getByRole("button", { name: "Forget" }).click();
+
+      await expect(toast(page, "The game's files were forgotten.")).toBeVisible();
+      await expect(dialog.getByRole("heading", { name: "What was found" })).toHaveCount(0);
+      await expect(dialog.getByRole("button", { name: "Choose folder" })).toBeVisible();
+      await expect(viewStatus(page)).toHaveText("Outline · no game files");
+
+      // Nothing of them is left in the browser.
+      await page.reload();
+      await expect(viewStatus(page)).toHaveText("Outline · no game files");
+      await expect(gameCanvas(page)).toBeHidden();
+    });
+  });
+
+  test.describe("a folder that is not the game's, or is broken", () => {
+    test("says that nothing the editor reads was found in a folder of other things, and keeps nothing", async ({ page }) => {
+      const photos = await writeFolder(new Map([["summer/photo.jpg", Uint8Array.from([255, 216, 255])], ["notes.txt", Uint8Array.from([104, 105])]]), "Holiday");
+
+      folders.push(photos);
+
+      const dialog = await giveFolder(page, photos);
+
+      await expect(dialog.getByRole("alert")).toHaveText(/^Nothing the editor reads was found there\./);
+      await expect(dialog.getByRole("heading", { name: "What was found" })).toHaveCount(0);
+      await expect(viewStatus(page)).toHaveText("Outline · no game files");
+    });
+
+    test("says what is wrong with a file the game would not read, and goes on with the rest", async ({ page }) => {
+      const files = buildGameFiles();
+
+      // The dictionary of the font sheets is cut short, as a download that did not finish is.
+      files.set("models/fonts.txd", files.get("models/fonts.txd")!.slice(0, 64));
+
+      const broken = await writeFolder(files);
+
+      folders.push(broken);
+
+      const dialog = await giveFolder(page, broken);
+      const sheets = dialog.locator("[data-slot=game-part]").nth(1);
+
+      await expect(sheets).toContainText("Font sheets");
+      await expect(sheets).toHaveAttribute("data-state", "broken");
+      await expect(sheets.locator("p.text-destructive")).not.toBeEmpty();
+      await expect(dialog.locator("[data-slot=game-part]").nth(0)).toHaveAttribute("data-state", "found");
+      await expect(dialog.locator("[data-slot=game-part]").nth(2)).toContainText("2 files");
+
+      // The widths were read, so text is laid out with them, and drawn in outline for want of its sheets.
+      await closeSettings(page);
+      await addTextDraw(page, "Text");
+      await expect(viewStatus(page)).toHaveText("Game · modified fonts");
+    });
+  });
+});
