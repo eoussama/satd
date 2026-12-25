@@ -372,6 +372,7 @@ Then for each mesh:
 - A mesh is drawn in one call with one material. The meshes are drawn in the order of the chunk.
 - With flag 0, every three indices are a triangle. With flag 1 the indices are one strip: triangle `i` is made of the indices `i`, `i + 1` and `i + 2`, and every second one is wound the other way, as Direct3D reads a strip. A strip repeats indices to jump from one run of triangles to the next, which makes triangles of no area that draw nothing.
 - The engine tells the two apart by the low byte of the flags and does not look at the bits above it, but for one: `0x100` marks meshes it draws without their indices, one vertex after the other. The low byte can also name triangle fans, 2, lines, 4 and 8, and points, 16. Every geometry measured has 0 or 1 and no other bit. A reader goes by the low byte as the engine does, and refuses what is not a triangle list or a triangle strip drawn by its indices.
+- The engine keeps a vertex number in 16 bits: of the 32 bits an index has in the file it takes the low 16. It keeps the number of meshes in 16 bits as well. No index and no number of meshes measured needs more.
 - Every geometry measured has this chunk. Without it the engine builds the meshes itself from the triangle list, one for each material.
 - 396 of the 4,326 geometries measured do not have their meshes in the order of the material list, so a reader goes by the index each mesh names.
 
