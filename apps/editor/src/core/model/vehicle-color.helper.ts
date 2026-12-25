@@ -3,7 +3,7 @@ import type { TColor } from "@satd/model";
 
 import { VEHICLE_COLORS } from "@satd/catalog";
 import { toChannels } from "@satd/model";
-import { NO_VEHICLE_COLOR, PALETTE_COLUMNS } from "../consts/vehicle.const.ts";
+import { NO_VEHICLE_COLOR, PALETTE_COLUMNS, PALETTE_OFFSETS } from "../consts/vehicle.const.ts";
 
 
 
@@ -83,4 +83,19 @@ export function movePaletteColor(number: number, key: string): TNullable<number>
 
   // Up from the first row and down from the last one stay where they are, in place of going to another column.
   return next < 0 || next >= VEHICLE_COLORS.length ? number : next;
+}
+
+/**
+ * @description
+ * Tell how far from its swatch the palette opens: beside the panel, so that the model it paints stays in view,
+ * or as far as a narrow window leaves room for
+ *
+ * @param left - Where the swatch starts, in CSS pixels from the left of the window
+ * @param width - How wide the palette is, in CSS pixels
+ * @returns The space between the two, in CSS pixels
+ */
+export function getPaletteOffset(left: number, width: number): number {
+  const { beside, near } = PALETTE_OFFSETS;
+
+  return Math.max(near, Math.min(beside, left - width - near));
 }

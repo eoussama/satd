@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { getVehicleColor, isLightColor, movePaletteColor } from "./vehicle-color.helper.ts";
+import { getPaletteOffset, getVehicleColor, isLightColor, movePaletteColor } from "./vehicle-color.helper.ts";
 
 
 
@@ -27,5 +27,9 @@ describe("the colors of a vehicle", () => {
   it("should be entered at the first one from none, and not be moved through by another key", () => {
     expect(movePaletteColor(-1, "ArrowDown")).toBe(0);
     expect(movePaletteColor(5, "a")).toBeNull();
+  });
+
+  it("should be shown beside the panel, and nearer to the swatch where the window is narrow", () => {
+    expect([1285, 869, 484, 300].map(left => getPaletteOffset(left, 417))).toEqual([116, 116, 55, 12]);
   });
 });
