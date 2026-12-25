@@ -1,6 +1,6 @@
 import type { IGlyphQuad, TFontSheet } from "@satd/fonts";
 import type { IButtonCommand, IFlush, IGlyphCommand, IPreviewCommand, IRectangle, IRectangleCommand, ISpriteCommand, TButton, TCommand, TFlushCause } from "@satd/layout";
-import type { TColor } from "@satd/model";
+import type { TColor, TTextDrawInit } from "@satd/model";
 
 import type { IFrameState } from "../../src/types/frame-state.type.ts";
 import type { IPainting } from "../../src/types/painting.type.ts";
@@ -8,9 +8,9 @@ import type { ISurface } from "../../src/types/surface.type.ts";
 import type { IPicture, ISheet, ISpritePicture, ITextures } from "../../src/types/texture.type.ts";
 
 import { invariant, isDefined } from "@eoussama/core";
-import { EFontSheet, getGlyphQuad } from "@satd/fonts";
-import { EButton, ECommandKind, EFlushCause, ESpriteSource } from "@satd/layout";
-import { DEFAULT_TEXTDRAW } from "@satd/model";
+import { APPROXIMATE_FONT_DATA, EFontSheet, getGlyphQuad } from "@satd/fonts";
+import { buildDisplayList, EButton, ECommandKind, EFlushCause, ESpriteSource } from "@satd/layout";
+import { createTextDraw, DEFAULT_TEXTDRAW, EAlignment, EFont } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_FRAME_STATE } from "../../src/consts/frame-state.const.ts";
@@ -20,6 +20,7 @@ import { ESkipReason } from "../../src/enums/skip-reason.enum.ts";
 import { ETextureAddress } from "../../src/enums/texture-address.enum.ts";
 import { paintDisplayList } from "../../src/helpers/paint.helper.ts";
 import { createSurface } from "../../src/helpers/surface.helper.ts";
+import { toSpriteKey } from "../../src/helpers/texture.helper.ts";
 
 
 
@@ -267,6 +268,31 @@ function maskOf(surface: ISurface): Array<string> {
   return channelOf(surface, 3).map(row => row.map(alpha => (alpha > 0 ? "#" : ".")).join(""));
 }
 
+/**
+ * @description
+ * Lay a TextDraw that shows a box, a sprite or a preview out on a screen, paint it, and find the pixels it covers.
+ * Its picture, if it has one, is a single white texel, and the text of a box draws nothing.
+ *
+ * @param init - What the TextDraw sets
+ * @param width - How many pixels wide the screen is
+ * @param height - How many pixels tall the screen is
+ * @returns The first and the last column it covers, then the first and the last row
+ */
+function coverOf(init: Partial<TTextDrawInit>, width: number, height: number): ReadonlyArray<number> {
+  const white = pictureOf(1, 1, [255, 255, 255, 255]);
+  const list = buildDisplayList([createTextDraw({ id: "shown", name: "shown", ...init })], APPROXIMATE_FONT_DATA, { width, height });
+  const names = list.commands.filter(command => command.kind === ECommandKind.SPRITE).map(command => toSpriteKey(command.name));
+  const textures: ITextures = { ...EMPTY_TEXTURES, sprites: new Map(names.map(name => [name, { ...white, hasAlpha: false }])), previews: new Map([["shown", white]]) };
+  const [error, painting] = paintDisplayList(surfaceOf(width, height), list, textures);
+
+  invariant(isDefined(painting), `the list is painted: ${error?.message}`);
+
+  const covered = Array.from({ length: width * height }, (_, index) => index).filter(index => painting.surface.pixels.at(index * 4 + 3) !== 0);
+  const row = covered.filter(index => Math.floor(index / width) === Math.floor((covered.at(0) ?? 0) / width));
+
+  return [(row.at(0) ?? 0) % width, (row.at(-1) ?? 0) % width, Math.floor((covered.at(0) ?? 0) / width), Math.floor((covered.at(-1) ?? 0) / width)];
+}
+
 describe("paintDisplayList", () => {
   describe("for an empty list", () => {
     it("should give the surface back as it was, and skip nothing", () => {
@@ -388,6 +414,37 @@ describe("paintDisplayList", () => {
       const painting = paint(surfaceOf(5, 1), [boxOf(rectangleOf(0, 0, 2.5, 1), 0xFFFFFF80), boxOf(rectangleOf(2.5, 0, 5, 1), 0xFFFFFF80)]);
 
       expect(channelOf(painting.surface, 3)).toEqual([[128, 128, 128, 128, 128]]);
+    });
+  });
+
+  // "What the pictures are" in docs/rendering/pictures.md names each picture. With the centers of pixels at halves,
+  // each of these would start or end a row or a column earlier.
+  describe("for the pixels that pictures of the running game show covered", () => {
+    it("should cover the box, the sprite and the preview of a picture 1600 pixels wide as the game does", () => {
+      const box = { text: "_", position: { x: 340, y: 265 }, letterSize: { x: 0.3, y: 1.5 }, alignment: EAlignment.CENTER, textSize: { x: 0, y: 200 }, useBox: true };
+      const sprite = { text: "LD_SPAC:white", font: EFont.SPRITE, position: { x: 80, y: 285 }, textSize: { x: 35, y: 40 } };
+      const preview = { font: EFont.PREVIEW, position: { x: 150, y: 160 }, textSize: { x: 65, y: 80 } };
+
+      expect(coverOf(box, 1600, 900)).toEqual([596, 1103, 529, 563]);
+      expect(coverOf(sprite, 1600, 900)).toEqual([200, 287, 573, 652]);
+      expect(coverOf(preview, 1600, 900)).toEqual([375, 537, 322, 482]);
+    });
+
+    it("should cover the bars of a picture 1920 pixels wide as the game does", () => {
+      const bar = { text: "LD_SPAC:white", font: EFont.SPRITE };
+
+      expect(coverOf({ ...bar, position: { x: 280, y: 115 }, textSize: { x: 80, y: 9 } }, 1920, 1080)).toEqual([840, 1079, 278, 298]);
+      expect(coverOf({ ...bar, position: { x: 280, y: 140.5 }, textSize: { x: 80, y: 9 } }, 1920, 1080)).toEqual([840, 1079, 339, 360]);
+      expect(coverOf({ ...bar, position: { x: 226, y: 216.5 }, textSize: { x: 9.5, y: 80 } }, 1920, 1080)).toEqual([678, 706, 522, 714]);
+      expect(coverOf({ ...bar, position: { x: 399, y: 216.5 }, textSize: { x: 9.5, y: 80 } }, 1920, 1080)).toEqual([1197, 1225, 522, 714]);
+    });
+
+    it("should cover the box and the sprite of a picture 1280 pixels wide as the game does", () => {
+      const box = { text: "_", position: { x: 100, y: 150 }, letterSize: { x: 0.4, y: 1.6 }, textSize: { x: 300, y: 20 }, useBox: true };
+      const sprite = { text: "LD_SPAC:white", font: EFont.SPRITE, position: { x: 500, y: 20 }, textSize: { x: 100, y: 60 } };
+
+      expect(coverOf(box, 1280, 720)).toEqual([196, 603, 238, 268]);
+      expect(coverOf(sprite, 1280, 720)).toEqual([1000, 1199, 33, 128]);
     });
   });
 
