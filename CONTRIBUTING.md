@@ -35,7 +35,7 @@ It runs the dependency audit, type check, lint, unit tests, build and end-to-end
 
 The end-to-end tests do not run against the build `pnpm build` makes. They make a build of their own, in a mode called `e2e`, into `apps/editor/test/e2e/dist`, and serve it on port 4173, or on the port `E2E_PORT` names. That build is the editor as it is published plus one thing: `window.__SATD__`, which hands a test the stores. Outside CI, a server that already answers on that port is used as it is.
 
-No test reads a file of the game's, and the repository holds none. A test that needs game files builds them itself, with made-up widths and made-up pictures in the formats the game reads: `apps/editor/src/test/game.ts` writes them, for the unit tests and for the end-to-end tests alike.
+No test reads a file of the game's, and the repository holds none. A test that needs game files builds them itself, with made-up widths and made-up pictures in the formats the game reads: `apps/editor/src/test/game.ts` writes them, and `models.ts` beside it writes the archives, the models and the lists that model previews are made from. The unit tests and the end-to-end tests both use them.
 
 ## Conventions
 
