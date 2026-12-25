@@ -16,7 +16,7 @@ function SettingRow(props: ISettingRowProps): JSX.Element {
   const { label, hint, children } = props;
 
   return (
-    <div data-slot="setting-row" className="grid min-h-8 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 py-1">
+    <div data-slot="setting-row" className="grid min-h-8 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 py-1.5">
       <div className="flex min-w-0 flex-col">
         <span>{label}</span>
         {hint !== undefined && <span className="text-xs text-pretty text-muted-foreground">{hint}</span>}
