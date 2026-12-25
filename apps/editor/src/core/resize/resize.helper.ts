@@ -7,7 +7,7 @@ import type { IResizeChange, IResizeContext, IResizeFrame } from "../types/resiz
 import { BOX_LINE_COUNTS, BOX_PADDING } from "@satd/layout";
 import { DEFAULT_TEXTDRAW, EAlignment, isTextFont, toFloat32 } from "@satd/model";
 import { HANDLE_SIDES, roundToStep } from "@satd/snap";
-import { LETTER_SIZE_MIN, LETTER_SIZE_STEP, RESIZE_MIN, RESIZE_TOLERANCE } from "../consts/resize.const.ts";
+import { DRAG_TOLERANCE, LETTER_SIZE_MIN, LETTER_SIZE_STEP, RESIZE_MIN } from "../consts/drag.const.ts";
 import { EResizeForm } from "../enums/resize-form.enum.ts";
 import { isBlankText } from "../textdraw/kind.helper.ts";
 import { holdNeat, toNeat } from "../textdraw/neat.helper.ts";
@@ -114,7 +114,7 @@ interface IRoundings {
  */
 function toRounding(step: TNullable<number>, pixels: number): IRounding {
   return step === null
-    ? { round: value => toNeat(value, RESIZE_TOLERANCE / pixels), least: toNeat(RESIZE_MIN / pixels, RESIZE_TOLERANCE / pixels) }
+    ? { round: value => toNeat(value, DRAG_TOLERANCE / pixels), least: toNeat(RESIZE_MIN / pixels, DRAG_TOLERANCE / pixels) }
     : { round: value => roundToStep(value, step), least: step };
 }
 
@@ -179,7 +179,7 @@ function keepApart(edges: IEdges, mirrored: boolean): IEdges {
  */
 function solvePicture(edges: IEdges, place: number, size: number, unit: number, rounding: IRounding): readonly [place: number, size: number] {
   const { movesNear, movesFar } = edges;
-  const tolerance = RESIZE_TOLERANCE / unit;
+  const tolerance = DRAG_TOLERANCE / unit;
   const near = edges.near / unit;
   const far = edges.far / unit;
   const least = (Math.sign(far - near) || Math.sign(size) || 1) * rounding.least;
@@ -216,7 +216,7 @@ function solveRoom(textdraw: ITextDraw, edges: IEdges, unit: number, rounding: I
   const { alignment, position, textSize } = textdraw;
   const { round } = rounding;
   const { movesNear, movesFar } = edges;
-  const tolerance = RESIZE_TOLERANCE / unit;
+  const tolerance = DRAG_TOLERANCE / unit;
   const near = edges.near / unit;
   const far = edges.far / unit;
 
@@ -324,7 +324,7 @@ function solveHeight(textdraw: ITextDraw, edges: IEdges, context: IResizeContext
 
   if (movesNear && !movesFar) {
     const y = rounding.round((near - start * (far - near) / reach) / unit);
-    const size = least(toNeat((far - y * unit) / end, RESIZE_TOLERANCE / Math.abs(end)));
+    const size = least(toNeat((far - y * unit) / end, DRAG_TOLERANCE / Math.abs(end)));
 
     return { ...textdraw, position: { x: position.x, y }, letterSize: { x: letterSize.x, y: size } };
   }
@@ -332,7 +332,7 @@ function solveHeight(textdraw: ITextDraw, edges: IEdges, context: IResizeContext
   const size = least(letters.round((far - near) / reach));
   const place = movesNear ? (near + far - (start + end) * size) / 2 : near - start * size;
 
-  return { ...textdraw, position: { x: position.x, y: holdNeat(place / unit, position.y, RESIZE_TOLERANCE / unit) }, letterSize: { x: letterSize.x, y: size } };
+  return { ...textdraw, position: { x: position.x, y: holdNeat(place / unit, position.y, DRAG_TOLERANCE / unit) }, letterSize: { x: letterSize.x, y: size } };
 }
 
 /**
@@ -388,7 +388,7 @@ function solveLetters(textdraw: ITextDraw, edges: IEdges, context: IResizeContex
 
   const isAt = (place: number): boolean => Math.abs(place) < RESIZE_MIN / 2;
   const isPlace = movesNear !== movesFar && isAt(movesNear ? extent.rect.x : extent.rect.x + extent.rect.width);
-  const letterTolerance = RESIZE_TOLERANCE * Math.abs(letterSize.x === 0 ? 1 : letterSize.x) / Math.max(RESIZE_MIN, extent.rect.width);
+  const letterTolerance = DRAG_TOLERANCE * Math.abs(letterSize.x === 0 ? 1 : letterSize.x) / Math.max(RESIZE_MIN, extent.rect.width);
   const withSize = (x: number): ITextDraw => ({ ...textdraw, letterSize: { x, y: letterSize.y } });
 
   if (isPlace) {
@@ -402,7 +402,7 @@ function solveLetters(textdraw: ITextDraw, edges: IEdges, context: IResizeContex
   const { rect } = measureLetters(sized, data, screen) ?? extent;
   const place = movesNear && movesFar ? (near + far) / 2 - rect.x - rect.width / 2 : movesNear ? far - rect.x - rect.width : near - rect.x;
 
-  return { ...sized, position: { x: holdNeat(place / unit, position.x, RESIZE_TOLERANCE / unit), y: position.y } };
+  return { ...sized, position: { x: holdNeat(place / unit, position.x, DRAG_TOLERANCE / unit), y: position.y } };
 }
 
 /**
@@ -421,9 +421,9 @@ function openRoom(textdraw: ITextDraw, edges: IEdges, unit: number, rounding: IR
 
   if (alignment !== EAlignment.CENTER) {
     // The last letter ends right at the limit it is given, and a hair less room would have its word wrap.
-    const isTight = !edges.movesFar && toNeat(edges.far / unit, RESIZE_TOLERANCE / unit) * unit < edges.far - RESIZE_TOLERANCE / 10;
+    const isTight = !edges.movesFar && toNeat(edges.far / unit, DRAG_TOLERANCE / unit) * unit < edges.far - DRAG_TOLERANCE / 10;
 
-    return solveRoom(textdraw, isTight ? { ...edges, far: edges.far + RESIZE_TOLERANCE * 2 } : edges, unit, rounding);
+    return solveRoom(textdraw, isTight ? { ...edges, far: edges.far + DRAG_TOLERANCE * 2 } : edges, unit, rounding);
   }
 
   const middle = position.x * unit;
@@ -450,7 +450,7 @@ function scaleLetters(textdraw: ITextDraw, width: number, next: number): ITextDr
     return textdraw;
   }
 
-  const tolerance = RESIZE_TOLERANCE * Math.abs(letterSize.x) / width;
+  const tolerance = DRAG_TOLERANCE * Math.abs(letterSize.x) / width;
   const size = letterSize.x * Math.abs(next) / width;
 
   return { ...textdraw, letterSize: { x: toNeat(size - Math.sign(size) * tolerance, tolerance), y: letterSize.y } };

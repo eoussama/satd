@@ -1,9 +1,9 @@
 /**
  * @description
- * How far from where it was dragged an edge may land for a number that reads well, in pixels of the target screen.
+ * How far from where it was dragged something may land for the sake of a number that reads well, in pixels of the target screen.
  * It is far less than any screen shows.
  */
-export const RESIZE_TOLERANCE = 0.02;
+export const DRAG_TOLERANCE = 0.02;
 
 /**
  * @description
