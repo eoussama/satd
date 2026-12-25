@@ -28,10 +28,11 @@ import { transact } from "./database.helper.ts";
  * Check if a value tells of a file that is kept, as the index holds it
  *
  * @param value - The value to check
- * @returns True if it has a place, a size and a hash, false otherwise
+ * @returns True if it has a place, a name, a size and a hash, false otherwise
  */
 function isKeptFile(value: unknown): value is IKeptFile {
-  return isObject(value) && typeof value.path === "string" && typeof value.size === "number" && Number.isFinite(value.size) && typeof value.hash === "string";
+  return isObject(value) && typeof value.path === "string" && typeof value.name === "string"
+    && typeof value.size === "number" && Number.isFinite(value.size) && typeof value.hash === "string";
 }
 
 /**
@@ -65,7 +66,7 @@ export function parseGameIndex(value: unknown): TNullable<IGameIndex> {
         version: GAME_INDEX_VERSION,
         root,
         readAt,
-        files: files.filter(isKeptFile).map(file => ({ path: file.path, size: file.size, hash: file.hash })),
+        files: files.filter(isKeptFile).map(file => ({ path: file.path, name: file.name, size: file.size, hash: file.hash })),
         problems: Array.isArray(problems) ? problems.filter(isGameProblem).map(problem => ({ code: problem.code, path: problem.path, message: problem.message })) : [],
       }
     : null;

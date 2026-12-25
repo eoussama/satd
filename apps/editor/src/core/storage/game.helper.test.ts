@@ -35,7 +35,7 @@ const INDEX: IGameIndex = {
   version: GAME_INDEX_VERSION,
   root: "GTA San Andreas",
   readAt: 1000,
-  files: [DATA, SHEETS].map(({ path, size, hash }) => ({ path, size, hash })),
+  files: [DATA, SHEETS].map(({ path, size, hash }) => ({ path, name: path, size, hash })),
   problems: [],
 };
 const FOLDER = { kind: "directory", name: "GTA San Andreas" } as unknown as FileSystemDirectoryHandle;

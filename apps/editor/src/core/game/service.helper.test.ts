@@ -1,0 +1,392 @@
+import type { IFakeIndexedDb } from "../../test/indexeddb.ts";
+import type { IGameProgress, IGameService } from "../types/game.type.ts";
+
+import { EFontDictionaryKind } from "@satd/assets";
+import { EFontSheet } from "@satd/fonts";
+import { EGamePart, EGameProblemCode } from "@satd/game";
+import { EButton, ESpriteSource } from "@satd/layout";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { TEST_FONT_DATA } from "../../test/fonts.ts";
+import { buildDictionary, buildGameFiles, buildSprite } from "../../test/game.ts";
+import { createFakeIndexedDb } from "../../test/indexeddb.ts";
+import { toListing } from "../../test/listing.ts";
+import { DATABASE_NAME, GAME_STORE } from "../consts/storage.const.ts";
+import { EGameReading } from "../enums/game-reading.enum.ts";
+import { closeDatabase } from "../storage/database.helper.ts";
+import { createGameService } from "./service.helper.ts";
+
+
+
+const FILES = buildGameFiles();
+
+function quiet(): void {}
+
+/**
+ * @description
+ * Name a sprite the way a display list does
+ *
+ * @param library - Its library
+ * @param texture - Its texture
+ * @returns The name
+ */
+function sprite(library: string, texture: string): { library: string; texture: string; dictionary: string; source: typeof ESpriteSource.FILE } {
+  return { library, texture, dictionary: library, source: ESpriteSource.FILE };
+}
+
+/**
+ * @description
+ * Create a service that has read the folder of the tests
+ *
+ * @returns A promise that settles with the service
+ */
+async function createRead(): Promise<IGameService> {
+  const service = createGameService(() => 1000);
+
+  await service.read(toListing(FILES), EGameReading.REPLACE, quiet);
+
+  return service;
+}
+
+let fake: IFakeIndexedDb;
+
+describe("the game service", () => {
+  beforeEach(() => {
+    fake = createFakeIndexedDb();
+    vi.stubGlobal("indexedDB", fake.factory);
+  });
+
+  afterEach(() => {
+    closeDatabase();
+    vi.unstubAllGlobals();
+  });
+
+  describe("reading a folder", () => {
+    it("should tell what the folder has of each thing the editor reads, and what it lacks, in the words of the game package", async () => {
+      const { report } = await createGameService(() => 1000).read(toListing(FILES), EGameReading.REPLACE, quiet);
+      const parts = new Map(report?.parts.map(part => [part.part, part]));
+
+      expect(report?.root).toBe("GTA San Andreas");
+      expect(report?.readAt).toBe(1000);
+      expect(parts.get(EGamePart.FONT_DATA)).toMatchObject({ found: ["data/fonts.dat"], missing: [], message: null });
+      expect(parts.get(EGamePart.FONT_SHEETS)).toMatchObject({ found: ["models/fonts.txd"], missing: [], message: null });
+      expect(parts.get(EGamePart.BUTTONS)).toMatchObject({ found: ["models/pcbtns.txd"], missing: [] });
+      expect(parts.get(EGamePart.SPRITES)?.found).toEqual(["models/hud.txd", "models/txd/LD_TEST.txd"]);
+      expect(parts.get(EGamePart.SPRITES)?.missing).toEqual(["models/particle.txd"]);
+      expect(parts.get(EGamePart.SPRITES)?.message).toMatch(/^models\/particle\.txd was not found\./);
+      expect(parts.get(EGamePart.SAMP_SPRITES)?.message).toMatch(/SA-MP installs them/);
+    });
+
+    it("should leave the archives of the models out, which the editor does not read yet", async () => {
+      const { report } = await createGameService().read(toListing(FILES), EGameReading.REPLACE, quiet);
+
+      expect(report?.parts.map(part => part.part)).not.toContain(EGamePart.MODELS);
+      expect(report?.parts).toHaveLength(5);
+    });
+
+    it("should give the widths of the user's own fonts.dat, and say whether they are the stock ones", async () => {
+      const { report } = await createGameService().read(toListing(FILES), EGameReading.REPLACE, quiet);
+
+      expect(report?.data).toEqual(TEST_FONT_DATA);
+      expect(report?.isStock).toBe(false);
+      expect(report?.sheets).toBe(EFontDictionaryKind.MODIFIED);
+      expect(report?.problems).toEqual([]);
+    });
+
+    it("should list the sprite libraries the folder has, each under the name its file writes", async () => {
+      const { report } = await createGameService().read(toListing(FILES), EGameReading.REPLACE, quiet);
+
+      expect(report?.libraries.map(library => library.name)).toEqual(["fonts", "hud", "LD_TEST", "ps2btns"]);
+    });
+
+    it("should say how far it is as it reads, file by file", async () => {
+      const progress: Array<IGameProgress> = [];
+
+      await createGameService().read(toListing(FILES), EGameReading.REPLACE, step => progress.push(step));
+
+      expect(progress).toHaveLength(6);
+      expect(progress[0]).toEqual({ done: 0, total: 5, path: "data/fonts.dat" });
+      expect(progress.map(step => step.path)).toContain("models/txd/LD_TEST.txd");
+      expect(progress.at(-1)).toEqual({ done: 5, total: 5, path: null });
+    });
+
+    it("should keep every file it read in the browser, with the index that tells of them", async () => {
+      const { report } = await createGameService().read(toListing(FILES), EGameReading.REPLACE, quiet);
+      const keys = [...fake.databases.get(DATABASE_NAME)!.get(GAME_STORE)!.keys()].toSorted();
+
+      expect(keys).toEqual(["file:data/fonts.dat", "file:models/fonts.txd", "file:models/hud.txd", "file:models/pcbtns.txd", "file:models/txd/ld_test.txd", "index"]);
+      expect(report?.files).toBe(5);
+      expect(report?.bytes).toBe(Array.from(FILES.values()).reduce((bytes, file) => bytes + file.length, 0));
+      expect(report?.unkept).toBeNull();
+    });
+
+    it("should find the game in a folder above it, and in files that are handed over on their own", async () => {
+      const above = await createGameService().read(toListing(FILES, "Games/Rockstar/GTA San Andreas"), EGameReading.REPLACE, quiet);
+      const loose = await createGameService().read(toListing(new Map([["fonts.dat", FILES.get("data/fonts.dat")!], ["fonts.txd", FILES.get("models/fonts.txd")!]]), ""), EGameReading.REPLACE, quiet);
+
+      expect(above.report?.root).toBe("Games/Rockstar/GTA San Andreas");
+      expect(above.report?.data).toEqual(TEST_FONT_DATA);
+      expect(loose.report?.root).toBeNull();
+      expect(loose.report?.data).toEqual(TEST_FONT_DATA);
+      expect(loose.report?.files).toBe(2);
+    });
+
+    it("should change nothing for a listing that holds nothing the editor reads", async () => {
+      const service = await createRead();
+      const writes = fake.writes;
+      const read = await service.read([{ path: "Holiday/photo.jpg", file: new Blob(["x"]) }, { path: "Holiday/notes.dat", file: new Blob(["y"]) }], EGameReading.REPLACE, quiet);
+
+      expect(read).toEqual({ report: null, changed: [] });
+      expect(fake.writes).toBe(writes);
+      expect((await service.restore())?.files).toBe(5);
+    });
+
+    it("should say what is wrong with a fonts.dat the game could not use, and read the rest of the folder all the same", async () => {
+      const broken = new Map(FILES).set("data/fonts.dat", Uint8Array.from("[FONT_ID]\r\n0\r\n[PROP]\r\n1 2 3", character => character.charCodeAt(0)));
+      const { report } = await createGameService().read(toListing(broken), EGameReading.REPLACE, quiet);
+
+      expect(report?.data).toBeNull();
+      expect(report?.problems.every(problem => problem.code === EGameProblemCode.INVALID_FONT_DATA && problem.path === "data/fonts.dat")).toBe(true);
+      expect(report?.problems.length).toBeGreaterThan(0);
+      expect(report?.sheets).toBe(EFontDictionaryKind.MODIFIED);
+    });
+
+    it("should check each library by what it holds, and say which the game would refuse", async () => {
+      const broken = new Map(FILES).set("models/txd/LD_TEST.txd", Uint8Array.from([1, 2, 3, 4, 5, 6, 7, 8]));
+      const { report } = await createGameService().read(toListing(broken), EGameReading.REPLACE, quiet);
+
+      expect(report?.problems).toHaveLength(1);
+      expect(report?.problems[0]).toMatchObject({ code: EGameProblemCode.INVALID_DICTIONARY, path: "models/txd/ld_test.txd" });
+      expect(report?.data).toEqual(TEST_FONT_DATA);
+    });
+
+    it("should go on from memory, and say why, when the browser has no room to keep the files", async () => {
+      fake.full = true;
+
+      const service = createGameService();
+      const { report } = await service.read(toListing(FILES), EGameReading.REPLACE, quiet);
+      const bundle = await service.textures({ sheets: [EFontSheet.FONT1], sprites: [sprite("LD_TEST", "chit")], buttons: [] });
+
+      expect(report?.unkept).toMatch(/The storage of this browser is full\./);
+      expect(report?.data).toEqual(TEST_FONT_DATA);
+      expect(bundle.sheets).toHaveLength(1);
+      expect(bundle.sprites).toHaveLength(1);
+    });
+  });
+
+  describe("a later visit", () => {
+    it("should start from what the browser kept, with no folder", async () => {
+      const { report } = await createGameService(() => 1000).read(toListing(FILES), EGameReading.REPLACE, quiet);
+      const restored = await createGameService(() => 9999).restore();
+
+      expect(restored).toEqual(report);
+    });
+
+    it("should know nothing while the browser keeps nothing of the game", async () => {
+      expect(await createGameService().restore()).toBeNull();
+    });
+
+    it("should know nothing in a browser that keeps nothing at all", async () => {
+      fake.refused = new DOMException("The operation is insecure.", "SecurityError");
+
+      expect(await createGameService().restore()).toBeNull();
+    });
+
+    it("should tell again what was wrong with a library as it was read, without reading the library again", async () => {
+      const broken = new Map(FILES).set("models/txd/LD_TEST.txd", Uint8Array.from([1, 2, 3, 4, 5, 6, 7, 8]));
+
+      await createGameService().read(toListing(broken), EGameReading.REPLACE, quiet);
+
+      const restored = await createGameService().restore();
+
+      expect(restored?.problems[0]).toMatchObject({ code: EGameProblemCode.INVALID_DICTIONARY, path: "models/txd/ld_test.txd" });
+    });
+
+    it("should read a sprite library from the browser the first time a sprite names it, though no folder is there", async () => {
+      await createRead();
+
+      const service = createGameService();
+
+      await service.restore();
+
+      const bundle = await service.textures({ sheets: [], sprites: [sprite("LD_TEST", "chit"), sprite("hud", "radardisc")], buttons: [] });
+
+      expect(bundle.problems).toEqual([]);
+      expect(bundle.sprites.map(([key]) => key)).toEqual(["LD_TEST:chit", "hud:radardisc"]);
+    });
+
+    it("should not read a file whose bytes are no longer what was kept, and say so", async () => {
+      await createRead();
+
+      const store = fake.databases.get(DATABASE_NAME)!.get(GAME_STORE)!;
+      const kept = store.get("file:models/hud.txd") as { files: Array<{ bytes: Uint8Array }> };
+
+      kept.files[0]!.bytes[40] = (kept.files[0]!.bytes[40] ?? 0) + 1;
+
+      const service = createGameService();
+
+      await service.restore();
+
+      const bundle = await service.textures({ sheets: [], sprites: [sprite("hud", "radardisc")], buttons: [] });
+
+      expect(bundle.sprites).toEqual([]);
+      expect(bundle.problems[0]?.code).toBe(EGameProblemCode.UNREADABLE_FILE);
+      expect(bundle.problems[0]?.message).toMatch(/was damaged while it was kept/);
+    });
+
+    it("should say that a file the browser no longer keeps is gone", async () => {
+      await createRead();
+      fake.databases.get(DATABASE_NAME)!.get(GAME_STORE)!.delete("file:models/hud.txd");
+
+      const service = createGameService();
+
+      await service.restore();
+
+      const bundle = await service.textures({ sheets: [], sprites: [sprite("hud", "radardisc")], buttons: [] });
+
+      expect(bundle.problems[0]?.message).toMatch(/This browser no longer keeps it\./);
+    });
+
+    it("should lay text out with the stand-in widths, and say why, when the kept fonts.dat is gone", async () => {
+      await createRead();
+      fake.databases.get(DATABASE_NAME)!.get(GAME_STORE)!.delete("file:data/fonts.dat");
+
+      const restored = await createGameService().restore();
+
+      expect(restored?.data).toBeNull();
+      expect(restored?.problems[0]).toMatchObject({ code: EGameProblemCode.UNREADABLE_FILE, path: "data/fonts.dat" });
+    });
+  });
+
+  describe("textures", () => {
+    it("should read the sheets, the sprites and the buttons a screen needs, decoded", async () => {
+      const service = await createRead();
+      const bundle = await service.textures({ sheets: [EFontSheet.FONT1, EFontSheet.FONT2], sprites: [sprite("hud", "radardisc"), sprite("LD_TEST", "glow")], buttons: [EButton.UP] });
+      const sprites = new Map(bundle.sprites);
+
+      expect(bundle.problems).toEqual([]);
+      expect(bundle.sheets.map(([name, sheet]) => [name, sheet.width, sheet.alpha.length])).toEqual([[EFontSheet.FONT1, 128, 128 * 128], [EFontSheet.FONT2, 128, 128 * 128]]);
+      expect(sprites.get("hud:radardisc")).toMatchObject({ width: 16, height: 16, hasAlpha: false });
+      expect(sprites.get("LD_TEST:glow")).toMatchObject({ width: 16, height: 16, hasAlpha: true });
+      expect(Array.from(sprites.get("hud:radardisc")!.pixels.slice(0, 4))).toEqual([41, 162, 90, 255]);
+      expect(bundle.buttons.map(([button, picture]) => [button, picture.width])).toEqual([[EButton.UP, 8]]);
+    });
+
+    it("should say which texture a library does not have, and which library the folder does not have", async () => {
+      const service = await createRead();
+      const bundle = await service.textures({ sheets: [], sprites: [sprite("hud", "nothing"), sprite("ld_none", "title")], buttons: [] });
+
+      expect(bundle.sprites).toEqual([]);
+      expect(bundle.problems.map(problem => problem.code)).toEqual([EGameProblemCode.MISSING_TEXTURE, EGameProblemCode.MISSING_FILE]);
+    });
+
+    it("should give a texture again when it is asked for again", async () => {
+      const service = await createRead();
+      const needs = { sheets: [EFontSheet.FONT2], sprites: [sprite("hud", "radardisc")], buttons: [] };
+      const first = await service.textures(needs);
+      const second = await service.textures(needs);
+
+      expect(second).toEqual(first);
+    });
+
+    it("should give nothing while nothing is known of the game", async () => {
+      expect(await createGameService().textures({ sheets: [EFontSheet.FONT1], sprites: [sprite("hud", "radardisc")], buttons: [EButton.UP] })).toEqual({ sheets: [], sprites: [], buttons: [], problems: [] });
+    });
+  });
+
+  describe("a library", () => {
+    it("should list its textures by their names and their sizes, with nothing decoded", async () => {
+      const listing = await (await createRead()).library("LD_TEST");
+
+      expect(listing.problems).toEqual([]);
+      expect(listing.textures).toEqual([
+        { name: "white", width: 8, height: 8, hasAlpha: false },
+        { name: "chit", width: 32, height: 32, hasAlpha: true },
+        { name: "glow", width: 16, height: 16, hasAlpha: true },
+      ]);
+    });
+
+    it("should say why a library cannot be listed", async () => {
+      const listing = await (await createRead()).library("ld_none");
+
+      expect(listing.textures).toEqual([]);
+      expect(listing.problems[0]?.code).toBe(EGameProblemCode.MISSING_FILE);
+    });
+
+    it("should list nothing while nothing is known of the game", async () => {
+      expect(await createGameService().library("hud")).toEqual({ textures: [], problems: [] });
+    });
+
+    it("should make a small version of one of its textures, and none of a texture it does not have", async () => {
+      const service = await createRead();
+      const thumbnail = await service.thumbnail("LD_TEST", "chit", 8);
+
+      expect(thumbnail).toMatchObject({ width: 8, height: 8 });
+      expect(thumbnail?.pixels).toHaveLength(8 * 8 * 4);
+      expect(await service.thumbnail("LD_TEST", "nothing", 8)).toBeNull();
+      expect(await createGameService().thumbnail("LD_TEST", "chit", 8)).toBeNull();
+    });
+  });
+
+  describe("reading the folder again", () => {
+    it("should tell which files the folder now holds with other bytes, and take them in place of the ones that were kept", async () => {
+      const service = await createRead();
+      const repainted = new Map(FILES).set("models/hud.txd", buildDictionary([buildSprite("radardisc", 16, [250, 250, 250, 255], [10, 10, 10, 255])]));
+      const read = await service.read(toListing(repainted), EGameReading.REFRESH, quiet);
+      const bundle = await service.textures({ sheets: [], sprites: [sprite("hud", "radardisc")], buttons: [] });
+
+      expect(read.changed).toEqual(["models/hud.txd"]);
+      expect(Array.from(bundle.sprites[0]![1].pixels.slice(0, 3))).toEqual([255, 251, 255]);
+    });
+
+    it("should tell that nothing changed when the folder holds what was kept, and write no file again", async () => {
+      const service = await createRead();
+      const store = fake.databases.get(DATABASE_NAME)!.get(GAME_STORE)!;
+      const before = store.get("file:models/hud.txd");
+      const read = await service.read(toListing(FILES), EGameReading.REFRESH, quiet);
+
+      expect(read.changed).toEqual([]);
+      expect(read.report?.files).toBe(5);
+      expect(store.get("file:models/hud.txd")).toBe(before);
+    });
+
+    it("should keep what the folder no longer has, and take in what it has that was not kept", async () => {
+      const service = await createRead();
+      const other = new Map([...FILES].filter(([path]) => path !== "models/hud.txd")).set("models/txd/LD_MORE.txd", buildDictionary([buildSprite("star", 8, [1, 2, 3, 255], [4, 5, 6, 255])]));
+      const read = await service.read(toListing(other), EGameReading.REFRESH, quiet);
+
+      expect(read.changed).toEqual([]);
+      expect(read.report?.libraries.map(library => library.name)).toEqual(["fonts", "hud", "LD_MORE", "LD_TEST", "ps2btns"]);
+      expect((await service.textures({ sheets: [], sprites: [sprite("hud", "radardisc"), sprite("LD_MORE", "star")], buttons: [] })).sprites).toHaveLength(2);
+    });
+
+    it("should take the place of everything when the files are not read over what was kept", async () => {
+      const service = await createRead();
+      const fonts = new Map([...FILES].filter(([path]) => path.includes("fonts")));
+      const read = await service.read(toListing(fonts), EGameReading.REPLACE, quiet);
+
+      expect(read.report?.files).toBe(2);
+      expect(read.report?.libraries.map(library => library.name)).toEqual(["fonts"]);
+      expect([...fake.databases.get(DATABASE_NAME)!.get(GAME_STORE)!.keys()].toSorted()).toEqual(["file:data/fonts.dat", "file:models/fonts.txd", "index"]);
+    });
+
+    it("should read a folder as the first when nothing was kept to hold it against", async () => {
+      const read = await createGameService().read(toListing(FILES), EGameReading.REFRESH, quiet);
+
+      expect(read.changed).toEqual([]);
+      expect(read.report?.files).toBe(5);
+    });
+  });
+
+  describe("forgetting", () => {
+    it("should take the files out of the browser, and know nothing of the game", async () => {
+      const service = await createRead();
+
+      await service.forget();
+
+      expect(fake.databases.get(DATABASE_NAME)?.get(GAME_STORE)?.size).toBe(0);
+      expect(await service.restore()).toBeNull();
+      expect((await service.textures({ sheets: [EFontSheet.FONT1], sprites: [], buttons: [] })).sheets).toEqual([]);
+    });
+  });
+});

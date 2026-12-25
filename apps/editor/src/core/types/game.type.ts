@@ -43,6 +43,13 @@ export interface IKeptFile {
 
   /**
    * @description
+   * Its path from the game's folder with its name as the user's file writes it, capitals included.
+   * A sprite library is offered under the name its file has.
+   */
+  readonly name: string;
+
+  /**
+   * @description
    * How long it is, in bytes
    */
   readonly size: number;
