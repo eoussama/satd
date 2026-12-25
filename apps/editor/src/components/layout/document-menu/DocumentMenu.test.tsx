@@ -72,6 +72,7 @@ describe("the document menu", () => {
       "Open file…Ctrl+O",
       "Save fileCtrl+S",
       "Save file as…Ctrl+Shift+S",
+      "Import from Pawn…Ctrl+I",
       "Export to Pawn…Ctrl+E",
       "Rename",
       "Duplicate",

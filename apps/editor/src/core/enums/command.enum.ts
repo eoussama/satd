@@ -31,6 +31,12 @@ export const ECommand = {
 
   /**
    * @description
+   * Open the dialog that reads TextDraws from Pawn code, or close it
+   */
+  IMPORT_PAWN: "file.import-pawn",
+
+  /**
+   * @description
    * Open the dialog that writes the project as Pawn code, or close it
    */
   EXPORT_PAWN: "file.export-pawn",

@@ -13,6 +13,7 @@ import { editTextCommand } from "../commands/edit-text.command.ts";
 import { exportPawnCommand } from "../commands/export-pawn.command.ts";
 import { FLIP_COMMANDS } from "../commands/flip.command.ts";
 import { handToolCommand } from "../commands/hand-tool.command.ts";
+import { importPawnCommand } from "../commands/import-pawn.command.ts";
 import { installCommand } from "../commands/install.command.ts";
 import { newBoxCommand } from "../commands/new-box.command.ts";
 import { newPreviewCommand } from "../commands/new-preview.command.ts";
@@ -60,6 +61,7 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   openFileCommand,
   saveFileCommand,
   saveFileAsCommand,
+  importPawnCommand,
   exportPawnCommand,
   settingsCommand,
   installCommand,
