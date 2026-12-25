@@ -406,6 +406,17 @@ describe("the files of the previews that are kept", () => {
     expect(read.models.models.get(1500)?.source?.bounds?.radius).toBe(9);
   });
 
+  it("should keep the bounds they were kept with when a collision file of the folder cannot be read, and say so", async () => {
+    const { cache } = await loadPreviews(buildModelGame(), previews);
+    const folder = buildModelGame();
+    const files = new Map(Array.from(folder.files, ([place, file]) => [place, { ...file, read: async (offset = 0, length = file.size - offset) => length === 10_240 ? Promise.reject(new Error("Gone")) : file.read(offset, length) }]));
+    const refreshed = await refreshGameCache(cache, { ...folder, files });
+
+    expect(refreshed.changed).toEqual([]);
+    expect(refreshed.cache.files).toBe(cache.files);
+    expect(refreshed.problems.map(problem => [problem.code, problem.path])).toEqual([[EGameProblemCode.UNREADABLE_FILE, "models/gta3.img"]]);
+  });
+
   it("should follow a file to the archive that now comes first with it", async () => {
     const { cache } = await loadPreviews(buildModelGame(), previews);
     const refreshed = await refreshGameCache(cache, buildModelGame({ "SAMP/CUSTOM.img": { "Crate.dff": buildModel() } }));

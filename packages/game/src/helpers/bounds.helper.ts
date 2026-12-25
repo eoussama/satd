@@ -85,7 +85,8 @@ function listCollisionEntries(path: string, cache: IGameCache): ReadonlyArray<IA
  * Read the bounds of every collision model of an archive. A collision file holds those of a part of the map,
  * and nothing says which one a model is in, so all of the archive's are read, once: one file at a time, of which
  * the 72 bytes that hold the bounds of each model are kept and the rest is let go of. They are kept as one file
- * of the archive, so that no collision file is read on a later visit either.
+ * of the archive, so that no collision file is read on a later visit either. When a collision file could not be had,
+ * what the others hold is kept for this visit alone: nothing would tell on a later one that something is missing.
  * See "How the bounds are found" in docs/models.md.
  *
  * @param folder - The game's folder, or null when there is none to read from and only what was read before is at hand
@@ -140,8 +141,9 @@ export async function loadArchiveBounds(folder: TNullable<IGameFolder>, path: st
   }
 
   const file = toSourceFile(toEntryPlace(path, BOUNDS_NAME, EArchiveEntryKind.COLLISION), joinBytes(heads));
+  const isWhole = !problems.some(({ code }) => code === EGameProblemCode.UNREADABLE_FILE);
 
-  return keep({ ...read, files: new Map(read.files).set(file.path, file) }, { models: indexBounds(file.bytes), problems });
+  return keep(isWhole ? { ...read, files: new Map(read.files).set(file.path, file) } : read, { models: indexBounds(file.bytes), problems });
 }
 
 /**

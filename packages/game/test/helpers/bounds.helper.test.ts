@@ -115,6 +115,29 @@ describe("loadBounds", () => {
 });
 
 describe("loadArchiveBounds", () => {
+  it("should keep no file of the bounds when a collision file could not be read, and have them whole the next time", async () => {
+    const folder = buildGame();
+    const archive = folder.files.get("models/gta3.img");
+
+    invariant(isDefined(archive), "The test game has the archive");
+
+    // The collision file of the small game is the one file of the archive that is read at this length.
+    const files = new Map(folder.files).set("models/gta3.img", { ...archive, read: async (offset = 0, length = 0) => length === 10_240 ? Promise.reject(new Error("Gone")) : archive.read(offset, length) });
+    const first = await find({ ...folder, files }, 1500);
+    const next = await find(folder, 1500, { ...EMPTY_GAME_CACHE, files: first.cache.files });
+
+    expect(first.bounds).toBeNull();
+    expect(first.cache.files.has("models/gta3.img/bounds-of-every-model.col")).toBe(false);
+    expect(next.bounds?.radius).toBe(3);
+  });
+
+  it("should keep the bounds that could be read of an archive with a damaged collision file", async () => {
+    const folder = buildGame({ "models/gta3.img": { "bad.col": join(toField("COL3"), toBytes(5, 4)), "good.col": buildCollision({ name: "crate", modelId: 1500, radius: 6 }) } });
+    const read = await loadArchiveBounds(folder, "models/gta3.img", EMPTY_GAME_CACHE);
+
+    expect(read.files.get("models/gta3.img/bounds-of-every-model.col")?.size).toBe(72);
+  });
+
   it("should add nothing to the files for an archive with no collision files", async () => {
     const read = await loadArchiveBounds(buildGame(), "SAMP/SAMP.img", EMPTY_GAME_CACHE);
 

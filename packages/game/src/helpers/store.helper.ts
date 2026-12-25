@@ -149,7 +149,7 @@ async function reloadArchiveFile(folder: IGameFolder, place: string, path: strin
   if (place === toEntryPlace(path, BOUNDS_NAME, EArchiveEntryKind.COLLISION)) {
     const read = await loadArchiveBounds(folder, path, cache);
 
-    return { file: read.files.get(place) ?? null, cache: read, problems: [] };
+    return { file: read.files.get(place) ?? null, cache: read, problems: read.models.bounds.get(toPathKey(path))?.problems ?? [] };
   }
 
   const name = place.slice(toPathKey(path).length + 1);
