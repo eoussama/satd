@@ -58,19 +58,16 @@ export function growRect(rect: IRect, axis: TAxis, side: number, growth: number)
 
 /**
  * @description
- * Find the axis whose edge leads when a rectangle is resized with its ratio kept.
- * A handle on a side leads with the one edge it drags. A handle on a corner leads with the edge the pointer takes
- * the further for the size the rectangle has on its axis, and with the one of the x axis when both go as far.
+ * Find the axis whose edge leads when a rectangle is resized with its ratio kept: the one the pointer makes
+ * the rectangle the larger on for the size it has there, and the x axis when it does as much on both.
+ * A handle on a side makes it larger on one axis alone, which is the one that leads.
  *
  * @param rect - The rectangle, which has a width and a height
- * @param sides - The edge the handle drags on each axis
- * @param growth - How much larger the pointer makes the rectangle on each axis
+ * @param growth - How much larger the pointer makes the rectangle on each axis, which is nothing on an axis the handle drags no edge of
  * @returns The axis of the edge that leads
  */
-function findLead(rect: IRect, sides: IPoint, growth: IPoint): TAxis {
-  const isTaller = Math.abs(growth.y * rect.width) > Math.abs(growth.x * rect.height);
-
-  return sides.x === 0 || (sides.y !== 0 && isTaller) ? EAxis.Y : EAxis.X;
+function findLead(rect: IRect, growth: IPoint): TAxis {
+  return Math.abs(growth.y * rect.width) > Math.abs(growth.x * rect.height) ? EAxis.Y : EAxis.X;
 }
 
 /**
@@ -107,7 +104,7 @@ export function resizeRect(rect: IRect, handle: THandle, delta: IPoint, options:
   }
 
   const growth = { x: sides.x * delta.x, y: sides.y * delta.y };
-  const lead = findLead(rect, sides, growth);
+  const lead = findLead(rect, growth);
   const follower = getCrossAxis(lead);
   const [start, size] = dragSpan(rect, lead, sides[lead], delta[lead]);
   const grown = growRect(rect, follower, sides[follower], getSize(rect, follower) * growth[lead] / getSize(rect, lead));
