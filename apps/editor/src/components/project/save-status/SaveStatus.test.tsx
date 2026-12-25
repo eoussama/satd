@@ -32,13 +32,21 @@ describe("the saving in the status bar", () => {
     vi.restoreAllMocks();
   });
 
-  it("should say that everything is saved, to whoever does not see it as well, and offer nothing to do", () => {
+  it("should say that everything is saved, and offer nothing to do", () => {
     const status = mount();
 
     expect(status.textContent).toBe("Saved");
     expect(status.getAttribute("data-tone")).toBe("done");
-    expect(status.getAttribute("aria-live")).toBe("polite");
     expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("should not tell whoever does not see it of every saving, which would be told after every change", () => {
+    mount();
+    act(() => useProjectStore.getState().report(ESaveStatus.SAVING));
+
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(document.querySelector("[aria-live]")).toBeNull();
   });
 
   it("should say that the project is being saved while it is", () => {
@@ -80,5 +88,12 @@ describe("the saving in the status bar", () => {
 
     expect(screen.getByRole("button", { name: "Not saved: this browser keeps nothing" })).toBeDefined();
     expect(document.querySelector("[data-slot=save-status]")?.getAttribute("data-tone")).toBe("failed");
+  });
+
+  it("should tell whoever does not see it at once that the project could not be kept, and what that means", () => {
+    mount();
+    act(() => useProjectStore.getState().report(ESaveStatus.FAILED, EStorageFailure.FULL));
+
+    expect(screen.getByRole("alert").textContent).toBe("Not saved: the storage of this browser is full. Your work is only in this window. Save it to a file to keep it.");
   });
 });

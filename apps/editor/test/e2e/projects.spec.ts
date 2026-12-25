@@ -223,6 +223,7 @@ test.describe("a browser that keeps nothing", () => {
     await openEditor(page);
 
     await expect(saveStatus(page)).toHaveText("Not saved: this browser keeps nothing");
+    await expect(page.getByRole("alert")).toContainText("Not saved: this browser keeps nothing. Your work is only in this window.");
 
     await addTextDraw(page);
     await addTextDraw(page, "Box");

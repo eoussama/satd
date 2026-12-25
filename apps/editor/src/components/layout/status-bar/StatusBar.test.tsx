@@ -3,8 +3,10 @@ import { describe, expect, it } from "vitest";
 
 import { runCommand } from "../../../core/commands/command.helper.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
+import { ESaveStatus } from "../../../core/enums/save-status.enum.ts";
 import { useCursorStore } from "../../../state/cursor.state.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
+import { useProjectStore } from "../../../state/project.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
 import StatusBar from "./StatusBar.tsx";
 
@@ -89,6 +91,16 @@ describe("the status bar", () => {
 
     expect(screen.getByTitle("Cursor position, in canvas units").textContent).toBe("X 320.0Y 224.0");
     expect(screen.getByTitle("Cursor position, in pixels of the target screen").textContent).toBe("960, 540 px");
+  });
+
+  it("should say whether everything is saved", () => {
+    render(<StatusBar />);
+
+    expect(document.querySelector("[data-slot=save-status]")?.textContent).toBe("Saved");
+
+    act(() => useProjectStore.getState().report(ESaveStatus.SAVING));
+
+    expect(document.querySelector("[data-slot=save-status]")?.textContent).toBe("Saving");
   });
 
   it("should leave the count of TextDraws to be the one thing a reader is told of as it changes", () => {
