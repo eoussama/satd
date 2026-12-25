@@ -1,4 +1,5 @@
 export * from "./catalog-model.const.ts";
+export * from "./client-definition.const.ts";
 export * from "./component.const.ts";
 export * from "./object.const.ts";
 export * from "./samp-object.const.ts";

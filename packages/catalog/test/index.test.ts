@@ -18,6 +18,7 @@ describe("the catalog", () => {
   it("should export its constants, enums and helpers, and nothing else", () => {
     expect(Object.keys(catalog).sort()).toEqual([
       "CATALOG_MODELS",
+      "CLIENT_DEFINITIONS",
       "COMPONENTS",
       "EModelGroup",
       "EVehicleCategory",

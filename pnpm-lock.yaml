@@ -321,6 +321,9 @@ importers:
       '@satd/model':
         specifier: workspace:*
         version: link:../model
+      '@satd/models':
+        specifier: workspace:*
+        version: link:../models
 
   packages/dsl:
     dependencies:
