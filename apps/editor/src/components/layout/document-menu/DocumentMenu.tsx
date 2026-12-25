@@ -7,6 +7,7 @@ import { ECommand } from "../../../core/enums/command.enum.ts";
 import { duplicateProject, removeProject } from "../../../core/project/session.helper.ts";
 import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
 import { useAppStore } from "../../../state/app.state.ts";
+import { useDialogStore } from "../../../state/dialog.state.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import CommandMenuItem from "../../generic/command-menu-item/CommandMenuItem.tsx";
 import RecentMenu from "../../project/recent-menu/RecentMenu.tsx";
@@ -76,6 +77,15 @@ function DocumentMenu(): JSX.Element {
 
   /**
    * @description
+   * Tell the menu as it closes whether to give the focus back to the name. It is not to when what was picked opened
+   * the field the document is renamed in, or a dialog, which has the focus then.
+   *
+   * @returns True if the focus is to go back, false if it stays where it went
+   */
+  const onFinalFocus = (): boolean => !renamesRef.current && useDialogStore.getState().dialog === null;
+
+  /**
+   * @description
    * Rename the document, as one step, and close the field
    *
    * @param next - The name as it was typed
@@ -108,7 +118,7 @@ function DocumentMenu(): JSX.Element {
         <TooltipContent>Document menu</TooltipContent>
       </Tooltip>
 
-      <DropdownMenuContent className="min-w-56" finalFocus={() => !renamesRef.current}>
+      <DropdownMenuContent className="min-w-56" finalFocus={onFinalFocus}>
         <CommandMenuItem command={ECommand.NEW_PROJECT}>
           <FilePlus />
         </CommandMenuItem>
