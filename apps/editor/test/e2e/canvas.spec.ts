@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "@playwright/test";
 
+import { canvasToWindow, property, readSelection, readTextDraws } from "./helpers/document.helper.ts";
 import { findScreen, readPixels } from "./helpers/pixels.helper.ts";
 import { readCamera, readPosition, readScreen, readStage, readStageCursor, toWindow, toWorld } from "./helpers/stores.helper.ts";
 
@@ -49,6 +50,79 @@ test.describe("the canvas", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
+  });
+
+  test.describe("a click", () => {
+    test("on the background shows the properties of the document, with what is behind the TextDraws", async ({ page }) => {
+      const panel = page.getByRole("complementary", { name: "Properties" });
+      const background = await canvasToWindow(page, { x: 40, y: 40 });
+
+      await addTextDraw(page);
+      await expect(property(page, "Position X")).toBeVisible();
+
+      await page.mouse.click(background.x, background.y);
+
+      expect(await readSelection(page)).toEqual([]);
+      await expect(property(page, "Position X")).toBeHidden();
+      await expect(panel.getByText("Background", { exact: true })).toBeVisible();
+    });
+
+    test("beside the game's screen shows them too", async ({ page }) => {
+      const beside = await canvasToWindow(page, { x: 320, y: -10 });
+
+      await addTextDraw(page);
+      await page.mouse.click(beside.x, beside.y);
+
+      expect(await readSelection(page)).toEqual([]);
+    });
+
+    test("on a TextDraw selects it", async ({ page }) => {
+      await addTextDraw(page);
+
+      const [textdraw] = await readTextDraws(page);
+      const place = await canvasToWindow(page, { x: textdraw!.position.x + 4, y: textdraw!.position.y + 6 });
+      const background = await canvasToWindow(page, { x: 40, y: 40 });
+
+      await page.mouse.click(background.x, background.y);
+
+      expect(await readSelection(page)).toEqual([]);
+
+      await page.mouse.click(place.x, place.y);
+
+      expect(await readSelection(page)).toEqual([textdraw!.name]);
+      await expect(property(page, "Position X")).toBeVisible();
+    });
+
+    test("keeps what was typed in a field for the TextDraw it was typed for", async ({ page }) => {
+      const background = await canvasToWindow(page, { x: 40, y: 40 });
+
+      await addTextDraw(page);
+      await property(page, "Position X").fill("77");
+      await page.mouse.click(background.x, background.y);
+
+      expect((await readTextDraws(page))[0]!.position.x).toBe(77);
+      expect(await readSelection(page)).toEqual([]);
+    });
+
+    test("is not made by a drag, by panning, or on a ruler", async ({ page }) => {
+      const background = await canvasToWindow(page, { x: 40, y: 40 });
+      const stage = await readStage(page);
+
+      await addTextDraw(page);
+
+      const selection = await readSelection(page);
+
+      expect(selection).toHaveLength(1);
+
+      await drag(page, background, { x: 30, y: 20 });
+      await drag(page, background, { x: 0, y: 0 }, "middle");
+      await page.mouse.click(stage.x + stage.width / 2, stage.y + RULER / 2);
+      await page.keyboard.down("Space");
+      await page.mouse.click(background.x, background.y);
+      await page.keyboard.up("Space");
+
+      expect(await readSelection(page)).toEqual(selection);
+    });
   });
 
   test("opens with the game's screen at 1920 by 1080, fitted in the stage clear of the rulers", async ({ page }) => {

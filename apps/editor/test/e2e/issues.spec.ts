@@ -88,17 +88,16 @@ test.describe("the issues", () => {
 
   test("come back when the fix is undone", async ({ page }) => {
     const count = page.getByRole("contentinfo").getByRole("button", { name: /issue/ });
-    const screen = page.getByRole("img", { name: "Game screen" });
 
     // What is typed in one stay in the field is one step, so the field is left between the mistake and its fix.
     await addTextDraw(page, "Text");
     await property(page, "Text").fill("{FF0000}Red");
-    await screen.click();
+    await property(page, "Text").blur();
 
     await expect(count).toHaveText("1 issue");
 
     await property(page, "Text").fill("~r~Red");
-    await screen.click();
+    await property(page, "Text").blur();
 
     await expect(count).toHaveText("No issues");
 

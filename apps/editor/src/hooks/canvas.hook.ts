@@ -2,6 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { RefObject } from "react";
 
 import { useLayoutEffect, useRef } from "react";
+import { trackClicks } from "../core/stage/click.helper.ts";
 import { trackHover } from "../core/stage/hover.helper.ts";
 import { attachNavigation } from "../core/stage/navigation.helper.ts";
 import { createRenderer } from "../core/stage/renderer.helper.ts";
@@ -13,7 +14,7 @@ import { createRenderer } from "../core/stage/renderer.helper.ts";
  * Turn an element into the canvas of the editor: the stage that shows the document and is panned and zoomed.
  * The hook owns the renderer, which puts its canvases in the element and draws them from the stores by itself,
  * the navigation, which listens to the wheel, the pointer and the keys over it,
- * and the hover, which tells of the TextDraw the pointer is over.
+ * the hover, which tells of the TextDraw the pointer is over, and the clicks, which select it.
  * None goes through a render of a component: the element is rendered once, and is drawn on from then on.
  * All start before the editor is first painted, so the stage never shows empty.
  *
@@ -32,8 +33,10 @@ export function useCanvas<T extends HTMLElement>(): RefObject<TNullable<T>> {
     const renderer = createRenderer(container);
     const detach = attachNavigation(container);
     const untrack = trackHover();
+    const unclick = trackClicks(container);
 
     return () => {
+      unclick();
       untrack();
       detach();
       renderer.dispose();
