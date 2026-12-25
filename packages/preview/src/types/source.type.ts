@@ -4,7 +4,7 @@ import type { IClump, ICollisionBounds } from "@satd/models";
 
 import type { TPreviewProblem } from "../enums/index.ts";
 import type { IQuaternion } from "./quaternion.type.ts";
-import type { ILightColor, ISun } from "./scene.type.ts";
+import type { ILightColor } from "./scene.type.ts";
 import type { IModelTexture } from "./texture.type.ts";
 
 
@@ -151,22 +151,38 @@ export interface IPreviewSource {
 /**
  * @description
  * What a preview takes from the state of the game at the moment the client renders it, which no file of a model holds.
- * The game's two lights follow its clock and its weather.
+ * The first three are what a line of the game's data/timecyc.dat gives for the hour and the weather,
+ * with each color from 0 to 1. What the game makes of them for the thing it draws is worked out here.
  * See "Light" in docs/models.md.
  */
 export interface IGameState {
 
   /**
    * @description
-   * The game's own ambient light while the model is drawn, which adds to the client's white one
+   * The ambient light of the world, which is the first color of the line. It lights an object as it is,
+   * and tells how lit the place of a skin and of a vehicle is.
    */
   readonly ambient: ILightColor;
 
   /**
    * @description
-   * The game's sun, or null to leave it out. It lights a skin and a vehicle, which the game switches it on for.
+   * The ambient light of skins and vehicles, which is the second color of the line. They get as much of it as their place is lit.
    */
-  readonly sun: TNullable<ISun>;
+  readonly entityAmbient: ILightColor;
+
+  /**
+   * @description
+   * How strong the game's sun is, from 0 for none to 1 for all of it, which is the last value of the line.
+   * The file the game reads on a computer holds no such value, and what the game has in its place is what its memory held.
+   */
+  readonly sun: number;
+
+  /**
+   * @description
+   * How far the game's clock is into the night, from 0 by day to 1 by night: 1 until 6:00, from where it falls
+   * to 0 by 7:00, and 0 until 20:00, from where it rises to 1 by 21:00
+   */
+  readonly night: number;
 }
 
 /**

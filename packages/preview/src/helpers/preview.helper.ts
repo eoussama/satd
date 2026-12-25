@@ -25,7 +25,7 @@ import { buildScene } from "./scene.helper.ts";
  * @param command - The command, which holds what the preview shows and its background color
  * @param subject - What the client draws for the model number of the preview, from resolvePreview
  * @param source - What was read for the model, or null when its files were not found
- * @param state - What the preview takes from the state of the game. The client's light alone if not given.
+ * @param state - What the preview takes from the state of the game. A clear midday if not given.
  * @returns The picture with its name, and what kept it from being what the client renders
  */
 export function renderPreview(command: IPreviewCommand, subject: IPreviewSubject, source: TNullable<IPreviewSource>, state: IGameState = DEFAULT_GAME_STATE): IRenderedPreview {

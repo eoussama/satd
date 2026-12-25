@@ -1,3 +1,5 @@
+import type { IVector3 } from "@satd/model";
+
 import type { IGameState, ILightColor } from "../types/index.ts";
 
 
@@ -27,14 +29,59 @@ export const ENTITY_ALPHA_REFERENCE = 1;
 
 /**
  * @description
- * The state of the game a preview is drawn in when none is given: the client's light alone.
- * The game's own two lights follow its clock and its weather, through numbers of its data/timecyc.dat that were not
- * worked out, so they are left off here. A skin and an object come out as bright as their textures all the same.
- * A stock vehicle, whose materials give half of the ambient light back or less, comes out at half its paint
- * and without shading, which is the least the game shows of it.
+ * The direction to the game's sun, as the light it gives comes from: the south-west, halfway up the sky.
+ * The game works it out once as it starts, and neither its clock nor its weather moves it. What moves is the sun one sees.
+ * See "How lit a place is" in docs/models.md.
+ */
+export const SUN_DIRECTION: IVector3 = { x: -0.5, y: -0.5, z: Math.SQRT1_2 };
+
+/**
+ * @description
+ * How much the game's sun gives of red, of green and of blue at its full strength, before the light of the place.
+ * The game does not use the color its file has for the sun.
+ */
+export const SUN_LEVEL = 255 / 256;
+
+/**
+ * @description
+ * How much of its two lights the game gives a skin and a vehicle in a place with no light at all
+ */
+export const LEAST_LIGHT = 0.05;
+
+/**
+ * @description
+ * How lit the ground is under a vehicle that has not stood on any yet, by day: 8 steps of 15, of which half counts
+ */
+export const DAY_GROUND_LIGHT = 8 / 15 / 2;
+
+/**
+ * @description
+ * The same by night: 4 steps of 15
+ */
+export const NIGHT_GROUND_LIGHT = 4 / 15 / 2;
+
+/**
+ * @description
+ * How lit the ground is taken to be under a boat, by day and by night
+ */
+export const BOAT_GROUND_LIGHT = 0.5;
+
+/**
+ * @description
+ * How lit the ground is taken to be under a skin that has not stood on any yet
+ */
+export const SKIN_GROUND_LIGHT = 1;
+
+/**
+ * @description
+ * The state of the game a preview is drawn in when none is given: about what the game has at midday in clear weather.
+ * The exact numbers are in the game's data/timecyc.dat, which is not a part of this project, for every hour and weather.
+ * The sun is off, as it is where the game reads no strength for it.
  * See "Light" in docs/models.md.
  */
 export const DEFAULT_GAME_STATE: IGameState = {
-  ambient: { red: 0, green: 0, blue: 0 },
-  sun: null,
+  ambient: { red: 0.05, green: 0.05, blue: 0.05 },
+  entityAmbient: { red: 0.75, green: 0.75, blue: 0.75 },
+  sun: 0,
+  night: 0,
 };

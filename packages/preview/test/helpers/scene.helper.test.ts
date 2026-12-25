@@ -4,8 +4,10 @@ import type { IGameState } from "../../src/types/source.type.ts";
 
 import { describe, expect, it } from "vitest";
 
+import { DEFAULT_GAME_STATE } from "../../src/consts/state.const.ts";
 import { EPreviewKind } from "../../src/enums/preview-kind.enum.ts";
 import { EPreviewProblem } from "../../src/enums/preview-problem.enum.ts";
+import { toLights } from "../../src/helpers/light.helper.ts";
 import { buildScene } from "../../src/helpers/scene.helper.ts";
 import { buildClump, buildFrame, buildSquare } from "../builders/clump.builder.ts";
 import { buildObject, buildSkin, buildVehicle } from "../builders/definition.builder.ts";
@@ -20,9 +22,9 @@ const CRATE = buildSource(buildClump([buildFrame("crate")], [buildSquare(1)]));
 
 /**
  * @description
- * A game at dusk: an orange ambient light and a sun low in the west
+ * A game at dusk: an orange ambient light on the world, a paler one on what moves in it, and a sun of half its strength
  */
-const DUSK: IGameState = { ambient: { red: 0.5, green: 0.25, blue: 0 }, sun: { color: { red: 1, green: 0.5, blue: 0.25 }, direction: { x: -1, y: 0, z: 0 } } };
+const DUSK: IGameState = { ambient: { red: 0.5, green: 0.25, blue: 0 }, entityAmbient: { red: 0.75, green: 0.5, blue: 0.25 }, sun: 0.5, night: 0.5 };
 
 describe("buildScene", () => {
   it("should draw nothing for a number the client never renders, and say so", () => {
@@ -46,12 +48,11 @@ describe("buildScene", () => {
     expect(scene.issues).toEqual([{ problem: EPreviewProblem.MISSING_MODEL, subject: "cart" }]);
   });
 
-  it("should draw an object with the client's light alone, an alpha threshold of 0 and no face culled", () => {
+  it("should draw an object with an alpha threshold of 0 and no face culled", () => {
     const scene = buildScene({ kind: EPreviewKind.OBJECT, model: 1337, definition: buildObject(1337) }, PREVIEW, CRATE);
 
     expect(scene.parts).toHaveLength(1);
     expect(scene.issues).toEqual([]);
-    expect(scene.lights).toEqual({ ambient: { red: 1, green: 1, blue: 1 }, sun: null });
     expect(scene.alphaReference).toBe(0);
     expect(scene.cullsBackFaces).toBe(false);
   });
@@ -62,28 +63,31 @@ describe("buildScene", () => {
     expect(scene.lights).toEqual({ ambient: { red: 1.5, green: 1.25, blue: 1 }, sun: null });
   });
 
-  it("should draw a vehicle with the game's sun, an alpha threshold of 1 and no face culled", () => {
-    const scene = buildScene({ kind: EPreviewKind.VEHICLE, model: 411, definition: buildVehicle(411) }, PREVIEW, buildSource(buildCar(), { handling: HANDLING }), DUSK);
+  it("should draw a vehicle with the lights the game gives one, an alpha threshold of 1 and no face culled", () => {
+    const subject = { kind: EPreviewKind.VEHICLE, model: 411, definition: buildVehicle(411) };
+    const scene = buildScene(subject, PREVIEW, buildSource(buildCar(), { handling: HANDLING }), DUSK);
 
     expect(scene.parts).toHaveLength(8);
-    expect(scene.lights).toEqual({ ambient: { red: 1.5, green: 1.25, blue: 1 }, sun: DUSK.sun });
+    expect(scene.lights).toEqual(toLights(subject, DUSK));
     expect(scene.alphaReference).toBe(1);
     expect(scene.cullsBackFaces).toBe(false);
   });
 
-  it("should draw a skin with the game's sun and an alpha threshold of 1", () => {
+  it("should draw a skin with the lights the game gives one and an alpha threshold of 1", () => {
     const limb = buildLimb();
-    const scene = buildScene({ kind: EPreviewKind.SKIN, model: 7, definition: buildSkin(7) }, PREVIEW, buildSource(buildSkinClump(limb), { animation: [buildHold(0, [0, 0, 0, 1])] }), DUSK);
+    const subject = { kind: EPreviewKind.SKIN, model: 7, definition: buildSkin(7) };
+    const scene = buildScene(subject, PREVIEW, buildSource(buildSkinClump(limb), { animation: [buildHold(0, [0, 0, 0, 1])] }), DUSK);
 
     expect(scene.parts).toHaveLength(1);
-    expect(scene.lights.sun).toBe(DUSK.sun);
+    expect(scene.lights).toEqual(toLights(subject, DUSK));
     expect(scene.alphaReference).toBe(1);
     expect(scene.cullsBackFaces).toBe(false);
   });
 
-  it("should leave the game's own lights off when no state is given", () => {
-    const scene = buildScene({ kind: EPreviewKind.SKIN, model: 7, definition: buildSkin(7) }, PREVIEW, buildSource(buildSkinClump(buildLimb()), { animation: [] }));
+  it("should draw at a clear midday when no state is given", () => {
+    const subject = { kind: EPreviewKind.SKIN, model: 7, definition: buildSkin(7) };
+    const scene = buildScene(subject, PREVIEW, buildSource(buildSkinClump(buildLimb()), { animation: [] }));
 
-    expect(scene.lights).toEqual({ ambient: { red: 1, green: 1, blue: 1 }, sun: null });
+    expect(scene.lights).toEqual(toLights(subject, DEFAULT_GAME_STATE));
   });
 });

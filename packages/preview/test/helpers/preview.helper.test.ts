@@ -53,9 +53,10 @@ describe("renderPreview", () => {
     expect(picture?.height).toBe(256);
     expect(readPixel(picture ?? { pixels: new Uint8Array(0) }, 0, 0)).toEqual([0x10, 0x20, 0x30, 0x40]);
 
-    // The square is 256 units away, where a unit is a pixel. With the client's light alone it shows half its color.
+    // The square is 256 units away, where a unit is a pixel. It gives half of the light back, and the game
+    // adds a twentieth to the client's light at midday.
     expect(listDrawn(picture ?? { pixels: new Uint8Array(0) }, [0x10, 0x20, 0x30, 0x40])).toHaveLength(16);
-    expect(readPixel(picture ?? { pixels: new Uint8Array(0) }, 128, 128)).toEqual([100, 50, 0, 255]);
+    expect(readPixel(picture ?? { pixels: new Uint8Array(0) }, 128, 128)).toEqual([105, 53, 0, 255]);
   });
 
   it("should give a model whose files were not found its background color alone, and say so", () => {
@@ -75,14 +76,15 @@ describe("renderPreview", () => {
   });
 
   it("should draw the model in the state of the game that is handed in", () => {
-    const state = { ambient: { red: 0.5, green: 0.5, blue: 0.5 }, sun: null };
+    const none = { red: 0, green: 0, blue: 0 };
+    const half = { red: 0.5, green: 0.5, blue: 0.5 };
     const subject = { kind: EPreviewKind.VEHICLE, model: 411, definition: buildVehicle(411) } as const;
     const command = buildCommand("gCar", { model: 411, zoom: 64 });
-    const plain = renderPreview(command, subject, buildSource(CLUMP));
-    const lit = renderPreview(command, subject, buildSource(CLUMP), state);
+    const plain = renderPreview(command, subject, buildSource(CLUMP), { ambient: none, entityAmbient: none, sun: 0, night: 0 });
+    const lit = renderPreview(command, subject, buildSource(CLUMP), { ambient: { red: 1, green: 0.7, blue: 0.5 }, entityAmbient: half, sun: 0, night: 0 });
 
     // A vehicle with no collision data stands a unit away, times the zoom: near enough for its parts to be drawn.
-    // The game's ambient light adds half as much again to the client's.
+    // Its place is lit in full by such a world, and the ambient light of vehicles adds half as much again to the client's.
     expect(readPixel(plain.picture ?? { pixels: new Uint8Array(0) }, 128, 128)).toEqual([100, 50, 0, 255]);
     expect(readPixel(lit.picture ?? { pixels: new Uint8Array(0) }, 128, 128)).toEqual([150, 75, 0, 255]);
   });
