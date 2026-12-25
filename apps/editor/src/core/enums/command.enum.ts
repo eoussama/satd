@@ -7,6 +7,30 @@ export const ECommand = {
 
   /**
    * @description
+   * Leave the project being edited for a new one
+   */
+  NEW_PROJECT: "file.new",
+
+  /**
+   * @description
+   * Open a project from a file
+   */
+  OPEN_FILE: "file.open",
+
+  /**
+   * @description
+   * Save the project to the file it is tied to, or to one the user is asked for
+   */
+  SAVE_FILE: "file.save",
+
+  /**
+   * @description
+   * Save the project to a new file
+   */
+  SAVE_FILE_AS: "file.save-as",
+
+  /**
+   * @description
    * Open the settings dialog, or close it
    */
   SETTINGS: "file.settings",

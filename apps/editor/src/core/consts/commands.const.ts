@@ -7,10 +7,14 @@ import { duplicateCommand } from "../commands/duplicate.command.ts";
 import { handToolCommand } from "../commands/hand-tool.command.ts";
 import { newBoxCommand } from "../commands/new-box.command.ts";
 import { newPreviewCommand } from "../commands/new-preview.command.ts";
+import { newProjectCommand } from "../commands/new-project.command.ts";
 import { newSpriteCommand } from "../commands/new-sprite.command.ts";
 import { newTextDrawCommand } from "../commands/new-textdraw.command.ts";
+import { openFileCommand } from "../commands/open-file.command.ts";
 import { redoCommand } from "../commands/redo.command.ts";
 import { renameCommand } from "../commands/rename.command.ts";
+import { saveFileAsCommand } from "../commands/save-file-as.command.ts";
+import { saveFileCommand } from "../commands/save-file.command.ts";
 import { selectAllCommand } from "../commands/select-all.command.ts";
 import { sendToBackCommand } from "../commands/send-to-back.command.ts";
 import { settingsCommand } from "../commands/settings.command.ts";
@@ -38,6 +42,10 @@ import { zoomSelectionCommand } from "../commands/zoom-selection.command.ts";
  * Where two commands have one shortcut, the first of them here is the one it runs.
  */
 export const COMMANDS: ReadonlyArray<ICommand> = [
+  newProjectCommand,
+  openFileCommand,
+  saveFileCommand,
+  saveFileAsCommand,
   settingsCommand,
   newTextDrawCommand,
   newBoxCommand,
