@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 
-import { buildGameFiles } from "../../src/test/game.ts";
+import { buildDictionary, buildGameFiles, buildSprite } from "../../src/test/game.ts";
 import { addTextDraw } from "./helpers/document.helper.ts";
-import { gameCanvas, giveFolder, playGame, removeFolder, viewStatus, writeFolder, writeGameFolder } from "./helpers/game.helper.ts";
+import { dropFolder, gameCanvas, giveDirectoryPicker, giveFolder, playGame, removeFolder, viewStatus, writeFolder, writeGameFolder } from "./helpers/game.helper.ts";
 import { closeSettings, openEditor, openSettings, toast } from "./helpers/project.helper.ts";
 
 
@@ -163,6 +163,70 @@ test.describe("the game's files", () => {
       await page.reload();
       await expect(viewStatus(page)).toHaveText("Outline · no game files");
       await expect(gameCanvas(page)).toBeHidden();
+    });
+  });
+
+  test.describe("a folder dropped on the window", () => {
+    test("is read wherever it is dropped, and turns the game view on", async ({ page }) => {
+      await dropFolder(page, game);
+
+      await expect(toast(page, "The game's files were read.")).toBeVisible();
+      await expect(viewStatus(page)).toHaveText("Game · modified fonts");
+      await expect(gameCanvas(page)).toBeVisible();
+
+      const dialog = await openSettings(page, "Game files");
+
+      await expect(dialog.locator("[data-slot=game-summary]")).toContainText("Read from GTA San Andreas");
+      await expect(dialog.locator("[data-slot=game-summary]")).toContainText("5 files");
+    });
+
+    test("adds to the files that are kept, as a server's own sprite library does", async ({ page }) => {
+      await playGame(page, game);
+
+      const library = await writeFolder(new Map([["LD_MORE.txd", buildDictionary([buildSprite("star", 8, [255, 255, 0, 255], [0, 0, 0, 255])])]]), "Downloads");
+
+      folders.push(library);
+      await dropFolder(page, `${library}/LD_MORE.txd`);
+
+      await expect(toast(page, "The game's files were read again.")).toBeVisible();
+
+      const dialog = await openSettings(page, "Game files");
+
+      await expect(dialog.locator("[data-slot=game-summary]")).toContainText("6 files");
+      await expect(dialog.locator("[data-slot=game-part]").nth(2)).toContainText("3 files");
+    });
+  });
+
+  test.describe("a folder picked with the directory picker", () => {
+    test("is read, and read again on a later visit without being picked again", async ({ page }) => {
+      await giveDirectoryPicker(page, buildGameFiles());
+
+      const dialog = await openSettings(page, "Game files");
+
+      await dialog.getByRole("button", { name: "Pick folder" }).click();
+      await expect(dialog.locator("[data-slot=game-summary]")).toContainText("5 files");
+      await expect(viewStatus(page)).toHaveText("Game · modified fonts");
+
+      // The browser kept a handle of the folder, so reading it again asks for nothing.
+      await page.reload();
+      await openSettings(page, "Game files");
+      await dialog.getByRole("button", { name: "Read again" }).click();
+
+      await expect(toast(page, "The game's files were read again. None had changed.")).toBeVisible();
+      await expect(dialog.getByRole("button", { name: "Pick folder" })).toHaveCount(0);
+    });
+
+    test("says why the browser refused it, and leaves the other ways", async ({ page }) => {
+      await page.evaluate(`window.showDirectoryPicker = async () => {
+        throw new DOMException("The folder cannot be opened.", "SecurityError");
+      }`);
+
+      const dialog = await openSettings(page, "Game files");
+
+      await dialog.getByRole("button", { name: "Pick folder" }).click();
+
+      await expect(dialog.getByRole("alert")).toHaveText("The folder could not be opened. The folder cannot be opened.");
+      await expect(dialog.getByRole("button", { name: "Choose folder" })).toBeEnabled();
     });
   });
 

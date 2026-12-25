@@ -93,6 +93,61 @@ export async function giveFolder(page: Page, folder: string): Promise<Locator> {
 
 /**
  * @description
+ * Drop a folder or a file on the middle of the window, the way a user drags one out of their file manager
+ *
+ * @param page - The page the editor is on
+ * @param path - The path of the folder or the file
+ * @returns A promise that settles once it was dropped
+ */
+export async function dropFolder(page: Page, path: string): Promise<void> {
+  const session = await page.context().newCDPSession(page);
+  const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
+  const drag = { x: width / 2, y: height / 2, data: { items: [], files: [path], dragOperationsMask: 1 } };
+
+  await session.send("Input.dispatchDragEvent", { type: "dragEnter", ...drag });
+  await session.send("Input.dispatchDragEvent", { type: "dragOver", ...drag });
+  await expect(page.getByText("Drop a project file or your game folder")).toBeVisible();
+  await session.send("Input.dispatchDragEvent", { type: "drop", ...drag });
+  await session.detach();
+}
+
+/**
+ * @description
+ * Have the directory picker of the browser give a folder. No test can answer the picker itself, so the folder is made
+ * in the private file system of the page, whose handles are the browser's own: they are listed, read and kept as any other.
+ *
+ * @param page - The page the editor is on
+ * @param files - The bytes of each file of the folder, by its path from it
+ * @returns A promise that settles once the picker gives the folder
+ */
+export async function giveDirectoryPicker(page: Page, files: ReadonlyMap<string, Uint8Array>): Promise<void> {
+  const written = Array.from(files, ([path, bytes]) => [path, Buffer.from(bytes).toString("base64")]);
+
+  await page.evaluate(`(async () => {
+    const root = await navigator.storage.getDirectory();
+    const game = await root.getDirectoryHandle(${JSON.stringify(GAME_FOLDER)}, { create: true });
+
+    for (const [path, bytes] of ${JSON.stringify(written)}) {
+      const names = path.split("/");
+      const name = names.pop();
+      let folder = game;
+
+      for (const part of names) {
+        folder = await folder.getDirectoryHandle(part, { create: true });
+      }
+
+      const file = await (await folder.getFileHandle(name, { create: true })).createWritable();
+
+      await file.write(Uint8Array.from(atob(bytes), character => character.charCodeAt(0)));
+      await file.close();
+    }
+
+    window.showDirectoryPicker = async () => game;
+  })()`);
+}
+
+/**
+ * @description
  * Hand the game folder of the tests to the editor, close the settings and send the toast that says it was read away,
  * so that nothing lies over the stage
  *
