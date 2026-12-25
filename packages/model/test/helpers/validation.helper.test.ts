@@ -352,6 +352,7 @@ describe("validateTextDraw", () => {
     it("should not be looked for in a text a key token leaves a tilde without its partner in", () => {
       expect(codesOf(validateTextDraw(make({ text: "~k~~NOPE~" })))).toEqual([EIssueCode.UNKNOWN_KEY_ACTION]);
       expect(codesOf(validateTextDraw(make({ text: "~k~~NOPE~~new~" })))).toEqual([EIssueCode.UNKNOWN_KEY_ACTION]);
+      expect(codesOf(validateTextDraw(make({ text: "~k~~JUMP~new~r~" })))).toEqual([EIssueCode.UNKNOWN_KEY_ACTION]);
     });
 
     it("should not be looked for in a sprite or a model preview, whose text the game does not print", () => {
