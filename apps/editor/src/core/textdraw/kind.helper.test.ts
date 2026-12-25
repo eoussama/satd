@@ -1,0 +1,55 @@
+import { createTextDraw, EFont } from "@satd/model";
+import { describe, expect, it } from "vitest";
+
+import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
+import { getTextDrawKind, isBlankText } from "./kind.helper.ts";
+
+
+
+describe("a blank text", () => {
+  it("should be one underscore or more", () => {
+    expect(isBlankText("_")).toBe(true);
+    expect(isBlankText("___")).toBe(true);
+  });
+
+  it("should be underscores on several lines", () => {
+    expect(isBlankText("_~n~_")).toBe(true);
+    expect(isBlankText("~n~_")).toBe(true);
+  });
+
+  it("should not be new lines alone", () => {
+    expect(isBlankText("~n~")).toBe(false);
+  });
+
+  it("should not be an empty text, of which the game draws nothing", () => {
+    expect(isBlankText("")).toBe(false);
+  });
+
+  it("should not be a text with anything else in it", () => {
+    expect(isBlankText("_a")).toBe(false);
+    expect(isBlankText(" ")).toBe(false);
+    expect(isBlankText("~r~_")).toBe(false);
+  });
+});
+
+describe("the kind of a TextDraw", () => {
+  it("should be text for each font that draws letters", () => {
+    for (const font of [EFont.GOTHIC, EFont.SUBTITLES, EFont.MENU, EFont.PRICEDOWN]) {
+      expect(getTextDrawKind(createTextDraw({ id: "a", name: "A", text: "Hello", font }))).toBe(ETextDrawKind.TEXT);
+    }
+  });
+
+  it("should be a sprite for font 4 and a model preview for font 5, whatever else they hold", () => {
+    expect(getTextDrawKind(createTextDraw({ id: "a", name: "A", font: EFont.SPRITE, useBox: true }))).toBe(ETextDrawKind.SPRITE);
+    expect(getTextDrawKind(createTextDraw({ id: "a", name: "A", font: EFont.PREVIEW, useBox: true }))).toBe(ETextDrawKind.PREVIEW);
+  });
+
+  it("should be a box for blank text with its box on", () => {
+    expect(getTextDrawKind(createTextDraw({ id: "a", name: "A", text: "_", useBox: true }))).toBe(ETextDrawKind.BOX);
+  });
+
+  it("should be text for blank text with its box off, and for text with its box on that has letters", () => {
+    expect(getTextDrawKind(createTextDraw({ id: "a", name: "A", text: "_", useBox: false }))).toBe(ETextDrawKind.TEXT);
+    expect(getTextDrawKind(createTextDraw({ id: "a", name: "A", text: "Score", useBox: true }))).toBe(ETextDrawKind.TEXT);
+  });
+});
