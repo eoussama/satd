@@ -1,0 +1,147 @@
+import type { IShotBackdrop, IShotRequest } from "../types/shot.type.ts";
+
+import { findGameFolder, loadTextures } from "@satd/game";
+import { buildDisplayList } from "@satd/layout";
+import { createTextDraw, EFont } from "@satd/model";
+import { createSurface, ESkipReason, paintDisplayList, toPlainPixels } from "@satd/raster";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+
+import { TEST_FONT_DATA } from "../../test/fonts.ts";
+import { buildGameFiles } from "../../test/game.ts";
+import { inflate, readPng } from "../../test/png.ts";
+import { EBackground } from "../enums/background.enum.ts";
+import { cropPixels, paintShot } from "./paint.helper.ts";
+
+
+
+const SCREEN = { width: 96, height: 64 };
+const WHOLE = { x: 0, y: 0, ...SCREEN };
+const BLACK: IShotBackdrop = { kind: EBackground.BLACK, color: 0x000000FF, squares: [0x101112FF, 0x202122FF], image: null };
+
+const LIST = buildDisplayList([
+  createTextDraw({ id: "box", name: "box", text: "_", useBox: true, boxColor: 0x20306080, position: { x: 100, y: 100 }, textSize: { x: 500, y: 0 }, letterSize: { x: 0, y: 20 } }),
+  createTextDraw({ id: "text", name: "text", text: "Hi", position: { x: 120, y: 120 }, letterSize: { x: 3, y: 12 }, color: 0xFFFFFFC0 }),
+  createTextDraw({ id: "sprite", name: "sprite", text: "LD_TEST:glow", font: EFont.SPRITE, position: { x: 400, y: 200 }, textSize: { x: 200, y: 200 }, color: 0xFFFFFFFF }),
+], TEST_FONT_DATA, SCREEN);
+
+let textures: Awaited<ReturnType<typeof loadTextures>>["textures"];
+
+/**
+ * @description
+ * Ask for a picture of the screen of the tests
+ *
+ * @param init - What differs from the whole screen over black
+ * @returns What it is painted from
+ */
+function request(init: Partial<IShotRequest> = {}): IShotRequest {
+  return {
+    list: LIST,
+    screen: SCREEN,
+    crop: WHOLE,
+    textures: { sheets: [...textures.sheets], sprites: [...textures.sprites], buttons: [...textures.buttons] },
+    backdrop: BLACK,
+    ...init,
+  };
+}
+
+/**
+ * @description
+ * Paint the screen of the tests with the raster package itself, over a color
+ *
+ * @param color - The color the screen starts from
+ * @returns The pixels
+ */
+function expected(color: number): Uint8Array {
+  const [, surface] = createSurface(SCREEN.width, SCREEN.height, color);
+  const [, painting] = paintDisplayList(surface!, LIST, textures);
+  const [, pixels] = toPlainPixels(painting!.surface);
+
+  return pixels!;
+}
+
+describe("the painting of a picture of the game's screen", () => {
+  beforeAll(async () => {
+    const files = [...buildGameFiles()].map(([path, bytes]) => ({ path: `GTA/${path}`, size: bytes.length, read: async (offset = 0, length = bytes.length - offset) => bytes.subarray(offset, offset + length) }));
+
+    ({ textures } = await loadTextures(findGameFolder(files), LIST));
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("should give the pixels of the raster package, over the color the project shows", async () => {
+    const { png, skipped } = await paintShot(request());
+
+    expect((await readPng(png, inflate)).pixels).toEqual(expected(0x000000FF));
+    expect(skipped).toEqual([]);
+
+    const colored = await paintShot(request({ backdrop: { ...BLACK, kind: EBackground.COLOR, color: 0x2A3550FF } }));
+
+    expect((await readPng(colored.png, inflate)).pixels).toEqual(expected(0x2A3550FF));
+  });
+
+  it("should be see-through where nothing is painted when nothing lies behind the TextDraws, and as see-through as they are elsewhere", async () => {
+    const { pixels } = await readPng((await paintShot(request({ backdrop: null }))).png, inflate);
+
+    expect(pixels).toEqual(expected(0));
+    expect([...pixels.slice(0, 4)]).toEqual([0, 0, 0, 0]);
+
+    // In the box, away from the text and the sprite.
+    const at = (20 * SCREEN.width + 70) * 4;
+
+    expect([...pixels.slice(at, at + 4)]).toEqual([0x20, 0x30, 0x60, 0x80]);
+  });
+
+  it("should paint over the squares of the checkerboard, counted from the corner", async () => {
+    const { pixels } = await readPng((await paintShot(request({ backdrop: { ...BLACK, kind: EBackground.CHECKERBOARD } }))).png, inflate);
+    const at = (x: number, y: number): Array<number> => [...pixels.slice((y * SCREEN.width + x) * 4, (y * SCREEN.width + x) * 4 + 4)];
+
+    expect([at(0, 0), at(7, 7), at(8, 0), at(0, 8), at(8, 8)]).toEqual([[16, 17, 18, 255], [16, 17, 18, 255], [32, 33, 34, 255], [32, 33, 34, 255], [16, 17, 18, 255]]);
+  });
+
+  it("should stretch a picture over the screen, with black behind what of it is see-through, and paint on it", async () => {
+    const drawn: Array<ReadonlyArray<unknown>> = [];
+
+    vi.stubGlobal("OffscreenCanvas", class {
+      public getContext(): object {
+        return {
+          fillRect: (...args: ReadonlyArray<unknown>) => drawn.push(["fill", ...args]),
+          drawImage: (_: unknown, ...args: ReadonlyArray<unknown>) => drawn.push(["image", ...args]),
+          getImageData: () => ({ data: new Uint8ClampedArray(SCREEN.width * SCREEN.height * 4).fill(255) }),
+        };
+      }
+    });
+
+    const { pixels } = await readPng((await paintShot(request({ backdrop: { ...BLACK, kind: EBackground.PICTURE, image: {} as ImageBitmap } }))).png, inflate);
+
+    expect(drawn).toEqual([["fill", 0, 0, 96, 64], ["image", 0, 0, 96, 64]]);
+    expect(pixels).toEqual(expected(0xFFFFFFFF));
+  });
+
+  it("should be over black for a picture this browser does not have", async () => {
+    const { pixels } = await readPng((await paintShot(request({ backdrop: { ...BLACK, kind: EBackground.PICTURE } }))).png, inflate);
+
+    expect(pixels).toEqual(expected(0x000000FF));
+  });
+
+  it("should be of a part of the screen alone when it is asked to", async () => {
+    const crop = { x: 60, y: 28, width: 30, height: 11 };
+    const picture = await readPng((await paintShot(request({ crop }))).png, inflate);
+
+    expect([picture.width, picture.height]).toEqual([30, 11]);
+    expect(picture.pixels).toEqual(cropPixels(Uint8Array.from(expected(0x000000FF)), SCREEN, crop));
+    expect([...picture.pixels.slice(0, 4)]).toEqual([...expected(0x000000FF).slice((28 * 96 + 60) * 4, (28 * 96 + 60) * 4 + 4)]);
+  });
+
+  it("should tell what it left out for want of a texture", async () => {
+    const { skipped } = await paintShot(request({ textures: { sheets: [], sprites: [...textures.sprites], buttons: [] } }));
+
+    expect(skipped.length).toBeGreaterThan(0);
+    expect(new Set(skipped.map(skip => skip.reason))).toEqual(new Set([ESkipReason.MISSING_TEXTURE]));
+  });
+
+  it("should say why a screen of no size cannot be painted", async () => {
+    await expect(paintShot(request({ screen: { width: 0, height: 0 } }))).rejects.toThrow("0 by 0");
+  });
+});
