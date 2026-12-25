@@ -392,7 +392,7 @@ describe("the service worker of the editor", () => {
       container.tell(HELD_MESSAGE);
 
       expect(waiting.messages).toEqual([TAKE_OVER_MESSAGE]);
-      expect(recording.toasts.at(-1)).toMatchObject({ description: "SATD was not reloaded: it is open in another window too. Close that one, then reload.", type: "error" });
+      expect(recording.toasts.at(-1)).toMatchObject({ description: "SATD is open in another tab or window. Close it there, then reload.", type: "error" });
 
       // Nothing asks for a reload anymore, whatever worker takes over from here on.
       container.registration.activate();

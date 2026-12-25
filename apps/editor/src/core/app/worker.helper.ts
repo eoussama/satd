@@ -235,7 +235,7 @@ export function watchWorker(): () => void {
     listen(navigator.serviceWorker, "message", (event) => {
       if ((event as MessageEvent).data === HELD_MESSAGE) {
         reloading = false;
-        notify("SATD was not reloaded: it is open in another window too. Close that one, then reload.", { tone: EToastTone.ERROR, action: RELOAD_ACTION });
+        notify("SATD is open in another tab or window. Close it there, then reload.", { tone: EToastTone.ERROR, action: RELOAD_ACTION });
       }
     });
 

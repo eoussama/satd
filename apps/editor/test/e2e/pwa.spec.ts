@@ -270,7 +270,7 @@ test.describe("the editor as an app", () => {
     await reload(page);
     await toast(page, "A new version of SATD is ready").getByRole("button", { name: "Reload" }).click();
 
-    const held = toast(page, "SATD was not reloaded: it is open in another window too. Close that one, then reload.");
+    const held = toast(page, "SATD is open in another tab or window. Close it there, then reload.");
 
     await expect(held).toBeVisible();
     expect(await readVersion(page)).toBeNull();
