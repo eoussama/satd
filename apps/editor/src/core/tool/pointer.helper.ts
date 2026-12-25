@@ -158,6 +158,7 @@ function findHandle(place: IPoint, reach: number): TNullable<THandle> {
  * - A drag of what is selected moves it, a drag of a handle resizes it, and a drag on nothing draws a rectangle that selects.
  *   What the keys held with a drag do is told where each drag is made. A key pressed or let go of in the middle counts at once.
  * - Escape gives a drag up, and leaves everything as it was. The other keys do nothing while a drag goes on.
+ * - Nothing around the canvas follows a drag. The panels show what it did once it ends.
  * - When the camera moves in the middle of a drag, by the wheel, what is dragged stays under the pointer.
  * - The cursor says what a press would do where the pointer is.
  *
@@ -226,6 +227,10 @@ export function attachPointer(container: HTMLElement): () => void {
     }
     else {
       ended?.cancel();
+    }
+
+    if (ended !== null) {
+      useToolStore.getState().hold(null);
     }
 
     refresh();
@@ -302,11 +307,19 @@ export function attachPointer(container: HTMLElement): () => void {
    * @returns The drag, or null when what was pressed cannot be dragged
    */
   const begin = (from: IPress): TNullable<IToolDrag> => {
-    if (from.handle !== null) {
-      return createResizeDrag(from.point, from.handle);
+    const { hold } = useToolStore.getState();
+
+    hold(useDocumentStore.getState());
+
+    const begun = from.handle !== null
+      ? createResizeDrag(from.point, from.handle)
+      : from.pick.found === null ? createMarqueeDrag(from.point, from.previous) : createMoveDrag(from.point, from.pick.found);
+
+    if (begun === null) {
+      hold(null);
     }
 
-    return from.pick.found === null ? createMarqueeDrag(from.point, from.previous) : createMoveDrag(from.point, from.pick.found);
+    return begun;
   };
 
   /**

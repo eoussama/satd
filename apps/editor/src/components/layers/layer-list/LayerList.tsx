@@ -9,6 +9,7 @@ import { SCOPE_TITLES } from "../../../core/consts/scope.const.ts";
 import { findDropPlace, getDragScrollSpeed, moveTextDraws } from "../../../core/layers/reorder.helper.ts";
 import { toLayerOrder, toLayerRowId, toLayerRows } from "../../../core/layers/rows.helper.ts";
 import { pickInList, settleSelection, stepInList } from "../../../core/layers/selection.helper.ts";
+import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
 import { useVirtualList } from "../../../hooks/virtual-list.hook.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useHoverStore } from "../../../state/hover.state.ts";
@@ -131,8 +132,8 @@ function findRow(target: EventTarget): TNullable<string> {
  * @returns The rendered list, or what stands in for it while the document has no TextDraw
  */
 function LayerList(): JSX.Element {
-  const textdraws = useDocumentStore(state => state.history.present.state.textdraws);
-  const selection = useDocumentStore(state => state.selection);
+  const textdraws = useSettledDocument(state => state.history.present.state.textdraws);
+  const selection = useSettledDocument(state => state.selection);
   const severities = useIssuesStore(state => state.severities);
   const renaming = useLayersStore(state => state.renaming);
   const anchor = useLayersStore(state => state.anchor);

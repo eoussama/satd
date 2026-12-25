@@ -392,6 +392,23 @@ describe("the pointer on the canvas", () => {
       stage.pointer("pointerup", 170, 150);
     });
 
+    it("should have the panels stay with the document as it was until it ends", () => {
+      const { textdraws } = useDocumentStore.getState().history.present.state;
+
+      stage.pointer("pointerdown", 150, 150);
+
+      expect(useToolStore.getState().held).toBeNull();
+
+      stage.pointer("pointermove", 200, 150, { altKey: true });
+
+      expect(useToolStore.getState().held?.history.present.state.textdraws).toBe(textdraws);
+      expect(useToolStore.getState().held?.selection).toEqual(["a"]);
+
+      stage.pointer("pointerup", 200, 150);
+
+      expect(useToolStore.getState().held).toBeNull();
+    });
+
     it("should tell where it is, and how far several went", () => {
       stage.pointer("pointerdown", 150, 150);
       stage.pointer("pointermove", 170, 140);

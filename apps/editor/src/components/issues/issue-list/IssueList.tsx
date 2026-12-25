@@ -7,6 +7,7 @@ import { DOCUMENT_ISSUE_TITLE, ISSUE_ROW_HEIGHT } from "../../../core/consts/iss
 import { EPreviewIssue } from "../../../core/enums/preview-issue.enum.ts";
 import { formatSeverity } from "../../../core/issues/issue.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
+import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
 import { useVirtualList } from "../../../hooks/virtual-list.hook.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useIssuesStore } from "../../../state/issues.state.ts";
@@ -28,8 +29,8 @@ import FolderButton from "../../models/folder-button/FolderButton.tsx";
  */
 function IssueList(): JSX.Element {
   const issues = useIssuesStore(state => state.issues);
-  const textdraws = useDocumentStore(state => state.history.present.state.textdraws);
-  const selection = useDocumentStore(state => state.selection);
+  const textdraws = useSettledDocument(state => state.history.present.state.textdraws);
+  const selection = useSettledDocument(state => state.selection);
   const names = useMemo(() => new Map(textdraws.map(textdraw => [textdraw.id, textdraw.name])), [textdraws]);
   const selected = useMemo(() => new Set(selection), [selection]);
   const { ref, window, height } = useVirtualList<HTMLUListElement>(issues.length, ISSUE_ROW_HEIGHT, 4);

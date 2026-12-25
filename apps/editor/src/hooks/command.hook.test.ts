@@ -153,6 +153,6 @@ describe("useCommand", () => {
   });
 
   it("should throw for an id the editor has no command under", () => {
-    expect(() => renderHook(() => useCommand("edit.paste" as TCommand))).toThrow("edit.paste");
+    expect(() => renderHook(() => useCommand("edit.nothing" as TCommand))).toThrow("edit.nothing");
   });
 });

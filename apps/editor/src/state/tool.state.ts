@@ -2,6 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { THandle } from "@satd/snap";
 import type { IPoint } from "@satd/viewport";
 
+import type { IDocumentState } from "../core/types/state/document-state.type.ts";
 import type { IToolState } from "../core/types/state/tool-state.type.ts";
 import type { IDragView } from "../core/types/tool.type.ts";
 
@@ -36,6 +37,12 @@ export const useToolStore = create<IToolState>((set, get) => ({
 
   /**
    * @description
+   * The document and what was selected in it as the drag that goes on found them, or null while there is none
+   */
+  held: null,
+
+  /**
+   * @description
    * Where the menu of the canvas was opened, or null while it is closed
    */
   menu: null,
@@ -63,6 +70,16 @@ export const useToolStore = create<IToolState>((set, get) => ({
     if (drag !== get().drag) {
       set({ drag });
     }
+  },
+
+  /**
+   * @description
+   * Have the panels stay with the document as a drag finds it, or let them go on once it is over
+   *
+   * @param held - The document and what is selected in it, or null once the drag is over
+   */
+  hold(held: TNullable<IDocumentState>): void {
+    set({ held });
   },
 
   /**

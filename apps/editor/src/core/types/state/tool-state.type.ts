@@ -3,6 +3,7 @@ import type { THandle } from "@satd/snap";
 import type { IPoint } from "@satd/viewport";
 
 import type { IDragView } from "../tool.type.ts";
+import type { IDocumentState } from "./document-state.type.ts";
 
 
 
@@ -33,6 +34,13 @@ export interface IToolState {
 
   /**
    * @description
+   * The document and what was selected in it as the drag that goes on found them, or null while there is none.
+   * It is what the panels show until the drag ends, so that nothing but the canvas has a drag to keep up with.
+   */
+  held: TNullable<IDocumentState>;
+
+  /**
+   * @description
    * Where the menu of the canvas was opened, in CSS pixels from the corner of the stage, or null while it is closed.
    * It is where what the menu pastes goes.
    */
@@ -54,6 +62,14 @@ export interface IToolState {
    * @param drag - What it shows, or null once it is over
    */
   show: (drag: TNullable<IDragView>) => void;
+
+  /**
+   * @description
+   * Have the panels stay with the document as a drag finds it, or let them go on once it is over
+   *
+   * @param held - The document and what is selected in it, or null once the drag is over
+   */
+  hold: (held: TNullable<IDocumentState>) => void;
 
   /**
    * @description

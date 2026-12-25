@@ -7,6 +7,7 @@ import { useDialogStore } from "./dialog.state.ts";
 import { useDocumentStore } from "./document.state.ts";
 import { useSettingsStore } from "./settings.state.ts";
 import { subscribeToStores } from "./stores.helper.ts";
+import { useToolStore } from "./tool.state.ts";
 import { useViewStore } from "./view.state.ts";
 
 
@@ -70,6 +71,22 @@ describe("the stores", () => {
     unsubscribe();
 
     expect(listener).not.toHaveBeenCalled();
+  });
+
+  it("should tell a listener nothing of a drag on the canvas until it ends", () => {
+    const listener = vi.fn();
+    const unsubscribe = subscribeToStores(listener);
+
+    useToolStore.getState().hold(useDocumentStore.getState());
+    useDocumentStore.getState().change("Rename document", document => ({ ...document, name: "Speedometer" }));
+
+    expect(listener).not.toHaveBeenCalled();
+
+    useToolStore.getState().hold(null);
+
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    unsubscribe();
   });
 
   it("should tell a listener nothing once it has stopped listening", () => {

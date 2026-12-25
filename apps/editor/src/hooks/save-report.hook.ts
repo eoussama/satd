@@ -5,6 +5,7 @@ import { describeSaving } from "../core/project/status.helper.ts";
 import { useDocumentStore } from "../state/document.state.ts";
 import { useProjectStore } from "../state/project.state.ts";
 import { useViewStore } from "../state/view.state.ts";
+import { useSettledDocument } from "./settled-document.hook.ts";
 
 
 
@@ -12,7 +13,8 @@ import { useViewStore } from "../state/view.state.ts";
  * @description
  * Read what the status bar says of the saving of the project, and keep it up to date: whether the browser keeps the project
  * as it is now, and whether the file it is tied to has it. What uses it renders again when the document, what is hidden
- * or locked, the target screen or the saving changes, and not when the camera moves, which no file is behind by.
+ * or locked, the target screen or the saving changes, and not when the camera moves, which no file is behind by,
+ * nor in the middle of a drag on the canvas.
  *
  * @returns What to say of the saving now
  */
@@ -20,7 +22,7 @@ export function useSaveReport(): ISaveReport {
   const status = useProjectStore(state => state.status);
   const failure = useProjectStore(state => state.failure);
   const file = useProjectStore(state => state.file);
-  const document = useDocumentStore(state => state.history.present.state);
+  const document = useSettledDocument(state => state.history.present.state);
   const hidden = useDocumentStore(state => state.hidden);
   const locked = useDocumentStore(state => state.locked);
   const screen = useViewStore(state => state.screen);

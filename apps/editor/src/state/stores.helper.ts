@@ -1,17 +1,50 @@
+import type { IDocumentState } from "../core/types/state/document-state.type.ts";
+
 import { useAppStore } from "./app.state.ts";
 import { useDialogStore } from "./dialog.state.ts";
 import { useDocumentStore } from "./document.state.ts";
 import { useGameStore } from "./game.state.ts";
 import { useSettingsStore } from "./settings.state.ts";
+import { useToolStore } from "./tool.state.ts";
 import { useViewStore } from "./view.state.ts";
 
 
 
 /**
  * @description
+ * Read the document being edited and what is selected in it as the panels show them:
+ * as they are now, and while something is dragged on the canvas as they were when the drag began
+ *
+ * @returns The state of the document
+ */
+export function readSettledDocument(): IDocumentState {
+  return useToolStore.getState().held ?? useDocumentStore.getState();
+}
+
+/**
+ * @description
+ * Listen for a change of the document being edited, or of what is selected in it, and hear nothing of the many changes
+ * a drag on the canvas makes until it ends. It is for everything around the canvas, which has nothing to say meanwhile:
+ * a drag among thousands of TextDraws would wait for the panels to follow it.
+ *
+ * @param listener - Called after each change, and once when a drag ends
+ * @returns Stops the listening
+ */
+export function subscribeToSettledDocument(listener: () => void): () => void {
+  const unsubscribes = [
+    useDocumentStore.subscribe(() => useToolStore.getState().held === null && listener()),
+    useToolStore.subscribe((state, previous) => state.held === null && previous.held !== null && listener()),
+  ];
+
+  return () => unsubscribes.forEach(unsubscribe => unsubscribe());
+}
+
+/**
+ * @description
  * Listen for a change of any store a command reads: the document, the settings, the view, what shows over the editor
  * and what is known of the user's game.
  * It is for what reads more than one of them, as a command does to tell whether it is available.
+ * A drag on the canvas is told of once it ends, as nothing around the canvas follows one.
  * The store of the cursor is left out, which changes with every move of the pointer and decides nothing.
  * The store of the editor as an app is among them: a command can depend on what the browser offers.
  *
@@ -21,7 +54,7 @@ import { useViewStore } from "./view.state.ts";
 export function subscribeToStores(listener: () => void): () => void {
   const unsubscribes = [
     useAppStore.subscribe(listener),
-    useDocumentStore.subscribe(listener),
+    subscribeToSettledDocument(listener),
     useSettingsStore.subscribe(listener),
     useViewStore.subscribe(listener),
     useDialogStore.subscribe(listener),
