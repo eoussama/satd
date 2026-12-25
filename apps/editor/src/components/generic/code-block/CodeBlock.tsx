@@ -4,6 +4,7 @@ import type { JSX } from "react";
 import type { TCodeTone } from "../../../core/enums/code-tone.enum.ts";
 import type { ICodeBlockProps } from "../../../core/types/props/code-block.props.type.ts";
 
+import { memo } from "react";
 import { toPieces, toShownText } from "../../../core/code/code.helper.ts";
 import { CODE_LINE_HEIGHT, CODE_MARGIN } from "../../../core/consts/code.const.ts";
 import { ECodeTone } from "../../../core/enums/code-tone.enum.ts";
@@ -41,7 +42,8 @@ function findView(element: Element): TNullable<Element> {
  * @description
  * Some lines of code, with their numbers and their marks before them. The numbers stay in place as long lines are scrolled,
  * and are not selected with the code. The lines are plain text until they come near the view, and are given their colors then:
- * all of a script can be selected and searched from the start, and only what is looked at is taken apart.
+ * all of a script can be selected and searched from the start, and only what is looked at is taken apart. The marks are added then too.
+ * The block renders again only when it is another one or has other marks, and not when some of the code is lit.
  *
  * @param props - The code block props
  * @returns The rendered lines
@@ -56,7 +58,7 @@ function CodeBlock(props: ICodeBlockProps): JSX.Element {
       <div aria-hidden="true" className="sticky left-0 z-10 w-(--code-gutter) shrink-0 bg-stage pr-4 text-right whitespace-pre text-muted-foreground/70 tabular-nums select-none">
         {numbers}
 
-        {marks.filter(mark => mark.line >= block.line && mark.line < block.line + block.count).map(mark => (
+        {near && marks.map(mark => (
           <span key={mark.line} title={mark.title} data-slot="code-mark" className="absolute left-1.5 flex items-center" style={{ top: (mark.line - block.line) * CODE_LINE_HEIGHT, height: CODE_LINE_HEIGHT }}>
             <IssueMark severity={mark.severity} />
           </span>
@@ -74,4 +76,4 @@ function CodeBlock(props: ICodeBlockProps): JSX.Element {
   );
 }
 
-export default CodeBlock;
+export default memo(CodeBlock);

@@ -22,7 +22,7 @@ export interface ICodeBlockProps {
 
   /**
    * @description
-   * The marks beside the lines of the code. Those of other lines are left out.
+   * The marks beside the lines of the block, and of no other
    */
   marks: ReadonlyArray<ICodeMark>;
 }

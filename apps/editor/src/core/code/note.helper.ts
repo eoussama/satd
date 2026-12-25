@@ -1,6 +1,6 @@
 import type { ICodeMark } from "../types/code.type.ts";
 
-import { NOTE_LINE_HEIGHT, NOTE_ROW_PADDING } from "../consts/code.const.ts";
+import { CODE_BLOCK_LINES, NOTE_LINE_HEIGHT, NOTE_ROW_PADDING } from "../consts/code.const.ts";
 
 
 
@@ -32,4 +32,29 @@ export function mergeMarks(marks: ReadonlyArray<ICodeMark>): Array<ICodeMark> {
   }
 
   return [...merged.values()];
+}
+
+/**
+ * @description
+ * Sort marks by the block of code their line is shown in, so that no block has to look through the marks of all the others
+ *
+ * @param marks - The marks
+ * @returns The marks of each block that has any, under the first line of the block
+ */
+export function groupMarks(marks: ReadonlyArray<ICodeMark>): Map<number, Array<ICodeMark>> {
+  const groups = new Map<number, Array<ICodeMark>>();
+
+  for (const mark of marks) {
+    const block = mark.line - mark.line % CODE_BLOCK_LINES;
+    const group = groups.get(block);
+
+    if (group === undefined) {
+      groups.set(block, [mark]);
+    }
+    else {
+      group.push(mark);
+    }
+  }
+
+  return groups;
 }

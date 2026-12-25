@@ -31,19 +31,16 @@ describe("some lines of code", () => {
       public disconnect(): void {}
     });
 
-    const { container } = render(<CodeBlock source={CODE.source} block={CODE.blocks[1]!} marks={[]} />);
+    const { container } = render(<CodeBlock source={CODE.source} block={CODE.blocks[1]!} marks={[{ line: CODE_BLOCK_LINES, severity: ESeverity.ERROR, title: "Something" }]} />);
 
     expect(container.querySelector("[aria-hidden]")?.textContent).toBe(String(CODE_BLOCK_LINES + 1));
+    expect(container.querySelector("[data-slot=code-mark]")).toBeNull();
     expect(container.querySelector("pre")?.textContent).toBe("f(1);\n");
     expect(container.querySelector("pre span")).toBeNull();
   });
 
-  it("should mark the lines something is said of, and no line of another block", () => {
-    const marks = [
-      { line: 1, severity: ESeverity.WARNING, title: "The name was changed" },
-      { line: CODE_BLOCK_LINES, severity: ESeverity.ERROR, title: "Elsewhere" },
-    ];
-    const { container } = render(<CodeBlock source={CODE.source} block={CODE.blocks[0]!} marks={marks} />);
+  it("should mark the lines something is said of", () => {
+    const { container } = render(<CodeBlock source={CODE.source} block={CODE.blocks[0]!} marks={[{ line: 1, severity: ESeverity.WARNING, title: "The name was changed" }]} />);
     const shown = [...container.querySelectorAll<HTMLElement>("[data-slot=code-mark]")];
 
     expect(shown.map(mark => [mark.title, mark.style.top])).toEqual([["The name was changed", "18px"]]);

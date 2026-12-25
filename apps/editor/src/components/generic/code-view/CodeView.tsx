@@ -1,13 +1,21 @@
 import type { CSSProperties, JSX, KeyboardEvent } from "react";
 
+import type { ICodeMark } from "../../../core/types/code.type.ts";
 import type { ICodeViewProps } from "../../../core/types/props/code-view.props.type.ts";
 
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 
+import { groupMarks } from "../../../core/code/note.helper.ts";
 import { CODE_LINE_HEIGHT, CODE_PADDING } from "../../../core/consts/code.const.ts";
 import CodeBlock from "../code-block/CodeBlock.tsx";
 
 
+
+/**
+ * @description
+ * The marks of lines nothing is said of. They are the very same ones each time, so that a block that has none renders once.
+ */
+const NO_MARKS: ReadonlyArray<ICodeMark> = [];
 
 /**
  * @description
@@ -20,9 +28,10 @@ import CodeBlock from "../code-block/CodeBlock.tsx";
  * @returns The rendered code
  */
 function CodeView(props: ICodeViewProps): JSX.Element {
-  const { label, code, marks = [], range = null, children } = props;
+  const { label, code, marks = NO_MARKS, range = null, children } = props;
   const viewRef = useRef<HTMLDivElement>(null);
   const linesRef = useRef<HTMLDivElement>(null);
+  const groups = useMemo(() => groupMarks(marks), [marks]);
   const digits = String(code.starts.length).length;
 
   useLayoutEffect(() => {
@@ -78,7 +87,7 @@ function CodeView(props: ICodeViewProps): JSX.Element {
         )}
 
         <div ref={linesRef}>
-          {code.blocks.map(block => <CodeBlock key={block.line} source={code.source} block={block} marks={marks} />)}
+          {code.blocks.map(block => <CodeBlock key={block.line} source={code.source} block={block} marks={groups.get(block.line) ?? NO_MARKS} />)}
         </div>
 
         {children}

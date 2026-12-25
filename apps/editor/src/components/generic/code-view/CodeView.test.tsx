@@ -1,7 +1,9 @@
+import { ESeverity } from "@satd/model";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createCode } from "../../../core/code/code.helper.ts";
+import { CODE_BLOCK_LINES } from "../../../core/consts/code.const.ts";
 import CodeView from "./CodeView.tsx";
 
 
@@ -23,6 +25,10 @@ function measure(): HTMLElement {
 }
 
 describe("the view of code", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("should show all of the code under its name, and be reached with the keyboard", () => {
     render(<CodeView label="Pawn code" code={CODE} />);
 
@@ -31,6 +37,19 @@ describe("the view of code", () => {
     expect([...view.querySelectorAll("pre")].map(block => block.textContent).join("")).toBe(CODE.source);
     expect(view.tabIndex).toBe(0);
     expect(view.querySelector("[data-slot=code-range]")).toBeNull();
+  });
+
+  it("should mark each line something is said of once, in the block it is in", () => {
+    const line = CODE_BLOCK_LINES + 2;
+
+    // A browser that cannot tell what is near the view shows all of it.
+    vi.stubGlobal("IntersectionObserver", undefined);
+    render(<CodeView label="Pawn code" code={CODE} marks={[{ line, severity: ESeverity.ERROR, title: "Something" }]} />);
+
+    const marks = [...screen.getByRole("region", { name: "Pawn code" }).querySelectorAll<HTMLElement>("[data-slot=code-mark]")];
+
+    expect(marks.map(mark => [mark.title, mark.style.top])).toEqual([["Something", "36px"]]);
+    expect(marks[0]?.closest("[data-slot=code-block]")?.textContent.startsWith(`${CODE_BLOCK_LINES + 1}\n`)).toBe(true);
   });
 
   it("should light some lines and bring them into view, with some of what is before them", () => {
