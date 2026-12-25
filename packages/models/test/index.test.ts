@@ -201,7 +201,7 @@ describe("the models", () => {
 
     expect(error).toBeNull();
     expect(bytes?.subarray(0, 5)).toEqual(Uint8Array.from([4, 5, 6, 7, 0]));
-    expect(source.readings).toEqual([[0, 8], [0, 72], [4096, 2048]]);
+    expect(source.readings).toEqual([[0, 8], [8, 64], [4096, 2048]]);
   });
 
   it("should take a model number to the model a preview draws: its definition, its file out of the archives, its clump and its bounds", async () => {
@@ -225,7 +225,7 @@ describe("the models", () => {
     expect(clump?.geometries[0]?.meshes).toEqual([{ material: 0, indices: Uint16Array.from([0, 1, 2]) }]);
     expect(clump?.geometries[0]?.materials[0]?.texture).toEqual({ name: "kartbody", maskName: "" });
     expect(bounds).toEqual([{ format: "COL3", name: "kart2_col", modelId: 0, min: { x: -1, y: -2, z: -0.5 }, max: { x: 1, y: 2, z: 0.5 }, center: { x: 0, y: 0, z: 0 }, radius: 2.5 }]);
-    expect(stock.readings).toEqual([[0, 8], [0, 72], [2048, 2048]]);
+    expect(stock.readings).toEqual([[0, 8], [8, 64], [2048, 2048]]);
   });
 
   it("should give an error and never throw for a model file that is damaged, whatever of it is damaged", () => {

@@ -250,12 +250,19 @@ describe("readArchive", () => {
     expect(await readArchive(toSource(ARCHIVE))).toEqual(parseArchive(ARCHIVE));
   });
 
-  it("should read the header and the directory, and nothing of the files", async () => {
+  it("should read the header, then the directory from where the header ends, and nothing of the files", async () => {
     const source = toSource(ARCHIVE);
 
     await readArchive(source);
 
-    expect(source.readings).toEqual([[0, 8], [0, 104]]);
+    expect(source.readings).toEqual([[0, 8], [8, 96]]);
+  });
+
+  it("should read an archive that has no entries", async () => {
+    const source = toSource(buildArchive([]));
+
+    expect(await readArchive(source)).toEqual([null, { entries: [] }]);
+    expect(source.readings).toEqual([[0, 8], [8, 0]]);
   });
 
   it("should take a file whose reading can be asked for all of it too", async () => {
@@ -334,7 +341,7 @@ describe("readArchive", () => {
     const [error, archive] = await readArchive(source);
 
     expect(error?.code).toBe(EModelFileErrorCode.READ_FAILED);
-    expect(error?.message).toBe("The reading of 104 bytes failed: The disk was pulled out, at byte 0");
+    expect(error?.message).toBe("The reading of 96 bytes failed: The disk was pulled out, at byte 8");
     expect(archive).toBeNull();
   });
 

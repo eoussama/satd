@@ -83,6 +83,28 @@ function readEntry(bytes: Uint8Array, view: DataView, offset: number): TNullable
 
 /**
  * @description
+ * Read the entries of the directory of an archive, and leave out the ones the game skips
+ *
+ * @param bytes - The bytes of the directory alone, which start where the header of the archive ends: 32 for each entry
+ * @returns The archive, with its entries in the order of the directory
+ */
+function readEntries(bytes: Uint8Array): IArchive {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const entries: Array<IArchiveEntry> = [];
+
+  for (let offset = 0; offset < bytes.length; offset += ARCHIVE_ENTRY_SIZE) {
+    const entry = readEntry(bytes, view, offset);
+
+    if (isDefined(entry)) {
+      entries.push(entry);
+    }
+  }
+
+  return { entries };
+}
+
+/**
+ * @description
  * Read a part of a source, and check that it gave what was asked for.
  * Whatever the reading throws or rejects with is told in the error, and never thrown on.
  *
@@ -150,18 +172,7 @@ export function parseArchive(bytes: Uint8Array): TResult<ModelFileError, IArchiv
     return [new ModelFileError(EModelFileErrorCode.TRUNCATED, `The directory of the archive takes ${end - ARCHIVE_HEADER_SIZE} bytes, and ${bytes.length - ARCHIVE_HEADER_SIZE} are there`, ARCHIVE_HEADER_SIZE), null];
   }
 
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const entries: Array<IArchiveEntry> = [];
-
-  for (let offset = ARCHIVE_HEADER_SIZE; offset < end; offset += ARCHIVE_ENTRY_SIZE) {
-    const entry = readEntry(bytes, view, offset);
-
-    if (isDefined(entry)) {
-      entries.push(entry);
-    }
-  }
-
-  return [null, { entries }];
+  return [null, readEntries(bytes.subarray(ARCHIVE_HEADER_SIZE, end))];
 }
 
 /**
@@ -185,7 +196,7 @@ export function findArchiveEntry(archive: IArchive, name: string, kind: TArchive
 /**
  * @description
  * Read what an archive holds without reading the archive: its header, then its directory, and nothing of its files.
- * The directory of the largest archive of the game is under a megabyte.
+ * No byte is asked for twice. The directory of the largest archive of the game is under a megabyte.
  * A directory that would not fit in the archive is refused before any of it is read.
  *
  * @param source - The archive, of which parts can be read
@@ -208,9 +219,9 @@ export async function readArchive(source: IByteSource): Promise<TResult<ModelFil
     return [new ModelFileError(EModelFileErrorCode.TRUNCATED, `The directory of the archive takes ${end - ARCHIVE_HEADER_SIZE} bytes, and ${source.size - ARCHIVE_HEADER_SIZE} are there`, ARCHIVE_HEADER_SIZE), null];
   }
 
-  const [directoryError, directory] = await readRange(source, 0, end);
+  const [directoryError, directory] = await readRange(source, ARCHIVE_HEADER_SIZE, end - ARCHIVE_HEADER_SIZE);
 
-  return directoryError === null ? parseArchive(directory) : [directoryError, null];
+  return directoryError === null ? [null, readEntries(directory)] : [directoryError, null];
 }
 
 /**
