@@ -306,6 +306,36 @@ describe("the files of the previews that are kept", () => {
     expect(second.previews).toEqual(first.previews);
   });
 
+  it("should open the same previews from a folder made of them, which reads each file when it is needed", async () => {
+    const reads: Array<string> = [];
+    const first = await loadPreviews(buildModelGame(), previews);
+    const folder = findGameFolder(storeGameCache(first.cache).files.map(({ path, size, bytes }) => ({
+      path,
+      size,
+      read: async () => {
+        reads.push(path);
+
+        return Promise.resolve(bytes);
+      },
+    })));
+    const second = await loadPreview(folder, buildPreview(1500));
+    const count = reads.length;
+    const third = await loadPreviews(folder, previews, second.cache);
+
+    expect(reads.slice(0, count)).toEqual(expect.arrayContaining(["models/gta3.img/crate.dff", "models/gta3.img/bounds-of-every-model.col"]));
+    expect(reads.slice(0, count)).not.toContain("models/gta3.img/sailor.dff");
+    expect(new Set(reads).size).toBe(reads.length);
+    expect(third.previews).toEqual(first.previews);
+    expect(third.problems).toEqual([]);
+  });
+
+  it("should say of the bounds of an archive that such a folder cannot read", async () => {
+    const { cache } = await loadPreviews(buildModelGame(), previews);
+    const folder = findGameFolder(storeGameCache(cache).files.map(({ path, size, bytes }) => ({ path, size, read: async () => path.endsWith(".col") ? Promise.reject(new Error("Gone.")) : bytes })));
+
+    expect((await loadPreview(folder, buildPreview(1500))).problems.map(problem => [problem.code, problem.path])).toContainEqual([EGameProblemCode.UNREADABLE_FILE, "models/gta3.img/bounds-of-every-model.col"]);
+  });
+
   it("should be the files of the models alone, and what every preview goes by", async () => {
     const { cache } = await loadPreviews(buildModelGame(), previews);
 

@@ -11,7 +11,7 @@ import { toNameKey } from "@satd/preview";
 import { BOUNDS_NAME, CLIENT_ARCHIVE_PATHS, COLLISION_ARCHIVE_PATHS } from "../consts/index.ts";
 import { EGameProblemCode } from "../enums/index.ts";
 import { loadArchive, toEntryPlace } from "./archive.helper.ts";
-import { toSourceFile } from "./file.helper.ts";
+import { hasGameFile, loadGameFile, toSourceFile } from "./file.helper.ts";
 import { toPathKey } from "./path.helper.ts";
 
 
@@ -102,10 +102,12 @@ export async function loadArchiveBounds(folder: TNullable<IGameFolder>, path: st
   }
 
   const keep = (from: IGameCache, bounds: IGameBounds): IGameCache => ({ ...from, models: { ...from.models, bounds: new Map(from.models.bounds).set(place, bounds) } });
-  const kept = cache.files.get(toEntryPlace(path, BOUNDS_NAME, EArchiveEntryKind.COLLISION));
+  const boundsPlace = toEntryPlace(path, BOUNDS_NAME, EArchiveEntryKind.COLLISION);
 
-  if (isDefined(kept)) {
-    return keep(cache, { models: indexBounds(kept.bytes), problems: [] });
+  if (hasGameFile(folder, boundsPlace, cache)) {
+    const { file, cache: read, problems } = await loadGameFile(folder, boundsPlace, cache);
+
+    return keep(read, { models: isNil(file) ? new Map() : indexBounds(file.bytes), problems });
   }
 
   const archive = folder?.files.get(place);
@@ -140,7 +142,7 @@ export async function loadArchiveBounds(folder: TNullable<IGameFolder>, path: st
     }
   }
 
-  const file = toSourceFile(toEntryPlace(path, BOUNDS_NAME, EArchiveEntryKind.COLLISION), joinBytes(heads));
+  const file = toSourceFile(boundsPlace, joinBytes(heads));
   const isWhole = !problems.some(({ code }) => code === EGameProblemCode.UNREADABLE_FILE);
 
   return keep(isWhole ? { ...read, files: new Map(read.files).set(file.path, file) } : read, { models: indexBounds(file.bytes), problems });

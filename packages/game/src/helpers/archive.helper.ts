@@ -9,7 +9,7 @@ import { toNameKey } from "@satd/preview";
 
 import { CLIENT_ARCHIVE_PATHS, CUSTOM_DEFINITIONS_PATH, DEFAULT_LIST_PATH, EMPTY_GAME_CACHE, EMPTY_GAME_MODELS, SAMP_DEFINITIONS_PATH } from "../consts/index.ts";
 import { EGameProblemCode } from "../enums/index.ts";
-import { hasGameFile, toSourceFile } from "./file.helper.ts";
+import { hasGameFile, loadGameFile, toSourceFile } from "./file.helper.ts";
 import { toPathKey } from "./path.helper.ts";
 
 
@@ -207,6 +207,8 @@ export async function loadArchiveEntry(folder: TNullable<IGameFolder>, path: str
  * that has a file of the name is the one it is taken from. A file that was taken out before is not read again,
  * and is found without its archive, which is how a project opens with no folder at hand.
  * No archive is read whole: its directory once, and then the bytes of the one file.
+ * A folder can also hold a file of an archive on its own, under the place it is kept under: that is what a folder
+ * made of kept files does, for a caller that reads each of them only when it is needed.
  * See "How a file is found" in docs/models.md.
  *
  * @param folder - The game's folder, or null when there is none to read from and only what was read before is at hand
@@ -220,10 +222,10 @@ export async function loadArchiveFile(folder: TNullable<IGameFolder>, name: stri
   let read = cache;
 
   for (const path of CLIENT_ARCHIVE_PATHS) {
-    const kept = read.files.get(toEntryPlace(path, name, kind));
+    const place = toEntryPlace(path, name, kind);
 
-    if (isDefined(kept)) {
-      return { file: kept, cache: read, problems: [] };
+    if (hasGameFile(folder, place, read)) {
+      return loadGameFile(folder, place, read);
     }
 
     const loaded = await loadArchive(folder, path, read);
