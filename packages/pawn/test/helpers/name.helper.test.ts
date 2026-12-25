@@ -55,12 +55,13 @@ describe("isPawnName", () => {
     expect(isPawnName("new")).toBe(false);
     expect(isPawnName("static")).toBe(false);
     expect(isPawnName("sizeof")).toBe(false);
+    expect(isPawnName("__nameof")).toBe(false);
     expect(isPawnName("New")).toBe(true);
     expect(isPawnName("news")).toBe(true);
   });
 
   it("should refuse a constant the compiler declares itself, in the case it declares it in", () => {
-    for (const name of ["true", "false", "EOS", "cellbits", "cellmax", "cellmin", "charbits", "charmax", "charmin", "ucharmax", "debug", "__Pawn", "__PawnBuild", "__line", "__file", "__date", "__time", "__compat"]) {
+    for (const name of ["true", "false", "EOS", "cellbits", "cellmax", "cellmin", "charbits", "charmax", "charmin", "ucharmax", "debug", "__Pawn", "__PawnBuild", "__line", "__file", "__date", "__time", "__compat", "__timestamp", "__optimization"]) {
       expect(isPawnName(name)).toBe(false);
     }
 

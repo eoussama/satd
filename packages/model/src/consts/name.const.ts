@@ -4,6 +4,9 @@
  * the words of the language, such as new and static, and the constants its compiler declares itself,
  * such as true and cellmax. A variable named as a word is a syntax error, and one named as a constant
  * is a symbol that is already defined.
+ * They are the names of the community compiler up to 3.10.11, the version that comes with open.mp.
+ * It is the one that added __nameof, __pragma, __static_assert, __static_check, __timestamp and the two spellings
+ * of __optimization, which an older compiler takes for names like any other.
  * The compiler tells names apart by their case, so New and True are none of them.
  * What the includes of a script declare is not among them: that depends on the script.
  */
@@ -17,7 +20,14 @@ export const RESERVED_NAMES: ReadonlyArray<string> = [
   "__emit",
   "__file",
   "__line",
+  "__nameof",
+  "__optimisation",
+  "__optimization",
+  "__pragma",
+  "__static_assert",
+  "__static_check",
   "__time",
+  "__timestamp",
   "assert",
   "break",
   "case",

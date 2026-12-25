@@ -16,7 +16,7 @@ describe("the limits on a name", () => {
   });
 
   it("should hold the compiler's keywords and the constants it declares itself, each once and in order", () => {
-    expect(RESERVED_WORDS).toHaveLength(49);
+    expect(RESERVED_WORDS).toHaveLength(56);
     expect(new Set(RESERVED_WORDS).size).toBe(RESERVED_WORDS.length);
     expect([...RESERVED_WORDS].sort()).toEqual(RESERVED_WORDS);
     expect(RESERVED_WORDS).toEqual(expect.arrayContaining(["new", "static", "stock", "public", "forward", "native", "const", "enum"]));
