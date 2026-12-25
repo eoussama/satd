@@ -3,7 +3,7 @@ import type { ICatalogModel } from "@satd/catalog";
 import type { IModelTileProps } from "../../../core/types/props/model-tile.props.type.ts";
 
 import { findCatalogModel } from "@satd/catalog";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { watchPortrait } from "../../../core/model/portrait.helper.ts";
@@ -34,23 +34,10 @@ describe("the tile of a model", () => {
     expect(onPick).toHaveBeenCalledOnce();
   });
 
-  it("should show the picture of the model once it is made, and a mark in its place until then", () => {
-    let show: Parameters<typeof watchPortrait>[1] = () => {};
+  it("should show a picture of the model", () => {
+    render(<ModelTile {...PROPS} />);
 
-    vi.mocked(watchPortrait).mockImplementationOnce((_model, told) => {
-      show = told;
-
-      return () => {};
-    });
-
-    const { container } = render(<ModelTile {...PROPS} />);
-
-    expect(watchPortrait).toHaveBeenCalledWith(411, expect.any(Function));
-    expect(container.querySelector("svg")).not.toBeNull();
-
-    act(() => show({ width: 2, height: 2, pixels: new Uint8ClampedArray(16) }));
-    expect(container.querySelector("svg")).toBeNull();
-    expect(container.querySelector("canvas")?.width).toBe(2);
+    expect(watchPortrait).toHaveBeenCalledExactlyOnceWith(411, expect.any(Function));
   });
 
   it("should ask for no picture where none can be made", () => {

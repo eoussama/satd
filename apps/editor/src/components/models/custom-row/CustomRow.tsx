@@ -7,33 +7,14 @@ import { removeCustom } from "../../../core/custom/custom.helper.ts";
 import { getCustomName, toCustomLibrary } from "../../../core/custom/entry.helper.ts";
 import { formatBytes } from "../../../core/game/format.helper.ts";
 import { formatModel, isCustomSkinNumber } from "../../../core/model/number.helper.ts";
-import { cn } from "../../../core/utils/cn.ts";
 import { useModelName } from "../../../hooks/model-name.hook.ts";
-import { usePortrait } from "../../../hooks/portrait.hook.ts";
 import { useCustomStore } from "../../../state/custom.state.ts";
 import { useGameStore } from "../../../state/game.state.ts";
 import { Button } from "../../ui/button.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
+import ModelPortrait from "../model-portrait/ModelPortrait.tsx";
 
 
-
-/**
- * @description
- * The small picture of a custom model, or a mark in its place until it is made and when there is none
- *
- * @param props - The number of the model
- * @returns The rendered picture
- */
-function Portrait(props: Readonly<Record<"model", number>>): JSX.Element {
-  const [ref, state] = usePortrait(props.model);
-
-  return (
-    <span className="relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-stage">
-      <canvas ref={ref} aria-hidden width={1} height={1} className={cn("size-10 object-contain", state !== "drawn" && "invisible")} />
-      {state !== "drawn" && <Box aria-hidden className="absolute size-4 text-muted-foreground" />}
-    </span>
-  );
-}
 
 /**
  * @description
@@ -58,7 +39,7 @@ function CustomRow(props: ICustomRowProps): JSX.Element {
     <li data-slot="custom-row" className="flex items-center gap-3 py-2">
       {isKnown && !isMissing
         // Other files make another picture.
-        ? <Portrait key={`${shape.hash} ${textures.hash} ${base}`} model={model} />
+        ? <ModelPortrait key={`${shape.hash} ${textures.hash} ${base}`} model={model} className="size-11" />
         : <span className="flex size-11 shrink-0 items-center justify-center rounded-sm bg-stage"><Box aria-hidden className="size-4 text-muted-foreground" /></span>}
 
       <div className="flex min-w-0 flex-1 flex-col text-xs">
