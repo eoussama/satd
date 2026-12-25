@@ -149,6 +149,32 @@ test.describe("the import from Pawn", () => {
     await expect(page.getByText("gLogo = TextDrawCreate", { exact: false }).last()).toBeInViewport();
   });
 
+  test("keeps what is typed right over its colors, at the end of a long script too", async ({ page }) => {
+    const field = page.getByRole("textbox", { name: "Pawn code" });
+    const view = page.getByRole("region", { name: "Pawn code, line by line" });
+
+    /**
+     * @description
+     * Read how far the field is scrolled in itself, where it is never to be, and how much more it could be
+     *
+     * @returns The distance down, the distance across, and what is left to scroll down, in CSS pixels
+     */
+    const readField = async (): Promise<Array<number>> => page.evaluate<Array<number>>("(() => { const { scrollTop, scrollLeft, scrollHeight, clientHeight } = document.activeElement; return [scrollTop, scrollLeft, scrollHeight - clientHeight]; })()");
+
+    await page.keyboard.press("ControlOrMeta+i");
+    await field.fill("TextDrawCreate(20.0, 420.0, \"my server\");\n".repeat(100));
+    await field.press("ControlOrMeta+End");
+
+    expect(await readField()).toEqual([0, 0, 0]);
+
+    await page.keyboard.type(`new Text:${"last".repeat(40)};`);
+    await expect(view.locator("pre").last()).toContainText("new Text:last");
+
+    // The view follows the caret, and the field stays where it is over the code.
+    expect(await readField()).toEqual([0, 0, 0]);
+    expect(await view.evaluate(element => element.scrollTop > 0 && element.scrollLeft > 0)).toBe(true);
+  });
+
   for (const server of ["open.mp", "SA-MP"]) {
     test(`gives back every TextDraw field for field from the code that was exported for ${server}`, async ({ page }, testInfo) => {
       const path = testInfo.outputPath("hud.pwn");

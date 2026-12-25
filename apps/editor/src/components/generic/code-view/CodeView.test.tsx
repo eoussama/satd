@@ -76,6 +76,7 @@ describe("the view of code", () => {
     render(<CodeView label="Pawn code" code={CODE}><textarea aria-label="Code" /></CodeView>);
 
     expect(screen.getByRole("region", { name: "Pawn code" }).tabIndex).toBe(-1);
+    expect(screen.getByRole("region", { name: "Pawn code" }).querySelector("div")?.style.paddingBottom).toBe("26px");
     expect(fireEvent.keyDown(screen.getByRole("textbox", { name: "Code" }), { key: "a", ctrlKey: true })).toBe(true);
   });
 });

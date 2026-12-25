@@ -66,7 +66,9 @@ function CodeView(props: ICodeViewProps): JSX.Element {
       style={{ "--code-gutter": `calc(${digits}ch + 3rem)`, "lineHeight": `${CODE_LINE_HEIGHT}px`, "tabSize": 4 } as CSSProperties}
       onKeyDown={onKeyDown}
     >
-      <div className="relative min-h-full w-max min-w-full" style={{ paddingBlock: CODE_PADDING }}>
+      {/* A field has a line more than the code when the code ends with the end of a line: the one that is typed on next.
+          Without the room for it the field would scroll in itself, and come off the code under it. */}
+      <div className="relative min-h-full w-max min-w-full" style={{ paddingTop: CODE_PADDING, paddingBottom: CODE_PADDING + (children === undefined ? 0 : CODE_LINE_HEIGHT) }}>
         {range !== null && (
           <div
             data-slot="code-range"
