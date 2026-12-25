@@ -487,7 +487,7 @@ The chunk `0x0253F2F3` of an atomic is one uint32. The game knows three values: 
 
 The chunk `0x0253F2FA` in the extension of a clump holds a collision model, the same bytes as an entry of a collision file: see [Collision bounds](#collision-bounds). The game reads it for vehicles, whose collision is nowhere else. All 98 stock vehicle files measured have it, as a `COL3`, and in the 97 looked at closer it is named after the model with `_col` added.
 
-The chunk `0x0253F2FF` is SA-MP's. 1,300 of the 2,187 custom objects measured carry it in the extension of their clump: a collision model named `samp`. The game does not know the type and skips it; the client reads it for the models a server hands out. See [Custom models](#custom-models).
+The chunk `0x0253F2FF` is SA-MP's. 1,300 of the 2,187 custom objects measured carry it in the extension of their clump: a collision model, named `samp` in 1,063 of them and otherwise in 237, most of those after the model itself. The game does not know the type and skips it; the client reads it for the models a server hands out. See [Custom models](#custom-models).
 
 ### What a reader may skip
 
