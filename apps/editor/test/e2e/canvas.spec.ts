@@ -286,9 +286,12 @@ test.describe("the canvas", () => {
       await expect(hand).toHaveAttribute("aria-pressed", "true");
 
       // A menu gives the focus back to its button when it closes, which Space would open again.
+      // The menu is waited for before it is closed: a key pressed before it shows closes nothing.
       await page.getByRole("button", { name: "View" }).click();
+      await expect(page.getByRole("menu")).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(page.getByRole("menu")).toBeHidden();
+      await expect(page.getByRole("button", { name: "View" })).toBeFocused();
       await page.keyboard.press("Space");
 
       await expect(page.getByRole("menu")).toBeHidden();
