@@ -38,11 +38,13 @@ function DocumentMenu(): JSX.Element {
   /**
    * @description
    * Close the field the document is renamed in.
-   * A field closed from the keyboard still has the focus, which goes back to the name.
+   * A field closed from the keyboard had the focus, which goes back to the name.
    * A field that was left has given the focus to what was clicked, and it stays there.
+   *
+   * @param left - Whether the field was left for something else
    */
-  const onClose = (): void => {
-    refocusRef.current = document.activeElement instanceof HTMLInputElement;
+  const onClose = (left: boolean): void => {
+    refocusRef.current = !left;
     setRenaming(false);
   };
 
@@ -51,14 +53,15 @@ function DocumentMenu(): JSX.Element {
    * Rename the document, as one step, and close the field
    *
    * @param next - The name as it was typed
+   * @param left - Whether the field was left for something else
    */
-  const onCommit = (next: string): void => {
+  const onCommit = (next: string, left: boolean): void => {
     change("Rename document", document => renameDocument(document, next));
-    onClose();
+    onClose(left);
   };
 
   if (renaming) {
-    return <DocumentName name={name} onCommit={onCommit} onCancel={onClose} />;
+    return <DocumentName name={name} onCommit={onCommit} onCancel={() => onClose(false)} />;
   }
 
   return (

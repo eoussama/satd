@@ -33,7 +33,7 @@ describe("the document name field", () => {
     expect(screen.getAllByRole("textbox")).toHaveLength(1);
   });
 
-  it("should answer with what was typed on Enter, and keep the key to itself", () => {
+  it("should answer with what was typed on Enter, as a field that was not left, and keep the key to itself", () => {
     const onCommit = vi.fn();
     const onCancel = vi.fn();
 
@@ -44,7 +44,7 @@ describe("the document name field", () => {
     fireEvent.change(field, { target: { value: "Speedometer" } });
 
     expect(fireEvent.keyDown(field, { key: "Enter" })).toBe(false);
-    expect(onCommit).toHaveBeenCalledExactlyOnceWith("Speedometer");
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith("Speedometer", false);
     expect(onCancel).not.toHaveBeenCalled();
   });
 
@@ -63,7 +63,7 @@ describe("the document name field", () => {
     expect(onCommit).not.toHaveBeenCalled();
   });
 
-  it("should answer with what was typed when the field loses the focus", () => {
+  it("should answer with what was typed when the field loses the focus, as a field that was left", () => {
     const onCommit = vi.fn();
 
     render(<DocumentName name="Untitled" onCommit={onCommit} onCancel={vi.fn()} />);
@@ -73,7 +73,7 @@ describe("the document name field", () => {
     fireEvent.change(field, { target: { value: "Fuel gauge" } });
     fireEvent.blur(field);
 
-    expect(onCommit).toHaveBeenCalledExactlyOnceWith("Fuel gauge");
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith("Fuel gauge", true);
   });
 
   it("should answer once, though the field loses the focus after it has answered", () => {
@@ -108,7 +108,7 @@ describe("the document name field", () => {
 
     fireEvent.keyDown(field, { key: "Enter" });
 
-    expect(onCommit).toHaveBeenCalledExactlyOnceWith("Untitled");
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith("Untitled", false);
   });
 
   it("should leave every other key to the field", () => {

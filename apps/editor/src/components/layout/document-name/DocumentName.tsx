@@ -72,7 +72,7 @@ function DocumentName(props: IDocumentNameProps): JSX.Element {
 
     if (event.key === "Enter") {
       event.preventDefault();
-      finish(() => onCommit(value));
+      finish(() => onCommit(value, false));
     }
     else if (event.key === "Escape") {
       event.preventDefault();
@@ -97,7 +97,7 @@ function DocumentName(props: IDocumentNameProps): JSX.Element {
         onChange={onChange}
         onFocus={onFocus}
         onKeyDown={onKeyDown}
-        onBlur={() => finish(() => onCommit(value))}
+        onBlur={() => finish(() => onCommit(value, true))}
       />
     </div>
   );

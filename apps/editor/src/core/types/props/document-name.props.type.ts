@@ -15,8 +15,9 @@ export interface IDocumentNameProps {
    * Called with what was typed when the user is done: on Enter, and when the field loses the focus
    *
    * @param name - The name as it was typed
+   * @param left - Whether the field was left for something else, which has the focus now, rather than closed with Enter
    */
-  onCommit: (name: string) => void;
+  onCommit: (name: string, left: boolean) => void;
 
   /**
    * @description
