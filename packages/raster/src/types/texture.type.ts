@@ -114,7 +114,8 @@ export interface ITextures {
 
   /**
    * @description
-   * The pictures of the buttons the game has one of: up, down, left and right
+   * The pictures of the buttons the game has one of: up, down, left and right.
+   * They are the textures of those four names in models\pcbtns.txd.
    */
   readonly buttons: ReadonlyMap<TButton, IPicture>;
 }
