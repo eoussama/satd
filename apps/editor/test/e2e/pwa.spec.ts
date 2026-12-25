@@ -1,0 +1,444 @@
+import type { Page } from "@playwright/test";
+
+import type { ISite } from "./helpers/site.helper.ts";
+
+import { readFile } from "node:fs/promises";
+
+import { expect, test } from "@playwright/test";
+
+import { addTextDraw } from "./helpers/document.helper.ts";
+import { closeSettings, openRecent, openSettings, pickFromDocumentMenu, recordShortcut, renameDocument, saveStatus, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
+import { serveSite } from "./helpers/site.helper.ts";
+
+
+
+/**
+ * @description
+ * What the manifest of the editor says, as far as the tests read it
+ */
+interface IManifest {
+
+  /**
+   * @description
+   * What the editor is to people, in a sentence
+   */
+  readonly description: string;
+
+  /**
+   * @description
+   * The icons of the editor, each with where it is, how large it is and what it is for
+   */
+  readonly icons: ReadonlyArray<{ readonly src: string; readonly sizes: string; readonly type: string; readonly purpose?: string }>;
+}
+
+// The worker is what is tested here: every other spec blocks it.
+test.use({ serviceWorkers: "allow" });
+
+let site: ISite;
+
+/**
+ * @description
+ * Open the editor at the address of the site, and wait for it to show
+ *
+ * @param page - The page to open it on
+ * @returns A promise that settles once the editor shows
+ */
+async function open(page: Page): Promise<void> {
+  await page.goto(site.url);
+  await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
+}
+
+/**
+ * @description
+ * Reload the editor, and wait for it to show
+ *
+ * @param page - The page the editor is on
+ * @returns A promise that settles once the editor shows again
+ */
+async function reload(page: Page): Promise<void> {
+  await page.reload();
+  await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
+}
+
+/**
+ * @description
+ * Wait for a service worker to serve the page, from when on the page is answered from what the browser kept
+ *
+ * @param page - The page the editor is on
+ * @returns A promise that settles once a worker serves the page
+ */
+async function waitForWorker(page: Page): Promise<void> {
+  await expect.poll(async () => page.evaluate<boolean>("navigator.serviceWorker.controller !== null")).toBe(true);
+}
+
+/**
+ * @description
+ * Read the note of the version the page is of, which a version published by a test holds in a comment
+ *
+ * @param page - The page the editor is on
+ * @returns The note, or null for the build as it was made, and while the page is on its way to another
+ */
+async function readVersion(page: Page): Promise<string | null> {
+  return page.evaluate<string | null>("/<!-- (\\w+) -->/.exec(document.documentElement.innerHTML)?.[1] ?? null").catch(() => null);
+}
+
+/**
+ * @description
+ * List the caches the browser keeps for the address of the site
+ *
+ * @param page - The page the editor is on
+ * @returns The names of the caches
+ */
+async function readCaches(page: Page): Promise<Array<string>> {
+  return page.evaluate<Array<string>>("caches.keys()");
+}
+
+test.describe("the editor as an app", () => {
+  test.beforeEach(async () => {
+    site = await serveSite(test.info().outputPath("site"));
+  });
+
+  test.afterEach(async () => {
+    await site.close();
+  });
+
+  test("tells a browser what it is: a manifest that is served and read without a fault, with icons that load at the size they say", async ({ page }) => {
+    await open(page);
+
+    const href = await page.locator("link[rel=manifest]").getAttribute("href");
+    const url = new URL(href ?? "", site.url).href;
+    const response = await page.request.get(url);
+    const manifest = await response.json() as IManifest;
+
+    expect(response.ok()).toBe(true);
+    expect(manifest).toMatchObject({
+      id: "satd",
+      name: "SATD",
+      short_name: "SATD",
+      start_url: ".",
+      scope: ".",
+      display: "standalone",
+      background_color: "#161d2e",
+      theme_color: "#161d2e",
+      file_handlers: [{ action: ".", accept: { "application/json": [".json"] } }],
+      launch_handler: { client_mode: "focus-existing" },
+    });
+    expect(manifest.description).toBe(await page.locator("meta[name=description]").getAttribute("content"));
+    expect(manifest.icons.map(icon => [icon.sizes, icon.type, icon.purpose ?? "any"])).toEqual([
+      ["192x192", "image/png", "any"],
+      ["512x512", "image/png", "any"],
+      ["512x512", "image/png", "maskable"],
+    ]);
+
+    for (const icon of manifest.icons) {
+      const size = await page.evaluate<string>(`new Promise((resolve, reject) => {
+        const image = new Image();
+
+        image.onload = () => resolve(image.naturalWidth + "x" + image.naturalHeight);
+        image.onerror = () => reject(new Error("The icon did not load"));
+        image.src = ${JSON.stringify(new URL(icon.src, url).href)};
+      })`);
+
+      expect(size).toBe(icon.sizes);
+    }
+
+    // What the browser itself makes of the manifest: where the editor starts and what it covers, from wherever it is served.
+    const session = await page.context().newCDPSession(page);
+    const read = await session.send("Page.getAppManifest");
+
+    expect(read.url).toBe(url);
+    expect(read.errors).toEqual([]);
+  });
+
+  test("is kept by the browser on the first visit, which is said once and stated in the about section", async ({ page }) => {
+    await open(page);
+    await waitForWorker(page);
+
+    await expect(toast(page, "SATD now works with no network")).toBeVisible();
+    expect(await readCaches(page)).toHaveLength(1);
+
+    const dialog = await openSettings(page, "About");
+
+    await expect(dialog.getByText(/^SATD works with no network\./)).toBeVisible();
+    await closeSettings(page);
+
+    await reload(page);
+    await expect(saveStatus(page)).toHaveText("Saved");
+    await expect(toast(page, "SATD now works with no network")).toHaveCount(0);
+  });
+
+  test("works with no network once it is kept: the project that was open, the settings, a new TextDraw and a second project", async ({ page, context }) => {
+    const failed: Array<string> = [];
+
+    await open(page);
+    await addTextDraw(page);
+    await renameDocument(page, "Speedometer");
+    await waitUntilSaved(page);
+    await waitForWorker(page);
+
+    // No network, and no server either: whatever the editor asks for from here on is answered by what the browser kept, or by nothing.
+    await context.setOffline(true);
+    await site.close();
+    page.on("requestfailed", request => failed.push(request.url()));
+    await reload(page);
+
+    await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeVisible();
+    await expect(page.getByRole("status")).toHaveText("1 TextDraw");
+    expect(await page.evaluate<boolean>("document.fonts.ready.then(() => document.fonts.check('12px \"Inter Variable\"'))")).toBe(true);
+
+    // Nothing says that there is no network, since nothing needs one.
+    await expect(page.getByText(/network|offline/i)).toHaveCount(0);
+
+    const dialog = await openSettings(page, "About");
+
+    await expect(dialog.getByText(/^SATD works with no network\./)).toBeVisible();
+
+    // A link is the one thing that needs a network. Asked for, it opens nothing and says why.
+    await dialog.getByRole("link", { name: "Repository" }).click();
+    await expect(toast(page, "This opens on the web, and there is no network")).toBeVisible();
+    expect(context.pages()).toHaveLength(1);
+    await dialog.getByRole("tab", { name: "Shortcuts" }).click();
+    await expect(dialog.getByRole("button", { name: /^Change .+, a shortcut of Undo$/ })).toBeVisible();
+    await closeSettings(page);
+
+    await addTextDraw(page, "Box");
+    await expect(page.getByRole("status")).toHaveText(/^2 TextDraws/);
+    await waitUntilSaved(page);
+
+    await pickFromDocumentMenu(page, /^New project/);
+    await addTextDraw(page, "Sprite");
+    await renameDocument(page, "Menu");
+    await waitUntilSaved(page);
+    await openRecent(page, "Speedometer");
+    await expect(page.getByRole("status")).toHaveText("2 TextDraws");
+
+    await reload(page);
+    await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeVisible();
+    await expect(page.getByRole("status")).toHaveText("2 TextDraws");
+    await expect(page.getByText(/network|offline/i)).toHaveCount(0);
+    expect(failed).toEqual([]);
+  });
+
+  test("keeps a new version beside the one that shows, says so once, and hands over only when it is asked to reload", async ({ page }) => {
+    await open(page);
+    await waitForWorker(page);
+    await addTextDraw(page);
+    await waitUntilSaved(page);
+
+    await site.publish("second");
+    await reload(page);
+
+    const ready = toast(page, "A new version of SATD is ready");
+
+    // The new version is kept, and the old one still shows: both have their files.
+    await expect(ready).toHaveCount(1);
+    expect(await readVersion(page)).toBeNull();
+    expect(await readCaches(page)).toHaveLength(2);
+
+    // Reloading the page the way a browser does hands nothing over.
+    await reload(page);
+    await expect(ready).toHaveCount(1);
+    expect(await readVersion(page)).toBeNull();
+
+    const dialog = await openSettings(page, "About");
+
+    await expect(dialog.getByText("A new version is ready")).toBeVisible();
+    await closeSettings(page);
+
+    // What was just done is not lost to the reload that is asked for.
+    await addTextDraw(page, "Box");
+    await ready.getByRole("button", { name: "Reload" }).click();
+
+    await expect.poll(async () => readVersion(page)).toBe("second");
+    await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
+    await expect(page.getByRole("status")).toHaveText("2 TextDraws");
+    await expect.poll(async () => readCaches(page)).toHaveLength(1);
+    await expect(ready).toHaveCount(0);
+    await expect((await openSettings(page, "About")).getByText("A new version is ready")).toHaveCount(0);
+  });
+
+  test("does not hand over while another window is open, which would lose the files it has yet to load", async ({ page, context }) => {
+    await open(page);
+    await waitForWorker(page);
+
+    const other = await context.newPage();
+
+    await other.goto(site.url);
+    await expect(other.getByRole("img", { name: "Game screen" })).toBeVisible();
+    await site.publish("second");
+    await reload(page);
+    await toast(page, "A new version of SATD is ready").getByRole("button", { name: "Reload" }).click();
+
+    await expect(toast(page, "SATD was not reloaded. Close its other windows first: the new version takes over once this is the only one.")).toBeVisible();
+    expect(await readVersion(page)).toBeNull();
+    expect(await readCaches(page)).toHaveLength(2);
+
+    // The other window is still served the version it opened with.
+    await reload(other);
+    expect(await readVersion(other)).toBeNull();
+    await other.close();
+
+    const dialog = await openSettings(page, "About");
+
+    await dialog.getByRole("button", { name: "Reload into the new version" }).click();
+    await expect.poll(async () => readVersion(page)).toBe("second");
+    await expect.poll(async () => readCaches(page)).toHaveLength(1);
+  });
+
+  test("hands over by itself once its last window is closed, so that the editor opens in the new version", async ({ page, context }) => {
+    await open(page);
+    await waitForWorker(page);
+    await addTextDraw(page);
+    await waitUntilSaved(page);
+    await site.publish("second");
+    await reload(page);
+    await expect(toast(page, "A new version of SATD is ready")).toBeVisible();
+
+    const next = await context.newPage();
+
+    await page.close();
+
+    // The browser takes a moment to hand over once no window is left. One that opens before it has is of the old version,
+    // and is a window of the editor again, so it leaves for an empty page before the editor is opened anew.
+    await expect.poll(async () => {
+      await next.goto("about:blank");
+      await next.goto(site.url);
+
+      return readVersion(next);
+    }).toBe("second");
+
+    await expect(next.getByRole("status")).toHaveText("1 TextDraw");
+    await expect.poll(async () => readCaches(next)).toHaveLength(1);
+    await expect(toast(next, "A new version of SATD is ready")).toHaveCount(0);
+  });
+
+  test("goes on as it was when the worker that is published is broken", async ({ page, context }) => {
+    await open(page);
+    await waitForWorker(page);
+    await addTextDraw(page);
+    await waitUntilSaved(page);
+
+    await site.breakWorker();
+    await reload(page);
+
+    // The browser is made to look for the new worker again and seen to refuse it, so that what follows is known to come after.
+    expect(await page.evaluate<string>("navigator.serviceWorker.getRegistration().then(found => found.update()).then(() => 'updated', error => error.name)")).not.toBe("updated");
+    await expect(page.locator("[data-slot=toast]")).toHaveCount(0);
+    await expect(page.getByRole("status")).toHaveText("1 TextDraw");
+
+    const dialog = await openSettings(page, "About");
+
+    await expect(dialog.getByText(/^SATD works with no network\./)).toBeVisible();
+    await expect(dialog.getByText("A new version is ready")).toHaveCount(0);
+    await closeSettings(page);
+
+    await context.setOffline(true);
+    await site.close();
+    await reload(page);
+    await expect(page.getByRole("status")).toHaveText("1 TextDraw");
+  });
+
+  test("works as a page all the same when its worker cannot be registered, and says so in the about section alone", async ({ page }) => {
+    const errors: Array<Error> = [];
+
+    page.on("pageerror", error => errors.push(error));
+    await site.breakWorker();
+    await open(page);
+    await addTextDraw(page);
+    await waitUntilSaved(page);
+
+    const dialog = await openSettings(page, "About");
+
+    await expect(dialog.getByText("This browser did not keep the editor itself, so SATD opens only with a network.")).toBeVisible();
+    await closeSettings(page);
+
+    await reload(page);
+    await expect(page.getByRole("status")).toHaveText("1 TextDraw");
+    await expect(page.locator("[data-slot=toast]")).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
+  test("is installed from the document menu, the about section or a shortcut of the user's own, only while the browser offers to", async ({ page }) => {
+    await open(page);
+
+    await page.getByRole("button", { name: /^Document/ }).click();
+    await expect(page.getByRole("menuitem", { name: /^Save file as/ })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Install SATD" })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+
+    // The browser offers to install, and offers again each time the user turns it down, as Chromium does.
+    // The user counts as asked once the next offer is made, so that none is still to come after the test saw the count.
+    await page.evaluate(`(() => {
+      const offer = () => window.dispatchEvent(Object.assign(new Event("beforeinstallprompt", { cancelable: true }), {
+        prompt: async () => {
+          setTimeout(() => {
+            offer();
+            window.__asked__ = (window.__asked__ ?? 0) + 1;
+          });
+
+          return { outcome: "dismissed" };
+        },
+      }));
+
+      offer();
+    })()`);
+
+    await pickFromDocumentMenu(page, "Install SATD");
+    await expect.poll(async () => page.evaluate<number>("window.__asked__")).toBe(1);
+
+    const dialog = await openSettings(page, "About");
+
+    await dialog.getByRole("button", { name: "Install SATD" }).click();
+    await expect.poll(async () => page.evaluate<number>("window.__asked__")).toBe(2);
+
+    await dialog.getByRole("tab", { name: "Shortcuts" }).click();
+    await recordShortcut(page, "Add a shortcut to Install SATD", "Alt+Shift+i");
+    await closeSettings(page);
+    await page.keyboard.press("Alt+Shift+i");
+    await expect.poll(async () => page.evaluate<number>("window.__asked__")).toBe(3);
+
+    // Once the editor is installed there is nothing left to offer, anywhere.
+    await page.evaluate("window.dispatchEvent(new Event('appinstalled'))");
+    await page.getByRole("button", { name: /^Document/ }).click();
+    await expect(page.getByRole("menuitem", { name: /^Save file as/ })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Install SATD" })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect((await openSettings(page, "About")).getByRole("button", { name: "Install SATD" })).toHaveCount(0);
+  });
+
+  test("opens the project file it is launched with, and asks first when the file of the project that is open is behind", async ({ page }, testInfo) => {
+    const path = testInfo.outputPath("speedometer.satd.json");
+
+    // The browser hands the launches of an installed app to the page through a queue. This one is the test's, to launch the editor with.
+    await page.addInitScript(`Object.defineProperty(window, "launchQueue", { configurable: true, value: { setConsumer: (consumer) => { window.__launch__ = consumer; } } });`);
+    await withoutFilePickers(page);
+    await open(page);
+    await addTextDraw(page);
+    await renameDocument(page, "Speedometer");
+
+    const [download] = await Promise.all([page.waitForEvent("download"), page.keyboard.press("ControlOrMeta+s")]);
+
+    await download.saveAs(path);
+    await pickFromDocumentMenu(page, /^New project/);
+    await expect(page.getByRole("button", { name: "Document Untitled" })).toBeVisible();
+
+    const launch = `window.__launch__({ files: [{ kind: "file", name: "speedometer.satd.json", getFile: async () => new File([${JSON.stringify(await readFile(path, "utf8"))}], "speedometer.satd.json") }] })`;
+
+    await page.evaluate(launch);
+    await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeVisible();
+    await expect(page.getByRole("status")).toHaveText("1 TextDraw");
+    await expect(saveStatus(page)).toHaveText("Saved to speedometer.satd.json");
+
+    // The project now has something its file does not, and another launch would leave it.
+    await addTextDraw(page, "Box");
+    await page.evaluate(launch);
+
+    const question = page.getByRole("alertdialog", { name: "Save the changes to speedometer.satd.json?" });
+
+    await expect(question).toBeVisible();
+    await question.getByRole("button", { name: "Cancel" }).click();
+    await expect(question).toBeHidden();
+    await expect(page.getByRole("status")).toHaveText(/^2 TextDraws/);
+    await expect(saveStatus(page)).toHaveText("speedometer.satd.json has unsaved changes");
+  });
+});
