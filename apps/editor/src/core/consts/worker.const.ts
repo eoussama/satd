@@ -22,3 +22,10 @@ export const TAKE_OVER_MESSAGE = "satd:take-over";
  * What the worker that waits answers a window that asked it to take over, when it does not: other windows are open
  */
 export const HELD_MESSAGE = "satd:held";
+
+/**
+ * @description
+ * How long the editor goes without looking for a new version of itself, in milliseconds.
+ * It looks when it opens, and again when its window comes back and it has not looked for this long.
+ */
+export const UPDATE_LOOK_INTERVAL = 3_600_000;
