@@ -1,5 +1,6 @@
 import { act, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { Profiler } from "react";
+import { describe, expect, it, vi } from "vitest";
 
 import { useCursorStore } from "../../../state/cursor.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
@@ -56,6 +57,19 @@ describe("the cursor position", () => {
     act(() => useCursorStore.getState().move(null));
 
     expect(container.textContent).toBe("");
+  });
+
+  it("should not render while the pointer moves over the stage", () => {
+    const rendered = vi.fn();
+
+    render(<Profiler id="cursor" onRender={rendered}><CursorPosition /></Profiler>);
+    act(() => useCursorStore.getState().move({ x: 960, y: 540 }));
+    rendered.mockClear();
+    act(() => useCursorStore.getState().move({ x: 30, y: 0 }));
+    act(() => useViewStore.getState().panBy({ x: -30, y: 0 }));
+
+    expect(rendered).not.toHaveBeenCalled();
+    expect(pixels()).toBe("60, 0 px");
   });
 
   it("should follow the camera under a pointer that stays where it is", () => {
