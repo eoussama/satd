@@ -30,7 +30,7 @@ export interface IModelTable {
  * @description
  * What the client draws for the model number of a preview
  */
-export interface IPreviewTarget {
+export interface IPreviewSubject {
 
   /**
    * @description
