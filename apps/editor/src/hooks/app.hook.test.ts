@@ -41,18 +41,6 @@ describe("useApp", () => {
     unmount();
   });
 
-  it("should take the browser's offer to install the editor, until the editor is gone", () => {
-    const { unmount } = renderHook(() => useApp());
-
-    act(() => void window.dispatchEvent(Object.assign(new Event("beforeinstallprompt", { cancelable: true }), { prompt: vi.fn() })));
-
-    expect(useAppStore.getState().installable).toBe(true);
-
-    unmount();
-
-    expect(useAppStore.getState().installable).toBe(false);
-  });
-
   it("should open the project file the editor is launched with", async () => {
     const text = serializeProject(createProject(createDocument({ name: "Speedometer" })));
     const handle = { kind: "file", name: "speedometer.satd.json", getFile: async () => new File([text], "speedometer.satd.json") };

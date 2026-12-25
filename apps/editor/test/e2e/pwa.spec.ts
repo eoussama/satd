@@ -366,9 +366,10 @@ test.describe("the editor as an app", () => {
     await expect(page.getByRole("menuitem", { name: "Install SATD" })).toHaveCount(0);
     await page.keyboard.press("Escape");
 
-    // The browser offers to install, and offers again each time the user turns it down, as Chromium does.
+    // The browser offers to install as soon as the page has loaded, which is before the editor shows,
+    // and offers again each time the user turns it down, as Chromium does.
     // The user counts as asked once the next offer is made, so that none is still to come after the test saw the count.
-    await page.evaluate(`(() => {
+    await page.addInitScript(`(() => {
       const offer = () => window.dispatchEvent(Object.assign(new Event("beforeinstallprompt", { cancelable: true }), {
         prompt: async () => {
           setTimeout(() => {
@@ -380,8 +381,9 @@ test.describe("the editor as an app", () => {
         },
       }));
 
-      offer();
+      window.addEventListener("load", offer);
     })()`);
+    await reload(page);
 
     await pickFromDocumentMenu(page, "Install SATD");
     await expect.poll(async () => page.evaluate<number>("window.__asked__")).toBe(1);

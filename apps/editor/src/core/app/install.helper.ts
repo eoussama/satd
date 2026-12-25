@@ -26,6 +26,7 @@ export function isStandalone(): boolean {
 /**
  * @description
  * Take the browser's offers to install the editor as an app, and tell the app store while there is one to take up.
+ * It has to be called before the page has loaded: a browser makes its first offer then, whether something listens or not.
  * The browser is kept from making the offer in its own way: the editor has a command for it.
  * A browser that makes no offer says nothing here, and neither does the editor: nothing can be done about it from the page.
  * An offer made to a window that is the app's own is not one to take up, and the one that was kept is gone once the editor is installed.
