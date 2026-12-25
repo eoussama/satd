@@ -10,12 +10,14 @@ import { EAlignment, EFont, EScope } from "../enums/index.ts";
  * The server starts with alignment 0, which the game draws as left.
  * Scope, text and position are not the server's, since a script always passes them:
  * they are what the editor starts from, and an underscore is the text that draws a blank.
+ * The server holds its floats in 32 bits, and so do these: the letter size is the float32 nearest to 0.48,
+ * and the one nearest to 1.12, which are what a script that passes those numbers hands the server.
  */
 export const DEFAULT_TEXTDRAW: Omit<ITextDraw, "id" | "name"> = {
   scope: EScope.GLOBAL,
   text: "_",
   position: { x: 0, y: 0 },
-  letterSize: { x: 0.48, y: 1.12 },
+  letterSize: { x: Math.fround(0.48), y: Math.fround(1.12) },
   textSize: { x: 1280, y: 1280 },
   alignment: EAlignment.LEFT,
   color: 0xE1E1E1FF,

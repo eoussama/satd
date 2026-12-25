@@ -10,7 +10,7 @@ import { EScope } from "../../src/enums/scope.enum.ts";
 describe("the default TextDraw", () => {
   it("should hold what the server gives a TextDraw before a script sets anything", () => {
     expect(DEFAULT_TEXTDRAW).toMatchObject({
-      letterSize: { x: 0.48, y: 1.12 },
+      letterSize: { x: Math.fround(0.48), y: Math.fround(1.12) },
       textSize: { x: 1280, y: 1280 },
       alignment: EAlignment.LEFT,
       color: 0xE1E1E1FF,
@@ -29,6 +29,16 @@ describe("the default TextDraw", () => {
         vehicleColors: [-1, -1],
       },
     });
+  });
+
+  it("should hold every float as the float32 the game holds, not as the double that was typed", () => {
+    const { letterSize, position, preview, textSize } = DEFAULT_TEXTDRAW;
+    const floats = [position.x, position.y, letterSize.x, letterSize.y, textSize.x, textSize.y, preview.rotation.x, preview.rotation.y, preview.rotation.z, preview.zoom];
+
+    expect(floats.filter(value => Math.fround(value) !== value)).toEqual([]);
+    expect(letterSize.x).not.toBe(0.48);
+    expect(letterSize.x).toBe(0.47999998927116394);
+    expect(letterSize.y).toBe(1.1200000047683716);
   });
 
   it("should start as a global TextDraw that draws a blank at the canvas's origin", () => {

@@ -58,6 +58,64 @@ describe("createTextDraw", () => {
     expect(textdraw.position).toEqual({ x: -1000, y: 99999 });
   });
 
+  it("should bring a position, a size, a rotation and a zoom to the float32 nearest to what it is given", () => {
+    const textdraw = createTextDraw({
+      id: "a",
+      name: "gFloats",
+      position: { x: 317.8, y: 0.1 },
+      letterSize: { x: 0.3, y: 1.2 },
+      textSize: { x: 100.1, y: 33.3 },
+      preview: { rotation: { x: 0.1, y: -22.3, z: 359.9 }, zoom: 0.7 },
+    });
+
+    expect(textdraw.position).toEqual({ x: Math.fround(317.8), y: Math.fround(0.1) });
+    expect(textdraw.letterSize).toEqual({ x: Math.fround(0.3), y: Math.fround(1.2) });
+    expect(textdraw.textSize).toEqual({ x: Math.fround(100.1), y: Math.fround(33.3) });
+    expect(textdraw.preview.rotation).toEqual({ x: Math.fround(0.1), y: Math.fround(-22.3), z: Math.fround(359.9) });
+    expect(textdraw.preview.zoom).toBe(Math.fround(0.7));
+    expect(textdraw.position.x).not.toBe(317.8);
+  });
+
+  it("should hold the letter size a script passes as 0.48 as the default one, which is the same float32", () => {
+    expect(createTextDraw({ id: "a", name: "gTitle", letterSize: { x: 0.48, y: 1.12 } })).toEqual(createTextDraw({ id: "a", name: "gTitle" }));
+    expect(createTextDraw({ id: "a", name: "gTitle", letterSize: { x: 0.48, y: 1.12 } }).letterSize).toEqual(DEFAULT_TEXTDRAW.letterSize);
+  });
+
+  it("should leave a TextDraw it created as it is when it creates one from it again", () => {
+    const textdraw = createTextDraw({ id: "a", name: "gFloats", position: { x: 317.8, y: 0.1 }, letterSize: { x: 0.3, y: 1.2 }, preview: { zoom: 0.7 } });
+
+    expect(createTextDraw(textdraw)).toEqual(textdraw);
+  });
+
+  it("should leave the whole numbers as they are given, also where the game cannot hold them", () => {
+    const textdraw = createTextDraw({
+      id: "a",
+      name: "gWhole",
+      color: 0xE1E1E1FF,
+      boxColor: -1,
+      backgroundColor: 0x1FFFFFFFF,
+      shadow: 300,
+      outline: 1.5,
+      preview: { model: 70000, vehicleColors: [0.1, 99999] },
+    });
+
+    expect(textdraw.color).toBe(0xE1E1E1FF);
+    expect(Math.fround(textdraw.color)).not.toBe(textdraw.color);
+    expect(textdraw.boxColor).toBe(-1);
+    expect(textdraw.backgroundColor).toBe(0x1FFFFFFFF);
+    expect(textdraw.shadow).toBe(300);
+    expect(textdraw.outline).toBe(1.5);
+    expect(textdraw.preview.model).toBe(70000);
+    expect(textdraw.preview.vehicleColors).toEqual([0.1, 99999]);
+  });
+
+  it("should make a number too large for a float32 one that is not finite, and keep one that is not a number", () => {
+    const textdraw = createTextDraw({ id: "a", name: "gHuge", position: { x: 1e39, y: -1e39 }, textSize: { x: Number.NaN, y: 3.4028234663852886e38 } });
+
+    expect(textdraw.position).toEqual({ x: Number.POSITIVE_INFINITY, y: Number.NEGATIVE_INFINITY });
+    expect(textdraw.textSize).toEqual({ x: Number.NaN, y: 3.4028234663852886e38 });
+  });
+
   it("should fill the parts of a model preview it is not given", () => {
     const textdraw = createTextDraw({ id: "a", name: "gCar", font: EFont.PREVIEW, preview: { model: 411 } });
 
