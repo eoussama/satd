@@ -95,16 +95,17 @@ function readShortcut(value: unknown, path: string, problems: Array<IOverridesPr
 
 /**
  * @description
- * Read the shortcuts the user left one command with
+ * Read the shortcuts the user left one command with.
+ * A shortcut that is written twice is read once, where it first was: the others keep the order they are written in.
  *
  * @param value - The value to read
  * @param path - Where the value is in the text
  * @param problems - The problems found so far
- * @returns The shortcuts, without whatever among them is not one
+ * @returns The shortcuts, each once, without whatever among them is not one
  */
 function readShortcuts(value: unknown, path: string, problems: Array<IOverridesProblem>): ReadonlyArray<IShortcut> {
   return Array.isArray(value)
-    ? value.flatMap((shortcut: unknown, index) => readShortcut(shortcut, `${path}[${index}]`, problems))
+    ? dropRepeats(value.flatMap((shortcut: unknown, index) => readShortcut(shortcut, `${path}[${index}]`, problems)))
     : reject(problems, path, "expected a list", []);
 }
 
@@ -254,6 +255,10 @@ export function serializeOverrides(overrides: TOverrides): string {
  * The text is not trusted: it has to be JSON in the version of the format this build writes,
  * with a list under each command, and in each list nothing but texts that parseShortcut reads.
  * Whatever else the text holds is left out.
+ * A shortcut written twice under one command is read once, however each copy is spelled: a command runs the same
+ * with one of it as with two, and nothing here that changes a list keeps both. The first one stays where it is and
+ * the copies after it are dropped, so the shortcuts of a command keep the order they were written in, and so do the commands.
+ * The same shortcut under two commands is kept under both: findConflicts tells of that.
  * The shortcuts of a command the app does not have are kept, so that a build does not lose what a newer one saved:
  * findUnknownCommands tells which they are.
  *

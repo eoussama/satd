@@ -463,10 +463,42 @@ describe("parseOverrides", () => {
     }]);
   });
 
-  it("should keep a shortcut a command has twice, which changes nothing of what it runs", () => {
+  it("should read a shortcut a command has twice once", () => {
     expect(parseOverrides(write({ "edit.undo": ["mod+z", "mod+z"] }))).toEqual([null, {
-      "edit.undo": [shortcut("mod+z"), shortcut("mod+z")],
+      "edit.undo": [shortcut("mod+z")],
     }]);
+  });
+
+  it("should keep the first of the copies where it is, and the other shortcuts in the order they are written in", () => {
+    expect(parseOverrides(write({ "edit.redo": ["f4", "mod+y", "f4", "mod+shift+z", "mod+y", "f4"] }))).toEqual([null, {
+      "edit.redo": [shortcut("f4"), shortcut("mod+y"), shortcut("mod+shift+z")],
+    }]);
+  });
+
+  it("should take two spellings of one shortcut for the same one", () => {
+    expect(parseOverrides(write({ "edit.redo": ["mod+shift+z", "Shift + Mod + Z", " MOD+SHIFT+Z "] }))).toEqual([null, {
+      "edit.redo": [shortcut("mod+shift+z")],
+    }]);
+  });
+
+  it("should keep a shortcut that two commands have under both", () => {
+    expect(parseOverrides(write({ "edit.undo": ["mod+z"], "edit.redo": ["mod+z", "mod+z"] }))).toEqual([null, {
+      "edit.undo": [shortcut("mod+z")],
+      "edit.redo": [shortcut("mod+z")],
+    }]);
+  });
+
+  it("should write back what it read of a shortcut written twice with that shortcut once", () => {
+    const [, overrides] = parseOverrides(write({ "edit.undo": ["mod+z", "f2", "mod+z"] }));
+
+    expect(JSON.parse(serializeOverrides(overrides!))).toEqual({ version: 1, overrides: { "edit.undo": ["mod+z", "f2"] } });
+  });
+
+  it("should still tell of what is not a shortcut among the copies", () => {
+    const [error, overrides] = parseOverrides(write({ "edit.undo": ["mod+z", "mod+z", 5] }));
+
+    expect(error?.problems).toEqual([{ path: "overrides[\"edit.undo\"][2]", message: "expected a string" }]);
+    expect(overrides).toBeNull();
   });
 
   it("should leave out whatever the format does not hold", () => {
