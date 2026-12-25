@@ -13,4 +13,10 @@ export interface ICommandMenuCheckboxItemProps {
    * The id of the command the item runs, which is one that toggles something
    */
   command: TCommand;
+
+  /**
+   * @description
+   * What the item says in place of the command's title, where a check says already that it is toggled
+   */
+  label?: string;
 }

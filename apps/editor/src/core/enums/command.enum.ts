@@ -49,6 +49,18 @@ export const ECommand = {
 
   /**
    * @description
+   * Copy the document as text
+   */
+  COPY_AS_TEXT: "file.copy-as-text",
+
+  /**
+   * @description
+   * Save the document as a file of text
+   */
+  SAVE_AS_TEXT: "file.save-as-text",
+
+  /**
+   * @description
    * Open the settings dialog, or close it
    */
   SETTINGS: "file.settings",

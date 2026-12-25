@@ -75,6 +75,7 @@ describe("the document menu", () => {
       "Import from Pawn…Ctrl+I",
       "Export to Pawn…Ctrl+E",
       "Export as a picture…Ctrl+Shift+E",
+      "Save as text…",
       "Rename",
       "Duplicate",
       "Delete",

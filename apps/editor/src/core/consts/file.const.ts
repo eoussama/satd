@@ -4,7 +4,13 @@ import type { IFileKind } from "../types/file.type.ts";
 
 /**
  * @description
- * The files projects are saved as: JSON, under a name that says whose it is
+ * The files a document is written as text in (docs/dsl.md)
+ */
+export const SHEET_FILE: IFileKind = { description: "TextDraws as text", extension: ".tds", mime: "text/plain" };
+
+/**
+ * @description
+ * The files projects are saved as: JSON, under a name that says whose it is.
  */
 export const PROJECT_FILE: IFileKind = { description: "SATD project", extension: ".satd.json", mime: "application/json" };
 

@@ -3,6 +3,7 @@ import type { ICommand } from "../types/command.type.ts";
 import { ALIGN_COMMANDS } from "../commands/align.command.ts";
 import { bringForwardCommand } from "../commands/bring-forward.command.ts";
 import { bringToFrontCommand } from "../commands/bring-to-front.command.ts";
+import { copyAsTextCommand } from "../commands/copy-as-text.command.ts";
 import { copyCommand } from "../commands/copy.command.ts";
 import { cutCommand } from "../commands/cut.command.ts";
 import { deleteCommand } from "../commands/delete.command.ts";
@@ -26,6 +27,7 @@ import { openFileCommand } from "../commands/open-file.command.ts";
 import { pasteCommand } from "../commands/paste.command.ts";
 import { redoCommand } from "../commands/redo.command.ts";
 import { renameCommand } from "../commands/rename.command.ts";
+import { saveAsTextCommand } from "../commands/save-as-text.command.ts";
 import { saveFileAsCommand } from "../commands/save-file-as.command.ts";
 import { saveFileCommand } from "../commands/save-file.command.ts";
 import { selectAllCommand } from "../commands/select-all.command.ts";
@@ -66,6 +68,8 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   importPawnCommand,
   exportPawnCommand,
   exportPictureCommand,
+  copyAsTextCommand,
+  saveAsTextCommand,
   settingsCommand,
   installCommand,
   newTextDrawCommand,

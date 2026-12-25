@@ -1,0 +1,22 @@
+import type { ICommand } from "../types/command.type.ts";
+
+import { ECommandGroup } from "../enums/command-group.enum.ts";
+import { ECommand } from "../enums/command.enum.ts";
+import { copyAsText } from "../sheet/file.helper.ts";
+
+
+
+/**
+ * @description
+ * Copy the whole text the document is written as to the clipboard
+ */
+export const copyAsTextCommand: ICommand = {
+  id: ECommand.COPY_AS_TEXT,
+  title: "Copy as text",
+  group: ECommandGroup.FILE,
+  shortcuts: [],
+  whileTyping: true,
+  repeats: false,
+  isAvailable: () => true,
+  run: () => void copyAsText(),
+};

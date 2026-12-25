@@ -1,0 +1,22 @@
+import type { ICommand } from "../types/command.type.ts";
+
+import { ECommandGroup } from "../enums/command-group.enum.ts";
+import { ECommand } from "../enums/command.enum.ts";
+import { saveAsText } from "../sheet/file.helper.ts";
+
+
+
+/**
+ * @description
+ * Save the text the document is written as to a file of its own
+ */
+export const saveAsTextCommand: ICommand = {
+  id: ECommand.SAVE_AS_TEXT,
+  title: "Save as text",
+  group: ECommandGroup.FILE,
+  shortcuts: [],
+  whileTyping: true,
+  repeats: false,
+  isAvailable: () => true,
+  run: () => void saveAsText(),
+};
