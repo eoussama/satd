@@ -1,6 +1,6 @@
 # The game files the editor reads
 
-This is the reference for the packages that read the game's own files in the browser. `@satd/fonts` reads the file of glyph widths, and `@satd/assets` reads the texture dictionaries, which hold the font sheets and the sprites. The models come later. It gives each format in enough detail to write a parser from, the contents of the files that matter, and what reading them costs.
+This is the reference for the packages that read the game's own files in the browser. `@satd/fonts` reads the file of glyph widths, and `@satd/assets` reads the texture dictionaries, which hold the font sheets and the sprites. The models have a reference of their own, [The models a preview draws](models.md). It gives each format in enough detail to write a parser from, the contents of the files that matter, and what reading them costs.
 
 How the game turns these files into pixels on the screen is a separate subject, covered in [How the game draws a TextDraw](rendering.md), and is not repeated here.
 
