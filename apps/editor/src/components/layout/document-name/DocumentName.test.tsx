@@ -17,6 +17,22 @@ describe("the document name field", () => {
     expect(field.selectionEnd).toBe("Untitled".length);
   });
 
+  it("should take its width from what is typed, set out of sight the way the button sets the name", () => {
+    render(<DocumentName name="Untitled" onCommit={vi.fn()} onCancel={vi.fn()} />);
+
+    const field = screen.getByRole("textbox", { name: "Document name" });
+    const measure = field.previousElementSibling;
+
+    expect(measure?.textContent).toBe("Untitled");
+    expect(measure?.getAttribute("aria-hidden")).toBe("true");
+    expect(measure?.className).toContain("invisible");
+
+    fireEvent.change(field, { target: { value: "Fuel gauge  " } });
+
+    expect(measure?.textContent).toBe("Fuel gauge  ");
+    expect(screen.getAllByRole("textbox")).toHaveLength(1);
+  });
+
   it("should answer with what was typed on Enter, and keep the key to itself", () => {
     const onCommit = vi.fn();
     const onCancel = vi.fn();

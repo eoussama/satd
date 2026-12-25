@@ -12,6 +12,8 @@ import { Input } from "../../ui/input.tsx";
  * The field the document is renamed in, where its name stands in the top bar.
  * It opens with the whole name selected, so that typing replaces it. Enter and leaving the field keep what was typed,
  * and Escape gives up on it.
+ * It is as wide as the button it stands in for would be with what is typed, between a least and a greatest width,
+ * so nothing beside it moves when it opens or closes: a click on what is beside it lands where it was aimed.
  *
  * @param props - The document name props
  * @returns The rendered field
@@ -73,18 +75,25 @@ function DocumentName(props: IDocumentNameProps): JSX.Element {
   };
 
   return (
-    <Input
-      autoFocus
-      aria-label="Document name"
-      spellCheck={false}
-      autoComplete="off"
-      value={value}
-      className="w-48"
-      onChange={onChange}
-      onFocus={onFocus}
-      onKeyDown={onKeyDown}
-      onBlur={() => finish(() => onCommit(value))}
-    />
+    <div className="inline-grid max-w-64 min-w-16">
+      {/* What is typed, set as the button sets the name, with the room its arrow takes: it gives the field its width. */}
+      <span aria-hidden="true" className="invisible col-start-1 row-start-1 h-0 overflow-hidden border-x pr-[1.625rem] pl-2 text-sm font-medium whitespace-pre">
+        {value}
+      </span>
+
+      <Input
+        autoFocus
+        aria-label="Document name"
+        spellCheck={false}
+        autoComplete="off"
+        value={value}
+        className="col-start-1 row-start-1 w-0 min-w-full font-medium"
+        onChange={onChange}
+        onFocus={onFocus}
+        onKeyDown={onKeyDown}
+        onBlur={() => finish(() => onCommit(value))}
+      />
+    </div>
   );
 }
 

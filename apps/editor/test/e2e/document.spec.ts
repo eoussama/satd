@@ -173,6 +173,38 @@ test.describe("the document", () => {
     await expect(page.getByRole("button", { name: "Document Fuel gauge" })).toBeVisible();
   });
 
+  test("is renamed in a field as wide as its name, so what is beside it stays where it is", async ({ page }) => {
+    const undo = page.getByRole("button", { name: "Undo" });
+    const before = await undo.boundingBox();
+
+    await startRenaming(page);
+
+    expect(await undo.boundingBox()).toEqual(before);
+
+    await page.keyboard.type("Fuel gauge");
+
+    const typed = await undo.boundingBox();
+
+    expect(typed!.x).toBeGreaterThan(before!.x);
+
+    await page.keyboard.press("Enter");
+
+    await expect(page.getByRole("button", { name: "Document Fuel gauge" })).toBeVisible();
+    expect(await undo.boundingBox()).toEqual(typed);
+  });
+
+  test("has a click land on what is beside its name while it is renamed", async ({ page }) => {
+    await addTextDraw(page);
+    await startRenaming(page);
+    await page.keyboard.type("Fuel gauge");
+    await page.getByRole("button", { name: "Undo" }).click();
+
+    // The click left the field, which kept the name, and then undid that.
+    await expect(page.getByRole("button", { name: "Document Untitled" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Redo" })).toBeEnabled();
+    await expect(page.getByRole("status")).toHaveText("1 TextDraw, 1 selected");
+  });
+
   test("is left alone by the shortcuts while its name is typed", async ({ page }) => {
     await addTextDraw(page);
     await addTextDraw(page);
