@@ -196,6 +196,38 @@ Three black boxes show, each from column 296 to column 1203. The first two are t
 | No bar in any of the three                                                                                                                                               | The glyph from below the sheet shows nothing: the read of the sheet is not held at its edge, or the sheet is not the stock one |
 | The lower part of a `0` where a bar should be                                                                                                                            | The read of the sheet wraps around to its top                                                                                  |
 
+### What the last text of a frame is drawn under
+
+Text that is still in the font buffer after the last TextDraw is drawn after the game's screen fade. The code says that by then the game has set the nearest filter, and that nothing sets a filter for the picture of a button: so a button in that text is read from single texels, where a button in text that was drawn earlier is filtered. See [Sampling](sampling.md). The two TextDraws below show the same button at the same size. The second uses the other font sheet, which makes the game draw the text of the first at once and leaves the second for after the fade.
+
+```pawn
+new Text:before = TextDrawCreate(100.0, 100.0, "~u~");
+TextDrawFont(before, 1);
+TextDrawLetterSize(before, 1.0, 8.0);
+TextDrawColor(before, 0xFFFFFFFF);
+TextDrawSetShadow(before, 0);
+TextDrawShowForPlayer(playerid, before);
+
+new Text:after = TextDrawCreate(300.0, 100.0, "~u~");
+TextDrawFont(after, 0);
+TextDrawLetterSize(after, 1.0, 8.0);
+TextDrawColor(after, 0xFFFFFFFF);
+TextDrawSetShadow(after, 0);
+TextDrawShowForPlayer(playerid, after);
+```
+
+Two pictures of the up button show, each about 164 pixels wide and high, from about row 260 down. The first starts at column 300 and the second at column 900. Look at the edges of the arrow in each.
+
+| What the picture shows                                             | What it means                                                                                 |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| The first is smooth, and the second is made of clean square blocks | As the code says: the last text is drawn after the fade, with the nearest filter for a button |
+| Both are smooth                                                    | A button of the last text is filtered too: something sets the linear filter for it            |
+| Both are made of blocks                                            | No linear filter is in force for a button while the TextDraws are drawn                       |
+| The first is made of blocks, and the second is smooth              | The two are drawn in the other order, or under states the code does not show                  |
+| A white square in place of an arrow                                | The game has no picture for the up button. That is a finding of its own                       |
+
+Whatever it shows, the picture is also the first look this reference gets at the button's own picture, which is in a file that was not examined.
+
 ## Other clients
 
 Nothing is predicted for these. The same pictures as above, taken on each, would show whether the client draws like the PC 0.3.7 client.
