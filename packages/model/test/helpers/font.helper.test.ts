@@ -5,8 +5,9 @@ import type { TPreviewFont, TSpriteFont, TTextFont } from "../../src/types/font.
 
 import { describe, expect, it } from "vitest";
 
+import { EAlignment } from "../../src/enums/alignment.enum.ts";
 import { EFont } from "../../src/enums/font.enum.ts";
-import { isPreviewFont, isSpriteFont, isTextFont } from "../../src/helpers/font.helper.ts";
+import { isPreviewFont, isSpriteFont, isTextFont, isTextSizePlace } from "../../src/helpers/font.helper.ts";
 
 
 
@@ -103,6 +104,28 @@ describe("isPreviewFont", () => {
   it("should return false for every other font", () => {
     for (const font of [EFont.GOTHIC, EFont.SUBTITLES, EFont.MENU, EFont.PRICEDOWN, EFont.SPRITE]) {
       expect(isPreviewFont(font)).toBe(false);
+    }
+  });
+});
+
+describe("isTextSizePlace", () => {
+  it("should take the x of a text size for a place when text is aligned to the left or to the right", () => {
+    for (const font of [EFont.GOTHIC, EFont.SUBTITLES, EFont.MENU, EFont.PRICEDOWN]) {
+      expect(isTextSizePlace(font, EAlignment.LEFT)).toBe(true);
+      expect(isTextSizePlace(font, EAlignment.RIGHT)).toBe(true);
+    }
+  });
+
+  it("should take it for a size when text is centered", () => {
+    for (const font of [EFont.GOTHIC, EFont.SUBTITLES, EFont.MENU, EFont.PRICEDOWN]) {
+      expect(isTextSizePlace(font, EAlignment.CENTER)).toBe(false);
+    }
+  });
+
+  it("should take it for a size for a sprite and a model preview, whatever their alignment", () => {
+    for (const alignment of Object.values(EAlignment)) {
+      expect(isTextSizePlace(EFont.SPRITE, alignment)).toBe(false);
+      expect(isTextSizePlace(EFont.PREVIEW, alignment)).toBe(false);
     }
   });
 });

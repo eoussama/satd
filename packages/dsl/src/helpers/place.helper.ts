@@ -1,6 +1,6 @@
 import type { TAlignment, TFont } from "@satd/model";
 
-import { EAlignment, isTextFont } from "@satd/model";
+import { isTextSizePlace } from "@satd/model";
 
 
 
@@ -11,6 +11,7 @@ import { EAlignment, isTextFont } from "@satd/model";
  * aligned to the right, where the click area is as wide as it is far from the position. For centered text,
  * for a sprite and for a model preview it is a size. A place moves with what it belongs to, and a size does not:
  * the origin of a group is added to the one and never to the other.
+ * The rule is the model's, which tells it of any TextDraw. A sheet goes by it for its groups.
  * See "The three meanings of the text size" in docs/rendering/layout.md and "The rectangle" in
  * docs/rendering/selection.md.
  *
@@ -19,5 +20,5 @@ import { EAlignment, isTextFont } from "@satd/model";
  * @returns True if the x of its text size is a place, false if it is a size
  */
 export function isPlaceTextSize(font: TFont, alignment: TAlignment): boolean {
-  return isTextFont(font) && alignment !== EAlignment.CENTER;
+  return isTextSizePlace(font, alignment);
 }

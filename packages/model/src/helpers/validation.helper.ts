@@ -16,8 +16,8 @@ import {
   MAX_TEXTURES,
   MAX_TILDE_CODE_LENGTH,
 } from "../consts/index.ts";
-import { EAlignment, EIssueCode, EKeyAction, EScope, ESeverity } from "../enums/index.ts";
-import { isPreviewFont, isSpriteFont, isTextFont } from "./font.helper.ts";
+import { EIssueCode, EKeyAction, EScope, ESeverity } from "../enums/index.ts";
+import { isPreviewFont, isSpriteFont, isTextFont, isTextSizePlace } from "./font.helper.ts";
 import { isVariableName } from "./name.helper.ts";
 import { splitSpriteText } from "./sprite.helper.ts";
 
@@ -426,8 +426,7 @@ function validateSprite(textdraw: ITextDraw): Array<IIssue> {
  */
 function validateClick(textdraw: ITextDraw): Array<IIssue> {
   const { alignment, font, id, position, selectable, textSize } = textdraw;
-  const isAnchored = isTextFont(font) && alignment !== EAlignment.CENTER;
-  const isClickable = textSize.x > (isAnchored ? Math.max(position.x, 0) : 0) && textSize.y > 0;
+  const isClickable = textSize.x > (isTextSizePlace(font, alignment) ? Math.max(position.x, 0) : 0) && textSize.y > 0;
 
   return selectable && !isClickable
     ? [toIssue(id, EIssueCode.NOT_CLICKABLE, "It is selectable, but its text size leaves the game nothing to click.")]

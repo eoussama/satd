@@ -63,6 +63,7 @@ describe("the model", () => {
       "isPreviewFont",
       "isSpriteFont",
       "isTextFont",
+      "isTextSizePlace",
       "isVariableName",
       "parseColor",
       "parseDocument",
