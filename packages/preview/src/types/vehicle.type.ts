@@ -1,5 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 
+import type { TSuspension } from "../enums/index.ts";
+
 
 
 /**
@@ -46,10 +48,9 @@ export interface IVehicleLayout {
 
   /**
    * @description
-   * Whether the height of a wheel and the growth of the collision sphere follow the suspension of a car.
-   * A monster truck and a trailer have rules of their own for both, which are not followed.
+   * How the game sets the kind on its wheels, which says how it grows the collision sphere of the model
    */
-  readonly hasCarSuspension: boolean;
+  readonly suspension: TSuspension;
 
   /**
    * @description

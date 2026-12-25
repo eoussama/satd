@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { BOOT_TOP_SHARE, COMBINE_MODEL, COMBINE_WHEEL_LIFT, COMBINE_WHEEL_SIZE, DIRT_LEVELS, DIRT_TEXTURE, DOOR_TOP_SHARE, DOUBLE_REAR_WHEELS_FLAG, DOUBLE_WHEEL_OFFSET, EXTRA_FRAMES, FAR_SIDE_SHARE, FAR_SIDE_SQUARED, FRONT_WHEEL_FLAG, HIGH_BOOT_FLAG, KART_MODEL, KART_WHEEL_WIDTH, LAMP_MARKERS, LAMP_TEXTURE, LARGE_FAR_SIDE_SQUARED, LARGE_LOW_DETAIL_SQUARED, LOW_DETAIL_SQUARED, MODELED_WHEEL_SIZE, PAINT_MARKERS, RC_BANDIT_MODEL, RC_BANDIT_RADIUS, REAR_WHEEL_FLAG, TURNING_FRAMES, VAN_FLAG, VEHICLE_LAYOUTS, WHEEL_WIDTHS, WINDSCREEN_KEY } from "../../src/consts/vehicle.const.ts";
 import { EPartFlag } from "../../src/enums/part-flag.enum.ts";
+import { ESuspension } from "../../src/enums/suspension.enum.ts";
 
 
 
@@ -77,10 +78,21 @@ describe("the constants of a vehicle", () => {
     }
   });
 
-  it("should follow the suspension of a car for a car, a quad bike, a helicopter and a plane", () => {
-    const sprung = Object.values(EVehicleKind).filter(kind => VEHICLE_LAYOUTS[kind].hasCarSuspension);
-
-    expect(sprung.sort()).toEqual([EVehicleKind.CAR, EVehicleKind.HELICOPTER, EVehicleKind.PLANE, EVehicleKind.QUAD].sort());
+  it("should set each kind on its wheels by the rule the game has for it", () => {
+    expect(Object.fromEntries(Object.values(EVehicleKind).map(kind => [kind, VEHICLE_LAYOUTS[kind].suspension]))).toEqual({
+      car: ESuspension.CAR,
+      mtruck: ESuspension.MONSTER_TRUCK,
+      quad: ESuspension.CAR,
+      heli: ESuspension.CAR,
+      plane: ESuspension.PLANE,
+      boat: ESuspension.NONE,
+      train: ESuspension.NONE,
+      f_heli: ESuspension.NONE,
+      f_plane: ESuspension.NONE,
+      bike: ESuspension.BIKE,
+      bmx: ESuspension.BIKE,
+      trailer: ESuspension.TRAILER,
+    });
   });
 
   it("should take the parts of a car that can be damaged", () => {
@@ -96,7 +108,7 @@ describe("the constants of a vehicle", () => {
 
   it("should leave a boat, a bike and a bicycle as their files have them", () => {
     for (const kind of [EVehicleKind.BOAT, EVehicleKind.BIKE, EVehicleKind.BMX, EVehicleKind.FAKE_PLANE]) {
-      expect(VEHICLE_LAYOUTS[kind]).toMatchObject({ parts: [], wheel: null, wheels: [], placesWheels: false, hasCarSuspension: false, copy: null });
+      expect(VEHICLE_LAYOUTS[kind]).toMatchObject({ parts: [], wheel: null, wheels: [], placesWheels: false, copy: null });
     }
 
     expect(VEHICLE_LAYOUTS[EVehicleKind.FAKE_HELICOPTER].parts).toEqual(["chassis_dummy"]);

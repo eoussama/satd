@@ -32,6 +32,7 @@ import type {
   TPartFlag,
   TPreviewKind,
   TPreviewProblem,
+  TSuspension,
 } from "../src/index.ts";
 
 import { invariant, isDefined, isObject } from "@eoussama/core";
@@ -102,6 +103,7 @@ describe("the preview", () => {
       "EPartFlag",
       "EPreviewKind",
       "EPreviewProblem",
+      "ESuspension",
       "EXTRA_FRAMES",
       "FAR_PLANE",
       "FAR_SIDE_SHARE",
@@ -235,6 +237,7 @@ describe("the preview", () => {
     expectType<TPartFlag>();
     expectType<TPreviewKind>();
     expectType<TPreviewProblem>();
+    expectType<TSuspension>();
   });
 
   it("should take a TextDraw with the preview font from its model number to the picture a paint stretches over its rectangle", () => {

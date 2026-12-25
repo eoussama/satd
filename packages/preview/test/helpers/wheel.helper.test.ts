@@ -24,6 +24,13 @@ const INFERNUS = buildCollisionBytes({ min: [-1.1953, -2.6602, -0.6155], max: [1
 
 /**
  * @description
+ * A collision model whose box is as wide and as long as it is low, so that its bottom corners are the far ones
+ * once the game lowers them
+ */
+const LOW = buildCollisionBytes({ min: [-1, -1, -0.5], max: [1, 1, 0.5], radius: 1 });
+
+/**
+ * @description
  * Round a number to four decimals
  *
  * @param value - The number
@@ -68,7 +75,7 @@ describe("findVehicleRadius", () => {
 
   it("should lower the box only as far as the wheels reach", () => {
     // The box of this car is as wide and as long as it is low: the bottom corner, lowered to -0.8, is the far one.
-    const low = buildCar(buildCollisionBytes({ min: [-1, -1, -0.5], max: [1, 1, 0.5], radius: 1 }));
+    const low = buildCar(LOW);
 
     expect(round(findVehicleRadius(low, buildVehicle(411), HANDLING))).toBe(round(Math.hypot(1, 1, 0.8)));
     expect(round(findVehicleRadius(low, buildVehicle(411, EVehicleKind.CAR, { model: -1, frontSize: 0.1, rearSize: 0.1 }), HANDLING))).toBe(round(Math.hypot(1, 1, 0.5)));
@@ -87,16 +94,60 @@ describe("findVehicleRadius", () => {
     expect(round(findVehicleRadius(bare, buildVehicle(411), HANDLING))).toBe(higher);
   });
 
-  it("should grow the sphere of a quad bike, a helicopter and a plane as that of a car", () => {
-    for (const kind of [EVehicleKind.QUAD, EVehicleKind.HELICOPTER, EVehicleKind.PLANE]) {
+  it("should grow the sphere of a quad bike, a helicopter and a trailer as that of a car", () => {
+    for (const kind of [EVehicleKind.QUAD, EVehicleKind.HELICOPTER, EVehicleKind.TRAILER]) {
       expect(round(findVehicleRadius(infernus, buildVehicle(500, kind), HANDLING))).toBe(3.1989);
+      expect(round(findVehicleRadius(buildCar(LOW), buildVehicle(500, kind), HANDLING))).toBe(round(Math.hypot(1, 1, 0.8)));
     }
   });
 
-  it("should keep the radius of the file for the kinds that are not built on a car's suspension", () => {
-    for (const kind of [EVehicleKind.BOAT, EVehicleKind.TRAIN, EVehicleKind.BIKE, EVehicleKind.BMX, EVehicleKind.MONSTER_TRUCK, EVehicleKind.TRAILER, EVehicleKind.FAKE_HELICOPTER, EVehicleKind.FAKE_PLANE]) {
+  it("should measure the front left wheel of a plane in the space of its model, through every frame above its own", () => {
+    // The wheel frame hangs 0.35 below a leg that hangs 0.2 below a root the file puts 0.05 down: 0.6 below the origin.
+    // The wheel reaches 0.1 and half its size of 0.7 lower, which is 1.05.
+    const frames = [buildFrame("jet", null, moveTo(0, 0, -0.05)), buildFrame("gear_l", 0, moveTo(0, 0, -0.2)), buildFrame("wheel_lf_dummy", 1, moveTo(-1, 1.5, -0.35))];
+    const jet = buildClump(frames, [], [], { collision: LOW });
+
+    expect(round(findVehicleRadius(jet, buildVehicle(519, EVehicleKind.PLANE), HANDLING))).toBe(round(Math.hypot(1, 1, 1.05)));
+    expect(round(findVehicleRadius(jet, buildVehicle(500, EVehicleKind.CAR), HANDLING))).toBe(round(Math.hypot(1, 1, 0.8)));
+  });
+
+  it("should grow the sphere of a bike and of a bicycle by the front wheel, in the space of the model below its root", () => {
+    // The front wheel is 0.6 below a fork that is 0.2 above a chassis that is 0.1 above the root: 0.3 below the origin.
+    // It reaches 0.1 and half its size of 0.7 lower, which is 0.75. The matrix the file gives the root plays no part.
+    const frames = [buildFrame("bike", null, moveTo(9, 9, 9)), buildFrame("chassis_dummy", 0, moveTo(0, 0, 0.1)), buildFrame("forks_front", 1, moveTo(0, 0.6, 0.2)), buildFrame("wheel_front", 2, moveTo(0, 0.1, -0.6))];
+    const bike = buildClump(frames, [], [], { collision: LOW });
+
+    for (const kind of [EVehicleKind.BIKE, EVehicleKind.BMX]) {
+      expect(round(findVehicleRadius(bike, buildVehicle(500, kind), HANDLING))).toBe(round(Math.hypot(1, 1, 0.75)));
+      expect(round(findVehicleRadius({ ...bike, frames: frames.slice(0, 3) }, buildVehicle(500, kind), HANDLING))).toBe(round(Math.hypot(1, 1, 0.5)));
+    }
+
+    // Model 461, the PCJ-600: the sphere of its file has a radius of 1.0561, which leaves out the far corners of its box.
+    const sport = buildClump(frames, [], [], { collision: buildCollisionBytes({ min: [-0.4, -1.1, -0.6], max: [0.4, 1.2, 0.7], radius: 1.0561 }) });
+
+    expect(round(findVehicleRadius(sport, buildVehicle(461, EVehicleKind.BIKE), HANDLING))).toBe(round(Math.hypot(0.4, 1.2, 0.7)));
+  });
+
+  it("should grow the sphere of a monster truck to the corners of its box, lowered only for a body that stands below its wheels", () => {
+    // The body stands (1 - 1 / 4.8) * 0.35 above the top of the travel of a wheel, which is 0.1 below the origin: 0.3771 up.
+    const monster = buildVehicle(444, EVehicleKind.MONSTER_TRUCK);
+    const raised = buildClump([buildFrame("truck"), buildFrame("wheel_lf_dummy", 0, moveTo(-1, 1.5, 2))], [], [], { collision: LOW });
+
+    expect(round(findVehicleRadius(buildCar(LOW), monster, HANDLING))).toBe(round(Math.hypot(1, 1, 0.5)));
+    expect(round(findVehicleRadius(infernus, monster, HANDLING))).toBe(3.1989);
+
+    // With the wheel frame 2 above the origin, that is (1 - 1 / 4.8) * 0.35 - 2.25, which is 1.9729 down.
+    expect(round(findVehicleRadius(raised, monster, HANDLING))).toBe(round(Math.hypot(1, 1, 2.25 - 0.35 * (1 - 1 / 4.8))));
+  });
+
+  it("should keep the radius of the file for the kinds that are not set on wheels", () => {
+    for (const kind of [EVehicleKind.BOAT, EVehicleKind.TRAIN, EVehicleKind.FAKE_HELICOPTER, EVehicleKind.FAKE_PLANE]) {
       expect(round(findVehicleRadius(infernus, buildVehicle(500, kind), HANDLING))).toBe(2.7614);
     }
+  });
+
+  it("should not lower the box to a height that is not a number", () => {
+    expect(round(findVehicleRadius(buildCar(LOW), buildVehicle(411), { ...HANDLING, suspensionLowerLimit: Number.NaN }))).toBe(round(Math.hypot(1, 1, 0.5)));
   });
 
   it("should give the RC Bandit a radius of 2, whatever its file says", () => {

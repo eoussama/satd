@@ -4,7 +4,7 @@ import type { IVehicleLayout } from "../types/index.ts";
 
 import { EVehicleKind } from "@satd/models";
 
-import { EPartFlag } from "../enums/index.ts";
+import { EPartFlag, ESuspension } from "../enums/index.ts";
 
 
 
@@ -238,13 +238,13 @@ const BODY_FLAGS: Readonly<Record<string, number>> = {
  * @description
  * What a kind of vehicle that has no wheels of a car and no part that can be damaged is built by: nothing
  */
-const PLAIN: IVehicleLayout = { parts: [], flags: {}, wheel: null, wheels: [], placesWheels: false, hasCarSuspension: false, copy: null };
+const PLAIN: IVehicleLayout = { parts: [], flags: {}, wheel: null, wheels: [], placesWheels: false, suspension: ESuspension.NONE, copy: null };
 
 /**
  * @description
  * What the kinds that are built on a car share: the wheel on the right front frame, copied onto the five others
  */
-const ON_WHEELS: IVehicleLayout = { ...PLAIN, wheel: "wheel_rf_dummy", wheels: CAR_WHEELS, placesWheels: true, hasCarSuspension: true };
+const ON_WHEELS: IVehicleLayout = { ...PLAIN, wheel: "wheel_rf_dummy", wheels: CAR_WHEELS, placesWheels: true, suspension: ESuspension.CAR };
 
 /**
  * @description
@@ -265,7 +265,7 @@ export const VEHICLE_LAYOUTS: Readonly<Record<TVehicleKind, IVehicleLayout>> = {
       exhaust_ok: EPartFlag.REAR,
     },
   },
-  [EVehicleKind.MONSTER_TRUCK]: { ...ON_WHEELS, parts: [...DOORS, ...PANELS, "loadbay", "misc_a"], flags: { ...DOOR_FLAGS, ...BODY_FLAGS }, hasCarSuspension: false },
+  [EVehicleKind.MONSTER_TRUCK]: { ...ON_WHEELS, parts: [...DOORS, ...PANELS, "loadbay", "misc_a"], flags: { ...DOOR_FLAGS, ...BODY_FLAGS }, suspension: ESuspension.MONSTER_TRUCK },
   [EVehicleKind.QUAD]: {
     ...ON_WHEELS,
     parts: [...DOORS, "body_front_dummy", "body_rear_dummy", "suspension_rf", "suspension_lf", "rear_axle", "handlebars", "misc_a", "misc_b"],
@@ -289,6 +289,7 @@ export const VEHICLE_LAYOUTS: Readonly<Record<TVehicleKind, IVehicleLayout>> = {
   },
   [EVehicleKind.PLANE]: {
     ...ON_WHEELS,
+    suspension: ESuspension.PLANE,
     parts: [...DOORS, "static_prop", "moving_prop", "static_prop2", "moving_prop2", "rudder", "elevator_l", "elevator_r", "aileron_l", "aileron_r"],
     flags: {
       door_rf_dummy: EPartFlag.GLASS | EPartFlag.KEPT,
@@ -318,9 +319,9 @@ export const VEHICLE_LAYOUTS: Readonly<Record<TVehicleKind, IVehicleLayout>> = {
   },
   [EVehicleKind.FAKE_HELICOPTER]: { ...PLAIN, parts: ["chassis_dummy"], flags: { toprotor: EPartFlag.GLASS, backrotor: EPartFlag.GLASS } },
   [EVehicleKind.FAKE_PLANE]: { ...PLAIN, flags: { propeller: EPartFlag.FRONT | EPartFlag.GLASS } },
-  [EVehicleKind.BIKE]: PLAIN,
-  [EVehicleKind.BMX]: PLAIN,
-  [EVehicleKind.TRAILER]: { ...ON_WHEELS, parts: [...DOORS, ...PANELS, "exhaust_ok", "misc_a", "misc_b", "misc_c"], flags: { ...DOOR_FLAGS, ...BODY_FLAGS, exhaust_ok: EPartFlag.REAR }, hasCarSuspension: false },
+  [EVehicleKind.BIKE]: { ...PLAIN, suspension: ESuspension.BIKE },
+  [EVehicleKind.BMX]: { ...PLAIN, suspension: ESuspension.BIKE },
+  [EVehicleKind.TRAILER]: { ...ON_WHEELS, parts: [...DOORS, ...PANELS, "exhaust_ok", "misc_a", "misc_b", "misc_c"], flags: { ...DOOR_FLAGS, ...BODY_FLAGS, exhaust_ok: EPartFlag.REAR }, suspension: ESuspension.TRAILER },
 };
 
 /**
