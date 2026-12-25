@@ -11,13 +11,13 @@ import type {
   TD3dFormat,
   TFilterMode,
   TFontDictionaryKind,
-  TFontSheet,
   TPixelFormat,
   TRasterFlag,
   TTextureFlag,
   TTextureFormat,
 } from "../src/index.ts";
 
+import { EFontSheet } from "@satd/fonts";
 import { describe, expect, it } from "vitest";
 
 import * as assets from "../src/index.ts";
@@ -75,7 +75,6 @@ describe("the assets", () => {
       "ED3dFormat",
       "EFilterMode",
       "EFontDictionaryKind",
-      "EFontSheet",
       "EPixelFormat",
       "ERasterFlag",
       "ETextureFlag",
@@ -134,7 +133,6 @@ describe("the assets", () => {
     expectType<TD3dFormat>();
     expectType<TFilterMode>();
     expectType<TFontDictionaryKind>();
-    expectType<TFontSheet>();
     expectType<TPixelFormat>();
     expectType<TRasterFlag>();
     expectType<TTextureFlag>();
@@ -147,7 +145,7 @@ describe("the assets", () => {
     expect(error).toBeNull();
     expect(assets.identifyFonts(dictionary ?? { textures: [] })).toBe(assets.EFontDictionaryKind.MODIFIED);
 
-    const sheets = Object.values(assets.EFontSheet).map(name => assets.findTexture(dictionary ?? { textures: [] }, name));
+    const sheets = Object.values(EFontSheet).map(name => assets.findTexture(dictionary ?? { textures: [] }, name));
     const maps = sheets.map(sheet => (sheet === null ? null : assets.toAlphaMap(sheet)[1]));
 
     expect(maps).toEqual([

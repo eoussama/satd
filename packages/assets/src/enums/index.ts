@@ -4,7 +4,6 @@ export * from "./chunk-type.enum.ts";
 export * from "./d3d-format.enum.ts";
 export * from "./filter-mode.enum.ts";
 export * from "./font-dictionary-kind.enum.ts";
-export * from "./font-sheet.enum.ts";
 export * from "./pixel-format.enum.ts";
 export * from "./raster-flag.enum.ts";
 export * from "./texture-flag.enum.ts";

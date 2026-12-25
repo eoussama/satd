@@ -5,9 +5,10 @@ import type { AssetError } from "../errors/index.ts";
 import type { IAlphaMap, ITexture, ITextureDictionary } from "../types/index.ts";
 
 import { isNil } from "@eoussama/core";
+import { EFontSheet } from "@satd/fonts";
 
 import { STOCK_FONT_SHEET_SIZE, STOCK_FONT_SHEETS } from "../consts/index.ts";
-import { EAddressMode, ED3dFormat, EFilterMode, EFontDictionaryKind, EFontSheet, EPixelFormat, ETextureFormat } from "../enums/index.ts";
+import { EAddressMode, ED3dFormat, EFilterMode, EFontDictionaryKind, EPixelFormat, ETextureFormat } from "../enums/index.ts";
 import { findTexture } from "./texture-dictionary.helper.ts";
 import { decodeTexture } from "./texture.helper.ts";
 

@@ -1,6 +1,6 @@
-import type { TFontSheet } from "../enums/index.ts";
+import type { TFontSheet } from "@satd/fonts";
 
-import { EFontSheet } from "../enums/index.ts";
+import { EFontSheet } from "@satd/fonts";
 
 
 
