@@ -14,6 +14,8 @@ describe("the codes of the problems", () => {
       INVALID_DICTIONARY: "invalid-dictionary",
       MISSING_TEXTURE: "missing-texture",
       INVALID_TEXTURE: "invalid-texture",
+      UNSUPPORTED_VERSION: "unsupported-version",
+      DAMAGED_STORE: "damaged-store",
     });
   });
 });

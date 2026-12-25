@@ -1,4 +1,4 @@
-import type { IDecodedTexture, IGameCache, IGameFile, IGameFolder, IGameLoad, IGamePart, IGameProblem, ILibraryFile, ILibraryTexture, ILoadedDictionary, ILoadedFile, ILoadedFontData, ILoadedFontSheets, ILoadedLibrary, ILoadedPicture, ILoadedTextures, IScreenNeeds, ISourceFile, TGamePart, TGameProblemCode } from "../src/index.ts";
+import type { IDecodedTexture, IGameCache, IGameFile, IGameFolder, IGameLoad, IGamePart, IGameProblem, ILibraryFile, ILibraryTexture, ILoadedDictionary, ILoadedFile, ILoadedFontData, ILoadedFontSheets, ILoadedLibrary, ILoadedPicture, ILoadedTextures, IRefreshedGame, IScreenNeeds, ISourceFile, IStoredGame, TGamePart, TGameProblemCode } from "../src/index.ts";
 
 import { APPROXIMATE_FONT_DATA } from "@satd/fonts";
 import { buildDisplayList } from "@satd/layout";
@@ -33,6 +33,7 @@ describe("the game", () => {
       "FONT_SHEETS_PATH",
       "GAME_DICTIONARIES",
       "GAME_PART_PATHS",
+      "GAME_STORE_VERSION",
       "HUD_PATH",
       "LIBRARY_EXTENSION",
       "LIBRARY_FOLDER",
@@ -56,7 +57,10 @@ describe("the game", () => {
       "loadPicture",
       "loadSprite",
       "loadTextures",
+      "refreshGameCache",
+      "restoreGameCache",
       "splitPath",
+      "storeGameCache",
       "toPathKey",
     ]);
   });
@@ -78,8 +82,10 @@ describe("the game", () => {
     expectType<ILoadedLibrary>();
     expectType<ILoadedPicture>();
     expectType<ILoadedTextures>();
+    expectType<IRefreshedGame>();
     expectType<IScreenNeeds>();
     expectType<ISourceFile>();
+    expectType<IStoredGame>();
     expectType<TGamePart>();
     expectType<TGameProblemCode>();
   });

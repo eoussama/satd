@@ -44,6 +44,19 @@ export const EGameProblemCode = {
    * A texture is there and cannot be decoded
    */
   INVALID_TEXTURE: "invalid-texture",
+
+  /**
+   * @description
+   * What was kept of a game was stored in another version of the format than this one reads
+   */
+  UNSUPPORTED_VERSION: "unsupported-version",
+
+  /**
+   * @description
+   * What was kept of a game is not what was stored: it does not have the shape of it,
+   * or a file of it no longer has the bytes its size and its hash were taken of
+   */
+  DAMAGED_STORE: "damaged-store",
 } as const;
 
 export type TGameProblemCode = (typeof EGameProblemCode)[keyof typeof EGameProblemCode];

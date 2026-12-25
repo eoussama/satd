@@ -6,3 +6,4 @@ export * from "./game-problem.type.ts";
 export * from "./library.type.ts";
 export * from "./screen-needs.type.ts";
 export * from "./source-file.type.ts";
+export * from "./stored-game.type.ts";
