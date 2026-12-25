@@ -18,6 +18,7 @@ import { EPawnIssueCode } from "../enums/index.ts";
 const SEVERITIES: Record<TPawnIssueCode, TSeverity> = {
   [EPawnIssueCode.UNENCODABLE_CHARACTER]: ESeverity.ERROR,
   [EPawnIssueCode.INVALID_NUMBER]: ESeverity.ERROR,
+  [EPawnIssueCode.INEXACT_FLOAT]: ESeverity.WARNING,
   [EPawnIssueCode.NAME_CHANGED]: ESeverity.WARNING,
   [EPawnIssueCode.LINE_TOO_LONG]: ESeverity.ERROR,
   [EPawnIssueCode.ESCAPE_CHARACTER_CHANGED]: ESeverity.ERROR,

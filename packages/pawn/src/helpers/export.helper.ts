@@ -26,7 +26,7 @@ import {
 import { EColorStyle, EPawnArgument, EPawnIssueCode, EPawnTarget, EPawnType, ESetterPolicy, EVariableShape } from "../enums/index.ts";
 import { toCell } from "./cell.helper.ts";
 import { encodeText } from "./charset.helper.ts";
-import { formatFloat } from "./float.helper.ts";
+import { formatFloat, parseFloatLiteral } from "./float.helper.ts";
 import { createPawnIssue } from "./issue.helper.ts";
 import { toFreePawnName, toPawnName, withPawnNames } from "./name.helper.ts";
 import { formatString } from "./string.helper.ts";
@@ -191,6 +191,21 @@ function writeFloat(value: number, label: string, textdraw: ITextDraw, options: 
 
 /**
  * @description
+ * Check if the style floats are written in holds a float: the compiler reads the text back as the same float32.
+ * A number that is not finite is no float at all, and is told of on its own.
+ *
+ * @param value - The number that is written
+ * @param options - How it is written
+ * @returns True if the text reads back as the same float32 or the number is not finite, false otherwise
+ */
+function isExact(value: number, options: IPawnExportOptions): boolean {
+  const size = Math.abs(Math.fround(value));
+
+  return !Number.isFinite(size) || parseFloatLiteral(formatFloat(size, options.floatStyle, options.decimals)) === size;
+}
+
+/**
+ * @description
  * Write a whole number, and tell of one that is not whole or does not fit in a cell
  *
  * @param value - The number to write
@@ -326,15 +341,24 @@ function writeCall(name: string, playerName: string, scope: TScope, handle: stri
  */
 function writeLines(textdraw: ITextDraw, handle: string, options: IPawnExportOptions, issues: Array<IPawnIssue>): Array<string> {
   const { scope } = textdraw;
+  const properties = toProperties(textdraw, options);
   const write = (parameter: IPawnParameter): string => writeArgument(textdraw, parameter, options, issues);
   const created = CREATE_PARAMETERS.map(write).join(", ");
   const create = scope === EScope.PLAYER
     ? `${handle} = CreatePlayerTextDraw(${PLAYER}, ${created});`
     : `${handle} = TextDrawCreate(${created});`;
+  const inexact = [...CREATE_PARAMETERS, ...properties.flatMap(property => SETTER_PARAMETERS[property])]
+    .filter(parameter => parameter.type === EPawnType.FLOAT && !isDefined(options.verbatim[textdraw.id]?.[parameter.argument]))
+    .filter(parameter => !isExact(Number(ARGUMENT_VALUES[parameter.argument](textdraw)), options))
+    .map(parameter => parameter.argument);
+
+  if (inexact.length > 0) {
+    issues.push(createPawnIssue(EPawnIssueCode.INEXACT_FLOAT, `The style its floats are written in does not hold ${inexact.join(", ")}: the compiler reads what is written as another float, next to the one meant. The shortest style holds every float.`, textdraw.id));
+  }
 
   return [
     create,
-    ...toProperties(textdraw, options).map((property) => {
+    ...properties.map((property) => {
       const name = SETTER_NAMES[options.target][property];
 
       return writeCall(`TextDraw${name}`, `PlayerTextDraw${name}`, scope, handle, SETTER_PARAMETERS[property].map(write));

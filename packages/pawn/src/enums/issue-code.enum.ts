@@ -19,6 +19,14 @@ export const EPawnIssueCode = {
 
   /**
    * @description
+   * A float is written in a style that does not hold it: the compiler reads the text as another float32,
+   * next to the one that was meant. The classic six decimals lose one float in two below 16, and a fixed
+   * count of decimals loses whatever needs more. The shortest style holds every float.
+   */
+  INEXACT_FLOAT: "inexact-float",
+
+  /**
+   * @description
    * A name is not a valid Pawn symbol, or another TextDraw or the code around it has it already.
    * The TextDraw is exported under another name, told in the message.
    */

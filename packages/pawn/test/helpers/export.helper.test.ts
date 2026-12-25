@@ -648,6 +648,53 @@ describe("exportPawn", () => {
     });
   });
 
+  describe("the floats a style does not hold", () => {
+    const textdraw = make("td", { position: { x: 12.860364, y: 0.48 }, letterSize: { x: 0.3, y: 1.8 }, textSize: { x: 317.8, y: 0.123456789 } });
+
+    it("should tell of nothing in the shortest style, which holds every float", () => {
+      expect(exportPawn([textdraw]).issues).toEqual([]);
+    });
+
+    it("should tell which floats the classic six decimals read back as another float", () => {
+      const { code, issues } = exportPawn([textdraw], { floatStyle: EFloatStyle.CLASSIC });
+
+      expect(code).toContain("td = TextDrawCreate(12.860363, 0.479999, \"_\");");
+      expect(code).toContain("TextDrawLetterSize(td, 0.300000, 1.799999);");
+      expect(code).toContain("TextDrawTextSize(td, 317.799987, 0.123456);");
+      expect(issues).toEqual([{
+        code: EPawnIssueCode.INEXACT_FLOAT,
+        severity: ESeverity.WARNING,
+        textdrawId: "td",
+        range: null,
+        message: "The style its floats are written in does not hold position.x, position.y, letterSize.y, textSize.y: the compiler reads what is written as another float, next to the one meant. The shortest style holds every float.",
+      }]);
+    });
+
+    it("should tell which floats a fixed count of decimals rounds away", () => {
+      expect(exportPawn([textdraw], { floatStyle: EFloatStyle.FIXED, decimals: 3 }).issues.map(issue => issue.message)).toEqual([
+        "The style its floats are written in does not hold position.x, textSize.y: the compiler reads what is written as another float, next to the one meant. The shortest style holds every float.",
+      ]);
+      expect(exportPawn([textdraw], { floatStyle: EFloatStyle.FIXED, decimals: 9 }).issues).toEqual([]);
+    });
+
+    it("should tell of a negative float as of a positive one, and of no float that is written as it is given or is not finite", () => {
+      const negative = make("td", { position: { x: -12.860364, y: Number.NaN }, letterSize: { x: 0.48, y: -1.8 } });
+      const verbatim = { td: { [EPawnArgument.LETTER_HEIGHT]: "-1.799999" } };
+      const { issues } = exportPawn([negative], { floatStyle: EFloatStyle.CLASSIC, verbatim });
+
+      expect(issues.map(issue => [issue.code, issue.message.split(":")[0]])).toEqual([
+        [EPawnIssueCode.INVALID_NUMBER, "The value of position.y is NaN, which no float can hold. It is written as 0.000000."],
+        [EPawnIssueCode.INEXACT_FLOAT, "The style its floats are written in does not hold position.x, letterSize.x"],
+      ]);
+    });
+
+    it("should tell of the floats of the setters that are written only", () => {
+      const sprite = make("td", { font: EFont.SPRITE, letterSize: { x: 0.29, y: 1.8 } });
+
+      expect(exportPawn([sprite], { floatStyle: EFloatStyle.CLASSIC }).issues).toEqual([]);
+    });
+  });
+
   describe("the lines", () => {
     it("should end every line the way asked, the last one included", () => {
       const lf = exportPawn([make("td", { shadow: 0 })]).code;
