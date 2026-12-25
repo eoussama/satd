@@ -1,4 +1,4 @@
-import type { ISurface, TRasterErrorCode } from "../src/index.ts";
+import type { IPixelSpan, ISurface, TRasterErrorCode } from "../src/index.ts";
 
 import { describe, expect, it } from "vitest";
 
@@ -20,13 +20,16 @@ describe("the raster", () => {
       "BYTES_PER_PIXEL",
       "ERasterErrorCode",
       "MAX_SURFACE_SIZE",
+      "PIXEL_CENTER",
       "RasterError",
       "checkSurface",
       "createSurface",
+      "getPixelSpan",
     ]);
   });
 
   it("should export its types", () => {
+    expectType<IPixelSpan>();
     expectType<ISurface>();
     expectType<TRasterErrorCode>();
   });
