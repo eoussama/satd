@@ -1,0 +1,520 @@
+import type { TNullable } from "@eoussama/core";
+import type { ISheet, ISheetChange, ISheetOutline, ISheetRange, ISheetRule, TSheetProblemCode } from "@satd/dsl";
+import type { ITextDraw } from "@satd/model";
+
+import type { ISheetCluster, ISheetFault, ISheetHeld, ISheetPlace, ISheetReading } from "../types/sheet.type.ts";
+
+import { isDefined, isNil } from "@eoussama/core";
+import { ESheetProblemCode, ESheetProperty, findLineEnd, findLineStart, isBlank, parseSheet, SHEET_PROPERTY_SPECS, toDerivedId } from "@satd/dsl";
+import { createFragment } from "./fragment.helper.ts";
+import { isSameTextDraw } from "./same.helper.ts";
+
+
+
+/*
+ * Reading the text a document is written as, once as a whole and from then on only where it changes.
+ *
+ * What a line that cannot be read says: nothing. A value that is half typed, as the color of "color: #F2" or the y of "position: 320",
+ * is noted as unsaid, and the TextDraw keeps the value it had (document.helper.ts). So nothing flickers under what is typed,
+ * and nothing that is on the canvas goes because a line about it is being written.
+ *
+ * How a change is read: the text is a list of blocks that do not reach into one another, as long as each is closed and no comment is open.
+ * A change is read with what stands between the block before it and the one after it, in the group they share, as a text of its own,
+ * and what was read there takes the place of what was there before. When that cannot tell it all, as when a brace is missing,
+ * a named value is defined or a group moves, the part grows to the group around it, and in the end to all of the text.
+ */
+
+/**
+ * @description
+ * What reaches beyond the block it is found in: while the text has any of it, only all of the text says what each part of it means
+ */
+const FAR_REACHING: ReadonlySet<TSheetProblemCode> = new Set([
+  ESheetProblemCode.UNCLOSED_BLOCK,
+  ESheetProblemCode.UNTERMINATED_COMMENT,
+  ESheetProblemCode.TOO_DEEP,
+  ESheetProblemCode.DUPLICATE_ID,
+  ESheetProblemCode.DUPLICATE_DEFINITION,
+]);
+
+/**
+ * @description
+ * The values of a rule that could all be read. It is the very same list each time.
+ */
+const ALL_SAID: ReadonlyArray<string> = [];
+
+/**
+ * @description
+ * A part of a text between two of its blocks, and the group both stand in
+ */
+interface IPart extends ISheetRange {
+
+  /**
+   * @description
+   * The group, as its place among the groups, or null for a part outside every group
+   */
+  readonly group: TNullable<number>;
+}
+
+/**
+ * @description
+ * What was read of a part of a text, with every place told from the start of the part
+ */
+interface IPartRead {
+
+  /**
+   * @description
+   * The TextDraws, whose ids are told as if there were no others
+   */
+  readonly textdraws: ReadonlyArray<ITextDraw>;
+
+  /**
+   * @description
+   * The rules, whose groups are counted from the first group of the part, with the group the part stands in as null
+   */
+  readonly rules: ReadonlyArray<ISheetPlace>;
+
+  /**
+   * @description
+   * The groups, counted the same way
+   */
+  readonly groups: ReadonlyArray<ISheetCluster>;
+
+  /**
+   * @description
+   * What is wrong in the part
+   */
+  readonly faults: ReadonlyArray<ISheetFault>;
+}
+
+/**
+ * @description
+ * Move a stretch of a text along
+ *
+ * @param range - The stretch, or something that stands in one
+ * @param by - How far it moves
+ * @returns The same thing where it is then
+ */
+function shift<T extends ISheetRange>(range: T, by: number): T {
+  return { ...range, start: range.start + by, end: range.end + by };
+}
+
+/**
+ * @description
+ * Move a rule or a group along, and count its group anew
+ *
+ * @param block - The rule or the group
+ * @param by - How far it moves
+ * @returns The same block where it is then
+ */
+function shiftBlock<T extends ISheetPlace | ISheetCluster>(block: T, by: number): T {
+  return { ...shift(block, by), head: shift(block.head, by), open: block.open + by };
+}
+
+/**
+ * @description
+ * List what a rule writes and nobody could read: the numbers of a property for which none of its declarations has a value
+ *
+ * @param rule - The rule
+ * @returns Each as its property and which of its numbers it is
+ */
+function listUnsaid(rule: ISheetRule): ReadonlyArray<string> {
+  const isWhole = rule.declarations.every(({ property, values }) => isNil(property) || (values.length >= SHEET_PROPERTY_SPECS[property].count && values.every((value, index) => isDefined(value.value) || index >= SHEET_PROPERTY_SPECS[property].count)));
+
+  if (isWhole) {
+    return ALL_SAID;
+  }
+
+  const properties = new Set(rule.declarations.map(declaration => declaration.property).filter(isDefined).filter(property => SHEET_PROPERTY_SPECS[property].rule && property !== ESheetProperty.ID));
+
+  return [...properties].flatMap((property) => {
+    const own = rule.declarations.filter(declaration => declaration.property === property);
+
+    return Array.from({ length: SHEET_PROPERTY_SPECS[property].count }, (_, index) => index)
+      .filter(index => own.every(declaration => isNil(declaration.values[index]?.value)))
+      .map(index => `${property} ${index}`);
+  });
+}
+
+/**
+ * @description
+ * Take the rules of an outline
+ *
+ * @param outline - The outline
+ * @returns Where each rule stands, and what it says of which TextDraw it is
+ */
+function toPlaces(outline: ISheetOutline): Array<ISheetPlace> {
+  return outline.rules.map((rule) => {
+    const claim = rule.declarations.findLast(({ property, values }) => property === ESheetProperty.ID && isDefined(values[0]?.value))?.values[0]?.value;
+
+    return {
+      id: rule.id,
+      name: rule.name,
+      head: rule.head,
+      open: rule.open,
+      closed: rule.closed,
+      group: rule.group,
+      claim: isDefined(claim) ? String(claim) : null,
+      unsaid: listUnsaid(rule),
+      start: rule.start,
+      end: rule.end,
+    };
+  });
+}
+
+/**
+ * @description
+ * Take the groups of an outline
+ *
+ * @param outline - The outline
+ * @returns Where each group stands
+ */
+function toClusters(outline: ISheetOutline): Array<ISheetCluster> {
+  return outline.groups.map(({ name, head, open, closed, parent, declarations, start, end }) => ({
+    name,
+    head,
+    open,
+    closed,
+    parent,
+    declarations: declarations.map(declaration => ({ start: declaration.start, end: declaration.end })),
+    start,
+    end,
+  }));
+}
+
+/**
+ * @description
+ * Take what is wrong with a text
+ *
+ * @param sheet - The text as the package read it
+ * @returns Each problem, where it stands
+ */
+function toFaults(sheet: ISheet): Array<ISheetFault> {
+  return sheet.problems.map(({ code, severity, message, offset, length }) => ({ code, severity, message, start: offset, end: offset + length }));
+}
+
+/**
+ * @description
+ * Read a text whole
+ *
+ * @param source - The text, whose lines end with a line feed
+ * @returns What it says
+ */
+export function readSheet(source: string): ISheetReading {
+  const sheet = parseSheet(source);
+  const { definitions, name } = sheet.outline;
+  const variables = new Map<string, TNullable<ISheetHeld>>();
+
+  // A definition that could not be read leaves the name what it was, as it does for the package.
+  for (const { holds, name: variable, value } of definitions) {
+    const isRead = isDefined(holds) && isDefined(value?.value);
+
+    variables.set(variable, isRead ? { kind: holds, value: value.value } : variables.get(variable) ?? null);
+  }
+
+  return {
+    source,
+    name: isNil(name?.value) ? null : sheet.document.name,
+    title: name?.value ?? null,
+    textdraws: sheet.document.textdraws,
+    rules: toPlaces(sheet.outline),
+    groups: toClusters(sheet.outline),
+    statements: [...definitions, ...isNil(name) ? [] : [name]].map(({ start, end }) => ({ start, end })).sort((first, second) => first.start - second.start),
+    variables,
+    faults: toFaults(sheet),
+  };
+}
+
+/**
+ * @description
+ * Tell what is right in a group, or outside every group: the rules, the groups and the statements that stand there and in nothing smaller
+ *
+ * @param reading - What the text says
+ * @param group - The group, as its place among the groups, or null for what stands in none
+ * @returns The blocks, and the statements
+ */
+function listMembers(reading: ISheetReading, group: TNullable<number>): readonly [blocks: Array<ISheetPlace | ISheetCluster>, statements: ReadonlyArray<ISheetRange>] {
+  const blocks = [...reading.rules.filter(rule => rule.group === group), ...reading.groups.filter(cluster => cluster.parent === group)];
+
+  return [blocks, group === null ? reading.statements : reading.groups[group]?.declarations ?? []];
+}
+
+/**
+ * @description
+ * Find the innermost group a change is made in
+ *
+ * @param reading - What the text said before the change
+ * @param change - The change
+ * @returns The group, as its place among the groups, or null when the change is in none
+ */
+function findGroup(reading: ISheetReading, change: ISheetRange): TNullable<number> {
+  const index = reading.groups.findLastIndex(group => group.open < change.start && change.end < group.end);
+
+  return index === -1 ? null : index;
+}
+
+/**
+ * @description
+ * Find the part of a text a change is to be read with: from the end of the block before it to the start of the one after it,
+ * in a group they both stand in. A statement ends with its line, and what comes after the change starts on a line of its own,
+ * so that whatever is typed between the two reaches into neither.
+ *
+ * @param reading - What the text said before the change
+ * @param change - The change
+ * @param group - The group, as its place among the groups, or null outside every group
+ * @returns The part, or null when the group ends on the line of the change, or when a statement stands between the two blocks
+ */
+function findPart(reading: ISheetReading, change: ISheetRange, group: TNullable<number>): TNullable<IPart> {
+  const { source } = reading;
+  const around = group === null ? null : reading.groups[group] ?? null;
+  const [blocks, statements] = listMembers(reading, group);
+  let start = around === null ? 0 : around.open + 1;
+  let end = Number.POSITIVE_INFINITY;
+
+  /**
+   * @description
+   * Take something that stands after the change as what the part ends before, if its line is below the change and holds nothing before it
+   *
+   * @param offset - Where it starts
+   */
+  const endBefore = (offset: number): void => {
+    const line = findLineStart(source, offset);
+
+    if (offset >= change.end && line > change.end && line < end && isBlank(source.slice(line, offset))) {
+      end = line;
+    }
+  };
+
+  if (around !== null) {
+    endBefore(around.end - 1);
+  }
+
+  for (const block of blocks) {
+    if (block.end <= change.start) {
+      start = Math.max(start, block.end);
+    }
+    else if (block.head.end > block.head.start) {
+      endBefore(block.start);
+    }
+  }
+
+  for (const statement of statements) {
+    const line = findLineEnd(source, statement.end);
+
+    // Nothing but a comment that ends with the line may follow it there: one that goes on would reach into the part.
+    if (line < change.start && /^[ \t]*(?:\/\/.*)?$/.test(source.slice(statement.end, line))) {
+      start = Math.max(start, line + 1);
+    }
+
+    endBefore(statement.start);
+  }
+
+  // What the group shares, or a named value, is not for a part to tell, nor that it is gone.
+  if (statements.some(statement => statement.end > start && statement.start < end)) {
+    return null;
+  }
+
+  return around === null || Number.isFinite(end) ? { group, start, end: Math.min(end, source.length) } : null;
+}
+
+/**
+ * @description
+ * Read a part of a text as a text of its own
+ *
+ * @param reading - What the text said before the change
+ * @param group - The group the part stands in, as its place among the groups, or null for a part outside every group
+ * @param part - The part as it is now
+ * @returns What was read, or null when the part does not tell it all: it reaches beyond itself, changes what its group shares, or defines a name
+ */
+function readPart(reading: ISheetReading, group: TNullable<number>, part: string): TNullable<IPartRead> {
+  const { depth, range, source } = createFragment(reading, group, part);
+  const sheet = parseSheet(source);
+  const { definitions, groups, name } = sheet.outline;
+  const around = groups.slice(0, depth);
+  const isWithin = ({ start }: ISheetRange): boolean => start >= range.start;
+  const faults = toFaults(sheet).filter(isWithin);
+
+  // The groups that were written around the part have to end where they were ended, after a line end of their own.
+  const isContained = around.every((cluster, index) => cluster.closed && cluster.end === range.end + 1 + depth - index);
+  const changesGroup = around.some(cluster => cluster.declarations.some(isWithin));
+
+  if (!isContained || changesGroup || definitions.some(isWithin) || isDefined(name) || faults.some(fault => FAR_REACHING.has(fault.code))) {
+    return null;
+  }
+
+  return {
+    textdraws: sheet.document.textdraws,
+    rules: toPlaces(sheet.outline).map(rule => ({ ...shiftBlock(rule, -range.start), group: isNil(rule.group) || rule.group < depth ? null : rule.group - depth })),
+    groups: toClusters(sheet.outline).slice(depth).map(cluster => ({
+      ...shiftBlock(cluster, -range.start),
+      parent: isNil(cluster.parent) || cluster.parent < depth ? null : cluster.parent - depth,
+      declarations: cluster.declarations.map(declaration => shift(declaration, -range.start)),
+    })),
+    faults: faults.map(fault => shift(fault, -range.start)),
+  };
+}
+
+/**
+ * @description
+ * Find the first of some blocks that starts at a place or after it. The blocks stand in the order of the text.
+ *
+ * @param blocks - The blocks
+ * @param offset - The place
+ * @returns The place of the block among them, or how many there are when none starts there
+ */
+export function findFrom(blocks: ReadonlyArray<ISheetRange>, offset: number): number {
+  let [low, high] = [0, blocks.length];
+
+  while (low < high) {
+    const middle = (low + high) >> 1;
+
+    if ((blocks[middle]?.start ?? 0) < offset) {
+      low = middle + 1;
+    }
+    else {
+      high = middle;
+    }
+  }
+
+  return low;
+}
+
+/**
+ * @description
+ * Work out the id of each TextDraw from its name and from the id its rule writes, as the package does for a whole text
+ *
+ * @param rules - The rules, in the order of the text
+ * @returns The ids, or null when one is written twice, which is wrong and for the package to say
+ */
+function deriveIds(rules: ReadonlyArray<ISheetPlace>): TNullable<Array<string>> {
+  const taken = new Set<string>();
+  const cursors = new Map<string, number>();
+  const ids: Array<string> = [];
+
+  for (const { claim, name } of rules) {
+    if (claim !== null && taken.has(claim)) {
+      return null;
+    }
+
+    const id = claim ?? toDerivedId(name, taken, cursors);
+
+    taken.add(id);
+    ids.push(id);
+  }
+
+  return ids;
+}
+
+/**
+ * @description
+ * Put what was read of a part of a text in the place of what was there
+ *
+ * @param reading - What the text said before the change
+ * @param source - The text after it
+ * @param part - The part, where it stood before the change
+ * @param read - What was read of it
+ * @returns What the text says, or null when an id is written twice
+ */
+function replacePart(reading: ISheetReading, source: string, part: IPart, read: IPartRead): TNullable<ISheetReading> {
+  const { faults, groups, rules, statements, textdraws, title } = reading;
+  const by = source.length - reading.source.length;
+  const [firstRule, lastRule] = [findFrom(rules, part.start), findFrom(rules, part.end)];
+  const [firstGroup, lastGroup] = [findFrom(groups, part.start), findFrom(groups, part.end)];
+  const added = read.groups.length - (lastGroup - firstGroup);
+  const toLater = (group: TNullable<number>): TNullable<number> => group !== null && group >= lastGroup ? group + added : group;
+  const toOwn = (group: TNullable<number>): TNullable<number> => group === null ? part.group : group + firstGroup;
+
+  const nextRules = [
+    ...rules.slice(0, firstRule),
+    ...read.rules.map(rule => ({ ...shiftBlock(rule, part.start), group: toOwn(rule.group) })),
+    ...rules.slice(lastRule).map(rule => ({ ...shiftBlock(rule, by), group: toLater(rule.group) })),
+  ];
+  const nextTextDraws = [...textdraws.slice(0, firstRule), ...read.textdraws, ...textdraws.slice(lastRule)];
+  const isNamedAlike = read.rules.length === lastRule - firstRule && read.rules.every((rule, index) => rule.name === rules[firstRule + index]?.name && rule.claim === rules[firstRule + index]?.claim);
+  const ids = isNamedAlike ? rules.map(rule => rule.id) : deriveIds(nextRules);
+
+  if (ids === null) {
+    return null;
+  }
+
+  // What the change left as it was is the very TextDraw it was, for whoever keeps something by which one it is.
+  const known = new Map(textdraws.slice(firstRule, lastRule).map(textdraw => [textdraw.id, textdraw]));
+
+  /**
+   * @description
+   * Give a TextDraw its id among all the others, or find the one it was
+   *
+   * @param textdraw - The TextDraw
+   * @param index - Its place
+   * @returns The TextDraw
+   */
+  const settle = (textdraw: ITextDraw, index: number): ITextDraw => {
+    const id = ids[index] ?? textdraw.id;
+    const named = textdraw.id === id ? textdraw : { ...textdraw, id };
+    const before = known.get(id);
+
+    return before !== undefined && before !== textdraw && isSameTextDraw(before, named) ? before : named;
+  };
+
+  return {
+    source,
+    name: reading.name,
+    title: title !== null && title.start >= part.end ? shift(title, by) : title,
+    textdraws: nextTextDraws.map(settle),
+    rules: nextRules.map((rule, index) => rule.id === ids[index] ? rule : { ...rule, id: ids[index] ?? rule.id }),
+    groups: [
+      ...groups.slice(0, firstGroup).map(group => group.end > part.start ? { ...group, end: group.end + by, declarations: group.declarations.map(range => range.start >= part.end ? shift(range, by) : range) } : group),
+      ...read.groups.map(group => ({ ...shiftBlock(group, part.start), parent: toOwn(group.parent), declarations: group.declarations.map(range => shift(range, part.start)) })),
+      ...groups.slice(lastGroup).map(group => ({ ...shiftBlock(group, by), parent: toLater(group.parent), declarations: group.declarations.map(range => shift(range, by)) })),
+    ],
+    statements: statements.map(statement => statement.start >= part.end ? shift(statement, by) : statement),
+    variables: reading.variables,
+    faults: [
+      ...faults.filter(fault => fault.start < part.start),
+      ...read.faults.map(fault => shift(fault, part.start)),
+      ...faults.filter(fault => fault.start >= part.end).map(fault => shift(fault, by)),
+    ],
+  };
+}
+
+/**
+ * @description
+ * Read a change of a text with as little of the text around it as tells what it means
+ *
+ * @param reading - What the text said before the change
+ * @param source - The text after the change
+ * @param change - What was replaced, told against the text before, and what stands there now
+ * @returns What the text says now, or null when only all of it tells
+ */
+export function rereadSheet(reading: ISheetReading, source: string, change: ISheetChange): TNullable<ISheetReading> {
+  if (reading.faults.some(fault => FAR_REACHING.has(fault.code))) {
+    return null;
+  }
+
+  const by = source.length - reading.source.length;
+  let group = findGroup(reading, change);
+
+  while (true) {
+    const part = findPart(reading, change, group);
+    const read = part === null ? null : readPart(reading, group, source.slice(part.start, part.end + by));
+    const next = part === null || read === null ? null : replacePart(reading, source, part, read);
+
+    if (next !== null || group === null) {
+      return next;
+    }
+
+    group = reading.groups[group]?.parent ?? null;
+  }
+}
+
+/**
+ * @description
+ * Read a text that was changed: with as little of it as tells what the change means, or whole when that is what it takes
+ *
+ * @param reading - What the text said before the change
+ * @param source - The text after the change
+ * @param change - What was replaced, told against the text before, and what stands there now
+ * @returns What the text says now
+ */
+export function followSheet(reading: ISheetReading, source: string, change: ISheetChange): ISheetReading {
+  return rereadSheet(reading, source, change) ?? readSheet(source);
+}

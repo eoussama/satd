@@ -1,0 +1,255 @@
+import type { TNullable } from "@eoussama/core";
+import type { ISheetRange, TSheetProblemCode, TSheetScalar, TSheetValueKind } from "@satd/dsl";
+import type { IDocument, ITextDraw, TSeverity } from "@satd/model";
+
+
+
+/**
+ * @description
+ * The rule of a TextDraw as the text has it: where it stands, and what it says of which TextDraw it is
+ */
+export interface ISheetPlace extends ISheetRange {
+
+  /**
+   * @description
+   * The id its TextDraw has
+   */
+  readonly id: string;
+
+  /**
+   * @description
+   * The name of its TextDraw
+   */
+  readonly name: string;
+
+  /**
+   * @description
+   * Where its name stands
+   */
+  readonly head: ISheetRange;
+
+  /**
+   * @description
+   * Where its opening brace stands
+   */
+  readonly open: number;
+
+  /**
+   * @description
+   * Whether it has a closing brace of its own, which is then its last character
+   */
+  readonly closed: boolean;
+
+  /**
+   * @description
+   * The group it stands in, as its place among the groups, or null when it stands in none
+   */
+  readonly group: TNullable<number>;
+
+  /**
+   * @description
+   * The id it writes on a line of its own, or null when it leaves it to its name
+   */
+  readonly claim: TNullable<string>;
+
+  /**
+   * @description
+   * The values it writes that could not be read, each as its property and which of the numbers of the property it is, as in "position 1".
+   * The rule says nothing of them: see "What a line that cannot be read says" in reading.helper.ts.
+   */
+  readonly unsaid: ReadonlyArray<string>;
+}
+
+/**
+ * @description
+ * A group of the text, and where it stands
+ */
+export interface ISheetCluster extends ISheetRange {
+
+  /**
+   * @description
+   * The name it is given, or null when it is given none
+   */
+  readonly name: TNullable<string>;
+
+  /**
+   * @description
+   * Where its at-word and its name stand
+   */
+  readonly head: ISheetRange;
+
+  /**
+   * @description
+   * Where its opening brace stands
+   */
+  readonly open: number;
+
+  /**
+   * @description
+   * Whether it has a closing brace of its own, which is then its last character
+   */
+  readonly closed: boolean;
+
+  /**
+   * @description
+   * The group it stands in, as its place among the groups, or null when it stands in none
+   */
+  readonly parent: TNullable<number>;
+
+  /**
+   * @description
+   * Where its declarations stand: its origin and what its rules share
+   */
+  readonly declarations: ReadonlyArray<ISheetRange>;
+}
+
+/**
+ * @description
+ * What a named value of the text holds, once it is worked out
+ */
+export interface ISheetHeld {
+
+  /**
+   * @description
+   * What it is: a number, a color, a text or a word
+   */
+  readonly kind: TSheetValueKind;
+
+  /**
+   * @description
+   * The number, the color as a number, or the characters of the text or of the word
+   */
+  readonly value: TSheetScalar;
+}
+
+/**
+ * @description
+ * One thing wrong with the text, and where it stands
+ */
+export interface ISheetFault extends ISheetRange {
+
+  /**
+   * @description
+   * What is wrong, for code to tell one from another
+   */
+  readonly code: TSheetProblemCode;
+
+  /**
+   * @description
+   * How much it matters
+   */
+  readonly severity: TSeverity;
+
+  /**
+   * @description
+   * What is wrong and what was done about it, in plain words
+   */
+  readonly message: string;
+}
+
+/**
+ * @description
+ * What a text says: its TextDraws, what is wrong with it, and where everything in it stands.
+ * It is what @satd/dsl reads, kept in a form that can be brought up to date with what is typed without reading all of the text again.
+ */
+export interface ISheetReading {
+
+  /**
+   * @description
+   * The text itself. Its lines end with a line feed.
+   */
+  readonly source: string;
+
+  /**
+   * @description
+   * What the text calls the document, or null when it does not name it
+   */
+  readonly name: TNullable<string>;
+
+  /**
+   * @description
+   * Where the text that names the document stands, quotes included, or null when there is none
+   */
+  readonly title: TNullable<ISheetRange>;
+
+  /**
+   * @description
+   * The TextDraws, each as its rule says it
+   */
+  readonly textdraws: ReadonlyArray<ITextDraw>;
+
+  /**
+   * @description
+   * The rule of each TextDraw, in the same order, which is the order of the text
+   */
+  readonly rules: ReadonlyArray<ISheetPlace>;
+
+  /**
+   * @description
+   * The groups, in the order of the text
+   */
+  readonly groups: ReadonlyArray<ISheetCluster>;
+
+  /**
+   * @description
+   * The statements outside every block that are neither a rule nor a group: the name of the document and the named values
+   */
+  readonly statements: ReadonlyArray<ISheetRange>;
+
+  /**
+   * @description
+   * What each named value holds, dollar sign included, in the order they are first defined.
+   * One whose definition could not be read holds null.
+   */
+  readonly variables: ReadonlyMap<string, TNullable<ISheetHeld>>;
+
+  /**
+   * @description
+   * What is wrong with the text, in the order it stands in it
+   */
+  readonly faults: ReadonlyArray<ISheetFault>;
+}
+
+/**
+ * @description
+ * A part of a text with what it depends on written around it
+ */
+export interface ISheetFragment {
+
+  /**
+   * @description
+   * The text of the part and of what stands around it
+   */
+  readonly source: string;
+
+  /**
+   * @description
+   * Where the part stands in it
+   */
+  readonly range: ISheetRange;
+
+  /**
+   * @description
+   * How many groups are written around it, which are the first of its groups
+   */
+  readonly depth: number;
+}
+
+/**
+ * @description
+ * What a text says, and the document that was made of it, or that it was written for
+ */
+export interface ISheetSaid {
+
+  /**
+   * @description
+   * What the text says
+   */
+  readonly reading: ISheetReading;
+
+  /**
+   * @description
+   * The document. It has what the text says, and where the text has a value nobody can read, the value it had before.
+   */
+  readonly document: IDocument;
+}

@@ -1,0 +1,129 @@
+import { ESheetProblemCode } from "@satd/dsl";
+import { describe, expect, it } from "vitest";
+
+import { applyChange, createDraw, drawChange, WRITTEN_SHEET } from "../../test/sheet.ts";
+import { followSheet, readSheet, rereadSheet } from "./reading.helper.ts";
+
+
+
+describe("reading the text of a document", () => {
+  it("should tell its TextDraws, where each is written, and what is wrong", () => {
+    const reading = readSheet(WRITTEN_SHEET);
+
+    expect(reading.name).toBe("Bank");
+    expect(reading.textdraws.map(textdraw => textdraw.id)).toEqual(["clock", "back", "title", "balance", "debt", "my row", "row", "row#2", "third", "car"]);
+    expect(reading.rules.map(rule => WRITTEN_SHEET.slice(rule.head.start, rule.head.end))).toEqual(["clock", "back", "title", "balance", "debt", "\"my row\"", "row", "row", "row", "car"]);
+    expect(reading.rules.map(rule => rule.group)).toEqual([null, 0, 0, 1, 1, 1, 0, 2, 2, null]);
+    expect(reading.rules.at(8)?.claim).toBe("third");
+    expect(reading.faults.map(fault => fault.code)).toEqual([
+      ESheetProblemCode.EXPECTED_VALUE,
+      ESheetProblemCode.UNKNOWN_PROPERTY,
+      ESheetProblemCode.UNKNOWN_VARIABLE,
+      ESheetProblemCode.WRONG_VALUE_COUNT,
+    ]);
+  });
+
+  it("should tell what each named value holds", () => {
+    expect(Object.fromEntries(readSheet(WRITTEN_SHEET).variables)).toEqual({
+      $gold: { kind: "color", value: 0xF2C14EFF },
+      $row: { kind: "number", value: 18 },
+      $broken: null,
+      $twice: { kind: "number", value: 36 },
+    });
+  });
+
+  it("should tell a text that names no document from one that names it nothing", () => {
+    expect(readSheet("a { }").name).toBeNull();
+    expect(readSheet("@name \"\";").name).toBe("");
+  });
+
+  it("should tell the values a rule writes and nobody can read", () => {
+    const unsaid = (body: string): ReadonlyArray<string> | undefined => readSheet(`a { ${body} }`).rules[0]?.unsaid;
+
+    expect(unsaid("position: 1 2; color: red;")).toEqual([]);
+    expect(unsaid("position: 320;")).toEqual(["position 1"]);
+    expect(unsaid("color: #F2")).toEqual(["color 0"]);
+    expect(unsaid("color:")).toEqual(["color 0"]);
+    expect(unsaid("position: 8 - 4;")).toEqual(["position 0", "position 1"]);
+    expect(unsaid("shadow: 1; shadow: x;")).toEqual([]);
+    expect(unsaid("shadow: 1 2;")).toEqual([]);
+    expect(unsaid("id: 4; colour: red; origin: 1;")).toEqual([]);
+  });
+
+  describe("again, where it changed", () => {
+    it("should tell what all of the text tells, whatever is typed and wherever", () => {
+      let known = 0;
+
+      for (let seed = 1; seed <= 400; seed++) {
+        const draw = createDraw(seed);
+        let reading = readSheet(WRITTEN_SHEET);
+
+        for (let step = 0; step < 4; step++) {
+          const change = drawChange(draw, reading.source);
+          const source = applyChange(reading.source, change);
+          const whole = readSheet(source);
+          const again = rereadSheet(reading, source, change);
+
+          if (again !== null) {
+            known++;
+            expect(again, `seed ${seed}, step ${step}, ${JSON.stringify(change)}`).toEqual(whole);
+          }
+
+          reading = whole;
+        }
+      }
+
+      // Most of what is typed is told by a part of the text, or the test would hold nothing.
+      expect(known).toBeGreaterThan(600);
+    });
+
+    it("should tell what is typed in a rule from the rule alone", () => {
+      const reading = readSheet(WRITTEN_SHEET);
+      const start = WRITTEN_SHEET.indexOf("Bank\";\n    position");
+      const change = { start, end: start, text: "The " };
+      const next = rereadSheet(reading, applyChange(WRITTEN_SHEET, change), change);
+
+      expect(next?.textdraws[2]?.text).toBe("The Bank");
+      expect(next?.textdraws.filter((textdraw, index) => textdraw === reading.textdraws[index])).toHaveLength(reading.textdraws.length - 1);
+    });
+
+    it("should tell a rule that is written, one that is taken out and one that is renamed, with the ids of the others", () => {
+      const reading = readSheet("row { }\n\nother { }\n\nrow { }\n");
+      const added = followSheet(reading, "row { }\n\nrow { }\n\nother { }\n\nrow { }\n", { start: 9, end: 9, text: "row { }\n\n" });
+      const removed = followSheet(reading, "other { }\n\nrow { }\n", { start: 0, end: 9, text: "" });
+      const renamed = followSheet(reading, "roe { }\n\nother { }\n\nrow { }\n", { start: 2, end: 3, text: "e" });
+
+      expect(added.textdraws.map(textdraw => textdraw.id)).toEqual(["row", "row#2", "other", "row#3"]);
+      expect(removed.textdraws.map(textdraw => textdraw.id)).toEqual(["other", "row"]);
+      expect(renamed.textdraws.map(textdraw => textdraw.id)).toEqual(["roe", "other", "row"]);
+    });
+
+    it("should leave to all of the text what only that tells", () => {
+      const reading = readSheet(WRITTEN_SHEET);
+      const isTold = (find: string, text: string, length: number = 0): boolean => {
+        const start = WRITTEN_SHEET.indexOf(find);
+        const change = { start, end: start + length, text };
+
+        return rereadSheet(reading, applyChange(WRITTEN_SHEET, change), change) !== null;
+      };
+
+      expect(isTold("18;", "2")).toBe(false);
+      expect(isTold("$row: 18;", "", 9)).toBe(false);
+      expect(isTold("@name", "// ")).toBe(false);
+      expect(isTold("12:00", "/*")).toBe(true);
+      expect(isTold("text: \"12:00", "/*")).toBe(false);
+      expect(isTold("}\n\n// The panel", "", 1)).toBe(false);
+      expect(isTold("title {", "row { id: \"third\"; }\n")).toBe(false);
+    });
+
+    it("should read a group that moves without what lies outside of it", () => {
+      const reading = readSheet(WRITTEN_SHEET);
+      const start = WRITTEN_SHEET.indexOf("8 26;");
+      const change = { start, end: start + 1, text: "10" };
+      const next = rereadSheet(reading, applyChange(WRITTEN_SHEET, change), change);
+
+      expect(next?.textdraws[3]?.position.x).toBe(210.5);
+      expect(next?.textdraws[0]).toBe(reading.textdraws[0]);
+    });
+  });
+});
