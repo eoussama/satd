@@ -3,6 +3,7 @@ import type { IToastRecording } from "../../../test/toasts.ts";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { toastManager } from "../../../core/toast/toast.helper.ts";
 import { recordToasts } from "../../../test/toasts.ts";
 import WebLink from "./WebLink.tsx";
 
@@ -59,6 +60,21 @@ describe("a link to the web", () => {
 
     expect(click("click")).toBe(true);
     expect(recording.toasts.map(toast => [toast.description, toast.type])).toEqual([["This opens on the web, and there is no network", "info"]]);
+  });
+
+  it("should say so in place of the toast that did when it is asked for again", () => {
+    const close = vi.spyOn(toastManager, "close");
+
+    vi.stubGlobal("navigator", { onLine: false });
+    click("click");
+
+    const first = recording.toasts.at(-1)?.id;
+
+    close.mockClear();
+    click("click");
+
+    expect(recording.toasts).toHaveLength(2);
+    expect(close.mock.calls).toEqual([[first]]);
   });
 
   it("should open nothing in another tab from the wheel of the mouse either", () => {

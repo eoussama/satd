@@ -193,9 +193,11 @@ test.describe("the editor as an app", () => {
 
     await expect(dialog.getByText(/^SATD works with no network\./)).toBeVisible();
 
-    // A link is the one thing that needs a network. Asked for, it opens nothing and says why.
+    // A link is the one thing that needs a network. Asked for, it opens nothing and says why, once however often it is asked for.
     await dialog.getByRole("link", { name: "Repository" }).click();
     await expect(toast(page, "This opens on the web, and there is no network")).toBeVisible();
+    await dialog.getByRole("link", { name: "MIT License" }).click();
+    await expect(toast(page, "This opens on the web, and there is no network")).toHaveCount(1);
     expect(context.pages()).toHaveLength(1);
     await dialog.getByRole("tab", { name: "Shortcuts" }).click();
     await expect(dialog.getByRole("button", { name: /^Change .+, a shortcut of Undo$/ })).toBeVisible();

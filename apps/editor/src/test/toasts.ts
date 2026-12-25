@@ -12,6 +12,12 @@ export interface IAskedToast {
 
   /**
    * @description
+   * What tells the toast from every other
+   */
+  readonly id: string;
+
+  /**
+   * @description
    * What the toast says
    */
   readonly description: string;
