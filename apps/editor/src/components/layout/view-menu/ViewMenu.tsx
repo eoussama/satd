@@ -57,7 +57,7 @@ function ViewMenu(): JSX.Element {
       <Tooltip>
         <TooltipTrigger render={<DropdownMenuTrigger render={<Button variant="ghost" className="gap-1 px-2" />} />}>
           View
-          <ChevronDown className="size-3.5" />
+          <ChevronDown className="max-lg:hidden size-3.5" />
         </TooltipTrigger>
 
         <TooltipContent>View menu</TooltipContent>

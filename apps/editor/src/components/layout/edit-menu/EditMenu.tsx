@@ -24,7 +24,7 @@ function EditMenu(): JSX.Element {
       <Tooltip>
         <TooltipTrigger render={<DropdownMenuTrigger render={<Button variant="ghost" className="gap-1 px-2" />} />}>
           Edit
-          <ChevronDown className="size-3.5" />
+          <ChevronDown className="size-3.5 max-lg:hidden" />
         </TooltipTrigger>
 
         <TooltipContent>Edit menu</TooltipContent>

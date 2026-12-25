@@ -23,8 +23,8 @@ import ZoomControl from "../zoom-control/ZoomControl.tsx";
  * and the button that opens the settings.
  * The middle stays in the middle of the window for as long as the two ends leave it room.
  * In a window narrower than 1024 pixels, as one zoomed to twice its size is, the bar keeps to its icons and its numbers:
- * the editor's name, the word of the New menu, the shape of the target screen and the lines between the groups at its end
- * are left out, so that nothing overlaps.
+ * the editor's name, the word of the New menu, the arrows of the Edit and the View menu, the shape of the target screen
+ * and the lines between its groups are left out, so that nothing overlaps.
  *
  * @returns The rendered top bar
  */
@@ -32,16 +32,16 @@ function TopBar(): JSX.Element {
   return (
     <header className="box-content grid h-10 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 border-b bg-panel px-1.5">
       <div className="flex min-w-0 items-center gap-1">
-        <div className="flex items-center gap-2 pr-2 pl-1.5">
+        <div className="flex shrink-0 items-center gap-2 pr-2 pl-1.5">
           <img className="block size-5" src="./favicon.svg" alt="" width="20" height="20" draggable={false} />
           <h1 className="text-sm font-semibold tracking-wide max-lg:sr-only">SATD</h1>
         </div>
 
-        <Separator orientation="vertical" className="mx-1 data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center" />
+        <Separator orientation="vertical" className="mx-1 max-lg:hidden data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center" />
 
         <DocumentMenu />
 
-        <Separator orientation="vertical" className="mx-1 data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center" />
+        <Separator orientation="vertical" className="mx-1 max-lg:hidden data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center" />
 
         <CommandButton command={ECommand.UNDO}>
           <Undo2 />
@@ -59,7 +59,7 @@ function TopBar(): JSX.Element {
           <Hand />
         </CommandButton>
 
-        <Separator orientation="vertical" className="mx-1 data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center" />
+        <Separator orientation="vertical" className="mx-1 max-lg:hidden data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center" />
 
         <NewMenu />
       </div>
