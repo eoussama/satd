@@ -71,7 +71,9 @@ test.describe("the clipboard", () => {
     const before = await readTextDraws(page);
     const other = await context.newPage();
 
+    // The first tab goes on with its project, so the other one starts its own.
     await other.goto("/");
+    await other.getByRole("button", { name: "New project" }).click();
     await expect(other.getByRole("status")).toBeVisible();
     await setTextDraws(other, [sprite("C", 10, 10)]);
     await other.bringToFront();
