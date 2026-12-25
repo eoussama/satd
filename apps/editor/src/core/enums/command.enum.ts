@@ -25,6 +25,11 @@ export const ECommand = {
    * Select nothing
    */
   DESELECT: "edit.deselect",
+  /**
+   * @description
+   * Delete the selected TextDraws
+   */
+  DELETE: "edit.delete",
 } as const;
 
 export type TCommand = (typeof ECommand)[keyof typeof ECommand];
