@@ -7,7 +7,7 @@ import type { IEditorInit, IProject } from "../types/project.type.ts";
 import { isObject, tryCatchSync } from "@eoussama/core";
 import { parseDocument } from "@satd/model";
 import { createCamera } from "@satd/viewport";
-import { PROJECT_VERSION } from "../consts/project.const.ts";
+import { CAMERA_REACH, PROJECT_VERSION } from "../consts/project.const.ts";
 import { clampScreen } from "../view/screen.helper.ts";
 
 
@@ -64,10 +64,14 @@ function readScreen(value: unknown): TNullable<ISize> {
  * Read a camera from a value that is not trusted, with its zoom within the limits of the zoom
  *
  * @param value - The value to read
- * @returns The camera, or null if the value is not a place and a zoom in numbers
+ * @returns The camera, or null if the value is not a place and a zoom in numbers, or is a place farther than a camera gets
  */
 function readCamera(value: unknown): TNullable<ICamera> {
-  return isObject(value) && isFinite(value.x) && isFinite(value.y) && isFinite(value.zoom) ? createCamera({ x: value.x, y: value.y, zoom: value.zoom }) : null;
+  if (!isObject(value) || !isFinite(value.x) || !isFinite(value.y) || !isFinite(value.zoom)) {
+    return null;
+  }
+
+  return Math.abs(value.x) <= CAMERA_REACH && Math.abs(value.y) <= CAMERA_REACH ? createCamera({ x: value.x, y: value.y, zoom: value.zoom }) : null;
 }
 
 /**

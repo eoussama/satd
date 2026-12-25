@@ -6,6 +6,7 @@ import { expect, test } from "@playwright/test";
 
 import { addTextDraw, readSteps, readTextDraws } from "./helpers/document.helper.ts";
 import { openEditor, pickFromDocumentMenu, renameDocument, saveStatus, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
+import { readCamera } from "./helpers/stores.helper.ts";
 
 
 
@@ -169,6 +170,25 @@ test.describe("the file of a project", () => {
     await toast(page, /^cut\.satd\.json/).getByLabel("Dismiss").click();
     await expect(toast(page, /^cut\.satd\.json/)).toBeHidden();
     await expect(toast(page, /^broken\.satd\.json/)).toBeVisible();
+  });
+
+  test("is shown whole when the camera it says is farther than a camera gets, and the editor goes on", async ({ page }, testInfo) => {
+    const far = testInfo.outputPath("far.satd.json");
+    const fitted = await readCamera(page);
+
+    await writeFile(far, JSON.stringify({
+      version: 1,
+      document: { version: 1, name: "Far", textdraws: [] },
+      editor: { hidden: [], locked: [], screen: null, camera: { x: 1e300, y: -1e300, zoom: 1 } },
+    }));
+    await openFrom(page, far);
+
+    await expect(page.getByRole("button", { name: "Document Far" })).toBeVisible();
+    expect(await readCamera(page)).toEqual(fitted);
+
+    // Rulers that count from that far never finished a frame, and nothing answered from then on.
+    await addTextDraw(page);
+    await expect(page.getByRole("status")).toHaveText("1 TextDraw, 1 selected");
   });
 
   test("is opened when it is dropped on the window, which says so while it is dragged", async ({ page }) => {

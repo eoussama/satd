@@ -2,6 +2,7 @@ import { createDocument, createTextDraw, DocumentError } from "@satd/model";
 import { ZOOM_MAX } from "@satd/viewport";
 import { describe, expect, it } from "vitest";
 
+import { CAMERA_REACH } from "../consts/project.const.ts";
 import { SCREEN_MAX, SCREEN_MIN } from "../consts/screen.const.ts";
 import { createProject, parseProject, serializeProject } from "./project.helper.ts";
 
@@ -123,6 +124,23 @@ describe("a project", () => {
       expect(read({ x: "0", y: 0, zoom: 1 })).toBeNull();
       expect(read({ x: -40, y: 12.5, zoom: 2 })).toEqual({ x: -40, y: 12.5, zoom: 2 });
       expect(read({ x: 0, y: 0, zoom: 1e9 })).toEqual({ x: 0, y: 0, zoom: ZOOM_MAX });
+    });
+
+    it("should take a camera farther from the origin than a camera gets as no camera", () => {
+      /**
+       * @description
+       * Write a project whose editor's part says its camera is at a place
+       *
+       * @param x - How far right of the origin the camera is, in pixels of the target screen
+       * @param y - How far below the origin the camera is, in pixels of the target screen
+       * @returns The JSON text of the project
+       */
+      const write = (x: number, y: number): string => JSON.stringify({ version: 1, document: DOCUMENT, editor: { camera: { x, y, zoom: 1 } } });
+
+      expect(parseProject(write(CAMERA_REACH, -CAMERA_REACH))[1]?.editor.camera).toEqual({ x: CAMERA_REACH, y: -CAMERA_REACH, zoom: 1 });
+      expect(parseProject(write(CAMERA_REACH + 1, 0))[1]?.editor.camera).toBeNull();
+      expect(parseProject(write(0, -CAMERA_REACH - 1))[1]?.editor.camera).toBeNull();
+      expect(parseProject(write(1e300, -1e300))[1]?.editor.camera).toBeNull();
     });
   });
 });
