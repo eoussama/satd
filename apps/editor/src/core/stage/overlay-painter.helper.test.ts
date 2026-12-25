@@ -1,0 +1,232 @@
+import type { IContextCall } from "../../test/context.ts";
+import type { IFrame } from "../types/frame.type.ts";
+import type { IStageTheme } from "../types/theme.type.ts";
+
+import { createDocument } from "@satd/model";
+import { describe, expect, it } from "vitest";
+
+import { createRecordingContext } from "../../test/context.ts";
+import { GRID_MAJOR_ALPHA, GRID_MINOR_ALPHA, RULER_TICK_ALPHA } from "../consts/stage.const.ts";
+import { paintOverlay } from "./overlay-painter.helper.ts";
+
+
+
+const THEME: IStageTheme = {
+  surround: "surround",
+  screen: "screen",
+  frame: "frame",
+  label: "label",
+  outline: "outline",
+  text: "text",
+  grid: "grid",
+  ruler: "ruler",
+  edge: "edge",
+  mark: "mark",
+  font: "Inter",
+};
+
+/**
+ * @description
+ * Make a frame that shows a game's screen of 640 by 448, where a unit is a pixel, at twice its size
+ * from (100, 60) of a canvas of 1000 by 700, with neither the grid nor the rulers
+ *
+ * @param change - What differs from that frame
+ * @returns The frame
+ */
+function frame(change: Partial<IFrame> = {}): IFrame {
+  return {
+    document: createDocument({ name: "Untitled" }),
+    camera: { x: -50, y: -30, zoom: 2 },
+    screen: { width: 640, height: 448 },
+    pixels: { width: 1000, height: 700 },
+    ratio: 1,
+    options: { grid: false, rulers: false, snapping: true, gridSize: 10 },
+    cursor: null,
+    ...change,
+  };
+}
+
+/**
+ * @description
+ * Paint the overlay of a frame on a recording context
+ *
+ * @param painted - The frame to paint
+ * @returns Every call the painting made, in order
+ */
+function paint(painted: IFrame): Array<IContextCall> {
+  const { context, calls } = createRecordingContext();
+
+  paintOverlay(context, painted, THEME);
+
+  return calls;
+}
+
+/**
+ * @description
+ * Pick the rectangles a painting filled in one color
+ *
+ * @param calls - The calls of the painting
+ * @param fillStyle - The color
+ * @returns The calls that filled them
+ */
+function fills(calls: ReadonlyArray<IContextCall>, fillStyle: string): Array<IContextCall> {
+  return calls.filter(call => call.method === "fillRect" && call.state.fillStyle === fillStyle);
+}
+
+const GRID = { grid: true, rulers: false, snapping: true, gridSize: 10 };
+const RULERS = { grid: false, rulers: true, snapping: true, gridSize: 10 };
+
+describe("the overlay painter", () => {
+  it("should clear the whole canvas first, and draw nothing while the grid and the rulers are hidden", () => {
+    const calls = paint(frame());
+
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toMatchObject({ method: "clearRect", args: [0, 0, 1000, 700] });
+  });
+
+  describe("the grid", () => {
+    it("should draw a line for every step of the grid across the game's screen, and none on its edges", () => {
+      const lines = fills(paint(frame({ options: GRID })), "grid");
+      const upright = lines.filter(call => call.args[2] === 1);
+      const level = lines.filter(call => call.args[3] === 1);
+
+      // 640 units in steps of 10 are 63 lines between the edges, and 448 units are 44.
+      expect(upright).toHaveLength(63);
+      expect(level).toHaveLength(44);
+      expect(upright.map(call => call.args[0])).not.toContain(100);
+      expect(upright.map(call => call.args[0])).not.toContain(1380);
+    });
+
+    it("should run every line from one edge of the screen to the other", () => {
+      const lines = fills(paint(frame({ options: GRID })), "grid");
+
+      expect(lines.find(call => call.args[2] === 1)?.args).toEqual([120, 60, 1, 896]);
+      expect(lines.find(call => call.args[3] === 1)?.args).toEqual([100, 80, 1280, 1]);
+    });
+
+    it("should draw every fifth line stronger, and the others faint", () => {
+      const upright = fills(paint(frame({ options: GRID })), "grid").filter(call => call.args[2] === 1);
+      const major = upright.filter(call => call.state.globalAlpha === GRID_MAJOR_ALPHA);
+      const minor = upright.filter(call => call.state.globalAlpha === GRID_MINOR_ALPHA);
+
+      expect(major.map(call => call.args[0])).toEqual([200, 300, 400, 500, 600, 700, 800, 900, 1000, 1100, 1200, 1300]);
+      expect(minor).toHaveLength(63 - 12);
+    });
+
+    it("should leave only the major lines once the others would be too close", () => {
+      const lines = fills(paint(frame({ options: GRID, camera: { x: -50, y: -30, zoom: 0.5 } })), "grid");
+
+      // At half a pixel to the unit the major lines are every 100 units: six across the width, four across the height.
+      expect(lines.every(call => call.state.globalAlpha === GRID_MAJOR_ALPHA)).toBe(true);
+      expect(lines.filter(call => call.args[2] === 1).map(call => call.args[0])).toEqual([75, 125, 175, 225, 275, 325]);
+      expect(lines.filter(call => call.args[3] === 1)).toHaveLength(4);
+    });
+
+    it("should follow the size of the grid", () => {
+      const lines = fills(paint(frame({ options: { ...GRID, gridSize: 64 } })), "grid");
+
+      expect(lines.filter(call => call.args[2] === 1)).toHaveLength(9);
+      expect(lines.filter(call => call.args[3] === 1)).toHaveLength(6);
+    });
+
+    it("should count in canvas units on a screen that stretches them, each axis by itself", () => {
+      const lines = fills(paint(frame({ options: { ...GRID, gridSize: 64 }, screen: { width: 1920, height: 1080 }, camera: { x: 0, y: 0, zoom: 1 } })), "grid");
+
+      expect(lines.filter(call => call.args[2] === 1).map(call => Number(call.args[0])).toSorted((a, b) => a - b)).toEqual([192, 384, 576, 768, 960, 1152, 1344, 1536, 1728]);
+      expect(lines.filter(call => call.args[3] === 1).map(call => Number(call.args[1])).toSorted((a, b) => a - b)).toEqual([154, 309, 463, 617, 771, 926]);
+    });
+
+    it("should leave the context opaque when it is done", () => {
+      const calls = paint(frame({ options: { ...GRID, rulers: true } }));
+      const ruler = fills(calls, "ruler")[0];
+
+      expect(ruler?.state.globalAlpha).toBe(1);
+    });
+  });
+
+  describe("the rulers", () => {
+    it("should lie along the top and the left of the stage, 20 pixels thick, over the grid", () => {
+      const calls = paint(frame({ options: { ...RULERS, grid: true } }));
+      const bands = fills(calls, "ruler").map(call => call.args);
+      const lastLine = calls.findLastIndex(call => call.state.fillStyle === "grid");
+      const firstBand = calls.findIndex(call => call.state.fillStyle === "ruler");
+
+      expect(bands.slice(0, 2)).toEqual([[0, 0, 1000, 20], [0, 20, 20, 680]]);
+      expect(firstBand).toBeGreaterThan(lastLine);
+    });
+
+    it("should number the top ruler in canvas units, each number after its tick", () => {
+      const calls = paint(frame({ options: RULERS }));
+      const numbers = calls.filter(call => call.method === "fillText" && call.state.textAlign === "left");
+
+      // At two pixels to the unit the numbers are 50 units apart, and zero is at the left edge of the screen.
+      expect(numbers.map(call => call.args[0])).toEqual(["-50", "0", "50", "100", "150", "200", "250", "300", "350", "400", "450"]);
+      expect(numbers.find(call => call.args[0] === "0")?.args).toEqual(["0", 103, 10]);
+      expect(numbers[0]?.state).toMatchObject({ fillStyle: "label", font: "10px Inter", globalAlpha: 1 });
+    });
+
+    it("should number the left ruler in canvas units, each number turned to read from the bottom up", () => {
+      const calls = paint(frame({ options: RULERS }));
+      const numbers = calls.filter(call => call.method === "fillText" && call.state.textAlign === "right");
+
+      expect(numbers.map(call => call.args[0])).toEqual(["-50", "0", "50", "100", "150", "200", "250", "300"]);
+      expect(calls.filter(call => call.method === "rotate").every(call => call.args[0] === -Math.PI / 2)).toBe(true);
+      expect(calls.filter(call => call.method === "translate").map(call => call.args)).toContainEqual([10, 63]);
+    });
+
+    it("should cross the ruler with a numbered tick, and put four short ticks before the next", () => {
+      const calls = paint(frame({ options: RULERS }));
+      const ticks = calls.filter(call => call.method === "fillRect" && call.state.fillStyle === "label" && call.args[2] === 1).map(call => call.args);
+
+      expect(ticks).toContainEqual([100, 0, 1, 20]);
+      expect(ticks).toContainEqual([120, 16, 1, 4]);
+      expect(ticks).toContainEqual([140, 16, 1, 4]);
+      expect(ticks).toContainEqual([160, 16, 1, 4]);
+      expect(ticks).toContainEqual([180, 16, 1, 4]);
+      expect(ticks).toContainEqual([200, 0, 1, 20]);
+      expect(calls.filter(call => call.method === "fillRect" && call.state.fillStyle === "label").every(call => call.state.globalAlpha === RULER_TICK_ALPHA)).toBe(true);
+    });
+
+    it("should count in canvas units on a screen that stretches them, each ruler by its own axis", () => {
+      const calls = paint(frame({ options: RULERS, screen: { width: 1920, height: 1080 }, camera: { x: 0, y: 0, zoom: 1 } }));
+      const top = calls.filter(call => call.method === "fillText" && call.state.textAlign === "left");
+      const left = calls.filter(call => call.method === "fillText" && call.state.textAlign === "right");
+
+      // A unit is 3 pixels wide and 2.41 tall there: 50 units are 150 pixels along the top, and 72.3 down the left.
+      expect(top.find(call => call.args[0] === "50")?.args[1]).toBe(153);
+      expect(left.map(call => call.args[0]).slice(0, 4)).toEqual(["0", "50", "100", "150"]);
+    });
+
+    it("should close the rulers with an edge of one pixel toward the canvas, and a corner where they meet", () => {
+      const calls = paint(frame({ options: RULERS }));
+
+      expect(fills(calls, "edge").map(call => call.args)).toEqual([[0, 19, 1000, 1], [19, 0, 1, 700]]);
+      expect(fills(calls, "ruler").at(-1)?.args).toEqual([0, 0, 20, 20]);
+    });
+
+    it("should mark where the pointer is on both rulers", () => {
+      const marks = fills(paint(frame({ options: RULERS, cursor: { x: 300.4, y: 200.6 } })), "mark");
+
+      expect(marks.map(call => call.args)).toEqual([[300, 0, 1, 20], [0, 201, 20, 1]]);
+    });
+
+    it("should mark nothing while the pointer is off the stage", () => {
+      expect(fills(paint(frame({ options: RULERS })), "mark")).toEqual([]);
+    });
+
+    it("should leave a mark out of the corner where the rulers meet", () => {
+      const marks = fills(paint(frame({ options: RULERS, cursor: { x: 8, y: 300 } })), "mark");
+
+      expect(marks.map(call => call.args)).toEqual([[0, 300, 20, 1]]);
+    });
+
+    it("should be as many device pixels thicker as a dense display has to a pixel", () => {
+      const calls = paint(frame({ options: RULERS, pixels: { width: 2000, height: 1400 }, ratio: 2, cursor: { x: 300, y: 200 } }));
+
+      expect(fills(calls, "ruler")[0]?.args).toEqual([0, 0, 2000, 40]);
+      expect(fills(calls, "edge")[0]?.args).toEqual([0, 38, 2000, 2]);
+      expect(fills(calls, "mark")[0]?.args).toEqual([600, 0, 2, 40]);
+      expect(calls.find(call => call.method === "fillText")?.state.font).toBe("20px Inter");
+    });
+  });
+});
