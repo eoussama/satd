@@ -49,6 +49,12 @@ export const useToolStore = create<IToolState>((set, get) => ({
 
   /**
    * @description
+   * Whether nothing was selected as the menu of the canvas was opened last
+   */
+  menuOnNothing: true,
+
+  /**
+   * @description
    * Take what a press would do where the pointer is now
    *
    * @param cursor - The cursor that says it
@@ -90,5 +96,15 @@ export const useToolStore = create<IToolState>((set, get) => ({
    */
   openMenu(place: TNullable<IPoint>): void {
     set({ menu: place });
+  },
+
+  /**
+   * @description
+   * Take whether the menu of the canvas that opens is about the place, with nothing selected, or about what is
+   *
+   * @param menuOnNothing - Whether nothing is selected
+   */
+  setMenuOnNothing(menuOnNothing: boolean): void {
+    set({ menuOnNothing });
   },
 }));

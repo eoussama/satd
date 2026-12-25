@@ -49,6 +49,13 @@ export interface IToolState {
 
   /**
    * @description
+   * Whether nothing was selected as the menu of the canvas was opened last. It is what the items of the menu go by,
+   * which stay as they are while it closes, whatever was picked in it.
+   */
+  menuOnNothing: boolean;
+
+  /**
+   * @description
    * Take what a press would do where the pointer is now. What it already was tells no listener.
    *
    * @param cursor - The cursor that says it
@@ -79,4 +86,12 @@ export interface IToolState {
    * @param place - The place, or null once it is closed
    */
   openMenu: (place: TNullable<IPoint>) => void;
+
+  /**
+   * @description
+   * Take whether the menu of the canvas that opens is about the place, with nothing selected, or about what is
+   *
+   * @param menuOnNothing - Whether nothing is selected
+   */
+  setMenuOnNothing: (menuOnNothing: boolean) => void;
 }

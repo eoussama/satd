@@ -47,4 +47,14 @@ describe("the tool store", () => {
 
     expect(useToolStore.getState().menu).toBeNull();
   });
+
+  it("should take whether the menu of the canvas was opened with nothing selected", () => {
+    useToolStore.getState().setMenuOnNothing(false);
+
+    expect(useToolStore.getState().menuOnNothing).toBe(false);
+
+    useToolStore.getState().setMenuOnNothing(true);
+
+    expect(useToolStore.getState().menuOnNothing).toBe(true);
+  });
 });

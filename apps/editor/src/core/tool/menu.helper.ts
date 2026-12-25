@@ -50,3 +50,20 @@ export function openCanvasMenu(container: HTMLElement, event: MouseEvent): void 
     select(top === undefined ? [] : [top]);
   }
 }
+
+/**
+ * @description
+ * Take note of the menu of the canvas opening or closing. As it opens it is about what is selected by then, or about the place
+ * when nothing is, and it stays so until it opens again. What is picked in it selects something, or leaves nothing selected,
+ * and it would show other items for a moment as it goes.
+ *
+ * @param open - Whether it opens
+ */
+export function noteCanvasMenu(open: boolean): void {
+  if (open) {
+    useToolStore.getState().setMenuOnNothing(useDocumentStore.getState().selection.length === 0);
+  }
+  else {
+    useToolStore.getState().openMenu(null);
+  }
+}

@@ -3,7 +3,7 @@ import type { JSX } from "react";
 import { ClipboardPaste, Maximize, Plus, SquareDashedMousePointer } from "lucide-react";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { returnsFocus } from "../../../core/utils/focus.ts";
-import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
+import { useToolStore } from "../../../state/tool.state.ts";
 import CommandMenuItem from "../../generic/command-menu-item/CommandMenuItem.tsx";
 import EditItems from "../../generic/edit-items/EditItems.tsx";
 import NewItems from "../../generic/new-items/NewItems.tsx";
@@ -16,12 +16,12 @@ import { DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, Dropdow
  * @description
  * The menu of the canvas, which a right click opens. On a TextDraw it is what can be done with what is selected.
  * On nothing it is what can be put there: what the clipboard holds and a new TextDraw of each kind, which go where the menu was opened,
- * with the way to select everything and to see the whole screen.
+ * with the way to select everything and to see the whole screen. Which of the two it is does not change until it is opened again.
  *
  * @returns The rendered menu
  */
 function CanvasMenu(): JSX.Element {
-  const empty = useSettledDocument(state => state.selection.length === 0);
+  const empty = useToolStore(state => state.menuOnNothing);
 
   return (
     <ContextMenuContent className="min-w-52" finalFocus={returnsFocus}>

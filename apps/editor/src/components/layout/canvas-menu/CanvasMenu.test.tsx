@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { noteCanvasMenu } from "../../../core/tool/menu.helper.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { addSprite } from "../../../test/pointer.ts";
 import { ContextMenu, ContextMenuTrigger } from "../../ui/context-menu.tsx";
@@ -14,7 +15,7 @@ import CanvasMenu from "./CanvasMenu.tsx";
  */
 function open(): void {
   render(
-    <ContextMenu>
+    <ContextMenu onOpenChange={noteCanvasMenu}>
       <ContextMenuTrigger>Target</ContextMenuTrigger>
       <CanvasMenu />
     </ContextMenu>,
@@ -34,6 +35,19 @@ describe("the canvas menu", () => {
     expect(screen.getByRole("menuitem", { name: /^Duplicate/ })).toBeDefined();
     expect(screen.getByRole("menuitem", { name: "Align" })).toBeDefined();
     expect(screen.queryByRole("menuitem", { name: /^Select all/ })).toBeNull();
+  });
+
+  it("should keep its items until it is opened again, whatever is selected meanwhile", () => {
+    act(() => useDocumentStore.getState().select(["a"]));
+    open();
+    act(() => useDocumentStore.getState().select([]));
+
+    expect(screen.getByRole("menuitem", { name: /^Duplicate/ })).toBeDefined();
+
+    fireEvent.contextMenu(screen.getByText("Target"));
+
+    expect(screen.queryByRole("menuitem", { name: /^Duplicate/ })).toBeNull();
+    expect(screen.getByRole("menuitem", { name: /^Select all/ })).toBeDefined();
   });
 
   it("should offer what can be put on the canvas while nothing is selected", () => {

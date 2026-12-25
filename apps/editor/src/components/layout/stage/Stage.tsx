@@ -1,8 +1,7 @@
 import type { JSX } from "react";
 
-import { openCanvasMenu } from "../../../core/tool/menu.helper.ts";
+import { noteCanvasMenu, openCanvasMenu } from "../../../core/tool/menu.helper.ts";
 import { useCanvas } from "../../../hooks/canvas.hook.ts";
-import { useToolStore } from "../../../state/tool.state.ts";
 import { ContextMenu, ContextMenuTrigger } from "../../ui/context-menu.tsx";
 import CanvasMenu from "../canvas-menu/CanvasMenu.tsx";
 import StageNotice from "../stage-notice/StageNotice.tsx";
@@ -27,7 +26,7 @@ function Stage(): JSX.Element {
 
   return (
     <div className="@container relative flex min-w-0 flex-1">
-      <ContextMenu onOpenChange={open => !open && useToolStore.getState().openMenu(null)}>
+      <ContextMenu onOpenChange={noteCanvasMenu}>
         <ContextMenuTrigger
           render={(
             <main

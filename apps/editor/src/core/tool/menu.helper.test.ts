@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { addSprite, mountStage } from "../../test/pointer.ts";
-import { openCanvasMenu } from "./menu.helper.ts";
+import { noteCanvasMenu, openCanvasMenu } from "./menu.helper.ts";
 
 
 
@@ -62,6 +62,23 @@ describe("the menu of the canvas", () => {
     open(600, 30);
 
     expect(useDocumentStore.getState().selection).toEqual([]);
+  });
+
+  it("should stay about what it was opened on until it is opened again, and forget where that was once it is closed", () => {
+    open(350, 150);
+    noteCanvasMenu(true);
+    useDocumentStore.getState().select([]);
+
+    expect(useToolStore.getState().menuOnNothing).toBe(false);
+
+    noteCanvasMenu(false);
+
+    expect(useToolStore.getState().menuOnNothing).toBe(false);
+    expect(useToolStore.getState().menu).toBeNull();
+
+    noteCanvasMenu(true);
+
+    expect(useToolStore.getState().menuOnNothing).toBe(true);
   });
 
   it("should be about what is selected when it is asked for from the keyboard", () => {
