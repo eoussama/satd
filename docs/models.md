@@ -1410,7 +1410,7 @@ One light is the client's: an ambient light of (1, 1, 1). The client adds it to 
 - The second row is why most previews look flat. With `ka` at 1, `ka * A` is already 1 or more, the vertex is white whatever the sun adds, and the pixel is the texel. All 3,166 materials of the 524 skins measured have a `ka` of 1, and 522 of the skins have no Modulate. 15,076 of the 15,089 materials of the custom objects have a `ka` of 1 too.
 - The first row is not flat, and not on an object either. Its vertex is `c * ka * A`, and `A` is 1 plus the game's ambient light. So a material with a color of its own, on a geometry with Modulate, comes out brighter than that color by what the game's ambient light adds, up to white, and it changes with the game's time of day. 2,235 of the 15,089 materials of the custom objects measured are such, in 77 of the 2,187 files.
 - Vertex colors add to a value that is already full, so on a lit object they do not show. They show on a geometry without Light: 152 of the 2,187 custom objects measured, all of them with vertex colors.
-- Stock vehicles are the exception. Their materials have a `ka` of 0.5 in 4,732 of 6,554 cases, and of 1 in only 156, and their paint is Modulate. A painted panel is the paint color times `0.5 * A`, which is 0.5 and whatever the game's ambient light adds, plus what the sun gives the faces turned to it. It changes with the game's time of day.
+- Stock vehicles are the exception. Their materials have a `ka` of 0.5 in 4,732 of 6,554 cases, and of 1 in only 156, and their paint is Modulate. A painted panel is the paint color times `0.5 * A`, plus what the sun gives the faces turned to it, and most of the paint is lit by one light more: see [Highlights](#highlights). It changes with the game's time of day.
 
 What the game's two lights hold while a preview is drawn depends on the kind:
 
@@ -1467,19 +1467,57 @@ p = day * (1 - b) + night * b
 
 `b` is 1 until 6:00, falls to 0 by 7:00, stays 0 until 20:00 and rises to 1 by 21:00. It does this when it makes or draws an object of that model in the world, not when the client draws a preview. A preview draws the geometry as that left it: with the file's own colors, the day's, for a model the game has not shown since it started, and otherwise with the mix of the last time it did. Either way the colors show only on a geometry without Light, 151 of the 936 custom objects with night colors measured.
 
+### Highlights
+
+The atomics of a vehicle are drawn the game's way for vehicles, which adds to the color above. The measure for all it adds is `g = 1.85 * m`, with the `m` of [How lit a place is](#how-lit-a-place-is).
+
+The game's highlight chunk gives a material a `strength` and names a texture. When the strength is not 0 and a dictionary of the vehicle has that texture, the game switches one more light on for the material. The texture itself is never drawn. In the 100 stock vehicles counted for this section and the next, 3,378 of the 6,556 materials have such a highlight, and 1,038 of the 1,428 that are paint. The strengths go from 0.05 to 0.4.
+
+The light is a directional one, from where the sun is, with an ambient part of 0.75, a diffuse part of 0.25 and a specular part of 0.65, each the same in the three channels. Direct3D adds the ambient part of every light to the ambient light times what the material gives back of it, so the light does more than draw a highlight:
+
+```text
+color     = c * (ka * A * (1 + 0.75) + kd * (sun + 0.25 * max(0, n . l)))
+highlight = 0.65 * min(1, 2 * g * strength) * max(0, n . h) ^ (100 * strength)      where n . l > 0
+```
+
+- That is for a geometry with Light. One without it has no highlight.
+- `sun` is what the sun gives in [Light](#light), and `l` the direction to the sun. `h` is halfway between `l` and the direction to the viewer. The game has the viewer taken to be infinitely far away, so in a preview `h` is (-0.5, 0.5, 0.7071) everywhere.
+- The highlight is added to the pixel after the texture, in all three channels, and does not take the color of the paint.
+- On a geometry with vertex colors that its materials tint, the engine has the vertex color stand for the ambient color of the material. The 0.75 then multiplies the vertex color and not `ka * A`.
+- So a painted panel with a highlight is `c * 0.5 * A * 1.75`. For the red of color 3, 132, on model 411 at midday that is 147, brighter than the paint itself. Without the light it would be 84.
+- The light is left on at any distance when the game's effects are set to high or more, which is how the game comes. On a lower setting it is left out where the reflections are left out.
+
 ### Reflections
 
-A vehicle's atomics are drawn the game's way for vehicles, which adds up to three things to a material after the color above. All three are scaled by `m`, 1.85 times the same measure of how lit the vehicle's place is that scales its lights.
+A material whose effect chunk names a picture to reflect has it laid over it. The game's reflection chunk says how: a scale and a slide for each of the two axes of the picture, and a shininess. All five are kept in a byte each, the first four with a sign and in steps of an eighth, so what lies between is cut off. A material with an effect but no such chunk counts as having 1 for all five. One with a shininess of 0 reflects nothing.
 
-| Addition               | For a material that has                                                                             | What it adds to the pixel                                                                                |
-| ---------------------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| Environment map        | A reflection texture whose name does not start with `x`, and a shininess above 0                    | The texel of the reflection, looked up by the vertex normal as the camera sees it, times `shininess * m` |
-| Second environment map | A reflection texture whose name starts with `x`, on a geometry with two sets of texture coordinates | The reflection, read by the second set, blended over the pixel by `24 * m / 255`                         |
-| Highlight              | The game's highlight chunk with a strength above 0                                                  | A specular highlight of the sun, of power `100 * strength`                                               |
+The name of the picture says which of two ways it is laid. The pictures are read bilinearly with no mip levels and repeat, whatever their entries in the dictionary say. 2,058 of the stock materials counted name `xvehicleenv128` and 298 name `vehicleenvmap128`.
 
-The reflection texture is the one the material's effect chunk names, and the shininess and the strength are in the game's two chunks. The first two are left out beyond 63.6 units and on the low detail body. The highlight is left out there too, unless the game's effects are set to high.
+A name that does not start with `x` is added:
 
-In the stock vehicles measured, 2,016 materials name `xvehicleenv128` and 297 name `vehicleenvmap128`, and 3,327 have a highlight. `m` is a matter of the game's state like the lights.
+```text
+pixel = pixel + texel * min(255, trunc(254 * g * shininess)) / 255
+u     = (N.x * scaleU) / N.z + slide(x, slideU)
+v     = (N.y * scaleV) / N.z + slide(y, slideV)          slide(p, s) = trunc(p / (50 * s)) - p / (50 * s)
+```
+
+- `N` is the normal as the camera sees it: `N.x` to the right of the picture, `N.y` up and `N.z` away from the viewer. The division is done at each pixel, by Direct3D.
+- `x` and `y` are the place of the vehicle on the map. In a preview `x` is 0, and `y` is how far away it stands. An axis whose slide is 0 does not slide.
+
+A name that starts with `x` is blended, on a geometry with a second set of texture coordinates, which it is read by:
+
+```text
+pixel = pixel * (1 - w) + texel * w          w = trunc(24 * g) / 255
+u     = u2 + across
+v     = v2 + lean
+```
+
+- The shininess does not count, but for a 0.
+- `across` goes by how far the vehicle has come since it was drawn last, which for one that was just made is all the way from (0, 0) of the map. The map is cut into stretches of `50 * slide` along each axis, over which the picture runs forth and back in turn: `fold(p)` is the share of the stretch that lies behind `p` in a stretch it runs back over, and what is left of it in one it runs forth over. `across` is `|fold(x) + fold(y) - fold(0) - fold(0)|`, less than 0 for a vehicle that faces the way it went, and above 0 for one that faces back to where it came from.
+- `lean` is the sum of the `x` and the `y` of the vehicle's top, held from 0 to 0.1, and 1 less that for a vehicle that is upside down.
+- The game works both out once a frame for each material of a geometry. The first atomic drawn with a geometry has `across`, and any other with the same geometry, such as a copy of the wheel, has 0.
+
+Reflections are left out on every part but the wheels from 63.6 units on.
 
 ### Textures
 
@@ -1557,7 +1595,9 @@ key = d * d + n
 | The surface values measured                                     | file         | The model files on disk                                                                                                                                                                                                                                                                               |
 | Night colors and the clock                                      | source       | `gta-m` `Pipes/CustomBuildingRenderer.cpp` (`IsCBPCPipelineAttached`, `UpdateDayNightBalanceParam`), `Pipes/MBR/CustomBuildingDNPipeline.cpp` (`nvc`, `UpdateAtomicPrelitColours`, `CustomPipeRenderCB`), `Core/Entity.cpp`                                                                           |
 | The blend factors                                               | source       | `gta-m` `RwStuff/handy.cpp` (`DefinedState`): the game's own pair. No preview code sets them                                                                                                                                                                                                          |
-| The three additions of a vehicle                                | source       | `gta-m` `Pipes/MBR/CustomCarEnvMapPipeline.cpp` (`CustomPipeMaterialSetup`, `CustomPipeRenderCB`), its header, `Pipes/MBR/CustomPipelinesCommon.cpp`                                                                                                                                                  |
+| The light of a highlight, and its formula                       | source       | `gta-m` `Pipes/MBR/CustomCarEnvMapPipeline.cpp` (`CustomPipeRenderCB`, `CustomPipeInstanceCB` and what comes before them), `Pipes/MBR/CustomPipelinesCommon.cpp` (`SetSurfacePropertiesWithSpecular`); `gta-r` `CustomCarEnvMapPipeline.cpp`; Direct3D 9's lighting of a vertex                       |
+| Reflections, and how each is laid                               | source       | `gta-m` `Pipes/MBR/CustomCarEnvMapPipeline.cpp` (`CustomPipeMaterialSetup`, `CustomPipeRenderCB`) and its header; `gta-r` `CustomCarEnvMapPipeline.cpp`                                                                                                                                               |
+| How many stock materials have each                              | file         | The stock vehicle files measured, with `vehicle.txd`                                                                                                                                                                                                                                                  |
 | A texture is read by its own filter and addressing              | source       | `gta-m` `driver/d3d9/d3d9rendst.c` (`RwD3D9SetTexture`)                                                                                                                                                                                                                                               |
 | The game changes the filter as it loads a dictionary            | source       | `gta-m` `RwStuff/TxdLoad.cpp` (`RwTextureGtaStreamRead`)                                                                                                                                                                                                                                              |
 | The filters and levels measured                                 | file         | `stock` `vehicles/vehicle.txd`, `player`; the custom dictionaries                                                                                                                                                                                                                                     |
@@ -1590,6 +1630,7 @@ Four of the previews were drawn again by the rules above, laid into the picture 
 | The pose of a skin                                 | Of the 1,584 pixels skin 7 covers in the picture, 1,569 are covered by the pose of [Which instant](#which-instant) as well                                                                                                                                                                                                  |
 | The frames of a vehicle                            | The wheels of model 411 stand where the file has them, and the left ones show their inner face. The front wheel is off by 7.6 levels that way, and by 35.9 with the wheels where the game would move them                                                                                                                   |
 | The glass of a vehicle                             | It is blended over the seats and leaves its own alpha in the preview, so what is behind the TextDraw shows through it a little, on an opaque background color too                                                                                                                                                           |
+| How bright a vehicle is                            | The paint of model 411 in color 3 is (124, 19, 28) on average in the picture, and (120, 19, 28) in a preview by [How lit a place is](#how-lit-a-place-is) and [Highlights](#highlights). Without the light of the highlights it would be little more than half as bright                                                    |
 | The sun is off                                     | On the paint of model 411 a sun of full strength would add 6, 12 or 19 levels of red by how a face is turned. The picture has 4 more than a preview without it on all three, and none on the faces turned away                                                                                                              |
 
 How far off a part is means the root of the mean square of the difference in brightness over its pixels. Where the preview has only its background, the two differ by 1.3, which is what the JPEG file loses.
