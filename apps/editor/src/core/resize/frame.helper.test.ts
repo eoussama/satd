@@ -106,6 +106,14 @@ describe("the frame of a TextDraw", () => {
       }
     });
 
+    it("should be the box of a text that ends left of where it starts, which the game draws between the same two edges", () => {
+      const frame = frameOf({ ...LABEL, position: { x: 400, y: 50 }, textSize: { x: 100, y: 0 } });
+
+      // A pixel is a third of a unit there, and the 4 the game adds on each side lie inside the two edges.
+      expect(frame?.mirrored).toEqual({ x: true, y: false });
+      expect(getFrameRect(frame!)).toMatchObject({ x: 304, width: 892 });
+    });
+
     it("should be as wide as the room of a text that wraps, so that its limit is seen", () => {
       const left = getFrameRect(frameOf({ ...WORDS, textSize: { x: 300, y: 0 } })!);
       const center = getFrameRect(frameOf({ ...WORDS, position: { x: 320, y: 50 }, alignment: EAlignment.CENTER, textSize: { x: 0, y: 200 } })!);

@@ -100,6 +100,19 @@ describe("the clipboard", () => {
 
       expect(textdraws()).toHaveLength(5);
     });
+
+    it("should paste the last of two copies while that one is still on its way, though the first has got there", async () => {
+      vi.spyOn(navigator.clipboard, "writeText").mockResolvedValueOnce().mockReturnValueOnce(new Promise(() => {}));
+
+      const copying = copySelection();
+
+      useDocumentStore.getState().select(["b"]);
+      void copySelection();
+      await copying;
+      pasteText("What the first copy wrote", null);
+
+      expect(places().slice(3)).toEqual(["b2 208 108"]);
+    });
   });
 
   it("should take what is cut out of the document as one step, and put it back where it was with its names", async () => {
