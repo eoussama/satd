@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ACCENTS, FIRST_ACCENT_BYTE, REPLACEMENT_BYTE } from "../../src/consts/charset.const.ts";
+import { ACCENTS, FIRST_ACCENT_BYTE, INVERTED_EXCLAMATION, INVERTED_EXCLAMATION_BYTE, REPLACEMENT_BYTE } from "../../src/consts/charset.const.ts";
 
 
 
@@ -32,6 +32,12 @@ describe("the accented letters of the game", () => {
   it("should hold letters that are one character each, written one way", () => {
     expect(ACCENTS.normalize("NFC")).toBe(ACCENTS);
     expect([...ACCENTS]).toHaveLength(ACCENTS.length);
+  });
+
+  it("should draw the inverted exclamation mark from the byte of the caret, and not hold it among the accented letters", () => {
+    expect(INVERTED_EXCLAMATION).toBe("\u00A1");
+    expect(String.fromCharCode(INVERTED_EXCLAMATION_BYTE)).toBe("^");
+    expect(ACCENTS).not.toContain(INVERTED_EXCLAMATION);
   });
 
   it("should stand a question mark in for what has no byte", () => {

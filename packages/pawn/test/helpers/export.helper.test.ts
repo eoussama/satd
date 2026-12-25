@@ -598,6 +598,13 @@ describe("exportPawn", () => {
       expect(lines([make("td", { text: "Camión ñ é" })], { accents: EAccentStyle.RAW })[2]).toBe("td = TextDrawCreate(0.0, 0.0, \"Cami¦n ® ž\");");
     });
 
+    it("should write an inverted exclamation mark as the caret the game draws it from, with nothing to tell", () => {
+      const { code, issues } = exportPawn([make("td", { text: "¡Hola!" })]);
+
+      expect(code).toContain("td = TextDrawCreate(0.0, 0.0, \"^Hola!\");");
+      expect(issues).toEqual([]);
+    });
+
     it("should write a question mark for a character the game has no byte for, and tell which", () => {
       const { code, issues } = exportPawn([make("td", { text: "São 日本 ã\n" })]);
 

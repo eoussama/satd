@@ -23,6 +23,11 @@ describe("toGameByte", () => {
     expect(toGameByte("¿")).toBe(175);
   });
 
+  it("should give an inverted exclamation mark the byte of the caret, which the game draws it from", () => {
+    expect(toGameByte("¡")).toBe(94);
+    expect(toGameByte("^")).toBe(94);
+  });
+
   it("should not give an accented letter the byte Windows has it at", () => {
     expect(toGameByte("é")).not.toBe(233);
     expect(toGameByte("ñ")).not.toBe(241);
@@ -31,7 +36,6 @@ describe("toGameByte", () => {
   it("should have no byte for a character the game's fonts do not hold", () => {
     expect(toGameByte("ã")).toBeNull();
     expect(toGameByte("Å")).toBeNull();
-    expect(toGameByte("¡")).toBeNull();
     expect(toGameByte("€")).toBeNull();
     expect(toGameByte("я")).toBeNull();
     expect(toGameByte("\n")).toBeNull();
@@ -102,6 +106,10 @@ describe("encodeText", () => {
     expect(encodeText("¿Qué?")).toEqual({ bytes: [175, 81, 117, 158, 63], rejected: [] });
   });
 
+  it("should turn an inverted exclamation mark into the byte the game draws it from", () => {
+    expect(encodeText("¡Hola!")).toEqual({ bytes: [94, 72, 111, 108, 97, 33], rejected: [] });
+  });
+
   it("should put a question mark in the place of a character the game has no byte for, and tell which", () => {
     expect(encodeText("São")).toEqual({ bytes: [83, 63, 111], rejected: ["ã"] });
     expect(encodeText("a\nb")).toEqual({ bytes: [97, 63, 98], rejected: ["\n"] });
@@ -139,5 +147,9 @@ describe("decodeText", () => {
     const { bytes } = encodeText(text);
 
     expect(decodeText(bytes).text).toBe(text.replace("Õ", "?"));
+  });
+
+  it("should give back a caret for an inverted exclamation mark, which is the same byte", () => {
+    expect(decodeText(encodeText("¡Hola!").bytes)).toEqual({ text: "^Hola!", rejected: [] });
   });
 });

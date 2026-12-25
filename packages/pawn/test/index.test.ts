@@ -104,6 +104,8 @@ describe("the pawn package", () => {
       "FIRST_CP1252_SPECIAL_BYTE",
       "FLOAT32_DIGITS",
       "FONT_NAMES",
+      "INVERTED_EXCLAMATION",
+      "INVERTED_EXCLAMATION_BYTE",
       "MAX_FIXED_DECIMALS",
       "MAX_LINE_LENGTH",
       "MAX_NAME_LENGTH",
