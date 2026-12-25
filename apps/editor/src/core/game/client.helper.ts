@@ -41,6 +41,12 @@ type TGameAsk = TGameRequest extends infer T ? T extends TGameRequest ? Omit<T, 
 
 /**
  * @description
+ * What a request fails with when the worker breaks down without a word
+ */
+const STOPPED = "The worker that reads the game's files stopped. Try again, or load the page again.";
+
+/**
+ * @description
  * The service of the worker the editor reads the game in, once it was asked for
  */
 let client: TNullable<IGameService> = null;
@@ -100,7 +106,9 @@ export function createGameClient(worker: TGameWorker): IGameService {
   });
 
   worker.addEventListener("error", (event: ErrorEvent) => {
-    const error = new Error(event.message === "" ? "The worker that reads the game's files stopped." : event.message);
+    // A worker whose file could not be fetched says nothing of why, not even an empty message.
+    const said: unknown = event.message;
+    const error = new Error(typeof said === "string" && said !== "" ? said : STOPPED);
 
     for (const asked of waiting.values()) {
       asked.reject(error);
@@ -123,11 +131,28 @@ export function createGameClient(worker: TGameWorker): IGameService {
  * @description
  * Get the service that reads the user's game, which runs in a worker so that nothing it reads or decodes holds the page up.
  * The worker is started the first time the service is asked for, and is the only one for as long as the page lives.
+ * One that broke down before it ever answered did not start, as when its file could not be fetched: it would never answer,
+ * and gives way to another the next time the service is asked for.
  *
  * @returns The service
  */
 export function getGameClient(): IGameService {
-  client ??= createGameClient(new Worker(new URL("./game.worker.ts", import.meta.url), { type: "module" }));
+  if (client === null) {
+    const worker = new Worker(new URL("./game.worker.ts", import.meta.url), { type: "module" });
+    let started = false;
+
+    client = createGameClient(worker);
+
+    worker.addEventListener("message", () => {
+      started = true;
+    }, { once: true });
+
+    worker.addEventListener("error", () => {
+      if (!started) {
+        client = null;
+      }
+    });
+  }
 
   return client;
 }

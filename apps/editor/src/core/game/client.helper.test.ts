@@ -4,7 +4,7 @@ import type { TGameReply, TGameRequest, TGameWorker } from "../types/game-channe
 import type { IGameProgress, IGameService } from "../types/game.type.ts";
 
 import { EFontSheet } from "@satd/fonts";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { EGameCall } from "../enums/game-call.enum.ts";
 import { EGameReading } from "../enums/game-reading.enum.ts";
@@ -46,7 +46,7 @@ function createService(): { [K in keyof IGameService]: ReturnType<typeof vi.fn<I
  * @param service - The service that serves it
  * @returns The worker as the page knows it, what it was sent, and a way to have it break down
  */
-function createWorker(service: IGameService): { worker: TGameWorker; sent: Array<TGameRequest>; fail: (message: string) => void } {
+function createWorker(service: IGameService): { worker: TGameWorker; sent: Array<TGameRequest>; fail: (message: string | undefined) => void } {
   const target = new EventTarget();
   const sent: Array<TGameRequest> = [];
   const serve = serveGame(service, (reply: TGameReply) => queueMicrotask(() => target.dispatchEvent(new MessageEvent("message", { data: reply }))));
@@ -150,7 +150,55 @@ describe("the page's side of the channel to the worker that reads the game", () 
     await Promise.resolve();
     fail("");
 
-    await expect(waiting).rejects.toThrow("The worker that reads the game's files stopped.");
+    await expect(waiting).rejects.toThrow("The worker that reads the game's files stopped. Try again, or load the page again.");
+  });
+
+  describe("the one worker of the page", () => {
+    /**
+     * @description
+     * What the page was given in place of each worker it started
+     */
+    const started: Array<ReturnType<typeof createWorker>> = [];
+
+    beforeEach(() => {
+      vi.resetModules();
+      started.length = 0;
+
+      vi.stubGlobal("Worker", class {
+        constructor() {
+          const standIn = createWorker(createService());
+
+          started.push(standIn);
+
+          return standIn.worker as unknown as object;
+        }
+      });
+    });
+
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("should be started when the game is first asked for, and stay the one that is asked", async () => {
+      const { getGameClient } = await import("./client.helper.ts");
+
+      expect(started).toHaveLength(0);
+
+      await getGameClient().restore();
+      started[0]?.fail("Script error.");
+      await getGameClient().restore();
+
+      expect(started).toHaveLength(1);
+    });
+
+    it("should give way to another when it broke down before it ever answered, as one whose file could not be fetched does", async () => {
+      const { getGameClient } = await import("./client.helper.ts");
+      const asking = getGameClient().restore();
+
+      started[0]?.fail(undefined);
+
+      await expect(asking).rejects.toThrow("The worker that reads the game's files stopped.");
+      expect(await getGameClient().restore()).toEqual(REPORT);
+      expect(started).toHaveLength(2);
+    });
   });
 
   it("should leave alone an answer nobody waits for", async () => {
