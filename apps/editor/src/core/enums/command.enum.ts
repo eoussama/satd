@@ -82,6 +82,12 @@ export const ECommand = {
    * Fit the game's screen in the view
    */
   ZOOM_FIT: "view.zoom-fit",
+
+  /**
+   * @description
+   * Fit the selected TextDraws in the view
+   */
+  ZOOM_SELECTION: "view.zoom-selection",
 } as const;
 
 export type TCommand = (typeof ECommand)[keyof typeof ECommand];

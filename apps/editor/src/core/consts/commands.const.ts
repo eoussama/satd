@@ -13,6 +13,7 @@ import { zoomActualCommand } from "../commands/zoom-actual.command.ts";
 import { zoomFitCommand } from "../commands/zoom-fit.command.ts";
 import { zoomInCommand } from "../commands/zoom-in.command.ts";
 import { zoomOutCommand } from "../commands/zoom-out.command.ts";
+import { zoomSelectionCommand } from "../commands/zoom-selection.command.ts";
 
 
 
@@ -36,4 +37,5 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   zoomOutCommand,
   zoomActualCommand,
   zoomFitCommand,
+  zoomSelectionCommand,
 ];
