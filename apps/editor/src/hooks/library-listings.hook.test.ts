@@ -1,6 +1,6 @@
 import type { IGameService, ILibraryListing } from "../core/types/game.type.ts";
 
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useGameStore } from "../state/game.state.ts";
@@ -52,6 +52,17 @@ describe("useLibraryListings", () => {
     await waitFor(() => expect(result.current.size).toBe(2));
 
     expect([...result.current.keys()]).toEqual(["hud", "LD_BEAT"]);
+  });
+
+  it("should read them anew once something else is known of the game, and know nothing of them until then", async () => {
+    const wanted = ["hud"];
+    const { result } = renderHook(() => useLibraryListings(wanted));
+
+    await waitFor(() => expect(result.current.get("hud")).toBe(HUD));
+    library.mockResolvedValue(BEAT);
+    act(() => useGameStore.getState().take({ ...TEST_REPORT }));
+    expect(result.current.size).toBe(0);
+    await waitFor(() => expect(result.current.get("hud")).toBe(BEAT));
   });
 
   it("should read no further once what used it is gone", async () => {
