@@ -28,4 +28,10 @@ export interface INoticeState {
    * Take what another window of the editor has just kept of the notices that were sent away
    */
   follow: () => void;
+
+  /**
+   * @description
+   * Have the browser keep which notices were sent away, in place of whatever it has
+   */
+  keep: () => void;
 }

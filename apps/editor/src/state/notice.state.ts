@@ -49,7 +49,7 @@ export const useNoticeStore = create<INoticeState>((set, get) => ({
     const dismissed = new Set(get().dismissed).add(reason);
 
     set({ dismissed });
-    writeStorage(NOTICES_STORAGE_KEY, Array.from(dismissed));
+    get().keep();
   },
 
   /**
@@ -58,5 +58,13 @@ export const useNoticeStore = create<INoticeState>((set, get) => ({
    */
   follow(): void {
     set({ dismissed: readStorage(NOTICES_STORAGE_KEY, readDismissed) });
+  },
+
+  /**
+   * @description
+   * Have the browser keep which notices were sent away, in place of whatever it has
+   */
+  keep(): void {
+    writeStorage(NOTICES_STORAGE_KEY, Array.from(get().dismissed));
   },
 }));

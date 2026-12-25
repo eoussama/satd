@@ -7,7 +7,9 @@ import { Download, Gamepad2, Info, Keyboard, MousePointer2, RotateCcw, SlidersHo
 import { SETTINGS_SECTIONS } from "../../../core/consts/settings-section.const.ts";
 import { ESettingsSection } from "../../../core/enums/settings-section.enum.ts";
 import { exportSettings, importSettings, resetSettings } from "../../../core/settings/file.helper.ts";
+import { cn } from "../../../core/utils/cn.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
+import { useSettingsStore } from "../../../state/settings.state.ts";
 import { Button } from "../../ui/button.tsx";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "../../ui/dialog.tsx";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../ui/tabs.tsx";
@@ -47,6 +49,7 @@ const ACTIONS: ReadonlyArray<readonly [label: string, icon: LucideIcon, run: () 
  * under its name and what it holds. It opens on the section it showed last. Under the list are the buttons that take
  * the settings from a file, save them to one and put them all back to their defaults.
  * Nothing is confirmed on the way out: every change is in force and kept as it is made.
+ * A browser that does not keep the settings is said so, over the button that puts them in a file.
  * Escape, the button at its corner and a click outside it close it.
  *
  * @returns The rendered dialog, or nothing while it is closed
@@ -54,6 +57,7 @@ const ACTIONS: ReadonlyArray<readonly [label: string, icon: LucideIcon, run: () 
 function SettingsDialog(): JSX.Element {
   const open = useDialogStore(state => state.settings);
   const section = useDialogStore(state => state.section);
+  const isKept = useSettingsStore(state => state.isKept);
   const { openSettings, closeSettings, showSection } = useDialogStore.getState();
 
   return (
@@ -77,7 +81,13 @@ function SettingsDialog(): JSX.Element {
               })}
             </TabsList>
 
-            <div className="mt-auto flex flex-col gap-0.5 border-t pt-2">
+            {!isKept && (
+              <p role="alert" data-slot="settings-unkept" className="mt-auto px-2 pb-2 text-xs text-pretty text-warning">
+                This browser does not keep the settings. They last until this window is closed: export them to have them again.
+              </p>
+            )}
+
+            <div className={cn("flex flex-col gap-0.5 border-t pt-2", isKept && "mt-auto")}>
               {ACTIONS.map(([label, Icon, run]) => (
                 <Button key={label} variant="ghost" className="justify-start gap-2 px-2" onClick={() => void run()}>
                   <Icon className="size-3.5" />

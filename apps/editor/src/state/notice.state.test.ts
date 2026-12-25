@@ -55,4 +55,12 @@ describe("the notice store", () => {
 
     expect([...useNoticeStore.getState().dismissed]).toEqual([EOutlineReason.NO_WEBGL]);
   });
+
+  it("should be kept again once the browser lost them", () => {
+    useNoticeStore.getState().dismiss(EOutlineReason.NO_GAME);
+    localStorage.clear();
+    useNoticeStore.getState().keep();
+
+    expect(localStorage.getItem(NOTICES_STORAGE_KEY)).toBe(JSON.stringify([EOutlineReason.NO_GAME]));
+  });
 });

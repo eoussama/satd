@@ -29,8 +29,7 @@ export const useSettingsStore = create<ISettingsState>((set, get) => {
       return;
     }
 
-    set({ settings });
-    writeStorage(SETTINGS_STORAGE_KEY, toSettingsRecord(settings));
+    set({ settings, isKept: writeStorage(SETTINGS_STORAGE_KEY, toSettingsRecord(settings)) });
   };
 
   return {
@@ -40,6 +39,12 @@ export const useSettingsStore = create<ISettingsState>((set, get) => {
      * The settings as they are now, which are what the browser keeps
      */
     settings: readStorage(SETTINGS_STORAGE_KEY, readSettings),
+
+    /**
+     * @description
+     * Whether the browser keeps the settings, which it is taken to until it does not
+     */
+    isKept: true,
 
     /**
      * @description
@@ -126,6 +131,14 @@ export const useSettingsStore = create<ISettingsState>((set, get) => {
      */
     follow(): void {
       set({ settings: readStorage(SETTINGS_STORAGE_KEY, readSettings) });
+    },
+
+    /**
+     * @description
+     * Have the browser keep the settings as they are, in place of whatever it has
+     */
+    keep(): void {
+      set({ isKept: writeStorage(SETTINGS_STORAGE_KEY, toSettingsRecord(get().settings)) });
     },
   };
 });

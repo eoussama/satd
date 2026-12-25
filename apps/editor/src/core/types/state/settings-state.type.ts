@@ -21,6 +21,12 @@ export interface ISettingsState {
 
   /**
    * @description
+   * Whether the browser keeps the settings. When it does not they last until the window is closed.
+   */
+  isKept: boolean;
+
+  /**
+   * @description
    * Set how wide a panel is. A width a panel cannot have is brought to the nearest one it can.
    *
    * @param panel - The panel to resize
@@ -87,4 +93,10 @@ export interface ISettingsState {
    * Take the settings as another window of the editor has just kept them
    */
   follow: () => void;
+
+  /**
+   * @description
+   * Have the browser keep the settings as they are, in place of whatever it has
+   */
+  keep: () => void;
 }

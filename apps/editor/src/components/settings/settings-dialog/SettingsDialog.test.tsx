@@ -138,4 +138,14 @@ describe("the settings dialog", () => {
 
     expect(useSettingsStore.getState().settings).toBe(DEFAULT_SETTINGS);
   });
+
+  it("should say so when the browser does not keep the settings, and nothing of it otherwise", () => {
+    const dialog = mount(ESettingsSection.CANVAS);
+
+    expect(within(dialog).queryByRole("alert")).toBeNull();
+
+    act(() => useSettingsStore.setState({ isKept: false }));
+
+    expect(within(dialog).getByRole("alert").textContent).toBe("This browser does not keep the settings. They last until this window is closed: export them to have them again.");
+  });
 });

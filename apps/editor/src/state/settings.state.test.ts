@@ -262,6 +262,16 @@ describe("the settings store", () => {
       useSettingsStore.getState().togglePanel(EPanel.LAYERS);
 
       expect(useSettingsStore.getState().settings.panels.layers.collapsed).toBe(true);
+      expect(useSettingsStore.getState().isKept).toBe(false);
+    });
+
+    it("should be kept once the browser takes them again", () => {
+      useSettingsStore.setState({ isKept: false });
+      localStorage.clear();
+      useSettingsStore.getState().keep();
+
+      expect(useSettingsStore.getState().isKept).toBe(true);
+      expect(kept()).toEqual(toSettingsRecord(DEFAULT_SETTINGS));
     });
   });
 });
