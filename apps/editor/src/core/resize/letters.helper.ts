@@ -29,6 +29,19 @@ export function layoutLetters(textdraw: ITextDraw, data: IFontData, screen: ISiz
 
 /**
  * @description
+ * Count the lines the game breaks a text into
+ *
+ * @param textdraw - The text
+ * @param data - The widths of the glyphs
+ * @param screen - The target screen, in pixels
+ * @returns How many there are, none for what is no text
+ */
+export function countLines(textdraw: ITextDraw, data: IFontData, screen: ISize): number {
+  return layoutLetters(textdraw, data, screen)?.lines.length ?? 0;
+}
+
+/**
+ * @description
  * Check if every line of a text starts and ends on the screen. The game draws no letter whose pen is off it,
  * so what shows of a text that is not whole says nothing of how large it is.
  *

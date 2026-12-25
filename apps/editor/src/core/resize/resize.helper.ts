@@ -6,13 +6,13 @@ import type { IResizeChange, IResizeContext, IResizeFrame } from "../types/resiz
 
 import { BOX_LINE_COUNTS, BOX_PADDING } from "@satd/layout";
 import { DEFAULT_TEXTDRAW, EAlignment, isTextFont, toFloat32 } from "@satd/model";
-import { HANDLE_SIDES, roundToStep } from "@satd/snap";
-import { DRAG_TOLERANCE, LETTER_SIZE_MIN, LETTER_SIZE_STEP, RESIZE_MIN } from "../consts/drag.const.ts";
+import { HANDLE_SIDES, roundToStep, tidy } from "@satd/snap";
+import { DRAG_TOLERANCE, LETTER_SIZE_HAIR, LETTER_SIZE_HAIRS, LETTER_SIZE_MIN, LETTER_SIZE_STEP, RESIZE_MIN } from "../consts/drag.const.ts";
 import { EResizeForm } from "../enums/resize-form.enum.ts";
 import { isBlankText } from "../textdraw/kind.helper.ts";
 import { holdNeat, toNeat } from "../textdraw/neat.helper.ts";
 import { getUnitSize } from "../view/units.helper.ts";
-import { layoutLetters, measureLetters } from "./letters.helper.ts";
+import { countLines, measureLetters } from "./letters.helper.ts";
 
 
 
@@ -83,6 +83,12 @@ interface IRounding {
    * The smallest size it leaves something with
    */
   readonly least: number;
+
+  /**
+   * @description
+   * How much is added to a number at the least for it to come out as the next one
+   */
+  readonly step: number;
 }
 
 /**
@@ -114,8 +120,8 @@ interface IRoundings {
  */
 function toRounding(step: TNullable<number>, pixels: number): IRounding {
   return step === null
-    ? { round: value => toNeat(value, DRAG_TOLERANCE / pixels), least: toNeat(RESIZE_MIN / pixels, DRAG_TOLERANCE / pixels) }
-    : { round: value => roundToStep(value, step), least: step };
+    ? { round: value => toNeat(value, DRAG_TOLERANCE / pixels), least: toNeat(RESIZE_MIN / pixels, DRAG_TOLERANCE / pixels), step: DRAG_TOLERANCE * 4 / pixels }
+    : { round: value => roundToStep(value, step), least: step, step };
 }
 
 /**
@@ -281,7 +287,7 @@ function getReach(textdraw: ITextDraw, context: IResizeContext): readonly [start
   const size = tall.letterSize.y;
 
   if (textdraw.useBox) {
-    return [0, LINE_UNITS * getUnitSize(screen).y * ((layoutLetters(tall, data, screen)?.lines.length ?? 0) % BOX_LINE_COUNTS)];
+    return [0, LINE_UNITS * getUnitSize(screen).y * (countLines(tall, data, screen) % BOX_LINE_COUNTS)];
   }
 
   const { rect } = measureLetters(tall, data, screen) ?? { rect: { x: 0, y: 0, width: 0, height: 0 } };
@@ -420,16 +426,47 @@ function openRoom(textdraw: ITextDraw, edges: IEdges, unit: number, rounding: IR
   const { alignment, position, textSize } = textdraw;
 
   if (alignment !== EAlignment.CENTER) {
-    // The last letter ends right at the limit it is given, and a hair less room would have its word wrap.
-    const isTight = !edges.movesFar && toNeat(edges.far / unit, DRAG_TOLERANCE / unit) * unit < edges.far - DRAG_TOLERANCE / 10;
-
-    return solveRoom(textdraw, isTight ? { ...edges, far: edges.far + DRAG_TOLERANCE * 2 } : edges, unit, rounding);
+    return solveRoom(textdraw, edges, unit, rounding);
   }
 
   const middle = position.x * unit;
   const half = edges.movesFar ? edges.far - middle : middle - edges.near;
 
   return { ...textdraw, textSize: { x: textSize.x, y: Math.max(rounding.least, rounding.round(half * 2 / unit)) } };
+}
+
+/**
+ * @description
+ * Give a text another room for its lines from the handle on one of its sides, and leave none of its words out of it for a hair.
+ * A line can end right at its limit, and its last word would wrap once a number that reads well leaves the room that much smaller.
+ * Where the room was made no narrower and there are more lines all the same, it is rounded to the next larger one.
+ *
+ * @param textdraw - The text
+ * @param frame - Its frame
+ * @param edges - The edges of the room, in world units
+ * @param context - The screen and the widths
+ * @param rounding - How what is dragged is rounded
+ * @returns The text, with its new room
+ */
+function solveSide(textdraw: ITextDraw, frame: IResizeFrame, edges: IEdges, context: IResizeContext, rounding: IRounding): ITextDraw {
+  const { data, screen } = context;
+  const unit = getUnitSize(screen).x;
+  const lines = countLines(textdraw, data, screen);
+  const isWhole = (text: ITextDraw): boolean => countLines(text, data, screen) <= lines;
+  const isOpened = frame.form === EResizeForm.LETTERS;
+  const solve = (within: IEdges, by: number): ITextDraw => (isOpened ? openRoom : solveRoom)(textdraw, within, unit, { ...rounding, round: value => rounding.round(value + by * rounding.step / 2) });
+  const solved = solve(edges, 0);
+
+  if (isWhole(solved) || Math.abs(edges.far - edges.near) < frame.rect.width - DRAG_TOLERANCE) {
+    return solved;
+  }
+
+  // Where the position alone is dragged it goes further out, and the limit that is given then stands a hair past the last letter.
+  const isPosition = textdraw.alignment === EAlignment.LEFT && !edges.movesFar;
+  const limited = isOpened ? { ...edges, far: edges.far + DRAG_TOLERANCE * 2 } : edges;
+  const wider = isPosition ? [solve(limited, 0), solve(limited, -1)] : [solve(edges, 1)];
+
+  return wider.find(isWhole) ?? solved;
 }
 
 /**
@@ -454,6 +491,30 @@ function scaleLetters(textdraw: ITextDraw, width: number, next: number): ITextDr
   const size = letterSize.x * Math.abs(next) / width;
 
   return { ...textdraw, letterSize: { x: toNeat(size - Math.sign(size) * tolerance, tolerance), y: letterSize.y } };
+}
+
+/**
+ * @description
+ * Take from the letters of a text that were scaled with their room the last decimals that have a line of it wrap which did not:
+ * one that filled its room is as wide as the room still, give or take what the numbers were rounded by.
+ *
+ * @param textdraw - The text, with its room and its letters scaled
+ * @param lines - How many lines it had
+ * @param context - The screen and the widths
+ * @returns The text with as many lines as it had, or as it was given where a hair less does not do that
+ */
+function keepLines(textdraw: ITextDraw, lines: number, context: IResizeContext): ITextDraw {
+  const { x, y } = textdraw.letterSize;
+
+  for (let hairs = 0; hairs <= LETTER_SIZE_HAIRS; hairs++) {
+    const kept = hairs === 0 ? textdraw : { ...textdraw, letterSize: { x: tidy(x - Math.sign(x) * hairs * LETTER_SIZE_HAIR), y } };
+
+    if (countLines(kept, context.data, context.screen) <= lines) {
+      return kept;
+    }
+  }
+
+  return textdraw;
 }
 
 /**
@@ -559,7 +620,7 @@ function resizeText(textdraw: ITextDraw, frame: IResizeFrame, x: IEdges, y: IEdg
 
   if (form === EResizeForm.LETTERS) {
     if (sides.y === 0 && !isScaled) {
-      return openRoom(textdraw, across, unit, roundings.x);
+      return solveSide(textdraw, frame, across, context, roundings.x);
     }
 
     const tall = solveHeight(textdraw, down, context, roundings.y, letters.y);
@@ -568,10 +629,16 @@ function resizeText(textdraw: ITextDraw, frame: IResizeFrame, x: IEdges, y: IEdg
     return isScaled ? solveHeight(solveLetters(tall, across, context, roundings.x, letters.x), down, context, roundings.y, letters.y) : tall;
   }
 
+  if (form === EResizeForm.ROOM && !isScaled) {
+    return solveHeight(sides.y === 0 ? solveSide(textdraw, frame, across, context, roundings.x) : textdraw, down, context, roundings.y, letters.y);
+  }
+
   const roomy = solveRoom(textdraw, across, unit, roundings.x);
 
   if (form === EResizeForm.ROOM) {
-    return solveHeight(isScaled ? scaleLetters(roomy, rect.width, getRoomWidth(roomy, unit)) : roomy, down, context, roundings.y, letters.y);
+    const scaled = scaleLetters(roomy, rect.width, getRoomWidth(roomy, unit));
+
+    return solveHeight(keepLines(scaled, countLines(textdraw, context.data, context.screen), context), down, context, roundings.y, letters.y);
   }
 
   const tall = solveHeight(roomy, down, context, roundings.y, letters.y);

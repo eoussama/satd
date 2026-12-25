@@ -13,6 +13,18 @@ export const LETTER_SIZE_STEP = 0.01;
 
 /**
  * @description
+ * The last decimal a letter size is written with, which nothing on a screen shows
+ */
+export const LETTER_SIZE_HAIR = 0.0001;
+
+/**
+ * @description
+ * How many of its last decimal are taken from a letter size at most for the lines of a text to break where they did
+ */
+export const LETTER_SIZE_HAIRS = 3;
+
+/**
+ * @description
  * The smallest a handle makes the letters of a text. Smaller ones are not letters anymore, and there would be nothing left to grab.
  */
 export const LETTER_SIZE_MIN = 0.01;

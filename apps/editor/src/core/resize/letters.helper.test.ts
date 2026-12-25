@@ -2,12 +2,20 @@ import { createTextDraw, EAlignment, EFont } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { TEST_FONT_DATA } from "../../test/fonts.ts";
-import { getCopyMargin, layoutLetters, measureLetters } from "./letters.helper.ts";
+import { countLines, getCopyMargin, layoutLetters, measureLetters } from "./letters.helper.ts";
 
 
 
 const SCREEN = { width: 1920, height: 1080 };
 const TEXT = { id: "a", name: "A", text: "Hello big world", position: { x: 100, y: 50 }, letterSize: { x: 0.5, y: 2 }, shadow: 0 };
+
+describe("the lines of a text, counted", () => {
+  it("should be those the game breaks it into, and none for what is no text", () => {
+    expect(countLines(createTextDraw(TEXT), TEST_FONT_DATA, SCREEN)).toBe(1);
+    expect(countLines(createTextDraw({ ...TEXT, textSize: { x: 150, y: 0 } }), TEST_FONT_DATA, SCREEN)).toBe(3);
+    expect(countLines(createTextDraw({ ...TEXT, font: EFont.SPRITE }), TEST_FONT_DATA, SCREEN)).toBe(0);
+  });
+});
 
 describe("the letters of a text, measured", () => {
   it("should start from where the text is anchored: at its start, around it or at its end, by its alignment", () => {

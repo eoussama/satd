@@ -471,6 +471,48 @@ describe("resizing a TextDraw by its handles", () => {
     });
   });
 
+  describe("a line that fills its room", () => {
+    /**
+     * @description
+     * Count the lines the game breaks a text into
+     *
+     * @param textdraw - The text
+     * @returns How many there are
+     */
+    function countLines(textdraw: ITextDraw): number {
+      const layout = layoutTextDraw(textdraw, TEST_FONT_DATA, SCREEN);
+
+      return layout?.kind === ELayoutKind.TEXT ? layout.lines.length : 0;
+    }
+
+    for (const step of [null, 1]) {
+      it(`should stay whole as its text is given a room and is scaled with it, with ${step === null ? "nothing rounded" : "whole numbers"}`, () => {
+        for (let size = 0.3; size < 0.5; size += 0.0037) {
+          for (const handle of [EHandle.LEFT, EHandle.RIGHT]) {
+            const roomy = drag(make({ ...WORDS, letterSize: { x: size, y: 2 } }), handle, { x: 0, y: 0 }, { step });
+
+            expect(countLines(roomy)).toBe(1);
+            expect(countLines(drag(roomy, EHandle.BOTTOM_RIGHT, { x: size * 100, y: size * 10 }, { step }))).toBe(1);
+          }
+        }
+      });
+    }
+
+    it("should stay whole as a side of its room is dragged out by less than a step, and leave the other side where it is", () => {
+      // The line is 116 units wide.
+      const text = make({ ...WORDS, position: { x: 100.75, y: 50 }, textSize: { x: 217, y: 0 } });
+      const [left, right] = [EHandle.LEFT, EHandle.RIGHT].map(handle => drag({ ...text, textSize: { x: 216.8, y: 0 } }, handle, { x: handle === EHandle.LEFT ? -0.3 : 0.3, y: 0 }, { step: 1 }));
+
+      expect(numbers(left!)).toEqual([100, 50, 0.5, 2, 216.8, 0]);
+      expect(numbers(right!)).toEqual([100.75, 50, 0.5, 2, 217, 0]);
+      expect([left, right].map(resized => countLines(resized!))).toEqual([1, 1]);
+    });
+
+    it("should wrap once its room is made narrower than it", () => {
+      expect(countLines(drag(make(WORDS), EHandle.RIGHT, { x: -10, y: 0 }))).toBe(2);
+    });
+  });
+
   describe("with the ratio kept", () => {
     const kept = { change: { keepRatio: true }, step: 1 };
 
