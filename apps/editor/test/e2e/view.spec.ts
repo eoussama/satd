@@ -393,6 +393,29 @@ test.describe("the view", () => {
       await expect(units).toBeHidden();
     });
 
+    test("keeps what it says apart in a narrow window, which goes without where the pointer is", async ({ page }) => {
+      const units = page.getByTitle("Cursor position, in canvas units");
+      const pixels = page.getByTitle("Cursor position, in pixels of the target screen");
+
+      for (const [width, shown] of [[1024, 2], [900, 1], [720, 0]] as const) {
+        await page.setViewportSize({ width, height: 450 });
+        await page.mouse.move(width / 2 - 20, 200);
+        await page.mouse.move(width / 2, 220);
+
+        await expect(units).toBeVisible({ visible: shown > 0 });
+        await expect(pixels).toBeVisible({ visible: shown > 1 });
+
+        const [left, right] = await page.getByRole("contentinfo").locator("> div").evaluateAll(groups => groups.map((group) => {
+          const inner = [...group.children].map(child => child.getBoundingClientRect()).filter(box => box.width > 0);
+
+          return { start: Math.min(...inner.map(box => box.left)), end: Math.max(...inner.map(box => box.right)) };
+        }));
+
+        expect(left!.end).toBeLessThan(right!.start);
+        expect(right!.end).toBeLessThanOrEqual(width);
+      }
+    });
+
     test("follows the canvas under a pointer that stays where it is", async ({ page }) => {
       const pixels = page.getByTitle("Cursor position, in pixels of the target screen");
 
