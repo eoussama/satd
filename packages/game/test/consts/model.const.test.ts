@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { BOUNDS_NAME, CUSTOM_FOLDER, CUSTOM_OBJECT_MODELS, CUSTOM_SKIN_MODELS, EMPTY_DICTIONARY, MAX_KEPT_MODELS, MAX_KEPT_PREVIEWS, NO_MODEL } from "../../src/consts/model.const.ts";
+import { BOUNDS_NAME, CUSTOM_FOLDER, CUSTOM_OBJECT_MODELS, CUSTOM_SKIN_MODELS, EMPTY_DICTIONARIES, MAX_KEPT_MODELS, MAX_KEPT_PREVIEWS, NO_MODEL } from "../../src/consts/model.const.ts";
 
 
 
@@ -11,7 +11,8 @@ describe("the constants of the models of a game", () => {
   });
 
   it("should name what a definition gives a model with no file or no textures of its own", () => {
-    expect([NO_MODEL, EMPTY_DICTIONARY]).toEqual(["null", "generic"]);
+    expect(NO_MODEL).toBe("null");
+    expect(Array.from(EMPTY_DICTIONARIES)).toEqual(["generic", "skin"]);
   });
 
   it("should keep the bounds of an archive under a name no file of an archive can have", () => {

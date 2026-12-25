@@ -17,7 +17,7 @@ import { hashBytes } from "../../src/helpers/hash.helper.ts";
 import { loadPreview, loadPreviews } from "../../src/helpers/preview.helper.ts";
 import { loadTextures } from "../../src/helpers/screen.helper.ts";
 import { refreshGameCache, restoreGameCache, storeGameCache, trimGameCache } from "../../src/helpers/store.helper.ts";
-import { buildPreview } from "../builders/command.builder.ts";
+import { buildList, buildPreview } from "../builders/command.builder.ts";
 import { buildDictionary, buildDxt3Block, buildTexture } from "../builders/dictionary.builder.ts";
 import { buildFile } from "../builders/file.builder.ts";
 import { buildFontData, TEST_FONT_DATA } from "../builders/font-data.builder.ts";
@@ -341,13 +341,27 @@ describe("the files of the previews that are kept", () => {
     const files = { model: buildModel(), dictionary: buildTextures("logo") };
     const folder = buildModelGame({ "models/hud.txd": buildTextures("fist") });
     const { cache } = await loadPreviews(folder, [...previews, buildPreview(-2000)], addCustomModel({ model: -2000, base: 1500 }, files, EMPTY_GAME_CACHE).cache);
-    const trimmed = await trimGameCache(folder, [1500, 320], cache);
+    const trimmed = await trimGameCache(folder, [buildList(buildPreview(1500)), buildList(buildPreview(320))], cache);
     const gone = Array.from(cache.files.keys()).filter(place => !trimmed.cache.files.has(place));
 
     expect(gone.sort()).toEqual(["models/gta3.img/sailor.dff", "models/gta3.img/sailor.txd", "models/gta3.img/wagon.dff", "models/gta3.img/wagon.txd", "samp/samp.img/candle.dff", "samp/samp.img/candles.txd"]);
     expect(Array.from(trimmed.cache.dictionaries.keys())).toEqual(Array.from(cache.dictionaries.keys()).filter(place => !gone.includes(place)));
     expect(trimmed.problems).toEqual([]);
     expect((await loadPreviews(null, [buildPreview(1500)], { ...EMPTY_GAME_CACHE, files: trimmed.cache.files })).problems).toEqual([]);
+  });
+
+  it("should keep the dictionary of a model that a sprite names", async () => {
+    const icon = LIST.commands.filter(command => command.kind === ECommandKind.SPRITE).map(command => ({ ...command, name: { ...command.name, library: "blades", texture: "steel", dictionary: "blades" } }));
+    const folder = buildModelGame();
+    const { cache } = await loadTextures(folder, buildList(...icon, buildPreview(335)));
+
+    for (const [list, kept] of [[buildList(...icon), true], [buildList(), false]] as const) {
+      const trimmed = await trimGameCache(folder, [list], cache);
+
+      expect(trimmed.cache.files.has("models/gta3.img/blades.txd")).toBe(kept);
+      expect(trimmed.cache.pictures.has("models/gta3.img/blades.txd")).toBe(kept);
+      expect(trimmed.cache.files.has("models/gta3.img/blade.dff")).toBe(false);
+    }
   });
 
   it("should be held against the archives of the folder, and leave what was made of them when nothing changed", async () => {

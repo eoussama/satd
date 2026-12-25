@@ -13,7 +13,7 @@ import { toSpriteKey } from "@satd/raster";
 
 import { BUTTON_TEXTURES, BUTTONS_PATH, EMPTY_GAME_CACHE } from "../consts/index.ts";
 import { loadFontSheets } from "./font.helper.ts";
-import { findLibraryPath } from "./library.helper.ts";
+import { locateLibrary } from "./library.helper.ts";
 import { toPathKey } from "./path.helper.ts";
 import { loadPicture, loadSprite } from "./picture.helper.ts";
 import { listPreviews, loadPreviews } from "./preview.helper.ts";
@@ -66,8 +66,8 @@ export function getScreenNeeds(list: IDisplayList): IScreenNeeds {
  * A dictionary that could not be read is tried once in a reading, not once for each picture the screen takes from it.
  * The model previews are rendered here too, each under the id of its TextDraw, which is the name a paint asks for it by.
  * One whose model, look and state of the game did not change is not rendered again.
- * A preview is work for the processor and not for the disk: it takes some 15 thousandths of a second, and the call
- * does not hand the thread back between two of them. Where a thread has a page to draw as well, list the previews
+ * A preview is work for the processor and not for the disk: it takes 10 to 35 thousandths of a second, twenty of them
+ * a third of a second, and the call does not hand the thread back between two. Where a thread has a page to draw as well, list the previews
  * with listPreviews, render each with loadPreview with a break after it, and call this with what that has read.
  * See "Budgets" in docs/assets.md.
  *
@@ -122,7 +122,11 @@ export async function loadTextures(folder: TNullable<IGameFolder>, list: IDispla
   }
 
   for (const sprite of needs.sprites) {
-    const picture = await take(findLibraryPath(sprite.library, read), async from => loadSprite(folder, sprite.library, sprite.texture, from));
+    const place = await locateLibrary(folder, sprite.library, read);
+
+    read = place.cache;
+
+    const picture = await take(place.path, async from => loadSprite(folder, sprite.library, sprite.texture, from));
 
     if (!isNil(picture)) {
       sprites.set(toSpriteKey(sprite), picture);

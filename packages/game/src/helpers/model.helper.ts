@@ -10,7 +10,7 @@ import { toChannels } from "@satd/model";
 import { EArchiveEntryKind, EModelKind, findHandling, parseClump, parseHandlingFile, parseVehicleColors } from "@satd/models";
 import { findCustomSphere, listPreviewFiles, resolvePreview, toModelTextures, toNameKey, VEHICLE_DICTIONARY } from "@satd/preview";
 
-import { EMPTY_DICTIONARY, GAME_DICTIONARIES, HANDLING_PATH, MAX_KEPT_MODELS, NO_MODEL, VEHICLE_PAINTS_PATH } from "../consts/index.ts";
+import { EMPTY_DICTIONARIES, GAME_DICTIONARIES, HANDLING_PATH, MAX_KEPT_MODELS, NO_MODEL, VEHICLE_PAINTS_PATH } from "../consts/index.ts";
 import { EGameProblemCode } from "../enums/index.ts";
 import { loadIdleAnimation } from "./animation.helper.ts";
 import { loadArchiveFile } from "./archive.helper.ts";
@@ -148,7 +148,7 @@ async function readDictionary(folder: TNullable<IGameFolder>, name: string, cust
     return loadDictionary(folder, path, cache);
   }
 
-  if (name.toLowerCase() === EMPTY_DICTIONARY) {
+  if (EMPTY_DICTIONARIES.has(name.toLowerCase())) {
     return { dictionary: null, cache, problems: [] };
   }
 

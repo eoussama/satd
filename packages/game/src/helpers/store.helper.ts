@@ -1,8 +1,10 @@
 import type { TNullable } from "@eoussama/core";
+import type { IDisplayList } from "@satd/layout";
 
 import type { IGameCache, IGameFolder, IGameLoad, IGameProblem, ILoadedFile, IRefreshedGame, ISourceFile, IStoredGame } from "../types/index.ts";
 
 import { isDefined, isNil, isObject } from "@eoussama/core";
+import { MAX_SPRITE_LIBRARY_LENGTH } from "@satd/model";
 import { EArchiveEntryKind } from "@satd/models";
 import { listPreviewFiles, resolvePreview } from "@satd/preview";
 
@@ -14,6 +16,8 @@ import { loadDefinitions } from "./definitions.helper.ts";
 import { loadGameFile } from "./file.helper.ts";
 import { hashBytes } from "./hash.helper.ts";
 import { toPathKey } from "./path.helper.ts";
+import { listPreviews } from "./preview.helper.ts";
+import { getScreenNeeds } from "./screen.helper.ts";
 
 
 
@@ -95,20 +99,21 @@ export function restoreGameCache(value: unknown): IGameLoad {
 
 /**
  * @description
- * Let go of what was taken out of the archives of a game for models that no preview is of any more: their model files
+ * Let go of what was taken out of the archives of a game for models that no screen shows any more: their model files
  * and their dictionaries. It is for a caller to do before what was read is stored, and when a user has looked
  * through many models to pick one. The files every preview goes by stay, which are the definition files,
  * the bounds of the collision models and the like, and so do the custom models.
  *
  * @param folder - The game's folder, or null when there is none to read from
- * @param models - The model numbers of the previews that are left, as the TextDraws have them
+ * @param lists - The display lists of the screens that are left
  * @param cache - What was read of the game before
  * @returns What has been read of the game, without the files of any other model
  */
-export async function trimGameCache(folder: TNullable<IGameFolder>, models: Iterable<number>, cache: IGameCache): Promise<IGameLoad> {
+export async function trimGameCache(folder: TNullable<IGameFolder>, lists: ReadonlyArray<IDisplayList>, cache: IGameCache): Promise<IGameLoad> {
   const { table, cache: read, problems } = await loadDefinitions(folder, cache);
-  const files = Array.from(models, model => listPreviewFiles(resolvePreview(model, table), table)).filter(isDefined);
-  const names = files.flatMap(({ modelName, dictionaryNames }) => [[modelName, EArchiveEntryKind.MODEL] as const, ...dictionaryNames.map(name => [name, EArchiveEntryKind.DICTIONARY] as const)]);
+  const files = lists.flatMap(listPreviews).map(({ preview }) => listPreviewFiles(resolvePreview(preview.model, table), table)).filter(isDefined);
+  const libraries = lists.flatMap(list => getScreenNeeds(list).libraries).map(library => library.slice(0, MAX_SPRITE_LIBRARY_LENGTH));
+  const names = [...files.map(file => [file.modelName, EArchiveEntryKind.MODEL] as const), ...[...files.flatMap(file => file.dictionaryNames), ...libraries].map(name => [name, EArchiveEntryKind.DICTIONARY] as const)];
   const wanted = new Set(CLIENT_ARCHIVE_PATHS.flatMap(path => names.map(([name, kind]) => toEntryPlace(path, name, kind))));
   const isLeft = ([place]: readonly [string, unknown]): boolean => {
     const isOfModel = place.endsWith(`.${EArchiveEntryKind.MODEL}`) || place.endsWith(`.${EArchiveEntryKind.DICTIONARY}`);
@@ -121,6 +126,7 @@ export async function trimGameCache(folder: TNullable<IGameFolder>, models: Iter
       ...read,
       files: new Map(Array.from(read.files).filter(isLeft)),
       dictionaries: new Map(Array.from(read.dictionaries).filter(isLeft)),
+      pictures: new Map(Array.from(read.pictures).filter(isLeft)),
     },
     problems,
   };

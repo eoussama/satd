@@ -191,6 +191,13 @@ describe("loadTextures", () => {
     expect(textures.sprites.get("mdl-2000:logo")?.pixels[3]).toBe(51);
   });
 
+  it("should take the sprites of a library from the dictionary of a model, and tell of each texture it lacks", async () => {
+    const { textures, problems } = await loadTextures(buildModelGame(), buildList(sprite("woods:none"), sprite("woods:wood"), sprite("WOODS:Bark")));
+
+    expect(Array.from(textures.sprites.keys())).toEqual(["woods:wood", "WOODS:Bark"]);
+    expect(problems.map(problem => problem.message)).toEqual(["models/gta3.img/woods.txd has no texture named none."]);
+  });
+
   it("should read nothing for a list that needs nothing", async () => {
     const reads: Array<string> = [];
     const loaded = await loadTextures(buildGame(reads), buildList(box(), button(EButton.TRIANGLE)));

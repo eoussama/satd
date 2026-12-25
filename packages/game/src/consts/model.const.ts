@@ -18,10 +18,11 @@ export const MAX_KEPT_MODELS = 64;
 
 /**
  * @description
- * The name of a dictionary that a definition gives a model with no textures of its own.
- * The game makes it as it starts and puts nothing in it, and no archive has a file of the name.
+ * The names, in small letters, of the two dictionaries the game makes as it starts and puts nothing in.
+ * A definition gives the first to a model with no textures of its own. No archive has a file of either name.
+ * See "How the client finds a library" in docs/assets.md.
  */
-export const EMPTY_DICTIONARY = "generic";
+export const EMPTY_DICTIONARIES: ReadonlySet<string> = new Set(["generic", "skin"]);
 
 /**
  * @description

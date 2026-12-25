@@ -137,7 +137,7 @@ async function takePreview(folder: TNullable<IGameFolder>, command: IPreviewComm
  * with everything the model is made from read where the game takes it, and no more of an archive than that.
  * A model is read once, and a preview is rendered once: the same one comes back until its model, its rotation, its zoom,
  * its colors, its background color or the state of the game changes.
- * Rendering takes the thread some 15 thousandths of a second, so a caller with a page to draw goes through the previews
+ * Rendering takes 10 to 35 thousandths of a second of the thread it is called on, so a caller with a page to draw goes through the previews
  * of a screen with this, with a break between two.
  * A number the client never renders has no picture, and neither has a model whose file could not be read:
  * the issues say which it is, and the problems say why.

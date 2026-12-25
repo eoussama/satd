@@ -1,13 +1,15 @@
 import type { ILibraryFile } from "../../src/types/library.type.ts";
 
+import type { TReading } from "../builders/game.builder.ts";
+
 import { describe, expect, it } from "vitest";
 
 import { EMPTY_GAME_CACHE } from "../../src/consts/cache.const.ts";
 import { addCustomModel } from "../../src/helpers/custom.helper.ts";
 import { findGameFolder } from "../../src/helpers/folder.helper.ts";
-import { findLibraryPath, getLibraryPath, isLibraryPlace, listLibraries } from "../../src/helpers/library.helper.ts";
+import { findLibraryPath, getLibraryPath, isLibraryPlace, listLibraries, locateLibrary } from "../../src/helpers/library.helper.ts";
 import { buildFile } from "../builders/file.builder.ts";
-import { buildTextures } from "../builders/game.builder.ts";
+import { buildGame, buildTextures } from "../builders/game.builder.ts";
 import { buildModel } from "../builders/model.builder.ts";
 
 
@@ -115,6 +117,33 @@ describe("findLibraryPath", () => {
     }
 
     expect(findLibraryPath("mdl-2001", cache)).toBe("models/txd/mdl-2001.txd");
+  });
+});
+
+describe("locateLibrary", () => {
+  it("should find the dictionary of a model in the archives when the folder of libraries has no file of the name", async () => {
+    const place = await locateLibrary(buildGame(), "Blades", EMPTY_GAME_CACHE);
+
+    expect(place.path).toBe("models/gta3.img/blades.txd");
+    expect(place.cache.files.has("models/gta3.img/blades.txd")).toBe(true);
+    expect((await locateLibrary(null, "blades", place.cache)).path).toBe(place.path);
+  });
+
+  it("should take the file of the folder of libraries before any archive, and look in none for a library the game has elsewhere", async () => {
+    const readings: Array<TReading> = [];
+    const folder = buildGame({ "models/txd/blades.txd": buildTextures("other") }, readings);
+
+    expect((await locateLibrary(folder, "blades", EMPTY_GAME_CACHE)).path).toBe("models/txd/blades.txd");
+    expect((await locateLibrary(folder, "hud", EMPTY_GAME_CACHE)).path).toBe("models/hud.txd");
+    expect((await locateLibrary(folder, "samaps", EMPTY_GAME_CACHE)).cache).toBe(EMPTY_GAME_CACHE);
+    expect(readings).toEqual([]);
+  });
+
+  it("should give the place the client looks in last for a library that is nowhere, or whose name is longer than the game looks for", async () => {
+    const folder = buildGame({ "SAMP/CUSTOM.img": { "desert_eagle.txd": buildTextures("icon") } });
+
+    expect((await locateLibrary(folder, "nowhere", EMPTY_GAME_CACHE)).path).toBe("models/txd/nowhere.txd");
+    expect((await locateLibrary(folder, "desert_eagle", EMPTY_GAME_CACHE)).path).toBe("models/txd/desert_eagle.txd");
   });
 });
 
