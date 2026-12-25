@@ -379,13 +379,17 @@ export function createOutlinePainter(canvas: HTMLCanvasElement, theme: IStageThe
    * The text is the one a script passes, tokens and all. Nothing is drawn once the letters would be specks,
    * and the text is cut at the rectangle only where it would cross it, which few do.
    *
+   * Every text is set in the one size the letters were measured at, with the canvas scaled to the size it shows at.
+   * A browser lays a text out anew for each size of font it is asked for, and a zoom asks for another with every frame:
+   * laid out once, a text costs a zoom little more than it costs a pan.
+   *
    * @param count - How many TextDraws the frame shows
    * @param ratio - How many device pixels a CSS pixel takes
    */
   const paintTexts = (count: number, ratio: number): void => {
-    let set = 0;
     let side: TNullable<CanvasTextAlign> = null;
 
+    context.font = textFont;
     context.fillStyle = theme.text;
     context.textBaseline = "middle";
 
@@ -407,36 +411,37 @@ export function createOutlinePainter(canvas: HTMLCanvasElement, theme: IStageThe
         continue;
       }
 
+      const scale = size / MEASURE_SIZE;
       const margin = size / 4;
       const crosses = outline.lineWidth * size + margin + 1 > width;
       const anchor = outline.align === "left" ? x + margin : outline.align === "center" ? x + width / 2 : x + width - margin;
 
-      // The canvas is told the size and the side only when they change, which they rarely do from one TextDraw to the next.
-      if (size !== set) {
-        set = size;
-        context.font = `${size}px ${theme.font}`;
-      }
-
+      // The canvas is told the side only when it changes, which it rarely does from one TextDraw to the next.
       if (outline.align !== side) {
         side = outline.align;
         context.textAlign = side;
       }
 
+      // From here to the next TextDraw the canvas counts from where the text is anchored, in letters of MEASURE_SIZE.
+      context.setTransform(scale, 0, 0, scale, anchor, y);
+
       if (crosses) {
         context.save();
         context.beginPath();
-        context.rect(x, y, width, height);
+        context.rect((x - anchor) / scale, 0, width / scale, height / scale);
         context.clip();
       }
 
       for (let line = 0; line < outline.lines.length; line++) {
-        context.fillText(outline.lines[line] ?? "", anchor, y + row * (line + 0.5));
+        context.fillText(outline.lines[line] ?? "", 0, (row * (line + 0.5)) / scale);
       }
 
       if (crosses) {
         context.restore();
       }
     }
+
+    context.setTransform(1, 0, 0, 1, 0, 0);
   };
 
   /**

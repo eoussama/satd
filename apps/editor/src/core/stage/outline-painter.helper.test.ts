@@ -83,6 +83,17 @@ function texts(calls: ReadonlyArray<IContextCall>): Array<IContextCall> {
   return calls.filter(call => call.method === "fillText");
 }
 
+/**
+ * @description
+ * Read the numbers a call was made with
+ *
+ * @param call - The call, or nothing when no such call was made
+ * @returns What it was called with, as numbers, which is nothing for no call
+ */
+function numbers(call: IContextCall | undefined): Array<number> {
+  return (call?.args ?? []).map(Number);
+}
+
 const SPRITE = createTextDraw({ id: "a", name: "Logo", font: EFont.SPRITE, position: { x: 100, y: 100 }, textSize: { x: 64, y: 64 } });
 
 describe("the outline painter", () => {
@@ -185,8 +196,31 @@ describe("the outline painter", () => {
       const text = texts(calls).find(call => call.args[0] === "Hello");
 
       expect(text?.state).toMatchObject({ fillStyle: "text", textAlign: "left", textBaseline: "middle" });
-      expect(String(text?.state.font)).toMatch(/px Inter$/);
       expect(calls.some(call => call.method === "clip")).toBe(false);
+    });
+
+    it("should set every text in the one size its letters were measured at, with the canvas scaled to the size it shows at", () => {
+      // The rectangle is 150 by 48 pixels from (170, 151): a row of 48 takes letters of 34.56, a quarter of that from its left.
+      const textdraw = createTextDraw({ id: "a", name: "Title", text: "Hello", position: { x: 100, y: 100 }, letterSize: { x: 1, y: 4 } });
+      const calls = paint(frame([textdraw]));
+      const at = calls.findIndex(call => call.method === "fillText" && call.args[0] === "Hello");
+      const [scale = 0, , , , x = 0, y = 0] = numbers(calls.slice(0, at).findLast(call => call.method === "setTransform"));
+      const [, left, middle = 0] = numbers(calls[at]);
+
+      expect(calls[at]?.state.font).toBe("100px Inter");
+      expect(scale).toBeCloseTo(0.3456, 6);
+      expect([x, y]).toEqual([178.64, 151]);
+      expect(left).toBe(0);
+      expect(y + middle * scale).toBeCloseTo(151 + 24, 6);
+    });
+
+    it("should leave the canvas counting in its own pixels again once the texts are drawn, for the names that follow", () => {
+      const textdraw = createTextDraw({ id: "a", name: "Title", text: "Hello", position: { x: 100, y: 100 }, letterSize: { x: 1, y: 4 } });
+      const calls = paint(frame([textdraw]));
+      const name = calls.findIndex(call => call.method === "fillText" && call.args[0] === "Title");
+
+      expect(calls.slice(0, name).findLast(call => call.method === "setTransform")?.args).toEqual([1, 0, 0, 1, 0, 0]);
+      expect(calls[name]?.args).toEqual(["Title", 170, 147]);
     });
 
     it("should cut at its rectangle the text that would cross it, and no other", () => {
@@ -198,8 +232,13 @@ describe("the outline painter", () => {
       const restoreAt = calls.findIndex(call => call.method === "restore");
       const at = (text: string): number => calls.findIndex(call => call.method === "fillText" && call.args[0] === text);
 
+      const [left = 0, top = 0, width = 0, height = 0] = numbers(calls.find(call => call.method === "rect"));
+      const [scale = 0, , , , x = 0, y = 0] = numbers(calls.slice(0, clipAt).findLast(call => call.method === "setTransform"));
+
+      // The rectangle the text is cut at is the one of the TextDraw, 15 by 48 pixels from (170, 151), as the scaled canvas counts it.
       expect(calls.filter(call => call.method === "clip")).toHaveLength(1);
-      expect(calls.filter(call => call.method === "rect").map(call => call.args)).toEqual([[170, 151, 15, 48]]);
+      expect(calls.filter(call => call.method === "rect")).toHaveLength(1);
+      expect([x + left * scale, y + top * scale, width * scale, height * scale].map(value => Math.round(value * 1e6) / 1e6)).toEqual([170, 151, 15, 48]);
       expect(clipAt).toBeLessThan(at("Hello"));
       expect(at("Hello")).toBeLessThan(restoreAt);
       expect(restoreAt).toBeLessThan(at("World"));
