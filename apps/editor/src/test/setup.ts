@@ -10,6 +10,7 @@ import { useGameStore } from "../state/game.state.ts";
 import { useHoverStore } from "../state/hover.state.ts";
 import { useIssuesStore } from "../state/issues.state.ts";
 import { useLayersStore } from "../state/layers.state.ts";
+import { useModelStore } from "../state/model.state.ts";
 import { useNoticeStore } from "../state/notice.state.ts";
 import { usePictureStore } from "../state/picture.state.ts";
 import { usePreviewStore } from "../state/preview.state.ts";
@@ -44,5 +45,6 @@ afterEach(() => {
   useGameStore.setState(useGameStore.getInitialState(), true);
   useNoticeStore.setState({ dismissed: new Set() });
   usePictureStore.setState(usePictureStore.getInitialState(), true);
+  useModelStore.setState(useModelStore.getInitialState(), true);
   usePreviewStore.setState(usePreviewStore.getInitialState(), true);
 });

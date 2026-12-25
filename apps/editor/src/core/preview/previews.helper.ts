@@ -12,6 +12,7 @@ import { useGameStore } from "../../state/game.state.ts";
 import { usePreviewStore } from "../../state/preview.state.ts";
 import { getGameClient } from "../game/client.helper.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
+import { getModelName, requestModelNames } from "../model/name.helper.ts";
 import { toPreviewCommand, toPreviewKey } from "./command.helper.ts";
 import { offerWork, startWork } from "./work.helper.ts";
 
@@ -116,6 +117,11 @@ function hold(command: IPreviewCommand, answer: IPreviewAnswer): void {
   }
 
   usePreviewStore.getState().note(id, { model, lack: answer.lack, reasons: answer.reasons });
+
+  // What people have no name for is called by what the game calls it.
+  if (getModelName(model) === null) {
+    requestModelNames();
+  }
 }
 
 /**

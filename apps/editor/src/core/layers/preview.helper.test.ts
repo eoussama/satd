@@ -15,7 +15,8 @@ describe("what a row of the list of layers says of its TextDraw", () => {
   });
 
   it("should be the model of a model preview, whose text the game does not read", () => {
-    expect(getLayerPreview(createTextDraw({ id: "a", name: "A", font: EFont.PREVIEW, text: "_", preview: { model: 411 } }))).toBe("Model 411");
+    expect(getLayerPreview(createTextDraw({ id: "a", name: "A", font: EFont.PREVIEW, text: "_", preview: { model: 411 } }))).toBe("Infernus (411)");
+    expect(getLayerPreview(createTextDraw({ id: "a", name: "A", font: EFont.PREVIEW, preview: { model: 12345 } }))).toBe("Model 12345");
   });
 
   it("should be nothing for a box, whose text is a blank", () => {

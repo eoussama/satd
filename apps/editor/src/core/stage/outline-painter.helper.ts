@@ -11,9 +11,12 @@ import { decodeText } from "@satd/fonts";
 import { ELayoutKind, EPrintKind, normalizeRectangle } from "@satd/layout";
 import { EAlignment, isPreviewFont, isTextFont } from "@satd/model";
 import { snapCamera, worldToDevicePixelRect } from "@satd/viewport";
+import { useModelStore } from "../../state/model.state.ts";
 import { OUTLINE_MIN_NAME_ROOM, OUTLINE_MIN_TEXT, OUTLINE_TEXT_FILL, STAGE_LABEL_GAP, STAGE_SHADE_ALPHA, STAGE_SHADE_WIDTH, STAGE_SMALL_TEXT } from "../consts/stage.const.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { EViewMode } from "../enums/view-mode.enum.ts";
+import { getModelName } from "../model/name.helper.ts";
+import { formatModel } from "../model/number.helper.ts";
 import { getLayoutBounds, toPaintedRect, toRect } from "../textdraw/bounds.helper.ts";
 import { getLineWidth, toDevicePixels } from "./pixel.helper.ts";
 
@@ -96,6 +99,19 @@ interface IOutline {
 
   /**
    * @description
+   * What is written in the middle of a picture that is too narrow for its caption: the number of the model of a preview,
+   * without its name. It is the caption itself for anything else.
+   */
+  readonly shortCaption: string;
+
+  /**
+   * @description
+   * How wide the short caption is in the interface font, as a multiple of the size it is set at
+   */
+  readonly shortCaptionWidth: number;
+
+  /**
+   * @description
    * The lines of a text that the game draws something of, from the top one down
    */
   readonly lines: ReadonlyArray<ILineOutline>;
@@ -123,6 +139,12 @@ interface IOutline {
    * Its name as shortened for that room
    */
   shortened: string;
+
+  /**
+   * @description
+   * What the user's game called its models when the caption was written, which arrives after the document does
+   */
+  readonly names: ReadonlyMap<number, string>;
 }
 
 /**
@@ -292,8 +314,9 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
   const read = (context: CanvasRenderingContext2D, textdraw: ITextDraw, frame: IContentFrame): IOutline => {
     const layout = frame.layout.layouts.get(textdraw.id) ?? null;
     const kept = outlines.get(textdraw);
+    const { names } = useModelStore.getState();
 
-    if (kept !== undefined && kept.layout === layout) {
+    if (kept !== undefined && kept.layout === layout && kept.names === names) {
       return kept;
     }
 
@@ -301,7 +324,8 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
     const isPicture = layout !== null && layout.kind !== ELayoutKind.TEXT;
     const lines = readLines(context, layout);
     const box = layout?.kind === ELayoutKind.TEXT && layout.box !== null ? toRect(layout.box.rectangle) : null;
-    const caption = !isPicture || isTextFont(textdraw.font) ? "" : isPreviewFont(textdraw.font) ? `Model ${textdraw.preview.model}` : textdraw.text;
+    const caption = !isPicture || isTextFont(textdraw.font) ? "" : isPreviewFont(textdraw.font) ? formatModel(textdraw.preview.model, getModelName(textdraw.preview.model)) : textdraw.text;
+    const shortCaption = isPicture && isPreviewFont(textdraw.font) ? formatModel(textdraw.preview.model, null) : caption;
     const outline: IOutline = {
       layout,
       name: textdraw.name,
@@ -311,11 +335,14 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
       isPicture,
       caption,
       captionWidth: measure(context, caption, textFont, textAdvances),
+      shortCaption,
+      shortCaptionWidth: measure(context, shortCaption, textFont, textAdvances),
       lines,
       align: ALIGNS[textdraw.alignment],
       nameWidth: measure(context, textdraw.name, nameFont, nameAdvances),
       shortenedFor: -1,
       shortened: "",
+      names,
     };
 
     outlines.set(textdraw, outline);
@@ -574,9 +601,16 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
       for (const [index, outline] of shown.entries()) {
         const place = places[index];
 
-        // A picture says what it is of where it has the room to.
-        if (place !== undefined && outline.caption !== "" && outline.captionWidth * small + margin * 2 <= place.width && small + margin * 2 <= place.height) {
-          write(context, outline.caption, place.x + place.width / 2, place.y + place.height / 2, isShaded);
+        // A picture says what it is of where it has the room to, and as much of it as it has the room for.
+        if (place === undefined || outline.caption === "" || small + margin * 2 > place.height) {
+          continue;
+        }
+
+        const room = (place.width - margin * 2) / small;
+        const caption = outline.captionWidth <= room ? outline.caption : outline.shortCaptionWidth <= room ? outline.shortCaption : "";
+
+        if (caption !== "") {
+          write(context, caption, place.x + place.width / 2, place.y + place.height / 2, isShaded);
         }
       }
 

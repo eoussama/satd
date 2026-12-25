@@ -11,7 +11,7 @@ import { EPreviewKind, EPreviewProblem, FIRST_OBJECT_MODEL, FIRST_VEHICLE_MODEL,
 import { MODELS_UNREAD } from "../consts/game-message.const.ts";
 import { EArchiveReach } from "../enums/archive-reach.enum.ts";
 import { EPreviewLack } from "../enums/preview-lack.enum.ts";
-import { isCustomNumber } from "../model/number.helper.ts";
+import { formatModel, isCustomNumber } from "../model/number.helper.ts";
 
 
 
@@ -68,9 +68,7 @@ export interface IPreviewReading {
  * @returns The name, such as "Infernus (411)" or "Model 12345"
  */
 function toTitle(number: number, definition: IPreviewSubject["definition"] = null): string {
-  const name = findCatalogModel(number)?.name ?? (definition?.id === number ? definition.modelName : null);
-
-  return name === null ? `Model ${number}` : `${name} (${number})`;
+  return formatModel(number, findCatalogModel(number)?.name ?? (definition?.id === number ? definition.modelName : null));
 }
 
 /**

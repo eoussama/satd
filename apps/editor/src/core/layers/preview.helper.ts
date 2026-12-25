@@ -1,6 +1,8 @@
 import type { ITextDraw } from "@satd/model";
 
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
+import { getModelName } from "../model/name.helper.ts";
+import { formatModel } from "../model/number.helper.ts";
 import { getTextDrawKind } from "../textdraw/kind.helper.ts";
 
 
@@ -18,7 +20,7 @@ export function getLayerPreview(textdraw: ITextDraw): string {
   const kind = getTextDrawKind(textdraw);
 
   if (kind === ETextDrawKind.PREVIEW) {
-    return `Model ${textdraw.preview.model}`;
+    return formatModel(textdraw.preview.model, getModelName(textdraw.preview.model));
   }
 
   return kind === ETextDrawKind.BOX ? "" : textdraw.text;

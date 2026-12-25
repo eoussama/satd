@@ -1,3 +1,5 @@
+import type { TNullable } from "@eoussama/core";
+
 import { CUSTOM_OBJECT_MODELS, CUSTOM_SKIN_MODELS } from "@satd/game";
 import { FIRST_OBJECT_MODEL, FIRST_VEHICLE_MODEL, FIRST_WEAPON_MODEL, LAST_VEHICLE_MODEL, LAST_WEAPON_MODEL } from "@satd/preview";
 
@@ -57,4 +59,16 @@ export function isCustomNumber(model: number): boolean {
  */
 export function isObjectNumber(model: number): boolean {
   return isWithin(model, [FIRST_WEAPON_MODEL, LAST_WEAPON_MODEL]) || model >= FIRST_OBJECT_MODEL || model < 0;
+}
+
+/**
+ * @description
+ * Write what a model is called with its number after it, or its number alone when nothing names it
+ *
+ * @param model - The model number
+ * @param name - What it is called, or null
+ * @returns The two, such as "Infernus (411)" or "Model 12345"
+ */
+export function formatModel(model: number, name: TNullable<string>): string {
+  return name === null ? `Model ${model}` : `${name} (${model})`;
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isCustomNumber, isCustomSkinNumber, isObjectNumber, isVehicleNumber } from "./number.helper.ts";
+import { formatModel, isCustomNumber, isCustomSkinNumber, isObjectNumber, isVehicleNumber } from "./number.helper.ts";
 
 
 
@@ -19,5 +19,10 @@ describe("what a model number is", () => {
 
   it("should be an object among the weapons, above the vehicles and below 0", () => {
     expect([7, 320, 321, 373, 374, 411, 614, 615, 19000, -1000].map(isObjectNumber)).toEqual([false, false, true, true, false, false, false, true, true, true]);
+  });
+
+  it("should be written with its number, or be its number alone when nothing names it", () => {
+    expect(formatModel(411, "Infernus")).toBe("Infernus (411)");
+    expect(formatModel(12345, null)).toBe("Model 12345");
   });
 });

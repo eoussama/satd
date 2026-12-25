@@ -6,6 +6,7 @@ import type { IContentFrame } from "../types/frame.type.ts";
 import { createDocument, createTextDraw, EAlignment, EFont } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
+import { useModelStore } from "../../state/model.state.ts";
 import { createRecordingContext } from "../../test/context.ts";
 import { layOut } from "../../test/layout.ts";
 import { TEST_THEME } from "../../test/theme.ts";
@@ -180,10 +181,33 @@ describe("the outline painter", () => {
       expect(caption?.state).toMatchObject({ font: "10px Inter", textAlign: "center", textBaseline: "middle" });
     });
 
-    it("should say which model a preview shows", () => {
-      const preview = createTextDraw({ id: "p", name: "Car", font: EFont.PREVIEW, position: { x: 100, y: 100 }, textSize: { x: 200, y: 64 }, preview: { model: 411, rotation: { x: 0, y: 0, z: 0 }, zoom: 1, vehicleColors: [-1, -1] } });
+    it("should say which model a preview shows by its name, and by its number alone where the name does not fit", () => {
+      const show = (model: number, width: number): unknown => {
+        const preview = createTextDraw({ id: "p", name: "Car", font: EFont.PREVIEW, position: { x: 100, y: 100 }, textSize: { x: width, y: 64 }, preview: { model } });
 
-      expect(texts(paint(frame([preview])), "label")[0]?.args[0]).toBe("Model 411");
+        return texts(paint(frame([preview])), "label")[0]?.args[0];
+      };
+
+      expect(show(411, 200)).toBe("Infernus (411)");
+      expect(show(411, 75)).toBe("Model 411");
+      expect(show(12345, 200)).toBe("Model 12345");
+    });
+
+    it("should be called by its name once the user's game is known to have one", () => {
+      const preview = createTextDraw({ id: "p", name: "Crate", font: EFont.PREVIEW, position: { x: 100, y: 100 }, textSize: { x: 200, y: 64 }, preview: { model: 1500 } });
+      const painter = createOutlinePainter(TEST_THEME);
+      const painted = frame([preview]);
+      const read = (): unknown => {
+        const { context, calls } = createRecordingContext();
+
+        painter.paint(context, painted);
+
+        return texts(calls, "label")[0]?.args[0];
+      };
+
+      expect(read()).toBe("Model 1500");
+      useModelStore.getState().take(new Map([[1500, "crate"]]));
+      expect(read()).toBe("crate (1500)");
     });
 
     it("should leave out what it is of where that does not fit", () => {
