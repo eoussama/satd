@@ -386,7 +386,9 @@ Graphics cards do not agree on how to round the two blended colors, so two corre
 | 6      |                                                 | 0                                               |
 | 7      |                                                 | 255                                             |
 
-No stock file uses DXT5, so this part could not be compared with real data. It agrees with the DXT5 decoder of another RenderWare library.
+Each division is rounded to the nearest whole number: 3 is added before dividing by 7 and 2 before dividing by 5, and the fraction is dropped.
+
+No stock file uses DXT5, so this part could not be compared with real data. It agrees with the DXT5 decoder of another RenderWare library, the rounding included.
 
 **DXT2 and DXT4** are DXT3 and DXT5 whose color was multiplied by alpha when the file was made. To give back plain color, a pixel whose alpha is from 1 to 254 has each color channel multiplied by 255, divided by that alpha, rounded and held to 255. No stock file examined uses them either; this is how the same library reads them.
 
