@@ -28,8 +28,7 @@ export interface IGeometry {
 
   /**
    * @description
-   * The place of each vertex, three floats each.
-   * A geometry whose file holds no positions has every vertex at the origin, where the game has whatever its memory held.
+   * The place of each vertex, three floats each
    */
   readonly positions: Float32Array;
 

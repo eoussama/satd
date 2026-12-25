@@ -226,7 +226,8 @@ function toFlags(format: number, sets: number): number {
  * then the first morph target, which is a shape of the geometry: positions and normals.
  * Like the engine, it reads none of the three that come first for a geometry without vertices,
  * and reads one morph target whatever the header says. Any other morph target is left unread.
- * A native geometry is refused, and so are the counts the engine refuses.
+ * A native geometry is refused, and so are the counts the engine refuses. So is a geometry whose morph target
+ * holds no positions for its vertices, which the engine would draw from whatever its memory held.
  *
  * @param bytes - The bytes of the file
  * @param struct - The struct of the geometry
@@ -263,6 +264,11 @@ function readVertices(bytes: Uint8Array, struct: IChunk): TResult<ModelFileError
   const hasNormals = view.getUint32(morphOffset + 20, true) !== 0;
   const positionOffset = morphOffset + MORPH_TARGET_HEADER_SIZE;
   const normalOffset = positionOffset + (hasPositions ? vertexCount * 12 : 0);
+
+  if (vertexCount > 0 && !hasPositions) {
+    return [new ModelFileError(EModelFileErrorCode.UNSUPPORTED_GEOMETRY, `The geometry has ${vertexCount} vertices and holds no positions for them`, morphOffset + 16), null];
+  }
+
   const sizeError = checkChunkSize(struct, normalOffset + (hasNormals ? vertexCount * 12 : 0) - struct.start, what);
 
   if (sizeError !== null) {
@@ -272,7 +278,7 @@ function readVertices(bytes: Uint8Array, struct: IChunk): TResult<ModelFileError
   return [null, {
     flags: toFlags(format, sets),
     vertexCount,
-    positions: hasPositions ? readFloats(view, positionOffset, vertexCount * 3) : new Float32Array(vertexCount * 3),
+    positions: readFloats(view, positionOffset, vertexCount * 3),
     normals: hasNormals ? readFloats(view, normalOffset, vertexCount * 3) : null,
     colors: coordinateOffset === colorOffset ? null : bytes.slice(colorOffset, coordinateOffset),
     textureCoordinates: Array.from({ length: sets }, (_, set) => readFloats(view, coordinateOffset + set * vertexCount * 8, vertexCount * 2)),

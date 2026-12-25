@@ -202,19 +202,26 @@ describe("readGeometry", () => {
     expect(read({ ...SQUARE, morphTargetCount: 2, tail: second })[1]?.positions).toEqual(Float32Array.from(POSITIONS.flat()));
   });
 
-  it("should put every vertex at the origin when the morph target holds no positions", () => {
-    const [error, geometry] = read({ ...SQUARE, positions: [], vertexCount: 4 });
+  it("should refuse a geometry that has vertices and holds no positions for them, whatever else it holds", () => {
+    const refused: ReadonlyArray<IGeometryInit> = [
+      { ...SQUARE, positions: [], vertexCount: 4 },
+      { ...SQUARE, positions: [], vertexCount: 4, normals: [[0, 0, 1], [0, 1, 0], [1, 0, 0], [0, 0, -1]] },
+      { vertexCount: 65535 },
+    ];
 
-    expect(error).toBeNull();
-    expect(geometry?.vertexCount).toBe(4);
-    expect(geometry?.positions).toEqual(new Float32Array(12));
+    for (const init of refused) {
+      const [error, geometry] = read(init);
+
+      expect(error?.code).toBe(EModelFileErrorCode.UNSUPPORTED_GEOMETRY);
+      expect(geometry).toBeNull();
+    }
+
+    expect(read({ ...SQUARE, positions: [], vertexCount: 4 })[0]?.message).toBe("The geometry has 4 vertices and holds no positions for them, at byte 72");
   });
 
-  it("should read normals that follow no positions", () => {
-    const [, geometry] = read({ ...SQUARE, positions: [], vertexCount: 4, normals: [[0, 0, 1], [0, 1, 0], [1, 0, 0], [0, 0, -1]] });
-
-    expect(geometry?.positions).toEqual(new Float32Array(12));
-    expect(geometry?.normals).toEqual(Float32Array.from([0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0, -1]));
+  it("should read a geometry without vertices as one of no positions, whatever its morph target says follows", () => {
+    expect(read({ hasPositions: 0 })[1]?.positions).toEqual(new Float32Array(0));
+    expect(read({ hasPositions: 1, hasNormals: 1 })[1]).toMatchObject({ positions: new Float32Array(0), normals: new Float32Array(0) });
   });
 
   it("should go by what the morph target says follows, whatever the format says the geometry has", () => {
@@ -225,7 +232,9 @@ describe("readGeometry", () => {
   });
 
   it("should take a geometry of 65,535 vertices", () => {
-    const [error, geometry] = read({ vertexCount: 65535 });
+    const struct = join(buildGeometryStruct({ vertexCount: 65535, hasPositions: 1 }), new Uint8Array(65535 * 12));
+    const bytes = buildChunk(0x0F, join(buildStruct(struct), buildMaterialList([]), buildExtension()));
+    const [error, geometry] = readGeometry(bytes, openChunk(bytes));
 
     expect(error).toBeNull();
     expect(geometry?.vertexCount).toBe(65535);

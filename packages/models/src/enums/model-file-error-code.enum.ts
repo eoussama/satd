@@ -47,7 +47,7 @@ export const EModelFileErrorCode = {
   /**
    * @description
    * A geometry is in a form a preview does not draw: its vertices are kept as one graphics card takes them,
-   * or its meshes are neither triangle lists nor triangle strips
+   * it holds no positions for them, or its meshes are neither triangle lists nor triangle strips
    */
   UNSUPPORTED_GEOMETRY: "unsupported-geometry",
 
