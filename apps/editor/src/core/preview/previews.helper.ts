@@ -127,6 +127,20 @@ function hold(command: IPreviewCommand, answer: IPreviewAnswer): void {
 
 /**
  * @description
+ * Find what the preview of some TextDraw came to that is made of the very same as another
+ *
+ * @param key - The key of what the other is made of
+ * @returns What it came to, or null when the page holds none
+ */
+function findHeld(key: string): TNullable<IPreviewAnswer> {
+  const id = Array.from(held).find(([, other]) => other.key === key)?.[0];
+  const note = id === undefined ? undefined : usePreviewStore.getState().notes.get(id);
+
+  return id === undefined || note === undefined ? null : { picture: PREVIEWS.get(id) ?? null, lack: note.lack, reasons: note.reasons };
+}
+
+/**
+ * @description
  * Take the picture of another TextDraw for a preview that is made of the very same, if there is one,
  * as there is when a TextDraw is copied
  *
@@ -134,15 +148,13 @@ function hold(command: IPreviewCommand, answer: IPreviewAnswer): void {
  * @returns True if there was one, false otherwise
  */
 function takeTwin(command: IPreviewCommand): boolean {
-  const key = toPreviewKey(command);
-  const twin = Array.from(held).find(([, other]) => other.key === key)?.[0];
-  const note = twin === undefined ? undefined : usePreviewStore.getState().notes.get(twin);
+  const twin = findHeld(toPreviewKey(command));
 
-  if (twin === undefined || note === undefined) {
+  if (twin === null) {
     return false;
   }
 
-  hold(command, { picture: PREVIEWS.get(twin) ?? null, lack: note.lack, reasons: note.reasons });
+  hold(command, twin);
 
   return true;
 }
@@ -165,6 +177,17 @@ function prune(): void {
 
 /**
  * @description
+ * Ask the worker for a preview. One it fails at has no picture, and nothing to say of it.
+ *
+ * @param command - The command that paints the preview
+ * @returns A promise that settles with what rendering it came to
+ */
+async function ask(command: IPreviewCommand): Promise<IPreviewAnswer> {
+  return getGameClient().preview(command).catch((): IPreviewAnswer => ({ picture: null, lack: null, reasons: [] }));
+}
+
+/**
+ * @description
  * Ask the worker for a preview and take what comes back, if it is still wanted by then. One that was only turned, zoomed
  * or painted meanwhile is: it shows until the next one is there. One of another model, or of a TextDraw that is gone, is not.
  *
@@ -173,7 +196,7 @@ function prune(): void {
  */
 async function render(command: IPreviewCommand): Promise<void> {
   const asking = generation;
-  const answer = await getGameClient().preview(command).catch((): IPreviewAnswer => ({ picture: null, lack: null, reasons: [] }));
+  const answer = await ask(command);
   const current = listWanted().find(other => other.textdrawId === command.textdrawId);
 
   if (asking === generation && current?.preview.model === command.preview.model) {
@@ -249,6 +272,32 @@ export function watchPreviews(): () => void {
   startWork();
 
   return () => unsubscribes.forEach(unsubscribe => unsubscribe());
+}
+
+/**
+ * @description
+ * Read what some model previews come to, for what is painted elsewhere than on the stage. The page may hold a picture
+ * that is one step behind, or none at all: whatever it does not hold just as it is asked for is rendered here, one after the other.
+ * None of it is held, since the stage asks for what it shows by itself.
+ *
+ * @param commands - The commands that paint the previews
+ * @param signal - Told when nobody waits for them anymore
+ * @returns A promise that settles with what each came to, by the id of its TextDraw, or rejects once nobody waits
+ */
+export async function readPreviews(commands: ReadonlyArray<IPreviewCommand>, signal: AbortSignal): Promise<Map<string, IPreviewAnswer>> {
+  const answers = new Map<string, IPreviewAnswer>();
+  const found = new Map<string, IPreviewAnswer>();
+
+  for (const command of commands) {
+    const key = toPreviewKey(command);
+    const answer = answers.get(key) ?? findHeld(key) ?? await ask(command);
+
+    signal.throwIfAborted();
+    answers.set(key, answer);
+    found.set(command.textdrawId, answer);
+  }
+
+  return found;
 }
 
 /**

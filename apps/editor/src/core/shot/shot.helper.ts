@@ -6,9 +6,10 @@ import type { IRect, ISize } from "@satd/viewport";
 
 import type { IGameReport } from "../types/game.type.ts";
 import type { IScreenLayout } from "../types/layout.type.ts";
+import type { IPreviewAnswer } from "../types/preview.type.ts";
 import type { IShot, IShotBackdrop, IShotInit } from "../types/shot.type.ts";
 
-import { BUTTONS_PATH, EGamePart, FONT_DATA_PATH, FONT_SHEETS_PATH, getLibraryPath, getScreenNeeds, toPathKey } from "@satd/game";
+import { BUTTONS_PATH, EGamePart, FONT_DATA_PATH, FONT_SHEETS_PATH, getLibraryPath, getScreenNeeds, listPreviews, toPathKey } from "@satd/game";
 import { ECommandKind } from "@satd/layout";
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -21,6 +22,7 @@ import { getSelectionBounds } from "../document/selection.helper.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { getGameClient } from "../game/client.helper.ts";
 import { createLayouter } from "../layout/layouter.helper.ts";
+import { readPreviews } from "../preview/previews.helper.ts";
 import { readStageTheme } from "../stage/theme.helper.ts";
 import { toPaintedRect, toRect } from "../textdraw/bounds.helper.ts";
 import { getScreenColor } from "../view/background.helper.ts";
@@ -126,25 +128,29 @@ function isInside(command: TCommand, crop: IRect): boolean {
 /**
  * @description
  * Say what a player would see and a picture does not have as they would, for want of a file of the game or of a picture of a model.
- * What is wrong with a file is said in the words of the game package. Only what is in the picture counts.
+ * What is wrong with a file is said in the words of the game package, and what is wrong with a model as its preview says it.
+ * Only what is in the picture counts.
  *
  * @param list - What the game paints
  * @param crop - The part of the screen the picture is of, in pixels
  * @param skipped - What of it was not painted
  * @param problems - Why textures could not be read
+ * @param previews - What each model preview came to, by the id of its TextDraw
  * @param game - What is known of the user's game
  * @returns What there is to say, a sentence or two for each thing, each once
  */
-export function describeMissing(list: IDisplayList, crop: IRect, skipped: ReadonlyArray<ISkip>, problems: ReadonlyArray<IGameProblem>, game: IGameReport): Array<string> {
+export function describeMissing(list: IDisplayList, crop: IRect, skipped: ReadonlyArray<ISkip>, problems: ReadonlyArray<IGameProblem>, previews: ReadonlyMap<string, IPreviewAnswer>, game: IGameReport): Array<string> {
   const left = skipped.flatMap(({ index }) => list.commands.slice(index, index + 1)).filter(command => isInside(command, crop));
-  const previews = new Set(left.filter(command => command.kind === ECommandKind.PREVIEW).map(command => command.textdrawId));
+  const reasons = listPreviews(list).filter(command => isInside(command, crop)).flatMap(command => previews.get(command.textdrawId)?.reasons ?? []);
+  const untold = new Set(left.filter(command => command.kind === ECommandKind.PREVIEW).map(command => command.textdrawId).filter(id => (previews.get(id)?.reasons.length ?? 0) === 0));
   const files = new Set(left.map(toTexturePath).filter(path => path !== null).map(toPathKey));
   const widths = game.parts.find(part => part.part === EGamePart.FONT_DATA)?.message ?? game.problems.find(problem => problem.path === FONT_DATA_PATH)?.message ?? null;
 
   return [...new Set([
     ...(game.data === null && widths !== null && list.commands.some(command => command.kind === ECommandKind.GLYPH && isInside(command, crop)) ? [widths] : []),
     ...problems.filter(problem => problem.path !== null && files.has(toPathKey(problem.path))).map(problem => problem.message),
-    ...(previews.size === 0 ? [] : [previews.size === 1 ? "A model preview is left out. The editor has no picture of its model." : `${previews.size} model previews are left out. The editor has no picture of their models.`]),
+    ...reasons,
+    ...(untold.size === 0 ? [] : [untold.size === 1 ? "A model preview is left out. The editor has no picture of its model." : `${untold.size} model previews are left out. The editor has no picture of their models.`]),
   ])];
 }
 
@@ -174,12 +180,17 @@ export async function takeShot(init: IShotInit, signal: AbortSignal): Promise<IS
     throw new Error("Nothing of what is selected is on the screen.");
   }
 
-  const [textures, backdrop] = await Promise.all([getGameClient().textures(getScreenNeeds(layout.list)), init.background ? readBackdrop() : null]);
-  const { png, skipped } = await paintInWorker({ list: layout.list, screen, crop, textures, backdrop }, signal);
+  const [textures, answers, backdrop] = await Promise.all([
+    getGameClient().textures(getScreenNeeds(layout.list)),
+    readPreviews(listPreviews(layout.list), signal),
+    init.background ? readBackdrop() : null,
+  ]);
+  const previews = Array.from(answers).flatMap(([id, { picture }]) => picture === null ? [] : [[id, picture] as const]);
+  const { png, skipped } = await paintInWorker({ list: layout.list, screen, crop, textures, previews, backdrop }, signal);
 
   return {
     file: new Blob([png], { type: PNG_FILE.mime }),
     size: { width: crop.width, height: crop.height },
-    notes: describeMissing(layout.list, crop, skipped, textures.problems, game),
+    notes: describeMissing(layout.list, crop, skipped, textures.problems, answers, game),
   };
 }

@@ -135,7 +135,7 @@ export async function paintShot(request: IShotRequest): Promise<IPaintedShot> {
   const textures: ITextures = {
     sheets: new Map(request.textures.sheets),
     sprites: new Map(request.textures.sprites),
-    previews: new Map(),
+    previews: new Map(request.previews),
     buttons: new Map(request.textures.buttons),
   };
   const [unpainted, painting] = paintDisplayList(createFrame(screen, backdrop), list, textures);

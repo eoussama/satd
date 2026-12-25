@@ -39,6 +39,7 @@ function request(init: Partial<IShotRequest> = {}): IShotRequest {
     screen: SCREEN,
     crop: WHOLE,
     textures: { sheets: [...textures.sheets], sprites: [...textures.sprites], buttons: [...textures.buttons] },
+    previews: [],
     backdrop: BLACK,
     ...init,
   };
@@ -132,6 +133,20 @@ describe("the painting of a picture of the game's screen", () => {
     expect([picture.width, picture.height]).toEqual([30, 11]);
     expect(picture.pixels).toEqual(cropPixels(Uint8Array.from(expected(0x000000FF)), SCREEN, crop));
     expect([...picture.pixels.slice(0, 4)]).toEqual([...expected(0x000000FF).slice((28 * 96 + 60) * 4, (28 * 96 + 60) * 4 + 4)]);
+  });
+
+  it("should paint a model preview from the picture that comes with it, and leave out one that has none", async () => {
+    const list = buildDisplayList([
+      createTextDraw({ id: "car", name: "car", font: EFont.PREVIEW, position: { x: 0, y: 0 }, textSize: { x: 640, y: 448 }, color: 0xFFFFFFFF }),
+      createTextDraw({ id: "bike", name: "bike", font: EFont.PREVIEW, position: { x: 0, y: 0 }, textSize: { x: 640, y: 448 } }),
+    ], TEST_FONT_DATA, SCREEN);
+    const picture = { width: 1, height: 1, pixels: new Uint8Array([200, 100, 50, 255]) };
+    const { png, skipped } = await paintShot(request({ list, previews: [["car", picture]] }));
+    const { pixels } = await readPng(png, inflate);
+    const at = (32 * SCREEN.width + 48) * 4;
+
+    expect([...pixels.slice(at, at + 4)]).toEqual([200, 100, 50, 255]);
+    expect(skipped).toEqual([{ index: 1, reason: ESkipReason.MISSING_TEXTURE }]);
   });
 
   it("should tell what it left out for want of a texture", async () => {

@@ -10,11 +10,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
 import { usePreviewStore } from "../../state/preview.state.ts";
+import { createPreviewCommand } from "../../test/preview.ts";
 import { TEST_REPORT } from "../../test/report.ts";
 import { TEST_SERVICE } from "../../test/service.ts";
 import { EPreviewLack } from "../enums/preview-lack.enum.ts";
 import { keepSoon } from "./keep.helper.ts";
-import { PREVIEWS, resetPreviews, retryPreviews, watchPreviews } from "./previews.helper.ts";
+import { PREVIEWS, readPreviews, resetPreviews, retryPreviews, watchPreviews } from "./previews.helper.ts";
 
 
 
@@ -266,6 +267,41 @@ describe("the pictures of the model previews", () => {
 
     useDocumentStore.getState().select(["b"]);
     expect(list().slice(2)).toEqual(["b 400 5"]);
+  });
+
+  it("should be read for what is painted elsewhere: the ones that are held as they are, and any other rendered once and not held", async () => {
+    const { signal } = new AbortController();
+
+    put(create("a"));
+    await asked[0]!.answer();
+
+    const reading = readPreviews([asked[0]!.command, createPreviewCommand(400, {}, "b"), createPreviewCommand(400, {}, "c")], signal);
+
+    await new Promise(settled => setTimeout(settled, 0));
+    expect(list()).toEqual(["a 411 0", "b 400 0"]);
+
+    await asked[1]!.answer({ picture: null, lack: EPreviewLack.AWAY, reasons: ["Out of reach."] });
+
+    const found = await reading;
+
+    expect(found.get("a")).toEqual({ picture: PREVIEWS.get("a"), lack: null, reasons: [] });
+    expect(found.get("b")).toEqual({ picture: null, lack: EPreviewLack.AWAY, reasons: ["Out of reach."] });
+    expect(found.get("c")).toBe(found.get("b"));
+    expect(list()).toHaveLength(2);
+    expect(usePreviewStore.getState().notes.has("b")).toBe(false);
+  });
+
+  it("should be read no further once nobody waits for them", async () => {
+    const controller = new AbortController();
+    const reading = readPreviews([createPreviewCommand(400, {}, "b"), createPreviewCommand(401, {}, "c")], controller.signal);
+
+    const refused = expect(reading).rejects.toThrow();
+
+    controller.abort();
+    await asked[0]!.answer();
+
+    await refused;
+    expect(list()).toEqual(["b 400 0"]);
   });
 
   it("should ask for nothing while nothing is known of the game", async () => {

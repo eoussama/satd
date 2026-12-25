@@ -1,7 +1,9 @@
-import type { IDisplayList } from "@satd/layout";
-import type { ISkip } from "@satd/raster";
+import type { IDisplayList, IPreviewCommand } from "@satd/layout";
+import type { ITextDraw } from "@satd/model";
+import type { IPicture, ISkip } from "@satd/raster";
 
 import type { IGameService } from "../types/game.type.ts";
+import type { IPreviewAnswer } from "../types/preview.type.ts";
 import type { IShotInit, IShotRequest } from "../types/shot.type.ts";
 
 import { EGamePart, EGameProblemCode } from "@satd/game";
@@ -17,6 +19,7 @@ import { TEST_REPORT } from "../../test/report.ts";
 import { TEST_SERVICE } from "../../test/service.ts";
 import { TEST_PAINTER } from "../../test/shot.ts";
 import { EBackground } from "../enums/background.enum.ts";
+import { EPreviewLack } from "../enums/preview-lack.enum.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { describeMissing, findCrop, getShotScreen, takeShot } from "./shot.helper.ts";
 
@@ -26,12 +29,36 @@ const WHOLE: IShotInit = { scale: null, background: true, around: null };
 const SCREEN = { x: 0, y: 0, width: 640, height: 448 };
 const PROBLEM = { code: EGameProblemCode.MISSING_TEXTURE, path: "models/hud.txd", message: "models/hud.txd has no texture named nope." };
 
+const CAR: IPicture = { width: 1, height: 1, pixels: new Uint8Array([1, 2, 3, 4]) };
+
+/**
+ * @description
+ * What rendering each model of the tests comes to, by its number
+ */
+const ANSWERS: Readonly<Record<number, IPreviewAnswer>> = {
+  400: { picture: CAR, lack: null, reasons: [] },
+  401: { picture: CAR, lack: null, reasons: ["Model 401 has no textures."] },
+  402: { picture: null, lack: EPreviewLack.AWAY, reasons: ["Model 402 is out of reach."] },
+  403: { picture: null, lack: null, reasons: [] },
+};
+
 let asked: Array<IShotRequest>;
 let skipped: ReadonlyArray<ISkip>;
 
 vi.mock("../game/client.helper.ts", async () => ({ getGameClient: (await import("../../test/service.ts")).getTestService }));
 vi.mock("./client.helper.ts", async () => ({ paintInWorker: (await import("../../test/shot.ts")).paintInTest }));
 vi.mock("../stage/theme.helper.ts", async () => ({ readStageTheme: () => ({ checkerLight: "#3d455a", checkerDark: "#2c3345" }) }));
+
+/**
+ * @description
+ * Make a model preview for a document, in the top left corner of its screen
+ *
+ * @param model - The number of its model, which names it too
+ * @returns The TextDraw
+ */
+function preview(model: number): ITextDraw {
+  return createTextDraw({ id: `m${model}`, name: `m${model}`, font: EFont.PREVIEW, textSize: { x: 10, y: 10 }, preview: { model } });
+}
 
 /**
  * @description
@@ -48,7 +75,10 @@ describe("a picture of the game's screen", () => {
   beforeEach(() => {
     asked = [];
     skipped = [];
-    TEST_SERVICE.current = { textures: vi.fn(async () => ({ sheets: [], sprites: [], buttons: [], problems: [PROBLEM] })) } as unknown as IGameService;
+    TEST_SERVICE.current = {
+      textures: vi.fn(async () => ({ sheets: [], sprites: [], buttons: [], problems: [PROBLEM] })),
+      preview: vi.fn(async ({ preview: { model } }: IPreviewCommand) => ANSWERS[model]),
+    } as unknown as IGameService;
     TEST_PAINTER.current = async (request) => {
       asked.push(request);
 
@@ -116,6 +146,37 @@ describe("a picture of the game's screen", () => {
     });
   });
 
+  describe("the model previews in it", () => {
+    it("should each come with its picture, rendered for this as the stage holds none of them", async () => {
+      useDocumentStore.getState().change("Fill", document => ({ ...document, textdraws: [preview(400), preview(402), preview(401)] }));
+      await take({ scale: 2 });
+
+      expect(asked[0]?.previews).toEqual([["m400", CAR], ["m401", CAR]]);
+    });
+
+    it("should say what is not as a player would see it, each in its own words, and of what is in the picture alone", async () => {
+      const away = { ...preview(402), position: { x: 200, y: 200 } };
+
+      useDocumentStore.getState().change("Fill", document => ({ ...document, textdraws: [preview(400), preview(401), away] }));
+      skipped = [{ index: 2, reason: ESkipReason.MISSING_TEXTURE }];
+
+      expect((await take()).notes).toEqual(["Model 401 has no textures.", "Model 402 is out of reach."]);
+      expect((await take({ around: ["m402"] })).notes).toEqual(["Model 402 is out of reach."]);
+      expect((await take({ around: ["m400"] })).notes).toEqual(["Model 401 has no textures."]);
+    });
+
+    it("should be counted when they are left out and nothing says why", async () => {
+      useDocumentStore.getState().change("Fill", document => ({ ...document, textdraws: [preview(403), { ...preview(403), id: "other" }] }));
+      skipped = [{ index: 0, reason: ESkipReason.MISSING_TEXTURE }];
+
+      expect((await take()).notes).toEqual(["A model preview is left out. The editor has no picture of its model."]);
+
+      skipped = [0, 1].map(index => ({ index, reason: ESkipReason.MISSING_TEXTURE }));
+
+      expect((await take()).notes).toEqual(["2 model previews are left out. The editor has no picture of their models."]);
+    });
+  });
+
   describe("what lies behind the TextDraws", () => {
     it("should be nothing when that is asked for", async () => {
       await take({ background: false });
@@ -175,37 +236,25 @@ describe("a picture of the game's screen", () => {
 
       const text = readScreenLayout().list;
 
-      expect(describeMissing(text, SCREEN, skips(text), problems, TEST_REPORT)).toEqual(["models/fonts.txd is broken.", "models/pcbtns.txd is broken."]);
+      expect(describeMissing(text, SCREEN, skips(text), problems, new Map(), TEST_REPORT)).toEqual(["models/fonts.txd is broken.", "models/pcbtns.txd is broken."]);
 
       useDocumentStore.getState().change("Fill", document => ({ ...document, textdraws: [createTextDraw({ id: "s", name: "s", text: "ld_test:chit", font: EFont.SPRITE, textSize: { x: 10, y: 10 } })] }));
 
       const sprite = readScreenLayout().list;
 
-      expect(describeMissing(sprite, SCREEN, skips(sprite), problems, TEST_REPORT)).toEqual(["models/txd/LD_TEST.txd is broken."]);
-    });
-
-    it("should count the model previews that are left out", () => {
-      const preview = (id: string): ReturnType<typeof createTextDraw> => createTextDraw({ id, name: id, font: EFont.PREVIEW, textSize: { x: 10, y: 10 } });
-
-      useDocumentStore.getState().change("Fill", document => ({ ...document, textdraws: [preview("x"), preview("y")] }));
-
-      const { list } = readScreenLayout();
-      const skip = (index: number): ISkip => ({ index, reason: ESkipReason.MISSING_TEXTURE });
-
-      expect(describeMissing(list, SCREEN, [skip(0)], [], TEST_REPORT)).toEqual(["A model preview is left out. The editor has no picture of its model."]);
-      expect(describeMissing(list, SCREEN, [skip(0), skip(1)], [], TEST_REPORT)).toEqual(["2 model previews are left out. The editor has no picture of their models."]);
+      expect(describeMissing(sprite, SCREEN, skips(sprite), problems, new Map(), TEST_REPORT)).toEqual(["models/txd/LD_TEST.txd is broken."]);
     });
 
     it("should say that the letters stand by widths that stand in for the game's, where there are letters", () => {
       const message = "data/fonts.dat was not found.";
       const report = { ...TEST_REPORT, data: null, parts: [{ part: EGamePart.FONT_DATA, found: [], missing: ["data/fonts.dat"], message }] };
 
-      expect(describeMissing(readScreenLayout().list, SCREEN, [], [], report)).toEqual([]);
+      expect(describeMissing(readScreenLayout().list, SCREEN, [], [], new Map(), report)).toEqual([]);
 
       useDocumentStore.getState().change("Fill", document => ({ ...document, textdraws: [createTextDraw({ id: "t", name: "t", text: "Hi" })] }));
 
-      expect(describeMissing(readScreenLayout().list, SCREEN, [], [], report)).toEqual([message]);
-      expect(describeMissing(readScreenLayout().list, SCREEN, [], [], { ...report, parts: [], problems: [{ code: EGameProblemCode.UNREADABLE_FILE, path: "data/fonts.dat", message: "It is broken." }] })).toEqual(["It is broken."]);
+      expect(describeMissing(readScreenLayout().list, SCREEN, [], [], new Map(), report)).toEqual([message]);
+      expect(describeMissing(readScreenLayout().list, SCREEN, [], [], new Map(), { ...report, parts: [], problems: [{ code: EGameProblemCode.UNREADABLE_FILE, path: "data/fonts.dat", message: "It is broken." }] })).toEqual(["It is broken."]);
     });
   });
 

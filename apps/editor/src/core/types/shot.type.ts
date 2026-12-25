@@ -1,7 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 import type { IDisplayList } from "@satd/layout";
 import type { TColor } from "@satd/model";
-import type { ISkip } from "@satd/raster";
+import type { IPicture, ISkip } from "@satd/raster";
 import type { IRect, ISize } from "@satd/viewport";
 
 import type { TBackground } from "../enums/background.enum.ts";
@@ -69,6 +69,12 @@ export interface IShotRequest {
    * The textures of the user's game the list needs
    */
   readonly textures: Pick<ITextureBundle, "buttons" | "sheets" | "sprites">;
+
+  /**
+   * @description
+   * The picture of each model preview that has one, under the id of its TextDraw
+   */
+  readonly previews: ReadonlyArray<readonly [id: string, picture: IPicture]>;
 
   /**
    * @description

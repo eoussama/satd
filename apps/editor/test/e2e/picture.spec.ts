@@ -7,10 +7,13 @@ import { readFile } from "node:fs/promises";
 import { inflateSync } from "node:zlib";
 
 import { expect, test } from "@playwright/test";
+import { createTextDraw, EFont } from "@satd/model";
 
+import { buildGameFiles } from "../../src/test/game.ts";
+import { buildModelFiles } from "../../src/test/models.ts";
 import { readPng } from "../../src/test/png.ts";
 import { setTextDraws } from "./helpers/document.helper.ts";
-import { buildPng, playGame, removeFolder, writeGameFolder } from "./helpers/game.helper.ts";
+import { buildPng, playGame, removeFolder, writeFolder, writeGameFolder } from "./helpers/game.helper.ts";
 import { openEditor, pickFromDocumentMenu, toast } from "./helpers/project.helper.ts";
 import { EVERYTHING, paintReference } from "./helpers/reference.helper.ts";
 
@@ -186,7 +189,30 @@ test.describe("the export as a picture", () => {
       await page.evaluate(`window.__SATD__.document.getState().change("Fill", document => ({ ...document, textdraws: document.textdraws.slice(6, 8).map((textdraw, index) => ({ ...textdraw, ...(index === 0 ? { font: 5 } : { text: "ld_none:thing" }) })) }))`);
       await openPicture(page);
 
-      await expect(page.getByRole("region", { name: "Left out, or not exact" }).getByRole("listitem")).toHaveText([/ld_none\.txd is not in the game folder/, /A model preview is left out/]);
+      await expect(page.getByRole("region", { name: "Left out, or not exact" }).getByRole("listitem")).toHaveText([/ld_none\.txd is not in the game folder/, /cannot be shown: your game folder has no models\/gta3\.img/]);
     });
+  });
+
+  test("has the model previews as the game renders them, at the size of the picture, whether the canvas has rendered them or not", async ({ page }) => {
+    const files = new Map([...buildGameFiles(), ...buildModelFiles()]);
+    const folder = await writeFolder(files);
+    const look = { rotation: { x: -15, y: 0, z: -35 }, zoom: 1, vehicleColors: [3, 1] as const };
+    const car = createTextDraw({ id: "car", name: "Car", font: EFont.PREVIEW, position: { x: 40, y: 40 }, textSize: { x: 256, y: 200 }, backgroundColor: 0x20304080, preview: { model: 411, ...look } });
+    const cars = [car, { ...car, id: "tinted", name: "Tinted", position: { x: 320, y: 60 }, color: 0xFF8040C0, preview: { ...car.preview, zoom: 0.8 } }];
+
+    // Each picture is rendered in the browser and by the packages, and is compared in full.
+    test.slow();
+    await openEditor(page);
+    await playGame(page, folder);
+    await setTextDraws(page, cars);
+    await openPicture(page);
+
+    const [picture] = await download(page);
+    const expected = await paintReference(cars, SCREEN, { files });
+
+    expect(Buffer.from(picture.pixels).equals(Buffer.from(expected))).toBe(true);
+    expect(new Set(Array.from({ length: expected.length / 4 }, (_, index) => expected.slice(index * 4, index * 4 + 3).join(" "))).size).toBeGreaterThan(20);
+    await expect(page.getByRole("region", { name: "Left out, or not exact" })).toHaveCount(0);
+    await removeFolder(folder);
   });
 });
