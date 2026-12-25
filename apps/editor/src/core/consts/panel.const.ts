@@ -11,7 +11,7 @@ import { ESide } from "../enums/side.enum.ts";
  * @description
  * How wide a panel is until the user resizes it, in CSS pixels
  */
-export const PANEL_DEFAULT_WIDTH = 248;
+export const PANEL_DEFAULT_WIDTH = 264;
 
 /**
  * @description

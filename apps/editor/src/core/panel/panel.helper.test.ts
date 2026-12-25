@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { PANEL_MAX_WIDTH, PANEL_MIN_WIDTH, STAGE_MIN_WIDTH } from "../consts/panel.const.ts";
+import { PANEL_DEFAULT_WIDTH, PANEL_MAX_WIDTH, PANEL_MIN_WIDTH, STAGE_MIN_WIDTH } from "../consts/panel.const.ts";
 import { DEFAULT_SETTINGS } from "../consts/settings.const.ts";
 import { EPanel } from "../enums/panel.enum.ts";
 import { ESide } from "../enums/side.enum.ts";
@@ -36,7 +36,7 @@ describe("a panel", () => {
       const settings = resizePanel(DEFAULT_SETTINGS, EPanel.PROPERTIES, 300);
 
       expect(getMaxPanelWidth(settings, EPanel.LAYERS, 1000)).toBe(1000 - STAGE_MIN_WIDTH - 300);
-      expect(getMaxPanelWidth(settings, EPanel.PROPERTIES, 1000)).toBe(1000 - STAGE_MIN_WIDTH - 248);
+      expect(getMaxPanelWidth(settings, EPanel.PROPERTIES, 1000)).toBe(1000 - STAGE_MIN_WIDTH - PANEL_DEFAULT_WIDTH);
     });
 
     it("should not count the other panel when it is collapsed", () => {

@@ -49,7 +49,7 @@ test.describe("the panels", () => {
     await layers.getByRole("button", { name: "Toggle layers panel" }).click();
 
     await expect(layers).toBeHidden();
-    expect(await widthOf(stage)).toBe(before + 248);
+    expect(await widthOf(stage)).toBe(before + 264);
     expect((await stage.boundingBox())!.x).toBe(0);
   });
 
@@ -117,12 +117,12 @@ test.describe("the panels", () => {
 
     await drag(page, page.getByRole("separator", { name: "Resize layers panel" }), 80);
 
-    expect(await widthOf(layers)).toBe(328);
+    expect(await widthOf(layers)).toBe(344);
     expect(await widthOf(stage)).toBe(before - 80);
 
     await drag(page, page.getByRole("separator", { name: "Resize properties panel" }), -60);
 
-    expect(await widthOf(properties)).toBe(308);
+    expect(await widthOf(properties)).toBe(324);
     expect(await widthOf(stage)).toBe(before - 140);
   });
 
@@ -156,7 +156,7 @@ test.describe("the panels", () => {
     await page.keyboard.press("ArrowRight");
     await page.keyboard.press("ArrowRight");
 
-    expect(await widthOf(layers)).toBe(280);
+    expect(await widthOf(layers)).toBe(296);
 
     await page.keyboard.press("Home");
 
@@ -164,7 +164,7 @@ test.describe("the panels", () => {
 
     await edge.dblclick();
 
-    expect(await widthOf(layers)).toBe(248);
+    expect(await widthOf(layers)).toBe(264);
   });
 
   test("give back the width they had when Escape is pressed in the middle of a drag", async ({ page }) => {
@@ -175,13 +175,13 @@ test.describe("the panels", () => {
     await page.mouse.down();
     await page.mouse.move(box.x + 104, 300, { steps: 4 });
 
-    expect(await widthOf(layers)).toBe(348);
+    expect(await widthOf(layers)).toBe(364);
 
     await page.keyboard.press("Escape");
     await page.mouse.move(box.x + 204, 300, { steps: 4 });
     await page.mouse.up();
 
-    expect(await widthOf(layers)).toBe(248);
+    expect(await widthOf(layers)).toBe(264);
   });
 
   test("stay as they were left after the page is loaded again", async ({ page }) => {
@@ -191,7 +191,7 @@ test.describe("the panels", () => {
     await page.reload();
 
     await expect(page.getByRole("complementary", { name: "Layers" })).toBeVisible();
-    expect(await widthOf(page.getByRole("complementary", { name: "Layers" }))).toBe(320);
+    expect(await widthOf(page.getByRole("complementary", { name: "Layers" }))).toBe(336);
     await expect(page.getByRole("complementary", { name: "Properties" })).toBeHidden();
     await expect(page.getByRole("banner").getByRole("button", { name: "Toggle properties panel" })).toHaveAttribute("aria-pressed", "false");
 
@@ -199,19 +199,19 @@ test.describe("the panels", () => {
     await page.reload();
 
     await expect(page.getByRole("complementary", { name: "Properties" })).toBeVisible();
-    expect(await widthOf(page.getByRole("complementary", { name: "Properties" }))).toBe(248);
+    expect(await widthOf(page.getByRole("complementary", { name: "Properties" }))).toBe(264);
   });
 
   test("open at their defaults when what the browser kept cannot be read", async ({ page }) => {
     await page.evaluate(() => localStorage.setItem("satd.settings", "{\"version\":1,\"panels\":{\"layers\":{\"wid"));
     await page.reload();
 
-    expect(await widthOf(page.getByRole("complementary", { name: "Layers" }))).toBe(248);
+    expect(await widthOf(page.getByRole("complementary", { name: "Layers" }))).toBe(264);
     await expect(page.getByRole("complementary", { name: "Properties" })).toBeVisible();
 
     await page.evaluate(() => localStorage.setItem("satd.settings", JSON.stringify({ version: 0, layers: 999 })));
     await page.reload();
 
-    expect(await widthOf(page.getByRole("complementary", { name: "Layers" }))).toBe(248);
+    expect(await widthOf(page.getByRole("complementary", { name: "Layers" }))).toBe(264);
   });
 });

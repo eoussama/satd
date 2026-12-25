@@ -28,10 +28,10 @@ test.describe("the editor", () => {
     const [left, middle, right] = await Promise.all([layers.boundingBox(), stage.boundingBox(), properties.boundingBox()]);
 
     expect(left!.x).toBe(0);
-    expect(left!.width).toBe(248);
-    expect(middle!.x).toBe(248);
+    expect(left!.width).toBe(264);
+    expect(middle!.x).toBe(264);
     expect(right!.x).toBe(middle!.x + middle!.width);
-    expect(right!.width).toBe(248);
+    expect(right!.width).toBe(264);
     expect(right!.x + right!.width).toBe(page.viewportSize()!.width);
   });
 
