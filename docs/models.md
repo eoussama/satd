@@ -428,7 +428,7 @@ for each bone i, in order:
 
 The last bone of a list has the flag 1 with nothing left to take back. Nothing follows it, so nothing is read from the stack there.
 
-`local[i]` is the matrix of the frame whose bone number the entry names, or the matrix of that bone in a pose. A pose gives a bone a rotation as a quaternion (x, y, z, w) and a position, and the three rows of its matrix are:
+`local[i]` is the matrix of the frame whose bone number the entry names, or the matrix of that bone in a pose. The game only ever draws a skin in a pose, and [the pose it builds](#from-a-pose-to-vertices) takes neither the rotation nor the position of a bone from its frame. A pose gives a bone a rotation as a quaternion (x, y, z, w) and a position, and the three rows of its matrix are:
 
 ```text
 right = (1 - 2 * (y*y + z*z),  2 * (x*y + w*z),      2 * (x*z - w*y))
@@ -1056,10 +1056,24 @@ The stock `ped.ifp` is 1,433,248 bytes and parses to its last byte: 294 animatio
 
 #### From a pose to vertices
 
-- A bone that the animation has a track for takes its rotation from the track. It takes its position from the track too when the track has positions, which in these animations only the root has, and otherwise keeps the position of its frame in the model file.
-- A bone with no track keeps its frame's rotation and position.
+- A bone that the animation has a track for takes its rotation from the track. A bone with no track gets no rotation at all: the game does not fall back on the rotation of the bone's frame.
+- The first bone of the list, the root, takes its position from its track, and (0, 0, 0) when its track has none.
+- Any other bone takes its position from its track when the track has positions, which in these animations only the root's has. Otherwise its position is not the one of its frame in the model file either. The game works it out from the skin, once, when it gives the ped its model: the place of the bone in the bone above it, in the pose the skin was made in.
+
+  ```text
+  parent = 0
+  for each bone i from 1 on, in the order of the list:
+    position[i] = pos(inverse(skin[i])) * skin[parent]
+    if flags[i] has 2:  push(parent)
+    if flags[i] has 1:  parent = pop()
+    otherwise:          parent = i
+  ```
+
+  `pos` is the fourth row of a matrix, and the product is that of a point with a matrix. The flags are those of [the bone list](#bones), and the walk is the one given there, with the number of a bone kept where that one keeps a matrix.
 - The game takes the movement along the ground out of animations that are marked for it. The idle animations are not, so nothing is taken out.
 - The bones are then walked, and the vertices moved, as [Bones](#bones) describes.
+
+So the matrices of the frames that are a skin's bones play no part in the pose: a frame gives its bone a number and nothing else. That is not a detail. In the 35 stock skin files measured the two positions of every bone agree to a millimeter. In 398 of the 468 custom skins measured they are more than a centimeter apart, and posed with the positions of its frames such a skin comes out torn: `fam4.dff` of one gamemode is 0.56 units wide and 1.82 tall by the rule above, and 3.11 wide and 2.86 tall with the positions of its frames.
 
 A pose needs the animation file, so the editor reads `anim/ped.ifp` for it.
 
@@ -1101,6 +1115,9 @@ Skin 0 and custom skins follow the same steps once they have a clump, with one d
 | A ped starts the idle animation of its group                                | source       | `gta-m` `Peds/Ped.cpp` (`CPed::SetModelIndex`), `Core/FileLoader_overlay.cpp` (`LoadPedObject`), `Animation/AnimManagerData.cpp`                                                                      |
 | The groups and their idle animations                                        | file         | `stock` `data/animgrp.dat`; `gta-m` `Animation/AnimManagerData.cpp` for the built in `player`                                                                                                         |
 | How a step moves a bone along its track                                     | source       | `gta-m` `Animation/AnimBlendUpdate.cpp` (`RpAnimBlendClumpUpdateAnimations`, `FrameUpdateCallBackSkinned`), `Animation/AnimBlendNode.cpp` (`Update`, `NextKeyFrame`, `FindKeyFrame`)                  |
+| A bone with no track gets no rotation                                       | source       | `gta-m` `Animation/AnimBlendUpdate.cpp` (`FrameUpdateCallBackSkinned`), `Maths/Quaternion.h` (`Normalise`): a sum of no rotations is made the one that turns nothing                                  |
+| The position of a bone comes from the skin                                  | source       | `gta-m` `Animation/RpAnimBlendClump.cpp` (`RpAnimBlendClumpInitSkinned`), `RwStuff/handy.cpp` (`SkinGetBonePositionsToTable`), `Animation/AnimBlendUpdate.cpp` (its two callbacks for a skin)         |
+| The two positions compared, and `fam4.dff`                                  | file         | The skins on disk, each posed both ways with the keys of `stock` `animations/ped.ifp`                                                                                                                 |
 | `t = 100 mod length`                                                        | derived      | From the row above                                                                                                                                                                                    |
 | The lengths                                                                 | file         | `stock` `animations/ped.ifp`, 1,433,248 bytes, 294 animations                                                                                                                                         |
 | The layout of the animation file                                            | source, file | `gta-m` `Animation/AnimManager.cpp` (`LoadAnimFile`), `Animation/AnimBlendKeyFrame.h`, `Collision/CompressedFloat.h`; `stock` `animations/ped.ifp`, read to its last byte                             |
