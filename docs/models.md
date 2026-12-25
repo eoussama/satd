@@ -932,6 +932,7 @@ matrix = scale(sx, sz, sz) * turn * move(x, y, h)
   ```
 
   with `z0` the `z` of the front left wheel's frame, and `force`, `upper` and `lower` the suspension force and its two limits in the vehicle's [handling line](#the-handling-line). A rear wheel sits lower or higher by half the difference of the two wheel sizes: `h + (rear - front) / 2`.
+
 - `turn` is nothing for a wheel on the right side and half a turn about `z` for one on the left, which is how one atomic serves both sides.
 - With a wheel model of -1 in the definition line, which every stock line of a car has, `sz` is 1 for a front wheel and `rear / front` for a rear one, and `sx` is `sz * front / 0.7`. `front` and `rear` are the two wheel sizes of the definition line. With any other wheel model, `sx` and `sz` are both the wheel size.
 - The handling line can make a wheel narrower or wider. `sx` is multiplied by 0.65, 0.8, 1.1 or 1.25 for the handling flags `0x100`, `0x200`, `0x400` and `0x800` on a front wheel and `0x1000`, `0x2000`, `0x4000` and `0x8000` on a rear one, by the first of the four that is set. 24 of the 144 stock cars have one for the front and 25 for the rear.
@@ -1028,7 +1029,12 @@ if radius < reach:    radius = reach
 `length` is the distance of a corner from the model's origin, not from the sphere's center, so `reach` is larger than the file's radius for almost every vehicle: for 63 of the 64 stock cars measured, whose radius after the change runs from 1.6078 to 10.3847. The change stays for as long as the game runs.
 
 - The RC Bandit, model 441, gets a radius of 2 whatever its file says.
-- Bikes, monster trucks and trailers do the same with rules of their own. Boats and trains do not.
+- A quad bike, a helicopter and a trailer follow the rule as it stands. A plane does too, with `z0` taken in the space of the model: the height of the wheel frame carried up through every frame above it.
+- A bike and a bicycle go by their front wheel. `z0` is the height of the frame `wheel_front` in the space of the model, and `front` the size of the front wheel.
+- A monster truck does not lower its box to `zEnd`. It lowers it to how far its body stands above the middle of a wheel at rest, `(1 - 1 / (4 * force)) * (upper - lower) - z0 - upper`, which lies above the box in a model whose wheel frames are below its origin. So its box stays as it is, and its sphere still grows to the far corners.
+- Boats and trains are not set on wheels. They keep the sphere of their files.
+
+The growth is largest for the kinds whose file has the smallest sphere. Of the 14 stock bikes, bicycles and monster trucks measured, the radius grows for all: a bike stands 1.13 to 1.35 times further away than the radius of its file would put it, a bicycle 1.57 to 1.79 times, and model 444, the Monster, 1.20 times.
 
 For model 411, the Infernus, the file has a box from (-1.1953, -2.6602, -0.6155) to (1.1870, 2.8903, 0.6859) and a sphere of radius 2.7614. Its front left wheel frame is at a `z` of -0.35, its handling line has limits of 0.25 and -0.10, and its wheel size is 0.7:
 
@@ -1151,6 +1157,7 @@ The stock `ped.ifp` is 1,433,248 bytes and parses to its last byte: 294 animatio
   ```
 
   `pos` is the fourth row of a matrix, and the product is that of a point with a matrix. The flags are those of [the bone list](#bones), and the walk is the one given there, with the number of a bone kept where that one keeps a matrix.
+
 - The game takes the movement along the ground out of animations that are marked for it. The idle animations are not, so nothing is taken out.
 - The bones are then walked, and the vertices moved, as [Bones](#bones) describes.
 
@@ -1199,7 +1206,8 @@ Skin 0 and custom skins follow the same steps once they have a clump, with one d
 | Its first 127 entries against `carcols.dat`                                 | source, file | `samp-dashr` `saco/game/patches.cpp` compared with `stock` `vehicles/carcols.dat`, read as `gta-m` `Core/FileLoader_overlay.cpp` (`LoadVehicleColours`) reads it                                      |
 | Which materials take which color, and lamps                                 | source       | `gta-m` `ModelInfo/VehicleModelInfo.cpp` (`SetEditableMaterialsCB`), `ModelInfo/VehicleModelInfo.h`, `Vehicles/Vehicle.cpp` (`SetupRender`)                                                           |
 | Dirt                                                                        | source       | `gta-m` `Pipes/CarFXRenderer.cpp` (`InitialiseDirtTexture`, `RemapDirt`), `Vehicles/Vehicle.cpp` (`CVehicle::CVehicle`, `Render`)                                                                     |
-| The sphere of a vehicle is grown                                            | source       | `gta-m` `Vehicles/Automobile.cpp` (`SetupSuspensionLines`); `Bike.cpp`, `MonsterTruck.cpp`, `Trailer.cpp` for the others                                                                              |
+| The sphere of a vehicle is grown                                            | source       | `gta-m` `Vehicles/Automobile.cpp` (`SetupSuspensionLines`), `Bike.cpp`, `MonsterTruck.cpp`, `Trailer.cpp`, `QuadBike.cpp`; `ModelInfo/VehicleModelInfo.cpp` (`GetWheelPosn`)                          |
+| How far the sphere of a bike and of a monster truck grows                   | file         | `stock` `vehicles/handling.cfg`, `vehicles/vehicles.ide`, and the 14 stock model files of those kinds measured                                                                                        |
 | The worked example, and 63 of 64                                            | file         | `stock` `vehicles/handling.cfg`, `vehicles/vehicles.ide`, and the stock vehicle files measured                                                                                                        |
 | Trains                                                                      | source       | `samp-r5` `closure_vehicle_constructor.cpp`, `closure_vehicle_preview_render.cpp`                                                                                                                     |
 | The game writes the place of a ped or a vehicle over the root's matrix      | source       | `gta-m` `Core/Entity.cpp` (`CEntity::CreateRwObject`), `Maths/Matrix.cpp`                                                                                                                             |
