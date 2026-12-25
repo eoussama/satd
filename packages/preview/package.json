@@ -1,0 +1,24 @@
+{
+  "name": "@satd/preview",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The picture of a model preview: a model of the game drawn the way the client's preview camera sees it",
+  "license": "MIT",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@eoussama/core": "^0.1.2",
+    "@satd/assets": "workspace:*",
+    "@satd/layout": "workspace:*",
+    "@satd/model": "workspace:*",
+    "@satd/models": "workspace:*",
+    "@satd/raster": "workspace:*"
+  }
+}
