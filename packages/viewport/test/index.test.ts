@@ -95,6 +95,7 @@ describe("the viewport", () => {
       "centerCamera",
       "clampZoom",
       "createCamera",
+      "deviceToWorld",
       "fitCamera",
       "isRectVisible",
       "panBy",
@@ -103,12 +104,16 @@ describe("the viewport", () => {
       "screenToWorldRect",
       "snapCamera",
       "toClipMatrix",
+      "toDeviceScale",
       "toFinite",
       "toNextZoomStop",
       "toPreviousZoomStop",
       "toVisibleRect",
       "toWheelPixels",
       "toZoomFactor",
+      "worldToDevice",
+      "worldToDevicePixel",
+      "worldToDevicePixelRect",
       "worldToScreen",
       "worldToScreenDistance",
       "worldToScreenRect",
@@ -172,6 +177,18 @@ describe("the viewport", () => {
     expect(matrix[4] * corner.y + matrix[7]).toBeCloseTo(1 - place.y / size.height * 2, 12);
     expect(viewport.isRectVisible(drawn, size, screen)).toBe(true);
     expect(viewport.isRectVisible(drawn, size, { x: 0, y: 0, width: 64, height: 64 })).toBe(false);
+
+    const pixel = viewport.worldToDevicePixel(drawn, 2, corner);
+    const board = viewport.worldToDevicePixelRect(drawn, 2, screen);
+    const back = viewport.deviceToWorld(drawn, 2, pixel);
+
+    expect(viewport.toDeviceScale(drawn, 2)).toBe(8);
+    expect(pixel.x).toBeCloseTo(place.x * 2, 9);
+    expect(pixel.y).toBeCloseTo(place.y * 2, 9);
+    expect(viewport.worldToDevice(drawn, 2, corner)).toEqual(pixel);
+    expect(board).toEqual({ x: pixel.x - 640 * 8, y: pixel.y - 448 * 8, width: 640 * 8, height: 448 * 8 });
+    expect(back.x).toBeCloseTo(corner.x, 9);
+    expect(back.y).toBeCloseTo(corner.y, 9);
   });
 
   it("should change nothing of what it is given", () => {
@@ -190,6 +207,11 @@ describe("the viewport", () => {
     expect(viewport.zoomIn(camera, point).zoom).toBe(3);
     expect(viewport.zoomOut(camera, point).zoom).toBe(1.5);
     expect(viewport.snapCamera(camera, 1)).toEqual({ x: 10.5, y: -3.5, zoom: 2 });
+    expect(viewport.toDeviceScale(camera, 1.5)).toBe(3);
+    expect(viewport.worldToDevice(camera, 1.5, point).x).toBeCloseTo(269.1, 9);
+    expect(viewport.deviceToWorld(camera, 1.5, point).y).toBeCloseTo(13.066666666666666, 9);
+    expect(viewport.worldToDevicePixel(camera, 1.5, point)).toEqual({ x: 269, y: 161 });
+    expect(viewport.worldToDevicePixelRect(camera, 1.5, rect)).toEqual({ x: -31, y: 11, width: 1920, height: 1344 });
     expect(viewport.centerCamera(point, 2, size)).toEqual({ x: -236, y: -190, zoom: 2 });
     expect(viewport.fitCamera(rect, size, 32)).toEqual({ x: -16, y: -16, zoom: 2 });
     expect(viewport.fitCamera(rect, size, 22, freeze({ top: 20, left: 20 }))).toEqual({ x: -21, y: -21, zoom: 2 });
@@ -234,6 +256,10 @@ describe("the viewport", () => {
           expectFinite(viewport.screenToWorldRect(camera, rect));
           expectFinite(viewport.worldToScreenRect(camera, rect));
           expectFinite(viewport.toVisibleRect(camera, size));
+          expectFinite(viewport.worldToDevice(camera, b, point));
+          expectFinite(viewport.deviceToWorld(camera, b, point));
+          expectFinite(viewport.worldToDevicePixel(camera, b, point));
+          expectFinite(viewport.worldToDevicePixelRect(camera, b, rect));
           expectFinite(viewport.toClipMatrix(camera, size));
           expect(Number.isFinite(viewport.screenToWorldDistance(camera, b))).toBe(true);
           expect(Number.isFinite(viewport.worldToScreenDistance(camera, b))).toBe(true);

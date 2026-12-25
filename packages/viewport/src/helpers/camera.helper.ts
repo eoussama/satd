@@ -1,6 +1,7 @@
 import type { ICamera, IPoint, TCameraInit, TPixelRatio } from "../types/index.ts";
 
 import { DEFAULT_CAMERA } from "../consts/index.ts";
+import { toDeviceScale } from "./device.helper.ts";
 import { toFinite } from "./number.helper.ts";
 import { clampZoom, toNextZoomStop, toPreviousZoomStop } from "./zoom.helper.ts";
 
@@ -139,12 +140,11 @@ function snapPosition(position: number, scale: number): number {
  * @returns The snapped camera
  */
 export function snapCamera(camera: ICamera, pixelRatio: TPixelRatio): ICamera {
-  const zoom = clampZoom(camera.zoom);
-  const scale = zoom * (pixelRatio > 0 ? pixelRatio : 1);
+  const scale = toDeviceScale(camera, pixelRatio);
 
   return {
     x: snapPosition(camera.x, scale),
     y: snapPosition(camera.y, scale),
-    zoom,
+    zoom: clampZoom(camera.zoom),
   };
 }
