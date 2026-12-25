@@ -1,3 +1,5 @@
+import type { TFont } from "@satd/model";
+
 import { EFont } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
@@ -16,5 +18,13 @@ describe("getFontSource", () => {
   it("should return null for a sprite and for a model preview", () => {
     expect(getFontSource(EFont.SPRITE)).toBeNull();
     expect(getFontSource(EFont.PREVIEW)).toBeNull();
+  });
+
+  it("should return null for a number that is no font, below the fonts, between two of them or above them", () => {
+    const numbers: ReadonlyArray<number> = [-1, -0.5, 1.5, 6, 255, Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY, Number.NaN];
+
+    for (const number of numbers) {
+      expect(getFontSource(number as TFont)).toBeNull();
+    }
   });
 });
