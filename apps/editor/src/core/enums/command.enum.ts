@@ -7,6 +7,12 @@ export const ECommand = {
 
   /**
    * @description
+   * Open the settings dialog, or close it
+   */
+  SETTINGS: "file.settings",
+
+  /**
+   * @description
    * Undo the last step of the document
    */
   UNDO: "edit.undo",

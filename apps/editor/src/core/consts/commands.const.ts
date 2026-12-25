@@ -13,6 +13,7 @@ import { redoCommand } from "../commands/redo.command.ts";
 import { renameCommand } from "../commands/rename.command.ts";
 import { selectAllCommand } from "../commands/select-all.command.ts";
 import { sendToBackCommand } from "../commands/send-to-back.command.ts";
+import { settingsCommand } from "../commands/settings.command.ts";
 import { toggleGridCommand } from "../commands/toggle-grid.command.ts";
 import { toggleHiddenCommand } from "../commands/toggle-hidden.command.ts";
 import { toggleLayersCommand } from "../commands/toggle-layers.command.ts";
@@ -37,6 +38,7 @@ import { zoomSelectionCommand } from "../commands/zoom-selection.command.ts";
  * Where two commands have one shortcut, the first of them here is the one it runs.
  */
 export const COMMANDS: ReadonlyArray<ICommand> = [
+  settingsCommand,
   newTextDrawCommand,
   newBoxCommand,
   newSpriteCommand,

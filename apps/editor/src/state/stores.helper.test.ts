@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { EPanel } from "../core/enums/panel.enum.ts";
 import { useCursorStore } from "./cursor.state.ts";
+import { useDialogStore } from "./dialog.state.ts";
 import { useDocumentStore } from "./document.state.ts";
 import { useSettingsStore } from "./settings.state.ts";
 import { subscribeToStores } from "./stores.helper.ts";
@@ -35,6 +36,16 @@ describe("the stores", () => {
     const unsubscribe = subscribeToStores(listener);
 
     useViewStore.getState().panBy({ x: 10, y: 0 });
+    unsubscribe();
+
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it("should tell a listener of a change of what shows over the editor", () => {
+    const listener = vi.fn();
+    const unsubscribe = subscribeToStores(listener);
+
+    useDialogStore.getState().openSettings();
     unsubscribe();
 
     expect(listener).toHaveBeenCalledTimes(1);
