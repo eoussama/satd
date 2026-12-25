@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isPointInRectangle, normalizeRectangle } from "../../src/helpers/rectangle.helper.ts";
+import { createSpan, growSpan, isPointInRectangle, normalizeRectangle, toSpanRectangle } from "../../src/helpers/rectangle.helper.ts";
 
 
 
@@ -73,5 +73,37 @@ describe("isPointInRectangle", () => {
   it("should hold points off the screen like any other", () => {
     expect(isPointInRectangle({ left: -30, top: -40, right: -10, bottom: -20 }, { x: -30, y: -40 })).toBe(true);
     expect(isPointInRectangle({ left: -30, top: -40, right: -10, bottom: -20 }, { x: -10, y: -20 })).toBe(false);
+  });
+});
+
+describe("a span", () => {
+  it("should be no rectangle until one is added", () => {
+    expect(toSpanRectangle(createSpan())).toBeNull();
+  });
+
+  it("should be the smallest rectangle around what was added, whichever way each is turned", () => {
+    const span = createSpan();
+
+    growSpan(span, 10, 40, 30, 20);
+
+    expect(toSpanRectangle(span)).toEqual({ left: 10, top: 20, right: 30, bottom: 40 });
+
+    growSpan(span, 50, 25, 25, 70);
+
+    expect(toSpanRectangle(span)).toEqual({ left: 10, top: 20, right: 50, bottom: 70 });
+  });
+
+  it("should count a rectangle with no size, and one that lies as far off as a number goes", () => {
+    const span = createSpan();
+
+    growSpan(span, 5, 6, 5, 6);
+
+    expect(toSpanRectangle(span)).toEqual({ left: 5, top: 6, right: 5, bottom: 6 });
+
+    const far = createSpan();
+
+    growSpan(far, Infinity, 0, Infinity, 1);
+
+    expect(toSpanRectangle(far)).toEqual({ left: Infinity, top: 0, right: Infinity, bottom: 1 });
   });
 });

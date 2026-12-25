@@ -2,7 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { IVector2, TColor } from "@satd/model";
 
 import type { TButton, TPrintKind } from "../enums/index.ts";
-import type { IFontBuffer, IFontState, ILine, IPlacedButton, IPlacedGlyph, IPrint, IScreen } from "../types/index.ts";
+import type { IFontBuffer, IFontState, ILine, IPlacedButton, IPlacedGlyph, IPrint } from "../types/index.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
 import { CELL_WIDTH, getCellHeight, getGlyph, getGlyphQuad, TILDE_BYTE } from "@satd/fonts";
@@ -12,7 +12,7 @@ import { BUTTON_BOTTOM, BUTTON_TOP, BUTTON_WIDTH, OUTLINE_DIRECTIONS, SHADOW_DIR
 import { EPrintKind } from "../enums/index.ts";
 import { isFontBufferEmptied, writeFontBuffer } from "./buffer.helper.ts";
 import { getAdvance } from "./font-state.helper.ts";
-import { getPixelsPerUnit } from "./screen.helper.ts";
+import { getPixelsPerUnit, isOnScreen } from "./screen.helper.ts";
 import { applyToken, parseToken } from "./token.helper.ts";
 
 
@@ -31,22 +31,6 @@ const END_OF_TEXT = 0;
  * The color the picture of a button is drawn in, before it takes the alpha of the text
  */
 const WHITE: TColor = 0xFFFFFFFF;
-
-/**
- * @description
- * Check if the game draws what stands at a place of the pen.
- * It drops a glyph or a button whole when the pen is left of the screen, above it, right of it or below it,
- * and draws one whose pen is on the screen, whatever part of it then sticks out.
- * See "Glyphs that start off the screen" in docs/rendering/text.md.
- *
- * @param x - Where the pen is, across
- * @param y - Where the pen is, down
- * @param screen - The screen
- * @returns True if the game draws there, false otherwise
- */
-function isOnScreen(x: number, y: number, screen: IScreen): boolean {
-  return !(y < 0 || screen.height < y || x < 0 || screen.width < x);
-}
 
 /**
  * @description
@@ -103,25 +87,40 @@ function placeButton(button: TButton, x: number, y: number, scale: IVector2, col
 
 /**
  * @description
+ * Tell which way each copy of a line is shifted, in the order the game prints them before the line itself.
+ * A shadow is one copy, to the right and down. An outline is eight copies, around the line, and there is no shadow then.
+ * See "The copies" in docs/rendering/outline-shadow.md.
+ *
+ * @param state - The state of the font code
+ * @returns The directions, one for each copy, or none for a text with neither
+ */
+export function getCopyDirections(state: IFontState): ReadonlyArray<readonly [across: number, down: number]> {
+  if (state.shadow !== 0) {
+    return SHADOW_DIRECTIONS;
+  }
+
+  return state.outline === 0 ? [] : OUTLINE_DIRECTIONS;
+}
+
+/**
+ * @description
  * List the prints of a line in the order the game writes them, each with where its pen starts:
- * the shifted copies first, then the line itself. A shadow is one copy, to the right and down by its size in units.
- * An outline is eight copies, around the line by its size in units, and there is no shadow then.
+ * the shifted copies first, by the size of the shadow or of the outline in units, then the line itself.
  * See "The copies" in docs/rendering/outline-shadow.md.
  *
  * @param state - The state of the font code
  * @param line - The line
  * @returns The kind of each print, with where its pen starts across and down
  */
-function toOrigins(state: IFontState, line: ILine): Array<readonly [kind: TPrintKind, x: number, y: number]> {
+export function toOrigins(state: IFontState, line: ILine): Array<readonly [kind: TPrintKind, x: number, y: number]> {
   const unit = getPixelsPerUnit(state.screen);
   const size = state.shadow === 0 ? state.outline : state.shadow;
   const kind = state.shadow === 0 ? EPrintKind.OUTLINE : EPrintKind.SHADOW;
-  const directions = state.shadow === 0 ? OUTLINE_DIRECTIONS : SHADOW_DIRECTIONS;
   const across = Math.fround(unit.x * size);
   const down = Math.fround(unit.y * size);
 
   return [
-    ...(size === 0 ? [] : directions).map(([right, below]) => {
+    ...getCopyDirections(state).map(([right, below]) => {
       return [kind, Math.fround(line.x + right * across), Math.fround(line.y + below * down)] as const;
     }),
     [EPrintKind.LINE, line.x, line.y],
@@ -236,7 +235,11 @@ export function printLine(state: IFontState, line: ILine, index: number): Array<
  * @returns The font buffer, as what the game prints next finds it
  */
 export function toFontBuffer(state: IFontState, line: ILine): IFontBuffer {
-  return toOrigins(state, line).reduce((buffer, [kind]) => {
-    return writeFontBuffer(buffer, state.sheet, line.size, line.bytes.length, kind !== EPrintKind.LINE);
-  }, line.buffer);
+  let { buffer } = line;
+
+  for (let copies = getCopyDirections(state).length; copies > 0; copies--) {
+    buffer = writeFontBuffer(buffer, state.sheet, line.size, line.bytes.length, true);
+  }
+
+  return writeFontBuffer(buffer, state.sheet, line.size, line.bytes.length, false);
 }

@@ -2,7 +2,7 @@ import type { IScreen } from "../../src/types/screen.type.ts";
 
 import { describe, expect, it } from "vitest";
 
-import { getPixelsPerUnit, toGlyphScale, toTextPosition, toTextWidth } from "../../src/helpers/screen.helper.ts";
+import { getPixelsPerUnit, isOnScreen, toGlyphScale, toTextPosition, toTextWidth } from "../../src/helpers/screen.helper.ts";
 
 
 
@@ -129,5 +129,21 @@ describe("toTextWidth", () => {
   it("should take a size of zero or less as it is", () => {
     expect(toTextWidth(0, { width: 800, height: 600 })).toBe(0);
     expect(toTextWidth(-50, { width: 1280, height: 720 })).toBe(-100);
+  });
+});
+
+describe("isOnScreen", () => {
+  const screen = { width: 640, height: 448 };
+
+  it("should hold for a pen on the screen, on every edge of it too", () => {
+    for (const [x, y] of [[0, 0], [640, 448], [640, 0], [0, 448], [320.5, 0.001]] as const) {
+      expect(isOnScreen(x, y, screen)).toBe(true);
+    }
+  });
+
+  it("should not hold for a pen past an edge, by however little", () => {
+    for (const [x, y] of [[-0.001, 10], [10, -0.001], [640.001, 10], [10, 448.001]] as const) {
+      expect(isOnScreen(x, y, screen)).toBe(false);
+    }
   });
 });

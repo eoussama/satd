@@ -14,10 +14,11 @@ import { createTextDraw, EFont } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { EMPTY_FONT_BUFFER } from "../../src/consts/buffer.const.ts";
+import { OUTLINE_DIRECTIONS, SHADOW_DIRECTIONS } from "../../src/consts/print.const.ts";
 import { EButton } from "../../src/enums/button.enum.ts";
 import { EPrintKind } from "../../src/enums/print-kind.enum.ts";
 import { toFontState } from "../../src/helpers/font-state.helper.ts";
-import { printLine, toFontBuffer } from "../../src/helpers/print.helper.ts";
+import { getCopyDirections, printLine, toFontBuffer, toOrigins } from "../../src/helpers/print.helper.ts";
 
 
 
@@ -715,5 +716,32 @@ describe("toFontBuffer", () => {
     const line = lineOf("A~up~");
 
     expect(toFontBuffer(stateOf(), { ...line, size: 2 }).used).toBe(56);
+  });
+});
+
+describe("getCopyDirections", () => {
+  it("should be one direction for a shadow, eight for an outline, and none for a text with neither", () => {
+    expect(getCopyDirections(stateOf({ shadow: 2 }))).toBe(SHADOW_DIRECTIONS);
+    expect(getCopyDirections(stateOf({ outline: 1 }))).toBe(OUTLINE_DIRECTIONS);
+    expect(getCopyDirections(stateOf({ outline: 1, shadow: 2 }))).toBe(OUTLINE_DIRECTIONS);
+    expect(getCopyDirections(stateOf())).toEqual([]);
+  });
+});
+
+describe("toOrigins", () => {
+  it("should put the pen of the copy where the shadow is, then that of the line where the line is", () => {
+    expect(toOrigins(stateOf({ shadow: 2 }), lineOf("AB"))).toEqual([[EPrintKind.SHADOW, 102, 52], [EPrintKind.LINE, 100, 50]]);
+  });
+
+  it("should tell of the line alone when it has no copy", () => {
+    expect(toOrigins(stateOf(), lineOf("AB"))).toEqual([[EPrintKind.LINE, 100, 50]]);
+  });
+
+  it("should tell of the prints printLine gives", () => {
+    for (const init of [{ outline: 3 }, { shadow: 254 }, {}]) {
+      const state = stateOf(init, FULL_HD);
+
+      expect(toOrigins(state, lineOf("AB"))).toEqual(printLine(state, lineOf("AB"), 0).map(print => [print.kind, print.x, print.y]));
+    }
   });
 });

@@ -16,5 +16,6 @@ export * from "./print-sheet.type.ts";
 export * from "./print.type.ts";
 export * from "./rectangle.type.ts";
 export * from "./screen.type.ts";
+export * from "./span.type.ts";
 export * from "./sprite-name.type.ts";
 export * from "./token.type.ts";

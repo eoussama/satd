@@ -1,6 +1,7 @@
+import type { TNullable } from "@eoussama/core";
 import type { IVector2 } from "@satd/model";
 
-import type { IRectangle } from "../types/index.ts";
+import type { IRectangle, ISpan } from "../types/index.ts";
 
 
 
@@ -34,4 +35,45 @@ export function normalizeRectangle(rectangle: IRectangle): IRectangle {
  */
 export function isPointInRectangle(rectangle: IRectangle, point: IVector2): boolean {
   return rectangle.left <= point.x && point.x < rectangle.right && rectangle.top <= point.y && point.y < rectangle.bottom;
+}
+
+/**
+ * @description
+ * Make a span with nothing in it yet
+ *
+ * @returns The span
+ */
+export function createSpan(): ISpan {
+  return { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity, isEmpty: true };
+}
+
+/**
+ * @description
+ * Add a rectangle to a span, whichever way the rectangle is turned
+ *
+ * @param span - The span, which is written over
+ * @param left - The left edge of the rectangle
+ * @param top - Its top edge
+ * @param right - Its right edge
+ * @param bottom - Its bottom edge
+ */
+export function growSpan(span: ISpan, left: number, top: number, right: number, bottom: number): void {
+  span.left = Math.min(span.left, left, right);
+  span.top = Math.min(span.top, top, bottom);
+  span.right = Math.max(span.right, left, right);
+  span.bottom = Math.max(span.bottom, top, bottom);
+  span.isEmpty = false;
+}
+
+/**
+ * @description
+ * Tell the smallest rectangle around everything that was added to a span
+ *
+ * @param span - The span
+ * @returns The rectangle, or null when nothing was added
+ */
+export function toSpanRectangle(span: ISpan): TNullable<IRectangle> {
+  const { left, top, right, bottom, isEmpty } = span;
+
+  return isEmpty ? null : { left, top, right, bottom };
 }

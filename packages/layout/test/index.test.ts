@@ -22,6 +22,7 @@ import type {
   IRectangle,
   IRectangleCommand,
   IScreen,
+  ISpan,
   ISpriteCommand,
   ISpriteLayout,
   ISpriteName,
@@ -180,16 +181,20 @@ describe("the layout", () => {
       "breakLines",
       "buildDisplayList",
       "checkText",
+      "createSpan",
       "findClickedTextDraw",
       "findSlotless",
       "findTopTextDraw",
       "getAdvance",
       "getBoxRectangle",
       "getClickArea",
+      "getCopyDirections",
       "getLinePitch",
       "getPixelsPerUnit",
+      "growSpan",
       "insertKeyNames",
       "isFontBufferEmptied",
+      "isOnScreen",
       "isPointInRectangle",
       "isTextPrinted",
       "layoutTextDraw",
@@ -204,7 +209,9 @@ describe("the layout", () => {
       "toFontBuffer",
       "toFontState",
       "toGlyphScale",
+      "toOrigins",
       "toPrintedText",
+      "toSpanRectangle",
       "toSpriteRectangle",
       "toTextPosition",
       "toTextWidth",
@@ -233,6 +240,7 @@ describe("the layout", () => {
     expectType<IRectangle>();
     expectType<IRectangleCommand>();
     expectType<IScreen>();
+    expectType<ISpan>();
     expectType<ISpriteCommand>();
     expectType<ISpriteLayout>();
     expectType<ISpriteName>();

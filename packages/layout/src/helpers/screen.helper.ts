@@ -85,3 +85,19 @@ export function toGlyphScale(letterSize: IVector2, screen: IScreen): IVector2 {
 export function toTextWidth(size: number, screen: IScreen): number {
   return Math.fround(Math.fround(screen.width * Math.fround(size)) * UNIT_X);
 }
+
+/**
+ * @description
+ * Check if the game draws what stands at a place of the pen.
+ * It drops a glyph or a button whole when the pen is left of the screen, above it, right of it or below it,
+ * and draws one whose pen is on the screen, whatever part of it then sticks out.
+ * See "Glyphs that start off the screen" in docs/rendering/text.md.
+ *
+ * @param x - Where the pen is, across
+ * @param y - Where the pen is, down
+ * @param screen - The screen
+ * @returns True if the game draws there, false otherwise
+ */
+export function isOnScreen(x: number, y: number, screen: IScreen): boolean {
+  return !(y < 0 || screen.height < y || x < 0 || screen.width < x);
+}
