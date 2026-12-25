@@ -94,6 +94,7 @@ describe("the preview", () => {
       "DAY_GROUND_LIGHT",
       "DEFAULT_GAME_STATE",
       "DEPTH_MAX",
+      "DIRT_TEXTURE",
       "DOOR_TOP_SHARE",
       "DOUBLE_REAR_WHEELS_FLAG",
       "DOUBLE_WHEEL_OFFSET",

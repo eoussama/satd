@@ -645,11 +645,11 @@ describe("buildVehicleParts", () => {
       expect(issues.map(issue => issue.subject)).toEqual(["1", "2", "0"]);
     });
 
-    it("should draw any vehicle with the dirt texture as its dictionary has it, since the client keeps the game from laying dirt on one", () => {
+    it("should draw any vehicle clean, as the client does, whatever dirt its dictionary holds", () => {
       const source = buildSource(body, { handling: HANDLING, palette, dictionaries: [[grime], []] });
 
       for (const vehicleKind of [EVehicleKind.CAR, EVehicleKind.HELICOPTER]) {
-        expect(buildVehicleParts(buildSubject(vehicleKind), buildPreview(), source).parts[0]?.materials[3]?.texture).toBe(grime);
+        expect(buildVehicleParts(buildSubject(vehicleKind), buildPreview(), source).parts[0]?.materials[3]?.texture?.levels[0]?.pixels).toEqual(new Uint8Array([255, 255, 255, 255]));
       }
     });
 

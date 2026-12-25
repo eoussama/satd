@@ -8,7 +8,7 @@ import { isDefined, isNil } from "@eoussama/core";
 import { EAddressMode, EFilterMode } from "@satd/assets";
 import { CHANNEL_MAX } from "@satd/raster";
 
-import { GLOSS_SCALE, HIGHLIGHT_POWER, HIGHLIGHT_SCALE, LAMP_MARKERS, LAMP_TEXTURE, PAINT_MARKERS, PLATE_BACK_DESIGN, PLATE_BACK_TEXTURE, PLATE_COLOR, PLATE_TEXTURE } from "../consts/index.ts";
+import { DIRT_TEXTURE, GLOSS_SCALE, HIGHLIGHT_POWER, HIGHLIGHT_SCALE, LAMP_MARKERS, LAMP_TEXTURE, PAINT_MARKERS, PLATE_BACK_DESIGN, PLATE_BACK_TEXTURE, PLATE_COLOR, PLATE_TEXTURE } from "../consts/index.ts";
 import { toNameKey } from "./table.helper.ts";
 import { findModelTexture } from "./texture.helper.ts";
 
@@ -22,18 +22,34 @@ const COLOR_COUNT = 4;
 
 /**
  * @description
- * What a number plate is drawn with: the color the client clears its texture to, without the text the client writes on it.
- * The text is in the font the player has set for the chat, which is not to be had here, and at the size
+ * Make a texture of one color, which stands for one the client draws in that color from edge to edge
+ *
+ * @param name - The name of the texture it stands for
+ * @param color - The color
+ * @returns The texture, of one texel
+ */
+function toPlainTexture(name: string, color: IColorChannels): IModelTexture {
+  return {
+    name,
+    filterMode: EFilterMode.LINEAR,
+    addressU: EAddressMode.WRAP,
+    addressV: EAddressMode.WRAP,
+    hasAlpha: false,
+    levels: [{ width: 1, height: 1, pixels: new Uint8Array([color.red, color.green, color.blue, color.alpha]) }],
+  };
+}
+
+/**
+ * @description
+ * What the client has in the place of two textures of the dictionary all vehicles share, each under the key of its name:
+ * a clean one for the dirt, and for a number plate the color the client clears its texture to, without the text it writes
+ * on it. The text is in the font the player has set for the chat, which is not to be had here, and at the size
  * of a preview it is a smudge.
  */
-const PLATE: IModelTexture = {
-  name: PLATE_TEXTURE,
-  filterMode: EFilterMode.LINEAR,
-  addressU: EAddressMode.WRAP,
-  addressV: EAddressMode.WRAP,
-  hasAlpha: false,
-  levels: [{ width: 1, height: 1, pixels: new Uint8Array([PLATE_COLOR.red, PLATE_COLOR.green, PLATE_COLOR.blue, PLATE_COLOR.alpha]) }],
-};
+const CLIENT_TEXTURES: ReadonlyMap<string, IModelTexture> = new Map([
+  [toNameKey(DIRT_TEXTURE), toPlainTexture(DIRT_TEXTURE, { red: CHANNEL_MAX, green: CHANNEL_MAX, blue: CHANNEL_MAX, alpha: CHANNEL_MAX })],
+  [toNameKey(PLATE_TEXTURE), toPlainTexture(PLATE_TEXTURE, PLATE_COLOR)],
+]);
 
 /**
  * @description
@@ -78,23 +94,20 @@ export function findPaint(material: IMaterial): number {
 
 /**
  * @description
- * Give what the game and the client draw in the place of the two textures of a number plate: the client its own texture
- * for the plate, and the game one of its designs for what is around it, held to its edges.
+ * Give what the client and the game draw in the place of a texture of a vehicle: the client a white one for the dirt
+ * and its own for a number plate, and the game one of its designs for what is around the plate, held to its edges.
  *
  * @param texture - The texture a material names
  * @param dictionaries - The textures of the dictionaries of the vehicle, which hold the designs
- * @returns The texture that is drawn. Any texture but those two is drawn as it is.
+ * @returns The texture that is drawn. Any texture but those three is drawn as it is.
  */
-function toPlateTexture(texture: IModelTexture, dictionaries: ReadonlyArray<ReadonlyArray<IModelTexture>>): IModelTexture {
+function toDrawnTexture(texture: IModelTexture, dictionaries: ReadonlyArray<ReadonlyArray<IModelTexture>>): IModelTexture {
   const key = toNameKey(texture.name);
-
-  if (key === toNameKey(PLATE_TEXTURE)) {
-    return PLATE;
-  }
-
   const design = key === toNameKey(PLATE_BACK_TEXTURE) ? findModelTexture(dictionaries, PLATE_BACK_DESIGN) : null;
 
-  return isDefined(design) ? { ...design, addressU: EAddressMode.CLAMP, addressV: EAddressMode.CLAMP } : texture;
+  return isDefined(design)
+    ? { ...design, addressU: EAddressMode.CLAMP, addressV: EAddressMode.CLAMP }
+    : CLIENT_TEXTURES.get(key) ?? texture;
 }
 
 /**
@@ -126,8 +139,9 @@ function toHighlight(material: IMaterial, dictionaries: ReadonlyArray<ReadonlyAr
  * of the vehicle and keeps its alpha. A marking color the game has not replaced counts as black when it draws
  * a vehicle: that is what paint whose color the table does not have comes out as, and a material with the color
  * of a lamp that is drawn with another texture or with none.
- * The two textures of a number plate are placeholders, and what stands for them is drawn.
- * See "Colors", "Lights" and "Number plates" in docs/models.md.
+ * The dirt is drawn white, as the client has it. The two textures of a number plate are placeholders,
+ * and what stands for them is drawn.
+ * See "Colors", "Lights", "Dirt" and "Number plates" in docs/models.md.
  *
  * @param material - The material, as the model file holds it
  * @param dictionaries - The textures of the dictionary all vehicles share and of the vehicle's own, in that order
@@ -149,7 +163,7 @@ export function toVehicleMaterial(material: IMaterial, dictionaries: ReadonlyArr
     color: isDefined(paint) ? { red: paint.red, green: paint.green, blue: paint.blue, alpha } : isLamp || isMarked ? { red: shade, green: shade, blue: shade, alpha } : material.color,
     ambient: material.ambient,
     diffuse: material.diffuse,
-    texture: isNil(texture) ? null : toPlateTexture(texture, dictionaries),
+    texture: isNil(texture) ? null : toDrawnTexture(texture, dictionaries),
     highlight: toHighlight(material, dictionaries, measure),
     reflection: null,
   };

@@ -144,8 +144,15 @@ describe("toVehicleMaterial", () => {
     expect(toVehicleMaterial(buildTexturedMaterial("carplate"), [[back]], colors, 0.3).texture).toBeNull();
   });
 
-  it("should draw the dirt texture as its dictionary has it", () => {
-    expect(toVehicleMaterial(buildTexturedMaterial("VEHICLEGRUNGE256"), [[grime]], colors, 0.3).texture).toBe(grime);
+  it("should draw the dirt texture white, as the client has it in the place of the game's", () => {
+    const { texture } = toVehicleMaterial(buildTexturedMaterial("VEHICLEGRUNGE256"), [[grime]], colors, 0.3);
+
+    expect([...(texture?.levels[0]?.pixels ?? [])]).toEqual([255, 255, 255, 255]);
+    expect(texture?.hasAlpha).toBe(false);
+  });
+
+  it("should draw no dirt texture the dictionaries do not have", () => {
+    expect(toVehicleMaterial(buildTexturedMaterial("vehiclegrunge256"), [[lights]], colors, 0.3).texture).toBeNull();
   });
 
   describe("the highlight", () => {

@@ -32,6 +32,15 @@ export const LAMP_TEXTURE = "vehiclelights128";
 
 /**
  * @description
+ * The name of the texture that lays dirt on a vehicle, which is in the dictionary all vehicles share.
+ * The client serves the game a copy of that dictionary in which this one texture is white from edge to edge,
+ * so a vehicle is clean on a server whatever the player's own file holds.
+ * See "Dirt" in docs/models.md.
+ */
+export const DIRT_TEXTURE = "vehiclegrunge256";
+
+/**
+ * @description
  * The name of the texture of a number plate, which the client puts a texture of its own in the place of
  */
 export const PLATE_TEXTURE = "carplate";

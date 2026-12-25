@@ -3,7 +3,7 @@ import type { TVehicleKind } from "@satd/models";
 import { EVehicleKind } from "@satd/models";
 import { describe, expect, it } from "vitest";
 
-import { BOOT_TOP_SHARE, DOOR_TOP_SHARE, DOUBLE_REAR_WHEELS_FLAG, DOUBLE_WHEEL_OFFSET, EXTRA_FRAMES, FAR_SIDE_SHARE, FAR_SIDE_SQUARED, HIDDEN_WHEELS, HIGH_BOOT_FLAG, LAMP_MARKERS, LAMP_TEXTURE, LARGE_FAR_SIDE_SQUARED, LARGE_LOW_DETAIL_SQUARED, LOW_DETAIL_SQUARED, MODELED_WHEEL_SIZE, PAINT_MARKERS, PLATE_BACK_DESIGN, PLATE_BACK_TEXTURE, PLATE_COLOR, PLATE_TEXTURE, RC_BANDIT_MODEL, RC_BANDIT_RADIUS, REAR_WHEEL_FLAG, RHINO_MODEL, RHINO_ROAD_WHEELS, STILL_FRAMES, TURNING_FRAMES, VAN_FLAG, VEHICLE_LAYOUTS, WHEEL_WIDTHS, WINDSCREEN_KEY } from "../../src/consts/vehicle.const.ts";
+import { BOOT_TOP_SHARE, DIRT_TEXTURE, DOOR_TOP_SHARE, DOUBLE_REAR_WHEELS_FLAG, DOUBLE_WHEEL_OFFSET, EXTRA_FRAMES, FAR_SIDE_SHARE, FAR_SIDE_SQUARED, HIDDEN_WHEELS, HIGH_BOOT_FLAG, LAMP_MARKERS, LAMP_TEXTURE, LARGE_FAR_SIDE_SQUARED, LARGE_LOW_DETAIL_SQUARED, LOW_DETAIL_SQUARED, MODELED_WHEEL_SIZE, PAINT_MARKERS, PLATE_BACK_DESIGN, PLATE_BACK_TEXTURE, PLATE_COLOR, PLATE_TEXTURE, RC_BANDIT_MODEL, RC_BANDIT_RADIUS, REAR_WHEEL_FLAG, RHINO_MODEL, RHINO_ROAD_WHEELS, STILL_FRAMES, TURNING_FRAMES, VAN_FLAG, VEHICLE_LAYOUTS, WHEEL_WIDTHS, WINDSCREEN_KEY } from "../../src/consts/vehicle.const.ts";
 import { EPartFlag } from "../../src/enums/part-flag.enum.ts";
 import { ESuspension } from "../../src/enums/suspension.enum.ts";
 
@@ -13,6 +13,10 @@ describe("the constants of a vehicle", () => {
   it("should have the two textures of a number plate, and what is drawn for each", () => {
     expect([PLATE_TEXTURE, PLATE_BACK_TEXTURE, PLATE_BACK_DESIGN]).toEqual(["carplate", "carpback", "plateback1"]);
     expect(PLATE_COLOR).toEqual({ red: 190, green: 182, blue: 168, alpha: 255 });
+  });
+
+  it("should name the texture of the dirt, which the client has a clean one in the place of", () => {
+    expect(DIRT_TEXTURE).toBe("vehiclegrunge256");
   });
 
   it("should mark the four colors of the paint", () => {
