@@ -66,7 +66,7 @@ pnpm dev
 | `pnpm lint`      | Lint the workspace                                                                |
 | `pnpm fix`       | Lint the workspace and apply automatic fixes                                      |
 | `pnpm test`      | Run every package's unit tests                                                    |
-| `pnpm test:e2e`  | Run the end-to-end tests against the built editor                                 |
+| `pnpm test:e2e`  | Run the end-to-end tests against a build they make for themselves                 |
 | `pnpm check`     | Run the audit, type check, lint, unit tests, build and end-to-end tests, in order |
 
 For contributing guidelines, see [CONTRIBUTING.md](CONTRIBUTING.md).

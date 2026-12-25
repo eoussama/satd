@@ -33,6 +33,8 @@ pnpm check
 
 It runs the dependency audit, type check, lint, unit tests, build and end-to-end tests, in that order. The end-to-end tests run in Chromium, which `pnpm --filter @satd/editor exec playwright install chromium` installs.
 
+The end-to-end tests do not run against the build `pnpm build` makes. They make a build of their own, in a mode called `e2e`, into `apps/editor/test/e2e/dist`, and serve it on port 4173, or on the port `E2E_PORT` names. That build is the editor as it is published plus one thing: `window.__SATD__`, which hands a test the stores. Outside CI, a server that already answers on that port is used as it is.
+
 ## Conventions
 
 - The project is a pnpm workspace. A package under `packages/` stands alone: it declares what it depends on, tests itself, and is used only through the barrel at its `src/index.ts`. The app under `apps/` brings the packages together.
