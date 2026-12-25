@@ -78,3 +78,9 @@ export const OUTLINE_TEXT_FILL = 0.72;
  * and in less room than this what is left of it is a letter or two that say nothing.
  */
 export const OUTLINE_MIN_NAME_ROOM = 24;
+
+/**
+ * @description
+ * How far outside its rectangle a TextDraw is still pointed at, in CSS pixels, so that a thin one can be
+ */
+export const HOVER_SLACK = 3;
