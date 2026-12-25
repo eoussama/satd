@@ -10,6 +10,7 @@ import { copyFile } from "../../../core/clipboard/file.helper.ts";
 import { PICTURE_SCALE_MAX } from "../../../core/consts/export.const.ts";
 import { PNG_FILE } from "../../../core/consts/file.const.ts";
 import { BACKDROP_HINTS, NO_BACKDROP_HINT } from "../../../core/consts/shot.const.ts";
+import { EBackground } from "../../../core/enums/background.enum.ts";
 import { downloadFile, toFileName } from "../../../core/file/file.helper.ts";
 import { formatBytes } from "../../../core/game/format.helper.ts";
 import { getShotScreen } from "../../../core/shot/shot.helper.ts";
@@ -18,6 +19,7 @@ import { formatScreen } from "../../../core/view/screen.helper.ts";
 import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
 import { useShot } from "../../../hooks/shot.hook.ts";
 import { useExportStore } from "../../../state/export.state.ts";
+import { usePictureStore } from "../../../state/picture.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
 import IssueMark from "../../layers/issue-mark/IssueMark.tsx";
 import SelectProperty from "../../properties/select-property/SelectProperty.tsx";
@@ -67,11 +69,14 @@ function PictureExport(): JSX.Element {
   const { scale, background } = useExportStore(state => state.settings.picture);
   const target = useViewStore(state => state.screen);
   const kind = useViewStore(state => state.background.kind);
+  const hasPicture = usePictureStore(state => state.picture !== null);
   const { setPicture } = useExportStore.getState();
   const [area, setArea] = useState<TArea>("screen");
   const [sizeId, notesId] = [useId(), useId()];
   const init = useMemo(() => ({ scale, background, around: area === "selection" && selection.length > 0 ? selection : null }), [scale, background, area, selection]);
   const { shot, url, failure, painting } = useShot(init);
+  // A project that is laid over a picture shows black until it has one, or where this browser does not have it.
+  const backdrop = kind === EBackground.PICTURE && !hasPicture ? EBackground.BLACK : kind;
   const file = toFileName(name, PNG_FILE);
   const isReady = shot !== null && !painting;
   const sizes: ReadonlyArray<ISelectOption<number>> = [
@@ -97,7 +102,7 @@ function PictureExport(): JSX.Element {
 
           {selection.length > 0 && <OptionChoice label="Area" value={area} choices={AREAS} onChange={setArea} />}
 
-          <OptionSwitch label="Background" hint={background ? BACKDROP_HINTS[kind] : NO_BACKDROP_HINT} checked={background} onChange={next => setPicture({ background: next })} />
+          <OptionSwitch label="Background" hint={background ? BACKDROP_HINTS[backdrop] : NO_BACKDROP_HINT} checked={background} onChange={next => setPicture({ background: next })} />
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col">

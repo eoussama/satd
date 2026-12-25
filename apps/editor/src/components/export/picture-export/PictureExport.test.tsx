@@ -1,11 +1,14 @@
+import type { IBackdropPicture } from "../../../core/types/background.type.ts";
 import type { IShot, IShotInit } from "../../../core/types/shot.type.ts";
 
 import { createTextDraw } from "@satd/model";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { EBackground } from "../../../core/enums/background.enum.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useExportStore } from "../../../state/export.state.ts";
+import { usePictureStore } from "../../../state/picture.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
 import { pickOption } from "../../../test/select.ts";
 import PictureExport from "./PictureExport.tsx";
@@ -79,6 +82,17 @@ describe("the export as a picture", () => {
     await act(async () => {});
 
     expect(useExportStore.getState().settings.picture.scale).toBeNull();
+  });
+
+  it("should say what lies behind the TextDraws, which is black for a project that has no picture yet", async () => {
+    act(() => useViewStore.getState().setBackground({ kind: EBackground.PICTURE, color: 0x000000FF }));
+    await mount();
+
+    expect(screen.getByText(/^Black lies behind/)).toBeDefined();
+
+    act(() => usePictureStore.getState().show({} as IBackdropPicture));
+
+    expect(screen.getByText(/^Your picture lies behind/)).toBeDefined();
   });
 
   it("should offer the target screen of the project first, whatever it is", async () => {
