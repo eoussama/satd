@@ -25,12 +25,14 @@ export const GRID_SIZES: ReadonlyArray<number> = [1, 2, 4, 5, 8, 10, 16, 20, 32,
 /**
  * @description
  * The view options of someone who has changed none: the rulers shown, the grid hidden, snapping on,
- * and a grid of 10 units, which puts its lines on the round positions scripts are written with
+ * the TextDraws shown as the game draws them where that can be, and a grid of 10 units,
+ * which puts its lines on the round positions scripts are written with
  */
 export const DEFAULT_VIEW_OPTIONS: IViewOptions = {
   [EViewOption.GRID]: false,
   [EViewOption.RULERS]: true,
   [EViewOption.SNAPPING]: true,
+  [EViewOption.OUTLINE]: false,
   gridSize: 10,
 };
 

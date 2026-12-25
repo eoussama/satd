@@ -168,12 +168,13 @@ function readViewOptions(value: unknown, fallback: IViewOptions): IViewOptions {
     return fallback;
   }
 
-  const { grid, rulers, snapping, gridSize } = value;
+  const { grid, rulers, snapping, outline, gridSize } = value;
 
   return {
     [EViewOption.GRID]: typeof grid === "boolean" ? grid : fallback.grid,
     [EViewOption.RULERS]: typeof rulers === "boolean" ? rulers : fallback.rulers,
     [EViewOption.SNAPPING]: typeof snapping === "boolean" ? snapping : fallback.snapping,
+    [EViewOption.OUTLINE]: typeof outline === "boolean" ? outline : fallback.outline,
     gridSize: typeof gridSize === "number" && Number.isFinite(gridSize) ? clampGridSize(gridSize) : fallback.gridSize,
   };
 }

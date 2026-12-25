@@ -22,7 +22,7 @@ const FRAME: IFrame = {
   screen: DEFAULT_SCREEN,
   pixels: { width: 944, height: 834 },
   ratio: 1,
-  options: { grid: true, rulers: true, snapping: true, gridSize: 10 },
+  options: { grid: true, rulers: true, snapping: true, outline: false, gridSize: 10 },
   rulerUnit: ERulerUnit.CANVAS,
   cursor: { x: 300, y: 200 },
 };

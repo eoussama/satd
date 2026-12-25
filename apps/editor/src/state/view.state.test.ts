@@ -57,7 +57,7 @@ describe("the view store", () => {
     });
 
     it("should start with the screen a new project has and the view options the browser kept", async () => {
-      const view = { grid: true, rulers: false, snapping: false, gridSize: 16 };
+      const view = { grid: true, rulers: false, snapping: false, outline: false, gridSize: 16 };
 
       localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({ version: 1, editor: { screen: { width: 1024, height: 768 } }, view }));
       vi.resetModules();
@@ -246,7 +246,7 @@ describe("the view store", () => {
 
   describe("settings that are replaced", () => {
     it("should take the view options of the settings whenever something else changes them there", () => {
-      const view = { grid: true, rulers: false, snapping: false, gridSize: 32 };
+      const view = { grid: true, rulers: false, snapping: false, outline: false, gridSize: 32 };
 
       useSettingsStore.getState().replace({ ...DEFAULT_SETTINGS, view });
 
@@ -269,7 +269,7 @@ describe("the view store", () => {
   });
 
   describe("the view options", () => {
-    it.each([EViewOption.GRID, EViewOption.RULERS, EViewOption.SNAPPING])("should toggle %s, and back, leaving the others alone", (option) => {
+    it.each([EViewOption.GRID, EViewOption.RULERS, EViewOption.SNAPPING, EViewOption.OUTLINE])("should toggle %s, and back, leaving the others alone", (option) => {
       useViewStore.getState().toggleOption(option);
 
       expect(useViewStore.getState().options).toEqual({ ...DEFAULT_VIEW_OPTIONS, [option]: !DEFAULT_VIEW_OPTIONS[option] });
@@ -467,6 +467,28 @@ describe("the view store", () => {
       useViewStore.getState().fit({ x: 0, y: 0, width: 10, height: 10 });
 
       expect(useViewStore.getState().camera).toEqual({ x: 0, y: 0, zoom: 1 });
+    });
+  });
+
+  describe("what the browser paints with", () => {
+    it("should be taken to be WebGL2 until the stage finds out otherwise", () => {
+      expect(useViewStore.getState().webgl).toBe(true);
+
+      useViewStore.getState().setWebgl(false);
+
+      expect(useViewStore.getState().webgl).toBe(false);
+    });
+
+    it("should tell no listener what it already knew", () => {
+      const listener = vi.fn();
+      const unsubscribe = useViewStore.subscribe(listener);
+
+      useViewStore.getState().setWebgl(true);
+      useViewStore.getState().setWebgl(false);
+      useViewStore.getState().setWebgl(false);
+      unsubscribe();
+
+      expect(listener).toHaveBeenCalledOnce();
     });
   });
 });

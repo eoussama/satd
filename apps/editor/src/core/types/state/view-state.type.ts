@@ -57,6 +57,13 @@ export interface IViewState {
 
   /**
    * @description
+   * Whether the browser gave the stage WebGL2, which the game view is painted with. It is taken to have
+   * until the stage finds out otherwise, and without it the stage shows the document in outline.
+   */
+  webgl: boolean;
+
+  /**
+   * @description
    * Take where the stage is and how large it is, as measured.
    * The first time it has a size, the camera is fitted to the game's screen, unless a project brought its own.
    * After that the world stays where it is in the window: when a panel opens or is resized,
@@ -107,6 +114,14 @@ export interface IViewState {
    * Turn the hand tool on when it is off, and off when it is on
    */
   toggleHand: () => void;
+
+  /**
+   * @description
+   * Take whether the browser gave the stage WebGL2. What it already was tells no listener.
+   *
+   * @param works - Whether the stage can paint with WebGL2
+   */
+  setWebgl: (works: boolean) => void;
 
   /**
    * @description

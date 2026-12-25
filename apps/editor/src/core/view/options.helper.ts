@@ -27,5 +27,6 @@ export function isSameViewOptions(first: IViewOptions, second: IViewOptions): bo
   return first.grid === second.grid
     && first.rulers === second.rulers
     && first.snapping === second.snapping
+    && first.outline === second.outline
     && first.gridSize === second.gridSize;
 }

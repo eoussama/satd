@@ -84,6 +84,12 @@ export const useViewStore = create<IViewState>((set, get) => {
 
     /**
      * @description
+     * Whether the browser gave the stage WebGL2, which it is taken to have until the stage finds out otherwise
+     */
+    webgl: true,
+
+    /**
+     * @description
      * Take where the stage is and how large it is, as measured
      *
      * @param stage - Where the stage is in the window and how large it is, in CSS pixels
@@ -183,6 +189,18 @@ export const useViewStore = create<IViewState>((set, get) => {
      */
     toggleHand(): void {
       set({ hand: !get().hand });
+    },
+
+    /**
+     * @description
+     * Take whether the browser gave the stage WebGL2
+     *
+     * @param works - Whether the stage can paint with WebGL2
+     */
+    setWebgl(works: boolean): void {
+      if (works !== get().webgl) {
+        set({ webgl: works });
+      }
     },
 
     /**

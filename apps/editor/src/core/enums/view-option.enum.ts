@@ -21,6 +21,12 @@ export const EViewOption = {
    * Whether what is moved or resized catches on the grid, the screen and the other TextDraws
    */
   SNAPPING: "snapping",
+
+  /**
+   * @description
+   * Whether the TextDraws are shown in outline, in place of the way the game draws them
+   */
+  OUTLINE: "outline",
 } as const;
 
 export type TViewOption = (typeof EViewOption)[keyof typeof EViewOption];

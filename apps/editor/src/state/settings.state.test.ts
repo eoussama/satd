@@ -43,7 +43,7 @@ describe("the settings store", () => {
           layers: { width: 320, collapsed: true },
           properties: { width: 400, collapsed: false },
         },
-        view: { grid: true, rulers: false, snapping: true, gridSize: 8 },
+        view: { grid: true, rulers: false, snapping: true, outline: false, gridSize: 8 },
         editor: { ...DEFAULT_SETTINGS.editor, screen: { width: 2560, height: 1080 } },
         shortcuts: { "edit.undo": [{ mod: true, alt: false, shift: false, key: "u" }] },
       };
@@ -155,7 +155,7 @@ describe("the settings store", () => {
 
   describe("keeping the view", () => {
     it("should keep the view options, in the settings and in the browser", () => {
-      const options = { grid: true, rulers: false, snapping: false, gridSize: 16 };
+      const options = { grid: true, rulers: false, snapping: false, outline: false, gridSize: 16 };
 
       useSettingsStore.getState().keepViewOptions(options);
 

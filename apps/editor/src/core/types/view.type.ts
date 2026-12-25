@@ -4,7 +4,8 @@ import type { TViewOption } from "../enums/view-option.enum.ts";
 
 /**
  * @description
- * The options of the view: what is shown over the canvas beside the document, and whether things snap
+ * The options of the view: what is shown over the canvas beside the document, whether things snap,
+ * and whether the document is shown in outline
  */
 export interface IViewOptions extends Readonly<Record<TViewOption, boolean>> {
 

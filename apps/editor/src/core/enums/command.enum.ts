@@ -199,6 +199,12 @@ export const ECommand = {
 
   /**
    * @description
+   * Switch the stage between the game view and the outline view
+   */
+  TOGGLE_OUTLINE: "view.toggle-outline",
+
+  /**
+   * @description
    * Turn the hand tool on or off, with which a drag pans the canvas
    */
   HAND_TOOL: "tool.hand",

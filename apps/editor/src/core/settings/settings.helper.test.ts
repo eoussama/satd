@@ -39,7 +39,7 @@ const KEPT = {
     layers: { width: 320, collapsed: true },
     properties: { width: 210, collapsed: false },
   },
-  view: { grid: true, rulers: false, snapping: false, gridSize: 16 },
+  view: { grid: true, rulers: false, snapping: false, outline: false, gridSize: 16 },
   canvas: {
     snapThreshold: 12,
     snapTargets: { grid: false, screen: true, textdraws: false },
@@ -305,9 +305,10 @@ describe("the settings", () => {
     });
 
     it("should read each view option by itself, and give one that is not what the format expects its default", () => {
-      const settings = readSettings({ version: 1, view: { grid: true, rulers: "no", snapping: false, gridSize: "large", guides: true } });
+      const settings = readSettings({ version: 1, view: { grid: true, rulers: "no", snapping: false, outline: true, gridSize: "large", guides: true } });
 
-      expect(settings.view).toEqual({ grid: true, rulers: DEFAULT_VIEW_OPTIONS.rulers, snapping: false, gridSize: DEFAULT_VIEW_OPTIONS.gridSize });
+      expect(settings.view).toEqual({ grid: true, rulers: DEFAULT_VIEW_OPTIONS.rulers, snapping: false, outline: true, gridSize: DEFAULT_VIEW_OPTIONS.gridSize });
+      expect(readSettings({ version: 1, view: { outline: "yes" } }).view.outline).toBe(DEFAULT_VIEW_OPTIONS.outline);
     });
 
     it("should bring the size of the grid back within what a grid can be", () => {
@@ -366,7 +367,7 @@ describe("the settings", () => {
 
   describe("keeping the view options", () => {
     it("should keep the options and leave everything else alone", () => {
-      const options = { grid: true, rulers: false, snapping: false, gridSize: 32 };
+      const options = { grid: true, rulers: false, snapping: false, outline: false, gridSize: 32 };
       const settings = keepViewOptions(DEFAULT_SETTINGS, options);
 
       expect(settings.view).toEqual(options);
