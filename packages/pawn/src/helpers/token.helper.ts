@@ -1,11 +1,10 @@
-import type { TNullable } from "@eoussama/core";
-
-import type { TPawnIssueCode, TPawnTokenKind } from "../enums/index.ts";
+import type { TPawnTokenKind } from "../enums/index.ts";
 import type { IPawnLocatedIssue, IPawnRange, IPawnToken, IPawnTokens } from "../types/index.ts";
 
 import { EPawnIssueCode, EPawnTokenKind } from "../enums/index.ts";
 import { createLocatedIssue } from "./issue.helper.ts";
 import { skipJoinedLine } from "./string.helper.ts";
+import { tokenAt } from "./syntax.helper.ts";
 
 
 
@@ -13,20 +12,87 @@ import { skipJoinedLine } from "./string.helper.ts";
  * @description
  * The operators of more than one character, the longer ones before the ones they start with
  */
-const OPERATORS: ReadonlyArray<string> = [">>>=", "<<=", ">>=", ">>>", "...", "==", "!=", "<=", ">=", "&&", "||", "++", "--", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<", ">>", "::", ".."];
+const OPERATOR = />>>=|<<=|>>=|>>>|\.\.\.|[=!<>+\-*/%&|^]=|&&|\|\||\+\+|--|<<|>>|::|\.\./y;
 
 /**
  * @description
- * A piece that was read: its kind, where it ends, and what is wrong with it if anything is
+ * The characters that are a piece of their own whatever stands behind them, which about half the pieces of a script are
  */
-type TPiece = readonly [kind: TPawnTokenKind, end: number, problem: TNullable<TPawnIssueCode>];
+const SINGLES = "(),;[]{}";
 
 /**
  * @description
- * What was passed over between two pieces: where the next piece starts, how many lines ended on the way,
- * and where a comment that is never closed starts, if there is one
+ * A name: letters, digits, underscores and at signs, no digit first
  */
-type TGap = readonly [next: number, lines: number, open: TNullable<number>];
+const NAME = /[a-z_@][\w@]*/iy;
+
+/**
+ * @description
+ * A number in any base, or a float
+ */
+const NUMBER = /0x[\da-f_]*|0b[01_]*|\d[\d_]*(?:\.\d[\d_]*(?:e-?\d+)?)?/iy;
+
+/**
+ * @description
+ * What a string starts with: its quote, and in front of it what makes it packed or raw
+ */
+const STRING_START = /(?:!\\?|\\!?)?"/y;
+
+/**
+ * @description
+ * The end of a line
+ */
+const LINE_END = /[\r\n]/g;
+
+/**
+ * @description
+ * Code while it is taken apart: what was found of it so far, and how far the reading has come
+ */
+interface IReading {
+
+  /**
+   * @description
+   * The code
+   */
+  readonly source: string;
+
+  /**
+   * @description
+   * The pieces read so far
+   */
+  readonly tokens: Array<IPawnToken>;
+
+  /**
+   * @description
+   * Where the comments found so far are
+   */
+  readonly comments: Array<IPawnRange>;
+
+  /**
+   * @description
+   * What is wrong with the code read so far
+   */
+  readonly issues: Array<IPawnLocatedIssue>;
+
+  /**
+   * @description
+   * Where the reading goes on
+   */
+  index: number;
+
+  /**
+   * @description
+   * The line the reading is on, counted from 0, with lines joined by a backslash counted as one
+   */
+  line: number;
+
+  /**
+   * @description
+   * Whether the rest of the line is the message of a #warning or of an #error.
+   * It is in plain words and not code: an apostrophe in it opens no string.
+   */
+  isMessage: boolean;
+}
 
 /**
  * @description
@@ -37,27 +103,24 @@ type TGap = readonly [next: number, lines: number, open: TNullable<number>];
  * @returns Where the end of the line is, or the end of the code if it is the last line
  */
 function findLineEnd(source: string, start: number): number {
-  const ending = /[\r\n]/g;
+  LINE_END.lastIndex = start;
 
-  ending.lastIndex = start;
-
-  return ending.exec(source)?.index ?? source.length;
+  return LINE_END.exec(source)?.index ?? source.length;
 }
 
 /**
  * @description
- * Find where a run of characters ends
+ * Find where what a pattern describes ends
  *
  * @param source - The code
- * @param start - Where the run starts
- * @param pattern - What the run is made of, a pattern that matches at one place only and matches at the start
- * @returns Where the run ends, which is at least one character on
+ * @param start - Where it would start
+ * @param pattern - What it is, a pattern that matches at one place only
+ * @returns Where it ends, or -1 if it does not stand there
  */
 function findEnd(source: string, start: number, pattern: RegExp): number {
   pattern.lastIndex = start;
-  pattern.test(source);
 
-  return Math.max(pattern.lastIndex, start + 1);
+  return pattern.test(source) ? pattern.lastIndex : -1;
 }
 
 /**
@@ -98,37 +161,114 @@ function findQuoteEnd(source: string, start: number, isRaw: boolean): readonly [
 
 /**
  * @description
- * Read the piece that starts at a place where there is neither a blank nor a comment
+ * Add the piece that starts where the reading is, and go on behind it
  *
- * @param source - The code
- * @param start - Where the piece starts
- * @returns The kind of the piece, where it ends, and what is wrong with it if anything is
+ * @param reading - The code being read
+ * @param kind - What kind of piece it is
+ * @param end - Where it ends
  */
-function readPiece(source: string, start: number): TPiece {
-  const prefix = /^(?:!\\?|\\!?)?"/.exec(source.slice(start, start + 3))?.[0];
-  const character = source.charAt(start);
+function addPiece(reading: IReading, kind: TPawnTokenKind, end: number): void {
+  const { source, index: start, line } = reading;
 
-  if (prefix !== undefined) {
-    const [end, isClosed] = findQuoteEnd(source, start + prefix.length - 1, prefix.includes("\\"));
+  reading.tokens.push({ kind, text: source.slice(start, end), start, end, line });
+  reading.index = end;
+}
 
-    return [EPawnTokenKind.STRING, end, isClosed ? null : EPawnIssueCode.UNTERMINATED_STRING];
+/**
+ * @description
+ * Read a text between quotes, and tell of one that is not closed on its line
+ *
+ * @param reading - The code being read, at the start of the text
+ * @param kind - Whether it is a string or a character constant
+ * @param quote - Where its opening quote is, which is behind what makes a string packed or raw
+ */
+function readQuoted(reading: IReading, kind: TPawnTokenKind, quote: number): void {
+  const { source, index: start } = reading;
+  const [end, isClosed] = findQuoteEnd(source, quote, source.slice(start, quote).includes("\\"));
+
+  addPiece(reading, kind, end);
+
+  if (!isClosed) {
+    reading.issues.push(createLocatedIssue(EPawnIssueCode.UNTERMINATED_STRING, "A text between quotes is not closed on its line.", { start, end }));
+  }
+}
+
+/**
+ * @description
+ * Check if the pieces read so far end with #warning or #error at the start of a line, which a message follows
+ *
+ * @param tokens - The pieces read so far
+ * @returns True if the rest of the line is a message, false otherwise
+ */
+function startsMessage(tokens: ReadonlyArray<IPawnToken>): boolean {
+  const word = tokenAt(tokens, tokens.length - 1);
+  const sign = tokenAt(tokens, tokens.length - 2);
+
+  return (word.text === "warning" || word.text === "error") && sign.text === "#" && sign.line === word.line && tokenAt(tokens, tokens.length - 3).line !== sign.line;
+}
+
+/**
+ * @description
+ * Read the piece that starts where the reading is, which is neither a blank nor a comment
+ *
+ * @param reading - The code being read
+ */
+function readPiece(reading: IReading): void {
+  const { source, index } = reading;
+  const character = source.charAt(index);
+
+  if (SINGLES.includes(character)) {
+    addPiece(reading, EPawnTokenKind.PUNCTUATOR, index + 1);
+
+    return;
   }
 
-  if (character === "'") {
-    const [end, isClosed] = findQuoteEnd(source, start, false);
+  const name = findEnd(source, index, NAME);
 
-    return [EPawnTokenKind.CHARACTER, end, isClosed ? null : EPawnIssueCode.UNTERMINATED_STRING];
+  if (name !== -1) {
+    addPiece(reading, EPawnTokenKind.IDENTIFIER, name);
+    reading.isMessage = startsMessage(reading.tokens);
   }
-
-  if (/\d/.test(character)) {
-    return [EPawnTokenKind.NUMBER, findEnd(source, start, /0x[\da-f_]*|0b[01_]*|\d[\d_]*(?:\.\d[\d_]*(?:e-?\d+)?)?/iy), null];
+  else if (character >= "0" && character <= "9") {
+    addPiece(reading, EPawnTokenKind.NUMBER, findEnd(source, index, NUMBER));
   }
-
-  if (/[a-z_@]/i.test(character)) {
-    return [EPawnTokenKind.IDENTIFIER, findEnd(source, start, /[\w@]+/y), null];
+  else if (character === "'") {
+    readQuoted(reading, EPawnTokenKind.CHARACTER, index);
   }
+  else {
+    const quote = findEnd(source, index, STRING_START) - 1;
 
-  return [EPawnTokenKind.PUNCTUATOR, start + (OPERATORS.find(operator => source.startsWith(operator, start))?.length ?? 1), null];
+    if (quote >= index) {
+      readQuoted(reading, EPawnTokenKind.STRING, quote);
+    }
+    else {
+      addPiece(reading, EPawnTokenKind.PUNCTUATOR, Math.max(findEnd(source, index, OPERATOR), index + 1));
+    }
+  }
+}
+
+/**
+ * @description
+ * Pass over a comment between a slash with an asterisk and an asterisk with a slash, and count the lines it goes
+ * over. One that is never closed goes on to the end of the code, and is told of.
+ *
+ * @param reading - The code being read, at the start of the comment
+ */
+function skipBlockComment(reading: IReading): void {
+  const { source, index: start } = reading;
+  const close = source.indexOf("*/", start + 2);
+  const end = close === -1 ? source.length : close + 2;
+
+  const lines = source.slice(start, end).split(/\r\n|\r|\n/).length - 1;
+
+  reading.comments.push({ start, end });
+  reading.index = end;
+  reading.line += lines;
+  reading.isMessage &&= lines === 0;
+
+  if (close === -1) {
+    reading.issues.push(createLocatedIssue(EPawnIssueCode.UNTERMINATED_COMMENT, "A comment that starts with /* is never closed, so nothing after it is read.", { start, end }));
+  }
 }
 
 /**
@@ -137,69 +277,39 @@ function readPiece(source: string, start: number): TPiece {
  * and the message of a #warning or of an #error, which goes on to the end of its line. A comment in a message
  * is one to the compiler, whatever quotes stand around it.
  *
- * @param source - The code
- * @param start - Where to look from
- * @param isMessage - Whether the rest of the line is a message
- * @param comments - Where the comments found so far are, which new ones are added to
- * @returns Where the next piece of code starts, how many lines ended on the way, and where a comment that is
- * never closed starts, if there is one
+ * @param reading - The code being read
  */
-function skipBlanks(source: string, start: number, isMessage: boolean, comments: Array<IPawnRange>): TGap {
-  let index = start;
-  let lines = 0;
+function skipBlanks(reading: IReading): void {
+  const { source } = reading;
 
-  while (index < source.length) {
+  while (reading.index < source.length) {
+    const { index } = reading;
     const character = source.charAt(index);
+    const next = character === "/" ? source.charAt(index + 1) : "";
     const joined = character === "\\" ? skipJoinedLine(source, index) : index;
-    const close = source.startsWith("/*", index) ? source.indexOf("*/", index + 2) : null;
 
-    if (joined !== index) {
-      index = joined;
+    if (character === "\n" || character === "\r") {
+      reading.index += source.startsWith("\r\n", index) ? 2 : 1;
+      reading.line += 1;
+      reading.isMessage = false;
     }
-    else if (source.startsWith("//", index)) {
-      const end = findLineEnd(source, index);
-
-      comments.push({ start: index, end });
-      index = end;
+    else if (joined !== index) {
+      reading.index = joined;
     }
-    else if (close === -1) {
-      comments.push({ start: index, end: source.length });
-
-      return [source.length, lines, index];
+    else if (next === "/") {
+      reading.index = findLineEnd(source, index);
+      reading.comments.push({ start: index, end: reading.index });
     }
-    else if (close !== null) {
-      comments.push({ start: index, end: close + 2 });
-      lines += source.slice(index, close).split(/\r\n|\r|\n/).length - 1;
-      index = close + 2;
+    else if (next === "*") {
+      skipBlockComment(reading);
     }
-    else if (character === "\n" || character === "\r") {
-      index += source.startsWith("\r\n", index) ? 2 : 1;
-      lines += 1;
-    }
-    else if (character <= " " || (isMessage && lines === 0)) {
-      index += 1;
+    else if (character <= " " || reading.isMessage) {
+      reading.index += 1;
     }
     else {
       break;
     }
   }
-
-  return [index, lines, null];
-}
-
-/**
- * @description
- * Check if the pieces read so far end with #warning or #error at the start of a line.
- * What follows on that line is a message in plain words, not code: an apostrophe in it opens no string.
- *
- * @param tokens - The pieces read so far
- * @returns True if the rest of the line is a message, false otherwise
- */
-function startsMessage(tokens: ReadonlyArray<IPawnToken>): boolean {
-  const [word, sign, before] = tokens.slice(-3).toReversed();
-  const isFirst = before?.line !== sign?.line;
-
-  return isFirst && sign?.text === "#" && sign.line === word?.line && (word.text === "warning" || word.text === "error");
 }
 
 /**
@@ -213,33 +323,14 @@ function startsMessage(tokens: ReadonlyArray<IPawnToken>): boolean {
  * @returns The pieces, the comments and the issues
  */
 export function tokenize(source: string): IPawnTokens {
-  const tokens: Array<IPawnToken> = [];
-  const comments: Array<IPawnRange> = [];
-  const issues: Array<IPawnLocatedIssue> = [];
-  let line = 0;
-  let index = 0;
-  let isMessage = false;
+  const reading: IReading = { source, tokens: [], comments: [], issues: [], index: 0, line: 0, isMessage: false };
+  const { tokens, comments, issues } = reading;
 
-  while (index < source.length) {
-    const [start, lines, open] = skipBlanks(source, index, isMessage, comments);
+  while (reading.index < source.length) {
+    skipBlanks(reading);
 
-    line += lines;
-    index = start;
-
-    if (open !== null) {
-      issues.push(createLocatedIssue(EPawnIssueCode.UNTERMINATED_COMMENT, "A comment that starts with /* is never closed, so nothing after it is read.", { start: open, end: source.length }));
-    }
-
-    if (start < source.length) {
-      const [kind, end, problem] = readPiece(source, start);
-
-      tokens.push({ kind, text: source.slice(start, end), start, end, line });
-      index = end;
-      isMessage = startsMessage(tokens);
-
-      if (problem !== null) {
-        issues.push(createLocatedIssue(problem, "A text between quotes is not closed on its line.", { start, end }));
-      }
+    if (reading.index < source.length) {
+      readPiece(reading);
     }
   }
 
