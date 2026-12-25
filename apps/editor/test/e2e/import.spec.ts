@@ -1,0 +1,201 @@
+import type { Page } from "@playwright/test";
+
+import { Buffer } from "node:buffer";
+import { readFile, writeFile } from "node:fs/promises";
+
+import { expect, test } from "@playwright/test";
+import { EAlignment, EFont, EScope } from "@satd/model";
+
+import { readSelection, readSteps, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
+import { dropFolder } from "./helpers/game.helper.ts";
+import { openEditor, pickFromDocumentMenu, toast } from "./helpers/project.helper.ts";
+
+
+
+const SCRIPT = `#define HUD_X 480.0
+
+new Text:gLogo;
+new PlayerText:hud[MAX_PLAYERS][2];
+
+public OnGameModeInit()
+{
+    gLogo = TextDrawCreate(20.0, 420.0, "my server"); // the name
+    TextDrawFont(gLogo, 3);
+    TextDrawAlignment(gLogo, 0);
+}
+
+CreateHud(playerid)
+{
+    hud[playerid][0] = CreatePlayerTextDraw(playerid, HUD_X, 330.0, "ld_beat:chit");
+    PlayerTextDrawFont(playerid, hud[playerid][0], 4);
+    PlayerTextDrawTextSize(playerid, hud[playerid][0], 24.0, 24.0);
+    hud[playerid][1] = CreatePlayerTextDraw(playerid, GetHudX(playerid), 345.0, "128");
+}
+`;
+
+/**
+ * @description
+ * TextDraws of each kind, with numbers no tool would write as they are and letters no script holds as they are
+ */
+const VALUES = [
+  { name: "Speed", text: "~r~128 \"km/h\" \\ ñÉ", scope: EScope.PLAYER, position: { x: 320.1, y: -12.345 }, letterSize: { x: 0.29, y: 1.7999 }, alignment: EAlignment.CENTER, textSize: { x: 0, y: 200.7 }, useBox: true, boxColor: 0x80, outline: -1 },
+  { name: "Needle", text: "ld_beat:chit", font: EFont.SPRITE, position: { x: 100, y: 100 }, textSize: { x: -24.6, y: 24.3 }, color: 0xFFFFFF7F, selectable: true },
+  { name: "Car", text: "_", font: EFont.PREVIEW, textSize: { x: 48.2, y: 48.4 }, preview: { model: 411, rotation: { x: -10.1, y: 0, z: 30.3 }, zoom: 0.87, vehicleColors: [3, -1] as [number, number] } },
+];
+
+/**
+ * @description
+ * Bring what was read into the document, and wait for the dialog to be gone
+ *
+ * @param page - The page the editor is on
+ * @param name - What the button says
+ * @returns A promise that settles once it was clicked and the dialog is gone
+ */
+async function bringIn(page: Page, name: "Add to the document" | "Replace the document"): Promise<void> {
+  await page.getByRole("button", { name }).click();
+  await expect(page.getByRole("dialog", { name: "Import from Pawn" })).toHaveCount(0);
+}
+
+test.describe("the import from Pawn", () => {
+  test.beforeEach(async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await openEditor(page);
+  });
+
+  test("shows what pasted code creates before anything changes, and adds it as one step, selected", async ({ page }) => {
+    await setTextDraws(page, [{ name: "gLogo" }]);
+    await page.evaluate(`navigator.clipboard.writeText(${JSON.stringify(SCRIPT)})`);
+    await pickFromDocumentMenu(page, /^Import from Pawn/);
+    await expect(page.getByRole("textbox", { name: "Pawn code" })).toBeFocused();
+    await page.keyboard.press("ControlOrMeta+v");
+
+    const found = page.getByRole("list", { name: "TextDraws that were found" });
+
+    await expect(found.getByRole("button")).toHaveText([/^gLogo.*Line 8$/, /^hud_0hud\[playerid\]\[0\].*Line 15$/, /^hud_1hud\[playerid\]\[1\].*Line 18$/]);
+    await expect(page.getByRole("list", { name: "Could not be read" }).getByRole("button")).toHaveText([/hud_1Line 18.*GetHudX\(playerid\)/]);
+    await expect(page.getByRole("list", { name: "Guessed" }).getByRole("button")).toHaveText([/gLogoLine 10.*alignment is 0/]);
+    await expect(page.getByText("1 has a name the document has already, and gets another when added.")).toBeVisible();
+    await expect(page.locator("pre .text-code-comment")).toHaveText("// the name");
+    expect(await readTextDraws(page)).toHaveLength(1);
+
+    const steps = await readSteps(page);
+
+    await bringIn(page, "Add to the document");
+    await expect(toast(page, "Imported 3 TextDraws")).toBeVisible();
+
+    const textdraws = await readTextDraws(page);
+
+    expect(textdraws.map(textdraw => textdraw.name)).toEqual(["gLogo", "gLogo2", "hud_0", "hud_1"]);
+    expect(textdraws[2]).toMatchObject({ scope: EScope.PLAYER, font: EFont.SPRITE, position: { x: 480, y: 330 }, textSize: { x: 24, y: 24 } });
+    expect(await readSelection(page)).toEqual(["gLogo2", "hud_0", "hud_1"]);
+    expect(await readSteps(page)).toBe(steps + 1);
+
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(page.getByRole("status")).toHaveText("1 TextDraw");
+  });
+
+  test("reads a file, in the encoding it was saved in, and puts it in place of the document", async ({ page }, testInfo) => {
+    const path = testInfo.outputPath("hud.pwn");
+
+    // The byte 174, which is ñ to the game, as an editor that saves ANSI files writes it.
+    await writeFile(path, Buffer.from("Year = TextDrawCreate(1.0, 2.0, \"A\u00AEo\");\r\n", "latin1"));
+    await setTextDraws(page, [{ name: "Old" }]);
+    await page.keyboard.press("ControlOrMeta+i");
+
+    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: "Open file…" }).click()]);
+
+    await chooser.setFiles(path);
+    await expect(page.getByText("hud.pwn")).toBeVisible();
+    await expect(page.getByRole("list", { name: "TextDraws that were found" }).getByRole("button")).toHaveText([/^Year/]);
+    await bringIn(page, "Replace the document");
+
+    expect(await readTextDraws(page)).toMatchObject([{ name: "Year", text: "Año", position: { x: 1, y: 2 } }]);
+
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect.poll(async () => (await readTextDraws(page)).map(textdraw => textdraw.name)).toEqual(["Old"]);
+  });
+
+  test("shows a script that is dropped on the window, and code that is pasted on the canvas", async ({ page }, testInfo) => {
+    const path = testInfo.outputPath("hud.pwn");
+    const dialog = page.getByRole("dialog", { name: "Import from Pawn" });
+
+    await writeFile(path, SCRIPT);
+    await dropFolder(page, path);
+    await expect(dialog.getByText("hud.pwn")).toBeVisible();
+    await expect(dialog.getByRole("textbox", { name: "Pawn code" })).toHaveValue(SCRIPT);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+
+    // The code is still there when the dialog opens again.
+    await pickFromDocumentMenu(page, /^Import from Pawn/);
+    await expect(dialog.getByRole("textbox", { name: "Pawn code" })).toHaveValue(SCRIPT);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^Document/ })).toBeFocused();
+
+    await page.evaluate("navigator.clipboard.writeText('Clock = TextDrawCreate(1.0, 2.0, \"12:00\");')");
+    await page.mouse.move(8, 8);
+    await page.keyboard.press("ControlOrMeta+v");
+    await expect(dialog.getByRole("list", { name: "TextDraws that were found" }).getByRole("button")).toHaveText([/^Clock/]);
+    expect(await readTextDraws(page)).toEqual([]);
+  });
+
+  test("lights the line of what is clicked, and brings it into view", async ({ page }) => {
+    await page.keyboard.press("ControlOrMeta+i");
+    await page.getByRole("textbox", { name: "Pawn code" }).fill(`${"// a line\n".repeat(300)}${SCRIPT}`);
+    await page.getByRole("list", { name: "TextDraws that were found" }).getByRole("button", { name: /^gLogo/ }).click();
+
+    await expect(page.locator("[data-slot=code-range]")).toBeInViewport();
+    await expect(page.getByText("gLogo = TextDrawCreate", { exact: false }).last()).toBeInViewport();
+  });
+
+  for (const server of ["open.mp", "SA-MP"]) {
+    test(`gives back every TextDraw field for field from the code that was exported for ${server}`, async ({ page }, testInfo) => {
+      const path = testInfo.outputPath("hud.pwn");
+
+      await setTextDraws(page, VALUES);
+
+      const before = await readTextDraws(page);
+
+      await page.keyboard.press("ControlOrMeta+e");
+      await page.getByRole("button", { name: server, exact: true }).click();
+
+      const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download" }).click()]);
+
+      await download.saveAs(path);
+      await page.keyboard.press("ControlOrMeta+i");
+      await page.getByRole("textbox", { name: "Pawn code" }).fill(await readFile(path, "utf8"));
+      await expect(page.getByRole("list", { name: "TextDraws that were found" }).getByRole("button")).toHaveCount(3);
+      await expect(page.getByRole("list", { name: "Could not be read" })).toHaveCount(0);
+      await expect(page.getByRole("list", { name: "Guessed" })).toHaveCount(0);
+      await bringIn(page, "Replace the document");
+
+      const after = await readTextDraws(page);
+
+      expect(after.map(textdraw => ({ ...textdraw, id: "" }))).toEqual(before.map(textdraw => ({ ...textdraw, id: "" })));
+      expect(after.map(textdraw => textdraw.id)).not.toEqual(before.map(textdraw => textdraw.id));
+    });
+  }
+
+  test("writes what imported code computed back as it was, after the project was opened again too, until the value is changed", async ({ page }) => {
+    const code = page.getByRole("region", { name: "Exported code" });
+
+    await page.keyboard.press("ControlOrMeta+i");
+    await page.getByRole("textbox", { name: "Pawn code" }).fill(SCRIPT);
+    await expect(page.getByRole("list", { name: "TextDraws that were found" }).getByRole("button")).toHaveCount(3);
+    await bringIn(page, "Add to the document");
+    await expect(page.locator("[data-slot=save-status]")).toHaveText(/^Saved/);
+    await page.reload();
+    await page.getByRole("option", { name: "hud_1", exact: true }).click();
+    await page.keyboard.press("ControlOrMeta+e");
+
+    await expect(code).toContainText("CreatePlayerTextDraw(playerid, GetHudX(playerid), 345.0, \"128\");");
+
+    await page.keyboard.press("Escape");
+    await page.getByRole("complementary", { name: "Properties" }).getByRole("textbox", { name: "Position X", exact: true }).fill("12");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("ControlOrMeta+e");
+
+    await expect(code).toContainText("CreatePlayerTextDraw(playerid, 12.0, 345.0, \"128\");");
+  });
+});
