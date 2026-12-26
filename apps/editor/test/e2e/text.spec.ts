@@ -453,9 +453,10 @@ test.describe("the document as text", () => {
     expect(guide).toContain("## When you answer");
     expect(guide).not.toContain("## The screen as it is now");
 
-    await page.evaluate(`navigator.clipboard.writeText(${JSON.stringify(answer)})`);
+    // The answer is copied whole, with what the chat says around the screen, and pasted under the name the empty document has.
+    await page.evaluate(`navigator.clipboard.writeText(${JSON.stringify(`Here is your shop.\n\n\`\`\`text\n${answer}\`\`\`\n\nWhat should it sell?`)})`);
     await codeField(page, TEXT_FIELD).click();
-    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.press("ControlOrMeta+End");
     await page.keyboard.press("ControlOrMeta+v");
     await expect(page.getByRole("status").filter({ hasText: "TextDraws" })).toHaveText(/^10 TextDraws/);
     await expect(page.getByRole("region", { name: "Problems" }).getByRole("status")).toHaveText("No problems");

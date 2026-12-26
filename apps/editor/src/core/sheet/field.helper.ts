@@ -13,6 +13,7 @@ import { closeComments } from "./comment.helper.ts";
 import { createCompletion } from "./completion.helper.ts";
 import { FAULT_NUMBERS } from "./faults.helper.ts";
 import { commentsField, faultsField, pickedField, readingField } from "./field-state.helper.ts";
+import { pasteOverName } from "./named.helper.ts";
 import { passEnds } from "./pass.helper.ts";
 import { SHEET_INPUT } from "./plain.helper.ts";
 import { SAMPLE } from "./sample.helper.ts";
@@ -101,6 +102,7 @@ export function createSheetField(options: ISheetFieldOptions): Extension {
     createBraces(readLast),
     passEnds,
     SHEET_INPUT,
+    pasteOverName,
     createCompletion(readKnowledge, readLast),
     EditorState.languageData.of(() => [{
       closeBrackets: { brackets: ["(", "{", "\""] },
