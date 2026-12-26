@@ -391,6 +391,7 @@ describe("the selection properties", () => {
 
       expect(ignored()).toEqual(["Even letter widths", "Text", "Box", "Outline and shadow", "Model"]);
       expect(rows("Text")).toEqual(["Letters", "Align"]);
+      expect(rows("Outline and shadow")).toEqual(["Size", "Color"]);
     });
 
     it("should mark for a model preview its text and every property of letters, and vehicle colors that are set for a model that is no vehicle", () => {
