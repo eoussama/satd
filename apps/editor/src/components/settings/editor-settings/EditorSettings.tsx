@@ -61,7 +61,7 @@ function EditorSettings(): JSX.Element {
     <div className="min-h-0 flex-1 overflow-y-auto">
       <SettingGroup title="Appearance">
         <SettingRow label="Theme" hint="Auto follows your system as it turns dark or light.">
-          <ToggleGroup aria-label="Theme" value={[editor.theme]} onValueChange={([pressed]) => pickTheme(pressed)}>
+          <ToggleGroup value={[editor.theme]} onValueChange={([pressed]) => pickTheme(pressed)}>
             {THEME_OPTIONS.map(({ value, label }) => <ToggleGroupItem key={value} value={value} className="w-14">{label}</ToggleGroupItem>)}
           </ToggleGroup>
         </SettingRow>

@@ -10,7 +10,7 @@ import { useViewStore } from "../../state/view.state.ts";
 import { findCommand, runCommand } from "../commands/command.helper.ts";
 import { SCOPE_OPTIONS } from "../consts/options.const.ts";
 import { PANELS } from "../consts/panel.const.ts";
-import { ALIGN_TARGET_OPTIONS, CONFIRMATION_TITLES, RULER_UNIT_OPTIONS, SNAP_TARGET_TITLES, WHEEL_ACTION_OPTIONS } from "../consts/setting-options.const.ts";
+import { ALIGN_TARGET_OPTIONS, CONFIRMATION_TITLES, RULER_UNIT_OPTIONS, SNAP_TARGET_TITLES, THEME_OPTIONS, WHEEL_ACTION_OPTIONS } from "../consts/setting-options.const.ts";
 import { SNAP_THRESHOLD_MAX, SNAP_THRESHOLD_MIN, STEP_MAX, STEP_MIN } from "../consts/settings.const.ts";
 import { GRID_SIZE_MAX, GRID_SIZE_MIN, GRID_SIZES } from "../consts/view.const.ts";
 import { ECommand } from "../enums/command.enum.ts";
@@ -222,6 +222,7 @@ export const CANVAS_CONTROLS: Readonly<Record<keyof ICanvasSettings, ReadonlyArr
  * that it is to be set from the command menu too. The panel of the text is shown on a tab, and has no setting of its own in the dialog.
  */
 export const EDITOR_CONTROLS: Readonly<Record<keyof IEditorSettings, ReadonlyArray<TMenuControl>>> = {
+  theme: [toChoice("editor.theme", { title: "Theme", place: PLACES.editor, words: "dark mode, light mode, night, appearance, look, colors", trial: beginSettingsTrial }, THEME_OPTIONS, () => readMenuSettings().editor.theme, theme => setEditor({ theme }))],
   screen: [{
     id: "setting:editor.screen",
     group: EMenuGroup.SETTINGS,
