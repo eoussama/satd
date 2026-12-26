@@ -1,0 +1,151 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { useDocumentStore } from "../../state/document.state.ts";
+import { useSettingsStore } from "../../state/settings.state.ts";
+import { useViewStore } from "../../state/view.state.ts";
+import { countSteps, fillDocument, readTextDraw } from "../../test/menu.ts";
+import { EBackground } from "../enums/background.enum.ts";
+import { updateSelectionGesture } from "../properties/edit.helper.ts";
+import { beginSettingsTrial, beginViewTrial, isOnlyShown, openTrial, readMenuSettings, readSelected, readView, toDocumentTrial } from "./trial.helper.ts";
+
+
+
+/**
+ * @description
+ * Show a text on the canvas for what is selected
+ *
+ * @param text - The text
+ * @returns What shows it
+ */
+function toText(text: string): () => void {
+  return () => updateSelectionGesture(textdraw => ({ ...textdraw, text }));
+}
+
+describe("the values that are gone through", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  describe("of a property", () => {
+    beforeEach(() => fillDocument({ id: "Speedo", text: "120" }));
+
+    it("should show in the next frame, and be no step of the history", () => {
+      const trial = openTrial(toDocumentTrial("Edit text"));
+      const { history } = useDocumentStore.getState();
+
+      trial.show(toText("90"));
+
+      expect(readTextDraw().text).toBe("120");
+
+      vi.advanceTimersToNextFrame();
+
+      expect(readTextDraw().text).toBe("90");
+      expect(readSelected()[0]?.text).toBe("120");
+
+      trial.stop();
+
+      expect(useDocumentStore.getState().history).toBe(history);
+      expect(countSteps()).toBe(1);
+    });
+
+    it("should show the last one alone when they are gone through faster than the frames", () => {
+      const trial = openTrial(toDocumentTrial("Edit text"));
+      const shown = vi.fn();
+
+      trial.show(shown);
+      trial.show(toText("60"));
+      vi.advanceTimersToNextFrame();
+
+      expect(shown).not.toHaveBeenCalled();
+      expect(readTextDraw().text).toBe("60");
+
+      trial.stop();
+    });
+
+    it("should show everything as it is set again when nothing is to show, and go on from there", () => {
+      const trial = openTrial(toDocumentTrial("Edit text"));
+
+      trial.show(toText("90"));
+      vi.advanceTimersToNextFrame();
+      trial.show(null);
+      vi.advanceTimersToNextFrame();
+
+      expect(readTextDraw().text).toBe("120");
+
+      trial.show(toText("60"));
+      vi.advanceTimersToNextFrame();
+
+      expect(readTextDraw().text).toBe("60");
+
+      trial.stop();
+
+      expect(readTextDraw().text).toBe("120");
+    });
+
+    it("should not show one that was still to show as it is stopped", () => {
+      const trial = openTrial(toDocumentTrial("Edit text"));
+
+      trial.show(toText("90"));
+      trial.stop();
+      vi.advanceTimersToNextFrame();
+
+      expect(readTextDraw().text).toBe("120");
+    });
+  });
+
+  it("should be told from every other change of a store", () => {
+    fillDocument({ id: "Speedo" });
+
+    const heard: Array<boolean> = [];
+    const stop = useDocumentStore.subscribe(() => heard.push(isOnlyShown()));
+    const trial = openTrial(toDocumentTrial("Edit text"));
+
+    trial.show(toText("90"));
+    vi.advanceTimersToNextFrame();
+    trial.stop();
+
+    expect(heard.length).toBeGreaterThan(0);
+    expect(heard.every(only => only)).toBe(true);
+
+    useDocumentStore.getState().select([]);
+
+    expect(heard.at(-1)).toBe(false);
+
+    stop();
+  });
+
+  it("should put the screen, the zoom and the background back, with where the document was looked at from", () => {
+    useViewStore.getState().resizeStage({ x: 0, y: 0, width: 1000, height: 700 });
+
+    const { background, camera, screen } = useViewStore.getState();
+    const putBack = beginViewTrial();
+
+    useViewStore.getState().setScreen({ width: 800, height: 600 });
+    useViewStore.getState().zoomTo(3);
+    useViewStore.getState().setBackground({ kind: EBackground.CHECKERBOARD, color: 0xFF });
+
+    expect(readView()).toEqual({ background, camera, screen });
+
+    putBack();
+
+    expect(useViewStore.getState()).toMatchObject({ background, camera, screen });
+    expect(readView()).toMatchObject({ background, camera, screen });
+  });
+
+  it("should put the settings back whole", () => {
+    const { settings } = useSettingsStore.getState();
+    const putBack = beginSettingsTrial();
+
+    useSettingsStore.getState().setCanvas({ nudge: 7 });
+
+    expect(readMenuSettings()).toBe(settings);
+
+    putBack();
+
+    expect(useSettingsStore.getState().settings).toBe(settings);
+  });
+});
