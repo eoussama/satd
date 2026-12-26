@@ -2,7 +2,7 @@ import type { JSX } from "react";
 
 import type { IMarkIconsProps } from "../../../core/types/props/mark-icons.props.type.ts";
 
-import { MARK_SEVERITIES } from "../../../core/code/note.helper.ts";
+import { ESeverity } from "@satd/model";
 import IssueMark from "../issue-mark/IssueMark.tsx";
 
 
@@ -19,7 +19,8 @@ function MarkIcons(props: IMarkIconsProps): JSX.Element {
 
   return (
     <div ref={ref} hidden>
-      {MARK_SEVERITIES.map(severity => <IssueMark key={severity} severity={severity} />)}
+      <IssueMark severity={ESeverity.ERROR} />
+      <IssueMark severity={ESeverity.WARNING} />
     </div>
   );
 }

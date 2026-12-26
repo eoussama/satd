@@ -1,7 +1,7 @@
 import type { ITextDraw } from "@satd/model";
 
 import { createDocument, createTextDraw } from "@satd/model";
-import { EPawnArgument, EPawnTarget, EVariableShape, exportPawn } from "@satd/pawn";
+import { EPawnArgument, EPawnTarget, exportPawn } from "@satd/pawn";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -9,10 +9,8 @@ import { useExportStore } from "../../state/export.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useScriptStore } from "../../state/script.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
-import { leaveFor } from "../../test/tabs.ts";
 import { LONG_SCRIPT, WRITING_DELAY, WRITING_MISSES } from "../consts/export.const.ts";
 import { EReach } from "../enums/reach.enum.ts";
-import { goToTab } from "../tabs/going.helper.ts";
 import { holdScript, readScript } from "./live.helper.ts";
 
 
@@ -212,23 +210,6 @@ describe("the code that follows the document", () => {
     expect(useScriptStore.getState().script?.picked).toEqual(["t2", "t0"]);
   });
 
-  it("should name what is selected among all of the document under the names of a script, also when something else is added", () => {
-    const home = { handle: "td[0]", player: null, setter: null, players: [], declaration: "new Text:td[9]", turn: 0, isCopy: false, array: { place: 0, size: 9, taken: [] } };
-
-    useExportStore.getState().remember({ t0: { setters: [], arguments: {}, home } });
-    useExportStore.getState().setPawn({ variables: EVariableShape.SCRIPT });
-    useDocumentStore.getState().select(["t2"]);
-    useScriptStore.getState().setReach(EReach.SELECTED);
-    hold();
-
-    expect(shown()).toContain("td[2] = TextDrawCreate(");
-
-    useDocumentStore.getState().change("Add", document => ({ ...document, textdraws: [...document.textdraws.slice(0, 1), createTextDraw({ id: "new", name: "new1" }), ...document.textdraws.slice(1)] }));
-    vi.advanceTimersByTime(FRAME);
-
-    expect(shown()).toContain("td[3] = TextDrawCreate(");
-  });
-
   it("should be of all again right after one that was selected, however many there are", () => {
     fill(LONG_SCRIPT);
     useDocumentStore.getState().select(["t0"]);
@@ -343,7 +324,7 @@ describe("the code that follows the document", () => {
       expect(shown()).toContain("CreateGlobalMenu()");
     });
 
-    it("should stay live in a short script the first times it is slow, and wait for the drag to rest when it goes on being so", () => {
+    it("should stay live in a short script the first times it is slow, and wait when it goes on being so", () => {
       const restore = slowDown();
 
       hold();
@@ -356,46 +337,17 @@ describe("the code that follows the document", () => {
         expect(shown()).toContain(`TextDrawCreate(${count}.0, 0.0,`);
       }
 
-      for (let count = 100; count < 110; count++) {
-        drag(count);
-        vi.advanceTimersByTime(WRITING_DELAY - 1);
-
-        expect(shown()).not.toContain(`TextDrawCreate(${count}.0, 0.0,`);
-        expect(useScriptStore.getState().isBehind).toBe(true);
-      }
-
-      vi.advanceTimersByTime(1);
-      restore();
-
-      expect(shown()).toContain("TextDrawCreate(109.0, 0.0,");
-      expect(useScriptStore.getState().isBehind).toBe(false);
-    });
-
-    it("should go along with the drag of a short script again once the computer was slow for a moment only", () => {
-      const restore = slowDown();
-
-      hold();
-      useDocumentStore.getState().beginGesture("Move");
-
-      for (let count = 1; count <= WRITING_MISSES; count++) {
-        drag(count);
-        vi.advanceTimersByTime(FRAME * 12);
-      }
-
-      restore();
       drag(100);
-      vi.advanceTimersByTime(FRAME);
+      vi.advanceTimersByTime(FRAME * 12);
 
+      expect(shown()).not.toContain("TextDrawCreate(100.0, 0.0,");
       expect(useScriptStore.getState().isBehind).toBe(true);
 
+      useDocumentStore.getState().commitGesture();
       vi.advanceTimersByTime(WRITING_DELAY);
+      restore();
 
       expect(shown()).toContain("TextDrawCreate(100.0, 0.0,");
-
-      drag(101);
-      vi.advanceTimersByTime(FRAME);
-
-      expect(shown()).toContain("TextDrawCreate(101.0, 0.0,");
     });
   });
 
@@ -415,26 +367,5 @@ describe("the code that follows the document", () => {
       expect(shown()).toBe(code);
       expect(readScript()).toBe(useScriptStore.getState().script);
     });
-  });
-
-  it("should be that of a project at once as it is gone back to, and never that of another for longer than a frame", () => {
-    leaveFor(createDocument({ name: "one", textdraws: [createTextDraw({ id: "a", name: "Clock" })] }));
-    hold();
-
-    const { script } = useScriptStore.getState();
-
-    leaveFor(createDocument({ name: "two", textdraws: [createTextDraw({ id: "a", name: "Bank" })] }));
-    vi.advanceTimersByTime(FRAME);
-
-    expect(shown()).toContain("Bank");
-    expect(shown()).not.toContain("Clock");
-
-    void goToTab("one");
-
-    expect(useScriptStore.getState().script).toBe(script);
-
-    vi.advanceTimersByTime(FRAME * 3);
-
-    expect(useScriptStore.getState().script).toBe(script);
   });
 });

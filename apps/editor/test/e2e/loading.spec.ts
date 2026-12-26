@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "@playwright/test";
 
-import { codeField, openText, readCode, TEXT_FIELD } from "./helpers/code.helper.ts";
+import { codeField, openText, TEXT_FIELD } from "./helpers/code.helper.ts";
 import { addTextDraw, readTextDraws } from "./helpers/document.helper.ts";
 import { openEditor, openSettings, toast, waitUntilSaved } from "./helpers/project.helper.ts";
 
@@ -35,26 +35,6 @@ const WORKER_FILE = "**/sw.js";
  */
 async function askForSettings(page: Page): Promise<void> {
   await page.keyboard.press("ControlOrMeta+Comma");
-}
-
-/**
- * @description
- * Keep a file of the editor on its way, as on a slow line
- *
- * @param page - The page the editor is to be opened on
- * @param name - What the file is called, without what tells its version
- * @returns A promise that settles with what lets the file arrive
- */
-async function holdFile(page: Page, name: string): Promise<() => void> {
-  let arrive: () => void = () => {};
-  const held = new Promise<void>(resolve => void (arrive = resolve));
-
-  await page.route(`**/assets/${name}-*.js`, async (route) => {
-    await held;
-    await route.continue();
-  });
-
-  return arrive;
 }
 
 test.describe("the parts of the editor that show only once they are opened", () => {
@@ -91,8 +71,13 @@ test.describe("the parts of the editor that show only once they are opened", () 
   });
 
   test("have their dialog open at once on a slow line, and take the focus as they arrive", async ({ page }) => {
-    const arrive = await holdFile(page, "PawnExport");
+    let arrive: () => void = () => {};
+    const held = new Promise<void>(resolve => void (arrive = resolve));
 
+    await page.route("**/assets/PawnExport-*.js", async (route) => {
+      await held;
+      await route.continue();
+    });
     await openEditor(page);
     await addTextDraw(page);
     await page.keyboard.press("ControlOrMeta+e");
@@ -104,38 +89,6 @@ test.describe("the parts of the editor that show only once they are opened", () 
     arrive();
     await expect(dialog.getByRole("button", { name: "Copy" })).toBeFocused();
     await expect(dialog.getByText("Loading")).toHaveCount(0);
-  });
-
-  test("have the field of the import take what is typed and pasted before they arrive, and go on where the caret is", async ({ page, context }) => {
-    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-
-    const [arrive, arriveLast] = [await holdFile(page, "PawnImport"), await holdFile(page, "CodeField")];
-
-    await openEditor(page);
-    await page.evaluate(`navigator.clipboard.writeText("Here is it:\\n\\n\`\`\`pawn\\na = TextDrawCreate(1.0, 2.0, \\u201CHi\\u201D);\\n\`\`\`\\n")`);
-    await page.keyboard.press("ControlOrMeta+i");
-
-    const dialog = page.getByRole("dialog", { name: "Import from Pawn" });
-    const field = dialog.getByRole("textbox", { name: "Pawn code" });
-
-    await expect(field).toBeFocused();
-    await page.keyboard.type("// Mine\n");
-    await page.keyboard.press("ControlOrMeta+v");
-    await expect(field).toHaveValue("// Mine\na = TextDrawCreate(1.0, 2.0, \"Hi\");\n");
-
-    // What the dialog holds is there before the editor of code is, whose place the same field stands in.
-    arrive();
-    await expect(dialog.getByRole("button", { name: "Add to the document" })).toBeEnabled();
-    await expect(field).toBeFocused();
-    await page.keyboard.type("TextDrawFont(a, 3);");
-    await page.keyboard.press("ArrowLeft");
-    arriveLast();
-    await expect(dialog.locator(".cm-editor")).toBeVisible();
-    await expect(field).toBeFocused();
-    await page.keyboard.type(" // Pricedown");
-    await expect.poll(async () => readCode(dialog)).toBe("// Mine\na = TextDrawCreate(1.0, 2.0, \"Hi\");\nTextDrawFont(a, 3) // Pricedown;");
-    await dialog.getByRole("button", { name: "Add to the document" }).click();
-    expect(await readTextDraws(page)).toMatchObject([{ name: "a", text: "Hi", font: 3 }]);
   });
 
   test("say that they could not be loaded with no network, and are there once it is back", async ({ page }) => {
@@ -260,8 +213,13 @@ test.describe("the parts of the editor that show only once they are opened", () 
 
 test.describe("the page before the editor shows", () => {
   test("shows its mark once that takes a while, and lets the editor take its place", async ({ page }) => {
-    const arrive = await holdFile(page, "index");
+    let arrive: () => void = () => {};
+    const held = new Promise<void>(resolve => void (arrive = resolve));
 
+    await page.route("**/assets/index-*.js", async (route) => {
+      await held;
+      await route.continue();
+    });
     await page.goto("/", { waitUntil: "commit" });
 
     const mark = page.getByRole("img", { name: "Loading SATD" });

@@ -61,13 +61,6 @@ export interface ICommand {
 
   /**
    * @description
-   * Whether its shortcuts run the command while another window has the project that is on. Only what is not done to that project does,
-   * such as going to another one. The rest rests until the project is gone on with here.
-   */
-  readonly whileAway?: boolean;
-
-  /**
-   * @description
    * Whether holding one of its shortcuts down runs the command again and again, as holding mod+z keeps undoing
    */
   readonly repeats: boolean;

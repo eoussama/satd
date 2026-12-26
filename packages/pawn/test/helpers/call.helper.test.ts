@@ -47,7 +47,6 @@ describe("findNative", () => {
     expect(findNative("YSI_TextDrawFont_")).toBe(PAWN_NATIVES.TextDrawFont);
     expect(findNative("DynamicTextDrawSetPos_")).toBe(PAWN_NATIVES.DynamicTextDrawSetPos);
     expect(findNative("hook_PlayerTextDrawSetStringEx2")).toBe(PAWN_NATIVES.PlayerTextDrawSetString);
-    expect(findNative("JB::TextDrawCreate")).toBe(PAWN_NATIVES.TextDrawCreate);
   });
 
   it("should not take a per-player function for the global one its name ends with", () => {

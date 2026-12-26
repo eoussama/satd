@@ -31,7 +31,6 @@ export const SETTER_CHOICES: ReadonlyArray<IChoice<TSetterPolicy>> = [
 export const VARIABLE_CHOICES: ReadonlyArray<IChoice<TVariableShape>> = [
   { value: EVariableShape.NAMED, label: "Named", hint: "A variable for each TextDraw, under the name it has here." },
   { value: EVariableShape.ARRAY, label: "Arrays", hint: "One array for the global TextDraws and one for the per-player ones." },
-  { value: EVariableShape.SCRIPT, label: "As in the script", hint: "What the script has for each, declared as it is there. What was added since gets a free place of its arrays, or a name of its own." },
 ];
 
 /**

@@ -37,7 +37,7 @@ function PawnSettingsButton(): JSX.Element {
         sideOffset={8}
         alignOffset={8}
         aria-label="Options of the code"
-        className="max-h-(--available-height) w-82 overflow-y-auto px-4 py-2"
+        className="max-h-(--available-height) w-76 overflow-y-auto px-4 py-2"
       >
         <LoadedPart part={PAWN_SETTINGS_PART} what="The options" props={{}} />
       </PopoverContent>

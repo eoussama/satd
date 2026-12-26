@@ -6,13 +6,15 @@ import { tryCatch } from "@eoussama/core";
 import { useCustomStore } from "../../state/custom.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
+import { useProjectStore } from "../../state/project.state.ts";
 import { CLEANING_DELAY, CLEANING_START } from "../consts/cleaning.const.ts";
+import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { StorageError } from "../errors/storage.error.ts";
 import { getGameClient } from "../game/client.helper.ts";
 import { formatBytes, formatFiles } from "../game/format.helper.ts";
-import { keepProjects, retryKeeping } from "../project/autosave.helper.ts";
+import { keepProject } from "../project/autosave.helper.ts";
 import { deleteCustomFiles } from "../storage/customs.helper.ts";
 import { deletePictures } from "../storage/pictures.helper.ts";
 import { deleteTies } from "../storage/ties.helper.ts";
@@ -87,7 +89,7 @@ export function pauseCleaning(): () => void {
 export async function cleanStorage(): Promise<TResult<Error, ITally>> {
   const result = await doAlone<TNullable<TResult<Error, ITally>>>(async () => {
     // What this window has yet to keep is among the projects then, for the next look too.
-    await keepProjects();
+    await keepProject();
 
     const { history: { present } } = useDocumentStore.getState();
     const { customs: entries } = useCustomStore.getState();
@@ -120,13 +122,16 @@ export async function cleanStorage(): Promise<TResult<Error, ITally>> {
 
 /**
  * @description
- * Say what a letting go came to, and try again to keep the projects there was no room for
+ * Say what a letting go came to, and try again to keep a project there was no room for
  *
  * @param message - What to say
  */
 function concludeLettingGo(message: string): void {
   notify(message);
-  retryKeeping();
+
+  if (useProjectStore.getState().status === ESaveStatus.FAILED) {
+    void keepProject();
+  }
 }
 
 /**

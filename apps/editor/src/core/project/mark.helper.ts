@@ -1,9 +1,11 @@
 import type { IProjectMark } from "../types/project.type.ts";
-import type { ITabWork } from "../types/tab.type.ts";
 
 import { createDocument } from "@satd/model";
+import { useCustomStore } from "../../state/custom.state.ts";
+import { useDocumentStore } from "../../state/document.state.ts";
+import { useExportStore } from "../../state/export.state.ts";
+import { useViewStore } from "../../state/view.state.ts";
 import { isSameExportSettings } from "../export/settings.helper.ts";
-import { readWork } from "../tabs/work.helper.ts";
 import { isSameBackground } from "../view/background.helper.ts";
 import { isSameCamera } from "../view/camera.helper.ts";
 import { isSameSize } from "../view/screen.helper.ts";
@@ -18,14 +20,13 @@ const ELSE = createDocument({ name: "" });
 
 /**
  * @description
- * Take the mark of a project as it is now
+ * Take the mark of the project as it is now, from the stores it is edited in
  *
- * @param work - What the window has of the project, which is the one being edited unless given
  * @returns What the project holds now
  */
-export function readProjectMark(work: ITabWork = readWork()): IProjectMark {
-  const { history, hidden, locked } = work.document;
-  const { screen, camera, background } = work.view;
+export function readProjectMark(): IProjectMark {
+  const { history, hidden, locked } = useDocumentStore.getState();
+  const { screen, camera, background } = useViewStore.getState();
 
   return {
     document: history.present.state,
@@ -34,8 +35,8 @@ export function readProjectMark(work: ITabWork = readWork()): IProjectMark {
     screen,
     camera,
     background,
-    customs: work.customs.customs,
-    export: work.exported.settings,
+    customs: useCustomStore.getState().customs,
+    export: useExportStore.getState().settings,
   };
 }
 

@@ -74,7 +74,6 @@ describe("importPawn", () => {
         textdraws: [{
           textdraw: createTextDraw({ id: "textdraw-1", name: "gLogo", text: "Hello", position: { x: 320, y: 240 } }),
           handle: { text: "gLogo", variable: "gLogo", indexes: [], range: { start: 0, end: 5 } },
-          home: { handle: "gLogo", player: null, setter: null, players: [], declaration: null, turn: 0, isCopy: false, array: null },
           declaration: null,
           create: {
             call: EPawnCall.CREATE,
@@ -353,13 +352,6 @@ describe("importPawn", () => {
       expect(codes(source)).toEqual([]);
     });
 
-    it("should read a value behind a tag that the code defines away for a server without it", () => {
-      const source = "#if !defined TEXT_DRAW_FONT\n\t#define TEXT_DRAW_FONT: _:\n\t#define TEXT_DRAW_ALIGN: _:\n#endif\ntd = TextDrawCreate(1.0, 2.0, \"A\");\nTextDrawFont(td, TEXT_DRAW_FONT:3);\nTextDrawAlignment(td, TEXT_DRAW_ALIGN:2);";
-
-      expect(read(source)).toMatchObject({ font: EFont.PRICEDOWN, alignment: EAlignment.CENTER });
-      expect(codes(source)).toEqual([]);
-    });
-
     it("should read a #define as the text it stands for, which is not always the value it has alone", () => {
       const source = "#define HUD_W 100.0 + 20.0\n#define HUD_ROWS 1 + 1\ntd = TextDrawCreate(HUD_W, HUD_W / 2.0, \"A\");\nTextDrawSetShadow(td, HUD_ROWS * 2);";
 
@@ -462,8 +454,8 @@ describe("importPawn", () => {
       expect(imported.create.arguments.map(argument => [argument.source, argument.isLocked])).toEqual([["baseX", true], ["floatadd(y, 2.0)", true], ["GetTitle(playerid)", true]]);
       expect(imported.verbatim).toEqual({ [EPawnArgument.X]: "baseX", [EPawnArgument.Y]: "floatadd(y, 2.0)", [EPawnArgument.TEXT]: "GetTitle(playerid)" });
       expect(importPawn(source).issues).toEqual([
-        { code: EPawnIssueCode.COMPUTED_ARGUMENT, severity: ESeverity.WARNING, textdrawId: "textdraw-1", range: { start: 20, end: 25 }, isGuess: false, message: "The value of position x is not in the code: it is given as baseX. It is kept as written." },
-        { code: EPawnIssueCode.COMPUTED_ARGUMENT, severity: ESeverity.WARNING, textdrawId: "textdraw-1", range: { start: 27, end: 43 }, isGuess: false, message: "The value of position y is not in the code: it is given as floatadd(y, 2.0). It is kept as written." },
+        { code: EPawnIssueCode.COMPUTED_ARGUMENT, severity: ESeverity.WARNING, textdrawId: "textdraw-1", range: { start: 20, end: 25 }, isGuess: false, message: "The value of position.x is not in the code: it is given as baseX. It is kept as written." },
+        { code: EPawnIssueCode.COMPUTED_ARGUMENT, severity: ESeverity.WARNING, textdrawId: "textdraw-1", range: { start: 27, end: 43 }, isGuess: false, message: "The value of position.y is not in the code: it is given as floatadd(y, 2.0). It is kept as written." },
         { code: EPawnIssueCode.COMPUTED_ARGUMENT, severity: ESeverity.WARNING, textdrawId: "textdraw-1", range: { start: 45, end: 63 }, isGuess: false, message: "The value of text is not in the code: it is given as GetTitle(playerid). It is kept as written." },
       ]);
     });
@@ -549,7 +541,7 @@ describe("importPawn", () => {
         textdrawId: "textdraw-1",
         range: { start: 20, end: 26 },
         isGuess: true,
-        message: `The value of position x is a whole number with a tag of its own where a float is taken: bool:1. The compiler passes its bits unchanged, which make ${cellToFloat(1)}.`,
+        message: `The value of position.x is a whole number with a tag of its own where a float is taken: bool:1. The compiler passes its bits unchanged, which make ${cellToFloat(1)}.`,
       }]);
       expect(read("enum E_HUD { HUD_X = 320 }\ntd = TextDrawCreate(HUD_X, true, \"A\");").position).toEqual({ x: cellToFloat(320), y: cellToFloat(1) });
     });
@@ -561,7 +553,7 @@ describe("importPawn", () => {
       expect(importPawn(source).issues.map(issue => [issue.code, issue.message])).toEqual([
         [EPawnIssueCode.TAG_MISMATCH, "The value of shadow is a float where a whole number is taken: 1.0. The compiler passes its bits unchanged, which make 1065353216."],
         [EPawnIssueCode.TAG_MISMATCH, "The value of color is a float where a whole number is taken: 1.0. The compiler passes its bits unchanged, which make 1065353216."],
-        [EPawnIssueCode.TAG_MISMATCH, "The value of use box is a float where a whole number is taken: 0.0. The compiler passes its bits unchanged, which make 0."],
+        [EPawnIssueCode.TAG_MISMATCH, "The value of useBox is a float where a whole number is taken: 0.0. The compiler passes its bits unchanged, which make 0."],
       ]);
     });
 
@@ -651,7 +643,7 @@ describe("importPawn", () => {
           textdrawId: "textdraw-1",
           range: { start: 20, end: 28 },
           isGuess: false,
-          message: "The value of position x is given as Float:-1, whose bits make no number. No TextDraw holds that, so it is kept as written.",
+          message: "The value of position.x is given as Float:-1, whose bits make no number. No TextDraw holds that, so it is kept as written.",
         },
         {
           code: EPawnIssueCode.NOT_FINITE,
@@ -659,7 +651,7 @@ describe("importPawn", () => {
           textdrawId: "textdraw-1",
           range: { start: 30, end: 46 },
           isGuess: false,
-          message: "The value of position y is given as Float:0x7F800000, whose bits make an infinite number. No TextDraw holds that, so it is kept as written.",
+          message: "The value of position.y is given as Float:0x7F800000, whose bits make an infinite number. No TextDraw holds that, so it is kept as written.",
         },
         {
           code: EPawnIssueCode.NOT_FINITE,
@@ -667,7 +659,7 @@ describe("importPawn", () => {
           textdrawId: "textdraw-1",
           range: { start: 80, end: 88 },
           isGuess: false,
-          message: "The value of rotation x is given as Float:-6, whose bits make no number. No TextDraw holds that, so it is kept as written.",
+          message: "The value of preview.rotation.x is given as Float:-6, whose bits make no number. No TextDraw holds that, so it is kept as written.",
         },
       ]);
     });
@@ -772,26 +764,11 @@ describe("importPawn", () => {
       expect(imported.textdraw).toEqual(createTextDraw({ id: "textdraw-1", name: "td", position: { x: 1, y: 2 }, letterSize: { x: 0.5, y: DEFAULT_TEXTDRAW.letterSize.y } }));
       expect(importPawn(source).issues.map(issue => [issue.code, issue.severity, issue.message])).toEqual([
         [EPawnIssueCode.MISSING_ARGUMENT, ESeverity.ERROR, "The call passes nothing for text, which the function has no value of its own for, so nothing is read of it."],
-        [EPawnIssueCode.MISSING_ARGUMENT, ESeverity.ERROR, "The call passes nothing for letter size y, which the function has no value of its own for, so nothing is read of it."],
+        [EPawnIssueCode.MISSING_ARGUMENT, ESeverity.ERROR, "The call passes nothing for letterSize.y, which the function has no value of its own for, so nothing is read of it."],
         [EPawnIssueCode.MISSING_ARGUMENT, ESeverity.ERROR, "The call passes nothing for font, which the function has no value of its own for, so nothing is read of it."],
         [EPawnIssueCode.MISSING_ARGUMENT, ESeverity.ERROR, "The call passes nothing for shadow, which the function has no value of its own for, so nothing is read of it."],
         [EPawnIssueCode.MISSING_ARGUMENT, ESeverity.ERROR, "The call passes nothing for color, which the function has no value of its own for, so nothing is read of it."],
       ]);
-    });
-  });
-
-  describe("names that are too long", () => {
-    it("should have an underscore for the two colons a script writes for one", () => {
-      const { issues, textdraws } = importPawn("#define JB:: JB_\nnew Text:JB::Logo[2];\nJB::Logo[1] = TextDrawCreate(1.0, 2.0, \"A\");\nTextDrawFont(JB::Logo[1], 2);");
-
-      expect(issues).toEqual([]);
-      expect(textdraws).toMatchObject([{ textdraw: { name: "JB_Logo_1", font: EFont.MENU }, handle: { text: "JB::Logo[1]", variable: "JB::Logo" }, home: { declaration: "new Text:JB::Logo[2]", array: { place: 1, size: 2 } } }]);
-    });
-
-    it("should be cut where the names of one variable are the same, so that what tells its TextDraws apart is in each", () => {
-      const source = ["CALL", "RAISE", "FOLD"].map(choice => `PokerData[playerid][E_PLAYER_CHOICES_TEXTDRAWS][${choice}] = CreatePlayerTextDraw(playerid, 1.0, 2.0, "A");`).join("\n");
-
-      expect(importPawn(source).textdraws.map(({ textdraw }) => textdraw.name)).toEqual(["PokerData_E_PLAYER_CHOICE_CALL", "PokerData_E_PLAYER_CHOICE_RAISE", "PokerData_E_PLAYER_CHOICE_FOLD"]);
     });
   });
 
@@ -820,39 +797,6 @@ describe("importPawn", () => {
       expect(imported.textdraw.font).toBe(EFont.MENU);
       expect(imported.calls.map(call => call.call)).toEqual([EPawnCall.SETTER, EPawnCall.SHOW]);
       expect(importPawn(source).unattributed).toEqual([]);
-    });
-
-    it("should take a TextDraw that is created for a number and used for a name for one of that player, and tell of it once", () => {
-      for (const source of [
-        "td[playerid] = CreatePlayerTextDraw(0, 1.0, 2.0, \"A\");\nPlayerTextDrawFont(playerid, td[playerid], 2);\nPlayerTextDrawSetShadow(playerid, td[playerid], 0);",
-        "#define OWNER 0\ntd[playerid] = CreatePlayerTextDraw(OWNER, 1.0, 2.0, \"A\");\nstock Style(id) { PlayerTextDrawFont(id, td[id], 2); PlayerTextDrawSetShadow(id, td[id], 0); }",
-        "td = CreatePlayerTextDraw(0, 1.0, 2.0, \"A\");\nPlayerTextDrawFont(playerid, td, 2);\nPlayerTextDrawSetShadow(playerid, td, 0);",
-        "td[0] = CreatePlayerTextDraw(0, 1.0, 2.0, \"A\");\nPlayerTextDrawFont(playerid, td[playerid], 2);\nPlayerTextDrawSetShadow(playerid, td[playerid], 0);",
-        "td[playerid] = CreatePlayerTextDraw(playerid, 1.0, 2.0, \"A\");\nPlayerTextDrawFont(0, td[0], 2);\nPlayerTextDrawSetShadow(0, td[0], 0);",
-      ]) {
-        const { issues, textdraws, unattributed } = importPawn(source);
-
-        expect(textdraws[0]?.textdraw).toMatchObject({ name: "td", font: EFont.MENU, shadow: 0 });
-        expect(unattributed).toEqual([]);
-        expect(issues.map(issue => [issue.code, issue.isGuess, issue.textdrawId])).toEqual([[EPawnIssueCode.PLAYER_MISMATCH, true, "textdraw-1"]]);
-      }
-
-      expect(importPawn("td[playerid] = CreatePlayerTextDraw(0, 1.0, 2.0, \"A\");\nPlayerTextDrawFont(playerid, td[playerid], 2);").issues[0]?.message).toBe("td[playerid] is created for player 0, and PlayerTextDrawFont is for playerid. The two are taken for one player.");
-    });
-
-    it("should tell the places of an array apart whatever its players are called", () => {
-      const { textdraws, unattributed } = importPawn("td[playerid][0] = CreatePlayerTextDraw(0, 1.0, 2.0, \"A\");\ntd[playerid][1] = CreatePlayerTextDraw(0, 1.0, 2.0, \"B\");\nPlayerTextDrawFont(id, td[id][1], 2);\nPlayerTextDrawFont(id, td[id][0], 3);\nPlayerTextDrawFont(id, td[id][i], 0);\nPlayerTextDrawFont(id, td[id][2], 0);");
-
-      expect(textdraws.map(({ textdraw }) => [textdraw.name, textdraw.font])).toEqual([["td_0", EFont.PRICEDOWN], ["td_1", EFont.MENU]]);
-      expect(unattributed).toHaveLength(2);
-    });
-
-    it("should say of two players that are given as different numbers that they are not the same one", () => {
-      const { issues, textdraws, unattributed } = importPawn("td[0] = CreatePlayerTextDraw(0, 1.0, 2.0, \"A\");\ntd[1] = CreatePlayerTextDraw(1, 1.0, 2.0, \"B\");\nPlayerTextDrawFont(0, td[0], 2);\nPlayerTextDrawFont(1, td[1], 3);\nPlayerTextDrawFont(2, td[2], 0);");
-
-      expect(textdraws.map(({ textdraw }) => [textdraw.text, textdraw.font])).toEqual([["A", EFont.MENU], ["B", EFont.PRICEDOWN]]);
-      expect(unattributed).toHaveLength(1);
-      expect(issues.map(issue => [issue.code, issue.message])).toEqual([[EPawnIssueCode.UNATTRIBUTED_CALL, "PlayerTextDrawFont is for player 2, and the code creates td[0] for player 0. They are not the same player, so it is not for that TextDraw."]]);
     });
 
     it("should not take another index for the player", () => {
@@ -901,33 +845,6 @@ describe("importPawn", () => {
         isGuess: false,
         message: "TextDrawFont is for other, which the code does not create.",
       }]);
-    });
-
-    it("should say of a call for whichever TextDraw the running script picks that the code does not tell which, and not that it creates none", () => {
-      const source = [
-        "enum { CLOCK, MONEY }",
-        "hud[playerid][CLOCK] = CreatePlayerTextDraw(playerid, 1.0, 2.0, \"A\");",
-        "for (new i; i < 2; i++) PlayerTextDrawFont(playerid, hud[playerid][ i ], 2);",
-        "PlayerTextDrawFont(pid, hud[pid][tmp + 1], 2);",
-        "PlayerTextDrawFont(playerid, hud[playerid][MONEY], 2);",
-        "PlayerTextDrawFont(playerid, hud[playerid], 2);",
-        "PlayerTextDrawFont(playerid, other[playerid][i], 2);",
-      ].join("\n");
-
-      expect(importPawn(source).issues.map(({ message }) => message)).toEqual([
-        "The code does not tell which TextDraw hud[playerid][ i ] is, so nothing is read of PlayerTextDrawFont.",
-        "The code does not tell which TextDraw hud[pid][tmp + 1] is, so nothing is read of PlayerTextDrawFont.",
-        "PlayerTextDrawFont is for hud[playerid][MONEY], which the code does not create.",
-        "PlayerTextDrawFont is for hud[playerid], which the code does not create.",
-        "PlayerTextDrawFont is for other[playerid][i], which the code does not create.",
-      ]);
-    });
-
-    it("should give a TextDraw the setters that give its place as another word for the same number", () => {
-      const { textdraws, unattributed } = importPawn("enum { CLOCK, MONEY }\nhud[playerid][MONEY] = CreatePlayerTextDraw(playerid, 1.0, 2.0, \"A\");\nPlayerTextDrawFont(playerid, hud[playerid][1], 2);\nPlayerTextDrawSetShadow(i, hud[i][CLOCK + 1], 0);");
-
-      expect(unattributed).toEqual([]);
-      expect(textdraws[0]?.textdraw).toMatchObject({ font: EFont.MENU, shadow: 0 });
     });
 
     it("should keep a call whose handle is not a variable among the calls that belong to no TextDraw", () => {
@@ -1005,13 +922,6 @@ describe("importPawn", () => {
       ]);
     });
 
-    it("should find a variable behind others that are given values, as a script declares what it starts with", () => {
-      const source = "enum E_LABEL { bool:isOn, Float:y }\n\nstatic\nFloat:x [MAX_PLAYERS] = {120.0, ...},\nPlayerText:\ttd\t[MAX_PLAYERS] = {PlayerText:INVALID_TEXT_DRAW, ...},\ncount;\ntd[playerid] = CreatePlayerTextDraw(playerid, x[playerid], 2.0, \"A\");";
-
-      expect(first(source).declaration).toMatchObject({ text: "PlayerText:\ttd\t[MAX_PLAYERS]", tag: "PlayerText" });
-      expect(first(source).home.declaration).toBe("static PlayerText:td[MAX_PLAYERS] = {PlayerText:INVALID_TEXT_DRAW, ...}");
-    });
-
     it("should find a variable that is declared with its create, and one declared behind another", () => {
       const source = "new Text:a, Text:b[2], c;\nf() {\n\tnew Text:d = TextDrawCreate(1.0, 2.0, \"D\");\n\tb[1] = TextDrawCreate(1.0, 2.0, \"B\");\n\tc = TextDrawCreate(1.0, 2.0, \"C\");\n}";
 
@@ -1042,7 +952,7 @@ describe("importPawn", () => {
       expect(textdraws.map(({ textdraw }) => textdraw.name)).toEqual(["slot_i"]);
       expect(issues.map(issue => [issue.code, issue.textdrawId, issue.message])).toEqual([
         [EPawnIssueCode.CREATE_IN_LOOP, "textdraw-1", "slot[playerid][i] is created in a loop, so the one statement makes several TextDraws. It is read as one."],
-        [EPawnIssueCode.COMPUTED_ARGUMENT, "textdraw-1", "The value of position x is not in the code: it is given as 100.0 + i * 20.0. It is kept as written."],
+        [EPawnIssueCode.COMPUTED_ARGUMENT, "textdraw-1", "The value of position.x is not in the code: it is given as 100.0 + i * 20.0. It is kept as written."],
       ]);
     });
 

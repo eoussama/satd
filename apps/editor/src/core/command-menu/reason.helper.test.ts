@@ -2,7 +2,6 @@ import { EFont } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
-import { useTabsStore } from "../../state/tabs.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { fillDocument } from "../../test/menu.ts";
 import { findCommand } from "../commands/command.helper.ts";
@@ -63,20 +62,6 @@ describe("why a command cannot run", () => {
     useDocumentStore.getState().setHidden(["One"], true);
 
     expect(explain(ECommand.ALIGN_LEFT)).toBe("What is selected is hidden");
-  });
-
-  it("should be how many projects are open, for what goes from one to another", () => {
-    const [on] = useTabsStore.getState().tabs;
-
-    expect(explain(ECommand.NEXT_PROJECT)).toBe("Only one project is open");
-
-    useTabsStore.getState().arrange([on!, { ...on!, id: "other" }]);
-
-    expect(explain(ECommand.NEXT_PROJECT)).toBeNull();
-    expect(explain(ECommand.PROJECT_1)).toBe("It is on already");
-    expect(explain(ECommand.PROJECT_2)).toBeNull();
-    expect(explain(ECommand.PROJECT_3)).toBe("Only 2 projects are open");
-    expect(explain(ECommand.MOVE_TAB_LEFT)).toBe("It is the first tab");
   });
 
   it("should be how the zoom is", () => {

@@ -3,9 +3,7 @@ import type { ISheetChange, ISheetDeclaration } from "@satd/dsl";
 import type { IDocument, ITextDraw } from "@satd/model";
 
 import type { IReadSheet, ISheetReading, ISheetSaid, ISheetTyping, ISheetWritten } from "../types/sheet.type.ts";
-import type { ITabWork } from "../types/tab.type.ts";
 
-import { wait } from "@eoussama/core";
 import { parseSheet, printSheet } from "@satd/dsl";
 import { ESeverity } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -17,8 +15,6 @@ import { carryTraces, forgetTraces } from "../document/trace.helper.ts";
 import { EPanel } from "../enums/panel.enum.ts";
 import { ESheetTab } from "../enums/sheet-tab.enum.ts";
 import { isSheetShown } from "../panel/sheet.helper.ts";
-import { keepWithTab } from "../tabs/keeper.helper.ts";
-import { readWork } from "../tabs/work.helper.ts";
 import { findChange, findChanges } from "./diff.helper.ts";
 import { isSaid, toDocument } from "./document.helper.ts";
 import { describeWritten, OUTDATED_NOTE } from "./note.helper.ts";
@@ -43,8 +39,6 @@ import { writeSteps } from "./writing.helper.ts";
  * - In a document of hundreds of TextDraws a letter shows first, and the canvas goes along right after it.
  * - What changes the document anywhere else is written into the text as soon as the change is over, a slice at a time where it is a lot.
  *   While a drag goes on it is written several times a second, as long as that takes no more than a slice.
- * - A project that is left for another takes its text along with its tab. What was typed in it is taken as it is left, and what is yet to be written
- *   is written from what the tab has of it once somebody asks, as keeping the project does.
  * - With the panel closed, or the Pawn code in its place, nothing is written until somebody asks for the text, as keeping the project does.
  *   Keeping it asks for it a slice at a time as well, and only a window that is hidden or left has all of it written at once.
  */
@@ -707,76 +701,13 @@ export async function settleSheetSoon(): Promise<void> {
  * Check if the user typed any of the text, in the document as it is now or in one an undo or a redo goes to.
  * A text with nothing of the user's is printed again whenever it is asked for.
  *
- * @param work - What the window has of the project the text is of, which is the one being edited unless given
  * @returns True if some of it is the user's, false otherwise
  */
-export function isTyped(work: ITabWork = readWork()): boolean {
-  const { future, past, present } = work.document.history;
-  const { draft, typed } = work.sheet;
+export function isTyped(): boolean {
+  const { future, past, present } = useDocumentStore.getState().history;
+  const { draft, typed } = useSheetStore.getState();
 
   return draft !== null || typed !== null || [...past, present, ...future].some(({ state }) => (texts.get(state)?.typed ?? null) !== null);
-}
-
-/**
- * @description
- * Write what the document of a project whose tab is not on has and its text does not say into the text, a TextDraw at a time.
- * The text is the document's from then on, for when the tab is on again.
- *
- * @param aside - What the window has of the project
- * @returns The text and what of it is the user's, or null when the project has none
- */
-function* writeAside(aside: ITabWork): Generator<void, TNullable<IKeptText>> {
-  const { history: { present: { state } }, selection } = aside.document;
-  const { said, typed } = aside.sheet;
-  const known = texts.get(state);
-
-  if (known !== undefined || said === null) {
-    return known ?? null;
-  }
-
-  const written = yield* writeSteps(said.reading, said.document, state, typed, new Set(selection));
-  const text = { source: written.reading.source, typed: written.typed?.source ?? null };
-
-  texts.set(state, text);
-
-  return text;
-}
-
-/**
- * @description
- * Read the text to keep with a project whose tab is not on, with everything in it that was done on the canvas
- *
- * @param aside - What the window has of the project
- * @returns The text, or null when none of it is the user's
- */
-export function readTextAside(aside: ITabWork): TNullable<string> {
-  const text = drain(writeAside(aside));
-
-  return text === null || text.typed === null ? null : text.source;
-}
-
-/**
- * @description
- * Have the text of a project whose tab is not on say its document, a slice at a time, so that the one that is on never waits for it
- *
- * @param aside - What the window has of the project
- * @returns A promise that settles once the text does
- */
-export async function settleTextAside(aside: ITabWork): Promise<void> {
-  const steps = writeAside(aside);
-  let isWritten = false;
-
-  while (!isWritten) {
-    const deadline = performance.now() + SHEET_SLICE;
-
-    do {
-      isWritten = steps.next().done === true;
-    } while (!isWritten && performance.now() < deadline);
-
-    if (!isWritten) {
-      await wait(0);
-    }
-  }
 }
 
 /**
@@ -901,30 +832,12 @@ export function watchSheet(): () => void {
     }),
   ];
 
-  // What the typing took off the document is of that document, and so is the step the letters are of.
-  const stopKeeping = keepWithTab("sheet", {
-    read: () => new Map(lost),
-    take: (kept) => {
-      lost.clear();
-      kept?.forEach((textdraw, id) => lost.set(id, textdraw));
-      resting = giveUp(resting);
-      following = giveUp(following);
-      stopShowing();
-      job = null;
-      typing = null;
-      told = null;
-      misses = 0;
-      burst = { ...burst, key: null, time: Number.NEGATIVE_INFINITY };
-    },
-  });
-
   // Heard before whoever keeps the project hears of it.
   window.addEventListener("pagehide", onLeave, true);
   document.addEventListener("visibilitychange", onLeave, true);
   begin();
 
   return () => {
-    stopKeeping();
     unsubscribes.forEach(unsubscribe => unsubscribe());
     window.removeEventListener("pagehide", onLeave, true);
     document.removeEventListener("visibilitychange", onLeave, true);

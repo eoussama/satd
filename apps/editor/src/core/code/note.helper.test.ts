@@ -25,12 +25,4 @@ describe("the marks of a line", () => {
     ]);
     expect(mergeMarks([])).toEqual([]);
   });
-
-  it("should be the quiet one only where nothing else is said of it", () => {
-    const quiet = { line: 2, severity: null, title: "Added" };
-
-    expect(mergeMarks([quiet, { ...quiet, title: "Moved" }])).toEqual([{ line: 2, severity: null, title: "Added\nMoved" }]);
-    expect(mergeMarks([quiet, { ...quiet, severity: ESeverity.WARNING }])[0]?.severity).toBe(ESeverity.WARNING);
-    expect(mergeMarks([{ ...quiet, severity: ESeverity.WARNING }, quiet])[0]?.severity).toBe(ESeverity.WARNING);
-  });
 });

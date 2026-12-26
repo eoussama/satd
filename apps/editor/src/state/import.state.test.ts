@@ -36,16 +36,6 @@ describe("the import store", () => {
     expect(useImportStore.getState()).toMatchObject({ source: "", file: null });
   });
 
-  it("should know where the caret is while a field says so that another one takes the place of", () => {
-    useImportStore.getState().edit("a; b;", 3);
-
-    expect(useImportStore.getState().caret).toBe(3);
-
-    useImportStore.getState().edit("a; b; c;");
-
-    expect(useImportStore.getState().caret).toBe(0);
-  });
-
   it("should let go of the code", () => {
     useImportStore.getState().take("a;", "hud.pwn");
     useImportStore.getState().clear();

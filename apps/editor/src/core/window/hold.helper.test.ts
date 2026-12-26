@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FakeLocks } from "../../test/locks.ts";
 import { PROJECT_LOCK_PREFIX } from "../consts/window.const.ts";
-import { holdProject, isHeld, listHeldElsewhere, releaseProject, watchLosses } from "./hold.helper.ts";
+import { holdProject, isHeld, listHeldElsewhere, releaseOthers, releaseProject, watchLosses } from "./hold.helper.ts";
 
 
 
@@ -17,7 +17,7 @@ describe("the project a window holds", () => {
   });
 
   afterEach(() => {
-    ["one", "two"].forEach(releaseProject);
+    releaseOthers("");
     vi.unstubAllGlobals();
   });
 
@@ -85,10 +85,10 @@ describe("the project a window holds", () => {
     stop();
   });
 
-  it("should be held beside the others, and given back without them", async () => {
+  it("should be the only one that is held once the others are given back", async () => {
     await holdProject("one");
     await holdProject("two");
-    releaseProject("one");
+    releaseOthers("two");
 
     expect([isHeld("one"), isHeld("two")]).toEqual([false, true]);
   });

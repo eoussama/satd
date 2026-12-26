@@ -21,10 +21,9 @@ import { usePictureStore } from "../../state/picture.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useScriptStore } from "../../state/script.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
-import { useTabsStore } from "../../state/tabs.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
-import { MENU_GROUP_LIMITS, MENU_GROUP_TITLES, MENU_GROUP_WEIGHTS, MENU_OPEN_SHOWN, MENU_RECENT_SHOWN } from "../consts/menu.const.ts";
+import { MENU_GROUP_LIMITS, MENU_GROUP_TITLES, MENU_GROUP_WEIGHTS, MENU_RECENT_SHOWN } from "../consts/menu.const.ts";
 import { SETTINGS_SECTIONS } from "../consts/settings-section.const.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { ELayersTab } from "../enums/layers-tab.enum.ts";
@@ -43,7 +42,7 @@ import { listCustomItems, listGameItems, listStorageItems } from "./game.helper.
 import { listHelpItems } from "./help.helper.ts";
 import { listModelItems, listSpriteItems, remember } from "./library.helper.ts";
 import { scoreNames, toSearch } from "./match.helper.ts";
-import { listOpenItems, listProjectItems, listSettingsActions, PROJECT_ITEMS, PROJECT_NAME_CONTROL } from "./project.helper.ts";
+import { listProjectItems, listSettingsActions, PROJECT_ITEMS, PROJECT_NAME_CONTROL } from "./project.helper.ts";
 import { toPropertyControls } from "./property.helper.ts";
 import { describeNothing, filterSections, findItems, findNearest, groupBy, scoreItems, sortItems } from "./search.helper.ts";
 import { CANVAS_CONTROLS, EDITOR_CONTROLS, PANEL_CONTROLS, VIEW_CONTROLS } from "./setting.helper.ts";
@@ -115,7 +114,6 @@ const STORES = [
   useProjectStore,
   useScriptStore,
   useSettingsStore,
-  useTabsStore,
   useViewStore,
 ] as const;
 
@@ -278,7 +276,7 @@ const LISTS: ReadonlyArray<IMenuList> = [
   { id: "list:properties", group: EMenuGroup.PROPERTIES, title: "Properties", words: "selection, inspector", placeholder: "Search the properties", read: whole(() => omitRare(listControlItems(EMenuGroup.PROPERTIES))), empty: "Nothing is selected. The properties are those of the selected TextDraws." },
   { id: "list:textdraws", group: EMenuGroup.TEXTDRAWS, title: "TextDraws", words: "go to, find, select, layers", placeholder: "Search by name or text", read: whole(listTextDrawItems), count: () => listTextDrawItems().length, empty: "The document has no TextDraw yet." },
   { id: "list:issues", group: EMenuGroup.ISSUES, title: "Issues", words: "problems, errors, warnings, go to", placeholder: "Search the issues", read: whole(listIssueItems), count: () => useIssuesStore.getState().issues.length, empty: "No issues. The game takes the document as it is." },
-  { id: "list:projects", group: EMenuGroup.PROJECTS, title: "Projects", words: "open recent, open project, switch, tabs", placeholder: "Search the projects", read: whole(listProjectItems), count: () => listProjectItems().length, empty: "No other project" },
+  { id: "list:projects", group: EMenuGroup.PROJECTS, title: "Projects", words: "open recent, open project, switch", placeholder: "Search the projects", read: whole(listProjectItems), count: () => listProjectItems().length, empty: "No other project" },
   { id: "list:models", group: EMenuGroup.MODELS, title: "Models", words: "vehicles, cars, skins, weapons, objects, add a model preview", placeholder: "Search by name or number", read: whole(listModelItems), count: () => listModelItems().length },
   { id: "list:sprites", group: EMenuGroup.SPRITES, title: "Sprites", words: "textures, images, icons, add a sprite", placeholder: "Search libraries and textures", read: whole(listSpriteItems), count: () => listSpriteItems().length },
   { id: "list:view", group: EMenuGroup.VIEW, title: "View", words: "screen, zoom, background, panels", placeholder: "Search the options of the view", read: () => sectionByPlace(omitRare([...listControlItems(EMenuGroup.VIEW), toPictureItem(), ...TAB_ITEMS])) },
@@ -580,8 +578,7 @@ function readSuggested(): readonly [title: string, ids: ReadonlyArray<string>] {
 
 /**
  * @description
- * List what the menu offers before anything is typed: the other projects that are open, what was used last, what fits what is selected,
- * and the lists to look through
+ * List what the menu offers before anything is typed: what was used last, what fits what is selected, and the lists to look through
  *
  * @returns What to list
  */
@@ -598,7 +595,6 @@ function listOffered(): IMenuListing {
   return {
     note: null,
     sections: [
-      { title: "Open projects", rows: listOpenItems().slice(0, MENU_OPEN_SHOWN) },
       { title: MENU_GROUP_TITLES[EMenuGroup.RECENT], rows: used },
       { title, rows: suggested },
       { title: MENU_GROUP_TITLES[EMenuGroup.LISTS], rows: LISTS.map(toListItem).filter(item => isLeft(item.id)) },

@@ -1,4 +1,4 @@
-import type { TNullable, TResult } from "@eoussama/core";
+import type { TResult } from "@eoussama/core";
 
 import type { IOpenedFile } from "../types/file.type.ts";
 import type { IProject } from "../types/project.type.ts";
@@ -9,10 +9,10 @@ import { toPlainSheet } from "../character/code.helper.ts";
 import { toUnfenced } from "../character/fence.helper.ts";
 import { toPlainName } from "../character/plain.helper.ts";
 import { PLAIN_EXTENSION, SHEET_FILE } from "../consts/file.const.ts";
+import { SCRIPT_CALL } from "../consts/import.const.ts";
 import { SHEET_MAX_LENGTH, SHEET_SIGN } from "../consts/sheet.const.ts";
 import { ESheetTab } from "../enums/sheet-tab.enum.ts";
 import { readText } from "../file/decode.helper.ts";
-import { holdsScript } from "../import/source.helper.ts";
 import { showSheet } from "../panel/sheet.helper.ts";
 import { createProject } from "../project/project.helper.ts";
 import { loadEngine } from "./engine.helper.ts";
@@ -32,39 +32,8 @@ export function isSheetFile(name: string): boolean {
 
 /**
  * @description
- * Tell what is meant by the text of a document that comes from elsewhere, as from a file or a chat
- *
- * @param text - The text, as it was read
- * @returns The text that is meant, each line of which ends with a line feed
- */
-function toSource(text: string): string {
-  return toPlainSheet(toUnfenced(text)).replaceAll(/\r\n?/g, "\n");
-}
-
-/**
- * @description
- * Read a text of any kind as a screen that is written as text. This is the one check of whether it is one, for a text that is pasted on the canvas
- * and for a file that does not say what it holds alike. What reads one is loaded only for a text that may be one.
- *
- * @param text - The text
- * @returns A promise that settles with the TextDraws of the screen, or with null when it is any other text.
- * It settles with an error when what reads it could not be loaded, which the user was told.
- */
-async function readScreen(text: string): Promise<TResult<Error, TNullable<IReadSheet>>> {
-  if (text.length > SHEET_MAX_LENGTH || !SHEET_SIGN.test(text)) {
-    return [null, null];
-  }
-
-  const engine = await loadEngine();
-
-  return engine === null ? [new Error("What reads it could not be loaded."), null] : [null, engine.readCopied(toSource(text))];
-}
-
-/**
- * @description
  * Take a file of plain text for what it holds. A chat makes a file called message.txt of a long message, and some systems add the ending to any text.
- * One that holds a screen that is written as text is called what such a file is, and any other is left as it is, for the code it may hold.
- * Code that creates a TextDraw comes first where a text has both, as it does where one is pasted.
+ * One that holds the text of a document is called what such a file is, and any other is left as it is, for the code it may hold.
  *
  * @param file - The file
  * @returns A promise that settles with the file, under the name that says what it is
@@ -76,20 +45,24 @@ export async function nameByText(file: File): Promise<File> {
 
   const [error, text] = await tryCatch<Error, string>(async () => readText(file));
 
-  if (error !== null) {
-    return file;
-  }
-
-  const [failure, screen] = await readScreen(text);
-
-  // What cannot be read now may be one, which is said as such a file is opened.
-  if ((failure === null && screen === null) || await holdsScript(text) !== false) {
+  if (error !== null || !SHEET_SIGN.test(text) || SCRIPT_CALL.test(text)) {
     return file;
   }
 
   const name = file.name.slice(0, -PLAIN_EXTENSION.length);
 
   return new File([file], isSheetFile(name) ? name : `${name}${SHEET_FILE.extension}`, { type: file.type, lastModified: file.lastModified });
+}
+
+/**
+ * @description
+ * Tell what is meant by the text of a document that comes from elsewhere, as from a file or a chat
+ *
+ * @param text - The text, as it was read
+ * @returns The text that is meant, each line of which ends with a line feed
+ */
+function toSource(text: string): string {
+  return toPlainSheet(toUnfenced(text)).replaceAll(/\r\n?/g, "\n");
 }
 
 /**
@@ -127,7 +100,7 @@ export async function readSheetFile(file: Pick<IOpenedFile, "name" | "text">): P
 
 /**
  * @description
- * Hand over the TextDraws of a text that was copied, when it is a screen that is written as text
+ * Hand over the TextDraws of a text that was copied, when it is the text of a document. What reads one is loaded only for a text that may be one.
  *
  * @param text - The text
  * @param take - Takes what was read
@@ -135,13 +108,23 @@ export async function readSheetFile(file: Pick<IOpenedFile, "name" | "text">): P
  * that what reads it could not be loaded. It is false when it is any other text.
  */
 export async function takeSheetText(text: string, take: (read: IReadSheet) => void): Promise<boolean> {
-  const [error, screen] = await readScreen(text);
-
-  if (error === null && screen !== null) {
-    take(screen);
+  if (!SHEET_SIGN.test(text) || text.length > SHEET_MAX_LENGTH) {
+    return false;
   }
 
-  return error !== null || screen !== null;
+  const engine = await loadEngine();
+
+  if (engine === null) {
+    return true;
+  }
+
+  const read = engine.readCopied(toSource(text));
+
+  if (read !== null) {
+    take(read);
+  }
+
+  return read !== null;
 }
 
 /**

@@ -1,14 +1,12 @@
 import { buildDisplayList } from "@satd/layout";
-import { createDocument, createTextDraw } from "@satd/model";
+import { createTextDraw } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { TEST_FONT_DATA } from "../../test/fonts.ts";
-import { leaveFor } from "../../test/tabs.ts";
 import { addTextDraw } from "../document/document.helper.ts";
-import { goToTab } from "../tabs/going.helper.ts";
 import { readScreenLayout } from "./screen.helper.ts";
 
 
@@ -88,20 +86,5 @@ describe("the layout of the document being edited", () => {
 
     expect(readScreenLayout()).not.toBe(before);
     expect(readScreenLayout().list).toEqual(buildDisplayList(textdraws, TEST_FONT_DATA, useViewStore.getState().screen));
-  });
-
-  it("should go with the tab of its project, and be the same layout as that is gone back to", () => {
-    leaveFor(createDocument({ name: "one", textdraws: [createTextDraw({ id: "a", name: "A", text: "Hello world" })] }));
-    add("b");
-
-    const layout = readScreenLayout();
-
-    leaveFor(createDocument({ name: "two", textdraws: [createTextDraw({ id: "a", name: "A", text: "Another" })] }));
-
-    expect(readScreenLayout().layouts.size).toBe(1);
-
-    void goToTab("one");
-
-    expect(readScreenLayout()).toBe(layout);
   });
 });

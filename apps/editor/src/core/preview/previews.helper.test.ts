@@ -1,11 +1,10 @@
 import type { IPreviewCommand } from "@satd/layout";
 import type { IPreview, ITextDraw } from "@satd/model";
-import type { IPicture } from "@satd/raster";
 
 import type { IGameService } from "../types/game.type.ts";
 import type { IPreviewAnswer } from "../types/preview.type.ts";
 
-import { createDocument, createTextDraw, EFont } from "@satd/model";
+import { createTextDraw, EFont } from "@satd/model";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -14,9 +13,7 @@ import { usePreviewStore } from "../../state/preview.state.ts";
 import { createPreviewCommand } from "../../test/preview.ts";
 import { TEST_REPORT } from "../../test/report.ts";
 import { TEST_SERVICE } from "../../test/service.ts";
-import { leaveFor } from "../../test/tabs.ts";
 import { EPreviewLack } from "../enums/preview-lack.enum.ts";
-import { goToTab } from "../tabs/going.helper.ts";
 import { moveTextDraw } from "../textdraw/textdraw.helper.ts";
 import { keepSoon } from "./keep.helper.ts";
 import { PREVIEWS, readPreviews, resetPreviews, retryPreviews, watchPreviews } from "./previews.helper.ts";
@@ -345,71 +342,5 @@ describe("the pictures of the model previews", () => {
     useGameStore.getState().take(TEST_REPORT);
 
     expect(asked).toHaveLength(1);
-  });
-
-  describe("of a project that is left for another", () => {
-    /**
-     * @description
-     * Leave a project with a preview that has its picture for another with a preview of the same id
-     *
-     * @param answer - What the picture of the first comes to, one with nothing wrong unless given
-     * @returns A promise that settles with the picture
-     */
-    async function leave(answer?: IPreviewAnswer): Promise<IPicture | undefined> {
-      leaveFor(createDocument({ name: "one", textdraws: [create("a")] }));
-      await asked[0]!.answer(answer);
-
-      const picture = PREVIEWS.get("a");
-
-      leaveFor(createDocument({ name: "two", textdraws: [create("a", { model: 400 })] }));
-
-      return picture;
-    }
-
-    it("should never show in the other, whatever the TextDraws are called", async () => {
-      await leave();
-
-      expect(PREVIEWS.has("a")).toBe(false);
-      expect(usePreviewStore.getState().notes.size).toBe(0);
-      expect(list()).toEqual(["a 411 0", "a 400 0"]);
-    });
-
-    it("should be there at once as the project is gone back to, with nothing asked of the worker", async () => {
-      const picture = await leave();
-
-      await asked[1]!.answer();
-      void goToTab("one");
-
-      expect(PREVIEWS.get("a")).toBe(picture);
-      expect(usePreviewStore.getState().notes.get("a")?.model).toBe(411);
-      expect(list()).toHaveLength(2);
-    });
-
-    it("should be rendered again when it came to less than it should, or the game's files are others by then", async () => {
-      await leave({ picture: null, lack: EPreviewLack.AWAY, reasons: [] });
-      await asked[1]!.answer();
-      void goToTab("one");
-
-      expect(list().slice(2)).toEqual(["a 411 0"]);
-
-      await asked[2]!.answer();
-      void goToTab("two");
-      resetPreviews();
-      useGameStore.getState().bump();
-      await asked[3]!.answer();
-      void goToTab("one");
-
-      expect(PREVIEWS.has("a")).toBe(false);
-      expect(list().at(-1)).toBe("a 411 0");
-    });
-
-    it("should not be taken by the other when it arrives after that was gone to", async () => {
-      leaveFor(createDocument({ name: "one", textdraws: [create("a")] }));
-      leaveFor(createDocument({ name: "two", textdraws: [create("a", { rotation: { x: 0, y: 0, z: 90 } })] }));
-      await asked[0]!.answer();
-
-      expect(PREVIEWS.has("a")).toBe(false);
-      expect(list()).toEqual(["a 411 0", "a 411 90"]);
-    });
   });
 });

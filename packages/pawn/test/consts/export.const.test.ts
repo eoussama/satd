@@ -28,8 +28,6 @@ describe("the default export options", () => {
       lineEnding: "\n",
       explicit: {},
       verbatim: {},
-      homes: {},
-      design: [],
     });
   });
 

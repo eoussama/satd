@@ -1,15 +1,10 @@
 import { createDocument, createTextDraw, EFont } from "@satd/model";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { useCustomStore } from "../../state/custom.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
-import { useTabsStore } from "../../state/tabs.state.ts";
 import { createCustom } from "../../test/custom.ts";
-import { createFakeIndexedDb } from "../../test/indexeddb.ts";
-import { leaveFor } from "../../test/tabs.ts";
 import { createProject } from "../project/project.helper.ts";
-import { closeDatabase } from "../storage/database.helper.ts";
-import { closeTab } from "../tabs/closing.helper.ts";
 import { holdUses, listProjectUses, listUses, listWindowUses, mergeUses } from "./uses.helper.ts";
 
 
@@ -48,28 +43,6 @@ describe("what a project uses of what is kept beside it", () => {
     expect([...models].toSorted()).toEqual([1500, 411]);
     expect([...libraries]).toEqual(["colt45"]);
     expect(customs.size).toBe(2);
-  });
-
-  it("should count what every open project has, whichever tab is on, and one whose tab was closed for as long as it can be opened again", async () => {
-    vi.stubGlobal("indexedDB", createFakeIndexedDb().factory);
-    leaveFor(createDocument({ name: "one", textdraws: [CAR] }));
-    useCustomStore.getState().open([createCustom(-2000)]);
-    leaveFor(createDocument({ name: "two", textdraws: [CRATE] }));
-
-    expect([...mergeUses(listWindowUses()).models].toSorted()).toEqual([1500, 411]);
-    expect(mergeUses(listWindowUses()).customs.has("shape-2000")).toBe(true);
-
-    await closeTab("one");
-
-    expect([...mergeUses(listWindowUses()).models].toSorted()).toEqual([1500, 411]);
-
-    useTabsStore.getState().shelve([]);
-
-    expect([...mergeUses(listWindowUses()).models]).toEqual([1500]);
-    expect(mergeUses(listWindowUses()).customs.size).toBe(0);
-
-    closeDatabase();
-    vi.unstubAllGlobals();
   });
 
   it("should count what can be brought back, for as long as it can", () => {

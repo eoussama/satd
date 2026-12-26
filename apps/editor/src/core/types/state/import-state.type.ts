@@ -17,13 +17,6 @@ export interface IImportState {
 
   /**
    * @description
-   * Where the caret is in the code, counted in characters from its start, for the field that takes the place of the one it was typed in
-   * while what a field is made with was on its way. It is 0 once that has it.
-   */
-  caret: number;
-
-  /**
-   * @description
    * What the file the code came from is called, or null for code that was pasted or typed
    */
   file: TNullable<string>;
@@ -42,9 +35,8 @@ export interface IImportState {
    * Change the code as the user edits it. It is of the file it came from still, unless nothing of it is left.
    *
    * @param source - The code
-   * @param caret - Where the caret is in it, given by a field that another one takes the place of
    */
-  edit: (source: string, caret?: number) => void;
+  edit: (source: string) => void;
 
   /**
    * @description

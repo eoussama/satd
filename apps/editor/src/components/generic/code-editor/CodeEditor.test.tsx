@@ -3,10 +3,9 @@ import type { ICodeEditorProps } from "../../../core/types/props/code-editor.pro
 import { undo } from "@codemirror/commands";
 import { EditorView } from "@codemirror/view";
 import { ESeverity } from "@satd/model";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { CODE_PART } from "../../../core/consts/part.const.ts";
 import { findCode, loadParts, readCode, typeCode } from "../../../test/code.ts";
 import CodeEditor from "./CodeEditor.tsx";
 
@@ -16,7 +15,7 @@ import CodeEditor from "./CodeEditor.tsx";
  * @description
  * What the field is given unless a test says otherwise
  */
-const PROPS: ICodeEditorProps = { label: "Pawn code", placeholder: "Paste it here", source: "", caret: 0, marks: [], range: null, onChange: () => {} };
+const PROPS: ICodeEditorProps = { label: "Pawn code", placeholder: "Paste it here", source: "", marks: [], range: null, onChange: () => {} };
 
 /**
  * @description
@@ -44,31 +43,6 @@ describe("the field code is typed in", () => {
     expect(document.activeElement).toBe(field);
     expect(field.querySelector(".text-code-keyword")?.textContent).toBe("new");
     expect(field.querySelector(".text-code-comment")?.textContent).toBe("// one");
-  });
-
-  it("should go on with what was typed while what it is made with was on its way, and with the caret where it was", async () => {
-    const onChange = vi.fn();
-
-    vi.spyOn(CODE_PART, "get").mockReturnValueOnce(null);
-
-    const { rerender } = render(<CodeEditor {...PROPS} onChange={onChange} />);
-    const draft = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Pawn code" });
-
-    expect(draft.dataset.slot).toBe("code-draft");
-    expect(draft.placeholder).toBe("Paste it here");
-
-    fireEvent.change(draft, { target: { value: "new Text:a;\n" } });
-
-    const [source, caret] = onChange.mock.lastCall as [string, number];
-
-    expect([source, caret]).toEqual(["new Text:a;\n", 12]);
-
-    rerender(<CodeEditor {...PROPS} source={source} caret={caret} onChange={onChange} />);
-    await loadParts();
-
-    expect(readCode("Pawn code")).toBe("new Text:a;\n");
-    expect(findCode("Pawn code").state.selection.main.head).toBe(12);
-    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Pawn code" }));
   });
 
   it("should say what to do with it while it holds nothing", async () => {

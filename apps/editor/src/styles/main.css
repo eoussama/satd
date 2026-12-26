@@ -3,8 +3,11 @@
  *
  * A color is set once for each look: on `:root` for the dark one, and in the block after it for what is another
  * in the light one. Nothing else in the app names one, but for index.html, which has the color of the bars for the browser.
- * The names are the ones shadcn/ui's components expect, mapped onto the brand's navy and periwinkle, and a few of the
- * editor's own: the stage the canvas lies on, and the panels around it.
+ * The names are the ones shadcn/ui's components expect, mapped onto the brand's navy and violet, and a few of the
+ * editor's own: the stage the canvas lies on, the panels around it, and the color of each kind of TextDraw.
+ *
+ * The violet of the logo says one thing: that something is on, selected, in focus or done first. Whatever else is lit is slate,
+ * as what is under the pointer and the part of a control that is on, and so is the ground of a row that is selected, with a violet line at its left.
  */
 @import "tailwindcss";
 @import "@fontsource-variable/inter";
@@ -31,7 +34,7 @@
 
   /* Surfaces, from the darkest: the game's screen, the ground of fields and of code, the bars and panels, what floats over them */
   --screen: #000000;
-  --stage: #0e131f;
+  --stage: #0f1521;
 
   /* The two shades of the checkerboard a screen can show behind the TextDraws: dark enough for the lines of the outline view
      to stand out on, and light enough for black text to */
@@ -50,23 +53,24 @@
   --clear-dark: #0e131f;
 
   /* What surrounds the game's screen on the canvas */
-  --surround: #0e131f;
+  --surround: #0b0f18;
 
   --background: #161d2e;
   --foreground: #e8ebf5;
   --panel: #161d2e;
   --panel-foreground: #e8ebf5;
-  --card: #1b2337;
+  --card: #1c2438;
   --card-foreground: #e8ebf5;
-  --popover: #1b2337;
+  --popover: #1c2438;
   --popover-foreground: #e8ebf5;
 
-  /* The periwinkle of the logo: selection and what is done first. Words lie on a shade of it that is a little deeper, which white is read on. */
-  --primary: #736fee;
+  /* The violet of the logo, for what is on, selected or done first, and nothing else. A line is drawn in the lighter one.
+     What is filled has the deeper one, which white is read on: a switch that is on, a tool that is taken up, and the one button of a place that is done first. */
+  --primary: #8f8bff;
   --primary-fill: #6863e6;
   --primary-foreground: #ffffff;
 
-  /* The frame of what is selected on the canvas, where any color can lie under it: a light periwinkle with a dark line beside it.
+  /* The frame of what is selected on the canvas, where any color can lie under it: a light violet with a dark line beside it.
      Whatever the color is, one of the two stands out from it by three to one. */
   --select: #a5a2ff;
   --casing: #000000;
@@ -75,53 +79,66 @@
   --guide: #ff85be;
   --guide-foreground: #1b0a13;
 
-  /* Fills of what is hovered, pressed or on, each a step lighter than the panels */
-  --secondary: #1e2740;
+  /* Fills, each a step lighter than the panels: what is under the pointer, a row that is selected, and what is pressed, gone to by the keys or on.
+     They are slate, and so is a row that is selected while the pointer is over it, which has the last of them. */
+  --secondary: #212a40;
   --secondary-foreground: #e8ebf5;
-  --muted: #1e2740;
-  --muted-foreground: #8f99b5;
-  --accent: #26314f;
+  --muted: #212a40;
+  --muted-foreground: #9aa5c0;
+  --selected: #25304a;
+  --accent: #2c3751;
   --accent-foreground: #ffffff;
+
+  /* The color of each kind of TextDraw, on its icon and nowhere else. The icons differ too, for whoever cannot tell the colors apart. */
+  --kind-text: #6fc3f7;
+  --kind-box: #9d9aff;
+  --kind-sprite: #6fd6a8;
+  --kind-preview: #ffb26b;
+
+  /* A tooltip, which is as light as the editor is dark, so that it is told from what it lies over: its words, the ones that say more, and the ground of a shortcut */
+  --tip: #e8ebf5;
+  --tip-foreground: #161d2e;
+  --tip-muted: #4a536b;
+  --tip-key: #c9d0e4;
 
   /* What says something is wrong: an error, with the words on a tint of it, and a warning, which is less */
   --destructive: #f2616b;
   --destructive-foreground: #ffb3b8;
-  --warning: #e5b454;
+  --warning: #e8b65c;
 
   /* What words are marked with: those that are selected, with a tint that also marks the lines of what is selected on the canvas,
-     those a search found, the ones it is at, and the letters of a completion that were typed */
-  --tint: var(--primary);
+     those a search found, and the ones it is at */
+  --tint: var(--primary-fill);
   --selection: color-mix(in srgb, var(--tint) 40%, transparent);
   --found: color-mix(in srgb, var(--warning) 25%, transparent);
   --found-current: color-mix(in srgb, var(--warning) 50%, transparent);
-  --typed: color-mix(in srgb, var(--primary) 60%, white);
 
   /* Pawn code, on the stage: a comment steps back, and what a script is read by stands out, each kind in a color of its own */
-  --code-comment: #909cbc;
-  --code-keyword: #b3a1ff;
-  --code-function: #82b8ff;
+  --code-comment: #9aa5c0;
+  --code-keyword: #b3a7ff;
+  --code-function: #7cc4ff;
   --code-constant: #f0a07c;
   --code-tag: #62cfc0;
-  --code-number: #ecc274;
-  --code-string: #a3d49a;
+  --code-number: #ffc46b;
+  --code-string: #8fe0b8;
 
   /* Lines: what parts one part of the editor from another, the edge of what floats, and the edge of a field and of a button that is on.
      That one is soft, two to one, so that a panel full of fields stays calm: the ground of a field and the words in it show where it is as well. */
-  --border: #252f49;
+  --border: #27314a;
   --edge: #303c5c;
   --input: #465379;
 
   /* The groove of a switch that is off, which nothing but its color shows. It stands out by three to one. */
   --track: #626f96;
 
-  /* The frame of what has the focus: a lighter periwinkle, seen on every surface and beside what is selected */
+  /* The frame of what has the focus: the violet as well, seen on every surface and beside what is selected */
   --ring: #8f8bff;
 }
 
 /*
- * The light look: the same navy and periwinkle, and the same order of surfaces. What surrounds the game's screen lies deepest, the bars and the panels
+ * The light look: the same navy and violet, and the same order of surfaces. What surrounds the game's screen lies deepest, the bars and the panels
  * lie over it, and what floats lies on top and is white. A line and a soft shadow part them, where the dark look has shades to do it with.
- * The periwinkle is deep, for white to be read on it, and a color that alerts is darker than on a dark ground, as every word is.
+ * The violet is deep, for white to be read on it, and a color that alerts is darker than on a dark ground, as every word is.
  *
  * What is not here is the same in both looks: what goes by the game's screen, and what the game's own pictures lie on.
  * The block weighs no more than the one above, so that whatever comes after both holds over it too.
@@ -151,39 +168,50 @@
   --popover: #ffffff;
   --popover-foreground: #1a2033;
 
-  --primary: #3b35d0;
+  --primary: #4a45d6;
   --primary-fill: var(--primary);
 
   /* Each a step darker than the panels, where the dark look has them lighter */
-  --secondary: #e8ebf5;
+  --secondary: #e6e9f3;
   --secondary-foreground: #1a2033;
-  --muted: #e8ebf5;
-  --muted-foreground: #464f66;
-  --accent: #d9daf7;
+  --muted: #e6e9f3;
+  --muted-foreground: #4a536b;
+  --selected: #dfe4f3;
+  --accent: #dbe1f0;
   --accent-foreground: #1a2033;
+
+  --kind-text: #0b63a8;
+  --kind-box: #4f49c9;
+  --kind-sprite: #0f7048;
+  --kind-preview: #9c4d00;
+
+  /* A tooltip is as dark as the editor is light */
+  --tip: #1c2438;
+  --tip-foreground: #ffffff;
+  --tip-muted: #b4bdd3;
+  --tip-key: #3a4560;
 
   --destructive: #9e1a2d;
   --destructive-foreground: var(--destructive);
-  --warning: #a84800;
+  --warning: #9a4600;
 
   --tint: #b0adff;
   --found: #f7c94866;
   --found-current: #f7c948bf;
-  --typed: var(--primary);
 
-  --code-comment: #515a74;
-  --code-keyword: #5636cc;
-  --code-function: #1857b8;
+  --code-comment: #4a536b;
+  --code-keyword: #443bd0;
+  --code-function: #0a5c9c;
   --code-constant: #9c3d18;
   --code-tag: #0a665d;
-  --code-number: #7a5000;
-  --code-string: #27682c;
+  --code-number: #8a4b00;
+  --code-string: #0f6b43;
 
-  --border: #dce0eb;
+  --border: #d8dce8;
   --edge: #c6ccdb;
   --input: #aab1c5;
   --track: #8188a2;
-  --ring: #4a44d8;
+  --ring: #4a45d6;
 }
 
 /* Somebody whose system asks for more contrast has the edge of every control as clear as that of a switch, in both looks */
@@ -237,11 +265,18 @@
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-selected: var(--selected);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-warning: var(--warning);
+  --color-kind-text: var(--kind-text);
+  --color-kind-box: var(--kind-box);
+  --color-kind-sprite: var(--kind-sprite);
+  --color-kind-preview: var(--kind-preview);
+  --color-tip: var(--tip);
+  --color-tip-foreground: var(--tip-foreground);
   --color-code-comment: var(--code-comment);
   --color-code-keyword: var(--code-keyword);
   --color-code-function: var(--code-function);
@@ -452,8 +487,8 @@
       color: HighlightText;
     }
 
-    /* A shortcut has a fill of its own too, which would lie between it and that color */
-    & kbd {
+    /* A shortcut has a fill of its own too, which would lie between it and that color, and so has the mark of what players can click */
+    & :is(kbd, [data-slot="click-mark"]) {
       background-color: transparent;
     }
   }
@@ -463,11 +498,6 @@
   mark {
     forced-color-adjust: none;
     color: CanvasText;
-  }
-
-  /* The tab of the project that is on lies over the others at an end of the strip, and the color of a selection can let through what is under it */
-  [data-tab][aria-selected="true"] {
-    background: linear-gradient(Highlight, Highlight), Canvas;
   }
 
   /* The number of the issues has a fill of its own, which would lie between it and the color of its tab */

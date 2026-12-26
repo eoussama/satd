@@ -200,6 +200,49 @@ export function findDropPlace(rows: ReadonlyArray<TLayerRow>, ids: ReadonlyArray
 
 /**
  * @description
+ * Find where a drag over the list of layers would drop the TextDraws it carries while the list shows only some, as while something is searched for.
+ * They land where they are seen to: between the two rows they are dropped between, whatever lies there that the list does not show.
+ * That is right over the row under the gap, and where there is none, right under the last one over it, and not under all of the scope.
+ * A drop that would leave the rows that show in the order they are in moves nothing, since it could only move past what does not show.
+ *
+ * @param textdraws - The TextDraws of the document
+ * @param rows - The rows that show, from the top
+ * @param ids - The ids of the TextDraws that are dragged, which all show
+ * @param gap - The gap the pointer is nearest to: the number of rows above it
+ * @returns Where they would go and the gap to show it at, or null when they would stay where they are
+ */
+export function findShownDropPlace(textdraws: ReadonlyArray<ITextDraw>, rows: ReadonlyArray<TLayerRow>, ids: ReadonlyArray<string>, gap: number): TNullable<IDropPlace> {
+  const place = findDropPlace(rows, ids, gap);
+
+  if (place === null) {
+    return null;
+  }
+
+  const { scope, above } = place.target;
+  const dragged = new Set(ids);
+  const shown = rows.flatMap(row => row.type === "textdraw" && row.textdraw.scope === scope ? [row.textdraw.id] : []);
+  const stays = shown.filter(id => !dragged.has(id));
+  const at = above === null ? stays.length : stays.indexOf(above);
+  const carried = rows.flatMap(row => row.type === "textdraw" && dragged.has(row.textdraw.id) ? [row.textdraw.id] : []);
+  const next = [...stays.slice(0, at), ...carried, ...stays.slice(at)];
+
+  if (next.length === shown.length && next.every((id, index) => id === shown[index])) {
+    return null;
+  }
+
+  if (above !== null) {
+    return place;
+  }
+
+  // In the order of the list, from the one that is drawn over the others.
+  const members = textdraws.filter(textdraw => textdraw.scope === scope).map(textdraw => textdraw.id).reverse();
+  const last = members.indexOf(stays.at(-1) ?? shown.at(-1) ?? "");
+
+  return { ...place, target: { scope, above: members.slice(last + 1).find(id => !dragged.has(id)) ?? null } };
+}
+
+/**
+ * @description
  * Tell how fast the list of layers scrolls under a drag, so that a row can be carried further than the list shows.
  * It scrolls while the pointer is near its top or its bottom, whether the pointer moves or rests there:
  * slowly where the pointer has just come near, faster the nearer it is to the edge and past it,

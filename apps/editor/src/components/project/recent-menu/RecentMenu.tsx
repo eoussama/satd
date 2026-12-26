@@ -2,10 +2,9 @@ import type { JSX } from "react";
 
 import { History } from "lucide-react";
 import { useState } from "react";
-import { switchProject } from "../../../core/project/manage.helper.ts";
+import { switchProject } from "../../../core/project/session.helper.ts";
 import { formatAge, formatCount } from "../../../core/project/time.helper.ts";
 import { useProjectStore } from "../../../state/project.state.ts";
-import { useTabsStore } from "../../../state/tabs.state.ts";
 import { DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from "../../ui/dropdown-menu.tsx";
 
 
@@ -13,8 +12,8 @@ import { DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenu
 /**
  * @description
  * The projects the browser keeps, as a submenu of the document menu: every project but the one being edited,
- * the one edited last first, each with how many TextDraws it has and how long ago it was edited, or that it is open.
- * Picking one opens it on a tab of its own, or goes to the one it has. With no other project the submenu says so.
+ * the one edited last first, each with how many TextDraws it has and how long ago it was edited.
+ * Picking one leaves the project being edited for it. With no other project the submenu says so.
  * How long ago is counted from when the menu opens, which is when the submenu is made.
  *
  * @returns The rendered submenu
@@ -22,7 +21,6 @@ import { DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenu
 function RecentMenu(): JSX.Element {
   const id = useProjectStore(state => state.id);
   const projects = useProjectStore(state => state.projects);
-  const tabs = useTabsStore(state => state.tabs);
   const others = projects.filter(project => project.id !== id);
   const [now] = useState(() => Date.now());
 
@@ -38,7 +36,7 @@ function RecentMenu(): JSX.Element {
           <DropdownMenuItem key={project.id} className="h-auto flex-col items-start gap-0 py-1" onClick={() => void switchProject(project.id)}>
             <span className="max-w-full truncate">{project.name}</span>
             <span className="text-xs text-muted-foreground tabular-nums group-data-highlighted/dropdown-menu-item:text-accent-foreground/80">
-              {`${formatCount(project.count)} · ${tabs.some(tab => tab.id === project.id) ? "open" : formatAge(project.updatedAt, now)}`}
+              {`${formatCount(project.count)} · ${formatAge(project.updatedAt, now)}`}
             </span>
           </DropdownMenuItem>
         ))}

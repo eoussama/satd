@@ -29,7 +29,7 @@ import VehiclePalette from "../vehicle-palette/VehiclePalette.tsx";
  * @returns The rendered field
  */
 function VehicleColorProperty(props: INumberPropertyProps): JSX.Element {
-  const { textdraws, field } = props;
+  const { textdraws, field, title } = props;
   const value = getSharedField(textdraws, field);
   const color = isMixed(value) ? null : getVehicleColor(value);
   const ref = useRef<HTMLButtonElement>(null);
@@ -64,7 +64,7 @@ function VehicleColorProperty(props: INumberPropertyProps): JSX.Element {
         </PopoverContent>
       </Popover>
 
-      <NumberProperty textdraws={textdraws} field={field} hint={color === null && !isMixed(value) ? NO_COLOR_HINT : undefined} />
+      <NumberProperty textdraws={textdraws} field={field} title={title} hint={color === null && !isMixed(value) ? NO_COLOR_HINT : undefined} />
     </div>
   );
 }

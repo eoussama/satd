@@ -1,7 +1,7 @@
 import { createTextDraw, EIssueCode, isVariableName, validateTextDraw } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
-import { isPawnName, shortenPawnNames, toFreePawnName, toPawnName, toPawnNames, withPawnNames } from "../../src/helpers/name.helper.ts";
+import { isPawnName, toFreePawnName, toPawnName, toPawnNames, withPawnNames } from "../../src/helpers/name.helper.ts";
 
 
 
@@ -135,39 +135,6 @@ describe("toPawnName", () => {
     for (const name of ["", "_", "@", "@@", "@a", "@9", "9", "new", "true", "debug", "a b", "ñ", "a".repeat(80), "1".repeat(80), `@${"a".repeat(80)}`, " static ", "\t", "{}"]) {
       expect(isPawnName(toPawnName(name))).toBe(true);
     }
-  });
-});
-
-describe("shortenPawnNames", () => {
-  it("should cut names that belong together where they are the same, and keep what tells them apart", () => {
-    const names = ["CARDS_TXT_1_i", "CARDS_TXT_2_i", "COMMUNITY_CARDS_TXT_i", "CHOICES_TXT_CALL", "CHOICES_TXT_RAISE", "CHOICES_TXT_FOLD"].map(name => `PlayerPokerData_E_PLAYER_${name}`);
-
-    expect(shortenPawnNames(names)).toEqual(["PlayerPok_CARDS_TXT_1_i", "PlayerPok_CARDS_TXT_2_i", "PlayerPok_COMMUNITY_CARDS_TXT_i", "PlayerPok_CHOICES_TXT_CALL", "PlayerPok_CHOICES_TXT_RAISE", "PlayerPok_CHOICES_TXT_FOLD"]);
-  });
-
-  it("should leave the ones that fit as they are", () => {
-    expect(shortenPawnNames(["hud_0", "hud_1"])).toEqual(["hud_0", "hud_1"]);
-    expect(shortenPawnNames(["aVeryLongVariableNameThatGoes_9", "aVeryLongVariableNameThatGoes_10"])).toEqual(["aVeryLongVariableNameThatGoes_9", "aVeryLongVariableNameThatGoe_10"]);
-  });
-
-  it("should leave the words in front out where what tells the names apart is too long by itself", () => {
-    const names = ["Info_E_PLAYER_INVENTORY_BACKGROUND_LEFT", "Info_E_PLAYER_INVENTORY_BACKGROUND_RIGHT", "Info_E_VEHICLE_SPEEDOMETER_NEEDLE_COLOR"];
-
-    expect(shortenPawnNames(names)).toEqual(["PLAYER_INVENTORY_BACKGROU_LEFT", "PLAYER_INVENTORY_BACKGROU_RIGHT", "VEHICLE_SPEEDOMETER_NEEDLE_COLOR"]);
-  });
-
-  it("should give back what nothing can be cut of: one name, the same name twice, and names that start apart", () => {
-    const [long, other] = ["a".repeat(40), "b".repeat(40)] as [string, string];
-
-    expect(shortenPawnNames([`${long}_1`])).toEqual([`${long}_1`]);
-    expect(shortenPawnNames([`${long}_1`, `${long}_1`])).toEqual([`${long}_1`, `${long}_1`]);
-    expect(shortenPawnNames([long, other])).toEqual([long, other]);
-    expect(shortenPawnNames([long, `${long}_1`])).toEqual([long, `${long}_1`]);
-    expect(shortenPawnNames([])).toEqual([]);
-  });
-
-  it("should count what a symbol cannot hold as the underscore it becomes", () => {
-    expect(shortenPawnNames(["Buttons_E_BUTTON_OF_THE_SHOP_i + 1", "Buttons_E_BUTTON_OF_THE_SHOP_i + 2"])).toEqual(["Buttons_E_BUTTON_OF_THE_SHOP_1", "Buttons_E_BUTTON_OF_THE_SHOP_2"]);
   });
 });
 

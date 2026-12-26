@@ -43,6 +43,35 @@ describe("the layers store", () => {
     expect(useLayersStore.getState().tab).toBe(ELayersTab.ISSUES);
   });
 
+  it("should keep what is searched for in the list of each project apart, and nothing of one whose search is over", () => {
+    useLayersStore.getState().search("one", "buy");
+    useLayersStore.getState().search("two", "box");
+
+    expect([...useLayersStore.getState().searches]).toEqual([["one", "buy"], ["two", "box"]]);
+
+    useLayersStore.getState().search("one", "");
+
+    expect([...useLayersStore.getState().searches]).toEqual([["two", "box"]]);
+
+    const { searches } = useLayersStore.getState();
+
+    useLayersStore.getState().search("two", "box");
+
+    expect(useLayersStore.getState().searches).toBe(searches);
+  });
+
+  it("should show the list to be searched in, until the field has the keys", () => {
+    useLayersStore.getState().showTab(ELayersTab.ISSUES);
+    useLayersStore.getState().seek();
+
+    expect(useLayersStore.getState().tab).toBe(ELayersTab.LAYERS);
+    expect(useLayersStore.getState().sought).toBe(true);
+
+    useLayersStore.getState().answer();
+
+    expect(useLayersStore.getState().sought).toBe(false);
+  });
+
   it("should take the rows the keyboard and Shift count from", () => {
     useLayersStore.getState().track("a", "c");
 

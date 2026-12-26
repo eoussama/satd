@@ -1,4 +1,4 @@
-import type { StateEffect, TransactionSpec } from "@codemirror/state";
+import type { TransactionSpec } from "@codemirror/state";
 import type { ViewUpdate } from "@codemirror/view";
 import type { TNullable } from "@eoussama/core";
 import type { ISheetRange } from "@satd/dsl";
@@ -6,7 +6,7 @@ import type { TColor } from "@satd/model";
 
 import type { ISheetColorSpot, ISheetFault, ISheetListeners, ISheetReading, ISheetView } from "../types/sheet.type.ts";
 
-import { foldedRanges, foldEffect, unfoldEffect } from "@codemirror/language";
+import { foldedRanges, unfoldEffect } from "@codemirror/language";
 import { Annotation, ChangeSet, EditorSelection, EditorState, Transaction } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -16,8 +16,6 @@ import { createCodeField } from "../code/field.helper.ts";
 import { runCommand } from "../commands/command.helper.ts";
 import { SHEET_PAUSE } from "../consts/sheet.const.ts";
 import { ECommand } from "../enums/command.enum.ts";
-import { keepWithTab } from "../tabs/keeper.helper.ts";
-import { onceChanged } from "../utils/at-once.ts";
 import { writeColor } from "./color.helper.ts";
 import { findChanges } from "./diff.helper.ts";
 import { readingField, setFaults, setPicked, setReading } from "./field-state.helper.ts";
@@ -68,31 +66,6 @@ const BEGINNINGS = ["keydown", "beforeinput", "pointerdown", "paste", "drop", "c
 
 /**
  * @description
- * Where a field was with the text of a project as that was left
- */
-interface ISheetFieldPlace {
-
-  /**
-   * @description
-   * The field it was in, which is another one once the panel was closed and opened again
-   */
-  readonly view: EditorView;
-
-  /**
-   * @description
-   * What the field held: the text, the caret and what is folded
-   */
-  readonly state: EditorState;
-
-  /**
-   * @description
-   * Where it was scrolled to
-   */
-  readonly scroll: StateEffect<unknown>;
-}
-
-/**
- * @description
  * Read the text as it is to be shown: what is typed and yet to be taken, or what the document says
  *
  * @returns The text, and what it says, which is null while it is yet to be read
@@ -127,8 +100,7 @@ function findCaret(source: string): TNullable<ReturnType<typeof EditorSelection.
  * Put a field with the text of the document in an element, and keep the two one: what is typed in it is taken as it is typed,
  * and what becomes of the text elsewhere is shown where it changed, with the caret, the scroll and what is folded as they were.
  * The TextDraws of the rules the caret is in are selected, and the rules of what is selected elsewhere are marked and brought into view,
- * without the focus. The text of a project that is gone back to is there with its caret, its folds and its scroll as they were left.
- * It is drawn by the editor of code alone, and nothing of it goes through a render of a component.
+ * without the focus. It is drawn by the editor of code alone, and nothing of it goes through a render of a component.
  * The caret starts where it was in the last field. One that is asked to take the keys has it there, or at the end of the text where it was nowhere yet,
  * with what was typed for it meanwhile.
  *
@@ -141,7 +113,6 @@ export function attachSheet(parent: HTMLElement, listeners: ISheetListeners): IS
   let shown = readShown()[0];
   let { selection: picked } = useDocumentStore.getState();
   let isFresh = false;
-  let place: TNullable<ISheetFieldPlace> = null;
   let isOwn = false;
   let spot: TNullable<ISheetColorSpot> = null;
   let begun: TNullable<{ readonly key: string; readonly color: TColor; readonly written: string }> = null;
@@ -331,7 +302,9 @@ export function attachSheet(parent: HTMLElement, listeners: ISheetListeners): IS
    * What was typed for the field before it was there is typed there then.
    */
   const takeKeys = (): void => {
-    if (useSheetStore.getState().asked === null || useSheetStore.getState().said === null) {
+    const { answer, asked, said } = useSheetStore.getState();
+
+    if (asked === null || said === null) {
       return;
     }
 
@@ -342,16 +315,6 @@ export function attachSheet(parent: HTMLElement, listeners: ISheetListeners): IS
         takeKeys();
       });
 
-      return;
-    }
-
-    // What was done on the canvas just before is written first. Written once the field has the focus, it would take the caret with it.
-    settleSheet(false);
-
-    const { answer, asked } = useSheetStore.getState();
-
-    // The keys were taken as that was written.
-    if (asked === null) {
       return;
     }
 
@@ -369,7 +332,7 @@ export function attachSheet(parent: HTMLElement, listeners: ISheetListeners): IS
 
   /**
    * @description
-   * Show the text as it is now, changed where it changed, and what it says. That of another project takes the place of the one before.
+   * Show the text as it is now, changed where it changed, and what it says.
    * With the focus in the field the caret goes to what changed last: it is an undo or a redo that did it.
    */
   const onSheet = (): void => {
@@ -383,24 +346,11 @@ export function attachSheet(parent: HTMLElement, listeners: ISheetListeners): IS
     }
 
     if (isFresh) {
-      // Another project: its text is none of the one that was there, and starts from its first line unless it was here before.
-      const was = place?.state.doc.toString() === source ? place : null;
-
+      // Another project: its text is none of the one that was there, and starts from its first line.
       isFresh = false;
-      place = null;
       shown = source;
-      view.setState(was?.view === view ? was.state : createState(source));
-
-      if (was !== null && was.view !== view) {
-        const folds: Array<StateEffect<unknown>> = [];
-
-        foldedRanges(was.state).between(0, source.length, (from, to) => {
-          folds.push(foldEffect.of({ from, to }));
-        });
-        view.dispatch({ selection: was.state.selection, effects: folds, annotations: elsewhere.of(true) });
-      }
-
-      view.dispatch({ effects: [setPicked.of(new Set(useDocumentStore.getState().selection)), ...was === null ? [] : [was.scroll]], annotations: elsewhere.of(true) });
+      view.setState(createState(source));
+      view.dispatch({ effects: setPicked.of(new Set(useDocumentStore.getState().selection)), annotations: elsewhere.of(true) });
     }
 
     const changes = findChanges(shown, source).map(({ end, start, text }) => ({ from: start, to: end, insert: text }));
@@ -469,21 +419,7 @@ export function attachSheet(parent: HTMLElement, listeners: ISheetListeners): IS
 
   heights.observe(view.scrollDOM);
 
-  const unsubscribes = [
-    useSheetStore.subscribe(onceChanged(onSheet)),
-    subscribeToSettledDocument(onSelection),
-    keepWithTab<ISheetFieldPlace>("sheet-field", {
-      read: () => ({ view, state: view.state, scroll: view.scrollSnapshot() }),
-      take: (kept) => {
-        // What is selected in the other project was selected there before, and is not brought into view.
-        ({ selection: picked } = useDocumentStore.getState());
-        spot = null;
-        begun = null;
-        isFresh = true;
-        place = kept;
-      },
-    }),
-  ];
+  const unsubscribes = [useSheetStore.subscribe(onSheet), subscribeToSettledDocument(onSelection)];
 
   BEGINNINGS.forEach(event => parent.addEventListener(event, onBeginning, true));
   view.setState(createState(shown));

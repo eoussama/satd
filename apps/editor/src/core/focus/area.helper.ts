@@ -27,7 +27,8 @@ const CHOICES = "[role=menu][data-open], [data-slot=select-content][data-open]";
 
 /**
  * @description
- * Where in a part of the editor the keyboard starts: under the header of a panel, whose buttons are gone back to
+ * Where in a part of the editor the keyboard starts: under the header of a panel, whose buttons are gone back to.
+ * One within another is where it starts rather, as the list of layers is under the search over it.
  */
 const START = "[data-area-start]";
 
@@ -39,9 +40,9 @@ const START = "[data-area-start]";
  * @returns The element, or null when nothing in the part can have it
  */
 function findStart(area: Element): TNullable<HTMLElement> {
-  const start = area.querySelector(START);
+  const starts = [...area.querySelectorAll(START)].reverse();
 
-  return [...start === null ? [] : listStops(start), ...listStops(area)].find(isReachable) ?? null;
+  return [...starts, area].flatMap(listStops).find(isReachable) ?? null;
 }
 
 /**

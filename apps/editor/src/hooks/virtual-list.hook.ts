@@ -20,31 +20,12 @@ const OVERSCAN = 8;
  * @param count - How many rows the list has
  * @param rowHeight - How tall a row is, in CSS pixels
  * @param overscan - How many rows to render beyond the view, on each side
- * @returns The ref for the element that scrolls, the rows to render, how tall they all are, and the ways to bring one into view and to go back to where it was
+ * @returns The ref for the element that scrolls, the rows to render, how tall they all are, and the way to bring one into view
  */
 export function useVirtualList<T extends HTMLElement>(count: number, rowHeight: number, overscan: number = OVERSCAN): IVirtualList<T> {
   const ref = useRef<T>(null);
   const [window, setWindow] = useState<IListWindow>(() => getListWindow(0, 0, rowHeight, count, overscan));
   const shownRef = useRef(window);
-
-  /**
-   * @description
-   * Take the rows that are in view now, unless they are the ones already rendered: then nothing is told, and nothing renders
-   */
-  const measure = useCallback((): void => {
-    const scroller = ref.current;
-
-    if (scroller === null) {
-      return;
-    }
-
-    const next = getListWindow(scroller.scrollTop, scroller.clientHeight, rowHeight, count, overscan);
-
-    if (next.start !== shownRef.current.start || next.end !== shownRef.current.end) {
-      shownRef.current = next;
-      setWindow(next);
-    }
-  }, [count, rowHeight, overscan]);
 
   useLayoutEffect(() => {
     const scroller = ref.current;
@@ -52,6 +33,19 @@ export function useVirtualList<T extends HTMLElement>(count: number, rowHeight: 
     if (scroller === null) {
       return;
     }
+
+    /**
+     * @description
+     * Take the rows that are in view now, unless they are the ones already rendered: then nothing is told, and nothing renders
+     */
+    const measure = (): void => {
+      const next = getListWindow(scroller.scrollTop, scroller.clientHeight, rowHeight, count, overscan);
+
+      if (next.start !== shownRef.current.start || next.end !== shownRef.current.end) {
+        shownRef.current = next;
+        setWindow(next);
+      }
+    };
 
     const observer = new ResizeObserver(measure);
 
@@ -63,7 +57,7 @@ export function useVirtualList<T extends HTMLElement>(count: number, rowHeight: 
       observer.disconnect();
       scroller.removeEventListener("scroll", measure);
     };
-  }, [measure]);
+  }, [count, rowHeight, overscan]);
 
   const reveal = useCallback((index: number): void => {
     const scroller = ref.current;
@@ -73,12 +67,5 @@ export function useVirtualList<T extends HTMLElement>(count: number, rowHeight: 
     }
   }, [rowHeight]);
 
-  const restore = useCallback((top: number): void => {
-    if (ref.current !== null) {
-      ref.current.scrollTop = top;
-      measure();
-    }
-  }, [measure]);
-
-  return { ref, window, height: count * rowHeight, reveal, restore };
+  return { ref, window, height: count * rowHeight, reveal };
 }

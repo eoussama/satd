@@ -17,13 +17,12 @@ import { useText } from "../../../hooks/text.hook.ts";
 import { useToasts } from "../../../hooks/toasts.hook.ts";
 import { useTyping } from "../../../hooks/typing.hook.ts";
 import { useWindows } from "../../../hooks/windows.hook.ts";
-import { useProjectStore } from "../../../state/project.state.ts";
 import CommandMenu from "../../command-menu/command-menu/CommandMenu.tsx";
 import PawnDialog from "../../export/pawn-dialog/PawnDialog.tsx";
 import PictureDialog from "../../export/picture-dialog/PictureDialog.tsx";
 import ImportDialog from "../../import/import-dialog/ImportDialog.tsx";
 import CustomDialog from "../../models/custom-dialog/CustomDialog.tsx";
-import AwayNotice from "../../project/away-notice/AwayNotice.tsx";
+import AwayDialog from "../../project/away-dialog/AwayDialog.tsx";
 import DropOverlay from "../../project/drop-overlay/DropOverlay.tsx";
 import SettingsDialog from "../../settings/settings-dialog/SettingsDialog.tsx";
 import SheetPanel from "../../sheet/sheet-panel/SheetPanel.tsx";
@@ -31,9 +30,9 @@ import { ToastProvider } from "../../ui/toast.tsx";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import Announcer from "../announcer/Announcer.tsx";
 import LayersPanel from "../layers-panel/LayersPanel.tsx";
-import ProjectArea from "../project-area/ProjectArea.tsx";
 import PropertiesPanel from "../properties-panel/PropertiesPanel.tsx";
 import QuestionDialog from "../question-dialog/QuestionDialog.tsx";
+import Stage from "../stage/Stage.tsx";
 import StatusBar from "../status-bar/StatusBar.tsx";
 import Toaster from "../toaster/Toaster.tsx";
 import TopBar from "../top-bar/TopBar.tsx";
@@ -42,17 +41,16 @@ import TopBar from "../top-bar/TopBar.tsx";
 
 /**
  * @description
- * The editor's frame: the top bar, the stage with the tabs of the open projects between the layers panel, the panel of the text and the properties panel, and the status bar.
+ * The editor's frame: the top bar, the stage between the layers panel, the panel of the text and the properties panel, and the status bar.
  * It fills the window, and is where it is given its look, dark or light, where key presses become commands and what is pasted is taken, where what is typed in a field comes in as what is meant by it,
  * where the document is validated and its model previews are rendered,
  * where the document and the text it is written as are kept one, where the project is kept in the browser as it changes,
  * and where a project file dropped on the window is opened.
- * Beside other windows of the editor it edits a project by itself, or leaves it to them: nothing but the tabs of the other projects is at hand then,
- * under what says that another window has it.
+ * Beside other windows of the editor it edits a project by itself, or leaves it to them.
  * It is also where the panels are kept from leaving the stage no room, and where the editor is run as an app,
  * which the browser keeps to open with no network.
  * Over the frame stand what the editor shows over itself: the settings dialog, the custom models of the project,
- * the dialogs work goes out and comes in through, the command menu, the question it asks before doing something, the toasts that say what just happened,
+ * the dialogs work goes out and comes in through, the command menu, what says that another window has the project, the question it asks before doing something, the toasts that say what just happened,
  * and what says a file can be dropped while one is dragged. Out of sight stands what a screen reader is told of what changes on the canvas.
  *
  * @returns The rendered editor
@@ -74,32 +72,21 @@ function App(): JSX.Element {
   useKeptFocus();
 
   const dragging = useFileDrop();
-  const isAway = useProjectStore(state => state.away !== null);
 
   return (
     <TooltipProvider delay={500}>
       <ToastProvider toastManager={toastManager} limit={TOAST_LIMIT}>
-        <div className="relative isolate flex h-full flex-col">
-          <div inert={isAway} className="contents">
-            <TopBar />
+        <div className="flex h-full flex-col">
+          <TopBar />
+
+          <div className="relative flex min-h-0 flex-1">
+            <LayersPanel />
+            <SheetPanel />
+            <Stage />
+            <PropertiesPanel />
           </div>
 
-          <div className="relative flex min-h-0 flex-1 has-[[data-area=tabs]]:[--strip:2.0625rem]">
-            <div inert={isAway} className="contents">
-              <LayersPanel />
-              <SheetPanel />
-            </div>
-            <ProjectArea />
-            <div inert={isAway} className="contents">
-              <PropertiesPanel />
-            </div>
-          </div>
-
-          <div inert={isAway} className="contents">
-            <StatusBar />
-          </div>
-
-          <AwayNotice />
+          <StatusBar />
         </div>
 
         <SettingsDialog />
@@ -108,6 +95,7 @@ function App(): JSX.Element {
         <PawnDialog />
         <PictureDialog />
         <CommandMenu />
+        <AwayDialog />
         <QuestionDialog />
         <Toaster />
         <Announcer />

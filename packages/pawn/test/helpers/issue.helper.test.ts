@@ -81,7 +81,6 @@ describe("createLocatedIssue", () => {
       EPawnIssueCode.ALIGNMENT_NOT_SET,
       EPawnIssueCode.TAG_MISMATCH,
       EPawnIssueCode.UNRELIABLE_EXPONENT,
-      EPawnIssueCode.PLAYER_MISMATCH,
       EPawnIssueCode.CREATE_IN_LOOP,
       EPawnIssueCode.CONDITIONAL_CREATE,
     ]);

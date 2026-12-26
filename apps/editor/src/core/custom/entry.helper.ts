@@ -31,18 +31,6 @@ function readFile(value: unknown): TNullable<ICustomFile> {
 
 /**
  * @description
- * Put a custom model among those of a project, in place of the one it has under the same number if there is one
- *
- * @param customs - The custom models of the project
- * @param custom - The one to put among them
- * @returns The custom models with it, from the lowest number up
- */
-export function withCustom(customs: ReadonlyArray<ICustomEntry>, custom: ICustomEntry): ReadonlyArray<ICustomEntry> {
-  return [...customs.filter(other => other.model !== custom.model), custom].sort((first, second) => first.model - second.model);
-}
-
-/**
- * @description
  * Read the custom models a project has from a value that is not trusted. Whatever in it is not one is left out,
  * and so is one under a number no server can give, and a second one of a number.
  *

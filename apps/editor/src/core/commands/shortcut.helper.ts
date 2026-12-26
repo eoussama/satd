@@ -15,7 +15,7 @@ import { findCommand, isNativeShortcut } from "./command.helper.ts";
  * @description
  * What takes keys for itself: a field being typed in, and a menu, a list, a dialog or a question being browsed.
  * A list of the editor's own, such as the layers, is not one: it says that the shortcuts are welcome in it,
- * since what is selected in it is what the commands act on. Nor is what says that another window has the project: the tabs are gone through beside it.
+ * since what is selected in it is what the commands act on.
  */
 const KEY_TAKERS = [
   "input",
@@ -26,7 +26,7 @@ const KEY_TAKERS = [
   "[role='menu']",
   "[role='listbox']:not([data-shortcuts])",
   "[role='dialog']",
-  "[role='alertdialog']:not([data-shortcuts])",
+  "[role='alertdialog']",
 ].join(", ");
 
 /**
@@ -188,16 +188,14 @@ function isResting(target: TNullable<EventTarget>): boolean {
  *   so mod+d never opens the browser's bookmarks.
  * - A key that is held runs only a command that repeats, and a command that is not available does not run.
  * - While the editor asks a question no command runs at all: the question is answered first.
- * - While another window has the project that is on, only a command runs that does nothing to it.
  *
  * @param event - The key press, as the browser tells of it
  * @param keymap - The keymap in force
  * @param platform - The kind of platform the key is pressed on
  * @param asking - Whether the editor is asking a question, which it is not unless given
- * @param away - Whether another window has the project that is on, which it has not unless given
  * @returns The command that ran, or null if the press ran none
  */
-export function runKeyPress(event: KeyboardEvent, keymap: TKeymap, platform: TPlatform, asking: boolean = false, away: boolean = false): TNullable<ICommand> {
+export function runKeyPress(event: KeyboardEvent, keymap: TKeymap, platform: TPlatform, asking: boolean = false): TNullable<ICommand> {
   if ((event.defaultPrevented && !isResting(event.target)) || event.isComposing) {
     return null;
   }
@@ -226,7 +224,7 @@ export function runKeyPress(event: KeyboardEvent, keymap: TKeymap, platform: TPl
 
   event.preventDefault();
 
-  if (asking || (away && command.whileAway !== true) || (event.repeat && !command.repeats) || !command.isAvailable()) {
+  if (asking || (event.repeat && !command.repeats) || !command.isAvailable()) {
     return null;
   }
 

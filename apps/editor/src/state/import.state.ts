@@ -22,12 +22,6 @@ export const useImportStore = create<IImportState>((set, get) => ({
 
   /**
    * @description
-   * Where the caret is in it
-   */
-  caret: 0,
-
-  /**
-   * @description
    * What the file the code came from is called
    */
   file: null,
@@ -40,7 +34,7 @@ export const useImportStore = create<IImportState>((set, get) => ({
    * @param file - What the file it came from is called, null unless given
    */
   take(source: string, file: TNullable<string> = null): void {
-    set({ source: toPlainScript(toUnfenced(source)).replaceAll(/\r\n?/g, "\n"), caret: 0, file });
+    set({ source: toPlainScript(toUnfenced(source)).replaceAll(/\r\n?/g, "\n"), file });
   },
 
   /**
@@ -48,10 +42,9 @@ export const useImportStore = create<IImportState>((set, get) => ({
    * Change the code as the user edits it
    *
    * @param source - The code
-   * @param caret - Where the caret is in it, 0 unless given
    */
-  edit(source: string, caret: number = 0): void {
-    set({ source, caret, file: source === "" ? null : get().file });
+  edit(source: string): void {
+    set({ source, file: source === "" ? null : get().file });
   },
 
   /**
@@ -59,6 +52,6 @@ export const useImportStore = create<IImportState>((set, get) => ({
    * Let go of the code
    */
   clear(): void {
-    set({ source: "", caret: 0, file: null });
+    set({ source: "", file: null });
   },
 }));

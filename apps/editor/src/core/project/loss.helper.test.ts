@@ -11,7 +11,6 @@ import { useSettingsStore } from "../../state/settings.state.ts";
 import { createProjectFile } from "../../test/file.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { FakeLocks } from "../../test/locks.ts";
-import { addToTab, openTabs, readTabNames } from "../../test/tabs.ts";
 import { recordToasts } from "../../test/toasts.ts";
 import { SETTINGS_STORAGE_KEY } from "../consts/settings.const.ts";
 import { DATABASE_NAME, PROJECT_STORAGE_KEY, PROJECTS_STORE } from "../consts/storage.const.ts";
@@ -23,8 +22,6 @@ import { followGame } from "../game/game.helper.ts";
 import { closeDatabase } from "../storage/database.helper.ts";
 import { writeProject } from "../storage/projects.helper.ts";
 import { readTie } from "../storage/ties.helper.ts";
-import { closeTab, reopenTab } from "../tabs/closing.helper.ts";
-import { goToTab } from "../tabs/going.helper.ts";
 import { hasUnkeptChanges, keepProject } from "./autosave.helper.ts";
 import { lookAtStorage, watchStorage } from "./loss.helper.ts";
 import { createProject } from "./project.helper.ts";
@@ -88,35 +85,6 @@ describe("a storage that is cleared while the editor is open", () => {
     expect(toasts.map(toast => toast.description)).toEqual([
       "The storage of this browser was cleared while SATD was open. Hud is kept again, as it is in this window. This is gone: the projects Menu and Radar.",
     ]);
-  });
-
-  it("should keep every project again the window has read, whichever tab is on, and drop the tab of one it has not", async () => {
-    await openTabs("one", "two", "three");
-    await goToTab("two");
-    fake.clear();
-    await lookAtStorage();
-
-    expect(kept().toSorted()).toEqual(["one", "two"]);
-    expect(readTabNames()).toEqual(["one", "two"]);
-    expect(toasts.map(toast => toast.description)).toEqual([
-      "The storage of this browser was cleared while SATD was open. two and one are kept again, as they are in this window. This is gone: the project three.",
-    ]);
-  });
-
-  it("should keep one again as well whose tab was closed, which is opened again with its history then", async () => {
-    await openTabs("one", "two");
-    addToTab("b");
-    await keepProject();
-    await closeTab();
-    fake.clear();
-    await lookAtStorage();
-
-    expect(toasts.at(-1)?.description).toContain("one and two are kept again, as they are in this window. This is gone: the project Radar.");
-
-    await reopenTab();
-
-    expect(readTabNames()).toEqual(["one", "two"]);
-    expect(useDocumentStore.getState().history.past).toHaveLength(1);
   });
 
   it("should name what else was kept, as the game's files", async () => {

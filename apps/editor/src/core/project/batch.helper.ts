@@ -3,20 +3,18 @@ import type { TNullable, TResult } from "@eoussama/core";
 import type { IHandedFile, IOpenedFile } from "../types/file.type.ts";
 import type { IFiledProject } from "../types/project.type.ts";
 
-import { useAnnounceStore } from "../../state/announce.state.ts";
-import { useProjectStore } from "../../state/project.state.ts";
 import { dropPicture, isPictureFile } from "../background/picture.helper.ts";
 import { PROJECT_FILE } from "../consts/file.const.ts";
+import { EAdding } from "../enums/adding.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { askForFiles, readHandedFile, takeDroppedFiles, takeFile } from "../file/file.helper.ts";
 import { describeFileError } from "../file/problem.helper.ts";
 import { isScriptFile, openScriptFile } from "../import/source.helper.ts";
 import { isSheetFile, nameByText, readSheetFile, showText } from "../sheet/open.helper.ts";
-import { goToTab } from "../tabs/going.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { joinNames } from "../utils/names.ts";
 import { parseFile } from "./content.helper.ts";
-import { openBehind, showFile } from "./opening.helper.ts";
+import { addFile, showFile } from "./opening.helper.ts";
 
 
 
@@ -82,37 +80,53 @@ async function readProjectOf(handed: IHandedFile): Promise<TNullable<IProjectOfF
 
 /**
  * @description
- * Open the projects of several files, each on a tab of its own in the order of the files, and leave the first on.
- * One there is something to ask about, or to say, is shown for it.
+ * Add the projects of files to those of this browser, beside the one that was opened, and say what became of them:
+ * which were added and where they are, which were there already, and which are there and are not the same as their file
  *
  * @param files - The files with their projects
- * @returns A promise that settles with whether the project of the first shows, which it does not when the user chose otherwise
+ * @returns A promise that settles once they were added
  */
-async function openProjects(files: ReadonlyArray<IProjectOfFile>): Promise<boolean> {
-  const [first, ...rest] = files;
-  const isShown = first !== undefined && await showFile(first.file, first.filed);
-  const { id } = useProjectStore.getState();
+async function addProjects(files: ReadonlyArray<IProjectOfFile>): Promise<void> {
+  const added: Array<string> = [];
+  const present: Array<string> = [];
+  const different: Array<string> = [];
 
-  for (const { file, filed } of rest) {
-    if (!await openBehind(file, filed)) {
-      await showFile(file, filed);
+  for (const { file, filed } of files) {
+    const [error, adding] = await addFile(file, filed);
+    const { name } = filed.project.document;
+
+    if (error !== null) {
+      notify(`${name} could not be added to your projects. ${error.message}`, { tone: EToastTone.ERROR });
+    }
+    else if (adding === EAdding.DIFFERENT) {
+      different.push(file.name);
+    }
+    else {
+      (adding === EAdding.ADDED ? added : present).push(name);
     }
   }
 
-  await goToTab(id);
+  const said = [
+    ...(added.length === 0 ? [] : [`Added ${joinNames(added)} to your projects. ${added.length === 1 ? "It is" : "They are"} under Open recent in the document menu.`]),
+    ...(present.length === 0 ? [] : [`${joinNames(present)} ${present.length === 1 ? "was" : "were"} among your projects already.`]),
+  ];
 
-  if (rest.length > 0) {
-    useAnnounceStore.getState().say(`${files.length} projects opened, each on a tab of its own`);
+  if (said.length > 0) {
+    notify(said.join(" "));
   }
 
-  return isShown;
+  if (different.length > 0) {
+    notify(different.length === 1
+      ? `${joinNames(different)} was left alone. This browser has its project already, and the two are not the same. Open the file by itself to choose which goes on.`
+      : `${joinNames(different)} were left alone. This browser has their projects already, and they are not the same. Open each file by itself to choose which goes on.`, { tone: EToastTone.ERROR });
+  }
 }
 
 /**
  * @description
  * Open files the user handed over, each for what it is:
  *
- * - Each that holds a project is opened on a tab of its own, and the first is the one that shows.
+ * - The first that holds a project is opened, and the projects of the others are added to those of this browser.
  *   When it is a file of text, its text is shown beside the canvas.
  * - A picture is laid behind the TextDraws of the project that shows then.
  * - The code of a script is shown in the dialog that imports, over that project.
@@ -131,12 +145,14 @@ export async function openFiles(handed: ReadonlyArray<IHandedFile>): Promise<voi
   const pictures = files.filter(({ file }) => !isScriptFile(file.name) && isPictureFile(file));
   const others = files.filter(file => !scripts.includes(file) && !pictures.includes(file));
   const projects = (await Promise.all(others.map(readProjectOf))).filter(project => project !== null);
-  const [project] = projects;
-  const isShown = project === undefined ? others.length === 0 : await openProjects(projects);
+  const [project, ...rest] = projects;
+  const isShown = project === undefined ? others.length === 0 : await showFile(project.file, project.filed);
 
   if (project !== undefined && isShown && isSheetFile(project.file.name)) {
     showText();
   }
+
+  await addProjects(rest);
 
   const [picture] = isShown ? pictures : [];
   const [script] = scripts;
@@ -175,7 +191,7 @@ export async function openProjectFile(): Promise<void> {
 /**
  * @description
  * Open the files the installed editor was launched with, as when they are opened with it from the system.
- * They go the way of files that are picked: one that is not a project is refused.
+ * They go the way of files that are picked: one that is not a project is refused, and the project being edited is settled and kept first.
  *
  * @param handles - What the browser gave of each file
  * @returns A promise that settles once they are opened or refused, or the user chose to stay

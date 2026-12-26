@@ -150,21 +150,14 @@ const TYPED: ReadonlyArray<string> = [
 
 /**
  * @description
- * What something in a sheet starts or ends with: a change right there changes what the text means, where most others change a letter of a word
- */
-const EDGE = /[{};:\n"$#@]/g;
-
-/**
- * @description
- * Draw a change of a text: something typed, something deleted, or both at once. Two in three are where something starts or ends.
+ * Draw a change of a text: something typed, something deleted, or both at once
  *
  * @param draw - The source of numbers
  * @param source - The text
  * @returns The change
  */
 export function drawChange(draw: IDraw, source: string): ISheetChange {
-  const edges = draw.below(3) === 0 ? [] : [...source.matchAll(EDGE)].map(({ index }) => index + draw.below(2));
-  const start = edges.length === 0 ? draw.below(source.length + 1) : draw.pick(edges);
+  const start = draw.below(source.length + 1);
   const length = draw.pick([0, 0, 0, 1, 1, 2, 8, 40]);
 
   return { start, end: Math.min(source.length, start + length), text: length > 0 && draw.below(2) === 0 ? "" : draw.pick(TYPED) };

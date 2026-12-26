@@ -19,7 +19,6 @@ import { askForPart } from "../app/ask.helper.ts";
 import { GAME_VIEW_PART } from "../consts/part.const.ts";
 import { EViewMode } from "../enums/view-mode.enum.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
-import { onceChanged } from "../utils/at-once.ts";
 import { getViewMode } from "../view/mode.helper.ts";
 import { createContentPainter } from "./content-painter.helper.ts";
 import { findStale } from "./frame.helper.ts";
@@ -256,16 +255,14 @@ export function createRenderer(container: HTMLElement): IRenderer {
    * @description
    * Ask for a frame to draw in, if a canvas no longer shows what it should and none is asked for yet.
    * Canvases sized for another display than the stage is on now never show what they should.
-   * While another project is put in the stores it is asked for once, when all of that is there: the document of the one
-   * on the screen of the other would be laid out for nothing.
    */
-  const schedule = onceChanged((): void => {
+  const schedule = (): void => {
     const stale = findStale(drawn, read());
 
     if (request === null && (stale.content || stale.overlay || window.devicePixelRatio !== ratio)) {
       request = requestAnimationFrame(draw);
     }
-  });
+  };
 
   /**
    * @description

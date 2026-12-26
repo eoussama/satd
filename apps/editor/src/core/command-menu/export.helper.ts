@@ -10,15 +10,13 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useExportStore } from "../../state/export.state.ts";
 import { useScriptStore } from "../../state/script.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
-import { PICTURE_SCALE_MAX } from "../consts/export.const.ts";
+import { DEFAULT_PAWN_SETTINGS, PICTURE_SCALE_MAX } from "../consts/export.const.ts";
 import { ACCENT_CHOICES, COLOR_CHOICES, FLOAT_CHOICES, INDENT_CHOICES, LINE_ENDING_CHOICES, SETTER_CHOICES, TARGET_CHOICES, VARIABLE_CHOICES } from "../consts/pawn-options.const.ts";
 import { AREA_CHOICES } from "../consts/shot.const.ts";
 import { EMenuControl } from "../enums/menu-control.enum.ts";
 import { EMenuGroup } from "../enums/menu-group.enum.ts";
 import { EReach } from "../enums/reach.enum.ts";
-import { hasHome } from "../export/options.helper.ts";
 import { isSameOptions } from "../export/settings.helper.ts";
-import { listVariableChoices, toInitialPawn, toUsedVariables } from "../export/variables.helper.ts";
 import { getShotScreen } from "../shot/shot.helper.ts";
 import { formatScreen } from "../view/screen.helper.ts";
 import { readNumbers } from "./value.helper.ts";
@@ -36,12 +34,6 @@ type TOptionInit = Pick<TMenuControl, "problem" | "title" | "words">;
  * Where the options of the code are, and those of the picture
  */
 const PLACES = { pawn: "Export to Pawn", picture: "Export as a picture" } as const;
-
-/**
- * @description
- * Why what goes by imported code does nothing where there is none
- */
-const NOT_IMPORTED = "No TextDraw was imported from code";
 
 /**
  * @description
@@ -138,30 +130,8 @@ function toName(key: "functionName" | "globalArray" | "playerArray", init: TOpti
 function explainImported(): TNullable<string> {
   const { read } = useExportStore.getState().settings;
 
-  return useDocumentStore.getState().history.present.state.textdraws.some(({ id }) => Object.hasOwn(read, id)) ? null : NOT_IMPORTED;
+  return useDocumentStore.getState().history.present.state.textdraws.some(({ id }) => Object.hasOwn(read, id)) ? null : "No TextDraw was imported from code";
 }
-
-/**
- * @description
- * Check if a script has a name for one of the TextDraws of the document
- *
- * @returns True if one does, false otherwise
- */
-function isScripted(): boolean {
-  return hasHome(useDocumentStore.getState().history.present.state.textdraws, useExportStore.getState().settings);
-}
-
-/**
- * @description
- * What the variables can be, whether there is a script or not
- */
-const VARIABLES = toChoice("variables", { title: "Variables", words: "arrays, names, as in the script, script names" }, VARIABLE_CHOICES);
-
-/**
- * @description
- * What the names of a script are called among the variables
- */
-const SCRIPT_CHOICE = VARIABLE_CHOICES.find(({ value }) => value === EVariableShape.SCRIPT)?.label ?? "";
 
 /**
  * @description
@@ -171,12 +141,7 @@ const SCRIPT_CHOICE = VARIABLE_CHOICES.find(({ value }) => value === EVariableSh
 export const PAWN_CONTROLS: Readonly<Record<keyof IPawnSettings, TMenuControl>> = {
   target: toChoice("target", { title: "Server", words: "samp, open.mp, target" }, TARGET_CHOICES),
   setters: toChoice("setters", { title: "Setters", words: "defaults, all properties" }, SETTER_CHOICES),
-  variables: {
-    ...VARIABLES,
-    options: () => VARIABLES.options().filter(({ id }) => listVariableChoices(isScripted()).some(({ label }) => label === id)),
-    read: () => VARIABLE_CHOICES.find(({ value }) => value === toUsedVariables(readPawn().variables, isScripted()))?.label ?? null,
-    others: () => isScripted() ? [] : [{ id: "export:pawn.variables.script", group: EMenuGroup.EXPORT, title: SCRIPT_CHOICE, place: PLACES.pawn, problem: NOT_IMPORTED }],
-  },
+  variables: toChoice("variables", { title: "Variables", words: "arrays, names" }, VARIABLE_CHOICES),
   globalArray: toName("globalArray", { title: "Global array", problem: unless(({ variables }) => variables === EVariableShape.ARRAY, "The variables are not arrays") }),
   playerArray: toName("playerArray", { title: "Player array", problem: unless(({ variables }) => variables === EVariableShape.ARRAY, "The variables are not arrays") }),
   functions: toSwitch("functions", { title: "Functions", words: "wrap, create, show, hide" }),
@@ -304,14 +269,13 @@ export const AREA_CONTROL: TMenuControl = {
 
 /**
  * @description
- * Make the row that puts the options of the code back as they come. The server stays, and so do the names of a script.
+ * Make the row that puts the options of the code back as they come. The server stays: it is what the code is for, and not how it is written.
  *
  * @returns The item
  */
 export function toResetOptionsItem(): IMenuItem {
   const { pawn } = useExportStore.getState().settings;
-  const defaults = toInitialPawn(pawn, isScripted());
-  const used = { ...pawn, variables: toUsedVariables(pawn.variables, isScripted()) };
+  const defaults = { ...DEFAULT_PAWN_SETTINGS, target: pawn.target };
 
   return {
     id: "export:reset",
@@ -319,7 +283,7 @@ export function toResetOptionsItem(): IMenuItem {
     title: "Reset the options",
     place: PLACES.pawn,
     words: "defaults",
-    problem: isSameOptions(used, defaults) ? "They are as they come" : null,
+    problem: isSameOptions(pawn, defaults) ? "They are as they come" : null,
     returns: true,
     run: () => useExportStore.getState().setPawn(defaults),
   };

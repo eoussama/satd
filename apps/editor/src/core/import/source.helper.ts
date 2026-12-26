@@ -1,5 +1,3 @@
-import type { TNullable } from "@eoussama/core";
-
 import { tryCatch } from "@eoussama/core";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useImportStore } from "../../state/import.state.ts";
@@ -96,36 +94,29 @@ export async function openScriptFile(file: File): Promise<boolean> {
 
 /**
  * @description
- * Check if a text of any kind is code that creates a TextDraw. What reads code is loaded only for a text that may be some.
- *
- * @param text - The text
- * @returns A promise that settles with whether it is, or with null when what reads code could not be loaded, which the user was told
- */
-export async function holdsScript(text: string): Promise<TNullable<boolean>> {
-  if (!SCRIPT_SIGN.test(text)) {
-    return false;
-  }
-
-  const reader = await askForPart(READER_PART, "The Pawn import");
-
-  return reader === null ? null : reader.createsTextDraws(toPlainScript(toUnfenced(text)));
-}
-
-/**
- * @description
- * Show a text in the dialog that imports, when it is code that creates a TextDraw
+ * Show a text in the dialog that imports, when it is code that creates a TextDraw. What reads code is loaded only for a text that may be some.
  *
  * @param text - The text, such as one that was pasted on the canvas
  * @returns A promise that settles with whether there is nothing more to say of the text: the dialog shows it, or the user was told
  * that what reads code could not be loaded. It is false when it is any other text.
  */
 export async function openScriptText(text: string): Promise<boolean> {
-  const isScript = await holdsScript(text);
-
-  if (isScript === true) {
-    useImportStore.getState().take(text);
-    useDialogStore.getState().openDialog(EDialog.IMPORT_PAWN);
+  if (!SCRIPT_SIGN.test(text)) {
+    return false;
   }
 
-  return isScript !== false;
+  const reader = await askForPart(READER_PART, "The Pawn import");
+
+  if (reader === null) {
+    return true;
+  }
+
+  if (!reader.createsTextDraws(toPlainScript(toUnfenced(text)))) {
+    return false;
+  }
+
+  useImportStore.getState().take(text);
+  useDialogStore.getState().openDialog(EDialog.IMPORT_PAWN);
+
+  return true;
 }

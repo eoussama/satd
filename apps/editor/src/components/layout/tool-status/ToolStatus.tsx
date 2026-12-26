@@ -24,7 +24,7 @@ function ToolStatus(props: IToolStatusProps): JSX.Element {
 
   return (
     <div data-slot="tool-status" className="ml-2 flex min-w-0 items-center gap-1.5">
-      <KindIcon kind={kind} className="size-3.5 shrink-0 text-muted-foreground" />
+      <KindIcon kind={kind} className="size-3.5 shrink-0" />
       <span className="shrink-0 text-foreground">{`${drag}.`}</span>
       <span className="truncate max-lg:hidden" title={others}>{`${others}.`}</span>
     </div>

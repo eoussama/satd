@@ -4,7 +4,7 @@ import { DEFAULT_EXPORT_OPTIONS } from "@satd/pawn";
 
 
 
-const { design: _design, explicit: _explicit, homes: _homes, verbatim: _verbatim, ...DEFAULT_OPTIONS } = DEFAULT_EXPORT_OPTIONS;
+const { explicit: _explicit, verbatim: _verbatim, ...DEFAULT_OPTIONS } = DEFAULT_EXPORT_OPTIONS;
 
 /**
  * @description

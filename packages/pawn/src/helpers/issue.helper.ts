@@ -20,11 +20,6 @@ const SEVERITIES: Record<TPawnIssueCode, TSeverity> = {
   [EPawnIssueCode.INVALID_NUMBER]: ESeverity.ERROR,
   [EPawnIssueCode.INEXACT_FLOAT]: ESeverity.WARNING,
   [EPawnIssueCode.NAME_CHANGED]: ESeverity.WARNING,
-  [EPawnIssueCode.ADDED_TEXTDRAW]: ESeverity.WARNING,
-  [EPawnIssueCode.ARRAY_FULL]: ESeverity.WARNING,
-  [EPawnIssueCode.SHARED_VARIABLE]: ESeverity.WARNING,
-  [EPawnIssueCode.UNDECLARED_VARIABLE]: ESeverity.WARNING,
-  [EPawnIssueCode.SCRIPT_NAMES]: ESeverity.WARNING,
   [EPawnIssueCode.LINE_TOO_LONG]: ESeverity.ERROR,
   [EPawnIssueCode.FORMAT_ARGUMENTS]: ESeverity.ERROR,
   [EPawnIssueCode.ESCAPE_CHARACTER_CHANGED]: ESeverity.ERROR,
@@ -42,7 +37,6 @@ const SEVERITIES: Record<TPawnIssueCode, TSeverity> = {
   [EPawnIssueCode.MISSING_ARGUMENT]: ESeverity.ERROR,
   [EPawnIssueCode.UNEXPECTED_ARGUMENT]: ESeverity.WARNING,
   [EPawnIssueCode.UNATTRIBUTED_CALL]: ESeverity.WARNING,
-  [EPawnIssueCode.PLAYER_MISMATCH]: ESeverity.WARNING,
   [EPawnIssueCode.CREATE_IN_LOOP]: ESeverity.WARNING,
   [EPawnIssueCode.CONDITIONAL_CREATE]: ESeverity.WARNING,
 };
@@ -57,7 +51,6 @@ const GUESSES: ReadonlyArray<TPawnIssueCode> = [
   EPawnIssueCode.ALIGNMENT_NOT_SET,
   EPawnIssueCode.TAG_MISMATCH,
   EPawnIssueCode.UNRELIABLE_EXPONENT,
-  EPawnIssueCode.PLAYER_MISMATCH,
   EPawnIssueCode.CREATE_IN_LOOP,
   EPawnIssueCode.CONDITIONAL_CREATE,
 ];

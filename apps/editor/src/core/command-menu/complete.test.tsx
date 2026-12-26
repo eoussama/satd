@@ -144,7 +144,7 @@ describe("everything the editor does and sets, in the command menu", () => {
     useExportStore.getState().setPawn({ functions: true });
 
     const { settings } = useExportStore.getState();
-    const labels = readLabels(<PawnOptions settings={settings.pawn} imported scripted onChange={() => {}} />, "[data-slot=option-row] span:first-child");
+    const labels = readLabels(<PawnOptions settings={settings.pawn} imported onChange={() => {}} />, "[data-slot=option-row] span:first-child");
 
     expect(labels.length).toBeGreaterThan(3);
     expect(findUntitled(labels, EMenuGroup.EXPORT)).toEqual([]);

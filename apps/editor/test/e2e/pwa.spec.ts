@@ -9,7 +9,7 @@ import { expect, test } from "@playwright/test";
 import { openPawn, openText } from "./helpers/code.helper.ts";
 import { addTextDraw } from "./helpers/document.helper.ts";
 import { command } from "./helpers/menu.helper.ts";
-import { closeSettings, openRecent, openSettings, pickFromDocumentMenu, readTabs, recordShortcut, renameDocument, saveStatus, tab, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
+import { closeSettings, openRecent, openSettings, pickFromDocumentMenu, recordShortcut, renameDocument, saveStatus, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
 import { serveSite } from "./helpers/site.helper.ts";
 
 
@@ -252,7 +252,7 @@ test.describe("the editor as an app", () => {
     await renameDocument(page, "Menu");
     await waitUntilSaved(page);
     await openRecent(page, "Speedometer");
-    await expect(page.getByRole("status")).toHaveText("2 TextDraws, 1 selected");
+    await expect(page.getByRole("status")).toHaveText("2 TextDraws");
 
     // What is loaded the first time it is asked for is kept as well.
     await openText(page);
@@ -506,7 +506,7 @@ test.describe("the editor as an app", () => {
     await expect((await openSettings(page, "About")).getByRole("button", { name: "Install SATD" })).toHaveCount(0);
   });
 
-  test("opens each of the project files it is launched with on a tab of its own, and goes to the ones that are open already", async ({ page }, testInfo) => {
+  test("opens the first of the project files it is launched with, adds the others, and asks first when the file of the project that is open is behind", async ({ page }, testInfo) => {
     const path = testInfo.outputPath("speedometer.satd.json");
 
     // The browser hands the launches of an installed app to the page through a queue. This one is the test's, to launch the editor with.
@@ -521,8 +521,6 @@ test.describe("the editor as an app", () => {
     await download.saveAs(path);
     await pickFromDocumentMenu(page, /^New project/);
     await expect(page.getByRole("button", { name: "Document Untitled" })).toBeVisible();
-    await tab(page, "Speedometer").click({ button: "middle" });
-    await expect(page.locator("[data-area=tabs]")).toHaveCount(0);
 
     /**
      * @description
@@ -538,19 +536,19 @@ test.describe("the editor as an app", () => {
 
     await launch(["speedometer.satd.json", await readFile(path, "utf8")], ["menu.satd.json", other("Menu")]);
     await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeVisible();
-    await expect(page.getByRole("status")).toHaveText(/^1 TextDraw(, 1 selected)?$/);
+    await expect(page.getByRole("status")).toHaveText("1 TextDraw");
     await expect(saveStatus(page)).toHaveText("Saved to speedometer.satd.json");
-    await expect.poll(async () => readTabs(page)).toEqual(["Speedometer", "Menu"]);
+    await expect(toast(page, "Added Menu to your projects. It is under Open recent in the document menu.")).toBeVisible();
 
-    // The project now has something its file does not, which is no reason to ask as another opens beside it.
+    // The project now has something its file does not, and another launch would leave it.
     await addTextDraw(page, "Box");
     await launch(["radar.satd.json", other("Radar")]);
-    await expect(page.getByRole("button", { name: "Document Radar" })).toBeVisible();
-    expect(await readTabs(page)).toEqual(["Speedometer", "Menu", "Radar"]);
-    await launch(["menu.satd.json", other("Menu")]);
-    await expect(page.getByRole("button", { name: "Document Menu" })).toBeVisible();
-    expect(await readTabs(page)).toEqual(["Speedometer", "Menu", "Radar"]);
-    await tab(page, "Speedometer").click();
+
+    const question = page.getByRole("alertdialog", { name: "Save the changes to speedometer.satd.json?" });
+
+    await expect(question).toBeVisible();
+    await question.getByRole("button", { name: "Cancel" }).click();
+    await expect(question).toBeHidden();
     await expect(page.getByRole("status")).toHaveText(/^2 TextDraws/);
     await expect(saveStatus(page)).toHaveText("speedometer.satd.json has unsaved changes");
   });

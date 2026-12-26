@@ -6,7 +6,6 @@ import type { IScreenLayout } from "../types/layout.type.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
-import { keepWithTab } from "../tabs/keeper.helper.ts";
 import { isSameSize } from "../view/screen.helper.ts";
 import { createLayouter } from "./layouter.helper.ts";
 
@@ -16,22 +15,13 @@ import { createLayouter } from "./layouter.helper.ts";
  * @description
  * What lays the document being edited out, which keeps what it worked out from one edit to the next
  */
-let layouter = createLayouter();
+const layouter = createLayouter();
 
 /**
  * @description
  * The layout that was read last, with what it was laid out from, or null before the first reading
  */
 let last: TNullable<{ readonly textdraws: ReadonlyArray<ITextDraw>; readonly hidden: ReadonlySet<string>; readonly layout: IScreenLayout }> = null;
-
-// The layout goes with the tab of its project: thousands of TextDraws are laid out once, and not each time they are gone back to.
-keepWithTab("layout", {
-  read: () => ({ last, layouter }),
-  take: (kept) => {
-    last = kept?.last ?? null;
-    layouter = kept?.layouter ?? createLayouter();
-  },
-});
 
 /**
  * @description

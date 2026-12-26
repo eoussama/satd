@@ -1,5 +1,6 @@
+import type { TNullable } from "@eoussama/core";
 import type { IDocument } from "@satd/model";
-import type { IPawnImport, IPawnImported, IPawnLocatedIssue, TPawnCall } from "@satd/pawn";
+import type { IPawnHandle, IPawnImport, IPawnImported, IPawnLocatedIssue, TPawnCall } from "@satd/pawn";
 
 import type { IReadArgument, IReadTextDraw } from "../types/export.type.ts";
 import type { IReading, IReadNote } from "../types/reading.type.ts";
@@ -27,21 +28,21 @@ const LOOKLESS_CALLS: ReadonlySet<TPawnCall> = new Set([EPawnCall.SHOW, EPawnCal
 
 /**
  * @description
- * Tell what is to be remembered of the code a TextDraw was read from: the setters it had, the arguments the TextDraw
- * does not hold, each with what the TextDraw was given in its place, and what the code keeps it in
+ * Tell what is to be remembered of the code a TextDraw was read from: the setters it had, and the arguments the TextDraw
+ * does not hold, each with what the TextDraw was given in its place
  *
  * @param imported - The TextDraw, as the pawn package read it
  * @returns What is to be remembered
  */
 function toRead(imported: IPawnImported): IReadTextDraw {
-  const { textdraw, explicit, home, verbatim } = imported;
+  const { textdraw, explicit, verbatim } = imported;
   const known = Object.values(EPawnArgument).flatMap((argument): Array<readonly [string, IReadArgument]> => {
     const source = verbatim[argument];
 
     return source === undefined ? [] : [[argument, { source, value: getArgumentValue(textdraw, argument) }]];
   });
 
-  return { setters: explicit, arguments: Object.fromEntries(known), home };
+  return { setters: explicit, arguments: Object.fromEntries(known) };
 }
 
 /**
@@ -62,15 +63,57 @@ function toSaid(issue: IPawnLocatedIssue, source: string): TSaid {
 
 /**
  * @description
- * Leave out what the pawn package says of a call that shows, hides or destroys a TextDraw it could not find. There is nothing to read of one.
+ * Find what an array of TextDraws is asked for by a number the code does not have, such as hud[i] where the code creates hud[0] and hud[1]
+ *
+ * @param written - The call, as written
+ * @param handles - What the code calls the TextDraws it creates
+ * @returns What the call names, without its spaces, or null when it names no array of theirs or a place in one that has none
+ */
+function findOpenIndex(written: string, handles: ReadonlyArray<IPawnHandle>): TNullable<string> {
+  const tight = written.replaceAll(/\s/g, "");
+
+  for (const { variable, indexes } of handles) {
+    const [found, own = ""] = new RegExp(`(?<![\\w@])${variable}((?:\\[[^[\\]]*\\]){${indexes.length}})(?!\\[)`).exec(tight) ?? [];
+    const named = own.slice(1, -1).split("][");
+    const open = named.filter((index, at) => index !== indexes[at]?.replaceAll(/\s/g, ""));
+
+    if (found !== undefined && open.length === 1 && !/^\d*$/.test(open[0] ?? "")) {
+      return found;
+    }
+  }
+
+  return null;
+}
+
+/**
+ * @description
+ * Sort out what the pawn package says of the calls it could give to no TextDraw. One that shows, hides or destroys is not told of.
+ * One for a place of an array of TextDraws only the running script knows, as in a loop over them, is told of as that:
+ * the package says that the code does not create it.
  *
  * @param script - What the pawn package read
- * @returns What it says of the code, without those
+ * @param source - The code
+ * @returns What it says of the code, without the ones there is nothing to say of
  */
-function sortIssues(script: IPawnImport): ReadonlyArray<IPawnLocatedIssue> {
-  const lookless = new Set(script.unattributed.filter(({ call }) => LOOKLESS_CALLS.has(call)).map(({ range }) => range.start));
+function sortIssues(script: IPawnImport, source: string): ReadonlyArray<IPawnLocatedIssue> {
+  const calls = new Map(script.unattributed.map(call => [call.range.start, call]));
+  const handles = [...new Map(script.textdraws.map(({ handle }) => [`${handle.variable}[${handle.indexes.join("][")}`, handle])).values()];
 
-  return script.issues.filter(({ code, range }) => code !== EPawnIssueCode.UNATTRIBUTED_CALL || !lookless.has(range.start));
+  return script.issues.flatMap((issue) => {
+    const call = issue.code === EPawnIssueCode.UNATTRIBUTED_CALL ? calls.get(issue.range.start) : undefined;
+
+    if (call === undefined) {
+      return [issue];
+    }
+
+    if (LOOKLESS_CALLS.has(call.call)) {
+      return [];
+    }
+
+    const open = findOpenIndex(source.slice(call.range.start, call.range.end), handles);
+
+    return [open === null ? issue : { ...issue, message: `The code does not tell which TextDraw ${open} is, so what ${call.name} sets is left out.` }];
+  });
 }
 
 /**
@@ -108,7 +151,7 @@ function findUnsent(imported: IPawnImported): Array<TSaid> {
 export function readScript(source: string): IReading {
   const script = importPawn(source);
   const { textdraws } = script;
-  const issues: ReadonlyArray<TSaid> = [...sortIssues(script).map(issue => toSaid(issue, source)), ...textdraws.flatMap(findUnsent)];
+  const issues: ReadonlyArray<TSaid> = [...sortIssues(script, source).map(issue => toSaid(issue, source)), ...textdraws.flatMap(findUnsent)];
   const starts = findLineStarts(source);
   const severities = toSeverities(issues);
   const names = new Map(textdraws.map(({ textdraw }) => [textdraw.id, textdraw.name]));

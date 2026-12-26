@@ -2,7 +2,6 @@ import type { TNullable } from "@eoussama/core";
 import type { ITextDraw } from "@satd/model";
 
 import type { TPawnArgument, TPawnCall, TPawnProperty } from "../enums/index.ts";
-import type { IPawnHome } from "./home.type.ts";
 import type { IPawnLocatedIssue, IPawnRange } from "./issue.type.ts";
 
 
@@ -176,12 +175,6 @@ export interface IPawnImported {
    * What the code calls it
    */
   readonly handle: IPawnHandle;
-
-  /**
-   * @description
-   * What the code keeps it in, on its own: given to an export, it has the TextDraw written under that name again
-   */
-  readonly home: IPawnHome;
 
   /**
    * @description

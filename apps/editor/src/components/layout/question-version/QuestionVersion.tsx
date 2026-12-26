@@ -28,7 +28,7 @@ function QuestionVersion(props: IQuestionVersionProps): JSX.Element {
     <section data-slot="question-version" aria-labelledby={id} className="flex min-w-0 flex-col rounded-md border bg-panel p-3">
       <h3 id={id} className="flex h-5 items-center gap-2 text-xs text-muted-foreground">
         {version.title}
-        {newer && <span className="ml-auto rounded-sm bg-primary/20 px-1.5 text-[0.6875rem] leading-4 text-foreground">Newer</span>}
+        {newer && <span className="ml-auto rounded-sm bg-accent px-1.5 text-[0.6875rem] leading-4 text-foreground">Newer</span>}
       </h3>
 
       <p className="truncate font-semibold" title={version.name}>{version.name}</p>

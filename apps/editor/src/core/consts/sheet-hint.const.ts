@@ -26,7 +26,7 @@ export const SHEET_HINTS: Readonly<Record<TSheetProperty, ISheetHint>> = {
   [ESheetProperty.OUTLINE]: { takes: "a number", means: "How thick the outline of its letters is, in units. It is drawn in place of the shadow." },
   [ESheetProperty.BACKGROUND_COLOR]: { takes: "#RRGGBBAA or a name", means: "The color of the shadow and of the outline, and what a model preview is drawn on. The box has a color of its own." },
   [ESheetProperty.FONT]: { takes: "0 to 5", means: "0 to 3 draw text, 4 makes it a sprite and 5 a model preview." },
-  [ESheetProperty.PROPORTIONAL]: { takes: "true or false", means: "Whether each letter is as wide as it is, or all are equally wide." },
+  [ESheetProperty.PROPORTIONAL]: { takes: "true or false", means: "Whether each letter is as wide as it is. The properties ask it turned around, as even letter widths." },
   [ESheetProperty.SELECTABLE]: { takes: "true or false", means: "Whether a player can click it." },
   [ESheetProperty.PREVIEW_MODEL]: { takes: "a model number", means: "The model a preview shows, such as 411 for the Infernus." },
   [ESheetProperty.PREVIEW_ROTATION]: { takes: "x y z", means: "How the model is turned, in degrees." },

@@ -1,7 +1,7 @@
 import type { IPawnSettings } from "../../../core/types/export.type.ts";
 
 import { EAccentStyle, EColorStyle, EFloatStyle, ELineEnding, EPawnTarget, ESetterPolicy, EVariableShape } from "@satd/pawn";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_PAWN_SETTINGS } from "../../../core/consts/export.const.ts";
@@ -21,7 +21,7 @@ import PawnOptions from "./PawnOptions.tsx";
 function mount(settings: Partial<IPawnSettings> = {}, imported: boolean = false): ReturnType<typeof vi.fn> {
   const onChange = vi.fn();
 
-  render(<TooltipProvider><PawnOptions settings={{ ...DEFAULT_PAWN_SETTINGS, ...settings }} imported={imported} scripted={imported} onChange={onChange} /></TooltipProvider>);
+  render(<TooltipProvider><PawnOptions settings={{ ...DEFAULT_PAWN_SETTINGS, ...settings }} imported={imported} onChange={onChange} /></TooltipProvider>);
 
   return onChange;
 }
@@ -82,20 +82,6 @@ describe("the options of the export to Pawn", () => {
     more();
 
     expect(names().slice(5, 7)).toEqual(["Computed values", "Imported setters"]);
-  });
-
-  it("should have the names of a script among the variables only while a TextDraw is of one, and those they have here otherwise", () => {
-    const onChange = mount({}, true);
-
-    fireEvent.click(screen.getByRole("button", { name: "As in the script" }));
-
-    expect(onChange).toHaveBeenCalledExactlyOnceWith({ variables: EVariableShape.SCRIPT });
-
-    cleanup();
-    mount({ variables: EVariableShape.SCRIPT });
-
-    expect(screen.queryByRole("button", { name: "As in the script" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Named" }).getAttribute("aria-pressed")).toBe("true");
   });
 
   it("should show the ones that are put away from the start when one of them was changed", () => {

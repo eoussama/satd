@@ -6,23 +6,26 @@ import type { IDropPlace, IPickMode } from "../../../core/types/layer.type.ts";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { LAYER_DRAG_SLOP, LAYER_ROW_HEIGHT } from "../../../core/consts/layers.const.ts";
 import { SCOPE_LIMITS, SCOPE_TITLES } from "../../../core/consts/scope.const.ts";
-import { findDropPlace, getDragScrollSpeed, moveTextDraws } from "../../../core/layers/reorder.helper.ts";
+import { findDropPlace, findShownDropPlace, getDragScrollSpeed, moveTextDraws } from "../../../core/layers/reorder.helper.ts";
 import { LAYER_SCOPES, toLayerOrder, toLayerRowId, toLayerRows } from "../../../core/layers/rows.helper.ts";
 import { findStep, pickInList, settleSelection, stepInList } from "../../../core/layers/selection.helper.ts";
-import { keepWithTab } from "../../../core/tabs/keeper.helper.ts";
 import { isArrow, isKeyboardWorked, isPointerWorked, workKeyboard } from "../../../core/utils/keyboard.ts";
 import { placeMenu } from "../../../core/utils/menu.ts";
+import { useLayerSearch } from "../../../hooks/layer-search.hook.ts";
 import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
 import { useVirtualList } from "../../../hooks/virtual-list.hook.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useHoverStore } from "../../../state/hover.state.ts";
 import { useIssuesStore } from "../../../state/issues.state.ts";
 import { useLayersStore } from "../../../state/layers.state.ts";
+import { useProjectStore } from "../../../state/project.state.ts";
+import { Button } from "../../ui/button.tsx";
 import { ContextMenu, ContextMenuTrigger } from "../../ui/context-menu.tsx";
 import LayerGroup from "../layer-group/LayerGroup.tsx";
 import LayerMenu from "../layer-menu/LayerMenu.tsx";
 import LayerName from "../layer-name/LayerName.tsx";
 import LayerRow from "../layer-row/LayerRow.tsx";
+import LayerSearch from "../layer-search/LayerSearch.tsx";
 
 
 
@@ -131,11 +134,13 @@ function findRow(target: EventTarget): TNullable<string> {
  *   as one step. Dropped in the other scope they take that scope, which the line says before the drop. Escape gives the drag up.
  *   The list scrolls under a drag that is held near its top or its bottom, faster the longer it is held there.
  * - The row the pointer is over is told to the canvas, which frames its TextDraw.
+ * - Over the list is a search. While something is searched for only what is found shows, under the scope each is of, and the list works on that as it does
+ *   on all of it: a range is one of what shows, and what is dropped between two rows lands between those two. What is selected stays selected, in view or not,
+ *   and the TextDraw that is being renamed shows whether it is found or not. Enter selects the row the keyboard went to.
  *
  * Only the rows in view are rendered, so a document as full as a server holds is as quick as one of ten TextDraws.
  * The list is one stop of the Tab key, and welcomes the shortcuts of the editor: Delete deletes what is selected in it.
  * The keyboard shows on the row it is on, and around the whole list while it is on none.
- * Each project that is open has the list scrolled to where it was left.
  * The field a TextDraw is renamed in lies over its row and beside the list, since an option of a list holds no field.
  *
  * @returns The rendered list, or what stands in for it while the document has no TextDraw
@@ -148,20 +153,24 @@ function LayerList(): JSX.Element {
   const anchor = useLayersStore(state => state.anchor);
   const active = useLayersStore(state => state.active);
   const roamed = useLayersStore(state => state.roamed);
-  const rows = useMemo(() => toLayerRows(textdraws), [textdraws]);
+  const project = useProjectStore(state => state.id);
+  const { search, found } = useLayerSearch(textdraws);
+  const shown = useMemo(() => found === null || renaming === null || found.has(renaming) ? found : new Set([...found, renaming]), [found, renaming]);
+  const rows = useMemo(() => toLayerRows(textdraws, shown), [textdraws, shown]);
   const order = useMemo(() => toLayerOrder(rows), [rows]);
   const selected = useMemo(() => new Set(selection), [selection]);
-  const { ref, window, height, reveal, restore } = useVirtualList<HTMLDivElement>(rows.length, LAYER_ROW_HEIGHT);
+  const { ref, window, height, reveal } = useVirtualList<HTMLDivElement>(rows.length, LAYER_ROW_HEIGHT);
   const [drag, setDrag] = useState<TNullable<IDrag>>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const pressRef = useRef<TNullable<IPress>>(null);
   const dragRef = useRef<TNullable<IDrag>>(null);
   const pointerRef = useRef<TNullable<number>>(null);
   const revealedRef = useRef<TNullable<string>>(null);
-  const keptRef = useRef<TNullable<number>>(null);
+  const searchedRef = useRef({ project, search });
   const settled = settleSelection(order, { selection, anchor, active, roamed });
   const current = settled.active;
   const currentIndex = current === null ? -1 : rows.findIndex(row => row.type === "textdraw" && row.textdraw.id === current);
+  const renamingIndex = renaming === null ? -1 : rows.findIndex(row => row.type === "textdraw" && row.textdraw.id === renaming);
   const globalHead = rows.findIndex((row, index) => index > 0 && row.type === "group");
   const dragged = useMemo(() => new Set(drag?.ids), [drag]);
   const dragging = drag !== null;
@@ -177,23 +186,6 @@ function LayerList(): JSX.Element {
   const renamed = renaming === null ? undefined : rows.slice(window.start, window.end).find(row => row.type === "textdraw" && row.textdraw.id === renaming);
   const crossing = drag?.place != null && textdraws.some(textdraw => dragged.has(textdraw.id) && textdraw.scope !== drag.place?.target.scope);
 
-  // Where the list is scrolled to goes with the tab of the project, and is had back in the render that has the rows of that again.
-  // The row the keyboard is on is where it was left then, in view or not.
-  useLayoutEffect(() => keepWithTab<number>("layers", {
-    read: () => ref.current?.scrollTop ?? 0,
-    take: (kept) => {
-      keptRef.current = kept ?? 0;
-    },
-  }), [ref]);
-
-  useLayoutEffect(() => {
-    if (keptRef.current !== null) {
-      restore(keptRef.current);
-      keptRef.current = null;
-      revealedRef.current = current;
-    }
-  });
-
   // The row the keyboard is on is brought into view when it becomes another: after an arrow key, or when what is selected
   // was picked elsewhere, as a new TextDraw is. A row that is in view already moves nothing, and neither does the same row
   // at another place of the list.
@@ -206,6 +198,54 @@ function LayerList(): JSX.Element {
       }
     }
   }, [current, currentIndex, reveal]);
+
+  // What is found is looked at from the first of it. Once all of the list shows again, so does what is selected.
+  // Another project comes with a search of its own, which nobody typed just now.
+  useLayoutEffect(() => {
+    const searched = searchedRef.current;
+
+    searchedRef.current = { project, search };
+
+    if (search === searched.search || project !== searched.project) {
+      return;
+    }
+
+    if (search !== "") {
+      ref.current?.scrollTo(0, 0);
+    }
+    else if (currentIndex !== -1) {
+      reveal(currentIndex);
+    }
+  }, [project, search, currentIndex, reveal, ref]);
+
+  // A TextDraw is renamed where its row is, which can be out of view.
+  useLayoutEffect(() => {
+    if (renamingIndex !== -1) {
+      reveal(renamingIndex);
+    }
+  }, [renamingIndex, reveal]);
+
+  /**
+   * @description
+   * Find where the rows a drag carries would drop
+   *
+   * @param ids - The ids of the TextDraws that are dragged
+   * @param gap - The gap between two rows the pointer is nearest to: the number of rows above it
+   * @returns Where they would go, or null when that is nowhere else
+   */
+  const findPlace = useCallback((ids: ReadonlyArray<string>, gap: number): TNullable<IDropPlace> => {
+    return shown === null ? findDropPlace(rows, ids, gap) : findShownDropPlace(textdraws, rows, ids, gap);
+  }, [textdraws, rows, shown]);
+
+  /**
+   * @description
+   * Search the list, or show all of it again
+   *
+   * @param text - What is searched for, or nothing to show all of the list
+   */
+  const onSearch = (text: string): void => {
+    useLayersStore.getState().search(project, text);
+  };
 
   /**
    * @description
@@ -288,7 +328,7 @@ function LayerList(): JSX.Element {
         scroller.scrollTop = before + pixels;
 
         if (scroller.scrollTop !== before) {
-          track({ ids: press.ids, place: findDropPlace(rows, press.ids, (pointer - bounds.top + scroller.scrollTop) / LAYER_ROW_HEIGHT) });
+          track({ ids: press.ids, place: findPlace(press.ids, (pointer - bounds.top + scroller.scrollTop) / LAYER_ROW_HEIGHT) });
         }
       }
 
@@ -299,7 +339,7 @@ function LayerList(): JSX.Element {
     frame = requestAnimationFrame(step);
 
     return () => cancelAnimationFrame(frame);
-  }, [dragging, rows, ref, track]);
+  }, [dragging, findPlace, ref, track]);
 
   /**
    * @description
@@ -395,7 +435,7 @@ function LayerList(): JSX.Element {
     }
 
     pointerRef.current = event.clientY;
-    track({ ids: press.ids, place: findDropPlace(rows, press.ids, (event.clientY - bounds.top + scroller.scrollTop) / LAYER_ROW_HEIGHT) });
+    track({ ids: press.ids, place: findPlace(press.ids, (event.clientY - bounds.top + scroller.scrollTop) / LAYER_ROW_HEIGHT) });
   };
 
   /**
@@ -437,7 +477,7 @@ function LayerList(): JSX.Element {
   /**
    * @description
    * Move through the list with the arrow keys, Home, End and the page keys, add the row the keyboard is on or take it out with the space bar,
-   * and give a drag up on Escape. For whoever came to the list with a click the space bar is the hand of the canvas, and the arrow keys
+   * select it with Enter where it was only gone to, and give a drag up on Escape. For whoever came to the list with a click the space bar is the hand of the canvas, and the arrow keys
    * nudge and resize what is selected, as they do there. While nothing is, there is nothing to nudge, and they begin to go through the list.
    *
    * @param event - The key press
@@ -470,11 +510,49 @@ function LayerList(): JSX.Element {
 
       apply(stepInList(order, settled, step, event.shiftKey));
     }
+    else if (event.key === "Enter" && !event.altKey && !mod && !event.shiftKey && currentIndex !== -1 && current !== null && !selected.has(current)) {
+      event.preventDefault();
+      pick(current, { range: false, toggle: false });
+    }
     else if (event.key === " " && !event.altKey && current !== null && isKeyboardWorked()) {
       event.preventDefault();
       event.stopPropagation();
       apply(pickInList(order, settled, current, { range: event.shiftKey, toggle: !event.shiftKey }), true);
     }
+  };
+
+  /**
+   * @description
+   * Show all of the list again where nothing was found, with the keys in the field of the search: the button that was pressed is gone by then
+   */
+  const onShowAll = (): void => {
+    onSearch("");
+    useLayersStore.getState().seek();
+  };
+
+  /**
+   * @description
+   * Go on in the list from the field of the search: to the first row there is, or where nothing is searched for to the one the keyboard was on
+   *
+   * @param picks - Whether the row is selected, and not only gone to
+   */
+  const onEnter = (picks: boolean): void => {
+    const [first] = order;
+    const id = found === null && currentIndex !== -1 ? current : first;
+
+    if (id == null) {
+      return;
+    }
+
+    if (picks) {
+      pick(id, { range: false, toggle: false });
+    }
+    else {
+      apply({ ...settled, active: id }, true);
+    }
+
+    workKeyboard();
+    listRef.current?.focus({ preventScroll: true });
   };
 
   /**
@@ -540,7 +618,7 @@ function LayerList(): JSX.Element {
     }
   }, []);
 
-  if (rows.length === 0) {
+  if (textdraws.length === 0 && search === "") {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-1 px-6 text-center text-xs text-muted-foreground">
         <p className="font-medium text-foreground">No TextDraws yet</p>
@@ -549,83 +627,104 @@ function LayerList(): JSX.Element {
     );
   }
 
-  return (
-    <ContextMenu>
-      <ContextMenuTrigger
-        render={(
-          <div
-            ref={ref}
-            data-dragging={drag === null ? undefined : ""}
-            className="relative h-full overflow-x-hidden overflow-y-auto data-dragging:cursor-grabbing in-data-keyboard:has-[[role=listbox]:focus:not([aria-activedescendant])]:[outline:2px_solid_var(--ring)] -outline-offset-2"
-            onPointerDown={onPointerDown}
-            onPointerMove={onPointerMove}
-            onPointerUp={onPointerUp}
-            onPointerCancel={onPointerCancel}
-            onPointerOver={onPointerOver}
-            onPointerLeave={() => useHoverStore.getState().hover(null)}
-            onDoubleClick={onDoubleClick}
-            onContextMenuCapture={onContextMenuCapture}
-          />
-        )}
-      >
-        <div
-          ref={listRef}
-          role="listbox"
-          aria-label="Layers"
-          aria-multiselectable="true"
-          aria-activedescendant={current === null ? undefined : toLayerRowId(current)}
-          tabIndex={0}
-          data-shortcuts=""
-          className="group/list relative min-h-full outline-none"
-          style={{ height }}
-          onKeyDown={onKeyDown}
-          onFocus={() => currentIndex !== -1 && isKeyboardWorked() && reveal(currentIndex)}
-        >
-          {groups.map(({ scope, count, items }) => (
-            <div key={scope} role="group" aria-label={`${SCOPE_TITLES[scope]}, ${count} of ${SCOPE_LIMITS[scope]}`}>
-              {items.map(({ row, index }) => row.type === "group"
-                ? <LayerGroup key="group" scope={row.scope} count={row.count} top={index * LAYER_ROW_HEIGHT} />
-                : (
-                    <LayerRow
-                      key={row.textdraw.id}
-                      textdraw={row.textdraw}
-                      top={index * LAYER_ROW_HEIGHT}
-                      position={index > globalHead ? index - 1 : index}
-                      count={order.length}
-                      selected={selected.has(row.textdraw.id)}
-                      active={row.textdraw.id === current}
-                      severity={severities.get(row.textdraw.id) ?? null}
-                      renaming={row.textdraw.id === renaming}
-                      dragged={dragged.has(row.textdraw.id)}
-                    />
-                  ))}
-            </div>
-          ))}
+  const finder = <LayerSearch search={search} found={found === null ? null : found.size} onSearch={onSearch} onEnter={onEnter} />;
+
+  if (rows.length === 0) {
+    return (
+      <>
+        {finder}
+
+        <div data-slot="layers-unfound" className="flex flex-col items-start gap-2 p-4 text-xs text-pretty text-muted-foreground">
+          <p>No layer has that in its name, its text or its kind.</p>
+          <Button variant="outline" size="sm" onClick={onShowAll}>Show all</Button>
         </div>
+      </>
+    );
+  }
 
-        {renamed?.type === "textdraw" && (
-          <div data-slot="layer-rename" className="absolute inset-x-0 z-10 flex h-7 items-center pr-16 pl-8 text-xs" style={{ top: rows.indexOf(renamed) * LAYER_ROW_HEIGHT }}>
-            <LayerName key={renamed.textdraw.id} id={renamed.textdraw.id} name={renamed.textdraw.name} onClose={onRenamed} />
-          </div>
-        )}
+  return (
+    <>
+      {finder}
 
-        {drag?.place != null && (
+      <ContextMenu>
+        <ContextMenuTrigger
+          render={(
+            <div
+              ref={ref}
+              data-area-start=""
+              data-dragging={drag === null ? undefined : ""}
+              className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto data-dragging:cursor-grabbing in-data-keyboard:has-[[role=listbox]:focus:not([aria-activedescendant])]:[outline:2px_solid_var(--ring)] -outline-offset-2"
+              onPointerDown={onPointerDown}
+              onPointerMove={onPointerMove}
+              onPointerUp={onPointerUp}
+              onPointerCancel={onPointerCancel}
+              onPointerOver={onPointerOver}
+              onPointerLeave={() => useHoverStore.getState().hover(null)}
+              onDoubleClick={onDoubleClick}
+              onContextMenuCapture={onContextMenuCapture}
+            />
+          )}
+        >
           <div
-            data-drop-line
-            className="pointer-events-none absolute inset-x-1 z-10 h-0.5 -translate-y-px rounded-full bg-primary"
-            style={{ top: drag.place.gap * LAYER_ROW_HEIGHT }}
+            ref={listRef}
+            role="listbox"
+            aria-label="Layers"
+            aria-multiselectable="true"
+            aria-activedescendant={current === null || currentIndex === -1 ? undefined : toLayerRowId(current)}
+            tabIndex={0}
+            data-layer-list=""
+            data-shortcuts=""
+            className="group/list relative min-h-full outline-none"
+            style={{ height }}
+            onKeyDown={onKeyDown}
+            onFocus={() => currentIndex !== -1 && isKeyboardWorked() && reveal(currentIndex)}
           >
-            {crossing && (
-              <span className="absolute -top-2 right-1 rounded-sm bg-primary-fill px-1 text-[0.6875rem] leading-4 font-medium text-primary-foreground">
-                {`Make ${SCOPE_TITLES[drag.place.target.scope].toLowerCase()}`}
-              </span>
-            )}
+            {groups.map(({ scope, count, items }) => (
+              <div key={scope} role="group" aria-label={`${SCOPE_TITLES[scope]}, ${count} of ${SCOPE_LIMITS[scope]}`}>
+                {items.map(({ row, index }) => row.type === "group"
+                  ? <LayerGroup key="group" scope={row.scope} count={row.count} top={index * LAYER_ROW_HEIGHT} />
+                  : (
+                      <LayerRow
+                        key={row.textdraw.id}
+                        textdraw={row.textdraw}
+                        top={index * LAYER_ROW_HEIGHT}
+                        position={globalHead !== -1 && index > globalHead ? index - 1 : index}
+                        count={order.length}
+                        selected={selected.has(row.textdraw.id)}
+                        active={row.textdraw.id === current}
+                        severity={severities.get(row.textdraw.id) ?? null}
+                        renaming={row.textdraw.id === renaming}
+                        dragged={dragged.has(row.textdraw.id)}
+                      />
+                    ))}
+              </div>
+            ))}
           </div>
-        )}
-      </ContextMenuTrigger>
 
-      <LayerMenu />
-    </ContextMenu>
+          {renamed?.type === "textdraw" && (
+            <div data-slot="layer-rename" className="absolute inset-x-0 z-10 flex h-7 items-center pr-13.5 pl-12.5 text-xs" style={{ top: rows.indexOf(renamed) * LAYER_ROW_HEIGHT }}>
+              <LayerName key={renamed.textdraw.id} id={renamed.textdraw.id} name={renamed.textdraw.name} onClose={onRenamed} />
+            </div>
+          )}
+
+          {drag?.place != null && (
+            <div
+              data-drop-line
+              className="pointer-events-none absolute inset-x-1 z-10 h-0.5 -translate-y-px rounded-full bg-primary"
+              style={{ top: drag.place.gap * LAYER_ROW_HEIGHT }}
+            >
+              {crossing && (
+                <span className="absolute -top-2 right-1 rounded-sm bg-primary-fill px-1 text-[0.6875rem] leading-4 font-medium text-primary-foreground">
+                  {`Make ${SCOPE_TITLES[drag.place.target.scope].toLowerCase()}`}
+                </span>
+              )}
+            </div>
+          )}
+        </ContextMenuTrigger>
+
+        <LayerMenu />
+      </ContextMenu>
+    </>
   );
 }
 

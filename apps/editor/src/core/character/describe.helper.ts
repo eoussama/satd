@@ -59,7 +59,7 @@ function toNumber(character: string): string {
  * @param things - The things, at least one
  * @returns The list, such as "a, b and c", or "a, b, c, d and 3 more" where there are many
  */
-export function listThings(things: ReadonlyArray<string>): string {
+function listThings(things: ReadonlyArray<string>): string {
   if (things.length > MOST_TOLD + 1) {
     return `${things.slice(0, MOST_TOLD).join(", ")} and ${things.length - MOST_TOLD} more`;
   }

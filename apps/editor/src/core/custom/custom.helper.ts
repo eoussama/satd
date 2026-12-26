@@ -19,10 +19,9 @@ import { forgetLibrary } from "../game/libraries.helper.ts";
 import { retryTextures } from "../game/textures.helper.ts";
 import { forgetPortrait } from "../model/portrait.helper.ts";
 import { retryPreviews } from "../preview/previews.helper.ts";
-import { changeWork, findAnyWork } from "../tabs/work.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { joinNames } from "../utils/names.ts";
-import { getCustomName, toCustomLibrary, withCustom } from "./entry.helper.ts";
+import { getCustomName, toCustomLibrary } from "./entry.helper.ts";
 import { NO_FILES, sortFiles } from "./given.helper.ts";
 
 
@@ -124,7 +123,7 @@ export async function openCustoms(customs: ReadonlyArray<ICustomEntry>): Promise
 /**
  * @description
  * Take a custom model in for the project being edited, in place of the one it has under the same number if there is one.
- * The worker checks the two files the way the game reads them, and keeps them in the browser. It is of that project whichever tab is on once it has.
+ * The worker checks the two files the way the game reads them, and keeps them in the browser.
  *
  * @param custom - The number of the model, and that of the model it is based on
  * @param shape - Its model file
@@ -147,22 +146,17 @@ export async function addCustom(custom: ICustomModel, shape: File, textures: Fil
     return [false, taking.problems];
   }
 
-  const { entry } = taking;
-
-  // Another project was gone to meanwhile. The model is there as this one is gone back to, and the worker has one that is none of the other.
+  // The project was left meanwhile. The worker has a model that is none of the one that is open.
   if (useProjectStore.getState().id !== id) {
-    const isOpen = findAnyWork(id) !== null;
-
-    changeWork(id, work => ({ ...work, customs: { ...work.customs, customs: withCustom(work.customs.customs, entry) } }));
     handed = [...handed, custom.model];
     await settleCustoms();
 
-    return [isOpen, isOpen ? taking.problems : []];
+    return [false, []];
   }
 
   const { put, statuses, settle } = useCustomStore.getState();
 
-  put(entry);
+  put(taking.entry);
   settle([...Array.from(statuses.values()).filter(status => status.model !== custom.model), { model: custom.model, isMissing: false, problem: null }]);
   handed = useCustomStore.getState().customs.map(other => other.model);
   refresh([custom.model]);
@@ -217,13 +211,10 @@ export function removeCustom(entry: ICustomEntry): void {
     action: {
       label: "Undo",
       run: () => {
-        // Another tab may be on by then. The worker is handed the model once the one of its project is gone back to.
+        // The toast may outlast the project it is of.
         if (useProjectStore.getState().id === id) {
           useCustomStore.getState().put(entry);
           void settleCustoms();
-        }
-        else {
-          changeWork(id, work => ({ ...work, customs: { ...work.customs, customs: withCustom(work.customs.customs, entry) } }));
         }
 
         letGo();

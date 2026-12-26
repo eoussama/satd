@@ -9,7 +9,7 @@ import { readEdges, readStop, walk } from "./helpers/access.helper.ts";
 import { codeField, openText, readText } from "./helpers/code.helper.ts";
 import { addTextDraw, layer, property, putInMiddle, readSelection, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
 import { playGame, removeFolder, writeGameFolder } from "./helpers/game.helper.ts";
-import { openEditor, openSettings, pickFromDocumentMenu, renameDocument, tab, toast } from "./helpers/project.helper.ts";
+import { openEditor, openSettings, toast } from "./helpers/project.helper.ts";
 import { readCamera } from "./helpers/stores.helper.ts";
 import { readTextDraw } from "./helpers/tool.helper.ts";
 
@@ -166,7 +166,7 @@ test.describe("the editor without a mouse", () => {
     }
 
     expect(names).toEqual([
-      expect.stringMatching(/^button Duplicate/),
+      expect.stringMatching(/^textarea Text$/),
       expect.stringMatching(/^button No issues/),
       expect.stringMatching(/^button Document/),
       expect.stringMatching(/^listbox Layers/),
@@ -187,45 +187,6 @@ test.describe("the editor without a mouse", () => {
     await expect(page.getByRole("group", { name: "Settings reset" })).toBeFocused();
     await press(page, "F6");
     expect((await readStop(page))?.name).not.toContain("Settings reset");
-  });
-
-  test("goes through the tabs of the open projects, to one, closes it and renames it, with the arrow keys, Enter, Delete and F2", async ({ page }) => {
-    await addTextDraw(page);
-    await renameDocument(page, "First");
-
-    for (const name of ["Second", "Third"]) {
-      await pickFromDocumentMenu(page, /^New project/);
-      await addTextDraw(page);
-      await renameDocument(page, name);
-    }
-
-    // The tabs are a part of the editor, right before the canvas.
-    await page.getByRole("application", { name: "Canvas" }).focus();
-    await press(page, "Shift+F6");
-    await expect(tab(page, "Third")).toBeFocused();
-    expect((await readStop(page))?.isFramed).toBe(true);
-
-    await press(page, "Home", "ArrowRight");
-    await expect(tab(page, "Second")).toBeFocused();
-    await expect(tab(page, "Third")).toHaveAttribute("aria-selected", "true");
-    await press(page, "Enter");
-    await expect(tab(page, "Second")).toHaveAttribute("aria-selected", "true");
-    await expect(tab(page, "Second")).toBeFocused();
-
-    await press(page, "F2");
-    await expect(page.getByRole("textbox", { name: "Document name" })).toBeFocused();
-    await page.keyboard.type("Radar");
-    await press(page, "Enter");
-    await expect(tab(page, "Radar")).toBeFocused();
-
-    await press(page, "Delete");
-    await expect(tab(page, "Radar")).toHaveCount(0);
-    await expect(tab(page, "Third")).toBeFocused();
-
-    // Once there is one left there are no tabs, and the canvas has the keys.
-    await press(page, "Delete");
-    await expect(page.locator("[data-area=tabs]")).toHaveCount(0);
-    await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
   });
 
   test("keeps the focus in a menu and in a list of choices until they are closed, which F6 would leave open behind it", async ({ page }) => {
@@ -329,7 +290,7 @@ test.describe("the editor without a mouse", () => {
 
     const canvas = page.getByRole("application", { name: "Canvas" });
 
-    for (const field of [property(page, "Name"), property(page, "Position X"), property(page, "Color"), property(page, "Text"), page.getByRole("textbox", { name: "Zoom", exact: true })]) {
+    for (const field of [property(page, "Name"), property(page, "Position X"), property(page, "Tint"), property(page, "Picture, texture"), page.getByRole("textbox", { name: "Zoom", exact: true })]) {
       await field.focus();
       await press(page, "Escape");
       await expect(canvas).toBeFocused();

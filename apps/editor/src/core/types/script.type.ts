@@ -9,19 +9,6 @@ import type { IExportSettings } from "./export.type.ts";
 
 /**
  * @description
- * Something there is to say of the code, in the words of the pawn package
- */
-export interface IScriptIssue extends Omit<IPawnIssue, "severity"> {
-
-  /**
-   * @description
-   * How much it matters, or null for what only tells where the code goes by a script or leaves it
-   */
-  readonly severity: TNullable<TSeverity>;
-}
-
-/**
- * @description
  * TextDraws written as Pawn code, the way a project is exported
  */
 export interface IScript {
@@ -34,21 +21,9 @@ export interface IScript {
 
   /**
    * @description
-   * What could not be written as the TextDraws have it, and what is not as in the script they were imported from
+   * What could not be written as the TextDraws have it, in the words of the pawn package
    */
-  readonly issues: ReadonlyArray<IScriptIssue>;
-
-  /**
-   * @description
-   * How many of the TextDraws are not in the script the others are written under the names of, or null for code that goes by no script
-   */
-  readonly added: TNullable<number>;
-
-  /**
-   * @description
-   * How many of the TextDraws are in that script and are written under another name than it has for them, as one whose place another has
-   */
-  readonly renamed: number;
+  readonly issues: ReadonlyArray<IPawnIssue>;
 
   /**
    * @description
@@ -68,12 +43,6 @@ export interface IScriptSource {
    * The TextDraws, in the order of the document
    */
   readonly textdraws: ReadonlyArray<ITextDraw>;
-
-  /**
-   * @description
-   * Every TextDraw of the document, which the names of a script are given out among
-   */
-  readonly design: ReadonlyArray<ITextDraw>;
 
   /**
    * @description
@@ -102,7 +71,7 @@ export interface ILiveScript extends IScript, IScriptSource {}
 
 /**
  * @description
- * Something that could not be written as a TextDraw has it, or is not as in its script, as it is listed under the code
+ * Something that could not be written as a TextDraw has it, as it is listed under the code
  */
 export interface IScriptNote {
 
@@ -120,9 +89,9 @@ export interface IScriptNote {
 
   /**
    * @description
-   * How much it matters, or null for what is only good to know
+   * How much it matters
    */
-  readonly severity: TNullable<TSeverity>;
+  readonly severity: TSeverity;
 
   /**
    * @description
@@ -180,10 +149,10 @@ export interface IScriptFieldOptions {
    * @description
    * Draw the icon of a mark
    *
-   * @param severity - How much what it stands for matters, or null for what is only good to know
+   * @param severity - How much what it stands for matters
    * @returns The icon
    */
-  readonly drawMark: (severity: TNullable<TSeverity>) => Node;
+  readonly drawMark: (severity: TSeverity) => Node;
 }
 
 /**

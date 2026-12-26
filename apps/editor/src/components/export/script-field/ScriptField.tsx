@@ -5,7 +5,6 @@ import type { INote } from "../../../core/types/note.type.ts";
 import type { IScriptFieldProps } from "../../../core/types/props/script-field.props.type.ts";
 
 import { useMemo, useState } from "react";
-import { describeScript } from "../../../core/export/note.helper.ts";
 import { useScriptField } from "../../../hooks/script-field.hook.ts";
 import { useScriptStore } from "../../../state/script.state.ts";
 import NoteDrawer from "../../generic/note-drawer/NoteDrawer.tsx";
@@ -16,7 +15,6 @@ import MarkIcons from "../../layers/mark-icons/MarkIcons.tsx";
 /**
  * @description
  * The Pawn code the project is exported as, to read, search and copy, and under it what could not be written as the TextDraws have it.
- * Of code under the names of a script it says there how much is named as in the script, and lists what is not.
  * It is the same in the panel beside the canvas and in the dialog that exports it. A click on a note goes to the lines of its TextDraw,
  * which are marked, and beside the canvas the TextDraw is selected with that.
  * While a change goes on that takes too long to write at once, the code is dimmed, and the bar under it says that it is behind.
@@ -30,10 +28,10 @@ function ScriptField(props: IScriptFieldProps): JSX.Element {
   const { ref, iconsRef, goTo } = useScriptField(shown, selects);
   const found = useScriptStore(state => state.notes);
   const isBehind = useScriptStore(state => state.isBehind) || undefined;
-  const said = useScriptStore(state => describeScript(state.script));
-  const isOfScript = useScriptStore(state => state.script !== null && state.script.added !== null);
+  const isEmpty = useScriptStore(state => state.script?.textdraws.length === 0);
   const [picked, setPicked] = useState<TNullable<string>>(null);
   const notes = useMemo(() => found.map(({ message, name, severity }, index): INote => ({ key: `${found[index]?.id ?? ""} ${index}`, severity, title: name, place: null, message })), [found]);
+  const count = notes.length;
 
   /**
    * @description
@@ -57,9 +55,9 @@ function ScriptField(props: IScriptFieldProps): JSX.Element {
       <MarkIcons ref={iconsRef} />
 
       <NoteDrawer
-        label={isOfScript ? "The script" : "What could not be written"}
-        listLabel={isOfScript ? "What to know of the code" : "Could not be written as it is"}
-        said={said}
+        label="What could not be written"
+        listLabel="Could not be written as it is"
+        said={isEmpty ? "Nothing to write" : count === 0 ? "Everything is written as it is" : `${count} could not be written as ${count === 1 ? "it is" : "they are"}`}
         notes={notes}
         picked={selects ? null : picked}
         onPick={onPick}

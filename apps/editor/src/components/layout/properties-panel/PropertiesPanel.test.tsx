@@ -35,7 +35,8 @@ describe("the properties panel", () => {
 
     expect(screen.getByRole("region", { name: "Document" })).toBeDefined();
     expect(screen.getByRole("region", { name: "Screen" })).toBeDefined();
-    expect(screen.queryByRole("region", { name: "Identity" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Text" })).toBeNull();
+    expect(screen.getByText("Nothing selected")).toBeDefined();
   });
 
   it("should show the properties of what is selected, and the settings again once nothing is", () => {
@@ -43,7 +44,7 @@ describe("the properties panel", () => {
 
     act(() => useDocumentStore.getState().select(["a"]));
 
-    expect(screen.getByRole("region", { name: "Identity" })).toBeDefined();
+    expect(screen.getByRole("region", { name: "Text" })).toBeDefined();
     expect(screen.getByRole<HTMLInputElement>("spinbutton", { name: "Position X" }).value).toBe("10");
     expect(screen.queryByRole("region", { name: "Document" })).toBeNull();
 

@@ -12,7 +12,7 @@ import { EAnswer } from "../enums/answer.enum.ts";
 import { EWindowMessage } from "../enums/window-message.enum.ts";
 import { closeChannel, WINDOW_ID } from "./channel.helper.ts";
 import { claimProject, takeProject } from "./claim.helper.ts";
-import { isHeld, releaseProject } from "./hold.helper.ts";
+import { isHeld, releaseOthers } from "./hold.helper.ts";
 
 
 
@@ -41,7 +41,7 @@ describe("a project another window may have", () => {
 
   afterEach(() => {
     stop();
-    releaseProject("one");
+    releaseOthers("");
     closeChannel();
     vi.useRealTimers();
     vi.unstubAllGlobals();

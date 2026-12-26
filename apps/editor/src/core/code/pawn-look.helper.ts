@@ -1,6 +1,5 @@
 import type { Text } from "@codemirror/state";
 import type { DecorationSet, ViewUpdate } from "@codemirror/view";
-import type { TNullable } from "@eoussama/core";
 import type { TSeverity } from "@satd/model";
 
 import { Decoration, GutterMarker, ViewPlugin } from "@codemirror/view";
@@ -21,9 +20,9 @@ import { highlightPawn } from "./highlight.helper.ts";
 export class LineMark extends GutterMarker {
   /**
    * @description
-   * How much it matters, or null for what is only good to know
+   * How much it matters
    */
-  private readonly severity: TNullable<TSeverity>;
+  private readonly severity: TSeverity;
 
   /**
    * @description
@@ -35,17 +34,17 @@ export class LineMark extends GutterMarker {
    * @description
    * Draws the icon
    */
-  private readonly draw: (severity: TNullable<TSeverity>) => Node;
+  private readonly draw: (severity: TSeverity) => Node;
 
   /**
    * @description
    * Make the mark of a line
    *
-   * @param severity - How much it matters, or null for what is only good to know
+   * @param severity - How much it matters
    * @param title - What there is to say
    * @param draw - Draws the icon
    */
-  constructor(severity: TNullable<TSeverity>, title: string, draw: (severity: TNullable<TSeverity>) => Node) {
+  constructor(severity: TSeverity, title: string, draw: (severity: TSeverity) => Node) {
     super();
     this.severity = severity;
     this.title = title;

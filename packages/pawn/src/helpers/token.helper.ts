@@ -22,10 +22,9 @@ const SINGLES = "(),;[]{}";
 
 /**
  * @description
- * A name: letters, digits, underscores and at signs, no digit first. Two colons between two of them make one name of both,
- * as in JB::Logo, which a script writes for JB_Logo with #define JB:: JB_.
+ * A name: letters, digits, underscores and at signs, no digit first
  */
-const NAME = /[a-z_@][\w@]*(?:::[a-z_@][\w@]*)*/iy;
+const NAME = /[a-z_@][\w@]*/iy;
 
 /**
  * @description

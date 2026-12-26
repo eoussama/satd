@@ -1,16 +1,12 @@
-import type { TNullable } from "@eoussama/core";
 import type { ITextDraw } from "@satd/model";
 
-import type { ILiveScript, IScript, IScriptNote } from "../types/script.type.ts";
-
-import { EPawnIssueCode } from "@satd/pawn";
+import type { IScript, IScriptNote } from "../types/script.type.ts";
 
 
 
 /**
  * @description
- * List what there is to say of a script, each under what the TextDraw is called: what could not be written as it is, and what is not as in the
- * script it was imported from
+ * List what could not be written as the TextDraws of a script have it, each under what the TextDraw is called
  *
  * @param issues - What the pawn package says of it
  * @param textdraws - The TextDraws that were written
@@ -29,7 +25,7 @@ export function toNotes(issues: IScript["issues"], textdraws: ReadonlyArray<ITex
 
 /**
  * @description
- * Check if two lists of what there is to say of a script say the same
+ * Check if two lists of what could not be written say the same
  *
  * @param first - A list
  * @param second - Another list
@@ -41,36 +37,4 @@ export function isSameNotes(first: ReadonlyArray<IScriptNote>, second: ReadonlyA
 
     return note.id === other?.id && note.name === other.name && note.message === other.message && note.severity === other.severity;
   });
-}
-
-/**
- * @description
- * Say in a few words what became of the TextDraws in the code: that all of it is written as it is, or how much could not be.
- * Of code under the names of a script, it says how many TextDraws have them, how many were added, and how many of the script have another.
- *
- * @param script - The code, or null while there is none
- * @returns What to say
- */
-export function describeScript(script: TNullable<Pick<ILiveScript, "added" | "issues" | "renamed" | "textdraws">>): string {
-  const { added = null, issues = [], renamed = 0, textdraws: { length } = [] } = script ?? {};
-  // An array that has no place left is told of with what would be kept in it.
-  const lost = issues.filter(({ code, severity }) => severity !== null && code !== EPawnIssueCode.ARRAY_FULL).length;
-
-  if (script !== null && length === 0) {
-    return "Nothing to write";
-  }
-
-  if (added === null) {
-    return lost === 0 ? "Everything is written as it is" : `${lost} could not be written as ${lost === 1 ? "it is" : "they are"}`;
-  }
-
-  const kept = length - added - renamed;
-  const all = length === 1 ? "It is named as in the script" : `All ${length} are named as in the script`;
-
-  return [
-    ...kept === 0 ? [] : [kept === length ? all : `${kept} named as in the script`],
-    ...added === 0 ? [] : [added === length ? `${added} added to the script` : `${added} added`],
-    ...renamed === 0 ? [] : [`${renamed} named otherwise`],
-    ...lost === 0 ? [] : [`${lost} ${lost === 1 ? "problem" : "problems"}`],
-  ].join(", ");
 }

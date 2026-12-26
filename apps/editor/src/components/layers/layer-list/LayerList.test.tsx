@@ -1,19 +1,19 @@
 import type { TScope } from "@satd/model";
 
 import { undoLabel } from "@satd/history";
-import { createDocument, createTextDraw, EIssueCode, EScope, ESeverity } from "@satd/model";
+import { createTextDraw, EFont, EIssueCode, EScope, ESeverity } from "@satd/model";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { addTextDraw } from "../../../core/document/document.helper.ts";
 import { getLayerPreview } from "../../../core/layers/preview.helper.ts";
-import { goToTab } from "../../../core/tabs/going.helper.ts";
 import { watchKeyboard } from "../../../core/utils/keyboard.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useHoverStore } from "../../../state/hover.state.ts";
 import { useIssuesStore } from "../../../state/issues.state.ts";
 import { useLayersStore } from "../../../state/layers.state.ts";
-import { leaveFor } from "../../../test/tabs.ts";
+import { useModelStore } from "../../../state/model.state.ts";
+import { useProjectStore } from "../../../state/project.state.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import LayerList from "./LayerList.tsx";
 
@@ -760,22 +760,217 @@ describe("the layer list", () => {
     });
   });
 
-  it("should be scrolled to where it was left in each project that is open, whichever row the keyboard is on there", () => {
-    leaveFor(createDocument({ name: "one", textdraws: Array.from({ length: 60 }, (_, index) => createTextDraw({ id: `t${index}`, name: `t${index}` })) }));
-    render(<TooltipProvider><LayerList /></TooltipProvider>);
+  describe("searching", () => {
+    /**
+     * @description
+     * Render a list with a card of texts and a box, of which two have "buy" in their name, and type what is searched for in the field over it
+     *
+     * @param text - What is typed
+     * @returns The field
+     */
+    function search(text: string): HTMLInputElement {
+      add(["buy_box", "price", "buy_text", "name"]);
+      add(["buy_own"], EScope.PLAYER);
+      render(<TooltipProvider><LayerList /></TooltipProvider>);
 
-    const area = screen.getByRole("listbox", { name: "Layers" }).parentElement!;
+      const field = screen.getByRole<HTMLInputElement>("searchbox", { name: "Find a layer" });
 
-    act(() => useDocumentStore.getState().select(["t59"]));
-    area.scrollTop = 900;
-    fireEvent.scroll(area);
-    act(() => leaveFor(createDocument({ name: "two", textdraws: [createTextDraw({ id: "x", name: "x" })] })));
+      act(() => field.focus());
+      fireEvent.change(field, { target: { value: text } });
 
-    expect(area.scrollTop).toBe(0);
+      return field;
+    }
 
-    act(() => void goToTab("one"));
+    /**
+     * @description
+     * List the rows that show
+     *
+     * @returns The ids of their TextDraws, from the top
+     */
+    const shown = (): ReadonlyArray<string | undefined> => screen.queryAllByRole("option").map(option => option.dataset.layer);
 
-    expect(area.scrollTop).toBe(900);
-    expect(useDocumentStore.getState().selection).toEqual(["t59"]);
+    it("should show what is found alone, under the scope it is of, with how many there are", () => {
+      search("buy");
+
+      expect(shown()).toEqual(["buy_own", "buy_text", "buy_box"]);
+      expect(document.querySelector("[data-slot=layer-found]")?.textContent).toBe("3");
+      expect(screen.getAllByRole("option").map(option => `${option.getAttribute("aria-posinset")} of ${option.getAttribute("aria-setsize")}`)).toEqual(["1 of 3", "2 of 3", "3 of 3"]);
+    });
+
+    it("should leave out the head of a scope with nothing found, and count the rows from the first all the same", () => {
+      search("price");
+
+      expect([...document.querySelectorAll("[data-scope]")].map(head => head.textContent)).toEqual(["Global4 / 2048"]);
+      expect(screen.getByRole("option").getAttribute("aria-posinset")).toBe("1");
+    });
+
+    it("should say that nothing is found, with a button that shows all again and gives the keys back to the field", () => {
+      const field = search("speedometer");
+
+      expect(screen.queryByRole("listbox")).toBeNull();
+      expect(screen.getByText("No layer has that in its name, its text or its kind.")).toBeDefined();
+
+      fireEvent.click(screen.getByRole("button", { name: "Show all" }));
+
+      expect(shown()).toHaveLength(5);
+      expect(field.value).toBe("");
+      expect(document.activeElement).toBe(field);
+    });
+
+    it("should keep what is typed and what is selected while something is selected or changed, in the list or elsewhere", () => {
+      const field = search("buy");
+
+      act(() => useDocumentStore.getState().select(["price", "name"]));
+
+      expect(shown()).toHaveLength(3);
+      expect(selection()).toEqual(["price", "name"]);
+
+      click("buy_text", { ctrlKey: true });
+
+      expect(selection()).toEqual(["price", "name", "buy_text"]);
+
+      fireEvent.change(field, { target: { value: "" } });
+
+      expect(selection()).toEqual(["price", "name", "buy_text"]);
+      expect(shown()).toHaveLength(5);
+    });
+
+    it("should follow the document, whose TextDraws can be found or not from one change to the next", () => {
+      search("buy");
+      act(() => useDocumentStore.getState().change("Rename", document => ({ ...document, textdraws: document.textdraws.map(textdraw => textdraw.id === "price" ? { ...textdraw, text: "Buy it" } : textdraw) })));
+
+      expect(shown()).toEqual(["buy_own", "buy_text", "price", "buy_box"]);
+    });
+
+    it("should find a model once its name is known", () => {
+      act(() => useDocumentStore.getState().change("Add", document => addTextDraw(document, createTextDraw({ id: "bin", name: "bin", font: EFont.PREVIEW, preview: { model: 1337 } }))));
+      search("rubbish");
+
+      expect(shown()).toEqual([]);
+
+      act(() => useModelStore.getState().take(new Map([[1337, "rubbish_01"]])));
+
+      expect(shown()).toEqual(["bin"]);
+    });
+
+    it("should go to the first one that is found with an arrow down and leave the selection, and select it with Enter", () => {
+      const field = search("buy");
+
+      act(() => useDocumentStore.getState().select(["price"]));
+      fireEvent.keyDown(field, { key: "ArrowDown" });
+
+      const listbox = screen.getByRole("listbox", { name: "Layers" });
+
+      expect(document.activeElement).toBe(listbox);
+      expect(listbox.getAttribute("aria-activedescendant")).toBe("layer-buy_own");
+      expect(selection()).toEqual(["price"]);
+
+      expect(fireEvent.keyDown(listbox, { key: "Enter" })).toBe(false);
+      expect(selection()).toEqual(["buy_own"]);
+
+      // Enter on a row that is selected is a shortcut of the editor, as it is without a search.
+      expect(fireEvent.keyDown(listbox, { key: "Enter" })).toBe(true);
+    });
+
+    it("should select the first one that is found with Enter in the field, and go on from it with the arrow keys", () => {
+      const field = search("buy");
+
+      fireEvent.keyDown(field, { key: "Enter" });
+
+      expect(selection()).toEqual(["buy_own"]);
+
+      fireEvent.keyDown(screen.getByRole("listbox", { name: "Layers" }), { key: "ArrowDown" });
+
+      expect(selection()).toEqual(["buy_text"]);
+    });
+
+    it("should go to the row the keyboard was on with an arrow down while nothing is searched for", () => {
+      const field = search("");
+
+      act(() => useDocumentStore.getState().select(["price"]));
+      fireEvent.keyDown(field, { key: "ArrowDown" });
+
+      expect(screen.getByRole("listbox", { name: "Layers" }).getAttribute("aria-activedescendant")).toBe("layer-price");
+    });
+
+    it("should name no row the keyboard is on while that one is not found", () => {
+      search("buy");
+      act(() => useDocumentStore.getState().select(["price"]));
+
+      expect(screen.getByRole("listbox", { name: "Layers" }).hasAttribute("aria-activedescendant")).toBe(false);
+    });
+
+    it("should stretch a range over what is found alone, and begin one where the last pick is not there to count from", () => {
+      search("buy");
+      click("buy_own");
+      click("buy_box", { shiftKey: true });
+
+      expect(selection()).toEqual(["buy_own", "buy_text", "buy_box"]);
+
+      act(() => useDocumentStore.getState().select(["price"]));
+      click("buy_text", { shiftKey: true });
+
+      expect(selection()).toEqual(["buy_text"]);
+    });
+
+    it("should show the TextDraw that is renamed though it is not found, until its name is given", () => {
+      search("buy");
+      act(() => useDocumentStore.getState().select(["price"]));
+      act(() => useLayersStore.getState().rename("price"));
+
+      expect(shown()).toEqual(["buy_own", "buy_text", "price", "buy_box"]);
+      expect(document.querySelector("[data-slot=layer-found]")?.textContent).toBe("3");
+
+      fireEvent.keyDown(screen.getByRole("textbox", { name: "TextDraw name" }), { key: "Enter" });
+
+      expect(shown()).toEqual(["buy_own", "buy_text", "buy_box"]);
+    });
+
+    it("should drop a row between the two it is dropped between, whatever lies there that is not found", () => {
+      search("buy");
+      dragTo("buy_text", 5);
+      fireEvent.pointerUp(document.querySelector("[data-layer=buy_text]")!, { pointerId: 1 });
+
+      expect(useDocumentStore.getState().history.present.state.textdraws.map(({ id }) => id)).toEqual(["buy_text", "buy_box", "price", "name", "buy_own"]);
+    });
+
+    it("should show no line where a drop would leave what is found in its order, and move nothing", () => {
+      search("buy");
+
+      const { history } = useDocumentStore.getState();
+
+      dragTo("buy_text", 3);
+
+      expect(document.querySelector("[data-drop-line]")).toBeNull();
+
+      fireEvent.pointerUp(document.querySelector("[data-layer=buy_text]")!, { pointerId: 1 });
+
+      expect(useDocumentStore.getState().history).toBe(history);
+    });
+
+    it("should be that of the project it was typed in", () => {
+      const field = search("buy");
+      const { id } = useProjectStore.getState();
+
+      act(() => useProjectStore.setState({ id: "another" }));
+
+      expect(field.value).toBe("");
+      expect(shown()).toHaveLength(5);
+
+      act(() => useProjectStore.setState({ id }));
+
+      expect(field.value).toBe("buy");
+      expect(shown()).toHaveLength(3);
+    });
+
+    it("should be there in an empty document only while something is searched for", () => {
+      render(<TooltipProvider><LayerList /></TooltipProvider>);
+
+      expect(screen.queryByRole("searchbox")).toBeNull();
+
+      act(() => useLayersStore.getState().search(useProjectStore.getState().id, "buy"));
+
+      expect(screen.getByRole("searchbox", { name: "Find a layer" })).toBeDefined();
+    });
   });
 });

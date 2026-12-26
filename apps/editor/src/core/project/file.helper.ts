@@ -14,7 +14,6 @@ import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { readText } from "../file/decode.helper.ts";
 import { canWriteFile, saveFile, toFileName } from "../file/file.helper.ts";
 import { describeFileError } from "../file/problem.helper.ts";
-import { changeKeeping, findWork } from "../tabs/work.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { hashText, serializeFile } from "./content.helper.ts";
 import { readProjectMark } from "./mark.helper.ts";
@@ -62,7 +61,7 @@ async function lookAtFile(file: IProjectFile, handle: FileSystemFileHandle): Pro
 
 /**
  * @description
- * Save a project that is open as a file, and tie the project to the file: from then on the status bar says
+ * Save the project being edited as a file, and tie the project to the file: from then on the status bar says
  * whether the file has the project as it is, and saving writes to the same file again.
  *
  * - A project tied to a file the browser can write back to is written there, and nothing is asked.
@@ -75,26 +74,20 @@ async function lookAtFile(file: IProjectFile, handle: FileSystemFileHandle): Pro
  * The browser keeps what ties the two, so that the project and the file find each other on a later visit.
  *
  * @param anew - Whether to save somewhere new whatever file the project is tied to, which it is not unless given
- * @param id - The id of the project, which is the one being edited unless given
  * @returns A promise that settles with whether the project was saved, which it was not if the user gave up or the writing failed
  */
-export async function saveProjectFile(anew: boolean = false, id: string = useProjectStore.getState().id): Promise<boolean> {
-  const work = findWork(id);
-
-  if (work === null) {
-    return false;
-  }
-
-  const tied = anew ? null : work.project.file;
-  const project = snapshotProject(id === useProjectStore.getState().id ? null : work);
-  const mark = readProjectMark(work);
+export async function saveProjectFile(anew: boolean = false): Promise<boolean> {
+  const { id, file } = useProjectStore.getState();
+  const tied = anew ? null : file;
+  const project = snapshotProject();
+  const mark = readProjectMark();
   const name = toFileName(tied?.name ?? project.document.name, PROJECT_FILE);
   const text = serializeFile(project, id);
   let handle = tied?.handle ?? null;
 
   if (tied !== null && handle !== null) {
     if (!await canWriteFile(handle)) {
-      notify(`${name} was not saved. The browser did not let SATD write to it.`, { tone: EToastTone.ERROR, action: { label: "Save as a new file", run: () => void saveProjectFile(true, id) } });
+      notify(`${name} was not saved. The browser did not let SATD write to it.`, { tone: EToastTone.ERROR, action: { label: "Save as a new file", run: () => void saveProjectFile(true) } });
 
       return false;
     }
@@ -106,7 +99,7 @@ export async function saveProjectFile(anew: boolean = false, id: string = usePro
     }
 
     if (answer === EAnswer.ALTERNATIVE) {
-      return saveProjectFile(true, id);
+      return saveProjectFile(true);
     }
 
     handle = answer === null ? null : handle;
@@ -126,8 +119,11 @@ export async function saveProjectFile(anew: boolean = false, id: string = usePro
 
   const tie = toFileTie({ ...saved, text }, project);
 
-  // The project may have been left for another while the file was written, and is told of all the same.
-  changeKeeping(id, { file: { ...tie, mark, left: null } });
+  // The project may have been left for another while the file was written.
+  if (useProjectStore.getState().id === id) {
+    useProjectStore.getState().attach({ ...tie, mark, left: null });
+  }
+
   await keepTie(id, tie);
   notify(`Saved to ${saved.name}`);
 
@@ -136,25 +132,22 @@ export async function saveProjectFile(anew: boolean = false, id: string = usePro
 
 /**
  * @description
- * Make sure the file of a project that is open is not left behind without the user knowing, before the project is closed.
+ * Make sure the file of the project being edited is not left behind without the user knowing, before the project is left.
  * When the file is behind and the settings have the editor ask, the user is asked whether to save it first:
  * saving goes on once the file is written, not saving goes on at once, and canceling stays.
  * One who chose not to save it is not asked again until the project changes.
  * Whatever the answer, the browser keeps the project as it is: only the file is at stake.
  * A window that does not edit the project leaves the file to the one that does, which may have changed the project since.
  *
- * @param id - The id of the project, which is the one being edited unless given
- * @returns A promise that settles with whether the project can be closed
+ * @returns A promise that settles with whether the project can be left
  */
-export async function settleFile(id: string = useProjectStore.getState().id): Promise<boolean> {
-  const work = findWork(id);
+export async function settleFile(): Promise<boolean> {
+  const { file, away } = useProjectStore.getState();
   const { confirmations } = useSettingsStore.getState().settings.editor;
 
-  if (work === null || work.project.file === null || work.project.away !== null || !isFileUnsettled(work) || !confirmations[EConfirmation.LEAVE_FILE]) {
+  if (file === null || away !== null || !isFileUnsettled() || !confirmations[EConfirmation.LEAVE_FILE]) {
     return true;
   }
-
-  const { file } = work.project;
 
   const answer = await useDialogStore.getState().ask({
     title: `Save the changes to ${file.name}?`,
@@ -165,11 +158,11 @@ export async function settleFile(id: string = useProjectStore.getState().id): Pr
   });
 
   if (answer === EAnswer.CONFIRM) {
-    return saveProjectFile(false, id);
+    return saveProjectFile();
   }
 
   if (answer === EAnswer.ALTERNATIVE) {
-    changeKeeping(id, { file: { ...file, left: readProjectMark(work) } });
+    useProjectStore.getState().attach({ ...file, left: readProjectMark() });
   }
 
   return answer === EAnswer.ALTERNATIVE;

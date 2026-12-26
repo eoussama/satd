@@ -5,9 +5,9 @@ import type { ICustomEntry } from "../types/custom.type.ts";
 import type { IProject } from "../types/project.type.ts";
 
 import { isPreviewFont, isSpriteFont, splitSpriteText } from "@satd/model";
-import { useTabsStore } from "../../state/tabs.state.ts";
+import { useCustomStore } from "../../state/custom.state.ts";
+import { useDocumentStore } from "../../state/document.state.ts";
 import { toModelNumber } from "../preview/command.helper.ts";
-import { readWork } from "../tabs/work.helper.ts";
 
 
 
@@ -67,17 +67,15 @@ export function listProjectUses(project: IProject): IUses {
 
 /**
  * @description
- * List what this window uses: each project it has something of, as it is and as every step that can be undone or redone has it,
- * whether it is open or its tab can be opened again, and what can still be brought back from a toast.
- * One that was not read yet uses what the browser keeps of it does.
+ * List what this window uses: its project as it is, as every step that can be undone or redone has it,
+ * and what can still be brought back from a toast
  *
  * @returns What each of them uses
  */
 export function listWindowUses(): Array<IUses> {
-  const { closed, tabs } = useTabsStore.getState();
-  const works = [readWork(), ...[...tabs, ...closed].map(tab => tab.work).filter(work => work !== null)];
+  const { past, present, future } = useDocumentStore.getState().history;
 
-  return [...works.map(({ customs, document: { history: { future, past, present } } }) => listUses([...past, present, ...future].map(entry => entry.state), customs.customs)), ...held];
+  return [listUses([...past, present, ...future].map(entry => entry.state), useCustomStore.getState().customs), ...held];
 }
 
 /**

@@ -8,7 +8,7 @@ import { openProjectFile } from "../project/batch.helper.ts";
 
 /**
  * @description
- * Ask the user for project files, and open the project of each on a tab of its own, with the first of them on.
+ * Ask the user for project files, and show the project of the first as one of those the browser keeps. The others are added to them.
  * Its shortcut runs while typing, where it would otherwise have the browser open a file of its own.
  */
 export const openFileCommand: ICommand = {
@@ -18,7 +18,6 @@ export const openFileCommand: ICommand = {
   group: ECommandGroup.FILE,
   shortcuts: ["mod+o"],
   whileTyping: true,
-  whileAway: true,
   repeats: false,
   isAvailable: () => true,
   run: () => void openProjectFile(),

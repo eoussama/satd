@@ -29,7 +29,7 @@ export function readStageTheme(): IStageTheme {
     grid: token("--wire-text"),
     ruler: token("--panel"),
     edge: token("--border"),
-    mark: token("--primary"),
+    mark: token("--foreground"),
     select: token("--select"),
     casing: token("--casing"),
     readout: token("--primary-fill"),

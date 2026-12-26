@@ -11,8 +11,7 @@ import { EPanel } from "../enums/panel.enum.ts";
 import { EPartFailure } from "../enums/part-failure.enum.ts";
 import { ESheetTab } from "../enums/sheet-tab.enum.ts";
 import { PartError } from "../errors/part.error.ts";
-import { takeWork } from "../tabs/work.helper.ts";
-import { loadEngine, readKeptText, settleKeptText, settleTyping, watchText } from "./engine.helper.ts";
+import { loadEngine, readKeptText, settleTyping, watchText } from "./engine.helper.ts";
 
 
 
@@ -127,47 +126,6 @@ describe("the way to the text of the document", () => {
       useDocumentStore.getState().redo();
 
       expect(readKeptText()).toBe(typed);
-    });
-
-    it("should be read of a project whose tab is not on from what the window has of it, whatever is on by then", async () => {
-      stop = watchText();
-      open("// Mine\na { }\n");
-
-      const untaken = takeWork();
-
-      await waitFor(() => expect(useSheetStore.getState().said).not.toBeNull());
-      useDocumentStore.getState().change("Set", document => ({ ...document, textdraws: [createTextDraw({ id: "a", name: "a", shadow: 0 })] }));
-
-      const aside = takeWork();
-
-      open("// Another\na { }\n");
-
-      expect(readKeptText(aside)).toBe("// Mine\na { shadow: 0; }\n");
-      expect(readKeptText(untaken)).toBe("// Mine\na { }\n");
-
-      // One that was undone before it was left has the text the user typed for it.
-      expect(readKeptText({ ...aside, document: { ...aside.document, history: { ...aside.document.history, past: [], present: aside.document.history.past[0]! } } })).toBe("// Mine\na { }\n");
-    });
-
-    it("should be nothing for a project whose tab is not on while the user typed none of it", async () => {
-      stop = watchText();
-      useSettingsStore.getState().togglePanel(EPanel.SHEET);
-      await waitFor(() => expect(useSheetStore.getState().said).not.toBeNull());
-
-      expect(readKeptText(takeWork())).toBeNull();
-    });
-
-    it("should be brought to the document of a project whose tab is not on a slice at a time, and be there for when it is on again", async () => {
-      stop = watchText();
-      open("// Mine\na { }\n");
-      await waitFor(() => expect(useSheetStore.getState().said).not.toBeNull());
-      useDocumentStore.getState().change("Fill", document => ({ ...document, textdraws: Array.from({ length: 300 }, (_, index) => createTextDraw({ id: `t${index}`, name: `t${index}`, shadow: 0 })) }));
-
-      const aside = takeWork();
-
-      await settleKeptText(aside);
-
-      expect(readKeptText(aside)?.match(/shadow: 0/g)).toHaveLength(300);
     });
 
     it("should be without what is half typed, which stays to be typed on", async () => {

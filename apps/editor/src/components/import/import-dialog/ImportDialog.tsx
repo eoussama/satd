@@ -6,14 +6,13 @@ import { EDialog } from "../../../core/enums/dialog.enum.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
 import LoadedPart from "../../generic/loaded-part/LoadedPart.tsx";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "../../ui/dialog.tsx";
-import ImportDraft from "../import-draft/ImportDraft.tsx";
 
 
 
 /**
  * @description
  * The dialog TextDraws are read from Pawn code in, over the editor. The code stays when the dialog is closed,
- * and is there when it opens again, until it is imported. What is typed or pasted before what it holds is loaded goes on in it. Escape, the button at its corner and a click outside it close it.
+ * and is there when it opens again, until it is imported. Escape, the button at its corner and a click outside it close it.
  *
  * @returns The rendered dialog, or nothing while it is closed
  */
@@ -28,7 +27,7 @@ function ImportDialog(): JSX.Element {
           <DialogDescription className="text-xs">The TextDraws a script creates, for SA-MP or open.mp, from its code.</DialogDescription>
         </div>
 
-        <LoadedPart part={PAWN_IMPORT_PART} what="The import" props={{}} standIn={<ImportDraft />} />
+        <LoadedPart part={PAWN_IMPORT_PART} what="The import" props={{}} />
       </DialogContent>
     </Dialog>
   );

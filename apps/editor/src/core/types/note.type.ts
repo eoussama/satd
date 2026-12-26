@@ -17,9 +17,9 @@ export interface INote {
 
   /**
    * @description
-   * How much it matters, or null for what is only good to know
+   * How much it matters
    */
-  readonly severity: TNullable<TSeverity>;
+  readonly severity: TSeverity;
 
   /**
    * @description

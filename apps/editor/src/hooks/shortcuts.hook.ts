@@ -16,7 +16,7 @@ import { useSettingsStore } from "../state/settings.state.ts";
  * which is read at each press: a shortcut the user has just changed runs its command at the next one.
  * It is used once, at the top of the editor: the one place keys become commands.
  * The window hears a press after everything it was pressed on, so whatever handles a key itself comes first.
- * Nothing runs while the editor asks something, and while another window has the project that is on only what goes to another one does.
+ * Nothing runs while the editor asks something, or while another window has the project.
  * It listens from before the editor is first painted, so there is no moment when the editor shows and its shortcuts do nothing.
  * What a shortcut does to the view is told to a screen reader, since the control that shows it does not have the focus.
  * It also keeps the browser's own undo in the field that has the focus, which a browser otherwise takes on to another field.
@@ -32,7 +32,7 @@ export function useShortcuts(): void {
     const onKeyDown = (event: KeyboardEvent): void => {
       const keymap = getKeymap(useSettingsStore.getState().settings.shortcuts);
 
-      const command = runKeyPress(event, keymap, getPlatform(), useDialogStore.getState().question !== null, useProjectStore.getState().away !== null);
+      const command = runKeyPress(event, keymap, getPlatform(), useDialogStore.getState().question !== null || useProjectStore.getState().away !== null);
 
       if (command !== null) {
         announceCommand(command);

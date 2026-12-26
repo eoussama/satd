@@ -1,4 +1,3 @@
-import type { TNullable } from "@eoussama/core";
 import type { TSeverity } from "@satd/model";
 
 import type { ICodeMark } from "../types/code.type.ts";
@@ -21,20 +20,14 @@ export function getNoteHeight(lines: number): number {
 
 /**
  * @description
- * How much each kind of mark matters, in the order MarkIcons renders their icons in: the worst comes first
- */
-export const MARK_SEVERITIES: ReadonlyArray<TNullable<TSeverity>> = [ESeverity.ERROR, ESeverity.WARNING, null];
-
-/**
- * @description
  * Copy the icon of a mark, for a field of code that draws itself
  *
  * @param icons - The element that holds the icons, which MarkIcons renders
- * @param severity - How much what the mark stands for matters, or null for what is only good to know
+ * @param severity - How much what the mark stands for matters
  * @returns The copy
  */
-export function copyMark(icons: HTMLElement, severity: TNullable<TSeverity>): Node {
-  return icons.children[MARK_SEVERITIES.indexOf(severity)]!.cloneNode(true);
+export function copyMark(icons: HTMLElement, severity: TSeverity): Node {
+  return icons.children[severity === ESeverity.ERROR ? 0 : 1]!.cloneNode(true);
 }
 
 /**
@@ -50,9 +43,7 @@ export function mergeMarks(marks: ReadonlyArray<ICodeMark>): Array<ICodeMark> {
   for (const mark of marks) {
     const known = merged.get(mark.line);
 
-    merged.set(mark.line, known === undefined
-      ? mark
-      : { line: mark.line, severity: MARK_SEVERITIES.find(severity => severity === mark.severity || severity === known.severity) ?? null, title: `${known.title}\n${mark.title}` });
+    merged.set(mark.line, known === undefined ? mark : { line: mark.line, severity: mark.severity > known.severity ? mark.severity : known.severity, title: `${known.title}\n${mark.title}` });
   }
 
   return [...merged.values()];

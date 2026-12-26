@@ -13,10 +13,8 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useExportStore } from "../../state/export.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useScriptStore } from "../../state/script.state.ts";
-import { leaveFor } from "../../test/tabs.ts";
 import { SCRIPT_LIGHT, SCRIPT_REFUSAL, SCRIPT_REFUSAL_TIME } from "../consts/script.const.ts";
 import { EReach } from "../enums/reach.enum.ts";
-import { goToTab } from "../tabs/going.helper.ts";
 import { holdScript } from "./live.helper.ts";
 import { attachScript } from "./view.helper.ts";
 
@@ -505,25 +503,5 @@ describe("the field of the exported code", () => {
     const copied = view().state.facet(EditorView.clipboardOutputFilter).reduce((text, filter) => filter(text, view().state), shown());
 
     expect(copied).toBe(exportPawn(TEXTDRAWS, { lineEnding: "\r\n" }).code);
-  });
-
-  it("should show the code of a project where it was left as that is gone back to, and that of another from its first line", () => {
-    leaveFor(createDocument({ name: "one", textdraws: TEXTDRAWS }));
-    vi.advanceTimersByTime(17);
-    view().dispatch({ selection: { anchor: 3, head: at("Shop") } });
-
-    const head = at("Shop");
-    const code = shown();
-
-    leaveFor(createDocument({ name: "two", textdraws: TEXTDRAWS.slice(0, 1) }));
-    vi.advanceTimersByTime(17);
-
-    expect(shown()).not.toContain("Shop");
-    expect(view().state.selection.main.head).toBe(0);
-
-    void goToTab("one");
-
-    expect(shown()).toBe(code);
-    expect(view().state.selection.main).toMatchObject({ anchor: 3, head });
   });
 });

@@ -16,7 +16,7 @@ describe("the icons of marks to copy", () => {
 
     expect(ref.current?.hidden).toBe(true);
 
-    for (const [severity, name] of [[ESeverity.ERROR, "error"], [ESeverity.WARNING, "warning"], [null, "note"]] as const) {
+    for (const [severity, name] of [[ESeverity.ERROR, "error"], [ESeverity.WARNING, "warning"]] as const) {
       const copy = copyMark(ref.current!, severity) as SVGElement;
 
       expect(copy.dataset.severity).toBe(name);

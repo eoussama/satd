@@ -1,10 +1,10 @@
 import type { JSX } from "react";
 
-import { Braces, ChevronDown, Copy, FileInput, FileOutput, FilePlus, FolderOpen, History, ImageDown, MonitorDown, PencilLine, Save, SaveAll, Trash2, X } from "lucide-react";
+import { Braces, ChevronDown, Copy, FileInput, FileOutput, FilePlus, FolderOpen, ImageDown, MonitorDown, PencilLine, Save, SaveAll, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { renameDocument } from "../../../core/document/document.helper.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
-import { duplicateProject, removeProject } from "../../../core/project/manage.helper.ts";
+import { duplicateProject, removeProject } from "../../../core/project/session.helper.ts";
 import { findCanvas } from "../../../core/utils/focus.ts";
 import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
 import { useAppStore } from "../../../state/app.state.ts";
@@ -24,7 +24,7 @@ import SupportMenu from "../support-menu/SupportMenu.tsx";
  * @description
  * The document's name in the top bar, which opens the menu of what can be done with the project the document is of.
  *
- * - Projects: start a new one, open another the browser keeps, close the one that is on, or open the one again that was closed last.
+ * - Projects: start a new one, or open another the browser keeps.
  * - Files: open a project from a file, save the project to its file, or to a new one.
  * - Its work, into the editor and out of it: from Pawn code, as Pawn code, as a picture, and as text.
  * - The project being edited: rename it, which turns the name into a field in place, make a copy of it, or delete it.
@@ -130,14 +130,6 @@ function DocumentMenu(): JSX.Element {
         </CommandMenuItem>
 
         <RecentMenu />
-
-        <CommandMenuItem command={ECommand.CLOSE_PROJECT}>
-          <X />
-        </CommandMenuItem>
-
-        <CommandMenuItem command={ECommand.REOPEN_PROJECT}>
-          <History />
-        </CommandMenuItem>
 
         <DropdownMenuSeparator />
 

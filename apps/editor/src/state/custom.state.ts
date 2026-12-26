@@ -2,7 +2,6 @@ import type { ICustomEntry, ICustomStatus } from "../core/types/custom.type.ts";
 import type { ICustomState } from "../core/types/state/custom-state.type.ts";
 
 import { create } from "zustand";
-import { withCustom } from "../core/custom/entry.helper.ts";
 
 
 
@@ -46,7 +45,7 @@ export const useCustomStore = create<ICustomState>((set, get) => ({
     const others = new Map(statuses);
 
     others.delete(custom.model);
-    set({ customs: withCustom(customs, custom), statuses: others });
+    set({ customs: [...customs.filter(other => other.model !== custom.model), custom].sort((first, second) => first.model - second.model), statuses: others });
   },
 
   /**

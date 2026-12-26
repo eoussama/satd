@@ -368,7 +368,7 @@ test.describe("the command menu", () => {
       await waitUntilSaved(page);
       await command(page, "new project", /^New project/);
       await expect(page.getByRole("button", { name: "Document Untitled", exact: true })).toBeVisible();
-      await command(page, "login", /^Login screen, Open, 1 TextDraw/);
+      await command(page, "login", /^Login screen, 1 TextDraw/);
       await expect(page.getByRole("button", { name: "Document Login screen", exact: true })).toBeVisible();
     });
 
@@ -476,7 +476,7 @@ test.describe("the command menu", () => {
       await expect(activeRow(page)).toHaveAccessibleName(/^16 units/);
       await menuRow(page, /^32 units/).click();
       await expect(page.locator(MENU)).toHaveCount(0);
-      await expect(page.getByRole("complementary", { name: "Properties" }).getByRole("spinbutton", { name: "Grid size" })).toHaveValue("32");
+      await expect(page.getByRole("complementary", { name: "Properties" }).getByRole("spinbutton", { name: /grid size/ })).toHaveValue("32");
     });
   });
 
