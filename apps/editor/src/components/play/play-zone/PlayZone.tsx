@@ -12,7 +12,8 @@ import { cn } from "../../../core/utils/cn.ts";
  *
  * - It is a stop of the Tab key wherever a click can name it: going to it points at it, and Enter clicks it. The frame of the focus shows where it is.
  *   The pointer goes through it, since what it points at is not told by what lies on top.
- * - It shows when the rectangles are asked for: a line around where it reacts, and a dashed one around what never does.
+ * - It shows when the rectangles are asked for: a line around where it reacts, with a light shade in it that tells it from the lines
+ *   of the outline view, and a dashed line around what never does.
  *
  * @param props - The play zone props
  * @returns The rendered rectangle, or nothing when it neither shows nor can be gone to
@@ -27,8 +28,8 @@ function PlayZone(props: IPlayZoneProps): JSX.Element | null {
     height: `${rect.height / screen.height * 100}%`,
   };
   const className = cn(
-    "pointer-events-none absolute block bg-transparent forced-color-adjust-none",
-    isShown && (isHit ? "border border-(--select) after:absolute after:inset-0 after:border after:border-(--casing)" : "border border-dashed border-warning"),
+    "pointer-events-none absolute block forced-color-adjust-none",
+    isShown && (isHit ? "border border-(--select) bg-(--select)/15 after:absolute after:inset-0 after:border after:border-(--casing)" : "border border-dashed border-warning"),
   );
 
   if (isLive && place !== null) {
