@@ -202,6 +202,12 @@ describe("placeTextDraws", () => {
       ]);
     });
 
+    it("should not have the name of the variable it left, which the script still has", () => {
+      const { homes, textdraws } = read("new PlayerText:pLogo[MAX_PLAYERS];\npLogo[playerid] = CreatePlayerTextDraw(playerid, 1.0, 2.0, \"A\");");
+
+      expect(place(textdraws.map(textdraw => ({ ...textdraw, scope: EScope.GLOBAL })), homes)).toEqual([["pLogo_2", "The script keeps it in pLogo[playerid] as a per-player TextDraw, and it is global now. It has a variable of its own, pLogo_2."]]);
+    });
+
     it("should give way to the one before it when the same script was read twice", () => {
       const once = read(HUD, "a");
       const twice = read(HUD, "b");
