@@ -62,7 +62,7 @@ interface IPicked {
  * @description
  * What the import dialog holds: a field the code is pasted in or opened from a file, and beside it what was read of the code
  * before anything changes. That is the TextDraws the code creates, what could not be read with why, and what was guessed.
- * A click on any of them brings its lines into view. Under them all are the two ways in: added over what the document has,
+ * How many there are of each is told to a screen reader, whose focus is in the code. A click on any of them brings its lines into view. Under them all are the two ways in: added over what the document has,
  * or in its place, either as one step. What the document has can only be replaced when it has something.
  *
  * @returns The rendered field, lists and buttons
@@ -78,6 +78,8 @@ function PawnImport(): JSX.Element {
   const taken = useMemo(() => countTakenNames(reading, document), [reading, document]);
   const shown = picked !== null && picked.source === source ? picked : null;
   const lists: ReadonlyArray<readonly [title: string, notes: ReadonlyArray<IReadNote>]> = [["Could not be read", unread], ["Guessed", guessed]];
+  const isEmpty = reading.source.trim() === "";
+  const told = [textdraws.length > 0 ? `TextDraws: ${textdraws.length}` : "No TextDraw found", ...lists.flatMap(([title, notes]) => notes.length > 0 ? [`${title}: ${notes.length}`] : [])].join(". ");
 
   /**
    * @description
@@ -116,6 +118,8 @@ function PawnImport(): JSX.Element {
 
         {/* In a window too low for the lists they are scrolled together, and never lie over the buttons. */}
         <div data-slot="import-reading" className="flex w-80 shrink-0 flex-col overflow-y-auto border-l max-sm:w-full max-sm:border-t max-sm:border-l-0">
+          <p aria-live="polite" className="sr-only">{!isEmpty && told}</p>
+
           <h3 className="flex h-8 shrink-0 items-center gap-2 border-b px-3 text-xs font-semibold">
             TextDraws
             <span className="font-normal text-muted-foreground tabular-nums">{textdraws.length > 0 && textdraws.length}</span>
@@ -126,7 +130,7 @@ function PawnImport(): JSX.Element {
               ? <FoundList textdraws={textdraws} picked={shown?.key ?? null} onPick={found => onPick(found.textdraw.id, found.range)} />
               : (
                   <p className="p-3 text-xs text-pretty text-muted-foreground">
-                    {reading.source.trim() === ""
+                    {isEmpty
                       ? "What the code creates is listed here first. Nothing changes until you import it."
                       : "The code creates no TextDraw that can be read."}
                   </p>

@@ -76,6 +76,18 @@ describe("the import from Pawn", () => {
     expect(names()).toEqual([]);
   });
 
+  it("should tell a screen reader what was found once the code was read", async () => {
+    await show();
+
+    const told = document.querySelector("[data-slot=import-reading] [aria-live=polite]");
+
+    expect(told?.textContent).toBe("");
+    type(SCRIPT);
+    expect(told?.textContent).toBe("TextDraws: 2. Could not be read: 1. Guessed: 1");
+    type("main() {}");
+    expect(told?.textContent).toBe("No TextDraw found");
+  });
+
   it("should say so when the code creates nothing, and show no list that is empty", async () => {
     await show();
     type("main() {}");
