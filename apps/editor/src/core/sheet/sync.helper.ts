@@ -17,6 +17,7 @@ import { carryTraces, forgetTraces } from "../document/trace.helper.ts";
 import { EPanel } from "../enums/panel.enum.ts";
 import { ESheetTab } from "../enums/sheet-tab.enum.ts";
 import { isSheetShown } from "../panel/sheet.helper.ts";
+import { keepWithTab } from "../tabs/keeper.helper.ts";
 import { readWork } from "../tabs/work.helper.ts";
 import { findChange, findChanges } from "./diff.helper.ts";
 import { isSaid, toDocument } from "./document.helper.ts";
@@ -42,6 +43,8 @@ import { writeSteps } from "./writing.helper.ts";
  * - In a document of hundreds of TextDraws a letter shows first, and the canvas goes along right after it.
  * - What changes the document anywhere else is written into the text as soon as the change is over, a slice at a time where it is a lot.
  *   While a drag goes on it is written several times a second, as long as that takes no more than a slice.
+ * - A project that is left for another takes its text along with its tab. What was typed in it is taken as it is left, and what is yet to be written
+ *   is written from what the tab has of it once somebody asks, as keeping the project does.
  * - With the panel closed, or the Pawn code in its place, nothing is written until somebody asks for the text, as keeping the project does.
  *   Keeping it asks for it a slice at a time as well, and only a window that is hidden or left has all of it written at once.
  */
@@ -898,12 +901,30 @@ export function watchSheet(): () => void {
     }),
   ];
 
+  // What the typing took off the document is of that document, and so is the step the letters are of.
+  const stopKeeping = keepWithTab("sheet", {
+    read: () => new Map(lost),
+    take: (kept) => {
+      lost.clear();
+      kept?.forEach((textdraw, id) => lost.set(id, textdraw));
+      resting = giveUp(resting);
+      following = giveUp(following);
+      stopShowing();
+      job = null;
+      typing = null;
+      told = null;
+      misses = 0;
+      burst = { ...burst, key: null, time: Number.NEGATIVE_INFINITY };
+    },
+  });
+
   // Heard before whoever keeps the project hears of it.
   window.addEventListener("pagehide", onLeave, true);
   document.addEventListener("visibilitychange", onLeave, true);
   begin();
 
   return () => {
+    stopKeeping();
     unsubscribes.forEach(unsubscribe => unsubscribe());
     window.removeEventListener("pagehide", onLeave, true);
     document.removeEventListener("visibilitychange", onLeave, true);
