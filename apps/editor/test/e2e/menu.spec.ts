@@ -135,7 +135,7 @@ test.describe("the command menu", () => {
       await expect(dialog.getByRole("heading", { name: "Canvas", level: 2 })).toBeVisible();
 
       await command(page, "nudge 3", /^Nudge: 3 units/);
-      await expect(dialog.getByRole("textbox", { name: "Nudge", exact: true })).toHaveValue("3");
+      await expect(dialog.getByRole("spinbutton", { name: "Nudge", exact: true })).toHaveValue("3");
       await closeSettings(page);
     });
 
@@ -369,7 +369,7 @@ test.describe("the command menu", () => {
       await expect(activeRow(page)).toHaveAccessibleName(/^16 units/);
       await menuRow(page, /^32 units/).click();
       await expect(page.locator(MENU)).toHaveCount(0);
-      await expect(page.getByRole("complementary", { name: "Properties" }).getByRole("textbox", { name: "Grid size" })).toHaveValue("32");
+      await expect(page.getByRole("complementary", { name: "Properties" }).getByRole("spinbutton", { name: "Grid size" })).toHaveValue("32");
     });
   });
 

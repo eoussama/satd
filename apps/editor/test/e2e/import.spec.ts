@@ -312,10 +312,10 @@ test.describe("the import from Pawn", () => {
     await expect(page.getByRole("list", { name: "TextDraws that were found" }).getByRole("button")).toHaveCount(1);
     await bringIn(page, "Add to the document");
     await page.keyboard.press("ControlOrMeta+d");
-    await expect(page.getByRole("option", { name: "money2", exact: true })).toBeVisible();
+    await expect(layer(page, "money2")).toBeVisible();
     await page.keyboard.press("ControlOrMeta+c");
     await page.keyboard.press("ControlOrMeta+v");
-    await expect(page.getByRole("option", { name: "money3", exact: true })).toBeVisible();
+    await expect(layer(page, "money3")).toBeVisible();
     await page.keyboard.press("ControlOrMeta+e");
 
     await expect(code).toContainText("money = TextDrawCreate(MONEY_X, 80.0, \"$0\");");
