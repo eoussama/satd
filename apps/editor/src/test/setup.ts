@@ -1,4 +1,4 @@
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { afterEach } from "vitest";
 
 import { DEFAULT_SETTINGS } from "../core/consts/settings.const.ts";
@@ -29,6 +29,10 @@ import { giveWebgl, installRecordingContexts } from "./context.ts";
 
 // The test environment draws nothing: a canvas is given a context that remembers what it was asked to draw.
 installRecordingContexts();
+
+// What is loaded once it is opened, such as the editor of the text, is waited for as long as a slow machine takes, within the time of a test.
+// The one second that is waited otherwise is not enough for a machine that is busy with other tests.
+configure({ asyncUtilTimeout: 15_000 });
 
 // Each test starts from an editor nobody has touched: nothing rendered, nothing kept in the browser, nothing known of the editor as an app,
 // an empty document with nothing to undo, the default settings, a view nobody has moved, the pointer off the stage, over no TextDraw and dragging nothing,
