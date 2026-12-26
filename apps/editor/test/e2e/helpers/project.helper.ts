@@ -187,31 +187,32 @@ export async function recordShortcut(page: Page, name: string, keys: string): Pr
 
 /**
  * @description
- * Pick an item of the document menu
+ * Pick an item of the File menu, or of another menu of the top bar
  *
  * @param page - The page the editor is on
  * @param item - What the item is called, or what its name starts with
+ * @param menu - What the menu is called
  * @returns A promise that settles once the item is clicked and the menu is gone
  */
-export async function pickFromDocumentMenu(page: Page, item: RegExp | string): Promise<void> {
-  await page.getByRole("button", { name: /^Document/ }).click();
+export async function pickFromMenu(page: Page, item: RegExp | string, menu: "Edit" | "Export" | "File" | "View" = "File"): Promise<void> {
+  await page.getByRole("banner").getByRole("button", { name: menu, exact: true }).click();
   await page.getByRole("menuitem", { name: item }).click();
   await expect(page.getByRole("menu")).toHaveCount(0);
 }
 
 /**
  * @description
- * Open another project the browser keeps, or go to it when it is open, from the submenu of the document menu
+ * Open another project the browser keeps, or go to it when it is open, from the submenu of the File menu
  *
  * @param page - The page the editor is on
  * @param name - What the project is called
  * @returns A promise that settles once the project shows under its name
  */
 export async function openRecent(page: Page, name: string): Promise<void> {
-  await page.getByRole("button", { name: /^Document/ }).click();
+  await page.getByRole("button", { name: "File", exact: true }).click();
   await page.getByRole("menuitem", { name: "Open recent" }).click();
   await page.getByRole("menuitem", { name: new RegExp(`^${name}\\s*\\d+ TextDraw`) }).click();
-  await expect(page.getByRole("button", { name: `Document ${name}`, exact: true })).toBeVisible();
+  await expect(onTab(page)).toHaveText(name);
 }
 
 /**
@@ -220,7 +221,7 @@ export async function openRecent(page: Page, name: string): Promise<void> {
  *
  * @param page - The page the editor is on
  * @param name - What the project is called
- * @returns The tab, which is there while several projects are open
+ * @returns The tab
  */
 export function tab(page: Page, name: string): Locator {
   return page.locator("[data-tab]").filter({ has: page.getByText(name, { exact: true }) });
@@ -228,7 +229,18 @@ export function tab(page: Page, name: string): Locator {
 
 /**
  * @description
- * Read which projects are open, in the order of their tabs, whether they have tabs to see or there is only one
+ * Find what the project that is on is called on its tab
+ *
+ * @param page - The page the editor is on
+ * @returns The name, as the tab shows it
+ */
+export function onTab(page: Page): Locator {
+  return page.locator("[data-tab][aria-selected=true] [data-slot=tab-name]");
+}
+
+/**
+ * @description
+ * Read which projects are open, in the order of their tabs
  *
  * @param page - The page the editor is on
  * @returns What each is called, the one that is on by the name its document has
@@ -244,18 +256,18 @@ export async function readTabs(page: Page): Promise<Array<string>> {
 
 /**
  * @description
- * Rename the document from the document menu
+ * Rename the document from the File menu, on its tab
  *
  * @param page - The page the editor is on
  * @param name - What to call it
  * @returns A promise that settles once the document shows under its new name
  */
 export async function renameDocument(page: Page, name: string): Promise<void> {
-  await page.getByRole("button", { name: /^Document/ }).click();
-  await page.getByRole("menuitem", { name: "Rename" }).click();
+  await page.getByRole("button", { name: "File", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Rename project" }).click();
   await page.getByRole("textbox", { name: "Document name" }).fill(name);
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("button", { name: `Document ${name}`, exact: true })).toBeVisible();
+  await expect(onTab(page)).toHaveText(name);
 }
 
 /**

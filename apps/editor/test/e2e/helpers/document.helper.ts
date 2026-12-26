@@ -14,23 +14,40 @@ import { readScreen, toWindow } from "./stores.helper.ts";
 
 /**
  * @description
- * What each kind of TextDraw is called in the New menu
+ * What each kind of TextDraw is called in the menus
  */
 export type TKindName = "Text" | "Box" | "Sprite" | "Model preview";
 
 /**
  * @description
- * Take up the tool that draws a TextDraw of a kind from the New menu, and wait for the canvas to have the keys:
- * while the menu is open they are its own
+ * Find a tool of the toolbox
  *
  * @param page - The page the editor is on
- * @param kind - What the kind is called in the menu
- * @returns A promise that settles once the tool is taken up and the menu is gone
+ * @param name - What the tool is called there
+ * @returns Its button
+ */
+export function tool(page: Page, name: "Box" | "Hand" | "Model" | "Select" | "Sprite" | "Text"): Locator {
+  return page.getByRole("toolbar", { name: "Tools" }).getByRole("button", { name, exact: true });
+}
+
+/**
+ * @description
+ * Take up the tool that draws a TextDraw of a kind from the toolbox, and wait for the canvas to have the keys:
+ * the picker a sprite and a model preview open with it is closed without picking anything
+ *
+ * @param page - The page the editor is on
+ * @param kind - What the kind is called
+ * @returns A promise that settles once the tool is taken up and nothing is open
  */
 export async function takeTool(page: Page, kind: TKindName): Promise<void> {
-  await page.getByRole("button", { name: "New", exact: true }).click();
-  await page.getByRole("menuitem", { name: new RegExp(`^${kind}`) }).click();
-  await expect(page.getByRole("menu")).toBeHidden();
+  await tool(page, kind === "Model preview" ? "Model" : kind).click();
+
+  if (kind === "Sprite" || kind === "Model preview") {
+    await expect(page.locator("[data-slot=tool-picker] input")).toBeFocused();
+    await page.keyboard.press("Escape");
+  }
+
+  await expect(page.locator("[data-slot=tool-picker]")).toHaveCount(0);
   await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
 }
 
@@ -53,7 +70,7 @@ export async function putInMiddle(page: Page): Promise<void> {
 
 /**
  * @description
- * Add a TextDraw of a kind to the document from the New menu, in the middle of what the camera shows
+ * Add a TextDraw of a kind to the document from the toolbox, in the middle of what the camera shows
  *
  * @param page - The page the editor is on
  * @param kind - What the kind is called in the menu
