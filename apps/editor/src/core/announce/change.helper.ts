@@ -1,5 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 import type { ITextDraw } from "@satd/model";
+import type { IGuide } from "@satd/snap";
 
 import type { IMoment, ISaidElsewhere } from "../types/announce.type.ts";
 import type { IScreenLayout } from "../types/layout.type.ts";
@@ -8,6 +9,8 @@ import { redoLabel, undoLabel } from "@satd/history";
 import { KINDS } from "../consts/kind.const.ts";
 import { SCOPE_TITLES } from "../consts/scope.const.ts";
 import { getSelectedTextDraws } from "../document/selection.helper.ts";
+import { describeGuide, findGuide, getGuideWay } from "../guide/guide.helper.ts";
+import { getGuides } from "../guide/keep.helper.ts";
 import { formatIssueCount, formatSeverity } from "../issues/issue.helper.ts";
 import { formatNumber } from "../properties/number.helper.ts";
 import { getTextDrawKind } from "../textdraw/kind.helper.ts";
@@ -201,6 +204,35 @@ function describeTool(before: IMoment, after: IMoment): TNullable<string> {
 
 /**
  * @description
+ * Tell which guides came, went or moved, or which one is selected now
+ *
+ * @param before - The moment before
+ * @param after - The moment after
+ * @returns What happened to them, or null when nothing did
+ */
+function describeGuides(before: IMoment, after: IMoment): TNullable<string> {
+  const [old, now] = [before, after].map(moment => getGuides(moment.history.present.state)) as [ReadonlyArray<IGuide>, ReadonlyArray<IGuide>];
+  const added = now.filter(guide => findGuide(old, guide.id) === null);
+  const removed = old.filter(guide => findGuide(now, guide.id) === null);
+  const moved = now.filter(guide => (findGuide(old, guide.id)?.position ?? guide.position) !== guide.position);
+  const selected = after.guide === before.guide ? null : findGuide(now, after.guide);
+  const toGuides = (guides: ReadonlyArray<IGuide>): string => guides.length === 1 ? describeGuide(guides[0]!) : `${guides.length} guides`;
+
+  const parts = [
+    added.length > 0 ? `${toGuides(added)} added` : "",
+    removed.length > 0 ? `${toGuides(removed)} deleted, ${now.length} left` : "",
+    ...moved.map(guide => `${getGuideWay(guide.axis)} guide moved to ${formatNumber(guide.position)}`),
+  ].filter(part => part !== "");
+
+  if (parts.length > 0) {
+    return parts.join(". ");
+  }
+
+  return selected === null ? null : `${describeGuide(selected)} selected`;
+}
+
+/**
+ * @description
  * Tell what is wrong with the document now that was not before, or that nothing is anymore
  *
  * @param before - The moment before
@@ -247,19 +279,23 @@ export function describeChange(before: IMoment, after: IMoment, layout: IScreenL
     return `${name} opened, ${textdraws.length === 1 ? "1 TextDraw" : `${textdraws.length} TextDraws`}`;
   }
 
+  const guides = describeGuides(before, after);
   const isTold = isChanged && (travel !== null || done !== null || !elsewhere.edits);
   const members = isTold ? describeMembers(before.history.present.state.textdraws, textdraws) : null;
   const selected = getSelectedTextDraws(after);
-  const isPicked = after.selection !== before.selection && members === null && (done !== null || (!elsewhere.selection && !elsewhere.edits));
+  // A guide that is selected or let go of is told of in the place of the TextDraws, of which none is selected then.
+  const isLetGo = before.guide !== null && after.guide === null && after.selection.length === 0 && guides === null;
+  const isPicked = (isLetGo || (after.selection !== before.selection && after.guide === null)) && members === null && (done !== null || (!elsewhere.selection && !elsewhere.edits));
   const picked = selected.length === 0 ? "Nothing selected" : `${toSubject(selected)} selected${selected.length === 1 ? `, ${KINDS[getTextDrawKind(selected[0]!)].title.toLowerCase()}` : ""}`;
 
   const changes = [
     travel,
     members,
+    elsewhere.edits && travel === null && done === null ? null : guides,
     // What was drawn says by itself that the tool did what it was taken up for.
     members === null ? describeTool(before, after) : null,
     isPicked ? picked : null,
-    isTold && members === null ? describeEdits(before, after, layout, travel === null ? done ?? describeStep(after) : null) : null,
+    isTold && members === null && guides === null ? describeEdits(before, after, layout, travel === null ? done ?? describeStep(after) : null) : null,
     describeMarks(before.hidden, after.hidden, textdraws, ["hidden", "shown"]),
     describeMarks(before.locked, after.locked, textdraws, ["locked", "unlocked"]),
   ].filter(part => part !== null);

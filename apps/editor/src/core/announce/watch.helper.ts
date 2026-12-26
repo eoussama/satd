@@ -4,6 +4,7 @@ import type { IMoment, ISaidElsewhere } from "../types/announce.type.ts";
 
 import { useAnnounceStore } from "../../state/announce.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useGuideStore } from "../../state/guide.state.ts";
 import { useIssuesStore } from "../../state/issues.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { ANNOUNCE_REST } from "../consts/announce.const.ts";
@@ -33,7 +34,7 @@ const SAYS_ITS_SELECTION = "[role='listbox']";
 function readMoment(): IMoment {
   const { hidden, history, locked, selection } = useDocumentStore.getState();
 
-  return { hidden, history, locked, selection, issues: useIssuesStore.getState().issues, tool: useToolStore.getState().tool };
+  return { hidden, history, locked, selection, issues: useIssuesStore.getState().issues, tool: useToolStore.getState().tool, guide: useGuideStore.getState().selected };
 }
 
 /**
@@ -97,6 +98,7 @@ export function watchChanges(rest: number = ANNOUNCE_REST): () => void {
     useDocumentStore.subscribe(follow),
     useIssuesStore.subscribe(follow),
     useToolStore.subscribe(({ tool }, before) => tool !== before.tool && follow()),
+    useGuideStore.subscribe(({ selected }, before) => selected !== before.selected && follow()),
     useAnnounceStore.subscribe(({ done }, before) => done !== null && done !== before.done && follow()),
   ];
 
