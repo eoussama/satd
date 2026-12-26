@@ -34,7 +34,7 @@ export interface IOutlinePainter {
    * @param frame - The document, its layout, the camera and the size of the canvas
    * @param isOutlined - Tells whether a TextDraw is drawn, by its id. Every one that is shown is, unless given.
    * @param tint - The color, as CSS writes one, that what is drawn takes the way the game colors what a player points at:
-   * the letters of a text and all of a picture, and never a box. Each has the color of its kind unless given.
+   * all of a picture and the letters of a text up to the first token that colors them, and never a box. Each has the color of its kind unless given.
    */
   readonly paint: (context: CanvasRenderingContext2D, frame: IContentFrame, isOutlined?: (id: string) => boolean, tint?: string) => void;
 }
