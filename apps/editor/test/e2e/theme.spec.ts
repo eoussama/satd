@@ -49,7 +49,7 @@ interface ISeen {
   readonly canvas: ReadonlyArray<number>;
 }
 
-const DARK: ISeen = { look: "dark", bars: "rgb(22, 29, 46)", browser: "#161d2e", canvas: [14, 19, 31] };
+const DARK: ISeen = { look: "dark", bars: "rgb(22, 29, 46)", browser: "#161d2e", canvas: [11, 15, 24] };
 const LIGHT: ISeen = { look: "light", bars: "rgb(247, 248, 252)", browser: "#f7f8fc", canvas: [223, 227, 238] };
 
 /**
