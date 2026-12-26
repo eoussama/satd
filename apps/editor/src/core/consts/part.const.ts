@@ -35,6 +35,30 @@ export const SETTINGS_PART = createPart(async () => import("../../components/set
 
 /**
  * @description
+ * What the dialog that exports to Pawn shows
+ */
+export const PAWN_EXPORT_PART = createPart(async () => import("../../components/export/pawn-export/PawnExport.tsx"));
+
+/**
+ * @description
+ * The options the code is written with
+ */
+export const PAWN_SETTINGS_PART = createPart(async () => import("../../components/export/pawn-settings/PawnSettings.tsx"));
+
+/**
+ * @description
+ * What the dialog that imports Pawn code shows
+ */
+export const PAWN_IMPORT_PART = createPart(async () => import("../../components/import/pawn-import/PawnImport.tsx"));
+
+/**
+ * @description
+ * What the dialog that exports a picture shows
+ */
+export const PICTURE_EXPORT_PART = createPart(async () => import("../../components/export/picture-export/PictureExport.tsx"));
+
+/**
+ * @description
  * What keeps the text of the document and the document one
  */
 export const ENGINE_PART = createPart(async () => import("../sheet/sync.helper.ts"));
@@ -59,9 +83,13 @@ export const READER_PART = createPart(async () => import("../import/reading.help
 export const PARTS: ReadonlyArray<IPart<object>> = [
   SETTINGS_PART,
   WRITER_PART,
+  PAWN_EXPORT_PART,
+  PAWN_SETTINGS_PART,
   SCRIPT_PART,
   ENGINE_PART,
   TEXT_PART,
   READER_PART,
+  PAWN_IMPORT_PART,
   CODE_PART,
+  PICTURE_EXPORT_PART,
 ];

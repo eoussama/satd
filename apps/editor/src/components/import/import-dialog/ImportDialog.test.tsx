@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
+import { PAWN_IMPORT_PART } from "../../../core/consts/part.const.ts";
 import { EDialog } from "../../../core/enums/dialog.enum.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
 import { loadParts, readCode, typeCode } from "../../../test/code.ts";
@@ -10,6 +11,9 @@ import ImportDialog from "./ImportDialog.tsx";
 
 
 describe("the dialog of the import from Pawn", () => {
+  // What it holds is loaded a moment after the editor shows.
+  beforeAll(async () => void await PAWN_IMPORT_PART.load());
+
   it("should show nothing while it is closed", () => {
     render(<TooltipProvider><ImportDialog /></TooltipProvider>);
 

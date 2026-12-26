@@ -1,11 +1,12 @@
 import type { JSX } from "react";
 
+import { PICTURE_EXPORT_PART } from "../../../core/consts/part.const.ts";
 import { findFirstFocus } from "../../../core/dialog/focus.helper.ts";
 import { EDialog } from "../../../core/enums/dialog.enum.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
 import { useGameStore } from "../../../state/game.state.ts";
+import LoadedPart from "../../generic/loaded-part/LoadedPart.tsx";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "../../ui/dialog.tsx";
-import PictureExport from "../picture-export/PictureExport.tsx";
 import PictureGate from "../picture-gate/PictureGate.tsx";
 
 
@@ -30,7 +31,7 @@ function PictureDialog(): JSX.Element {
           <DialogDescription className="truncate text-xs">The game's screen as a player sees it, pixel for pixel. What is hidden in the editor is left out.</DialogDescription>
         </div>
 
-        {hasGame ? <PictureExport /> : <PictureGate />}
+        {hasGame ? <LoadedPart part={PICTURE_EXPORT_PART} what="The export" props={{}} /> : <PictureGate />}
       </DialogContent>
     </Dialog>
   );

@@ -1,10 +1,11 @@
 import type { JSX } from "react";
 
+import { PAWN_IMPORT_PART } from "../../../core/consts/part.const.ts";
 import { findFirstFocus } from "../../../core/dialog/focus.helper.ts";
 import { EDialog } from "../../../core/enums/dialog.enum.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
+import LoadedPart from "../../generic/loaded-part/LoadedPart.tsx";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "../../ui/dialog.tsx";
-import PawnImport from "../pawn-import/PawnImport.tsx";
 
 
 
@@ -26,7 +27,7 @@ function ImportDialog(): JSX.Element {
           <DialogDescription className="truncate text-xs">The TextDraws a script creates, for SA-MP or open.mp, from its code.</DialogDescription>
         </div>
 
-        <PawnImport />
+        <LoadedPart part={PAWN_IMPORT_PART} what="The import" props={{}} />
       </DialogContent>
     </Dialog>
   );

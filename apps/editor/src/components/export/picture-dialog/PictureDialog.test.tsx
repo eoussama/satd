@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
+import { PICTURE_EXPORT_PART } from "../../../core/consts/part.const.ts";
 import { EDialog } from "../../../core/enums/dialog.enum.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
 import { useGameStore } from "../../../state/game.state.ts";
@@ -16,6 +17,9 @@ vi.mock("../../../core/shot/shot.helper.ts", async original => ({
 }));
 
 describe("the dialog of the export as a picture", () => {
+  // What it holds is loaded a moment after the editor shows.
+  beforeAll(async () => void await PICTURE_EXPORT_PART.load());
+
   it("should point at the game files while the editor knows none, and paint once it does", () => {
     render(<TooltipProvider><PictureDialog /></TooltipProvider>);
 

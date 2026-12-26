@@ -2,10 +2,11 @@ import type { JSX } from "react";
 
 import { SlidersHorizontal } from "lucide-react";
 import { useRef } from "react";
+import { PAWN_SETTINGS_PART } from "../../../core/consts/part.const.ts";
+import LoadedPart from "../../generic/loaded-part/LoadedPart.tsx";
 import { Button } from "../../ui/button.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "../../ui/popover.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
-import PawnSettings from "../pawn-settings/PawnSettings.tsx";
 
 
 
@@ -38,7 +39,7 @@ function PawnSettingsButton(): JSX.Element {
         aria-label="Options of the code"
         className="max-h-(--available-height) w-76 overflow-y-auto px-4 py-2"
       >
-        <PawnSettings />
+        <LoadedPart part={PAWN_SETTINGS_PART} what="The options" props={{}} />
       </PopoverContent>
     </Popover>
   );
