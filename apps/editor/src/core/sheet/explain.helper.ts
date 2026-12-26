@@ -2,7 +2,7 @@ import type { TSheetProblemCode } from "@satd/dsl";
 
 import { ESheetProblemCode } from "@satd/dsl";
 import { showHidden } from "../character/describe.helper.ts";
-import { toPlainText } from "../character/plain.helper.ts";
+import { toMinus, toPlainText } from "../character/plain.helper.ts";
 
 
 
@@ -39,7 +39,7 @@ export function explainProblem(code: TSheetProblemCode, message: string): string
     return `There is a character here that does not show (${unseen}). It was skipped: delete it.`;
   }
 
-  const plain = toPlainText(run).trim();
+  const plain = toPlainText(toMinus(run)).trim();
 
   return plain !== run && plain !== ""
     ? showHidden(`${run} was skipped. Write ${plain} in its place.`)

@@ -1,5 +1,5 @@
 import { DOUBLE_QUOTES, ODD_SPACES, SINGLE_QUOTES } from "../consts/character.const.ts";
-import { toPlainCharacter, toPlainText } from "./plain.helper.ts";
+import { toMinus, toPlainCharacter, toPlainText } from "./plain.helper.ts";
 
 
 
@@ -9,6 +9,7 @@ import { toPlainCharacter, toPlainText } from "./plain.helper.ts";
  * What stands in a text is what a player reads, so it is told apart from the code around it:
  *
  * - Outside of texts, whatever only looks like a character of ASCII is that character. None of the three knows any other there.
+ *   A long dash is a minus in the text of a document, which has no two hyphens in a row, and two of them in Pawn, which counts down with them.
  * - A text between curly quotes is one between straight ones.
  * - In a text the same is meant, and a quote is written with a backslash in front of it, so that it does not end the text.
  *   What is written as an escape is meant, and stays.
@@ -164,7 +165,7 @@ export function toPlainSheet(source: string, isInText: boolean = false): string 
       return toPlainQuoted(piece, toPlainCharacter);
     }
 
-    return piece.startsWith("//") || piece.startsWith("/*") ? piece : toPlainOutside(piece);
+    return piece.startsWith("//") || piece.startsWith("/*") ? piece : toPlainOutside(toMinus(piece));
   });
 
   return `${toPlainInside(rest, toPlainCharacter)}${quote}${plain}`;

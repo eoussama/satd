@@ -37,6 +37,17 @@ const EACH_DASH = new RegExp(`[${DASHES}]`, "g");
 
 /**
  * @description
+ * Tell what is meant by the dashes that stand where numbers are written, and no words: each is a minus, however long it is
+ *
+ * @param text - The text, as it came in
+ * @returns The text with a minus in place of each
+ */
+export function toMinus(text: string): string {
+  return text.replace(EACH_DASH, "-");
+}
+
+/**
+ * @description
  * Tell what is meant by a character, in a field of the game's things and in code
  *
  * @param character - The character
@@ -82,7 +93,7 @@ export function toPlainName(text: string): string {
  * @returns The text that is meant
  */
 export function toPlainNumber(text: string): string {
-  return toPlainText(text.replace(EACH_DASH, "-"))
+  return toPlainText(toMinus(text))
     .replace(/[\u0660-\u0669\u06F0-\u06F9]/g, digit => String(digit.charCodeAt(0) & 0xF))
     .replace(/\u066B/g, ".")
     .replace(/\u066C/g, "")

@@ -25,6 +25,7 @@ describe("what is said of a text with something wrong in it", () => {
   it("should be what to write in place of what only looks right", () => {
     expect(explain("a { text\uFF1A 1 }")).toContain("\uFF1A was skipped. Write : in its place.");
     expect(explain("a { }\n\u201C b { }")[0]).toBe("\u201C was skipped. Write \" in its place.");
+    expect(explain("a { position: 1 \u20142; }")).toContain("\u2014 was skipped. Write - in its place.");
   });
 
   it("should be where any other can stand", () => {

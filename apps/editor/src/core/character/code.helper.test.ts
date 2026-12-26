@@ -20,6 +20,11 @@ describe("what is meant by the text of a document that is pasted or read", () =>
     expect(toPlainSheet("title\u00A0{\n\u00A0\u00A0text\uFF1A \u201CHello\u201D\uFF1B\n\tposition: \u221210\u202F5;\u200B\n}")).toBe("title {\n  text: \"Hello\";\n\tposition: -10 5;\n}");
   });
 
+  it("should have a minus for a long dash too, which is two hyphens in a text and in Pawn", () => {
+    expect(toPlainSheet("position: \u201410 \u201320; text: \"a \u2014 b\";")).toBe("position: -10 -20; text: \"a -- b\";");
+    expect(toPlainScript("count\u2014;")).toBe("count--;");
+  });
+
   it("should have what is meant in its texts too, with a backslash in front of a quote that would end one", () => {
     expect(toPlainSheet("text: \"Say \u201Chi\u201D, it\u2019s\u00A05\u2026\";")).toBe("text: \"Say \\\"hi\\\", it's 5...\";");
     expect(toPlainSheet("text: \u201CIt\u2019s \u2018ok\u2019\u201D;")).toBe("text: \"It's 'ok'\";");
