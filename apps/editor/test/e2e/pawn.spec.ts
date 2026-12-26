@@ -316,6 +316,48 @@ test.describe("the Pawn code beside the canvas", () => {
     await expect.poll(async () => page.evaluate<string>("navigator.clipboard.readText()")).toBe(code);
   });
 
+  test("goes on in the next row to the right of where a line starts, and leaves no row blank, in functions too", async ({ page }) => {
+    await openPawn(page);
+    await page.getByRole("button", { name: "Options of the code" }).click();
+    await page.getByRole("switch", { name: "Functions" }).click();
+    await page.getByRole("button", { name: "Arrays" }).click();
+    await page.keyboard.press("Escape");
+    await pick(page, "gTd20");
+    await expect(marked(page).first()).toBeInViewport();
+
+    // Each row of a line as its left edge, from the letters that stand in it. The 4 asks the browser for the texts of the line alone.
+    const rows = await marked(page).evaluateAll(lines => lines.map((line) => {
+      const { top } = line.getBoundingClientRect();
+      const text = line.ownerDocument.createTreeWalker(line, 4);
+      const lefts = new Map<number, number>();
+
+      for (let node = text.nextNode(); node !== null; node = text.nextNode()) {
+        for (let index = 0; index < node.textContent!.length; index++) {
+          const range = line.ownerDocument.createRange();
+
+          range.setStart(node, index);
+          range.setEnd(node, index + 1);
+
+          const box = range.getBoundingClientRect();
+          const row = Math.floor((box.top - top) / 18);
+
+          if (node.textContent![index]!.trim() !== "" && box.width > 0) {
+            lefts.set(row, Math.min(lefts.get(row) ?? Infinity, box.left));
+          }
+        }
+      }
+
+      return Array.from({ length: Math.round(line.getBoundingClientRect().height / 18) }, (_, row) => lefts.get(row) ?? null);
+    }));
+
+    expect(rows.some(row => row.length > 1)).toBe(true);
+
+    for (const [first, ...others] of rows) {
+      expect(first).not.toBeNull();
+      others.forEach(left => expect(left).toBeGreaterThan(first! + 20));
+    }
+  });
+
   test("is of what is selected alone when that is asked for, in the dialog too", async ({ page }) => {
     const only = page.getByRole("button", { name: "Selected only" });
 

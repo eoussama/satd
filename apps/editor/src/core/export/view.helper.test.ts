@@ -159,6 +159,18 @@ describe("the field of the exported code", () => {
     expect(parent.querySelector(".text-code-function")?.textContent).toBe("TextDrawCreate");
   });
 
+  it("should have the rows of a line start to the right of it, and hold what it is indented by together with its first letter", () => {
+    useExportStore.getState().setPawn({ functions: true });
+    vi.advanceTimersByTime(17);
+
+    const [outside, inside] = ["stock CreateGlobalTextDraws()", "Logo = "].map(text => Array.from(parent.querySelectorAll<HTMLElement>(".cm-line")).find(line => line.textContent.includes(text)));
+
+    expect(outside?.querySelector(".cm-indent")).toBeNull();
+    expect(outside?.getAttribute("style")).toBeNull();
+    expect(inside?.querySelector(".cm-indent")?.textContent).toBe("\tL");
+    expect(inside?.getAttribute("style")).toContain("text-indent: -8ch");
+  });
+
   it("should say so while there is nothing to write", () => {
     useDocumentStore.getState().change("Clear", document => ({ ...document, textdraws: [] }));
     vi.advanceTimersByTime(17);

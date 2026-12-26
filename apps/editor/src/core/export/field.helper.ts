@@ -1,10 +1,10 @@
-import type { Extension } from "@codemirror/state";
+import type { Extension, Line, Range } from "@codemirror/state";
 import type { DecorationSet, Tooltip, ViewUpdate } from "@codemirror/view";
 import type { TNullable } from "@eoussama/core";
 
 import type { IScriptFieldOptions, IScriptLines, IScriptPlace } from "../types/script.type.ts";
 
-import { EditorState, StateEffect, StateField } from "@codemirror/state";
+import { countColumn, EditorState, StateEffect, StateField } from "@codemirror/state";
 import { Decoration, EditorView, gutter, showTooltip, ViewPlugin } from "@codemirror/view";
 import { createCodeField } from "../code/field.helper.ts";
 import { LineMark, PAWN_COLORS } from "../code/pawn-look.helper.ts";
@@ -17,6 +17,12 @@ import { SCRIPT_DESCRIPTION, SCRIPT_EMPTY, SCRIPT_LABEL, SCRIPT_LIGHT, SCRIPT_RE
  * What the editor of code knows of the exported code: that it is read and not typed in, which of its lines are whose,
  * which of them are marked for what is selected, which have just changed, and what is said of them.
  */
+
+/**
+ * @description
+ * How many characters wide a tab is
+ */
+const TAB_SIZE = 4;
 
 /**
  * @description
@@ -116,6 +122,69 @@ export function findPlace(places: ReadonlyArray<IScriptPlace>, line: number): TN
 
 /**
  * @description
+ * List the lines of the code that show, with a few around them
+ *
+ * @param view - The field
+ * @returns The lines, in their order
+ */
+function listShownLines(view: EditorView): Array<Line> {
+  const { doc } = view.state;
+  const lines = new Map<number, Line>();
+
+  for (const { from, to } of view.visibleRanges) {
+    for (let line = doc.lineAt(from); ; line = doc.line(line.number + 1)) {
+      lines.set(line.number, line);
+
+      if (line.to >= to) {
+        break;
+      }
+    }
+  }
+
+  return [...lines.values()];
+}
+
+/**
+ * @description
+ * What a line starts with is held together with the letter after it, or a call that is as long as a row would leave a blank row over it
+ */
+const INDENT = Decoration.mark({ class: "cm-indent" });
+
+/**
+ * @description
+ * Have the rows of a line that is indented, as those in a function are, start to the right of where the line does.
+ * They do so by the width of a tab, since a tab goes to a multiple of it from where the rows start.
+ */
+const INDENTED = ViewPlugin.define((view) => {
+  const build = (): DecorationSet => Decoration.set(listShownLines(view).flatMap(({ from, text }): Array<Range<Decoration>> => {
+    const start = text.search(/\S/);
+
+    if (start < 1) {
+      return [];
+    }
+
+    const width = countColumn(text.slice(0, start), TAB_SIZE) + TAB_SIZE;
+
+    return [
+      Decoration.line({ attributes: { style: `padding-left: calc(6px + ${width}ch); text-indent: -${width}ch` } }).range(from),
+      INDENT.range(from, from + start + 1),
+    ];
+  }));
+
+  const plugin = {
+    lines: build(),
+    update(update: ViewUpdate): void {
+      if (update.docChanged || update.viewportChanged) {
+        plugin.lines = build();
+      }
+    },
+  };
+
+  return plugin;
+}, { decorations: plugin => plugin.lines });
+
+/**
+ * @description
  * The look of a line of a TextDraw that is marked
  */
 const MARKED_LINE = Decoration.line({ class: "cm-picked" });
@@ -126,20 +195,11 @@ const MARKED_LINE = Decoration.line({ class: "cm-picked" });
  */
 const MARKED = ViewPlugin.define((view) => {
   const build = (): DecorationSet => {
-    const { doc } = view.state;
     const { places } = view.state.field(linesField);
     const marked = view.state.field(markedField);
-    const starts = new Set<number>();
+    const lines = marked.size === 0 ? [] : listShownLines(view).filter(({ number }) => marked.has(findPlace(places, number - 1)?.id ?? ""));
 
-    for (const { from, to } of marked.size === 0 ? [] : view.visibleRanges) {
-      for (let { number } = doc.lineAt(from); number <= doc.lineAt(to).number; number++) {
-        if (marked.has(findPlace(places, number - 1)?.id ?? "")) {
-          starts.add(doc.line(number).from);
-        }
-      }
-    }
-
-    return Decoration.set([...starts].map(start => MARKED_LINE.range(start)));
+    return Decoration.set(lines.map(({ from }) => MARKED_LINE.range(from)));
   };
 
   const plugin = {
@@ -244,7 +304,9 @@ export const refusalField = StateField.define<TNullable<Tooltip>>({
  * the values stand at the end of a line, and are what is looked at.
  */
 const LOOK = EditorView.theme({
-  ".cm-line": { padding: "0 8px 0 calc(6px + 2ch)", textIndent: "-2ch" },
+  // A blank between two rows is left at the end of the first, where it would take a row of its own in a narrow panel.
+  ".cm-line": { padding: "0 8px 0 calc(6px + 2ch)", textIndent: "-2ch", whiteSpace: "pre-wrap" },
+  ".cm-indent": { whiteSpace: "pre" },
   ".cm-placeholder": { textIndent: "0" },
   ".cm-lit": { animation: `satd-lit ${SCRIPT_LIGHT}ms linear` },
   ".cm-lit-again": { animation: `satd-lit-again ${SCRIPT_LIGHT}ms linear` },
@@ -266,7 +328,7 @@ export function createScriptField(options: Pick<IScriptFieldOptions, "drawMark">
   return [
     LOOK,
     EditorState.readOnly.of(true),
-    EditorState.tabSize.of(4),
+    EditorState.tabSize.of(TAB_SIZE),
     EditorView.lineWrapping,
     EditorView.contentAttributes.of({ inputmode: "none" }),
     // Control or Command adds to what is selected on the canvas, and not a second caret, which is of no use where nothing is typed.
@@ -285,6 +347,7 @@ export function createScriptField(options: Pick<IScriptFieldOptions, "drawMark">
     }),
     createCodeField({ label: SCRIPT_LABEL, description: SCRIPT_DESCRIPTION, hint: SCRIPT_EMPTY, isSettled: true }),
     PAWN_COLORS,
+    INDENTED,
     MARKED,
     litField,
     refusalField,
