@@ -334,6 +334,32 @@ test.describe("a browser whose storage gives out", () => {
     await expect(saveStatus(page)).toHaveText("Saved to Untitled.satd.json");
   });
 
+  test("never lets go of what it could not keep as the project is left, unless the user says so", async ({ page, baseURL }) => {
+    const session = await page.context().newCDPSession(page);
+
+    await session.send("Storage.overrideQuotaForOrigin", { origin: new URL(baseURL ?? "").origin, quotaSize: 120_000 });
+    await withoutFilePickers(page);
+    await openEditor(page);
+    await addTextDraw(page);
+    await renameDocument(page, "Hud");
+    await waitUntilSaved(page);
+    await fill(page);
+    await expect(saveStatus(page)).toHaveText("Not saved: the storage of this browser is full");
+
+    const question = page.getByRole("alertdialog", { name: "Save Hud to a file first?" });
+
+    await pickFromDocumentMenu(page, /^New project/);
+    await question.getByRole("button", { name: "Cancel" }).click();
+    await expect(page.getByRole("status")).toHaveText(/^400 TextDraws/);
+
+    await pickFromDocumentMenu(page, /^New project/);
+
+    const [download] = await Promise.all([page.waitForEvent("download"), question.getByRole("button", { name: "Save to a file" }).click()]);
+
+    expect(download.suggestedFilename()).toBe("Hud.satd.json");
+    await expect(page.getByRole("button", { name: "Document Untitled" })).toBeVisible();
+  });
+
   test("keeps the project again when it is cleared while the editor is open, and says what is gone", async ({ page, baseURL }) => {
     const session = await page.context().newCDPSession(page);
 

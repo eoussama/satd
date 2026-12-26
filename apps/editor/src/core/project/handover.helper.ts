@@ -22,11 +22,10 @@ import { notify } from "../toast/toast.helper.ts";
 import { listenToWindows, tellWindows } from "../window/channel.helper.ts";
 import { takeProject } from "../window/claim.helper.ts";
 import { holdProject, isHeld, watchLosses } from "../window/hold.helper.ts";
-import { hasUnkeptEdits, keepProject } from "./autosave.helper.ts";
+import { hasOnlyHere, keepProject } from "./autosave.helper.ts";
 import { saveProjectFile } from "./file.helper.ts";
 import { readProjectMark } from "./mark.helper.ts";
 import { showKept, startProject } from "./session.helper.ts";
-import { isFileBehind } from "./snapshot.helper.ts";
 
 
 
@@ -65,16 +64,6 @@ let left: TNullable<ILeft> = null;
  */
 function readName(): string {
   return useDocumentStore.getState().history.present.state.name;
-}
-
-/**
- * @description
- * Check if this window has changes to its project that are nowhere else: the browser did not keep them, and no file has them
- *
- * @returns True if it has, false otherwise
- */
-function hasOnlyHere(): boolean {
-  return hasUnkeptEdits() && (useProjectStore.getState().file === null || isFileBehind());
 }
 
 /**

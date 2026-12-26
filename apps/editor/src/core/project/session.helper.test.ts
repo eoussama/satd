@@ -1,5 +1,6 @@
 import type { IFakeIndexedDb } from "../../test/indexeddb.ts";
 import type { IAskedToast } from "../../test/toasts.ts";
+import type { TAnswer } from "../enums/answer.enum.ts";
 import type { IProjectRecord } from "../types/storage.type.ts";
 
 import { canUndo } from "@satd/history";
@@ -506,7 +507,11 @@ describe("the session of the editor", () => {
 
       expect(useProjectStore.getState().status).toBe(ESaveStatus.FAILED);
 
-      await switchProject("two");
+      const leaving = switchProject("two");
+
+      await vi.waitFor(() => expect(useDialogStore.getState().question).not.toBeNull());
+      useDialogStore.getState().answer(EAnswer.ALTERNATIVE);
+      await leaving;
 
       expect(shown()).toBe("Menu");
       expect(useProjectStore.getState()).toMatchObject({ status: ESaveStatus.SAVED, failure: null });
@@ -792,6 +797,81 @@ describe("the session of the editor", () => {
 
     it("should leave without asking once the file has the project as it is", async () => {
       useProjectStore.getState().attach(createProjectFile({ name: "speedometer.satd.json" }));
+
+      await newProject();
+
+      expect(useDialogStore.getState().question).toBeNull();
+      expect(shown()).toBe("Untitled");
+    });
+  });
+
+  describe("leaving a project the browser could not keep", () => {
+    beforeEach(async () => {
+      await seed("one");
+      vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+      vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:satd");
+      fake.full = true;
+      add("c");
+    });
+
+    /**
+     * @description
+     * Wait for the question whether to save the project to a file first, and answer it
+     *
+     * @param answer - The answer
+     * @returns A promise that settles once it was asked and answered
+     */
+    async function answer(answer: TAnswer): Promise<void> {
+      await vi.waitFor(() => expect(useDialogStore.getState().question).toMatchObject({ title: "Save Speedometer to a file first?", confirm: "Save to a file", alternative: "Leave without them" }));
+      useDialogStore.getState().answer(answer);
+    }
+
+    it("should ask before its changes are lost, and stay on it with them when the answer is to cancel", async () => {
+      for (const leave of [newProject, async () => switchProject("two"), duplicateProject]) {
+        const leaving = leave();
+
+        await answer(EAnswer.CANCEL);
+        await leaving;
+
+        expect(useProjectStore.getState().id).toBe("one");
+        expect(useDocumentStore.getState().history.present.state.textdraws).toHaveLength(3);
+      }
+    });
+
+    it("should ask even when the settings have the editor not ask about files, whose answer the browser keeps the project by", async () => {
+      useProjectStore.getState().attach(createProjectFile({ name: "speedometer.satd.json", mark: { ...readProjectMark(), document: MENU.document } }));
+      useSettingsStore.getState().setEditor({ confirmations: { ...DEFAULT_EDITOR_SETTINGS.confirmations, [EConfirmation.LEAVE_FILE]: false } });
+
+      const leaving = newProject();
+
+      await answer(EAnswer.CANCEL);
+      await leaving;
+
+      expect(shown()).toBe("Speedometer");
+    });
+
+    it("should leave once a file has the changes, or the user chose to go without them", async () => {
+      const saving = newProject();
+
+      await answer(EAnswer.CONFIRM);
+      await saving;
+
+      expect(HTMLAnchorElement.prototype.click).toHaveBeenCalledOnce();
+      expect(shown()).toBe("Untitled");
+
+      add("d");
+
+      const leaving = switchProject("two");
+
+      await vi.waitFor(() => expect(useDialogStore.getState().question?.title).toBe("Save Untitled to a file first?"));
+      useDialogStore.getState().answer(EAnswer.ALTERNATIVE);
+      await leaving;
+
+      expect(shown()).toBe("Menu");
+    });
+
+    it("should ask nothing once a file has the project as it is", async () => {
+      useProjectStore.getState().attach(createProjectFile());
 
       await newProject();
 

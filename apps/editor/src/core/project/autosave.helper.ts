@@ -85,6 +85,17 @@ export function hasUnkeptEdits(): boolean {
 
 /**
  * @description
+ * Check if this window has changes to its project that are nowhere else: the browser did not keep them, and no file has them.
+ * They are gone with whatever takes the place of the project.
+ *
+ * @returns True if it has, false otherwise
+ */
+export function hasOnlyHere(): boolean {
+  return hasUnkeptEdits() && (useProjectStore.getState().file === null || isFileBehind());
+}
+
+/**
+ * @description
  * Tell when the browser last kept the project being edited, as far as this window knows: when it last read or wrote it.
  * A version the browser keeps later than that is another window's.
  *
@@ -263,13 +274,12 @@ function follow(): void {
 export function isLeavingUnsafe(): boolean {
   const { status, file, away } = useProjectStore.getState();
   const { confirmations } = useSettingsStore.getState().settings.editor;
-  const filed = file !== null && !isFileBehind();
 
   if (away !== null) {
-    return away === EAway.UNKEPT && !filed;
+    return away === EAway.UNKEPT && (file === null || isFileBehind());
   }
 
-  return (status === ESaveStatus.FAILED && hasUnkeptEdits() && !filed) || (confirmations[EConfirmation.LEAVE_FILE] && isFileUnsettled());
+  return (status === ESaveStatus.FAILED && hasOnlyHere()) || (confirmations[EConfirmation.LEAVE_FILE] && isFileUnsettled());
 }
 
 /**

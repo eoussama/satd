@@ -438,7 +438,7 @@ describe("the service worker of the editor", () => {
 
       const reloading = reloadIntoUpdate();
 
-      expect(useDialogStore.getState().question?.title).toBe("Save the changes to hud.satd.json?");
+      await vi.waitFor(() => expect(useDialogStore.getState().question?.title).toBe("Save the changes to hud.satd.json?"));
 
       useDialogStore.getState().answer(EAnswer.CANCEL);
       await reloading;
@@ -465,6 +465,7 @@ describe("the service worker of the editor", () => {
 
       const reloading = reloadIntoUpdate();
 
+      await vi.waitFor(() => expect(useDialogStore.getState().question).not.toBeNull());
       useDialogStore.getState().answer(EAnswer.ALTERNATIVE);
       await reloading;
 
@@ -487,7 +488,7 @@ describe("the service worker of the editor", () => {
       expect(useProjectStore.getState().status).toBe(ESaveStatus.FAILED);
       expect(waiting.messages).toEqual([]);
       expect(reload).not.toHaveBeenCalled();
-      expect(recording.toasts.at(-1)).toMatchObject({ description: "SATD was not reloaded. This browser could not keep the project: save it to a file first.", type: "error" });
+      expect(recording.toasts.at(-1)).toMatchObject({ description: "SATD was not reloaded. This browser could not keep the project: save it to a file first.", type: "error", actionProps: { children: "Save to a file" } });
     });
 
     it("should reload over a project the browser could not keep once a file has it as it is", async () => {

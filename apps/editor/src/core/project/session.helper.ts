@@ -6,6 +6,7 @@ import type { IProjectRecord, IProjectSummary } from "../types/storage.type.ts";
 import type { IFileTie } from "../types/tie.type.ts";
 
 import { createDocument } from "@satd/model";
+import { useDialogStore } from "../../state/dialog.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useExportStore } from "../../state/export.state.ts";
 import { usePictureStore } from "../../state/picture.state.ts";
@@ -39,10 +40,10 @@ import { createId } from "../utils/id.ts";
 import { claimProject } from "../window/claim.helper.ts";
 import { joinWindows } from "../window/company.helper.ts";
 import { holdProject, isHeld, releaseOthers, releaseProject } from "../window/hold.helper.ts";
-import { keepProject } from "./autosave.helper.ts";
+import { hasOnlyHere, keepProject } from "./autosave.helper.ts";
 import { isSameProject } from "./content.helper.ts";
 import { announceFailure } from "./failure.helper.ts";
-import { settleFile } from "./file.helper.ts";
+import { saveProjectFile, settleFile } from "./file.helper.ts";
 import { readProjectMark } from "./mark.helper.ts";
 import { createProject, parseProject } from "./project.helper.ts";
 import { isProjectKept, snapshotProject } from "./snapshot.helper.ts";
@@ -273,24 +274,34 @@ export async function restoreSession(): Promise<void> {
 
 /**
  * @description
- * Get ready to leave the project being edited for another: its file is settled first, which the user may stop at,
- * and what the browser has yet to keep of it is kept
+ * Get ready to leave the project being edited for another: what the browser has yet to keep of it is kept,
+ * and its file is settled, which the user may stop at. Changes the browser could not keep, and no file has, would be lost
+ * with the project: the user is asked to save them to a file first, whatever the settings say of asking.
  *
+ * @param isFileGiven - Whether the file of the project goes to another one, so that nothing is saved to it or asked about it, which it does not unless given
  * @returns A promise that settles with whether the project can be left
  */
-export async function leaveProject(): Promise<boolean> {
-  if (!await settleFile()) {
-    return false;
-  }
-
+export async function leaveProject(isFileGiven: boolean = false): Promise<boolean> {
   await keepProject();
 
-  return true;
+  if (!hasOnlyHere()) {
+    return isFileGiven || settleFile();
+  }
+
+  const answer = await useDialogStore.getState().ask({
+    title: `Save ${useDocumentStore.getState().history.present.state.name} to a file first?`,
+    message: "This browser could not keep your last changes to it, and no file has them. They are lost once you leave the project.",
+    confirm: "Save to a file",
+    destructive: false,
+    alternative: "Leave without them",
+  });
+
+  return answer === EAnswer.CONFIRM ? saveProjectFile(isFileGiven) : answer === EAnswer.ALTERNATIVE;
 }
 
 /**
  * @description
- * Leave the project being edited for a new one. Its file is settled and what the browser has yet to keep of it is kept first.
+ * Leave the project being edited for a new one. What the browser has yet to keep of it is kept and its file is settled first.
  *
  * @returns A promise that settles once the new project is shown, or the user chose to stay
  */

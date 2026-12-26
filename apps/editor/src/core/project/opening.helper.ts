@@ -18,7 +18,6 @@ import { readProjectRecord, toProjectRecord, writeProject } from "../storage/pro
 import { dismissToast, notify } from "../toast/toast.helper.ts";
 import { createId } from "../utils/id.ts";
 import { claimProject } from "../window/claim.helper.ts";
-import { keepProject } from "./autosave.helper.ts";
 import { isSameProject } from "./content.helper.ts";
 import { announceFailure } from "./failure.helper.ts";
 import { findKnownProject } from "./known.helper.ts";
@@ -178,13 +177,7 @@ export async function showFile(file: IOpenedFile, filed: IFiledProject): Promise
   }
 
   // The file goes to the other project. With the one it leaves open there is nothing to ask about it: saving there would write over what is being opened.
-  const isGiven = known.isTied && isOpen;
-
-  if (isGiven) {
-    await keepProject();
-  }
-
-  if (!isGiven && !await leaveProject()) {
+  if (!await leaveProject(known.isTied && isOpen)) {
     return false;
   }
 

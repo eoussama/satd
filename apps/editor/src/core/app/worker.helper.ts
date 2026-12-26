@@ -4,14 +4,11 @@ import type { IToastAction } from "../types/toast.type.ts";
 
 import { isNil, tryCatch } from "@eoussama/core";
 import { useAppStore } from "../../state/app.state.ts";
-import { useProjectStore } from "../../state/project.state.ts";
 import { HELD_MESSAGE, SERVE_MESSAGE, TAKE_OVER_MESSAGE, UPDATE_LOOK_INTERVAL, WORKER_FILE } from "../consts/worker.const.ts";
 import { EOfflineStatus } from "../enums/offline-status.enum.ts";
-import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
-import { hasUnkeptEdits } from "../project/autosave.helper.ts";
-import { leaveProject } from "../project/session.helper.ts";
-import { isFileBehind } from "../project/snapshot.helper.ts";
+import { hasOnlyHere, keepProject } from "../project/autosave.helper.ts";
+import { saveProjectFile, settleFile } from "../project/file.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 
 
@@ -33,8 +30,8 @@ let reloading = false;
  * @description
  * Reload the editor into the new version that waits, which is the one way a new version takes over while the editor is open.
  *
- * - The project is settled first, as before any leaving: its file, which the user may stop at, and what the browser
- *   has yet to keep of it. A project the browser could not keep and no file has would be lost: the editor is not reloaded over it.
+ * - What the browser has yet to keep of the project is kept first, and its file is settled, which the user may stop at.
+ *   Changes the browser could not keep and no file has would be lost: the editor is not reloaded over them.
  * - The worker that waits is then asked to take over, and the page is reloaded once it has.
  *   It refuses while another window of the editor is open, whose files would go with the old version: that is said, with the way
  *   to ask again once that window is closed, and nothing changes.
@@ -43,15 +40,15 @@ let reloading = false;
  * @returns A promise that settles once the worker was asked, the page is being reloaded, or the editor stays as it is
  */
 export async function reloadIntoUpdate(): Promise<void> {
-  if (!await leaveProject()) {
+  await keepProject();
+
+  if (hasOnlyHere()) {
+    notify("SATD was not reloaded. This browser could not keep the project: save it to a file first.", { tone: EToastTone.ERROR, action: { label: "Save to a file", run: () => void saveProjectFile() } });
+
     return;
   }
 
-  const { status, file } = useProjectStore.getState();
-
-  if (status === ESaveStatus.FAILED && hasUnkeptEdits() && (file === null || isFileBehind())) {
-    notify("SATD was not reloaded. This browser could not keep the project: save it to a file first.", { tone: EToastTone.ERROR });
-
+  if (!await settleFile()) {
     return;
   }
 
