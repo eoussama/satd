@@ -591,6 +591,38 @@ test.describe("the properties", () => {
     await expect(even).not.toBeChecked();
   });
 
+  test("show every whole angle and every size of a shadow whole, though they share a row", async ({ page }) => {
+    await setTextDraws(page, [
+      { name: "Title", text: "Score", outline: -128, shadow: 12 },
+      { name: "Car", font: 5, preview: { model: 411, rotation: { x: -135, y: 180, z: -179 }, zoom: 1, vehicleColors: [1, 1] } },
+    ]);
+
+    const isWhole = async (name: string): Promise<boolean> => property(page, name).evaluate(field => field.scrollWidth <= field.clientWidth);
+
+    await layer(page, "Title").click();
+    expect(await isWhole("Outline size")).toBe(true);
+
+    await property(page, "Outline size").fill("0");
+    await page.keyboard.press("Enter");
+
+    for (const size of ["12", "127", "-128"]) {
+      await property(page, "Shadow size").fill(size);
+      await page.keyboard.press("Enter");
+      expect(await isWhole("Shadow size"), size).toBe(true);
+    }
+
+    // The two are as wide as each other, as the two over them are.
+    const [outline, shadow, x, y] = await Promise.all(["Outline size", "Shadow size", "Position X", "Position Y"].map(async name => (await property(page, name).locator("..").boundingBox())!));
+
+    expect([outline!.x, outline!.width, shadow!.x, shadow!.width]).toEqual([x!.x, x!.width, y!.x, y!.width]);
+
+    await layer(page, "Car").click();
+
+    for (const angle of ["Turn, rotation X", "Turn, rotation Y", "Turn, rotation Z"]) {
+      expect(await isWhole(angle), angle).toBe(true);
+    }
+  });
+
   test("say which of the outline and the shadow is in effect", async ({ page }) => {
     const panel = page.getByRole("complementary", { name: "Properties" });
 
