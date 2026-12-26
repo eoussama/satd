@@ -95,27 +95,24 @@ export function withGuides(document: IDocument, guides: ReadonlyArray<IGuide>): 
 
 /**
  * @description
- * Read guides from a value that is not trusted, such as what a project file says of them. Whatever is no guide is left out,
- * and so is one in the place of another.
+ * Read guides from a value that is not trusted, such as what a project file says of them. Whatever is no guide is left out.
+ * Two in one place are both read: one that is moved can lie on another, and a project that lost it as it was opened would say that it was changed.
  *
  * @param value - The value to read
  * @returns The guides, none when the value is no list
  */
 export function readGuides(value: unknown): ReadonlyArray<IGuide> {
-  const places = new Map<string, IGuide>();
+  const guides: Array<IGuide> = [];
 
   for (const entry of Array.isArray(value) ? value as ReadonlyArray<unknown> : []) {
     if (!isObject(entry) || (entry.axis !== EAxis.X && entry.axis !== EAxis.Y) || typeof entry.position !== "number" || !Number.isFinite(entry.position)) {
       continue;
     }
 
-    const { axis } = entry;
-    const position = clampGuide(entry.position);
-
-    places.set(`${axis}${position}`, { id: createId(), axis, position });
+    guides.push({ id: createId(), axis: entry.axis, position: clampGuide(entry.position) });
   }
 
-  return [...places.values()];
+  return guides;
 }
 
 /**

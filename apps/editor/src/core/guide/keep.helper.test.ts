@@ -73,10 +73,18 @@ describe("the guides of a document", () => {
       expect(new Set(read.map(guide => guide.id)).size).toBe(2);
     });
 
-    it("should be read without what is no guide, and without one in the place of another", () => {
-      const read = readGuides([null, 7, "x", {}, { axis: "z", position: 1 }, { axis: "x" }, { axis: "x", position: "1" }, { axis: "y", position: Number.POSITIVE_INFINITY }, { axis: "y", position: 8, more: true }, { axis: "y", position: 8 }, { axis: "x", position: 8 }]);
+    it("should be read without what is no guide", () => {
+      const read = readGuides([null, 7, "x", {}, { axis: "z", position: 1 }, { axis: "x" }, { axis: "x", position: "1" }, { axis: "y", position: Number.POSITIVE_INFINITY }, { axis: "y", position: 8, more: true }, { axis: "x", position: 8 }]);
 
       expect(read.map(({ axis, position }) => [axis, position])).toEqual([[EAxis.Y, 8], [EAxis.X, 8]]);
+    });
+
+    it("should all be read back where one was moved onto another, as many as were saved", () => {
+      const saved = toSavedGuides(withGuides(createDocument({ name: "HUD" }), [MIDDLE, { ...HUD, axis: MIDDLE.axis, position: MIDDLE.position }]));
+      const read = readGuides(saved);
+
+      expect(read.map(({ axis, position }) => ({ axis, position }))).toEqual(saved);
+      expect(new Set(read.map(guide => guide.id)).size).toBe(2);
     });
 
     it("should be brought within how far a guide can be", () => {
