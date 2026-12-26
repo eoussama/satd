@@ -25,7 +25,7 @@ Version 0.1.0 is a rewrite. The concept it replaces, from when the project was c
 
 ## What it does
 
-- **A canvas** to pan and zoom without end, with the game's screen on it at any resolution. Texts, boxes, sprites and model previews are drawn, moved, resized, aligned and spread on it, one or thousands at once, and catch on each other, on a grid and on the edges of the screen.
+- **A canvas** to pan and zoom without end, with the game's screen on it at any resolution. Texts, boxes, sprites and model previews are drawn, moved, resized, aligned and spread on it, one or thousands at once, and catch on each other, on a grid, on the edges of the screen and on guides you drag out of the rulers.
 - **The game's own drawing.** Lines break, letters stand and colors blend by the rules of the game, which are [written down](docs/rendering.md) and checked against its code and against pictures of it.
 - **Every property** a TextDraw has on either server, with pickers for the models, by name and with their pictures, the sprites and the vehicle colors.
 - **Pawn code** for SA-MP and for open.mp, live beside the canvas, copied, or downloaded as a script. The code of an existing script is read back, with what it computes kept as it was written.
