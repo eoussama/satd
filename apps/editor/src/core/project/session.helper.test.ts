@@ -1,6 +1,5 @@
 import type { IFakeIndexedDb } from "../../test/indexeddb.ts";
 import type { IAskedToast } from "../../test/toasts.ts";
-import type { TAnswer } from "../enums/answer.enum.ts";
 import type { IProjectRecord } from "../types/storage.type.ts";
 
 import { canUndo } from "@satd/history";
@@ -8,17 +7,17 @@ import { createDocument, createTextDraw } from "@satd/model";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useCustomStore } from "../../state/custom.state.ts";
-import { useDialogStore } from "../../state/dialog.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useExportStore } from "../../state/export.state.ts";
 import { usePictureStore } from "../../state/picture.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
+import { useTabsStore } from "../../state/tabs.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { createCustom } from "../../test/custom.ts";
-import { createProjectFile } from "../../test/file.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { FakeLocks } from "../../test/locks.ts";
+import { openTabs, readOnTab, readTabNames } from "../../test/tabs.ts";
 import { recordToasts } from "../../test/toasts.ts";
 import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
 import { DEFAULT_EXPORT_SETTINGS, DEFAULT_PAWN_SETTINGS } from "../consts/export.const.ts";
@@ -26,23 +25,25 @@ import { DEFAULT_EDITOR_SETTINGS } from "../consts/settings.const.ts";
 import { DATABASE_NAME, PENDING_STORAGE_KEY, PENDING_STORAGE_PREFIX, PROJECT_STORAGE_KEY, PROJECTS_STORE } from "../consts/storage.const.ts";
 import { PROJECT_LOCK_PREFIX } from "../consts/window.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
-import { EAnswer } from "../enums/answer.enum.ts";
+import { EAway } from "../enums/away.enum.ts";
 import { EBackground } from "../enums/background.enum.ts";
-import { EConfirmation } from "../enums/confirmation.enum.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { closeDatabase, openDatabase } from "../storage/database.helper.ts";
-import { readPicture, writePicture } from "../storage/pictures.helper.ts";
+import { writePicture } from "../storage/pictures.helper.ts";
 import { toProjectRecord, writeProject } from "../storage/projects.helper.ts";
-import { readTie } from "../storage/ties.helper.ts";
-import { releaseOthers } from "../window/hold.helper.ts";
+import { listStorage } from "../storage/storage.helper.ts";
+import { goToTab } from "../tabs/going.helper.ts";
+import { keepTabs } from "../tabs/record.helper.ts";
+import { findWork } from "../tabs/work.helper.ts";
+import { releaseProject } from "../window/hold.helper.ts";
 import { hasUnkeptChanges, keepProject } from "./autosave.helper.ts";
 import { readProjectMark } from "./mark.helper.ts";
 import { createProject, serializeProject } from "./project.helper.ts";
-import { duplicateProject, newProject, removeProject, restoreSession, showProject, startProject, switchProject } from "./session.helper.ts";
+import { restoreSession, showProject, startProject } from "./session.helper.ts";
 import { isFileBehind, isFileUnsettled } from "./snapshot.helper.ts";
-import { keepTie, toFileTie } from "./tie.helper.ts";
+import { toFileTie } from "./tie.helper.ts";
 
 
 
@@ -403,7 +404,7 @@ describe("the session of the editor", () => {
 
       expect(kept("one")?.count).toBe(3);
       expect(kept("two")?.name).toBe("Menu 2");
-      expect(localStorage).toHaveLength(1);
+      expect(listStorage(PENDING_STORAGE_KEY)).toEqual([]);
     });
 
     it("should not move aside a project the window never knew the browser to keep over one the database keeps", async () => {
@@ -455,531 +456,98 @@ describe("the session of the editor", () => {
     });
   });
 
-  describe("a new project", () => {
-    it("should keep what the browser has yet to keep of the project being left, and show a new one", async () => {
-      await seed("one");
-      add("c");
+  describe("the tabs the window was left with", () => {
+    it("should be there again in their order with the one that was on, and the others read by nobody yet", async () => {
+      await openTabs("one", "two", "three");
+      await goToTab("two");
+      await restoreSession();
 
-      await newProject();
-
-      expect(kept("one")?.count).toBe(3);
-      expect(shown()).toBe("Untitled");
-      expect(useProjectStore.getState().id).not.toBe("one");
-      expect(useProjectStore.getState().projects).toHaveLength(2);
-    });
-  });
-
-  describe("another project", () => {
-    it("should keep the project being left and show the other, as it was left", async () => {
-      await seed("one");
-      add("c");
-
-      await switchProject("two");
-
-      expect(kept("one")?.count).toBe(3);
-      expect(shown()).toBe("Menu");
-      expect(useProjectStore.getState().id).toBe("two");
-      expect(localStorage.getItem(PROJECT_STORAGE_KEY)).toBe("\"two\"");
+      expect(readTabNames()).toEqual(["one", "two", "three"]);
+      expect(readOnTab()).toBe("two");
+      expect(findWork("one")).toBeNull();
+      expect(findWork("three")).toBeNull();
     });
 
-    it("should keep the two projects apart", async () => {
-      await seed("one");
-      await switchProject("two");
-      add("x");
-      await switchProject("one");
-
-      expect(shown()).toBe("Speedometer");
-      expect(useDocumentStore.getState().history.present.state.textdraws.map(textdraw => textdraw.id)).toEqual(["a", "b"]);
-
-      await switchProject("two");
-
-      expect(useDocumentStore.getState().history.present.state.textdraws.map(textdraw => textdraw.id)).toEqual(["m", "x"]);
-    });
-
-    it("should show the other as another window kept it since it was listed, and go on keeping it from there", async () => {
-      await seed("one");
-      await writeProject("two", createProject(createDocument({ name: "Menu", textdraws: [createTextDraw({ id: "m", name: "Title" }), createTextDraw({ id: "n", name: "Footer" })] })), 7000);
-
-      await switchProject("two");
-
-      expect(useDocumentStore.getState().history.present.state.textdraws.map(textdraw => textdraw.id)).toEqual(["m", "n"]);
-      expect(useProjectStore.getState().projects.find(project => project.id === "two")).toMatchObject({ count: 2, updatedAt: 7000 });
-
-      add("x");
-      await keepProject();
-
-      expect(kept("two")?.count).toBe(3);
-      expect(useProjectStore.getState()).toMatchObject({ status: ESaveStatus.SAVED, failure: null });
-    });
-
-    it("should no longer say of the other what was said of the saving of the project that was left", async () => {
-      await seed("one");
-      fake.full = true;
-      add("c");
-      await keepProject();
-
-      expect(useProjectStore.getState().status).toBe(ESaveStatus.FAILED);
-
-      const leaving = switchProject("two");
-
-      await vi.waitFor(() => expect(useDialogStore.getState().question).not.toBeNull());
-      useDialogStore.getState().answer(EAnswer.ALTERNATIVE);
-      await leaving;
-
-      expect(shown()).toBe("Menu");
-      expect(useProjectStore.getState()).toMatchObject({ status: ESaveStatus.SAVED, failure: null });
-    });
-
-    it("should do nothing for the project that is open, and for one the browser does not list", async () => {
-      await seed("one");
-      add("c");
-
-      await switchProject("one");
-      await switchProject("missing");
-
-      expect(shown()).toBe("Speedometer");
-      expect(useDocumentStore.getState().history.past).toHaveLength(1);
-    });
-
-    it("should stay on the project being edited when the other cannot be read, and say so", async () => {
-      await seed("one");
-      fake.databases.get(DATABASE_NAME)?.get(PROJECTS_STORE)?.set("two", { ...toProjectRecord("two", MENU, 2000), project: "not a project" });
-
-      await switchProject("two");
-
-      expect(shown()).toBe("Speedometer");
-      expect(toasts[0]?.description).toContain("Menu could not be opened.");
-    });
-
-    it("should take a project that is gone out of the list, and say so", async () => {
-      await seed("one");
+    it("should have an empty project nobody touched on its tab again, and none of a project that is gone", async () => {
+      await openTabs("one", "two");
+      startProject();
+      await goToTab("one");
       fake.databases.get(DATABASE_NAME)?.get(PROJECTS_STORE)?.delete("two");
-
-      await switchProject("two");
-
-      expect(shown()).toBe("Speedometer");
-      expect(useProjectStore.getState().projects.map(project => project.id)).toEqual(["one"]);
-      expect(toasts[0]?.description).toBe("Menu could not be opened. This browser no longer keeps it.");
-    });
-  });
-
-  describe("a copy of the project", () => {
-    it("should keep a copy under the name followed by copy, show it and say so", async () => {
-      await seed("one");
-      add("c");
-
-      await duplicateProject();
-
-      const { id, projects } = useProjectStore.getState();
-
-      expect(shown()).toBe("Speedometer copy");
-      expect(id).not.toBe("one");
-      expect(kept(id)).toMatchObject({ name: "Speedometer copy", count: 3 });
-      expect(kept("one")).toMatchObject({ name: "Speedometer", count: 3 });
-      expect(projects.map(project => project.name)).toContain("Speedometer copy");
-      expect(toasts.map(toast => toast.description)).toEqual(["Duplicated as Speedometer copy"]);
-    });
-
-    it("should leave the copy and the project it was made of apart", async () => {
-      await seed("one");
-      await duplicateProject();
-      add("only-in-copy");
-      await keepProject();
-
-      expect(kept("one")?.count).toBe(2);
-      expect(kept(useProjectStore.getState().id)?.count).toBe(3);
-    });
-
-    it("should lay the copy over a copy of the picture the project is laid over", async () => {
-      await seed("one");
-      await writePicture("one", PICTURE);
-
-      await duplicateProject();
-
-      expect((await readPicture(useProjectStore.getState().id))[1]).toEqual(PICTURE);
-      expect((await readPicture("one"))[1]).toEqual(PICTURE);
-    });
-
-    it("should stay on the project being edited when the copy cannot be kept, and say so", async () => {
-      await seed("one");
-      fake.full = true;
-
-      await duplicateProject();
-
-      expect(shown()).toBe("Speedometer");
-      expect(useProjectStore.getState().id).toBe("one");
-      expect(toasts).toMatchObject([{ type: EToastTone.ERROR }]);
-      expect(toasts[0]?.description).toContain("Speedometer could not be duplicated.");
-    });
-  });
-
-  describe("deleting the project", () => {
-    // Most of these are about what a deletion does, so they have the editor not ask first.
-    beforeEach(() => {
-      useSettingsStore.getState().setEditor({ confirmations: { ...DEFAULT_EDITOR_SETTINGS.confirmations, [EConfirmation.DELETE_PROJECT]: false } });
-    });
-
-    it("should take the project out of the browser and show the one edited last before it", async () => {
-      await seed("one");
-
-      await removeProject();
-
-      expect(kept("one")).toBeUndefined();
-      expect(useProjectStore.getState().projects.map(project => project.id)).toEqual(["two"]);
-      expect(shown()).toBe("Menu");
-      expect(toasts.map(toast => toast.description)).toEqual(["Deleted Speedometer"]);
-    });
-
-    it("should show a new project when it was the only one", async () => {
-      await writeProject("one", SPEEDOMETER, 1000);
-      localStorage.setItem(PROJECT_STORAGE_KEY, "\"one\"");
       await restoreSession();
 
-      await removeProject();
+      expect(readTabNames()).toEqual(["one", "Untitled"]);
 
-      expect(shown()).toBe("Untitled");
-      expect(useProjectStore.getState().projects).toEqual([]);
-    });
-
-    it("should bring the project back as it was when the toast is taken up on it", async () => {
-      await seed("one");
-      add("c");
-
-      await removeProject();
-      toasts[0]?.actionProps?.onClick();
-      await vi.waitFor(() => expect(shown()).toBe("Speedometer"));
-
-      expect(toasts[0]?.actionProps?.children).toBe("Undo");
-      expect(useProjectStore.getState().id).toBe("one");
-      expect(useDocumentStore.getState().history.present.state.textdraws).toHaveLength(3);
-      expect(kept("one")?.count).toBe(3);
-      expect(useProjectStore.getState().projects.map(project => project.id).toSorted()).toEqual(["one", "two"]);
-    });
-
-    it("should take the picture the project was laid over out of the browser with it, and bring it back with it", async () => {
-      await seed("one");
-      await writePicture("one", PICTURE);
-
-      await removeProject();
-
-      expect((await readPicture("one"))[1]).toBeNull();
-
-      toasts[0]?.actionProps?.onClick();
-      await vi.waitFor(() => expect(shown()).toBe("Speedometer"));
-
-      expect((await readPicture("one"))[1]).toEqual(PICTURE);
-    });
-
-    it("should let go of what tied the project to its file, and tie the two again as it is brought back", async () => {
-      const tie = toFileTie({ name: "speedometer.satd.json", text: "", modifiedAt: 1000, handle: null }, SPEEDOMETER);
-
-      await writeProject("one", SPEEDOMETER, 1000);
-      await keepTie("one", tie);
-      await seed("one");
-
-      expect(useProjectStore.getState().file?.name).toBe("speedometer.satd.json");
-
-      await removeProject();
-
-      expect(await readTie("one")).toEqual([null, null]);
-      expect(useProjectStore.getState().file).toBeNull();
-
-      toasts[0]?.actionProps?.onClick();
-      await vi.waitFor(async () => expect(await readTie("one")).toEqual([null, tie]));
-
-      expect(useProjectStore.getState().file?.name).toBe("speedometer.satd.json");
-    });
-
-    it("should bring the project back beside the one that was opened from its file meanwhile, and write over nothing of that", async () => {
-      const again = createProject(createDocument({ name: "Speedometer", textdraws: Array.from({ length: 5 }, (_, index) => createTextDraw({ id: `${index}`, name: `Part${index}` })) }));
-
-      await seed("one");
-      await writePicture("one", PICTURE);
-      await removeProject();
-      await writeProject("one", again, Date.now());
-
-      toasts[0]?.actionProps?.onClick();
-      await vi.waitFor(() => expect(toasts).toHaveLength(2));
-
-      const recovered = useProjectStore.getState().projects.find(project => project.name === "Speedometer (recovered)");
-
-      expect(toasts[1]).toMatchObject({ description: "Speedometer was opened again or changed meanwhile, and stays as it is now. What you brought back is a project of its own, Speedometer (recovered). It is under Open recent in the document menu.", type: EToastTone.ERROR });
-      expect(kept("one")?.count).toBe(5);
-      expect(recovered?.count).toBe(2);
-      expect((await readPicture(recovered?.id ?? ""))[1]).toEqual(PICTURE);
-      expect(shown()).toBe("Menu");
-    });
-
-    it("should bring the project back beside one another window has by now", async () => {
-      const locks = new FakeLocks();
-
-      vi.stubGlobal("navigator", { locks });
-      await seed("one");
-      await removeProject();
-      locks.holdElsewhere(`${PROJECT_LOCK_PREFIX}one`);
-
-      toasts[0]?.actionProps?.onClick();
-      await vi.waitFor(() => expect(toasts[1]?.description).toContain("Speedometer was opened again or changed meanwhile"));
-
-      expect(kept("one")).toBeUndefined();
-      expect(shown()).toBe("Menu");
-      releaseOthers("");
-    });
-
-    it("should say that the browser does not keep the project it brought back, when it does not, and have all of it to keep", async () => {
-      await seed("one");
-      await removeProject();
-      fake.full = true;
-
-      toasts[0]?.actionProps?.onClick();
-      await vi.waitFor(() => expect(shown()).toBe("Speedometer"));
-
-      expect(useProjectStore.getState()).toMatchObject({ status: ESaveStatus.FAILED, failure: EStorageFailure.FULL });
-      expect(hasUnkeptChanges()).toBe(true);
-    });
-
-    it.each([
-      ["back among the projects", false, "Speedometer is back among your projects. It is under Open recent in the document menu."],
-      ["not back, in a browser that did not take it", true, "Speedometer is not back yet. The storage of this browser is full. Make room under Game files in the settings."],
-    ])("should say that the project is %s when the user stays with the one that is open", async (_, full, said) => {
-      await seed("one");
-      await removeProject();
-      add("n");
-      await keepProject();
-      fake.full = full;
-      useProjectStore.getState().attach(createProjectFile({ mark: { ...readProjectMark(), document: SPEEDOMETER.document } }));
-
-      toasts[0]?.actionProps?.onClick();
-      await vi.waitFor(() => expect(useDialogStore.getState().question).not.toBeNull());
-      useDialogStore.getState().answer(EAnswer.CANCEL);
-      await vi.waitFor(() => expect(toasts.at(-1)?.description).toBe(said));
-
-      expect(shown()).toBe("Menu");
-      expect(kept("one")?.count).toBe(full ? undefined : 2);
-    });
-
-    it("should not write the project back once it is gone, whatever was waiting to be kept", async () => {
-      await seed("one");
-      add("c");
-
-      await removeProject();
-      await keepProject();
-
-      expect(kept("one")).toBeUndefined();
-    });
-
-    it("should ask first unless the settings have the editor not ask, and delete nothing when the answer is no", async () => {
-      useSettingsStore.getState().setEditor({ confirmations: DEFAULT_EDITOR_SETTINGS.confirmations });
-      await seed("one");
-
-      const removing = removeProject();
-
-      expect(useDialogStore.getState().question).toMatchObject({ title: "Delete Speedometer?", confirm: "Delete", destructive: true });
-
-      useDialogStore.getState().answer(EAnswer.CANCEL);
-      await removing;
-
-      expect(kept("one")).toBeDefined();
-      expect(shown()).toBe("Speedometer");
-      expect(toasts).toEqual([]);
-    });
-
-    it("should say before what goes with the project that no file holds", async () => {
-      useSettingsStore.getState().setEditor({ confirmations: DEFAULT_EDITOR_SETTINGS.confirmations });
-      await seed("one");
-
-      for (const [kind, customs, said] of [
-        [EBackground.BLACK, [], "The project is taken out of this browser. A file it was saved to stays where it is."],
-        [EBackground.PICTURE, [], "stays where it is. The picture behind it is in no such file, and goes with the project."],
-        [EBackground.BLACK, [createCustom(-2000)], "stays where it is. The files of its custom models are in no such file, and go with the project."],
-        [EBackground.PICTURE, [createCustom(-2000)], "stays where it is. The picture behind it and the files of its custom models are in no such file, and go with the project."],
-      ] as const) {
-        useViewStore.getState().setBackground({ ...DEFAULT_BACKGROUND, kind });
-        useCustomStore.setState({ customs });
-
-        const removing = removeProject();
-
-        expect(useDialogStore.getState().question?.message.endsWith(said)).toBe(true);
-
-        useDialogStore.getState().answer(EAnswer.CANCEL);
-        await removing;
-      }
-    });
-
-    it("should stay on the project when the browser cannot delete it, go on keeping it, and say so", async () => {
-      await seed("one");
-      fake.full = true;
-
-      await removeProject();
-
-      expect(shown()).toBe("Speedometer");
-      expect(useProjectStore.getState().kept).not.toBeNull();
-      expect(toasts[0]?.description).toContain("Speedometer could not be deleted.");
-    });
-
-    it("should say nothing of a new project nobody changed, which has nothing to bring back", async () => {
-      await restoreSession();
-
-      await removeProject();
+      await goToTab(useTabsStore.getState().tabs[1]?.id ?? "");
 
       expect(shown()).toBe("Untitled");
       expect(toasts).toEqual([]);
     });
 
-    it("should offer to bring back a project the browser never kept, when it has something in it", async () => {
-      fake.full = true;
+    it("should be called what their projects are called by now", async () => {
+      await openTabs("one", "two");
+      await writeProject("two", MENU, 5000);
       await restoreSession();
-      add("a");
 
-      const { id } = useProjectStore.getState();
-
-      await removeProject();
-
-      expect(useDocumentStore.getState().history.present.state.textdraws).toEqual([]);
-
-      toasts.at(-1)?.actionProps?.onClick();
-      await vi.waitFor(() => expect(useProjectStore.getState().id).toBe(id));
-
-      expect(useDocumentStore.getState().history.present.state.textdraws).toHaveLength(1);
-    });
-  });
-
-  describe("leaving a project whose file is behind", () => {
-    beforeEach(async () => {
-      await seed("one");
-      useProjectStore.getState().attach(createProjectFile({ name: "speedometer.satd.json" }));
-      add("c");
+      expect(readTabNames()).toEqual(["one", "Menu"]);
     });
 
-    it("should ask whether to save the file first, and stay when the answer is to cancel", async () => {
-      const leaving = newProject();
+    it("should be shown from what was put aside in a browser whose database keeps nothing, each that was, and the rest wait for it", async () => {
+      await openTabs("one", "two", "three");
+      closeDatabase();
+      fake.refused = new DOMException("The operation is insecure.", "SecurityError");
+      localStorage.setItem(`${PENDING_STORAGE_PREFIX}one`, JSON.stringify({ record: toProjectRecord("one", SPEEDOMETER, 5000), since: 1000 }));
+      localStorage.setItem(`${PENDING_STORAGE_PREFIX}two`, JSON.stringify({ record: toProjectRecord("two", MENU, 5000), since: 1000 }));
+      await restoreSession();
 
-      await vi.waitFor(() => expect(useDialogStore.getState().question).toMatchObject({ title: "Save the changes to speedometer.satd.json?", confirm: "Save", alternative: "Don't save" }));
+      expect(readTabNames()).toEqual(["Speedometer", "Menu", "three"]);
+      expect(readOnTab()).toBe("one");
+      expect(findWork("two")?.document.history.present.state.textdraws).toHaveLength(1);
+      expect(findWork("two")?.project.status).toBe(ESaveStatus.FAILED);
+      expect(findWork("three")).toBeNull();
 
-      useDialogStore.getState().answer(EAnswer.CANCEL);
-      await leaving;
+      fake.refused = null;
 
-      expect(shown()).toBe("Speedometer");
-      expect(useProjectStore.getState().id).toBe("one");
+      expect(await goToTab("three")).toBe(true);
     });
 
-    it("should leave without saving the file when that is the answer, with the project kept in the browser", async () => {
-      const leaving = switchProject("two");
+    describe("beside another window", () => {
+      let locks: FakeLocks;
 
-      await vi.waitFor(() => expect(useDialogStore.getState().question).not.toBeNull());
-      useDialogStore.getState().answer(EAnswer.ALTERNATIVE);
-      await leaving;
+      beforeEach(() => {
+        locks = new FakeLocks();
+        vi.stubGlobal("navigator", { locks });
+      });
 
-      expect(shown()).toBe("Menu");
-      expect(kept("one")?.count).toBe(3);
-    });
+      afterEach(() => {
+        ["one", "two", "three"].forEach(releaseProject);
+      });
 
-    it("should save the file and then leave when that is the answer", async () => {
-      const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+      it("should be the ones no other window has, and the one that was on, which says that another has it", async () => {
+        const closes = ["one", "two"].map(id => locks.holdElsewhere(`${PROJECT_LOCK_PREFIX}${id}`));
 
-      vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:satd");
+        await openTabs("one", "two", "three");
 
-      const leaving = duplicateProject();
+        expect(readTabNames()).toEqual(["one", "three"]);
+        expect(useProjectStore.getState()).toMatchObject({ id: "one", away: EAway.ELSEWHERE });
 
-      await vi.waitFor(() => expect(useDialogStore.getState().question).not.toBeNull());
-      useDialogStore.getState().answer(EAnswer.CONFIRM);
-      await leaving;
+        closes.forEach(close => close());
+      });
 
-      expect(click).toHaveBeenCalledOnce();
-      expect(shown()).toBe("Speedometer copy");
-    });
+      it("should be those left to another window too, which still say so", async () => {
+        await openTabs("one", "two");
+        useTabsStore.getState().change("two", { isAway: true });
+        keepTabs();
+        releaseProject("two");
+        await vi.waitFor(() => expect(locks.held).toHaveLength(1));
 
-    it("should leave without asking when the settings have the editor not ask", async () => {
-      useSettingsStore.getState().setEditor({ confirmations: { ...DEFAULT_EDITOR_SETTINGS.confirmations, [EConfirmation.LEAVE_FILE]: false } });
+        const close = locks.holdElsewhere(`${PROJECT_LOCK_PREFIX}two`);
 
-      await newProject();
+        await restoreSession();
 
-      expect(useDialogStore.getState().question).toBeNull();
-      expect(shown()).toBe("Untitled");
-    });
+        expect(useTabsStore.getState().tabs).toMatchObject([{ id: "one" }, { id: "two", isAway: true }]);
 
-    it("should leave without asking once the file has the project as it is", async () => {
-      useProjectStore.getState().attach(createProjectFile({ name: "speedometer.satd.json" }));
-
-      await newProject();
-
-      expect(useDialogStore.getState().question).toBeNull();
-      expect(shown()).toBe("Untitled");
-    });
-  });
-
-  describe("leaving a project the browser could not keep", () => {
-    beforeEach(async () => {
-      await seed("one");
-      vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
-      vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:satd");
-      fake.full = true;
-      add("c");
-    });
-
-    /**
-     * @description
-     * Wait for the question whether to save the project to a file first, and answer it
-     *
-     * @param answer - The answer
-     * @returns A promise that settles once it was asked and answered
-     */
-    async function answer(answer: TAnswer): Promise<void> {
-      await vi.waitFor(() => expect(useDialogStore.getState().question).toMatchObject({ title: "Save Speedometer to a file first?", confirm: "Save to a file", alternative: "Leave without them" }));
-      useDialogStore.getState().answer(answer);
-    }
-
-    it("should ask before its changes are lost, and stay on it with them when the answer is to cancel", async () => {
-      for (const leave of [newProject, async () => switchProject("two"), duplicateProject]) {
-        const leaving = leave();
-
-        await answer(EAnswer.CANCEL);
-        await leaving;
-
-        expect(useProjectStore.getState().id).toBe("one");
-        expect(useDocumentStore.getState().history.present.state.textdraws).toHaveLength(3);
-      }
-    });
-
-    it("should ask even when the settings have the editor not ask about files, whose answer the browser keeps the project by", async () => {
-      useProjectStore.getState().attach(createProjectFile({ name: "speedometer.satd.json", mark: { ...readProjectMark(), document: MENU.document } }));
-      useSettingsStore.getState().setEditor({ confirmations: { ...DEFAULT_EDITOR_SETTINGS.confirmations, [EConfirmation.LEAVE_FILE]: false } });
-
-      const leaving = newProject();
-
-      await answer(EAnswer.CANCEL);
-      await leaving;
-
-      expect(shown()).toBe("Speedometer");
-    });
-
-    it("should leave once a file has the changes, or the user chose to go without them", async () => {
-      const saving = newProject();
-
-      await answer(EAnswer.CONFIRM);
-      await saving;
-
-      expect(HTMLAnchorElement.prototype.click).toHaveBeenCalledOnce();
-      expect(shown()).toBe("Untitled");
-
-      add("d");
-
-      const leaving = switchProject("two");
-
-      await vi.waitFor(() => expect(useDialogStore.getState().question?.title).toBe("Save Untitled to a file first?"));
-      useDialogStore.getState().answer(EAnswer.ALTERNATIVE);
-      await leaving;
-
-      expect(shown()).toBe("Menu");
-    });
-
-    it("should ask nothing once a file has the project as it is", async () => {
-      useProjectStore.getState().attach(createProjectFile());
-
-      await newProject();
-
-      expect(useDialogStore.getState().question).toBeNull();
-      expect(shown()).toBe("Untitled");
+        close();
+      });
     });
   });
 });

@@ -1,5 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 
+import type { IProjectMark } from "../types/project.type.ts";
+import type { IProjectSummary } from "../types/storage.type.ts";
 import type { ITabWork } from "../types/tab.type.ts";
 
 import { panBy } from "@satd/viewport";
@@ -75,6 +77,52 @@ export function changeWork(id: string, change: (work: ITabWork) => ITabWork): vo
   if (work !== null) {
     changeTab(id, { work: change(work) });
   }
+}
+
+/**
+ * @description
+ * Change how a project that is open is kept, or what file it is tied to, whether its tab is on or not. One that is not open has nothing to change.
+ *
+ * @param id - The id of the project
+ * @param change - What changes
+ */
+export function changeKeeping(id: string, change: Partial<ITabWork["project"]>): void {
+  if (id === useProjectStore.getState().id) {
+    useProjectStore.setState(change);
+  }
+  else {
+    changeWork(id, work => ({ ...work, project: { ...work.project, ...change } }));
+  }
+}
+
+/**
+ * @description
+ * Take note that the browser kept a project, whether its tab is on or not: it is listed as it was kept, and what it held then is what is kept of it.
+ * A window that left it to another one meanwhile has nothing to keep of it anymore.
+ *
+ * @param summary - What the lists show of the project as it was kept
+ * @param mark - What the project held when it was kept
+ */
+export function noteKept(summary: IProjectSummary, mark: IProjectMark): void {
+  const { id, keep } = useProjectStore.getState();
+
+  keep(summary, mark);
+
+  if (summary.id !== id && findWork(summary.id)?.project.away === null) {
+    changeKeeping(summary.id, { kept: mark });
+  }
+}
+
+/**
+ * @description
+ * List the projects the window has something of: those that are open, without the ones that were not read yet
+ *
+ * @returns Their ids, that of the one that is on first
+ */
+export function listLoaded(): ReadonlyArray<string> {
+  const { id } = useProjectStore.getState();
+
+  return [id, ...useTabsStore.getState().tabs.filter(tab => tab.id !== id && tab.work !== null).map(tab => tab.id)];
 }
 
 /**

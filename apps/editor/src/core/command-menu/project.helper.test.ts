@@ -7,7 +7,7 @@ import { findRow, toRows } from "../../test/menu.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { pickFile } from "../file/file.helper.ts";
 import { openScriptFile } from "../import/source.helper.ts";
-import { duplicateProject, removeProject, switchProject } from "../project/session.helper.ts";
+import { duplicateProject, removeProject, switchProject } from "../project/manage.helper.ts";
 import { resetSettings, resetShortcuts } from "../settings/file.helper.ts";
 import { toControlPage } from "./control.helper.ts";
 import { listProjectItems, listSettingsActions, PROJECT_ITEMS, PROJECT_NAME_CONTROL } from "./project.helper.ts";
@@ -16,7 +16,7 @@ import { listProjectItems, listSettingsActions, PROJECT_ITEMS, PROJECT_NAME_CONT
 
 vi.mock(import("../file/file.helper.ts"), async original => ({ ...await original(), pickFile: vi.fn() }));
 vi.mock(import("../import/source.helper.ts"), async original => ({ ...await original(), openScriptFile: vi.fn() }));
-vi.mock(import("../project/session.helper.ts"), async original => ({ ...await original(), duplicateProject: vi.fn(), removeProject: vi.fn(), switchProject: vi.fn() }));
+vi.mock(import("../project/manage.helper.ts"), async original => ({ ...await original(), duplicateProject: vi.fn(), removeProject: vi.fn(), switchProject: vi.fn() }));
 vi.mock(import("../settings/file.helper.ts"), async original => ({ ...await original(), resetSettings: vi.fn(), resetShortcuts: vi.fn() }));
 
 describe("the projects in the command menu", () => {

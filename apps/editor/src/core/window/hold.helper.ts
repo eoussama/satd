@@ -8,7 +8,7 @@ import { PROJECT_LOCK_PREFIX } from "../consts/window.const.ts";
 /*
  * One window edits a project at a time, so that neither of two writes over what the other did.
  *
- * The window that edits a project holds a lock of the browser under the id of the project. The browser gives it to one window alone,
+ * The window that has a project open holds a lock of the browser under the id of the project, one for each of its tabs. The browser gives it to one window alone,
  * and takes it back by itself when the window is closed or breaks down, so that no project stays locked by a window that is gone.
  * Another window can take the lock over, which the one that had it is told.
  * In a browser without locks every window holds what it asks for. What keeps two of them apart then is the time a project was kept at,
@@ -66,16 +66,6 @@ export function isHeld(id: string): boolean {
 export function releaseProject(id: string): void {
   holds.get(id)?.();
   holds.delete(id);
-}
-
-/**
- * @description
- * Give back every project this window holds but one, as it leaves the others for it
- *
- * @param id - The id of the project to go on holding
- */
-export function releaseOthers(id: string): void {
-  Array.from(holds.keys()).filter(other => other !== id).forEach(releaseProject);
 }
 
 /**

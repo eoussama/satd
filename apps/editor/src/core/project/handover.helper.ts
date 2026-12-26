@@ -1,12 +1,11 @@
-import type { TNullable } from "@eoussama/core";
-
 import type { IProjectMark } from "../types/project.type.ts";
+import type { ITab } from "../types/tab.type.ts";
 
 import { useDialogStore } from "../../state/dialog.state.ts";
-import { useDocumentStore } from "../../state/document.state.ts";
 import { useNoticeStore } from "../../state/notice.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
+import { useTabsStore } from "../../state/tabs.state.ts";
 import { SETTINGS_STORAGE_KEY } from "../consts/settings.const.ts";
 import { NOTICES_STORAGE_KEY } from "../consts/storage.const.ts";
 import { HOLD_WAIT } from "../consts/window.const.ts";
@@ -19,6 +18,10 @@ import { EWindowMessage } from "../enums/window-message.enum.ts";
 import { followGame } from "../game/game.helper.ts";
 import { readProjectRecord } from "../storage/projects.helper.ts";
 import { readTie } from "../storage/ties.helper.ts";
+import { takeTabOut } from "../tabs/closing.helper.ts";
+import { keepTabs } from "../tabs/record.helper.ts";
+import { readName } from "../tabs/show.helper.ts";
+import { changeKeeping, findWork } from "../tabs/work.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { listenToWindows, tellWindows } from "../window/channel.helper.ts";
 import { takeProject } from "../window/claim.helper.ts";
@@ -26,7 +29,7 @@ import { holdProject, isHeld, watchLosses } from "../window/hold.helper.ts";
 import { hasOnlyHere, keepEveryChange, leaveField } from "./autosave.helper.ts";
 import { saveProjectFile } from "./file.helper.ts";
 import { readProjectMark } from "./mark.helper.ts";
-import { showKept, startProject } from "./session.helper.ts";
+import { showKept } from "./session.helper.ts";
 import { putShownBack } from "./shown.helper.ts";
 import { toProjectFile } from "./tie.helper.ts";
 
@@ -37,12 +40,6 @@ import { toProjectFile } from "./tie.helper.ts";
  * What this window had of the project another one took over
  */
 interface ILeft {
-
-  /**
-   * @description
-   * The id of the project
-   */
-  readonly id: string;
 
   /**
    * @description
@@ -57,56 +54,72 @@ interface ILeft {
   readonly updatedAt: number;
 }
 
-let left: TNullable<ILeft> = null;
+/**
+ * @description
+ * What this window had of each project another one took over, by the id of the project
+ */
+const left = new Map<string, ILeft>();
 
 /**
  * @description
- * Read what the project this window shows is called
- *
- * @returns The name of its document
+ * Close whatever is open over the project that is on, as it is left to another window
  */
-function readName(): string {
-  return useDocumentStore.getState().history.present.state.name;
-}
-
-/**
- * @description
- * Leave the project this window edits to another one that goes on with it. It goes on showing, under what says where it is,
- * and whatever was open over it is closed.
- *
- * @param id - The id of the project
- */
-function giveUp(id: string): void {
-  const { id: current, projects, away, leave, report } = useProjectStore.getState();
+function closeAll(): void {
   const { closeSettings, closeCustoms, closeDialog, closeMenu, answer } = useDialogStore.getState();
-
-  if (id !== current || away !== null) {
-    return;
-  }
-
-  putShownBack();
-
-  const isUnkept = hasOnlyHere();
-
-  left = isUnkept ? null : { id, mark: readProjectMark(), updatedAt: projects.find(project => project.id === id)?.updatedAt ?? 0 };
 
   answer(EAnswer.CANCEL);
   closeMenu();
   closeSettings();
   closeCustoms();
   closeDialog();
-
-  // The status bar goes on saying what is only here, under the question what to do about it.
-  if (isUnkept) {
-    report(ESaveStatus.FAILED, EStorageFailure.ELSEWHERE);
-  }
-
-  leave(isUnkept ? EAway.UNKEPT : EAway.TAKEN);
 }
 
 /**
  * @description
- * Answer a window that is about to take the project of this one over. What is being typed in a field is taken as typed,
+ * Leave a project that is open here to another window that goes on with it. It stays on its tab, which says where it is, and so does
+ * what lies over it while it is on. What was open over it is closed.
+ *
+ * @param id - The id of the project
+ */
+function giveUp(id: string): void {
+  const { id: on, projects } = useProjectStore.getState();
+
+  if (id === on) {
+    putShownBack();
+  }
+
+  const work = findWork(id);
+
+  if (work === null) {
+    useTabsStore.getState().change(id, { isAway: true });
+
+    return;
+  }
+
+  if (work.project.away !== null) {
+    return;
+  }
+
+  const isUnkept = hasOnlyHere(id);
+
+  left.delete(id);
+
+  if (!isUnkept) {
+    left.set(id, { mark: readProjectMark(work), updatedAt: projects.find(project => project.id === id)?.updatedAt ?? 0 });
+  }
+
+  if (id === on) {
+    closeAll();
+  }
+
+  // The status bar goes on saying what is only here, under the question what to do about it.
+  changeKeeping(id, { away: isUnkept ? EAway.UNKEPT : EAway.TAKEN, kept: null, ...isUnkept && { status: ESaveStatus.FAILED, failure: EStorageFailure.ELSEWHERE } });
+  keepTabs();
+}
+
+/**
+ * @description
+ * Answer a window that is about to take a project of this one over. What is being typed in a field is taken as typed,
  * and everything the browser has yet to keep is kept first. When that fails the project stays here.
  *
  * @param id - The id of the project
@@ -118,11 +131,14 @@ async function handOver(id: string, to: string): Promise<void> {
     return;
   }
 
-  if (id === useProjectStore.getState().id && useProjectStore.getState().away === null) {
-    leaveField();
-    await keepEveryChange();
+  if (useTabsStore.getState().tabs.some(tab => tab.id === id)) {
+    if (id === useProjectStore.getState().id) {
+      leaveField();
+    }
 
-    if (hasOnlyHere()) {
+    await keepEveryChange(id);
+
+    if (hasOnlyHere(id)) {
       tellWindows({ kind: EWindowMessage.ANSWER, project: id, to, isKept: false });
 
       return;
@@ -136,37 +152,48 @@ async function handOver(id: string, to: string): Promise<void> {
 
 /**
  * @description
- * Go on with the project this window shows, now that it is the one that has it: as it is here when no other window
- * changed it since, with its history and the file it was last saved to, and as the browser keeps it otherwise. A project that is gone gives way to a new one, and that is said.
+ * Go on with a project that is open here, now that this window is the one that has it: as it is here when no other window
+ * changed it since, with its history and the file it was last saved to, and as the browser keeps it otherwise.
+ * One whose tab is not on is then read anew as it is gone to. A project that is gone goes with its tab, and that is said.
  *
- * @returns A promise that settles once the window edits a project again, or could not read this one
+ * @param id - The id of the project
+ * @returns A promise that settles once the window edits the project again, or could not read it
  */
-async function goOn(): Promise<void> {
-  const { id, file, resume, attach } = useProjectStore.getState();
-  const name = readName();
+async function goOn(id: string): Promise<void> {
   const [error, record] = await readProjectRecord(id);
   const [, tie] = await readTie(id);
+  const work = findWork(id);
+  const { mark, updatedAt } = left.get(id) ?? { mark: null, updatedAt: null };
+  const isOn = id === useProjectStore.getState().id;
 
-  if (error === null && record === null) {
-    startProject();
+  if (work === null) {
+    useTabsStore.getState().change(id, { isAway: false });
+  }
+  else if (error === null && record === null) {
+    const { name } = work.document.history.present.state;
+
+    changeKeeping(id, { away: null, kept: null, file: null });
+    await takeTabOut(id, false);
     notify(`${name} is no longer in this browser. It was deleted in another window.`, { tone: EToastTone.ERROR });
   }
-  else if (left !== null && left.id === id && left.updatedAt === record?.updatedAt) {
-    resume(left.mark);
-
+  else if (mark !== null && updatedAt === record?.updatedAt) {
     // The other window may have saved it to a file, which is no change of the project.
-    if (tie !== null && tie.text !== file?.text) {
-      attach(toProjectFile(tie));
-    }
+    changeKeeping(id, { away: null, kept: mark, ...tie !== null && tie.text !== work.project.file?.text && { file: toProjectFile(tie, work) } });
+  }
+  else if (isOn) {
+    await showKept(id, work.document.history.present.state.name);
   }
   else {
-    await showKept(id, name);
+    useTabsStore.getState().change(id, { work: null, isAway: false });
   }
+
+  left.delete(id);
+  keepTabs();
 }
 
 /**
  * @description
- * Take the project this window shows back from the one that has it, as the user asked, and go on with it
+ * Take the project that is on back from the window that has it, as the user asked, and go on with it
  *
  * @returns A promise that settles once this window edits it, or the other window keeps it
  */
@@ -174,13 +201,13 @@ export async function goOnHere(): Promise<void> {
   const { id, away } = useProjectStore.getState();
 
   if (away !== null && await takeProject(id, readName())) {
-    await goOn();
+    await goOn(id);
   }
 }
 
 /**
  * @description
- * Save what only this window has of the project to a file, after which nothing of it is at stake here
+ * Save what only this window has of the project that is on to a file, after which nothing of it is at stake here
  *
  * @returns A promise that settles once the file is saved, or the user gave up
  */
@@ -192,29 +219,59 @@ export async function saveLeftover(): Promise<void> {
 
 /**
  * @description
- * Go on by itself with the project this window shows when the window that had it let go of it. It is looked for as the user
- * comes to this window, and not before: a window that is only reloaded has its project back.
+ * Check if a project that is open here is another window's, and nothing of it is only here
+ *
+ * @param tab - The tab of the project
+ * @returns True if it is, false otherwise
+ */
+function isLeft(tab: ITab): boolean {
+  const away = findWork(tab.id)?.project.away ?? null;
+
+  return tab.isAway || away === EAway.ELSEWHERE || away === EAway.TAKEN;
+}
+
+/**
+ * @description
+ * Go on by itself with the projects that are open here when the windows that had them let go of them. They are looked for as the user
+ * comes to this window, or to the tab of one, and not before: a window that is only reloaded has its projects back.
  * Changes only this window has are not left behind that way.
  *
- * @returns A promise that settles once this window edits the project, or another still has it
+ * @returns A promise that settles once each was looked for
  */
 async function lookAgain(): Promise<void> {
-  const { id, away } = useProjectStore.getState();
+  await Promise.all(useTabsStore.getState().tabs.filter(isLeft).map(async ({ id }) => {
+    // A window that was closed just now brings the user here before the browser has its project back.
+    const isBack = await holdProject(id, { wait: HOLD_WAIT });
+    const tab = useTabsStore.getState().tabs.find(candidate => candidate.id === id);
 
-  // A window that was closed just now brings the user here before the browser has its project back.
-  if ((away === EAway.ELSEWHERE || away === EAway.TAKEN) && await holdProject(id, { wait: HOLD_WAIT }) && useProjectStore.getState().away !== null) {
-    await goOn();
-  }
+    if (isBack && tab !== undefined && isLeft(tab)) {
+      await goOn(id);
+    }
+  }));
+}
+
+/**
+ * @description
+ * Check if this window is the one that knows a project best: it is open here, and no other window has it
+ *
+ * @param id - The id of the project
+ * @returns True if it is, false otherwise
+ */
+function isOurs(id: string): boolean {
+  const { tabs } = useTabsStore.getState();
+  const tab = tabs.find(candidate => candidate.id === id);
+
+  return tab !== undefined && !isLeft(tab) && findWork(id)?.project.away !== EAway.UNKEPT;
 }
 
 /**
  * @description
  * Live beside the other windows of the editor, with no component in between:
  *
- * - One that asks for the project of this window is given it, once everything is kept.
+ * - One that asks for a project that is open here is given it, once everything of it is kept.
  * - One that took it all the same, as this window was asleep, is left it.
  * - The list of projects is the same in all of them: each tells the others what it keeps and what it deletes.
- *   What is said of the project this window edits is not taken: this one is the one that knows.
+ *   What is said of a project this window edits is not taken: this one is the one that knows.
  * - Game files that were read or forgotten in one are read again, or forgotten, in the others.
  * - The settings and the notices that were sent away are the same in all of them, as they change in any.
  *
@@ -238,7 +295,7 @@ export function watchWindows(): () => void {
 
   /**
    * @description
-   * Look for the project again when the user comes to this window
+   * Look for the projects again that other windows have, when the user comes to this window
    */
   const onFocus = (): void => {
     if (document.visibilityState === "visible") {
@@ -248,7 +305,7 @@ export function watchWindows(): () => void {
 
   const stops = [
     listenToWindows((note) => {
-      const { id, away, keep, forget } = useProjectStore.getState();
+      const { keep, forget } = useProjectStore.getState();
 
       switch (note.kind) {
         case EWindowMessage.ASK:
@@ -256,14 +313,14 @@ export function watchWindows(): () => void {
           break;
 
         case EWindowMessage.KEPT:
-          if (note.summary.id !== id || away !== null) {
+          if (!isOurs(note.summary.id)) {
             take(() => keep(note.summary, null));
           }
 
           break;
 
         case EWindowMessage.GONE:
-          if (note.project !== id || away !== null) {
+          if (!isOurs(note.project)) {
             take(() => forget(note.project));
           }
 
@@ -278,6 +335,8 @@ export function watchWindows(): () => void {
       }
     }),
     watchLosses(giveUp),
+    // One whose tab is gone to while the window that had it was closed is had back.
+    useProjectStore.subscribe(({ id }, { id: before }) => id !== before && queueMicrotask(onFocus)),
     useProjectStore.subscribe(({ projects }, { projects: before }) => {
       if (isTaking || projects === before) {
         return;

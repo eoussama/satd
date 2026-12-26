@@ -4,7 +4,7 @@ import { Braces, ChevronDown, Copy, FileInput, FileOutput, FilePlus, FolderOpen,
 import { useEffect, useRef, useState } from "react";
 import { renameDocument } from "../../../core/document/document.helper.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
-import { duplicateProject, removeProject } from "../../../core/project/session.helper.ts";
+import { duplicateProject, removeProject } from "../../../core/project/manage.helper.ts";
 import { findCanvas } from "../../../core/utils/focus.ts";
 import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
 import { useAppStore } from "../../../state/app.state.ts";

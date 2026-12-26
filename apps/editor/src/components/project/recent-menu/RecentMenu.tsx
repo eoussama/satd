@@ -2,7 +2,7 @@ import type { JSX } from "react";
 
 import { History } from "lucide-react";
 import { useState } from "react";
-import { switchProject } from "../../../core/project/session.helper.ts";
+import { switchProject } from "../../../core/project/manage.helper.ts";
 import { formatAge, formatCount } from "../../../core/project/time.helper.ts";
 import { useProjectStore } from "../../../state/project.state.ts";
 import { DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from "../../ui/dropdown-menu.tsx";

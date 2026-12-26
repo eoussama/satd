@@ -1,6 +1,5 @@
-import type { TNullable, TResult } from "@eoussama/core";
+import type { TNullable } from "@eoussama/core";
 
-import type { TAdding } from "../enums/adding.enum.ts";
 import type { IOpenedFile } from "../types/file.type.ts";
 import type { IFiledProject, IProject } from "../types/project.type.ts";
 import type { IFileTie } from "../types/tie.type.ts";
@@ -11,18 +10,21 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { holdUntilGone } from "../cleaning/clean.helper.ts";
 import { listProjectUses } from "../cleaning/uses.helper.ts";
-import { EAdding } from "../enums/adding.enum.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
 import { isSheetFile } from "../sheet/open.helper.ts";
 import { hasProject, readProjectRecord, toProjectRecord, writeProject } from "../storage/projects.helper.ts";
+import { addTab } from "../tabs/going.helper.ts";
+import { changeKeeping, findWork, noteKept } from "../tabs/work.helper.ts";
 import { dismissToast, notify } from "../toast/toast.helper.ts";
 import { createId } from "../utils/id.ts";
 import { claimProject } from "../window/claim.helper.ts";
+import { holdProject } from "../window/hold.helper.ts";
 import { isSameProject } from "./content.helper.ts";
 import { announceUnkept } from "./failure.helper.ts";
 import { findKnownProject } from "./known.helper.ts";
+import { bringProjectBack, switchProject } from "./manage.helper.ts";
 import { readProjectMark } from "./mark.helper.ts";
-import { bringProjectBack, leaveProject, showKept, showProject } from "./session.helper.ts";
+import { showProject } from "./session.helper.ts";
 import { snapshotProject } from "./snapshot.helper.ts";
 import { keepTie, toFileTie, toProjectFile } from "./tie.helper.ts";
 import { createVersionQuestion } from "./versions.helper.ts";
@@ -75,14 +77,15 @@ async function showFiled(id: string, project: IProject, tie: TNullable<IFileTie>
   const [error, summary] = await writeProject(id, snapshotProject(), Date.now());
 
   if (error === null) {
-    useProjectStore.getState().keep(summary, mark);
-
-    if (tie !== null) {
-      await keepTie(id, tie);
-    }
+    noteKept(summary, mark);
   }
   else {
-    announceUnkept(error.failure);
+    announceUnkept(error.failure, id);
+  }
+
+  // It is tied to the file whether the browser keeps it or not: another project that is open and was tied to it no longer is.
+  if (tie !== null) {
+    await keepTie(id, tie);
   }
 }
 
@@ -91,30 +94,21 @@ async function showFiled(id: string, project: IProject, tie: TNullable<IFileTie>
  * Go back to a project this browser has, from a file that is of it, and tie the project to that file.
  * The way back to the file is not given up for one that came without: as far as anyone can tell it is the same file.
  * A file of text ties nothing, and the project stays tied to what it was.
- * With the project open already there is nothing to leave, and that it is open is said.
  *
  * @param known - The project
  * @param file - What ties it to the file, or null when nothing does
- * @returns A promise that settles with whether the project shows, which it does not when the user chose to stay with the one that is open
+ * @returns A promise that settles with whether the project shows, which it does not when another window has it and is to go on with it
  */
 async function goBack(known: IKnownProject, file: TNullable<IFileTie>): Promise<boolean> {
-  const { id, project: { document: { name } } } = known;
+  const { id } = known;
   const tie = file?.handle === null && known.tie?.name === file.name && known.tie.text === file.text ? known.tie : file;
 
-  if (id !== useProjectStore.getState().id) {
-    if (!await leaveProject() || !await claimProject(id, name)) {
-      return false;
-    }
-
-    if (tie !== null) {
-      await keepTie(id, tie);
-    }
-
-    return showKept(id, name, tie);
+  if (!await switchProject(id)) {
+    return false;
   }
 
   if (tie !== null) {
-    useProjectStore.getState().attach(toProjectFile(tie));
+    changeKeeping(id, { file: toProjectFile(tie) });
     await keepTie(id, tie);
   }
 
@@ -129,18 +123,18 @@ async function goBack(known: IKnownProject, file: TNullable<IFileTie>): Promise<
  * @param known - The project as this browser has it
  * @param file - The file
  * @param project - The project the file holds
- * @returns A promise that settles with whether the version of the file shows, which it does not when the user chose to stay with the project that is open
+ * @returns A promise that settles with whether the version of the file shows, which it does not when another window has the project and is to go on with it
  */
 async function takeFiled(known: IKnownProject, file: IOpenedFile, project: IProject): Promise<boolean> {
   const { id, tie } = known;
-  const isOpen = id === useProjectStore.getState().id;
+  const isLoaded = findWork(id) !== null;
 
-  if (!isOpen && !(await leaveProject() && await claimProject(id, known.project.document.name))) {
+  if (!await claimProject(id, known.project.document.name)) {
     return false;
   }
 
   // Another window may have gone on with the project while the user was asked: what is brought back is what it was last.
-  const [, kept] = isOpen ? [null, null] : await readProjectRecord(id);
+  const [, kept] = isLoaded ? [null, null] : await readProjectRecord(id);
   const record = kept ?? toProjectRecord(id, known.project, known.changedAt);
 
   await showFiled(id, project, toFileTie(file, project));
@@ -150,7 +144,8 @@ async function takeFiled(known: IKnownProject, file: IOpenedFile, project: IProj
   const letGo = holdUntilGone(listProjectUses(known.project));
   const toast = notify(`${project.document.name} is now as ${file.name} has it`, { action: { label: "Undo", run: () => void bringProjectBack(record, tie, null, since).finally(letGo) }, onExpire: letGo });
   const stop = useDocumentStore.subscribe((state) => {
-    if (state.history !== history) {
+    // A document that changes because another project is gone to is none of this one.
+    if (useProjectStore.getState().id === id && state.history !== history) {
       stop();
       dismissToast(toast);
     }
@@ -161,21 +156,19 @@ async function takeFiled(known: IKnownProject, file: IOpenedFile, project: IProj
 
 /**
  * @description
- * Show the project of a file the user handed the editor.
+ * Show the project of a file the user handed the editor, on a tab of its own.
  *
  * - A file of a project this browser does not have opens as a project of its own, tied to the file. It keeps the id the file says,
  *   so that a later version of the file is known to be of it,
  *   unless that id is of a project this version of the editor cannot read, which stays as it is.
- * - A file of a project this browser has goes back to that project when the two hold the same.
+ * - A file of a project this browser has goes back to that project when the two hold the same, to its tab when it is open.
  * - When they do not, the user is asked which goes on. Either stays where it is until then, and they can have both.
  *
  * A file of text makes a project that is tied to no file. It goes back to the one it made before while that is as the file has it.
  *
- * The project being edited is left only once all of this is known, and is settled and kept first.
- *
  * @param file - The file, as it was read
  * @param filed - The project it holds
- * @returns A promise that settles with whether the project shows, which it does not when the user chose to stay
+ * @returns A promise that settles with whether the project shows, which it does not when the user chose otherwise
  */
 export async function showFile(file: IOpenedFile, filed: IFiledProject): Promise<boolean> {
   const known = await findKnownProject(file, filed);
@@ -185,7 +178,7 @@ export async function showFile(file: IOpenedFile, filed: IFiledProject): Promise
     const id = await chooseId(filed);
 
     // Another window may have the project open, new and saved to the file, which the browser keeps nothing of yet.
-    if (!await leaveProject() || !await claimProject(id, filed.project.document.name)) {
+    if (!await claimProject(id, filed.project.document.name)) {
       return false;
     }
 
@@ -201,12 +194,13 @@ export async function showFile(file: IOpenedFile, filed: IFiledProject): Promise
     return true;
   }
 
-  const isOpen = known.id === useProjectStore.getState().id;
+  const isOn = known.id === useProjectStore.getState().id;
 
   if (isSameProject(known.project, filed.project)) {
     const isShown = await goBack(known, tie);
 
-    if (isOpen) {
+    // Nothing is seen to change then.
+    if (isOn) {
       notify(`${known.project.document.name} is open already, just as ${file.name} has it`);
     }
 
@@ -227,11 +221,6 @@ export async function showFile(file: IOpenedFile, filed: IFiledProject): Promise
     return false;
   }
 
-  // The file goes to the other project. With the one it leaves open there is nothing to ask about it: saving there would write over what is being opened.
-  if (!await leaveProject(known.isTied && isOpen)) {
-    return false;
-  }
-
   await showFiled(createId(), filed.project, tie);
 
   return true;
@@ -239,26 +228,34 @@ export async function showFile(file: IOpenedFile, filed: IFiledProject): Promise
 
 /**
  * @description
- * Add the project of a file to the projects of this browser without showing it, as one of several files that are opened at once.
- * A project this browser has is left alone, whether the two are the same or not: which goes on is only asked about a file that is opened.
+ * Open the project of a file on a tab of its own without going to it, as one of several files that are opened at once.
+ * It is only done where there is nothing to ask or to change: the browser has nothing of it yet and takes it, or has it just as the file does and knows the file,
+ * and no other window has it open.
  *
  * @param file - The file, as it was read
  * @param filed - The project it holds
- * @returns A promise that settles with what became of the file, or with the error that says why the project could not be kept
+ * @returns A promise that settles with whether the project is open. One that is not is to be shown for it.
  */
-export async function addFile(file: IOpenedFile, filed: IFiledProject): Promise<TResult<Error, TAdding>> {
+export async function openBehind(file: IOpenedFile, filed: IFiledProject): Promise<boolean> {
   const known = await findKnownProject(file, filed);
+  const { name } = filed.project.document;
   const tie = tieTo(file, filed.project);
 
   if (known !== null) {
-    return [null, isSameProject(known.project, filed.project) ? EAdding.PRESENT : EAdding.DIFFERENT];
+    const isOpen = (known.isTied || tie === null) && isSameProject(known.project, filed.project) && await holdProject(known.id);
+
+    if (isOpen) {
+      addTab(known.id, name);
+    }
+
+    return isOpen;
   }
 
   const id = await chooseId(filed);
-  const [error, summary] = await writeProject(id, filed.project, Date.now());
+  const [error, summary] = await holdProject(id) ? await writeProject(id, filed.project, Date.now()) : [null, null];
 
-  if (error !== null) {
-    return [error, null];
+  if (error !== null || summary === null) {
+    return false;
   }
 
   useProjectStore.getState().keep(summary, null);
@@ -267,5 +264,7 @@ export async function addFile(file: IOpenedFile, filed: IFiledProject): Promise<
     await keepTie(id, tie);
   }
 
-  return [null, EAdding.ADDED];
+  addTab(id, name);
+
+  return true;
 }

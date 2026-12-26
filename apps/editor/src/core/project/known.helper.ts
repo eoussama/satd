@@ -7,6 +7,7 @@ import type { IFileTie } from "../types/tie.type.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { readProject } from "../storage/projects.helper.ts";
 import { listTies } from "../storage/ties.helper.ts";
+import { findWork, listLoaded } from "../tabs/work.helper.ts";
 import { hasUnkeptEdits } from "./autosave.helper.ts";
 import { isSameProject } from "./content.helper.ts";
 import { readProjectValue } from "./project.helper.ts";
@@ -29,7 +30,7 @@ export interface IKnownProject {
 
   /**
    * @description
-   * The project as this browser has it: as it is being edited when it is the one that is open
+   * The project as this browser has it: as it is being edited when it is open
    */
   readonly project: IProject;
 
@@ -54,25 +55,26 @@ export interface IKnownProject {
 
 /**
  * @description
- * Read a project of this browser: the one that is open as it is being edited, and any other as it is kept
+ * Read a project of this browser: one that is open as it is being edited, and any other as it is kept
  *
  * @param id - The id of the project
  * @returns A promise that settles with the project and when it was edited, or with null when it cannot be read
  */
 async function readKnown(id: string): Promise<TNullable<Pick<IKnownProject, "project" | "changedAt">>> {
-  const { id: current, projects } = useProjectStore.getState();
+  const { id: on, projects } = useProjectStore.getState();
+  const work = findWork(id);
 
-  if (id !== current) {
+  if (work === null) {
     const [, kept] = await readProject(id);
 
     return kept === null ? null : { project: kept.project, changedAt: kept.summary.updatedAt };
   }
 
   const listed = projects.find(project => project.id === id);
-  const shown = snapshotProject();
+  const shown = snapshotProject(id === on ? null : work);
   const [, project] = readProjectValue(shown);
 
-  return { project: project ?? shown, changedAt: listed === undefined || hasUnkeptEdits() ? Date.now() : listed.updatedAt };
+  return { project: project ?? shown, changedAt: listed === undefined || hasUnkeptEdits(id) ? Date.now() : listed.updatedAt };
 }
 
 /**
@@ -88,16 +90,21 @@ async function readKnown(id: string): Promise<TNullable<Pick<IKnownProject, "pro
  * @returns A promise that settles with the project, or with null when this browser has none of it
  */
 export async function findKnownProject(file: IOpenedFile, filed: IFiledProject): Promise<TNullable<IKnownProject>> {
-  const { id: current, projects, file: open } = useProjectStore.getState();
+  const { projects } = useProjectStore.getState();
   const [, kept] = await listTies();
-  const ids = new Set([current, ...projects.map(project => project.id)]);
-  // What the project that is open is tied to is what the store says, which knows of it in a browser that keeps nothing too.
-  const ties = new Map(Array.from(kept ?? []).filter(([id]) => id !== current && ids.has(id)));
+  const open = listLoaded();
+  const ids = new Set([...open, ...projects.map(project => project.id)]);
+  // What a project that is open is tied to is what the window says, which knows of it in a browser that keeps nothing too.
+  const ties = new Map(Array.from(kept ?? []).filter(([id]) => !open.includes(id) && ids.has(id)));
   const asked = toFileTie(file, filed.project);
   let found: TNullable<string> = null;
 
-  if (open !== null) {
-    ties.set(current, open);
+  for (const id of open) {
+    const file = findWork(id)?.project.file ?? null;
+
+    if (file !== null) {
+      ties.set(id, file);
+    }
   }
 
   for (const [id, tie] of ties) {

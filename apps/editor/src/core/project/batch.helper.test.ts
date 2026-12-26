@@ -7,6 +7,7 @@ import type { IHandedFile } from "../types/file.type.ts";
 import { createDocument, createTextDraw } from "@satd/model";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useAnnounceStore } from "../../state/announce.state.ts";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useImportStore } from "../../state/import.state.ts";
@@ -14,6 +15,7 @@ import { usePictureStore } from "../../state/picture.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useSheetStore } from "../../state/sheet.state.ts";
+import { useTabsStore } from "../../state/tabs.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { createDrop, FakeFileHandle } from "../../test/file.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
@@ -22,10 +24,12 @@ import { addTextDraw } from "../document/document.helper.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { EDialog } from "../enums/dialog.enum.ts";
-import { EToastTone } from "../enums/toast-tone.enum.ts";
+import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { closeDatabase } from "../storage/database.helper.ts";
 import { readPicture, writePicture } from "../storage/pictures.helper.ts";
 import { readTie } from "../storage/ties.helper.ts";
+import { goToTab } from "../tabs/going.helper.ts";
+import { findWork } from "../tabs/work.helper.ts";
 import { keepProject } from "./autosave.helper.ts";
 import { openDroppedFiles, openFiles, openLaunchedFiles } from "./batch.helper.ts";
 import { serializeFile } from "./content.helper.ts";
@@ -97,6 +101,16 @@ function shown(): string {
   return useDocumentStore.getState().history.present.state.name;
 }
 
+/**
+ * @description
+ * Read what the tabs are called, from the first to the last
+ *
+ * @returns The names
+ */
+function tabs(): Array<string> {
+  return useTabsStore.getState().tabs.map(tab => tab.name);
+}
+
 describe("several files at once", () => {
   beforeEach(async () => {
     fake = createFakeIndexedDb();
@@ -113,13 +127,21 @@ describe("several files at once", () => {
     vi.unstubAllGlobals();
   });
 
-  it("should open the first project and add the others to the projects, tied to their files, and say so", async () => {
+  it("should open each project on a tab of its own, tied to its file, with the first on and the others read as they are gone to", async () => {
     await openFiles([project("Hud"), project("Menu", 2), project("Radar", 3)]);
 
     expect(shown()).toBe("Hud");
     expect(useProjectStore.getState().projects.map(({ name, count }) => [name, count]).toSorted()).toEqual([["Hud", 1], ["Menu", 2], ["Radar", 3]]);
     expect(await readTie("Menu")).toMatchObject([null, { name: "Menu.satd.json" }]);
-    expect(said()).toEqual(["Added Menu and Radar to your projects. They are under Open recent in the document menu."]);
+    expect(tabs()).toEqual(["Hud", "Menu", "Radar"]);
+    expect(findWork("Menu")).toBeNull();
+    expect(useAnnounceStore.getState().said.at(-1)?.message).toBe("3 projects opened, each on a tab of its own");
+    expect(said()).toEqual([]);
+
+    await goToTab("Menu");
+
+    expect(shown()).toBe("Menu");
+    expect(useProjectStore.getState().file?.name).toBe("Menu.satd.json");
   });
 
   it("should make projects of files of text that keep it and are tied to no file, and show the text of the one that is opened", async () => {
@@ -135,7 +157,7 @@ describe("several files at once", () => {
     expect(file).toBeNull();
     expect(await readTie(id)).toEqual([null, null]);
     expect(projects.map(({ name }) => name).toSorted()).toEqual(["bank", "shop"]);
-    expect(said()).toEqual(["Added shop to your projects. It is under Open recent in the document menu."]);
+    expect(tabs()).toEqual(["bank", "shop"]);
   });
 
   it("should take a .txt file for what is in it: the text of a document, or a script", async () => {
@@ -169,23 +191,30 @@ describe("several files at once", () => {
     expect(useProjectStore.getState().projects).toHaveLength(3);
   });
 
-  it("should add no project twice, and say which were there already", async () => {
+  it("should open no project twice, and leave the tabs of those that are open where they are", async () => {
     await openFiles([project("Hud"), project("Menu")]);
     toasts.length = 0;
     await openFiles([project("Radar"), project("Menu"), project("Hud"), project("Map")]);
 
     expect(shown()).toBe("Radar");
     expect(useProjectStore.getState().projects).toHaveLength(4);
-    expect(said()).toEqual(["Added Map to your projects. It is under Open recent in the document menu. Menu and Hud were among your projects already."]);
+    expect(tabs()).toEqual(["Hud", "Menu", "Radar", "Map"]);
+    expect(said()).toEqual([]);
   });
 
-  it("should leave a project alone that is not as its file has it, and say how to choose", async () => {
+  it("should ask which goes on of a project that is not as its file has it, and leave the first on whatever is answered", async () => {
     await openFiles([project("Hud"), project("Menu")]);
-    toasts.length = 0;
-    await openFiles([project("Radar"), project("Menu", 5)]);
 
-    expect(useProjectStore.getState().projects.find(({ id }) => id === "Menu")?.count).toBe(1);
-    expect(toasts).toMatchObject([{ description: "Menu.satd.json was left alone. This browser has its project already, and the two are not the same. Open the file by itself to choose which goes on.", type: EToastTone.ERROR }]);
+    const opening = openFiles([project("Radar"), project("Menu", 5), project("Map")]);
+
+    await vi.waitFor(() => expect(useDialogStore.getState().question?.title).toBe("Which Menu do you want to go on with?"));
+
+    useDialogStore.getState().answer(EAnswer.SECOND);
+    await opening;
+
+    expect(useProjectStore.getState().projects.find(({ id }) => id === "Menu")?.count).toBe(5);
+    expect(tabs()).toEqual(["Hud", "Menu", "Radar", "Map"]);
+    expect(shown()).toBe("Radar");
   });
 
   it("should refuse the ones that are no projects, and open the first that is", async () => {
@@ -193,29 +222,39 @@ describe("several files at once", () => {
 
     expect(shown()).toBe("Hud");
     expect(said().filter(text => text.includes("was not opened"))).toHaveLength(2);
-    expect(said().at(-1)).toContain("Added Menu to your projects.");
+    expect(tabs()).toEqual(["Hud", "Menu"]);
   });
 
-  it("should add the others all the same when the user stays with the project that is open", async () => {
+  it("should open the others all the same when the first is not to be opened", async () => {
     await openFiles([project("Hud")]);
     useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "x", name: "X" })));
 
-    const opening = openFiles([project("Radar"), project("Menu")]);
+    const opening = openFiles([project("Hud", 4), project("Menu")]);
 
     await vi.waitFor(() => expect(useDialogStore.getState().question).not.toBeNull());
+
     useDialogStore.getState().answer(EAnswer.CANCEL);
     await opening;
 
     expect(shown()).toBe("Hud");
-    expect(useProjectStore.getState().projects.map(({ name }) => name).toSorted()).toEqual(["Hud", "Menu"]);
+    expect(tabs()).toEqual(["Hud", "Menu"]);
+    expect(useDocumentStore.getState().history.past).toHaveLength(1);
   });
 
-  it("should say that a project could not be added when the browser has no room for it", async () => {
+  it("should open those the browser has no room for too, which are in their files and in this window alone, and say so", async () => {
     await openFiles([project("Hud")]);
     fake.full = true;
+
     await openFiles([project("Radar"), project("Menu")]);
 
-    expect(said().some(text => text.startsWith("Menu could not be added to your projects."))).toBe(true);
+    expect(tabs()).toEqual(["Hud", "Radar", "Menu"]);
+    expect(shown()).toBe("Radar");
+    expect(findWork("Menu")?.document.history.present.state.textdraws).toHaveLength(1);
+    expect(findWork("Menu")?.project).toMatchObject({ status: ESaveStatus.FAILED, file: { name: "Menu.satd.json" } });
+    expect(said()).toHaveLength(1);
+    expect(said()[0]).toContain("Not saved: the storage of this browser is full. The project is in its file, and nowhere else");
+
+    fake.full = false;
   });
 
   it("should take a mix of a project, a script and a picture, each for what it is", async () => {
