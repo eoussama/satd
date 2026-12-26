@@ -109,8 +109,9 @@ async function takeFiled(known: IKnownProject, file: IOpenedFile, project: IProj
   await showFiled(id, project, toFileTie(file, project));
 
   const { history } = useDocumentStore.getState();
+  const since = useProjectStore.getState().projects.find(listed => listed.id === id)?.updatedAt ?? null;
   const letGo = holdUntilGone(listProjectUses(known.project));
-  const toast = notify(`${project.document.name} is now as ${file.name} has it`, { action: { label: "Undo", run: () => void bringProjectBack(record, tie, null).finally(letGo) }, onExpire: letGo });
+  const toast = notify(`${project.document.name} is now as ${file.name} has it`, { action: { label: "Undo", run: () => void bringProjectBack(record, tie, null, since).finally(letGo) }, onExpire: letGo });
   const stop = useDocumentStore.subscribe((state) => {
     if (state.history !== history) {
       stop();

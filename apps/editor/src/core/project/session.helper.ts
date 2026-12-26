@@ -1,5 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 
+import type { TStorageFailure } from "../enums/storage-failure.enum.ts";
 import type { IPictureRecord } from "../types/picture.type.ts";
 import type { IProject } from "../types/project.type.ts";
 import type { IProjectRecord, IProjectSummary } from "../types/storage.type.ts";
@@ -32,7 +33,7 @@ import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { EStorageArea } from "../enums/storage-area.enum.ts";
 import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
-import { deleteProject, listProjects, parseAsideProject, readProject, toProjectRecord, writeProject, writeProjectRecord } from "../storage/projects.helper.ts";
+import { deleteProject, listProjects, parseAsideProject, readProject, readProjectRecord, toProjectRecord, writeProject, writeProjectRecord } from "../storage/projects.helper.ts";
 import { listStorage, readStorage, removeStorage, writeStorage } from "../storage/storage.helper.ts";
 import { deleteTie, readTie } from "../storage/ties.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
@@ -363,15 +364,60 @@ export async function duplicateProject(): Promise<void> {
 
 /**
  * @description
+ * Say that the browser does not keep the project that was just shown, which it was asked to keep first. All of the project
+ * is then what there is to keep: it is tried again with its next change, and asked about before the project is left.
+ *
+ * @param failure - Why the browser does not keep it
+ */
+function announceUnkept(failure: TStorageFailure): void {
+  const { file, settle, report } = useProjectStore.getState();
+
+  settle({ ...readProjectMark(), document: createDocument({ name: "" }) }, file);
+  report(ESaveStatus.FAILED, failure);
+  announceFailure(failure, true);
+}
+
+/**
+ * @description
+ * Bring a project back as one of its own, under its name followed by "(recovered)", since what it was is another project by now
+ *
+ * @param record - The record of the project
+ * @param project - The project in it
+ * @param picture - The picture that was taken out of the browser with the project, or null when the browser may still have it
+ * @returns A promise that settles once the project is among those of the browser, and that is said, or was said not to be
+ */
+async function bringBeside(record: IProjectRecord, project: IProject, picture: TNullable<IPictureRecord>): Promise<void> {
+  const id = createId();
+  const name = `${project.document.name}${RECOVERED_SUFFIX}`;
+  const [error, summary] = await writeProject(id, { ...project, document: renameDocument(project.document, name) }, Date.now());
+
+  if (error !== null) {
+    notify(`${record.name} could not be brought back. ${error.message}`, { tone: EToastTone.ERROR });
+
+    return;
+  }
+
+  useProjectStore.getState().keep(summary, null);
+  await (picture === null ? copyPicture(record.id, id) : keepPicture(id, picture));
+  notify(`${record.name} was opened again or changed meanwhile, and stays as it is now. What you brought back is a project of its own, ${name}. It is under Open recent in the document menu.`, { tone: EToastTone.ERROR });
+}
+
+/**
+ * @description
  * Bring a project back from the record that was made of it as it went, deleted or replaced by another version, and show it.
  * The picture it was laid over comes back with it, and so does what tied it to its file.
+ *
+ * It takes its place again only while that is as it was left. Someone may have opened the project from its file meanwhile,
+ * in this window or in another, or gone on with the version that replaced it: it is then brought back beside that one,
+ * as a project of its own, and that is said.
  *
  * @param record - The record of the project
  * @param tie - What tied it to its file, or null when it had none
  * @param picture - The picture that was taken out of the browser with the project, or null when it had none or still has it
- * @returns A promise that settles once the project is shown
+ * @param since - When the browser kept what took its place, or null when nothing did
+ * @returns A promise that settles once the project is shown, or the user stayed with the one that is open, and was said where this one is
  */
-export async function bringProjectBack(record: IProjectRecord, tie: TNullable<IFileTie>, picture: TNullable<IPictureRecord>): Promise<void> {
+export async function bringProjectBack(record: IProjectRecord, tie: TNullable<IFileTie>, picture: TNullable<IPictureRecord>, since: TNullable<number>): Promise<void> {
   const [problem, project] = parseProject(record.project);
 
   if (problem !== null) {
@@ -382,9 +428,16 @@ export async function bringProjectBack(record: IProjectRecord, tie: TNullable<IF
 
   await keepProject();
 
+  const [, now] = await readProjectRecord(record.id);
+
+  if ((now?.updatedAt ?? null) !== since || !await holdProject(record.id)) {
+    await bringBeside(record, project, picture);
+
+    return;
+  }
+
   const [error, summary] = await writeProjectRecord(record);
 
-  // A browser that failed to take the project back still shows it: it is kept again at its next change, or said not to be.
   if (error === null) {
     useProjectStore.getState().keep(summary, null);
   }
@@ -393,7 +446,25 @@ export async function bringProjectBack(record: IProjectRecord, tie: TNullable<IF
     await keepPicture(record.id, picture);
   }
 
+  // The project that is open is another one, unless this one takes the place of its own other version.
+  if (useProjectStore.getState().id !== record.id && !await leaveProject()) {
+    releaseProject(record.id);
+
+    if (error === null) {
+      notify(`${record.name} is back among your projects. It is under Open recent in the document menu.`);
+    }
+    else {
+      notify(`${record.name} is not back yet. ${error.message}`, { tone: EToastTone.ERROR, action: { label: "Show it", run: () => void bringProjectBack(record, tie, picture, since) } });
+    }
+
+    return;
+  }
+
   showProject(record.id, project, tie);
+
+  if (error !== null) {
+    announceUnkept(error.failure);
+  }
 
   if (tie !== null) {
     await keepTie(record.id, tie);
@@ -479,6 +550,6 @@ export async function removeProject(): Promise<void> {
     // What the project used stays in the browser for as long as the project can be brought back.
     const letGo = holdUntilGone(listProjectUses(project));
 
-    notify(`Deleted ${name}`, { action: { label: "Undo", run: () => void bringProjectBack(record, file, picture).finally(letGo) }, onExpire: letGo });
+    notify(`Deleted ${name}`, { action: { label: "Undo", run: () => void bringProjectBack(record, file, picture, null).finally(letGo) }, onExpire: letGo });
   }
 }

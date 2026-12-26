@@ -18,11 +18,13 @@ import { useViewStore } from "../../state/view.state.ts";
 import { createCustom } from "../../test/custom.ts";
 import { createProjectFile } from "../../test/file.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
+import { FakeLocks } from "../../test/locks.ts";
 import { recordToasts } from "../../test/toasts.ts";
 import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
 import { DEFAULT_EXPORT_SETTINGS, DEFAULT_PAWN_SETTINGS } from "../consts/export.const.ts";
 import { DEFAULT_EDITOR_SETTINGS } from "../consts/settings.const.ts";
 import { DATABASE_NAME, PENDING_STORAGE_PREFIX, PROJECT_STORAGE_KEY, PROJECTS_STORE } from "../consts/storage.const.ts";
+import { PROJECT_LOCK_PREFIX } from "../consts/window.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
 import { EBackground } from "../enums/background.enum.ts";
@@ -34,6 +36,7 @@ import { closeDatabase, openDatabase } from "../storage/database.helper.ts";
 import { readPicture, writePicture } from "../storage/pictures.helper.ts";
 import { toProjectRecord, writeProject } from "../storage/projects.helper.ts";
 import { readTie } from "../storage/ties.helper.ts";
+import { releaseOthers } from "../window/hold.helper.ts";
 import { hasUnkeptChanges, keepProject } from "./autosave.helper.ts";
 import { readProjectMark } from "./mark.helper.ts";
 import { createProject, serializeProject } from "./project.helper.ts";
@@ -675,6 +678,74 @@ describe("the session of the editor", () => {
       await vi.waitFor(async () => expect(await readTie("one")).toEqual([null, tie]));
 
       expect(useProjectStore.getState().file?.name).toBe("speedometer.satd.json");
+    });
+
+    it("should bring the project back beside the one that was opened from its file meanwhile, and write over nothing of that", async () => {
+      const again = createProject(createDocument({ name: "Speedometer", textdraws: Array.from({ length: 5 }, (_, index) => createTextDraw({ id: `${index}`, name: `Part${index}` })) }));
+
+      await seed("one");
+      await writePicture("one", PICTURE);
+      await removeProject();
+      await writeProject("one", again, Date.now());
+
+      toasts[0]?.actionProps?.onClick();
+      await vi.waitFor(() => expect(toasts).toHaveLength(2));
+
+      const recovered = useProjectStore.getState().projects.find(project => project.name === "Speedometer (recovered)");
+
+      expect(toasts[1]).toMatchObject({ description: "Speedometer was opened again or changed meanwhile, and stays as it is now. What you brought back is a project of its own, Speedometer (recovered). It is under Open recent in the document menu.", type: EToastTone.ERROR });
+      expect(kept("one")?.count).toBe(5);
+      expect(recovered?.count).toBe(2);
+      expect((await readPicture(recovered?.id ?? ""))[1]).toEqual(PICTURE);
+      expect(shown()).toBe("Menu");
+    });
+
+    it("should bring the project back beside one another window has by now", async () => {
+      const locks = new FakeLocks();
+
+      vi.stubGlobal("navigator", { locks });
+      await seed("one");
+      await removeProject();
+      locks.holdElsewhere(`${PROJECT_LOCK_PREFIX}one`);
+
+      toasts[0]?.actionProps?.onClick();
+      await vi.waitFor(() => expect(toasts[1]?.description).toContain("Speedometer was opened again or changed meanwhile"));
+
+      expect(kept("one")).toBeUndefined();
+      expect(shown()).toBe("Menu");
+      releaseOthers("");
+    });
+
+    it("should say that the browser does not keep the project it brought back, when it does not, and have all of it to keep", async () => {
+      await seed("one");
+      await removeProject();
+      fake.full = true;
+
+      toasts[0]?.actionProps?.onClick();
+      await vi.waitFor(() => expect(shown()).toBe("Speedometer"));
+
+      expect(useProjectStore.getState()).toMatchObject({ status: ESaveStatus.FAILED, failure: EStorageFailure.FULL });
+      expect(hasUnkeptChanges()).toBe(true);
+    });
+
+    it.each([
+      ["back among the projects", false, "Speedometer is back among your projects. It is under Open recent in the document menu."],
+      ["not back, in a browser that did not take it", true, "Speedometer is not back yet. The storage of this browser is full. Make room under Game files in the settings."],
+    ])("should say that the project is %s when the user stays with the one that is open", async (_, full, said) => {
+      await seed("one");
+      await removeProject();
+      add("n");
+      await keepProject();
+      fake.full = full;
+      useProjectStore.getState().attach(createProjectFile({ mark: { ...readProjectMark(), document: SPEEDOMETER.document } }));
+
+      toasts[0]?.actionProps?.onClick();
+      await vi.waitFor(() => expect(useDialogStore.getState().question).not.toBeNull());
+      useDialogStore.getState().answer(EAnswer.CANCEL);
+      await vi.waitFor(() => expect(toasts.at(-1)?.description).toBe(said));
+
+      expect(shown()).toBe("Menu");
+      expect(kept("one")?.count).toBe(full ? undefined : 2);
     });
 
     it("should not write the project back once it is gone, whatever was waiting to be kept", async () => {

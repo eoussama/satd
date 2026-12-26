@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
+import { useViewStore } from "../../state/view.state.ts";
 import { createProjectFile, FakeFileHandle } from "../../test/file.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { recordToasts } from "../../test/toasts.ts";
@@ -465,6 +466,26 @@ describe("opening a project file", () => {
       await vi.waitFor(() => expect(count()).toBe(3));
 
       expect(kept("one")?.count).toBe(3);
+    });
+
+    it("should bring the other version back beside the one of the file, once that was changed by anything", async () => {
+      await seed();
+      pick("speedometer.satd.json", serializeFile(MENU, "one"));
+
+      const opening = openProjectFile();
+
+      await asked();
+      useDialogStore.getState().answer(EAnswer.SECOND);
+      await opening;
+      await vi.waitFor(() => expect(Date.now()).toBeGreaterThan(kept("one")?.updatedAt ?? 0));
+      useViewStore.getState().setScreen({ width: 800, height: 600 });
+
+      toasts[0]?.actionProps?.onClick();
+      await vi.waitFor(() => expect(toasts[1]?.description).toContain("is a project of its own, Speedometer (recovered)"));
+
+      expect(useViewStore.getState().screen).toEqual({ width: 800, height: 600 });
+      expect(kept("one")?.name).toBe("Menu");
+      expect(useProjectStore.getState().projects.find(({ name }) => name === "Speedometer (recovered)")?.count).toBe(2);
     });
 
     it("should put the version of the file in place of a project that is not open, and keep the one that was", async () => {
