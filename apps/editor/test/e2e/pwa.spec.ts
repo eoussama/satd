@@ -270,6 +270,30 @@ test.describe("the editor as an app", () => {
     expect(failed).toEqual([]);
   });
 
+  test("has the look that was chosen before anything of it is painted, with no network too", async ({ page, context }) => {
+    // The look is read as the body of the page begins, before any script of the editor has run.
+    await page.addInitScript(`new MutationObserver((_, observer) => {
+      if (document.body !== null) {
+        observer.disconnect();
+        window.__first__ = [document.documentElement.dataset.look, document.querySelector("meta[name=theme-color]").content];
+      }
+    }).observe(document, { childList: true, subtree: true });`);
+    await open(page);
+    expect(await page.evaluate("window.__first__")).toEqual(["dark", "#161d2e"]);
+
+    const dialog = await openSettings(page, "Editor");
+
+    await dialog.getByRole("button", { name: "Light" }).click();
+    await closeSettings(page);
+    await waitForWorker(page);
+    await context.setOffline(true);
+    await site.close();
+    await reload(page);
+
+    expect(await page.evaluate("window.__first__")).toEqual(["light", "#f7f8fc"]);
+    await expect(page.getByRole("banner")).toHaveCSS("background-color", "rgb(247, 248, 252)");
+  });
+
   test("keeps a new version beside the one that shows, says so once, and hands over only when it is asked to reload", async ({ page }) => {
     await open(page);
     await waitForWorker(page);

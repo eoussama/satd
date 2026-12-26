@@ -32,6 +32,8 @@ export default defineConfig({
     // A failure is run again in CI, and traced then.
     trace: "on-first-retry",
     serviceWorkers: "block",
+    // The editor is as light or as dark as the system is. The tests have a dark one, but for those of the theme (test/e2e/theme.spec.ts).
+    colorScheme: "dark",
   },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
