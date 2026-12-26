@@ -50,7 +50,7 @@ function moveBy(id: string, x: number): (document: IDocument) => IDocument {
 describe("the document store", () => {
   describe("starting", () => {
     it("should start with an empty document that has a name", () => {
-      expect(present()).toEqual({ version: 1, name: "Untitled", textdraws: [] });
+      expect(present()).toEqual({ version: 1, name: "Untitled", textdraws: [], groups: [] });
     });
 
     it("should start with nothing to undo, nothing to redo and nothing selected", () => {

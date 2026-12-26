@@ -9,10 +9,10 @@ import type { ISheet } from "./sheet.type.ts";
 
 /**
  * @description
- * The fields of a TextDraw an edit can set: any of them but its id and its name.
+ * The fields of a TextDraw an edit can set: any of them but its id, its name and the group it is in.
  * A model preview can be given in part.
  */
-export type TSheetSetFields = TPrettify<Omit<TTextDrawInit, "id" | "name">>;
+export type TSheetSetFields = TPrettify<Omit<TTextDrawInit, "group" | "id" | "name">>;
 
 /**
  * @description
