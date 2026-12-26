@@ -410,6 +410,12 @@
     color: inherit;
   }
 
+  /* The canvas keeps its own dark colors, and the one the system frames with can be as dark */
+  [data-slot="canvas"]::after {
+    forced-color-adjust: none;
+    border-color: var(--select);
+  }
+
   :is([role="tab"], [role="option"]:not([data-color]), [role="treeitem"])[aria-selected="true"],
   button:not([role="switch"], .bg-checker):is([aria-pressed="true"], [aria-current]),
   [data-highlighted] {
@@ -421,6 +427,11 @@
     & * {
       color: HighlightText;
     }
+  }
+
+  /* The number of the issues has a fill of its own, which would lie between it and the color of its tab */
+  [role="tab"][aria-selected="true"] > span {
+    background-color: transparent;
   }
 
   /* The frame of the focus lies inside these, on that color */

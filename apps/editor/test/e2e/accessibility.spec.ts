@@ -269,6 +269,12 @@ test.describe("every screen, for everybody", () => {
     // A color that is content is still the color it is.
     await expect(panel.getByRole("button", { name: "Pick the color", exact: true }).locator("span")).toHaveCSS("background-color", "rgb(225, 225, 225)");
 
+    // The number of the issues is read on the tab that is selected.
+    await page.getByRole("tab", { name: /^Issues/ }).click();
+    await expect(page.getByRole("tab", { name: /^Issues/ }).locator("span")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expectAccessible(page, "the issues in a contrast theme");
+    await page.getByRole("tab", { name: "Layers" }).click();
+
     await page.keyboard.press("Tab");
     expect((await readStop(page))?.isFramed).toBe(true);
     await expectAccessible(page, "the editor in a contrast theme");

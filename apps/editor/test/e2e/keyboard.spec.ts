@@ -132,6 +132,10 @@ test.describe("the editor without a mouse", () => {
 
     await press(page, "F6");
     expect(new Set(await readEdges(page.getByRole("application", { name: "Canvas" })))).toEqual(new Set(["143, 139, 255"]));
+
+    // The colors of a light contrast theme are dark ones on white, and the canvas is dark itself.
+    await page.emulateMedia({ forcedColors: "active", colorScheme: "light" });
+    expect(new Set(await readEdges(page.getByRole("application", { name: "Canvas" })))).toEqual(new Set(["165, 162, 255"]));
   });
 
   test("goes from part to part with F6 and back with Shift, out of a field and into a toast too", async ({ page }) => {
