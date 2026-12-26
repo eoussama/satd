@@ -465,6 +465,11 @@
     color: CanvasText;
   }
 
+  /* The tab of the project that is on lies over the others at an end of the strip, and the color of a selection can let through what is under it */
+  [data-tab][aria-selected="true"] {
+    background: linear-gradient(Highlight, Highlight), Canvas;
+  }
+
   /* The number of the issues has a fill of its own, which would lie between it and the color of its tab */
   [role="tab"][aria-selected="true"] > span {
     background-color: transparent;
