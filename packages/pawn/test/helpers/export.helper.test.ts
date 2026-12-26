@@ -688,6 +688,14 @@ describe("exportPawn", () => {
         expect(code).toContain("\tPlayerTextDrawHide(playerid, td[playerid][2]);");
       });
 
+      it("should give the player to the function that creates the global ones where the script keeps one for each player", () => {
+        const { code } = rewrite("new Text:speed[MAX_PLAYERS];\nspeed[playerid] = TextDrawCreate(1.0, 2.0, \"A\");", functions).written;
+
+        expect(code).toContain("stock CreateGlobalHud(playerid)\n{\n\tspeed[playerid] = TextDrawCreate(1.0, 2.0, \"A\");\n}");
+        expect(rewrite("td = TextDrawCreate(1.0, 2.0, GetName(playerid));", functions).written.code).toContain("stock CreateGlobalHud(playerid)");
+        expect(rewrite("td = TextDrawCreate(1.0, 2.0, \"playerid\");", functions).written.code).toContain("stock CreateGlobalHud()");
+      });
+
       it("should show and hide what a variable holds once, where the script creates two TextDraws in it", () => {
         const { code } = rewrite("new Text:td;\ntd = TextDrawCreate(1.0, 2.0, \"A\");\ntd = TextDrawCreate(1.0, 2.0, \"B\");", functions).written;
 

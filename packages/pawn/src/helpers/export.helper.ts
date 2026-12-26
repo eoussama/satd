@@ -568,6 +568,12 @@ interface INamed {
 
   /**
    * @description
+   * Whether a global TextDraw is created with that player, as one that a script keeps for each player is: td[playerid] = TextDrawCreate(...)
+   */
+  readonly hasGlobalPlayer: boolean;
+
+  /**
+   * @description
    * The code that is written as it was given, whose names nothing here declares, but for the arguments
    */
   readonly given: ReadonlyArray<string>;
@@ -625,7 +631,7 @@ function toBlocks(textdraws: ReadonlyArray<ITextDraw>, options: IPawnExportOptio
     declarations.push(`new PlayerText:${playerArray}[MAX_PLAYERS][${counts[EScope.PLAYER]}];`);
   }
 
-  return { blocks, declarations, player: PLAYER_PARAMETER, given: [], variables };
+  return { blocks, declarations, player: PLAYER_PARAMETER, hasGlobalPlayer: false, given: [], variables };
 }
 
 /**
@@ -726,6 +732,7 @@ function toScriptBlocks(textdraws: ReadonlyArray<ITextDraw>, options: IPawnExpor
     blocks,
     declarations: declarations.map(declaration => `${declaration.replaceAll("\n", options.lineEnding)};`),
     player: parameter,
+    hasGlobalPlayer: blocks.some(({ handle, textdraw: { id, scope } }) => scope === EScope.GLOBAL && [handle, ...Object.values(findOption(options.verbatim, id) ?? {})].flatMap(listNames).includes(parameter)),
     given: [...declarations, ...namings.flatMap(({ handle, player, setter }) => [handle, player ?? "", setter ?? ""])],
     variables: written.map(({ variable }) => variable),
   };
@@ -799,22 +806,23 @@ function appendFunction(output: IOutput, name: string, parameters: string, write
  * @description
  * Wrap the TextDraws of one scope in three functions: one that creates them, one that shows them to a player
  * and one that hides them from a player. The global ones are created by a function that takes no player, so
- * that they are not created again for every player.
+ * that they are not created again for every player, unless one of them is kept for each player.
  *
  * @param output - The code on its way out, which the functions are added to
  * @param blocks - The TextDraws of the scope, with their handles and lines
  * @param scope - The scope
  * @param names - The names of the three functions
  * @param player - What the functions call the player they are given
+ * @param hasPlayer - Whether the function that creates them is given the player too
  * @param indent - What a line inside a function starts with
  */
-function appendFunctions(output: IOutput, blocks: ReadonlyArray<IBlock>, scope: TScope, names: TFunctionNames, player: string, indent: string): void {
+function appendFunctions(output: IOutput, blocks: ReadonlyArray<IBlock>, scope: TScope, names: TFunctionNames, player: string, hasPlayer: boolean, indent: string): void {
   const [create, show, hide] = names;
   const isPlayer = scope === EScope.PLAYER;
   const handles = [...new Set(blocks.map(block => block.handle))];
   const callEach = (name: string): Array<string> => handles.map(handle => `${name}(${player}, ${handle});`);
 
-  appendFunction(output, create, isPlayer ? player : "", () => appendBlocks(output, blocks, indent));
+  appendFunction(output, create, hasPlayer ? player : "", () => appendBlocks(output, blocks, indent));
   appendFunction(output, show, player, () => append(output, callEach(isPlayer ? "PlayerTextDrawShow" : "TextDrawShowForPlayer"), indent));
   appendFunction(output, hide, player, () => append(output, callEach(isPlayer ? "PlayerTextDrawHide" : "TextDrawHideForPlayer"), indent));
 }
@@ -859,7 +867,7 @@ export function exportPawn(textdraws: ReadonlyArray<ITextDraw>, init: TPawnExpor
   const functions = toFunctionNames(options);
   const reserved = [PLAYER_PARAMETER, "MAX_PLAYERS", ...Object.keys(PAWN_NATIVES), ...Object.keys(PAWN_CONSTANTS), ...(options.functions ? Object.values(functions).flat() : [])];
   const isScript = options.variables === EVariableShape.SCRIPT && [...options.design, ...textdraws].some(({ id }) => Object.hasOwn(options.homes, id));
-  const { blocks, declarations, given, player, variables } = isScript ? toScriptBlocks(textdraws, options, reserved, issues) : toBlocks(textdraws, options, reserved, issues);
+  const { blocks, declarations, given, hasGlobalPlayer, player, variables } = isScript ? toScriptBlocks(textdraws, options, reserved, issues) : toBlocks(textdraws, options, reserved, issues);
   const known = new Set([...reserved, ...variables, player]);
   const names = [...given, ...textdraws.flatMap(({ id }) => Object.values(findOption(options.verbatim, id) ?? {}))].flatMap(listNames).filter(name => !known.has(name));
   const output: IOutput = { lineEnding: options.lineEnding, places: [], code: "", count: 0 };
@@ -873,7 +881,7 @@ export function exportPawn(textdraws: ReadonlyArray<ITextDraw>, init: TPawnExpor
       const scoped = blocks.filter(block => block.textdraw.scope === scope);
 
       if (scoped.length > 0) {
-        appendFunctions(output, scoped, scope, functions[scope], player, options.indent);
+        appendFunctions(output, scoped, scope, functions[scope], player, scope === EScope.PLAYER || hasGlobalPlayer, options.indent);
       }
     }
   }
