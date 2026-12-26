@@ -172,6 +172,7 @@ function PawnImport(): JSX.Element {
             <Button variant="outline" disabled={textdraws.length === 0} onClick={() => onImport(found => importTextDraws(found, true))}>Replace the document</Button>
           </>
         )}
+
         <Button disabled={textdraws.length === 0} onClick={() => onImport(found => importTextDraws(found, false))}>Add to the document</Button>
       </DialogFooter>
     </>

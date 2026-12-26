@@ -34,7 +34,6 @@ import LayersPanel from "../layers-panel/LayersPanel.tsx";
 import ProjectArea from "../project-area/ProjectArea.tsx";
 import PropertiesPanel from "../properties-panel/PropertiesPanel.tsx";
 import QuestionDialog from "../question-dialog/QuestionDialog.tsx";
-
 import StatusBar from "../status-bar/StatusBar.tsx";
 import Toaster from "../toaster/Toaster.tsx";
 import TopBar from "../top-bar/TopBar.tsx";
@@ -84,6 +83,7 @@ function App(): JSX.Element {
           <div inert={isAway} className="contents">
             <TopBar />
           </div>
+
           <div className="relative flex min-h-0 flex-1 has-[[data-area=tabs]]:[--strip:2.0625rem]">
             <div inert={isAway} className="contents">
               <LayersPanel />
@@ -94,9 +94,11 @@ function App(): JSX.Element {
               <PropertiesPanel />
             </div>
           </div>
+
           <div inert={isAway} className="contents">
             <StatusBar />
           </div>
+
           <AwayNotice />
         </div>
 
@@ -106,7 +108,6 @@ function App(): JSX.Element {
         <PawnDialog />
         <PictureDialog />
         <CommandMenu />
-
         <QuestionDialog />
         <Toaster />
         <Announcer />

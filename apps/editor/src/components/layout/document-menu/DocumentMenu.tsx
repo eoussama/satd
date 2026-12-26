@@ -130,12 +130,15 @@ function DocumentMenu(): JSX.Element {
         </CommandMenuItem>
 
         <RecentMenu />
+
         <CommandMenuItem command={ECommand.CLOSE_PROJECT}>
           <X />
         </CommandMenuItem>
+
         <CommandMenuItem command={ECommand.REOPEN_PROJECT}>
           <History />
         </CommandMenuItem>
+
         <DropdownMenuSeparator />
 
         <CommandMenuItem command={ECommand.OPEN_FILE} label="Open file…">

@@ -468,6 +468,7 @@ export function attachSheet(parent: HTMLElement, listeners: ISheetListeners): IS
   };
 
   heights.observe(view.scrollDOM);
+
   const unsubscribes = [
     useSheetStore.subscribe(onceChanged(onSheet)),
     subscribeToSettledDocument(onSelection),

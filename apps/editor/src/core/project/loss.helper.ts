@@ -136,7 +136,6 @@ async function look(): Promise<void> {
   const said = [
     "The storage of this browser was cleared while SATD was open.",
     ...(kept.length === 0 ? [] : [`${joinNames(kept)} ${kept.length === 1 ? "is kept again, as it is" : "are kept again, as they are"} in this window.`]),
-
     ...(lost.length === 0 ? [] : [`This is gone: ${lost.join("; ")}.`]),
   ];
 

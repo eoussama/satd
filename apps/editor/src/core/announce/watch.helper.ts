@@ -34,7 +34,6 @@ const SAYS_ITS_SELECTION = "[role='listbox']";
  */
 function readMoment(): IMoment {
   const { hidden, history, locked, selection } = useDocumentStore.getState();
-
   const { tabs } = useTabsStore.getState();
   const { id } = useProjectStore.getState();
 
