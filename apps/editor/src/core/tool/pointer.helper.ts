@@ -430,7 +430,7 @@ export function attachPointer(container: HTMLElement): () => void {
     hold(useDocumentStore.getState());
 
     if (from.ruler !== null || from.guide !== null) {
-      return createGuideDrag(from.guide?.axis ?? from.ruler ?? EAxis.X, from.guide?.id ?? null);
+      return createGuideDrag(from.point, from.guide?.axis ?? from.ruler ?? EAxis.X, from.guide);
     }
 
     if (from.draws !== null) {

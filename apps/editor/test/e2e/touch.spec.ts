@@ -144,7 +144,7 @@ test.describe("the canvas under fingers", () => {
     await expect.poll(async () => (await readGuides(page)).length).toBe(1);
     expect(Number((await readGuides(page))[0]?.slice(2))).toBeCloseTo(200, -1);
 
-    await slide(page, session, [{ x: to.x + 8, y, id: 0 }], [{ x: on.x, y, id: 0 }]);
+    await slide(page, session, [{ x: to.x + 8, y, id: 0 }], [{ x: on.x + 8, y, id: 0 }]);
     await expect.poll(async () => Number((await readGuides(page))[0]?.slice(2))).toBeCloseTo(300, -1);
 
     await slide(page, session, [{ x: on.x, y, id: 0 }], [{ x, y, id: 0 }]);
