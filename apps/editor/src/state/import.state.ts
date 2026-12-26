@@ -3,6 +3,7 @@ import type { TNullable } from "@eoussama/core";
 import type { IImportState } from "../core/types/state/import-state.type.ts";
 
 import { create } from "zustand";
+import { toPlainScript } from "../core/character/code.helper.ts";
 
 
 
@@ -26,13 +27,13 @@ export const useImportStore = create<IImportState>((set, get) => ({
 
   /**
    * @description
-   * Take code to import
+   * Take code to import, as what is meant by it when a page or a chat changed it
    *
    * @param source - The code
    * @param file - What the file it came from is called, null unless given
    */
   take(source: string, file: TNullable<string> = null): void {
-    set({ source: source.replaceAll(/\r\n?/g, "\n"), file });
+    set({ source: toPlainScript(source).replaceAll(/\r\n?/g, "\n"), file });
   },
 
   /**

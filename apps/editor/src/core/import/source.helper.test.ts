@@ -44,6 +44,26 @@ describe("the code that is to be imported", () => {
       expect(useImportStore.getState()).toMatchObject({ source: "new Text:a;\n", file: "hud.pwn" });
     });
 
+    it("should be the code of a file of any encoding an editor of Windows saves", async () => {
+      const code = "a = TextDrawCreate(1.0, 2.0, \"\u00E9\");";
+      const wide = [0xFF, 0xFE, ...Array.from(code).flatMap(letter => [letter.charCodeAt(0) & 0xFF, letter.charCodeAt(0) >> 8])];
+
+      for (const bytes of [new TextEncoder().encode(`\uFEFF${code}`), Uint8Array.from(wide), Uint8Array.from(code, letter => letter.charCodeAt(0))]) {
+        picked = new File([bytes], "hud.pwn");
+        await pickScript();
+
+        expect(useImportStore.getState().source).toBe(code);
+      }
+    });
+
+    it("should have the bytes of a script in the code page of another language as they are, for its own fonts to draw", async () => {
+      // "Привет" as Windows-1251 has it.
+      picked = new File([Uint8Array.from([...new TextEncoder().encode("x(\""), 0xCF, 0xF0, 0xE8, 0xE2, 0xE5, 0xF2, 0x93, 0xA0, ...new TextEncoder().encode("\");")])], "hud.pwn");
+      await pickScript();
+
+      expect(useImportStore.getState().source).toBe("x(\"\u00CF\u00F0\u00E8\u00E2\u00E5\u00F2\u201C\u00A0\");");
+    });
+
     it("should stay as it was when the user gives up", async () => {
       useImportStore.getState().take("x;");
       await pickScript();
@@ -111,6 +131,11 @@ describe("the code that is to be imported", () => {
       expect(await openScriptText("a = TextDrawCreate(1.0, 2.0, \"hi\");")).toBe(true);
       expect(useDialogStore.getState().dialog).toBeNull();
       expect(toasts.map(toast => toast.description)).toEqual(["The Pawn import could not be loaded. Check the connection and try again."]);
+    });
+
+    it("should be the code that is meant where it was copied from a page or a chat", async () => {
+      expect(await openScriptText("a\u00A0= TextDrawCreate(1.0,\u00A02.0, \u201Chi\u201D);")).toBe(true);
+      expect(useImportStore.getState().source).toBe("a = TextDrawCreate(1.0, 2.0, \"hi\");");
     });
   });
 });

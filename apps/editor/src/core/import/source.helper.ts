@@ -2,11 +2,12 @@ import { tryCatch } from "@eoussama/core";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useImportStore } from "../../state/import.state.ts";
 import { askForPart } from "../app/ask.helper.ts";
+import { toPlainScript } from "../character/code.helper.ts";
 import { SCRIPT_ACCEPT, SCRIPT_EXTENSIONS, SCRIPT_MAX_BYTES, SCRIPT_SIGN } from "../consts/import.const.ts";
 import { READER_PART } from "../consts/part.const.ts";
 import { EDialog } from "../enums/dialog.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
-import { decodeText } from "../file/decode.helper.ts";
+import { readText } from "../file/decode.helper.ts";
 import { pickFile } from "../file/file.helper.ts";
 import { describeFileError } from "../file/problem.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
@@ -16,8 +17,8 @@ import { notify } from "../toast/toast.helper.ts";
 /**
  * @description
  * Take the code of a file as what is to be imported. A file that is too large to be a script, cannot be read or holds no text is said so.
- * No text has the character numbered 0. A file that has it is a compiled script, a picture, or a text in an encoding
- * the compiler does not read either.
+ * No text has the character numbered 0. A file that has it is a compiled script or a picture.
+ * One that was saved as UTF-16 is read all the same, though the compiler does not take it.
  *
  * @param file - The file
  * @returns A promise that settles with whether the code was taken
@@ -29,15 +30,13 @@ async function takeScriptFile(file: File): Promise<boolean> {
     return false;
   }
 
-  const [error, buffer] = await tryCatch<Error, ArrayBuffer>(async () => file.arrayBuffer());
+  const [error, source] = await tryCatch<Error, string>(async () => readText(file));
 
   if (error !== null) {
     notify(`${file.name} could not be read. ${describeFileError(error)}`, { tone: EToastTone.ERROR });
 
     return false;
   }
-
-  const source = decodeText(new Uint8Array(buffer));
 
   if (source.includes("\0")) {
     notify(`${file.name} was not imported. It holds no text the compiler could read: give the source of the script, a .pwn or .inc file.`, { tone: EToastTone.ERROR });
@@ -111,7 +110,7 @@ export async function openScriptText(text: string): Promise<boolean> {
     return true;
   }
 
-  if (!reader.createsTextDraws(text)) {
+  if (!reader.createsTextDraws(toPlainScript(text))) {
     return false;
   }
 
