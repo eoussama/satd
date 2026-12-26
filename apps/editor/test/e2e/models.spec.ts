@@ -302,7 +302,6 @@ test.describe("the models of the game", () => {
     // It stands under what is said, and not over the last line of it.
     expect(button?.y).toBeGreaterThanOrEqual((words?.y ?? 0) + (words?.height ?? Infinity));
 
-
     // The folder came through an input, which gives no way back into it, so the settings ask for it.
     await modelNote(page).getByRole("button", { name: "Bring the folder back" }).click();
     await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
