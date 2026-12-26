@@ -138,6 +138,16 @@ describe("several files at once", () => {
     expect(said()).toEqual(["Added shop to your projects. It is under Open recent in the document menu."]);
   });
 
+  it("should take a .txt file for what is in it: the text of a document, or a script", async () => {
+    await openFiles([{ file: new File(["a { font: 2; }"], "message.txt"), handle: null }, { file: new File(["a = TextDrawCreate(1.0, 2.0, \"a\");"], "hud.txt"), handle: null }]);
+
+    expect(shown()).toBe("message");
+    expect(useSheetStore.getState().kept).toBe("a { font: 2; }");
+    expect(useImportStore.getState().file).toBe("hud.txt");
+    expect(useDialogStore.getState().dialog).toBe(EDialog.IMPORT_PAWN);
+    expect(said()).toEqual([]);
+  });
+
   it("should go back to the project a file of text made before, for as long as the two are the same", async () => {
     await openFiles([text("bank", "a { shadow: 1; }")]);
 

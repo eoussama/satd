@@ -24,6 +24,12 @@ export const SCRIPT_SIGN = /TextDraw/;
 
 /**
  * @description
+ * What only code has in it: a call of one of the functions that create a TextDraw. The text of a document can name one TextDraw1, and calls nothing.
+ */
+export const SCRIPT_CALL = /\b(?:TextDrawCreate|CreatePlayerTextDraw)\s*\(/;
+
+/**
+ * @description
  * How long code has to stay as it is before it is read, in milliseconds, so that it is not read for each letter that is typed
  */
 export const READING_DELAY = 150;

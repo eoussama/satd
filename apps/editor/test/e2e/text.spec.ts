@@ -479,6 +479,18 @@ test.describe("the document as text", () => {
     await expect(panel(page)).toBeHidden();
   });
 
+  test("opens a long message of a chat, which is a file of any text, as the screen that is in it", async ({ page }) => {
+    await openFile(page, { name: "message.txt", mimeType: "text/plain", buffer: Buffer.from("Here is your bank:\n\n```\n@name \"Bank\";\n\ntitle { text: \"Bank\"; }\n```\n\nWhat colors do you want?\n") });
+
+    await expect(page.getByRole("button", { name: "Document Bank" })).toBeVisible();
+    await expect(line(page, "title {")).toHaveText("title { text: \"Bank\"; }");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    expect(await readTextDraws(page)).toHaveLength(1);
+
+    await openFile(page, { name: "script.txt", mimeType: "text/plain", buffer: Buffer.from("new Text:a;\na = TextDrawCreate(1.0, 2.0, \"hi\");") });
+    await expect(page.getByRole("dialog", { name: "Import from Pawn" })).toContainText("script.txt");
+  });
+
   test("has the accents of a file an older editor saved, which are not written as they are today", async ({ page }) => {
     await openFile(page, { name: "menu.tds", mimeType: "text/plain", buffer: Buffer.from("// D\u00E9j\u00E0 vu\ntitle { text: \"Ni\u00F1o\"; }\n", "latin1") });
     await expect(line(page, "title {")).toHaveText("title { text: \"Ni\u00F1o\"; }");

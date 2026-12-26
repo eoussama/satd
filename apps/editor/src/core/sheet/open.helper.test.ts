@@ -5,7 +5,7 @@ import { SHEET_MAX_LENGTH } from "../consts/sheet.const.ts";
 import { ESheetTab } from "../enums/sheet-tab.enum.ts";
 import { isSheetShown } from "../panel/sheet.helper.ts";
 import * as engines from "./engine.helper.ts";
-import { isSheetFile, readSheetFile, showText } from "./open.helper.ts";
+import { isSheetFile, nameByText, readSheetFile, showText } from "./open.helper.ts";
 
 
 
@@ -14,6 +14,24 @@ describe("a file of text", () => {
     expect(isSheetFile("hud.tds")).toBe(true);
     expect(isSheetFile("HUD.TDS")).toBe(true);
     expect(isSheetFile("hud.tds.json")).toBe(false);
+  });
+
+  it("should be told by what it holds when it is called .txt, as a chat calls a long message", async () => {
+    const name = async (called: string, text: string): Promise<string> => (await nameByText(new File([text], called))).name;
+
+    expect(await name("message.txt", "Here it is.\n```\nTextDraw1 { text: \"a\"; }\n```")).toBe("message.tds");
+    expect(await name("Hud.tds.TXT", "a { font: 2; }")).toBe("Hud.tds");
+    expect(await name("hud.txt", "// a { text: }\nhud = TextDrawCreate(1.0, 2.0, \"a\");")).toBe("hud.txt");
+    expect(await name("notes.txt", "Buy milk")).toBe("notes.txt");
+    expect(await name("hud.pwn", "a { text: \"a\"; }")).toBe("hud.pwn");
+  });
+
+  it("should be left as it is under .txt when it cannot be read or is too large to be one", async () => {
+    const broken = Object.assign(new File(["a { font: 2; }"], "a.txt"), { arrayBuffer: async () => Promise.reject(new Error("gone")) });
+    const large = Object.defineProperty(new File(["a { font: 2; }"], "b.txt"), "size", { value: SHEET_MAX_LENGTH + 1 });
+
+    expect(await nameByText(broken)).toBe(broken);
+    expect(await nameByText(large)).toBe(large);
   });
 
   it("should make a project that keeps the text as it is, with lines that end one way", async () => {

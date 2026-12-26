@@ -4,12 +4,15 @@ import type { IOpenedFile } from "../types/file.type.ts";
 import type { IProject } from "../types/project.type.ts";
 import type { IReadSheet } from "../types/sheet.type.ts";
 
+import { tryCatch } from "@eoussama/core";
 import { toPlainSheet } from "../character/code.helper.ts";
 import { toUnfenced } from "../character/fence.helper.ts";
 import { toPlainName } from "../character/plain.helper.ts";
 import { SHEET_FILE } from "../consts/file.const.ts";
-import { SHEET_MAX_LENGTH, SHEET_SIGN } from "../consts/sheet.const.ts";
+import { SCRIPT_CALL } from "../consts/import.const.ts";
+import { PLAIN_EXTENSION, SHEET_MAX_LENGTH, SHEET_SIGN } from "../consts/sheet.const.ts";
 import { ESheetTab } from "../enums/sheet-tab.enum.ts";
+import { readText } from "../file/decode.helper.ts";
 import { showSheet } from "../panel/sheet.helper.ts";
 import { createProject } from "../project/project.helper.ts";
 import { loadEngine } from "./engine.helper.ts";
@@ -25,6 +28,30 @@ import { loadEngine } from "./engine.helper.ts";
  */
 export function isSheetFile(name: string): boolean {
   return name.toLowerCase().endsWith(SHEET_FILE.extension);
+}
+
+/**
+ * @description
+ * Take a file of plain text for what it holds. A chat makes a file called message.txt of a long message, and some systems add the ending to any text.
+ * One that holds the text of a document is called what such a file is, and any other is left as it is, for the code it may hold.
+ *
+ * @param file - The file
+ * @returns A promise that settles with the file, under the name that says what it is
+ */
+export async function nameByText(file: File): Promise<File> {
+  if (!file.name.toLowerCase().endsWith(PLAIN_EXTENSION) || file.size > SHEET_MAX_LENGTH) {
+    return file;
+  }
+
+  const [error, text] = await tryCatch<Error, string>(async () => readText(file));
+
+  if (error !== null || !SHEET_SIGN.test(text) || SCRIPT_CALL.test(text)) {
+    return file;
+  }
+
+  const name = file.name.slice(0, -PLAIN_EXTENSION.length);
+
+  return new File([file], isSheetFile(name) ? name : `${name}${SHEET_FILE.extension}`, { type: file.type, lastModified: file.lastModified });
 }
 
 /**

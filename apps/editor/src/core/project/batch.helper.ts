@@ -10,7 +10,7 @@ import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { askForFiles, readHandedFile, takeDroppedFiles, takeFile } from "../file/file.helper.ts";
 import { describeFileError } from "../file/problem.helper.ts";
 import { isScriptFile, openScriptFile } from "../import/source.helper.ts";
-import { isSheetFile, readSheetFile, showText } from "../sheet/open.helper.ts";
+import { isSheetFile, nameByText, readSheetFile, showText } from "../sheet/open.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { joinNames } from "../utils/names.ts";
 import { parseFile } from "./content.helper.ts";
@@ -131,16 +131,19 @@ async function addProjects(files: ReadonlyArray<IProjectOfFile>): Promise<void> 
  * - A picture is laid behind the TextDraws of the project that shows then.
  * - The code of a script is shown in the dialog that imports, over that project.
  *
+ * A .txt file holds either, and is taken for what is in it.
+ *
  * One picture lies behind a project, and one script is imported at a time: what is left out for that is said.
  * So is a picture that came with projects of which none was opened, since it was not for the one that is open.
  *
- * @param files - The files
+ * @param handed - The files
  * @returns A promise that settles once each was taken or refused, or the user chose to stay
  */
-export async function openFiles(files: ReadonlyArray<IHandedFile>): Promise<void> {
+export async function openFiles(handed: ReadonlyArray<IHandedFile>): Promise<void> {
+  const files = await Promise.all(handed.map(async ({ file, handle }): Promise<IHandedFile> => ({ file: await nameByText(file), handle })));
   const scripts = files.filter(({ file }) => isScriptFile(file.name));
   const pictures = files.filter(({ file }) => !isScriptFile(file.name) && isPictureFile(file));
-  const others = files.filter(handed => !scripts.includes(handed) && !pictures.includes(handed));
+  const others = files.filter(file => !scripts.includes(file) && !pictures.includes(file));
   const projects = (await Promise.all(others.map(readProjectOf))).filter(project => project !== null);
   const [project, ...rest] = projects;
   const isShown = project === undefined ? others.length === 0 : await showFile(project.file, project.filed);
@@ -153,7 +156,7 @@ export async function openFiles(files: ReadonlyArray<IHandedFile>): Promise<void
 
   const [picture] = isShown ? pictures : [];
   const [script] = scripts;
-  const left = [...pictures.filter(handed => handed !== picture), ...scripts.filter(handed => handed !== script)].map(({ file }) => file.name);
+  const left = [...pictures.filter(file => file !== picture), ...scripts.filter(file => file !== script)].map(({ file }) => file.name);
 
   if (picture !== undefined) {
     await dropPicture(picture.file);
