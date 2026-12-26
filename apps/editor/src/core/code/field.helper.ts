@@ -79,7 +79,10 @@ const LOOK: Extension = EditorView.theme({
   ".cm-searchMatch": { backgroundColor: "color-mix(in srgb, var(--warning) 25%, transparent)" },
   ".cm-searchMatch.cm-searchMatch-selected": { backgroundColor: "color-mix(in srgb, var(--warning) 50%, transparent)" },
   ".cm-panel.cm-search": { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px", padding: "6px 28px 6px 8px", fontFamily: "var(--font-sans)" },
-  ".cm-panel.cm-search br": { flexBasis: "100%", width: "0", height: "0", content: "''" },
+  // What replaces stands on a line of its own, however wide the field is. A line break does not end a line here, so something with no height does.
+  ".cm-panel.cm-search br": { display: "none" },
+  ".cm-panel.cm-search::after": { flexBasis: "100%", height: "0", marginTop: "-4px", content: "''", order: "1" },
+  ".cm-panel.cm-search [name=replace], .cm-panel.cm-search [name=replaceAll]": { order: "2" },
   ".cm-panel.cm-search .cm-textfield": { flex: "1 1 120px", minWidth: "0", height: "24px", margin: "0", padding: "0 8px", backgroundColor: "transparent", color: "inherit", border: "1px solid var(--input)", borderRadius: "calc(var(--radius) - 2px)", fontSize: "12px", outline: "none" },
   ".cm-panel.cm-search .cm-textfield:focus-visible": { borderColor: "var(--ring)" },
   ".cm-panel.cm-search .cm-button": { height: "24px", margin: "0", padding: "0 8px", backgroundColor: "var(--secondary)", backgroundImage: "none", color: "inherit", border: "none", borderRadius: "calc(var(--radius) - 2px)", fontSize: "12px" },
