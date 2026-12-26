@@ -1,4 +1,5 @@
 import type { TNullable } from "@eoussama/core";
+import type { ISheetChange } from "@satd/dsl";
 import type { TSeverity } from "@satd/model";
 
 import type { TCodeTone } from "../enums/code-tone.enum.ts";
@@ -153,6 +154,25 @@ export interface ICodeMark {
    * What is to be said
    */
   readonly title: string;
+}
+
+/**
+ * @description
+ * What became of some code, line by line
+ */
+export interface ILineChanges {
+
+  /**
+   * @description
+   * What to replace in the code as it was, in its order, none over another
+   */
+  readonly changes: ReadonlyArray<ISheetChange>;
+
+  /**
+   * @description
+   * The lines of the code as it is now that are new or differ, counted from 0, in order
+   */
+  readonly lines: ReadonlyArray<number>;
 }
 
 /**
