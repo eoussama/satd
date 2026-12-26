@@ -987,6 +987,23 @@ describe("the pointer on the canvas", () => {
       expect(useToolStore.getState().tool).toBeNull();
     });
 
+    it("should put it right on what is near, and where the pointer is with Control held, also on a handle of what is selected", () => {
+      useViewStore.getState().toggleOption(EViewOption.SNAPPING);
+      useDocumentStore.getState().select(["a"]);
+
+      for (const [init, place] of [[{}, 200], [{ ctrlKey: true }, 203]] as const) {
+        useToolStore.getState().take(ETextDrawKind.SPRITE);
+        stage.click(203, 203, init);
+
+        expect(textdraws().at(-1)?.position).toEqual({ x: place, y: place });
+
+        useDocumentStore.getState().undo();
+      }
+
+      expect(textdraws()).toHaveLength(3);
+      expect(selected()).toEqual(["a"]);
+    });
+
     it("should have what is typed next go into a text, and into nothing else", () => {
       useToolStore.getState().take(ETextDrawKind.SPRITE);
       stage.drag([20, 20], [60, 60]);
