@@ -15,9 +15,37 @@
 
 ## Description
 
-SATD, the San Andreas Textdraw Editor, is a browser editor for the TextDraws of [SA-MP](https://www.sa-mp.mp) and [open.mp](https://open.mp) servers. Lay a screen out on a canvas, see it the way the game draws it, and export the Pawn code, with nothing to install in the game or outside it. It can be installed as an app from the browser, and once opened it works with no network. It builds to a static site, which each published release deploys to [satd.ouss.es](https://satd.ouss.es).
+TextDraws are the texts, boxes, pictures and model views a [SA-MP](https://www.sa-mp.mp) or [open.mp](https://open.mp) server puts on the screen of a GTA San Andreas player: a speedometer, a shop, a scoreboard. A script places each by numbers, and the game is the only place to see what comes of them.
 
-Version 0.1.0 is a rewrite, and it is in progress. The concept it replaces, from when the project was called EO TextDraw Editor, is kept under the [`v0.0.0`](https://github.com/eoussama/satd/tree/v0.0.0) tag.
+SATD, the San Andreas Textdraw Editor, is a browser editor for them. Lay a screen out on a canvas, see it the way the game draws it, and export the Pawn code, with nothing to install in the game or outside it. It runs at [satd.ouss.es](https://satd.ouss.es).
+
+![The editor, with a shop laid out on the canvas in outline, its layers at the left and the properties of a button at the right](assets/editor.png)
+
+Version 0.1.0 is a rewrite. The concept it replaces, from when the project was called EO TextDraw Editor, is kept under the [`v0.0.0`](https://github.com/eoussama/satd/tree/v0.0.0) tag.
+
+## What it does
+
+- **A canvas** to pan and zoom without end, with the game's screen on it at any resolution. Texts, boxes, sprites and model previews are drawn, moved, resized, aligned and spread on it, one or thousands at once, and catch on each other, on a grid and on the edges of the screen.
+- **The game's own drawing.** Lines break, letters stand and colors blend by the rules of the game, which are [written down](docs/rendering.md) and checked against its code and against pictures of it.
+- **Every property** a TextDraw has on either server, with pickers for the models, by name and with their pictures, the sprites and the vehicle colors.
+- **Pawn code** for SA-MP and for open.mp, live beside the canvas, copied, or downloaded as a script. The code of an existing script is read back, with what it computes kept as it was written.
+- **Text.** A screen can be [written as text](docs/dsl.md) beside the canvas, and each follows the other. A [guide](docs/ai.md), which the panel of the text copies, has an AI chat write screens in it.
+- **What would go wrong**, said while you work: a text the client refuses, a limit of the server, a name that does not compile.
+- **Projects** kept in the browser and saved to files, pictures of a screen, shortcuts of your own. It can be installed as an app, and once opened it works with no network.
+
+![The text of the same shop beside the canvas, with the lines of the selected TextDraw marked](assets/text.png)
+
+## The game's files
+
+SATD ships nothing of the game's. Until it knows your copy of the game it draws in outline, as in the pictures here, with letters that are not the game's.
+
+To see a screen as players do, open the settings, pick **Game files**, and give it the folder GTA San Andreas is installed in, or drop that folder on the window. It reads the fonts, the sprites and the models from there, in the browser. The [reference on the game files](docs/assets.md) says which files those are.
+
+## What it never does
+
+- It sends nothing anywhere. There is no server behind it, no account and no tracking: your projects, your settings and what it reads of the game stay in your browser.
+- It ships no file made by Rockstar Games, whole or in part, and fetches none.
+- It changes nothing in the folder of your game, and needs no plugin on your server.
 
 ## Packages
 
@@ -45,7 +73,7 @@ The editor is a [pnpm](https://pnpm.io) workspace. Each package tests itself and
 
 ## Documentation
 
-The packages are built from five references. Four are checked against the game's own files and code, and the fifth is the editor's own text format. The code is held to them.
+The packages are built from five references. Four are checked against the game's own files and code, and the fifth is the editor's own text format. The code is held to them. The guide for AI chats is made for whoever wants one to write a screen, and stands by itself.
 
 | Reference                                             | What it covers                                                                         |
 | ----------------------------------------------------- | -------------------------------------------------------------------------------------- |
@@ -54,6 +82,7 @@ The packages are built from five references. Four are checked against the game's
 | [The game files the editor reads](docs/assets.md)     | The font files and texture dictionaries, and how they are read in a browser            |
 | [The models a preview draws](docs/models.md)          | The archives and model files, and how the client builds and draws a model              |
 | [TextDraws written as text](docs/dsl.md)              | The TextDraw sheet: its grammar, its properties, and how a canvas edit is written back |
+| [The guide for AI chats](docs/ai.md)                  | What an AI chat has to know to write a TextDraw screen as text, in one paste           |
 
 ## Development
 
@@ -63,6 +92,8 @@ Requires Node.js 24 or later and pnpm 12.
 pnpm install
 pnpm dev
 ```
+
+The editor builds to a static site in `apps/editor/dist/`, which works from any path of any host. Each published release deploys it to [satd.ouss.es](https://satd.ouss.es).
 
 | Script           | Description                                                                       |
 | ---------------- | --------------------------------------------------------------------------------- |
@@ -84,4 +115,4 @@ SATD is free and open source. If you find it useful, you can [support its develo
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details. The work of others that is in the editor, and the licenses it is under, are listed in the editor itself, in the about section of the settings.
