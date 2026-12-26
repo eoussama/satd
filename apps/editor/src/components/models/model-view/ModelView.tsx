@@ -336,7 +336,7 @@ function ModelView(props: IModelViewProps): JSX.Element {
               data-dragging={dragging ? "" : undefined}
               className={cn(
                 "relative aspect-square max-h-56 w-full touch-none overflow-hidden rounded-md border border-input bg-checker transition-colors focus-frame data-dragging:border-ring",
-                shown && "cursor-grab hover:border-muted-foreground/60 data-dragging:cursor-grabbing",
+                shown && "cursor-grab hover:border-muted-foreground data-dragging:cursor-grabbing",
               )}
               onPointerDown={onPointerDown}
               onPointerMove={onPointerMove}

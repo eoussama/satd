@@ -47,16 +47,33 @@ export function getVehicleColor(number: number): TNullable<TColor> {
 
 /**
  * @description
- * Tell whether dark letters are easier to read on a color than light ones
+ * How light a color is for black and white to stand out from it alike, as WCAG measures lightness: from 0 for black to 1 for white
+ */
+const MIDDLE_LUMINANCE = Math.sqrt(1.05 * 0.05) - 0.05;
+
+/**
+ * @description
+ * Write a color the way the interface tells of it
+ *
+ * @param color - The color
+ * @returns Its red, green and blue, such as #840410
+ */
+export function formatVehicleColor(color: TColor): string {
+  return `#${color.toString(16).padStart(8, "0").slice(0, 6).toUpperCase()}`;
+}
+
+/**
+ * @description
+ * Tell whether black letters stand out more from a color than white ones. Whichever do stand out enough to be read on any color.
  *
  * @param color - The color the letters stand on
  * @returns True for a light color, false for a dark one
  */
 export function isLightColor(color: TColor): boolean {
   const { red, green, blue } = toChannels(color);
+  const [r = 0, g = 0, b = 0] = [red, green, blue].map(channel => channel / 255).map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
 
-  // How bright the eye takes each channel for, out of 1000.
-  return red * 299 + green * 587 + blue * 114 > 140_000;
+  return r * 0.2126 + g * 0.7152 + b * 0.0722 > MIDDLE_LUMINANCE;
 }
 
 /**

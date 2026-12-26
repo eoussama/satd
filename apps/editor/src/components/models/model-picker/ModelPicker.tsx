@@ -30,7 +30,7 @@ function ModelPicker(props: IModelPickerProps): JSX.Element {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger ref={triggerRef} render={<Button variant="outline" size="sm" title={name} aria-label={`${title}: ${name}`} className="w-full min-w-0 shrink justify-between bg-stage font-normal hover:border-muted-foreground/60" />}>
+      <DialogTrigger ref={triggerRef} render={<Button variant="outline" size="sm" title={name} aria-label={`${title}: ${name}`} className="w-full min-w-0 shrink justify-between bg-stage font-normal hover:border-muted-foreground" />}>
         <span className="truncate">{name}</span>
         <ChevronDown className="size-3.5 text-muted-foreground" />
       </DialogTrigger>

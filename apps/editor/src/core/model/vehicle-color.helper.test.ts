@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { getPaletteOffset, getVehicleColor, isLightColor, movePaletteColor } from "./vehicle-color.helper.ts";
+import { formatVehicleColor, getPaletteOffset, getVehicleColor, isLightColor, movePaletteColor } from "./vehicle-color.helper.ts";
 
 
 
@@ -16,6 +16,13 @@ describe("the colors of a vehicle", () => {
 
   it("should tell which ones dark letters are read on", () => {
     expect([0xF5F5F5FF, 0xFFFF00FF, 0x000000FF, 0x840410FF, 0x0000FFFF].map(isLightColor)).toEqual([true, true, false, false, false]);
+
+    // On the red of a warning light and on a middle gray black stands out more, by however little.
+    expect([0xFF0000FF, 0x777777FF, 0x707070FF].map(isLightColor)).toEqual([true, true, false]);
+  });
+
+  it("should be told of by their red, green and blue", () => {
+    expect([0x840410FF, 0x000000FF].map(formatVehicleColor)).toEqual(["#840410", "#000000"]);
   });
 
   it("should be gone through with the arrow keys, sixteen to a row, and no further than the ends", () => {
