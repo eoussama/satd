@@ -96,3 +96,14 @@ export function getScreenShape(size: ISize): string {
 
   return terms.every(term => Number.isInteger(term) && term <= SHAPE_MAX_TERM) ? terms.join(":") : `${ratio.toFixed(2)}:1`;
 }
+
+/**
+ * @description
+ * Write what is said of a screen over its corner on the canvas, as in "1920 × 1080 · 16:9"
+ *
+ * @param size - The size of the screen, in pixels
+ * @returns Its size and its shape
+ */
+export function labelScreen(size: ISize): string {
+  return `${formatScreen(size)} · ${getScreenShape(size)}`;
+}

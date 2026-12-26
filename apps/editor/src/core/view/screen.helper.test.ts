@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_SCREEN, SCREEN_GROUPS, SCREEN_MAX, SCREEN_MIN } from "../consts/screen.const.ts";
-import { clampScreen, formatScreen, getScreenShape, isSameSize } from "./screen.helper.ts";
+import { clampScreen, formatScreen, getScreenShape, isSameSize, labelScreen } from "./screen.helper.ts";
 
 
 
@@ -71,6 +71,12 @@ describe("the screen helpers", () => {
       expect(getScreenShape({ width: 1998, height: 1081 })).toBe("1.85:1");
       expect(getScreenShape({ width: 2000, height: 1080 })).toBe("1.85:1");
       expect(getScreenShape({ width: 1000, height: 1100 })).toBe("10:11");
+    });
+  });
+
+  describe("labelScreen", () => {
+    it("should say how large a screen is and what shape it has", () => {
+      expect(labelScreen({ width: 640, height: 480 })).toBe("640 × 480 · 4:3");
     });
   });
 

@@ -6,7 +6,7 @@ import { invariant } from "@eoussama/core";
 import { snapCamera, worldToDevicePixelRect } from "@satd/viewport";
 import { STAGE_LABEL_GAP, STAGE_LABEL_TEXT } from "../consts/stage.const.ts";
 import { EViewMode } from "../enums/view-mode.enum.ts";
-import { formatScreen, getScreenShape } from "../view/screen.helper.ts";
+import { labelScreen } from "../view/screen.helper.ts";
 import { getScreenRect } from "../view/units.helper.ts";
 import { paintBackdrop } from "./backdrop.helper.ts";
 import { getLineWidth, toDevicePixels } from "./pixel.helper.ts";
@@ -52,7 +52,7 @@ export function createContentPainter(canvas: HTMLCanvasElement, theme: IStageThe
       context.textAlign = "left";
       context.textBaseline = "alphabetic";
       context.fillStyle = theme.label;
-      context.fillText(`${formatScreen(screen)} · ${getScreenShape(screen)}`, board.x, board.y - toDevicePixels(STAGE_LABEL_GAP, ratio));
+      context.fillText(labelScreen(screen), board.x, board.y - toDevicePixels(STAGE_LABEL_GAP, ratio));
 
       if (frame.mode === EViewMode.OUTLINE) {
         outlines.paint(context, frame);

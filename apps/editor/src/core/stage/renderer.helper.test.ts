@@ -392,7 +392,7 @@ describe("the renderer of the stage", () => {
       observer().measure(944, 834);
       forget();
 
-      useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "a", name: "A", text: "San Andreas" })));
+      useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "a", name: "A", text: "San Andreas", position: { x: 100, y: 100 } })));
       runFrames();
 
       expect(drawn("content").some(call => call.method === "fillText" && call.args[0] === "A")).toBe(true);
@@ -516,7 +516,7 @@ describe("the renderer of the stage", () => {
       renderer = createRenderer(container);
       Reflect.deleteProperty(document, "fonts");
 
-      useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "a", name: "A", text: "San Andreas" })));
+      useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "a", name: "A", text: "San Andreas", position: { x: 100, y: 100 } })));
       observer().measure(944, 834);
 
       // The letters were measured in the font that stood in.

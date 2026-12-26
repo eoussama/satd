@@ -117,6 +117,15 @@ describe("the outline painter", () => {
       expect(names(under, TEXT)).toEqual(["Title"]);
     });
 
+    it("should leave out a name that would lie on the label of the screen, which stands over its corner", () => {
+      const at = (x: number): ITextDraw => ({ ...SPRITE, name: `At ${x}`, position: { x, y: 0 } });
+      const camera = { x: -20, y: -30, zoom: 1 };
+      const said = texts(paint(frame([at(0), { ...at(300), id: "c" }], { camera })), "name").map(call => call.args[0]);
+
+      expect(said).not.toContain("At 0");
+      expect(said).toContain("At 300");
+    });
+
     it("should not take the words of a text for in the way of its own name", () => {
       expect(names(TEXT)).toEqual(["Title"]);
     });
@@ -541,7 +550,8 @@ describe("the outline painter", () => {
 
       const measured = calls.filter(call => call.method === "measureText").map(call => `${String(call.state.font)} ${String(call.args[0])}`);
 
-      expect(measured).toEqual(["100px Inter a", "500 100px Inter b", "500 100px Inter …"]);
+      expect(measured).toEqual([...new Set(measured)]);
+      expect(measured).toEqual(expect.arrayContaining(["100px Inter a", "500 100px Inter b", "500 100px Inter …"]));
     });
 
     it("should show none of an earlier frame in a later one", () => {

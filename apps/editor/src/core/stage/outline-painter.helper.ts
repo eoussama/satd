@@ -11,13 +11,14 @@ import { decodeText } from "@satd/fonts";
 import { ELayoutKind } from "@satd/layout";
 import { EAlignment, isPreviewFont, isTextFont } from "@satd/model";
 import { snapCamera, worldToDevicePixelRect } from "@satd/viewport";
-import { OUTLINE_MIN_NAME_ROOM, OUTLINE_MIN_TEXT, OUTLINE_TEXT_FILL, STAGE_LABEL_GAP, STAGE_SHADE_ALPHA, STAGE_SHADE_WIDTH, STAGE_SMALL_TEXT } from "../consts/stage.const.ts";
+import { OUTLINE_MIN_NAME_ROOM, OUTLINE_MIN_TEXT, OUTLINE_TEXT_FILL, STAGE_LABEL_GAP, STAGE_LABEL_TEXT, STAGE_SHADE_ALPHA, STAGE_SHADE_WIDTH, STAGE_SMALL_TEXT } from "../consts/stage.const.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { EViewMode } from "../enums/view-mode.enum.ts";
 import { getModelName } from "../model/name.helper.ts";
 import { formatModel } from "../model/number.helper.ts";
 import { getLayoutBounds, toPaintedRect, toRect } from "../textdraw/bounds.helper.ts";
 import { getTextExtent } from "../textdraw/extent.helper.ts";
+import { labelScreen } from "../view/screen.helper.ts";
 import { getScreenRect } from "../view/units.helper.ts";
 import { getLineWidth, toDevicePixels } from "./pixel.helper.ts";
 import { createTaken } from "./taken.helper.ts";
@@ -681,6 +682,10 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
 
         const rise = toDevicePixels(STAGE_LABEL_GAP - 2, ratio);
         const ellipsis = measure(context, ELLIPSIS, nameFont, nameAdvances);
+        const size = STAGE_LABEL_TEXT * ratio;
+
+        // The screen has its own label over its corner, where the name of what lies in that corner would go.
+        taken.take({ x: board.x, y: board.y - toDevicePixels(STAGE_LABEL_GAP, ratio) - size, width: measure(context, labelScreen(frame.screen), nameFont, nameAdvances) * size, height: size });
 
         context.font = `500 ${small}px ${theme.font}`;
         context.textAlign = "left";
