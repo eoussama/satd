@@ -11,6 +11,8 @@ import { useProjectStore } from "../state/project.state.ts";
  * @description
  * Take what is pasted anywhere in the window that is not a field, a menu or a dialog: the TextDraws it holds are added to the document.
  * The browser tells of a paste with what the clipboard holds, which it hands over because the user asked for it with the keys.
+ * Where it goes is told by what has the focus. With the focus nowhere, the browser tells of it on whatever text the caret was left in,
+ * such as the one of a toast after a dialog closed, which has nothing to do with it.
  * It is used once, at the top of the editor.
  */
 export function useClipboard(): void {
@@ -24,7 +26,7 @@ export function useClipboard(): void {
     const onPaste = (event: ClipboardEvent): void => {
       const { question, settings, customs, dialog } = useDialogStore.getState();
 
-      if (event.clipboardData === null || takesKeys(event.target) || question !== null || settings || customs || dialog !== null || useProjectStore.getState().away !== null) {
+      if (event.clipboardData === null || takesKeys(document.activeElement) || question !== null || settings || customs || dialog !== null || useProjectStore.getState().away !== null) {
         return;
       }
 

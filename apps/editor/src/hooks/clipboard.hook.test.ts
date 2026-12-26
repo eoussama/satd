@@ -53,8 +53,21 @@ describe("the clipboard hook", () => {
   });
 
   it("should leave what is pasted in a field to the field", () => {
-    expect(paste(document.body.appendChild(document.createElement("input"))).defaultPrevented).toBe(false);
+    const field = document.body.appendChild(document.createElement("input"));
+
+    field.focus();
+
+    expect(paste(field).defaultPrevented).toBe(false);
     expect(count()).toBe(0);
+  });
+
+  it("should add them with the focus nowhere, whatever text the browser says they are pasted on", () => {
+    const toast = document.body.appendChild(document.createElement("div"));
+
+    toast.setAttribute("role", "dialog");
+
+    expect(paste(toast.appendChild(document.createElement("p"))).defaultPrevented).toBe(true);
+    expect(count()).toBe(1);
   });
 
   it("should do nothing while the settings, the custom models, a dialog that exports or imports, or a question stand over the document", () => {
