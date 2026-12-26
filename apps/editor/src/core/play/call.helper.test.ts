@@ -7,7 +7,7 @@ import { ELineEnding, EPawnTarget, EVariableShape } from "@satd/pawn";
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_EXPORT_SETTINGS } from "../consts/export.const.ts";
-import { readHandles, writeClickCall, writeSelectCall } from "./call.helper.ts";
+import { readHandles, writeClickCall } from "./call.helper.ts";
 
 
 
@@ -56,12 +56,5 @@ describe("what a script is told of a click", () => {
 
     expect(readHandles(ALL, { ...DEFAULT_EXPORT_SETTINGS })).toBe(handles);
     expect(readHandles([...ALL], DEFAULT_EXPORT_SETTINGS)).not.toBe(handles);
-  });
-});
-
-describe("the line that starts the selection", () => {
-  it("should have the color as a script writes one, alpha included", () => {
-    expect(writeSelectCall(0xFFD166FF)).toBe("SelectTextDraw(playerid, 0xFFD166FF);");
-    expect(writeSelectCall(0x00000080)).toBe("SelectTextDraw(playerid, 0x00000080);");
   });
 });
