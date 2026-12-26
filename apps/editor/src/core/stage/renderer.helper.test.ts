@@ -17,12 +17,15 @@ import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { getRecording, giveWebgl } from "../../test/context.ts";
 import { TEST_REPORT } from "../../test/report.ts";
+import { recordToasts } from "../../test/toasts.ts";
 import { createFakeGl } from "../../test/webgl.ts";
 import { GAME_VIEW_PART } from "../consts/part.const.ts";
 import { addTextDraw, renameDocument } from "../document/document.helper.ts";
 import { ELook } from "../enums/look.enum.ts";
+import { EPartFailure } from "../enums/part-failure.enum.ts";
 import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
 import { EViewOption } from "../enums/view-option.enum.ts";
+import { PartError } from "../errors/part.error.ts";
 import { TEXTURES } from "../game/textures.helper.ts";
 import { createRenderer } from "./renderer.helper.ts";
 
@@ -647,6 +650,33 @@ describe("the renderer of the stage", () => {
       expect(canvas("game").style.visibility).toBe("visible");
       expect(useViewStore.getState().painting).toBe(true);
 
+      get.mockRestore();
+      load.mockRestore();
+    });
+
+    it("should make it once it could be loaded after all, when the user has it try again", async () => {
+      const painters = GAME_VIEW_PART.get();
+      const get = vi.spyOn(GAME_VIEW_PART, "get").mockReturnValue(null);
+      const load = vi.spyOn(GAME_VIEW_PART, "load").mockResolvedValueOnce([new PartError(EPartFailure.UNREACHED), null]);
+      const { toasts, stop } = recordToasts();
+
+      renderer.dispose();
+      fake = createFakeGl();
+      giveWebgl(fake.gl);
+      renderer = createRenderer(container);
+      observer().measure(944, 834);
+      useDocumentStore.getState().change("Add", document => addTextDraw(document, sprite));
+      useGameStore.getState().take(TEST_REPORT);
+
+      await vi.waitFor(() => expect(toasts.map(toast => toast.description)).toEqual(["The game view could not be loaded. Check the connection and try again."]));
+
+      get.mockReturnValue(painters);
+      toasts[0]?.actionProps?.onClick();
+      runFrames();
+
+      expect(canvas("game").style.visibility).toBe("visible");
+
+      stop();
       get.mockRestore();
       load.mockRestore();
     });
