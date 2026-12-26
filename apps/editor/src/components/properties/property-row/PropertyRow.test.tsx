@@ -36,13 +36,24 @@ describe("the property row", () => {
     expect(container.firstElementChild?.hasAttribute("data-ignored")).toBe(true);
   });
 
-  it("should dim the fields of a property the game ignores, and still let them be edited", () => {
+  it("should dim a property the game ignores as a whole, its name included, until it is pointed at or edited, and still let it be edited", () => {
     useSettingsStore.getState().setEditor({ showIgnored: true });
-    render(<PropertyRow label="Box color" ignored="The box is off."><input aria-label="Box color" /></PropertyRow>);
+
+    const { container } = render(<PropertyRow label="Box color" ignored="The box is off."><input aria-label="Box color" /></PropertyRow>);
+    const row = container.querySelector("[data-slot=property-row]");
 
     const input = screen.getByRole<HTMLInputElement>("textbox", { name: "Box color" });
 
-    expect(input.parentElement?.classList.contains("opacity-50")).toBe(true);
+    expect(row?.contains(screen.getByText("Box color"))).toBe(true);
+    expect(["opacity-50", "hover:opacity-100", "focus-within:opacity-100"].every(name => row?.classList.contains(name))).toBe(true);
     expect(input.disabled).toBe(false);
+  });
+
+  it("should dim nothing of a property the game reads", () => {
+    useSettingsStore.getState().setEditor({ showIgnored: true });
+
+    const { container } = render(<PropertyRow label="Box color"><input /></PropertyRow>);
+
+    expect(container.innerHTML).not.toContain("opacity-50");
   });
 });

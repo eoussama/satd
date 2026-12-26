@@ -34,5 +34,6 @@ describe("the property section", () => {
 
     expect(screen.getByRole("button").getAttribute("aria-label")).toBe("Model preview: ignored by the game. Only a model preview reads it.");
     expect(screen.getByRole("region").hasAttribute("data-ignored")).toBe(true);
+    expect(["*:opacity-50", "hover:*:opacity-100", "focus-within:*:opacity-100"].every(name => screen.getByRole("region").classList.contains(name))).toBe(true);
   });
 });

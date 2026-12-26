@@ -13,7 +13,8 @@ import IgnoredMark from "../ignored-mark/IgnoredMark.tsx";
  * @description
  * A row of the properties panel: the name of a property, and its fields after it.
  * A property the game ignores for what is selected is left out, unless the settings have it shown. It is then marked
- * beside its name, with why, and its fields are dimmed: they still take every change, since the value is kept and exported.
+ * beside its name, with why, and dimmed as a whole, its name included, until the pointer or the focus is in it:
+ * its fields still take every change, since the value is kept and exported.
  *
  * @param props - The property row props
  * @returns The rendered row, or null when the property is left out
@@ -27,13 +28,13 @@ function PropertyRow(props: IPropertyRowProps): TNullable<JSX.Element> {
   }
 
   return (
-    <div data-slot="property-row" data-ignored={ignored === null ? undefined : ""} className="grid min-h-6 grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-x-2">
+    <div data-slot="property-row" data-ignored={ignored === null ? undefined : ""} className={cn("grid min-h-6 grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-x-2", ignored !== null && "opacity-50 focus-within:opacity-100 hover:opacity-100")}>
       <div className="flex min-w-0 items-center gap-0.5 text-xs text-muted-foreground">
         <span className="truncate" title={label}>{label}</span>
         {ignored !== null && <IgnoredMark subject={label} reason={ignored} />}
       </div>
 
-      <div className={cn("flex min-w-0 items-center gap-1.5", ignored !== null && "opacity-50 focus-within:opacity-100 hover:opacity-100")}>
+      <div className="flex min-w-0 items-center gap-1.5">
         {children}
       </div>
     </div>
