@@ -204,6 +204,37 @@ test.describe("the document as text", () => {
     await expect.poll(async () => (await readTextDraw(page, "title")).color).toBe(0xFFD700FF);
   });
 
+  test("leaves the TextDraws as they are while something they share is typed over, or a brace that was deleted is typed again", async ({ page }) => {
+    await write(page, BANK.replace("  origin: 100 100;\n", "  origin: 100 100;\n  color: $gold;\n"));
+
+    const before = await readTextDraws(page);
+
+    expect(before.map(({ color }) => color)).toEqual([0xF2C14EFF, 0xF2C14EFF, 0xF2C14EFF]);
+
+    // The color they all have, with a digit less than any color.
+    await line(page, "$gold: ").click();
+    await page.keyboard.press("End");
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("Backspace");
+    await expect.poll(() => readText(page)).toContain("$gold: #F2C14;");
+    expect(await readTextDraws(page)).toEqual(before);
+    await page.keyboard.type("F");
+    await expect.poll(async () => (await readTextDraws(page)).map(({ color }) => color)).toEqual([0xF2C14FFF, 0xF2C14FFF, 0xF2C14FFF]);
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect.poll(() => readTextDraws(page)).toEqual(before);
+
+    // A brace, long enough after it was deleted for the TextDraw to be gone. It comes back locked as it was, with all it had.
+    await page.evaluate("window.__SATD__.document.getState().setLocked(['title'], true)");
+    await line(page, "title {").click();
+    await page.keyboard.press("End");
+    await page.keyboard.press("Backspace");
+    await expect.poll(async () => (await readTextDraws(page)).length).toBe(2);
+    await page.keyboard.type("{");
+    await expect.poll(() => readTextDraws(page)).toEqual(before);
+    expect(await page.evaluate("[...window.__SATD__.document.getState().locked]")).toEqual(["title"]);
+    await expect(panel(page).getByRole("button", { name: "No problems" })).toBeVisible();
+  });
+
   test("is written where it belongs by what is done on the canvas, and undone with it from either side", async ({ page }) => {
     await write(page);
     await page.keyboard.press("Escape");
@@ -370,7 +401,17 @@ test.describe("the document as text", () => {
 
     await openFile(page, { name: "photo.tds", mimeType: "text/plain", buffer: Buffer.from("%PNG!!") });
     await expect(toast(page, "photo.tds was not opened. There is no TextDraw in it that can be read.")).toBeVisible();
+
+    // A picture, whose bytes have a brace or two among them.
+    await openFile(page, { name: "scan.tds", mimeType: "text/plain", buffer: Buffer.from("PNG\0a { }") });
+    await expect(toast(page, "scan.tds was not opened. It holds no text.")).toBeVisible();
     expect(await readTextDraws(page)).toHaveLength(1);
     await expect(panel(page)).toBeHidden();
+  });
+
+  test("has the accents of a file an older editor saved, which are not written as they are today", async ({ page }) => {
+    await openFile(page, { name: "menu.tds", mimeType: "text/plain", buffer: Buffer.from("// D\u00E9j\u00E0 vu\ntitle { text: \"Ni\u00F1o\"; }\n", "latin1") });
+    await expect(line(page, "title {")).toHaveText("title { text: \"Ni\u00F1o\"; }");
+    expect(await readTextDraw(page, "title")).toMatchObject({ text: "Ni\u00F1o" });
   });
 });
