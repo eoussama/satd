@@ -2,10 +2,10 @@ import type { ITextDraw } from "@satd/model";
 
 import type { IEditorIssue } from "../types/issue.type.ts";
 
-import { ESeverity, isPreviewFont, isSpriteFont } from "@satd/model";
+import { EAlignment, ESeverity, isPreviewFont, isSpriteFont, isTextFont } from "@satd/model";
 import { describeUnknown } from "../character/describe.helper.ts";
 import { ETextIssue } from "../enums/text-issue.enum.ts";
-import { countSentBytes } from "../textdraw/sent.helper.ts";
+import { countSentBytes, toSentText } from "../textdraw/sent.helper.ts";
 
 
 
@@ -49,6 +49,36 @@ function findNotes(textdraw: ITextDraw): Array<IEditorIssue> {
 
 /**
  * @description
+ * Tell why a line of a centered or right aligned text stands beside the others, which the canvas shows as the game draws it.
+ * The game counts a space at the end of a line as part of it, and takes one off every line of a right aligned text but the last,
+ * whether it has one or not (docs/rendering/layout.md, "A space is counted with the word before it"). Both servers send such a text
+ * as it is, and spaces are how a line is moved over on purpose, so the text is left as it is and this is a note.
+ *
+ * @param textdraw - The TextDraw, as the document has it
+ * @returns The notes
+ */
+function findAside(textdraw: ITextDraw): Array<IEditorIssue> {
+  const { alignment, font, id, text } = textdraw;
+
+  if (!isTextFont(font) || alignment === EAlignment.LEFT) {
+    return [];
+  }
+
+  const lines = toSentText(text).split(/~n~/i).map(line => line.replace(/~[^~]*~/g, ""));
+  const isRight = alignment === EAlignment.RIGHT;
+  const hasLetters = (line: string): boolean => /[^ _]/.test(line);
+  const isTooFar = isRight && lines.slice(0, -1).some(line => hasLetters(line) && !line.endsWith(" "));
+  const isMoved = (isRight ? lines.slice(-1) : lines).some(line => hasLetters(line) && line.endsWith(" "));
+  const messages = [
+    ...isTooFar ? ["The game draws a right aligned line a space too far to the right where ~n~ ends it right after a letter. A space before the ~n~ puts it in line."] : [],
+    ...isMoved ? ["The game counts the space at the end of a line, which moves the line to the left. Without the space it stands in line."] : [],
+  ];
+
+  return messages.map(message => ({ code: ETextIssue.LINE_ASIDE, severity: null, textdrawId: id, message }));
+}
+
+/**
+ * @description
  * Tell of the characters of a text the game has none for, which the fonts know and the model does not
  *
  * @param textdraw - The TextDraw
@@ -70,5 +100,5 @@ function findUnknown(textdraw: ITextDraw): Array<IEditorIssue> {
  * @returns What there is to say, each in the order of the document
  */
 export function findTextIssues(textdraws: ReadonlyArray<ITextDraw>): Array<IEditorIssue> {
-  return [...textdraws.flatMap(findUnknown), ...textdraws.flatMap(findNotes)];
+  return [...textdraws.flatMap(findUnknown), ...textdraws.flatMap(textdraw => [...findNotes(textdraw), ...findAside(textdraw)])];
 }

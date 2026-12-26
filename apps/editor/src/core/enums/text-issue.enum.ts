@@ -19,6 +19,12 @@ export const ETextIssue = {
 
   /**
    * @description
+   * A line of a centered or right aligned text stands beside the others, for a space that is or is not at its end
+   */
+  LINE_ASIDE: "text-line-aside",
+
+  /**
+   * @description
    * There are characters in the text the game has none for, which are left out of what is drawn and written
    */
   UNKNOWN_CHARACTER: "text-unknown-character",

@@ -1,6 +1,6 @@
 import type { ITextDraw } from "@satd/model";
 
-import { createTextDraw, EFont, ESeverity } from "@satd/model";
+import { createTextDraw, EAlignment, EFont, ESeverity } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { ETextIssue } from "../enums/text-issue.enum.ts";
@@ -40,6 +40,24 @@ describe("what is said of a text", () => {
 
     expect(say("Hello ", { font: EFont.PREVIEW })).toEqual([]);
     expect(say("", { font: EFont.PREVIEW })).toEqual([]);
+  });
+
+  it("should be a note where a line of a right aligned or a centered text stands beside the others", () => {
+    const right = { alignment: EAlignment.RIGHT };
+    const center = { alignment: EAlignment.CENTER };
+    const tooFar = "The game draws a right aligned line a space too far to the right where ~n~ ends it right after a letter. A space before the ~n~ puts it in line.";
+    const moved = "The game counts the space at the end of a line, which moves the line to the left. Without the space it stands in line.";
+    const read = (text: string, init: Partial<ITextDraw>): Array<string> => say(text, init).filter(([code]) => code === ETextIssue.LINE_ASIDE).map(([, , message]) => message);
+
+    expect(say("Hello~n~", right)).toEqual([[ETextIssue.LINE_ASIDE, null, tooFar]]);
+    expect(read("Hello~w~~n~World", right)).toEqual([tooFar]);
+    expect(read("Hello ~n~World ~w~", right)).toEqual([moved]);
+    expect(read("Hello ~n~World", center)).toEqual([moved]);
+    expect(read("~r~Hello ~w~", center)).toEqual([moved]);
+
+    for (const [text, init] of [["Hello ~n~World ", right], ["Hello~n~World ", center], ["~n~~n~_~n~", right], ["Hello ~n~World ~w~", {}], ["Hello ~w~", { ...right, font: EFont.SPRITE }]] as const) {
+      expect(read(text, init), text).toEqual([]);
+    }
   });
 
   it("should be a warning where the game has none for a character, which names it and what would work", () => {
