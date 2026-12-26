@@ -24,6 +24,25 @@ describe("the kind icon", () => {
     expect(new Set(drawings).size).toBe(4);
   });
 
+  it("should have a color of its own for each kind, and the one its classes give it where it stands on something that is filled", () => {
+    const tones = Object.values(ETextDrawKind).map((kind) => {
+      const { container, unmount } = render(<KindIcon kind={kind} />);
+      const [tone] = Array.from(container.querySelector("svg")?.classList ?? []).filter(name => name.startsWith("text-kind-"));
+
+      unmount();
+
+      return tone;
+    });
+
+    expect(new Set(tones)).toEqual(new Set(["text-kind-text", "text-kind-box", "text-kind-sprite", "text-kind-preview"]));
+
+    const { container } = render(<KindIcon kind={ETextDrawKind.TEXT} className="text-current" />);
+    const { classList } = container.querySelector("svg")!;
+
+    expect(classList.contains("text-current")).toBe(true);
+    expect(classList.contains("text-kind-text")).toBe(false);
+  });
+
   it("should be hidden from a screen reader, which is told the kind in words", () => {
     const { container } = render(<KindIcon kind={ETextDrawKind.SPRITE} />);
 
