@@ -125,6 +125,7 @@ const REASONS: Readonly<Partial<Record<TCommand, () => string>>> = {
   [ECommand.COPY_AS_PAWN]: () => "There is no TextDraw to write",
   [ECommand.DOWNLOAD_AS_PAWN]: () => "There is no TextDraw to write",
   [ECommand.TOGGLE_OUTLINE]: () => OUTLINE_REASONS[readOutlineReason() ?? ""] ?? NOT_NOW,
+  [ECommand.REMOVE_GUIDES]: () => "The project has no guides",
   [ECommand.ZOOM_IN]: () => "It is as close as it goes",
   [ECommand.ZOOM_OUT]: () => "It is as far away as it goes",
   [ECommand.ZOOM_ACTUAL]: () => "The zoom is at 100%",

@@ -1,6 +1,6 @@
 import type { JSX } from "react";
 
-import { ChevronDown, Grid3x3, Search } from "lucide-react";
+import { ChevronDown, Grid3x3, Search, SeparatorHorizontal, SeparatorVertical, Trash2 } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { GRID_SIZES } from "../../../core/consts/view.const.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
@@ -47,6 +47,7 @@ import ThemeMenu from "../theme-menu/ThemeMenu.tsx";
  * The panel that shows the document as text is opened here, beside its button and its shortcut, and so is the Pawn code in it.
  * Over all of it is the command menu, which has everything these menus have.
  * The grid, the rulers, the guides and snapping are each toggled by their command, and the size of the grid is picked from the ones offered.
+ * A guide is made at a place that is typed in the command menu, and all of them are removed in one go.
  * The theme of the editor is picked in a menu of its own, and so is another project to go to while several are open.
  *
  * @returns The rendered button and its menu
@@ -115,6 +116,20 @@ function ViewMenu(): JSX.Element {
         <CommandMenuCheckboxItem command={ECommand.TOGGLE_RULERS} />
         <CommandMenuCheckboxItem command={ECommand.TOGGLE_GUIDES} />
         <CommandMenuCheckboxItem command={ECommand.TOGGLE_SNAPPING} />
+
+        <DropdownMenuSeparator />
+
+        <CommandMenuItem command={ECommand.NEW_HORIZONTAL_GUIDE} label="New horizontal guide…">
+          <SeparatorHorizontal />
+        </CommandMenuItem>
+
+        <CommandMenuItem command={ECommand.NEW_VERTICAL_GUIDE} label="New vertical guide…">
+          <SeparatorVertical />
+        </CommandMenuItem>
+
+        <CommandMenuItem command={ECommand.REMOVE_GUIDES}>
+          <Trash2 />
+        </CommandMenuItem>
 
         <DropdownMenuSeparator />
 

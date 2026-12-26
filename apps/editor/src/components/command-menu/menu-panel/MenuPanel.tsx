@@ -9,6 +9,7 @@ import { requestLibraries } from "../../../core/command-menu/library.helper.ts";
 import { toSearch } from "../../../core/command-menu/match.helper.ts";
 import { findAside } from "../../../core/command-menu/place.helper.ts";
 import { prepareMenu } from "../../../core/command-menu/prepare.helper.ts";
+import { ROOT_PAGE } from "../../../core/command-menu/root.helper.ts";
 import { MENU_ROW_HEIGHT } from "../../../core/consts/menu.const.ts";
 import { useCommandMenu } from "../../../hooks/command-menu.hook.ts";
 import { useVirtualList } from "../../../hooks/virtual-list.hook.ts";
@@ -114,13 +115,15 @@ function MenuPanel(props: IMenuPanelProps): JSX.Element {
   return (
     <>
       <div className="flex h-11 shrink-0 items-center gap-2 border-b px-3">
-        {depth === 0
+        {page === ROOT_PAGE
           ? <Search aria-hidden className="size-4 shrink-0 text-muted-foreground" />
           : (
               <>
-                <Button variant="ghost" size="icon-sm" aria-label="Back" tabIndex={-1} className="-ml-1.5" onMouseDown={event => event.preventDefault()} onClick={menu.back}>
-                  <ArrowLeft className="size-4" />
-                </Button>
+                {depth > 0 && (
+                  <Button variant="ghost" size="icon-sm" aria-label="Back" tabIndex={-1} className="-ml-1.5" onMouseDown={event => event.preventDefault()} onClick={menu.back}>
+                    <ArrowLeft className="size-4" />
+                  </Button>
+                )}
                 <span className="max-w-[45%] shrink-0 truncate rounded-sm bg-accent px-1.5 text-xs leading-5 font-medium">{page.title}</span>
               </>
             )}

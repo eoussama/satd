@@ -1,3 +1,5 @@
+import type { TNullable } from "@eoussama/core";
+
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { holdFocus } from "./field.helper.ts";
@@ -25,10 +27,12 @@ const CLOSING_FRAMES = 20;
 /**
  * @description
  * Open the command menu, and hold what has the focus as it is until the menu closes
+ *
+ * @param level - The id of what opens the level it is to open on, or null for the first one
  */
-function openMenu(): void {
+function openMenu(level: TNullable<string>): void {
   holdFocus();
-  useDialogStore.getState().openMenu();
+  useDialogStore.getState().openMenu(level);
 }
 
 /**
@@ -44,8 +48,10 @@ function isInList(): boolean {
 /**
  * @description
  * Close whatever menu has the focus, the way Escape closes it, and open the command menu once it has handed the focus back to its button
+ *
+ * @param level - The id of what opens the level it is to open on, or null for the first one
  */
-function takeOverList(): void {
+function takeOverList(level: TNullable<string>): void {
   let frames = CLOSING_FRAMES;
 
   /**
@@ -57,7 +63,7 @@ function takeOverList(): void {
       requestAnimationFrame(next);
     }
     else {
-      openMenu();
+      openMenu(level);
     }
   };
 
@@ -66,6 +72,22 @@ function takeOverList(): void {
   }
 
   requestAnimationFrame(next);
+}
+
+/**
+ * @description
+ * Open the command menu on one of its levels, for a command that has something typed there. A menu that is open closes first,
+ * and in the middle of a drag nothing opens.
+ *
+ * @param level - The id of what opens the level, or null for the first one
+ */
+export function openMenuOn(level: TNullable<string>): void {
+  if (isInList()) {
+    takeOverList(level);
+  }
+  else if (useDocumentStore.getState().history.gesture === null) {
+    openMenu(level);
+  }
 }
 
 /**
@@ -79,10 +101,7 @@ export function toggleMenu(): void {
   if (useDialogStore.getState().menu) {
     useDialogStore.getState().closeMenu();
   }
-  else if (isInList()) {
-    takeOverList();
-  }
-  else if (useDocumentStore.getState().history.gesture === null) {
-    openMenu();
+  else {
+    openMenuOn(null);
   }
 }

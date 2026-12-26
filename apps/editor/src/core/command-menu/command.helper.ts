@@ -6,11 +6,13 @@ import type { IMenuItem, IMenuListing, IMenuPage } from "../types/menu.type.ts";
 import type { IShortcutRow } from "../types/shortcut.type.ts";
 
 import { bindShortcut, rebindShortcut, resetCommand, unbindShortcut } from "@satd/keymap";
+import { EAxis } from "@satd/snap";
 
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { formatCommandShortcut } from "../commands/keymap.helper.ts";
 import { COMMAND_GROUP_TITLES } from "../consts/command-group.const.ts";
 import { COMMANDS } from "../consts/commands.const.ts";
+import { GUIDE_LEVELS } from "../consts/guide.const.ts";
 import { COMMAND_DEFAULTS } from "../consts/keymap.const.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
@@ -23,6 +25,8 @@ import { readRecording } from "../shortcuts/record.helper.ts";
 import { toShortcutGroups } from "../shortcuts/rows.helper.ts";
 import { joinNames } from "../utils/names.ts";
 import { getPlatform } from "../utils/platform.ts";
+import { toControlPage } from "./control.helper.ts";
+import { GUIDE_CONTROLS } from "./guide.helper.ts";
 import { explainCommand } from "./reason.helper.ts";
 import { filterSections } from "./search.helper.ts";
 
@@ -36,7 +40,18 @@ const TWINS: Readonly<Partial<Record<string, string>>> = {
   [ECommand.TOGGLE_GRID]: "view.grid",
   [ECommand.TOGGLE_RULERS]: "view.rulers",
   [ECommand.TOGGLE_GUIDES]: "view.guides",
+  [ECommand.NEW_HORIZONTAL_GUIDE]: GUIDE_LEVELS[EAxis.Y],
+  [ECommand.NEW_VERTICAL_GUIDE]: GUIDE_LEVELS[EAxis.X],
   [ECommand.TOGGLE_SNAPPING]: "view.snapping",
+};
+
+/**
+ * @description
+ * What some commands open the menu for, which is a level more where the menu is open already
+ */
+const LEVELS: Readonly<Partial<Record<string, string>>> = {
+  [ECommand.NEW_HORIZONTAL_GUIDE]: GUIDE_LEVELS[EAxis.Y],
+  [ECommand.NEW_VERTICAL_GUIDE]: GUIDE_LEVELS[EAxis.X],
 };
 
 /**
@@ -54,6 +69,7 @@ function isSwitch(command: ICommand): boolean {
 /**
  * @description
  * Make the row that runs a command. It runs the command the way a button does, and says why it cannot when it cannot.
+ * One that has something typed in the menu opens the level for it.
  *
  * @param command - The command
  * @returns The item
@@ -63,6 +79,7 @@ function toCommandItem(command: ICommand): IMenuItem {
   const detail = command.detail?.() ?? null;
   const available = command.isAvailable();
   const active = isSwitch(command) ? command.isActive?.() : undefined;
+  const level = GUIDE_CONTROLS.find(control => control.id === LEVELS[id]);
 
   return {
     id: `command:${id}`,
@@ -76,6 +93,7 @@ function toCommandItem(command: ICommand): IMenuItem {
     twin: TWINS[id],
     // What takes the keys as it opens takes them from the menu.
     stays: active === undefined || command.takeKeys !== undefined ? undefined : true,
+    open: level === undefined ? undefined : () => toControlPage(level),
     run: () => {
       command.run();
       command.takeKeys?.();
