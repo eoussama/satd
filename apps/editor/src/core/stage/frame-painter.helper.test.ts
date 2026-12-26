@@ -108,8 +108,9 @@ describe("the frame painter", () => {
     const casings = fills(calls, "casing");
 
     // The frame of the first is 200 by 100 pixels from (120, 100), and the handle of its corner 7 by 7 from (117, 97).
+    // Those of both come first, then the one around them all.
     expect(casings.slice(0, 4).map(call => call.args)).toEqual([[119, 99, 202, 1], [119, 200, 202, 1], [119, 99, 1, 102], [320, 99, 1, 102]]);
-    expect(casings[8]?.args).toEqual([116, 96, 9, 9]);
+    expect(casings[12]?.args).toEqual([116, 96, 9, 9]);
     expect(calls.indexOf(casings[7]!)).toBeLessThan(calls.indexOf(fills(calls, "select")[0]!));
   });
 
@@ -129,6 +130,17 @@ describe("the frame painter", () => {
       [120, 339, 460, 1],
       [120, 100, 1, 240],
       [579, 100, 1, 240],
+    ]);
+  });
+
+  it("should have a dark line around the quieter frame, as every frame has, so that it is seen on a light screen", () => {
+    const dark = fills(paint({ selection: ["a", "b"] }), "casing").filter(call => call.state.globalAlpha === GROUP_ALPHA);
+
+    expect(dark.map(call => call.args)).toEqual([
+      [119, 99, 462, 1],
+      [119, 340, 462, 1],
+      [119, 99, 1, 242],
+      [580, 99, 1, 242],
     ]);
   });
 

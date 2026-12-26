@@ -141,9 +141,17 @@ export function paintFrames(context: CanvasRenderingContext2D, frame: IFrame, ca
   }
 
   const around = handled === null ? null : locate(handled.rect);
+  const group = handled !== null && handled.textdraws.length > 1 ? around : null;
 
   context.fillStyle = theme.casing;
   frames.forEach(([rect]) => strokeFrame(context, grow(rect, line), line));
+
+  if (group !== null) {
+    context.globalAlpha = GROUP_ALPHA;
+    strokeFrame(context, grow(group, line), line);
+    context.globalAlpha = 1;
+  }
+
   context.fillStyle = theme.select;
   frames.forEach(([rect, thick]) => strokeFrame(context, rect, thick));
 
@@ -151,9 +159,9 @@ export function paintFrames(context: CanvasRenderingContext2D, frame: IFrame, ca
     return;
   }
 
-  if (handled.textdraws.length > 1) {
+  if (group !== null) {
     context.globalAlpha = GROUP_ALPHA;
-    strokeFrame(context, around, line);
+    strokeFrame(context, group, line);
     context.globalAlpha = 1;
   }
 
