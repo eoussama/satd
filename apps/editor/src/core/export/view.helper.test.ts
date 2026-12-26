@@ -317,6 +317,25 @@ describe("the field of the exported code", () => {
       expect(lines("cm-picked")).toEqual(["Fuel = TextDrawCreate(0.0, 0.0, \"_\");"]);
     });
 
+    it("should bring what is selected into view again once newer code shows, which was on its way as it was selected", () => {
+      const scroll = vi.spyOn(EditorView, "scrollIntoView");
+
+      useDocumentStore.getState().select(["c"]);
+      useExportStore.getState().setPawn({ functions: true });
+      vi.runAllTimers();
+
+      const [range] = scroll.mock.calls.at(-1) ?? [];
+
+      expect(scroll).toHaveBeenCalledTimes(2);
+      expect(view().state.sliceDoc((range as SelectionRange).from).trimStart().startsWith("my_td = ")).toBe(true);
+
+      // It is there now: what is written from here on leaves the scroll where it is.
+      set("a", { text: "13:00" });
+      vi.runAllTimers();
+
+      expect(scroll).toHaveBeenCalledTimes(2);
+    });
+
     it("should bring the TextDraw that is added to the selection into view, and none when one is taken out of it", () => {
       const scroll = vi.spyOn(EditorView, "scrollIntoView");
 

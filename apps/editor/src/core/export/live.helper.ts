@@ -123,6 +123,16 @@ function isCurrent(script: TNullable<ILiveScript>, source: IScriptSource): scrip
 
 /**
  * @description
+ * Check if the code that was written last is that of the document and its options as they are now, with none on its way
+ *
+ * @returns True if it is, false otherwise
+ */
+export function isScriptCurrent(): boolean {
+  return isCurrent(useScriptStore.getState().script, readSource());
+}
+
+/**
+ * @description
  * Give up on whatever waits to be written
  */
 function giveUp(): void {

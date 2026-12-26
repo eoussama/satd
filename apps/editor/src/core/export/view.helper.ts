@@ -14,6 +14,7 @@ import { mergeMarks } from "../code/note.helper.ts";
 import { SCRIPT_LIGHT, SCRIPT_REFUSAL, SCRIPT_REFUSAL_TIME } from "../consts/script.const.ts";
 import { pickTextDraw } from "../layers/pick.helper.ts";
 import { createScriptField, findPlace, lightLines, linesField, litField, putOut, refusalField, setLines, setMarked, setRefusal } from "./field.helper.ts";
+import { isScriptCurrent } from "./live.helper.ts";
 
 
 
@@ -187,13 +188,14 @@ export function attachScript(parent: HTMLElement, options: IScriptFieldOptions):
 
   /**
    * @description
-   * Bring the lines of the TextDraw that is wanted into view, once the code has them: one that is new is written a moment after it is selected
+   * Bring the lines of the TextDraw that is wanted into view, once the code has them: one that is new is written a moment after it is selected.
+   * It stays wanted for as long as other code is on its way, in which its lines can stand elsewhere, as after an option changed.
    */
   const reveal = (): void => {
     revealing ??= requestAnimationFrame(() => {
       revealing = null;
 
-      if (wanted !== null && !isAway && show(wanted)) {
+      if (wanted !== null && !isAway && show(wanted) && isScriptCurrent()) {
         wanted = null;
       }
     });
