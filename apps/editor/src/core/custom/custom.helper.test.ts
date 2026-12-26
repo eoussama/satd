@@ -135,6 +135,25 @@ describe("the custom models of a project", () => {
       expect(models()).toEqual([]);
     });
 
+    it("should be of the project it was given to when another tab is gone to meanwhile, and of no other", async () => {
+      const { id } = useProjectStore.getState();
+      const { tabs } = useTabsStore.getState();
+
+      takeCustom.mockImplementation(async () => {
+        useTabsStore.getState().arrange([{ id, name: "Hud", work: takeWork(), isAway: false, isBehind: false, isNew: false }]);
+        useProjectStore.getState().open("another");
+
+        return { entry: CHAIR, problems: [] };
+      });
+
+      expect(await addCustom({ model: -2000, base: 1500 }, SHAPE, TEXTURES)).toEqual([true, []]);
+      expect(models()).toEqual([]);
+      expect(findWork(id)?.customs.customs).toEqual([CHAIR]);
+      expect(customs).toHaveBeenLastCalledWith([]);
+
+      useTabsStore.getState().arrange(tabs);
+    });
+
     it("should not be of another project that was opened meanwhile", async () => {
       takeCustom.mockImplementation(async () => {
         useProjectStore.getState().open("another");
