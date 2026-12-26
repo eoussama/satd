@@ -21,10 +21,10 @@ function ImportDialog(): JSX.Element {
 
   return (
     <Dialog open={open} onOpenChange={next => !next && useDialogStore.getState().closeDialog()}>
-      <DialogContent initialFocus={findFirstFocus} className="flex h-[46rem] max-h-[calc(100%-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[min(68rem,calc(100%-2rem))]">
-        <div className="flex h-12 shrink-0 flex-col justify-center border-b pr-12 pl-4">
+      <DialogContent initialFocus={findFirstFocus} className="flex h-[46rem] flex-col gap-0 dialog-parts p-0 sm:max-w-[min(68rem,calc(100%-2rem))]">
+        <div className="flex min-h-12 shrink-0 flex-col justify-center border-b py-1 pr-12 pl-4">
           <DialogTitle>Import from Pawn</DialogTitle>
-          <DialogDescription className="truncate text-xs">The TextDraws a script creates, for SA-MP or open.mp, from its code.</DialogDescription>
+          <DialogDescription className="text-xs sm:truncate">The TextDraws a script creates, for SA-MP or open.mp, from its code.</DialogDescription>
         </div>
 
         <LoadedPart part={PAWN_IMPORT_PART} what="The import" props={{}} />

@@ -119,8 +119,8 @@ function SpriteBrowser(props: ISpriteBrowserProps): JSX.Element {
         )}
       </div>
 
-      <div className="flex min-h-0 flex-1">
-        <nav aria-label="Libraries" className="flex w-44 shrink-0 scroll-p-2 flex-col gap-0.5 overflow-y-auto border-r bg-panel p-2">
+      <div className="flex min-h-0 flex-1 max-sm:h-96 max-sm:flex-none max-sm:flex-col">
+        <nav aria-label="Libraries" className="flex w-44 shrink-0 max-sm:h-28 max-sm:w-full max-sm:border-r-0 max-sm:border-b scroll-p-2 flex-col gap-0.5 overflow-y-auto border-r bg-panel p-2">
           {listed.map(([shelf, found]) => (
             <button
               key={shelf.id}

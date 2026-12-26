@@ -54,7 +54,7 @@ function DialogContent({
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-3 rounded-lg border border-edge bg-popover p-4 text-sm text-popover-foreground shadow-md transition-opacity duration-100 outline-none data-ending-style:opacity-0 data-starting-style:opacity-0 sm:max-w-sm",
+          "fixed left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] dialog-place -translate-x-1/2 -translate-y-1/2 gap-3 rounded-lg border border-edge bg-popover p-4 text-sm text-popover-foreground shadow-md transition-opacity duration-100 outline-none data-ending-style:opacity-0 data-starting-style:opacity-0 sm:max-w-sm",
           className,
         )}
         {...props}
@@ -101,7 +101,7 @@ function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-footer"
-      className={cn("flex justify-end gap-2", className)}
+      className={cn("flex flex-wrap justify-end gap-2", className)}
       {...props}
     />
   );

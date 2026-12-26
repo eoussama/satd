@@ -58,21 +58,21 @@ function PawnExport(): JSX.Element {
 
   return (
     <>
-      <div className="flex min-h-0 flex-1">
-        <div className="flex w-76 shrink-0 flex-col overflow-y-auto border-r px-4 py-2">
+      <div className="flex min-h-0 flex-1 max-sm:flex-none max-sm:flex-col">
+        <div className="flex w-76 shrink-0 flex-col overflow-y-auto border-r px-4 py-2 max-sm:w-full max-sm:border-r-0 max-sm:border-b">
           {count > 0 && <OptionChoice label="TextDraws" value={reach} choices={reaches} onChange={useScriptStore.getState().setReach} />}
 
           <OptionChoice label="Server" value={target} choices={TARGET_CHOICES} onChange={next => useExportStore.getState().setPawn({ target: next })} />
           <PawnSettings />
         </div>
 
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex min-w-0 flex-1 flex-col max-sm:h-60 max-sm:flex-none">
           <ScriptView shown selects={false} />
         </div>
       </div>
 
       <DialogFooter className="items-center border-t px-4 py-3">
-        <p className="mr-auto min-w-0 truncate text-xs text-muted-foreground tabular-nums">
+        <p className="mr-auto min-w-0 sm:truncate text-xs text-muted-foreground tabular-nums">
           {isEmpty ? "" : `${toFileName(document.name, PAWN_FILE)}, ${formatCount(textdraws.length)}${unseen === 0 ? "" : `, ${unseen} of them hidden here`}, ${formatLines(lines)}`}
         </p>
 

@@ -189,8 +189,8 @@ function ModelBrowser(props: IModelBrowserProps): JSX.Element {
         </div>
       )}
 
-      <div className="flex min-h-0 flex-1">
-        <div className="flex w-44 shrink-0 flex-col border-r bg-panel">
+      <div className="flex min-h-0 flex-1 max-sm:h-96 max-sm:flex-none max-sm:flex-col">
+        <div className="flex w-44 shrink-0 flex-col border-r bg-panel max-sm:h-36 max-sm:w-full max-sm:border-r-0 max-sm:border-b">
           <nav aria-label="Kinds of model" className="flex min-h-0 flex-1 scroll-p-2 flex-col gap-0.5 overflow-y-auto p-2">
             {found.map(shelf => (
               <button

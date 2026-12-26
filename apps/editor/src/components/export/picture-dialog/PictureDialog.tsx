@@ -25,10 +25,10 @@ function PictureDialog(): JSX.Element {
 
   return (
     <Dialog open={open} onOpenChange={next => !next && useDialogStore.getState().closeDialog()}>
-      <DialogContent initialFocus={findFirstFocus} className="flex h-[38rem] max-h-[calc(100%-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[min(68rem,calc(100%-2rem))]">
-        <div className="flex h-12 shrink-0 flex-col justify-center border-b pr-12 pl-4">
+      <DialogContent initialFocus={findFirstFocus} className="flex h-[38rem] flex-col gap-0 dialog-parts p-0 sm:max-w-[min(68rem,calc(100%-2rem))]">
+        <div className="flex min-h-12 shrink-0 flex-col justify-center border-b py-1 pr-12 pl-4">
           <DialogTitle>Export as a picture</DialogTitle>
-          <DialogDescription className="truncate text-xs">The game's screen as a player sees it, pixel for pixel. What is hidden in the editor is left out.</DialogDescription>
+          <DialogDescription className="text-xs sm:truncate">The game's screen as a player sees it, pixel for pixel. What is hidden in the editor is left out.</DialogDescription>
         </div>
 
         {hasGame ? <LoadedPart part={PICTURE_EXPORT_PART} what="The export" props={{}} /> : <PictureGate />}

@@ -86,8 +86,8 @@ function PictureExport(): JSX.Element {
 
   return (
     <>
-      <div className="flex min-h-0 flex-1">
-        <div className="flex w-76 shrink-0 flex-col overflow-y-auto border-r px-4 py-2">
+      <div className="flex min-h-0 flex-1 max-sm:flex-none max-sm:flex-col">
+        <div className="flex w-76 shrink-0 flex-col overflow-y-auto border-r px-4 py-2 max-sm:w-full max-sm:border-r-0 max-sm:border-b">
           <OptionRow
             label="Size"
             hint={scale === null
@@ -105,7 +105,7 @@ function PictureExport(): JSX.Element {
           <OptionSwitch label="Background" hint={background ? BACKDROP_HINTS[backdrop] : NO_BACKDROP_HINT} checked={background} onChange={next => setPicture({ background: next })} />
         </div>
 
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex min-w-0 flex-1 flex-col max-sm:h-60 max-sm:flex-none">
           <div className="relative flex min-h-0 flex-1 items-center justify-center bg-stage p-4">
             {url !== null && (
               <img
@@ -139,7 +139,7 @@ function PictureExport(): JSX.Element {
       </div>
 
       <DialogFooter className="items-center border-t px-4 py-3">
-        <p className="mr-auto min-w-0 truncate text-xs text-muted-foreground tabular-nums">
+        <p className="mr-auto min-w-0 sm:truncate text-xs text-muted-foreground tabular-nums">
           {isReady && `${file}, ${formatScreen(shot.size)}, ${formatBytes(shot.file.size)}`}
         </p>
 

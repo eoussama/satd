@@ -153,6 +153,30 @@
   }
 }
 
+/* How tall a dialog can be and where it stands: in the middle of what is left over the strip the toasts lie in while one is open.
+   In a window too low to spare it the toasts lie over the dialog. */
+@utility dialog-place {
+  --toast-room: 0rem;
+
+  top: calc(50% - var(--toast-room) / 2);
+  max-height: calc(100% - 2rem - var(--toast-room));
+
+  @media (height >= 26rem) {
+    --toast-room: 3.5rem;
+  }
+}
+
+/* A dialog with a height of its own, whose parts scroll by themselves. In a window too narrow for two of them beside one another,
+   as one zoomed to four times its size is, they stand under one another, and the dialog scrolls as a whole. */
+@utility dialog-parts {
+  overflow: hidden;
+
+  @media (width < 40rem) {
+    height: auto;
+    overflow-y: auto;
+  }
+}
+
 /* What shows through a color that is not solid: the squares of two shades a transparent picture is laid on */
 @utility bg-checker {
   background: repeating-conic-gradient(var(--edge) 0 25%, var(--stage) 0 50%) 0 0 / 8px 8px;

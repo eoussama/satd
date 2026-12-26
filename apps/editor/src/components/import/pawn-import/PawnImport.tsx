@@ -102,8 +102,8 @@ function PawnImport(): JSX.Element {
 
   return (
     <>
-      <div className="flex min-h-0 flex-1">
-        <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-h-0 flex-1 max-sm:flex-none max-sm:flex-col">
+        <div className="flex min-w-0 flex-1 flex-col max-sm:h-48 max-sm:flex-none">
           <CodeEditor
             label="Pawn code"
             placeholder="Paste the code of a script here, or open its file"
@@ -115,7 +115,7 @@ function PawnImport(): JSX.Element {
         </div>
 
         {/* In a window too low for the lists they are scrolled together, and never lie over the buttons. */}
-        <div data-slot="import-reading" className="flex w-80 shrink-0 flex-col overflow-y-auto border-l">
+        <div data-slot="import-reading" className="flex w-80 shrink-0 flex-col overflow-y-auto border-l max-sm:w-full max-sm:border-t max-sm:border-l-0">
           <h3 className="flex h-8 shrink-0 items-center gap-2 border-b px-3 text-xs font-semibold">
             TextDraws
             <span className="font-normal text-muted-foreground tabular-nums">{textdraws.length > 0 && textdraws.length}</span>
@@ -154,7 +154,7 @@ function PawnImport(): JSX.Element {
           Open file…
         </Button>
 
-        <p className="mr-auto min-w-0 truncate text-xs text-muted-foreground tabular-nums">
+        <p className="mr-auto min-w-0 sm:truncate text-xs text-muted-foreground tabular-nums">
           {file}
           {file !== null && taken > 0 && ". "}
           {taken > 0 && `${taken} ${taken === 1 ? "has a name" : "have names"} the document has already, and ${taken === 1 ? "gets" : "get"} another when added.`}

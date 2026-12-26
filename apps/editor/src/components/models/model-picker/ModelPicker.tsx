@@ -35,7 +35,7 @@ function ModelPicker(props: IModelPickerProps): JSX.Element {
         <ChevronDown className="size-3.5 text-muted-foreground" />
       </DialogTrigger>
 
-      <DialogContent finalFocus={findFocus} className="flex h-[36rem] max-h-[calc(100%-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[50rem]">
+      <DialogContent finalFocus={findFocus} className="flex h-[36rem] flex-col gap-0 dialog-parts p-0 sm:max-w-[50rem]">
         <div className="flex h-12 shrink-0 flex-col justify-center border-b px-4">
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription className="sr-only">Every model a preview can show, by kind, to search by name or number.</DialogDescription>

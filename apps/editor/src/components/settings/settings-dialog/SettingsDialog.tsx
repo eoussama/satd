@@ -60,13 +60,13 @@ function SettingsDialog(): JSX.Element {
 
   return (
     <Dialog open={open} onOpenChange={next => next ? openSettings() : closeSettings()}>
-      <DialogContent className="flex h-[36rem] max-h-[calc(100%-2rem)] gap-0 overflow-hidden p-0 sm:max-w-[46rem]">
-        <Tabs orientation="vertical" value={section} className="min-w-0 flex-1 flex-row" onValueChange={(value: TSettingsSection) => showSection(value)}>
-          <div className="flex w-44 shrink-0 flex-col gap-2 border-r bg-panel p-2">
+      <DialogContent className="flex h-[36rem] gap-0 dialog-parts p-0 sm:max-w-[46rem]">
+        <Tabs orientation="vertical" value={section} className="min-w-0 flex-1 flex-row max-sm:flex-col" onValueChange={(value: TSettingsSection) => showSection(value)}>
+          <div className="flex w-44 shrink-0 flex-col gap-2 border-r bg-panel p-2 max-sm:w-full max-sm:border-r-0 max-sm:border-b">
             <DialogTitle className="flex h-7 items-center px-2">Settings</DialogTitle>
             <DialogDescription className="sr-only">Every change is in force at once, and kept in this browser.</DialogDescription>
 
-            <TabsList aria-label="Sections" className="flex-col items-stretch gap-0.5">
+            <TabsList aria-label="Sections" className="flex-col items-stretch gap-0.5 max-sm:flex-row max-sm:flex-wrap">
               {SETTINGS_SECTIONS.map(([id, title]) => {
                 const Icon = ICONS[id];
 
@@ -85,7 +85,7 @@ function SettingsDialog(): JSX.Element {
               </p>
             )}
 
-            <div className={cn("flex flex-col gap-0.5 border-t pt-2", isKept && "mt-auto")}>
+            <div className={cn("flex flex-col gap-0.5 border-t pt-2 max-sm:flex-row max-sm:flex-wrap", isKept && "mt-auto")}>
               {ACTIONS.map(([label, Icon, run]) => (
                 <Button key={label} variant="ghost" className="justify-start gap-2 px-2" onClick={() => void run()}>
                   <Icon className="size-3.5" />
@@ -97,9 +97,9 @@ function SettingsDialog(): JSX.Element {
 
           {SETTINGS_SECTIONS.map(([id, title, hint]) => (
             <TabsContent key={id} value={id} className="flex min-w-0 flex-col">
-              <div className="flex h-12 shrink-0 flex-col justify-center border-b pr-12 pl-4">
+              <div className="flex min-h-12 shrink-0 flex-col justify-center border-b py-1 pr-12 pl-4">
                 <h2 className="font-semibold">{title}</h2>
-                <p className="truncate text-xs text-muted-foreground">{hint}</p>
+                <p className="text-xs text-muted-foreground sm:truncate">{hint}</p>
               </div>
 
               <LoadedPart part={SETTINGS_PART} what="The settings" props={{ section: id }} />
