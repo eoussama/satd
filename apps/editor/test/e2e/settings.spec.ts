@@ -294,10 +294,10 @@ test.describe("the settings", () => {
     expect((await readTextDraws(page))[0]?.scope).toBe(1);
   });
 
-  test("say in the about section that nothing of the game's is shipped, where the references are and how the author is supported", async ({ page }) => {
+  test("say in the about section that no file of the game is shipped, where the references are and how the author is supported", async ({ page }) => {
     const dialog = await openSettings(page, "About");
 
-    await expect(dialog.getByText("SATD ships nothing of the game's.")).toBeVisible();
+    await expect(dialog.getByText("SATD ships no file of the game.")).toBeVisible();
     await expect(dialog.getByText(/it reads from your own copy of the game's files, in your browser/)).toBeVisible();
     await expect(dialog.getByRole("link", { name: "Repository" })).toHaveAttribute("href", "https://github.com/eoussama/satd");
     await expect(dialog.getByRole("link", { name: "MIT License" })).toBeVisible();

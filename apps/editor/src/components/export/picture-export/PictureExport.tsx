@@ -8,11 +8,12 @@ import { useId, useMemo } from "react";
 import { copyFile } from "../../../core/clipboard/file.helper.ts";
 import { PICTURE_SCALE_MAX } from "../../../core/consts/export.const.ts";
 import { PNG_FILE } from "../../../core/consts/file.const.ts";
-import { AREA_CHOICES, BACKDROP_HINTS, NO_BACKDROP_HINT } from "../../../core/consts/shot.const.ts";
+import { AREA_CHOICES, BACKDROP_HINTS, HUD_HINT, NO_BACKDROP_HINT, NO_HUD_HINT } from "../../../core/consts/shot.const.ts";
 import { EBackground } from "../../../core/enums/background.enum.ts";
 import { EReach } from "../../../core/enums/reach.enum.ts";
 import { downloadFile, toFileName } from "../../../core/file/file.helper.ts";
 import { formatBytes } from "../../../core/game/format.helper.ts";
+import { isAnyHudShown } from "../../../core/hud/parts.helper.ts";
 import { getShotScreen } from "../../../core/shot/shot.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
 import { formatScreen } from "../../../core/view/screen.helper.ts";
@@ -20,6 +21,7 @@ import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
 import { useShot } from "../../../hooks/shot.hook.ts";
 import { useExportStore } from "../../../state/export.state.ts";
 import { usePictureStore } from "../../../state/picture.state.ts";
+import { useSettingsStore } from "../../../state/settings.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
 import IssueMark from "../../layers/issue-mark/IssueMark.tsx";
 import SelectProperty from "../../properties/select-property/SelectProperty.tsx";
@@ -43,22 +45,23 @@ const TARGET = 0;
  * and beside them the picture itself, painted again as they change. Under it is what a player would see otherwise,
  * and under them all are the ways it leaves: to the clipboard, or as a file named after the project.
  *
- * With something selected, the picture can be of what is selected alone. The size and the background are the project's,
- * and are kept with it.
+ * With something selected, the picture can be of what is selected alone. While something of the HUD shows over the canvas,
+ * the picture can have that too. The size, the background and that are the project's, and are kept with it.
  *
  * @returns The rendered options, picture and buttons
  */
 function PictureExport(): JSX.Element {
   const name = useSettledDocument(state => state.history.present.state.name);
   const selection = useSettledDocument(state => state.selection);
-  const { scale, background } = useExportStore(state => state.settings.picture);
+  const { scale, background, hud } = useExportStore(state => state.settings.picture);
+  const hasHud = useSettingsStore(state => isAnyHudShown(state.settings.hud));
   const target = useViewStore(state => state.screen);
   const kind = useViewStore(state => state.background.kind);
   const hasPicture = usePictureStore(state => state.picture !== null);
   const area = useExportStore(state => state.area);
   const { setArea, setPicture } = useExportStore.getState();
   const [sizeId, notesId] = [useId(), useId()];
-  const init = useMemo(() => ({ scale, background, around: area === EReach.SELECTED && selection.length > 0 ? selection : null }), [scale, background, area, selection]);
+  const init = useMemo(() => ({ scale, background, hud: hud && hasHud, around: area === EReach.SELECTED && selection.length > 0 ? selection : null }), [scale, background, hud, hasHud, area, selection]);
   const { shot, url, failure, painting } = useShot(init);
   // A project that is laid over a picture shows black until it has one, or where this browser does not have it.
   const backdrop = kind === EBackground.PICTURE && !hasPicture ? EBackground.BLACK : kind;
@@ -88,6 +91,8 @@ function PictureExport(): JSX.Element {
           {selection.length > 0 && <OptionChoice label="Area" value={area} choices={AREA_CHOICES} onChange={setArea} />}
 
           <OptionSwitch label="Background" hint={background ? BACKDROP_HINTS[backdrop] : NO_BACKDROP_HINT} checked={background} onChange={next => setPicture({ background: next })} />
+
+          {hasHud && <OptionSwitch label="HUD" hint={hud ? HUD_HINT : NO_HUD_HINT} checked={hud} onChange={next => setPicture({ hud: next })} />}
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col max-sm:h-60 max-sm:flex-none">

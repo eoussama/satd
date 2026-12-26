@@ -26,7 +26,7 @@ describe("the notice of the stage", () => {
   it("should say that this is the outline view and why, while nothing is known of the game", () => {
     mount();
 
-    expect(screen.getByRole("note").textContent).toContain("This is the outline view. SATD ships nothing of the game's");
+    expect(screen.getByRole("note").textContent).toContain("This is the outline view. SATD ships no file of the game");
   });
 
   it("should have it in few words as well, for a low window", () => {

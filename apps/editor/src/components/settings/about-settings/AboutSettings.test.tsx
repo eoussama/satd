@@ -63,11 +63,13 @@ describe("the about section of the settings", () => {
     vi.unstubAllEnvs();
   });
 
-  it("should say that it ships nothing of the game's, and reads the user's own files in the browser", () => {
+  it("should say that it ships no file of the game, whose the backgrounds are, and that it reads the user's own files in the browser", () => {
     render(<AboutSettings />);
 
-    expect(screen.getByText(/SATD ships nothing of the game's\./)).toBeDefined();
+    expect(screen.getByText(/SATD ships no file of the game\./)).toBeDefined();
     expect(screen.getByText(/it reads from your own copy of the game's files, in your browser/)).toBeDefined();
+    expect(screen.getByText(/What they show belongs to Rockstar Games.*not under its license/)).toBeDefined();
+    expect(screen.getByRole("link", { name: "Who made them" }).getAttribute("href")).toBe("https://github.com/eoussama/satd/tree/master/apps/editor/public/backgrounds");
   });
 
   it("should say how the editor stands as an app once something is known of it, before what it says of the game's files", () => {

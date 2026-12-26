@@ -23,6 +23,7 @@ import { COMMANDS } from "../consts/commands.const.ts";
 import { DEFAULT_PAWN_SETTINGS, DEFAULT_PICTURE_SETTINGS } from "../consts/export.const.ts";
 import { COLOR_FIELDS, NUMBER_FIELDS, TOGGLE_FIELDS } from "../consts/fields.const.ts";
 import { FONT_OPTIONS } from "../consts/options.const.ts";
+import { SCENES } from "../consts/scene.const.ts";
 import { SETTINGS_SECTIONS } from "../consts/settings-section.const.ts";
 import { DEFAULT_SETTINGS } from "../consts/settings.const.ts";
 import { ECommand } from "../enums/command.enum.ts";
@@ -131,6 +132,7 @@ describe("everything the editor does and sets, in the command menu", () => {
   it("should have every option of the view and every kind of background", () => {
     expect(findMissing(Object.values(EViewOption).map(option => `setting:view.${option}`))).toEqual([]);
     expect(findMissing(BACKGROUND_OPTIONS.map(option => `view:background=${option.value}`)), "add its words to core/command-menu/view.helper.ts").toEqual([]);
+    expect(findMissing(SCENES.map(scene => `view:background=scene:${scene.name}`))).toEqual([]);
     expect(findMissing(["view:screen", "view:zoom", "view:background", "view:background-color", "view:background-picture"])).toEqual([]);
   });
 

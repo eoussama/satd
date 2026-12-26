@@ -23,6 +23,7 @@ import { FLIP_COMMANDS } from "../commands/flip.command.ts";
 import { GO_TO_AREA_COMMANDS } from "../commands/go-to-area.command.ts";
 import { GO_TO_PROJECT_COMMANDS } from "../commands/go-to-project.command.ts";
 import { handToolCommand } from "../commands/hand-tool.command.ts";
+import { HUD_COMMANDS } from "../commands/hud.command.ts";
 import { importPawnCommand } from "../commands/import-pawn.command.ts";
 import { installCommand } from "../commands/install.command.ts";
 import { MOVE_TAB_COMMANDS } from "../commands/move-tab.command.ts";
@@ -142,6 +143,7 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   toggleGridCommand,
   toggleRulersCommand,
   toggleSnappingCommand,
+  ...HUD_COMMANDS,
   ...THEME_COMMANDS,
   ...STEP_PROJECT_COMMANDS,
   ...GO_TO_PROJECT_COMMANDS,

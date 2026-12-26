@@ -30,7 +30,7 @@ export const EBackground = {
 
   /**
    * @description
-   * A picture of the user's own, such as a screenshot of their server, stretched over the screen as the game stretches its frame
+   * A picture: one of San Andreas that comes with the editor, or one of the user's own, such as a screenshot of their server
    */
   PICTURE: "picture",
 } as const;

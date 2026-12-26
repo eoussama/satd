@@ -29,6 +29,7 @@
     "@satd/fonts": "workspace:*",
     "@satd/game": "workspace:*",
     "@satd/history": "workspace:*",
+    "@satd/hud": "workspace:*",
     "@satd/keymap": "workspace:*",
     "@satd/layout": "workspace:*",
     "@satd/model": "workspace:*",

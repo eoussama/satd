@@ -1,5 +1,6 @@
-import type { ICanvasSettings, IEditorSettings, ISettings } from "../types/settings.type.ts";
+import type { ICanvasSettings, IEditorSettings, IHudSettings, ISettings } from "../types/settings.type.ts";
 
+import { CHAT_PAGE_MIN, EHudClient, EHudPart } from "@satd/hud";
 import { EScope } from "@satd/model";
 import { EAlignTarget } from "../enums/align-target.enum.ts";
 import { EConfirmation } from "../enums/confirmation.enum.ts";
@@ -101,6 +102,27 @@ export const DEFAULT_EDITOR_SETTINGS: IEditorSettings = {
 
 /**
  * @description
+ * What shows of the HUD and of SA-MP for someone who has changed nothing: none of it. Once a part is turned on it shows as the current client
+ * has it, with a chat of as many lines as it is installed with.
+ */
+export const DEFAULT_HUD_SETTINGS: IHudSettings = {
+  parts: {
+    [EHudPart.MAP]: false,
+    [EHudPart.HEALTH]: false,
+    [EHudPart.MONEY]: false,
+    [EHudPart.WEAPON]: false,
+    [EHudPart.CLOCK]: false,
+    [EHudPart.STARS]: false,
+    [EHudPart.CHAT]: false,
+    [EHudPart.KILLS]: false,
+  },
+  client: EHudClient.CURRENT,
+  chatLines: CHAT_PAGE_MIN,
+  typing: false,
+};
+
+/**
+ * @description
  * The settings of someone who has changed none: the layers and the properties open at their default width and the text closed, the view options, the canvas
  * and the editor as they come, and every command with the shortcuts it starts with
  */
@@ -114,5 +136,6 @@ export const DEFAULT_SETTINGS: ISettings = {
   view: DEFAULT_VIEW_OPTIONS,
   canvas: DEFAULT_CANVAS_SETTINGS,
   editor: DEFAULT_EDITOR_SETTINGS,
+  hud: DEFAULT_HUD_SETTINGS,
   shortcuts: {},
 };
