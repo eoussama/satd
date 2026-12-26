@@ -378,7 +378,7 @@ test.describe("the view", () => {
 
       expect(Math.abs(x - 320)).toBeLessThan(1.5);
       expect(Math.abs(y - 224)).toBeLessThan(1.5);
-      await expect(pixels).toHaveText(/^9[56]\d, 5[34]\d px$/);
+      await expect(pixels).toHaveText(/^X 9[56]\dY 5[34]\d px$/);
 
       // The corner of the screen is the origin, and what is before it is below zero.
       const corner = await toWindow(page, { x: 0, y: 0 });
@@ -386,7 +386,7 @@ test.describe("the view", () => {
       await page.mouse.move(corner.x - 20, corner.y - 20);
 
       await expect(units).toHaveText(/^X -\d+(\.\d+)?Y -\d+(\.\d+)?$/);
-      await expect(pixels).toHaveText(/^-\d+, -\d+ px$/);
+      await expect(pixels).toHaveText(/^X -\d+Y -\d+ px$/);
 
       await page.mouse.move(100, 400);
 

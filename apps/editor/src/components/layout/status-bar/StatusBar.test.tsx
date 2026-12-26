@@ -86,7 +86,7 @@ describe("the status bar", () => {
     act(() => useCursorStore.getState().move({ x: 960, y: 540 }));
 
     expect(screen.getByTitle("Cursor position, in canvas units").textContent).toBe("X 320.0Y 224.0");
-    expect(screen.getByTitle("Cursor position, in pixels of the target screen").textContent).toBe("960, 540 px");
+    expect(screen.getByTitle("Cursor position, in pixels of the target screen").textContent).toBe("X 960Y 540 px");
   });
 
   it("should say whether everything is saved", () => {

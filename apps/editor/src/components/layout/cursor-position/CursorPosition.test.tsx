@@ -22,7 +22,7 @@ function units(): string {
  * @description
  * Read the position shown in pixels of the target screen
  *
- * @returns Its text, as "960, 540 px"
+ * @returns Its text, as "X 960Y 540 px"
  */
 function pixels(): string {
   return screen.getByTitle("Cursor position, in pixels of the target screen").textContent ?? "";
@@ -42,7 +42,7 @@ describe("the cursor position", () => {
     act(() => useCursorStore.getState().move({ x: 960, y: 540 }));
 
     expect(units()).toBe("X 320.0Y 224.0");
-    expect(pixels()).toBe("960, 540 px");
+    expect(pixels()).toBe("X 960Y 540 px");
   });
 
   it("should follow the pointer, and be gone again when it leaves the stage", () => {
@@ -52,7 +52,7 @@ describe("the cursor position", () => {
     act(() => useCursorStore.getState().move({ x: 30, y: 0 }));
 
     expect(units()).toBe("X 10.0Y 0.0");
-    expect(pixels()).toBe("30, 0 px");
+    expect(pixels()).toBe("X 30Y 0 px");
 
     act(() => useCursorStore.getState().move(null));
 
@@ -69,7 +69,7 @@ describe("the cursor position", () => {
     act(() => useViewStore.getState().panBy({ x: -30, y: 0 }));
 
     expect(rendered).not.toHaveBeenCalled();
-    expect(pixels()).toBe("60, 0 px");
+    expect(pixels()).toBe("X 60Y 0 px");
   });
 
   it("should follow the camera under a pointer that stays where it is", () => {
@@ -78,7 +78,7 @@ describe("the cursor position", () => {
     act(() => useCursorStore.getState().move({ x: 100, y: 100 }));
     act(() => useViewStore.getState().panBy({ x: -200, y: -141 }));
 
-    expect(pixels()).toBe("300, 241 px");
+    expect(pixels()).toBe("X 300Y 241 px");
     expect(units()).toBe("X 100.0Y 100.0");
   });
 
@@ -89,7 +89,7 @@ describe("the cursor position", () => {
     act(() => useCursorStore.getState().move({ x: 320, y: 240 }));
 
     expect(units()).toBe("X 320.0Y 224.0");
-    expect(pixels()).toBe("320, 240 px");
+    expect(pixels()).toBe("X 320Y 240 px");
   });
 
   it("should show as many decimals as the zoom makes worth showing", () => {
@@ -112,6 +112,6 @@ describe("the cursor position", () => {
     act(() => useCursorStore.getState().move({ x: 0, y: 0 }));
 
     expect(units()).toBe("X -100.0Y 0.0");
-    expect(pixels()).toBe("-300, 0 px");
+    expect(pixels()).toBe("X -300Y 0 px");
   });
 });

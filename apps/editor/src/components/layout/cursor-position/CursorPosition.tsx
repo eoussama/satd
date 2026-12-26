@@ -14,8 +14,8 @@ import { useViewStore } from "../../../state/view.state.ts";
  * and in pixels of the target screen. It follows the pointer and the camera, and is gone while the pointer is off the stage.
  * It renders as the pointer comes over the stage and as it leaves. In between the numbers change with every move,
  * and are written where they show without rendering.
- * Each number has room of its own, so that none moves as another grows, and takes more only when it is longer than any
- * position on the game's screen is. A window too narrow for all of the status bar goes without the pixels first, then without the units.
+ * Both are written the same way, and each takes the room its numbers need and no more, so that the two of it stay together.
+ * A window too narrow for all of the status bar goes without the pixels first, then without the units.
  *
  * @returns The rendered position, or null while the pointer is not over the stage
  */
@@ -23,7 +23,8 @@ function CursorPosition(): TNullable<JSX.Element> {
   const over = useCursorStore(state => state.position !== null);
   const xRef = useRef<HTMLSpanElement>(null);
   const yRef = useRef<HTMLSpanElement>(null);
-  const pixelsRef = useRef<HTMLParagraphElement>(null);
+  const pixelXRef = useRef<HTMLSpanElement>(null);
+  const pixelYRef = useRef<HTMLSpanElement>(null);
 
   useLayoutEffect(() => {
     /**
@@ -34,7 +35,7 @@ function CursorPosition(): TNullable<JSX.Element> {
       const { position } = useCursorStore.getState();
       const { camera, screen } = useViewStore.getState();
 
-      if (position === null || xRef.current === null || yRef.current === null || pixelsRef.current === null) {
+      if (position === null || xRef.current === null || yRef.current === null || pixelXRef.current === null || pixelYRef.current === null) {
         return;
       }
 
@@ -42,7 +43,8 @@ function CursorPosition(): TNullable<JSX.Element> {
 
       xRef.current.textContent = units.x.toFixed(decimals);
       yRef.current.textContent = units.y.toFixed(decimals);
-      pixelsRef.current.textContent = `${pixels.x}, ${pixels.y} px`;
+      pixelXRef.current.textContent = String(pixels.x);
+      pixelYRef.current.textContent = String(pixels.y);
     };
 
     const unsubscribes = [useCursorStore.subscribe(write), useViewStore.subscribe(write)];
@@ -58,19 +60,30 @@ function CursorPosition(): TNullable<JSX.Element> {
 
   return (
     <>
-      <p title="Cursor position, in canvas units" className="flex gap-3 max-md:hidden">
-        <span className="min-w-16">
+      <p title="Cursor position, in canvas units" className="flex gap-2 max-md:hidden">
+        <span>
           {"X "}
           <span ref={xRef} className="text-foreground" />
         </span>
 
-        <span className="min-w-16">
+        <span>
           {"Y "}
           <span ref={yRef} className="text-foreground" />
         </span>
       </p>
 
-      <p ref={pixelsRef} title="Cursor position, in pixels of the target screen" className="min-w-28 text-right max-xl:hidden" />
+      <p title="Cursor position, in pixels of the target screen" className="flex gap-2 max-xl:hidden">
+        <span>
+          {"X "}
+          <span ref={pixelXRef} className="text-foreground" />
+        </span>
+
+        <span>
+          {"Y "}
+          <span ref={pixelYRef} className="text-foreground" />
+          {" px"}
+        </span>
+      </p>
     </>
   );
 }
