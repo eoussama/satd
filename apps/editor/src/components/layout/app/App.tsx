@@ -22,6 +22,7 @@ import PawnDialog from "../../export/pawn-dialog/PawnDialog.tsx";
 import PictureDialog from "../../export/picture-dialog/PictureDialog.tsx";
 import ImportDialog from "../../import/import-dialog/ImportDialog.tsx";
 import CustomDialog from "../../models/custom-dialog/CustomDialog.tsx";
+import PlayDialog from "../../play/play-dialog/PlayDialog.tsx";
 import AwayDialog from "../../project/away-dialog/AwayDialog.tsx";
 import DropOverlay from "../../project/drop-overlay/DropOverlay.tsx";
 import SettingsDialog from "../../settings/settings-dialog/SettingsDialog.tsx";
@@ -49,7 +50,7 @@ import TopBar from "../top-bar/TopBar.tsx";
  * Beside other windows of the editor it edits a project by itself, or leaves it to them.
  * It is also where the panels are kept from leaving the stage no room, and where the editor is run as an app,
  * which the browser keeps to open with no network.
- * Over the frame stand what the editor shows over itself: the settings dialog, the custom models of the project,
+ * Over the frame stand what the editor shows over itself: the preview of the screen as a player sees it, the settings dialog, the custom models of the project,
  * the dialogs work goes out and comes in through, the command menu, what says that another window has the project, the question it asks before doing something, the toasts that say what just happened,
  * and what says a file can be dropped while one is dragged. Out of sight stands what a screen reader is told of what changes on the canvas.
  *
@@ -89,6 +90,7 @@ function App(): JSX.Element {
           <StatusBar />
         </div>
 
+        <PlayDialog />
         <SettingsDialog />
         <CustomDialog />
         <ImportDialog />

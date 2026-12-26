@@ -62,6 +62,12 @@ export const GAME_VIEW_PART = createPart(async () => import("../stage/game-paint
 
 /**
  * @description
+ * What the preview shows, which has the game's screen as a player sees it
+ */
+export const PLAY_PART = createPart(async () => import("../../components/play/play-view/PlayView.tsx"));
+
+/**
+ * @description
  * What the sections of the settings show
  */
 export const SETTINGS_PART = createPart(async () => import("../../components/settings/settings-section/SettingsSection.tsx"));
@@ -163,6 +169,7 @@ export const PARTS: ReadonlyArray<IPart<object>> = [
   WRITER_PART,
   PAWN_EXPORT_PART,
   PAWN_SETTINGS_PART,
+  PLAY_PART,
   SCRIPT_PART,
   ENGINE_PART,
   TEXT_PART,

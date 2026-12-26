@@ -547,6 +547,12 @@ export const ECommand = {
 
   /**
    * @description
+   * Open the preview, which has the game's screen as a player sees it over all of the window, or close it
+   */
+  PREVIEW: "view.preview",
+
+  /**
+   * @description
    * Switch the stage between the game view and the outline view
    */
   TOGGLE_OUTLINE: "view.toggle-outline",
