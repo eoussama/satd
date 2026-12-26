@@ -423,6 +423,17 @@ test.describe("the document as text", () => {
     await expect(line(page, "title {")).toBeVisible();
     expect(await readText(page)).toBe(saved);
 
+    // A file that is dropped on the text itself goes where any other goes, and is not typed in it.
+    const script = testInfo.outputPath("hud.pwn");
+    const { x, y } = (await codeField(page, TEXT_FIELD).boundingBox())!;
+
+    await writeFile(script, "gLogo = TextDrawCreate(20.0, 420.0, \"my server\");\n");
+    await dropFolder(page, script, { x: x + 60, y: y + 20 });
+    await expect(page.getByRole("dialog", { name: "Import from Pawn" })).toBeVisible();
+    await expect(page.getByRole("list", { name: "TextDraws that were found" }).getByRole("button")).toHaveCount(1);
+    await page.keyboard.press("Escape");
+    expect(await readText(page)).toBe(saved);
+
     await panel(page).getByRole("button", { name: "Copy as text" }).click();
     await expect(toast(page, "Copied the document as text")).toBeVisible();
     expect(await page.evaluate("navigator.clipboard.readText()")).toBe(saved);

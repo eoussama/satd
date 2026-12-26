@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import type { IRect } from "@satd/viewport";
+import type { IPoint, IRect } from "@satd/viewport";
 
 import { Buffer } from "node:buffer";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -93,16 +93,17 @@ export async function giveFolder(page: Page, folder: string): Promise<Locator> {
 
 /**
  * @description
- * Drop a folder or a file on the middle of the window, the way a user drags one out of their file manager
+ * Drop a folder or a file on the window, the way a user drags one out of their file manager
  *
  * @param page - The page the editor is on
  * @param path - The path of the folder or the file
+ * @param at - Where it is dropped, the middle of the window unless given
  * @returns A promise that settles once it was dropped
  */
-export async function dropFolder(page: Page, path: string): Promise<void> {
+export async function dropFolder(page: Page, path: string, at?: IPoint): Promise<void> {
   const session = await page.context().newCDPSession(page);
   const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
-  const drag = { x: width / 2, y: height / 2, data: { items: [], files: [path], dragOperationsMask: 1 } };
+  const drag = { ...at ?? { x: width / 2, y: height / 2 }, data: { items: [], files: [path], dragOperationsMask: 1 } };
 
   await session.send("Input.dispatchDragEvent", { type: "dragEnter", ...drag });
   await session.send("Input.dispatchDragEvent", { type: "dragOver", ...drag });
