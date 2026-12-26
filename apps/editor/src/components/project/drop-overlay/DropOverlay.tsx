@@ -21,7 +21,7 @@ function DropOverlay(props: IDropOverlayProps): JSX.Element | null {
   }
 
   return (
-    <div data-slot="drop-overlay" role="status" className="pointer-events-none fixed inset-0 z-50 bg-stage/80 p-3">
+    <div data-slot="drop-overlay" role="status" className="pointer-events-none fixed inset-0 z-50 bg-veil-deep p-3">
       <div className="flex size-full items-center justify-center rounded-lg border-2 border-dashed border-primary">
         <div className="flex max-w-sm flex-col items-center gap-1 rounded-md border border-edge bg-popover px-5 py-4 text-center shadow-md">
           <FileDown className="mb-1 size-6 text-primary" />
