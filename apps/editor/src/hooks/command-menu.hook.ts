@@ -135,14 +135,16 @@ function toLevel(page: IMenuPage, text: string = page.start ?? ""): ILevel {
  * @description
  * Find the row that is on: the one the user went to while it is listed, and otherwise the value that is set now on a level that has one,
  * or the first row there is. On a level whose values show on the canvas as they are gone through, none is on before the user
- * typed something or went to one.
+ * typed something or went to one. Where nothing answers to what is typed, none of what is offered in its place is on before
+ * the user went to it: nobody asked for it.
  *
  * @param level - The level
- * @param items - What it lists
+ * @param listing - What it lists
+ * @param items - The rows of that
  * @param chosen - The value that is set now
  * @returns The index of the row, or -1 for none
  */
-function findActive(level: ILevel, items: ReadonlyArray<IMenuItem>, chosen: TNullable<string>): number {
+function findActive(level: ILevel, listing: IMenuListing, items: ReadonlyArray<IMenuItem>, chosen: TNullable<string>): number {
   const { active, page, text } = level;
   const gone = active === null ? -1 : items.findIndex(item => item.id === active);
 
@@ -156,7 +158,7 @@ function findActive(level: ILevel, items: ReadonlyArray<IMenuItem>, chosen: TNul
     return set === -1 && page.trial !== undefined && page.start === undefined ? -1 : Math.max(set, 0);
   }
 
-  return 0;
+  return listing.isNear === true ? -1 : 0;
 }
 
 /**
@@ -184,7 +186,7 @@ export function useCommandMenu(start: string, onSay: (message: string) => void):
   const listing = useMemo(() => page.list(text), [page, text, version]);
   const items = useMemo(() => listing.sections.flatMap(section => section.rows), [listing]);
   const chosen = page.chosen?.() ?? null;
-  const active = findActive(level, items, chosen);
+  const active = findActive(level, listing, items, chosen);
   const item = items[active];
 
   /**

@@ -138,6 +138,10 @@ describe("what the command menu holds", () => {
     fireEvent.change(field, { target: { value: "qwxz" } });
 
     expect(screen.getByText("Nothing is called “qwxz”.")).toBeDefined();
+    expect(screen.queryByText("Enter")).toBeNull();
+
+    fireEvent.keyDown(field, { key: "ArrowDown" });
+
     expect(screen.getByText("Open")).toBeDefined();
   });
 

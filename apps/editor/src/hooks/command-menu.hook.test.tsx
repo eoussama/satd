@@ -109,6 +109,21 @@ describe("the command menu, as it is worked", () => {
       expect(on()).toBe("Resolution");
     });
 
+    it("should have none on that is only near what was typed, for Enter not to do what nobody asked for", () => {
+      type("rezolushun");
+
+      expect(hook.result.current.items[0]?.title).toBe("Resolution");
+      expect(hook.result.current.active).toBe(-1);
+
+      press("Enter");
+
+      expect(hook.result.current.depth).toBe(0);
+
+      press("ArrowDown");
+
+      expect(on()).toBe("Resolution");
+    });
+
     it("should be read again when what they are of changes, with the same one on", () => {
       type("grid");
       press("ArrowDown");
