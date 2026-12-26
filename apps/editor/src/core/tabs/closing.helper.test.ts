@@ -29,6 +29,7 @@ import { writeProject } from "../storage/projects.helper.ts";
 import { isHeld, releaseProject } from "../window/hold.helper.ts";
 import { canCloseTab, closeOtherTabs, closeTab, reopenTab } from "./closing.helper.ts";
 import { goToTab } from "./going.helper.ts";
+import { findWork } from "./work.helper.ts";
 
 
 
@@ -236,6 +237,23 @@ describe("closing a tab", () => {
       expect(readOnTab()).toBe("two");
       expect(readKeptCount(fake, "one")).toBe(2);
     });
+  });
+
+  it("should stay with what is done while the next one is read when the browser can no longer keep it", async () => {
+    const unsubscribe = useTabsStore.subscribe(({ going }) => {
+      if (going === "two") {
+        unsubscribe();
+        fake.full = true;
+        addToTab("late");
+      }
+    });
+
+    expect(await closeTab()).toBe(false);
+    expect(readOnTab()).toBe("two");
+    expect(readTabNames()).toEqual(["one", "two", "three"]);
+    expect(findWork("one")?.document.history.present.state.textdraws).toHaveLength(2);
+
+    fake.full = false;
   });
 
   it("should leave one closed that is closed while it is read to be gone to", async () => {

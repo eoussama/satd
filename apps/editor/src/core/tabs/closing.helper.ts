@@ -8,6 +8,7 @@ import { EAnswer } from "../enums/answer.enum.ts";
 import { hasOnlyHere, keepEveryChange, readKeptTime } from "../project/autosave.helper.ts";
 import { withdrawFailure } from "../project/failure.helper.ts";
 import { saveProjectFile, settleFile } from "../project/file.helper.ts";
+import { isSameContent, readProjectMark } from "../project/mark.helper.ts";
 import { showKept, startProject } from "../project/session.helper.ts";
 import { isProjectKept } from "../project/snapshot.helper.ts";
 import { readProjectRecord } from "../storage/projects.helper.ts";
@@ -97,6 +98,7 @@ async function goAside(): Promise<void> {
  */
 export async function takeTabOut(id: string, isKept: boolean): Promise<boolean> {
   const isOn = id === useProjectStore.getState().id;
+  const before = findWork(id);
 
   if (isOn) {
     await goAside();
@@ -114,6 +116,12 @@ export async function takeTabOut(id: string, isKept: boolean): Promise<boolean> 
   }
 
   const { name, work } = tab;
+
+  // What was asked about is what there was then. It stays with what was done since and the browser could not keep.
+  if (before !== null && work !== null && hasOnlyHere(id) && !isSameContent(readProjectMark(before), readProjectMark(work))) {
+    return false;
+  }
+
   const others = closed.filter(other => other.id !== id);
   // What another window has gone on with is read anew. So is the picture, which can take more room than everything else.
   const kept = work === null || work.project.away !== null ? null : { ...work, picture: null };
