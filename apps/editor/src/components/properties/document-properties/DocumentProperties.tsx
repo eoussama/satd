@@ -11,6 +11,7 @@ import { GRID_SIZE_MAX, GRID_SIZE_MIN } from "../../../core/consts/view.const.ts
 import { renameDocument } from "../../../core/document/document.helper.ts";
 import { EViewOption } from "../../../core/enums/view-option.enum.ts";
 import { cn } from "../../../core/utils/cn.ts";
+import { leaveField } from "../../../core/utils/focus.ts";
 import { getScreenShape } from "../../../core/view/screen.helper.ts";
 import { useScreenLayout } from "../../../hooks/screen-layout.hook.ts";
 import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
@@ -105,7 +106,7 @@ function DocumentProperties(): JSX.Element {
     else if (event.key === "Escape") {
       event.preventDefault();
       edit(null);
-      event.currentTarget.blur();
+      leaveField(event.currentTarget);
     }
   };
 

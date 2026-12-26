@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { useLayersStore } from "../../state/layers.state.ts";
 import { usePropertiesStore } from "../../state/properties.state.ts";
 import { EAsk } from "../enums/ask.enum.ts";
-import { returnsFocus } from "./focus.ts";
+import { findCanvas, leaveField, returnsFocus } from "./focus.ts";
 
 
 
@@ -34,5 +34,48 @@ describe("the focus of a menu that closes", () => {
     useLayersStore.getState().rename("a");
 
     expect(returnsFocus()).toBe(false);
+  });
+});
+
+describe("the focus of a field that is left with Escape", () => {
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  it("should go to the canvas, whatever had it before", () => {
+    document.body.innerHTML = "<div data-slot='canvas' tabindex='0'></div><button></button><input value='12'>";
+
+    const field = document.querySelector("input")!;
+
+    document.querySelector("button")?.focus();
+    field.focus();
+    leaveField(field);
+
+    expect(findCanvas()).not.toBeNull();
+    expect(document.activeElement).toBe(findCanvas());
+  });
+
+  it("should stay with a field of a dialog, with what it holds selected", () => {
+    document.body.innerHTML = "<div data-slot='canvas' tabindex='0'></div><div role='dialog'><input value='12'></div>";
+
+    const field = document.querySelector("input")!;
+
+    field.focus();
+    field.setSelectionRange(2, 2);
+    leaveField(field);
+
+    expect(document.activeElement).toBe(field);
+    expect([field.selectionStart, field.selectionEnd]).toEqual([0, 2]);
+  });
+
+  it("should go nowhere on a page without a canvas", () => {
+    document.body.innerHTML = "<input>";
+
+    const field = document.querySelector("input")!;
+
+    field.focus();
+    leaveField(field);
+
+    expect(document.activeElement).toBe(document.body);
   });
 });

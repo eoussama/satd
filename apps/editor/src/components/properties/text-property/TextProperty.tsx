@@ -11,6 +11,7 @@ import { ETextDrawKind } from "../../../core/enums/textdraw-kind.enum.ts";
 import { changeSelection, toSetEdit } from "../../../core/properties/edit.helper.ts";
 import { getShared, isMixed } from "../../../core/properties/mixed.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
+import { leaveField } from "../../../core/utils/focus.ts";
 import { useSpriteShelves } from "../../../hooks/sprite-shelves.hook.ts";
 import { usePropertiesStore } from "../../../state/properties.state.ts";
 import SpritePicker from "../../sprites/sprite-picker/SpritePicker.tsx";
@@ -103,7 +104,7 @@ function TextProperty(props: ITextDrawsProps): JSX.Element {
 
     if (event.key === "Escape") {
       event.preventDefault();
-      field.blur();
+      leaveField(field);
     }
 
     if (event.key !== "Enter") {

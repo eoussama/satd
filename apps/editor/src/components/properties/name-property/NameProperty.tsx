@@ -7,6 +7,7 @@ import { useId, useRef, useState } from "react";
 import { readTyped } from "../../../core/commands/shortcut.helper.ts";
 import { giveName } from "../../../core/document/rename.helper.ts";
 import { checkName } from "../../../core/textdraw/name.helper.ts";
+import { leaveField } from "../../../core/utils/focus.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { Input } from "../../ui/input.tsx";
 
@@ -115,7 +116,7 @@ function NameProperty(props: INamePropertyProps): JSX.Element {
     else if (event.key === "Escape") {
       event.preventDefault();
       edit(null);
-      event.currentTarget.blur();
+      leaveField(event.currentTarget);
     }
   };
 

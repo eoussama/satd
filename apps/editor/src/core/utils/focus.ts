@@ -17,6 +17,29 @@ export function findCanvas(): TNullable<HTMLElement> {
 
 /**
  * @description
+ * Leave a field with the Escape key. The focus goes to the canvas, whatever it came from, so that the keys act on what is selected again:
+ * that is the one rule for every field of the editor. In a dialog there is no canvas to go to, and the field keeps it, with all of what it holds selected.
+ *
+ * A field that took the place of something, as the one a layer is renamed in did, is not left: it goes away, and what is there again has the focus.
+ *
+ * @param field - The field, once what was typed in it is kept or given up
+ */
+export function leaveField(field: HTMLInputElement | HTMLTextAreaElement): void {
+  const canvas = findCanvas();
+
+  if (field.closest("[role=dialog]") !== null) {
+    field.select();
+  }
+  else if (canvas !== null) {
+    canvas.focus({ preventScroll: true });
+  }
+  else {
+    field.blur();
+  }
+}
+
+/**
+ * @description
  * Tell a menu that closes whether to give the focus back to what had it before. It is not to when what was picked in it
  * opened a field to type in or a picker: the name of a TextDraw in the list of layers, or its text, its texture, its model
  * or its color in the properties. Giving the focus back would take it from there, which closes the one and leaves the other.

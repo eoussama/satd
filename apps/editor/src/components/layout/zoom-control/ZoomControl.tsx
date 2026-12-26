@@ -4,6 +4,7 @@ import type { ChangeEvent, FocusEvent, JSX, KeyboardEvent } from "react";
 import { ChevronDown, Maximize, Percent, SquareDashedMousePointer, ZoomIn, ZoomOut } from "lucide-react";
 import { useRef, useState } from "react";
 import { ECommand } from "../../../core/enums/command.enum.ts";
+import { leaveField } from "../../../core/utils/focus.ts";
 import { formatZoom, parseZoom } from "../../../core/view/zoom.helper.ts";
 import { useViewStore } from "../../../state/view.state.ts";
 import CommandMenuItem from "../../generic/command-menu-item/CommandMenuItem.tsx";
@@ -66,7 +67,7 @@ function ZoomControl(): JSX.Element {
 
   /**
    * @description
-   * Zoom to what was typed on Enter, and give up on it on Escape. Either way the field is left, and the keys are the canvas's again.
+   * Zoom to what was typed on Enter, and give up on it on Escape. Either way the field is left for the canvas, whose keys they are again.
    *
    * @param event - The key press
    */
@@ -82,7 +83,7 @@ function ZoomControl(): JSX.Element {
         edit(null);
       }
 
-      event.currentTarget.blur();
+      leaveField(event.currentTarget);
     }
   };
 

@@ -12,6 +12,7 @@ import { readTyped } from "../../../core/commands/shortcut.helper.ts";
 import { PICKER_START } from "../../../core/consts/color.const.ts";
 import { isMixed } from "../../../core/properties/mixed.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
+import { leaveField } from "../../../core/utils/focus.ts";
 import { useAskedOpen } from "../../../hooks/asked-open.hook.ts";
 import { Input } from "../../ui/input.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "../../ui/popover.tsx";
@@ -127,9 +128,14 @@ function ColorField(props: IColorFieldProps): JSX.Element {
       }
     }
     else if (event.key === "Escape") {
+      // Giving up on what was typed is all the key does then: a dialog the field is in stays open.
+      if (draftRef.current !== null) {
+        event.stopPropagation();
+      }
+
       event.preventDefault();
       edit(null);
-      event.currentTarget.blur();
+      leaveField(event.currentTarget);
     }
   };
 
