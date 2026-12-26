@@ -19,9 +19,10 @@ import { forgetLibrary } from "../game/libraries.helper.ts";
 import { retryTextures } from "../game/textures.helper.ts";
 import { forgetPortrait } from "../model/portrait.helper.ts";
 import { retryPreviews } from "../preview/previews.helper.ts";
+import { changeWork } from "../tabs/work.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { joinNames } from "../utils/names.ts";
-import { getCustomName, toCustomLibrary } from "./entry.helper.ts";
+import { getCustomName, toCustomLibrary, withCustom } from "./entry.helper.ts";
 import { NO_FILES, sortFiles } from "./given.helper.ts";
 
 
@@ -211,10 +212,13 @@ export function removeCustom(entry: ICustomEntry): void {
     action: {
       label: "Undo",
       run: () => {
-        // The toast may outlast the project it is of.
+        // Another tab may be on by then. The worker is handed the model once the one of its project is gone back to.
         if (useProjectStore.getState().id === id) {
           useCustomStore.getState().put(entry);
           void settleCustoms();
+        }
+        else {
+          changeWork(id, work => ({ ...work, customs: { ...work.customs, customs: withCustom(work.customs.customs, entry) } }));
         }
 
         letGo();

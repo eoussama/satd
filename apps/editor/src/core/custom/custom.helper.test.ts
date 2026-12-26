@@ -8,10 +8,12 @@ import { useCustomStore } from "../../state/custom.state.ts";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
+import { useTabsStore } from "../../state/tabs.state.ts";
 import { createCustom } from "../../test/custom.ts";
 import { TEST_REPORT } from "../../test/report.ts";
 import { TEST_SERVICE } from "../../test/service.ts";
 import { recordToasts } from "../../test/toasts.ts";
+import { findWork, takeWork } from "../tabs/work.helper.ts";
 import { addCustom, askForCustomFiles, openCustoms, removeCustom, settleCustoms } from "./custom.helper.ts";
 
 
@@ -171,13 +173,17 @@ describe("the custom models of a project", () => {
       expect(retried.mock.calls.flatMap(([gone]) => gone).toSorted()).toEqual([-2000, -2001]);
     });
 
-    it("should not come back to another project", async () => {
+    it("should come back to the project it was removed from, and not to the one that is on by then", async () => {
+      const { id } = useProjectStore.getState();
+
       await openCustoms([CHAIR]);
       removeCustom(CHAIR);
+      useTabsStore.getState().change(id, { work: takeWork() });
       useProjectStore.getState().open("another");
       toasts.at(-1)?.actionProps?.onClick();
 
       expect(models()).toEqual([]);
+      expect(findWork(id)?.customs.customs).toEqual([CHAIR]);
     });
   });
 
