@@ -328,6 +328,7 @@ describe("the first level of the command menu", () => {
       ["proportional on", "Proportional: On"],
       ["even letter widths on", "Even letter widths: On"],
       ["monospace on", "Even letter widths: On"],
+      ["to each other", "Align to the screen"],
       ["zoom 150", "Zoom: 150%"],
       ["grid size 16", "Grid size: 16 units"],
       ["background checkerboard", "Background: Checkerboard"],
