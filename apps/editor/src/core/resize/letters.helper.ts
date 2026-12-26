@@ -9,12 +9,13 @@ import type { ILettersExtent } from "../types/resize.type.ts";
 import { ELayoutKind, EPrintKind, getPixelsPerUnit, layoutTextDraw, toFontState, toTextPosition } from "@satd/layout";
 import { CANVAS_WIDTH, EAlignment, isTextFont } from "@satd/model";
 import { toDrawnRectangles, unite } from "../textdraw/letters.helper.ts";
+import { toSentTextDraw } from "../textdraw/sent.helper.ts";
 
 
 
 /**
  * @description
- * Lay out a text, or nothing when the TextDraw is no text or the client creates nothing for it
+ * Lay out a text as it is written for the server, or nothing when the TextDraw is no text or the client creates nothing for it
  *
  * @param textdraw - The TextDraw
  * @param data - The widths of the glyphs
@@ -22,7 +23,7 @@ import { toDrawnRectangles, unite } from "../textdraw/letters.helper.ts";
  * @returns The layout of the text, or null
  */
 export function layoutLetters(textdraw: ITextDraw, data: IFontData, screen: ISize): TNullable<ITextLayout> {
-  const layout = isTextFont(textdraw.font) ? layoutTextDraw(textdraw, data, screen) : null;
+  const layout = isTextFont(textdraw.font) ? layoutTextDraw(toSentTextDraw(textdraw), data, screen) : null;
 
   return layout?.kind === ELayoutKind.TEXT ? layout : null;
 }

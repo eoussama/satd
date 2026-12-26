@@ -21,13 +21,15 @@ describe("a blank text", () => {
     expect(isBlankText("~n~")).toBe(false);
   });
 
-  it("should not be an empty text, of which the game draws nothing", () => {
-    expect(isBlankText("")).toBe(false);
+  it("should be a text with nothing but spaces in it, or nothing at all, which is written as an underscore", () => {
+    expect(isBlankText(" ")).toBe(true);
+    expect(isBlankText("")).toBe(true);
+    expect(isBlankText("_ ")).toBe(true);
   });
 
   it("should not be a text with anything else in it", () => {
     expect(isBlankText("_a")).toBe(false);
-    expect(isBlankText(" ")).toBe(false);
+    expect(isBlankText("a ")).toBe(false);
     expect(isBlankText("~r~_")).toBe(false);
   });
 });

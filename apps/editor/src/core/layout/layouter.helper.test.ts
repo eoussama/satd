@@ -1,5 +1,5 @@
-import type { IFontBuffer, TLayout } from "@satd/layout";
-import type { ITextDraw } from "@satd/model";
+import type { IFontBuffer, ITextLayout, TLayout } from "@satd/layout";
+import type { ITextDraw, TAlignment } from "@satd/model";
 
 import { APPROXIMATE_FONT_DATA } from "@satd/fonts";
 import { listPreviews } from "@satd/game";
@@ -22,7 +22,7 @@ const TEXTS = [
   "~r~Red ~g~green ~b~blue and a line that goes on for long enough to wrap at its edge",
   "One~n~Two~n~~y~Three",
   "_",
-  "",
+  "Two words  apart",
   "A longer line of plain text that wraps once or twice in a narrow column of the screen",
   "~k~~PED_SPRINT~ to run",
   "Up ~u~ and down ~d~",
@@ -141,6 +141,79 @@ describe("the layouter", () => {
       layouter.layout(textdraws, NONE, TEST_FONT_DATA, SCREEN);
 
       expect(layouter.layout(textdraws, NONE, TEST_FONT_DATA, small).list).toEqual(buildDisplayList(textdraws, TEST_FONT_DATA, small));
+    });
+  });
+
+  describe("a text with spaces at its end", () => {
+    const ALIGNMENTS = [EAlignment.LEFT, EAlignment.CENTER, EAlignment.RIGHT];
+
+    /**
+     * @description
+     * Lay a text out in every alignment, with a box and without one, with room for all of it on a line and with room for one word
+     *
+     * @param text - The text
+     * @returns The layout of each
+     */
+    const layOutEach = (text: string): Array<ITextLayout> => ALIGNMENTS.flatMap(alignment => [true, false].flatMap(useBox => [600, 40].map((room) => {
+      const textdraw = createTextDraw({ id: "a", name: "a", text, alignment, useBox, position: { x: alignment === EAlignment.RIGHT ? room : 100, y: 100 }, textSize: { x: 100 + room, y: room } });
+      const layout = createLayouter().layout([textdraw], NONE, TEST_FONT_DATA, SCREEN).layouts.get("a");
+
+      return layout?.kind === ELayoutKind.TEXT ? layout : expect.unreachable();
+    })));
+
+    it("should be laid out as it is without them, in every alignment, with a box and without one, wrapped or not", () => {
+      expect(layOutEach("Hello ")).toEqual(layOutEach("Hello"));
+      expect(layOutEach("Hello World   ")).toEqual(layOutEach("Hello World"));
+      expect(layOutEach("One ~n~Two ")).toEqual(layOutEach("One ~n~Two"));
+      expect(layOutEach("~r~Hello~w~ ")).toEqual(layOutEach("~r~Hello~w~"));
+      expect(layOutEach("Hello \u200B ")).toEqual(layOutEach("Hello"));
+    });
+
+    it("should be laid out as a blank line when there is nothing else in it", () => {
+      expect(layOutEach(" ")).toEqual(layOutEach("_"));
+      expect(layOutEach("")).toEqual(layOutEach("_"));
+      expect(layOutEach(" ").every(layout => layout.lines.length === 1)).toBe(true);
+    });
+
+    it("should have every one of its lines", () => {
+      for (const layout of [...layOutEach("Hello "), ...layOutEach("Hello ~n~ "), ...layOutEach(" "), ...layOutEach("~n~ ")]) {
+        expect(layout.lines).toHaveLength(1);
+      }
+    });
+
+    it("should be laid out by itself the same way while it is hidden, and leave the texts after it alone", () => {
+      const [hello, after] = [createTextDraw({ id: "a", name: "a", text: "Hello " }), createTextDraw({ id: "b", name: "b", text: "World" })];
+      const plain = { ...hello, text: "Hello" };
+
+      expect(createLayouter().layout([hello, after], new Set(["a"]), TEST_FONT_DATA, SCREEN).layouts).toEqual(createLayouter().layout([plain, after], new Set(["a"]), TEST_FONT_DATA, SCREEN).layouts);
+      expect(createLayouter().layout([hello, after], NONE, TEST_FONT_DATA, SCREEN).list).toEqual(buildDisplayList([plain, after], TEST_FONT_DATA, SCREEN));
+    });
+
+    it("should stay where it is while a word is ended with a space, whatever is typed next", () => {
+      const layouter = createLayouter();
+      const type = (text: string): unknown => layouter.layout([createTextDraw({ id: "a", name: "a", text, useBox: true })], NONE, TEST_FONT_DATA, SCREEN).list.commands;
+
+      const before = type("Hello");
+
+      expect(type("Hello ")).toEqual(before);
+      expect(type("Hello  ")).toEqual(before);
+      expect(type("Hello")).toEqual(before);
+    });
+
+    it("should leave the spaces the game loses no line for where they are, as both servers send them", () => {
+      const at = (text: string, alignment: TAlignment): number => {
+        const textdraw = createTextDraw({ id: "a", name: "a", text, alignment, position: { x: 320, y: 100 }, textSize: { x: 1280, y: 400 } });
+        const layout = createLayouter().layout([textdraw], NONE, TEST_FONT_DATA, SCREEN).layouts.get("a");
+
+        return layout?.kind === ELayoutKind.TEXT ? layout.extent.lines[0]?.left ?? Number.NaN : Number.NaN;
+      };
+
+      // An indent, a centered line moved over by half a space, and what the game does to a line of a right aligned text a ~n~ ends.
+      expect(at(" Hello", EAlignment.LEFT)).toBeGreaterThan(at("Hello", EAlignment.LEFT));
+      expect(at("Hello ~n~World", EAlignment.CENTER)).toBeLessThan(at("Hello~n~World", EAlignment.CENTER));
+      expect(at("Hello~n~", EAlignment.RIGHT)).toBeGreaterThan(at("Hello", EAlignment.RIGHT));
+      expect(at("Hello ~n~", EAlignment.RIGHT)).toBeCloseTo(at("Hello", EAlignment.RIGHT), 3);
+      expect(at("Hello ~w~", EAlignment.RIGHT)).toBeLessThan(at("Hello", EAlignment.RIGHT));
     });
   });
 

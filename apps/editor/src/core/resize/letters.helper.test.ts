@@ -15,6 +15,12 @@ describe("the lines of a text, counted", () => {
     expect(countLines(createTextDraw({ ...TEXT, textSize: { x: 150, y: 0 } }), TEST_FONT_DATA, SCREEN)).toBe(3);
     expect(countLines(createTextDraw({ ...TEXT, font: EFont.SPRITE }), TEST_FONT_DATA, SCREEN)).toBe(0);
   });
+
+  it("should be there while the text ends in a space, and one for a text with nothing but spaces", () => {
+    expect(countLines(createTextDraw({ ...TEXT, text: "Hello big world " }), TEST_FONT_DATA, SCREEN)).toBe(1);
+    expect(countLines(createTextDraw({ ...TEXT, text: "  " }), TEST_FONT_DATA, SCREEN)).toBe(1);
+    expect(measureLetters(createTextDraw({ ...TEXT, text: "Hello big world  " }), TEST_FONT_DATA, SCREEN)).toEqual(measureLetters(createTextDraw(TEXT), TEST_FONT_DATA, SCREEN));
+  });
 });
 
 describe("the letters of a text, measured", () => {

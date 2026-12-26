@@ -4,19 +4,22 @@ import type { TTextDrawKind } from "../enums/textdraw-kind.enum.ts";
 
 import { isPreviewFont, isSpriteFont } from "@satd/model";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
+import { toSentText } from "./sent.helper.ts";
 
 
 
 /**
  * @description
  * Check if a text draws nothing but blanks: underscores, on one line or on several, which is how a script asks
- * for a box alone (docs/rendering/box.md). An empty text is not one: the game draws nothing of it, the box included.
+ * for a box alone (docs/rendering/box.md). A text that is empty or has nothing but spaces is one too, since it is written as an underscore.
  *
- * @param text - The text, as a script passes it
- * @returns True if the text has an underscore and nothing else but underscores and new lines, false otherwise
+ * @param text - The text, as it was typed
+ * @returns True if what is written of the text has an underscore and nothing else but underscores and new lines, false otherwise
  */
 export function isBlankText(text: string): boolean {
-  return text.includes("_") && /^(?:_|~n~)+$/.test(text);
+  const sent = toSentText(text);
+
+  return sent.includes("_") && /^(?:_|~n~)+$/.test(sent);
 }
 
 /**

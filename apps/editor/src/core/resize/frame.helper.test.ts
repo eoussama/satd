@@ -68,8 +68,16 @@ describe("the frame of a TextDraw", () => {
     });
 
     it("should only be there on the sides of a box of no lines, whose height nothing changes", () => {
-      expect(frameOf({ ...BOX, text: " " })?.handles).toEqual([EHandle.RIGHT, EHandle.LEFT]);
-      expect(frameOf({ ...BOX, text: " ", alignment: EAlignment.RIGHT })?.handles).toEqual([EHandle.RIGHT]);
+      // The game counts the lines of a box in one byte, in which 256 of them are none.
+      const text = `${"~n~".repeat(255)}_`;
+
+      expect(frameOf({ ...BOX, text })?.handles).toEqual([EHandle.RIGHT, EHandle.LEFT]);
+      expect(frameOf({ ...BOX, text, alignment: EAlignment.RIGHT })?.handles).toEqual([EHandle.RIGHT]);
+    });
+
+    it("should be those of a box alone where its text is nothing but spaces, or empty", () => {
+      expect(frameOf({ ...BOX, text: "  " })).toEqual(frameOf(BOX));
+      expect(frameOf({ ...BOX, text: "" })).toEqual(frameOf(BOX));
     });
 
     it("should not be there at all for a TextDraw the game draws nothing of", () => {

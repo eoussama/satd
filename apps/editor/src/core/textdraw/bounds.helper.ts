@@ -9,6 +9,7 @@ import { ELayoutKind, layoutTextDraw, normalizeRectangle, toSpriteRectangle, toT
 import { isTextFont } from "@satd/model";
 import { PIXEL_CENTER } from "@satd/raster";
 import { getTextExtent } from "./extent.helper.ts";
+import { toSentTextDraw } from "./sent.helper.ts";
 
 
 
@@ -98,5 +99,5 @@ export function getLayoutBounds(textdraw: ITextDraw, layout: TNullable<TLayout>,
 export function getTextDrawBounds(textdraw: ITextDraw, layout: IScreenLayout): IRect {
   const known = layout.layouts.get(textdraw.id);
 
-  return getLayoutBounds(textdraw, known === undefined ? layoutTextDraw(textdraw, layout.data, layout.screen) : known, layout.screen);
+  return getLayoutBounds(textdraw, known === undefined ? layoutTextDraw(toSentTextDraw(textdraw), layout.data, layout.screen) : known, layout.screen);
 }

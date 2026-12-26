@@ -7,6 +7,7 @@ import type { ISize } from "@satd/viewport";
 import type { ILayouter, IScreenLayout } from "../types/layout.type.ts";
 
 import { layoutScreenFrom } from "@satd/layout";
+import { toSentTextDraw } from "../textdraw/sent.helper.ts";
 
 
 
@@ -44,6 +45,7 @@ function join(shown: ILaidScreen, hidden: ReadonlyMap<string, ILaidScreen>): ISc
  * what changed since the last time: the layout of the last time is kept here and handed to it.
  * The display list is put together once somebody asks for it: what is drawn in outline has no use for it.
  * A TextDraw that is hidden in the editor is left out of the list, and is laid out on a screen of its own: it is where it would be.
+ * Each is laid out with the text the editor writes for it, which is what a player sees: without the spaces at its end.
  *
  * @returns The layouter
  */
@@ -53,8 +55,10 @@ export function createLayouter(): ILayouter {
 
   return {
     layout(textdraws: ReadonlyArray<ITextDraw>, hidden: ReadonlySet<string>, data: IFontData, screen: ISize): IScreenLayout {
-      shown = layoutScreenFrom(shown, hidden.size === 0 ? textdraws : textdraws.filter(textdraw => !hidden.has(textdraw.id)), data, screen);
-      alone = new Map((hidden.size === 0 ? [] : textdraws.filter(textdraw => hidden.has(textdraw.id))).map((textdraw) => {
+      const sent = textdraws.map(toSentTextDraw);
+
+      shown = layoutScreenFrom(shown, hidden.size === 0 ? sent : sent.filter(textdraw => !hidden.has(textdraw.id)), data, screen);
+      alone = new Map((hidden.size === 0 ? [] : sent.filter(textdraw => hidden.has(textdraw.id))).map((textdraw) => {
         return [textdraw.id, layoutScreenFrom(alone.get(textdraw.id) ?? null, [textdraw], data, screen)];
       }));
 
