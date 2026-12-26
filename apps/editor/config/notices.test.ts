@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { NOTICES_FILE } from "../src/core/consts/about.const.ts";
-import { findPackage, notices, readNotice, writeNotices } from "./notices.ts";
+import { findPackage, notices, readNotice, readOwnNotices, writeNotices } from "./notices.ts";
 
 
 
@@ -69,11 +69,33 @@ describe("the notices of the work of others", () => {
     expect(text.indexOf("clsx")).toBeLessThan(text.indexOf("zustand"));
   });
 
+  /**
+   * @description
+   * Put the licenses of what is in the repository where the plugin looks for them
+   *
+   * @returns A promise that settles once they are there
+   */
+  async function installOwn(): Promise<void> {
+    await mkdir(join(root, "node_modules/@satd/hud"), { recursive: true });
+    await writeFile(join(root, "node_modules/@satd/hud/LICENSE-letters.txt"), "The letters are under this\n");
+  }
+
+  it("should be of the letters of the chat, and of the pictures of San Andreas for as long as their folder is there", async () => {
+    await installOwn();
+
+    expect(await readOwnNotices(root)).toEqual([{ name: "The letters of the chat", license: "OFL-1.1", text: "The letters are under this" }]);
+
+    await mkdir(join(root, "public/backgrounds/licenses"), { recursive: true });
+    await writeFile(join(root, "public/backgrounds/licenses/b.txt"), "The background of the desert (MIT)\n\nMIT License\n");
+
+    expect((await readOwnNotices(root))[1]).toEqual({ name: "The background of the desert (MIT)", license: "", text: "MIT License" });
+  });
+
   it("should be written into a build from what the build holds: its scripts, its other files, and what is in it with no file of its own", async () => {
     const plugin = notices() as Plugin & { configResolved: (config: { root: string }) => void; generateBundle: (this: { emitFile: (file: object) => void }, options: object, bundle: object) => Promise<void> };
     const emitFile = vi.fn();
 
-    await Promise.all([install("react", "React"), install("inter", "Font"), install("tailwindcss", "Style"), install("unused", "Nothing")]);
+    await Promise.all([installOwn(), install("react", "React"), install("inter", "Font"), install("tailwindcss", "Style"), install("unused", "Nothing")]);
     plugin.configResolved({ root });
     await plugin.generateBundle.call({ emitFile }, {}, {
       "index.js": { type: "chunk", modules: { [join(root, "node_modules/react/index.js")]: {}, [join(root, "src/main.tsx")]: {} } },

@@ -18,7 +18,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
  * What the stage says of each reason it is in outline that lasts and that the user did not choose
  */
 const TEXTS = {
-  [EOutlineReason.NO_GAME]: "This is the outline view. SATD ships nothing of the game's: give it your game folder, and it draws TextDraws the way the game does.",
+  [EOutlineReason.NO_GAME]: "This is the outline view. SATD ships no file of the game: give it your game folder, and it draws TextDraws the way the game does.",
   [EOutlineReason.NO_WEBGL]: "This is the outline view. This browser gives no WebGL2, which the game view is painted with.",
 } as const;
 

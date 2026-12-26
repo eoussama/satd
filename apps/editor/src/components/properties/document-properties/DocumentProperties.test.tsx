@@ -45,10 +45,10 @@ function type(input: HTMLElement, text: string): void {
 }
 
 describe("the document properties", () => {
-  it("should show the settings of the document, of the screen and of the view", () => {
+  it("should show the settings of the document, of the screen, of what the game shows and of the view", () => {
     settings();
 
-    expect(screen.getAllByRole("region").map(region => within(region).getByRole("heading").textContent)).toEqual(["Document", "Screen", "View"]);
+    expect(screen.getAllByRole("region").map(region => within(region).getByRole("heading").textContent)).toEqual(["Document", "Screen", "What the game shows", "View"]);
   });
 
   describe("the document", () => {

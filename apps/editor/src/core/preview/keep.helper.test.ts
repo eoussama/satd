@@ -9,6 +9,7 @@ import { useGameStore } from "../../state/game.state.ts";
 import { TEST_REPORT } from "../../test/report.ts";
 import { TEST_SERVICE } from "../../test/service.ts";
 import { recordToasts } from "../../test/toasts.ts";
+import { HUD_LIBRARIES } from "../consts/hud.const.ts";
 import { KEEP_DELAY } from "../consts/preview.const.ts";
 import { keepSoon } from "./keep.helper.ts";
 
@@ -52,7 +53,7 @@ describe("keeping what a document uses of the game", () => {
     keepSoon();
     await vi.advanceTimersByTimeAsync(KEEP_DELAY);
 
-    expect(keep).toHaveBeenCalledExactlyOnceWith([411, -2000], ["colt45"]);
+    expect(keep).toHaveBeenCalledExactlyOnceWith([411, -2000], ["colt45", ...HUD_LIBRARIES]);
   });
 
   it("should wait until nothing new is read for a moment", async () => {
