@@ -30,7 +30,7 @@ function PlayBar(): JSX.Element {
   const originRef = useRef(hoverColor);
 
   return (
-    <div role="toolbar" aria-label="Preview" className="grid min-h-13 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-x-5 gap-y-2 px-4 max-md:flex max-md:flex-wrap max-md:justify-between max-md:py-2">
+    <div data-slot="play-bar" className="grid min-h-13 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-x-5 gap-y-2 px-4 max-md:flex max-md:flex-wrap max-md:justify-between max-md:py-2">
       <div className="flex min-w-0 items-center gap-2.5 whitespace-nowrap">
         <Play aria-hidden="true" className="size-4 shrink-0" />
         <span className="font-semibold">Preview</span>
