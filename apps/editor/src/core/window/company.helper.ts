@@ -1,7 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 
 import { deferred, tryCatch } from "@eoussama/core";
-import { CLEANING_LOCK, WINDOW_LOCK } from "../consts/window.const.ts";
+import { CLEANING_LOCK, CLEANING_WAIT, WINDOW_LOCK } from "../consts/window.const.ts";
 
 
 
@@ -14,7 +14,8 @@ let leave: TNullable<() => void> = null;
 /**
  * @description
  * Be counted among the windows of the editor that are open, until this one is closed. A window that is cleaning the storage
- * is waited for first: it looked at what the windows use before this one was there, and is done in a moment.
+ * is waited for first, for a moment: it looked at what the windows use before this one was there. One that takes longer finds this one
+ * counted before it lets go of anything.
  *
  * @returns A promise that settles once this window is counted, and nothing is being cleaned
  */
@@ -37,7 +38,7 @@ export async function joinWindows(): Promise<void> {
   })).then(() => counted.resolve());
 
   await counted.promise;
-  await tryCatch<Error, unknown>(async () => locks.request(CLEANING_LOCK, { mode: "shared" }, async () => {}));
+  await tryCatch<Error, unknown>(async () => locks.request(CLEANING_LOCK, { mode: "shared", signal: AbortSignal.timeout(CLEANING_WAIT) }, async () => {}));
 }
 
 /**
@@ -47,6 +48,19 @@ export async function joinWindows(): Promise<void> {
 export function leaveWindows(): void {
   leave?.();
   leave = null;
+}
+
+/**
+ * @description
+ * Check if this window is the only one of the editor that is open
+ *
+ * @returns A promise that settles with whether it is, which it is not known to be in a browser that cannot count its windows
+ */
+export async function isAlone(): Promise<boolean> {
+  const locks = (navigator as Partial<Navigator>).locks;
+  const [, snapshot] = locks === undefined ? [null, null] : await tryCatch<Error, LockManagerSnapshot>(async () => locks.query());
+
+  return leave !== null && snapshot?.held?.filter(({ name }) => name === WINDOW_LOCK).length === 1;
 }
 
 /**
@@ -65,12 +79,8 @@ export async function doAlone<T>(work: () => Promise<T>): Promise<TNullable<T>> 
     return null;
   }
 
-  const [, result] = await tryCatch<Error, TNullable<T>>(async () => locks.request(CLEANING_LOCK, { ifAvailable: true }, async (lock) => {
-    const { held = [] } = lock === null ? {} : await locks.query();
-    const windows = held.filter(({ name }) => name === WINDOW_LOCK);
-
-    return windows.length === 1 && leave !== null ? work() : null;
-  }));
+  const [, result] = await tryCatch<Error, TNullable<T>>(async () =>
+    locks.request(CLEANING_LOCK, { ifAvailable: true }, async lock => lock !== null && await isAlone() ? work() : null));
 
   return result ?? null;
 }

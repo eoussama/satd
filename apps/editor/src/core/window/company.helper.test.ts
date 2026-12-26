@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FakeLocks } from "../../test/locks.ts";
-import { CLEANING_LOCK, WINDOW_LOCK } from "../consts/window.const.ts";
-import { doAlone, joinWindows, leaveWindows } from "./company.helper.ts";
+import { CLEANING_LOCK, CLEANING_WAIT, WINDOW_LOCK } from "../consts/window.const.ts";
+import { doAlone, isAlone, joinWindows, leaveWindows } from "./company.helper.ts";
 
 
 
@@ -62,6 +62,22 @@ describe("the windows that are open", () => {
 
     done();
     await vi.waitFor(() => expect(joined).toHaveBeenCalledOnce());
+  });
+
+  it("should wait no longer than a moment for one that does not get done with cleaning", async () => {
+    const wait = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(wait.signal);
+
+    locks.holdElsewhere(CLEANING_LOCK);
+
+    const joining = joinWindows();
+
+    await vi.waitFor(() => expect(timeout).toHaveBeenCalledWith(CLEANING_WAIT));
+    setTimeout(() => wait.abort(new DOMException("It took too long.", "TimeoutError")));
+
+    await expect(joining).resolves.toBeUndefined();
+    expect(await isAlone()).toBe(true);
+    timeout.mockRestore();
   });
 
   it("should not be known in a browser that has no locks, where none is alone", async () => {

@@ -224,6 +224,22 @@ describe("what nothing uses anymore", () => {
     expect(keys(CUSTOMS_STORE)).toHaveLength(4);
   });
 
+  it("should stay when another window opens while the storage is looked at, which may use some of it by then", async () => {
+    let close: () => void = () => {};
+
+    fake.databases.get(DATABASE_NAME)?.get(PROJECTS_STORE)?.delete("two");
+    unused.mockImplementationOnce(async () => {
+      close = locks.holdElsewhere(WINDOW_LOCK, false, "shared");
+
+      return [CRATE];
+    });
+
+    expect((await cleanStorage())[0]?.message).toContain("SATD is open in another window");
+    expect(drop).not.toHaveBeenCalled();
+    expect(keys(CUSTOMS_STORE)).toHaveLength(4);
+    close();
+  });
+
   it("should stay while a project a window put aside is not among the others yet, which may use any of it", async () => {
     fake.databases.get(DATABASE_NAME)?.get(PROJECTS_STORE)?.delete("two");
     localStorage.setItem(`${PENDING_STORAGE_PREFIX}two`, "{}");

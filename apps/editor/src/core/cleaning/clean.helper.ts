@@ -19,7 +19,7 @@ import { deleteCustomFiles } from "../storage/customs.helper.ts";
 import { deletePictures } from "../storage/pictures.helper.ts";
 import { deleteTies } from "../storage/ties.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
-import { doAlone } from "../window/company.helper.ts";
+import { doAlone, isAlone } from "../window/company.helper.ts";
 import { surveyStorage } from "./survey.helper.ts";
 import { holdUses } from "./uses.helper.ts";
 
@@ -87,7 +87,7 @@ export function pauseCleaning(): () => void {
  * @returns A promise that settles with how much was taken out, or with the error that says why nothing was, or not all of it
  */
 export async function cleanStorage(): Promise<TResult<Error, ITally>> {
-  const result = await doAlone<TResult<Error, ITally>>(async () => {
+  const result = await doAlone<TNullable<TResult<Error, ITally>>>(async () => {
     // What this window has yet to keep is among the projects then, for the next look too.
     await keepProject();
 
@@ -97,6 +97,11 @@ export async function cleanStorage(): Promise<TResult<Error, ITally>> {
 
     if (error !== null) {
       return [error, null];
+    }
+
+    // One that opened meanwhile did not wait for a look that takes long.
+    if (!await isAlone()) {
+      return null;
     }
 
     if (pauses > 0 || useDocumentStore.getState().history.present !== present || useCustomStore.getState().customs !== entries) {

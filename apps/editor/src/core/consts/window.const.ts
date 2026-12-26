@@ -35,3 +35,10 @@ export const WINDOW_LOCK = "satd.window";
  * The name of the lock the storage is cleaned under. A window that opens waits for a cleaning that is under way.
  */
 export const CLEANING_LOCK = "satd.cleaning";
+
+/**
+ * @description
+ * How long a window that opens waits for a cleaning at the most, in milliseconds. A large storage takes a while to look through,
+ * and a window that is stuck never gets done with it: neither may keep the editor from showing.
+ */
+export const CLEANING_WAIT = 1000;
