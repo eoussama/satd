@@ -102,6 +102,13 @@ describe("a project", () => {
       expect(parseProject("null")[0]).toBeInstanceOf(Error);
     });
 
+    it("should read one that went through a chat, which made other spaces and quotes of its own", () => {
+      const project = createProject(DOCUMENT);
+      const [, read] = parseProject(serializeProject(project).replace(/^ +/gm, spaces => "\u00A0".repeat(spaces.length)).replace(/"(\w+)":/g, "\u201C$1\u201D:"));
+
+      expect(read).toEqual(project);
+    });
+
     it("should refuse another version of the format", () => {
       const [error, project] = parseProject(JSON.stringify({ ...createProject(DOCUMENT), version: 2 }));
 

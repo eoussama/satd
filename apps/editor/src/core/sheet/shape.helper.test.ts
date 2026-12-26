@@ -94,5 +94,7 @@ describe("the shape of the text", () => {
     // The brackets of a German keyboard, as a browser on Windows can tell of them.
     expect(press("[", "Digit8")).toEqual([false, 0]);
     expect(press("]", "Digit9")).toEqual([false, 0]);
+    // What AltGr types where a US keyboard has the bracket.
+    expect(press("~", "BracketLeft")).toEqual([false, 0]);
   });
 });
