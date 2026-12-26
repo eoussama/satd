@@ -2,7 +2,8 @@ import type { IPart } from "../types/part.type.ts";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createPart, loadAhead } from "./part.helper.ts";
+import { REFRESH_WAIT } from "../consts/loading.const.ts";
+import { createPart, loadAhead, refreshParts } from "./part.helper.ts";
 
 
 
@@ -118,6 +119,40 @@ describe("a part of the editor", () => {
       vi.spyOn(window, "fetch").mockResolvedValue(new Response("Not found", { status: 404 }));
 
       expect((await createPart(load).load())[0]?.needsReload).toBe(false);
+    });
+  });
+
+  describe("that the editor is opened again for", () => {
+    it("should have been asked for by then with every other script the server has, as the browser would not ask by itself", async () => {
+      serve("https://satd.test/assets/index-a1.js", "const URLS = [\"./\",\"./assets/index-a1.js\",\"./assets/SettingsBody-b2.js\",\"./assets/index-c3.css\"];");
+      await refreshParts();
+
+      expect(vi.mocked(window.fetch).mock.calls.map(([url]) => url)).toEqual(["./sw.js", "./assets/index-a1.js", "./assets/SettingsBody-b2.js"]);
+    });
+
+    it("should not be waited for without an end", async () => {
+      vi.useFakeTimers();
+      vi.spyOn(window, "fetch").mockImplementation(async url => url === "./sw.js" ? new Response("const URLS = [\"./assets/index-a1.js\"];") : new Promise(() => {}));
+
+      const done = vi.fn();
+      const refreshing = refreshParts().then(done);
+
+      await vi.advanceTimersByTimeAsync(REFRESH_WAIT - 1);
+
+      expect(done).not.toHaveBeenCalled();
+
+      await vi.advanceTimersByTimeAsync(1);
+      await refreshing;
+
+      expect(done).toHaveBeenCalledOnce();
+      vi.useRealTimers();
+    });
+
+    it("should be asked for no further when the server does not answer", async () => {
+      serve("https://satd.test/assets/index-a1.js", null);
+      await refreshParts();
+
+      expect(window.fetch).toHaveBeenCalledOnce();
     });
   });
 

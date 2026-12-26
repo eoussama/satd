@@ -8,14 +8,14 @@ import { recordToasts } from "../../test/toasts.ts";
 import { EPartFailure } from "../enums/part-failure.enum.ts";
 import { PartError } from "../errors/part.error.ts";
 import { askForPart } from "./ask.helper.ts";
-import { reloadIntoUpdate } from "./worker.helper.ts";
+import { reopenEditor } from "./reopen.helper.ts";
 
 
 
 let toasts: Array<IAskedToast>;
 let stop: () => void;
 
-vi.mock("./worker.helper.ts", () => ({ reloadIntoUpdate: vi.fn(async () => {}) }));
+vi.mock("./reopen.helper.ts", () => ({ reopenEditor: vi.fn(async () => {}) }));
 
 /**
  * @description
@@ -56,7 +56,7 @@ describe("a part of the editor something is done with", () => {
 
     toast?.actionProps?.onClick();
 
-    expect(reloadIntoUpdate).toHaveBeenCalledOnce();
+    expect(reopenEditor).toHaveBeenCalledOnce();
   });
 
   it("should be tried again from what says so, where there is a way to and it is of use", async () => {

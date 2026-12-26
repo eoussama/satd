@@ -1,14 +1,14 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { reloadIntoUpdate } from "../../../core/app/worker.helper.ts";
+import { reopenEditor } from "../../../core/app/reopen.helper.ts";
 import { EPartFailure } from "../../../core/enums/part-failure.enum.ts";
 import { PartError } from "../../../core/errors/part.error.ts";
 import LoadFailure from "./LoadFailure.tsx";
 
 
 
-vi.mock("../../../core/app/worker.helper.ts", () => ({ reloadIntoUpdate: vi.fn(async () => {}) }));
+vi.mock("../../../core/app/reopen.helper.ts", () => ({ reopenEditor: vi.fn(async () => {}) }));
 
 describe("what stands for a part that could not be loaded", () => {
   afterEach(() => {
@@ -35,7 +35,7 @@ describe("what stands for a part that could not be loaded", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Reload" }));
 
-    expect(reloadIntoUpdate).toHaveBeenCalledOnce();
+    expect(reopenEditor).toHaveBeenCalledOnce();
   });
 
   it("should offer nothing but to reload where trying again is of no use", () => {

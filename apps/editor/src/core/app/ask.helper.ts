@@ -4,7 +4,7 @@ import type { IPart } from "../types/part.type.ts";
 
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { notify } from "../toast/toast.helper.ts";
-import { reloadIntoUpdate } from "./worker.helper.ts";
+import { reopenEditor } from "./reopen.helper.ts";
 
 
 
@@ -26,7 +26,7 @@ export async function askForPart<T>(part: IPart<T>, what: string, retry?: () => 
 
     notify(`${what} could not be loaded. ${error.message}`, {
       tone: EToastTone.ERROR,
-      action: error.needsReload ? { label: "Reload", run: () => void reloadIntoUpdate() } : again,
+      action: error.needsReload ? { label: "Reload", run: () => void reopenEditor() } : again,
     });
   }
 

@@ -2,7 +2,7 @@ import type { JSX } from "react";
 
 import type { ILoadFailureProps } from "../../../core/types/props/load-failure.props.type.ts";
 
-import { reloadIntoUpdate } from "../../../core/app/worker.helper.ts";
+import { reopenEditor } from "../../../core/app/reopen.helper.ts";
 import { Button } from "../../ui/button.tsx";
 
 
@@ -23,7 +23,7 @@ function LoadFailure(props: ILoadFailureProps): JSX.Element {
       <p className="max-w-80">{`${what} could not be loaded. ${error.message}`}</p>
 
       {error.needsReload
-        ? <Button data-first-focus variant="outline" size="sm" onClick={() => void reloadIntoUpdate()}>Reload</Button>
+        ? <Button data-first-focus variant="outline" size="sm" onClick={() => void reopenEditor()}>Reload</Button>
         : <Button data-first-focus variant="outline" size="sm" onClick={onRetry}>Try again</Button>}
     </div>
   );

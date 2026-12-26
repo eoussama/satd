@@ -23,3 +23,9 @@ export const AHEAD_WAIT = 10_000;
  * What takes longer is not waited for: the editor shows in outline and without them, and takes each when it arrives.
  */
 export const START_WAIT = 1500;
+
+/**
+ * @description
+ * How long the browser is given at most to get what it could not, before the editor is reloaded for it, in milliseconds
+ */
+export const REFRESH_WAIT = 3000;
