@@ -130,3 +130,36 @@ export const PLAIN_CHARACTERS: ReadonlyMap<string, string> = new Map([
   ...toPairs("\u3002", "."),
   ...Array.from(list(0xFB00, 0xFB06), letters => [letters, letters.normalize("NFKC")] as const),
 ]);
+
+/**
+ * @description
+ * What comes nearest to a letter or a sign the game does not have and nothing else tells: the letters that are no letter with an accent,
+ * and the arrows, which are pictures of a button to the game. A letter with an accent is nearest to the letter.
+ */
+export const NEAREST_CHARACTERS: Readonly<Record<string, string>> = {
+  "\u0141": "L",
+  "\u0142": "l",
+  "\u00D8": "O",
+  "\u00F8": "o",
+  "\u0110": "D",
+  "\u0111": "d",
+  "\u00D0": "D",
+  "\u00F0": "d",
+  "\u00DE": "Th",
+  "\u00FE": "th",
+  "\u0126": "H",
+  "\u0127": "h",
+  "\u0131": "i",
+  "\u0152": "OE",
+  "\u0153": "oe",
+  "\u1E9E": "\u00DF",
+  "\u00D7": "x",
+  "\u00B7": ".",
+  "\u2022": "-",
+  "\u00BA": "o",
+  "\u00AA": "a",
+  "\u2190": "~<~",
+  "\u2192": "~>~",
+  "\u2191": "~u~",
+  "\u2193": "~d~",
+};

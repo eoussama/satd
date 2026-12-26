@@ -71,6 +71,17 @@ const WINDOWS_CHARACTERS = new TextDecoder("windows-1252").decode(Uint8Array.fro
 
 /**
  * @description
+ * Check if a character of a script is one byte of its file, which is what a text of it can hold
+ *
+ * @param character - The character
+ * @returns True if it is, false for one no code page of Windows that is read as this one has
+ */
+export function isByte(character: string): boolean {
+  return character <= "\u00FF" || WINDOWS_CHARACTERS.includes(character);
+}
+
+/**
+ * @description
  * Check if a piece of code is a text, of either kind of quotes
  *
  * @param piece - The piece
@@ -171,7 +182,7 @@ export function toPlainScript(source: string): string {
   const pieces = source.match(SCRIPT_PIECES) ?? [];
   const isCode = (piece: string): boolean => !piece.startsWith("//") && !piece.startsWith("/*");
   const isTypeset = pieces.some(piece => isCode(piece) && TYPESET.test(isText(piece) ? `${piece.charAt(0)}${piece.slice(-1)}` : piece));
-  const toPlainByte = (character: string): string => character <= "\u00FF" || WINDOWS_CHARACTERS.includes(character) ? character : toPlainCharacter(character);
+  const toPlainByte = (character: string): string => isByte(character) ? character : toPlainCharacter(character);
 
   return pieces.map((piece) => {
     if (isText(piece)) {
