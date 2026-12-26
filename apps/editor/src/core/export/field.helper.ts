@@ -245,6 +245,7 @@ export const refusalField = StateField.define<TNullable<Tooltip>>({
  */
 const LOOK = EditorView.theme({
   ".cm-line": { padding: "0 8px 0 calc(6px + 2ch)", textIndent: "-2ch" },
+  ".cm-placeholder": { textIndent: "0" },
   ".cm-lit": { animation: `satd-lit ${SCRIPT_LIGHT}ms linear` },
   ".cm-lit-again": { animation: `satd-lit-again ${SCRIPT_LIGHT}ms linear` },
   "@keyframes satd-lit": { "from, 50%": { backgroundColor: "color-mix(in srgb, var(--primary) 26%, transparent)" } },
