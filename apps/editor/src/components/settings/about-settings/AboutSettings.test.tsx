@@ -16,7 +16,7 @@ describe("the about section of the settings", () => {
     expect(screen.getByText(__APP_VERSION__)).toBeDefined();
   });
 
-  it("should link to the license, the repository, the two ways to support the author and the three references, each in a tab of its own", () => {
+  it("should link to the license, the repository, the two ways to support the author and the four references, each in a tab of its own", () => {
     render(<AboutSettings />);
 
     const links = screen.getAllByRole<HTMLAnchorElement>("link");
@@ -29,6 +29,7 @@ describe("the about section of the settings", () => {
       ["How the game draws a TextDraw", "https://github.com/eoussama/satd/blob/master/docs/rendering.md"],
       ["TextDraws from the script's side", "https://github.com/eoussama/satd/blob/master/docs/scripting.md"],
       ["The game files the editor reads", "https://github.com/eoussama/satd/blob/master/docs/assets.md"],
+      ["TextDraws written as text", "https://github.com/eoussama/satd/blob/master/docs/dsl.md"],
     ]);
     expect(links.every(link => link.target === "_blank" && link.rel === "noreferrer")).toBe(true);
   });
@@ -41,8 +42,8 @@ describe("the about section of the settings", () => {
 
     const opened = screen.getAllByRole("link").map(link => fireEvent.click(link));
 
-    expect(opened).toEqual([false, false, false, false, false, false, false]);
-    expect(recording.toasts).toHaveLength(7);
+    expect(opened).toEqual([false, false, false, false, false, false, false, false]);
+    expect(recording.toasts).toHaveLength(8);
     expect(recording.toasts[0]?.description).toBe("This opens on the web, and there is no network");
 
     recording.stop();

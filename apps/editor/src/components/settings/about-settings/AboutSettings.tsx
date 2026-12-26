@@ -49,6 +49,11 @@ function AboutSettings(): JSX.Element {
         </dl>
       </div>
 
+      <p className="border-b px-4 py-3 text-pretty">
+        An editor for the TextDraws of SA-MP and open.mp servers: the texts, boxes, pictures and models a script puts on the screen of a player.
+        Lay them out on a canvas, see them the way the game draws them, and export the Pawn code that makes them.
+      </p>
+
       <AppStatus />
 
       <SettingGroup title="The game's files">
@@ -57,8 +62,8 @@ function AboutSettings(): JSX.Element {
         </p>
 
         <p className="py-1 text-pretty text-muted-foreground">
-          What it shows of the game it reads from your own copy of the game's files, in your browser. The files stay on your computer:
-          nothing of them is uploaded or kept anywhere else.
+          What it shows of the game it reads from your own copy of the game's files, in your browser. The files stay on your computer,
+          as do your projects: SATD sends nothing anywhere.
         </p>
       </SettingGroup>
 
