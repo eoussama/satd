@@ -8,6 +8,7 @@ import { panBy } from "@satd/viewport";
 import { useCustomStore } from "../../state/custom.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useExportStore } from "../../state/export.state.ts";
+import { useGuideStore } from "../../state/guide.state.ts";
 import { useIssuesStore } from "../../state/issues.state.ts";
 import { useLayersStore } from "../../state/layers.state.ts";
 import { usePictureStore } from "../../state/picture.state.ts";
@@ -44,6 +45,7 @@ export function readWork(): ITabWork {
     sheet: useSheetStore.getState(),
     project: useProjectStore.getState(),
     layers: useLayersStore.getState(),
+    guide: useGuideStore.getState().selected,
     issues: useIssuesStore.getState(),
     picture: usePictureStore.getState().picture,
     beside: UNASKED,
@@ -170,6 +172,7 @@ export function takeWork(): ITabWork {
     sheet: { asked, caret, draft, kept: text, note, said, typed },
     project: { away, failure, file, kept, status },
     layers: { active, anchor, roamed },
+    guide: work.guide,
     issues: { issues, severities },
     picture: work.picture,
     beside: readKept(),
@@ -196,6 +199,8 @@ export function giveWork(work: ITabWork): void {
   useExportStore.setState(work.exported);
   usePictureStore.getState().show(work.picture);
   useLayersStore.setState({ ...work.layers, renaming: null });
+  // After the document, with which the guide goes that was selected in the other.
+  useGuideStore.setState({ selected: work.guide, hovered: null, moved: null });
   useIssuesStore.setState(work.issues);
   handBack(work.beside);
   useProjectStore.setState(work.project);
