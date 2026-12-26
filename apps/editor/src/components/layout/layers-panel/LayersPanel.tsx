@@ -34,7 +34,6 @@ function LayersPanel(): JSX.Element {
   return (
     <Panel
       panel={EPanel.LAYERS}
-      bare
       actions={(
         <span data-slot="layer-count" className="pr-1 text-xs text-muted-foreground tabular-nums">
           <span className="sr-only">TextDraws: </span>

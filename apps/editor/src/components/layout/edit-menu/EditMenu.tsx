@@ -13,8 +13,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 
 /**
  * @description
- * The Edit menu of the top bar: selecting everything or nothing, finding one among the layers, and what can be done with the selected TextDraws,
- * which is what the menus of the canvas and of the list of layers have.
+ * The Edit menu of the top bar: what can be done with the selected TextDraws, which is what the menus of the canvas and of the list of layers have,
+ * with what selects everything, nothing or what is looked for between what the clipboard does and what changes them.
  *
  * @returns The rendered button and its menu
  */
@@ -22,30 +22,30 @@ function EditMenu(): JSX.Element {
   return (
     <DropdownMenu>
       <Tooltip>
-        <TooltipTrigger render={<DropdownMenuTrigger render={<Button variant="ghost" className="gap-1 px-2" />} />}>
+        <TooltipTrigger render={<DropdownMenuTrigger render={<Button variant="ghost" className="gap-1 px-2 text-foreground" />} />}>
           Edit
-          <ChevronDown className="size-3.5 max-lg:hidden" />
+          <ChevronDown className="size-3.5 text-muted-foreground max-lg:hidden" />
         </TooltipTrigger>
 
         <TooltipContent>Edit menu</TooltipContent>
       </Tooltip>
 
       <DropdownMenuContent className="min-w-52" finalFocus={returnsFocus}>
-        <CommandMenuItem command={ECommand.SELECT_ALL}>
-          <SquareDashedMousePointer />
-        </CommandMenuItem>
+        <EditItems>
+          <CommandMenuItem command={ECommand.SELECT_ALL}>
+            <SquareDashedMousePointer />
+          </CommandMenuItem>
 
-        <CommandMenuItem command={ECommand.DESELECT}>
-          <SquareDashed />
-        </CommandMenuItem>
+          <CommandMenuItem command={ECommand.DESELECT}>
+            <SquareDashed />
+          </CommandMenuItem>
 
-        <CommandMenuItem command={ECommand.FIND_LAYER}>
-          <Search />
-        </CommandMenuItem>
+          <CommandMenuItem command={ECommand.FIND_LAYER}>
+            <Search />
+          </CommandMenuItem>
 
-        <DropdownMenuSeparator />
-
-        <EditItems />
+          <DropdownMenuSeparator />
+        </EditItems>
       </DropdownMenuContent>
     </DropdownMenu>
   );
