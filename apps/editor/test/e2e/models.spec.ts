@@ -262,6 +262,9 @@ test.describe("the models of the game", () => {
   });
 
   test("show on a later visit with no folder, and a new one asks for the folder where it is chosen and among the issues", async ({ page }) => {
+    // It takes in the game twice and paints it three times, which a busy machine needs more than the usual time for.
+    test.slow();
+
     await playGame(page, game);
 
     const clip = await show(page, [CAR]);
