@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAnnounceStore } from "../../state/announce.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useIssuesStore } from "../../state/issues.state.ts";
+import { useProjectStore } from "../../state/project.state.ts";
+import { useTabsStore } from "../../state/tabs.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { addNewTextDraw } from "../commands/create.helper.ts";
@@ -160,6 +162,16 @@ describe("what a screen reader is told of what changes", () => {
     useDocumentStore.getState().open({ ...useDocumentStore.getState().history.present.state, name: "Speedometer", textdraws: [icon("Z", 1)] });
 
     expect(hear()).toBe("Speedometer opened, 1 TextDraw");
+  });
+
+  it("should be the project whose tab was gone to, and which of the tabs it is on, whatever the two have in common", () => {
+    const { tabs } = useTabsStore.getState();
+
+    useTabsStore.getState().arrange([...tabs, { ...tabs[0]!, id: "other", name: "Other" }]);
+    useDocumentStore.getState().select(["A"]);
+    useProjectStore.getState().open("other");
+
+    expect(hear()).toBe(`${useDocumentStore.getState().history.present.state.name}, ${useDocumentStore.getState().history.present.state.textdraws.length} TextDraws, tab 2 of 2`);
   });
 
   it("should be what is hidden and locked", () => {

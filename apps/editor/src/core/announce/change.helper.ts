@@ -242,9 +242,17 @@ export function describeChange(before: IMoment, after: IMoment, layout: IScreenL
   const isChanged = after.history.present.state !== before.history.present.state;
   const travel = isChanged ? describeTravel(before, after) : null;
 
-  // Another project has a timeline of its own, which starts with it.
-  if (isChanged && travel === null && after.history.past.length === 0) {
-    return `${name} opened, ${textdraws.length === 1 ? "1 TextDraw" : `${textdraws.length} TextDraws`}`;
+  const [place, tabs] = after.tab;
+  const count = textdraws.length === 1 ? "1 TextDraw" : `${textdraws.length} TextDraws`;
+
+  // Another project has nothing to do with the one before, whatever the two have in them.
+  if (after.project !== before.project && tabs > 1) {
+    return `${name}, ${count}, tab ${place} of ${tabs}`;
+  }
+
+  // One that was opened in the place of another has a timeline of its own, which starts with it.
+  if (after.project !== before.project || (isChanged && travel === null && after.history.past.length === 0)) {
+    return `${name} opened, ${count}`;
   }
 
   const isTold = isChanged && (travel !== null || done !== null || !elsewhere.edits);
