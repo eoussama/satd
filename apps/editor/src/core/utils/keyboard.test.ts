@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { isKeyboardWorked, isPointerWorked, isPressable, watchKeyboard } from "./keyboard.ts";
+import { isFieldEnter, isKeyboardWorked, isPointerWorked, isPressable, watchKeyboard } from "./keyboard.ts";
 
 
 
@@ -118,5 +118,11 @@ describe("working from the keyboard", () => {
     expect(isPressable(document.querySelector("svg"))).toBe(true);
     expect(isPressable(window)).toBe(false);
     expect(isPressable(null)).toBe(false);
+  });
+
+  it("should tell Enter for a field from the shortcut it is with Control or Command", () => {
+    const press = { key: "Enter", ctrlKey: false, metaKey: false };
+
+    expect([press, { ...press, ctrlKey: true }, { ...press, metaKey: true }, { ...press, key: "a" }].map(isFieldEnter)).toEqual([true, false, false, false]);
   });
 });
