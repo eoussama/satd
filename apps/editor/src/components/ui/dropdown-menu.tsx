@@ -160,7 +160,7 @@ function DropdownMenuRadioItem({
       {...props}
     >
       <span
-        className="pointer-events-none flex size-4 items-center justify-center"
+        className="pointer-events-none flex size-4 shrink-0 items-center justify-center"
         data-slot="dropdown-menu-radio-item-indicator"
       >
         <MenuPrimitive.RadioItemIndicator>
