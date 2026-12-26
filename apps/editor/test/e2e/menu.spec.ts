@@ -476,7 +476,7 @@ test.describe("the command menu", () => {
       await expect(activeRow(page)).toHaveAccessibleName(/^16 units/);
       await menuRow(page, /^32 units/).click();
       await expect(page.locator(MENU)).toHaveCount(0);
-      await expect(page.getByRole("complementary", { name: "Properties" }).getByRole("spinbutton", { name: "Grid size" })).toHaveValue("32");
+      await expect(page.getByRole("complementary", { name: "Properties" }).getByRole("spinbutton", { name: /grid size/ })).toHaveValue("32");
     });
   });
 
