@@ -56,7 +56,7 @@ const TYPED_SCORES = { least: 90, whole: 45 } as const;
 
 /**
  * @description
- * The same for a text, which anything can be: whatever else answers to all that is typed comes first
+ * The same for a text, which any words can be: whatever else answers to all that is typed comes first
  */
 const TYPED_TEXT_SCORES = { least: 40, whole: 45 } as const;
 
@@ -384,7 +384,6 @@ function readTyped(text: string): Array<IScoredItem> {
 
   for (const control of listControls()) {
     const weight = MENU_GROUP_WEIGHTS[control.group] + (control.weight ?? 0);
-    const scores = control.kind === EMenuControl.TEXT ? TYPED_TEXT_SCORES : TYPED_SCORES;
 
     for (let count = Math.min(words.length - 1, NAME_WORDS); count > 0; count--) {
       const share = scoreNames([control.title, ...control.words?.split(/\s*,\s*/) ?? []], toSearch(words.slice(0, count).join(" ")));
@@ -393,6 +392,10 @@ function readTyped(text: string): Array<IScoredItem> {
       const items = rest === "" ? [] : readTypedValue(control, rest);
 
       if (items.length > 0) {
+        // No name goes on with a number or a sign, so that after the whole name of a text one is what the text is to say.
+        const isOther = control.kind === EMenuControl.TEXT && (share < 1 || /^\p{L}/u.test(rest));
+        const scores = isOther ? TYPED_TEXT_SCORES : TYPED_SCORES;
+
         found.push(...items.map((item, index) => ({ item, score: scores.least + scores.whole * share + weight - index })));
 
         break;
@@ -516,15 +519,17 @@ function listOffered(): IMenuListing {
   const find = (id: string): IMenuItem | undefined => known.get(id) ?? [listModelItems, listSpriteItems].map(read => read().find(item => item.id === id)).find(isDefined);
   const isDoable = (item: IMenuItem | undefined): item is IMenuItem => item !== undefined && (item.problem ?? null) === null;
   const used = useMenuStore.getState().used.map(find).filter(isDoable).slice(0, MENU_RECENT_SHOWN);
+  // What was used last is on top, and is not listed twice.
+  const isLeft = (id: string): boolean => used.every(item => item.id !== id);
   const [title, ids] = readSuggested();
-  const suggested = ids.filter(id => used.every(item => item.id !== id)).map(id => known.get(id)).filter(isDoable);
+  const suggested = ids.filter(isLeft).map(id => known.get(id)).filter(isDoable);
 
   return {
     note: null,
     sections: [
       { title: MENU_GROUP_TITLES[EMenuGroup.RECENT], rows: used },
       { title, rows: suggested },
-      { title: MENU_GROUP_TITLES[EMenuGroup.LISTS], rows: LISTS.map(toListItem) },
+      { title: MENU_GROUP_TITLES[EMenuGroup.LISTS], rows: LISTS.map(toListItem).filter(item => isLeft(item.id)) },
     ].filter(section => section.rows.length > 0),
   };
 }

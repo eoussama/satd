@@ -53,6 +53,13 @@ describe("the first level of the command menu", () => {
       expect(suggested?.rows.map(row => row.title)).toEqual(["New text", "New sprite", "Background"]);
     });
 
+    it("should have a list that was used last on top alone", () => {
+      ["list:issues", "list:textdraws"].forEach(useMenuStore.getState().use);
+
+      expect(titles("").slice(0, 2)).toEqual(["TextDraws", "Issues"]);
+      expect(titles("").filter(title => title === "Issues")).toHaveLength(1);
+    });
+
     it("should leave out what was used and is gone, or cannot be done now", () => {
       ["command:edit.cut", "project:open:gone", "command:document.new-box"].forEach(useMenuStore.getState().use);
 
@@ -123,6 +130,18 @@ describe("the first level of the command menu", () => {
       expect(ROOT_PAGE.list("nudge").sections[0]?.rows[0]?.title).toBe("Nudge");
     });
 
+    it("should have no row twice, whatever is typed", () => {
+      fillDocument({ id: "Speedo" });
+
+      const typed = ["", "a", "e", "s", "co", "text", "color", "x 320", "120", "#FF0000", "text 120", "font 2", "tree", "zzzz", "resolution 1366", "show", "samp"];
+
+      expect(typed.filter((text) => {
+        const ids = toRows(ROOT_PAGE.list(text)).map(row => row.id);
+
+        return new Set(ids).size !== ids.length;
+      })).toEqual([]);
+    });
+
     it("should have no two rows that do the same, and each found by its own name", () => {
       expect(titles("grid")).toContain("Grid");
       expect(titles("grid")).not.toContain("Show the grid");
@@ -189,6 +208,8 @@ describe("the first level of the command menu", () => {
       ["colour red", "Color: 0xFF0000FF"],
       ["outline 2", "Outline: 2"],
       ["text Hello  World", "Text: Hello  World"],
+      ["text 120", "Text: 120"],
+      ["text ~r~120", "Text: ~r~120"],
       ["name Tacho", "Name: Tacho"],
       ["selectable on", "Selectable: On"],
       ["zoom 150", "Zoom: 150%"],
