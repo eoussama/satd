@@ -14,6 +14,7 @@ import { buildModelFiles } from "../../src/test/models.ts";
 import { readPng } from "../../src/test/png.ts";
 import { layer, setTextDraws } from "./helpers/document.helper.ts";
 import { buildPng, playGame, removeFolder, writeFolder, writeGameFolder } from "./helpers/game.helper.ts";
+import { pullGuide } from "./helpers/guide.helper.ts";
 import { openEditor, pickFromDocumentMenu, toast } from "./helpers/project.helper.ts";
 import { EVERYTHING, paintReference } from "./helpers/reference.helper.ts";
 
@@ -112,6 +113,16 @@ test.describe("the export as a picture", () => {
 
       expect(file.suggestedFilename()).toBe("Untitled.png");
       expect([picture.width, picture.height]).toEqual([640, 448]);
+      expect(Buffer.from(picture.pixels).equals(Buffer.from(await paintReference(EVERYTHING, SCREEN)))).toBe(true);
+    });
+
+    test("has none of the guides that lie over the canvas in it", async ({ page }) => {
+      await pullGuide(page, "left", { x: 100, y: 200 });
+      await pullGuide(page, "top", { x: 200, y: 100 });
+      await openPicture(page);
+
+      const [picture] = await download(page);
+
       expect(Buffer.from(picture.pixels).equals(Buffer.from(await paintReference(EVERYTHING, SCREEN)))).toBe(true);
     });
 

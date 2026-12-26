@@ -2,8 +2,13 @@ import type { CDPSession, Page } from "@playwright/test";
 
 import { expect, test } from "@playwright/test";
 
+<<<<<<< HEAD
 import { addTextDraw, canvasToWindow, property, readSelection, readTextDraws } from "./helpers/document.helper.ts";
 import { openEditor, pickFromDocumentMenu, readTabs, renameDocument, tab } from "./helpers/project.helper.ts";
+=======
+import { addTextDraw, canvasToWindow, property, readSelection, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
+import { readGuides, rulerToWindow } from "./helpers/guide.helper.ts";
+>>>>>>> ab398c87 (chore: test the guides end to end, with the mouse, the keyboard, a finger and a pen, and that no picture has them)
 import { readCamera, toWorld } from "./helpers/stores.helper.ts";
 
 
@@ -128,6 +133,34 @@ test.describe("the canvas under fingers", () => {
 
     await expect.poll(async () => (await readCamera(page)).x).toBeCloseTo(before.x - 60 / before.zoom, 4);
     expect((await readCamera(page)).y).toBeCloseTo(before.y - 40 / before.zoom, 4);
+  });
+
+  test("gives a guide to one finger, which moves it from a little beside its line and takes it back to the ruler, and to a pen", async ({ page }) => {
+    const session = await openTouch(page);
+    const { x, y } = await rulerToWindow(page, "left");
+
+    await setTextDraws(page, []);
+
+    const to = await canvasToWindow(page, { x: 200, y: 224 });
+    const on = await canvasToWindow(page, { x: 300, y: 224 });
+
+    await slide(page, session, [{ x, y, id: 0 }], [{ x: to.x, y, id: 0 }]);
+    await expect.poll(async () => (await readGuides(page)).length).toBe(1);
+    expect(Number((await readGuides(page))[0]?.slice(2))).toBeCloseTo(200, -1);
+
+    await slide(page, session, [{ x: to.x + 8, y, id: 0 }], [{ x: on.x, y, id: 0 }]);
+    await expect.poll(async () => Number((await readGuides(page))[0]?.slice(2))).toBeCloseTo(300, -1);
+
+    await slide(page, session, [{ x: on.x, y, id: 0 }], [{ x, y, id: 0 }]);
+    await expect.poll(() => readGuides(page)).toEqual([]);
+
+    const pen = { button: "left", buttons: 1, clickCount: 1, pointerType: "pen" } as const;
+
+    await session.send("Input.dispatchMouseEvent", { ...pen, type: "mousePressed", x, y });
+    await session.send("Input.dispatchMouseEvent", { ...pen, type: "mouseMoved", x: x + 60, y });
+    await session.send("Input.dispatchMouseEvent", { ...pen, type: "mouseMoved", x: to.x, y });
+    await session.send("Input.dispatchMouseEvent", { ...pen, type: "mouseReleased", buttons: 0, x: to.x, y });
+    await expect.poll(async () => (await readGuides(page)).length).toBe(1);
   });
 
   test("never scrolls or zooms the page under them", async ({ page }) => {
