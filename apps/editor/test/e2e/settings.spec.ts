@@ -58,11 +58,12 @@ test.describe("the settings", () => {
     await expect(dialog.getByRole("button", { name: `Change ${UNDO}, a shortcut of Undo` })).toHaveText(UNDO);
     await expect(dialog.getByRole("region", { name: "File" }).getByRole("listitem")).toHaveText([/^New project/, /^Open file/, /^Save file/, /^Save file as/, /^Import from Pawn/, /^Export to Pawn/, /^Copy as Pawn/, /^Download as Pawn/, /^Export as a picture/, /^Copy as text/, /^Save as text/, /^Copy guide for AI chats/, /^Settings/, /^Command menu/]);
 
-    // T adds a text TextDraw on the canvas. In the dialog it is a letter, and adds nothing.
+    // T takes up the tool that draws a text on the canvas. In the dialog it is a letter, and does nothing.
     await dialog.getByRole("tab", { name: "About" }).focus();
     await page.keyboard.press("t");
     await closeSettings(page);
 
+    await expect(page.locator("[data-slot=tool-status]")).toHaveCount(0);
     await expect(page.getByRole("status")).toHaveText("0 TextDraws");
   });
 

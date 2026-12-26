@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { EFont } from "@satd/model";
 
-import { canvasToWindow, layer, property, readSelection, readSteps, setTextDraws } from "./helpers/document.helper.ts";
+import { canvasToWindow, layer, property, putInMiddle, readSelection, readSteps, setTextDraws } from "./helpers/document.helper.ts";
 import { closeSettings, openSettings, recordShortcut } from "./helpers/project.helper.ts";
 import { clickCanvas, readPlaces, readTextDraw } from "./helpers/tool.helper.ts";
 
@@ -144,8 +144,10 @@ test.describe("arranging", () => {
     expect(Math.abs(position.x + textSize.x / 2 - 520)).toBeLessThanOrEqual(1);
     expect(Math.abs(position.y + textSize.y / 2 - 380)).toBeLessThanOrEqual(1);
 
-    await page.keyboard.press("s");
-    await page.keyboard.press("s");
+    for (let count = 0; count < 2; count++) {
+      await page.keyboard.press("s");
+      await putInMiddle(page);
+    }
 
     const second = await readTextDraw(page, "TextDraw2");
     const third = await readTextDraw(page, "TextDraw3");

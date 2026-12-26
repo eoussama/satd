@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { openPawn, openText, readPawn } from "./helpers/code.helper.ts";
-import { addTextDraw, property, readSelection, readSteps, readTextDraws, scrubHandle } from "./helpers/document.helper.ts";
+import { addTextDraw, property, putInMiddle, readSelection, readSteps, readTextDraws, scrubHandle } from "./helpers/document.helper.ts";
 import { playGame, removeFolder, writeGameFolder } from "./helpers/game.helper.ts";
 import { activeRow, command, menuField, menuRow, openMenu } from "./helpers/menu.helper.ts";
 import { closeSettings, openEditor, openSettings, renameDocument, shortcut, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
@@ -37,6 +37,7 @@ test.describe("the command menu", () => {
       await openMenu(page);
       await page.keyboard.press("Escape");
       await page.keyboard.press("t");
+      await page.keyboard.press("Enter");
       await expect(page.getByRole("status")).toHaveText("1 TextDraw, 1 selected");
     });
 
@@ -123,6 +124,7 @@ test.describe("the command menu", () => {
 
       await expect(page.getByRole("complementary")).toHaveCount(0);
       await command(page, "new text", /^New text/);
+      await page.keyboard.press("Enter");
       await expect(page.getByRole("status")).toHaveText("1 TextDraw, 1 selected");
     });
 
@@ -152,11 +154,12 @@ test.describe("the command menu", () => {
 
       await command(page, "new text", /^New text/);
       await expect(page.getByRole("dialog")).toHaveCount(0);
+      await page.keyboard.press("Enter");
       await expect(page.getByRole("status")).toHaveText("1 TextDraw, 1 selected");
     });
 
     test("opens over the picker of a field, which goes on with what was searched for", async ({ page }) => {
-      await command(page, "new model", /^New model preview/);
+      await addTextDraw(page, "Model preview");
       await page.getByRole("button", { name: /^Pick a model/ }).click();
 
       const search = page.getByRole("dialog", { name: "Pick a model" }).getByRole("searchbox");
@@ -262,6 +265,7 @@ test.describe("the command menu", () => {
     await command(page, "background color #203040", /^Background color: 0x203040FF/);
 
     await command(page, "new text", /^New text/);
+    await putInMiddle(page);
     await command(page, "text Speed", /^Text: Speed/);
     await command(page, "font pricedown", /^Font: 3 · Pricedown/);
     await command(page, "color #F2C14E", /^Color: 0xF2C14EFF/);
@@ -269,6 +273,7 @@ test.describe("the command menu", () => {
     await command(page, "position 100 100", /^Position: 100, 100/);
 
     await command(page, "new text", /^New text/);
+    await putInMiddle(page);
     await command(page, "text 120~", /^Text: 120~/);
     await command(page, "position 300 160", /^Position: 300, 160/);
     await command(page, "select all", /^Select all/);
@@ -326,6 +331,22 @@ test.describe("the command menu", () => {
       await expect(page.locator(MENU).getByText("Used last")).toBeVisible();
       await page.keyboard.press("ArrowDown");
       await expect(activeRow(page)).toHaveAccessibleName(/^Zoom/);
+    });
+
+    test("changes the model of what is selected by the name of another, and adds one with the row under it", async ({ page }) => {
+      await addTextDraw(page, "Model preview");
+      await openMenu(page);
+      await page.keyboard.type("sultan");
+      await expect(page.locator(MENU).getByText("Change the model of TextDraw1")).toBeVisible();
+      await expect(activeRow(page)).toHaveAccessibleName(/^Sultan \(560\)/);
+      await page.keyboard.press("Enter");
+      expect((await readTextDraws(page)).map(textdraw => textdraw.preview.model)).toEqual([560]);
+
+      await openMenu(page);
+      await page.keyboard.type("cheetah");
+      await expect(page.locator(MENU).getByText("Add a model preview")).toBeVisible();
+      await page.locator(MENU).locator("[data-item='model:415']").click();
+      expect((await readTextDraws(page)).map(textdraw => textdraw.preview.model)).toEqual([560, 415]);
     });
 
     test("goes to a TextDraw by what it shows, and brings it into view", async ({ page }) => {
@@ -471,9 +492,11 @@ test.describe("the command menu", () => {
     // What came of it is told, once: by where it was done from only where nothing else says it.
     const said = page.locator("[data-slot=announcer] p");
 
-    await expect(said).toHaveText(["TextDraw1 added, box"]);
+    await expect(said).toHaveText([/^Drag to draw a box\./]);
+    await putInMiddle(page);
+    await expect(said).toHaveText([/^Drag to draw a box\./, "TextDraw1 added, box"]);
     await command(page, "color red", /^Color: 0xFF0000FF/);
-    await expect(said).toHaveText(["TextDraw1 added, box", "Color: 0xFF0000FF"]);
+    await expect(said).toHaveText([/^Drag to draw a box\./, "TextDraw1 added, box", "Color: 0xFF0000FF"]);
     await command(page, "undo", /^Undo/);
     await expect(said).toHaveText(["TextDraw1 added, box", "Color: 0xFF0000FF", "Undid change color"]);
     await page.getByRole("complementary", { name: "Properties" }).getByRole("textbox", { name: "Name" }).focus();

@@ -7,7 +7,7 @@ import { createTextDraw, EFont } from "@satd/model";
 
 import { readEdges, readStop, walk } from "./helpers/access.helper.ts";
 import { codeField, openText, readText } from "./helpers/code.helper.ts";
-import { addTextDraw, layer, property, readSelection, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
+import { addTextDraw, layer, property, putInMiddle, readSelection, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
 import { playGame, removeFolder, writeGameFolder } from "./helpers/game.helper.ts";
 import { openEditor, openSettings, toast } from "./helpers/project.helper.ts";
 import { readCamera } from "./helpers/stores.helper.ts";
@@ -67,8 +67,11 @@ test.describe("the editor without a mouse", () => {
     await press(page, "Escape");
     await expect(canvas).toBeFocused();
 
-    // A box, moved and resized from the canvas.
-    await press(page, "b");
+    // A box in the middle, whose color is left as it is, moved and resized from the canvas.
+    await press(page, "b", "Enter");
+    await expect(page.getByRole("dialog", { name: "Box color" })).toBeVisible();
+    await press(page, "Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
 
     const before = await readTextDraw(page, "TextDraw2");
 
@@ -188,6 +191,7 @@ test.describe("the editor without a mouse", () => {
 
   test("keeps the focus in a menu and in a list of choices until they are closed, which F6 would leave open behind it", async ({ page }) => {
     await press(page, "t");
+    await putInMiddle(page);
 
     const canvas = page.getByRole("application", { name: "Canvas" });
 
@@ -395,7 +399,9 @@ test.describe("the editor without a mouse", () => {
     expect((await readTextDraw(page, "TextDraw1")).text).toBe("LD_TEST:chit");
 
     // The button that aligned two of them goes away once none is selected. The keys are the canvas's after the next pick, and no button's.
-    await press(page, "t", "ControlOrMeta+a");
+    await press(page, "t");
+    await putInMiddle(page);
+    await press(page, "ControlOrMeta+a");
     await page.getByRole("button", { name: "Align left" }).click();
     await press(page, "Escape", "s", "Enter");
     await expect(page.getByRole("searchbox", { name: "Search sprites" })).toBeFocused();

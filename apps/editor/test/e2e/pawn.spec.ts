@@ -9,7 +9,7 @@ import { EScope } from "@satd/model";
 import { EPawnTarget, exportPawn } from "@satd/pawn";
 
 import { codeField, openPawn, openText, readPawn, SCRIPT_FIELD, TEXT_FIELD } from "./helpers/code.helper.ts";
-import { layer, property, readSelection, readTextDraws, scrubHandle, setTextDraws } from "./helpers/document.helper.ts";
+import { layer, property, putInMiddle, readSelection, readTextDraws, scrubHandle, setTextDraws } from "./helpers/document.helper.ts";
 import { openEditor, pickFromDocumentMenu, renameDocument, toast, waitUntilSaved } from "./helpers/project.helper.ts";
 import { clickCanvas, dragCanvas, readTextDraw } from "./helpers/tool.helper.ts";
 
@@ -178,12 +178,14 @@ test.describe("the Pawn code beside the canvas", () => {
 
     await page.keyboard.press("Escape");
     await page.keyboard.press("t");
+    await putInMiddle(page);
     await expectCurrent(page);
     await expect(marked(page).first()).toBeInViewport();
 
     await pickFromDocumentMenu(page, /^New project/);
     await expect(codeField(page, SCRIPT_FIELD)).toContainText("There is no code yet");
     await page.keyboard.press("t");
+    await putInMiddle(page);
     await expectCurrent(page);
   });
 

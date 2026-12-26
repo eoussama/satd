@@ -2,22 +2,9 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "@playwright/test";
 
+import { addTextDraw } from "./helpers/document.helper.ts";
 
 
-/**
- * @description
- * Add a text TextDraw to the document from the New menu, and wait for the menu to be gone:
- * while it is open the keys are its own.
- *
- * @param page - The page the editor is on
- * @returns A promise that settles once the TextDraw is added and the menu is gone
- */
-async function addTextDraw(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "New", exact: true }).click();
-  await page.getByRole("menuitem", { name: /^Text/ }).click();
-  await expect(page.getByRole("menu")).toBeHidden();
-  await expect(page.getByRole("button", { name: "New", exact: true })).toBeFocused();
-}
 
 /**
  * @description

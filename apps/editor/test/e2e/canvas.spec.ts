@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "@playwright/test";
 
-import { canvasToWindow, property, readSelection, readTextDraws } from "./helpers/document.helper.ts";
+import { addTextDraw, canvasToWindow, property, readSelection, readTextDraws } from "./helpers/document.helper.ts";
 import { findScreen, readPixels } from "./helpers/pixels.helper.ts";
 import { readCamera, readPosition, readScreen, readStage, readStageCursor, toWindow, toWorld } from "./helpers/stores.helper.ts";
 
@@ -11,19 +11,6 @@ import { readCamera, readPosition, readScreen, readStage, readStageCursor, toWin
 // What the rulers cover of the stage and what a fit leaves free around the screen, in CSS pixels: RULER_SIZE and FIT_PADDING.
 const RULER = 20;
 const PADDING = 32;
-
-/**
- * @description
- * Add a text TextDraw to the document from the New menu, which puts it in the middle of what the camera shows and selects it
- *
- * @param page - The page the editor is on
- * @returns A promise that settles once the TextDraw is added and the menu is gone
- */
-async function addTextDraw(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "New", exact: true }).click();
-  await page.getByRole("menuitem", { name: /^Text/ }).click();
-  await expect(page.getByRole("menu")).toBeHidden();
-}
 
 /**
  * @description

@@ -20,17 +20,48 @@ export type TKindName = "Text" | "Box" | "Sprite" | "Model preview";
 
 /**
  * @description
- * Add a TextDraw of a kind to the document from the New menu, and wait for the menu to be gone:
- * while it is open the keys are its own
+ * Take up the tool that draws a TextDraw of a kind from the New menu, and wait for the canvas to have the keys:
+ * while the menu is open they are its own
  *
  * @param page - The page the editor is on
  * @param kind - What the kind is called in the menu
- * @returns A promise that settles once the TextDraw is added and the menu is gone
+ * @returns A promise that settles once the tool is taken up and the menu is gone
  */
-export async function addTextDraw(page: Page, kind: TKindName = "Text"): Promise<void> {
+export async function takeTool(page: Page, kind: TKindName): Promise<void> {
   await page.getByRole("button", { name: "New", exact: true }).click();
   await page.getByRole("menuitem", { name: new RegExp(`^${kind}`) }).click();
   await expect(page.getByRole("menu")).toBeHidden();
+  await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
+}
+
+/**
+ * @description
+ * Put a TextDraw of the kind whose tool is taken up in the middle of what the camera shows with the Enter key,
+ * and leave the field or the picker of what it shows that this goes on to
+ *
+ * @param page - The page the editor is on
+ * @returns A promise that settles once the TextDraw is added and nothing is open
+ */
+export async function putInMiddle(page: Page): Promise<void> {
+  const opened = page.getByRole("dialog");
+
+  await page.keyboard.press("Enter");
+  await expect(opened.or(property(page, "Text").and(page.locator(":focus")))).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(opened).toHaveCount(0);
+}
+
+/**
+ * @description
+ * Add a TextDraw of a kind to the document from the New menu, in the middle of what the camera shows
+ *
+ * @param page - The page the editor is on
+ * @param kind - What the kind is called in the menu
+ * @returns A promise that settles once the TextDraw is added and nothing is open
+ */
+export async function addTextDraw(page: Page, kind: TKindName = "Text"): Promise<void> {
+  await takeTool(page, kind);
+  await putInMiddle(page);
 }
 
 /**
