@@ -288,7 +288,8 @@ function splitAtButtons(text: string): ReadonlyArray<string> {
  * A frame is painted in a time that does not grow with what it took to work out. What is kept of a TextDraw is worked out
  * once for each layout it has. One that is nowhere on the canvas is skipped, and so is one that is hidden in the editor.
  * What is on it is painted kind by kind, each in the order of the document, so that the canvas is told its color and its font
- * once for all of a kind. The letters of a name are measured once each, and what a line says as a whole, and the painter keeps both:
+ * once for all of a kind. What a player points at can be drawn in a color of its own, as the game colors it: its letters or its picture, and not its box.
+ * The letters of a name are measured once each, and what a line says as a whole, and the painter keeps both:
  * one made before the interface font arrived has measured another font, and is to be made anew.
  *
  * @param theme - The theme of the stage
@@ -614,7 +615,7 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
   };
 
   return {
-    paint(context: CanvasRenderingContext2D, frame: IContentFrame, isOutlined: (id: string) => boolean = () => true): void {
+    paint(context: CanvasRenderingContext2D, frame: IContentFrame, isOutlined: (id: string) => boolean = () => true, tint?: string): void {
       const { pixels, ratio } = frame;
       const camera = snapCamera(frame.camera, ratio);
       const board = worldToDevicePixelRect(camera, ratio, getScreenRect(frame.screen));
@@ -673,18 +674,25 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
           shade(context, locate, line);
         }
 
+        const lines = isShaded ? colors.text : colors.outline;
+
         context.globalAlpha = 1;
-        context.fillStyle = isShaded ? colors.text : colors.outline;
+        context.fillStyle = lines;
 
         for (const [index, outline] of shown.entries()) {
           if (outline.frame !== null && isDrawn(index)) {
+            if (tint !== undefined) {
+              context.fillStyle = outline.isPicture ? tint : lines;
+            }
+
             strokeRect(context, locate(outline.frame), line);
           }
         }
 
         // The rectangle around a line of text is quieter than a box, and so are the diagonals of a picture.
         context.globalAlpha = QUIET_ALPHA;
-        context.strokeStyle = isShaded ? colors.text : colors.outline;
+        context.fillStyle = lines;
+        context.strokeStyle = tint ?? lines;
         context.lineWidth = line;
         context.beginPath();
 
@@ -713,7 +721,7 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
         context.strokeStyle = theme.shade;
         context.lineJoin = "round";
         context.font = textFont;
-        context.fillStyle = colors.text;
+        context.fillStyle = tint ?? colors.text;
         context.textBaseline = "middle";
 
         for (const [index, outline] of shown.entries()) {
@@ -758,7 +766,7 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
         // With an edge around them the letters are as light as the lines of the texts are: a quieter color is lost in the edge.
         context.lineWidth = STAGE_SHADE_WIDTH * ratio;
         context.font = `${small}px ${theme.font}`;
-        context.fillStyle = isShaded ? colors.text : colors.name;
+        context.fillStyle = tint ?? (isShaded ? colors.text : colors.name);
         context.textAlign = "center";
 
         for (const [index, outline] of shown.entries()) {
@@ -791,6 +799,7 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
         taken.take({ x: board.x, y: board.y - toDevicePixels(STAGE_LABEL_GAP, ratio) - size, width: measure(context, labelScreen(frame.screen), nameFont, nameAdvances) * size, height: size });
 
         context.font = `500 ${small}px ${theme.font}`;
+        context.fillStyle = isShaded ? colors.text : colors.name;
         context.textAlign = "left";
         context.textBaseline = "alphabetic";
 
