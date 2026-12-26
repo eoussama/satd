@@ -25,9 +25,9 @@ describe("the tile of a model", () => {
 
     render(<ModelTile {...PROPS} onPick={onPick} />);
 
-    const tile = screen.getByRole("button", { name: "Infernus (411)" });
+    const tile = screen.getByRole("button", { name: "Infernus 411" });
 
-    expect(tile.textContent).toBe("Infernus411");
+    expect(tile.textContent).toBe("Infernus 411");
     expect(tile.title).toBe("Infernus (411), infernus");
     expect(tile.getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(tile);

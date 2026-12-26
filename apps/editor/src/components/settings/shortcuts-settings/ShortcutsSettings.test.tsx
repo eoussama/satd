@@ -104,7 +104,7 @@ describe("the shortcuts section of the settings", () => {
       "Ctrl+D is also a shortcut of Undo. It runs Undo.",
     ]);
 
-    fireEvent.click(screen.getByRole("button", { name: "Take Ctrl+D over for Duplicate" }));
+    fireEvent.click(screen.getByRole("button", { name: "Take over Ctrl+D for Duplicate" }));
 
     expect(document.querySelector("[data-slot=shortcut-conflict]")).toBeNull();
     expect(screen.queryByRole("button", { name: "Change Ctrl+D, a shortcut of Undo" })).toBeNull();

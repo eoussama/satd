@@ -84,6 +84,7 @@ function LayerRow(props: ILayerRowProps): JSX.Element {
         : (
             <>
               <span data-layer-name title={name} className={cn("max-w-[60%] shrink-0 truncate font-medium", hidden && !selected && "text-muted-foreground")}>{name}</span>
+              {" "}
               <span title={preview} className={cn("min-w-0 flex-1 truncate", selected ? "text-foreground/80" : "text-muted-foreground")}>{preview}</span>
             </>
           )}

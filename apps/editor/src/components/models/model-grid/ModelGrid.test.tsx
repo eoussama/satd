@@ -39,7 +39,7 @@ describe("the grid of models", () => {
     const tiles = screen.getAllByRole("button");
 
     expect(tiles.length).toBeLessThan(30);
-    expect(tiles[0]?.getAttribute("aria-label")).toBe("object0 (1000)");
+    expect(tiles[0]?.getAttribute("aria-label")).toBe("object0 1000");
     expect(screen.getByRole("group", { name: "Map objects" }).firstElementChild?.getAttribute("style")).toContain(`${Math.ceil(14_000 / 3) * MODEL_ROW_HEIGHTS.names}px`);
   });
 
@@ -58,8 +58,8 @@ describe("the grid of models", () => {
     fireEvent.scroll(screen.getByRole("group"));
 
     expect(screen.getByRole("group").scrollTop).toBeGreaterThan(1000);
-    expect(screen.getByRole("button", { name: "object6000 (7000)" }).getAttribute("aria-pressed")).toBe("true");
-    expect(stops()).toEqual(["object6000 (7000)"]);
+    expect(screen.getByRole("button", { name: "object6000 7000" }).getAttribute("aria-pressed")).toBe("true");
+    expect(stops()).toEqual(["object6000 7000"]);
   });
 
   it("should go from tile to tile with the arrow keys, by rows too, and to the ends", () => {
@@ -73,16 +73,16 @@ describe("the grid of models", () => {
       return document.activeElement?.getAttribute("aria-label") ?? null;
     };
 
-    expect(["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"].map(press)).toEqual(["object1 (1001)", "object4 (1004)", "object3 (1003)", "object0 (1000)"]);
-    expect(press("End")).toBe("object13999 (14999)");
-    expect(press("Home")).toBe("object0 (1000)");
+    expect(["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"].map(press)).toEqual(["object1 1001", "object4 1004", "object3 1003", "object0 1000"]);
+    expect(press("End")).toBe("object13999 14999");
+    expect(press("Home")).toBe("object0 1000");
   });
 
   it("should pick the model of the tile that is clicked", () => {
     const onPick = vi.fn();
 
     render(<ModelGrid title="Map objects" models={MANY} value={MIXED} onPick={onPick} />);
-    fireEvent.click(screen.getByRole("button", { name: "object2 (1002)" }));
+    fireEvent.click(screen.getByRole("button", { name: "object2 1002" }));
 
     expect(onPick).toHaveBeenCalledExactlyOnceWith(1002);
   });

@@ -56,19 +56,19 @@ export interface ILayerMarks {
 
 /**
  * @description
- * Say in words everything a row of the list of layers shows, for whoever is read to: the name first, what the TextDraw shows,
+ * Say in words everything a row of the list of layers shows, for whoever is read to: the name and what the TextDraw shows first,
+ * just as the row has them, for whoever calls a row by what it says to a computer,
  * and then what the row says with icons, which is its kind, that it is hidden or locked, and that something is wrong with it
  *
  * @param textdraw - The TextDraw of the row
  * @param marks - What the editor knows of it
- * @returns The words, such as "Score, ~y~Score: 100, Text, locked, warning"
+ * @returns The words, such as "Score ~y~Score: 100, Text, locked, warning"
  */
 export function describeLayer(textdraw: ITextDraw, marks: ILayerMarks): string {
   const { hidden, locked, severity } = marks;
 
   return [
-    textdraw.name,
-    getLayerPreview(textdraw),
+    `${textdraw.name} ${getLayerPreview(textdraw)}`.trim(),
     KINDS[getTextDrawKind(textdraw)].title,
     hidden ? "hidden" : "",
     locked ? "locked" : "",

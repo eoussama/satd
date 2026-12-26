@@ -70,7 +70,7 @@ describe("the models to pick from", () => {
   it("should open on the shelf of the model that is set, and on all models for several", () => {
     browse(446);
     expect(screen.getByRole("button", { current: true }).textContent).toBe("Boats10");
-    expect(tiles()).toContain("Squalo (446)");
+    expect(tiles()).toContain("Squalo 446");
   });
 
   it("should open on all models when the selected TextDraws differ", () => {
@@ -83,7 +83,7 @@ describe("the models to pick from", () => {
     browse();
     fireEvent.click(screen.getByRole("button", { name: /^Skins/ }));
 
-    expect(tiles()[1]).toBe("The Truth (1)");
+    expect(tiles()[1]).toBe("The Truth 1");
   });
 
   it("should ask the user's game for the models nobody has a name for, and have a shelf of them once they are known", () => {
@@ -99,7 +99,7 @@ describe("the models to pick from", () => {
     browse();
     search("squalo");
     expect(shelves()).toEqual(["All models1", "Vehicles1", "Boats1"]);
-    expect(tiles()).toEqual(["Squalo (446)"]);
+    expect(tiles()).toEqual(["Squalo 446"]);
 
     search("rc ");
     fireEvent.click(screen.getByRole("button", { name: /^SA-MP objects/ }));
@@ -150,7 +150,7 @@ describe("the models to pick from", () => {
     browse(446);
     fireEvent.keyDown(screen.getByRole("searchbox"), { key: "ArrowDown" });
 
-    expect(document.activeElement?.getAttribute("aria-label")).toBe("Squalo (446)");
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Squalo 446");
   });
 
   it("should say why models have no picture while the archives are out of reach, and offer the folder back", () => {
@@ -169,7 +169,7 @@ describe("the models to pick from", () => {
 
     useCustomStore.getState().open([createCustom(-2000)]);
     render(<TooltipProvider><ModelBrowser value={-2000} onPick={onPick} onCustoms={onCustoms} /></TooltipProvider>);
-    expect(screen.getByRole("button", { name: "model-2000 (-2000)" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "model-2000 -2000" }).getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "Custom models" }));
 
     expect(onCustoms).toHaveBeenCalledOnce();

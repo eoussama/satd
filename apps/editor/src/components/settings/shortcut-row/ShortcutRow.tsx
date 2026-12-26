@@ -125,7 +125,7 @@ function ShortcutRow(props: IShortcutRowProps): JSX.Element {
             <Button
               variant="outline"
               size="sm"
-              aria-label={`Take ${key.label} over for ${title}`}
+              aria-label={`Take over ${key.label} for ${title}`}
               onClick={() => change(overrides => takeOverShortcut(COMMAND_DEFAULTS, overrides, command, key.shortcut))}
             >
               Take over

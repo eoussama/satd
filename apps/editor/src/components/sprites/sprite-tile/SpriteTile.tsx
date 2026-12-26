@@ -33,7 +33,7 @@ function SpriteTile(props: ISpriteTileProps): JSX.Element {
       type="button"
       data-slot="sprite-tile"
       aria-pressed={selected}
-      aria-label={`${toSpriteText(library, texture.name)}, ${size}`}
+      aria-label={`${toSpriteText(library, texture.name)} ${size}`}
       title={toSpriteText(library, texture.name)}
       className="flex min-w-0 flex-col gap-1 rounded-md border border-transparent p-1.5 text-left transition-colors hover:bg-muted focus-frame aria-pressed:border-primary aria-pressed:bg-accent"
       onClick={onPick}
@@ -45,6 +45,7 @@ function SpriteTile(props: ISpriteTileProps): JSX.Element {
       </span>
 
       <span className="w-full truncate text-xs">{texture.name}</span>
+      {" "}
       <span className="text-[0.6875rem] leading-3 text-muted-foreground tabular-nums">{size}</span>
     </button>
   );

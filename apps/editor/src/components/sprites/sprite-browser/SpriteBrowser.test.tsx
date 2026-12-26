@@ -86,7 +86,7 @@ describe("the sprite browser", () => {
   it("should list the libraries of the game, and open on the first when the sprite names none of them", async () => {
     mount();
 
-    await waitFor(() => expect(tiles()).toEqual(["hud:radardisc, 64 × 64", "hud:radar_centre, 16 × 16"]));
+    await waitFor(() => expect(tiles()).toEqual(["hud:radardisc 64 × 64", "hud:radar_centre 16 × 16"]));
 
     expect(libraries()).toEqual(["Weapon icons", "hud2", "LD_BEAT", "LD_NONE"]);
     expect(within(screen.getByRole("navigation", { name: "Libraries" })).getByRole("button", { name: /^hud/ }).getAttribute("aria-current")).toBe("true");
@@ -103,10 +103,10 @@ describe("the sprite browser", () => {
   it("should open on the library the sprite names, whatever its letter case, with its texture marked", async () => {
     mount("ld_beat:CRING");
 
-    await waitFor(() => expect(tiles()).toEqual(["LD_BEAT:chit, 32 × 32", "LD_BEAT:cring, 64 × 64"]));
+    await waitFor(() => expect(tiles()).toEqual(["LD_BEAT:chit 32 × 32", "LD_BEAT:cring 64 × 64"]));
 
-    expect(screen.getByRole("button", { name: "LD_BEAT:cring, 64 × 64" }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("button", { name: "LD_BEAT:chit, 32 × 32" }).getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByRole("button", { name: "LD_BEAT:cring 64 × 64" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "LD_BEAT:chit 32 × 32" }).getAttribute("aria-pressed")).toBe("false");
   });
 
   it("should bring the library and the texture the sprite names into view", async () => {
@@ -118,7 +118,7 @@ describe("the sprite browser", () => {
 
     mount("ld_beat:CRING");
 
-    await waitFor(() => expect(shown).toEqual(["LD_BEAT", "LD_BEAT:cring, 64 × 64"]));
+    await waitFor(() => expect(shown).toEqual(["LD_BEAT", "LD_BEAT:cring 64 × 64"]));
 
     spy.mockRestore();
   });
@@ -143,7 +143,7 @@ describe("the sprite browser", () => {
     mount();
     fireEvent.click(screen.getByRole("button", { name: "LD_BEAT" }));
 
-    await waitFor(() => expect(tiles()).toEqual(["LD_BEAT:chit, 32 × 32", "LD_BEAT:cring, 64 × 64"]));
+    await waitFor(() => expect(tiles()).toEqual(["LD_BEAT:chit 32 × 32", "LD_BEAT:cring 64 × 64"]));
 
     expect(library.mock.calls.map(([name]) => name)).toEqual(["hud", "LD_BEAT"]);
   });
@@ -151,7 +151,7 @@ describe("the sprite browser", () => {
   it("should hand over the text of the texture that is picked", async () => {
     mount();
     fireEvent.click(screen.getByRole("button", { name: "LD_BEAT" }));
-    fireEvent.click(await screen.findByRole("button", { name: "LD_BEAT:chit, 32 × 32" }));
+    fireEvent.click(await screen.findByRole("button", { name: "LD_BEAT:chit 32 × 32" }));
 
     expect(onPick).toHaveBeenCalledWith("LD_BEAT:chit");
   });
@@ -178,9 +178,9 @@ describe("the sprite browser", () => {
 
     it("should show together, each picked by the library of its weapon, with nothing else those hold", async () => {
       open(EArchiveReach.AT_HAND);
-      fireEvent.click(await screen.findByRole("button", { name: "colt45:colt45icon, 64 × 64" }));
+      fireEvent.click(await screen.findByRole("button", { name: "colt45:colt45icon 64 × 64" }));
 
-      expect(tiles()).toEqual(["colt45:colt45icon, 64 × 64"]);
+      expect(tiles()).toEqual(["colt45:colt45icon 64 × 64"]);
       expect(onPick).toHaveBeenCalledExactlyOnceWith("colt45:colt45icon");
     });
 
@@ -207,7 +207,7 @@ describe("the sprite browser", () => {
 
       await waitFor(() => expect(libraries()).toEqual(["LD_BEAT1"]));
 
-      expect(tiles()).toEqual(["LD_BEAT:cring, 64 × 64"]);
+      expect(tiles()).toEqual(["LD_BEAT:cring 64 × 64"]);
       expect(library.mock.calls.map(([name]) => name).toSorted()).toEqual([...WEAPON_SHELF.libraries, "LD_BEAT", "LD_NONE", "hud"].toSorted());
     });
 
@@ -215,14 +215,14 @@ describe("the sprite browser", () => {
       mount();
       search("ld_b");
 
-      await waitFor(() => expect(tiles()).toEqual(["LD_BEAT:chit, 32 × 32", "LD_BEAT:cring, 64 × 64"]));
+      await waitFor(() => expect(tiles()).toEqual(["LD_BEAT:chit 32 × 32", "LD_BEAT:cring 64 × 64"]));
     });
 
     it("should narrow a library down by what follows its colon", async () => {
       mount();
       search("hud:radar_");
 
-      await waitFor(() => expect(tiles()).toEqual(["hud:radar_centre, 16 × 16"]));
+      await waitFor(() => expect(tiles()).toEqual(["hud:radar_centre 16 × 16"]));
     });
 
     it("should stay on the library that was chosen while it still has a match, and go to the first that has one otherwise", async () => {
@@ -232,7 +232,7 @@ describe("the sprite browser", () => {
 
       await waitFor(() => expect(libraries()).toEqual(["hud2", "LD_BEAT1"]));
 
-      expect(tiles()).toEqual(["LD_BEAT:cring, 64 × 64"]);
+      expect(tiles()).toEqual(["LD_BEAT:cring 64 × 64"]);
 
       search("radar");
 

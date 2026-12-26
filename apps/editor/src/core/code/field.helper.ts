@@ -174,6 +174,8 @@ export function createCodeField(options: ICodeFieldOptions): Extension {
     hint === undefined ? [] : placeholder(hint),
     keymap.of([...KEYS, ...closeBracketsKeymap, ...searchKeymap, ...standardKeymap]),
     EditorView.contentAttributes.of({
+      // What is typed in is a stop of the Tab key anyway. It says so for whoever looks for the stops, as the keys do that go to a panel.
+      "tabindex": "0",
       "aria-label": label,
       "spellcheck": "false",
       "autocorrect": "off",

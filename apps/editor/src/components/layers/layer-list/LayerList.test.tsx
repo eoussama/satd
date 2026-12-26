@@ -69,7 +69,7 @@ function scroller(): HTMLElement {
  * @returns Its row
  */
 function row(name: string): HTMLElement {
-  return screen.getByRole("option", { name: new RegExp(`^${name},`) });
+  return screen.getByRole("option", { name: new RegExp(`^${name}[ ,]`) });
 }
 
 /**

@@ -47,9 +47,9 @@ describe("the sprite tile", () => {
   it("should be a button named after the text of the sprite and the size of the texture", () => {
     render(<SpriteTile library="LD_BEAT" texture={TEXTURE} selected={false} onPick={() => {}} />);
 
-    const tile = screen.getByRole("button", { name: "LD_BEAT:chit, 32 × 16" });
+    const tile = screen.getByRole("button", { name: "LD_BEAT:chit 32 × 16" });
 
-    expect(tile.textContent).toBe("chit32 × 16");
+    expect(tile.textContent).toBe("chit 32 × 16");
     expect(tile.getAttribute("aria-pressed")).toBe("false");
   });
 

@@ -26,13 +26,14 @@ function ModelTile(props: IModelTileProps): JSX.Element {
       data-index={index}
       tabIndex={isStop ? 0 : -1}
       aria-pressed={selected}
-      aria-label={formatModel(model.id, model.name)}
+      aria-label={`${model.name} ${model.id}`}
       title={`${formatModel(model.id, model.name)}${model.modelName === model.name ? "" : `, ${model.modelName}`}`}
       className="flex min-w-0 flex-col gap-0.5 rounded-md border border-transparent p-1.5 text-left transition-colors hover:bg-muted focus-frame aria-pressed:border-primary aria-pressed:bg-accent"
       onClick={onPick}
     >
       {isPictured && <ModelPortrait key={model.id} model={model.id} className="h-19 w-full" />}
       <span className={cn("w-full truncate text-xs", isPictured && "mt-0.5")}>{model.name}</span>
+      {" "}
       <span className="text-[0.6875rem] leading-3 text-muted-foreground tabular-nums">{model.id}</span>
     </button>
   );

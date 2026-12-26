@@ -93,7 +93,7 @@ function IssueList(): JSX.Element {
                   {title}
                 </span>
 
-                <span className={cn("text-muted-foreground", needsFolder || lost !== undefined ? "line-clamp-2" : "line-clamp-3")}>{issue.message}</span>
+                <span className={cn(lit ? "text-foreground/80" : "text-muted-foreground", needsFolder || lost !== undefined ? "line-clamp-2" : "line-clamp-3")}>{issue.message}</span>
               </span>
             </button>
 

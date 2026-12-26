@@ -77,7 +77,7 @@ describe("the layers panel", () => {
     panel();
     fireEvent.click(screen.getByRole("tab", { name: /Issues/ }));
 
-    expect(screen.getByRole("option", { name: /^Score,/, hidden: true })).toBeDefined();
+    expect(screen.getByRole("option", { name: /^Score[ ,]/, hidden: true })).toBeDefined();
   });
 
   it("should collapse as any panel does", () => {

@@ -49,7 +49,10 @@ function PanelResizer(props: IPanelResizerProps): JSX.Element {
         )}
       />
 
-      <TooltipContent side={side === ESide.LEFT ? "right" : "left"}>Drag or use the arrow keys to resize, double-click or press Enter to reset</TooltipContent>
+      <TooltipContent side={side === ESide.LEFT ? "right" : "left"} className="h-auto flex-col items-start gap-0.5 py-1">
+        <span>Drag to resize, double-click to reset</span>
+        <span className="text-muted-foreground">Arrow keys resize it too, and Enter resets</span>
+      </TooltipContent>
     </Tooltip>
   );
 }

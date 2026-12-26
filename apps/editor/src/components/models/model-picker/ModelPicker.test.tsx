@@ -39,7 +39,7 @@ describe("the model picker", () => {
     fireEvent.click(screen.getByRole("button", { name: "Pick a model: Squalo" }));
     expect(screen.getByRole("dialog", { name: "Pick a model" })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Predator (430)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Predator 430" }));
 
     expect(onPick).toHaveBeenCalledExactlyOnceWith(430);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());

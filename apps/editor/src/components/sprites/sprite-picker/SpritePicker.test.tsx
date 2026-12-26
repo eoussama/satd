@@ -58,7 +58,7 @@ describe("the sprite picker", () => {
     useCustomStore.getState().open([createCustom(-2000)]);
     mount();
     fireEvent.click(screen.getByRole("button", { name: "Pick a sprite" }));
-    fireEvent.click(await screen.findByRole("button", { name: "mdl-2000:cring, 64 × 64" }));
+    fireEvent.click(await screen.findByRole("button", { name: "mdl-2000:cring 64 × 64" }));
 
     expect(onPick).toHaveBeenCalledWith("mdl-2000:cring");
   });
@@ -72,14 +72,14 @@ describe("the sprite picker", () => {
     fireEvent.click(screen.getByRole("button", { name: "Pick a sprite" }));
 
     expect(screen.getByRole("dialog", { name: "Pick a sprite" })).toBeDefined();
-    expect(await screen.findByRole("button", { name: "LD_BEAT:chit, 32 × 32" })).toBeDefined();
+    expect(await screen.findByRole("button", { name: "LD_BEAT:chit 32 × 32" })).toBeDefined();
   });
 
   it("should hand over the text of the texture that is picked, and close", async () => {
     useGameStore.getState().take({ ...TEST_REPORT, libraries: LIBRARIES });
     mount();
     fireEvent.click(screen.getByRole("button", { name: "Pick a sprite" }));
-    fireEvent.click(await screen.findByRole("button", { name: "LD_BEAT:cring, 64 × 64" }));
+    fireEvent.click(await screen.findByRole("button", { name: "LD_BEAT:cring 64 × 64" }));
 
     expect(onPick).toHaveBeenCalledWith("LD_BEAT:cring");
 

@@ -131,7 +131,7 @@ describe("a row of the list of shortcuts", () => {
 
     expect(document.querySelector("[data-slot=shortcut-conflict]")?.textContent).toContain("Ctrl+Z is also a shortcut of Undo. It runs Undo.");
 
-    fireEvent.click(screen.getByRole("button", { name: "Take Ctrl+Z over for Duplicate" }));
+    fireEvent.click(screen.getByRole("button", { name: "Take over Ctrl+Z for Duplicate" }));
 
     expect(bound(ECommand.UNDO)).toEqual([]);
     expect(bound(ECommand.DUPLICATE)).toEqual([MOD_D, { mod: true, alt: false, shift: false, key: "z" }]);

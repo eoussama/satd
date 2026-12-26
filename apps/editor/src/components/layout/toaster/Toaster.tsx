@@ -36,6 +36,7 @@ function Toaster(): JSX.Element {
           key={toast.id}
           toast={toast}
           role="group"
+          aria-modal={undefined}
           aria-label={typeof toast.description === "string" ? toast.description : undefined}
           aria-describedby={undefined}
           aria-live={toast.type === EToastTone.ERROR ? "off" : undefined}

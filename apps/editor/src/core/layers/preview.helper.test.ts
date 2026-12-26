@@ -28,7 +28,7 @@ describe("what a row of the list of layers is called for a screen reader", () =>
   it("should be the name, what the TextDraw shows and its kind", () => {
     const marks = { hidden: false, locked: false, severity: null };
 
-    expect(describeLayer(createTextDraw({ id: "a", name: "Title", text: "~r~Wasted" }), marks)).toBe("Title, ~r~Wasted, Text");
+    expect(describeLayer(createTextDraw({ id: "a", name: "Title", text: "~r~Wasted" }), marks)).toBe("Title ~r~Wasted, Text");
     expect(describeLayer(createTextDraw({ id: "a", name: "Panel", text: "_", useBox: true }), marks)).toBe("Panel, Box");
   });
 

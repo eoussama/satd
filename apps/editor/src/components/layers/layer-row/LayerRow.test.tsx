@@ -67,7 +67,7 @@ describe("the layer row", () => {
   it("should be an option named after its TextDraw and all that the row shows, which says where it is in the list", () => {
     const option = row();
 
-    expect(option.getAttribute("aria-label")).toBe("Score, ~y~Score: 100, Text");
+    expect(option.getAttribute("aria-label")).toBe("Score ~y~Score: 100, Text");
     expect(option.getAttribute("aria-posinset")).toBe("2");
     expect(option.getAttribute("aria-setsize")).toBe("5");
     expect(option.id).toBe("layer-a");
@@ -136,7 +136,7 @@ describe("the layer row", () => {
     expect(useDocumentStore.getState().hidden.has("a")).toBe(true);
     expect(mark.dataset.shown).toBe("true");
     expect(option.hasAttribute("data-hidden")).toBe(true);
-    expect(option.getAttribute("aria-label")).toBe("Score, ~y~Score: 100, Text, hidden");
+    expect(option.getAttribute("aria-label")).toBe("Score ~y~Score: 100, Text, hidden");
 
     fireEvent.click(mark);
 
