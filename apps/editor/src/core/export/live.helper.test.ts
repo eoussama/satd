@@ -341,7 +341,7 @@ describe("the code that follows the document", () => {
       expect(shown()).toContain("CreateGlobalMenu()");
     });
 
-    it("should stay live in a short script the first times it is slow, and wait when it goes on being so", () => {
+    it("should stay live in a short script the first times it is slow, and wait for the drag to rest when it goes on being so", () => {
       const restore = slowDown();
 
       hold();
@@ -354,17 +354,46 @@ describe("the code that follows the document", () => {
         expect(shown()).toContain(`TextDrawCreate(${count}.0, 0.0,`);
       }
 
-      drag(100);
-      vi.advanceTimersByTime(FRAME * 12);
+      for (let count = 100; count < 110; count++) {
+        drag(count);
+        vi.advanceTimersByTime(WRITING_DELAY - 1);
 
-      expect(shown()).not.toContain("TextDrawCreate(100.0, 0.0,");
-      expect(useScriptStore.getState().isBehind).toBe(true);
+        expect(shown()).not.toContain(`TextDrawCreate(${count}.0, 0.0,`);
+        expect(useScriptStore.getState().isBehind).toBe(true);
+      }
 
-      useDocumentStore.getState().commitGesture();
-      vi.advanceTimersByTime(WRITING_DELAY);
+      vi.advanceTimersByTime(1);
       restore();
 
+      expect(shown()).toContain("TextDrawCreate(109.0, 0.0,");
+      expect(useScriptStore.getState().isBehind).toBe(false);
+    });
+
+    it("should go along with the drag of a short script again once the computer was slow for a moment only", () => {
+      const restore = slowDown();
+
+      hold();
+      useDocumentStore.getState().beginGesture("Move");
+
+      for (let count = 1; count <= WRITING_MISSES; count++) {
+        drag(count);
+        vi.advanceTimersByTime(FRAME * 12);
+      }
+
+      restore();
+      drag(100);
+      vi.advanceTimersByTime(FRAME);
+
+      expect(useScriptStore.getState().isBehind).toBe(true);
+
+      vi.advanceTimersByTime(WRITING_DELAY);
+
       expect(shown()).toContain("TextDrawCreate(100.0, 0.0,");
+
+      drag(101);
+      vi.advanceTimersByTime(FRAME);
+
+      expect(shown()).toContain("TextDrawCreate(101.0, 0.0,");
     });
   });
 

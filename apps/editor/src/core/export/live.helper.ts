@@ -24,7 +24,8 @@ import { toScriptContent, writeScript } from "./script.helper.ts";
  * - A change is written in the next frame, while a drag goes on too. The time that takes is kept to a tenth of what there is,
  *   so a screen of 60 TextDraws has its code with every other frame, and one of a few hundred several times a second.
  * - Code that takes longer than the canvas may wait, time after time, is written once the change is over: a drag has ended,
- *   and nothing was typed for a moment. Until then the store says that the code is behind.
+ *   and nothing was typed for a moment. Until then the store says that the code is behind. The code of a short script is also written
+ *   as a drag rests: it is slow only where the computer was for a moment, and goes along again from there.
  */
 
 /**
@@ -195,9 +196,11 @@ function writeSoon(): void {
     resting = setTimeout(() => {
       resting = null;
 
-      // A drag that rests is not over. It is heard of once it is.
-      if (useDocumentStore.getState().history.gesture === null) {
-        write(readSource());
+      const now = readSource();
+
+      // A drag that rests is not over. In a long script it is heard of once it is, so that it goes on without a hitch.
+      if (useDocumentStore.getState().history.gesture === null || now.textdraws.length <= LONG_SCRIPT) {
+        write(now);
       }
     }, WRITING_DELAY);
 
