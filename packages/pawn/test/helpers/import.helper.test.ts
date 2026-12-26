@@ -353,6 +353,13 @@ describe("importPawn", () => {
       expect(codes(source)).toEqual([]);
     });
 
+    it("should read a value behind a tag that the code defines away for a server without it", () => {
+      const source = "#if !defined TEXT_DRAW_FONT\n\t#define TEXT_DRAW_FONT: _:\n\t#define TEXT_DRAW_ALIGN: _:\n#endif\ntd = TextDrawCreate(1.0, 2.0, \"A\");\nTextDrawFont(td, TEXT_DRAW_FONT:3);\nTextDrawAlignment(td, TEXT_DRAW_ALIGN:2);";
+
+      expect(read(source)).toMatchObject({ font: EFont.PRICEDOWN, alignment: EAlignment.CENTER });
+      expect(codes(source)).toEqual([]);
+    });
+
     it("should read a #define as the text it stands for, which is not always the value it has alone", () => {
       const source = "#define HUD_W 100.0 + 20.0\n#define HUD_ROWS 1 + 1\ntd = TextDrawCreate(HUD_W, HUD_W / 2.0, \"A\");\nTextDrawSetShadow(td, HUD_ROWS * 2);";
 
