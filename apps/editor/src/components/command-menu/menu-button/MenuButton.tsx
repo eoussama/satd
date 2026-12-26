@@ -12,8 +12,9 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 
 /**
  * @description
- * The button of the top bar that opens the command menu, for whoever does not know its shortcut, which it says.
- * It looks like the field it opens, and is called what it shows, so that it can be asked for by voice. In a window with little room it is an icon, and its tooltip says the rest.
+ * The button in the middle of the top bar that opens the command menu, for whoever does not know its shortcut, which it says.
+ * It looks like the field it opens, and is called what it shows, so that it can be asked for by voice. It gets narrower with the window,
+ * and in one with little room it is an icon, whose tooltip says the rest.
  *
  * @returns The rendered button
  */
@@ -28,14 +29,19 @@ function MenuButton(): JSX.Element {
             variant="outline"
             aria-haspopup="dialog"
             data-command={ECommand.COMMAND_MENU}
-            className="w-40 justify-start gap-2 bg-stage px-2 font-normal text-muted-foreground max-xl:w-7 max-xl:justify-center max-xl:border-transparent max-xl:bg-transparent max-xl:px-0"
+            className="w-85 max-xl:w-72 justify-start gap-2 bg-stage px-2 font-normal text-muted-foreground max-lg:w-60 max-md:w-40 max-sm:w-7 max-sm:justify-center max-sm:border-transparent max-sm:bg-transparent max-sm:px-0"
             onClick={run}
           />
         )}
       >
-        <Search className="size-3.5 max-xl:size-4" />
-        <span className="max-xl:sr-only">Search</span>
-        {shortcut !== null && <Kbd aria-hidden="true" className="ml-auto max-xl:hidden">{shortcut}</Kbd>}
+        <Search className="size-3.5 max-sm:size-4" />
+
+        <span className="max-sm:sr-only">
+          Search
+          <span className="max-md:sr-only"> or do anything</span>
+        </span>
+
+        {shortcut !== null && <Kbd aria-hidden="true" className="ml-auto max-sm:hidden">{shortcut}</Kbd>}
       </TooltipTrigger>
       <TooltipContent>
         {title}

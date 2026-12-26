@@ -27,12 +27,12 @@ function PawnSettingsButton(): JSX.Element {
           <SlidersHorizontal />
         </TooltipTrigger>
 
-        <TooltipContent align="start">Options of the code</TooltipContent>
+        <TooltipContent align="end">Options of the code</TooltipContent>
       </Tooltip>
 
       <PopoverContent
         anchor={() => ref.current?.closest("aside") ?? ref.current}
-        side="right"
+        side="left"
         align="start"
         sideOffset={8}
         alignOffset={8}

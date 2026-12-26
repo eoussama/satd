@@ -46,6 +46,12 @@ export const PANEL_RESIZE_STEP = 16;
 
 /**
  * @description
+ * How wide the toolbox is that stands between the layers and the stage, in CSS pixels
+ */
+export const TOOLBOX_WIDTH = 44;
+
+/**
+ * @description
  * The least width a panel leaves the stage when it is resized or opened, in CSS pixels.
  * A window too narrow for it still shows every open panel, and the stage takes what is left.
  */
@@ -53,10 +59,23 @@ export const STAGE_MIN_WIDTH = 320;
 
 /**
  * @description
+ * The least width the panels leave between them, in CSS pixels: that of the stage, and of the toolbox beside it
+ */
+export const MIDDLE_MIN_WIDTH = STAGE_MIN_WIDTH + TOOLBOX_WIDTH;
+
+/**
+ * @description
+ * How wide a window is from which on the panels stand beside the stage, in CSS pixels. In a narrower one they lie over it.
+ * It is the `md` of the style sheet.
+ */
+export const PANELS_BESIDE_WIDTH = 768;
+
+/**
+ * @description
  * The panels of the editor: what each is called, where it stands and the command that toggles it
  */
 export const PANELS: Readonly<Record<TPanel, IPanelInfo>> = {
   [EPanel.LAYERS]: { title: "Layers", side: ESide.LEFT, command: ECommand.TOGGLE_LAYERS, widths: PANEL_WIDTHS },
-  [EPanel.SHEET]: { title: "Text", side: ESide.LEFT, command: ECommand.TOGGLE_SHEET, widths: SHEET_PANEL_WIDTHS },
+  [EPanel.SHEET]: { title: "Text", side: ESide.RIGHT, command: ECommand.TOGGLE_SHEET, widths: SHEET_PANEL_WIDTHS },
   [EPanel.PROPERTIES]: { title: "Properties", side: ESide.RIGHT, command: ECommand.TOGGLE_PROPERTIES, widths: PANEL_WIDTHS },
 };
