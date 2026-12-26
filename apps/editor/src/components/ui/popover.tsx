@@ -33,12 +33,14 @@ function PopoverContent({
         sideOffset={sideOffset}
         anchor={anchor}
         collisionPadding={4}
+        // In a window too small for it on any side of its anchor it stays in the window, over the anchor
+        sticky
         className="isolate z-50"
       >
         <PopoverPrimitive.Popup
           data-slot="popover-content"
           className={cn(
-            "z-50 flex max-h-(--available-height) flex-col overflow-y-auto rounded-md border border-edge bg-popover p-2 text-sm text-popover-foreground shadow-md outline-none",
+            "z-50 flex max-h-(--available-height) max-w-[calc(100vw-0.5rem)] flex-col overflow-auto rounded-md border border-edge bg-popover p-2 text-sm text-popover-foreground shadow-md outline-none",
             className,
           )}
           {...props}

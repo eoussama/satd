@@ -22,7 +22,7 @@ const KINDS: ReadonlyArray<ITextDraw> = [
   createTextDraw({ id: "Title", name: "Title", text: "Hello ~n~world", position: { x: 100, y: 100 } }),
   createTextDraw({ id: "Panel", name: "Panel", text: "_", useBox: true, boxColor: 0x736FEEFF, letterSize: { x: 0, y: 5 }, position: { x: 100, y: 200 }, textSize: { x: 300, y: 0 } }),
   createTextDraw({ id: "Logo", name: "Logo", font: EFont.SPRITE, text: "LD_TEST:chit", position: { x: 400, y: 100 }, textSize: { x: 64, y: 64 } }),
-  createTextDraw({ id: "Car", name: "Car", font: EFont.PREVIEW, text: "_", position: { x: 400, y: 200 }, textSize: { x: 96, y: 96 }, preview: { model: 411 } }),
+  createTextDraw({ id: "Car", name: "Car", font: EFont.PREVIEW, text: "_", position: { x: 400, y: 200 }, textSize: { x: 96, y: 96 }, preview: { model: 411, vehicleColors: [3, 1] } }),
   createTextDraw({ id: "Long", name: "Long", text: "~r~".padEnd(900, "x"), position: { x: 10, y: 10 } }),
 ];
 
@@ -286,6 +286,19 @@ test.describe("every screen, for everybody", () => {
 
     expect(stops.filter(stop => !stop.isInView).map(stop => stop.name)).toEqual([]);
     expect(stops.map(stop => stop.name)).toEqual(expect.arrayContaining([expect.stringMatching(/^button Settings/), expect.stringMatching(/^application Canvas/), expect.stringMatching(/^listbox Layers/)]));
+
+    // What opens beside a field stays in the window, over the field where there is no room beside it.
+    await page.evaluate("window.__SATD__.document.getState().select(['Car'])");
+
+    for (const [name, opened] of [["Pick the color", "Color"], ["Pick vehicle color 1", "Vehicle color 1"]] as const) {
+      await page.getByRole("button", { name, exact: true }).press("Enter");
+
+      const { x, y, width, height } = (await page.getByRole("dialog", { name: opened }).boundingBox())!;
+
+      expect([x >= 0, y >= 0, x + width <= 320, y + height <= 256], opened).toEqual([true, true, true, true]);
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog", { name: opened })).toBeHidden();
+    }
 
     const dialog = await openSettings(page);
 
