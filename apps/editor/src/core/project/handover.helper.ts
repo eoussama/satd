@@ -18,6 +18,7 @@ import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { EWindowMessage } from "../enums/window-message.enum.ts";
 import { followGame } from "../game/game.helper.ts";
 import { readProjectRecord } from "../storage/projects.helper.ts";
+import { readTie } from "../storage/ties.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { listenToWindows, tellWindows } from "../window/channel.helper.ts";
 import { takeProject } from "../window/claim.helper.ts";
@@ -26,6 +27,7 @@ import { hasOnlyHere, keepProject, leaveField } from "./autosave.helper.ts";
 import { saveProjectFile } from "./file.helper.ts";
 import { readProjectMark } from "./mark.helper.ts";
 import { showKept, startProject } from "./session.helper.ts";
+import { toProjectFile } from "./tie.helper.ts";
 
 
 
@@ -131,14 +133,15 @@ async function handOver(id: string, to: string): Promise<void> {
 /**
  * @description
  * Go on with the project this window shows, now that it is the one that has it: as it is here when no other window
- * changed it since, with its history, and as the browser keeps it otherwise. A project that is gone gives way to a new one, and that is said.
+ * changed it since, with its history and the file it was last saved to, and as the browser keeps it otherwise. A project that is gone gives way to a new one, and that is said.
  *
  * @returns A promise that settles once the window edits a project again, or could not read this one
  */
 async function goOn(): Promise<void> {
-  const { id, resume } = useProjectStore.getState();
+  const { id, file, resume, attach } = useProjectStore.getState();
   const name = readName();
   const [error, record] = await readProjectRecord(id);
+  const [, tie] = await readTie(id);
 
   if (error === null && record === null) {
     startProject();
@@ -146,6 +149,11 @@ async function goOn(): Promise<void> {
   }
   else if (left !== null && left.id === id && left.updatedAt === record?.updatedAt) {
     resume(left.mark);
+
+    // The other window may have saved it to a file, which is no change of the project.
+    if (tie !== null && tie.text !== file?.text) {
+      attach(toProjectFile(tie));
+    }
   }
   else {
     await showKept(id, name);
@@ -251,7 +259,7 @@ export function watchWindows(): () => void {
           break;
 
         case EWindowMessage.GONE:
-          if (note.project !== id) {
+          if (note.project !== id || away !== null) {
             take(() => forget(note.project));
           }
 

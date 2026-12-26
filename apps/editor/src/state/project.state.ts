@@ -102,12 +102,12 @@ export const useProjectStore = create<IProjectState>((set, get) => ({
    * @param mark - What the project held when it was kept, or null
    */
   keep(summary: IProjectSummary, mark: TNullable<IProjectMark>): void {
-    const { id, kept, projects } = get();
+    const { id, kept, away, projects } = get();
     const others = projects.filter(project => project.id !== summary.id);
 
     set({
       projects: [...others, summary].toSorted((first, second) => second.updatedAt - first.updatedAt),
-      kept: summary.id === id && mark !== null ? mark : kept,
+      kept: summary.id === id && mark !== null && away === null ? mark : kept,
     });
   },
 

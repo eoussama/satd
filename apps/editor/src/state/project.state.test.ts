@@ -162,6 +162,11 @@ describe("the project store", () => {
 
     expect(useProjectStore.getState()).toMatchObject({ id: "one", away: EAway.TAKEN, kept: null, file: FILE });
 
+    // What was being written as the other window took it over is no longer this window's to go by.
+    useProjectStore.getState().keep({ id: "one", name: "Hud", count: 1, updatedAt: 1000 }, MARK);
+
+    expect(useProjectStore.getState().kept).toBeNull();
+
     useProjectStore.getState().resume(MARK);
 
     expect(useProjectStore.getState()).toMatchObject({ away: null, kept: MARK, file: FILE });

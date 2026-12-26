@@ -88,7 +88,8 @@ export interface IProjectState {
   /**
    * @description
    * Take note that the browser kept a project: it is listed as it was kept, where the time it was kept at puts it.
-   * When it is the project being edited, what it held then is what is kept of it.
+   * When it is the project being edited, what it held then is what is kept of it. A window that left it to another one meanwhile
+   * takes no note of that: it has nothing to keep of it anymore.
    *
    * @param summary - What the lists show of the project as it was kept
    * @param mark - What the project held when it was kept, or null for a project that is not the one being edited

@@ -36,6 +36,8 @@ import { hasUnkeptChanges, isLeavingUnsafe, keepProject } from "./autosave.helpe
 import { goOnHere, saveLeftover, watchWindows } from "./handover.helper.ts";
 import { createProject } from "./project.helper.ts";
 import { restoreSession, startProject, switchProject } from "./session.helper.ts";
+import { isFileBehind, snapshotProject } from "./snapshot.helper.ts";
+import { keepTie, toFileTie } from "./tie.helper.ts";
 
 
 
@@ -206,6 +208,17 @@ describe("a window beside others", () => {
       expect(keptCount("one")).toBe(3);
     });
 
+    it("should be tied to the file the other window saved it to, which is no change of the project", async () => {
+      add("b");
+      await takeOver();
+      await keepTie("one", toFileTie({ name: "hud.satd.json", text: "saved", modifiedAt: 1000, handle: null }, snapshotProject()));
+      await goOnHere();
+
+      expect(useDocumentStore.getState().history.past).toHaveLength(1);
+      expect(useProjectStore.getState().file?.name).toBe("hud.satd.json");
+      expect(isFileBehind()).toBe(false);
+    });
+
     it("should have it as the other window left it otherwise", async () => {
       await takeOver();
       await writeProject("one", createProject(createDocument({ name: "Hud 2" })), 9000);
@@ -222,11 +235,13 @@ describe("a window beside others", () => {
     it("should start a new project when the other window deleted it, and say so", async () => {
       await takeOver();
       fake.databases.get(DATABASE_NAME)?.get(PROJECTS_STORE)?.delete("one");
+      other.say({ kind: EWindowMessage.GONE, project: "one" });
       await goOnHere();
 
       expect(useProjectStore.getState()).toMatchObject({ away: null });
       expect(useProjectStore.getState().id).not.toBe("one");
       expect(toasts.at(-1)?.description).toBe("Hud is no longer in this browser. It was deleted in another window.");
+      expect(useProjectStore.getState().projects.map(project => project.id)).toEqual(["two"]);
     });
 
     it("should go on by itself as the user comes to it once the other window let go of it, and not before", async () => {
