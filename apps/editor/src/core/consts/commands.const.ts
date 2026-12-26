@@ -38,6 +38,7 @@ import { sendToBackCommand } from "../commands/send-to-back.command.ts";
 import { settingsCommand } from "../commands/settings.command.ts";
 import { toggleAlignTargetCommand } from "../commands/toggle-align-target.command.ts";
 import { toggleGridCommand } from "../commands/toggle-grid.command.ts";
+import { TOGGLE_HIDDEN_SCOPE_COMMANDS } from "../commands/toggle-hidden-scope.command.ts";
 import { toggleHiddenCommand } from "../commands/toggle-hidden.command.ts";
 import { toggleLayersCommand } from "../commands/toggle-layers.command.ts";
 import { toggleLockedCommand } from "../commands/toggle-locked.command.ts";
@@ -94,6 +95,7 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   renameCommand,
   toggleScopeCommand,
   toggleHiddenCommand,
+  ...TOGGLE_HIDDEN_SCOPE_COMMANDS,
   toggleLockedCommand,
   bringForwardCommand,
   sendBackwardCommand,

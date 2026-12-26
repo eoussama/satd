@@ -325,6 +325,18 @@ export const ECommand = {
 
   /**
    * @description
+   * Hide every global TextDraw in the editor, or show them again
+   */
+  TOGGLE_HIDDEN_GLOBAL: "edit.toggle-hidden-global",
+
+  /**
+   * @description
+   * Hide every per-player TextDraw in the editor, or show them again
+   */
+  TOGGLE_HIDDEN_PLAYER: "edit.toggle-hidden-player",
+
+  /**
+   * @description
    * Lock the selected TextDraws in the editor, or unlock them
    */
   TOGGLE_LOCKED: "edit.toggle-locked",
