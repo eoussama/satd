@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 
 import { layer, property, readSelection, readSteps, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
 import { command } from "./helpers/menu.helper.ts";
-import { closeSettings, openSettings, pickFromDocumentMenu, waitUntilSaved } from "./helpers/project.helper.ts";
+import { closeSettings, openSettings, pickFromMenu, waitUntilSaved } from "./helpers/project.helper.ts";
 import { clickCanvas } from "./helpers/tool.helper.ts";
 
 
@@ -215,7 +215,7 @@ test.describe("finding a layer", () => {
 
     await field.fill("card");
     await waitUntilSaved(page);
-    await pickFromDocumentMenu(page, /^New project/);
+    await pickFromMenu(page, /^New project/);
     await setTextDraws(page, [{ name: "Fuel", text: "Fuel" }]);
 
     await expect(field).toHaveValue("");

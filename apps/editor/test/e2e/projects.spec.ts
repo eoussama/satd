@@ -3,7 +3,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { addTextDraw, layer, readTextDraws } from "./helpers/document.helper.ts";
-import { closeSettings, openEditor, openRecent, openSettings, pickFromDocumentMenu, renameDocument, saveStatus, tab, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
+import { closeSettings, onTab, openEditor, openRecent, openSettings, pickFromMenu, renameDocument, saveStatus, tab, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
 import { readCamera, readScreen } from "./helpers/stores.helper.ts";
 
 
@@ -37,7 +37,7 @@ test.describe("the projects", () => {
     await page.reload();
     await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
 
-    await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Speedometer");
     await expect(page.getByRole("status")).toHaveText("3 TextDraws");
     expect(await readTextDraws(page)).toEqual(before.textdraws);
     expect(await readScreen(page)).toEqual({ width: 1280, height: 720 });
@@ -90,8 +90,8 @@ test.describe("the projects", () => {
     await renameDocument(page, "First");
     await waitUntilSaved(page);
 
-    await pickFromDocumentMenu(page, /^New project/);
-    await expect(page.getByRole("button", { name: "Document Untitled" })).toBeVisible();
+    await pickFromMenu(page, /^New project/);
+    await expect(onTab(page)).toHaveText("Untitled");
     await expect(page.getByRole("status")).toHaveText("0 TextDraws");
     await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
 
@@ -112,14 +112,14 @@ test.describe("the projects", () => {
 
     await page.reload();
     await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Document Second" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Second");
 
     await openRecent(page, "First");
     await expect(page.getByRole("status")).toHaveText("3 TextDraws");
   });
 
   test("are listed with their TextDraws and how long ago they were edited, the one edited last first", async ({ page }) => {
-    await page.getByRole("button", { name: /^Document/ }).click();
+    await page.getByRole("button", { name: "File", exact: true }).click();
     await page.getByRole("menuitem", { name: "Open recent" }).click();
     await expect(page.getByRole("menuitem", { name: "No other project" })).toBeDisabled();
     await page.keyboard.press("Escape");
@@ -128,14 +128,14 @@ test.describe("the projects", () => {
     await addTextDraw(page);
     await renameDocument(page, "First");
     await waitUntilSaved(page);
-    await pickFromDocumentMenu(page, /^New project/);
+    await pickFromMenu(page, /^New project/);
     await addTextDraw(page);
     await addTextDraw(page);
     await renameDocument(page, "Second");
     await waitUntilSaved(page);
-    await pickFromDocumentMenu(page, /^New project/);
+    await pickFromMenu(page, /^New project/);
 
-    await page.getByRole("button", { name: /^Document/ }).click();
+    await page.getByRole("button", { name: "File", exact: true }).click();
     await page.getByRole("menuitem", { name: "Open recent" }).click();
 
     await expect(page.getByRole("menuitem", { name: /TextDraws? · / })).toHaveText(["Second2 TextDraws · open", "First1 TextDraw · open"]);
@@ -145,7 +145,7 @@ test.describe("the projects", () => {
     await tab(page, "First").click({ button: "middle" });
     await expect(tab(page, "First")).toHaveCount(0);
 
-    await page.getByRole("button", { name: /^Document/ }).click();
+    await page.getByRole("button", { name: "File", exact: true }).click();
     await page.getByRole("menuitem", { name: "Open recent" }).click();
     await expect(page.getByRole("menuitem", { name: /TextDraws? · / })).toHaveText(["Second2 TextDraws · open", "First1 TextDraw · just now"]);
     await expect(page.getByRole("menuitem", { name: /TextDraws? · / })).toHaveCount(2);
@@ -154,8 +154,8 @@ test.describe("the projects", () => {
   test("keep nothing of a new project that was only looked at", async ({ page }) => {
     await page.mouse.move(640, 400);
     await page.mouse.wheel(200, 100);
-    await pickFromDocumentMenu(page, /^New project/);
-    await page.getByRole("button", { name: /^Document/ }).click();
+    await pickFromMenu(page, /^New project/);
+    await page.getByRole("button", { name: "File", exact: true }).click();
     await page.getByRole("menuitem", { name: "Open recent" }).click();
 
     await expect(page.getByRole("menuitem", { name: "No other project" })).toBeVisible();
@@ -164,9 +164,9 @@ test.describe("the projects", () => {
   test("are duplicated under their name followed by copy, and the copy is a project of its own", async ({ page }) => {
     await addTextDraw(page);
     await renameDocument(page, "Speedometer");
-    await pickFromDocumentMenu(page, "Duplicate");
+    await pickFromMenu(page, "Duplicate project");
 
-    await expect(page.getByRole("button", { name: "Document Speedometer copy" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Speedometer copy");
     await expect(toast(page, "Duplicated as Speedometer copy")).toBeVisible();
 
     await addTextDraw(page, "Box");
@@ -179,18 +179,18 @@ test.describe("the projects", () => {
     await addTextDraw(page);
     await renameDocument(page, "First");
     await waitUntilSaved(page);
-    await pickFromDocumentMenu(page, /^New project/);
+    await pickFromMenu(page, /^New project/);
     await addTextDraw(page);
     await addTextDraw(page);
     await renameDocument(page, "Second");
     await waitUntilSaved(page);
 
-    await pickFromDocumentMenu(page, "Delete");
+    await pickFromMenu(page, "Delete project");
     await page.getByRole("alertdialog", { name: "Delete Second?" }).getByRole("button", { name: "Delete" }).click();
 
-    await expect(page.getByRole("button", { name: "Document First" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("First");
     await expect(toast(page, "Deleted Second")).toBeVisible();
-    await page.getByRole("button", { name: /^Document/ }).click();
+    await page.getByRole("button", { name: "File", exact: true }).click();
     await page.getByRole("menuitem", { name: "Open recent" }).click();
     await expect(page.getByRole("menuitem", { name: "No other project" })).toBeVisible();
     await page.keyboard.press("Escape");
@@ -198,13 +198,13 @@ test.describe("the projects", () => {
 
     await toast(page, "Deleted Second").getByRole("button", { name: "Undo" }).click();
 
-    await expect(page.getByRole("button", { name: "Document Second" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Second");
     await expect(page.getByRole("status")).toHaveText("2 TextDraws");
     await expect(toast(page, "Deleted Second")).toBeHidden();
 
     await page.reload();
     await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Document Second" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Second");
     await openRecent(page, "First");
   });
 
@@ -213,19 +213,19 @@ test.describe("the projects", () => {
     await renameDocument(page, "Speedometer");
     await waitUntilSaved(page);
 
-    await pickFromDocumentMenu(page, "Delete");
+    await pickFromMenu(page, "Delete project");
 
     const question = page.getByRole("alertdialog", { name: "Delete Speedometer?" });
 
     await expect(question.getByRole("button", { name: "Cancel" })).toBeFocused();
     await question.getByRole("button", { name: "Cancel" }).click();
     await expect(question).toBeHidden();
-    await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Speedometer");
 
-    await pickFromDocumentMenu(page, "Delete");
+    await pickFromMenu(page, "Delete project");
     await question.getByRole("button", { name: "Delete" }).click();
 
-    await expect(page.getByRole("button", { name: "Document Untitled" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Untitled");
 
     // With the question turned off in the settings, a project goes at once.
     await addTextDraw(page);
@@ -236,7 +236,7 @@ test.describe("the projects", () => {
 
     await dialog.getByRole("switch", { name: "Ask before deleting a project" }).click();
     await closeSettings(page);
-    await pickFromDocumentMenu(page, "Delete");
+    await pickFromMenu(page, "Delete project");
 
     await expect(page.getByRole("alertdialog")).toBeHidden();
     await expect(toast(page, "Deleted Radar")).toBeVisible();
@@ -256,7 +256,7 @@ test.describe("the projects", () => {
     // The project that is open keeps its own screen. The next one starts with the new one.
     expect(await readScreen(page)).toEqual({ width: 1920, height: 1080 });
 
-    await pickFromDocumentMenu(page, /^New project/);
+    await pickFromMenu(page, /^New project/);
 
     await expect.poll(async () => readScreen(page)).toEqual({ width: 1280, height: 720 });
   });
@@ -357,22 +357,22 @@ test.describe("a browser whose storage gives out", () => {
     const question = page.getByRole("alertdialog", { name: "Save Hud to a file first?" });
 
     // Another project beside it asks nothing: this one stays open, and its tab says what is the matter.
-    await pickFromDocumentMenu(page, /^New project/);
+    await pickFromMenu(page, /^New project/);
     await expect(page.getByRole("status")).toHaveText("0 TextDraws");
     await expect(page.getByRole("tab", { name: "Hud, not saved anywhere" })).toBeVisible();
     await tab(page, "Hud").click();
     await expect(page.getByRole("status")).toHaveText(/^400 TextDraws/);
 
-    await pickFromDocumentMenu(page, /^Close project/);
+    await pickFromMenu(page, /^Close project/);
     await question.getByRole("button", { name: "Cancel" }).click();
     await expect(page.getByRole("status")).toHaveText(/^400 TextDraws/);
 
-    await pickFromDocumentMenu(page, /^Close project/);
+    await pickFromMenu(page, /^Close project/);
 
     const [download] = await Promise.all([page.waitForEvent("download"), question.getByRole("button", { name: "Save to a file" }).click()]);
 
     expect(download.suggestedFilename()).toBe("Hud.satd.json");
-    await expect(page.getByRole("button", { name: "Document Untitled" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Untitled");
   });
 
   test("keeps every open project again when it is cleared while the editor is open, and says what is gone", async ({ page, baseURL }) => {
@@ -382,11 +382,11 @@ test.describe("a browser whose storage gives out", () => {
     await addTextDraw(page);
     await renameDocument(page, "Menu");
     await waitUntilSaved(page);
-    await pickFromDocumentMenu(page, /^Close project/);
+    await pickFromMenu(page, /^Close project/);
     await addTextDraw(page);
     await renameDocument(page, "Radar");
     await waitUntilSaved(page);
-    await pickFromDocumentMenu(page, /^New project/);
+    await pickFromMenu(page, /^New project/);
     await addTextDraw(page);
     await addTextDraw(page);
     await renameDocument(page, "Hud");
@@ -395,7 +395,7 @@ test.describe("a browser whose storage gives out", () => {
     await expect(toast(page, "The storage of this browser was cleared while SATD was open. Hud, Radar and Menu are kept again, as they are in this window.")).toBeVisible();
 
     await page.reload();
-    await expect(page.getByRole("button", { name: "Document Hud" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Hud");
     await expect(page.getByRole("status")).toHaveText("2 TextDraws");
     await openRecent(page, "Menu");
     await openRecent(page, "Radar");
@@ -503,13 +503,13 @@ test.describe("two windows", () => {
 
     await away(other).getByRole("button", { name: "Go on here" }).click();
     await expect(away(page)).toBeVisible();
-    await pickFromDocumentMenu(other, /^Delete/);
+    await pickFromMenu(other, /^Delete/);
     await other.getByRole("alertdialog", { name: "Delete Speedometer?" }).getByRole("button", { name: "Delete" }).click();
     await expect(toast(other, "Deleted Speedometer")).toBeVisible();
     await page.evaluate("window.dispatchEvent(new Event('focus'))");
 
     await expect(toast(page, "Speedometer is no longer in this browser. It was deleted in another window.")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Document Untitled" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Untitled");
     await expect(page.locator("[data-slot=toast]")).toHaveCount(1);
   });
 
@@ -522,19 +522,19 @@ test.describe("two windows", () => {
     await renameDocument(other, "Menu");
     await waitUntilSaved(other);
 
-    await page.getByRole("button", { name: /^Document/ }).click();
+    await page.getByRole("button", { name: "File", exact: true }).click();
     await page.getByRole("menuitem", { name: "Open recent" }).click();
     await expect(page.getByRole("menuitem", { name: /^Menu\s*2 TextDraws/ })).toBeVisible();
 
     // One that is open in the other window is asked about before it is opened here.
     await page.getByRole("menuitem", { name: /^Menu/ }).click();
     await page.getByRole("alertdialog", { name: "Menu is open in another window" }).getByRole("button", { name: "Cancel" }).click();
-    await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Speedometer");
 
     await page.reload();
     await other.reload();
-    await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeVisible();
-    await expect(other.getByRole("button", { name: "Document Menu" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Speedometer");
+    await expect(onTab(other)).toHaveText("Menu");
   });
 
   test("have the same settings, whichever they are changed in", async ({ page }) => {

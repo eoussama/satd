@@ -32,8 +32,8 @@ const SCREENS: ReadonlyArray<ISize> = SCREEN_GROUPS.flatMap(group => group.scree
 
 /**
  * @description
- * The target screen in the top bar: the resolution the game's screen is laid out at and its shape,
- * which open the menu of the screens to pick from, grouped by shape. A narrow window leaves the shape out of the button.
+ * The target screen in the bar over the stage: the resolution the game's screen is laid out at, whose shape its tooltip says,
+ * which opens the menu of the screens to pick from, grouped by shape. Where the bar has little room it is an icon, and its tooltip says the resolution as well.
  * The last item asks for a screen of any size,
  * in two fields that take the place of the button and are as wide as it was, so that nothing beside them moves
  * and a click on what is beside them lands where it was aimed.
@@ -118,18 +118,17 @@ function ScreenMenu(): JSX.Element {
         <TooltipTrigger
           render={(
             <DropdownMenuTrigger
-              render={<Button ref={triggerRef} variant="ghost" className="gap-1.5 px-2 tabular-nums" />}
+              render={<Button ref={triggerRef} variant="ghost" size="sm" className="px-1.5 font-normal text-foreground tabular-nums @max-[26rem]/bar:w-6 @max-[26rem]/bar:px-0" />}
             />
           )}
         >
-          <Monitor />
+          <Monitor className="hidden size-3.5 text-muted-foreground @max-[26rem]/bar:block" />
           <span className="sr-only">Target screen</span>
-          <span className="text-foreground">{formatScreen(screen)}</span>
-          <span className="max-lg:hidden">{getScreenShape(screen)}</span>
-          <ChevronDown className="size-3.5 max-lg:hidden" />
+          <span className="@max-[26rem]/bar:sr-only">{formatScreen(screen)}</span>
+          <ChevronDown className="size-3.5 text-muted-foreground @max-[36rem]/bar:hidden" />
         </TooltipTrigger>
 
-        <TooltipContent>Target screen</TooltipContent>
+        <TooltipContent>{`Target screen, ${formatScreen(screen)}, ${getScreenShape(screen)}`}</TooltipContent>
       </Tooltip>
 
       <DropdownMenuContent align="end" className="min-w-48" finalFocus={() => !sizesRef.current}>

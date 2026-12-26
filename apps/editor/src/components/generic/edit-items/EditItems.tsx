@@ -1,6 +1,7 @@
 import type { JSX } from "react";
 
 import type { TArrangeCommand } from "../../../core/consts/arrange.const.ts";
+import type { IEditItemsProps } from "../../../core/types/props/edit-items.props.type.ts";
 
 import { EScope } from "@satd/model";
 import { ClipboardPaste, Copy, CopyPlus, Eye, EyeOff, Globe, Layers, Lock, LockOpen, PencilLine, Scissors, TextCursor, Trash2, User } from "lucide-react";
@@ -51,9 +52,11 @@ function toItems(commands: ReadonlyArray<TArrangeCommand>): ReadonlyArray<JSX.El
  * Each item runs a command, so it is available when the command is, and says the shortcut of the command.
  * An item that undoes what is on says so: Show for what is hidden, Unlock for what is locked.
  *
+ * @param props - The edit items props
  * @returns The rendered items
  */
-function EditItems(): JSX.Element {
+function EditItems(props: IEditItemsProps): JSX.Element {
+  const { children } = props;
   const selected = useSelectedTextDraws();
   const [first] = selected;
   const kind = first === undefined || selected.length > 1 ? null : getTextDrawKind(first);
@@ -84,6 +87,8 @@ function EditItems(): JSX.Element {
       </CommandMenuItem>
 
       <DropdownMenuSeparator />
+
+      {children}
 
       <CommandMenuItem command={ECommand.EDIT_CONTENT} label={kind === null ? undefined : ASK_TITLES[kind]}>
         {kind === null || kind === ETextDrawKind.TEXT ? <TextCursor /> : <KindIcon kind={kind} />}

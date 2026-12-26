@@ -20,7 +20,15 @@ import { findTab, renameTab, revealTab } from "./strip.helper.ts";
 function createScroller(from: number): HTMLElement {
   const scroller = document.createElement("div");
 
-  Object.defineProperty(scroller, "scrollWidth", { value: 104 * 10 });
+  scroller.append(...useTabsStore.getState().tabs.map(({ id }, index) => {
+    const tab = document.createElement("div");
+
+    tab.dataset.tab = id;
+    // Every other one has a longer name.
+    Object.defineProperty(tab, "offsetWidth", { value: index % 2 === 0 ? 80 : 120 });
+
+    return tab;
+  }));
   Object.defineProperty(scroller, "clientWidth", { value: 300 });
   Object.defineProperty(scroller, "scrollLeft", { value: from, writable: true });
 
@@ -43,24 +51,24 @@ describe("what the strip of tabs does", () => {
     await goToTab("p6");
 
     const right = createScroller(0);
-    const left = createScroller(740);
+    const left = createScroller(690);
 
     revealTab(right);
     revealTab(left);
 
-    // It ends at 728 pixels, and begins at 624.
-    expect(right.scrollLeft).toBe(728 + 52 - 300);
-    expect(left.scrollLeft).toBe(624 - 52);
+    // It ends at 680 pixels, and begins at 600.
+    expect(right.scrollLeft).toBe(680 + 40 - 300);
+    expect(left.scrollLeft).toBe(600 - 40);
   });
 
   it("should leave the strip where it is when the tab shows with a part of both beside it", async () => {
     await goToTab("p6");
 
-    const scroller = createScroller(550);
+    const scroller = createScroller(500);
 
     revealTab(scroller);
 
-    expect(scroller.scrollLeft).toBe(550);
+    expect(scroller.scrollLeft).toBe(500);
   });
 
   it("should find the tab something is in, and none for what is in no tab", () => {

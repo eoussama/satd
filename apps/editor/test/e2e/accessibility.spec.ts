@@ -11,7 +11,7 @@ import { codeField, openPawn, openText } from "./helpers/code.helper.ts";
 import { addTextDraw, layer, property, setTextDraws } from "./helpers/document.helper.ts";
 import { playGame, removeFolder, writeFolder } from "./helpers/game.helper.ts";
 import { activeRow, menuRow, openMenu } from "./helpers/menu.helper.ts";
-import { openEditor, openSettings, pickFromDocumentMenu, renameDocument, tab, toast, waitUntilSaved } from "./helpers/project.helper.ts";
+import { openEditor, openSettings, pickFromMenu, renameDocument, tab, toast, waitUntilSaved } from "./helpers/project.helper.ts";
 
 
 
@@ -149,7 +149,7 @@ test.describe("every screen, for everybody", () => {
     await layer(page, "Title").click();
     expect(await findSmall(page)).toEqual([]);
 
-    await pickFromDocumentMenu(page, /^Export to Pawn/);
+    await pickFromMenu(page, /^Export to Pawn/, "Export");
     await expect(page.getByRole("dialog", { name: "Export to Pawn" })).toBeVisible();
     expect(await findSmall(page)).toEqual([]);
     await page.keyboard.press("Escape");
@@ -163,13 +163,11 @@ test.describe("every screen, for everybody", () => {
     }
   });
 
-  test("holds for every menu, from the top bar, the canvas and the layers", async ({ page }) => {
+  test("holds for every menu, from the bars, the canvas and the layers", async ({ page }) => {
     await addTextDraw(page);
 
-    const banner = page.getByRole("banner");
-
-    for (const name of [/^Document/, "Edit", "New", "View", /^Target screen/, "Zoom menu"]) {
-      await banner.getByRole("button", { name }).click();
+    for (const name of ["File", "Edit", "View", "Export", /^Target screen/, "Zoom menu"]) {
+      await page.getByRole("button", typeof name === "string" ? { name, exact: true } : { name }).click();
       await expect(page.getByRole("menu")).toBeVisible();
       await page.keyboard.press("ArrowDown");
       await expectAccessible(page, `the menu ${name}`);
@@ -262,19 +260,19 @@ test.describe("every screen, for everybody", () => {
   test("holds for the dialogs, the questions and the toasts", async ({ page }) => {
     await setTextDraws(page, KINDS);
 
-    await pickFromDocumentMenu(page, /^Export to Pawn/);
+    await pickFromMenu(page, /^Export to Pawn/, "Export");
     await expect(codeField(page.getByRole("dialog", { name: "Export to Pawn" }), "Exported code")).toBeVisible();
     await page.getByRole("dialog", { name: "Export to Pawn" }).getByRole("button", { name: "More" }).click();
     await expectAccessible(page, "the export to Pawn");
     await page.keyboard.press("Escape");
 
-    await pickFromDocumentMenu(page, /^Import from Pawn/);
+    await pickFromMenu(page, /^Import from Pawn/);
     await codeField(page).fill("new Text:Logo;\nLogo = TextDrawCreate(1.0, 2.0, \"a\");\nTextDrawFont(Logo, 9);\nTextDrawFont(Other, 2);");
     await expect(page.getByRole("list", { name: "TextDraws that were found" })).toBeVisible();
     await expectAccessible(page, "the import from Pawn");
     await page.keyboard.press("Escape");
 
-    await pickFromDocumentMenu(page, /^Export as a picture/);
+    await pickFromMenu(page, /^Export as a picture/, "Export");
     await expect(page.getByRole("dialog", { name: "Export as a picture" })).toBeVisible();
     await expectAccessible(page, "the export as a picture, without the game");
     await page.keyboard.press("Escape");
@@ -285,12 +283,12 @@ test.describe("every screen, for everybody", () => {
     await expectAccessible(page, "the custom models");
     await page.keyboard.press("Escape");
 
-    await pickFromDocumentMenu(page, "Delete");
+    await pickFromMenu(page, "Delete project");
     await expect(page.getByRole("alertdialog")).toBeVisible();
     await expectAccessible(page, "a question");
     await page.keyboard.press("Escape");
 
-    await pickFromDocumentMenu(page, "Duplicate");
+    await pickFromMenu(page, "Duplicate project");
     await expect(toast(page, /^Duplicated/)).toBeVisible();
     await expectAccessible(page, "a toast");
   });
@@ -312,7 +310,7 @@ test.describe("every screen, for everybody", () => {
     await addTextDraw(page);
     await renameDocument(page, "Speedometer");
     await waitUntilSaved(page);
-    await pickFromDocumentMenu(page, /^New project/);
+    await pickFromMenu(page, /^New project/);
     await addTextDraw(page);
     await renameDocument(page, "Menu");
     await waitUntilSaved(page);
@@ -330,7 +328,7 @@ test.describe("every screen, for everybody", () => {
     await page.keyboard.press("Escape");
 
     await tab(page, "Menu").click({ button: "right" });
-    await expect(page.getByRole("menuitem", { name: "Move tab left" })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Close all to the left" })).toBeVisible();
     await expectAccessible(page, "the menu of a tab");
     await page.keyboard.press("Escape");
 
@@ -361,7 +359,7 @@ test.describe("every screen, for everybody", () => {
     await expectAccessible(page, "the picker of models");
     await page.keyboard.press("Escape");
 
-    await pickFromDocumentMenu(page, /^Export as a picture/);
+    await pickFromMenu(page, /^Export as a picture/, "Export");
     await expect(page.getByRole("dialog", { name: "Export as a picture" }).getByRole("button", { name: "Download" })).toBeEnabled();
     await expectAccessible(page, "the export as a picture");
     await page.keyboard.press("Escape");
@@ -442,7 +440,7 @@ test.describe("every screen, for everybody", () => {
     await page.getByRole("note", { name: "Outline view" }).getByRole("button", { name: "Dismiss" }).click();
     await page.setViewportSize({ width: 320, height: 256 });
 
-    await page.getByRole("button", { name: /^Document/ }).focus();
+    await page.getByRole("button", { name: "File", exact: true }).focus();
 
     // The bars scroll along with the keyboard, and the panel it is in lies over the other.
     const stops = await walk(page);
