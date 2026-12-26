@@ -189,6 +189,20 @@ describe("the files of the editor", () => {
       expect(clicked[0]?.accept).toBe(".satd.json,application/json,.tds");
     });
 
+    it("should keep the input in the page while the user picks, where the browser cannot lose it, and no longer", async () => {
+      const connected: Array<boolean> = [];
+      const clicked = onPick((input) => {
+        connected.push(input.isConnected && input.hidden === true);
+        input.dispatchEvent(new Event(connected.length === 1 ? "change" : "cancel"));
+      });
+
+      await openFile(PROJECT_FILE);
+      await openFile(PROJECT_FILE);
+
+      expect(connected).toEqual([true, true]);
+      expect(clicked.map(input => input.isConnected)).toEqual([false, false]);
+    });
+
     it("should open nothing when the user gives up", async () => {
       onPick(input => input.dispatchEvent(new Event("cancel")));
 

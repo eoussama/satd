@@ -114,7 +114,9 @@ export function toFileName(name: string, kind: IFileKind): string {
 
 /**
  * @description
- * Ask the user for files through a file input, which every browser has
+ * Ask the user for files through a file input, which every browser has.
+ * The input is part of the page for as long as the user picks, since nothing else holds on to it: Safari throws away
+ * an input that is in no page while its dialog is still open, and what is picked then never arrives.
  *
  * @param accept - The files the input offers, as a file input is told: extensions and kinds, with commas between them
  * @param multiple - Whether several can be picked, and one alone unless given
@@ -127,8 +129,22 @@ export async function pickFiles(accept: string, multiple: boolean = false): Prom
     input.type = "file";
     input.accept = accept;
     input.multiple = multiple;
-    input.addEventListener("change", () => resolve(Array.from(input.files ?? [])), { once: true });
-    input.addEventListener("cancel", () => resolve([]), { once: true });
+    input.hidden = true;
+
+    /**
+     * @description
+     * Take the input out of the page again, and hand over what was picked
+     *
+     * @param files - The files, none if the user gave up
+     */
+    const settle = (files: Array<File>): void => {
+      input.remove();
+      resolve(files);
+    };
+
+    input.addEventListener("change", () => settle(Array.from(input.files ?? [])), { once: true });
+    input.addEventListener("cancel", () => settle([]), { once: true });
+    document.body.append(input);
     input.click();
   });
 }
