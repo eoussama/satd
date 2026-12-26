@@ -387,6 +387,12 @@ export interface IMenuOption {
 
   /**
    * @description
+   * How much more it counts than how well its name answers to what is typed among everything else, or less when it is negative
+   */
+  readonly weight?: number;
+
+  /**
+   * @description
    * The small picture before what it is called
    */
   readonly mark?: TMenuMark;

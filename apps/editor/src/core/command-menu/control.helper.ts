@@ -603,6 +603,6 @@ export function toChoiceItems(control: TMenuControl): ReadonlyArray<IMenuItem> {
   }
 
   return control.kind === EMenuControl.CHOICE && control.take === undefined && control.options().length <= OPTIONS_LISTED
-    ? control.options().map(option => ({ ...toWholeOptionItem(control, option), ...base, sought: option.label }))
+    ? control.options().map(option => ({ ...toWholeOptionItem(control, option), ...base, weight: base.weight + (option.weight ?? 0), sought: option.label }))
     : [];
 }

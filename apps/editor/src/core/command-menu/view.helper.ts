@@ -72,12 +72,20 @@ const BACKGROUND_WORDS: Readonly<Record<TBackground, string>> = {
 
 /**
  * @description
+ * How much less the one color counts as a kind of background than its name would have it, which is that of every color of the editor
+ */
+const BACKGROUND_COLOR_LEAD = 40;
+
+/**
+ * @description
  * What lies behind the TextDraws, as values to pick
  */
 const BACKGROUNDS: ReadonlyArray<IMenuOption> = BACKGROUND_OPTIONS.map(({ value, label }) => ({
   id: value,
   label,
   words: BACKGROUND_WORDS[value],
+  // Whoever types "color" has one in mind: what asks which comes before what lays the last one behind the TextDraws at once.
+  weight: value === EBackground.COLOR ? -BACKGROUND_COLOR_LEAD : 0,
   set: () => showBackground(value),
   show: () => showBackground(value),
 }));
