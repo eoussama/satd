@@ -54,6 +54,14 @@ describe("what is meant by what is pasted in the text of a document", () => {
     expect(toPastedSheet("\u201Cx\u201D", open("/* a\n| */"))).toBe("\u201Cx\u201D");
   });
 
+  it("should be the code alone of the answer of a chat, unless it is pasted in a text or a comment", () => {
+    const answer = "Here:\n```text\na { }\n```\nBye.";
+
+    expect(toPastedSheet(answer, open("|"))).toBe("a { }\n");
+    expect(toPastedSheet(answer, open("/* | */"))).toBe(answer);
+    expect(toPastedSheet(answer, open("a { text: \"|\"; }"))).toBe(answer);
+  });
+
   it("should stay in the text it is pasted in, and be whole rules anywhere else", () => {
     expect(toPastedSheet("say \u201Chi\u201D", open("a { text: \"|\"; }"))).toBe("say \\\"hi\\\"");
     expect(toPastedSheet("a\u00A0{ text: \u201Chi\u201D; }", open("|"))).toBe("a { text: \"hi\"; }");

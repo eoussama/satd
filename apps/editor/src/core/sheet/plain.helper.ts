@@ -1,6 +1,7 @@
 import type { EditorState, Extension } from "@codemirror/state";
 
 import { toPlainSheet } from "../character/code.helper.ts";
+import { toUnfenced } from "../character/fence.helper.ts";
 import { toMinus, toPlainName, toPlainText } from "../character/plain.helper.ts";
 import { createPlainInput } from "../code/plain.helper.ts";
 import { commentsField } from "./field-state.helper.ts";
@@ -59,7 +60,7 @@ export function toTypedSheet(text: string, state: EditorState): string {
 /**
  * @description
  * Tell what is meant by what is pasted or dropped in the text of a document. What goes into a comment is a comment as far as its line goes,
- * or up to where it is closed.
+ * or up to where it is closed. Of the answer of a chat that was copied whole, only the code is meant.
  *
  * @param text - The text, as it was pasted
  * @param state - The field, as it was before
@@ -68,7 +69,11 @@ export function toTypedSheet(text: string, state: EditorState): string {
 export function toPastedSheet(text: string, state: EditorState): string {
   const opening = findOpening(state);
 
-  return opening === "" ? toPlainSheet(text, isInText(state)) : toPlainSheet(`${opening}${text}`).slice(opening.length);
+  if (opening !== "") {
+    return toPlainSheet(`${opening}${text}`).slice(opening.length);
+  }
+
+  return isInText(state) ? toPlainSheet(text, true) : toPlainSheet(toUnfenced(text));
 }
 
 /**

@@ -4,6 +4,7 @@ import type { IOpenedFile } from "../types/file.type.ts";
 import type { IProject } from "../types/project.type.ts";
 
 import { toPlainSheet } from "../character/code.helper.ts";
+import { toUnfenced } from "../character/fence.helper.ts";
 import { toPlainName } from "../character/plain.helper.ts";
 import { SHEET_FILE } from "../consts/file.const.ts";
 import { SHEET_MAX_LENGTH } from "../consts/sheet.const.ts";
@@ -27,8 +28,20 @@ export function isSheetFile(name: string): boolean {
 
 /**
  * @description
+ * Tell what is meant by the text of a document that comes from elsewhere, as from a file or a chat
+ *
+ * @param text - The text, as it was read
+ * @returns The text that is meant, each line of which ends with a line feed
+ */
+function toSource(text: string): string {
+  return toPlainSheet(toUnfenced(text)).replaceAll(/\r\n?/g, "\n");
+}
+
+/**
+ * @description
  * Make a project of a file of text, which keeps the text as it is: its comments, its groups and its named values.
- * Only characters that look like others or do not show are made the ones that are meant, as when they are pasted.
+ * Only characters that look like others or do not show are made the ones that are meant, as when they are pasted,
+ * and of the answer of a chat only the code is taken.
  * The document is called what the text calls it, or else what the file is. A text with things wrong with it is taken all the same,
  * and what is wrong is told where the text shows. One in which nothing can be read is refused, and so is a file that holds no text.
  *
@@ -51,7 +64,7 @@ export async function readSheetFile(file: Pick<IOpenedFile, "name" | "text">): P
     return [new Error("What reads it could not be loaded."), null];
   }
 
-  const source = toPlainSheet(file.text).replaceAll(/\r\n?/g, "\n");
+  const source = toSource(file.text);
   const document = engine.readDocument(source, toPlainName(file.name.slice(0, -SHEET_FILE.extension.length)));
 
   return document === null ? [new Error("There is no TextDraw in it that can be read."), null] : [null, createProject(document, { sheet: source })];

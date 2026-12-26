@@ -19,6 +19,12 @@ describe("the import store", () => {
     expect(useImportStore.getState()).toMatchObject({ source: "d;", file: null });
   });
 
+  it("should take the code alone of the answer of a chat", () => {
+    useImportStore.getState().take("Here:\n```pawn\na = 1;\n```\nBye.");
+
+    expect(useImportStore.getState().source).toBe("a = 1;\n");
+  });
+
   it("should be of its file as it is edited, until nothing of it is left", () => {
     useImportStore.getState().take("a;", "hud.pwn");
     useImportStore.getState().edit("a; b;");

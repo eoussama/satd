@@ -4,6 +4,7 @@ import type { IImportState } from "../core/types/state/import-state.type.ts";
 
 import { create } from "zustand";
 import { toPlainScript } from "../core/character/code.helper.ts";
+import { toUnfenced } from "../core/character/fence.helper.ts";
 
 
 
@@ -33,7 +34,7 @@ export const useImportStore = create<IImportState>((set, get) => ({
    * @param file - What the file it came from is called, null unless given
    */
   take(source: string, file: TNullable<string> = null): void {
-    set({ source: toPlainScript(source).replaceAll(/\r\n?/g, "\n"), file });
+    set({ source: toPlainScript(toUnfenced(source)).replaceAll(/\r\n?/g, "\n"), file });
   },
 
   /**
