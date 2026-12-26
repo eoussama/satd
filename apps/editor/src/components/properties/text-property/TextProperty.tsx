@@ -149,7 +149,7 @@ function TextProperty(props: ITextPropertyProps): JSX.Element {
         {pickable && <SpritePicker text={text} onPick={picked => changeField(edited, toSetEdit(edited, picked))} />}
       </div>
 
-      <div className="flex items-center justify-between gap-2 text-[0.6875rem] leading-4 text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 text-[0.6875rem] leading-4 text-muted-foreground">
         {!pickable && <span>{sprites ? "As LD_SPAC:white" : "Enter types ~n~, a new line"}</span>}
 
         <span data-slot="text-length" className={cn("ml-auto shrink-0 tabular-nums", length !== null && length > limit && "text-destructive")}>
