@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { isKeyboardWorked, isPressable, watchKeyboard } from "./keyboard.ts";
+import { isKeyboardWorked, isPointerWorked, isPressable, watchKeyboard } from "./keyboard.ts";
 
 
 
@@ -34,6 +34,18 @@ describe("working from the keyboard", () => {
     }
 
     expect(isKeyboardWorked()).toBe(false);
+  });
+
+  it("should tell a focus the pointer left somewhere from one that was brought there, by the Tab key or by a screen reader", () => {
+    expect(isPointerWorked()).toBe(false);
+
+    window.dispatchEvent(new PointerEvent("pointerdown"));
+
+    expect(isPointerWorked()).toBe(true);
+
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab" }));
+
+    expect(isPointerWorked()).toBe(false);
   });
 
   it("should begin with an arrow that moves the focus, and not with one that moves something else", () => {

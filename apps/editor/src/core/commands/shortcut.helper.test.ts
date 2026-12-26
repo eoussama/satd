@@ -435,6 +435,9 @@ describe("the shortcuts", () => {
       if (tabbed) {
         press({ key: "Tab", code: "Tab" });
       }
+      else {
+        window.dispatchEvent(new PointerEvent("pointerdown"));
+      }
 
       const event = press({ key: "Enter", code: "Enter" }, button);
 

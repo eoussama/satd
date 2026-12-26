@@ -6,7 +6,7 @@ import { useSettingsStore } from "../../state/settings.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { takesKeys } from "../commands/shortcut.helper.ts";
-import { isKeyboardWorked, isPressable, watchKeyboard } from "../utils/keyboard.ts";
+import { isPointerWorked, isPressable, watchKeyboard } from "../utils/keyboard.ts";
 import { readWheel } from "./wheel.helper.ts";
 
 
@@ -348,13 +348,13 @@ export function attachNavigation(container: HTMLElement): () => void {
    *
    * A click leaves the focus on the button that was clicked, and the space bar presses the button that has the focus:
    * held over the canvas after a click on Undo, it would undo again. So the press is the hand's, and only the hand's,
-   * unless it is typed in a field, or the focus was brought to a control with the Tab key, by someone working
+   * unless it is typed in a field, or the focus was brought to a control without the pointer, by someone working
    * the interface from the keyboard, for whom the space bar is how that control is pressed.
    *
    * @param event - The key going down
    */
   const onKeyDown = (event: KeyboardEvent): void => {
-    if (event.code !== "Space" || takesKeys(event.target) || (isKeyboardWorked() && isPressable(event.target))) {
+    if (event.code !== "Space" || takesKeys(event.target) || (!isPointerWorked() && isPressable(event.target))) {
       return;
     }
 

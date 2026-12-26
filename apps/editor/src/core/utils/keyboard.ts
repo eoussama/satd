@@ -22,6 +22,13 @@ let worked = false;
 
 /**
  * @description
+ * Whether the pointer has pressed anything since the watching began. Until it has, no press put the focus where it is:
+ * a screen reader moves it by itself, with no key the page is told of.
+ */
+let pointed = false;
+
+/**
+ * @description
  * Take whether the interface is being worked from the keyboard, and have the document say so. The style sheet goes by it:
  * a control shows a frame for the focus only then. A browser shows one for any key that is pressed, and for a focus
  * that was given to something by the editor itself, neither of which anybody asked for.
@@ -90,9 +97,11 @@ export function watchKeyboard(): () => void {
    */
   const onPress = (): void => {
     isMoving = false;
+    pointed = true;
     setWorked(false);
   };
 
+  pointed = false;
   setWorked(false);
   window.addEventListener("keydown", onKeyDown, true);
   window.addEventListener("keyup", onKeyUp, true);
@@ -124,6 +133,16 @@ export function workKeyboard(): void {
  */
 export function isKeyboardWorked(): boolean {
   return worked;
+}
+
+/**
+ * @description
+ * Check if a press of the pointer left the focus where it is, so that what has it is not what the next key is meant for
+ *
+ * @returns True if the pointer pressed something since a key moved the focus, false otherwise
+ */
+export function isPointerWorked(): boolean {
+  return pointed && !worked;
 }
 
 /**

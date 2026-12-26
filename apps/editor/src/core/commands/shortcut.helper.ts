@@ -5,7 +5,7 @@ import type { ICommand } from "../types/command.type.ts";
 
 import { ENamedKey, readShortcut, resolveCommand, serializeShortcut } from "@satd/keymap";
 import { ECommand } from "../enums/command.enum.ts";
-import { isKeyboardWorked, isPressable } from "../utils/keyboard.ts";
+import { isPointerWorked, isPressable } from "../utils/keyboard.ts";
 import { findCommand, isNativeShortcut } from "./command.helper.ts";
 
 
@@ -136,7 +136,8 @@ export function readTyped(value: string, shown: string, inputType: unknown): TNu
 
 /**
  * @description
- * Check if a key press is for the control it is pressed on: Enter or the space bar on a button, brought to it with the Tab key.
+ * Check if a key press is for the control it is pressed on: Enter or the space bar on a button the focus was brought to,
+ * with the Tab key or by a screen reader.
  * A click leaves the focus on a button too, and the next Enter is then for the canvas, unless the canvas has no use for it.
  *
  * @param shortcut - The shortcut pressed
@@ -147,7 +148,7 @@ export function readTyped(value: string, shown: string, inputType: unknown): TNu
 export function isPress(shortcut: IShortcut, target: TNullable<EventTarget>, command: ICommand): boolean {
   const isPressing = PRESSING_KEYS.includes(shortcut.key) && !shortcut.mod && !shortcut.alt && !shortcut.shift;
 
-  return isPressing && isPressable(target) && (isKeyboardWorked() || !command.isAvailable());
+  return isPressing && isPressable(target) && (!isPointerWorked() || !command.isAvailable());
 }
 
 /**
@@ -158,7 +159,7 @@ export function isPress(shortcut: IShortcut, target: TNullable<EventTarget>, com
  * - A press on what takes keys for itself runs only a command whose shortcuts run while typing.
  *   Any other is left to what it is pressed on, so mod+z in a field undoes the typing.
  * - A field in which nothing is being typed has no typing to undo: undo and redo run from it.
- * - Enter and the space bar press the control the Tab key brought the focus to, whatever command has them.
+ * - Enter and the space bar press the control the focus was brought to, whatever command has them, unless a click left it there.
  * - A press a field needs for itself is left to what takes keys whatever command has it, so a letter is always typed.
  * - A press the browser does the same with by itself is left to it, and nothing runs here: the browser tells of it otherwise.
  *   Once the user took that shortcut from the command it does nothing, and not what the browser would go on doing.
