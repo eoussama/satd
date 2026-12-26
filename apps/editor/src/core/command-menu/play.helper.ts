@@ -20,7 +20,7 @@ export const PLAY_CONTROLS: ReadonlyArray<TMenuControl> = [
     group: EMenuGroup.VIEW,
     title: "Selecting",
     place: "Preview",
-    words: "SelectTextDraw, hover, click, cursor, mouse",
+    words: "SelectTextDraw, click, cursor, mouse, point at",
     kind: EMenuControl.SWITCH,
     read: () => usePlayStore.getState().isSelecting,
     write: isOn => usePlayStore.getState().setSelecting(isOn),
