@@ -26,6 +26,7 @@ import { usePropertiesStore } from "../state/properties.state.ts";
 import { useScriptStore } from "../state/script.state.ts";
 import { useSettingsStore } from "../state/settings.state.ts";
 import { useSheetStore } from "../state/sheet.state.ts";
+import { useTabsStore } from "../state/tabs.state.ts";
 import { useToolStore } from "../state/tool.state.ts";
 import { useViewStore } from "../state/view.state.ts";
 import { giveWebgl, installRecordingContexts } from "./context.ts";
@@ -46,7 +47,7 @@ beforeEach(() => useModelStore.getState().know(findCatalogModel));
 // an empty document with nothing to undo, the default settings, the dark look, a view nobody has moved, the pointer off the stage, over no TextDraw and dragging nothing,
 // nothing told to a screen reader, the layers panel on its list, nothing asked of the properties panel, no issue found, the settings dialog closed, nothing asked,
 // nothing used from the command menu,
-// a project the browser keeps nothing of, exported as every new one is and written as no text and no code yet, no code to import, nothing known of the user's game and of no model preview,
+// a project the browser keeps nothing of on the only tab there is, exported as every new one is and written as no text and no code yet, no code to import, nothing known of the user's game and of no model preview,
 // no notice sent away, no picture behind the TextDraws, no custom model, and a browser without WebGL2.
 afterEach(() => {
   cleanup();
@@ -68,6 +69,7 @@ afterEach(() => {
   useDialogStore.setState(useDialogStore.getInitialState(), true);
   useMenuStore.setState({ used: [], sprites: [] });
   useProjectStore.setState(useProjectStore.getInitialState(), true);
+  useTabsStore.setState(useTabsStore.getInitialState(), true);
   useExportStore.setState(useExportStore.getInitialState(), true);
   useImportStore.setState(useImportStore.getInitialState(), true);
   useScriptStore.setState(useScriptStore.getInitialState(), true);

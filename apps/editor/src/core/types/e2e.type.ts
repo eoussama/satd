@@ -9,6 +9,7 @@ import type { useProjectStore } from "../../state/project.state.ts";
 import type { useScriptStore } from "../../state/script.state.ts";
 import type { useSettingsStore } from "../../state/settings.state.ts";
 import type { useSheetStore } from "../../state/sheet.state.ts";
+import type { useTabsStore } from "../../state/tabs.state.ts";
 import type { useViewStore } from "../../state/view.state.ts";
 
 
@@ -79,6 +80,12 @@ export interface IE2eHook {
    * The store of the project being edited, as far as keeping it goes
    */
   readonly project: typeof useProjectStore;
+
+  /**
+   * @description
+   * The store of the projects that are open, each on a tab of its own
+   */
+  readonly tabs: typeof useTabsStore;
 
   /**
    * @description

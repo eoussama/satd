@@ -9,6 +9,7 @@ import { useProjectStore } from "../../state/project.state.ts";
 import { useScriptStore } from "../../state/script.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useSheetStore } from "../../state/sheet.state.ts";
+import { useTabsStore } from "../../state/tabs.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 
 
@@ -33,6 +34,7 @@ export function exposeStores(): void {
     sheet: useSheetStore,
     script: useScriptStore,
     project: useProjectStore,
+    tabs: useTabsStore,
     dialog: useDialogStore,
     game: useGameStore,
   };
