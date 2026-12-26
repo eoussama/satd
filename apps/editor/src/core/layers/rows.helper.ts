@@ -1,3 +1,4 @@
+import type { TNullable } from "@eoussama/core";
 import type { ITextDraw, TScope } from "@satd/model";
 
 import type { TLayerRow } from "../types/layer.type.ts";
@@ -19,22 +20,27 @@ export const LAYER_SCOPES: ReadonlyArray<TScope> = [EScope.PLAYER, EScope.GLOBAL
  * what is drawn over the rest comes first. A player's own TextDraws are over the global ones, each scope under a row
  * that heads it, and within a scope the TextDraw created last is the first, since the game draws it over the others.
  * Both scopes are headed even when one has no TextDraw, so that there is somewhere to drag one to. A document with no TextDraw has no row.
+ * Where only some of the TextDraws are to show, as while something is searched for, a scope with none of them is not headed.
  *
  * @param textdraws - The TextDraws, in the order of the document
+ * @param shown - The ids of the ones to show, or null for all of them, which it is unless given
  * @returns The rows, from the top of the list
  */
-export function toLayerRows(textdraws: ReadonlyArray<ITextDraw>): Array<TLayerRow> {
+export function toLayerRows(textdraws: ReadonlyArray<ITextDraw>, shown: TNullable<ReadonlySet<string>> = null): Array<TLayerRow> {
   if (textdraws.length === 0) {
     return [];
   }
 
   return LAYER_SCOPES.flatMap((scope) => {
     const members = textdraws.filter(textdraw => textdraw.scope === scope).reverse();
+    const rows = shown === null ? members : members.filter(textdraw => shown.has(textdraw.id));
 
-    return [
-      { type: "group", scope, count: members.length } as const,
-      ...members.map(textdraw => ({ type: "textdraw", textdraw }) as const),
-    ];
+    return shown !== null && rows.length === 0
+      ? []
+      : [
+          { type: "group", scope, count: members.length } as const,
+          ...rows.map(textdraw => ({ type: "textdraw", textdraw }) as const),
+        ];
   });
 }
 
