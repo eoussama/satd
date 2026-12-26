@@ -462,8 +462,8 @@ describe("importPawn", () => {
       expect(imported.create.arguments.map(argument => [argument.source, argument.isLocked])).toEqual([["baseX", true], ["floatadd(y, 2.0)", true], ["GetTitle(playerid)", true]]);
       expect(imported.verbatim).toEqual({ [EPawnArgument.X]: "baseX", [EPawnArgument.Y]: "floatadd(y, 2.0)", [EPawnArgument.TEXT]: "GetTitle(playerid)" });
       expect(importPawn(source).issues).toEqual([
-        { code: EPawnIssueCode.COMPUTED_ARGUMENT, severity: ESeverity.WARNING, textdrawId: "textdraw-1", range: { start: 20, end: 25 }, isGuess: false, message: "The value of position.x is not in the code: it is given as baseX. It is kept as written." },
-        { code: EPawnIssueCode.COMPUTED_ARGUMENT, severity: ESeverity.WARNING, textdrawId: "textdraw-1", range: { start: 27, end: 43 }, isGuess: false, message: "The value of position.y is not in the code: it is given as floatadd(y, 2.0). It is kept as written." },
+        { code: EPawnIssueCode.COMPUTED_ARGUMENT, severity: ESeverity.WARNING, textdrawId: "textdraw-1", range: { start: 20, end: 25 }, isGuess: false, message: "The value of position x is not in the code: it is given as baseX. It is kept as written." },
+        { code: EPawnIssueCode.COMPUTED_ARGUMENT, severity: ESeverity.WARNING, textdrawId: "textdraw-1", range: { start: 27, end: 43 }, isGuess: false, message: "The value of position y is not in the code: it is given as floatadd(y, 2.0). It is kept as written." },
         { code: EPawnIssueCode.COMPUTED_ARGUMENT, severity: ESeverity.WARNING, textdrawId: "textdraw-1", range: { start: 45, end: 63 }, isGuess: false, message: "The value of text is not in the code: it is given as GetTitle(playerid). It is kept as written." },
       ]);
     });
@@ -549,7 +549,7 @@ describe("importPawn", () => {
         textdrawId: "textdraw-1",
         range: { start: 20, end: 26 },
         isGuess: true,
-        message: `The value of position.x is a whole number with a tag of its own where a float is taken: bool:1. The compiler passes its bits unchanged, which make ${cellToFloat(1)}.`,
+        message: `The value of position x is a whole number with a tag of its own where a float is taken: bool:1. The compiler passes its bits unchanged, which make ${cellToFloat(1)}.`,
       }]);
       expect(read("enum E_HUD { HUD_X = 320 }\ntd = TextDrawCreate(HUD_X, true, \"A\");").position).toEqual({ x: cellToFloat(320), y: cellToFloat(1) });
     });
@@ -561,7 +561,7 @@ describe("importPawn", () => {
       expect(importPawn(source).issues.map(issue => [issue.code, issue.message])).toEqual([
         [EPawnIssueCode.TAG_MISMATCH, "The value of shadow is a float where a whole number is taken: 1.0. The compiler passes its bits unchanged, which make 1065353216."],
         [EPawnIssueCode.TAG_MISMATCH, "The value of color is a float where a whole number is taken: 1.0. The compiler passes its bits unchanged, which make 1065353216."],
-        [EPawnIssueCode.TAG_MISMATCH, "The value of useBox is a float where a whole number is taken: 0.0. The compiler passes its bits unchanged, which make 0."],
+        [EPawnIssueCode.TAG_MISMATCH, "The value of use box is a float where a whole number is taken: 0.0. The compiler passes its bits unchanged, which make 0."],
       ]);
     });
 
@@ -651,7 +651,7 @@ describe("importPawn", () => {
           textdrawId: "textdraw-1",
           range: { start: 20, end: 28 },
           isGuess: false,
-          message: "The value of position.x is given as Float:-1, whose bits make no number. No TextDraw holds that, so it is kept as written.",
+          message: "The value of position x is given as Float:-1, whose bits make no number. No TextDraw holds that, so it is kept as written.",
         },
         {
           code: EPawnIssueCode.NOT_FINITE,
@@ -659,7 +659,7 @@ describe("importPawn", () => {
           textdrawId: "textdraw-1",
           range: { start: 30, end: 46 },
           isGuess: false,
-          message: "The value of position.y is given as Float:0x7F800000, whose bits make an infinite number. No TextDraw holds that, so it is kept as written.",
+          message: "The value of position y is given as Float:0x7F800000, whose bits make an infinite number. No TextDraw holds that, so it is kept as written.",
         },
         {
           code: EPawnIssueCode.NOT_FINITE,
@@ -667,7 +667,7 @@ describe("importPawn", () => {
           textdrawId: "textdraw-1",
           range: { start: 80, end: 88 },
           isGuess: false,
-          message: "The value of preview.rotation.x is given as Float:-6, whose bits make no number. No TextDraw holds that, so it is kept as written.",
+          message: "The value of rotation x is given as Float:-6, whose bits make no number. No TextDraw holds that, so it is kept as written.",
         },
       ]);
     });
@@ -772,7 +772,7 @@ describe("importPawn", () => {
       expect(imported.textdraw).toEqual(createTextDraw({ id: "textdraw-1", name: "td", position: { x: 1, y: 2 }, letterSize: { x: 0.5, y: DEFAULT_TEXTDRAW.letterSize.y } }));
       expect(importPawn(source).issues.map(issue => [issue.code, issue.severity, issue.message])).toEqual([
         [EPawnIssueCode.MISSING_ARGUMENT, ESeverity.ERROR, "The call passes nothing for text, which the function has no value of its own for, so nothing is read of it."],
-        [EPawnIssueCode.MISSING_ARGUMENT, ESeverity.ERROR, "The call passes nothing for letterSize.y, which the function has no value of its own for, so nothing is read of it."],
+        [EPawnIssueCode.MISSING_ARGUMENT, ESeverity.ERROR, "The call passes nothing for letter size y, which the function has no value of its own for, so nothing is read of it."],
         [EPawnIssueCode.MISSING_ARGUMENT, ESeverity.ERROR, "The call passes nothing for font, which the function has no value of its own for, so nothing is read of it."],
         [EPawnIssueCode.MISSING_ARGUMENT, ESeverity.ERROR, "The call passes nothing for shadow, which the function has no value of its own for, so nothing is read of it."],
         [EPawnIssueCode.MISSING_ARGUMENT, ESeverity.ERROR, "The call passes nothing for color, which the function has no value of its own for, so nothing is read of it."],
@@ -1001,7 +1001,7 @@ describe("importPawn", () => {
       expect(textdraws.map(({ textdraw }) => textdraw.name)).toEqual(["slot_i"]);
       expect(issues.map(issue => [issue.code, issue.textdrawId, issue.message])).toEqual([
         [EPawnIssueCode.CREATE_IN_LOOP, "textdraw-1", "slot[playerid][i] is created in a loop, so the one statement makes several TextDraws. It is read as one."],
-        [EPawnIssueCode.COMPUTED_ARGUMENT, "textdraw-1", "The value of position.x is not in the code: it is given as 100.0 + i * 20.0. It is kept as written."],
+        [EPawnIssueCode.COMPUTED_ARGUMENT, "textdraw-1", "The value of position x is not in the code: it is given as 100.0 + i * 20.0. It is kept as written."],
       ]);
     });
 

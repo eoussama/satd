@@ -1005,8 +1005,8 @@ describe("exportPawn", () => {
 
       expect(code).toContain("td = TextDrawCreate(0.0, 0.0, \"_\");");
       expect(issues.map(issue => [issue.code, issue.severity, issue.message])).toEqual([
-        [EPawnIssueCode.INVALID_NUMBER, ESeverity.ERROR, "The value of position.x is NaN, which no float can hold. It is written as 0.0."],
-        [EPawnIssueCode.INVALID_NUMBER, ESeverity.ERROR, "The value of position.y is Infinity, which no float can hold. It is written as 0.0."],
+        [EPawnIssueCode.INVALID_NUMBER, ESeverity.ERROR, "The value of position x is NaN, which no float can hold. It is written as 0.0."],
+        [EPawnIssueCode.INVALID_NUMBER, ESeverity.ERROR, "The value of position y is Infinity, which no float can hold. It is written as 0.0."],
       ]);
     });
 
@@ -1014,7 +1014,7 @@ describe("exportPawn", () => {
       const { code, issues } = exportPawn([{ ...make("td"), position: { x: 1e39, y: 0 } }]);
 
       expect(code).toContain("td = TextDrawCreate(0.0, 0.0, \"_\");");
-      expect(issues.map(issue => issue.message)).toEqual(["The value of position.x is 1e+39, which no float can hold. It is written as 0.0."]);
+      expect(issues.map(issue => issue.message)).toEqual(["The value of position x is 1e+39, which no float can hold. It is written as 0.0."]);
     });
 
     it("should write a whole number for one that is not, and tell of it", () => {
@@ -1036,8 +1036,8 @@ describe("exportPawn", () => {
       expect(code).toContain("TextDrawBackgroundColour(td, 0x00000000);");
       expect(issues.map(issue => issue.message)).toEqual([
         "The value of color is -1, which is not a color. It is written as 0xFFFFFFFF.",
-        "The value of boxColor is 8589934591, which is not a color. It is written as 0xFFFFFFFF.",
-        "The value of backgroundColor is 0.5, which is not a color. It is written as 0x00000000.",
+        "The value of box color is 8589934591, which is not a color. It is written as 0xFFFFFFFF.",
+        "The value of background color is 0.5, which is not a color. It is written as 0x00000000.",
       ]);
     });
   });
@@ -1086,13 +1086,13 @@ describe("exportPawn", () => {
         severity: ESeverity.WARNING,
         textdrawId: "td",
         range: null,
-        message: "The style its floats are written in does not hold position.x, position.y, letterSize.y, textSize.y: the compiler reads what is written as another float, next to the one meant. The shortest style holds every float.",
+        message: "The style its floats are written in does not hold position x, position y, letter size y, text size y: the compiler reads what is written as another float, next to the one meant. The shortest style holds every float.",
       }]);
     });
 
     it("should tell which floats a fixed count of decimals rounds away", () => {
       expect(exportPawn([textdraw], { floatStyle: EFloatStyle.FIXED, decimals: 3 }).issues.map(issue => issue.message)).toEqual([
-        "The style its floats are written in does not hold position.x, textSize.y: the compiler reads what is written as another float, next to the one meant. The shortest style holds every float.",
+        "The style its floats are written in does not hold position x, text size y: the compiler reads what is written as another float, next to the one meant. The shortest style holds every float.",
       ]);
       expect(exportPawn([textdraw], { floatStyle: EFloatStyle.FIXED, decimals: 9 }).issues).toEqual([]);
     });
@@ -1103,8 +1103,8 @@ describe("exportPawn", () => {
       const { issues } = exportPawn([negative], { floatStyle: EFloatStyle.CLASSIC, verbatim });
 
       expect(issues.map(issue => [issue.code, issue.message.split(":")[0]])).toEqual([
-        [EPawnIssueCode.INVALID_NUMBER, "The value of position.y is NaN, which no float can hold. It is written as 0.000000."],
-        [EPawnIssueCode.INEXACT_FLOAT, "The style its floats are written in does not hold position.x, letterSize.x"],
+        [EPawnIssueCode.INVALID_NUMBER, "The value of position y is NaN, which no float can hold. It is written as 0.000000."],
+        [EPawnIssueCode.INEXACT_FLOAT, "The style its floats are written in does not hold position x, letter size x"],
       ]);
     });
 
@@ -1118,7 +1118,7 @@ describe("exportPawn", () => {
         ["td", EPawnIssueCode.INEXACT_FLOAT],
         ["td", EPawnIssueCode.INVALID_NUMBER],
       ]);
-      expect(issues[2]?.message).toContain("does not hold position.y, letterSize.x, letterSize.y:");
+      expect(issues[2]?.message).toContain("does not hold position y, letter size x, letter size y:");
     });
 
     it("should tell of the floats of the setters that are written only", () => {

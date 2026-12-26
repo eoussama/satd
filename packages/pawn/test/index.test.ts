@@ -88,6 +88,7 @@ describe("the pawn package", () => {
   it("should export its constants, enums, errors and helpers, and nothing else", () => {
     expect(Object.keys(pawn).sort()).toEqual([
       "ALIGNMENT_NAMES",
+      "ARGUMENT_NAMES",
       "CLASSIC_DECIMALS",
       "CP1252_SPECIALS",
       "CREATE_PARAMETERS",

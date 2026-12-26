@@ -27,7 +27,7 @@ import type {
 import { ACCENTED_CHARACTERS, decodeText, FIRST_ACCENTED_BYTE, FIRST_GLYPH_BYTE, TILDE_BYTE } from "@satd/fonts";
 import { createTextDraw, EAlignment, EFont, EScope, toFloat32 } from "@satd/model";
 
-import { DEFAULT_IMPORT_OPTIONS } from "../consts/index.ts";
+import { ARGUMENT_NAMES, DEFAULT_IMPORT_OPTIONS } from "../consts/index.ts";
 import { EPawnArgument, EPawnCall, EPawnIssueCode, EPawnTokenKind, EPawnType, EPawnValue } from "../enums/index.ts";
 import { findCalls } from "./call.helper.ts";
 import { cellToFloat, floatToCell } from "./cell.helper.ts";
@@ -348,13 +348,13 @@ function readArgument(code: ICode, parameter: IPawnParameter, tokens: ReadonlyAr
   const give = (value: TNullable<TPawnArgumentValue>, isLocked: boolean = false): IAssignment => ({ argument, value, written: { argument, source, range, isLocked } });
 
   if (result === null || (result.kind === EPawnValue.STRING) !== (type === EPawnType.STRING)) {
-    tell(EPawnIssueCode.COMPUTED_ARGUMENT, `The value of ${argument} is not in the code: it is given as ${source}. It is kept as written.`);
+    tell(EPawnIssueCode.COMPUTED_ARGUMENT, `The value of ${ARGUMENT_NAMES[argument]} is not in the code: it is given as ${source}. It is kept as written.`);
 
     return give(null, true);
   }
 
   if (tokens.some(token => token.kind === EPawnTokenKind.NUMBER && /^\d[\d_]*\.[\d_]+e(?:-0*[1-9]|0*[5-9]|0*[1-4]\d)/.test(token.text))) {
-    tell(EPawnIssueCode.UNRELIABLE_EXPONENT, `The value of ${argument} is written with an exponent that not every build of the compiler raises alike: ${source}. It is read as the number it stands for.`);
+    tell(EPawnIssueCode.UNRELIABLE_EXPONENT, `The value of ${ARGUMENT_NAMES[argument]} is written with an exponent that not every build of the compiler raises alike: ${source}. It is read as the number it stands for.`);
   }
 
   if (result.kind === EPawnValue.STRING) {
@@ -370,13 +370,13 @@ function readArgument(code: ICode, parameter: IPawnParameter, tokens: ReadonlyAr
   const [value, isMismatched] = toNumber(result, parameter);
 
   if (!Number.isFinite(value)) {
-    tell(EPawnIssueCode.NOT_FINITE, `The value of ${argument} is given as ${source}, whose bits make ${Number.isNaN(value) ? "no number" : "an infinite number"}. No TextDraw holds that, so it is kept as written.`);
+    tell(EPawnIssueCode.NOT_FINITE, `The value of ${ARGUMENT_NAMES[argument]} is given as ${source}, whose bits make ${Number.isNaN(value) ? "no number" : "an infinite number"}. No TextDraw holds that, so it is kept as written.`);
 
     return give(null, true);
   }
 
   if (isMismatched) {
-    tell(EPawnIssueCode.TAG_MISMATCH, `The value of ${argument} is ${type === EPawnType.FLOAT ? "a whole number with a tag of its own where a float is taken" : "a float where a whole number is taken"}: ${source}. The compiler passes its bits unchanged, which make ${value}.`);
+    tell(EPawnIssueCode.TAG_MISMATCH, `The value of ${ARGUMENT_NAMES[argument]} is ${type === EPawnType.FLOAT ? "a whole number with a tag of its own where a float is taken" : "a float where a whole number is taken"}: ${source}. The compiler passes its bits unchanged, which make ${value}.`);
   }
 
   switch (type) {
@@ -485,7 +485,7 @@ function readAssignments(code: ICode, invocation: IPawnInvocation, textdrawId: T
     }
 
     if (parameter.fallback === null) {
-      issues.push(createLocatedIssue(EPawnIssueCode.MISSING_ARGUMENT, `The call passes nothing for ${parameter.argument}, which the function has no value of its own for, so nothing is read of it.`, range, textdrawId));
+      issues.push(createLocatedIssue(EPawnIssueCode.MISSING_ARGUMENT, `The call passes nothing for ${ARGUMENT_NAMES[parameter.argument]}, which the function has no value of its own for, so nothing is read of it.`, range, textdrawId));
 
       return [];
     }

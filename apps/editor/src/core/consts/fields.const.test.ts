@@ -1,4 +1,7 @@
+import type { ITextDraw } from "@satd/model";
+
 import { createTextDraw, EAlignment, EFont } from "@satd/model";
+import { ARGUMENT_NAMES, EPawnArgument, getArgumentValue } from "@satd/pawn";
 import { describe, expect, it } from "vitest";
 
 import { ALIGNMENT_FIELD, COLOR_FIELDS, FONT_FIELD, FONT_TITLES, NUMBER_FIELDS, TEXT_FIELD, TOGGLE_FIELDS } from "./fields.const.ts";
@@ -94,5 +97,22 @@ describe("the fields of a TextDraw", () => {
 
   it("should call the four fonts that draw text by the names open.mp gives them", () => {
     expect(Object.values(FONT_TITLES)).toEqual(["Beckett Regular", "Aharoni Bold", "Bank Gothic", "Pricedown", "Sprite", "Model preview"]);
+  });
+
+  it("should be called what a script's value for them is called where something is said of it, but for the capital", () => {
+    const changed: ReadonlyArray<readonly [title: string, textdraw: ITextDraw]> = [
+      ...Object.values(NUMBER_FIELDS).map(field => [field.title, field.write(TEXTDRAW, 99)] as const),
+      ...Object.values(COLOR_FIELDS).map(field => [field.title, field.write(TEXTDRAW, 0x44444444)] as const),
+      ...Object.values(TOGGLE_FIELDS).map(field => [field.title, field.write(TEXTDRAW, !field.read(TEXTDRAW))] as const),
+      [TEXT_FIELD.title, TEXT_FIELD.write(TEXTDRAW, "Other")],
+      [FONT_FIELD.title, FONT_FIELD.write(TEXTDRAW, EFont.PRICEDOWN)],
+      [ALIGNMENT_FIELD.title, ALIGNMENT_FIELD.write(TEXTDRAW, EAlignment.RIGHT)],
+    ];
+
+    for (const argument of Object.values(EPawnArgument)) {
+      const titles = changed.filter(([, textdraw]) => getArgumentValue(textdraw, argument) !== getArgumentValue(TEXTDRAW, argument)).map(([title]) => title.toLowerCase());
+
+      expect(titles).toEqual([ARGUMENT_NAMES[argument]]);
+    }
   });
 });

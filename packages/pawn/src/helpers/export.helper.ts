@@ -10,6 +10,7 @@ import { DEFAULT_TEXTDRAW, EScope, formatDecimalColor, formatHexColor, isPreview
 
 import {
   ALIGNMENT_NAMES,
+  ARGUMENT_NAMES,
   CREATE_PARAMETERS,
   DEFAULT_EXPORT_OPTIONS,
   FONT_NAMES,
@@ -279,7 +280,7 @@ function writeFloat(writing: IWriting, argument: TPawnArgument, value: number): 
   const text = formatFloat(float, floatStyle, decimals);
 
   if (!Number.isFinite(float)) {
-    tell(writing, EPawnIssueCode.INVALID_NUMBER, `The value of ${argument} is ${value}, which no float can hold. It is written as ${text}.`);
+    tell(writing, EPawnIssueCode.INVALID_NUMBER, `The value of ${ARGUMENT_NAMES[argument]} is ${value}, which no float can hold. It is written as ${text}.`);
   }
   else if (parseFloatLiteral(text.startsWith("-") ? text.slice(1) : text) !== Math.abs(float)) {
     writing.inexact.push(argument);
@@ -301,7 +302,7 @@ function writeInteger(writing: IWriting, argument: TPawnArgument, value: number)
   const cell = toCell(value);
 
   if (cell !== value) {
-    tell(writing, EPawnIssueCode.INVALID_NUMBER, `The value of ${argument} is ${value}, which is not a whole number a cell can hold. It is written as ${cell}.`);
+    tell(writing, EPawnIssueCode.INVALID_NUMBER, `The value of ${ARGUMENT_NAMES[argument]} is ${value}, which is not a whole number a cell can hold. It is written as ${cell}.`);
   }
 
   return String(cell);
@@ -321,7 +322,7 @@ function writeColor(writing: IWriting, argument: TPawnArgument, value: number): 
   const text = writing.options.colorStyle === EColorStyle.DECIMAL ? formatDecimalColor(color) : formatHexColor(color);
 
   if (color !== value) {
-    tell(writing, EPawnIssueCode.INVALID_NUMBER, `The value of ${argument} is ${value}, which is not a color. It is written as ${text}.`);
+    tell(writing, EPawnIssueCode.INVALID_NUMBER, `The value of ${ARGUMENT_NAMES[argument]} is ${value}, which is not a color. It is written as ${text}.`);
   }
 
   return text;
@@ -346,7 +347,7 @@ function writeNamed<T extends number>(writing: IWriting, argument: TPawnArgument
   const text = writing.options.target === EPawnTarget.OPEN_MP ? names[written] : String(written);
 
   if (written !== value) {
-    tell(writing, EPawnIssueCode.INVALID_NUMBER, `The value of ${argument} is ${value}, which is not one the game has. It is written as ${text}.`);
+    tell(writing, EPawnIssueCode.INVALID_NUMBER, `The value of ${ARGUMENT_NAMES[argument]} is ${value}, which is not one the game has. It is written as ${text}.`);
   }
 
   return text;
@@ -485,7 +486,7 @@ function writeLines(textdraw: ITextDraw, naming: TNaming, options: IPawnExportOp
 
   if (writing.inexact.length > 0) {
     // One issue for all of them, which stands behind the ones with the create and before the ones with a setter.
-    issues.splice(told, 0, createPawnIssue(EPawnIssueCode.INEXACT_FLOAT, `The style its floats are written in does not hold ${writing.inexact.join(", ")}: the compiler reads what is written as another float, next to the one meant. The shortest style holds every float.`, textdraw.id));
+    issues.splice(told, 0, createPawnIssue(EPawnIssueCode.INEXACT_FLOAT, `The style its floats are written in does not hold ${writing.inexact.map(argument => ARGUMENT_NAMES[argument]).join(", ")}: the compiler reads what is written as another float, next to the one meant. The shortest style holds every float.`, textdraw.id));
   }
 
   return lines;

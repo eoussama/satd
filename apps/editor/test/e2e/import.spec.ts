@@ -285,7 +285,7 @@ test.describe("the import from Pawn", () => {
     await setTextDraws(page, [{ name: "Mine" }]);
     await page.keyboard.press("ControlOrMeta+i");
     await codeField(page).fill("Car = TextDrawCreate(20, -1, \"_\");\nTextDrawFont(Car, 5);\nTextDrawSetPreviewRot(Car, Float:-6, 5, 25, 1.0);");
-    await expect(page.getByRole("list", { name: "Could not be read" }).getByRole("button")).toHaveText([/preview\.rotation\.x.*Float:-6.*kept as written/]);
+    await expect(page.getByRole("list", { name: "Could not be read" }).getByRole("button")).toHaveText([/The value of rotation x is.*Float:-6.*kept as written/]);
     await expect(page.getByRole("list", { name: "Guessed" })).toHaveCount(0);
     await bringIn(page, "Add to the document");
     await expect(page.locator("[data-slot=save-status]")).toHaveText(/^Saved/);
