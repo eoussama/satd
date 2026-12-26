@@ -5,6 +5,7 @@ import { createDocument } from "@satd/model";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useDialogStore } from "../../state/dialog.state.ts";
+import { useProjectStore } from "../../state/project.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
 import { recordToasts } from "../../test/toasts.ts";
 import { ESettingsSection } from "../enums/settings-section.enum.ts";
@@ -73,7 +74,7 @@ describe("what is said when the browser does not keep the project", () => {
     expect(toasts).toHaveLength(3);
   });
 
-  it("should be said once for several projects, say which it is about, save that one, and stay until the browser keeps them all", () => {
+  it("should be said once for several projects, say which it is about, save that one, and go once the browser keeps that one", () => {
     const close = vi.spyOn(toastManager, "close");
     const tab = { id: "menu", name: "Menu", work: { ...takeWork(), document: { ...takeWork().document, history: createHistory(createDocument({ name: "Menu" })) } }, isBehind: false, isAway: false, isNew: false };
 
@@ -94,6 +95,26 @@ describe("what is said when the browser does not keep the project", () => {
 
     withdrawFailure("menu");
     expect(close).toHaveBeenCalledExactlyOnceWith(toasts[0]?.id);
+  });
+
+  it("should be said of the next project once the one it was said of is closed or has a file with everything", () => {
+    const close = vi.spyOn(toastManager, "close");
+    const { id } = useProjectStore.getState();
+
+    announceFailure(EStorageFailure.FAILED, true);
+    announceFailure(EStorageFailure.FAILED, true, "menu");
+    withdrawFailure(id);
+
+    expect(close).toHaveBeenCalledExactlyOnceWith(toasts[0]?.id);
+
+    announceFailure(EStorageFailure.FAILED, true);
+    announceFailure(EStorageFailure.FAILED, true, "menu");
+    quietFailure();
+    announceFailure(EStorageFailure.FAILED, true, "menu");
+
+    expect(toasts).toHaveLength(3);
+
+    withdrawFailure("menu");
   });
 
   it("should go once a file has everything, and not come back for the same reason", () => {

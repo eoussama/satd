@@ -31,6 +31,12 @@ interface ITold {
 
   /**
    * @description
+   * The id of the project the toast is about, which is the first of them
+   */
+  readonly named: string;
+
+  /**
+   * @description
    * The ids of the projects the browser does not keep for it
    */
   readonly projects: Set<string>;
@@ -107,7 +113,7 @@ export function announceFailure(failure: TStorageFailure, isAtStake: boolean, id
   const name = useTabsStore.getState().tabs.length > 1 ? `${findWork(id)?.document.history.present.state.name}. ` : "";
   const toast = notify(`${name}${text}. ${isFiled(id) ? FILED_HINT : hint}`, { tone: EToastTone.ERROR, action: toAction(failure, isAtStake, id) });
 
-  told.set(failure, { toast, projects: new Set([id]) });
+  told.set(failure, { toast, named: id, projects: new Set([id]) });
 }
 
 /**
@@ -130,13 +136,14 @@ export function announceUnkept(failure: TStorageFailure, id: string = useProject
 /**
  * @description
  * Take the toast that says that the browser does not keep a project away, once it does again, or the project is open no more.
- * It stays for as long as there is another the browser does not keep for the same reason.
+ * One that is about another project stays. When it was about this one and there are others the browser does not keep for the same reason,
+ * it is said again of the first of them that is tried again: what the toast says, and what it offers, is of one project.
  *
  * @param id - The id of the project, which is the one being edited unless given
  */
 export function withdrawFailure(id: string = useProjectStore.getState().id): void {
-  for (const [failure, { projects, toast }] of told) {
-    if (projects.delete(id) && projects.size === 0) {
+  for (const [failure, { named, projects, toast }] of told) {
+    if (projects.delete(id) && named === id) {
       dismissToast(toast);
       told.delete(failure);
     }
@@ -145,15 +152,19 @@ export function withdrawFailure(id: string = useProjectStore.getState().id): voi
 
 /**
  * @description
- * Take the toast away once a file has everything the browser does not keep of the project that is on. The reason is not said again:
- * what is changed from then on is told of by the status bar.
+ * Take the toast away once a file has everything the browser does not keep of the project that is on. The reason is not said again of it alone:
+ * what is changed from then on is told of by the status bar. While there are others the browser does not keep it is said again of the next.
  */
 export function quietFailure(): void {
   const { id } = useProjectStore.getState();
 
-  for (const { projects, toast } of told.values()) {
-    if (projects.has(id) && projects.size === 1) {
+  for (const [failure, { named, projects, toast }] of told) {
+    if (named === id) {
       dismissToast(toast);
+
+      if (projects.size > 1) {
+        told.delete(failure);
+      }
     }
   }
 }
