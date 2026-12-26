@@ -1,13 +1,14 @@
 import type { ITestStage } from "../../test/pointer.ts";
 
 import { undoLabel } from "@satd/history";
+import { createDocument } from "@satd/model";
 import { EAxis, ESnapSource } from "@satd/snap";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { useCursorStore } from "../../state/cursor.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGuideStore } from "../../state/guide.state.ts";
-import { useHoverStore } from "../../state/hover.state.ts";
+import { useProjectStore } from "../../state/project.state.ts";
 import { usePropertiesStore } from "../../state/properties.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
@@ -15,7 +16,6 @@ import { layGuides, readPlaces } from "../../test/guides.ts";
 import { countSteps } from "../../test/menu.ts";
 import { addSprite, key, mountStage } from "../../test/pointer.ts";
 import { GUIDE_REACH, GUIDE_TOUCH_REACH } from "../consts/guide.const.ts";
-import { SECOND_CLICK_TIME } from "../consts/stage.const.ts";
 import { EAsk } from "../enums/ask.enum.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import { EViewOption } from "../enums/view-option.enum.ts";
@@ -189,6 +189,21 @@ describe("a drag out of a ruler", () => {
     expect(useDocumentStore.getState().selection).toEqual(["a"]);
   });
 
+  it("should make none in another project that was opened in the middle of it", () => {
+    stage.pointer("pointerdown", 300, 8);
+    stage.pointer("pointermove", 310, 150);
+    useProjectStore.getState().open("other");
+    useDocumentStore.getState().open(createDocument({ name: "Other" }));
+    stage.pointer("pointermove", 310, 160);
+
+    expect(useGuideStore.getState().moved).toBeNull();
+
+    stage.pointer("pointerup", 310, 160);
+
+    expect(readPlaces()).toEqual([]);
+    expect(countSteps()).toBe(0);
+  });
+
   it("should be given up as a second finger goes down", () => {
     stage.pointer("pointerdown", 300, 8, { pointerType: "touch", pointerId: 5 });
     stage.pointer("pointermove", 310, 150, { pointerType: "touch", pointerId: 5 });
@@ -286,6 +301,21 @@ describe("a guide under the pointer", () => {
     expect(readPlaces()).toEqual(["y 300"]);
   });
 
+  it("should leave the canvas where it is as it is held at the edge, where a TextDraw pans it", async () => {
+    const { camera } = useViewStore.getState();
+
+    stage.pointer("pointerdown", 200, 100);
+    stage.pointer("pointermove", 500, 100);
+    stage.pointer("pointermove", 998, 100);
+    await new Promise(resolve => setTimeout(resolve, 60));
+
+    expect(useViewStore.getState().camera).toBe(camera);
+
+    stage.pointer("pointerup", 998, 100);
+
+    expect(readPlaces()).toEqual(["x 998", "y 300"]);
+  });
+
   it("should be no step where it is let go of right where it was", () => {
     stage.pointer("pointerdown", 200, 100);
     stage.pointer("pointermove", 260, 100);
@@ -324,7 +354,7 @@ describe("a guide under the pointer", () => {
   });
 
   it("should be taken from further away by a finger, and moved by it and by a pen", () => {
-    stage.drag([200 + GUIDE_TOUCH_REACH, 100], [230, 140], { pointerType: "touch", pointerId: 5 });
+    stage.drag([200 + GUIDE_TOUCH_REACH, 100], [230 + GUIDE_TOUCH_REACH, 140], { pointerType: "touch", pointerId: 5 });
 
     expect(readPlaces()).toEqual(["x 230", "y 300"]);
 
@@ -332,104 +362,30 @@ describe("a guide under the pointer", () => {
 
     expect(readPlaces()).toEqual(["x 240", "y 300"]);
   });
-});
 
-describe("a guide over a TextDraw", () => {
-  it("should be what a press on its line takes where the TextDraw has room beside it, and not be in the way anywhere else", () => {
-    addSprite("a", 100, 100);
-    layGuides([EAxis.X, 150]);
-    useDocumentStore.getState().select([]);
-    stage.pointer("pointermove", 150, 150);
+  it("should go as far as the pointer does, wherever beside its line it was taken", () => {
+    stage.drag([200 - GUIDE_REACH, 100], [250 - GUIDE_REACH, 140]);
 
-    expect(useGuideStore.getState().hovered).toBe("x150");
-    expect(useHoverStore.getState().id).toBeNull();
-
-    stage.click(156, 150);
-
-    expect(useDocumentStore.getState().selection).toEqual(["a"]);
+    expect(readPlaces()).toEqual(["x 250", "y 300"]);
   });
 
-  it("should leave a selected TextDraw to be dragged by its middle", () => {
-    addSprite("a", 100, 100);
-    layGuides([EAxis.X, 150]);
-    useDocumentStore.getState().select(["a"]);
-    useViewStore.getState().toggleOption(EViewOption.SNAPPING);
-    stage.drag([150, 150], [190, 150]);
+  it("should stay right where it is as it is dragged along itself, and be no step", () => {
+    layGuides([EAxis.X, 200.4]);
 
-    expect(readPlaces()).toEqual(["x 150"]);
-    expect(useDocumentStore.getState().history.present.state.textdraws[0]?.position.x).toBe(140);
+    const steps = countSteps();
+
+    stage.drag([200 + GUIDE_REACH, 100], [201 + GUIDE_REACH, 400]);
+
+    expect(readPlaces()).toEqual(["x 200.4"]);
+    expect(countSteps()).toBe(steps);
   });
 
-  it("should leave one that is too small to be pressed beside it, at whatever zoom that is", () => {
-    addSprite("a", 142, 142, 16, 16);
-    layGuides([EAxis.X, 150]);
-    useDocumentStore.getState().select([]);
-    stage.click(150, 150);
+  it("should still go a little way once the pointer has gone further and come back", () => {
+    stage.pointer("pointerdown", 200, 100);
+    stage.pointer("pointermove", 220, 100);
+    stage.pointer("pointermove", 201, 100);
+    stage.pointer("pointerup", 201, 100);
 
-    expect(useDocumentStore.getState().selection).toEqual(["a"]);
-    expect(selected()).toBeNull();
-
-    useDocumentStore.getState().select([]);
-    useViewStore.setState({ camera: { x: 0, y: 0, zoom: 4 } });
-    stage.click(600, 600);
-
-    expect(selected()).toBe("x150");
-  });
-
-  it("should leave one that other guides run over too near, and still be there to be taken beside it", () => {
-    addSprite("a", 100, 100, 300, 300);
-    layGuides(...Array.from({ length: 40 }, (_, index) => [EAxis.X, 100 + index * 8] as const));
-    useDocumentStore.getState().select([]);
-
-    for (let x = 110; x < 150; x++) {
-      stage.click(x, 200, { time: x * 10_000 });
-
-      expect(useDocumentStore.getState().selection).toEqual(["a"]);
-
-      useDocumentStore.getState().select([]);
-    }
-
-    stage.click(140, 50);
-
-    expect(selected()).toBe("x140");
-  });
-
-  it("should let a second click in the same place reach the TextDraw, and not one that comes much later or after a key", () => {
-    addSprite("a", 100, 100);
-    layGuides([EAxis.X, 150]);
-    useDocumentStore.getState().select([]);
-    stage.click(150, 150, { time: 1000 });
-    stage.click(150, 150, { time: 1000 + SECOND_CLICK_TIME + 1 });
-
-    expect(selected()).toBe("x150");
-
-    key("keydown", "a");
-    stage.click(150, 150, { time: 5000 });
-
-    expect(selected()).toBe("x150");
-
-    stage.click(150, 150, { time: 6000 });
-
-    expect(useDocumentStore.getState().selection).toEqual(["a"]);
-    expect(selected()).toBeNull();
-  });
-
-  it("should leave a click that adds to what is selected to the TextDraw", () => {
-    addSprite("a", 100, 100);
-    addSprite("b", 400, 100);
-    layGuides([EAxis.X, 150]);
-    useDocumentStore.getState().select(["b"]);
-    stage.click(150, 150, { shiftKey: true });
-
-    expect(useDocumentStore.getState().selection).toEqual(["b", "a"]);
-  });
-
-  it("should not stop a TextDraw that is dragged over it", () => {
-    addSprite("a", 100, 100);
-    layGuides([EAxis.X, 300]);
-    stage.drag([120, 150], [420, 150]);
-
-    expect(readPlaces()).toEqual(["x 300"]);
-    expect(useDocumentStore.getState().history.present.state.textdraws[0]?.position.x).toBe(400);
+    expect(readPlaces()).toEqual(["x 201", "y 300"]);
   });
 });

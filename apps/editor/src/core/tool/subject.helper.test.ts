@@ -1,9 +1,11 @@
+import { EAxis, ESnapSource } from "@satd/snap";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { layGuides } from "../../test/guides.ts";
 import { addSprite } from "../../test/pointer.ts";
 import { EViewOption } from "../enums/view-option.enum.ts";
 import { createSnapping, readHandled, readHeld, readMovable, readStep } from "./subject.helper.ts";
@@ -94,6 +96,24 @@ describe("what the tools act on", () => {
       useDocumentStore.getState().setHidden(["c"], true);
 
       expect(createSnapping(new Set(["a"]))()?.targets.neighbors.x.map(neighbor => neighbor.start)).toEqual([300]);
+    });
+
+    it("should be to the guides while they show, unless it is a guide that is dragged", () => {
+      layGuides([EAxis.X, 230]);
+
+      const read = createSnapping(new Set(["a"]));
+      const listGuides = (snapping: ReturnType<typeof read>) => snapping?.targets.candidates.x.filter(candidate => candidate.source === ESnapSource.GUIDE).map(candidate => candidate.position);
+
+      expect(listGuides(read())).toEqual([230]);
+      expect(listGuides(createSnapping(new Set(), false)())).toEqual([]);
+
+      useViewStore.getState().toggleOption(EViewOption.GUIDES);
+
+      expect(listGuides(read())).toEqual([]);
+
+      useViewStore.getState().toggleOption(EViewOption.GUIDES);
+
+      expect(listGuides(read())).toEqual([230]);
     });
 
     it("should be nothing while snapping is off, and be there again once it is on", () => {

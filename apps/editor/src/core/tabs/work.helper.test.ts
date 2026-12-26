@@ -2,10 +2,12 @@ import type { IBackdropPicture } from "../types/background.type.ts";
 import type { ITabWork } from "../types/tab.type.ts";
 
 import { createTextDraw, ESeverity } from "@satd/model";
+import { EAxis } from "@satd/snap";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useCustomStore } from "../../state/custom.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useExportStore } from "../../state/export.state.ts";
+import { useGuideStore } from "../../state/guide.state.ts";
 import { useIssuesStore } from "../../state/issues.state.ts";
 import { useLayersStore } from "../../state/layers.state.ts";
 import { usePictureStore } from "../../state/picture.state.ts";
@@ -14,9 +16,11 @@ import { useSheetStore } from "../../state/sheet.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { createCustom } from "../../test/custom.ts";
+import { layGuides } from "../../test/guides.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
+import { getGuides } from "../guide/keep.helper.ts";
 import { changeAtOnce } from "../utils/at-once.ts";
 import { fitView } from "../view/camera.helper.ts";
 import { getScreenRect } from "../view/units.helper.ts";
@@ -126,6 +130,29 @@ describe("what the window has of a project", () => {
     give(taken);
 
     expect(useSheetStore.getState()).toMatchObject({ asked: "box {", caret });
+  });
+
+  it("should have the guide that was selected, in the place of any TextDraw, and none in a project that has none", () => {
+    work();
+    layGuides([EAxis.X, 320]);
+    useGuideStore.getState().select("x320");
+
+    const taken = takeWork();
+
+    clear();
+
+    const other = takeWork();
+
+    give(taken);
+
+    expect(useGuideStore.getState().selected).toBe("x320");
+    expect(getGuides(useDocumentStore.getState().history.present.state)).toHaveLength(1);
+    expect(useDocumentStore.getState().selection).toEqual([]);
+
+    give(other);
+
+    expect(useGuideStore.getState().selected).toBeNull();
+    expect(getGuides(useDocumentStore.getState().history.present.state)).toEqual([]);
   });
 
   it("should undo and redo as if nothing had come between, with what was selected at each step", () => {

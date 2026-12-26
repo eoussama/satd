@@ -103,6 +103,12 @@ export interface ITabWork {
 
   /**
    * @description
+   * The id of the guide that is selected in it, or null while none is
+   */
+  readonly guide: TNullable<string>;
+
+  /**
+   * @description
    * What is wrong with it
    */
   readonly issues: Readonly<Pick<IIssuesState, "issues" | "severities">>;
