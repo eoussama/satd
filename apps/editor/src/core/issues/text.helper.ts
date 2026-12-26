@@ -29,7 +29,7 @@ function findNotes(textdraw: ITextDraw): Array<IEditorIssue> {
   }
 
   if (countSentBytes(text) === 0) {
-    return [{ code: ETextIssue.NOTHING_IN_IT, severity: null, textdrawId: id, message: "There is nothing in its text, so it is written as _, a blank line. An empty text would show nothing, not even its box." }];
+    return [{ code: ETextIssue.NOTHING_IN_IT, severity: null, textdrawId: id, message: "There is nothing in its text. It is written as _, a blank line: an empty text shows nothing, not even a box." }];
   }
 
   if (!text.endsWith(" ")) {
@@ -37,13 +37,13 @@ function findNotes(textdraw: ITextDraw): Array<IEditorIssue> {
   }
 
   const isOne = !text.endsWith("  ");
-  const loss = isSpriteFont(font) ? "the game does not find the texture" : "the game does not draw the last line";
+  const loss = isSpriteFont(font) ? "its texture is not found" : "its last line is not drawn";
 
   return [{
     code: ETextIssue.SPACE_AT_END,
     severity: null,
     textdrawId: id,
-    message: `The ${isOne ? "space at its end is" : "spaces at its end are"} left out of the code. A script that sets this text itself has to leave ${isOne ? "it" : "them"} out too, or ${loss}.`,
+    message: `The ${isOne ? "space at its end is" : "spaces at its end are"} left out. A script that sets this text has to do so too, or ${loss}.`,
   }];
 }
 
@@ -70,8 +70,8 @@ function findAside(textdraw: ITextDraw): Array<IEditorIssue> {
   const isTooFar = isRight && lines.slice(0, -1).some(line => hasLetters(line) && !line.endsWith(" "));
   const isMoved = (isRight ? lines.slice(-1) : lines).some(line => hasLetters(line) && line.endsWith(" "));
   const messages = [
-    ...isTooFar ? ["The game draws a right aligned line a space too far to the right where ~n~ ends it right after a letter. A space before the ~n~ puts it in line."] : [],
-    ...isMoved ? ["The game counts the space at the end of a line, which moves the line to the left. Without the space it stands in line."] : [],
+    ...isTooFar ? ["In the game a ~n~ right after a letter moves a right aligned line a space to the right. A space before it undoes that."] : [],
+    ...isMoved ? ["The game counts the space at the end of a line, and sets the line further left for it. Without it all are in line."] : [],
   ];
 
   return messages.map(message => ({ code: ETextIssue.LINE_ASIDE, severity: null, textdrawId: id, message }));

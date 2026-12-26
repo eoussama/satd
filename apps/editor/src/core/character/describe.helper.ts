@@ -128,7 +128,7 @@ export function describeUnwritten(text: string): TNullable<string> {
 
   return unwritten.length === 0
     ? null
-    : `A script has no byte for ${listThings(unwritten)}, so this text is not read, and is kept as it is written. Save the script in the code page of its language, such as Windows-1251 for Russian, and open the file.`;
+    : `A script has no byte for ${listThings(unwritten)}. Open a file of it that is saved in the code page of its language, such as Windows-1251. Until then the text is kept as written.`;
 }
 
 /**

@@ -73,7 +73,7 @@ function findUnsent(imported: IPawnImported): Array<TSaid> {
 
   const message = countSentBytes(text) === 0
     ? "There is nothing in the text, and the game draws no line for it. It is shown and exported as _, a blank line."
-    : `The text ends in a space. ${isSpriteFont(font) ? "The game finds no texture" : "The game draws no last line"} for a text a SA-MP server sends like that. It is shown and exported without the space.`;
+    : `A SA-MP server sends the space at its end, and the game then ${isSpriteFont(font) ? "finds no texture" : "draws no last line"}. It is shown and exported without the space.`;
 
   return [{ severity: ESeverity.WARNING, textdrawId: id, range: written.range, message, isGuess: true }];
 }

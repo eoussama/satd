@@ -143,7 +143,7 @@ test.describe("a text that ends in a space", () => {
     await expect(codeField(page)).toBeFocused();
     await paste(page, "a = TextDrawCreate(1.0, 2.0, \"Hello \");");
 
-    await expect(page.getByRole("list", { name: "Guessed" }).getByRole("button")).toHaveText([/^Warning: aLine 1The text ends in a space\..*shown and exported without the space\.$/]);
+    await expect(page.getByRole("list", { name: "Guessed" }).getByRole("button")).toHaveText([/^Warning: aLine 1A SA-MP server sends the space at its end.*shown and exported without the space\.$/]);
 
     await page.getByRole("button", { name: "Add to the document" }).click();
 

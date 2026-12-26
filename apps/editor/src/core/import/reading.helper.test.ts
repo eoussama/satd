@@ -92,10 +92,10 @@ describe("what is read of Pawn code", () => {
     expect(textdraws.map(found => [found.textdraw.text, found.severity])).toEqual([["Hello ", ESeverity.WARNING], [" ", ESeverity.WARNING], ["", ESeverity.WARNING], [" Hi ~n~", null], ["ld_spac:white ", ESeverity.WARNING]]);
     expect(unread).toEqual([]);
     expect(guessed.map(note => [note.title, note.place, note.message])).toEqual([
-      ["a", "Line 1", "The text ends in a space. The game draws no last line for a text a SA-MP server sends like that. It is shown and exported without the space."],
+      ["a", "Line 1", "A SA-MP server sends the space at its end, and the game then draws no last line. It is shown and exported without the space."],
       ["b", "Line 3", "There is nothing in the text, and the game draws no line for it. It is shown and exported as _, a blank line."],
       ["c", "Line 4", "There is nothing in the text, and the game draws no line for it. It is shown and exported as _, a blank line."],
-      ["e", "Line 6", "The text ends in a space. The game finds no texture for a text a SA-MP server sends like that. It is shown and exported without the space."],
+      ["e", "Line 6", "A SA-MP server sends the space at its end, and the game then finds no texture. It is shown and exported without the space."],
     ]);
   });
 
@@ -103,7 +103,7 @@ describe("what is read of Pawn code", () => {
     const { unread } = readScript("a = TextDrawCreate(1.0, 2.0, \"\u041F\u0440\u0438\u0432\u0435\u0442\");\nb = TextDrawCreate(1.0, 2.0, GetTitle());");
 
     expect(unread.map(note => note.message)).toEqual([
-      "A script has no byte for \u041F, \u0440, \u0438, \u0432 and 2 more, so this text is not read, and is kept as it is written. Save the script in the code page of its language, such as Windows-1251 for Russian, and open the file.",
+      "A script has no byte for \u041F, \u0440, \u0438, \u0432 and 2 more. Open a file of it that is saved in the code page of its language, such as Windows-1251. Until then the text is kept as written.",
       expect.stringContaining("GetTitle()"),
     ]);
   });

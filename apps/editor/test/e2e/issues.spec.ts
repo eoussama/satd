@@ -83,7 +83,7 @@ test.describe("the issues", () => {
 
     const note = page.getByRole("list", { name: "Issues" }).getByRole("button");
 
-    await expect(note).toContainText("The space at its end is left out of the code.");
+    await expect(note).toContainText("The space at its end is left out.");
     await expect(note).toHaveAttribute("data-severity", "note");
     await expect(page.getByRole("contentinfo").getByRole("button", { name: "No issues" })).toBeVisible();
     await expect(page.getByRole("tab", { name: /Issues/ })).toHaveText("Issues");

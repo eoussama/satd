@@ -22,14 +22,14 @@ function say(text: string, init: Partial<ITextDraw> = {}): Array<readonly [code:
 
 describe("what is said of a text", () => {
   it("should be a note where it ends in a space, for a script that sets it itself", () => {
-    expect(say("Hello ")).toEqual([[ETextIssue.SPACE_AT_END, null, "The space at its end is left out of the code. A script that sets this text itself has to leave it out too, or the game does not draw the last line."]]);
-    expect(say("Hello   ")).toEqual([[ETextIssue.SPACE_AT_END, null, "The spaces at its end are left out of the code. A script that sets this text itself has to leave them out too, or the game does not draw the last line."]]);
-    expect(say("LD_SPAC:white ", { font: EFont.SPRITE })[0]?.[2]).toContain("or the game does not find the texture.");
+    expect(say("Hello ")).toEqual([[ETextIssue.SPACE_AT_END, null, "The space at its end is left out. A script that sets this text has to do so too, or its last line is not drawn."]]);
+    expect(say("Hello   ")).toEqual([[ETextIssue.SPACE_AT_END, null, "The spaces at its end are left out. A script that sets this text has to do so too, or its last line is not drawn."]]);
+    expect(say("LD_SPAC:white ", { font: EFont.SPRITE })[0]?.[2]).toContain("or its texture is not found.");
   });
 
   it("should be a note where there is nothing in it, which is written as a blank line", () => {
     for (const text of ["", " ", "   "]) {
-      expect(say(text)).toEqual([[ETextIssue.NOTHING_IN_IT, null, "There is nothing in its text, so it is written as _, a blank line. An empty text would show nothing, not even its box."]]);
+      expect(say(text)).toEqual([[ETextIssue.NOTHING_IN_IT, null, "There is nothing in its text. It is written as _, a blank line: an empty text shows nothing, not even a box."]]);
     }
   });
 
@@ -45,8 +45,8 @@ describe("what is said of a text", () => {
   it("should be a note where a line of a right aligned or a centered text stands beside the others", () => {
     const right = { alignment: EAlignment.RIGHT };
     const center = { alignment: EAlignment.CENTER };
-    const tooFar = "The game draws a right aligned line a space too far to the right where ~n~ ends it right after a letter. A space before the ~n~ puts it in line.";
-    const moved = "The game counts the space at the end of a line, which moves the line to the left. Without the space it stands in line.";
+    const tooFar = "In the game a ~n~ right after a letter moves a right aligned line a space to the right. A space before it undoes that.";
+    const moved = "The game counts the space at the end of a line, and sets the line further left for it. Without it all are in line.";
     const read = (text: string, init: Partial<ITextDraw>): Array<string> => say(text, init).filter(([code]) => code === ETextIssue.LINE_ASIDE).map(([, , message]) => message);
 
     expect(say("Hello~n~", right)).toEqual([[ETextIssue.LINE_ASIDE, null, tooFar]]);
