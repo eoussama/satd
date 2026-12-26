@@ -7,15 +7,15 @@ import { useTabsStore } from "../../state/tabs.state.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
 import { hasOnlyHere, keepEveryChange, readKeptTime } from "../project/autosave.helper.ts";
 import { withdrawFailure } from "../project/failure.helper.ts";
-import { saveProjectFile, settleFile } from "../project/file.helper.ts";
+import { isFileAsked, saveProjectFile, settleFile } from "../project/file.helper.ts";
 import { isSameContent, readProjectMark } from "../project/mark.helper.ts";
 import { showKept, startProject } from "../project/session.helper.ts";
 import { isProjectKept } from "../project/snapshot.helper.ts";
 import { readProjectRecord } from "../storage/projects.helper.ts";
-import { keepFitted } from "../view/fitted.helper.ts";
 import { claimProject } from "../window/claim.helper.ts";
 import { releaseProject } from "../window/hold.helper.ts";
 import { goToTab, showWork } from "./going.helper.ts";
+import { isPinned } from "./pin.helper.ts";
 import { keepTabs } from "./record.helper.ts";
 import { endWork, isUntouched } from "./show.helper.ts";
 import { findWork } from "./work.helper.ts";
@@ -137,7 +137,6 @@ export async function takeTabOut(id: string, isKept: boolean): Promise<boolean> 
   withdrawFailure(id);
   releaseProject(id);
   keepTabs();
-  keepFitted();
 
   // The project that shows in the place of the one that was on is told by itself.
   if (!isOn) {
@@ -149,25 +148,27 @@ export async function takeTabOut(id: string, isKept: boolean): Promise<boolean> 
 
 /**
  * @description
- * Check if there is something to close: any tab while there are several, and the only one once something was done in it.
+ * Check if the tab of a project can be closed: any that is not pinned while there are several, and the only one once something was done in it.
  * Closing an empty project nobody touched would leave another one.
  *
- * @returns True if there is, false otherwise
+ * @param id - The id of the project, which is the one that is on unless given
+ * @returns True if it can, false otherwise
  */
-export function canCloseTab(): boolean {
-  return useTabsStore.getState().tabs.length > 1 || !isUntouched();
+export function canCloseTab(id: string = useProjectStore.getState().id): boolean {
+  return !isPinned(id) && (useTabsStore.getState().tabs.length > 1 || !isUntouched());
 }
 
 /**
  * @description
  * Close the tab of a project. The browser keeps the project, and what it cannot keep is asked about first, as is a file that is behind
  * when the settings have the editor ask. The tab can be opened again in its place. Closing the only one leaves a new, empty project.
+ * One that is pinned stays: it is unpinned first.
  *
  * @param id - The id of the project, which is the one that is on unless given
  * @returns A promise that settles with whether the tab is closed
  */
 export async function closeTab(id: string = useProjectStore.getState().id): Promise<boolean> {
-  if (closing.has(id) || !canCloseTab()) {
+  if (closing.has(id) || !canCloseTab(id)) {
     return false;
   }
 
@@ -182,16 +183,75 @@ export async function closeTab(id: string = useProjectStore.getState().id): Prom
 
 /**
  * @description
- * Close every tab but the one that is on, one after the other, until one of them is to stay
+ * Close several tabs, one after the other, until one of them is to stay
  *
+ * @param ids - The ids of their projects
  * @returns A promise that settles once they are closed, or one of them stays
  */
-export async function closeOtherTabs(): Promise<void> {
-  const { id } = useProjectStore.getState();
-
-  for (const tab of useTabsStore.getState().tabs.filter(other => other.id !== id)) {
-    if (!await closeTab(tab.id)) {
+export async function closeTabs(ids: ReadonlyArray<string>): Promise<void> {
+  for (const id of ids) {
+    if (!await closeTab(id)) {
       return;
+    }
+  }
+}
+
+/**
+ * @description
+ * List the tabs beside the one that is on that can be closed, which the pinned ones cannot
+ *
+ * @param isMeant - Tells of a tab whether it is meant, by where it stands and where the one that is on does, each counted from 0
+ * @returns The ids of their projects, from the first tab to the last
+ */
+export function listBeside(isMeant: (place: number, on: number) => boolean): ReadonlyArray<string> {
+  const { tabs } = useTabsStore.getState();
+  const on = tabs.findIndex(tab => tab.id === useProjectStore.getState().id);
+
+  return tabs.filter((tab, place) => place !== on && !tab.isPinned && isMeant(place, on)).map(tab => tab.id);
+}
+
+/**
+ * @description
+ * Check if closing the tab of a project would ask something: about changes that are nowhere else, or about its file.
+ * This is the rule closing goes by, which `settleProject` asks after.
+ *
+ * @param id - The id of the project
+ * @returns True if it would, false when nothing is lost by it
+ */
+function isAskedAbout(id: string): boolean {
+  return hasOnlyHere(id) || isFileAsked(id);
+}
+
+/**
+ * @description
+ * List the tabs that lose nothing by being closed, without those that are pinned. The one that is on comes last, so that no other is gone to in between.
+ * What the browser is only about to keep counts as kept: it is before anything is closed.
+ *
+ * @returns The ids of their projects
+ */
+export function listSaved(): ReadonlyArray<string> {
+  const { id: on } = useProjectStore.getState();
+  const isBeingKept = (id: string): boolean => {
+    const work = findWork(id);
+
+    return work !== null && work.project.away === null && work.project.failure === null && !isFileAsked(id);
+  };
+
+  return useTabsStore.getState().tabs.filter(tab => canCloseTab(tab.id) && (!isAskedAbout(tab.id) || isBeingKept(tab.id))).map(tab => tab.id).toSorted((first, second) => Number(first === on) - Number(second === on));
+}
+
+/**
+ * @description
+ * Close every tab that loses nothing by it, and leave those that closing would ask about, and the pinned ones
+ *
+ * @returns A promise that settles once they are closed
+ */
+export async function closeSavedTabs(): Promise<void> {
+  for (const id of listSaved()) {
+    await keepEveryChange(id);
+
+    if (!isAskedAbout(id)) {
+      await closeTab(id);
     }
   }
 }

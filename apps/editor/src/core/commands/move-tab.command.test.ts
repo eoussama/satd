@@ -4,6 +4,7 @@ import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { openTabs, readOnTab, readTabNames } from "../../test/tabs.ts";
 import { keepProject } from "../project/autosave.helper.ts";
 import { closeDatabase } from "../storage/database.helper.ts";
+import { pinTab } from "../tabs/pin.helper.ts";
 import { MOVE_TAB_COMMANDS } from "./move-tab.command.ts";
 
 
@@ -40,5 +41,17 @@ describe("the commands that put a tab elsewhere", () => {
     right?.run();
 
     expect([left?.isAvailable(), right?.isAvailable()]).toEqual([true, false]);
+  });
+
+  it("should keep the pinned ones before all others", () => {
+    pinTab("one", true);
+
+    expect([left?.isAvailable(), right?.isAvailable()]).toEqual([false, false]);
+
+    pinTab("one", false);
+    pinTab("three", true);
+
+    expect(readTabNames()).toEqual(["three", "one", "two"]);
+    expect([left?.isAvailable(), right?.isAvailable()]).toEqual([false, true]);
   });
 });

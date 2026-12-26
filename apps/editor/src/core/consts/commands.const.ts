@@ -3,8 +3,8 @@ import type { ICommand } from "../types/command.type.ts";
 import { ALIGN_COMMANDS } from "../commands/align.command.ts";
 import { bringForwardCommand } from "../commands/bring-forward.command.ts";
 import { bringToFrontCommand } from "../commands/bring-to-front.command.ts";
-import { closeOthersCommand } from "../commands/close-others.command.ts";
 import { closeProjectCommand } from "../commands/close-project.command.ts";
+import { CLOSE_TABS_COMMANDS } from "../commands/close-tabs.command.ts";
 import { commandMenuCommand } from "../commands/command-menu.command.ts";
 import { copyAsPawnCommand } from "../commands/copy-as-pawn.command.ts";
 import { copyAsTextCommand } from "../commands/copy-as-text.command.ts";
@@ -37,6 +37,7 @@ import { NUDGE_COMMANDS } from "../commands/nudge.command.ts";
 import { openFileCommand } from "../commands/open-file.command.ts";
 import { PAN_COMMANDS } from "../commands/pan.command.ts";
 import { pasteCommand } from "../commands/paste.command.ts";
+import { pinTabCommand } from "../commands/pin-tab.command.ts";
 import { previewCommand } from "../commands/preview.command.ts";
 import { redoCommand } from "../commands/redo.command.ts";
 import { removeGuidesCommand } from "../commands/remove-guides.command.ts";
@@ -87,7 +88,7 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   newProjectCommand,
   openFileCommand,
   closeProjectCommand,
-  closeOthersCommand,
+  ...CLOSE_TABS_COMMANDS,
   reopenProjectCommand,
   saveFileCommand,
   saveFileAsCommand,
@@ -156,6 +157,7 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   ...STEP_PROJECT_COMMANDS,
   ...GO_TO_PROJECT_COMMANDS,
   ...MOVE_TAB_COMMANDS,
+  pinTabCommand,
   selectToolCommand,
   handToolCommand,
 ];

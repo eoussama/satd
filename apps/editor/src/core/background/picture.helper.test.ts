@@ -120,7 +120,7 @@ describe("the picture a project is laid over", () => {
       const loading = loadPicture("one");
 
       useProjectStore.getState().open("two");
-      useTabsStore.getState().arrange([{ id: "one", name: "One", work: takeWork(), isAway: false, isBehind: false, isNew: false }]);
+      useTabsStore.getState().arrange([{ id: "one", name: "One", work: takeWork(), isAway: false, isBehind: false, isNew: false, isPinned: false }]);
       await loading;
 
       expect(usePictureStore.getState().picture).toBeNull();
@@ -179,7 +179,7 @@ describe("the picture a project is laid over", () => {
 
       // The other project is opened as the browser decodes the picture.
       vi.mocked(createImageBitmap).mockImplementationOnce(async () => {
-        useTabsStore.getState().arrange([{ id: "one", name: "One", work: takeWork(), isAway: false, isBehind: false, isNew: false }]);
+        useTabsStore.getState().arrange([{ id: "one", name: "One", work: takeWork(), isAway: false, isBehind: false, isNew: false, isPinned: false }]);
         useProjectStore.getState().open("two");
 
         return { width: 640, height: 448, close: () => {} };
@@ -197,7 +197,7 @@ describe("the picture a project is laid over", () => {
     it("should be put back behind the project it was dropped on, whichever is on by then", async () => {
       await writePicture("one", { ...RECORD, name: "old.png" });
       await dropPicture(file("new.png", [137, 80, 78, 71]));
-      useTabsStore.getState().arrange([{ id: "one", name: "One", work: takeWork(), isAway: false, isBehind: false, isNew: false }]);
+      useTabsStore.getState().arrange([{ id: "one", name: "One", work: takeWork(), isAway: false, isBehind: false, isNew: false, isPinned: false }]);
       useProjectStore.getState().open("two");
       usePictureStore.getState().show({ name: "other.png", width: 1, height: 1, image: {} as CanvasImageSource });
       asked.at(-1)?.actionProps?.onClick();
