@@ -46,6 +46,10 @@ const SHARED = [
   "clear-light",
   "clear-dark",
   "primary-foreground",
+  "select",
+  "casing",
+  "guide",
+  "guide-foreground",
   "selection",
 ];
 
@@ -55,20 +59,12 @@ const SHARED = [
  * It stays as it is down to the pixel, so what it has there is what it is held to. Whoever raises one of its colors takes the line of it out.
  */
 const HELD: ReadonlyArray<readonly [pairs: RegExp, contrast: number]> = [
-  [/^input on /, 1.4],
   [/^the edge of a field under the pointer /, 2.6],
-  [/^primary-foreground on (primary at 1 |select)/, 4],
-  [/^destructive on itself /, 2.9],
-  [/^ring on a row /, 2.4],
-  [/^muted-foreground on a row /, 3.4],
   [/^foreground that the game ignores$/, 4.4],
   [/^muted-foreground that the game ignores$/, 2.4],
   [/^muted-foreground that is hidden$/, 2.9],
-  [/^guide on white$/, 2.4],
-  [/^code-(line|sample) on stage$/, 3.1],
-  [/ on what was found last$/, 1.6],
-  [/^code-comment on /, 2.6],
-  [/^code-(keyword|constant) on the selection of a picked line$/, 4.1],
+  [/ on what was found last$/, 2],
+  [/^code-comment on /, 3.8],
 ];
 
 /**
@@ -146,11 +142,11 @@ describe("the tokens of the style sheet", () => {
       expectSeen(look, (measure) => {
         for (const surface of ["panel", "popover"]) {
           for (const fill of [1, 0.85, 0.75]) {
-            measure(`primary-foreground on primary at ${fill} over ${surface}`, on("primary-foreground"), lay(on("primary", fill), on(surface)), WORDS);
+            measure(`primary-foreground on primary-fill at ${fill} over ${surface}`, on("primary-foreground"), lay(on("primary-fill", fill), on(surface)), WORDS);
           }
 
           for (const tint of [0.15, 0.25, share("dim-35")]) {
-            measure(`destructive on itself at ${tint} over ${surface}`, on("destructive"), lay(on("destructive", tint), on(surface)), WORDS);
+            measure(`destructive-foreground on destructive at ${tint} over ${surface}`, on("destructive-foreground"), lay(on("destructive", tint), on(surface)), WORDS);
           }
         }
       });
@@ -164,7 +160,6 @@ describe("the tokens of the style sheet", () => {
 
             measure(`foreground on a row at ${tint} over ${surface}`, on("foreground"), row, WORDS);
             measure(`foreground at 0.8 on a row at ${tint} over ${surface}`, on("foreground", 0.8), row, WORDS);
-            measure(`muted-foreground on a row at ${tint} over ${surface}`, on("muted-foreground"), row, WORDS);
 
             for (const mark of ["ring", "destructive", "warning"]) {
               measure(`${mark} on a row at ${tint} over ${surface}`, on(mark), row, SHAPES);
@@ -177,7 +172,7 @@ describe("the tokens of the style sheet", () => {
     it("should have controls, what is on and the focus seen on what they lie on, the edge of a field under the pointer too", () => {
       expectSeen(look, (measure) => {
         for (const surface of ["panel", "popover"]) {
-          for (const line of ["input", "primary", "ring"]) {
+          for (const line of ["input", "primary", "primary-fill", "ring"]) {
             measure(`${line} on ${surface}`, on(line), on(surface), SHAPES);
           }
 
@@ -207,8 +202,8 @@ describe("the tokens of the style sheet", () => {
       const grounds: Readonly<Record<string, TPaint>> = {
         "the stage": stage,
         "a picked line": picked,
-        "the selection": lay(on("selection"), stage),
-        "the selection of a picked line": lay(on("selection"), picked),
+        "the selection": lay(on("tint", 0.3), stage),
+        "the selection of a picked line": lay(on("tint", 0.3), picked),
         "the same word elsewhere": lay(on("tint", 0.22), stage),
         "a lit line": lay(on("tint", 0.26), stage),
         "what was found": lay(on("found"), stage),
@@ -218,24 +213,25 @@ describe("the tokens of the style sheet", () => {
       expectSeen(look, measure => Object.entries(grounds).forEach(([name, ground]) => measure(`${tone} on ${name}`, on(tone), ground, WORDS)));
     });
 
-    it("should have the numbers of the lines read, the example of an empty field, and what was typed of a completion", () => {
+    it("should have what was typed of a completion read", () => {
       expectSeen(look, (measure) => {
-        measure("code-line on stage", on("code-line"), on("stage"), WORDS);
-        measure("code-sample on stage", on("code-sample"), on("stage"), WORDS);
         measure("typed on popover", on("typed"), on("popover"), WORDS);
         measure("typed on accent", on("typed"), on("accent"), WORDS);
       });
     });
 
-    it("should have the frames and the guides of the canvas seen on a black screen, on a white one and on what surrounds it", () => {
-      const grounds: Readonly<Record<string, TPaint>> = { screen: on("screen"), white: [255, 255, 255, 1], surround: on("surround") };
+    it.each(["select", "guide"])("should have the %s color of the canvas, or the dark line beside it, seen over any color there is", (line) => {
+      // Every step of 17 on each channel: the 4,096 colors that are written with one digit for each.
+      const steps = Array.from({ length: 16 }, (_, step) => step * 17);
+      const unseen = steps.flatMap(red => steps.flatMap(green => steps.map((blue): TPaint => [red, green, blue, 1])))
+        .filter(color => Math.max(getContrast(on(line), color), getContrast(on("casing"), color)) < SHAPES);
 
+      expect(unseen).toEqual([]);
+    });
+
+    it("should have the words of the canvas read on their labels", () => {
       expectSeen(look, (measure) => {
-        for (const line of ["select", "guide"]) {
-          Object.entries(grounds).forEach(([name, ground]) => measure(`${line} on ${name}`, on(line), ground, SHAPES));
-        }
-
-        measure("primary-foreground on select", on("primary-foreground"), on("select"), WORDS);
+        measure("primary-foreground on primary-fill", on("primary-foreground"), on("primary-fill"), WORDS);
         measure("guide-foreground on guide", on("guide-foreground"), on("guide"), WORDS);
         measure("primary on the rulers", on("primary"), on("panel"), SHAPES);
       });

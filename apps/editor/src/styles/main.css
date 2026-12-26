@@ -96,10 +96,6 @@
   --found-current: color-mix(in srgb, var(--warning) 50%, transparent);
   --typed: color-mix(in srgb, var(--primary) 60%, white);
 
-  /* What steps back around code: the numbers of its lines, and the example a field with no code shows */
-  --code-line: color-mix(in srgb, var(--muted-foreground) 70%, transparent);
-  --code-sample: color-mix(in srgb, var(--muted-foreground) 60%, transparent);
-
   /* Pawn code, on the stage: a comment steps back, and what a script is read by stands out, each kind in a color of its own */
   --code-comment: #909cbc;
   --code-keyword: #b3a1ff;
@@ -153,9 +149,7 @@
   --popover-foreground: #1a2033;
 
   --primary: #3b35d0;
-  --select: #5f5ae2;
-  --guide: #d3237c;
-  --guide-foreground: #ffffff;
+  --primary-fill: var(--primary);
 
   /* Each a step darker than the panels, where the dark look has them lighter */
   --secondary: #e8ebf5;
@@ -166,6 +160,7 @@
   --accent-foreground: #1a2033;
 
   --destructive: #9e1a2d;
+  --destructive-foreground: var(--destructive);
   --warning: #a84800;
 
   --tint: #b0adff;
@@ -173,8 +168,6 @@
   --found-current: #f7c948bf;
   --typed: var(--primary);
 
-  --code-line: #5f6880;
-  --code-sample: #5f6880;
   --code-comment: #515a74;
   --code-keyword: #5636cc;
   --code-function: #1857b8;
@@ -184,6 +177,7 @@
   --code-string: #27682c;
 
   --border: #dce0eb;
+  --edge: #c6ccdb;
   --input: #8188a2;
   --ring: #4a44d8;
 }
