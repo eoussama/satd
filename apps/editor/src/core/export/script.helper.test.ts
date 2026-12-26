@@ -112,6 +112,19 @@ describe("a script", () => {
     expect(writeScript([{ ...textdraw, text: "Hello  " }], { ...settings(), read }).code).toContain("TextDrawCreate(0.0, 0.0, \"Hello\");");
   });
 
+  it("should name what the game has no letter for, with what comes nearest, and what does not show by its number", () => {
+    const textdraws = ["Da\u0161", "a\u200Bb ", "\u2192"].map((text, index) => createTextDraw({ id: `t${index}`, name: `T${index}`, text }));
+    const { code, issues } = writeScript([...textdraws, createTextDraw({ id: "n", name: "h\u200Bud" })], settings());
+
+    expect(code.source.match(/"[^"]*"/g)).toEqual(["\"Da\"", "\"ab\"", "\"_\"", "\"_\""]);
+    expect(issues.map(issue => [issue.textdrawId, issue.message])).toEqual(expect.arrayContaining([
+      ["t0", "The game has no \u0161, which is left out. The nearest it has is s."],
+      ["t1", "There is a character in it that does not show (U+200B), which is left out. Delete it, or type the text anew."],
+      ["t2", "The game has no \u2192, which is left out. The nearest it has is ~>~."],
+      ["n", expect.stringContaining("h[U+200B]ud")],
+    ]));
+  });
+
   it("should be empty with no TextDraw", () => {
     const { code, issues, places } = writeScript([], settings({ functions: true }));
 

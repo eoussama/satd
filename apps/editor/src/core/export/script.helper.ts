@@ -1,15 +1,35 @@
 import type { ITextDraw } from "@satd/model";
-import type { TAccentStyle } from "@satd/pawn";
+import type { IPawnIssue, TAccentStyle } from "@satd/pawn";
 
 import type { IExportSettings } from "../types/export.type.ts";
 import type { IScript } from "../types/script.type.ts";
 
-import { EAccentStyle, encodeCp1252, EVariableShape, exportPawn } from "@satd/pawn";
+import { EAccentStyle, encodeCp1252, EPawnIssueCode, EVariableShape, exportPawn } from "@satd/pawn";
+import { describeUnknown, showHidden } from "../character/describe.helper.ts";
 import { toSentTextDraw } from "../textdraw/sent.helper.ts";
 import { toOwnName, withOwnNames } from "./include-name.helper.ts";
 import { toExportOptions } from "./options.helper.ts";
 
 
+
+/**
+ * @description
+ * Say of the code that was written what the pawn package says, in words that name a character that does not show.
+ * Of a character the game does not have it also says what comes nearest to it.
+ *
+ * @param issues - What the package says
+ * @param textdraws - The TextDraws that were written
+ * @returns The same, in those words
+ */
+function toSaid(issues: ReadonlyArray<IPawnIssue>, textdraws: ReadonlyArray<ITextDraw>): Array<IPawnIssue> {
+  const texts = new Map(issues.length === 0 ? [] : textdraws.map(({ id, text }) => [id, text]));
+
+  return issues.map((issue) => {
+    const unknown = issue.code === EPawnIssueCode.UNENCODABLE_CHARACTER ? describeUnknown(texts.get(issue.textdrawId ?? "") ?? "") : null;
+
+    return { ...issue, message: unknown ?? showHidden(issue.message) };
+  });
+}
 
 /**
  * @description
@@ -31,7 +51,7 @@ export function writeScript(textdraws: ReadonlyArray<ITextDraw>, settings: IExpo
     playerArray: toOwnName(playerArray),
   });
 
-  return { code, issues: [...named.issues, ...issues], places: new Map(places.map(({ textdrawId, lines }) => [textdrawId, lines])) };
+  return { code, issues: [...named.issues, ...toSaid(issues, textdraws)], places: new Map(places.map(({ textdrawId, lines }) => [textdrawId, lines])) };
 }
 
 /**
