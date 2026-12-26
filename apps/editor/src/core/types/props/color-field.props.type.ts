@@ -31,6 +31,12 @@ export interface IColorFieldProps {
 
   /**
    * @description
+   * Which side of its swatch the picker opens on where there is room, the left unless given, which is over the canvas for a field of the properties
+   */
+  side?: "bottom" | "left" | undefined;
+
+  /**
+   * @description
    * Called with a color set in one go: typed, picked with a key, or picked from the game's colors
    *
    * @param color - The color to set
