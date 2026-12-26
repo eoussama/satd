@@ -1,0 +1,261 @@
+import type { TPanel } from "../enums/panel.enum.ts";
+import type { IMenuChoice, IMenuNumbers, IMenuOption, IMenuSwitch, TMenuControl } from "../types/menu.type.ts";
+import type { INumberLimits } from "../types/number.type.ts";
+import type { ISelectOption } from "../types/props/select-property.props.type.ts";
+import type { ICanvasSettings, IEditorSettings } from "../types/settings.type.ts";
+import type { IViewOptions } from "../types/view.type.ts";
+
+import { useSettingsStore } from "../../state/settings.state.ts";
+import { useViewStore } from "../../state/view.state.ts";
+import { findCommand, runCommand } from "../commands/command.helper.ts";
+import { SCOPE_OPTIONS } from "../consts/options.const.ts";
+import { PANELS } from "../consts/panel.const.ts";
+import { ALIGN_TARGET_OPTIONS, CONFIRMATION_TITLES, RULER_UNIT_OPTIONS, SNAP_TARGET_TITLES, WHEEL_ACTION_OPTIONS } from "../consts/setting-options.const.ts";
+import { SNAP_THRESHOLD_MAX, SNAP_THRESHOLD_MIN, STEP_MAX, STEP_MIN } from "../consts/settings.const.ts";
+import { GRID_SIZE_MAX, GRID_SIZE_MIN, GRID_SIZES } from "../consts/view.const.ts";
+import { ECommand } from "../enums/command.enum.ts";
+import { EMenuControl } from "../enums/menu-control.enum.ts";
+import { EMenuGroup } from "../enums/menu-group.enum.ts";
+import { EPanel } from "../enums/panel.enum.ts";
+import { ESheetTab } from "../enums/sheet-tab.enum.ts";
+import { EViewMode } from "../enums/view-mode.enum.ts";
+import { EViewOption } from "../enums/view-option.enum.ts";
+import { showSheet } from "../panel/sheet.helper.ts";
+import { formatNumber } from "../properties/number.helper.ts";
+import { readOutlineReason } from "../view/mode.helper.ts";
+import { formatScreen } from "../view/screen.helper.ts";
+import { explainCommand } from "./reason.helper.ts";
+import { beginSettingsTrial, readMenuSettings } from "./trial.helper.ts";
+import { SCREEN_OFFERS, SCREEN_PARTS } from "./view.helper.ts";
+
+
+
+/**
+ * @description
+ * What a setting is called and where it is. A setting is called what the settings dialog calls it.
+ */
+type TSettingInit = Pick<TMenuControl, "place" | "title" | "twin" | "words">;
+
+/**
+ * @description
+ * Where the settings of the canvas are, and those of the editor
+ */
+const PLACES = { canvas: "Settings, Canvas", editor: "Settings, Editor" } as const;
+
+/**
+ * @description
+ * What a step of a nudge or a rounding is kept within
+ */
+const STEP_LIMITS: INumberLimits = { min: STEP_MIN, max: STEP_MAX };
+
+/**
+ * @description
+ * Make the control of a setting that is on or off
+ *
+ * @param id - What tells the setting from the others: where it is kept
+ * @param init - What it is called, and where it is
+ * @param read - Reads whether it is on
+ * @param write - Turns it on or off
+ * @returns The control
+ */
+function toSwitch(id: string, init: TSettingInit, read: () => boolean, write: (isOn: boolean) => void): IMenuSwitch {
+  return { id: `setting:${id}`, group: EMenuGroup.SETTINGS, ...init, kind: EMenuControl.SWITCH, read, write };
+}
+
+/**
+ * @description
+ * Make the control of a setting that is a number
+ *
+ * @param id - What tells the setting from the others: where it is kept
+ * @param init - What it is called, where it is, and what is written after the number
+ * @param limits - What the number is kept within
+ * @param read - Reads the number
+ * @param write - Sets the number
+ * @returns The control
+ */
+function toNumber(id: string, init: Pick<IMenuNumbers, "offers" | "trial"> & TSettingInit & { readonly unit: string }, limits: INumberLimits, read: () => number, write: (value: number) => void): IMenuNumbers {
+  const { unit, ...rest } = init;
+
+  return {
+    id: `setting:${id}`,
+    group: EMenuGroup.SETTINGS,
+    ...rest,
+    kind: EMenuControl.NUMBERS,
+    parts: [{ label: "a number", limits }],
+    example: "8",
+    read: () => [read()],
+    write: ([value = read()]) => write(value),
+    format: ([value = 0]) => `${formatNumber(value)} ${unit}${unit === "unit" && value !== 1 ? "s" : ""}`,
+  };
+}
+
+/**
+ * @description
+ * Make the control of a setting that has one of a few values
+ *
+ * @param id - What tells the setting from the others: where it is kept
+ * @param init - What it is called, and where it is
+ * @param options - The values, as the settings offer them
+ * @param read - Reads the value
+ * @param write - Sets the value
+ * @returns The control
+ */
+function toChoice<T extends number | string>(id: string, init: Pick<IMenuChoice, "trial"> & TSettingInit, options: ReadonlyArray<ISelectOption<T>>, read: () => T, write: (value: T) => void): IMenuChoice {
+  const values: ReadonlyArray<IMenuOption> = options.map(({ value, label }) => ({ id: String(value), label, set: () => write(value), show: init.trial === undefined ? undefined : () => write(value) }));
+
+  return { id: `setting:${id}`, group: EMenuGroup.SETTINGS, ...init, kind: EMenuControl.CHOICE, options: () => values, read: () => String(read()) };
+}
+
+/**
+ * @description
+ * Change how the canvas behaves, and keep it in the settings
+ *
+ * @param change - What to change
+ */
+function setCanvas(change: Partial<ICanvasSettings>): void {
+  useSettingsStore.getState().setCanvas(change);
+}
+
+/**
+ * @description
+ * Change what the editor starts new things with, or what it asks, and keep it in the settings
+ *
+ * @param change - What to change
+ */
+function setEditor(change: Partial<IEditorSettings>): void {
+  useSettingsStore.getState().setEditor(change);
+}
+
+/**
+ * @description
+ * Turn an option of the view on or off
+ *
+ * @param option - Which option
+ * @param isOn - Whether it is to be on
+ */
+function setOption(option: typeof EViewOption.GRID | typeof EViewOption.RULERS | typeof EViewOption.SNAPPING, isOn: boolean): void {
+  if (useViewStore.getState().options[option] !== isOn) {
+    useViewStore.getState().toggleOption(option);
+  }
+}
+
+/**
+ * @description
+ * Make the control of how wide a panel is
+ *
+ * @param panel - Which panel
+ * @returns The control
+ */
+function toPanelWidth(panel: TPanel): IMenuNumbers {
+  const { title, widths } = PANELS[panel];
+
+  return {
+    ...toNumber(
+      `panels.${panel}.width`,
+      { title: `Width of the ${title.toLowerCase()} panel`, words: "resize, wider, narrower", unit: "px", trial: beginSettingsTrial },
+      { min: widths.min, max: widths.max, integer: true },
+      () => readMenuSettings().panels[panel].width,
+      width => useSettingsStore.getState().resizePanel(panel, width),
+    ),
+    group: EMenuGroup.VIEW,
+    offers: [{ values: [widths.initial], hint: "As it comes" }],
+  };
+}
+
+/**
+ * @description
+ * What sets the options of the view, which the settings of the canvas list. The view menu has the same ones, some under a shorter name.
+ */
+export const VIEW_CONTROLS: Readonly<Record<keyof IViewOptions, TMenuControl>> = {
+  grid: toSwitch("view.grid", { title: "Show the grid", place: PLACES.canvas, twin: "view.grid" }, () => useViewStore.getState().options.grid, isOn => setOption(EViewOption.GRID, isOn)),
+  gridSize: toNumber("view.gridSize", { title: "Grid size", place: PLACES.canvas, words: "cells, spacing of the lines", unit: "unit", offers: GRID_SIZES.map(size => ({ values: [size] })), trial: beginSettingsTrial }, { min: GRID_SIZE_MIN, max: GRID_SIZE_MAX, integer: true }, () => readMenuSettings().view.gridSize, size => useViewStore.getState().setGridSize(size)),
+  rulers: toSwitch("view.rulers", { title: "Show the rulers", place: PLACES.canvas, twin: "view.rulers" }, () => useViewStore.getState().options.rulers, isOn => setOption(EViewOption.RULERS, isOn)),
+  snapping: toSwitch("view.snapping", { title: "Snap", place: PLACES.canvas, words: "magnet, stick", twin: "view.snapping" }, () => useViewStore.getState().options.snapping, isOn => setOption(EViewOption.SNAPPING, isOn)),
+  outline: {
+    id: "setting:view.outline",
+    group: EMenuGroup.VIEW,
+    title: "View",
+    place: "View menu",
+    words: "game view, outline view, wireframe, mode",
+    kind: EMenuControl.CHOICE,
+    problem: () => {
+      const command = findCommand(ECommand.TOGGLE_OUTLINE);
+
+      return command === null || command.isAvailable() ? null : explainCommand(command);
+    },
+    options: () => [[EViewMode.GAME, "Game"], [EViewMode.OUTLINE, "Outline"]].map(([id = "", label = ""]) => ({
+      id,
+      label,
+      set: () => {
+        if ((readOutlineReason() === null) !== (id === EViewMode.GAME)) {
+          runCommand(ECommand.TOGGLE_OUTLINE);
+        }
+      },
+    })),
+    read: () => readOutlineReason() === null ? EViewMode.GAME : EViewMode.OUTLINE,
+  },
+};
+
+/**
+ * @description
+ * What sets how the canvas behaves. Whoever adds a setting is told by the type checker that it is to be set from the command menu too.
+ */
+export const CANVAS_CONTROLS: Readonly<Record<keyof ICanvasSettings, ReadonlyArray<TMenuControl>>> = {
+  snapThreshold: [toNumber("canvas.snapThreshold", { title: "Snapping distance", place: PLACES.canvas, words: "how near, threshold", unit: "px" }, { min: SNAP_THRESHOLD_MIN, max: SNAP_THRESHOLD_MAX, integer: true }, () => readMenuSettings().canvas.snapThreshold, snapThreshold => setCanvas({ snapThreshold }))],
+  snapTargets: SNAP_TARGET_TITLES.map(([target, { label }]) => {
+    const read = (): ICanvasSettings["snapTargets"] => readMenuSettings().canvas.snapTargets;
+
+    return toSwitch(`canvas.snapTargets.${target}`, { title: label, place: PLACES.canvas }, () => read()[target], isOn => setCanvas({ snapTargets: { ...read(), [target]: isOn } }));
+  }),
+  nudge: [toNumber("canvas.nudge", { title: "Nudge", place: PLACES.canvas, words: "arrow keys, step", unit: "unit" }, STEP_LIMITS, () => readMenuSettings().canvas.nudge, nudge => setCanvas({ nudge }))],
+  bigNudge: [toNumber("canvas.bigNudge", { title: "Big nudge", place: PLACES.canvas, words: "arrow keys with shift, step", unit: "unit" }, STEP_LIMITS, () => readMenuSettings().canvas.bigNudge, bigNudge => setCanvas({ bigNudge }))],
+  round: [toSwitch("canvas.round", { title: "Round positions", place: PLACES.canvas, words: "whole numbers, pixel perfect" }, () => readMenuSettings().canvas.round, round => setCanvas({ round }))],
+  roundStep: [toNumber("canvas.roundStep", { title: "Rounding step", place: PLACES.canvas, words: "whole numbers", unit: "unit" }, STEP_LIMITS, () => readMenuSettings().canvas.roundStep, roundStep => setCanvas({ roundStep }))],
+  alignTo: [toChoice("canvas.alignTo", { title: "Align to", place: PLACES.canvas }, ALIGN_TARGET_OPTIONS, () => readMenuSettings().canvas.alignTo, alignTo => setCanvas({ alignTo }))],
+  rulerUnit: [toChoice("canvas.rulerUnit", { title: "Ruler units", place: PLACES.canvas, words: "measure, pixels", trial: beginSettingsTrial }, RULER_UNIT_OPTIONS, () => readMenuSettings().canvas.rulerUnit, rulerUnit => setCanvas({ rulerUnit }))],
+  wheel: [toChoice("canvas.wheel", { title: "The wheel", place: PLACES.canvas, words: "mouse wheel, scroll, pan, zoom" }, WHEEL_ACTION_OPTIONS, () => readMenuSettings().canvas.wheel, wheel => setCanvas({ wheel }))],
+};
+
+/**
+ * @description
+ * What sets how new things start, what the panels show and what is asked first. Whoever adds a setting is told by the type checker
+ * that it is to be set from the command menu too. The panel of the text is shown on a tab, and has no setting of its own in the dialog.
+ */
+export const EDITOR_CONTROLS: Readonly<Record<keyof IEditorSettings, ReadonlyArray<TMenuControl>>> = {
+  screen: [{
+    id: "setting:editor.screen",
+    group: EMenuGroup.SETTINGS,
+    title: "Target screen",
+    place: `${PLACES.editor}, New projects`,
+    words: "default resolution, starting resolution",
+    kind: EMenuControl.NUMBERS,
+    parts: SCREEN_PARTS,
+    example: "1366x768",
+    offers: SCREEN_OFFERS,
+    read: () => {
+      const { width, height } = readMenuSettings().editor.screen;
+
+      return [width, height];
+    },
+    write: ([width = 0, height = 0]) => setEditor({ screen: { width, height } }),
+    format: ([width = 0, height = 0]) => formatScreen({ width, height }),
+  }],
+  scope: [toChoice("editor.scope", { title: "Scope", place: `${PLACES.editor}, New TextDraws`, words: "default scope, global, player" }, SCOPE_OPTIONS, () => readMenuSettings().editor.scope, scope => setEditor({ scope }))],
+  showIgnored: [toSwitch("editor.showIgnored", { title: "Show what the game ignores", place: PLACES.editor, words: "hidden properties, unused" }, () => readMenuSettings().editor.showIgnored, showIgnored => setEditor({ showIgnored }))],
+  sheetTab: [toChoice("editor.sheetTab", { title: "Text panel", place: "View menu", words: "tab" }, [{ value: ESheetTab.TEXT, label: "Text" }, { value: ESheetTab.PAWN, label: "Pawn" }], () => readMenuSettings().editor.sheetTab, showSheet)],
+  confirmations: CONFIRMATION_TITLES.map(([confirmation, { label }]) => {
+    const read = (): IEditorSettings["confirmations"] => readMenuSettings().editor.confirmations;
+
+    return toSwitch(`editor.confirmations.${confirmation}`, { title: label, place: PLACES.editor, words: "confirm, question, warning" }, () => read()[confirmation], isOn => setEditor({ confirmations: { ...read(), [confirmation]: isOn } }));
+  }),
+};
+
+/**
+ * @description
+ * What sets how wide each panel is, which is dragged otherwise. Whether one is open is what its command does.
+ */
+export const PANEL_CONTROLS: Readonly<Record<TPanel, TMenuControl>> = {
+  [EPanel.LAYERS]: toPanelWidth(EPanel.LAYERS),
+  [EPanel.SHEET]: toPanelWidth(EPanel.SHEET),
+  [EPanel.PROPERTIES]: toPanelWidth(EPanel.PROPERTIES),
+};

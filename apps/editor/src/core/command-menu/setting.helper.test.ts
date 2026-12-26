@@ -1,0 +1,108 @@
+import type { TMenuControl } from "../types/menu.type.ts";
+
+import { invariant } from "@eoussama/core";
+import { EScope } from "@satd/model";
+import { describe, expect, it } from "vitest";
+
+import { useSettingsStore } from "../../state/settings.state.ts";
+import { useViewStore } from "../../state/view.state.ts";
+import { EPanel } from "../enums/panel.enum.ts";
+import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
+import { ESheetTab } from "../enums/sheet-tab.enum.ts";
+import { ESnapTarget } from "../enums/snap-target.enum.ts";
+import { readTypedValue, toControlItem } from "./control.helper.ts";
+import { CANVAS_CONTROLS, EDITOR_CONTROLS, PANEL_CONTROLS, VIEW_CONTROLS } from "./setting.helper.ts";
+
+
+
+const CONTROLS: ReadonlyArray<TMenuControl> = [...Object.values(VIEW_CONTROLS), ...Object.values(CANVAS_CONTROLS).flat(), ...Object.values(EDITOR_CONTROLS).flat(), ...Object.values(PANEL_CONTROLS)];
+
+/**
+ * @description
+ * Set a setting to what is typed after its name
+ *
+ * @param id - Where the setting is kept
+ * @param text - What is typed
+ */
+function set(id: string, text: string): void {
+  const control = CONTROLS.find(other => other.id === `setting:${id}`);
+  const [item] = control === undefined ? [] : readTypedValue(control, text);
+
+  invariant(item, `${text} is no value of ${id}`);
+  item.run?.();
+}
+
+/**
+ * @description
+ * Tell what a setting is said to be
+ *
+ * @param id - Where the setting is kept
+ * @returns What its row says
+ */
+function say(id: string): string | boolean | null | undefined {
+  const control = CONTROLS.find(other => other.id === `setting:${id}`);
+
+  invariant(control, `No control sets ${id}`);
+
+  const { active, value } = toControlItem(control);
+
+  return active === undefined ? value : active;
+}
+
+describe("the settings in the command menu", () => {
+  it("should say what each is", () => {
+    expect(say("canvas.nudge")).toBe("1 unit");
+    expect(say("canvas.bigNudge")).toBe("10 units");
+    expect(say("canvas.snapThreshold")).toBe("6 px");
+    expect(say("canvas.alignTo")).toBe("Selection");
+    expect(say("editor.screen")).toBe("1920 × 1080");
+    expect(say("editor.scope")).toBe("Global");
+    expect(say("editor.confirmations.deleteProject")).toBe(true);
+    expect(say("view.grid")).toBe(false);
+    expect(say("panels.layers.width")).toBe("264 px");
+  });
+
+  it("should change how the canvas behaves", () => {
+    set("canvas.nudge", "2.5");
+    set("canvas.snapThreshold", "500");
+    set("canvas.round", "off");
+    set("canvas.rulerUnit", "pixels");
+    set("canvas.snapTargets.grid", "off");
+
+    expect(useSettingsStore.getState().settings.canvas).toMatchObject({ nudge: 2.5, snapThreshold: 32, round: false, rulerUnit: ERulerUnit.PIXELS, snapTargets: { [ESnapTarget.GRID]: false, [ESnapTarget.SCREEN]: true } });
+  });
+
+  it("should change what new things start with, and what is asked first", () => {
+    set("editor.screen", "1280x720");
+    set("editor.scope", "per-player");
+    set("editor.showIgnored", "on");
+    set("editor.confirmations.leaveFile", "off");
+
+    expect(useSettingsStore.getState().settings.editor).toMatchObject({ screen: { width: 1280, height: 720 }, scope: EScope.PLAYER, showIgnored: true, confirmations: { leaveFile: false, deleteProject: true } });
+  });
+
+  it("should change the options of the view, which are the ones in use", () => {
+    set("view.grid", "on");
+    set("view.gridSize", "16");
+    set("view.rulers", "on");
+    set("view.snapping", "off");
+
+    expect(useViewStore.getState().options).toMatchObject({ grid: true, gridSize: 16, rulers: true, snapping: false });
+    expect(useSettingsStore.getState().settings.view).toMatchObject({ grid: true, gridSize: 16 });
+  });
+
+  it("should make a panel as wide as is typed, within what it can be, and show a tab of the text panel", () => {
+    set("panels.properties.width", "300");
+    set("panels.layers.width", "9000");
+    set("editor.sheetTab", "pawn");
+
+    expect(useSettingsStore.getState().settings.panels[EPanel.PROPERTIES].width).toBe(300);
+    expect(useSettingsStore.getState().settings.panels[EPanel.LAYERS].width).toBe(480);
+    expect(useSettingsStore.getState().settings.panels[EPanel.SHEET].collapsed).toBe(false);
+    expect(useSettingsStore.getState().settings.editor.sheetTab).toBe(ESheetTab.PAWN);
+  });
+
+  it("should say why there is no game view to switch to", () => {
+    expect(toControlItem(VIEW_CONTROLS.outline)).toMatchObject({ value: "Outline", problem: "The game view needs your game files" });
+  });
+});
