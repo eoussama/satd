@@ -352,6 +352,40 @@ test.describe("the preview", () => {
     await expect(page.getByRole("textbox", { name: "Zoom" })).toHaveValue("77%");
   });
 
+  test("leaves a dialog that is open as it is, with what was typed in it", async ({ page }) => {
+    await prepare(page);
+    await page.keyboard.press("ControlOrMeta+i");
+
+    const dialog = page.getByRole("dialog", { name: "Import from Pawn" });
+    const code = dialog.getByRole("textbox", { name: "Pawn code" });
+
+    await code.fill("new Text:Kept;");
+    await dialog.getByRole("button", { name: "Close" }).focus();
+    await page.keyboard.press("ControlOrMeta+Enter");
+    await expect(page.getByRole("dialog", { name: "Preview" })).toHaveCount(0);
+    await expect(code).toContainText("new Text:Kept;");
+  });
+
+  test("keeps a hover color that is typed as its shortcut closes it, and comes back with it from what lies over it", async ({ page }) => {
+    await prepare(page);
+
+    const preview = await openPreview(page);
+    const field = preview.getByRole("textbox", { name: "Hover color" });
+
+    await field.fill("#00ff00");
+    await page.keyboard.press("ControlOrMeta+Enter");
+    await expect(preview).toHaveCount(0);
+
+    await openPreview(page);
+    await expect(field).toHaveValue("0x00FF00FF");
+
+    await page.keyboard.press("ControlOrMeta+k");
+    await expect(page.getByRole("dialog", { name: "Command menu" })).toBeVisible();
+    await page.keyboard.press("ControlOrMeta+Enter");
+    await expect(page.getByRole("dialog", { name: "Command menu" })).toHaveCount(0);
+    await expect(preview.getByRole("group", { name: "The game's screen" })).toBeVisible();
+  });
+
   test("says that it is in outline without the game's files, and goes on after they were looked for", async ({ page }) => {
     await prepare(page);
 
