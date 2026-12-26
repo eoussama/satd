@@ -14,6 +14,7 @@ import { NAMES_PART } from "../consts/part.const.ts";
 import { findLostCustoms } from "../custom/entry.helper.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { toSentTextDraw } from "../textdraw/sent.helper.ts";
+import { findClickIssues } from "./click.helper.ts";
 import { findLayoutIssues } from "./layout.helper.ts";
 import { findPreviewIssues } from "./preview.helper.ts";
 import { findScriptNotes, withoutComputedSprites } from "./script.helper.ts";
@@ -27,8 +28,8 @@ import { findTextIssues } from "./text.helper.ts";
  * The document is validated by the model a moment after it last changed, and not as it changes:
  * a letter typed only starts the wait anew, and a drag on the canvas is waited out, so nothing is validated in the middle of either.
  * It is validated as it is written for the server, since that is what the server and the game get to see of it.
- * After what the model says come the names the includes of a script have already, which it does not know of,
- * and then what only the layout of the document knows: which pictures the game has no texture
+ * After what the model says come the names the includes of a script have already and the texts that are clicked far beside where they show,
+ * which it does not know of, and then what only the layout of the document knows: which pictures the game has no texture
  * slot left for. That depends on which TextDraws are shown, so hiding one or showing it again validates as a change does.
  * Then comes what the user's own game has to say of the model previews, which is known a moment after each is rendered,
  * and last what is good to know of the texts, and of what the script a TextDraw was imported from computes.
@@ -55,6 +56,7 @@ export function watchIssues(delay: number = VALIDATION_DELAY): () => void {
     useIssuesStore.getState().report([
       ...withoutComputedSprites(validateDocument({ ...document, textdraws: document.textdraws.map(toSentTextDraw) }), document.textdraws, settings),
       ...NAMES_PART.get()?.findNameIssues(document.textdraws) ?? [],
+      ...findClickIssues(document.textdraws),
       ...findLayoutIssues(readScreenLayout(), document.textdraws.map(textdraw => textdraw.id)),
       ...findPreviewIssues(document.textdraws, usePreviewStore.getState().notes, findLostCustoms(useCustomStore.getState().statuses)),
       ...findTextIssues(document.textdraws),

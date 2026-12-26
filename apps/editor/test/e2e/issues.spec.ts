@@ -93,6 +93,24 @@ test.describe("the issues", () => {
     await expect(layer(page, "TextDraw1").locator("[data-severity]")).toHaveCount(0);
   });
 
+  test("tell of a button that is clicked far beside where it shows, until its text size is set", async ({ page }) => {
+    const count = page.getByRole("contentinfo").getByRole("button", { name: /issue/ });
+
+    await addTextDraw(page, "Text");
+    await expect(count).toHaveText("No issues");
+
+    await page.getByRole("switch", { name: "Selectable" }).click();
+    await expect(count).toHaveText("1 issue");
+    await count.click();
+    await expect(page.getByRole("list", { name: "Issues" }).getByRole("button")).toContainText("A click far beside it counts as one on it.");
+
+    await page.getByRole("spinbutton", { name: /^Right edge/ }).or(page.getByRole("textbox", { name: /^Right edge/ })).fill("350");
+    await page.keyboard.press("Tab");
+    await page.keyboard.type("12");
+    await page.keyboard.press("Enter");
+    await expect(count).toHaveText("No issues");
+  });
+
   test("open the layers panel when it is collapsed", async ({ page }) => {
     await page.keyboard.press("ControlOrMeta+Shift+1");
     await expect(page.getByRole("complementary", { name: "Layers" })).toBeHidden();
