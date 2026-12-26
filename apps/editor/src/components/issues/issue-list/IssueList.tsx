@@ -82,7 +82,7 @@ function IssueList(): JSX.Element {
               disabled={issue.textdrawId === null}
               className={cn(
                 "flex size-full items-start gap-2 border-b px-3 py-2 text-left text-xs not-disabled:hover:bg-muted focus-frame [--frame-offset:-2px] disabled:cursor-default",
-                lit && "bg-primary/25 shadow-[inset_2px_0_0_var(--primary)] not-disabled:hover:bg-primary/35",
+                lit && "bg-selected shadow-[inset_2px_0_0_var(--primary)] not-disabled:hover:bg-accent",
               )}
               onClick={() => onPick(issue)}
             >
@@ -94,7 +94,7 @@ function IssueList(): JSX.Element {
                   {title}
                 </span>
 
-                <span className={cn(lit ? "text-foreground/80" : "text-muted-foreground", needsFolder || lost !== undefined ? "line-clamp-2" : "line-clamp-3")}>{issue.message}</span>
+                <span className={cn("text-muted-foreground", needsFolder || lost !== undefined ? "line-clamp-2" : "line-clamp-3")}>{issue.message}</span>
               </span>
             </button>
 

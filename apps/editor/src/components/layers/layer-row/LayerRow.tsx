@@ -71,13 +71,13 @@ function LayerRow(props: ILayerRowProps): JSX.Element {
       className={cn(
         "group/row absolute inset-x-0 flex h-7 items-center gap-1.5 pr-1 pl-3 text-xs outline-none",
         "group-focus-visible/list:data-active:[outline:2px_solid_var(--ring)] group-focus-visible/list:data-active:-outline-offset-2",
-        selected ? "bg-primary/25 shadow-[inset_2px_0_0_var(--primary)]" : hovered && "bg-muted",
-        selected && hovered && "bg-primary/35",
+        selected ? "bg-selected shadow-[inset_2px_0_0_var(--primary)]" : hovered && "bg-muted",
+        selected && hovered && "bg-accent",
         dragged && "opacity-50",
       )}
       style={{ top }}
     >
-      <KindIcon kind={getTextDrawKind(textdraw)} className={cn("size-3.5 shrink-0", selected ? "text-foreground" : "text-muted-foreground")} />
+      <KindIcon kind={getTextDrawKind(textdraw)} className="size-3.5 shrink-0" />
 
       {renaming
         ? <span className="flex-1" />
@@ -85,7 +85,7 @@ function LayerRow(props: ILayerRowProps): JSX.Element {
             <>
               <span data-layer-name title={name} className={cn("max-w-[60%] shrink-0 truncate font-medium", hidden && !selected && "text-muted-foreground")}>{name}</span>
               {" "}
-              <span title={preview} className={cn("min-w-0 flex-1 truncate", selected ? "text-foreground/80" : "text-muted-foreground")}>{preview}</span>
+              <span title={preview} className="min-w-0 flex-1 truncate text-muted-foreground">{preview}</span>
             </>
           )}
 
