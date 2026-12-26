@@ -1,6 +1,7 @@
 import type { ITestStage } from "../../test/pointer.ts";
 
 import { undoLabel } from "@satd/history";
+import { createDocument } from "@satd/model";
 import { EAxis, ESnapSource } from "@satd/snap";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
@@ -8,6 +9,7 @@ import { useCursorStore } from "../../state/cursor.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGuideStore } from "../../state/guide.state.ts";
 import { useHoverStore } from "../../state/hover.state.ts";
+import { useProjectStore } from "../../state/project.state.ts";
 import { usePropertiesStore } from "../../state/properties.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
@@ -187,6 +189,21 @@ describe("a drag out of a ruler", () => {
 
     expect(readPlaces()).toEqual([]);
     expect(useDocumentStore.getState().selection).toEqual(["a"]);
+  });
+
+  it("should make none in another project that was opened in the middle of it", () => {
+    stage.pointer("pointerdown", 300, 8);
+    stage.pointer("pointermove", 310, 150);
+    useProjectStore.getState().open("other");
+    useDocumentStore.getState().open(createDocument({ name: "Other" }));
+    stage.pointer("pointermove", 310, 160);
+
+    expect(useGuideStore.getState().moved).toBeNull();
+
+    stage.pointer("pointerup", 310, 160);
+
+    expect(readPlaces()).toEqual([]);
+    expect(countSteps()).toBe(0);
   });
 
   it("should be given up as a second finger goes down", () => {
