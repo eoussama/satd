@@ -8,6 +8,7 @@ import { expect, test } from "@playwright/test";
 
 import { openPawn, openText } from "./helpers/code.helper.ts";
 import { addTextDraw } from "./helpers/document.helper.ts";
+import { command } from "./helpers/menu.helper.ts";
 import { closeSettings, openRecent, openSettings, pickFromDocumentMenu, recordShortcut, renameDocument, saveStatus, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
 import { serveSite } from "./helpers/site.helper.ts";
 
@@ -258,6 +259,8 @@ test.describe("the editor as an app", () => {
     await page.getByRole("button", { name: "Copy guide for AI chats" }).click();
     await expect(toast(page, "Copied the guide with the text of this screen. Paste it into an AI chat, and say what you want.")).toBeVisible();
     await openPawn(page);
+    await command(page, "150%", /^Zoom: 150%/);
+    await expect(page.getByRole("textbox", { name: "Zoom" })).toHaveValue("150%");
     await page.keyboard.press("ControlOrMeta+j");
 
     await reload(page);
