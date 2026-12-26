@@ -25,7 +25,7 @@ Version 0.1.0 is a rewrite. The concept it replaces, from when the project was c
 
 ## What it does
 
-- **A canvas** to pan and zoom without end, with the game's screen on it at any resolution. Texts, boxes, sprites and model previews are drawn, moved, resized, aligned and spread on it, one or thousands at once, and catch on each other, on a grid, on the edges of the screen and on guides you drag out of the rulers.
+- **A canvas** to pan and zoom without end, with the game's screen on it at any resolution. Texts, boxes, sprites and model previews are drawn on it or dragged onto it from the toolbox, moved, resized, aligned and spread, one or thousands at once, and catch on each other, on a grid, on the edges of the screen and on guides you drag out of the rulers.
 - **The game's own drawing.** Lines break, letters stand and colors blend by the rules of the game, which are [written down](docs/rendering.md) and checked against its code and against pictures of it.
 - **A preview as in the game.** Ctrl+Enter, or ⌘Enter on a Mac, shows the screen as a player sees it over the whole window. What can be clicked takes the hover color under the pointer, where the game tests it, and a click says what the script is told.
 - **Every property** a TextDraw has on either server, with pickers for the models, by name and with their pictures, the sprites and the vehicle colors.
@@ -33,7 +33,7 @@ Version 0.1.0 is a rewrite. The concept it replaces, from when the project was c
 - **Text.** A screen can be [written as text](docs/dsl.md) beside the canvas, and each follows the other. A [guide](docs/ai.md), which the panel of the text copies, has an AI chat write screens in it, and its answer is pasted back as it is.
 - **One search for everything.** Ctrl+K, or ⌘K on a Mac, finds whatever the editor does and sets by typing what it is called, and does it from there. Ctrl+F, or ⌘F, finds a layer by its name, by what it says, or by what it is.
 - **What would go wrong**, said while you work: a text the client refuses, a limit of the server, a name that does not compile.
-- **Projects** kept in the browser and saved to files, several of them open at once on tabs of their own, pictures of a screen, shortcuts of your own, a dark look and a light one. It can be installed as an app, and once opened it works with no network.
+- **Projects** kept in the browser and saved to files, several of them open at once on tabs of their own, which can be pinned, pictures of a screen, shortcuts of your own, a dark look and a light one. It can be installed as an app, and once opened it works with no network.
 
 ![The text of the same shop beside the canvas, with the lines of the selected TextDraw marked](assets/text.png)
 
