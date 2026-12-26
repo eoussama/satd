@@ -15,6 +15,12 @@ describe("the code in the answer of a chat", () => {
     expect(toUnfenced("```\na { }\nb { }")).toBe("a { }\nb { }\n");
   });
 
+  it("should leave nothing out where there is code outside of the lines that mark it too", () => {
+    for (const source of ["/*\n```\na { }\n```\n*/\nb {\n  shadow: 0;\n}\n", "```\nexample\n```\nnew Text:a;\n"]) {
+      expect(toUnfenced(source)).toBe(source);
+    }
+  });
+
   it("should be everything as it is where no code is marked, or nothing is in it", () => {
     const source = "a {\r\n  text: \"``` hi\";\r\n}";
 
