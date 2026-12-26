@@ -385,7 +385,7 @@ function NumberField(props: INumberFieldProps): JSX.Element {
     <div
       data-slot="number-field"
       data-scrubbing={scrubbing ? "" : undefined}
-      className="relative flex h-6 min-w-0 flex-1 items-baseline rounded-md border border-input bg-stage text-xs transition-colors hover:border-muted-foreground focus-within:[outline:2px_solid_var(--ring)] focus-within:-outline-offset-1 data-scrubbing:border-ring"
+      className="relative flex h-6 min-w-0 flex-1 items-baseline rounded-md border border-input bg-stage text-xs transition-colors hover:border-muted-foreground focus-within:[outline:2px_solid_var(--frame-color,var(--ring))] focus-within:-outline-offset-1 has-aria-invalid:border-destructive has-aria-invalid:[--frame-color:var(--destructive)] data-scrubbing:border-ring"
     >
       <Tooltip>
         <TooltipTrigger
