@@ -130,6 +130,15 @@ describe("the color field", () => {
       expect(onSet.mock.calls).toEqual([[0x36682CFF], [0xB4191DFF]]);
     });
 
+    it("should take a gray typed with nothing before it for the gray it is, though its digits could be a number", () => {
+      const input = field();
+
+      type(input, "333333");
+      fireEvent.keyDown(input, { key: "Enter" });
+
+      expect(onSet).toHaveBeenCalledExactlyOnceWith(0x333333FF);
+    });
+
     it("should read a signed decimal number, as older editors wrote a color", () => {
       const input = field();
 

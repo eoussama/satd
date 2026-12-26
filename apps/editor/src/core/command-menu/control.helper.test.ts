@@ -234,6 +234,10 @@ describe("what the command menu sets", () => {
       expect(toRows(page.list(""))[0]?.id).toBe(page.chosen?.());
     });
 
+    it("should take six digits for a color though none of them is a letter, and eight that start with a 0", () => {
+      expect(["333333", "00000000"].map(text => readTypedValue(control, text).map(row => row.title))).toEqual([["It: 0x333333FF"], ["It: 0x00000000"]]);
+    });
+
     it("should not take a number for a color when it is typed after its name", () => {
       expect(readTypedValue(control, "500")).toEqual([]);
       expect(readTypedValue(control, "red").map(item => item.title)).toEqual(["It: 0xFF0000FF"]);

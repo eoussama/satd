@@ -37,9 +37,17 @@ describe("a color", () => {
       expect(readColor("E1E1E1FF")).toEqual([null, 0xE1E1E1FF]);
     });
 
-    it("should read digits alone as a decimal number, as the model does", () => {
+    it("should read six digits as a color though none of them is a letter, and eight that start with a 0", () => {
+      expect(readColor("112233")).toEqual([null, 0x112233FF]);
+      expect(readColor("000000")).toEqual([null, 0x000000FF]);
+      expect(readColor("00000000")).toEqual([null, 0x00000000]);
+      expect(readColor("00000080")).toEqual([null, 0x00000080]);
+    });
+
+    it("should read any other digits alone as a decimal number, as the model does", () => {
       expect(readColor("255")).toEqual([null, 255]);
-      expect(readColor("112233")).toEqual([null, 112233]);
+      expect(readColor("65535")).toEqual([null, 0x0000FFFF]);
+      expect(readColor("16711935")).toEqual([null, 0x00FF00FF]);
       expect(readColor("4294967295")).toEqual([null, 0xFFFFFFFF]);
     });
 

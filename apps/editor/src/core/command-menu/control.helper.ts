@@ -7,6 +7,7 @@ import { COLOR_NAMES } from "@satd/dsl";
 import { formatHexColor } from "@satd/model";
 
 import { useDocumentStore } from "../../state/document.state.ts";
+import { isBareColor } from "../color/color.helper.ts";
 import { EMenuControl } from "../enums/menu-control.enum.ts";
 import { EMenuMark } from "../enums/menu-mark.enum.ts";
 import { clampNumber, formatNumber } from "../properties/number.helper.ts";
@@ -334,8 +335,8 @@ export function readTypedValue(control: TMenuControl, text: string): ReadonlyArr
     }
 
     case EMenuControl.COLOR: {
-      // Digits alone are a color to a field of one, and any number at all here.
-      const color = /^\s*[+-]?\d+\s*$/.test(text) ? null : readMenuColor(text);
+      // Digits alone are a color here when they can be nothing else, where a field of one takes any number.
+      const color = /^\s*[+-]?\d+\s*$/.test(text) && !isBareColor(text.trim()) ? null : readMenuColor(text);
 
       return color === null ? [] : [toColorItem(control, TYPED, `${control.title}: ${formatHexColor(color)}`, color)];
     }

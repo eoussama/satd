@@ -376,6 +376,11 @@ test.describe("the properties", () => {
     await expect(property(page, "Color")).toHaveValue("0x36682CFF");
     expect((await readTextDraws(page))[0]!.color).toBe(0x36682CFF);
 
+    await property(page, "Color").fill("333333");
+    await page.keyboard.press("Enter");
+
+    await expect(property(page, "Color")).toHaveValue("0x333333FF");
+
     await property(page, "Color").fill("-16776961");
     await page.keyboard.press("Enter");
 

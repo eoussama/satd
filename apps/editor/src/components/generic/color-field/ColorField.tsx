@@ -46,7 +46,7 @@ interface IDraft {
  * @description
  * A field for a color: a swatch that opens the picker, and the color written as Pawn writes it, 0xRRGGBBAA.
  * A color typed in the field is set on Enter and when the field is left. It is read with or without its alpha,
- * after 0x or a #, and as the signed decimal number older editors wrote. What is not a color is said to be wrong on Enter, with how one is written,
+ * after 0x, a # or nothing, and as the signed decimal number older editors wrote. What is not a color is said to be wrong on Enter, with how one is written,
  * and given up on when the field is left or on Escape. What is typed is given up too when the color changes under it,
  * as it does when something else is selected. While nothing is typed in it the field says so,
  * and undo and redo then act on the document from it.

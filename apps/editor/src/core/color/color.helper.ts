@@ -10,13 +10,26 @@ import { toPlainText } from "../character/plain.helper.ts";
 
 /**
  * @description
+ * Check if digits with nothing before them are a color as one is typed, and not a number: six of them, as every other tool shows a color,
+ * or eight of which one is a letter, or whose first is a 0, which no number starts with.
+ * Read as the number an older editor wrote, six digits would be a color with no red and next to no green, which hardly shows.
+ *
+ * @param text - The digits
+ * @returns True if they are a color, false when they are a number or nothing of the kind
+ */
+export function isBareColor(text: string): boolean {
+  return /^(?:[\da-f]{6}|0[\da-f]{7}|(?=\d*[a-f])[\da-f]{8})$/i.test(text);
+}
+
+/**
+ * @description
  * Read a color from what is typed in a field. It is read by the model, which takes 0xRRGGBBAA as Pawn writes it
  * and a decimal number, signed or not. Before that, what the model would misread or refuse is put in its words:
  *
  * - six hexadecimal digits are a color without its alpha, which is then solid;
  * - a # is how a style sheet writes a color, with six or eight digits, or with three or four that each stand for two:
  *   #F00 is red, and no other count of digits after a # is a color;
- * - nothing at all before six or eight digits of which one is a letter stands for 0x.
+ * - nothing at all before six or eight digits stands for 0x, unless eight of them are a decimal number.
  *
  * After 0x any other count of digits is the number Pawn reads, so 0xF00 is 0x00000F00.
  *
@@ -30,7 +43,7 @@ export function readColor(text: string): TResult<Error, TColor> {
   const isWhole = digits.length === 6 || digits.length === 8;
 
   // What the model reads as it is: a decimal number, and 0x before any other count of digits than six.
-  if (sign === "" ? !(isWhole && /[a-f]/i.test(digits)) : sign !== "#" && digits.length !== 6) {
+  if (sign === "" ? !isBareColor(digits) : sign !== "#" && digits.length !== 6) {
     return parseColor(trimmed);
   }
 
