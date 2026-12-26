@@ -40,13 +40,18 @@ describe("the saving in the status bar", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("should not tell whoever does not see it of every saving, which would be told after every change", () => {
+  it("should tell whoever does not see it that the project is not kept, and not of every saving, which would be told after every change", () => {
     mount();
+
+    const live = document.querySelector("[aria-live=polite]");
+
     act(() => useProjectStore.getState().report(ESaveStatus.SAVING));
 
-    expect(screen.queryByRole("alert")).toBeNull();
-    expect(screen.queryByRole("status")).toBeNull();
-    expect(document.querySelector("[aria-live]")).toBeNull();
+    expect(live?.textContent).toBe("");
+
+    act(() => useProjectStore.getState().report(ESaveStatus.FAILED, EStorageFailure.FULL));
+
+    expect(live?.textContent).toBe("Not saved: the storage of this browser is full");
   });
 
   it("should say that the project is being saved while it is", () => {
