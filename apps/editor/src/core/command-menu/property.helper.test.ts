@@ -226,7 +226,9 @@ describe("the properties in the command menu", () => {
       set("model", "560");
 
       expect(readTextDraw().preview.model).toBe(560);
-      expect(open("model").list("99999").isNear).toBe(true);
+      set("model", "99999");
+
+      expect(readTextDraw().preview.model).toBe(32767);
     });
 
     it("should turn it, to angles and to a ready view, and paint it", () => {
@@ -243,6 +245,16 @@ describe("the properties in the command menu", () => {
 
       expect(readTextDraw().preview.vehicleColors[0]).toBe(3);
       expect(toControlItem(control("vehicle-color-1")).value).toBe("3");
+    });
+
+    it("should take any number of a color that the game holds, also one no palette lists, and none for -1", () => {
+      set("vehicle-color-1", "300");
+      set("vehicle-color-2", "99999");
+
+      expect(readTextDraw().preview.vehicleColors).toEqual([300, 32767]);
+      expect(set("vehicle-color-1", "-1").title).toBe("Vehicle color 1: None");
+      expect(readTextDraw().preview.vehicleColors).toEqual([-1, 32767]);
+      expect(toRows(open("vehicle-color-1").list("none"))[0]?.id).toBe("property:vehicle-color-1=-1");
     });
   });
 

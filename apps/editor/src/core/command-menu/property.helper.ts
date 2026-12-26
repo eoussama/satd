@@ -25,11 +25,12 @@ import { setScope } from "../layers/reorder.helper.ts";
 import { getModelName } from "../model/name.helper.ts";
 import { formatModel } from "../model/number.helper.ts";
 import { isView, toViewEdit } from "../model/turn.helper.ts";
+import { getVehicleColor } from "../model/vehicle-color.helper.ts";
 import { changeSelection, toSetEdit, updateSelectionGesture } from "../properties/edit.helper.ts";
 import { getSharedIgnoredReason } from "../properties/ignored.helper.ts";
 import { getSharedTextSizeMeaning } from "../properties/meaning.helper.ts";
 import { getShared, isMixed } from "../properties/mixed.helper.ts";
-import { holdNumber } from "../properties/number.helper.ts";
+import { clampNumber, holdNumber } from "../properties/number.helper.ts";
 import { checkName } from "../textdraw/name.helper.ts";
 import { toModelOptions, toSpriteOptions } from "./library.helper.ts";
 import { readMenuSettings, readSelected, toDocumentTrial } from "./trial.helper.ts";
@@ -214,6 +215,28 @@ function toOption<T extends number | string>(field: IField<T>, value: T, option:
 
 /**
  * @description
+ * Read a number that is typed for a choice whose values are numbers, whether or not it lists that one. It is brought within
+ * what the game holds, as the properties do with one that is typed there.
+ *
+ * @param field - The number, as the properties edit it
+ * @param text - What is typed
+ * @param describe - Tells what the number is called, and which picture it has
+ * @returns The value, or null when no number is typed
+ */
+function takeNumber(field: INumberField, text: string, describe: (number: number) => Pick<IMenuOption, "label" | "mark">): TNullable<IMenuOption> {
+  const [typed] = readNumbers(text, 1) ?? [];
+
+  if (typed === undefined) {
+    return null;
+  }
+
+  const number = clampNumber(typed, field);
+
+  return toOption(field, number, describe(number));
+}
+
+/**
+ * @description
  * What else people call each font, by its number
  */
 const FONT_WORDS: ReadonlyArray<string> = ["gothic, blackletter, diploma", "aharoni, subtitles, default", "gothic, menu, wide", "heading, gta, logo", "image, texture, picture", "3d, vehicle, skin"];
@@ -242,9 +265,13 @@ const ALIGNMENTS: ReadonlyArray<IMenuOption> = [
  * @returns The control
  */
 function toVehicleColor(field: INumberField): IMenuChoice {
+  const toLabel = (number: number): Pick<IMenuOption, "label" | "mark"> => ({
+    label: number === NO_VEHICLE_COLOR ? "None" : `Color ${number}`,
+    mark: { kind: EMenuMark.COLOR, color: getVehicleColor(number) },
+  });
   const options: ReadonlyArray<IMenuOption> = [
-    toOption(field, NO_VEHICLE_COLOR, { label: "None", words: "as it comes, not set, -1", mark: { kind: EMenuMark.COLOR, color: null } }),
-    ...VEHICLE_COLORS.map((color, number) => toOption(field, number, { label: `Color ${number}`, mark: { kind: EMenuMark.COLOR, color } })),
+    toOption(field, NO_VEHICLE_COLOR, { ...toLabel(NO_VEHICLE_COLOR), words: "as it comes, not set" }),
+    ...VEHICLE_COLORS.map((_, number) => toOption(field, number, toLabel(number))),
   ];
 
   return {
@@ -258,6 +285,7 @@ function toVehicleColor(field: INumberField): IMenuChoice {
 
       return number === null ? "Mixed" : number === NO_VEHICLE_COLOR ? "None" : String(number);
     },
+    take: text => takeNumber(field, text, toLabel),
     trial: toDocumentTrial(field.action),
   };
 }
@@ -286,14 +314,7 @@ const MODEL_CONTROL: IMenuChoice = {
 
     return model === null ? "Mixed" : formatModel(model, getModelName(model));
   },
-  take: (text) => {
-    const [number] = readNumbers(text, 1) ?? [];
-    const { min, max } = NUMBER_FIELDS.model;
-
-    return number === undefined || !Number.isInteger(number) || number < min || number > max
-      ? null
-      : toOption(NUMBER_FIELDS.model, number, { label: formatModel(number, getModelName(number)), mark: { kind: EMenuMark.MODEL, model: number } });
-  },
+  take: text => takeNumber(NUMBER_FIELDS.model, text, model => ({ label: formatModel(model, getModelName(model)), mark: { kind: EMenuMark.MODEL, model } })),
   trial: toDocumentTrial(NUMBER_FIELDS.model.action),
 };
 
