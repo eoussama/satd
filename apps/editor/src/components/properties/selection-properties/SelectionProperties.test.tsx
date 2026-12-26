@@ -318,7 +318,7 @@ describe("the selection properties", () => {
     it("should keep what one of the selected TextDraws reads", () => {
       properties({ id: "a" }, { id: "b", font: EFont.PREVIEW });
 
-      expect(sections()).toEqual(["Identity", "Model preview", "Text", "Layout", "Text size", "Appearance"]);
+      expect(sections()).toEqual(["Arrange", "Identity", "Model preview", "Text", "Layout", "Text size", "Appearance"]);
       expect(screen.queryByRole("spinbutton", { name: "Vehicle color 1" })).toBeNull();
     });
 
