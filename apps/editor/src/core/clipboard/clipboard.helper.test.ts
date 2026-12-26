@@ -246,6 +246,23 @@ describe("the clipboard", () => {
       expect(toasts.toasts).toEqual([]);
     });
 
+    it("should give the TextDraws of a text names that are free, whatever ends its lines, and be taken back in one step", async () => {
+      const { history } = useDocumentStore.getState();
+
+      pasteText("@name \"HUD\";\r\n\r\n@group speedometer {\r\n  origin: 500 372;\r\n\r\n  a { text: \"128\"; position: 84 2; }\r\n  unit { text: \"km/h\"; position: 94 11; }\r\n}\r\n", { x: 10, y: 10 });
+
+      await vi.waitFor(() => expect(textdraws()).toHaveLength(5));
+
+      expect(places().slice(3)).toEqual(["a2 584 374", "unit 594 383"]);
+      expect(useDocumentStore.getState().selection).toHaveLength(2);
+      expect(undoLabel(useDocumentStore.getState().history)).toBe("Paste");
+      expect(toasts.toasts).toEqual([]);
+
+      useDocumentStore.getState().undo();
+
+      expect(useDocumentStore.getState().history.present).toBe(history.present);
+    });
+
     it("should add the TextDraws of the text of a document where they were written, as one step, also from the answer of a chat", async () => {
       const { history } = useDocumentStore.getState();
       const before = places().length;
