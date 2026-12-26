@@ -1,9 +1,8 @@
-import type { TNullable } from "@eoussama/core";
 import type { JSX, MouseEvent } from "react";
 
 import type { IWebLinkProps } from "../../../core/types/props/web-link.props.type.ts";
 
-import { dismissToast, notify } from "../../../core/toast/toast.helper.ts";
+import { hasNetwork } from "../../../core/app/link.helper.ts";
 
 
 
@@ -12,12 +11,6 @@ import { dismissToast, notify } from "../../../core/toast/toast.helper.ts";
  * The mouse button that opens a link in a tab of its own, beside the main one: the wheel
  */
 const MIDDLE_BUTTON = 1;
-
-/**
- * @description
- * The toast that last said there is no network, whichever link was asked for, or null before the first
- */
-let said: TNullable<string> = null;
 
 /**
  * @description
@@ -39,14 +32,8 @@ function WebLink(props: IWebLinkProps): JSX.Element {
    * @param event - The click that would open the link
    */
   const onOpen = (event: MouseEvent<HTMLAnchorElement>): void => {
-    if (!navigator.onLine) {
+    if (!hasNetwork()) {
       event.preventDefault();
-
-      if (said !== null) {
-        dismissToast(said);
-      }
-
-      said = notify("This opens on the web, and there is no network");
     }
   };
 

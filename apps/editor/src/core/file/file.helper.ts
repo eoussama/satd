@@ -120,15 +120,17 @@ export function toFileName(name: string, kind: IFileKind): string {
  *
  * @param accept - The files the input offers, as a file input is told: extensions and kinds, with commas between them
  * @param multiple - Whether several can be picked, and one alone unless given
+ * @param isFolder - Whether a folder is picked, with every file in it, and files unless given. Not every browser can.
  * @returns A promise that settles with the files, none if the user gave up
  */
-export async function pickFiles(accept: string, multiple: boolean = false): Promise<Array<File>> {
+export async function pickFiles(accept: string, multiple: boolean = false, isFolder: boolean = false): Promise<Array<File>> {
   return new Promise((resolve) => {
     const input = document.createElement("input");
 
     input.type = "file";
     input.accept = accept;
     input.multiple = multiple;
+    input.webkitdirectory = isFolder;
     input.hidden = true;
 
     /**

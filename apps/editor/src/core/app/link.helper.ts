@@ -1,0 +1,44 @@
+import type { TNullable } from "@eoussama/core";
+
+import { dismissToast, notify } from "../toast/toast.helper.ts";
+
+
+
+/**
+ * @description
+ * The toast that last said there is no network, whichever page was asked for, or null before the first
+ */
+let said: TNullable<string> = null;
+
+/**
+ * @description
+ * Check if a page on the web can be opened now, and say in a toast why not when there is no network: a tab that fails to load says less.
+ * Asked again it says so again, in place of the toast that did and not beside it.
+ *
+ * @returns True if there is a network to open it with, false otherwise
+ */
+export function hasNetwork(): boolean {
+  if (navigator.onLine) {
+    return true;
+  }
+
+  if (said !== null) {
+    dismissToast(said);
+  }
+
+  said = notify("This opens on the web, and there is no network");
+
+  return false;
+}
+
+/**
+ * @description
+ * Open a page on the web in a tab of its own, as a click on a link to it does, unless there is no network
+ *
+ * @param url - Where the page is
+ */
+export function openPage(url: string): void {
+  if (hasNetwork()) {
+    window.open(url, "_blank", "noreferrer");
+  }
+}
