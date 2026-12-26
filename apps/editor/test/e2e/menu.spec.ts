@@ -414,11 +414,11 @@ test.describe("the command menu", () => {
     test("switches what is on or off where it is, and stays open", async ({ page }) => {
       await openMenu(page);
       await page.keyboard.type("rulers");
-      await expect(activeRow(page)).toHaveAccessibleName(/^Rulers, View, On/);
+      await expect(activeRow(page)).toHaveAccessibleName(/^Rulers, View, .+, On$/);
       await page.keyboard.press("Enter");
-      await expect(activeRow(page)).toHaveAccessibleName(/^Rulers, View, Off/);
+      await expect(activeRow(page)).toHaveAccessibleName(/^Rulers, View, .+, Off$/);
       await page.keyboard.press("Enter");
-      await expect(activeRow(page)).toHaveAccessibleName(/^Rulers, View, On/);
+      await expect(activeRow(page)).toHaveAccessibleName(/^Rulers, View, .+, On$/);
     });
 
     test("is done with the mouse as well", async ({ page }) => {

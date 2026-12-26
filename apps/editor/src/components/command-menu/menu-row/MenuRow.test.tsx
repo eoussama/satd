@@ -24,6 +24,17 @@ function row(item: Partial<IMenuItem> = {}, props: Partial<IMenuRowProps> = {}):
   return screen.getByRole("option");
 }
 
+/**
+ * @description
+ * Read the words a row shows, with one space between each two of its parts
+ *
+ * @param option - The row
+ * @returns The words
+ */
+function words(option: HTMLElement): string {
+  return option.textContent.replace(/\s+/g, " ").trim();
+}
+
 describe("a row of the command menu", () => {
   it("should be an option that says what it is, where it is and what it is set to, and which one it is", () => {
     const option = row({ place: "Settings, Canvas", value: "10 units" });
@@ -31,26 +42,31 @@ describe("a row of the command menu", () => {
     expect(option.getAttribute("aria-label")).toBe("Grid size, Settings, Canvas, 10 units");
     expect(option.getAttribute("aria-posinset")).toBe("3");
     expect(option.getAttribute("aria-setsize")).toBe("9");
-    expect(option.textContent).toBe("Grid sizeSettings, Canvas10 units");
+    expect(words(option)).toBe("Grid size Settings, Canvas 10 units");
   });
 
   it("should not say again what the heading over it says", () => {
-    expect(row({ place: "Canvas" }, { heading: "Canvas" }).textContent).toBe("Grid size");
+    expect(words(row({ place: "Canvas" }, { heading: "Canvas" }))).toBe("Grid size");
   });
 
   it("should say its shortcut, and whether it is on", () => {
-    expect(row({ title: "Grid", shortcut: "Ctrl+'", active: true }).getAttribute("aria-label")).toBe("Grid, On, Ctrl+'");
+    expect(row({ title: "Grid", shortcut: "Ctrl+'", active: true }).getAttribute("aria-label")).toBe("Grid, Ctrl+', On");
     expect(screen.getByRole("option").querySelector("[data-on]")).not.toBeNull();
   });
 
+  it("should be called by the words it shows first, in their order, and by what only shows as a picture after them", () => {
+    expect(row({ title: "Grid", place: "View", shortcut: "Ctrl+'", active: false }).getAttribute("aria-label")).toBe("Grid, View, Ctrl+', Off");
+  });
+
   it("should say that it is on for some and off for others", () => {
-    expect(row({ title: "Box", active: null }).textContent).toBe("BoxMixed");
+    expect(words(row({ title: "Box", active: null }))).toBe("Box Mixed");
+    expect(screen.getByRole("option").getAttribute("aria-label")).toBe("Box, Mixed");
   });
 
   it("should say why it cannot be done, in the place of everything else", () => {
     const option = row({ problem: "Nothing is selected", value: "10 units" });
 
-    expect(option.textContent).toBe("Grid sizeNothing is selected");
+    expect(words(option)).toBe("Grid size Nothing is selected");
     expect(option.getAttribute("aria-disabled")).toBe("true");
   });
 

@@ -10,6 +10,7 @@ import { expectAccessible, readStop, walk } from "./helpers/access.helper.ts";
 import { codeField, openPawn, openText } from "./helpers/code.helper.ts";
 import { addTextDraw, layer, property, setTextDraws } from "./helpers/document.helper.ts";
 import { playGame, removeFolder, writeFolder } from "./helpers/game.helper.ts";
+import { activeRow, menuRow, openMenu } from "./helpers/menu.helper.ts";
 import { openEditor, openSettings, pickFromDocumentMenu, renameDocument, toast, waitUntilSaved } from "./helpers/project.helper.ts";
 
 
@@ -315,6 +316,45 @@ test.describe("every screen, for everybody", () => {
     await expectAccessible(page, "the game's files, once they were read");
     await removeFolder(game);
   });
+
+  for (const colorScheme of ["dark", "light"] as const) {
+    test(`holds in the command menu in the ${colorScheme} look, with its own colors and with those of a contrast theme`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce", colorScheme });
+      await setTextDraws(page, KINDS);
+      await layer(page, "Title").click();
+
+      for (const forcedColors of ["none", "active"] as const) {
+        await page.emulateMedia({ reducedMotion: "reduce", colorScheme, forcedColors });
+
+        const color = (locator: Locator, name: "backgroundColor" | "color"): Promise<string> => locator.evaluate((element, style) => element.ownerDocument.defaultView!.getComputedStyle(element)[style], name);
+
+        await openMenu(page);
+        await expectAccessible(page, "the command menu with nothing typed");
+
+        // The letters that are found, the shortcut of the row that is on and the switches are all seen.
+        await page.keyboard.type("grid");
+        await expect(activeRow(page)).toHaveAccessibleName(/^Grid, View/);
+        await expectAccessible(page, "what the command menu found");
+
+        const [snap, size] = [menuRow(page, /^Snap to the grid/), menuRow(page, /^Grid size/)];
+
+        expect(await color(size.locator("mark"), "color")).not.toBe(await color(page.locator("[data-command-menu]"), "backgroundColor"));
+        expect(await color(snap.locator("[data-slot=menu-switch]"), "backgroundColor")).not.toBe(await color(activeRow(page).locator("[data-slot=menu-switch]"), "backgroundColor"));
+        expect(await color(snap.locator("[data-slot=menu-switch]"), "backgroundColor")).not.toBe(await color(page.locator("[data-command-menu]"), "backgroundColor"));
+
+        await page.keyboard.press("ControlOrMeta+a");
+        await page.keyboard.type("color");
+        await page.keyboard.press("Enter");
+        await page.keyboard.press("ArrowDown");
+        await expectAccessible(page, "a level of the command menu whose values show");
+        await page.keyboard.press("Escape");
+        await page.keyboard.press("ControlOrMeta+a");
+        await page.keyboard.type("select all");
+        await expectAccessible(page, "what cannot be done now in the command menu");
+        await page.keyboard.press("Escape");
+      }
+    });
+  }
 
   test("holds with the colors of a contrast theme, where what is selected, on and gone to is still told apart", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce", forcedColors: "active", colorScheme: "dark" });

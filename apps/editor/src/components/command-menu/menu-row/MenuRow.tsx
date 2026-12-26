@@ -30,8 +30,12 @@ function MenuRow(props: IMenuRowProps): JSX.Element {
   const problem = item.problem ?? null;
   const place = item.place !== undefined && item.place !== heading ? item.place : null;
   const isSwitch = item.active !== undefined;
-  const state = isSwitch ? (item.active === null ? "Mixed" : item.active ? "On" : "Off") : value;
-  const said = [title, place, problem ?? state, chosen ? "set now" : null, shortcut].filter(part => part !== null && part !== undefined && part !== "").join(", ");
+  const isOn = item.active === true;
+  const shown = isSwitch ? (item.active === null ? "Mixed" : null) : value;
+  // It is called by the words it shows, in their order, for whoever asks for it by voice. What only a picture shows comes after them.
+  const said = [title, place, problem ?? shown, shortcut, problem === null && isSwitch && item.active !== null ? (isOn ? "On" : "Off") : null, chosen ? "set now" : null]
+    .filter(part => part !== null && part !== undefined && part !== "")
+    .join(", ");
 
   /**
    * @description
@@ -65,27 +69,29 @@ function MenuRow(props: IMenuRowProps): JSX.Element {
       <span className={cn("max-w-[70%] shrink-0 truncate", problem !== null && "opacity-60")}>
         <MarkedText text={title} marks={search === null || item.isTyped === true ? [] : findMarks(title, search)} />
       </span>
+      {" "}
       {place !== null && <span className="min-w-0 truncate text-xs text-muted-foreground">{place}</span>}
 
+      {" "}
       <span className="ml-auto flex min-w-0 items-center justify-end gap-2 text-xs text-muted-foreground">
         {problem !== null && <span className="truncate">{problem}</span>}
         {problem === null && (
           <>
-            {!isSwitch && value !== undefined && value !== "" && <span className="truncate tabular-nums">{value}</span>}
+            {shown !== null && shown !== undefined && shown !== "" && <span className="truncate tabular-nums">{shown}</span>}
             {swatch !== undefined && (
               <span className="size-4 shrink-0 overflow-hidden rounded-sm border border-input bg-checker">
                 <span className="block size-full" style={{ backgroundColor: toCssColor(swatch) }} />
               </span>
             )}
-            {isSwitch && item.active === null && <span>Mixed</span>}
             {isSwitch && (
-              <span data-on={item.active === true || undefined} className="flex h-4 w-7 shrink-0 items-center rounded-full bg-input data-on:bg-primary">
-                <span className={cn("block size-3 rounded-full", item.active === true ? "translate-x-3.5 bg-primary-foreground" : "translate-x-0.5 bg-foreground")} />
+              <span data-slot="menu-switch" data-on={isOn || undefined} className="flex h-4 w-7 shrink-0 items-center rounded-full border border-transparent bg-input data-on:bg-primary">
+                <span className={cn("block size-3 rounded-full", isOn ? "translate-x-[0.8125rem] bg-primary-foreground" : "translate-x-px bg-knob")} />
               </span>
             )}
             {chosen && <Check className="size-3.5 shrink-0 text-foreground" />}
           </>
         )}
+        {" "}
         {shortcut !== undefined && shortcut !== null && <Kbd className={cn("shrink-0", active && "bg-background/50")}>{shortcut}</Kbd>}
         {problem === null && item.open !== undefined && <ChevronRight className="size-3.5 shrink-0" />}
       </span>

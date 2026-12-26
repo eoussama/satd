@@ -436,6 +436,18 @@
     & * {
       color: HighlightText;
     }
+
+    /* A shortcut has a fill of its own too, which would lie between it and that color */
+    & kbd {
+      background-color: transparent;
+    }
+  }
+
+  /* The letters that were searched for are heavier than the others, and have their color.
+     The one a system has for what is marked goes with a fill that is not there, and can be that of what they lie on. */
+  mark {
+    forced-color-adjust: none;
+    color: CanvasText;
   }
 
   /* The number of the issues has a fill of its own, which would lie between it and the color of its tab */
@@ -449,7 +461,8 @@
     --ring: HighlightText;
   }
 
-  [role="switch"] {
+  /* A row of the command menu has the picture of a switch, which is on or off as one is */
+  :is([role="switch"], [data-slot="menu-switch"]) {
     forced-color-adjust: none;
     background-color: ButtonFace;
     border-color: ButtonText;
@@ -458,7 +471,7 @@
       background-color: ButtonText;
     }
 
-    &[aria-checked="true"] {
+    &:is([aria-checked="true"], [data-on]) {
       background-color: Highlight;
 
       & > span {
