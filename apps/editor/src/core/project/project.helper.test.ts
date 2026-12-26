@@ -49,7 +49,7 @@ describe("a project", () => {
     const read = { a: { setters: [EPawnProperty.FONT], arguments: { [EPawnArgument.X]: { source: "HUD_X", value: 0 } } } };
 
     it("should be said once something was asked for, and come back as it was", () => {
-      const settings = { pawn: { ...DEFAULT_PAWN_SETTINGS, target: EPawnTarget.SAMP, functions: true }, picture: { scale: 3, background: false }, read };
+      const settings = { pawn: { ...DEFAULT_PAWN_SETTINGS, target: EPawnTarget.SAMP, functions: true }, picture: { scale: 3, background: false, hud: false }, read };
       const project = createProject(DOCUMENT, { export: settings });
 
       expect(project.editor.export).toEqual(settings);

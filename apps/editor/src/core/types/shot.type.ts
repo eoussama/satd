@@ -1,4 +1,5 @@
 import type { TNullable } from "@eoussama/core";
+import type { IHudPicture } from "@satd/hud";
 import type { IDisplayList } from "@satd/layout";
 import type { TColor } from "@satd/model";
 import type { IPicture, ISkip } from "@satd/raster";
@@ -81,6 +82,18 @@ export interface IShotRequest {
    * What lies behind the TextDraws, or null for a picture that is see-through where nothing is drawn
    */
   readonly backdrop: TNullable<IShotBackdrop>;
+
+  /**
+   * @description
+   * What the picture has of the HUD of the game, which lies under the TextDraws
+   */
+  readonly under: ReadonlyArray<IHudPicture>;
+
+  /**
+   * @description
+   * What the picture has of what SA-MP shows, which lies over the TextDraws
+   */
+  readonly over: ReadonlyArray<IHudPicture>;
 }
 
 /**
@@ -150,6 +163,12 @@ export interface IShotInit {
    * Whether the picture has what the project shows behind the TextDraws
    */
   readonly background: boolean;
+
+  /**
+   * @description
+   * Whether the picture has what shows of the HUD of the game and of SA-MP
+   */
+  readonly hud: boolean;
 
   /**
    * @description

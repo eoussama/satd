@@ -1,5 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 import type { IGameProblem } from "@satd/game";
+import type { IHudPicture } from "@satd/hud";
 import type { IDisplayList, TCommand } from "@satd/layout";
 import type { ISkip } from "@satd/raster";
 import type { IRect, ISize } from "@satd/viewport";
@@ -15,9 +16,12 @@ import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
 import { usePictureStore } from "../../state/picture.state.ts";
+import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { readColor } from "../color/color.helper.ts";
 import { PNG_FILE } from "../consts/file.const.ts";
+import { HUD_OVER } from "../consts/hud.const.ts";
+import { HUD_PART } from "../consts/part.const.ts";
 import { getSelectionBounds } from "../document/selection.helper.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { getGameClient } from "../game/client.helper.ts";
@@ -87,6 +91,23 @@ async function readBackdrop(): Promise<IShotBackdrop> {
     squares: [light ?? 0, dark ?? 0],
     image: background.kind === EBackground.PICTURE && picture !== null ? await createImageBitmap(picture.image as ImageBitmapSource) : null,
   };
+}
+
+/**
+ * @description
+ * Paint what shows of the HUD of the game and of SA-MP for a picture, at the size of its screen
+ *
+ * @param screen - The screen of the picture, in pixels
+ * @returns A promise that settles with the pictures of its parts, or rejects with why there are none
+ */
+async function readHud(screen: ISize): Promise<ReadonlyArray<IHudPicture>> {
+  const [error, painter] = await HUD_PART.load();
+
+  if (error !== null) {
+    throw error;
+  }
+
+  return painter.paintHud(useSettingsStore.getState().settings.hud, screen, await painter.getHudKit());
 }
 
 /**
@@ -161,7 +182,7 @@ export function describeMissing(list: IDisplayList, crop: IRect, skipped: Readon
  * without what is hidden in the editor. A screen of another size than the target screen is laid out anew at that size, and painted
  * pixel for pixel: nothing is scaled, as the game scales nothing either. The painting is done in a worker.
  *
- * @param init - The size of the screen, what of it the picture is of, and whether it has what lies behind the TextDraws
+ * @param init - The size of the screen, what of it the picture is of, and whether it has what lies behind the TextDraws and what shows of the HUD
  * @param signal - Told when the picture is no longer wanted
  * @returns A promise that settles with the picture, or rejects with why there is none
  */
@@ -181,13 +202,14 @@ export async function takeShot(init: IShotInit, signal: AbortSignal): Promise<IS
     throw new Error("Nothing of what is selected is on the screen.");
   }
 
-  const [textures, answers, backdrop] = await Promise.all([
+  const [textures, answers, backdrop, hud] = await Promise.all([
     getGameClient().textures(getScreenNeeds(layout.list)),
     readPreviews(listPreviews(layout.list), signal),
     init.background ? readBackdrop() : null,
+    init.hud ? readHud(screen) : [],
   ]);
   const previews = Array.from(answers).flatMap(([id, { picture }]) => picture === null ? [] : [[id, picture] as const]);
-  const { png, skipped } = await paintInWorker({ list: layout.list, screen, crop, textures, previews, backdrop }, signal);
+  const { png, skipped } = await paintInWorker({ list: layout.list, screen, crop, textures, previews, backdrop, under: hud.filter(({ part }) => !HUD_OVER.has(part)), over: hud.filter(({ part }) => HUD_OVER.has(part)) }, signal);
 
   return {
     file: new Blob([png], { type: PNG_FILE.mime }),

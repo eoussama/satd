@@ -15,9 +15,9 @@ export const DEFAULT_PAWN_SETTINGS: IPawnSettings = { ...DEFAULT_OPTIONS, keepsA
 
 /**
  * @description
- * How a project is painted as a picture until the user asks for something else: at its target screen, with its background
+ * How a project is painted as a picture until the user asks for something else: at its target screen, with its background and nothing of the HUD
  */
-export const DEFAULT_PICTURE_SETTINGS: IPictureSettings = { scale: null, background: true };
+export const DEFAULT_PICTURE_SETTINGS: IPictureSettings = { scale: null, background: true, hud: false };
 
 /**
  * @description
