@@ -133,6 +133,24 @@ describe("the field of the text of the document", () => {
     expect(useDocumentStore.getState().history.past).toHaveLength(past.length + 1);
   });
 
+  it("should have what is still being written written before something is typed, so that neither is lost", () => {
+    let time = performance.now();
+    const clock = vi.spyOn(performance, "now").mockImplementation(() => time += 1000);
+
+    useDocumentStore.getState().change("Set", document => ({ ...document, textdraws: document.textdraws.map(textdraw => ({ ...textdraw, outline: 2 })) }));
+
+    expect(shown()).toBe(SOURCE);
+
+    parent.querySelector(".cm-content")?.dispatchEvent(new KeyboardEvent("keydown", { key: "s", bubbles: true }));
+    clock.mockRestore();
+
+    expect(shown().match(/outline: 2;/g)).toHaveLength(2);
+
+    type("Bank", "s");
+
+    expect(useDocumentStore.getState().history.present.state.textdraws).toMatchObject([{ outline: 2 }, { outline: 2, text: "Banks" }]);
+  });
+
   it("should show the text of a step that is undone", () => {
     type("Bank", "s");
     useDocumentStore.getState().undo();
