@@ -84,7 +84,7 @@ function MenuRow(props: IMenuRowProps): JSX.Element {
               </span>
             )}
             {isSwitch && (
-              <span data-slot="menu-switch" data-on={isOn || undefined} className="flex h-4 w-7 shrink-0 items-center rounded-full border border-transparent bg-track data-on:bg-primary">
+              <span data-slot="menu-switch" data-on={isOn || undefined} className="flex h-4 w-7 shrink-0 items-center rounded-full border border-transparent bg-track data-on:bg-primary-fill">
                 <span className={cn("block size-3 rounded-full", isOn ? "translate-x-[0.8125rem] bg-primary-foreground" : "translate-x-px bg-knob")} />
               </span>
             )}

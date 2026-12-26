@@ -63,7 +63,7 @@ function VehiclePalette(props: IVehiclePaletteProps): JSX.Element {
 
         <Tooltip>
           <TooltipTrigger
-            render={<Button variant="outline" size="sm" aria-pressed={set === NO_VEHICLE_COLOR} className="aria-pressed:border-primary aria-pressed:bg-accent" onClick={() => onPick(NO_VEHICLE_COLOR)} />}
+            render={<Button variant="outline" size="sm" aria-pressed={set === NO_VEHICLE_COLOR} className="aria-pressed:border-muted-foreground aria-pressed:bg-accent" onClick={() => onPick(NO_VEHICLE_COLOR)} />}
           >
             None
           </TooltipTrigger>
