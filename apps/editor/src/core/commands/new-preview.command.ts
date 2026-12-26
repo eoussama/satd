@@ -14,6 +14,7 @@ import { addNewTextDraw } from "./create.helper.ts";
 export const newPreviewCommand: ICommand = {
   id: ECommand.NEW_PREVIEW,
   title: "New model preview",
+  words: "add, create, vehicle, car, skin, weapon, object, 3d",
   group: ECommandGroup.DOCUMENT,
   shortcuts: ["m"],
   whileTyping: false,

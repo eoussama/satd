@@ -17,6 +17,7 @@ import { isSheetShown, showSheet, toggleSheet } from "../panel/sheet.helper.ts";
 export const togglePawnCommand: ICommand = {
   id: ECommand.TOGGLE_PAWN,
   title: "Toggle Pawn code",
+  words: "show, hide, close, open, script, source, live",
   group: ECommandGroup.VIEW,
   shortcuts: ["mod+."],
   whileTyping: true,

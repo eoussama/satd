@@ -34,6 +34,7 @@ export function getNextScope(): TScope {
 export const toggleScopeCommand: ICommand = {
   id: ECommand.TOGGLE_SCOPE,
   title: "Change scope",
+  words: "global, per-player, player",
   group: ECommandGroup.EDIT,
   shortcuts: [],
   whileTyping: false,

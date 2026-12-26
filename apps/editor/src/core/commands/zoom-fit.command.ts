@@ -13,6 +13,7 @@ import { ECommand } from "../enums/command.enum.ts";
 export const zoomFitCommand: ICommand = {
   id: ECommand.ZOOM_FIT,
   title: "Zoom to fit",
+  words: "whole screen, show all, reset the view, center",
   group: ECommandGroup.VIEW,
   shortcuts: ["shift+1"],
   whileTyping: false,

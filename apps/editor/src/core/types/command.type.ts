@@ -27,6 +27,13 @@ export interface ICommand {
 
   /**
    * @description
+   * What else people call what the command does, for the command menu to find it by, with a comma between one name and the next.
+   * What its title says already is not said again. A command whose title says it all has none.
+   */
+  readonly words?: string;
+
+  /**
+   * @description
    * The group the command is listed in
    */
   readonly group: TCommandGroup;

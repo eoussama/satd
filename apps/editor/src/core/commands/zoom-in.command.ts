@@ -15,6 +15,7 @@ import { ECommand } from "../enums/command.enum.ts";
 export const zoomInCommand: ICommand = {
   id: ECommand.ZOOM_IN,
   title: "Zoom in",
+  words: "closer, magnify, bigger, larger",
   group: ECommandGroup.VIEW,
   shortcuts: ["mod+plus", "mod+="],
   whileTyping: true,

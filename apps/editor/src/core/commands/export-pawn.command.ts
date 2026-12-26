@@ -15,6 +15,7 @@ import { EDialog } from "../enums/dialog.enum.ts";
 export const exportPawnCommand: ICommand = {
   id: ECommand.EXPORT_PAWN,
   title: "Export to Pawn",
+  words: "code, script, pwn, generate, output, samp, open.mp",
   group: ECommandGroup.FILE,
   shortcuts: ["mod+e"],
   whileTyping: true,

@@ -26,6 +26,7 @@ function isAllHidden(): boolean {
 export const toggleHiddenCommand: ICommand = {
   id: ECommand.TOGGLE_HIDDEN,
   title: "Hide",
+  words: "show, visible, visibility, eye",
   group: ECommandGroup.EDIT,
   shortcuts: ["mod+shift+h"],
   whileTyping: false,

@@ -13,6 +13,7 @@ import { copyScript, hasScript } from "../export/file.helper.ts";
 export const copyAsPawnCommand: ICommand = {
   id: ECommand.COPY_AS_PAWN,
   title: "Copy as Pawn",
+  words: "code, script, pwn, clipboard",
   group: ECommandGroup.FILE,
   shortcuts: [],
   whileTyping: true,

@@ -34,6 +34,7 @@ export function readEdited(): ITextDraw | undefined {
 export const editContentCommand: ICommand = {
   id: ECommand.EDIT_CONTENT,
   title: "Edit content",
+  words: "change the text, texture, model",
   group: ECommandGroup.EDIT,
   shortcuts: ["enter"],
   whileTyping: false,

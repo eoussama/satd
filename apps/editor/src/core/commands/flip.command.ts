@@ -28,6 +28,7 @@ function createFlip(id: TCommand, title: string, shortcut: string, axis: TAxis):
   return {
     id,
     title,
+    words: "mirror, reverse, turn over",
     group: ECommandGroup.ARRANGE,
     shortcuts: [shortcut],
     whileTyping: false,

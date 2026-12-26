@@ -15,6 +15,7 @@ import { ECommand } from "../enums/command.enum.ts";
 export const pasteCommand: ICommand = {
   id: ECommand.PASTE,
   title: "Paste",
+  words: "clipboard, insert",
   group: ECommandGroup.EDIT,
   shortcuts: ["mod+v"],
   native: "mod+v",

@@ -17,6 +17,7 @@ import { EPanel } from "../enums/panel.enum.ts";
 export const renameCommand: ICommand = {
   id: ECommand.RENAME,
   title: "Rename",
+  words: "name, variable",
   group: ECommandGroup.EDIT,
   shortcuts: ["f2"],
   whileTyping: false,

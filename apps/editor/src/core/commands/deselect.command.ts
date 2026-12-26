@@ -13,6 +13,7 @@ import { ECommand } from "../enums/command.enum.ts";
 export const deselectCommand: ICommand = {
   id: ECommand.DESELECT,
   title: "Deselect all",
+  words: "select none, clear the selection, unselect",
   group: ECommandGroup.EDIT,
   shortcuts: ["escape"],
   whileTyping: false,

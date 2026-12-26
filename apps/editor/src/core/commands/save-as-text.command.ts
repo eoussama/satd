@@ -13,6 +13,7 @@ import { saveAsText } from "../sheet/file.helper.ts";
 export const saveAsTextCommand: ICommand = {
   id: ECommand.SAVE_AS_TEXT,
   title: "Save as text",
+  words: "source, tds, download",
   group: ECommandGroup.FILE,
   shortcuts: [],
   whileTyping: true,

@@ -15,6 +15,7 @@ import { ECommand } from "../enums/command.enum.ts";
 export const deleteCommand: ICommand = {
   id: ECommand.DELETE,
   title: "Delete",
+  words: "remove, erase, trash",
   group: ECommandGroup.EDIT,
   shortcuts: ["delete", "backspace"],
   whileTyping: false,

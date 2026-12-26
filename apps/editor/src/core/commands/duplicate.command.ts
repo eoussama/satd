@@ -17,6 +17,7 @@ import { ECommand } from "../enums/command.enum.ts";
 export const duplicateCommand: ICommand = {
   id: ECommand.DUPLICATE,
   title: "Duplicate",
+  words: "copy, clone",
   group: ECommandGroup.EDIT,
   shortcuts: ["mod+d"],
   whileTyping: false,

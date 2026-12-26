@@ -14,6 +14,7 @@ import { EViewOption } from "../enums/view-option.enum.ts";
 export const toggleSnappingCommand: ICommand = {
   id: ECommand.TOGGLE_SNAPPING,
   title: "Snapping",
+  words: "snap, magnet, guides, stick",
   group: ECommandGroup.VIEW,
   shortcuts: ["mod+;"],
   whileTyping: false,

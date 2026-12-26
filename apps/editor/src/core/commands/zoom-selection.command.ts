@@ -17,6 +17,7 @@ import { readScreenLayout } from "../layout/screen.helper.ts";
 export const zoomSelectionCommand: ICommand = {
   id: ECommand.ZOOM_SELECTION,
   title: "Zoom to selection",
+  words: "focus, frame, find, go to",
   group: ECommandGroup.VIEW,
   shortcuts: ["shift+2"],
   whileTyping: false,

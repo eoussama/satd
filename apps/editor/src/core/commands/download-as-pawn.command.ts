@@ -13,6 +13,7 @@ import { downloadScript, hasScript } from "../export/file.helper.ts";
 export const downloadAsPawnCommand: ICommand = {
   id: ECommand.DOWNLOAD_AS_PAWN,
   title: "Download as Pawn",
+  words: "save, code, script, pwn",
   group: ECommandGroup.FILE,
   shortcuts: [],
   whileTyping: true,

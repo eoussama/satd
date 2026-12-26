@@ -15,6 +15,7 @@ import { settleTyping } from "../sheet/engine.helper.ts";
 export const redoCommand: ICommand = {
   id: ECommand.REDO,
   title: "Redo",
+  words: "again, forward, repeat",
   group: ECommandGroup.EDIT,
   shortcuts: ["mod+shift+z", "mod+y"],
   whileTyping: false,

@@ -14,6 +14,7 @@ import { ECommand } from "../enums/command.enum.ts";
 export const selectAllCommand: ICommand = {
   id: ECommand.SELECT_ALL,
   title: "Select all",
+  words: "everything, pick",
   group: ECommandGroup.EDIT,
   shortcuts: ["mod+a"],
   whileTyping: false,

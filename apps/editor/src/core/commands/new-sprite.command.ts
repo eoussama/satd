@@ -14,6 +14,7 @@ import { addNewTextDraw } from "./create.helper.ts";
 export const newSpriteCommand: ICommand = {
   id: ECommand.NEW_SPRITE,
   title: "New sprite",
+  words: "add, create, image, picture, icon, texture, txd",
   group: ECommandGroup.DOCUMENT,
   shortcuts: ["s"],
   whileTyping: false,

@@ -14,6 +14,7 @@ import { addNewTextDraw } from "./create.helper.ts";
 export const newTextDrawCommand: ICommand = {
   id: ECommand.NEW_TEXTDRAW,
   title: "New text",
+  words: "add, create, label, textdraw",
   group: ECommandGroup.DOCUMENT,
   shortcuts: ["t"],
   whileTyping: false,

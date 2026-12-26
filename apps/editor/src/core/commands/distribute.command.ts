@@ -29,6 +29,7 @@ function createDistribute(id: TCommand, title: string, shortcut: string, axis: T
   return {
     id,
     title,
+    words: "space, spread, gaps, evenly",
     group: ECommandGroup.ARRANGE,
     shortcuts: [shortcut],
     whileTyping: false,

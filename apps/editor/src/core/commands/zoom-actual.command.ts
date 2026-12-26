@@ -14,6 +14,7 @@ import { ECommand } from "../enums/command.enum.ts";
 export const zoomActualCommand: ICommand = {
   id: ECommand.ZOOM_ACTUAL,
   title: "Zoom to 100%",
+  words: "real size, reset the zoom",
   group: ECommandGroup.VIEW,
   shortcuts: ["mod+0"],
   whileTyping: true,

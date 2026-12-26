@@ -13,6 +13,7 @@ import { ECommand } from "../enums/command.enum.ts";
 export const handToolCommand: ICommand = {
   id: ECommand.HAND_TOOL,
   title: "Hand tool",
+  words: "pan, move the canvas, drag",
   group: ECommandGroup.TOOL,
   shortcuts: ["h"],
   whileTyping: false,

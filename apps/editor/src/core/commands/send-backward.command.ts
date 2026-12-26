@@ -15,6 +15,7 @@ import { sendBackward } from "../layers/reorder.helper.ts";
 export const sendBackwardCommand: ICommand = {
   id: ECommand.SEND_BACKWARD,
   title: "Send backward",
+  words: "down, under, below, order, layer",
   group: ECommandGroup.ARRANGE,
   shortcuts: ["mod+["],
   whileTyping: false,

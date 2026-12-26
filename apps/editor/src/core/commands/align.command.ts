@@ -27,6 +27,7 @@ function createAlign(id: TCommand, title: string, shortcut: string, alignment: T
   return {
     id,
     title,
+    words: "arrange, line up, place",
     group: ECommandGroup.ARRANGE,
     shortcuts: [shortcut],
     whileTyping: false,

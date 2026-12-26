@@ -14,6 +14,7 @@ import { EViewOption } from "../enums/view-option.enum.ts";
 export const toggleRulersCommand: ICommand = {
   id: ECommand.TOGGLE_RULERS,
   title: "Rulers",
+  words: "show, hide, measure, units",
   group: ECommandGroup.VIEW,
   shortcuts: ["shift+r"],
   whileTyping: false,

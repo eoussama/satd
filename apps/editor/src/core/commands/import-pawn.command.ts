@@ -15,6 +15,7 @@ import { EDialog } from "../enums/dialog.enum.ts";
 export const importPawnCommand: ICommand = {
   id: ECommand.IMPORT_PAWN,
   title: "Import from Pawn",
+  words: "paste code, script, pwn, read, load",
   group: ECommandGroup.FILE,
   shortcuts: ["mod+i"],
   whileTyping: true,

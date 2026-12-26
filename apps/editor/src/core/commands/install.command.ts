@@ -17,6 +17,7 @@ import { ECommand } from "../enums/command.enum.ts";
 export const installCommand: ICommand = {
   id: ECommand.INSTALL,
   title: "Install SATD",
+  words: "app, desktop, offline",
   group: ECommandGroup.FILE,
   shortcuts: [],
   whileTyping: false,

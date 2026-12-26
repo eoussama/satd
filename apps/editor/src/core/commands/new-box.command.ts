@@ -14,6 +14,7 @@ import { addNewTextDraw } from "./create.helper.ts";
 export const newBoxCommand: ICommand = {
   id: ECommand.NEW_BOX,
   title: "New box",
+  words: "add, create, rectangle, shape, panel",
   group: ECommandGroup.DOCUMENT,
   shortcuts: ["b"],
   whileTyping: false,

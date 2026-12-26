@@ -29,6 +29,7 @@ function createNudge(id: TCommand, title: string, shortcut: string, direction: T
   return {
     id,
     title,
+    words: "move, shift, arrow key",
     group: ECommandGroup.ARRANGE,
     shortcuts: [shortcut],
     whileTyping: false,

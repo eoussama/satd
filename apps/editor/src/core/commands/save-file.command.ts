@@ -15,6 +15,7 @@ import { saveProjectFile } from "../project/file.helper.ts";
 export const saveFileCommand: ICommand = {
   id: ECommand.SAVE_FILE,
   title: "Save file",
+  words: "store, write, keep",
   group: ECommandGroup.FILE,
   shortcuts: ["mod+s"],
   whileTyping: true,

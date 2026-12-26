@@ -14,6 +14,7 @@ import { openProjectFile } from "../project/batch.helper.ts";
 export const openFileCommand: ICommand = {
   id: ECommand.OPEN_FILE,
   title: "Open file",
+  words: "load, browse, open project",
   group: ECommandGroup.FILE,
   shortcuts: ["mod+o"],
   whileTyping: true,

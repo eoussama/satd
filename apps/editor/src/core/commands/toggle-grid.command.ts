@@ -14,6 +14,7 @@ import { EViewOption } from "../enums/view-option.enum.ts";
 export const toggleGridCommand: ICommand = {
   id: ECommand.TOGGLE_GRID,
   title: "Grid",
+  words: "show, hide, lines",
   group: ECommandGroup.VIEW,
   shortcuts: ["mod+'"],
   whileTyping: false,
