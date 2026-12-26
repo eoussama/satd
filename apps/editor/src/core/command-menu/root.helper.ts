@@ -32,7 +32,7 @@ import { getTextDrawKind } from "../textdraw/kind.helper.ts";
 import { listCommandItems, listShortcutItems } from "./command.helper.ts";
 import { readTypedValue, toChoiceItems, toControlItem } from "./control.helper.ts";
 import { listIssueItems, listTextDrawItems, showLayersTab } from "./document.helper.ts";
-import { PAWN_CONTROLS, PICTURE_CONTROLS, REACH_CONTROL, toResetOptionsItem } from "./export.helper.ts";
+import { AREA_CONTROL, PAWN_CONTROLS, PICTURE_CONTROLS, REACH_CONTROL, toResetOptionsItem } from "./export.helper.ts";
 import { listCustomItems, listGameItems, listStorageItems } from "./game.helper.ts";
 import { listHelpItems } from "./help.helper.ts";
 import { listModelItems, listSpriteItems, remember } from "./library.helper.ts";
@@ -142,6 +142,7 @@ export const listControls: () => ReadonlyArray<TMenuControl> = remember(readStor
   ...Object.values(PAWN_CONTROLS),
   ...Object.values(PICTURE_CONTROLS),
   REACH_CONTROL,
+  AREA_CONTROL,
   PROJECT_NAME_CONTROL,
 ]);
 

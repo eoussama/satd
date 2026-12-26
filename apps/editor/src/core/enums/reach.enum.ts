@@ -1,6 +1,6 @@
 /**
  * @description
- * What of the document is written as Pawn code
+ * What of the document is exported: written as Pawn code, or in the picture
  */
 export const EReach = {
 

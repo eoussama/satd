@@ -136,6 +136,7 @@ describe("everything the editor does and sets, in the command menu", () => {
 
   it("should have every option of the exports", () => {
     expect(findMissing(Object.keys(DEFAULT_PAWN_SETTINGS).map(option => `export:pawn.${option}`)), "add these to core/command-menu/export.helper.ts").toEqual([]);
+    expect(findMissing(["export:reach", "export:area"])).toEqual([]);
     expect(findMissing(Object.keys(DEFAULT_PICTURE_SETTINGS).map(option => `export:picture.${option}`)), "add these to core/command-menu/export.helper.ts").toEqual([]);
   });
 

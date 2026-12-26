@@ -1,18 +1,20 @@
 import type { TNullable } from "@eoussama/core";
 
+import type { TReach } from "../core/enums/reach.enum.ts";
 import type { IExportSettings, IPawnSettings, IPictureSettings, IReadTextDraw } from "../core/types/export.type.ts";
 import type { IExportState } from "../core/types/state/export-state.type.ts";
 
 import { create } from "zustand";
 
 import { DEFAULT_EXPORT_SETTINGS } from "../core/consts/export.const.ts";
+import { EReach } from "../core/enums/reach.enum.ts";
 
 
 
 /**
  * @description
  * State management store for how the project being edited is exported.
- * It starts with a project that is exported as every new one is.
+ * It starts with a project that is exported as every new one is, and with pictures of all of the screen.
  */
 export const useExportStore = create<IExportState>((set, get) => ({
 
@@ -24,12 +26,18 @@ export const useExportStore = create<IExportState>((set, get) => ({
 
   /**
    * @description
+   * What of the screen the picture is of
+   */
+  area: EReach.ALL,
+
+  /**
+   * @description
    * Take how a project that was opened is exported
    *
    * @param settings - How the project is exported, or null for one that says nothing of it
    */
   open(settings: TNullable<IExportSettings>): void {
-    set({ settings: settings ?? DEFAULT_EXPORT_SETTINGS });
+    set({ settings: settings ?? DEFAULT_EXPORT_SETTINGS, area: EReach.ALL });
   },
 
   /**
@@ -54,6 +62,16 @@ export const useExportStore = create<IExportState>((set, get) => ({
     const { settings } = get();
 
     set({ settings: { ...settings, picture: { ...settings.picture, ...change } } });
+  },
+
+  /**
+   * @description
+   * Set what of the screen the picture is of
+   *
+   * @param area - What of it
+   */
+  setArea(area: TReach): void {
+    set({ area });
   },
 
   /**

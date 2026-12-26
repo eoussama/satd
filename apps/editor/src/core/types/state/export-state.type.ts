@@ -1,12 +1,13 @@
 import type { TNullable } from "@eoussama/core";
 
+import type { TReach } from "../../enums/reach.enum.ts";
 import type { IExportSettings, IPawnSettings, IPictureSettings, IReadTextDraw } from "../export.type.ts";
 
 
 
 /**
  * @description
- * The state of how the project being edited is exported. It is the project's, and is saved with it.
+ * The state of how the project being edited is exported. The settings are the project's, and are saved with it.
  */
 export interface IExportState {
 
@@ -15,6 +16,13 @@ export interface IExportState {
    * How the project is exported: as Pawn code and as a picture, with what is remembered of code that was imported
    */
   settings: IExportSettings;
+
+  /**
+   * @description
+   * What of the screen the picture is of: all of it, or what the selected TextDraws take of it.
+   * It goes with what is selected, so that it is not kept with the project.
+   */
+  area: TReach;
 
   /**
    * @description
@@ -39,6 +47,14 @@ export interface IExportState {
    * @param change - The options to change
    */
   setPicture: (change: Partial<IPictureSettings>) => void;
+
+  /**
+   * @description
+   * Set what of the screen the picture is of
+   *
+   * @param area - What of it
+   */
+  setArea: (area: TReach) => void;
 
   /**
    * @description

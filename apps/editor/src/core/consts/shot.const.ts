@@ -1,6 +1,9 @@
 import type { TBackground } from "../enums/background.enum.ts";
+import type { TReach } from "../enums/reach.enum.ts";
+import type { IChoice } from "../types/choice.type.ts";
 
 import { EBackground } from "../enums/background.enum.ts";
+import { EReach } from "../enums/reach.enum.ts";
 
 
 
@@ -20,3 +23,12 @@ export const BACKDROP_HINTS: Readonly<Record<TBackground, string>> = {
  * What the option for the background says while it is off
  */
 export const NO_BACKDROP_HINT = "Nothing lies behind the TextDraws, and the picture is see-through there.";
+
+/**
+ * @description
+ * What of the screen a picture can be of
+ */
+export const AREA_CHOICES: ReadonlyArray<IChoice<TReach>> = [
+  { value: EReach.ALL, label: "Screen", hint: "All of the game's screen." },
+  { value: EReach.SELECTED, label: "Selection", hint: "What the selected TextDraws take of the screen, with whatever else is there." },
+];

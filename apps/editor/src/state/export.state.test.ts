@@ -2,6 +2,7 @@ import { EPawnTarget } from "@satd/pawn";
 import { describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_EXPORT_SETTINGS } from "../core/consts/export.const.ts";
+import { EReach } from "../core/enums/reach.enum.ts";
 import { useExportStore } from "./export.state.ts";
 
 
@@ -35,6 +36,18 @@ describe("the export store", () => {
     useExportStore.getState().open(null);
 
     expect(useExportStore.getState().settings).toBe(DEFAULT_EXPORT_SETTINGS);
+  });
+
+  it("should have pictures be of all of the screen, until it is told otherwise and again for the next project", () => {
+    expect(useExportStore.getState().area).toBe(EReach.ALL);
+
+    useExportStore.getState().setArea(EReach.SELECTED);
+
+    expect(useExportStore.getState().area).toBe(EReach.SELECTED);
+
+    useExportStore.getState().open(null);
+
+    expect(useExportStore.getState().area).toBe(EReach.ALL);
   });
 
   it("should remember what is read of imported code beside what it remembers already", () => {

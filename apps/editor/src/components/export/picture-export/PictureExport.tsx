@@ -1,16 +1,16 @@
 import type { JSX } from "react";
 
-import type { IChoice } from "../../../core/types/choice.type.ts";
 import type { ISelectOption } from "../../../core/types/props/select-property.props.type.ts";
 
 import { ESeverity } from "@satd/model";
 import { Copy, Download } from "lucide-react";
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo } from "react";
 import { copyFile } from "../../../core/clipboard/file.helper.ts";
 import { PICTURE_SCALE_MAX } from "../../../core/consts/export.const.ts";
 import { PNG_FILE } from "../../../core/consts/file.const.ts";
-import { BACKDROP_HINTS, NO_BACKDROP_HINT } from "../../../core/consts/shot.const.ts";
+import { AREA_CHOICES, BACKDROP_HINTS, NO_BACKDROP_HINT } from "../../../core/consts/shot.const.ts";
 import { EBackground } from "../../../core/enums/background.enum.ts";
+import { EReach } from "../../../core/enums/reach.enum.ts";
 import { downloadFile, toFileName } from "../../../core/file/file.helper.ts";
 import { formatBytes } from "../../../core/game/format.helper.ts";
 import { getShotScreen } from "../../../core/shot/shot.helper.ts";
@@ -30,21 +30,6 @@ import OptionRow from "../option-row/OptionRow.tsx";
 import OptionSwitch from "../option-switch/OptionSwitch.tsx";
 
 
-
-/**
- * @description
- * What of the screen the picture is of: all of it, or what the selected TextDraws take of it
- */
-type TArea = "screen" | "selection";
-
-/**
- * @description
- * What the picture can be of
- */
-const AREAS: ReadonlyArray<IChoice<TArea>> = [
-  { value: "screen", label: "Screen", hint: "All of the game's screen." },
-  { value: "selection", label: "Selection", hint: "What the selected TextDraws take of the screen, with whatever else is there." },
-];
 
 /**
  * @description
@@ -70,10 +55,10 @@ function PictureExport(): JSX.Element {
   const target = useViewStore(state => state.screen);
   const kind = useViewStore(state => state.background.kind);
   const hasPicture = usePictureStore(state => state.picture !== null);
-  const { setPicture } = useExportStore.getState();
-  const [area, setArea] = useState<TArea>("screen");
+  const area = useExportStore(state => state.area);
+  const { setArea, setPicture } = useExportStore.getState();
   const [sizeId, notesId] = [useId(), useId()];
-  const init = useMemo(() => ({ scale, background, around: area === "selection" && selection.length > 0 ? selection : null }), [scale, background, area, selection]);
+  const init = useMemo(() => ({ scale, background, around: area === EReach.SELECTED && selection.length > 0 ? selection : null }), [scale, background, area, selection]);
   const { shot, url, failure, painting } = useShot(init);
   // A project that is laid over a picture shows black until it has one, or where this browser does not have it.
   const backdrop = kind === EBackground.PICTURE && !hasPicture ? EBackground.BLACK : kind;
@@ -100,7 +85,7 @@ function PictureExport(): JSX.Element {
             </div>
           </OptionRow>
 
-          {selection.length > 0 && <OptionChoice label="Area" value={area} choices={AREAS} onChange={setArea} />}
+          {selection.length > 0 && <OptionChoice label="Area" value={area} choices={AREA_CHOICES} onChange={setArea} />}
 
           <OptionSwitch label="Background" hint={background ? BACKDROP_HINTS[backdrop] : NO_BACKDROP_HINT} checked={background} onChange={next => setPicture({ background: next })} />
         </div>

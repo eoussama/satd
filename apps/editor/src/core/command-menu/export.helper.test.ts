@@ -10,7 +10,7 @@ import { fillDocument } from "../../test/menu.ts";
 import { DEFAULT_PAWN_SETTINGS } from "../consts/export.const.ts";
 import { EReach } from "../enums/reach.enum.ts";
 import { readTypedValue, toControlItem } from "./control.helper.ts";
-import { PAWN_CONTROLS, PICTURE_CONTROLS, REACH_CONTROL, toResetOptionsItem } from "./export.helper.ts";
+import { AREA_CONTROL, PAWN_CONTROLS, PICTURE_CONTROLS, REACH_CONTROL, toResetOptionsItem } from "./export.helper.ts";
 
 
 
@@ -72,13 +72,16 @@ describe("the options of the exports in the command menu", () => {
     expect(useExportStore.getState().settings.picture.scale).toBe(4);
   });
 
-  it("should have the code be of what is selected alone, once something is", () => {
+  it("should have the code and the picture be of what is selected alone, once something is", () => {
     expect(toControlItem(REACH_CONTROL).problem).toBe("Nothing is selected");
+    expect(toControlItem(AREA_CONTROL).problem).toBe("Nothing is selected");
 
     fillDocument({ id: "Speedo" });
     set(REACH_CONTROL, "on");
+    set(AREA_CONTROL, "selection");
 
     expect(useScriptStore.getState().reach).toBe(EReach.SELECTED);
+    expect(useExportStore.getState().area).toBe(EReach.SELECTED);
   });
 
   it("should put the options back as they come, and leave the server", () => {

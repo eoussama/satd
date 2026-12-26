@@ -12,6 +12,7 @@ import { useScriptStore } from "../../state/script.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { DEFAULT_PAWN_SETTINGS, PICTURE_SCALE_MAX } from "../consts/export.const.ts";
 import { ACCENT_CHOICES, COLOR_CHOICES, FLOAT_CHOICES, INDENT_CHOICES, LINE_ENDING_CHOICES, SETTER_CHOICES, TARGET_CHOICES, VARIABLE_CHOICES } from "../consts/pawn-options.const.ts";
+import { AREA_CHOICES } from "../consts/shot.const.ts";
 import { EMenuControl } from "../enums/menu-control.enum.ts";
 import { EMenuGroup } from "../enums/menu-group.enum.ts";
 import { EReach } from "../enums/reach.enum.ts";
@@ -245,6 +246,23 @@ export const REACH_CONTROL: TMenuControl = {
   kind: EMenuControl.SWITCH,
   read: () => useScriptStore.getState().reach === EReach.SELECTED,
   write: isOn => useScriptStore.getState().setReach(isOn ? EReach.SELECTED : EReach.ALL),
+};
+
+/**
+ * @description
+ * What of the screen the picture is of: all of it, or what is selected
+ */
+export const AREA_CONTROL: TMenuControl = {
+  id: "export:area",
+  group: EMenuGroup.EXPORT,
+  place: PLACES.picture,
+  title: "Area",
+  words: "crop, only the selection, picture of the selection",
+  weight: -4,
+  problem: () => useDocumentStore.getState().selection.length === 0 ? "Nothing is selected" : null,
+  kind: EMenuControl.CHOICE,
+  options: () => AREA_CHOICES.map(({ value, label }) => ({ id: value, label, set: () => useExportStore.getState().setArea(value) })),
+  read: () => useExportStore.getState().area,
 };
 
 /**
