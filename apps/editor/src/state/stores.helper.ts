@@ -44,14 +44,21 @@ export function subscribeToSettledDocument(listener: () => void): () => void {
  * Listen for what a drag on the canvas makes of the document: with every move while it goes on, and once more as it ends,
  * with the document as the drag leaves it or, when it is given up, as it was.
  * It is for the few numbers around the canvas that go along with a drag, which are written where they show without rendering anything.
+ * A drag that draws is not told of: what it draws is no TextDraw those numbers are of.
  *
  * @param follow - Called with the state of the document as the drag has it
  * @returns Stops the listening
  */
 export function followDrag(follow: (state: IDocumentState) => void): () => void {
   const unsubscribes = [
-    useDocumentStore.subscribe(state => useToolStore.getState().held !== null && follow(state)),
-    useToolStore.subscribe((state, previous) => state.held === null && previous.held !== null && follow(useDocumentStore.getState())),
+    useDocumentStore.subscribe((state) => {
+      const { held, tool } = useToolStore.getState();
+
+      if (held !== null && tool === null) {
+        follow(state);
+      }
+    }),
+    useToolStore.subscribe((state, previous) => state.held === null && previous.held !== null && state.tool === null && follow(useDocumentStore.getState())),
   ];
 
   return () => unsubscribes.forEach(unsubscribe => unsubscribe());
@@ -62,7 +69,8 @@ export function followDrag(follow: (state: IDocumentState) => void): () => void 
  * Listen for a change of any store a command reads: the document, the settings, the view, what shows over the editor
  * and what is known of the user's game.
  * It is for what reads more than one of them, as a command does to tell whether it is available.
- * A drag on the canvas is told of once it ends, as nothing around the canvas renders during one.
+ * A drag on the canvas is told of once it ends, as nothing around the canvas renders during one, and of what the pointer does there
+ * only that a tool is taken up to draw, or put down.
  * The store of the cursor is left out, which changes with every move of the pointer and decides nothing.
  * The store of the editor as an app is among them: a command can depend on what the browser offers.
  *
@@ -75,6 +83,7 @@ export function subscribeToStores(listener: () => void): () => void {
     subscribeToSettledDocument(listener),
     useSettingsStore.subscribe(listener),
     useViewStore.subscribe(listener),
+    useToolStore.subscribe(({ tool }, previous) => tool !== previous.tool && listener()),
     useDialogStore.subscribe(listener),
     useGameStore.subscribe(listener),
   ];

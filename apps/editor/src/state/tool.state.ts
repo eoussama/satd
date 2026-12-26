@@ -2,6 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { THandle } from "@satd/snap";
 import type { IPoint } from "@satd/viewport";
 
+import type { TTextDrawKind } from "../core/enums/textdraw-kind.enum.ts";
 import type { IDocumentState } from "../core/types/state/document-state.type.ts";
 import type { IToolState } from "../core/types/state/tool-state.type.ts";
 import type { IDragView } from "../core/types/tool.type.ts";
@@ -13,9 +14,15 @@ import { create } from "zustand";
 /**
  * @description
  * State management store for the pointer on the canvas: what a press would do where it is, and the drag that goes on.
- * It starts with the pointer over nothing and no drag.
+ * It starts with the pointer over nothing, no drag, and no tool taken up that draws.
  */
 export const useToolStore = create<IToolState>((set, get) => ({
+
+  /**
+   * @description
+   * The kind of TextDraw the next drag or click on the canvas draws, or null while a press selects, moves and resizes
+   */
+  tool: null,
 
   /**
    * @description
@@ -58,6 +65,18 @@ export const useToolStore = create<IToolState>((set, get) => ({
    * Whether nothing was selected as the menu of the canvas was opened last
    */
   menuOnNothing: true,
+
+  /**
+   * @description
+   * Take up a tool that draws, or put it down
+   *
+   * @param tool - The kind of TextDraw it draws, or null to put down the one that is taken up
+   */
+  take(tool: TNullable<TTextDrawKind>): void {
+    if (tool !== get().tool) {
+      set({ tool });
+    }
+  },
 
   /**
    * @description

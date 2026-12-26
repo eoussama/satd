@@ -2,6 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { THandle } from "@satd/snap";
 import type { IPoint } from "@satd/viewport";
 
+import type { TTextDrawKind } from "../../enums/textdraw-kind.enum.ts";
 import type { IDragView } from "../tool.type.ts";
 import type { IDocumentState } from "./document-state.type.ts";
 
@@ -10,9 +11,15 @@ import type { IDocumentState } from "./document-state.type.ts";
 /**
  * @description
  * The state of the pointer on the canvas: what a press would do where it is, and the drag that goes on.
- * Only what draws the stage reads it, so no component renders as it changes.
+ * What changes with the pointer is read by what draws the stage alone, so no component renders as it does.
  */
 export interface IToolState {
+
+  /**
+   * @description
+   * The kind of TextDraw the next drag or click on the canvas draws, or null while a press selects, moves and resizes
+   */
+  tool: TNullable<TTextDrawKind>;
 
   /**
    * @description
@@ -60,6 +67,14 @@ export interface IToolState {
    * which stay as they are while it closes, whatever was picked in it.
    */
   menuOnNothing: boolean;
+
+  /**
+   * @description
+   * Take up a tool that draws, or put it down
+   *
+   * @param tool - The kind of TextDraw it draws, or null to put down the one that is taken up
+   */
+  take: (tool: TNullable<TTextDrawKind>) => void;
 
   /**
    * @description

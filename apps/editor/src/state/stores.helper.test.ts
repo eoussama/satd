@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { EPanel } from "../core/enums/panel.enum.ts";
+import { ETextDrawKind } from "../core/enums/textdraw-kind.enum.ts";
 import { useAppStore } from "./app.state.ts";
 import { useCursorStore } from "./cursor.state.ts";
 import { useDialogStore } from "./dialog.state.ts";
@@ -120,5 +121,31 @@ describe("the stores", () => {
     rename("Unheard");
 
     expect(names).toHaveLength(4);
+  });
+
+  it("should tell a listener of a tool that is taken up to draw, and of nothing else the pointer does", () => {
+    const listener = vi.fn();
+    const unsubscribe = subscribeToStores(listener);
+
+    useToolStore.getState().take(ETextDrawKind.BOX);
+    useToolStore.getState().point("crosshair", null);
+    unsubscribe();
+
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it("should tell what follows a drag nothing of one that draws, which is of no TextDraw that shows around the canvas", () => {
+    const follow = vi.fn();
+    const unsubscribe = followDrag(follow);
+
+    useToolStore.getState().take(ETextDrawKind.BOX);
+    useToolStore.getState().hold(useDocumentStore.getState());
+    useDocumentStore.getState().beginGesture("Add box");
+    useDocumentStore.getState().updateGesture(document => ({ ...document, name: "Drawn" }));
+    useDocumentStore.getState().commitGesture();
+    useToolStore.getState().hold(null);
+    unsubscribe();
+
+    expect(follow).not.toHaveBeenCalled();
   });
 });

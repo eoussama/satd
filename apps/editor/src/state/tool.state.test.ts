@@ -2,15 +2,32 @@ import { EHandle } from "@satd/snap";
 import { describe, expect, it, vi } from "vitest";
 
 import { EDragKind } from "../core/enums/drag-kind.enum.ts";
+import { ETextDrawKind } from "../core/enums/textdraw-kind.enum.ts";
 import { useToolStore } from "./tool.state.ts";
 
 
 
 describe("the tool store", () => {
-  it("should start with the pointer over nothing and no drag", () => {
-    const { cursor, handle, drag } = useToolStore.getState();
+  it("should start with the pointer over nothing, no drag and no tool that draws", () => {
+    const { cursor, handle, drag, tool } = useToolStore.getState();
 
-    expect([cursor, handle, drag]).toEqual(["", null, null]);
+    expect([cursor, handle, drag, tool]).toEqual(["", null, null, null]);
+  });
+
+  it("should take a tool up that draws, and put it down, and tell no listener of the one that is taken up already", () => {
+    const listener = vi.fn();
+    const unsubscribe = useToolStore.subscribe(listener);
+
+    useToolStore.getState().take(ETextDrawKind.BOX);
+    useToolStore.getState().take(ETextDrawKind.BOX);
+
+    expect(useToolStore.getState().tool).toBe(ETextDrawKind.BOX);
+    expect(listener).toHaveBeenCalledOnce();
+
+    useToolStore.getState().take(null);
+    unsubscribe();
+
+    expect(useToolStore.getState().tool).toBeNull();
   });
 
   it("should take what a press would do, and tell no listener when it is what it was", () => {

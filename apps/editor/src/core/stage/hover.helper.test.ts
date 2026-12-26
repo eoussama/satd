@@ -11,6 +11,7 @@ import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { EDragKind } from "../enums/drag-kind.enum.ts";
+import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import { EViewOption } from "../enums/view-option.enum.ts";
 import { trackHover } from "./hover.helper.ts";
 
@@ -59,6 +60,17 @@ describe("the hover of the canvas", () => {
     useCursorStore.getState().move({ x: 250, y: 150 });
 
     expect(useHoverStore.getState().id).toBeNull();
+  });
+
+  it("should tell of none while a tool is taken up that draws over it, and of it again once it is put down", () => {
+    useCursorStore.getState().move({ x: 150, y: 150 });
+    useToolStore.getState().take(ETextDrawKind.BOX);
+
+    expect(useHoverStore.getState().id).toBeNull();
+
+    useToolStore.getState().take(null);
+
+    expect(useHoverStore.getState().id).toBe("a");
   });
 
   it("should give a TextDraw a few pixels of slack around its rectangle", () => {
