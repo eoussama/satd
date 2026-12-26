@@ -27,6 +27,7 @@ Version 0.1.0 is a rewrite. The concept it replaces, from when the project was c
 
 - **A canvas** to pan and zoom without end, with the game's screen on it at any resolution. Texts, boxes, sprites and model previews are drawn, moved, resized, aligned and spread on it, one or thousands at once, and catch on each other, on a grid and on the edges of the screen.
 - **The game's own drawing.** Lines break, letters stand and colors blend by the rules of the game, which are [written down](docs/rendering.md) and checked against its code and against pictures of it.
+- **What else is on the screen.** The HUD of the game, its map, and the chat and the list of kills of SA-MP show under and over the TextDraws where a player has them, on every shape of screen, each turned on by itself. Pictures of San Andreas lie behind them, or one of your own.
 - **Every property** a TextDraw has on either server, with pickers for the models, by name and with their pictures, the sprites and the vehicle colors.
 - **Pawn code** for SA-MP and for open.mp, live beside the canvas, copied, or downloaded as a script. The code of an existing script is read back, with what it computes kept as it was written, and goes out again under the script's own variables.
 - **Text.** A screen can be [written as text](docs/dsl.md) beside the canvas, and each follows the other. A [guide](docs/ai.md), which the panel of the text copies, has an AI chat write screens in it, and its answer is pasted back as it is.
@@ -38,14 +39,14 @@ Version 0.1.0 is a rewrite. The concept it replaces, from when the project was c
 
 ## The game's files
 
-SATD ships nothing of the game's. The pictures here show it with the game's files picked. Until it knows your copy of the game it draws in outline, with letters that are not the game's.
+SATD ships no file of the game. The pictures here show it with the game's files picked. Until it knows your copy of the game it draws in outline, with letters that are not the game's.
 
 To see a screen as players do, open the settings, pick **Game files**, and give it the folder GTA San Andreas is installed in, or drop that folder on the window. It reads the fonts, the sprites and the models from there, in the browser. The [reference on the game files](docs/assets.md) says which files those are.
 
 ## What it never does
 
 - It sends nothing anywhere. There is no server behind it, no account and no tracking: your projects, your settings and what it reads of the game stay in your browser.
-- It ships no file made by Rockstar Games, whole or in part, and fetches none.
+- It ships no file made by Rockstar Games, whole or in part, and fetches none: no font, no sprite and no model. Five pictures of the game that others took come with it as backgrounds. They are in [a folder of their own](apps/editor/public/backgrounds), which says whose they are.
 - It changes nothing in the folder of your game, and needs no plugin on your server.
 
 ## Packages
@@ -117,4 +118,4 @@ SATD is free and open source. If you find it useful, you can [support its develo
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details. The work of others that is in the editor, and the licenses it is under, are listed in the editor itself, in the about section of the settings.
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details. The five backgrounds in [`apps/editor/public/backgrounds`](apps/editor/public/backgrounds) are not under it: they show GTA San Andreas, which belongs to Rockstar Games and Take-Two Interactive, and are there for non-commercial use. SATD has nothing to do with either company. The work of others that is in the editor, and the licenses it is under, are listed in the editor itself, in the about section of the settings.
