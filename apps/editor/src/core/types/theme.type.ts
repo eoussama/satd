@@ -91,7 +91,20 @@ export interface IStageTheme {
 
   /**
    * @description
-   * The color that lies on the one of the frames: the middle of a handle, and the words that tell the numbers of a drag
+   * The color of the dark line beside the frames, the handles and the guides, which has them seen over anything:
+   * where their own color does not stand out from what is under them, this one does
+   */
+  readonly casing: string;
+
+  /**
+   * @description
+   * The color of the label that tells the numbers of a drag
+   */
+  readonly readout: string;
+
+  /**
+   * @description
+   * The color that lies on the two of them: the middle of a handle, and the words that tell the numbers of a drag
    */
   readonly onSelect: string;
 

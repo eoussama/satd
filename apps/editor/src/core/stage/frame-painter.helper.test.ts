@@ -103,6 +103,16 @@ describe("the frame painter", () => {
     });
   });
 
+  it("should have a dark line around every frame, under the frames of its neighbors, and around every handle", () => {
+    const calls = paint({ selection: ["a", "b"] });
+    const casings = fills(calls, "casing");
+
+    // The frame of the first is 200 by 100 pixels from (120, 100), and the handle of its corner 7 by 7 from (117, 97).
+    expect(casings.slice(0, 4).map(call => call.args)).toEqual([[119, 99, 202, 1], [119, 200, 202, 1], [119, 99, 1, 102], [320, 99, 1, 102]]);
+    expect(casings[8]?.args).toEqual([116, 96, 9, 9]);
+    expect(calls.indexOf(casings[7]!)).toBeLessThan(calls.indexOf(fills(calls, "select")[0]!));
+  });
+
   it("should frame the one selected text by the room its lines have, up to where they wrap", () => {
     const [top] = fills(paint({ selection: ["text"] }), "select");
 

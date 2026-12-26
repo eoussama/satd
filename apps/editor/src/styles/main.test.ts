@@ -128,6 +128,15 @@ describe("the colors of the design system", () => {
     expect(getContrast(token(`code-${tone}`), tint(token("primary"), token("stage"), 0.3))).toBeGreaterThanOrEqual(WORDS);
   });
 
+  it.each(["select", "guide"])("should have the %s color of the canvas or the dark line beside it seen over any color there is", (line) => {
+    // Every step of 17 on each channel: the 4,096 colors that are written with one digit for each.
+    const steps = Array.from({ length: 16 }, (_, step) => step * 17);
+    const unseen = steps.flatMap(red => steps.flatMap(green => steps.map((blue): TChannels => [red, green, blue])))
+      .filter(color => Math.max(getContrast(token(line), color), getContrast(token("casing"), color)) < SHAPES);
+
+    expect(unseen).toEqual([]);
+  });
+
   it.each(["stage", "panel", "popover"])("should have controls, what is on and the focus seen on the %s", (surface) => {
     for (const line of ["input", "primary", "primary-fill", "ring"]) {
       expect(getContrast(token(line), token(surface)), line).toBeGreaterThanOrEqual(SHAPES);

@@ -81,7 +81,7 @@ function paintLabel(context: CanvasRenderingContext2D, text: string, middle: num
 
 /**
  * @description
- * Draw the rectangle of a marquee: a light fill with an edge
+ * Draw the rectangle of a marquee: a light fill with an edge, and a dark line around it
  *
  * @param context - The context to draw on
  * @param rect - The rectangle, in whole device pixels
@@ -95,6 +95,12 @@ function paintMarquee(context: CanvasRenderingContext2D, rect: IRect, line: numb
   context.globalAlpha = MARQUEE_ALPHA;
   context.fillRect(x, y, width, height);
   context.globalAlpha = 1;
+  context.fillStyle = theme.casing;
+  context.fillRect(x - line, y - line, width + line * 3, line);
+  context.fillRect(x - line, y + height + line, width + line * 3, line);
+  context.fillRect(x - line, y, line, height + line);
+  context.fillRect(x + width + line, y, line, height + line);
+  context.fillStyle = theme.select;
   context.fillRect(x, y, width, line);
   context.fillRect(x, y + height, width + line, line);
   context.fillRect(x, y, line, height);
@@ -104,7 +110,7 @@ function paintMarquee(context: CanvasRenderingContext2D, rect: IRect, line: numb
 /**
  * @description
  * Draw what a drag caught on: a line along each edge or middle something lies on, from the one to the other,
- * and each of the gaps that are as wide as another, with how wide it is in canvas units.
+ * and each of the gaps that are as wide as another, with how wide it is in canvas units. Each line has a dark one around it.
  * Lines at one place are drawn as one, however many TextDraws have an edge there. In the game view a line lies where the game
  * starts to fill the pixels of the edge, which is where the frames are.
  *
@@ -119,6 +125,12 @@ function paintGuides(context: CanvasRenderingContext2D, guides: IGuides, frame: 
   const line = getLineWidth(ratio);
   const unit = getUnitSize(screen);
   const toEdge = (place: number): number => mode === EViewMode.GAME ? Math.ceil(place - PIXEL_CENTER) : place;
+  const draw = (x: number, y: number, width: number, height: number): void => {
+    context.fillStyle = theme.casing;
+    context.fillRect(x - line, y - line, width + line * 2, height + line * 2);
+    context.fillStyle = theme.guide;
+    context.fillRect(x, y, width, height);
+  };
   const spans = new Map<string, [axis: TAxis, position: number, start: number, end: number]>();
 
   for (const { axis, position, start, end } of guides.lines) {
@@ -128,14 +140,12 @@ function paintGuides(context: CanvasRenderingContext2D, guides: IGuides, frame: 
     spans.set(key, [axis, position, Math.min(span?.[2] ?? start, start), Math.max(span?.[3] ?? end, end)]);
   }
 
-  context.fillStyle = theme.guide;
-
   for (const [axis, position, start, end] of spans.values()) {
     const isUpright = axis === EAxis.X;
     const from = worldToDevicePixel(camera, ratio, isUpright ? { x: toEdge(position), y: start } : { x: start, y: toEdge(position) });
     const to = worldToDevicePixel(camera, ratio, isUpright ? { x: toEdge(position), y: end } : { x: end, y: toEdge(position) });
 
-    context.fillRect(from.x, from.y, isUpright ? line : to.x - from.x, isUpright ? to.y - from.y : line);
+    draw(from.x, from.y, isUpright ? line : to.x - from.x, isUpright ? to.y - from.y : line);
   }
 
   const cap = toDevicePixels(GAP_END, ratio);
@@ -147,17 +157,15 @@ function paintGuides(context: CanvasRenderingContext2D, guides: IGuides, frame: 
     const half = Math.floor(cap / 2);
     const label = formatNumber(Number(((end - start) / unit[axis]).toFixed(GAP_DECIMALS)));
 
-    context.fillStyle = theme.guide;
-
     if (isAcross) {
-      context.fillRect(from.x, from.y, to.x - from.x, line);
-      context.fillRect(from.x, from.y - half, line, cap);
-      context.fillRect(to.x - line, from.y - half, line, cap);
+      draw(from.x, from.y, to.x - from.x, line);
+      draw(from.x, from.y - half, line, cap);
+      draw(to.x - line, from.y - half, line, cap);
     }
     else {
-      context.fillRect(from.x, from.y, line, to.y - from.y);
-      context.fillRect(from.x - half, from.y, cap, line);
-      context.fillRect(from.x - half, to.y - line, cap, line);
+      draw(from.x, from.y, line, to.y - from.y);
+      draw(from.x - half, from.y, cap, line);
+      draw(from.x - half, to.y - line, cap, line);
     }
 
     paintLabel(context, label, (from.x + to.x) / 2, (from.y + to.y) / 2 + cap, frame, [theme.guide, theme.onGuide], theme.font);
@@ -213,6 +221,6 @@ export function paintDrag(context: CanvasRenderingContext2D, frame: IFrame, came
   if (subject !== null) {
     const rect = worldToDevicePixelRect(camera, ratio, subject);
 
-    paintLabel(context, drag.readout, rect.x + rect.width / 2, rect.y + rect.height + toDevicePixels(LABEL_GAP, ratio), frame, [theme.select, theme.onSelect], theme.font);
+    paintLabel(context, drag.readout, rect.x + rect.width / 2, rect.y + rect.height + toDevicePixels(LABEL_GAP, ratio), frame, [theme.readout, theme.onSelect], theme.font);
   }
 }

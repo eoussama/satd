@@ -36,8 +36,13 @@
   --primary-fill: #6863e6;
   --primary-foreground: #ffffff;
 
+  /* The frame of what is selected on the canvas, where any color can lie under it: a light periwinkle with a dark line beside it.
+     Whatever the color is, one of the two stands out from it by three to one. */
+  --select: #a5a2ff;
+  --casing: #000000;
+
   /* What a drag on the canvas caught on: a line and a gap that are told from the frames of what is selected at a glance */
-  --guide: #ff7ab8;
+  --guide: #ff85be;
   --guide-foreground: #1b0a13;
 
   /* Fills of what is hovered, pressed or on, each a step lighter than the panels */

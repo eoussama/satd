@@ -33,7 +33,19 @@ function strokeFrame(context: CanvasRenderingContext2D, rect: IRect, thick: numb
 
 /**
  * @description
- * Draw the handles of a frame, each a light square with an edge of the color of the frame, over the line of the frame.
+ * Grow a rectangle on every side
+ *
+ * @param rect - The rectangle, in whole device pixels
+ * @param by - How far each side moves out
+ * @returns The rectangle around it
+ */
+function grow(rect: IRect, by: number): IRect {
+  return { x: rect.x - by, y: rect.y - by, width: rect.width + by * 2, height: rect.height + by * 2 };
+}
+
+/**
+ * @description
+ * Draw the handles of a frame, each a light square with an edge of the color of the frame and a dark line around it, over the line of the frame.
  * One that has no room between those of the corners is not drawn, and is taken by the line.
  *
  * @param context - The context to draw on
@@ -53,6 +65,8 @@ function paintHandles(context: CanvasRenderingContext2D, rect: IRect, handles: R
     const x = Math.round(handle.x * ratio - size / 2);
     const y = Math.round(handle.y * ratio - size / 2);
 
+    context.fillStyle = theme.casing;
+    context.fillRect(x - line, y - line, size + line * 2, size + line * 2);
     context.fillStyle = theme.select;
     context.fillRect(x, y, size, size);
     context.fillStyle = theme.onSelect;
@@ -75,6 +89,8 @@ function getFramed(frame: IFrame): ReadonlyArray<string> {
  * @description
  * Draw a frame around the TextDraws that are selected, and a thicker one around the TextDraw the pointer is over.
  *
+ * - A frame is a light line with a dark one around it, so that it is seen over a TextDraw of any color, one of its own color included.
+ *   The dark lines are drawn first, and none lies over the frame of a neighbor.
  * - A frame lies on the edges of its TextDraw's rectangle, which comes from the one place the editor takes it from,
  *   getTextDrawBounds, where the layout of the frame puts it, and is sharp at any zoom. In the game view it lies around the pixels
  *   the game fills for that rectangle, so that nothing of what is framed sticks out of the frame however far the view is zoomed in.
@@ -107,7 +123,7 @@ export function paintFrames(context: CanvasRenderingContext2D, frame: IFrame, ca
   const sole = drag?.marquee != null ? null : framed.length === 1 ? framed[0] : handled?.textdraws.length === 1 ? handled.textdraws[0]?.id : null;
   const locate = (rect: IRect): IRect => worldToDevicePixelRect(camera, ratio, getShownRect(rect, mode));
 
-  context.fillStyle = theme.select;
+  const frames: Array<readonly [rect: IRect, thick: number]> = [];
 
   for (const textdraw of document.textdraws) {
     const isPointed = textdraw.id === hovered;
@@ -121,14 +137,19 @@ export function paintFrames(context: CanvasRenderingContext2D, frame: IFrame, ca
     const rect = locate(resized === null ? getTextDrawBounds(textdraw, layout) : getFrameRect(resized));
     const grown = isPointed ? line : 0;
 
-    strokeFrame(context, { x: rect.x - grown, y: rect.y - grown, width: Math.max(rect.width, line) + grown * 2, height: Math.max(rect.height, line) + grown * 2 }, line + grown);
+    frames.push([grow({ ...rect, width: Math.max(rect.width, line), height: Math.max(rect.height, line) }, grown), line + grown]);
   }
 
-  if (handled === null) {
+  const around = handled === null ? null : locate(handled.rect);
+
+  context.fillStyle = theme.casing;
+  frames.forEach(([rect]) => strokeFrame(context, grow(rect, line), line));
+  context.fillStyle = theme.select;
+  frames.forEach(([rect, thick]) => strokeFrame(context, rect, thick));
+
+  if (handled === null || around === null) {
     return;
   }
-
-  const around = locate(handled.rect);
 
   if (handled.textdraws.length > 1) {
     context.globalAlpha = GROUP_ALPHA;
