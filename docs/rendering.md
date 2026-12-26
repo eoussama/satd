@@ -25,6 +25,7 @@ Read them in this order. Each part stands on the ones before it.
 | [Sampling](rendering/sampling.md)                                      | How pixels get their color: filtering, the alpha of the sheets, and why a crisp view is not the game's look  |
 | [The click area](rendering/selection.md)                               | The rectangle a selectable TextDraw is clicked in, which TextDraw wins, and the hover color                  |
 | [Validation and limits](rendering/limits.md)                           | What the client and the server check or change, how many of each thing there can be, and what nothing checks |
+| [The HUD and the chat](rendering/hud.md)                               | What the game and SA-MP show besides the TextDraws, where each part is on any screen and what it is made of  |
 | [Differences and targets](rendering/targets.md)                        | Other client builds, 0.3.DL, open.mp, mobile clients and widescreen mods: what is known and what is not      |
 | [What the documentation and folklore get wrong](rendering/folklore.md) | Claims that scripters meet, set against what the code says                                                   |
 | [What pictures of the game show](rendering/pictures.md)                | Pictures of the running game, and how close the editor comes to each                                         |
@@ -85,4 +86,5 @@ Each line is a summary. The part it links to has the rule itself, with its excep
 | An outline            | Eight copies around the line, and every glyph `n` wider. It replaces the shadow                                              | [Outline and shadow](rendering/outline-shadow.md)  |
 | A sprite or a preview | A rectangle of `sizeX` by `sizeY` units from the position, tinted by the text color                                          | [Sprites](rendering/sprites.md)                    |
 | What is on top        | The higher id, except that text is drawn later than boxes, sprites and previews                                              | [Draw order](rendering/order.md)                   |
+| The HUD               | Stretched like a TextDraw, but for the map in the later clients. The chat has its size in pixels. Neither moves with the other | [The HUD and the chat](rendering/hud.md)           |
 | The click area        | A rectangle from the position and the text size. Not the box, not the text                                                   | [The click area](rendering/selection.md)           |

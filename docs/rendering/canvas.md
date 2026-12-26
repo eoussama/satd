@@ -20,7 +20,7 @@ X = x * sx
 Y = y * sy
 ```
 
-The two axes are scaled apart. Nothing keeps a unit square, and nothing is added at the sides of a wide screen: screenshots of the original client at 2560 by 1440 show TextDraws spread over the full width. The client's `/hudscalefix` command corrects the radar and the crosshair only.
+The two axes are scaled apart. Nothing keeps a unit square, and nothing is added at the sides of a wide screen: screenshots of the original client at 2560 by 1440 show TextDraws spread over the full width. The client's `/hudscalefix` command corrects the radar and the crosshair only. See [The HUD and the chat](hud.md).
 
 | Screen       | Shape | `sx`  | `sy`   | `sx / sy` |
 | ------------ | ----- | ----- | ------ | --------- |
