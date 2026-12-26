@@ -84,6 +84,24 @@ const STEP_REST = 500;
 
 /**
  * @description
+ * How wide a digit is where numbers line up, in the width of a zero, which is what the unit `ch` goes by. No character of a number is wider.
+ */
+const WIDEST_DIGIT = 1.04;
+
+/**
+ * @description
+ * What the field says in place of numbers that differ
+ */
+const MIXED_WORD = "Mixed";
+
+/**
+ * @description
+ * How many digits that word is as wide as
+ */
+const MIXED_LENGTH = 4.5;
+
+/**
+ * @description
  * How many bursts of steps the fields have told of so far. It is counted for all of them together,
  * so that no two bursts are ever called the same, whichever fields they come from and whenever those were shown.
  */
@@ -118,6 +136,8 @@ function toShown(value: TShared<number>): string {
  *
  * It only tells what is asked of the number: adding a step is told as an amount to add, so that what owns the number
  * can add it to each of several numbers that differ. Those show as Mixed, and the field is then empty.
+ *
+ * In a narrow field the number has the room it needs first, and the label is cut before the number is. A number that is cut all the same is whole in its tooltip.
  *
  * @param props - The number field props
  * @returns The rendered field
@@ -381,6 +401,18 @@ function NumberField(props: INumberFieldProps): JSX.Element {
     }
   };
 
+  /**
+   * @description
+   * Have the whole number in the tooltip of the field while it is cut
+   *
+   * @param event - The pointer coming over the field
+   */
+  const onPointerEnter = (event: PointerEvent<HTMLInputElement>): void => {
+    const input = event.currentTarget;
+
+    input.title = input.scrollWidth > input.clientWidth ? input.value : "";
+  };
+
   return (
     <div
       data-slot="number-field"
@@ -392,7 +424,7 @@ function NumberField(props: INumberFieldProps): JSX.Element {
           render={(
             <label
               htmlFor={id}
-              className="block h-full min-w-4 shrink-0 cursor-ew-resize touch-none px-1 text-center leading-5.5 text-muted-foreground select-none hover:text-foreground"
+              className="block h-full min-w-3 shrink-999 cursor-ew-resize touch-none truncate pl-1 leading-5.5 text-muted-foreground select-none hover:text-foreground"
               onPointerDown={onPointerDown}
               onPointerMove={onPointerMove}
               onPointerUp={onPointerUp}
@@ -416,7 +448,7 @@ function NumberField(props: INumberFieldProps): JSX.Element {
         role="spinbutton"
         aria-label={title}
         aria-valuenow={isMixed(value) ? undefined : Number(formatNumber(value))}
-        aria-valuetext={isMixed(value) ? "Mixed" : undefined}
+        aria-valuetext={isMixed(value) ? MIXED_WORD : undefined}
         aria-valuemin={min}
         aria-valuemax={max}
         aria-invalid={isProblem || undefined}
@@ -427,8 +459,10 @@ function NumberField(props: INumberFieldProps): JSX.Element {
         autoComplete="off"
         data-settled={typed === null ? "" : undefined}
         value={typed ?? shown}
-        placeholder={isMixed(value) ? "Mixed" : ""}
-        className="h-full w-full min-w-0 truncate bg-transparent pr-1 leading-5.5 text-foreground tabular-nums outline-none placeholder:text-muted-foreground"
+        placeholder={isMixed(value) ? MIXED_WORD : ""}
+        className="h-full min-w-0 flex-1 truncate bg-transparent pl-1 leading-5.5 text-foreground tabular-nums outline-none placeholder:text-muted-foreground"
+        style={{ flexBasis: `calc(${((typed ?? shown).length || MIXED_LENGTH) * WIDEST_DIGIT}ch + 6px)` }}
+        onPointerEnter={onPointerEnter}
         onChange={(event: ChangeEvent<HTMLInputElement>) => edit(readTyped(event.target.value, shown, (event.nativeEvent as Partial<InputEvent>).inputType))}
         onFocus={(event: FocusEvent<HTMLInputElement>) => event.target.select()}
         onKeyDown={onKeyDown}
