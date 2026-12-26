@@ -147,6 +147,10 @@ describe("usePanelResize", () => {
       fireEvent.pointerMove(edge, { pointerId: 1, clientX: 1500 });
 
       expect(widthOf(EPanel.LAYERS)).toBe(PANEL_MAX_WIDTH);
+
+      fireEvent.keyDown(edge, { key: "Enter" });
+
+      expect(widthOf(EPanel.LAYERS)).toBe(PANEL_DEFAULT_WIDTH);
     });
 
     it("should leave the stage its least width in a window without room to spare", () => {
@@ -223,7 +227,7 @@ describe("usePanelResize", () => {
       expect(widthOf(EPanel.PROPERTIES)).toBe(PANEL_DEFAULT_WIDTH - PANEL_RESIZE_STEP);
     });
 
-    it("should take the panel to its narrowest with Home and to its widest with End", () => {
+    it("should take the panel to its narrowest with Home, to its widest with End, and back to what it starts with with Enter", () => {
       render(<Edge panel={EPanel.LAYERS} />);
 
       const edge = screen.getByTestId("edge");

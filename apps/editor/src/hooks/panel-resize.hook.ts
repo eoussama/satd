@@ -114,6 +114,9 @@ export function usePanelResize(panel: TPanel): IPanelResize {
         else if (event.key === "End") {
           resize(max);
         }
+        else if (event.key === "Enter") {
+          resize(initial);
+        }
         else {
           return;
         }

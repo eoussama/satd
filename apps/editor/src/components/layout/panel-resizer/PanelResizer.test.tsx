@@ -82,11 +82,11 @@ describe("the panel resizer", () => {
   it("should say in a tooltip how it is used, when it takes the focus", async () => {
     render(<PanelResizer panel={EPanel.LAYERS} />);
 
-    expect(screen.queryByText("Drag to resize, double-click to reset")).toBeNull();
+    expect(screen.queryByText("Drag or use the arrow keys to resize, double-click or press Enter to reset")).toBeNull();
 
     fireEvent.focus(screen.getByRole("separator"));
 
-    expect(await screen.findByText("Drag to resize, double-click to reset")).toBeDefined();
+    expect(await screen.findByText("Drag or use the arrow keys to resize, double-click or press Enter to reset")).toBeDefined();
   });
 
   it("should give its panel its default width back on a double click", () => {

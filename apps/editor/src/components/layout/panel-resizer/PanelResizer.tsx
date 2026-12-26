@@ -15,7 +15,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
  * @description
  * The edge of a panel toward the stage, which resizes the panel: dragged with the pointer, or moved with the arrow keys.
  * It lies over the panel's border, a few pixels wide so that it is easy to catch, and lights up as a line when it is.
- * Its tooltip stays beside the pointer along the edge, and says what a double click does, which nothing else shows.
+ * Its tooltip stays beside the pointer along the edge, and says what the keys and a double click do, which nothing else shows.
  *
  * @param props - The panel resizer props
  * @returns The rendered edge
@@ -35,6 +35,7 @@ function PanelResizer(props: IPanelResizerProps): JSX.Element {
             tabIndex={0}
             aria-label={`Resize ${title.toLowerCase()} panel`}
             aria-orientation="vertical"
+            aria-valuetext={`${width} pixels`}
             aria-valuenow={width}
             aria-valuemin={widths.min}
             aria-valuemax={widths.max}
@@ -48,7 +49,7 @@ function PanelResizer(props: IPanelResizerProps): JSX.Element {
         )}
       />
 
-      <TooltipContent side={side === ESide.LEFT ? "right" : "left"}>Drag to resize, double-click to reset</TooltipContent>
+      <TooltipContent side={side === ESide.LEFT ? "right" : "left"}>Drag or use the arrow keys to resize, double-click or press Enter to reset</TooltipContent>
     </Tooltip>
   );
 }
