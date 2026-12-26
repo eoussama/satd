@@ -275,17 +275,16 @@ test.describe("the view", () => {
   });
 
   test.describe("the zoom control", () => {
-    test("shows the zoom as a percentage, in the top bar and in the status bar, and follows it", async ({ page }) => {
+    test("shows the zoom as a percentage, in the top bar alone, and follows it", async ({ page }) => {
       const field = page.getByRole("textbox", { name: "Zoom" });
       const { zoom } = await readCamera(page);
 
       await expect(field).toHaveValue(`${Math.round(zoom * 100)}%`);
-      await expect(page.getByTitle("Zoom")).toHaveText(`${Math.round(zoom * 100)}%`);
+      await expect(page.getByRole("contentinfo")).not.toContainText("%");
 
       await page.keyboard.press("ControlOrMeta+0");
 
       await expect(field).toHaveValue("100%");
-      await expect(page.getByTitle("Zoom")).toHaveText("100%");
     });
 
     test("zooms to a percentage typed in its field, around the middle of the view, and gives the keys back", async ({ page }) => {
@@ -444,7 +443,6 @@ test.describe("the view", () => {
     test("keeps every number on its line, however long it gets", async ({ page }) => {
       const units = page.getByTitle("Cursor position, in canvas units");
       const pixels = page.getByTitle("Cursor position, in pixels of the target screen");
-      const zoom = page.getByTitle("Zoom", { exact: true });
 
       // As far in as the zoom goes and far off the game's screen: a position has its most digits there.
       await page.mouse.move(640, 360);
@@ -457,12 +455,12 @@ test.describe("the view", () => {
       await page.keyboard.up("Control");
       await page.mouse.wheel(-400_000, -400_000);
 
-      await expect(zoom).toHaveText("6400%");
+      await expect(page.getByRole("textbox", { name: "Zoom" })).toHaveValue("6400%");
       await expect(units).toHaveText(/^X -\d{4}\.\d{3}Y -\d{4}\.\d{3}$/);
 
       const bar = await page.getByRole("contentinfo").boundingBox();
 
-      for (const readout of [units, pixels, zoom]) {
+      for (const readout of [units, pixels]) {
         const box = await readout.boundingBox();
 
         expect(box?.y).toBeGreaterThanOrEqual(bar?.y ?? 0);

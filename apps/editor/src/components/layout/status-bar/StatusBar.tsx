@@ -1,8 +1,6 @@
 import type { JSX } from "react";
 
-import { formatZoom } from "../../../core/view/zoom.helper.ts";
 import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
-import { useViewStore } from "../../../state/view.state.ts";
 import IssueCount from "../../issues/issue-count/IssueCount.tsx";
 import SaveStatus from "../../project/save-status/SaveStatus.tsx";
 import CursorPosition from "../cursor-position/CursorPosition.tsx";
@@ -15,8 +13,8 @@ import ViewStatus from "../view-status/ViewStatus.tsx";
  * @description
  * The status bar, along the bottom of the window: how many TextDraws the document has
  * and how many of them are selected, how many issues it has, whether everything is saved, and what is selected and how large it is,
- * and at its other end where the pointer is on the game's screen, which view the stage shows, the zoom,
- * and the version of the editor.
+ * and at its other end where the pointer is on the game's screen, which view the stage shows, and the version of the editor.
+ * The zoom is not among them: the top bar shows it, where it is changed too.
  * Nothing in it breaks onto a second line, however long a number gets.
  *
  * @returns The rendered status bar
@@ -24,7 +22,6 @@ import ViewStatus from "../view-status/ViewStatus.tsx";
 function StatusBar(): JSX.Element {
   const count = useSettledDocument(state => state.history.present.state.textdraws.length);
   const selected = useSettledDocument(state => state.selection.length);
-  const zoom = useViewStore(state => formatZoom(state.camera.zoom));
   const textdraws = `${count} ${count === 1 ? "TextDraw" : "TextDraws"}`;
 
   return (
@@ -40,8 +37,6 @@ function StatusBar(): JSX.Element {
         <CursorPosition />
 
         <ViewStatus />
-
-        <p title="Zoom" className="min-w-11 text-right">{zoom}</p>
 
         <span>{`v${__APP_VERSION__}`}</span>
       </div>

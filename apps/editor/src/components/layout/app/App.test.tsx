@@ -212,13 +212,12 @@ describe("the app", () => {
     expect(screen.getByRole("status").textContent).toBe("1 TextDraw, 1 selected");
   });
 
-  it("should zoom with the shortcuts, and say the zoom in the top bar and in the status bar", () => {
+  it("should zoom with the shortcuts, and say the zoom in the top bar", () => {
     render(<App />);
 
     fireEvent.keyDown(document.body, { key: "=", code: "Equal", ctrlKey: true });
 
     expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Zoom" }).value).toBe("150%");
-    expect(screen.getByTitle("Zoom").textContent).toBe("150%");
 
     fireEvent.keyDown(document.body, { key: "+", code: "Equal", ctrlKey: true, shiftKey: true });
     fireEvent.keyDown(document.body, { key: "-", code: "Minus", ctrlKey: true });
@@ -229,7 +228,7 @@ describe("the app", () => {
     fireEvent.keyDown(document.body, { key: "-", code: "Minus", ctrlKey: true });
     fireEvent.keyDown(document.body, { key: "0", code: "Digit0", ctrlKey: true });
 
-    expect(screen.getByTitle("Zoom").textContent).toBe("100%");
+    expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Zoom" }).value).toBe("100%");
   });
 
   it("should keep the browser from zooming the interface with those shortcuts, even while a name is typed", () => {

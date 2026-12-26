@@ -7,7 +7,6 @@ import { ESaveStatus } from "../../../core/enums/save-status.enum.ts";
 import { useCursorStore } from "../../../state/cursor.state.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useProjectStore } from "../../../state/project.state.ts";
-import { useViewStore } from "../../../state/view.state.ts";
 import StatusBar from "./StatusBar.tsx";
 
 
@@ -72,14 +71,11 @@ describe("the status bar", () => {
     expect(screen.getByText(/^v\d+\.\d+\.\d+$/)).toBeDefined();
   });
 
-  it("should show the zoom, and follow it", () => {
+  it("should leave the zoom to the top bar", () => {
     render(<StatusBar />);
 
-    expect(screen.getByTitle("Zoom").textContent).toBe("100%");
-
-    act(() => useViewStore.getState().zoomTo(0.4712));
-
-    expect(screen.getByTitle("Zoom").textContent).toBe("47%");
+    expect(screen.queryByTitle("Zoom")).toBeNull();
+    expect(screen.queryByText("100%")).toBeNull();
   });
 
   it("should show where the pointer is on the game's screen while it is over the stage, and not otherwise", () => {

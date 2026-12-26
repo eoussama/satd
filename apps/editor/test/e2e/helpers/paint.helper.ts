@@ -36,7 +36,7 @@ export async function show(page: Page, textdraws: ReadonlyArray<ITextDraw>): Pro
   })()`);
 
   await page.keyboard.press("ControlOrMeta+0");
-  await expect(page.getByTitle("Zoom")).toHaveText("100%");
+  await expect(page.getByRole("textbox", { name: "Zoom" })).toHaveValue("100%");
 
   // Nothing is over the stage: the pointer is on the top bar, so no TextDraw is framed.
   await page.mouse.move(8, 8);
