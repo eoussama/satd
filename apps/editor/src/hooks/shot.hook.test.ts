@@ -41,7 +41,7 @@ interface IAsked {
 }
 
 const asked: Array<IAsked> = [];
-const [FIRST, SECOND]: [IShotInit, IShotInit] = [{ scale: 1, background: true, around: null }, { scale: 2, background: true, around: null }];
+const [FIRST, SECOND]: [IShotInit, IShotInit] = [{ scale: 1, background: true, hud: false, around: null }, { scale: 2, background: true, hud: false, around: null }];
 const SHOT: IShot = { file: new Blob(["x"]), size: { width: 1, height: 1 }, notes: [] };
 
 vi.mock("../core/shot/shot.helper.ts", () => ({

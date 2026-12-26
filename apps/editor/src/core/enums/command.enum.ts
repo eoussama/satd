@@ -565,6 +565,66 @@ export const ECommand = {
 
   /**
    * @description
+   * Show or hide the map of the game over the screen
+   */
+  TOGGLE_HUD_MAP: "view.toggle-hud-map",
+
+  /**
+   * @description
+   * Show or hide the bars of the health and the armour
+   */
+  TOGGLE_HUD_HEALTH: "view.toggle-hud-health",
+
+  /**
+   * @description
+   * Show or hide the money
+   */
+  TOGGLE_HUD_MONEY: "view.toggle-hud-money",
+
+  /**
+   * @description
+   * Show or hide the weapon in hand and its ammunition
+   */
+  TOGGLE_HUD_WEAPON: "view.toggle-hud-weapon",
+
+  /**
+   * @description
+   * Show or hide the clock
+   */
+  TOGGLE_HUD_CLOCK: "view.toggle-hud-clock",
+
+  /**
+   * @description
+   * Show or hide the wanted stars
+   */
+  TOGGLE_HUD_STARS: "view.toggle-hud-stars",
+
+  /**
+   * @description
+   * Show or hide the chat of SA-MP
+   */
+  TOGGLE_HUD_CHAT: "view.toggle-hud-chat",
+
+  /**
+   * @description
+   * Show or hide the list of kills of SA-MP
+   */
+  TOGGLE_HUD_KILLS: "view.toggle-hud-kills",
+
+  /**
+   * @description
+   * Show everything the game and SA-MP show over the screen
+   */
+  SHOW_HUD: "view.show-hud",
+
+  /**
+   * @description
+   * Hide everything the game and SA-MP show over the screen
+   */
+  HIDE_HUD: "view.hide-hud",
+
+  /**
+   * @description
    * Switch the stage between the game view and the outline view
    */
   TOGGLE_OUTLINE: "view.toggle-outline",

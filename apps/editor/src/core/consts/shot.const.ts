@@ -27,6 +27,18 @@ export const NO_BACKDROP_HINT = "Nothing lies behind the TextDraws, and the pict
 
 /**
  * @description
+ * What the option for the HUD says while it is on
+ */
+export const HUD_HINT = "What the game and SA-MP show is in the picture, as over the canvas.";
+
+/**
+ * @description
+ * What the option for the HUD says while it is off
+ */
+export const NO_HUD_HINT = "What the game and SA-MP show over the canvas is left out.";
+
+/**
+ * @description
  * What of the screen a picture can be of
  */
 export const AREA_CHOICES: ReadonlyArray<IChoice<TReach>> = [

@@ -14,6 +14,8 @@ const REQUEST: IShotRequest = {
   textures: { sheets: [], sprites: [], buttons: [] },
   previews: [],
   backdrop: null,
+  under: [],
+  over: [],
 };
 
 let workers: Array<FakeWorker>;

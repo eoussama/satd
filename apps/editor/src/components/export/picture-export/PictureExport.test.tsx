@@ -55,7 +55,7 @@ describe("the export as a picture", () => {
 
     expect(screen.getByRole<HTMLImageElement>("img", { name: "The picture as it is exported" }).src).toBe("blob:shot");
     expect(screen.getByText("Untitled.png, 1920 × 1080, 2 KB")).toBeDefined();
-    expect(asked).toEqual([{ scale: null, background: true, around: null }]);
+    expect(asked).toEqual([{ scale: null, background: true, hud: false, around: null }]);
   });
 
   it("should offer nothing to take while the picture is painted", () => {
@@ -73,8 +73,8 @@ describe("the export as a picture", () => {
     await act(async () => {});
     await act(async () => void fireEvent.click(screen.getByRole("switch", { name: "Background" })));
 
-    expect(asked.slice(1)).toEqual([{ scale: 2, background: true, around: null }, { scale: 2, background: false, around: null }]);
-    expect(useExportStore.getState().settings.picture).toEqual({ scale: 2, background: false });
+    expect(asked.slice(1)).toEqual([{ scale: 2, background: true, hud: false, around: null }, { scale: 2, background: false, hud: false, around: null }]);
+    expect(useExportStore.getState().settings.picture).toEqual({ scale: 2, background: false, hud: false });
     expect(screen.getByText(/^2 times the canvas/)).toBeDefined();
     expect(screen.getByText(/see-through there/)).toBeDefined();
 
@@ -114,7 +114,7 @@ describe("the export as a picture", () => {
     });
     await act(async () => void fireEvent.click(within(screen.getByRole("group", { name: "Area" })).getByRole("button", { name: "Selection" })));
 
-    expect(asked.at(-1)).toEqual({ scale: null, background: true, around: ["a"] });
+    expect(asked.at(-1)).toEqual({ scale: null, background: true, hud: false, around: ["a"] });
   });
 
   it("should say what a player would see otherwise", async () => {

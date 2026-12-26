@@ -1,6 +1,7 @@
 import type { IShotBackdrop, IShotRequest } from "../types/shot.type.ts";
 
 import { findGameFolder, loadTextures } from "@satd/game";
+import { EHudPart } from "@satd/hud";
 import { buildDisplayList } from "@satd/layout";
 import { createTextDraw, EFont } from "@satd/model";
 import { createSurface, ESkipReason, paintDisplayList, toPlainPixels } from "@satd/raster";
@@ -41,6 +42,8 @@ function request(init: Partial<IShotRequest> = {}): IShotRequest {
     textures: { sheets: [...textures.sheets], sprites: [...textures.sprites], buttons: [...textures.buttons] },
     previews: [],
     backdrop: BLACK,
+    under: [],
+    over: [],
     ...init,
   };
 }
@@ -158,5 +161,24 @@ describe("the painting of a picture of the game's screen", () => {
 
   it("should say why a screen of no size cannot be painted", async () => {
     await expect(paintShot(request({ screen: { width: 0, height: 0 } }))).rejects.toThrow("0 by 0");
+  });
+
+  it("should have what the game shows under the TextDraws, and what SA-MP shows over them", async () => {
+    const [, green] = createSurface(20, 10, 0x00FF00FF);
+    const [, red] = createSurface(20, 10, 0xFF0000FF);
+    const under = { part: EHudPart.HEALTH, left: 100, top: 100, surface: green! };
+    const over = { part: EHudPart.CHAT, left: 110, top: 100, surface: red! };
+    const read = async (init: Partial<IShotRequest>): Promise<(x: number, y: number) => Array<number>> => {
+      const { pixels } = await readPng((await paintShot(request(init))).png, inflate);
+
+      return (x, y) => Array.from(pixels.slice((y * SCREEN.width + x) * 4, (y * SCREEN.width + x) * 4 + 3));
+    };
+    const [plain, both] = [await read({}), await read({ under: [under], over: [over] })];
+
+    // The box of the list lies over the green, half see-through, and the red lies over the box.
+    expect(both(115, 105)).toEqual([255, 0, 0]);
+    expect(both(105, 105)[1]).toBeGreaterThan(plain(105, 105)[1]! + 60);
+    expect(both(105, 105)[1]).toBeLessThan(255);
+    expect(both(300, 300)).toEqual(plain(300, 300));
   });
 });

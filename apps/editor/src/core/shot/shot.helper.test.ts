@@ -7,6 +7,7 @@ import type { IPreviewAnswer } from "../types/preview.type.ts";
 import type { IShotInit, IShotRequest } from "../types/shot.type.ts";
 
 import { EGamePart, EGameProblemCode } from "@satd/game";
+import { EHudPart } from "@satd/hud";
 import { createTextDraw, EFont } from "@satd/model";
 import { ESkipReason } from "@satd/raster";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -20,12 +21,13 @@ import { TEST_SERVICE } from "../../test/service.ts";
 import { TEST_PAINTER } from "../../test/shot.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { EPreviewLack } from "../enums/preview-lack.enum.ts";
+import { showHudPart } from "../hud/parts.helper.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { describeMissing, findCrop, getShotScreen, takeShot } from "./shot.helper.ts";
 
 
 
-const WHOLE: IShotInit = { scale: null, background: true, around: null };
+const WHOLE: IShotInit = { scale: null, background: true, hud: false, around: null };
 const SCREEN = { x: 0, y: 0, width: 640, height: 448 };
 const PROBLEM = { code: EGameProblemCode.MISSING_TEXTURE, path: "models/hud.txd", message: "models/hud.txd has no texture named nope." };
 
@@ -94,6 +96,20 @@ describe("a picture of the game's screen", () => {
         createTextDraw({ id: "c", name: "C", text: "hud:radardisc", font: EFont.SPRITE, position: { x: 700, y: 50 }, textSize: { x: 40, y: 30 } }),
       ],
     }));
+  });
+
+  it("should have what shows of the HUD when that is asked for, at the size of its screen, with what SA-MP shows over the TextDraws", async () => {
+    TEST_SERVICE.current = { textures: vi.fn(async () => ({ sheets: [], sprites: [], buttons: [], problems: [] })) } as unknown as IGameService;
+    showHudPart(EHudPart.HEALTH, true);
+    showHudPart(EHudPart.CHAT, true);
+    await take({ scale: 2, hud: true });
+    await take({ scale: 2 });
+
+    const [asking, plain] = asked.slice(-2);
+
+    expect(asking?.under.map(({ part, left, top }) => [part, left, top])).toEqual([[EHudPart.HEALTH, 1092, 90]]);
+    expect(asking?.over.map(({ part }) => part)).toEqual([EHudPart.CHAT]);
+    expect([plain?.under, plain?.over]).toEqual([[], []]);
   });
 
   describe("taken", () => {

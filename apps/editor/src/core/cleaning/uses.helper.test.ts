@@ -7,6 +7,7 @@ import { useTabsStore } from "../../state/tabs.state.ts";
 import { createCustom } from "../../test/custom.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { leaveFor } from "../../test/tabs.ts";
+import { HUD_LIBRARIES } from "../consts/hud.const.ts";
 import { createProject } from "../project/project.helper.ts";
 import { closeDatabase } from "../storage/database.helper.ts";
 import { closeTab } from "../tabs/closing.helper.ts";
@@ -46,7 +47,7 @@ describe("what a project uses of what is kept beside it", () => {
     const { models, libraries, customs } = mergeUses(listWindowUses());
 
     expect([...models].toSorted()).toEqual([1500, 411]);
-    expect([...libraries]).toEqual(["colt45"]);
+    expect([...libraries]).toEqual(["colt45", ...HUD_LIBRARIES]);
     expect(customs.size).toBe(2);
   });
 

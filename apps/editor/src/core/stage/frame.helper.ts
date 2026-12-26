@@ -12,13 +12,15 @@ import { isSameSize } from "../view/screen.helper.ts";
 /**
  * @description
  * Tell which canvases of the stage have to be drawn again, from the frame they show and the one they should show.
- * This is all that decides whether anything is drawn: a change that neither canvas shows draws nothing.
+ * This is all that decides whether anything is drawn: a change that no canvas shows draws nothing.
  *
  * - A canvas with no pixels shows nothing, and is never drawn.
- * - Nothing drawn yet, another size of canvas, another camera, another target screen or another view changes both canvases.
+ * - Nothing drawn yet, another size of canvas, another camera, another target screen or another view changes all of them.
  * - Other TextDraws change the content, and so does hiding one or showing it again, and whatever else gives the document
  *   another layout, as other widths of the glyphs do. The name of the document is not drawn, so it changes nothing.
- * - Something else behind the TextDraws changes the content: another background, or another picture.
+ * - Something else behind the TextDraws changes the content: another background, another picture, or another part of the HUD.
+ * - What SA-MP shows over the TextDraws has a canvas of its own, which only changes with it and with what changes every canvas:
+ *   so a drag never draws it.
  * - Textures of the game that arrive change the content, which is painted with them. In the game view what changes
  *   the content changes the overlay too, which outlines the TextDraws the game view has no pixels for.
  * - Another selection, or the pointer over another TextDraw, changes the overlay only, which frames them.
@@ -35,7 +37,7 @@ import { isSameSize } from "../view/screen.helper.ts";
  */
 export function findStale(drawn: TNullable<IFrame>, next: IFrame): IStale {
   if (next.pixels.width <= 0 || next.pixels.height <= 0) {
-    return { content: false, overlay: false };
+    return { content: false, client: false, overlay: false };
   }
 
   const both = drawn === null
@@ -46,19 +48,20 @@ export function findStale(drawn: TNullable<IFrame>, next: IFrame): IStale {
     || drawn.mode !== next.mode;
 
   if (both) {
-    return { content: true, overlay: true };
+    return { content: true, client: true, overlay: true };
   }
 
   const grid = drawn.options.grid !== next.options.grid || (next.options.grid && drawn.options.gridSize !== next.options.gridSize);
   const rulers = drawn.options.rulers !== next.options.rulers || (next.options.rulers && drawn.rulerUnit !== next.rulerUnit);
   const cursor = next.options.rulers && (drawn.cursor?.x !== next.cursor?.x || drawn.cursor?.y !== next.cursor?.y);
 
-  const backdrop = !isSameBackground(drawn.background, next.background) || drawn.picture !== next.picture;
+  const hud = drawn.hud !== next.hud;
+  const backdrop = !isSameBackground(drawn.background, next.background) || drawn.picture !== next.picture || hud;
   const content = drawn.document.textdraws !== next.document.textdraws || drawn.hidden !== next.hidden || drawn.layout !== next.layout || drawn.revision !== next.revision || backdrop;
   const framed = next.selection.length > 0 || next.hovered !== null;
   const handles = drawn.locked !== next.locked && next.selection.length > 0;
   const frames = drawn.selection !== next.selection || drawn.hovered !== next.hovered || handles || (content && framed);
   const outlines = content && next.mode === EViewMode.GAME;
 
-  return { content, overlay: grid || rulers || cursor || frames || outlines || drawn.drag !== next.drag };
+  return { content, client: hud, overlay: grid || rulers || cursor || frames || outlines || drawn.drag !== next.drag };
 }
