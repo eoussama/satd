@@ -324,13 +324,39 @@ describe("a guide under the pointer", () => {
   });
 
   it("should be taken from further away by a finger, and moved by it and by a pen", () => {
-    stage.drag([200 + GUIDE_TOUCH_REACH, 100], [230, 140], { pointerType: "touch", pointerId: 5 });
+    stage.drag([200 + GUIDE_TOUCH_REACH, 100], [230 + GUIDE_TOUCH_REACH, 140], { pointerType: "touch", pointerId: 5 });
 
     expect(readPlaces()).toEqual(["x 230", "y 300"]);
 
     stage.drag([230, 100], [240, 140], { pointerType: "pen" });
 
     expect(readPlaces()).toEqual(["x 240", "y 300"]);
+  });
+
+  it("should go as far as the pointer does, wherever beside its line it was taken", () => {
+    stage.drag([200 - GUIDE_REACH, 100], [250 - GUIDE_REACH, 140]);
+
+    expect(readPlaces()).toEqual(["x 250", "y 300"]);
+  });
+
+  it("should stay right where it is as it is dragged along itself, and be no step", () => {
+    layGuides([EAxis.X, 200.4]);
+
+    const steps = countSteps();
+
+    stage.drag([200 + GUIDE_REACH, 100], [201 + GUIDE_REACH, 400]);
+
+    expect(readPlaces()).toEqual(["x 200.4"]);
+    expect(countSteps()).toBe(steps);
+  });
+
+  it("should still go a little way once the pointer has gone further and come back", () => {
+    stage.pointer("pointerdown", 200, 100);
+    stage.pointer("pointermove", 220, 100);
+    stage.pointer("pointermove", 201, 100);
+    stage.pointer("pointerup", 201, 100);
+
+    expect(readPlaces()).toEqual(["x 201", "y 300"]);
   });
 });
 
