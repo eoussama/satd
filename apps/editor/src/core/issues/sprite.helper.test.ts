@@ -77,6 +77,8 @@ describe("the notes of the sprites", () => {
     expect(solid(box("Panel"), first!, sprite("Track"))).toEqual(["Track"]);
     expect(solid(box("Panel"), first!, second!, sprite("Track"))).toEqual([]);
     expect(solid(box("Panel"), first!, second!, box("Other", EFont.GOTHIC), sprite("Track"))).toEqual(["Track"]);
+    // So it is with texts that show nothing.
+    expect(solid(box("Panel"), { ...first!, text: "_" }, { ...second!, text: "_" }, sprite("Track"))).toEqual([]);
     // The blank of a box is a text as well.
     expect(solid(box("Panel"), first!, second!, box("Other"), sprite("Track"))).toEqual([]);
   });
