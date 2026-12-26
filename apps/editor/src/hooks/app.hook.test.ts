@@ -2,6 +2,8 @@ import { createDocument } from "@satd/model";
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { loadAhead } from "../core/app/part.helper.ts";
+import { PARTS } from "../core/consts/part.const.ts";
 import { EOfflineStatus } from "../core/enums/offline-status.enum.ts";
 import { keepProject } from "../core/project/autosave.helper.ts";
 import { createProject, serializeProject } from "../core/project/project.helper.ts";
@@ -16,6 +18,9 @@ import { useApp } from "./app.hook.ts";
 
 
 let container: FakeContainer;
+
+// Loading every part takes longer than a test waits for anything.
+vi.mock("../core/app/part.helper.ts", async original => ({ ...await original<typeof import("../core/app/part.helper.ts")>(), loadAhead: vi.fn(async () => {}) }));
 
 describe("useApp", () => {
   beforeEach(() => {
@@ -39,6 +44,34 @@ describe("useApp", () => {
     expect(container.registered).toEqual(["./sw.js"]);
 
     unmount();
+  });
+
+  it("should load the parts that show only once they are opened first, and have the browser keep the editor after that", async () => {
+    let finish: () => void = () => {};
+
+    vi.mocked(loadAhead).mockReturnValueOnce(new Promise(resolve => void (finish = resolve)));
+
+    const { unmount } = renderHook(() => useApp());
+
+    await act(async () => {});
+
+    expect(loadAhead).toHaveBeenLastCalledWith(PARTS);
+    expect(container.registered).toEqual([]);
+
+    await act(async () => finish());
+
+    expect(container.registered).toEqual(["./sw.js"]);
+
+    unmount();
+  });
+
+  it("should have the browser keep nothing once the editor is gone before the parts were loaded", async () => {
+    const { unmount } = renderHook(() => useApp());
+
+    unmount();
+    await act(async () => {});
+
+    expect(container.registered).toEqual([]);
   });
 
   it("should open the project file the editor is launched with", async () => {

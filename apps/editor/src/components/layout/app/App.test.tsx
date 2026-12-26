@@ -10,6 +10,9 @@ import App from "./App.tsx";
 
 
 
+// Loading every part takes longer than a test waits for anything.
+vi.mock("../../../core/app/part.helper.ts", async original => ({ ...await original<typeof import("../../../core/app/part.helper.ts")>(), loadAhead: async () => {} }));
+
 /**
  * @description
  * Add a text TextDraw to the document from the New menu

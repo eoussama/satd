@@ -12,6 +12,12 @@ export const IDLE_WAIT = 100;
 
 /**
  * @description
+ * How long the browser is given at most to load the parts of the editor ahead before it is asked to keep all of it, in milliseconds
+ */
+export const AHEAD_WAIT = 10_000;
+
+/**
+ * @description
  * How long the editor waits, before it shows, for what the browser kept of the game and for the parts that are to show at once, in milliseconds.
  * The worker starts, reads the index and the two font files in a small part of that, and the parts come from what the browser kept of the editor.
  * What takes longer is not waited for: the editor shows in outline and without them, and takes each when it arrives.
