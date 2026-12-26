@@ -31,18 +31,18 @@ import PropertySection from "../property-section/PropertySection.tsx";
 
 /**
  * @description
- * What the properties panel shows while nothing is selected: the settings of the document and of the screen it is laid out on.
+ * What the properties panel shows while nothing is selected: the settings of the screen, of the canvas and of the document, by what is changed most.
  *
+ * - Screen: the resolution the game's screen is laid out at, in pixels, and its shape. The view fits the screen again when it changes.
+ *   And what the screen shows behind the TextDraws: black, a color, a checkerboard, or a picture of the user's own.
+ * - Canvas: the grid and how far apart its lines are, the rulers, the guides, and snapping.
  * - Document: its name, which is typed in place, and how many TextDraws of each scope it has, of how many a server holds.
  *   A count over its limit is shown as an error. Then how many of the game's 200 texture slots the screen takes,
  *   which is what the layout knows and the document alone does not: one for each sprite and each model preview
  *   that is shown and holds one. Pictures the game has no slot left for are counted beside it, as an error.
  *   Last come the custom models of the server the project is for, with the way to add one.
- * - Screen: the resolution the game's screen is laid out at, in pixels, and its shape. The view fits the screen again when it changes.
- *   And what the screen shows behind the TextDraws: black, a color, a checkerboard, or a picture of the user's own.
- * - View: the grid and how large it is, the rulers, the guides, and snapping.
  *
- * The screen and the view are settings of the editor, kept with it and not with the document, so changing them is no step of the history.
+ * The screen and the canvas are settings of the editor, kept with it and not with the document, so changing them is no step of the history.
  *
  * @returns The rendered settings
  */
@@ -125,43 +125,8 @@ function DocumentProperties(): JSX.Element {
 
   return (
     <div className="flex flex-col">
-      <PropertySection title="Document">
-        <PropertyRow label="Name">
-          <Input
-            aria-label="Name"
-            spellCheck={false}
-            autoComplete="off"
-            data-free-name=""
-            data-settled={draft === null ? "" : undefined}
-            value={draft ?? name}
-            className="h-6 px-2 text-xs"
-            onChange={(event: ChangeEvent<HTMLInputElement>) => edit(readTyped(event.target.value, name, (event.nativeEvent as Partial<InputEvent>).inputType))}
-            onFocus={(event: FocusEvent<HTMLInputElement>) => event.target.select()}
-            onKeyDown={onKeyDown}
-            onBlur={commit}
-          />
-        </PropertyRow>
-
-        {counts.map(([title, count, limit]) => (
-          <PropertyRow key={title} label={title}>
-            <span className={cn("text-xs tabular-nums", count > limit && "text-destructive")}>{`${count} / ${limit}`}</span>
-          </PropertyRow>
-        ))}
-
-        <PropertyRow label="Texture slots">
-          <span className={cn("text-xs tabular-nums", slotless.size > 0 && "text-destructive")}>
-            {slotless.size > 0 ? `${slots} / ${MAX_TEXTURES}, ${slotless.size} left out` : `${slots} / ${MAX_TEXTURES}`}
-          </span>
-        </PropertyRow>
-
-        <PropertyRow label="Models">
-          <span className="flex-1 text-xs tabular-nums">{`${customs} custom`}</span>
-          <Button variant="outline" size="sm" aria-label="Manage custom models" onClick={() => useDialogStore.getState().openCustoms()}>Manage</Button>
-        </PropertyRow>
-      </PropertySection>
-
       <PropertySection title="Screen">
-        <PropertyRow label="Resolution">
+        <PropertyRow label="Size">
           {(["width", "height"] as const).map(side => (
             <NumberField
               key={side}
@@ -195,15 +160,13 @@ function DocumentProperties(): JSX.Element {
         <BackgroundProperty />
       </PropertySection>
 
-      <PropertySection title="View">
+      <PropertySection title="Canvas">
         <PropertyRow label="Grid">
           <Switch aria-label="Grid" checked={options.grid} onCheckedChange={() => useViewStore.getState().toggleOption(EViewOption.GRID)} />
-        </PropertyRow>
 
-        <PropertyRow label="Grid size">
           <NumberField
-            label="U"
-            title="Grid size"
+            label="Every"
+            title="Every, grid size"
             hint="How far apart the lines of the grid are, in canvas units."
             value={options.gridSize}
             step={1}
@@ -234,6 +197,41 @@ function DocumentProperties(): JSX.Element {
 
         <PropertyRow label="Snapping">
           <Switch aria-label="Snapping" checked={options.snapping} onCheckedChange={() => useViewStore.getState().toggleOption(EViewOption.SNAPPING)} />
+        </PropertyRow>
+      </PropertySection>
+
+      <PropertySection title="Document">
+        <PropertyRow label="Name">
+          <Input
+            aria-label="Name"
+            spellCheck={false}
+            autoComplete="off"
+            data-free-name=""
+            data-settled={draft === null ? "" : undefined}
+            value={draft ?? name}
+            className="h-6 px-2 text-xs"
+            onChange={(event: ChangeEvent<HTMLInputElement>) => edit(readTyped(event.target.value, name, (event.nativeEvent as Partial<InputEvent>).inputType))}
+            onFocus={(event: FocusEvent<HTMLInputElement>) => event.target.select()}
+            onKeyDown={onKeyDown}
+            onBlur={commit}
+          />
+        </PropertyRow>
+
+        {counts.map(([title, count, limit]) => (
+          <PropertyRow key={title} label={title}>
+            <span className={cn("text-xs tabular-nums", count > limit && "text-destructive")}>{`${count} / ${limit}`}</span>
+          </PropertyRow>
+        ))}
+
+        <PropertyRow label="Texture slots">
+          <span className={cn("text-xs tabular-nums", slotless.size > 0 && "text-destructive")}>
+            {slotless.size > 0 ? `${slots} / ${MAX_TEXTURES}, ${slotless.size} left out` : `${slots} / ${MAX_TEXTURES}`}
+          </span>
+        </PropertyRow>
+
+        <PropertyRow label="Models">
+          <span className="flex-1 text-xs tabular-nums">{`${customs} custom`}</span>
+          <Button variant="outline" size="sm" aria-label="Manage custom models" onClick={() => useDialogStore.getState().openCustoms()}>Manage</Button>
         </PropertyRow>
       </PropertySection>
     </div>
