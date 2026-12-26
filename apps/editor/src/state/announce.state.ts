@@ -1,6 +1,7 @@
 import type { IAnnounceState } from "../core/types/state/announce-state.type.ts";
 
 import { create } from "zustand";
+import { ANNOUNCEMENTS_KEPT } from "../core/consts/announce.const.ts";
 
 
 
@@ -13,15 +14,9 @@ export const useAnnounceStore = create<IAnnounceState>((set, get) => ({
 
   /**
    * @description
-   * What was said last, empty until something is
+   * What was said last, the newest at the end
    */
-  message: "",
-
-  /**
-   * @description
-   * How many things were said so far
-   */
-  count: 0,
+  said: [],
 
   /**
    * @description
@@ -30,8 +25,10 @@ export const useAnnounceStore = create<IAnnounceState>((set, get) => ({
    * @param message - What to say. Nothing is said of an empty one.
    */
   say(message: string): void {
+    const { said } = get();
+
     if (message !== "") {
-      set({ message, count: get().count + 1 });
+      set({ said: [...said, { id: (said.at(-1)?.id ?? 0) + 1, message }].slice(-ANNOUNCEMENTS_KEPT) });
     }
   },
 }));

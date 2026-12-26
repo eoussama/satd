@@ -14,7 +14,7 @@ describe("the announcer", () => {
     expect(container.querySelector("[role]")).toBeNull();
   });
 
-  it("should hold what was said last, in a paragraph of its own each time", () => {
+  it("should hold what was said, in a paragraph that is added each time", () => {
     const { container } = render(<Announcer />);
 
     act(() => useAnnounceStore.getState().say("Zoom 50%"));
@@ -25,7 +25,7 @@ describe("the announcer", () => {
 
     act(() => useAnnounceStore.getState().say("Zoom 50%"));
 
-    expect(container.querySelectorAll("p")).toHaveLength(1);
-    expect(container.querySelector("p")).not.toBe(first);
+    expect(Array.from(container.querySelectorAll("p"), said => said.textContent)).toEqual(["Zoom 50%", "Zoom 50%"]);
+    expect(container.querySelector("p")).toBe(first);
   });
 });

@@ -31,11 +31,13 @@ function icon(id: string, x: number): ReturnType<typeof createTextDraw> {
  * @returns The words, or null when nothing was said
  */
 function hear(): string | null {
-  const { count } = useAnnounceStore.getState();
+  const last = useAnnounceStore.getState().said.at(-1);
 
   vi.advanceTimersByTime(ANNOUNCE_REST);
 
-  return useAnnounceStore.getState().count === count ? null : useAnnounceStore.getState().message;
+  const said = useAnnounceStore.getState().said.at(-1);
+
+  return said === last ? null : said?.message ?? null;
 }
 
 describe("what a screen reader is told of what changes", () => {
@@ -74,7 +76,7 @@ describe("what a screen reader is told of what changes", () => {
       vi.advanceTimersByTime(30);
     }
 
-    expect(useAnnounceStore.getState().count).toBe(1);
+    expect(useAnnounceStore.getState().said).toHaveLength(1);
     expect(hear()).toBe("Moved to 40, 20");
     expect(hear()).toBeNull();
   });

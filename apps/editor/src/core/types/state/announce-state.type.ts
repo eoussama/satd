@@ -1,20 +1,33 @@
 /**
  * @description
- * The state of what a screen reader is told beside what has the focus: the last thing that was said
+ * Something a screen reader was told
+ */
+export interface IAnnouncement {
+
+  /**
+   * @description
+   * What tells it from every other, the same words said another time included
+   */
+  readonly id: number;
+
+  /**
+   * @description
+   * The words
+   */
+  readonly message: string;
+}
+
+/**
+ * @description
+ * The state of what a screen reader is told beside what has the focus: the last few things that were said
  */
 export interface IAnnounceState {
 
   /**
    * @description
-   * What was said last, empty until something is
+   * What was said last, the newest at the end. More than one is kept, since two things can be said before the first was heard.
    */
-  message: string;
-
-  /**
-   * @description
-   * How many things were said so far, which tells the same words said twice from words said once
-   */
-  count: number;
+  said: ReadonlyArray<IAnnouncement>;
 
   /**
    * @description

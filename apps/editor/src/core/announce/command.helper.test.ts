@@ -41,10 +41,10 @@ describe("what a screen reader is told of a shortcut", () => {
       vi.advanceTimersByTime(ANNOUNCE_REST / 2);
     }
 
-    expect(useAnnounceStore.getState().count).toBe(0);
+    expect(useAnnounceStore.getState().said).toEqual([]);
 
     vi.advanceTimersByTime(ANNOUNCE_REST);
 
-    expect(useAnnounceStore.getState()).toMatchObject({ message: "Zoom 400%", count: 1 });
+    expect(useAnnounceStore.getState().said.map(({ message }) => message)).toEqual(["Zoom 400%"]);
   });
 });
