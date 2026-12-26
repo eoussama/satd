@@ -229,6 +229,18 @@ describe("the field of the text of the document", () => {
     expect(shown()).toContain("$gold: #112233FF;");
   });
 
+  it("should write the color a drag began at the way it was written, whatever the drag went through", () => {
+    parent.querySelector<HTMLElement>(".cm-swatch")?.click();
+    field.paint(0x11223380, "one");
+    field.paint(0x112233FF, "one");
+
+    expect(shown()).toContain("$gold: #112233;");
+
+    field.paint(0xF2C14EFF, "one");
+
+    expect(shown()).toBe(SOURCE);
+  });
+
   it("should indent a new line as the one before it, and one step more in a block that opens", () => {
     view().dispatch({ selection: { anchor: SOURCE.indexOf("use-box: true;") + 14 } });
     press("Enter");

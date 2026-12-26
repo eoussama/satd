@@ -4,7 +4,7 @@ import type { TNullable } from "@eoussama/core";
 import type { ISheetRange } from "@satd/dsl";
 import type { TColor } from "@satd/model";
 
-import type { ISheetFault, ISheetListeners, ISheetReading, ISheetView } from "../types/sheet.type.ts";
+import type { ISheetColorSpot, ISheetFault, ISheetListeners, ISheetReading, ISheetView } from "../types/sheet.type.ts";
 
 import { foldedRanges, unfoldEffect } from "@codemirror/language";
 import { Annotation, EditorSelection, EditorState, Transaction } from "@codemirror/state";
@@ -93,7 +93,8 @@ export function attachSheet(parent: HTMLElement, listeners: ISheetListeners): IS
   let { selection: picked } = useDocumentStore.getState();
   let isFresh = false;
   let isOwn = false;
-  let spot: TNullable<ISheetRange> = null;
+  let spot: TNullable<ISheetColorSpot> = null;
+  let begun: TNullable<{ readonly key: string; readonly color: TColor; readonly written: string }> = null;
   let telling: TNullable<ReturnType<typeof setTimeout>> = null;
   let revealing: TNullable<number> = null;
   let lowest = 0;
@@ -167,7 +168,7 @@ export function attachSheet(parent: HTMLElement, listeners: ISheetListeners): IS
     }
 
     if (update.docChanged && spot !== null) {
-      spot = { start: update.changes.mapPos(spot.start, 1), end: update.changes.mapPos(spot.end, -1) };
+      spot = { ...spot, start: update.changes.mapPos(spot.start, 1), end: update.changes.mapPos(spot.end, -1) };
     }
 
     if (isElsewhere || !(update.docChanged || update.selectionSet)) {
@@ -215,7 +216,7 @@ export function attachSheet(parent: HTMLElement, listeners: ISheetListeners): IS
           const { bottom, height, left, top, width } = element.getBoundingClientRect();
           const offset = { x: left, y: top };
 
-          spot = { start, end };
+          spot = { color, start, end };
           listeners.onColor({
             color,
             place: () => {
@@ -388,10 +389,14 @@ export function attachSheet(parent: HTMLElement, listeners: ISheetListeners): IS
       }
 
       const { start, end } = spot;
-      const insert = writeColor(color, view.state.sliceDoc(start, end));
+
+      // All the colors of a drag are written the way the one it began at was, and that one the very way it was written.
+      begun = begun?.key === key ? begun : { key, color: spot.color, written: view.state.sliceDoc(start, end) };
+
+      const insert = color === begun.color ? begun.written : writeColor(color, begun.written);
 
       view.dispatch({ changes: { from: start, to: end, insert }, annotations: painted.of(key) });
-      spot = { start, end: start + insert.length };
+      spot = { color, start, end: start + insert.length };
     },
 
     endColor(): void {
