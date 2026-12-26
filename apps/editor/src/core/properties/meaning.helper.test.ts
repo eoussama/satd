@@ -2,7 +2,7 @@ import { createTextDraw, EAlignment, EFont } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { EEdge } from "../enums/edge.enum.ts";
-import { describeEdge, getEdge, getSharedTextSizeMeaning, getTextSizeMeaning, nameTextSize } from "./meaning.helper.ts";
+import { describeEdge, getEdge, getSharedTextSizeMeaning, getTextSizeMeaning, nameField, nameTextSize } from "./meaning.helper.ts";
 
 
 
@@ -75,6 +75,13 @@ describe("what the text size means", () => {
       expect(nameTextSize(getTextSizeMeaning(LEFT).x.label, "X")).toBe("Right edge, text size X");
       expect(nameTextSize(getSharedTextSizeMeaning([LEFT, CENTER]).y.label, "Y")).toBe("Text size Y");
     });
+  });
+});
+
+describe("the name of a field", () => {
+  it("should start with the words of its row, and go on with what it is called otherwise", () => {
+    expect(nameField("Letters", "Letter size X")).toBe("Letters, letter size X");
+    expect(nameField("Paint", "Vehicle color 1")).toBe("Paint, vehicle color 1");
   });
 });
 

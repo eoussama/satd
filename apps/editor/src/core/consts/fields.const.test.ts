@@ -1,10 +1,10 @@
 import type { ITextDraw } from "@satd/model";
 
 import { createTextDraw, EAlignment, EFont } from "@satd/model";
-import { ARGUMENT_NAMES, EPawnArgument, getArgumentValue } from "@satd/pawn";
+import { ARGUMENT_NAMES, EPawnArgument, exportPawn, getArgumentValue } from "@satd/pawn";
 import { describe, expect, it } from "vitest";
 
-import { ALIGNMENT_FIELD, COLOR_FIELDS, FONT_FIELD, FONT_TITLES, NUMBER_FIELDS, TEXT_FIELD, TOGGLE_FIELDS } from "./fields.const.ts";
+import { ALIGNMENT_FIELD, COLOR_FIELDS, EVEN_WIDTHS_FIELD, FONT_FIELD, FONT_TITLES, KIND_COLOR_FIELDS, NUMBER_FIELDS, TEXT_FIELD, TOGGLE_FIELDS } from "./fields.const.ts";
 
 
 
@@ -79,6 +79,30 @@ describe("the fields of a TextDraw", () => {
       expect(field.read(flipped)).toBe(!field.read(TEXTDRAW));
       expect(field.write(flipped, field.read(TEXTDRAW))).toEqual(TEXTDRAW);
     }
+  });
+
+  it("should turn the game's proportional around for even letter widths, both ways, and leave everything else", () => {
+    for (const proportional of [true, false]) {
+      const textdraw = { ...TEXTDRAW, proportional };
+
+      expect(EVEN_WIDTHS_FIELD.read(textdraw)).toBe(!proportional);
+      expect(EVEN_WIDTHS_FIELD.write(textdraw, true)).toEqual({ ...TEXTDRAW, proportional: false });
+      expect(EVEN_WIDTHS_FIELD.write(textdraw, false)).toEqual({ ...TEXTDRAW, proportional: true });
+      expect(EVEN_WIDTHS_FIELD.write(textdraw, EVEN_WIDTHS_FIELD.read(textdraw))).toEqual(textdraw);
+    }
+  });
+
+  it("should be written in Pawn as the game has it, with even letter widths on and off", () => {
+    const code = (textdraw: ITextDraw): string => exportPawn([textdraw]).code;
+
+    expect(code(EVEN_WIDTHS_FIELD.write(TEXTDRAW, true))).toMatch(/TextDrawSetProportional\(\w+, (?:0|false)\);/);
+    expect(code(EVEN_WIDTHS_FIELD.write(TEXTDRAW, false))).not.toMatch(/TextDrawSetProportional\(\w+, (?:0|false)\);/);
+  });
+
+  it("should have each color that is another thing for each kind be of that kind alone", () => {
+    const kinds = [createTextDraw({ id: "t", name: "t" }), createTextDraw({ id: "s", name: "s", font: EFont.SPRITE }), createTextDraw({ id: "m", name: "m", font: EFont.PREVIEW })];
+
+    expect(Object.fromEntries(Object.entries(KIND_COLOR_FIELDS).map(([name, field]) => [name, kinds.filter(field.isOf).map(textdraw => textdraw.id)]))).toEqual({ text: ["t"], sprite: ["s"], model: ["m"], edge: ["t"], behind: ["m"] });
   });
 
   it("should read and write the text, the font and the alignment", () => {

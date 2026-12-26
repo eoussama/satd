@@ -28,7 +28,7 @@ describe("the parts of the editor", () => {
     unwatch = watchKeyboard();
     document.body.innerHTML = `
       <header data-area="top-bar"><button id="menu"></button><button id="undo"></button></header>
-      <aside data-area="layers"><button id="tab"></button><div data-area-start><div id="list" tabindex="0"></div></div></aside>
+      <aside data-area="layers"><button id="tab"></button><div data-area-start><input id="search"><div data-area-start><div id="list" tabindex="0"></div></div></div></aside>
       <main data-area="stage"><div id="canvas" data-slot="canvas" tabindex="0"></div></main>
       <aside data-area="properties"><button id="close"></button><div data-area-start><p>Nothing</p></div></aside>
       <div data-area="toasts"></div>`;
@@ -37,6 +37,13 @@ describe("the parts of the editor", () => {
   afterEach(() => {
     unwatch();
     document.body.replaceChildren();
+  });
+
+  it("should be started under its header where what it is about is not there, as a list in which nothing is found", () => {
+    document.getElementById("list")?.remove();
+    document.getElementById("undo")?.focus();
+
+    expect(walk(1, 1)).toEqual(["search"]);
   });
 
   it("should be gone through in the order of the page and around, each from under its header, and an empty one passed over", () => {
