@@ -23,8 +23,8 @@ function LoadFailure(props: ILoadFailureProps): JSX.Element {
       <p className="max-w-80">{`${what} could not be loaded. ${error.message}`}</p>
 
       {error.isReplaced
-        ? <Button variant="outline" size="sm" onClick={() => void reloadIntoUpdate()}>Reload</Button>
-        : <Button variant="outline" size="sm" onClick={onRetry}>Try again</Button>}
+        ? <Button data-first-focus variant="outline" size="sm" onClick={() => void reloadIntoUpdate()}>Reload</Button>
+        : <Button data-first-focus variant="outline" size="sm" onClick={onRetry}>Try again</Button>}
     </div>
   );
 }

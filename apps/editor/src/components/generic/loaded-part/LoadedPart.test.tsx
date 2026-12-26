@@ -1,9 +1,10 @@
 import type { JSX } from "react";
 
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createPart } from "../../../core/app/part.helper.ts";
+import { findFirstFocus } from "../../../core/dialog/focus.helper.ts";
 import { Dialog, DialogContent, DialogTitle } from "../../ui/dialog.tsx";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import LoadedPart from "./LoadedPart.tsx";
@@ -57,29 +58,81 @@ describe("a part of the editor in its place", () => {
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
   });
 
-  it("should take the focus as it arrives in a dialog that is open already, and leave it alone anywhere else", async () => {
-    let arrive: (part: { default: typeof Part }) => void = () => {};
-    const load = async (): Promise<{ default: typeof Part }> => new Promise(resolve => void (arrive = resolve));
-    const { unmount } = render(
-      <TooltipProvider>
-        <Dialog open>
-          <DialogContent>
-            <DialogTitle>Export</DialogTitle>
-            <LoadedPart part={createPart(load)} what="The part" props={{ name: "Copy" }} />
-          </DialogContent>
-        </Dialog>
-      </TooltipProvider>,
-    );
+  describe("in a dialog that opened without it", () => {
+    let arrive: (part: { default: typeof Part }) => void;
+    let give: (error: Error) => void;
 
-    await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Close" })));
-    await act(async () => arrive({ default: Part }));
+    const load = async (): Promise<{ default: typeof Part }> => new Promise((resolve, reject) => {
+      arrive = resolve;
+      give = reject;
+    });
 
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Copy" }));
+    /**
+     * @description
+     * Open a dialog that holds the part, which is on its way
+     *
+     * @returns A promise that settles once the dialog is open
+     */
+    async function open(): Promise<void> {
+      const part = createPart(load);
 
-    unmount();
-    render(<LoadedPart part={createPart(load)} what="The part" props={{ name: "Copy" }} />);
-    await act(async () => arrive({ default: Part }));
+      render(
+        <TooltipProvider>
+          <Dialog defaultOpen>
+            <DialogContent initialFocus={findFirstFocus}>
+              <DialogTitle>Export</DialogTitle>
+              <LoadedPart part={part} what="The part" props={{ name: "Copy" }} />
+            </DialogContent>
+          </Dialog>
+        </TooltipProvider>,
+      );
 
+      await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByText("Loading")));
+    }
+
+    it("should have one press of Escape close the dialog, and nothing in it take that press", async () => {
+      await open();
+      fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+
+      await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    });
+
+    it("should hand the focus to what is first in the dialog as it arrives", async () => {
+      await open();
+      await act(async () => arrive({ default: Part }));
+
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Copy" }));
+    });
+
+    it("should hand the focus to the way to try again when it cannot be loaded, and on once it is", async () => {
+      vi.spyOn(window, "fetch").mockRejectedValue(new TypeError("Failed to fetch"));
+      await open();
+      await act(async () => give(new Error("Offline")));
+
+      const retry = screen.getByRole("button", { name: "Try again" });
+
+      expect(document.activeElement).toBe(retry);
+
+      await act(async () => fireEvent.click(retry));
+      await act(async () => arrive({ default: Part }));
+
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Copy" }));
+    });
+
+    it("should leave the focus where the user took it meanwhile", async () => {
+      await open();
+      act(() => screen.getByRole("button", { name: "Close" }).focus());
+      await act(async () => arrive({ default: Part }));
+
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Close" }));
+    });
+  });
+
+  it("should leave the focus alone anywhere else", async () => {
+    render(<LoadedPart part={createPart(async () => ({ default: Part }))} what="The part" props={{ name: "Copy" }} />);
+    await act(async () => {});
+
+    expect(screen.getByRole("button", { name: "Copy" })).toBeTruthy();
     expect(document.activeElement).toBe(document.body);
   });
 });

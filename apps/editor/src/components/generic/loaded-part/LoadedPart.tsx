@@ -1,3 +1,4 @@
+import type { TNullable } from "@eoussama/core";
 import type { JSX } from "react";
 
 import type { ILoadedPartProps } from "../../../core/types/props/loaded-part.props.type.ts";
@@ -13,7 +14,8 @@ import LoadFailure from "../load-failure/LoadFailure.tsx";
  * @description
  * A part of the editor that is not loaded with the rest. It is there with the first render once it was loaded, which is a moment after the editor opened.
  * On a slow line it can be asked for before that: its place is empty until it arrives, and says that it is on its way when that takes long enough to wonder.
- * A dialog that opened without it gives the focus to what is first in it as it arrives, as it does with one that was there.
+ * In a dialog that opened without it, what stands in its place has the focus, so that a key that closes the dialog closes it at once,
+ * and hands it to what is first in the dialog as the part arrives.
  *
  * @param props - The loaded part props
  * @returns The rendered part, or what stands in its place
@@ -21,24 +23,34 @@ import LoadFailure from "../load-failure/LoadFailure.tsx";
 function LoadedPart<TProps extends object>(props: ILoadedPartProps<TProps>): JSX.Element {
   const { part, what, props: given } = props;
   const { component, error, retry } = useLoadedComponent(part);
-  const isThere = component !== null;
-  const wasThereRef = useRef(isThere);
+  const placeRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<TNullable<HTMLElement>>(null);
 
   useLayoutEffect(() => {
-    const first = findFirstFocus();
+    const dialog = dialogRef.current;
+    const focused = document.activeElement;
 
-    if (isThere && !wasThereRef.current && first instanceof HTMLElement && document.activeElement?.closest("[data-slot=dialog-content]") != null) {
-      first.focus();
+    // What had the focus went with what stood here. A field that takes the focus by itself has it by now.
+    if (dialog !== null && (focused === null || focused === document.body)) {
+      const first = findFirstFocus();
+
+      (first instanceof HTMLElement ? first : dialog).focus();
     }
-  }, [isThere]);
+
+    dialogRef.current = placeRef.current?.closest<HTMLElement>("[data-slot=dialog-content]") ?? null;
+  }, [component, error]);
 
   if (component !== null) {
     return createElement(component, given);
   }
 
-  return error === null
-    ? <p className="animate-late flex flex-1 items-center justify-center p-5 text-xs text-muted-foreground">Loading</p>
-    : <LoadFailure what={what} error={error} onRetry={retry} />;
+  return (
+    <div ref={placeRef} className="flex flex-1 flex-col">
+      {error === null
+        ? <p data-first-focus tabIndex={0} className="animate-late flex flex-1 items-center justify-center p-5 text-xs text-muted-foreground outline-none">Loading</p>
+        : <LoadFailure what={what} error={error} onRetry={retry} />}
+    </div>
+  );
 }
 
 export default LoadedPart;
