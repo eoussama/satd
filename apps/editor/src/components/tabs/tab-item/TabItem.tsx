@@ -81,7 +81,7 @@ const TabItem = memo((props: ITabItemProps): JSX.Element => {
           <X />
         </span>
       </TooltipTrigger>
-      <TooltipContent align="start">
+      <TooltipContent align="start" className="h-auto min-h-6 py-0.75 wrap-anywhere whitespace-normal">
         {said}
       </TooltipContent>
     </Tooltip>
