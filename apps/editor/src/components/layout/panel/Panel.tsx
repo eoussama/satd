@@ -24,7 +24,8 @@ const CODE_FIELD = "[contenteditable='true'], [data-slot=sheet-place]";
 
 /**
  * @description
- * A panel at a side of the stage: a header with its title, or what it is given in its place, its own buttons and the one that collapses it,
+ * A panel at a side of the stage: a header with its title, or what it is given in its place, its own buttons and the one that collapses it
+ * where the top bar has none for it or is far away,
  * what it holds in a part that scrolls by itself, and the edge that resizes it.
  * It is as wide as it was left, or as the window has room for beside the others, and is not rendered at all while it is collapsed.
  * In a window too narrow for the panels beside the stage, as one zoomed to four times its size is, they lie over it,
@@ -36,7 +37,7 @@ const CODE_FIELD = "[contenteditable='true'], [data-slot=sheet-place]";
  * @returns The rendered panel, or null while it is collapsed
  */
 function Panel(props: IPanelProps): TNullable<JSX.Element> {
-  const { panel, header, actions, children } = props;
+  const { panel, header, actions, bare = false, children } = props;
   const { title, side, command } = PANELS[panel];
   const width = usePanelWidth(panel);
   const collapsed = useSettingsStore(state => state.settings.panels[panel].collapsed);
@@ -70,16 +71,18 @@ function Panel(props: IPanelProps): TNullable<JSX.Element> {
       )}
       style={{ width }}
     >
-      <div className={cn("box-content flex h-8 shrink-0 items-center justify-between border-b pr-2", header === undefined ? "pl-3" : "pl-1.5")}>
+      <div className={cn("flex h-9 shrink-0 items-center justify-between border-b pr-2", header === undefined ? "pl-3" : "pl-1.5")}>
         <h2 className={header === undefined ? "text-xs font-semibold" : "sr-only"}>{title}</h2>
         {header}
 
         <div className="flex items-center gap-0.5">
           {actions}
 
-          <CommandButton command={command} small toggles={false} align={side}>
-            {side === ESide.LEFT ? <PanelLeftClose /> : <PanelRightClose />}
-          </CommandButton>
+          <div className={cn("flex", bare && "sm:hidden")}>
+            <CommandButton command={command} small toggles={false} align={side}>
+              {side === ESide.LEFT ? <PanelLeftClose /> : <PanelRightClose />}
+            </CommandButton>
+          </div>
         </div>
       </div>
 
