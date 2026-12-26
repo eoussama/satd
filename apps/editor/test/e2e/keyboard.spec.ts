@@ -274,7 +274,7 @@ test.describe("the editor without a mouse", () => {
     await press(page, "PageDown");
     expect((await readCamera(page)).y).toBeGreaterThan(y);
     await press(page, "ControlOrMeta+0");
-    await expectSaid(page, "Zoom 100%");
+    await expectSaid(page, "Zoom: 100%");
     await press(page, "Delete");
     await expectSaid(page, "B deleted, 2 left");
     expect((await readTextDraws(page)).map(textdraw => textdraw.name)).toEqual(["A", "C"]);

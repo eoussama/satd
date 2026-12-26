@@ -18,12 +18,13 @@ describe("what a screen reader is told of a shortcut", () => {
     vi.useRealTimers();
   });
 
-  it("should be the zoom, and whether what it toggles is on", () => {
+  it("should be the zoom, the theme, and whether what it toggles is on", () => {
     useViewStore.setState({ camera: { x: 0, y: 0, zoom: 0.5 } });
 
-    expect(describeCommand(findCommand(ECommand.ZOOM_IN)!)).toBe("Zoom 50%");
-    expect(describeCommand(findCommand(ECommand.TOGGLE_RULERS)!)).toMatch(/, on$/);
-    expect(describeCommand(findCommand(ECommand.HAND_TOOL)!)).toBe("Hand tool, off");
+    expect(describeCommand(findCommand(ECommand.ZOOM_IN)!)).toBe("Zoom: 50%");
+    expect(describeCommand(findCommand(ECommand.TOGGLE_RULERS)!)).toBe("Rulers: On");
+    expect(describeCommand(findCommand(ECommand.HAND_TOOL)!)).toBe("Hand tool: Off");
+    expect(describeCommand(findCommand(ECommand.THEME_LIGHT)!)).toBe("Light theme");
   });
 
   it("should be nothing for a command whose doing is told from the document, or that opens something", () => {
@@ -45,6 +46,6 @@ describe("what a screen reader is told of a shortcut", () => {
 
     vi.advanceTimersByTime(ANNOUNCE_REST);
 
-    expect(useAnnounceStore.getState().said.map(({ message }) => message)).toEqual(["Zoom 400%"]);
+    expect(useAnnounceStore.getState().said.map(({ message }) => message)).toEqual(["Zoom: 400%"]);
   });
 });
