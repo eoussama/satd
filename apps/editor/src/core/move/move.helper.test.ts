@@ -49,7 +49,7 @@ function hold(lead: ITextDraw): IMoveSubject {
  */
 function snapTo(others: ReadonlyArray<ITextDraw>, grid?: number): ISnapping {
   return {
-    targets: createTargets(layOut(others), others, { x: 0, y: 0, ...SCREEN }, DEFAULT_CANVAS_SETTINGS.snapTargets),
+    targets: createTargets(layOut(others), [], others, { x: 0, y: 0, ...SCREEN }, DEFAULT_CANVAS_SETTINGS.snapTargets),
     options: { threshold: 18, grid: grid === undefined ? undefined : { size: { x: grid * UNIT.x, y: grid * UNIT.y }, origin: { x: 0, y: 0 } } },
   };
 }

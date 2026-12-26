@@ -721,7 +721,7 @@ describe("the pointer on the canvas", () => {
 
       expect(position("a")?.x).toBe(0);
 
-      useSettingsStore.getState().setCanvas({ snapTargets: { [ESnapTarget.GRID]: true, [ESnapTarget.SCREEN]: false, [ESnapTarget.TEXTDRAWS]: false } });
+      useSettingsStore.getState().setCanvas({ snapTargets: { [ESnapTarget.GUIDES]: false, [ESnapTarget.GRID]: true, [ESnapTarget.SCREEN]: false, [ESnapTarget.TEXTDRAWS]: false } });
       stage.pointer("pointermove", 53, 112);
 
       expect(position("a")?.x).toBe(3);

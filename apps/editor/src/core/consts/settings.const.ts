@@ -60,13 +60,14 @@ export const STEP_MAX = 100;
 
 /**
  * @description
- * How the canvas behaves for someone who has changed nothing: things snap from 6 pixels to the grid, the screen and each other,
+ * How the canvas behaves for someone who has changed nothing: things snap from 6 pixels to the guides, the grid, the screen and each other,
  * an arrow key moves by a unit and by ten with Shift, a dragged position is rounded to whole units,
  * several TextDraws are aligned among themselves, the rulers count in canvas units and the wheel pans
  */
 export const DEFAULT_CANVAS_SETTINGS: ICanvasSettings = {
   snapThreshold: 6,
   snapTargets: {
+    [ESnapTarget.GUIDES]: true,
     [ESnapTarget.GRID]: true,
     [ESnapTarget.SCREEN]: true,
     [ESnapTarget.TEXTDRAWS]: true,

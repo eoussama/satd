@@ -1,6 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 import type { ITextDraw } from "@satd/model";
-import type { ISnapTargets } from "@satd/snap";
+import type { IGuide, ISnapTargets } from "@satd/snap";
 import type { IRect } from "@satd/viewport";
 
 import type { IHandled } from "../types/handled.type.ts";
@@ -12,6 +12,7 @@ import { useSettingsStore } from "../../state/settings.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { readUnlocked } from "../document/locked.helper.ts";
+import { getGuides } from "../guide/keep.helper.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { createTargets, getSnapOptions } from "../move/snapping.helper.ts";
 import { getHandled } from "../resize/handled.helper.ts";
@@ -102,21 +103,30 @@ export function readStep(): TNullable<number> {
 
 /**
  * @description
+ * No guide to catch on
+ */
+const NO_GUIDES: ReadonlyArray<IGuide> = [];
+
+/**
+ * @description
  * Read what a drag can catch on, for as long as the drag goes on. The settings, the view and the document are read each time,
  * so a change of any of them is in force at the next move of the pointer. What there is to catch on is laid out again
  * only when one of them changed, since every other TextDraw of the document goes into it.
  *
  * @param excluded - The ids of the TextDraws that are dragged, which do not catch on themselves
+ * @param isGuided - Whether it catches on the guides, which it does unless given. One guide does not catch on another.
  * @returns Reads what there is to catch on and how, or null while snapping is off
  */
-export function createSnapping(excluded: ReadonlySet<string>): () => TNullable<ISnapping> {
+export function createSnapping(excluded: ReadonlySet<string>, isGuided: boolean = true): () => TNullable<ISnapping> {
   let laid: TNullable<readonly [keys: ReadonlyArray<unknown>, targets: ISnapTargets]> = null;
 
   return () => {
     const { camera, stage, screen, options } = useViewStore.getState();
     const { canvas } = useSettingsStore.getState().settings;
     const { history, hidden } = useDocumentStore.getState();
-    const keys = [camera, stage, screen, canvas.snapTargets, hidden];
+    // Guides nobody sees catch nothing.
+    const guides = isGuided && options.guides ? getGuides(history.present.state) : NO_GUIDES;
+    const keys = [camera, stage, screen, canvas.snapTargets, hidden, guides];
 
     if (!options.snapping) {
       return null;
@@ -125,7 +135,7 @@ export function createSnapping(excluded: ReadonlySet<string>): () => TNullable<I
     if (laid === null || keys.some((key, index) => key !== laid?.[0][index])) {
       const others = history.present.state.textdraws.filter(textdraw => !excluded.has(textdraw.id) && !hidden.has(textdraw.id));
 
-      laid = [keys, createTargets(readScreenLayout(), others, toVisibleRect(camera, stage), canvas.snapTargets)];
+      laid = [keys, createTargets(readScreenLayout(), guides, others, toVisibleRect(camera, stage), canvas.snapTargets)];
     }
 
     return { targets: laid[1], options: getSnapOptions(camera, screen, options, canvas) };
