@@ -16,7 +16,7 @@ import { countSentBytes, toSentText } from "../textdraw/sent.helper.ts";
  *
  * - The spaces at its end are left out. A script that sets the text itself has to do the same, since the game loses a line for them:
  *   nothing says that the SA-MP server takes them away, and open.mp does not from a text that is set while it shows.
- * - A text with nothing in it is a blank line. An empty one would show nothing at all.
+ * - A text with nothing in it is a blank line. An empty one would show nothing at all. So is one the game has no character of.
  *
  * @param textdraw - The TextDraw, as the document has it
  * @returns The notes
@@ -30,7 +30,9 @@ function findNotes(textdraw: ITextDraw): Array<IEditorIssue> {
 
   if (countSentBytes(text) === 0) {
     // The text of a sprite names a texture, and one that names none is wrong, which the model says.
-    return isSpriteFont(font) ? [] : [{ code: ETextIssue.NOTHING_IN_IT, severity: null, textdrawId: id, message: "There is nothing in its text. It is written as _, a blank line: an empty text shows nothing, not even a box." }];
+    return isSpriteFont(font)
+      ? []
+      : [{ code: ETextIssue.NOTHING_IN_IT, severity: null, textdrawId: id, message: `There is nothing ${text.trim() === "" ? "in" : "left of"} its text. It is written as _, a blank line: an empty text shows nothing, not even a box.` }];
   }
 
   if (!text.endsWith(" ")) {

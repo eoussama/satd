@@ -33,6 +33,13 @@ describe("what is said of a text", () => {
     }
   });
 
+  it("should not say that a text is empty which has only characters the game does not", () => {
+    expect(say("\u041F\u0440\u0438").map(([code, , message]) => [code, message])).toEqual([
+      [ETextIssue.UNKNOWN_CHARACTER, "The game has no \u041F, \u0440 and \u0438, which are left out. There is nothing like that in its fonts."],
+      [ETextIssue.NOTHING_IN_IT, "There is nothing left of its text. It is written as _, a blank line: an empty text shows nothing, not even a box."],
+    ]);
+  });
+
   it("should be nothing for a text that is written as it was typed, and for a model preview, which shows none", () => {
     for (const text of ["Hello", " Hello", "Hello ~n~", "Hello ~w~", "_"]) {
       expect(say(text), text).toEqual([]);
