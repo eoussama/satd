@@ -23,7 +23,7 @@ import { recordToasts } from "../../test/toasts.ts";
 import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
 import { DEFAULT_EXPORT_SETTINGS, DEFAULT_PAWN_SETTINGS } from "../consts/export.const.ts";
 import { DEFAULT_EDITOR_SETTINGS } from "../consts/settings.const.ts";
-import { DATABASE_NAME, PENDING_STORAGE_PREFIX, PROJECT_STORAGE_KEY, PROJECTS_STORE } from "../consts/storage.const.ts";
+import { DATABASE_NAME, PENDING_STORAGE_KEY, PENDING_STORAGE_PREFIX, PROJECT_STORAGE_KEY, PROJECTS_STORE } from "../consts/storage.const.ts";
 import { PROJECT_LOCK_PREFIX } from "../consts/window.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
@@ -351,6 +351,15 @@ describe("the session of the editor", () => {
       expect(kept("one")).toMatchObject({ count: 3, updatedAt: 5000 });
       expect(useProjectStore.getState().projects[0]).toMatchObject({ id: "one", count: 3 });
       expect(localStorage.getItem(`${PENDING_STORAGE_PREFIX}one`)).toBeNull();
+    });
+
+    it("should move what an editor put aside that kept one project aside at a time", async () => {
+      localStorage.setItem(PENDING_STORAGE_KEY, JSON.stringify({ record: toProjectRecord("one", LEFT, 5000), since: 1000 }));
+
+      await seed("one");
+
+      expect(kept("one")).toMatchObject({ count: 3, updatedAt: 5000 });
+      expect(localStorage.getItem(PENDING_STORAGE_KEY)).toBeNull();
     });
 
     it("should move aside a project the database never had", async () => {

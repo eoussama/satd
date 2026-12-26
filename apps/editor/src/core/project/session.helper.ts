@@ -19,7 +19,7 @@ import { listProjectUses } from "../cleaning/uses.helper.ts";
 import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
 import { DEFAULT_DOCUMENT_NAME } from "../consts/document.const.ts";
 import { COPY_SUFFIX, RECOVERED_SUFFIX } from "../consts/project.const.ts";
-import { PENDING_STORAGE_PREFIX, PROJECT_STORAGE_KEY } from "../consts/storage.const.ts";
+import { PENDING_STORAGE_KEY, PROJECT_STORAGE_KEY } from "../consts/storage.const.ts";
 import { HOLD_WAIT } from "../consts/window.const.ts";
 import { openCustoms } from "../custom/custom.helper.ts";
 import { askFirst } from "../dialog/question.helper.ts";
@@ -194,7 +194,7 @@ async function recover(record: IProjectRecord): Promise<boolean> {
 async function takeAsides(id: TNullable<string>): Promise<TNullable<IProjectRecord>> {
   let own: TNullable<IProjectRecord> = null;
 
-  for (const key of listStorage(PENDING_STORAGE_PREFIX)) {
+  for (const key of listStorage(PENDING_STORAGE_KEY)) {
     const aside = readStorage(key, parseAsideProject);
 
     // One this build cannot read is of a newer one, which can.

@@ -93,12 +93,19 @@ export const PROJECT_STORAGE_KEY = "satd.project";
 
 /**
  * @description
- * What the key starts with that a project is put under in the browser's local storage as its window is left with changes the database
- * does not have yet, before the id of the project. The database answers later, which a window that is closing may not be there for,
+ * What the keys start with that projects are put under in the browser's local storage as their windows are left with changes the database
+ * does not have yet. The database answers later, which a window that is closing may not be there for,
  * and the local storage keeps what it is given at once. What is put here is moved to the database when the editor next opens.
+ * An editor from before windows knew of each other put the one project it had under this very key.
+ */
+export const PENDING_STORAGE_KEY = "satd.pending";
+
+/**
+ * @description
+ * What the key of a project that is put aside starts with, before the id of the project.
  * Each project has a key of its own, since a browser that is closed leaves several windows at once.
  */
-export const PENDING_STORAGE_PREFIX = "satd.pending.";
+export const PENDING_STORAGE_PREFIX = `${PENDING_STORAGE_KEY}.`;
 
 /**
  * @description
