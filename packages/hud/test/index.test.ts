@@ -1,0 +1,206 @@
+import type {
+  IArea,
+  IBarLayout,
+  IChatLayout,
+  IChatLine,
+  IColoredRectangle,
+  IColoredText,
+  IHudInit,
+  IHudPicture,
+  IHudPlayer,
+  IHudText,
+  IHudWeapon,
+  IInterfaceFont,
+  IKill,
+  IKillRow,
+  IKillsLayout,
+  ILetter,
+  IMapLayout,
+  IMapScale,
+  IPlacedLetter,
+  IPlacedLine,
+  ITextMeasure,
+  ITypingLayout,
+  IWeaponLayout,
+  THudClient,
+  THudPart,
+  TLetterSize,
+} from "../src/index.ts";
+
+import { describe, expect, it } from "vitest";
+
+import * as hud from "../src/index.ts";
+
+
+
+/**
+ * @description
+ * Compile-time check that a type is exported, which fails type checking when it is not
+ *
+ * @param _value - A value of the type, which is never given
+ */
+function expectType<T>(_value?: T): void { }
+
+describe("the hud package", () => {
+  it("should export its constants, enums and helpers, and nothing else", () => {
+    expect(Object.keys(hud).sort()).toEqual([
+      "AMMUNITION_DROP",
+      "AMMUNITION_TEXTDRAW",
+      "ARMOUR_BAR",
+      "ARMOUR_COLOR",
+      "ARROW_SPRITE",
+      "AUTHOR_GAP",
+      "BAR_COLOR",
+      "BAR_EDGE",
+      "BAR_EDGE_COLOR",
+      "BAR_FRAME",
+      "BAR_HEIGHT",
+      "BLIP_REACH",
+      "CHAT_FONTS",
+      "CHAT_GAP",
+      "CHAT_KEPT",
+      "CHAT_LEFT",
+      "CHAT_PAGE_MAX",
+      "CHAT_PAGE_MIN",
+      "CHAT_TOP",
+      "CLOCK_TEXTDRAW",
+      "CLOCK_TOP",
+      "COVERAGE_ALPHAS",
+      "COVERAGE_STEPS",
+      "CURSOR_COLOR",
+      "DARK_STAR_RISE",
+      "DARK_STAR_TEXTDRAW",
+      "DEBT_COLOR",
+      "EHudClient",
+      "EHudPart",
+      "FIRST_LETTER",
+      "FIST_ICON",
+      "FIXED_MAP_SCALE",
+      "FIXED_MAP_SIZE",
+      "FONT_UNITS",
+      "HEALTH_BAR",
+      "HEALTH_COLOR",
+      "HEALTH_LEFT",
+      "HINTED_WIDTHS",
+      "HUD_FONT_DATA",
+      "HUD_TOPS",
+      "KILLS_FONTS",
+      "KILLS_PLACE",
+      "KILL_GUN",
+      "KILL_ICONS",
+      "KILL_ICON_OFFSET",
+      "KILL_ROWS",
+      "KILL_ROW_GAP",
+      "KILL_SQUARE",
+      "LETTERS",
+      "LETTER_OFFSETS",
+      "LETTER_PAIRS",
+      "LETTER_WIDTHS",
+      "LIT_STAR_TEXTDRAW",
+      "LONGEST_NAME",
+      "MAP_LEFT",
+      "MAP_RANGE",
+      "MAP_RISE",
+      "MAP_SIDES",
+      "MAP_SIZE",
+      "MAX_HEALTH",
+      "MIN_ARMOUR",
+      "MONEY_TEXTDRAW",
+      "NORTH_SPRITE",
+      "OTHER_WIDTH",
+      "OUTLINE_COPIES",
+      "PLAIN_GROUND_COLOR",
+      "PLAIN_TINT",
+      "PLAYER_PLACE",
+      "RING_COLOR",
+      "RING_MARGIN",
+      "RING_SPRITE",
+      "SCROLL_BAR",
+      "SEA_COLOR",
+      "SHAPE_COLOR",
+      "STAR_COUNT",
+      "STAR_STEP",
+      "TEXT_RIGHTS",
+      "THIN_OUTLINE_WIDTH",
+      "THUMB_COLOR",
+      "TILE_COUNT",
+      "TILE_NAME",
+      "TILE_SIZE",
+      "TYPING_COLOR",
+      "TYPING_CURSOR",
+      "TYPING_FRAME",
+      "TYPING_LINE",
+      "WEAPON_LEFT",
+      "WEAPON_SIZE",
+      "WEAPON_TOP",
+      "WIDE_RATIO",
+      "clampChatPage",
+      "createAreaSurface",
+      "createClock",
+      "createMoney",
+      "createSprite",
+      "createStars",
+      "cutToMap",
+      "fillPolygon",
+      "fillRoundRectangle",
+      "findArea",
+      "formatMoney",
+      "fromRight",
+      "getAdvanceOf",
+      "getChatFont",
+      "getChatOutline",
+      "getKillsFont",
+      "getMapScale",
+      "layoutArmour",
+      "layoutChat",
+      "layoutHealth",
+      "layoutHudText",
+      "layoutKills",
+      "layoutMap",
+      "layoutTyping",
+      "layoutWeapon",
+      "listHudPart",
+      "listTiles",
+      "measureText",
+      "paintChat",
+      "paintHudPart",
+      "paintKills",
+      "placeLine",
+      "readLetter",
+      "strokeRoundRectangle",
+      "toPixelsAcross",
+      "toPixelsDown",
+      "toRaisedTop",
+      "writeLines",
+    ]);
+  });
+
+  it("should export its types", () => {
+    expectType<IArea>();
+    expectType<IBarLayout>();
+    expectType<IChatLayout>();
+    expectType<IChatLine>();
+    expectType<IColoredRectangle>();
+    expectType<IColoredText>();
+    expectType<IHudInit>();
+    expectType<IHudPicture>();
+    expectType<IHudPlayer>();
+    expectType<IHudText>();
+    expectType<IHudWeapon>();
+    expectType<IInterfaceFont>();
+    expectType<IKill>();
+    expectType<IKillRow>();
+    expectType<IKillsLayout>();
+    expectType<ILetter>();
+    expectType<IMapLayout>();
+    expectType<IMapScale>();
+    expectType<IPlacedLetter>();
+    expectType<IPlacedLine>();
+    expectType<ITextMeasure>();
+    expectType<ITypingLayout>();
+    expectType<IWeaponLayout>();
+    expectType<THudClient>();
+    expectType<THudPart>();
+    expectType<TLetterSize>();
+  });
+});

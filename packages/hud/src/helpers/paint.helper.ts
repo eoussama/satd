@@ -1,78 +1,22 @@
 import type { TNullable } from "@eoussama/core";
 import type { IFontData } from "@satd/fonts";
-import type { IRectangle, IScreen, TCommand } from "@satd/layout";
+import type { TCommand } from "@satd/layout";
 import type { ISurface, ITextures } from "@satd/raster";
 
 import type { THudPart } from "../enums/index.ts";
-import type { IHudInit, IHudPicture } from "../types/index.ts";
+import type { IArea, IHudInit, IHudPicture } from "../types/index.ts";
 
 import { isNil } from "@eoussama/core";
-import { createDisplayList, createSpan, ECommandKind, growSpan, toSpanRectangle } from "@satd/layout";
-import { createSurface, getPixelSpan, paintDisplayList, toSpriteKey } from "@satd/raster";
+import { createDisplayList, ECommandKind } from "@satd/layout";
+import { paintDisplayList, toSpriteKey } from "@satd/raster";
 import { PLAIN_GROUND_COLOR, SEA_COLOR } from "../consts/index.ts";
 import { EHudPart } from "../enums/index.ts";
+import { createAreaSurface, findArea } from "./area.helper.ts";
 import { cutToMap, listTiles } from "./ground.helper.ts";
 import { layoutMap } from "./map.helper.ts";
 import { listHudPart } from "./part.helper.ts";
 
 
-
-/**
- * @description
- * What of the screen a part takes, in whole pixels
- */
-interface IArea {
-
-  /**
-   * @description
-   * The first column
-   */
-  readonly left: number;
-
-  /**
-   * @description
-   * The first row
-   */
-  readonly top: number;
-
-  /**
-   * @description
-   * How many columns
-   */
-  readonly width: number;
-
-  /**
-   * @description
-   * How many rows
-   */
-  readonly height: number;
-}
-
-/**
- * @description
- * Find the pixels of the screen some rectangles take between them
- *
- * @param rectangles - The rectangles
- * @param screen - The screen
- * @returns The pixels, or null when none of them is on the screen
- */
-function findArea(rectangles: ReadonlyArray<IRectangle>, screen: IScreen): TNullable<IArea> {
-  const span = createSpan();
-
-  rectangles.forEach(({ left, top, right, bottom }) => growSpan(span, left, top, right, bottom));
-
-  const around = toSpanRectangle(span);
-
-  if (isNil(around)) {
-    return null;
-  }
-
-  const columns = getPixelSpan(around.left, around.right, screen.width);
-  const rows = getPixelSpan(around.top, around.bottom, screen.height);
-  const [width, height] = [columns.end - columns.start, rows.end - rows.start];
-
-  return width > 0 && height > 0 ? { left: columns.start, top: rows.start, width, height } : null;
-}
 
 /**
  * @description
@@ -106,24 +50,6 @@ function paintCommands(surface: ISurface, area: IArea, commands: ReadonlyArray<T
   }
 
   return painting.surface;
-}
-
-/**
- * @description
- * Create a surface of the size of a part of the screen
- *
- * @param area - The part of the screen
- * @param color - What it is filled with, or nothing
- * @returns The surface
- */
-function createAreaSurface(area: IArea, color?: number): ISurface {
-  const [error, surface] = createSurface(area.width, area.height, color);
-
-  if (error !== null) {
-    throw error;
-  }
-
-  return surface;
 }
 
 /**
