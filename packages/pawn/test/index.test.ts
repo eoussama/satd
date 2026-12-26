@@ -1,11 +1,15 @@
 import type {
   IPawnArgument,
+  IPawnArray,
   IPawnCall,
   IPawnConstant,
   IPawnDeclaration,
   IPawnExport,
   IPawnExportOptions,
   IPawnHandle,
+  IPawnHandleIndex,
+  IPawnHandleParts,
+  IPawnHome,
   IPawnImport,
   IPawnImported,
   IPawnImportOptions,
@@ -34,6 +38,7 @@ import type {
   TPawnExportInit,
   TPawnImportInit,
   TPawnIssueCode,
+  TPawnKept,
   TPawnProperty,
   TPawnResult,
   TPawnTarget,
@@ -126,6 +131,7 @@ describe("the pawn package", () => {
       "findDirectives",
       "findNative",
       "findPartners",
+      "findPlaceIndex",
       "findStatementStart",
       "floatToCell",
       "formatFloat",
@@ -139,12 +145,15 @@ describe("the pawn package", () => {
       "parseString",
       "partnerAt",
       "readConstants",
+      "readHomes",
       "skipJoinedLine",
       "splitAtCommas",
+      "splitHandle",
       "toCell",
       "toCp1252Byte",
       "toCp1252Character",
       "toFreePawnName",
+      "toPawnLine",
       "toPawnName",
       "toPawnNames",
       "tokenAt",
@@ -155,12 +164,16 @@ describe("the pawn package", () => {
 
   it("should export its types", () => {
     expectType<IPawnArgument>();
+    expectType<IPawnArray>();
     expectType<IPawnCall>();
     expectType<IPawnConstant>();
     expectType<IPawnDeclaration>();
     expectType<IPawnExport>();
     expectType<IPawnExportOptions>();
     expectType<IPawnHandle>();
+    expectType<IPawnHandleIndex>();
+    expectType<IPawnHandleParts>();
+    expectType<IPawnHome>();
     expectType<IPawnImport>();
     expectType<IPawnImported>();
     expectType<IPawnImportOptions>();
@@ -189,6 +202,7 @@ describe("the pawn package", () => {
     expectType<TPawnExportInit>();
     expectType<TPawnImportInit>();
     expectType<TPawnIssueCode>();
+    expectType<TPawnKept>();
     expectType<TPawnProperty>();
     expectType<TPawnResult>();
     expectType<TPawnTarget>();

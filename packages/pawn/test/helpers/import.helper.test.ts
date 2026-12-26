@@ -74,6 +74,7 @@ describe("importPawn", () => {
         textdraws: [{
           textdraw: createTextDraw({ id: "textdraw-1", name: "gLogo", text: "Hello", position: { x: 320, y: 240 } }),
           handle: { text: "gLogo", variable: "gLogo", indexes: [], range: { start: 0, end: 5 } },
+          home: { handle: "gLogo", player: null, setter: null, declaration: null, turn: 0, isCopy: false, array: null },
           declaration: null,
           create: {
             call: EPawnCall.CREATE,
