@@ -56,4 +56,17 @@ describe("the property row", () => {
 
     expect(container.innerHTML).not.toContain("opacity-50");
   });
+
+  it("should have its name take the room where what sets it is one switch at the end", () => {
+    const { container } = render(<PropertyRow label="Players can click it" wide><input /></PropertyRow>);
+
+    expect(container.firstElementChild?.className).toContain("grid-cols-[minmax(0,1fr)_auto]");
+  });
+
+  it("should have its name beside the first line of fields that are taller than one, and what is noted after it", () => {
+    const { container } = render(<PropertyRow label="Picture" tall note={<i>noted</i>}><textarea /></PropertyRow>);
+
+    expect(container.firstElementChild?.classList.contains("items-start")).toBe(true);
+    expect(container.firstElementChild?.firstElementChild?.textContent).toBe("Picturenoted");
+  });
 });
