@@ -151,6 +151,8 @@ function explainLocked(): TNullable<string> {
 const REASONS: Readonly<Partial<Record<TCommand, () => string>>> = {
   [ECommand.UNDO]: () => "There is nothing to undo",
   [ECommand.REDO]: () => "There is nothing to redo",
+  [ECommand.SHOW_HUD]: () => "All of it shows already",
+  [ECommand.HIDE_HUD]: () => "None of it shows",
   [ECommand.SELECT_ALL]: () => "Everything that can be is selected, or there is nothing",
   [ECommand.FIND_LAYER]: () => hasLayers() ? "A dialog is open over the layers" : "There is no TextDraw to find",
   [ECommand.EDIT_CONTENT]: () => explainNothing() ?? "One TextDraw is edited at a time",

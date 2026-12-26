@@ -45,10 +45,10 @@ function type(input: HTMLElement, text: string): void {
 }
 
 describe("the document properties", () => {
-  it("should show the settings of the screen, of the canvas and of the document, by what is changed most", () => {
+  it("should show the settings of the screen, of what the game shows, of the canvas and of the document, by what is changed most", () => {
     settings();
 
-    expect(screen.getAllByRole("region").map(region => within(region).getByRole("heading").textContent)).toEqual(["Screen", "Canvas", "Document"]);
+    expect(screen.getAllByRole("region").map(region => within(region).getByRole("heading").textContent)).toEqual(["Screen", "What the game shows", "Canvas", "Document"]);
   });
 
   describe("the document", () => {

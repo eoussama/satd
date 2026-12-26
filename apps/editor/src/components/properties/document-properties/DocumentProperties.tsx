@@ -25,6 +25,7 @@ import { Button } from "../../ui/button.tsx";
 import { Input } from "../../ui/input.tsx";
 import { Switch } from "../../ui/switch.tsx";
 import BackgroundProperty from "../background-property/BackgroundProperty.tsx";
+import HudProperties from "../hud-properties/HudProperties.tsx";
 import PropertyRow from "../property-row/PropertyRow.tsx";
 import PropertySection from "../property-section/PropertySection.tsx";
 
@@ -36,6 +37,7 @@ import PropertySection from "../property-section/PropertySection.tsx";
  *
  * - Screen: the resolution the game's screen is laid out at, in pixels, and its shape. The view fits the screen again when it changes.
  *   And what the screen shows behind the TextDraws: black, a color, a checkerboard, or a picture of the user's own.
+ * - What the game shows: the parts of the HUD of the game and of SA-MP that show over the screen.
  * - Canvas: the grid and how far apart its lines are, the rulers, the guides, and snapping.
  * - Document: its name, which is typed in place, and how many TextDraws of each scope it has, of how many a server holds.
  *   A count over its limit is shown as an error. Then how many of the game's 200 texture slots the screen takes,
@@ -160,6 +162,8 @@ function DocumentProperties(): JSX.Element {
 
         <BackgroundProperty />
       </PropertySection>
+
+      <HudProperties />
 
       <PropertySection title="Canvas">
         <PropertyRow label="Grid">
