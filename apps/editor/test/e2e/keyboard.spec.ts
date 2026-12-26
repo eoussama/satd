@@ -279,6 +279,13 @@ test.describe("the editor without a mouse", () => {
     await expect(dialog).toBeHidden();
   });
 
+  test("gives the focus to the canvas as the last of the layers is deleted from their list", async ({ page }) => {
+    await setTextDraws(page, ICONS);
+    await press(page, "n", "Shift+F6", "ControlOrMeta+a", "Delete");
+    await expect(page.getByText("No TextDraws yet")).toBeVisible();
+    await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
+  });
+
   test("keeps the focus where it was as what has it goes away", async ({ page }) => {
     const dialog = await openSettings(page, "Shortcuts");
 

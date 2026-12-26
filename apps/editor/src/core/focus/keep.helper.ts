@@ -20,7 +20,7 @@ interface IPlace {
 
   /**
    * @description
-   * What it is in, from the smallest up to the part of the editor or the dialog, with the stops of the Tab key that come before it there
+   * What it is in, from the smallest up to what a panel holds under its header, the part of the editor or the dialog, with the stops of the Tab key that come before it there
    */
   readonly path: ReadonlyArray<{ readonly root: Element; readonly before: ReadonlyArray<Element> }>;
 
@@ -39,9 +39,10 @@ interface IPlace {
 
 /**
  * @description
- * What the focus stays in when what has it goes away: a part of the editor, or a dialog
+ * What the focus stays in when what has it goes away: a part of the editor, what a panel holds under its header, or a dialog.
+ * An emptied panel has only its header and its edge left, which are in the place of nothing that was in it.
  */
-const BOUNDS = "[data-area], [data-slot=dialog-content], [data-slot=alert-dialog-content], [data-slot=popover-content]";
+const BOUNDS = "[data-area], [data-area-start], [data-slot=dialog-content], [data-slot=alert-dialog-content], [data-slot=popover-content]";
 
 /**
  * @description
@@ -62,7 +63,7 @@ function toPlace(element: Element): IPlace {
     root = root === bound ? null : root.parentElement;
   }
 
-  const isInArea = bound?.matches("[data-area]") === true;
+  const isInArea = bound !== null && bound.closest("[data-area]") !== null;
 
   return { element, path, isInArea, dialog: isInArea ? null : bound };
 }

@@ -59,6 +59,13 @@ describe("the focus of what goes away", () => {
     expect(await lose("other", element => element.closest("aside")?.remove())).toBe("canvas");
   });
 
+  it("should go to the canvas where a panel holds nothing anymore, and not to its header or its edge", async () => {
+    document.querySelector("aside")!.innerHTML = `<button id="tab"></button><div data-area-start><div id="list" tabindex="0"></div></div><div id="edge" role="separator" tabindex="0"></div>`;
+
+    expect(await lose("list", element => element.remove())).toBe("canvas");
+    expect(await lose("tab", element => element.remove())).toBe("edge");
+  });
+
   it("should go on from a button that is disabled or hidden", async () => {
     expect(await lose("remove", element => element.toggleAttribute("disabled", true))).toBe("add");
     expect(await lose("other", element => element.closest("li")?.toggleAttribute("hidden", true))).toBe("add");
