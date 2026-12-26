@@ -11,6 +11,7 @@ import { getSelectedTextDraws } from "../document/selection.helper.ts";
 import { formatIssueCount, formatSeverity } from "../issues/issue.helper.ts";
 import { formatNumber } from "../properties/number.helper.ts";
 import { getTextDrawKind } from "../textdraw/kind.helper.ts";
+import { describeDrawTool } from "../tool/draw-hint.helper.ts";
 import { describeSize } from "../view/size.helper.ts";
 
 
@@ -176,6 +177,30 @@ function describeMarks(before: ReadonlySet<string>, after: ReadonlySet<string>, 
 
 /**
  * @description
+ * Tell which tool was taken up to draw, with what draws with it, or that it was put down
+ *
+ * @param before - The moment before
+ * @param after - The moment after
+ * @returns What happened to it, or null when nothing did
+ */
+function describeTool(before: IMoment, after: IMoment): TNullable<string> {
+  const { tool } = after;
+
+  if (tool === before.tool) {
+    return null;
+  }
+
+  if (tool === null) {
+    return "Drawing is off";
+  }
+
+  const { drag, click, key } = describeDrawTool(tool);
+
+  return [drag, click, key].filter(part => part !== null).join(". ");
+}
+
+/**
+ * @description
  * Tell what is wrong with the document now that was not before, or that nothing is anymore
  *
  * @param before - The moment before
@@ -200,7 +225,8 @@ function describeIssues(before: IMoment, after: IMoment): TNullable<string> {
 
 /**
  * @description
- * Say what changed from one moment to another, in a few words: what was selected, what became of it, and what is wrong with it.
+ * Say what changed from one moment to another, in a few words: what was selected, what became of it, and what is wrong with it,
+ * and what the pointer draws now.
  * What has the focus and says a part of it by itself is not repeated, unless it was done from the command menu, which had the focus then.
  * What was done there is told by what came of it, and in the words of the menu where that has none of its own, or where nothing here changed.
  *
@@ -230,6 +256,8 @@ export function describeChange(before: IMoment, after: IMoment, layout: IScreenL
   const changes = [
     travel,
     members,
+    // What was drawn says by itself that the tool did what it was taken up for.
+    members === null ? describeTool(before, after) : null,
     isPicked ? picked : null,
     isTold && members === null ? describeEdits(before, after, layout, travel === null ? done ?? describeStep(after) : null) : null,
     describeMarks(before.hidden, after.hidden, textdraws, ["hidden", "shown"]),

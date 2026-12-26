@@ -1,5 +1,6 @@
 import type { IEditorIssue } from "./issue.type.ts";
 import type { IDocumentState } from "./state/document-state.type.ts";
+import type { IToolState } from "./state/tool-state.type.ts";
 
 
 
@@ -7,7 +8,7 @@ import type { IDocumentState } from "./state/document-state.type.ts";
  * @description
  * What the editor is like at one moment, as far as a screen reader is told of what changes
  */
-export interface IMoment extends Pick<IDocumentState, "hidden" | "history" | "locked" | "selection"> {
+export interface IMoment extends Pick<IDocumentState, "hidden" | "history" | "locked" | "selection">, Pick<IToolState, "tool"> {
 
   /**
    * @description

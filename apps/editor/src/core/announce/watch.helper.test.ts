@@ -4,9 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAnnounceStore } from "../../state/announce.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useIssuesStore } from "../../state/issues.state.ts";
+import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { addNewTextDraw } from "../commands/create.helper.ts";
 import { ANNOUNCE_REST } from "../consts/announce.const.ts";
 import { giveName } from "../document/rename.helper.ts";
+import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import { shiftTextDraws } from "../move/move.helper.ts";
 import { watchChanges } from "./watch.helper.ts";
 
@@ -65,6 +68,19 @@ describe("what a screen reader is told of what changes", () => {
 
     useDocumentStore.getState().select([]);
     expect(hear()).toBe("Nothing selected");
+  });
+
+  it("should be what a tool that is taken up draws with, that it is put down, and what was drawn alone", () => {
+    useToolStore.getState().take(ETextDrawKind.BOX);
+    expect(hear()).toBe("Drag to draw a box. Click for the usual size. Enter for the middle");
+
+    useToolStore.getState().take(null);
+    expect(hear()).toBe("Drawing is off");
+
+    useToolStore.getState().take(ETextDrawKind.SPRITE);
+    hear();
+    addNewTextDraw(ETextDrawKind.SPRITE);
+    expect(hear()).toBe("TextDraw1 added, sprite");
   });
 
   it("should be how the model of a preview is turned and how near it is", () => {

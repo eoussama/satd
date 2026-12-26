@@ -2,10 +2,12 @@ import type { JSX } from "react";
 
 import { revealFocused } from "../../../core/utils/reveal.ts";
 import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
+import { useToolStore } from "../../../state/tool.state.ts";
 import IssueCount from "../../issues/issue-count/IssueCount.tsx";
 import SaveStatus from "../../project/save-status/SaveStatus.tsx";
 import CursorPosition from "../cursor-position/CursorPosition.tsx";
 import SelectionStatus from "../selection-status/SelectionStatus.tsx";
+import ToolStatus from "../tool-status/ToolStatus.tsx";
 import ViewStatus from "../view-status/ViewStatus.tsx";
 
 
@@ -14,6 +16,7 @@ import ViewStatus from "../view-status/ViewStatus.tsx";
  * @description
  * The status bar, along the bottom of the window: how many TextDraws the document has
  * and how many of them are selected, how many issues it has, whether everything is saved, and what is selected and how large it is,
+ * or while a tool is taken up what it draws,
  * and at its other end where the pointer is on the game's screen, which view the stage shows, and the version of the editor.
  * The zoom is not among them: the top bar shows it, where it is changed too.
  * What it says is no paragraph, so that whoever has the browser put more room between those still has the words within the bar.
@@ -24,6 +27,7 @@ import ViewStatus from "../view-status/ViewStatus.tsx";
 function StatusBar(): JSX.Element {
   const count = useSettledDocument(state => state.history.present.state.textdraws.length);
   const selected = useSettledDocument(state => state.selection.length);
+  const tool = useToolStore(state => state.tool);
   const textdraws = `${count} ${count === 1 ? "TextDraw" : "TextDraws"}`;
 
   return (
@@ -33,7 +37,7 @@ function StatusBar(): JSX.Element {
         <span role="status" aria-live="off">{selected > 0 ? `${textdraws}, ${selected} selected` : textdraws}</span>
         <IssueCount />
         <SaveStatus />
-        <SelectionStatus />
+        {tool === null ? <SelectionStatus /> : <ToolStatus kind={tool} />}
       </div>
 
       <div className="flex shrink-0 items-center gap-4">

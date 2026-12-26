@@ -2,11 +2,14 @@ import { act, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { runCommand } from "../../../core/commands/command.helper.ts";
+import { addNewTextDraw } from "../../../core/commands/create.helper.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { ESaveStatus } from "../../../core/enums/save-status.enum.ts";
+import { ETextDrawKind } from "../../../core/enums/textdraw-kind.enum.ts";
 import { useCursorStore } from "../../../state/cursor.state.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useProjectStore } from "../../../state/project.state.ts";
+import { useToolStore } from "../../../state/tool.state.ts";
 import StatusBar from "./StatusBar.tsx";
 
 
@@ -21,8 +24,8 @@ describe("the status bar", () => {
   it("should count the TextDraws of the document as they come and go", () => {
     render(<StatusBar />);
 
-    act(() => void runCommand(ECommand.NEW_TEXTDRAW));
-    act(() => void runCommand(ECommand.NEW_TEXTDRAW));
+    act(() => addNewTextDraw(ETextDrawKind.TEXT));
+    act(() => addNewTextDraw(ETextDrawKind.TEXT));
     act(() => useDocumentStore.getState().select([]));
 
     expect(screen.getByRole("status").textContent).toBe("2 TextDraws");
@@ -36,17 +39,34 @@ describe("the status bar", () => {
   it("should say TextDraw for one of them", () => {
     render(<StatusBar />);
 
-    act(() => void runCommand(ECommand.NEW_TEXTDRAW));
+    act(() => addNewTextDraw(ETextDrawKind.TEXT));
     act(() => useDocumentStore.getState().select([]));
 
     expect(screen.getByRole("status").textContent).toBe("1 TextDraw");
   });
 
+  it("should say what a tool draws that is taken up, in the place of what is selected", () => {
+    render(<StatusBar />);
+
+    act(() => addNewTextDraw(ETextDrawKind.SPRITE));
+
+    expect(screen.getByTitle("Selection")).toBeDefined();
+
+    act(() => useToolStore.getState().take(ETextDrawKind.BOX));
+
+    expect(screen.queryByTitle("Selection")).toBeNull();
+    expect(screen.getByText("Drag to draw a box.")).toBeDefined();
+
+    act(() => useToolStore.getState().take(null));
+
+    expect(screen.queryByText("Drag to draw a box.")).toBeNull();
+  });
+
   it("should say how many are selected, when any is", () => {
     render(<StatusBar />);
 
-    act(() => void runCommand(ECommand.NEW_TEXTDRAW));
-    act(() => void runCommand(ECommand.NEW_TEXTDRAW));
+    act(() => addNewTextDraw(ETextDrawKind.TEXT));
+    act(() => addNewTextDraw(ETextDrawKind.TEXT));
 
     expect(screen.getByRole("status").textContent).toBe("2 TextDraws, 1 selected");
 
