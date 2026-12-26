@@ -1,7 +1,7 @@
 {
   "name": "@satd/layout",
   "type": "module",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Where the game puts a TextDraw on a screen, and in what order it paints a screen of them: lines, glyphs, boxes, click areas and the display list, by the game's own rules",
   "license": "MIT",

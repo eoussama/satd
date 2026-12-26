@@ -1,7 +1,7 @@
 {
   "name": "@satd/model",
   "type": "module",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "What a TextDraw is: its properties, in the game's own units",
   "license": "MIT",

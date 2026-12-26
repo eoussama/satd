@@ -1,7 +1,7 @@
 {
   "name": "@satd/viewport",
   "type": "module",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "The camera of the infinite canvas: what it shows of the world, and how it pans and zooms",
   "license": "MIT",

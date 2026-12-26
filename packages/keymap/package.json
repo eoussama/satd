@@ -1,7 +1,7 @@
 {
   "name": "@satd/keymap",
   "type": "module",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Keyboard shortcuts the user can change: what one is, how a key press makes one, and which command it runs",
   "license": "MIT",

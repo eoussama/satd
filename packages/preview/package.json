@@ -1,7 +1,7 @@
 {
   "name": "@satd/preview",
   "type": "module",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "The picture of a model preview: a model of the game drawn the way the client's preview camera sees it",
   "license": "MIT",
