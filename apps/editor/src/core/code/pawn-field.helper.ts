@@ -144,7 +144,7 @@ const COLORS = ViewPlugin.define((view) => {
       const opening = isInComment(doc, start) ? "/*" : "";
       const text = `${opening}${doc.sliceString(start, end)}`;
 
-      return highlightPawn(text, tokenize(text).tokens).flatMap((span) => {
+      return highlightPawn(tokenize(text)).flatMap((span) => {
         const [head, tail] = [Math.max(start, start + span.start - opening.length), start + span.end - opening.length];
         const tone = TONES.get(span.tone);
 

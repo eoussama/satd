@@ -11,6 +11,7 @@ import { PROJECT_FILE } from "../consts/file.const.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
 import { EConfirmation } from "../enums/confirmation.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
+import { readText } from "../file/decode.helper.ts";
 import { canWriteFile, saveFile, toFileName } from "../file/file.helper.ts";
 import { describeFileError } from "../file/problem.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
@@ -45,7 +46,7 @@ async function lookAtFile(file: IProjectFile, handle: FileSystemFileHandle): Pro
     return error.name === GONE ? null : EAnswer.CONFIRM;
   }
 
-  if (now.lastModified === file.modifiedAt || hashText(await now.text()) === file.text) {
+  if (now.lastModified === file.modifiedAt || hashText(await readText(now)) === file.text) {
     return EAnswer.CONFIRM;
   }
 
