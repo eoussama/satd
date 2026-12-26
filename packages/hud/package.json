@@ -1,0 +1,23 @@
+{
+  "name": "@satd/hud",
+  "type": "module",
+  "version": "0.2.0",
+  "private": true,
+  "description": "What the game and SA-MP show over a screen: the HUD, the map, the chat and the list of kills, where each part is on any screen and what it is made of",
+  "license": "MIT",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@eoussama/core": "^0.1.2",
+    "@satd/fonts": "workspace:*",
+    "@satd/layout": "workspace:*",
+    "@satd/model": "workspace:*",
+    "@satd/raster": "workspace:*"
+  }
+}
