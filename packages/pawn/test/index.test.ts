@@ -156,6 +156,7 @@ describe("the pawn package", () => {
       "placeTextDraws",
       "readConstants",
       "readHomes",
+      "shortenPawnNames",
       "skipJoinedLine",
       "splitAtCommas",
       "splitHandle",

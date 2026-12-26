@@ -780,6 +780,14 @@ describe("importPawn", () => {
     });
   });
 
+  describe("names that are too long", () => {
+    it("should be cut where the names of one variable are the same, so that what tells its TextDraws apart is in each", () => {
+      const source = ["CALL", "RAISE", "FOLD"].map(choice => `PokerData[playerid][E_PLAYER_CHOICES_TEXTDRAWS][${choice}] = CreatePlayerTextDraw(playerid, 1.0, 2.0, "A");`).join("\n");
+
+      expect(importPawn(source).textdraws.map(({ textdraw }) => textdraw.name)).toEqual(["PokerData_E_PLAYER_CHOICE_CALL", "PokerData_E_PLAYER_CHOICE_RAISE", "PokerData_E_PLAYER_CHOICE_FOLD"]);
+    });
+  });
+
   describe("handles", () => {
     it("should follow a handle whatever its shape and its spacing", () => {
       const source = [

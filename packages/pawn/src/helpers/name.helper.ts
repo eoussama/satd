@@ -22,6 +22,17 @@ export function isPawnName(name: string): boolean {
 
 /**
  * @description
+ * Put an underscore in the place of whatever a symbol cannot hold
+ *
+ * @param name - The name
+ * @returns The name with letters, digits, underscores and at signs alone
+ */
+function fillPawnName(name: string): string {
+  return name.trim().replace(/[^\w@]/g, "_");
+}
+
+/**
+ * @description
  * Make a name one a Pawn variable can have, changing as little of it as that takes.
  * Whatever a symbol cannot hold becomes an underscore, a name that starts with a digit or an at sign gets one
  * in front, a name the compiler has a use for gets one behind, and a name longer than 31 characters is cut.
@@ -35,7 +46,7 @@ export function toPawnName(name: string): string {
     return name;
   }
 
-  const filled = name.trim().replace(/[^\w@]/g, "_");
+  const filled = fillPawnName(name);
   const started = /^[\d@]/.test(filled) ? `_${filled}` : filled;
   const cut = started.slice(0, MAX_NAME_LENGTH);
 
@@ -44,6 +55,51 @@ export function toPawnName(name: string): string {
   }
 
   return RESERVED_WORDS.includes(cut) ? `${cut}_` : cut;
+}
+
+/**
+ * @description
+ * Shorten names that belong together, such as those of the places of one array, so that each fits in 31 characters.
+ * A name that is too long is cut where it is the same as the others: at the end of the words all of them start with.
+ * What tells them apart, which is at the end of most, stays whole: Info_E_PLAYER_CHOICES_CALL and Info_E_PLAYER_CHOICES_FOLD
+ * become names that end in CALL and FOLD. Where that alone is too long, the words in front are left out, and the rest is cut the same way.
+ * A name that is alone, or that nothing is left to cut of, is given back as it is.
+ *
+ * @param names - The names, which need not be valid
+ * @returns The names in the same order, those that fit as they were
+ */
+export function shortenPawnNames(names: ReadonlyArray<string>): Array<string> {
+  const filled = names.map(fillPawnName);
+  const words = filled.map(name => name.split("_"));
+  const long = words.filter((_, index) => (filled[index] ?? "").length > MAX_NAME_LENGTH);
+  const [first = []] = words;
+  const differs = first.findIndex((word, at) => words.some(other => other[at] !== word || other.length <= at + 1));
+
+  if (long.length === 0 || new Set(filled).size === 1 || differs < 1) {
+    return [...names];
+  }
+
+  const rests = words.map(all => all.slice(differs).join("_"));
+  const room = MAX_NAME_LENGTH - 1 - Math.max(...long.map(all => all.slice(differs).join("_").length));
+
+  if (room > 0) {
+    const head = first.slice(0, differs).join("_").slice(0, room).replace(/_+$/, "");
+
+    return names.map((name, index) => (filled[index] ?? "").length > MAX_NAME_LENGTH ? `${head}_${rests[index]}` : name);
+  }
+
+  const shortened = [...names];
+
+  for (const word of new Set(words.map(all => all[differs]))) {
+    const places = words.flatMap((all, index) => all[differs] === word ? [index] : []);
+    const found = shortenPawnNames(places.map(index => rests[index] ?? ""));
+
+    places.forEach((index, at) => {
+      shortened[index] = (filled[index] ?? "").length > MAX_NAME_LENGTH ? found[at] ?? "" : names[index] ?? "";
+    });
+  }
+
+  return shortened;
 }
 
 /**

@@ -35,7 +35,7 @@ import { readConstants } from "./constant.helper.ts";
 import { evaluateExpression } from "./expression.helper.ts";
 import { readHomes, toPawnLine } from "./home.helper.ts";
 import { createLocatedIssue } from "./issue.helper.ts";
-import { withPawnNames } from "./name.helper.ts";
+import { shortenPawnNames, withPawnNames } from "./name.helper.ts";
 import { findDirectives, findPartners, partnerAt, tokenAt } from "./syntax.helper.ts";
 import { tokenize } from "./token.helper.ts";
 import { canBeSamePlayer, findPlayerIndexes, isSamePlace } from "./use.helper.ts";
@@ -516,15 +516,27 @@ function toCall(invocation: IPawnInvocation, assignments: ReadonlyArray<IAssignm
 
 /**
  * @description
- * Name a TextDraw after its handle: its variable, and behind it every index that is not the player
+ * Name TextDraws after their handles: each after its variable, and behind it every index that is not the player.
+ * The names of one variable are shortened together where they are too long, so that they still tell its TextDraws apart.
  *
- * @param draft - The TextDraw on its way out of the code
- * @returns The name, which may not be a valid symbol yet
+ * @param drafts - The TextDraws on their way out of the code
+ * @returns The names, by the ids of the TextDraws, which may not be valid symbols yet
  */
-function toName(draft: IDraft): string {
-  const { handle, players } = draft;
+function toNames(drafts: ReadonlyArray<IDraft>): Map<string, string> {
+  const variables = new Map<string, Array<IDraft>>();
 
-  return [handle.variable, ...handle.indexes.filter((_, at) => !players.has(at))].join("_");
+  for (const draft of drafts) {
+    const { variable } = draft.handle;
+
+    variables.set(variable, variables.get(variable) ?? []);
+    variables.get(variable)?.push(draft);
+  }
+
+  return new Map([...variables.values()].flatMap((all) => {
+    const names = shortenPawnNames(all.map(({ handle, players }) => [handle.variable, ...handle.indexes.filter((_, at) => !players.has(at))].join("_")));
+
+    return all.map(({ id }, index) => [id, names[index] ?? ""] as const);
+  }));
 }
 
 /**
@@ -828,8 +840,9 @@ export function importPawn(source: string, init: TPawnImportInit = {}): IPawnImp
     }
   });
 
+  const names = toNames(drafts);
   const [homes, declarations] = readHomes(source, tokens, code.constants, drafts.map(draft => toKept(code, draft)));
-  const textdraws = withPawnNames(drafts, toName).flatMap(([draft, name], index) => homes.slice(index, index + 1).map(home => readTextDraw(code, draft, name, home, declarations.get(draft.handle.variable) ?? null, issues)));
+  const textdraws = withPawnNames(drafts, ({ id }) => names.get(id) ?? "").flatMap(([draft, name], index) => homes.slice(index, index + 1).map(home => readTextDraw(code, draft, name, home, declarations.get(draft.handle.variable) ?? null, issues)));
 
   return { textdraws, unattributed, issues: issues.toSorted((left, right) => left.range.start - right.range.start) };
 }
