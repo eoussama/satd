@@ -26,6 +26,7 @@ import { isSameSize } from "../view/screen.helper.ts";
  * - A drag changes the overlay only, by what it shows: its rectangle, what it caught on, its numbers.
  * - The grid or the rulers coming or going changes the overlay only, and so does another size of grid while the grid is shown,
  *   and other units for the rulers while the rulers are shown.
+ * - A guide that comes, goes or moves changes the overlay only, and so does another one being selected or pointed at.
  * - The pointer moving changes the overlay only, and only while the rulers are shown, which carry its marks.
  * - Snapping draws nothing, so turning it on or off changes nothing.
  *
@@ -59,6 +60,10 @@ export function findStale(drawn: TNullable<IFrame>, next: IFrame): IStale {
   const handles = drawn.locked !== next.locked && next.selection.length > 0;
   const frames = drawn.selection !== next.selection || drawn.hovered !== next.hovered || handles || (content && framed);
   const outlines = content && next.mode === EViewMode.GAME;
+  const guides = drawn.guides !== next.guides
+    || drawn.guiding.selected !== next.guiding.selected
+    || drawn.guiding.hovered !== next.guiding.hovered
+    || drawn.guiding.moved !== next.guiding.moved;
 
-  return { content, overlay: grid || rulers || cursor || frames || outlines || drawn.drag !== next.drag };
+  return { content, overlay: guides || grid || rulers || cursor || frames || outlines || drawn.drag !== next.drag };
 }

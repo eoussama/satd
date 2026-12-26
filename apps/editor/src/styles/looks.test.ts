@@ -57,6 +57,7 @@ const SHARED = [
   "casing",
   "guide",
   "guide-foreground",
+  "guideline",
   "selection",
 ];
 
@@ -235,6 +236,19 @@ describe("the tokens of the style sheet", () => {
         .filter(color => Math.max(getContrast(on(line), color), getContrast(on("casing"), color)) < SHAPES);
 
       expect(unseen).toEqual([]);
+    });
+
+    it("should have the guides seen on a black screen, on a white one and around it, with no dark line beside them, and on what is as light by their hue", () => {
+      const [red, green, blue] = on("guideline");
+
+      expectSeen(look, (measure) => {
+        measure("guideline on screen", on("guideline"), on("screen"), SHAPES);
+        measure("guideline on white", on("guideline"), [255, 255, 255, 1], SHAPES);
+        measure("guideline on surround", on("guideline"), on("surround"), SHAPES);
+      });
+
+      // No color stands out from every other: where one is as light, how far this one is from any gray tells the two apart.
+      expect(Math.max(red, green, blue) - Math.min(red, green, blue)).toBeGreaterThan(128);
     });
 
     it("should have the words of the canvas read on their labels", () => {

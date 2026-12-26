@@ -13,6 +13,7 @@ import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
 import { getScreenRect, getUnitSize } from "../view/units.helper.ts";
 import { paintFrames } from "./frame-painter.helper.ts";
 import { getGridSteps } from "./grid.helper.ts";
+import { paintGuideLines, paintGuideNumber } from "./guide-painter.helper.ts";
 import { getLineWidth, toDevicePixels } from "./pixel.helper.ts";
 import { formatRulerValue, getRulerScale } from "./ruler.helper.ts";
 import { paintDrag } from "./tool-painter.helper.ts";
@@ -197,7 +198,7 @@ function paintRulers(context: CanvasRenderingContext2D, frame: IFrame, camera: I
 /**
  * @description
  * Paint the overlay of the stage, over the content and clear where it draws nothing:
- * the TextDraws the game view has no pixels for, in outline, the grid while it is shown,
+ * the TextDraws the game view has no pixels for, in outline, the grid and the guides while they are shown,
  * the frames of the TextDraws that are selected or pointed at, with the handles of the one that can be resized,
  * what a drag shows, then the rulers with the marks of the cursor while they are shown, which cover what runs under them.
  * In the game view a TextDraw is outlined here when something of it could not be painted for want of its texture:
@@ -207,7 +208,7 @@ function paintRulers(context: CanvasRenderingContext2D, frame: IFrame, camera: I
  * on the corner of a pixel and every line is sharp. The camera that pans and zooms stays as it is.
  *
  * @param context - The context to draw on
- * @param frame - The document, the camera, the target screen, the view options, the cursor, what is selected and pointed at, and the size of the canvas
+ * @param frame - The document, the camera, the target screen, the view options, the guides, the cursor, what is selected and pointed at, and the size of the canvas
  * @param theme - The theme of the stage
  * @param outlines - What draws a TextDraw in outline
  * @param unpainted - The ids of the TextDraws the game view has no pixels for, or null when none is to be outlined here
@@ -226,8 +227,10 @@ export function paintOverlay(context: CanvasRenderingContext2D, frame: IFrame, t
     paintGrid(context, frame, camera, theme);
   }
 
+  paintGuideLines(context, frame, camera, theme);
   paintFrames(context, frame, camera, theme);
   paintDrag(context, frame, camera, theme);
+  paintGuideNumber(context, frame, camera, theme);
 
   if (frame.options.rulers) {
     paintRulers(context, frame, camera, theme);

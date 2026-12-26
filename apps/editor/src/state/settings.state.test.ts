@@ -44,7 +44,7 @@ describe("the settings store", () => {
           sheet: { width: 700, collapsed: false },
           properties: { width: 400, collapsed: false },
         },
-        view: { grid: true, rulers: false, snapping: true, outline: false, gridSize: 8 },
+        view: { grid: true, rulers: false, guides: true, snapping: true, outline: false, gridSize: 8 },
         editor: { ...DEFAULT_SETTINGS.editor, screen: { width: 2560, height: 1080 } },
         shortcuts: { "edit.undo": [{ mod: true, alt: false, shift: false, key: "u" }] },
       };
@@ -158,7 +158,7 @@ describe("the settings store", () => {
 
   describe("keeping the view", () => {
     it("should keep the view options, in the settings and in the browser", () => {
-      const options = { grid: true, rulers: false, snapping: false, outline: false, gridSize: 16 };
+      const options = { grid: true, rulers: false, guides: true, snapping: false, outline: false, gridSize: 16 };
 
       useSettingsStore.getState().keepViewOptions(options);
 

@@ -7,24 +7,19 @@ import type { IGuides } from "../types/move.type.ts";
 import type { IStageTheme } from "../types/theme.type.ts";
 
 import { PIXEL_CENTER } from "@satd/raster";
-import { EAxis } from "@satd/snap";
+import { EAxis, ESnapSource } from "@satd/snap";
 import { worldToDevicePixel, worldToDevicePixelRect } from "@satd/viewport";
-import { MARQUEE_ALPHA, READOUT_TEXT } from "../consts/stage.const.ts";
+import { MARQUEE_ALPHA } from "../consts/stage.const.ts";
 import { EViewMode } from "../enums/view-mode.enum.ts";
 import { formatNumber } from "../properties/number.helper.ts";
 import { getHandled } from "../resize/handled.helper.ts";
-import { getRulerInsets } from "../view/camera.helper.ts";
 import { getUnitSize } from "../view/units.helper.ts";
+import { paintCaughtGuides } from "./guide-painter.helper.ts";
 import { getShownRect } from "./handle.helper.ts";
+import { paintLabel } from "./label-painter.helper.ts";
 import { getLineWidth, toDevicePixels } from "./pixel.helper.ts";
 
 
-
-/**
- * @description
- * How far words stand from the edge of the label they are on, across and down, in CSS pixels
- */
-const LABEL_PADDING = { x: 5, y: 3 };
 
 /**
  * @description
@@ -43,41 +38,6 @@ const GAP_END = 7;
  * How many decimals the width of a gap is told with
  */
 const GAP_DECIMALS = 2;
-
-/**
- * @description
- * Draw a few words on a label, its middle at a place and its top at another, and no part of it off the canvas or under a ruler
- *
- * @param context - The context to draw on
- * @param text - The words
- * @param middle - Where the middle of the label is, across the canvas, in device pixels
- * @param top - Where its top is, in device pixels
- * @param frame - The frame being drawn, which has the size of the canvas and says whether there are rulers
- * @param colors - The color of the label and the one of the words
- * @param font - The font of the interface
- */
-function paintLabel(context: CanvasRenderingContext2D, text: string, middle: number, top: number, frame: IFrame, colors: readonly [label: string, words: string], font: string): void {
-  const { ratio, pixels, options } = frame;
-  const insets = getRulerInsets(options);
-  const size = READOUT_TEXT * ratio;
-  const [across, down] = [toDevicePixels(LABEL_PADDING.x, ratio), toDevicePixels(LABEL_PADDING.y, ratio)];
-
-  context.font = `500 ${size}px ${font}`;
-
-  const width = Math.ceil(context.measureText(text).width) + across * 2;
-  const height = Math.ceil(size) + down * 2;
-  const x = Math.round(Math.max(insets.x * ratio, Math.min(pixels.width - width, middle - width / 2)));
-  const y = Math.round(Math.max(insets.y * ratio, Math.min(pixels.height - height, top)));
-
-  context.fillStyle = colors[0];
-  context.beginPath();
-  context.roundRect(x, y, width, height, toDevicePixels(3, ratio));
-  context.fill();
-  context.fillStyle = colors[1];
-  context.textAlign = "left";
-  context.textBaseline = "middle";
-  context.fillText(text, x + across, y + height / 2 + ratio / 2);
-}
 
 /**
  * @description
@@ -111,7 +71,7 @@ function paintMarquee(context: CanvasRenderingContext2D, rect: IRect, line: numb
  * @description
  * Draw what a drag caught on: a line along each edge or middle something lies on, from the one to the other,
  * and each of the gaps that are as wide as another, with how wide it is in canvas units. Each line has a dark one around it.
- * Lines at one place are drawn as one, however many TextDraws have an edge there. In the game view a line lies where the game
+ * Lines at one place are drawn as one, however many TextDraws have an edge there. A guide is marked along all of it. In the game view a line lies where the game
  * starts to fill the pixels of the edge, which is where the frames are.
  *
  * @param context - The context to draw on
@@ -133,7 +93,9 @@ function paintGuides(context: CanvasRenderingContext2D, guides: IGuides, frame: 
   };
   const spans = new Map<string, [axis: TAxis, position: number, start: number, end: number]>();
 
-  for (const { axis, position, start, end } of guides.lines) {
+  paintCaughtGuides(context, new Set(guides.lines.flatMap(({ id, source }) => source === ESnapSource.GUIDE && id !== null ? [id] : [])), frame, camera, theme);
+
+  for (const { axis, position, start, end } of guides.lines.filter(({ source }) => source !== ESnapSource.GUIDE)) {
     const key = `${axis}${position.toFixed(2)}`;
     const span = spans.get(key);
 

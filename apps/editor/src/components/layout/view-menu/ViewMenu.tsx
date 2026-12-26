@@ -46,7 +46,7 @@ import ThemeMenu from "../theme-menu/ThemeMenu.tsx";
  * or a graphics card that paints.
  * The panel that shows the document as text is opened here, beside its button and its shortcut, and so is the Pawn code in it.
  * Over all of it is the command menu, which has everything these menus have.
- * The grid, the rulers and snapping are each toggled by their command, and the size of the grid is picked from the ones offered.
+ * The grid, the rulers, the guides and snapping are each toggled by their command, and the size of the grid is picked from the ones offered.
  * The theme of the editor is picked in a menu of its own, and so is another project to go to while several are open.
  *
  * @returns The rendered button and its menu
@@ -113,6 +113,7 @@ function ViewMenu(): JSX.Element {
 
         <CommandMenuCheckboxItem command={ECommand.TOGGLE_GRID} />
         <CommandMenuCheckboxItem command={ECommand.TOGGLE_RULERS} />
+        <CommandMenuCheckboxItem command={ECommand.TOGGLE_GUIDES} />
         <CommandMenuCheckboxItem command={ECommand.TOGGLE_SNAPPING} />
 
         <DropdownMenuSeparator />

@@ -9,14 +9,20 @@ import { formatNumber } from "../properties/number.helper.ts";
 
 /**
  * @description
- * Bring a place to one a guide can be at
+ * How many decimals the place of a guide has at most, which are the ones a field shows
+ */
+const DECIMALS = 4;
+
+/**
+ * @description
+ * Bring a place to one a guide can be at, with no more decimals than a field shows
  *
  * @param position - The place, in canvas units
  * @returns The nearest place a guide can be at
  */
 export function clampGuide(position: number): number {
   // A zero has no sign, whichever side it was reached from.
-  return Math.min(GUIDE_LIMIT, Math.max(-GUIDE_LIMIT, position)) + 0;
+  return Number(Math.min(GUIDE_LIMIT, Math.max(-GUIDE_LIMIT, position)).toFixed(DECIMALS)) + 0;
 }
 
 /**

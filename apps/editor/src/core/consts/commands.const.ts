@@ -52,6 +52,7 @@ import { STEP_PROJECT_COMMANDS } from "../commands/step-project.command.ts";
 import { THEME_COMMANDS } from "../commands/theme.command.ts";
 import { toggleAlignTargetCommand } from "../commands/toggle-align-target.command.ts";
 import { toggleGridCommand } from "../commands/toggle-grid.command.ts";
+import { toggleGuidesCommand } from "../commands/toggle-guides.command.ts";
 import { TOGGLE_HIDDEN_SCOPE_COMMANDS } from "../commands/toggle-hidden-scope.command.ts";
 import { toggleHiddenCommand } from "../commands/toggle-hidden.command.ts";
 import { toggleLayersCommand } from "../commands/toggle-layers.command.ts";
@@ -141,6 +142,7 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   toggleOutlineCommand,
   toggleGridCommand,
   toggleRulersCommand,
+  toggleGuidesCommand,
   toggleSnappingCommand,
   ...THEME_COMMANDS,
   ...STEP_PROJECT_COMMANDS,

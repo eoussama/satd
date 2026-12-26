@@ -39,7 +39,7 @@ export function getMainAxis(delta: IPoint): TAxis {
  * @param axis - The axis it keeps to
  * @returns What it can catch on along that axis alone
  */
-function keepAxis(snapping: ISnapping, axis: TAxis): ISnapping {
+export function keepAxis(snapping: ISnapping, axis: TAxis): ISnapping {
   const { targets, options } = snapping;
   const only = <T>(lists: Readonly<Record<TAxis, ReadonlyArray<T>>>): Record<TAxis, ReadonlyArray<T>> => ({ x: axis === EAxis.X ? lists.x : [], y: axis === EAxis.Y ? lists.y : [] });
   const kept: ISnapTargets = { candidates: only(targets.candidates), neighbors: only(targets.neighbors) };

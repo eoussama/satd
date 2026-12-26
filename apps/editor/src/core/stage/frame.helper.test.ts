@@ -1,6 +1,7 @@
 import type { IFrame } from "../types/frame.type.ts";
 
 import { createDocument, createTextDraw } from "@satd/model";
+import { EAxis } from "@satd/snap";
 import { describe, expect, it } from "vitest";
 
 import { TEST_FONT_DATA } from "../../test/fonts.ts";
@@ -32,7 +33,9 @@ const FRAME: IFrame = {
   screen: DEFAULT_SCREEN,
   pixels: { width: 944, height: 834 },
   ratio: 1,
-  options: { grid: true, rulers: true, snapping: true, outline: false, gridSize: 10 },
+  options: { grid: true, rulers: true, guides: true, snapping: true, outline: false, gridSize: 10 },
+  guides: [],
+  guiding: { hovered: null, moved: null, selected: null },
   rulerUnit: ERulerUnit.CANVAS,
   cursor: { x: 300, y: 200 },
 };
@@ -137,6 +140,17 @@ describe("what of the stage needs redrawing", () => {
 
     expect(findStale(FRAME, { ...FRAME, options: { ...FRAME.options, gridSize: 16 } })).toEqual(OVERLAY);
     expect(findStale(hidden, { ...hidden, options: { ...hidden.options, gridSize: 16 } })).toEqual(NOTHING);
+  });
+
+  it("should be the overlay alone when a guide comes, goes or moves, and when another is selected, pointed at or moved", () => {
+    const guide = { id: "one", axis: EAxis.X, position: 320 };
+    const moved = { ...guide, isLost: false, pointer: null };
+
+    expect(findStale(FRAME, { ...FRAME, guides: [guide] })).toEqual(OVERLAY);
+    expect(findStale(FRAME, { ...FRAME, guiding: { ...FRAME.guiding, selected: "one" } })).toEqual(OVERLAY);
+    expect(findStale(FRAME, { ...FRAME, guiding: { ...FRAME.guiding, hovered: "one" } })).toEqual(OVERLAY);
+    expect(findStale(FRAME, { ...FRAME, guiding: { ...FRAME.guiding, moved } })).toEqual(OVERLAY);
+    expect(findStale(FRAME, { ...FRAME, guiding: { ...FRAME.guiding } })).toEqual(NOTHING);
   });
 
   it("should be nothing when snapping is turned on or off, which draws nothing", () => {

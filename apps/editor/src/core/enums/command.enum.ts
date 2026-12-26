@@ -559,6 +559,12 @@ export const ECommand = {
 
   /**
    * @description
+   * Show or hide the guides
+   */
+  TOGGLE_GUIDES: "view.toggle-guides",
+
+  /**
+   * @description
    * Turn snapping on or off
    */
   TOGGLE_SNAPPING: "view.toggle-snapping",

@@ -9,6 +9,7 @@ import { invariant } from "@eoussama/core";
 import { useCursorStore } from "../../state/cursor.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
+import { useGuideStore } from "../../state/guide.state.ts";
 import { useHoverStore } from "../../state/hover.state.ts";
 import { useLookStore } from "../../state/look.state.ts";
 import { usePictureStore } from "../../state/picture.state.ts";
@@ -18,6 +19,7 @@ import { useViewStore } from "../../state/view.state.ts";
 import { askForPart } from "../app/ask.helper.ts";
 import { GAME_VIEW_PART } from "../consts/part.const.ts";
 import { EViewMode } from "../enums/view-mode.enum.ts";
+import { getGuides } from "../guide/keep.helper.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { onceChanged } from "../utils/at-once.ts";
 import { getViewMode } from "../view/mode.helper.ts";
@@ -34,6 +36,12 @@ import { readStageTheme } from "./theme.helper.ts";
  * What each canvas of the stage is styled with: laid over the whole stage, one on the other
  */
 const CANVAS_CLASS = "absolute inset-0 block size-full";
+
+/**
+ * @description
+ * The guides that show while they are hidden
+ */
+const NO_GUIDES: IFrame["guides"] = [];
 
 /**
  * @description
@@ -86,7 +94,7 @@ function readPixels(size: ISize, exact: TNullable<ISize>, ratio: number): ISize 
  * - The game: the TextDraws as the game draws them, painted on the graphics card. It shows in the game view alone,
  *   and is see-through around the game's screen. What paints it is made once files of the game are known, and loaded then
  *   unless it is there: without them there is nothing to paint it with. A browser without WebGL2 has no use for it, and the view store is told so.
- * - The overlay: the grid, the rulers, the frames of the TextDraws that are selected or pointed at with the handles of the one
+ * - The overlay: the grid, the guides, the rulers, the frames of the TextDraws that are selected or pointed at with the handles of the one
  *   that can be resized, what a drag shows, and in the game view the outlines of the TextDraws the game view has no pixels for.
  *
  * While the game view cannot paint, because the browser took its context away or the screen is larger than the graphics
@@ -171,6 +179,8 @@ export function createRenderer(container: HTMLElement): IRenderer {
       camera,
       screen,
       options,
+      guides: options.guides ? getGuides(history.present.state) : NO_GUIDES,
+      guiding: useGuideStore.getState(),
       rulerUnit: useSettingsStore.getState().settings.canvas.rulerUnit,
       cursor: useCursorStore.getState().position,
       pixels,
@@ -380,6 +390,7 @@ export function createRenderer(container: HTMLElement): IRenderer {
     useSettingsStore.subscribe(schedule),
     useCursorStore.subscribe(schedule),
     useHoverStore.subscribe(schedule),
+    useGuideStore.subscribe(schedule),
     useToolStore.subscribe(schedule),
     useGameStore.subscribe(schedule),
     usePictureStore.subscribe(schedule),

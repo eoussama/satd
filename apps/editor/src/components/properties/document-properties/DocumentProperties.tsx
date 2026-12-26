@@ -40,7 +40,7 @@ import PropertySection from "../property-section/PropertySection.tsx";
  *   Last come the custom models of the server the project is for, with the way to add one.
  * - Screen: the resolution the game's screen is laid out at, in pixels, and its shape. The view fits the screen again when it changes.
  *   And what the screen shows behind the TextDraws: black, a color, a checkerboard, or a picture of the user's own.
- * - View: the grid and how large it is, the rulers, and snapping.
+ * - View: the grid and how large it is, the rulers, the guides, and snapping.
  *
  * The screen and the view are settings of the editor, kept with it and not with the document, so changing them is no step of the history.
  *
@@ -226,6 +226,10 @@ function DocumentProperties(): JSX.Element {
 
         <PropertyRow label="Rulers">
           <Switch aria-label="Rulers" checked={options.rulers} onCheckedChange={() => useViewStore.getState().toggleOption(EViewOption.RULERS)} />
+        </PropertyRow>
+
+        <PropertyRow label="Guides">
+          <Switch aria-label="Guides" checked={options.guides} onCheckedChange={() => useViewStore.getState().toggleOption(EViewOption.GUIDES)} />
         </PropertyRow>
 
         <PropertyRow label="Snapping">

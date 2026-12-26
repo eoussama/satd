@@ -60,7 +60,7 @@ describe("the canvas section of the settings", () => {
   it("should group its settings under what they are about", () => {
     mount();
 
-    expect(screen.getAllByRole("region").map(group => group.getAttribute("aria-labelledby") === null ? "" : within(group).getByRole("heading").textContent)).toEqual(["Grid", "Snapping", "Moving", "Rulers", "Wheel"]);
+    expect(screen.getAllByRole("region").map(group => group.getAttribute("aria-labelledby") === null ? "" : within(group).getByRole("heading").textContent)).toEqual(["Grid", "Snapping", "Moving", "Rulers and guides", "Wheel"]);
   });
 
   it("should show the settings as they are", () => {
