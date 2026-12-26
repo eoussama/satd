@@ -3,6 +3,7 @@ import type { IShortcut } from "@satd/keymap";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { useAnnounceStore } from "../../../state/announce.state.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import ShortcutRecorder from "./ShortcutRecorder.tsx";
 
@@ -68,6 +69,21 @@ describe("the shortcut recorder", () => {
 
     expect(onRecord).toHaveBeenCalledExactlyOnceWith({ mod: true, alt: false, shift: false, key: "u" });
     expect(button().textContent).toBe("Ctrl+Z");
+  });
+
+  it("should tell a screen reader what it asks for and what was recorded, and nothing when it is given up", () => {
+    const said = (): Array<string> => useAnnounceStore.getState().said.map(({ message }) => message);
+
+    mount();
+    fireEvent.click(button());
+    expect(said()).toEqual(["Press a shortcut. Escape gives up."]);
+
+    fireEvent.keyDown(button(), { key: "u", code: "KeyU", ctrlKey: true });
+    expect(said().at(-1)).toBe("Ctrl+U recorded");
+
+    fireEvent.click(button());
+    fireEvent.click(button());
+    expect(said()).toHaveLength(3);
   });
 
   it("should go on waiting while only a modifier is held", () => {

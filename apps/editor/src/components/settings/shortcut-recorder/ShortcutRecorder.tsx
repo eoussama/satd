@@ -2,12 +2,14 @@ import type { JSX, KeyboardEvent } from "react";
 
 import type { IShortcutRecorderProps } from "../../../core/types/props/shortcut-recorder.props.type.ts";
 
+import { formatShortcut } from "@satd/keymap";
 import { Plus } from "lucide-react";
 import { useRef, useState } from "react";
 import { ERecording } from "../../../core/enums/recording.enum.ts";
 import { readRecording } from "../../../core/shortcuts/record.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
 import { getPlatform } from "../../../core/utils/platform.ts";
+import { useAnnounceStore } from "../../../state/announce.state.ts";
 import { Button } from "../../ui/button.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 
@@ -19,6 +21,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
  * the button then asks for a shortcut, and the next one pressed is told and ends it.
  * Escape gives the recording up, and so does leaving the button, which Tab does. A second click gives it up as well.
  * While it records, every key is its own: none runs a command, closes the dialog it is in or clicks the button.
+ * A screen reader is told what the button asks for, and what was recorded: the button keeps its name, and only shows the one and the other.
  *
  * @param props - The shortcut recorder props
  * @returns The rendered button
@@ -57,7 +60,20 @@ function ShortcutRecorder(props: IShortcutRecorderProps): JSX.Element {
     setRecording(false);
 
     if (shortcut !== null) {
+      useAnnounceStore.getState().say(`${formatShortcut(shortcut, getPlatform())} recorded`);
       onRecord(shortcut);
+    }
+  };
+
+  /**
+   * @description
+   * Start the recording, or give it up when it goes on
+   */
+  const onClick = (): void => {
+    setRecording(!recording);
+
+    if (!recording) {
+      useAnnounceStore.getState().say("Press a shortcut. Escape gives up.");
     }
   };
 
@@ -86,7 +102,7 @@ function ShortcutRecorder(props: IShortcutRecorderProps): JSX.Element {
             aria-description={recording ? "Press a shortcut. Escape gives up." : undefined}
             data-recording={recording ? "" : undefined}
             className={cn("min-w-6 font-normal tabular-nums", label !== null && "bg-stage px-1.5 text-foreground", recording && "border-ring px-1.5 text-muted-foreground ring-2 ring-ring/40")}
-            onClick={() => setRecording(!recording)}
+            onClick={onClick}
             onKeyDown={onKeyDown}
             onKeyUp={onKeyUp}
             onBlur={() => setRecording(false)}
