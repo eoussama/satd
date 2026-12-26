@@ -37,6 +37,36 @@ describe("the dialog store", () => {
     });
   });
 
+  describe("the preview", () => {
+    it("should start closed, open in place of a dialog, and close", () => {
+      expect(useDialogStore.getState().preview).toBe(false);
+
+      useDialogStore.getState().openSettings();
+      useDialogStore.getState().openPreview();
+
+      expect(useDialogStore.getState()).toMatchObject({ preview: true, settings: false });
+
+      useDialogStore.getState().closePreview();
+
+      expect(useDialogStore.getState().preview).toBe(false);
+    });
+
+    it("should go on under a dialog that is opened from it, and close with the command menu when something was done from there", () => {
+      useDialogStore.getState().openPreview();
+      useDialogStore.getState().openSettings(ESettingsSection.GAME);
+      useDialogStore.getState().closeSettings();
+      useDialogStore.getState().openMenu();
+      useDialogStore.getState().closeMenu();
+
+      expect(useDialogStore.getState()).toMatchObject({ preview: true, menu: false });
+
+      useDialogStore.getState().openMenu();
+      useDialogStore.getState().closeMenu(false);
+
+      expect(useDialogStore.getState().preview).toBe(false);
+    });
+  });
+
   describe("the dialogs that export and import", () => {
     it("should be closed to start with, open one at a time, and close", () => {
       expect(useDialogStore.getState().dialog).toBeNull();

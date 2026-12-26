@@ -9,10 +9,16 @@ import type { TQuestion } from "../question.type.ts";
 
 /**
  * @description
- * The state of what the editor shows over itself: the settings dialog, a dialog work goes out or comes in through, the command menu,
- * and the question it asks before doing something. It is for the session, and nothing of it is kept.
+ * The state of what the editor shows over itself: the preview of the screen as in the game, the settings dialog, a dialog work goes out or comes in through,
+ * the command menu, and the question it asks before doing something. It is for the session, and nothing of it is kept.
  */
 export interface IDialogState {
+
+  /**
+   * @description
+   * Whether the preview is open, which has the game's screen as a player sees it over all of the window
+   */
+  preview: boolean;
 
   /**
    * @description
@@ -55,6 +61,18 @@ export interface IDialogState {
    * What the editor is asking now, or null while it asks nothing
    */
   question: TNullable<TQuestion>;
+
+  /**
+   * @description
+   * Open the preview, in place of any dialog. A dialog that is opened from it lies over it, and it is there again once that one closes.
+   */
+  openPreview: () => void;
+
+  /**
+   * @description
+   * Close the preview
+   */
+  closePreview: () => void;
 
   /**
    * @description
@@ -116,7 +134,7 @@ export interface IDialogState {
    * @description
    * Close the command menu. Closed already, nothing happens.
    *
-   * @param restores - Whether the dialog it was opened over goes on, which it does unless given. It closes with the menu otherwise.
+   * @param restores - Whether the dialog or the preview it was opened over goes on, which it does unless given. It closes with the menu otherwise.
    */
   closeMenu: (restores?: boolean) => void;
 

@@ -25,6 +25,12 @@ export const useDialogStore = create<IDialogState>((set, get) => {
 
     /**
      * @description
+     * Whether the preview is open
+     */
+    preview: false,
+
+    /**
+     * @description
      * Whether the settings dialog is open
      */
     settings: false,
@@ -64,6 +70,22 @@ export const useDialogStore = create<IDialogState>((set, get) => {
      * What the editor is asking now
      */
     question: null,
+
+    /**
+     * @description
+     * Open the preview
+     */
+    openPreview(): void {
+      set({ preview: true, settings: false, customs: false, dialog: null, menu: false });
+    },
+
+    /**
+     * @description
+     * Close the preview
+     */
+    closePreview(): void {
+      set({ preview: false });
+    },
 
     /**
      * @description
@@ -141,11 +163,11 @@ export const useDialogStore = create<IDialogState>((set, get) => {
      * @description
      * Close the command menu
      *
-     * @param restores - Whether the dialog it was opened over goes on, which it does unless given
+     * @param restores - Whether the dialog or the preview it was opened over goes on, which it does unless given
      */
     closeMenu(restores: boolean = true): void {
       if (get().menu) {
-        set({ menu: false, ...restores ? null : { settings: false, customs: false, dialog: null } });
+        set({ menu: false, ...restores ? null : { preview: false, settings: false, customs: false, dialog: null } });
       }
     },
 
