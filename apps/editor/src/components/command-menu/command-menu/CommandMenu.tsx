@@ -2,42 +2,23 @@ import type { TNullable } from "@eoussama/core";
 import type { JSX } from "react";
 
 import type { TSide } from "../../../core/enums/side.enum.ts";
-import type { IMenuPanelProps } from "../../../core/types/props/menu-panel.props.type.ts";
 
-import { createElement, useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { useCallback, useLayoutEffect, useState } from "react";
 import { returnFocus } from "../../../core/command-menu/field.helper.ts";
 import { ESide } from "../../../core/enums/side.enum.ts";
 import { cn } from "../../../core/utils/cn.ts";
-import { whenIdle } from "../../../core/utils/idle.ts";
-import { useLoadedComponent } from "../../../hooks/loaded-component.hook.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
-import LoadFailure from "../../generic/load-failure/LoadFailure.tsx";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "../../ui/dialog.tsx";
-import { Input } from "../../ui/input.tsx";
+import MenuPlace from "../menu-place/MenuPlace.tsx";
 
 
-
-/**
- * @description
- * Load what the menu holds, with everything it lists, and make that ready to be searched
- *
- * @returns A promise that settles with it
- */
-async function loadPanel(): Promise<typeof import("../menu-panel/MenuPanel.tsx")> {
-  const [panel, { prepareMenu }] = await Promise.all([import("../menu-panel/MenuPanel.tsx"), import("../../../core/command-menu/prepare.helper.ts")]);
-
-  prepareMenu();
-
-  return panel;
-}
 
 /**
  * @description
  * The command menu, over the editor: a field that finds everything the editor does, sets and has, from the keyboard alone.
  * It opens near the top of the window, over the canvas, which it does not dim: what is set from it can be seen there.
  * It moves to a side for that where it would cover it.
- * - What it holds is loaded while the browser has nothing else to do, or as it is first opened. Until it is there the field takes
- *   what is typed, so that no letter is lost, or runs a command as it would over the canvas.
+ * - What it holds is a part of the editor, which is loaded ahead, or as the menu is first opened.
  * - Closing it gives the focus back to what had it, unless what was done from it has the focus somewhere else.
  * - What was done is told to whoever does not see it, here, where the menu being gone does not take the words with it.
  *
@@ -45,14 +26,10 @@ async function loadPanel(): Promise<typeof import("../menu-panel/MenuPanel.tsx")
  */
 function CommandMenu(): JSX.Element {
   const open = useDialogStore(state => state.menu);
-  const [ready, setReady] = useState(false);
   const [typed, setTyped] = useState("");
   const [said, setSaid] = useState("");
   const [aside, setAside] = useState<TNullable<TSide>>(null);
-  const { component, failed, retry } = useLoadedComponent<IMenuPanelProps>(loadPanel, open || ready);
   const onSay = useCallback((message: string) => setSaid(message), []);
-
-  useEffect(() => whenIdle(() => setReady(true)), []);
 
   // A dialog the menu was opened over does not show meanwhile, for the canvas to be seen. It goes on after, with what was typed in it.
   useLayoutEffect(() => void document.body.toggleAttribute("data-command-menu-open", open), [open]);
@@ -87,14 +64,7 @@ function CommandMenu(): JSX.Element {
           <DialogTitle className="sr-only">Command menu</DialogTitle>
           <DialogDescription className="sr-only">Type to find anything the editor does or sets. The arrow keys go from one to the next, and Enter does it.</DialogDescription>
 
-          {component !== null
-            ? createElement(component, { start: typed, onSay, onAside: setAside })
-            : (
-                <div className="flex min-h-11 flex-col justify-center gap-3 p-1.5">
-                  <Input aria-label="Command menu" spellCheck={false} autoComplete="off" value={typed} className="border-transparent bg-transparent" onChange={event => setTyped(event.target.value)} />
-                  {failed && <div className="flex pb-4"><LoadFailure what="The command menu" onRetry={retry} /></div>}
-                </div>
-              )}
+          <MenuPlace start={typed} onSay={onSay} onAside={setAside} onType={setTyped} />
         </DialogContent>
       </Dialog>
 

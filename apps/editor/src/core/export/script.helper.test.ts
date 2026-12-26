@@ -116,7 +116,7 @@ describe("a script", () => {
     const textdraws = ["Da\u0161", "a\u200Bb ", "\u2192"].map((text, index) => createTextDraw({ id: `t${index}`, name: `T${index}`, text }));
     const { code, issues } = writeScript([...textdraws, createTextDraw({ id: "n", name: "h\u200Bud" })], settings());
 
-    expect(code.source.match(/"[^"]*"/g)).toEqual(["\"Da\"", "\"ab\"", "\"_\"", "\"_\""]);
+    expect(code.match(/"[^"]*"/g)).toEqual(["\"Da\"", "\"ab\"", "\"_\"", "\"_\""]);
     expect(issues.map(issue => [issue.textdrawId, issue.message])).toEqual(expect.arrayContaining([
       ["t0", "The game has no \u0161, which is left out. The nearest it has is s."],
       ["t1", "There is a character in it that does not show (U+200B), which is left out. Delete it, or type the text anew."],

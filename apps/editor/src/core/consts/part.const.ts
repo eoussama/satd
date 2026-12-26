@@ -125,6 +125,21 @@ export const READER_PART = createPart(async () => import("../import/reading.help
 
 /**
  * @description
+ * What the command menu holds, with everything it lists, which is made ready to be searched as it arrives.
+ * It finds the models by the names of the catalog, which is there first.
+ */
+export const MENU_PART = createPart(async () => {
+  await CATALOG_PART.load();
+
+  const [panel, { prepareMenu }] = await Promise.all([import("../../components/command-menu/menu-panel/MenuPanel.tsx"), import("../command-menu/prepare.helper.ts")]);
+
+  prepareMenu();
+
+  return panel;
+});
+
+/**
+ * @description
  * Every part of the editor that is loaded once it is asked for, in the order they are loaded ahead once the editor shows:
  * what is likely to be opened first comes first
  */
@@ -132,6 +147,7 @@ export const PARTS: ReadonlyArray<IPart<object>> = [
   CATALOG_PART,
   NAMES_PART,
   SETTINGS_PART,
+  MENU_PART,
   GAME_VIEW_PART,
   MODELS_PART,
   SPRITES_PART,

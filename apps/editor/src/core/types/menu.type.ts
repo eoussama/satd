@@ -17,7 +17,7 @@ import type { INumberLimits } from "./number.type.ts";
  */
 export type TMenuMark
   = | { readonly kind: typeof EMenuMark.COLOR; readonly color: TNullable<TColor> }
-    | { readonly kind: typeof EMenuMark.ISSUE; readonly severity: TSeverity }
+    | { readonly kind: typeof EMenuMark.ISSUE; readonly severity: TNullable<TSeverity> }
     | { readonly kind: typeof EMenuMark.KIND; readonly textdraw: TTextDrawKind }
     | { readonly kind: typeof EMenuMark.MODEL; readonly model: number }
     | { readonly kind: typeof EMenuMark.SPRITE; readonly library: string; readonly texture: string };
