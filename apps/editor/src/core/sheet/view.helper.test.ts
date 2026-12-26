@@ -361,6 +361,27 @@ describe("the field of the text of the document", () => {
       expect(shown().slice(view().state.selection.main.head)).toMatch(/^color: \$gold/);
     });
 
+    it("should have the caret where it was as well when what was done on the canvas is still being written as it opens", () => {
+      let time = 0;
+
+      view().dispatch({ selection: { anchor: SOURCE.indexOf("text: \"Bank\"") } });
+      reopen(() => {
+        useSettingsStore.getState().togglePanel(EPanel.SHEET);
+        useDocumentStore.getState().change("Move", document => ({ ...document, textdraws: document.textdraws.map(textdraw => (textdraw.id === "title" ? { ...textdraw, position: { x: 101, y: 100 } } : textdraw)) }));
+
+        // On a slow machine it takes more than one slice of time, and the field is there before the last of them.
+        const clock = vi.spyOn(performance, "now").mockImplementation(() => (time += 1000));
+
+        useSettingsStore.getState().togglePanel(EPanel.SHEET);
+        clock.mockRestore();
+        useSheetStore.getState().ask();
+      });
+
+      expect(document.activeElement).toBe(view().contentDOM);
+      expect(shown()).toContain("position: 1 0;");
+      expect(shown().slice(view().state.selection.main.head)).toMatch(/^text: "Bank"/);
+    });
+
     it("should go on with what was typed for it while it was on its way, as something that was typed in it", () => {
       reopen(() => useSheetStore.getState().ask("sign { text: \"Hi\"; }"));
 

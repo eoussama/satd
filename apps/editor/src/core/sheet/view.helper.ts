@@ -302,9 +302,7 @@ export function attachSheet(parent: HTMLElement, listeners: ISheetListeners): IS
    * What was typed for the field before it was there is typed there then.
    */
   const takeKeys = (): void => {
-    const { answer, asked, said } = useSheetStore.getState();
-
-    if (asked === null || said === null) {
+    if (useSheetStore.getState().asked === null || useSheetStore.getState().said === null) {
       return;
     }
 
@@ -315,6 +313,16 @@ export function attachSheet(parent: HTMLElement, listeners: ISheetListeners): IS
         takeKeys();
       });
 
+      return;
+    }
+
+    // What was done on the canvas just before is written first. Written once the field has the focus, it would take the caret with it.
+    settleSheet(false);
+
+    const { answer, asked } = useSheetStore.getState();
+
+    // The keys were taken as that was written.
+    if (asked === null) {
       return;
     }
 
