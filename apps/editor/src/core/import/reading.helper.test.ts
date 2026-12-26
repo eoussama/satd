@@ -13,7 +13,7 @@ hud[playerid][0] = CreatePlayerTextDraw(playerid, baseX,
 PlayerTextDrawFont(playerid, hud[playerid][0], 2);
 PlayerTextDrawAlignment(playerid, hud[playerid][0], 0);
 hud[playerid][1] = CreatePlayerTextDraw(playerid, 320.0, 240.0, "km/h");
-TextDrawShowForPlayer(playerid, gLogo);
+TextDrawSetString(gLogo, "SATD");
 `;
 
 describe("what is read of Pawn code", () => {
@@ -32,10 +32,34 @@ describe("what is read of Pawn code", () => {
 
     expect(unread.map(note => [note.title, note.place, note.range])).toEqual([
       ["hud_0", "Line 3", { start: 2, end: 3 }],
-      ["TextDrawShowForPlayer(playerid, gLogo)", "Line 8", { start: 7, end: 8 }],
+      ["TextDrawSetString(gLogo, \"SATD\")", "Line 8", { start: 7, end: 8 }],
     ]);
     expect(unread[0]?.message).toContain("baseX");
     expect(unread[1]?.message).toContain("does not create");
+  });
+
+  it("should not tell of what shows, hides and destroys TextDraws, which sets nothing of how they look", () => {
+    const { textdraws, unread, guessed } = readScript("new Text:td[2];\ntd[0] = TextDrawCreate(1.0, 2.0, \"A\");\ntd[1] = TextDrawCreate(1.0, 2.0, \"B\");\nfor (new i; i < 2; i++) { TextDrawShowForPlayer(playerid, td[i]); TextDrawHideForAll(td[i]); TextDrawDestroy(td[i]); }\nTextDrawShowForAll(gLogo);");
+
+    expect(textdraws.map(found => found.severity)).toEqual([null, null]);
+    expect([...unread, ...guessed]).toEqual([]);
+  });
+
+  it("should tell a call for whichever of an array the script picks as it runs from one for a TextDraw the code does not create", () => {
+    const { unread } = readScript(`hud[playerid][0] = CreatePlayerTextDraw(playerid, 1.0, 2.0, "A");
+for (new i; i < 2; i++) PlayerTextDrawFont(playerid, hud[playerid] [ i ], 2);
+PlayerTextDrawFont(playerid, hud[playerid][1], 2);
+PlayerTextDrawFont(playerid, hud[playerid], 2);
+PlayerTextDrawFont(playerid, myhud[playerid][i], 2);
+PlayerTextDrawFont(playerid, hud[other][i], 2);`);
+
+    expect(unread.map(note => [note.place, note.message])).toEqual([
+      ["Line 2", "The code does not tell which TextDraw hud[playerid][i] is, so what PlayerTextDrawFont sets is left out."],
+      ["Line 3", expect.stringContaining("does not create")],
+      ["Line 4", expect.stringContaining("does not create")],
+      ["Line 5", expect.stringContaining("does not create")],
+      ["Line 6", expect.stringContaining("does not create")],
+    ]);
   });
 
   it("should tell apart what was read as something the code does not plainly say", () => {

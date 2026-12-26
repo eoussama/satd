@@ -1,11 +1,12 @@
+import type { TNullable } from "@eoussama/core";
 import type { IDocument } from "@satd/model";
-import type { IPawnImported, IPawnLocatedIssue } from "@satd/pawn";
+import type { IPawnHandle, IPawnImport, IPawnImported, IPawnLocatedIssue, TPawnCall } from "@satd/pawn";
 
 import type { IReadArgument, IReadTextDraw } from "../types/export.type.ts";
 import type { IReading, IReadNote } from "../types/reading.type.ts";
 
 import { ESeverity, isPreviewFont, isSpriteFont } from "@satd/model";
-import { EPawnArgument, EPawnIssueCode, getArgumentValue, importPawn } from "@satd/pawn";
+import { EPawnArgument, EPawnCall, EPawnIssueCode, getArgumentValue, importPawn } from "@satd/pawn";
 import { describeUnwritten, showHidden } from "../character/describe.helper.ts";
 import { findLineStarts, toLineRange } from "../code/code.helper.ts";
 import { toSeverities } from "../issues/issue.helper.ts";
@@ -18,6 +19,12 @@ import { countSentBytes, toSentText } from "../textdraw/sent.helper.ts";
  * Something to say of a place in the code
  */
 type TSaid = Omit<IPawnLocatedIssue, "code">;
+
+/**
+ * @description
+ * The calls that change nothing of how a TextDraw looks. There is nothing to read of one, whatever TextDraw it is for.
+ */
+const LOOKLESS_CALLS: ReadonlySet<TPawnCall> = new Set([EPawnCall.SHOW, EPawnCall.HIDE, EPawnCall.DESTROY]);
 
 /**
  * @description
@@ -56,6 +63,61 @@ function toSaid(issue: IPawnLocatedIssue, source: string): TSaid {
 
 /**
  * @description
+ * Find what an array of TextDraws is asked for by a number the code does not have, such as hud[i] where the code creates hud[0] and hud[1]
+ *
+ * @param written - The call, as written
+ * @param handles - What the code calls the TextDraws it creates
+ * @returns What the call names, without its spaces, or null when it names no array of theirs or a place in one that has none
+ */
+function findOpenIndex(written: string, handles: ReadonlyArray<IPawnHandle>): TNullable<string> {
+  const tight = written.replaceAll(/\s/g, "");
+
+  for (const { variable, indexes } of handles) {
+    const [found, own = ""] = new RegExp(`(?<![\\w@])${variable}((?:\\[[^[\\]]*\\]){${indexes.length}})(?!\\[)`).exec(tight) ?? [];
+    const named = own.slice(1, -1).split("][");
+    const open = named.filter((index, at) => index !== indexes[at]?.replaceAll(/\s/g, ""));
+
+    if (found !== undefined && open.length === 1 && !/^\d*$/.test(open[0] ?? "")) {
+      return found;
+    }
+  }
+
+  return null;
+}
+
+/**
+ * @description
+ * Sort out what the pawn package says of the calls it could give to no TextDraw. One that shows, hides or destroys is not told of.
+ * One for a place of an array of TextDraws only the running script knows, as in a loop over them, is told of as that:
+ * the package says that the code does not create it.
+ *
+ * @param script - What the pawn package read
+ * @param source - The code
+ * @returns What it says of the code, without the ones there is nothing to say of
+ */
+function sortIssues(script: IPawnImport, source: string): ReadonlyArray<IPawnLocatedIssue> {
+  const calls = new Map(script.unattributed.map(call => [call.range.start, call]));
+  const handles = [...new Map(script.textdraws.map(({ handle }) => [`${handle.variable}[${handle.indexes.join("][")}`, handle])).values()];
+
+  return script.issues.flatMap((issue) => {
+    const call = issue.code === EPawnIssueCode.UNATTRIBUTED_CALL ? calls.get(issue.range.start) : undefined;
+
+    if (call === undefined) {
+      return [issue];
+    }
+
+    if (LOOKLESS_CALLS.has(call.call)) {
+      return [];
+    }
+
+    const open = findOpenIndex(source.slice(call.range.start, call.range.end), handles);
+
+    return [open === null ? issue : { ...issue, message: `The code does not tell which TextDraw ${open} is, so what ${call.name} sets is left out.` }];
+  });
+}
+
+/**
+ * @description
  * Tell of a text the editor shows and writes otherwise than the code does: one that ends in a space, which the game loses
  * a line for, and one with nothing in it. The TextDraw keeps the text as the code has it. A text the code computes is not told of,
  * since that is written back as it is.
@@ -87,8 +149,9 @@ function findUnsent(imported: IPawnImported): Array<TSaid> {
  * @returns What was read
  */
 export function readScript(source: string): IReading {
-  const { textdraws, issues: found } = importPawn(source);
-  const issues: ReadonlyArray<TSaid> = [...found.map(issue => toSaid(issue, source)), ...textdraws.flatMap(findUnsent)];
+  const script = importPawn(source);
+  const { textdraws } = script;
+  const issues: ReadonlyArray<TSaid> = [...sortIssues(script, source).map(issue => toSaid(issue, source)), ...textdraws.flatMap(findUnsent)];
   const starts = findLineStarts(source);
   const severities = toSeverities(issues);
   const names = new Map(textdraws.map(({ textdraw }) => [textdraw.id, textdraw.name]));
