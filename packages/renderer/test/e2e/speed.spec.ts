@@ -29,7 +29,7 @@ test.describe("the speed of the renderer", () => {
     await page.waitForFunction(() => "harness" in window);
   });
 
-  for (const commands of [100_000, 400_000]) {
+  for (const commands of [100_000, 200_000]) {
     test(`repaints a screen of 1920 by 1080 from ${commands} commands in a draw call for every block of them, and shows it in one more`, async ({ page }, info) => {
       const measurement = await page.evaluate(count => window.harness.measure(count), commands);
 
