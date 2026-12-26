@@ -11,7 +11,6 @@ import { PICKER_TITLES } from "../../../core/consts/tool.const.ts";
 import { ETextDrawKind } from "../../../core/enums/textdraw-kind.enum.ts";
 import { carryTool } from "../../../core/tool/carry.helper.ts";
 import { readPicked } from "../../../core/tool/picked.helper.ts";
-import { cn } from "../../../core/utils/cn.ts";
 import { findCanvas } from "../../../core/utils/focus.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
 import { useToolStore } from "../../../state/tool.state.ts";
@@ -50,14 +49,13 @@ function pick(picked: Partial<IPicked>): void {
  * @description
  * What picks what a sprite or a model preview shows before it is drawn, right beside the toolbox: the sprites or the models there are, to search and to pick from.
  * What is picked is what the tool draws from then on, and closed without picking anything it goes on with what was picked last.
- * A picture can be dragged straight out of it onto the canvas as well. While something is carried it is out of the way.
+ * A picture can be dragged straight out of it onto the canvas as well. While something is carried it is out of the way, by the style sheet.
  * It keeps nothing else of the editor from being used, and closes with a press anywhere else, with Escape and with the tool.
  *
  * @returns The picker, which shows nothing while it is closed
  */
 function ToolPicker(): JSX.Element {
   const picker = useToolStore(state => state.picker);
-  const isCarrying = useToolStore(state => state.carried !== null);
   // It is still there for a moment as it closes.
   const [kind, setKind] = useState<TPickedKind>(ETextDrawKind.SPRITE);
   const picked = readPicked();
@@ -88,7 +86,7 @@ function ToolPicker(): JSX.Element {
         aria-label={PICKER_TITLES[kind]}
         data-slot="tool-picker"
         finalFocus={() => findCanvas() ?? true}
-        className={cn("h-140 w-87 overflow-hidden p-0", isCarrying && "invisible")}
+        className="h-140 w-87 overflow-hidden p-0"
       >
         <div className="flex h-10 shrink-0 items-center gap-2 border-b pr-2 pl-3">
           <KindIcon kind={kind} className="size-4" />
