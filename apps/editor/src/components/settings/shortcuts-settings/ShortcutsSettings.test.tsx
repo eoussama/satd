@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { COMMANDS } from "../../../core/consts/commands.const.ts";
@@ -43,6 +44,14 @@ describe("the shortcuts section of the settings", () => {
     expect(listed()).toEqual(COMMANDS.filter(command => command.id !== ECommand.INSTALL).map(command => command.title));
     expect(within(screen.getByRole("region", { name: "Edit" })).getByText("Undo")).toBeDefined();
     expect(within(screen.getByRole("region", { name: "View" })).getByText("Zoom in")).toBeDefined();
+  });
+
+  it("should be there with more than fits in the dialog first, and the rest right after", () => {
+    // What is rendered to a string is the first render alone.
+    const first = renderToString(<TooltipProvider><ShortcutsSettings /></TooltipProvider>);
+
+    expect(first.match(/<section aria-label="[^"]+"/g)).toEqual(["<section aria-label=\"File\"", "<section aria-label=\"Document\""]);
+    expect(first.match(/<li /g)?.length).toBeGreaterThan(16);
   });
 
   it("should list the command that installs the editor only while the browser offers to install it", () => {
