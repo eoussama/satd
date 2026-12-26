@@ -507,7 +507,7 @@ function listChanges(group: TMenuGroup, items: ReadonlyArray<IMenuItem>, limit: 
  * @description
  * List what answers to what is typed under the names of its groups, the group with the best answer first and the best first in each.
  * A group with more than a few has them all one level down. A model or a texture that is found is offered for what is selected first,
- * while that is of nothing but model previews or sprites, and then as one to add.
+ * while that is of nothing but model previews or sprites, before the TextDraws that show it already, and then as one to add.
  *
  * @param text - What is typed
  * @returns What to list
@@ -534,20 +534,24 @@ function listFound(text: string): IMenuListing {
 
   const groups = groupBy(found.map(({ item }) => item), item => item.group);
   const listed = new Set(found.map(({ item }) => item.id));
+  const readRoom = (items: ReadonlyArray<IMenuItem>): number => items[0] === found[0]?.item ? MENU_GROUP_LIMITS.first : MENU_GROUP_LIMITS.other;
+  const changes = Array.from(groups, ([group, items]) => ({ group, sections: listChanges(group, items, readRoom(items), text, listed) })).find(({ sections }) => sections.length > 0);
+  const [textdraw] = groups.get(EMenuGroup.TEXTDRAWS) ?? [];
+  // One that shows the very model, and is called something else, is not the one that is looked for by whoever has another selected to give it to.
+  const isOnlyShowing = textdraw !== undefined && scoreNames([textdraw.title], search) === 0;
+  const lead = Array.from(groups.keys()).find(group => group === changes?.group || (isOnlyShowing && group === EMenuGroup.TEXTDRAWS));
 
   return {
     note: null,
     sections: Array.from(groups).flatMap(([group, items]) => {
       const list = LISTS.find(candidate => candidate.group === group);
-      const room = items[0] === found[0]?.item ? MENU_GROUP_LIMITS.first : MENU_GROUP_LIMITS.other;
-      const changes = listChanges(group, items, room, text, listed);
-      const limit = changes.length > 0 ? MENU_GROUP_LIMITS.other : room;
+      const limit = changes?.group === group ? MENU_GROUP_LIMITS.other : readRoom(items);
       const isCut = items.length > limit + 1 && list !== undefined;
       const more: IMenuItem | null = isCut
         ? { id: `more:${group}`, title: `Show all ${items.length.toLocaleString("en-US")}`, group, noted: list.id, open: () => toListPage(list, text) }
         : null;
 
-      return [...changes, { title: MENU_GROUP_TITLES[group], rows: more === null ? items : [...items.slice(0, limit), more] }];
+      return [...group === lead ? changes?.sections ?? [] : [], { title: MENU_GROUP_TITLES[group], rows: more === null ? items : [...items.slice(0, limit), more] }];
     }),
   };
 }

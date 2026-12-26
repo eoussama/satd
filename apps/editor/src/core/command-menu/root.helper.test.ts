@@ -1,4 +1,4 @@
-import { EFont } from "@satd/model";
+import { DEFAULT_TEXTDRAW, EFont } from "@satd/model";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -226,6 +226,21 @@ describe("the first level of the command menu", () => {
         expect(heads).toContain("Add a model preview");
         expect(heads.filter(title => title?.startsWith("Change") === true)).toEqual([]);
       }
+    });
+
+    it("should offer it for what is selected before the TextDraws that show it already, and after one that is called so", () => {
+      fillDocument({ id: "card", font: EFont.PREVIEW }, { id: "other", font: EFont.PREVIEW, preview: { ...DEFAULT_TEXTDRAW.preview, model: 415 } });
+      useDocumentStore.getState().select(["card"]);
+
+      expect(ROOT_PAGE.list("cheetah").sections.map(({ title }) => title)).toEqual(["Change the model of card", "TextDraws", "Add a model preview"]);
+      expect(first("cheetah")).toBe("property:model=415");
+
+      useDocumentStore.getState().select([]);
+      expect(first("cheetah")).toBe("textdraw:other");
+
+      fillDocument({ id: "card", font: EFont.PREVIEW }, { id: "cheetah", font: EFont.PREVIEW });
+      useDocumentStore.getState().select(["card"]);
+      expect(first("cheetah")).toBe("textdraw:cheetah");
     });
 
     it("should have all the models for what is selected one level down, where the model is set, and none twice", () => {
