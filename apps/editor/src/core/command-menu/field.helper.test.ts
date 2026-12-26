@@ -4,7 +4,7 @@ import { useDialogStore } from "../../state/dialog.state.ts";
 import { usePropertiesStore } from "../../state/properties.state.ts";
 import { EAsk } from "../enums/ask.enum.ts";
 import { isKeyboardWorked, workKeyboard } from "../utils/keyboard.ts";
-import { holdFocus, returnFocus } from "./field.helper.ts";
+import { findLastFocus, holdFocus, returnFocus } from "./field.helper.ts";
 
 
 
@@ -182,5 +182,35 @@ describe("the focus while the command menu is open", () => {
       expect(document.activeElement).toBe(button);
       expect(isKeyboardWorked()).toBe(isWorked);
     }
+  });
+
+  it("should be told to the preview that is opened from the menu, once, and not to one that the menu was opened over", () => {
+    field.focus();
+    holdFocus();
+    input.focus();
+    useDialogStore.getState().openPreview();
+    returnFocus();
+
+    const board = put("<div role='dialog' data-open><button>Buy</button></div>").querySelector("button");
+
+    board?.focus();
+    holdFocus();
+    input.focus();
+    returnFocus();
+
+    expect(findLastFocus()).toBe(field);
+    expect(findLastFocus()).toBe(true);
+  });
+
+  it("should be left to the dialog where what had it is gone, or the preview was opened otherwise", () => {
+    expect(findLastFocus()).toBe(true);
+
+    field.focus();
+    holdFocus();
+    useDialogStore.getState().openPreview();
+    returnFocus();
+    field.remove();
+
+    expect(findLastFocus()).toBe(true);
   });
 });

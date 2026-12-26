@@ -516,7 +516,11 @@ test.describe("the preview", () => {
     await expect(preview).toHaveCount(0);
     await expect(page.getByRole("banner").getByRole("button", { name: "View" })).toBeFocused();
 
+    await page.getByRole("application", { name: "Canvas" }).focus();
     await command(page, "preview", /^Preview, View/);
     await expect(preview.getByRole("group", { name: "The game's screen" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(preview).toHaveCount(0);
+    await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
   });
 });

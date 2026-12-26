@@ -53,6 +53,12 @@ let held: TNullable<HTMLElement> = null;
 
 /**
  * @description
+ * What had the focus before the menu the preview was opened from, or null when it was not opened from there
+ */
+let awaited: TNullable<HTMLElement> = null;
+
+/**
+ * @description
  * Keep the field from hearing that the focus left it
  *
  * @param event - The focus leaving something
@@ -129,13 +135,17 @@ export function releaseField(): void {
  * What went away meanwhile gives it to what is in its place, as it does wherever a key makes it go.
  */
 export function returnFocus(): void {
-  const { customs, dialog, question, settings } = useDialogStore.getState();
+  const { customs, dialog, preview, question, settings } = useDialogStore.getState();
   const active = document.activeElement;
   // The menu may be gone from the page by now, and the focus with it.
   const isFree = active === null || active === document.body || active.closest(MENU) !== null;
   // The dialog the menu was opened over goes on, unless it closed with the menu.
   const isInDialog = origin?.closest("[role='dialog']")?.hasAttribute("data-open") === true;
   const isAwaited = (!isInDialog && (settings || customs || dialog !== null)) || question !== null || usePropertiesStore.getState().asked !== null || useSheetStore.getState().asked !== null;
+
+  if (preview && !isInDialog) {
+    awaited = origin;
+  }
 
   if (isFree && !isAwaited) {
     if (origin !== null && isReachable(origin)) {
@@ -155,4 +165,19 @@ export function returnFocus(): void {
   origin = null;
   place = null;
   releaseField();
+}
+
+/**
+ * @description
+ * Find what the preview gives the focus to as it closes. Opened from the menu it only knows of the menu, which is gone by then:
+ * what had the focus before the menu has it again.
+ *
+ * @returns What had the focus, or true for what the dialog noted itself
+ */
+export function findLastFocus(): HTMLElement | true {
+  const last = awaited;
+
+  awaited = null;
+
+  return last !== null && isReachable(last) ? last : true;
 }
