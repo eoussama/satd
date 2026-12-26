@@ -144,7 +144,11 @@ describe("the strip of tabs", () => {
     await vi.waitFor(() => expect(readTabNames()).toEqual(["one", "three"]));
 
     expect(fireEvent.mouseDown(tab("three"), { button: 1 })).toBe(false);
-    fireEvent(tab("three"), new MouseEvent("auxclick", { button: 1, bubbles: true, cancelable: true }));
+    fireEvent.mouseUp(tab("one"), { button: 1 });
+    expect(readTabNames()).toEqual(["one", "three"]);
+
+    fireEvent.mouseDown(tab("three"), { button: 1 });
+    fireEvent.mouseUp(tab("three"), { button: 1 });
     await vi.waitFor(() => expect(readTabNames()).toEqual(["one"]));
 
     expect(readOnTab()).toBe("one");

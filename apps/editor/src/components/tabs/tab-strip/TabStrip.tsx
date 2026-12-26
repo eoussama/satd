@@ -30,6 +30,12 @@ import TabMenu from "../tab-menu/TabMenu.tsx";
 
 /**
  * @description
+ * The middle button of the mouse, as the browser numbers them
+ */
+const MIDDLE_BUTTON = 1;
+
+/**
+ * @description
  * The strip of tabs over the stage: a tab for each project that is open, and the button that starts a new one.
  * It is as tall as the headers of the panels, and stands in line with them. It is only there while several projects are open:
  * for one the name in the top bar says it all, and the canvas has the room.
@@ -57,6 +63,7 @@ function TabStrip(): JSX.Element {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const originRef = useRef<TNullable<HTMLElement>>(null);
+  const middleRef = useRef<TNullable<HTMLElement>>(null);
 
   useLayoutEffect(() => {
     if (scrollerRef.current !== null) {
@@ -117,13 +124,37 @@ function TabStrip(): JSX.Element {
   /**
    * @description
    * Leave the focus where it is: the keys go on being for the canvas after a press on a tab, and none of them is for the tab.
-   * The middle button starts no scrolling either.
+   * The middle button starts no scrolling either, and the tab it is pressed on is noted.
    *
    * @param event - The button going down
    */
   const onMouseDown = (event: MouseEvent<HTMLDivElement>): void => {
-    if (findTab(event.target) !== null) {
+    const tab = findTab(event.target);
+
+    middleRef.current = event.button === MIDDLE_BUTTON ? tab : null;
+
+    if (tab !== null) {
       event.preventDefault();
+    }
+  };
+
+  /**
+   * @description
+   * Close the tab the middle button was pressed on and is let go of on. Safari tells of no click of that button before version 18.2, so it is heard here.
+   * Firefox would paste with it on Linux.
+   *
+   * @param event - The button going up
+   */
+  const onMouseUp = (event: MouseEvent<HTMLDivElement>): void => {
+    const tab = middleRef.current;
+
+    if (event.button === MIDDLE_BUTTON) {
+      event.preventDefault();
+      middleRef.current = null;
+
+      if (tab !== null && tab === findTab(event.target)) {
+        close(tab);
+      }
     }
   };
 
@@ -136,7 +167,8 @@ function TabStrip(): JSX.Element {
   const onClick = (event: MouseEvent<HTMLDivElement>): void => {
     const tab = findTab(event.target);
 
-    if (tab === null) {
+    // Some versions of Safari tell of a click of the middle button as one of the main one.
+    if (tab === null || event.button !== 0) {
       return;
     }
 
@@ -148,20 +180,7 @@ function TabStrip(): JSX.Element {
     }
   };
 
-  /**
-   * @description
-   * Close the tab the middle button is clicked on. Firefox would paste on Linux.
-   *
-   * @param event - The click
-   */
-  const onAuxClick = (event: MouseEvent<HTMLDivElement>): void => {
-    const tab = findTab(event.target);
 
-    if (tab !== null && event.button === 1) {
-      event.preventDefault();
-      close(tab);
-    }
-  };
 
   /**
    * @description
@@ -308,8 +327,10 @@ function TabStrip(): JSX.Element {
               style={{ "--tab-width": `${TAB_MAX_WIDTH}px` } as CSSProperties}
               onPointerDown={onPointerDown}
               onMouseDown={onMouseDown}
+              onMouseUp={onMouseUp}
               onClick={onClick}
-              onAuxClick={onAuxClick}
+
+
               onDoubleClick={onDoubleClick}
               onKeyDown={onKeyDown}
             >
