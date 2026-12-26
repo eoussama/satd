@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { openPawn, openText, readPawn } from "./helpers/code.helper.ts";
-import { addTextDraw, property, readSelection, readSteps, readTextDraws } from "./helpers/document.helper.ts";
+import { addTextDraw, property, readSelection, readSteps, readTextDraws, scrubHandle } from "./helpers/document.helper.ts";
 import { playGame, removeFolder, writeGameFolder } from "./helpers/game.helper.ts";
 import { activeRow, command, menuField, menuRow, openMenu } from "./helpers/menu.helper.ts";
 import { closeSettings, openEditor, openSettings, renameDocument, shortcut, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
@@ -168,6 +168,43 @@ test.describe("the command menu", () => {
       await expect(search).toHaveValue("bus");
     });
 
+    test("is done from a button and from a menu item that do nothing now, which have the focus still", async ({ page }) => {
+      await addTextDraw(page);
+
+      const undo = page.getByRole("banner").getByRole("button", { name: "Undo" });
+
+      await undo.click();
+      await expect(undo).toBeDisabled();
+      await expect(undo).toBeFocused();
+      await openMenu(page);
+      await page.keyboard.press("Escape");
+      await expect(undo).toBeFocused();
+
+      await page.getByRole("button", { name: "Edit", exact: true }).click();
+      await page.keyboard.press("End");
+      await expect(page.getByRole("menuitem").last()).toBeFocused();
+      await expect(page.getByRole("menuitem").last()).toBeDisabled();
+      await openMenu(page);
+    });
+
+    test("is not done in the middle of a drag, which goes on", async ({ page }) => {
+      await addTextDraw(page);
+
+      const handle = await scrubHandle(page, "Position X");
+      const box = await handle.boundingBox();
+      const [x, y] = [(box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2];
+      const from = (await readTextDraws(page))[0]?.position.x ?? 0;
+
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + 20, y, { steps: 4 });
+      await page.keyboard.press("ControlOrMeta+k");
+      await expect(page.locator(MENU)).toHaveCount(0);
+      await page.mouse.move(x + 40, y, { steps: 4 });
+      await page.mouse.up();
+      expect((await readTextDraws(page))[0]?.position.x).toBeGreaterThan(from + 20);
+    });
+
     test("closes a menu that is open, and gives the focus back to its button", async ({ page }) => {
       await page.getByRole("button", { name: "Edit", exact: true }).click();
       await expect(page.getByRole("menu")).toBeVisible();
@@ -252,6 +289,7 @@ test.describe("the command menu", () => {
       await page.keyboard.type("rezolushun");
       await expect(page.getByText("Nothing is called “rezolushun”. The nearest:")).toBeVisible();
       await expect(menuRow(page, /^Resolution/)).toBeVisible();
+      await expect(activeRow(page)).toHaveCount(0);
     });
 
     test("has what was used last on top the next time, after a reload too", async ({ page }) => {
@@ -331,6 +369,28 @@ test.describe("the command menu", () => {
       await expect.poll(font).toBe(2);
       expect(await readSteps(page)).toBe(steps + 1);
       await expect(page.locator(MENU)).toHaveCount(0);
+    });
+
+    test("leaves the project as it is for another window that goes on with it meanwhile", async ({ page }) => {
+      await addTextDraw(page);
+      await waitUntilSaved(page);
+
+      const other = await page.context().newPage();
+
+      await other.goto("/");
+      await expect(other.getByRole("alertdialog")).toBeVisible();
+
+      await command(page, "font", /^Font, 1/);
+      await page.keyboard.press("ArrowDown");
+      await expect.poll(async () => (await readTextDraws(page))[0]?.font).toBe(2);
+
+      await other.getByRole("alertdialog").getByRole("button", { name: "Go on here" }).click();
+      await expect(other.getByRole("alertdialog")).toBeHidden();
+      expect((await readTextDraws(other))[0]?.font).toBe(1);
+
+      await expect(page.locator(MENU)).toHaveCount(0);
+      await expect(page.getByRole("alertdialog")).toContainText("It was taken over there, with every change made here.");
+      expect((await readTextDraws(page))[0]?.font).toBe(1);
     });
 
     test("stands aside for the canvas to be seen", async ({ page }) => {
