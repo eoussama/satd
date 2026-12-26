@@ -80,7 +80,7 @@ const PREVIEW_PREFIX = "preview ";
  *   when what it shows is no longer what it should: another display list, another size, textures that have arrived,
  *   or another color behind the TextDraws. The renderer paints only what of it is another then.
  * - The screen starts from the color the project shows behind its TextDraws, as the game paints over its frame.
- *   A checkerboard and a picture are no color: the screen then starts with nothing, and lets what is drawn under
+ *   A checkerboard, a picture and the HUD of the game are no color: the screen then starts with nothing, and lets what is drawn under
  *   the canvas show through wherever the TextDraws do not hide it.
  * - Each frame, the screen is shown on the canvas through the camera, which is one draw call however many TextDraws there are.
  *   So a pan or a zoom never paints a TextDraw.
@@ -166,7 +166,8 @@ export function createGamePainter(canvas: HTMLCanvasElement, onChange: () => voi
   const paintGame = (frame: IContentFrame, target: IScreen): TNullable<IPainted> => {
     const { list } = frame.layout;
 
-    const color = getScreenColor(frame.background);
+    // The HUD of the game is drawn under this canvas, and shows through where no TextDraw hides it.
+    const color = frame.hud.some(image => !image.isOver) ? 0 : getScreenColor(frame.background);
 
     if (painted !== null && painted.list === list && painted.revision === frame.revision && painted.color === color) {
       return painted;

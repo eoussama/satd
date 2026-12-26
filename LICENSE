@@ -19,3 +19,11 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+Not under the license above:
+
+- The pictures in apps/editor/public/backgrounds. They show Grand Theft Auto: San Andreas, which belongs to Rockstar Games and Take-Two Interactive.
+  The README.md in that folder says who made each, under which license, and how they are taken out.
+- The letters in packages/hud/src/consts/letter.const.ts, which are under the SIL Open Font License 1.1. See packages/hud/LICENSE-letters.txt.

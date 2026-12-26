@@ -86,6 +86,12 @@ export interface IPictureSettings {
    * Whether the picture has what the project shows behind the TextDraws. It is see-through there otherwise.
    */
   readonly background: boolean;
+
+  /**
+   * @description
+   * Whether the picture has what shows over the canvas of the HUD of the game and of SA-MP
+   */
+  readonly hud: boolean;
 }
 
 /**

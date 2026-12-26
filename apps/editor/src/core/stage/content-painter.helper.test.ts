@@ -33,6 +33,7 @@ function frame(textdraws: ReadonlyArray<ITextDraw> = [], change: Partial<IConten
     revision: 0,
     background: DEFAULT_BACKGROUND,
     picture: null,
+    hud: [],
     camera: { x: -40, y: -60, zoom: 0.5 },
     screen: { width: 1920, height: 1080 },
     pixels: { width: 1000, height: 700 },
