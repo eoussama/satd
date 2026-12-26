@@ -25,7 +25,7 @@ import { describeMissing, findCrop, getShotScreen, takeShot } from "./shot.helpe
 
 
 
-const WHOLE: IShotInit = { scale: null, background: true, around: null };
+const WHOLE: IShotInit = { scale: null, background: true, hud: false, around: null };
 const SCREEN = { x: 0, y: 0, width: 640, height: 448 };
 const PROBLEM = { code: EGameProblemCode.MISSING_TEXTURE, path: "models/hud.txd", message: "models/hud.txd has no texture named nope." };
 

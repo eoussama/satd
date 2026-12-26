@@ -24,6 +24,7 @@ const FRAME: IFrame = {
   revision: 0,
   background: DEFAULT_BACKGROUND,
   picture: null,
+  hud: [],
   selection: [],
   hovered: null,
   locked: new Set<string>(),

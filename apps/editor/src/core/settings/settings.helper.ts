@@ -4,10 +4,11 @@ import type { ISize } from "@satd/viewport";
 
 import type { TPanel } from "../enums/panel.enum.ts";
 import type { IPanelWidths } from "../types/panel.type.ts";
-import type { ICanvasSettings, IEditorSettings, IPanelSettings, ISettings } from "../types/settings.type.ts";
+import type { ICanvasSettings, IEditorSettings, IHudSettings, IPanelSettings, ISettings } from "../types/settings.type.ts";
 import type { IViewOptions } from "../types/view.type.ts";
 
 import { isObject, tryCatchSync } from "@eoussama/core";
+import { clampChatPage, EHudClient, EHudPart } from "@satd/hud";
 import { isSameShortcut, parseOverrides, serializeOverrides } from "@satd/keymap";
 import { EScope } from "@satd/model";
 import { PANEL_WIDTHS, PANELS } from "../consts/panel.const.ts";
@@ -245,6 +246,27 @@ function readEditor(value: unknown, fallback: IEditorSettings): IEditorSettings 
 
 /**
  * @description
+ * Read what shows of the HUD and of SA-MP, taking the fallback for whatever is not what the format expects
+ *
+ * @param value - The value to read
+ * @param fallback - What shows when nothing says otherwise
+ * @returns What shows, and how
+ */
+function readHud(value: unknown, fallback: IHudSettings): IHudSettings {
+  if (!isObject(value)) {
+    return fallback;
+  }
+
+  return {
+    parts: readFlags(EHudPart, value.parts, fallback.parts),
+    client: readValueOf(EHudClient, value.client, fallback.client),
+    chatLines: readNumber(value.chatLines, clampChatPage, fallback.chatLines),
+    typing: readBoolean(value.typing, fallback.typing),
+  };
+}
+
+/**
+ * @description
  * Read the user's own shortcuts from what the keymap package saves them as.
  * The package reads them from text alone, so the part of the settings that is theirs is written out again for it.
  * A shortcut a command has more than once is kept once.
@@ -295,6 +317,7 @@ export function readSettings(value: unknown): ISettings {
     view: readViewOptions(value.view, DEFAULT_SETTINGS.view),
     canvas: readCanvas(value.canvas, DEFAULT_SETTINGS.canvas),
     editor: readEditor(value.editor, DEFAULT_SETTINGS.editor),
+    hud: readHud(value.hud, DEFAULT_SETTINGS.hud),
     shortcuts: shortcuts ?? DEFAULT_SETTINGS.shortcuts,
   };
 }
@@ -324,7 +347,8 @@ export function serializeSettings(settings: ISettings): string {
 
 /**
  * @description
- * The parts settings are made of, which a file of settings has each of
+ * The parts settings are made of, which a file of settings has each of. What shows of the HUD came later:
+ * a file an older build wrote says nothing of it, and none of it shows then.
  */
 const SECTIONS = ["panels", "view", "canvas", "editor", "shortcuts"] as const satisfies ReadonlyArray<keyof ISettings>;
 
@@ -454,6 +478,22 @@ export function changeEditor(settings: ISettings, change: Partial<IEditorSetting
   const next: IEditorSettings = { ...asked, screen: clampScreen(asked.screen) };
 
   return isSame(next, settings.editor) ? settings : { ...settings, editor: next };
+}
+
+/**
+ * @description
+ * Change what shows of the HUD and of SA-MP, keeping everything else in the settings. A chat of a number of lines it cannot have
+ * is brought to the nearest one it can.
+ *
+ * @param settings - The settings to change
+ * @param change - What of it changes
+ * @returns The settings with that changed, or the same settings when nothing of it differs
+ */
+export function changeHud(settings: ISettings, change: Partial<IHudSettings>): ISettings {
+  const asked = { ...settings.hud, ...change };
+  const next: IHudSettings = { ...asked, chatLines: clampChatPage(asked.chatLines) };
+
+  return isSame(next, settings.hud) ? settings : { ...settings, hud: next };
 }
 
 /**

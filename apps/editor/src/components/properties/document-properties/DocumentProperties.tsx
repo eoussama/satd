@@ -24,6 +24,7 @@ import { Button } from "../../ui/button.tsx";
 import { Input } from "../../ui/input.tsx";
 import { Switch } from "../../ui/switch.tsx";
 import BackgroundProperty from "../background-property/BackgroundProperty.tsx";
+import HudProperties from "../hud-properties/HudProperties.tsx";
 import PropertyRow from "../property-row/PropertyRow.tsx";
 import PropertySection from "../property-section/PropertySection.tsx";
 
@@ -40,6 +41,7 @@ import PropertySection from "../property-section/PropertySection.tsx";
  *   Last come the custom models of the server the project is for, with the way to add one.
  * - Screen: the resolution the game's screen is laid out at, in pixels, and its shape. The view fits the screen again when it changes.
  *   And what the screen shows behind the TextDraws: black, a color, a checkerboard, or a picture of the user's own.
+ * - What the game shows: the parts of the HUD of the game and of SA-MP that show over the screen.
  * - View: the grid and how large it is, the rulers, and snapping.
  *
  * The screen and the view are settings of the editor, kept with it and not with the document, so changing them is no step of the history.
@@ -194,6 +196,8 @@ function DocumentProperties(): JSX.Element {
 
         <BackgroundProperty />
       </PropertySection>
+
+      <HudProperties />
 
       <PropertySection title="View">
         <PropertyRow label="Grid">
