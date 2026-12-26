@@ -3,7 +3,7 @@ import type { IPawnUse } from "../../src/types/use.type.ts";
 import { describe, expect, it } from "vitest";
 
 import { splitHandle } from "../../src/helpers/home.helper.ts";
-import { canBeSamePlayer, findPlayerIndexes, isSamePlace } from "../../src/helpers/use.helper.ts";
+import { canBeSamePlayer, findPlayerIndexes, isSamePlace, mayBeSamePlace } from "../../src/helpers/use.helper.ts";
 
 
 
@@ -71,6 +71,11 @@ describe("isSamePlace", () => {
     expect(isSamePlace(use("0", "td[playerid][0]"), use("i", "td[i][0]"), read)).toBe(true);
   });
 
+  it("should be so for one number, however each of the two gives it", () => {
+    expect(isSamePlace(use("playerid", "td[playerid][3]"), use("i", "td[i][03]"), read)).toBe(true);
+    expect(isSamePlace(use(null, "td[3]"), use(null, "td[03]"), read)).toBe(true);
+  });
+
   it("should not be so for another variable, another place or another number of indexes", () => {
     expect(isSamePlace(use("0", "td[playerid]"), use("playerid", "tds[playerid]"), read)).toBe(false);
     expect(isSamePlace(use("0", "td[playerid][3]"), use("playerid", "td[playerid][4]"), read)).toBe(false);
@@ -82,5 +87,18 @@ describe("isSamePlace", () => {
     expect(isSamePlace(use("0", "td[3]"), use("playerid", "td[playerid]"), read)).toBe(false);
     expect(isSamePlace(use("playerid", "td[playerid][i]"), use("j", "td[playerid][j]"), read)).toBe(false);
     expect(isSamePlace(use(null, "td[i]"), use("playerid", "td[playerid]"), read)).toBe(false);
+  });
+});
+
+describe("mayBeSamePlace", () => {
+  it("should be so where an index of either is one only the running script knows", () => {
+    expect(mayBeSamePlace(use("playerid", "td[playerid][3]"), use("pid", "td[pid][i]"), read)).toBe(true);
+    expect(mayBeSamePlace(use(null, "td[i]"), use(null, "td[3]"), read)).toBe(true);
+  });
+
+  it("should not be so for another variable, two numbers or another number of indexes", () => {
+    expect(mayBeSamePlace(use(null, "td[3]"), use(null, "tds[i]"), read)).toBe(false);
+    expect(mayBeSamePlace(use("playerid", "td[playerid][3]"), use("pid", "td[pid][4]"), read)).toBe(false);
+    expect(mayBeSamePlace(use("playerid", "td[playerid][3]"), use("playerid", "td[playerid]"), read)).toBe(false);
   });
 });

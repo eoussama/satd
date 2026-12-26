@@ -48,8 +48,23 @@ export function canBeSamePlayer(first: IPawnUse, second: IPawnUse, read: TPawnNu
 
 /**
  * @description
+ * Check if two indexes are one: the same words, or the same number however each is given, such as hud[1] and hud[CLOCK]
+ *
+ * @param first - An index
+ * @param second - Another index
+ * @param read - What reads the number an index is given as
+ * @returns True if they are, false when they are not, or when nothing tells that they are
+ */
+function isSameIndex(first: string, second: string, read: TPawnNumberReader): boolean {
+  const number = first === second ? null : read(first);
+
+  return first === second || (number !== null && number === read(second));
+}
+
+/**
+ * @description
  * Check if a call names the place a TextDraw is created in, where the two do not say it in the same words. The player is the same one
- * whatever each calls it. Where a script creates for 0 and keeps that under playerid, no index is the player it creates for, and the one
+ * whatever each calls it, and a number is however it is given. Where a script creates for 0 and keeps that under playerid, no index is the player it creates for, and the one
  * the other call has its player in stands for it, unless that is a number of its own.
  *
  * @param created - What the call that creates it names it by
@@ -64,6 +79,24 @@ export function isSamePlace(created: IPawnUse, used: IPawnUse, read: TPawnNumber
     const other = used.indexes[at] ?? "";
     const [isPlayer, isOtherPlayer] = [created.players.includes(at), used.players.includes(at)];
 
-    return index === other || (isPlayer && isOtherPlayer) || (canStand && ((isPlayer && read(other) === null) || (isOtherPlayer && read(index) === null)));
+    return isSameIndex(index, other, read) || (isPlayer && isOtherPlayer) || (canStand && ((isPlayer && read(other) === null) || (isOtherPlayer && read(index) === null)));
+  });
+}
+
+/**
+ * @description
+ * Check if a call may name the place a TextDraw is created in, though nothing in the code tells that it does: an index of either is
+ * something only the running script knows, as in a loop over an array
+ *
+ * @param created - What the call that creates the TextDraw names it by
+ * @param used - What the other call names its own by
+ * @param read - What reads the number an index is given as
+ * @returns True if it may, false when the two are certainly not one place
+ */
+export function mayBeSamePlace(created: IPawnUse, used: IPawnUse, read: TPawnNumberReader): boolean {
+  return created.variable === used.variable && created.indexes.length === used.indexes.length && created.indexes.every((index, at) => {
+    const other = used.indexes[at] ?? "";
+
+    return isSameIndex(index, other, read) || read(index) === null || read(other) === null;
   });
 }

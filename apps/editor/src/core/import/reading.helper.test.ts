@@ -51,14 +51,14 @@ for (new i; i < 2; i++) PlayerTextDrawFont(playerid, hud[playerid] [ i ], 2);
 PlayerTextDrawFont(playerid, hud[playerid][1], 2);
 PlayerTextDrawFont(playerid, hud[playerid], 2);
 PlayerTextDrawFont(playerid, myhud[playerid][i], 2);
-PlayerTextDrawFont(playerid, hud[other][i], 2);`);
+PlayerTextDrawFont(pid, hud[pid][i + 1], 2);`);
 
     expect(unread.map(note => [note.place, note.message])).toEqual([
-      ["Line 2", "The code does not tell which TextDraw hud[playerid][i] is, so what PlayerTextDrawFont sets is left out."],
+      ["Line 2", "The code does not tell which TextDraw hud[playerid] [ i ] is, so nothing is read of PlayerTextDrawFont."],
       ["Line 3", expect.stringContaining("does not create")],
       ["Line 4", expect.stringContaining("does not create")],
       ["Line 5", expect.stringContaining("does not create")],
-      ["Line 6", expect.stringContaining("does not create")],
+      ["Line 6", expect.stringContaining("does not tell which TextDraw hud[pid][i + 1] is")],
     ]);
   });
 

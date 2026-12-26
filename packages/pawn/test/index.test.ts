@@ -149,6 +149,7 @@ describe("the pawn package", () => {
       "isPawnName",
       "isSamePlace",
       "listNames",
+      "mayBeSamePlace",
       "parseCellLiteral",
       "parseCharacter",
       "parseFloatLiteral",

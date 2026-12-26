@@ -896,6 +896,33 @@ describe("importPawn", () => {
       }]);
     });
 
+    it("should say of a call for whichever TextDraw the running script picks that the code does not tell which, and not that it creates none", () => {
+      const source = [
+        "enum { CLOCK, MONEY }",
+        "hud[playerid][CLOCK] = CreatePlayerTextDraw(playerid, 1.0, 2.0, \"A\");",
+        "for (new i; i < 2; i++) PlayerTextDrawFont(playerid, hud[playerid][ i ], 2);",
+        "PlayerTextDrawFont(pid, hud[pid][tmp + 1], 2);",
+        "PlayerTextDrawFont(playerid, hud[playerid][MONEY], 2);",
+        "PlayerTextDrawFont(playerid, hud[playerid], 2);",
+        "PlayerTextDrawFont(playerid, other[playerid][i], 2);",
+      ].join("\n");
+
+      expect(importPawn(source).issues.map(({ message }) => message)).toEqual([
+        "The code does not tell which TextDraw hud[playerid][ i ] is, so nothing is read of PlayerTextDrawFont.",
+        "The code does not tell which TextDraw hud[pid][tmp + 1] is, so nothing is read of PlayerTextDrawFont.",
+        "PlayerTextDrawFont is for hud[playerid][MONEY], which the code does not create.",
+        "PlayerTextDrawFont is for hud[playerid], which the code does not create.",
+        "PlayerTextDrawFont is for other[playerid][i], which the code does not create.",
+      ]);
+    });
+
+    it("should give a TextDraw the setters that give its place as another word for the same number", () => {
+      const { textdraws, unattributed } = importPawn("enum { CLOCK, MONEY }\nhud[playerid][MONEY] = CreatePlayerTextDraw(playerid, 1.0, 2.0, \"A\");\nPlayerTextDrawFont(playerid, hud[playerid][1], 2);\nPlayerTextDrawSetShadow(i, hud[i][CLOCK + 1], 0);");
+
+      expect(unattributed).toEqual([]);
+      expect(textdraws[0]?.textdraw).toMatchObject({ font: EFont.MENU, shadow: 0 });
+    });
+
     it("should keep a call whose handle is not a variable among the calls that belong to no TextDraw", () => {
       const source = "TextDrawFont(GetHud(playerid), font);\nPlayerTextDrawShow(playerid);\nTextDrawColor(td + 1, 5);";
       const { issues, textdraws, unattributed } = importPawn(source);

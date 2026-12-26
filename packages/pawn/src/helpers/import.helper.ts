@@ -38,7 +38,7 @@ import { createLocatedIssue } from "./issue.helper.ts";
 import { shortenPawnNames, withPawnNames } from "./name.helper.ts";
 import { findDirectives, findPartners, partnerAt, tokenAt } from "./syntax.helper.ts";
 import { tokenize } from "./token.helper.ts";
-import { canBeSamePlayer, findPlayerIndexes, isSamePlace } from "./use.helper.ts";
+import { canBeSamePlayer, findPlayerIndexes, isSamePlace, mayBeSamePlace } from "./use.helper.ts";
 
 
 
@@ -799,6 +799,25 @@ export function importPawn(source: string, init: TPawnImportInit = {}): IPawnImp
     }
   };
 
+  /**
+   * @description
+   * Say why a call is for none of the TextDraws that are read
+   *
+   * @param handle - The handle the call has
+   * @param name - The function it calls
+   * @param other - A TextDraw that is created under the handle for a player that cannot be the one of the call, if there is one
+   * @returns The reason, as a sentence
+   */
+  const explain = (handle: IHandle, name: string, other: IDraft | undefined): string => {
+    if (other !== undefined) {
+      return `${name} is for player ${handle.use.player}, and the code creates ${other.handle.text} for player ${other.handle.use.player}. They are not the same player, so it is not for that TextDraw.`;
+    }
+
+    return drafts.some(draft => mayBeSamePlace(draft.handle.use, handle.use, code.readNumber))
+      ? `The code does not tell which TextDraw ${handle.text} is, so nothing is read of ${name}.`
+      : `${name} is for ${handle.text}, which the code does not create.`;
+  };
+
   for (const token of unbalanced) {
     issues.push(createLocatedIssue(EPawnIssueCode.UNBALANCED_CALL, `The parenthesis that ${token.text} opens is never closed, so the call is not read.`, { start: token.start, end: token.end }));
   }
@@ -829,9 +848,7 @@ export function importPawn(source: string, init: TPawnImportInit = {}): IPawnImp
       leave(invocation, `${invocation.name} is not given a variable for a handle, so the TextDraw it is for cannot be told.`);
     }
     else if (at !== null && owner === undefined) {
-      leave(invocation, other === undefined
-        ? `${invocation.name} is for ${handle.text}, which the code does not create.`
-        : `${invocation.name} is for player ${handle.use.player}, and the code creates ${other.handle.text} for player ${other.handle.use.player}. They are not the same player, so it is not for that TextDraw.`);
+      leave(invocation, explain(handle, invocation.name, other));
     }
     else if (at !== null && owner !== undefined) {
       owner.calls.push([invocation, order]);

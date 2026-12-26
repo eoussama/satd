@@ -675,6 +675,8 @@ A setter belongs to the TextDraw whose handle expression it names. When a handle
 
 The player is the same one whatever a function calls it: `hud[playerid][3]` in a call for `playerid` and `hud[i][3]` in a call for `i` are one handle. Real scripts also create a TextDraw for player `0` and set it for `playerid`, which works for the first player only. The importer takes the two for one player, and says so. It does not where both are numbers and differ: what is set for player 1 is no TextDraw of player 0.
 
+A place of an array is the same one however it is given, too: `hud[CLOCK]` is `hud[0]` where the code gives `CLOCK` that value. What is set for `hud[i]` in a loop is for whichever TextDraw the running script picks. The importer leaves it out, and says so.
+
 Declarations are not calls: a line that starts with `native`, `forward`, `stock`, `public` or `static` and then names one of these functions declares a wrapper, and so does a `#define`.
 
 When a setter appears twice for one handle, the last one before the show wins in the game, and the importer keeps both statements.
