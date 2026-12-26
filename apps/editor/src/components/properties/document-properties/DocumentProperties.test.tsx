@@ -52,7 +52,7 @@ describe("the document properties", () => {
   });
 
   describe("the document", () => {
-    it("should show the name of the document, and rename it on Enter as one step", () => {
+    it("should show the name of the document, and rename it on Enter as one step and leave the field", () => {
       settings();
 
       const input = screen.getByRole<HTMLInputElement>("textbox", { name: "Name" });
@@ -65,6 +65,7 @@ describe("the document properties", () => {
       expect(useDocumentStore.getState().history.present.state.name).toBe("Speedometer");
       expect(undoLabel(useDocumentStore.getState().history)).toBe("Rename document");
       expect(input.value).toBe("Speedometer");
+      expect(document.activeElement).not.toBe(input);
     });
 
     it("should rename the document when the field is left, and give up on Escape", () => {

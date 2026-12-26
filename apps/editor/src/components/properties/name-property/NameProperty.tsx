@@ -36,7 +36,8 @@ interface IDraft {
 /**
  * @description
  * The field of the name of the selected TextDraw, which is the Pawn variable it is exported as.
- * A name typed in it is given on Enter and when the field is left, as one step, and Escape gives up on it.
+ * A name typed in it is given on Enter and when the field is left, as one step, and Escape gives up on it. Either key leaves the field for the canvas:
+ * the key of a tool that is pressed next is not typed over the name.
  * A name the TextDraw cannot take, as one no Pawn variable can have or the name of another TextDraw, is said to be wrong as it is typed, with why:
  * Enter then keeps the field as it is, and leaving it gives up.
  * While nothing is typed in it the field says so, and undo and redo then act on the document from it.
@@ -98,7 +99,7 @@ function NameProperty(props: INamePropertyProps): JSX.Element {
 
   /**
    * @description
-   * Give the name on Enter and keep the field, and give up on it on Escape and leave the field
+   * Leave the field with the name given on Enter, or given up on Escape
    *
    * @param event - The key press
    */
@@ -111,7 +112,7 @@ function NameProperty(props: INamePropertyProps): JSX.Element {
       event.preventDefault();
 
       if (commit()) {
-        event.currentTarget.select();
+        leaveField(event.currentTarget);
       }
     }
     else if (event.key === "Escape") {

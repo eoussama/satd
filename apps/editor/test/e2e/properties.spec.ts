@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "@playwright/test";
 
-import { addTextDraw, layer, property, readSteps, readTextDraws, scrubHandle } from "./helpers/document.helper.ts";
+import { addTextDraw, layer, property, readSteps, readTextDraws, scrubHandle, setTextDraws } from "./helpers/document.helper.ts";
 import { closeSettings, openSettings } from "./helpers/project.helper.ts";
 
 
@@ -43,6 +43,12 @@ test.describe("the properties", () => {
     await page.keyboard.press("Enter");
 
     await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeVisible();
+
+    // The keys are the canvas's again: that of a tool takes it up, and is not typed over the name.
+    await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
+    await page.keyboard.press("t");
+    await expect(page.locator("[data-slot=tool-status]")).toBeVisible();
+    await expect(panel.getByRole("textbox", { name: "Name", exact: true })).toHaveValue("Speedometer");
   });
 
   test("keep the focus when what is selected is deleted from the panel, so that the keyboard goes on from there", async ({ page }) => {
@@ -534,9 +540,44 @@ test.describe("the properties", () => {
 
     expect((await readTextDraws(page))[1]!.name).toBe("TextDraw2");
 
+    // A name that cannot be taken is still being typed.
+    await expect(property(page, "Name")).toBeFocused();
+
     await property(page, "Name").fill("Speed");
     await page.keyboard.press("Enter");
 
     await expect(layer(page, "Speed")).toBeVisible();
+    await page.keyboard.press("b");
+    await expect(page.locator("[data-slot=tool-status]")).toBeVisible();
+    await expect(property(page, "Name")).toHaveValue("Speed");
+
+    // A number goes on being typed in after Enter.
+    await property(page, "Position X").fill("30");
+    await page.keyboard.press("Enter");
+    await expect(property(page, "Position X")).toBeFocused();
+  });
+
+  test("are those of the picture and those of the texts of a card, each compared and changed among the ones that have them", async ({ page }) => {
+    await setTextDraws(page, [
+      { name: "Car", font: 5, preview: { model: 411, rotation: { x: -15, y: 0, z: -35 }, zoom: 1, vehicleColors: [3, 1] } },
+      { name: "Name", text: "Infernus", letterSize: { x: 0.3, y: 1.2 } },
+      { name: "Price", text: "$95,000", letterSize: { x: 0.3, y: 1.2 } },
+    ]);
+    await page.keyboard.press("ControlOrMeta+a");
+
+    await expect(property(page, "Model number")).toHaveValue("411");
+    await expect(property(page, "Vehicle color 1")).toHaveValue("3");
+    await expect(property(page, "Letter size X")).toHaveValue("0.3");
+    await expect(page.getByRole("complementary", { name: "Properties" }).getByText("Infernus", { exact: true }).first()).toBeVisible();
+
+    await property(page, "Letter size X").fill("0.5");
+    await page.keyboard.press("Enter");
+    await property(page, "Model number").fill("415");
+    await page.keyboard.press("Enter");
+
+    const [car, name] = await readTextDraws(page);
+
+    expect([car!.preview.model, car!.letterSize.x]).toEqual([415, Math.fround(0.48)]);
+    expect([name!.preview.model, name!.letterSize.x]).toEqual([0, 0.5]);
   });
 });

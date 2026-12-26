@@ -89,7 +89,8 @@ function DocumentProperties(): JSX.Element {
 
   /**
    * @description
-   * Rename the document on Enter and keep the field, and give up on what was typed on Escape and leave the field
+   * Leave the field with the document renamed on Enter, or with what was typed given up on Escape:
+   * the key of a tool that is pressed next is not typed over the name
    *
    * @param event - The key press
    */
@@ -101,7 +102,7 @@ function DocumentProperties(): JSX.Element {
     if (event.key === "Enter") {
       event.preventDefault();
       commit();
-      event.currentTarget.select();
+      leaveField(event.currentTarget);
     }
     else if (event.key === "Escape") {
       event.preventDefault();

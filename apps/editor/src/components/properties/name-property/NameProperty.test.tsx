@@ -70,8 +70,11 @@ describe("the name property", () => {
     expect(field(["b"]).value).toBe("Needle");
   });
 
-  it("should rename the TextDraw on Enter, as one step, and keep the field", () => {
+  it("should rename the TextDraw on Enter, as one step, and give the keys back to the canvas", () => {
+    const canvas = document.body.appendChild(Object.assign(document.createElement("div"), { tabIndex: 0 }));
     const input = field(["a"]);
+
+    canvas.setAttribute("data-slot", "canvas");
 
     type(input, " Dial ");
 
@@ -79,7 +82,9 @@ describe("the name property", () => {
     expect(names()).toEqual(["Dial", "Needle"]);
     expect(undoLabel(useDocumentStore.getState().history)).toBe("Rename");
     expect(input.value).toBe("Dial");
-    expect(document.activeElement).toBe(input);
+    expect(document.activeElement).toBe(canvas);
+
+    canvas.remove();
   });
 
   it("should rename the TextDraw when the field is left", () => {
@@ -123,6 +128,7 @@ describe("the name property", () => {
     type(input, "Needle");
     fireEvent.keyDown(input, { key: "Enter" });
 
+    expect(document.activeElement).toBe(input);
     expect(input.value).toBe("Needle");
     expect(useDocumentStore.getState().history).toBe(history);
 
