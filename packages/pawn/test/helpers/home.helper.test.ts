@@ -66,11 +66,12 @@ describe("toPawnLine", () => {
     expect(line("hud [ playerid ] [ 3 ]")).toBe("hud [ playerid ] [ 3 ]");
   });
 
-  it("should put what runs over lines, or has a comment in it, on one line, and keep two words apart", () => {
+  it("should put what runs over lines, or has a comment or a tab in it, on one line, and keep two words apart", () => {
     expect(line("hud[playerid]\n\t[3]")).toBe("hud[playerid][3]");
     expect(line("hud[ /* the clock */ 3]")).toBe("hud[3]");
     expect(line("hud[sizeof\n  names]")).toBe("hud[sizeof names]");
     expect(line("hud[a / b]")).toBe("hud[a / b]");
+    expect(line("PlayerText:\thud\t\t[MAX_PLAYERS]")).toBe("PlayerText:hud[MAX_PLAYERS]");
   });
 });
 

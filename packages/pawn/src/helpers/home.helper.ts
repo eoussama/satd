@@ -110,7 +110,8 @@ function toKey(tokens: ReadonlyArray<IPawnToken>): string {
 
 /**
  * @description
- * Write pieces on one line: as the code has them when they stand on one, with nothing but what keeps two words apart otherwise
+ * Write pieces on one line: as the code has them when they stand on one, with nothing but what keeps two words apart otherwise,
+ * and where they are spaced with tabs to stand under others
  *
  * @param source - The code
  * @param tokens - The pieces, at least one
@@ -118,7 +119,7 @@ function toKey(tokens: ReadonlyArray<IPawnToken>): string {
  */
 export function toPawnLine(source: string, tokens: ReadonlyArray<IPawnToken>): string {
   const written = source.slice(tokenAt(tokens, 0).start, tokenAt(tokens, tokens.length - 1).end);
-  const isLine = !/[\r\n]|\/[/*]/.test(written);
+  const isLine = !/[\r\n\t]|\/[/*]/.test(written);
 
   return isLine ? written : tokens.map((token, index) => /\w$/.test(tokenAt(tokens, index - 1).text) && /^\w/.test(token.text) ? ` ${token.text}` : token.text).join("");
 }

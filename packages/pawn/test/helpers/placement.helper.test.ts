@@ -178,6 +178,13 @@ describe("placeTextDraws", () => {
       expect(place([first, second, copy], copied)[2]?.[1]).toBe("It is not in the script. It is kept in hud[playerid][2], the next free place of the array.");
     });
 
+    it("should be in no array where the one it is a copy of is in none", () => {
+      const plain = read(`new Text:gLogo;\nnew Text:td[9];\ngLogo = TextDrawCreate(1.0, 2.0, "A");\ntd[0] = TextDrawCreate(1.0, 2.0, "B");`);
+      const [logo] = plain.textdraws as [ITextDraw];
+
+      expect(place([...plain.textdraws, { ...logo, id: "copy", name: "gLogo2" }], { ...plain.homes, copy: { ...plain.homes.t1 as IPawnHome, isCopy: true } })[2]).toEqual(["gLogo2", "It is not in the script. It has a variable of its own, gLogo2."]);
+    });
+
     it("should have its place once the other is gone, as when it was cut and pasted", () => {
       expect(place([second, copy], copied)).toEqual([["hud[playerid][1]", null], ["hud[playerid][0]", null]]);
     });

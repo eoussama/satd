@@ -971,6 +971,13 @@ describe("importPawn", () => {
       ]);
     });
 
+    it("should find a variable behind others that are given values, as a script declares what it starts with", () => {
+      const source = "enum E_LABEL { bool:isOn, Float:y }\n\nstatic\nFloat:x [MAX_PLAYERS] = {120.0, ...},\nPlayerText:\ttd\t[MAX_PLAYERS] = {PlayerText:INVALID_TEXT_DRAW, ...},\ncount;\ntd[playerid] = CreatePlayerTextDraw(playerid, x[playerid], 2.0, \"A\");";
+
+      expect(first(source).declaration).toMatchObject({ text: "PlayerText:\ttd\t[MAX_PLAYERS]", tag: "PlayerText" });
+      expect(first(source).home.declaration).toBe("static PlayerText:td[MAX_PLAYERS]");
+    });
+
     it("should find a variable that is declared with its create, and one declared behind another", () => {
       const source = "new Text:a, Text:b[2], c;\nf() {\n\tnew Text:d = TextDrawCreate(1.0, 2.0, \"D\");\n\tb[1] = TextDrawCreate(1.0, 2.0, \"B\");\n\tc = TextDrawCreate(1.0, 2.0, \"C\");\n}";
 

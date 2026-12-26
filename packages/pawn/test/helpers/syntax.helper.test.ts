@@ -102,6 +102,11 @@ describe("findStatementStart", () => {
     expect(start("if (x) {} else b = c")).toBe("else");
   });
 
+  it("should step over the braces around the values of a variable, and stop at those of a block", () => {
+    expect(start("f() {} new a[2] = {1, 2}, b[2][1] = {{1}, {2}}, c")).toBe("new");
+    expect(start("enum { A, B } c")).toBe("c");
+  });
+
   it("should step over the brackets that are closed on the way", () => {
     expect(start("for (new i; i < 5; i++) td[i] = c")).toBe("for");
     expect(start("a = 1; hud[f(x; y)][3] = c")).toBe("hud");

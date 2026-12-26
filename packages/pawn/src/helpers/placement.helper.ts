@@ -411,9 +411,9 @@ export function placeTextDraws(design: ReadonlyArray<ITextDraw>, homes: Readonly
       continue;
     }
 
-    // A copy goes beside what it is a copy of, wherever it lies in the design.
-    const isBeside = one !== undefined && one.home.array !== null && isSameScope(one) && declarations.get(one.parts.variable) === one.home.declaration;
-    const near = isBeside ? one : numbered.get(id);
+    // A copy goes beside what it is a copy of, wherever it lies in the design, and in no array where that is in none.
+    const isBeside = one !== undefined && isSameScope(one) && declarations.get(one.parts.variable) === one.home.declaration;
+    const near = isBeside ? [one].find(({ home }) => home.array !== null) : numbered.get(id);
     const taken = near === undefined ? null : takePlace(near);
 
     if (near !== undefined && taken !== null) {
