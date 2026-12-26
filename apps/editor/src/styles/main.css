@@ -8,10 +8,13 @@
  *
  * The violet of the logo says one thing: that something is on, selected, in focus or done first. Whatever else is lit is slate,
  * as what is under the pointer and the part of a control that is on, and so is the ground of a row that is selected, with a violet line at its left.
+ *
+ * What is marked with data-ground="dark" is in the dark look whatever the look of the editor is: the preview, which has the game around it.
  */
 @import "tailwindcss";
 @import "@fontsource-variable/inter";
 
+[data-ground="dark"],
 :root {
   color-scheme: dark;
 
@@ -220,6 +223,7 @@
 
 /* Somebody whose system asks for more contrast has the edge of every control as clear as that of a switch, in both looks */
 @media (prefers-contrast: more) {
+  [data-ground="dark"],
   :root {
     --input: var(--track);
   }
@@ -372,6 +376,11 @@
   animation: late 0.2s 0.4s both;
 }
 
+/* What says that something has just happened comes in with a short fade, which is seen also when it says what stood there before */
+@utility animate-told {
+  animation: late 0.15s;
+}
+
 @keyframes late {
   from {
     opacity: 0;
@@ -464,6 +473,7 @@
  * It is in no layer, so that it holds over the utilities.
  */
 @media (forced-colors: active) {
+  [data-ground="dark"],
   :root {
     --ring: Highlight;
   }
