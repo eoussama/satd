@@ -64,6 +64,18 @@ describe("the hook that opens a picker", () => {
     expect(given).toEqual([document.querySelector("[data-slot=canvas]"), document.querySelector("[role='listbox']"), document.querySelector("[data-slot=canvas]")]);
   });
 
+  it("should give the focus to the canvas from the properties as a whole, whose first button would get it", () => {
+    document.body.innerHTML = "<main><div data-slot='canvas' tabindex='0'></div></main><div role='group' tabindex='-1'><button>Duplicate</button></div>";
+    document.querySelector<HTMLElement>("[role='group']")?.focus();
+
+    const { result } = renderHook(() => useAskedOpen(EAsk.SPRITE));
+
+    act(() => usePropertiesStore.getState().ask(EAsk.SPRITE));
+    act(() => result.current.setOpen(false));
+
+    expect(result.current.findFocus()).toBe(document.querySelector("[data-slot=canvas]"));
+  });
+
   it("should open it when the panel was asked for it before it was there", () => {
     usePropertiesStore.getState().ask(EAsk.BOX_COLOR);
 

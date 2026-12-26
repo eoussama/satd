@@ -393,6 +393,17 @@ test.describe("the editor without a mouse", () => {
     await press(page, "Enter");
     await expect(page.getByRole("dialog", { name: "Pick a sprite" })).toBeHidden();
     expect((await readTextDraw(page, "TextDraw1")).text).toBe("LD_TEST:chit");
+
+    // The button that aligned two of them goes away once none is selected. The keys are the canvas's after the next pick, and no button's.
+    await press(page, "t", "ControlOrMeta+a");
+    await page.getByRole("button", { name: "Align left" }).click();
+    await press(page, "Escape", "s", "Enter");
+    await expect(page.getByRole("searchbox", { name: "Search sprites" })).toBeFocused();
+    await page.keyboard.type("chit");
+    await expect(page.getByRole("button", { name: /^LD_TEST:chit/ })).toBeVisible();
+    await press(page, "Enter");
+    await expect(page.getByRole("dialog", { name: "Pick a sprite" })).toBeHidden();
+    await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
     await removeFolder(folder);
   });
 

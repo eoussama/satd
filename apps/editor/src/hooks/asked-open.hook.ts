@@ -84,13 +84,14 @@ export interface IAskedOpen {
 /**
  * @description
  * Find what the focus goes back to once a picker closes that was opened from elsewhere: what had it, or the canvas
- * where that is gone, as an item of a menu is, and where nothing had it
+ * where that is gone, as an item of a menu is, and where nothing had it. The properties as a whole hold the focus once a button of theirs
+ * is gone, and Tab does not stop at them: the picker would give it to the first button in them, so it goes to the canvas from there too.
  *
  * @param held - What had the focus as the picker was opened
  * @returns The element to give the focus to, or true to leave that to the picker on a page with no canvas
  */
 function findHeld(held: TNullable<Element>): HTMLElement | true {
-  const isKept = held instanceof HTMLElement && held !== document.body && held.isConnected && held.closest("[role='menu']") === null;
+  const isKept = held instanceof HTMLElement && held.tabIndex >= 0 && held.isConnected && held.closest("[role='menu']") === null;
 
   return isKept ? held : findCanvas() ?? true;
 }
