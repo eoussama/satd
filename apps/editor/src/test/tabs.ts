@@ -29,7 +29,7 @@ export async function openTabs(...ids: ReadonlyArray<string>): Promise<void> {
   // What the window itself was left with would come before it.
   sessionStorage.clear();
   localStorage.setItem(PROJECT_STORAGE_KEY, JSON.stringify(ids[0]));
-  localStorage.setItem(TABS_STORAGE_KEY, JSON.stringify({ tabs: ids.map(id => ({ id, name: id, isAway: false, isBehind: false, isNew: false })), closed: [] }));
+  localStorage.setItem(TABS_STORAGE_KEY, JSON.stringify({ tabs: ids.map(id => ({ id, name: id, isAway: false, isBehind: false, isNew: false, isPinned: false })), closed: [] }));
   await restoreSession();
 }
 

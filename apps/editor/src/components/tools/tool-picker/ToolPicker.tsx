@@ -1,0 +1,142 @@
+import type { TNullable } from "@eoussama/core";
+import type { JSX } from "react";
+
+import type { IPicked, TPickedKind } from "../../../core/types/tool.type.ts";
+
+import { X } from "lucide-react";
+import { useState } from "react";
+import { KINDS } from "../../../core/consts/kind.const.ts";
+import { MODELS_PART, SPRITES_PART } from "../../../core/consts/part.const.ts";
+import { PICKER_TITLES } from "../../../core/consts/tool.const.ts";
+import { ETextDrawKind } from "../../../core/enums/textdraw-kind.enum.ts";
+import { carryTool } from "../../../core/tool/carry.helper.ts";
+import { readPicked } from "../../../core/tool/picked.helper.ts";
+import { findCanvas } from "../../../core/utils/focus.ts";
+import { cn } from "../../../core/utils/cn.ts";
+import { useDialogStore } from "../../../state/dialog.state.ts";
+import { useToolStore } from "../../../state/tool.state.ts";
+import KindIcon from "../../generic/kind-icon/KindIcon.tsx";
+import LoadedPart from "../../generic/loaded-part/LoadedPart.tsx";
+import { Button } from "../../ui/button.tsx";
+import { Popover, PopoverContent } from "../../ui/popover.tsx";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
+
+
+
+/**
+ * @description
+ * Find the toolbox, which the picker opens beside
+ *
+ * @returns The toolbox, or null on a page without one
+ */
+function findToolBox(): TNullable<Element> {
+  return document.querySelector("[data-area=toolbox]");
+}
+
+/**
+ * @description
+ * Take what was picked for the tool that is taken up, and close the picker: the canvas has the keys then, where what was picked is drawn or placed
+ *
+ * @param picked - What was picked
+ */
+function pick(picked: Partial<IPicked>): void {
+  const { openPicker, pick: take } = useToolStore.getState();
+
+  take(picked);
+  openPicker(null);
+}
+
+/**
+ * @description
+ * What picks what a sprite or a model preview shows before it is drawn, right beside the toolbox: the sprites or the models there are, to search and to pick from.
+ * What is picked is what the tool draws from then on, and closed without picking anything it goes on with what was picked last.
+ * A picture can be dragged straight out of it onto the canvas as well. While something is carried it is out of the way.
+ * It keeps nothing else of the editor from being used, and closes with a press anywhere else, with Escape and with the tool.
+ *
+ * @returns The picker, which shows nothing while it is closed
+ */
+function ToolPicker(): JSX.Element {
+  const picker = useToolStore(state => state.picker);
+  const isCarrying = useToolStore(state => state.carried !== null);
+  // It is still there for a moment as it closes.
+  const [kind, setKind] = useState<TPickedKind>(ETextDrawKind.SPRITE);
+  const picked = readPicked();
+
+  if (picker !== null && picker !== kind) {
+    setKind(picker);
+  }
+
+  return (
+    <Popover
+      open={picker !== null}
+      onOpenChange={(isOpen, details) => {
+        // A press on the toolbox is for the tool that is pressed, which closes it or opens the other one by itself.
+        if (details.reason === "outside-press" && details.event.target instanceof Node && findToolBox()?.contains(details.event.target) === true) {
+          details.cancel();
+        }
+        else if (!isOpen) {
+          useToolStore.getState().openPicker(null);
+        }
+      }}
+    >
+      <PopoverContent
+        anchor={findToolBox}
+        side="right"
+        align="start"
+        sideOffset={8}
+        alignOffset={8}
+        aria-label={PICKER_TITLES[kind]}
+        data-slot="tool-picker"
+        finalFocus={() => findCanvas() ?? true}
+        className={cn("h-140 w-87 overflow-hidden p-0", isCarrying && "invisible")}
+      >
+        <div className="flex h-10 shrink-0 items-center gap-2 border-b pr-2 pl-3">
+          <KindIcon kind={kind} className="size-4" />
+          <h2 className="flex-1 truncate font-semibold">{PICKER_TITLES[kind]}</h2>
+
+          <Tooltip>
+            <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Close" onClick={() => useToolStore.getState().openPicker(null)} />}>
+              <X className="size-3.5" />
+            </TooltipTrigger>
+
+            <TooltipContent>Close</TooltipContent>
+          </Tooltip>
+        </div>
+
+        {kind === ETextDrawKind.SPRITE
+          ? (
+              <LoadedPart
+                key={kind}
+                part={SPRITES_PART}
+                what="The sprites"
+                props={{
+                  text: picked.sprite ?? KINDS[ETextDrawKind.SPRITE].init.text ?? "",
+                  onPick: (sprite: string) => pick({ sprite }),
+                  onHold: (sprite: string, press: PointerEvent) => carryTool(press, { kind, name: sprite, picked: { sprite } }),
+                }}
+              />
+            )
+          : (
+              <LoadedPart
+                key={kind}
+                part={MODELS_PART}
+                what="The models"
+                props={{
+                  value: picked.preview ?? KINDS[ETextDrawKind.PREVIEW].init.preview?.model ?? 0,
+                  onPick: (preview: number) => pick({ preview }),
+                  onHold: (preview: number, name: string, press: PointerEvent) => carryTool(press, { kind, name, picked: { preview } }),
+                  onCustoms: () => {
+                    useToolStore.getState().openPicker(null);
+                    useDialogStore.getState().openCustoms();
+                  },
+                }}
+              />
+            )}
+
+        <p className="shrink-0 border-t px-3 py-1.5 text-xs text-pretty text-muted-foreground">Pick one and click the screen, or drag it there.</p>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+export default ToolPicker;

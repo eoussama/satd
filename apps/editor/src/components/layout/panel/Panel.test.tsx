@@ -39,10 +39,10 @@ describe("the panel", () => {
     expect(panel.style.width).toBe("320px");
   });
 
-  it("should have what it is given in its header, before the button that collapses it", () => {
+  it("should have what it is given at the end of its header, and no button of its own", () => {
     render(<Panel panel={EPanel.PROPERTIES} actions={<button type="button">Copy</button>} />);
 
-    expect(screen.getAllByRole("button").map(button => button.getAttribute("aria-label") ?? button.textContent)).toEqual(["Copy", "Toggle properties panel"]);
+    expect(screen.getAllByRole("button").map(button => button.textContent)).toEqual(["Copy"]);
   });
 
   it("should show what it is given in its header in place of its title, which is still its heading", () => {
@@ -80,52 +80,7 @@ describe("the panel", () => {
     expect(screen.getByRole("complementary", { name: "Properties" }).className).toContain("border-l");
   });
 
-  it("should collapse from the button in its header, and leave the other panel alone", () => {
-    render(
-      <>
-        <Panel panel={EPanel.LAYERS} />
-        <Panel panel={EPanel.PROPERTIES} />
-      </>,
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: "Toggle layers panel" }));
-
-    expect(useSettingsStore.getState().settings.panels.layers.collapsed).toBe(true);
-    expect(screen.queryByRole("complementary", { name: "Layers" })).toBeNull();
-    expect(screen.getByRole("complementary", { name: "Properties" })).toBeDefined();
-  });
-
-  it("should have that button in a narrow window alone when the top bar has one for it, which is where it is far away", () => {
-    useSettingsStore.getState().togglePanel(EPanel.SHEET);
-    render(
-      <>
-        <Panel panel={EPanel.LAYERS} bare />
-        <Panel panel={EPanel.SHEET} />
-      </>,
-    );
-
-    expect(screen.getByRole("button", { name: "Toggle layers panel" }).parentElement?.classList.contains("sm:hidden")).toBe(true);
-    expect(screen.getByRole("button", { name: "Toggle text panel" }).parentElement?.classList.contains("sm:hidden")).toBe(false);
-  });
-
-  it("should hand the focus in it to the other button that toggles it when it collapses", () => {
-    render(
-      <>
-        <CommandButton command={ECommand.TOGGLE_LAYERS}><PanelLeft /></CommandButton>
-        <Panel panel={EPanel.LAYERS} />
-      </>,
-    );
-
-    const [outside, inside] = screen.getAllByRole("button", { name: "Toggle layers panel" });
-
-    inside?.focus();
-    fireEvent.click(inside!);
-
-    expect(screen.queryByRole("complementary", { name: "Layers" })).toBeNull();
-    expect(document.activeElement).toBe(outside);
-  });
-
-  it("should hand the focus on from anywhere in it, however it collapses", () => {
+  it("should hand the focus on to the button that toggles it, from anywhere in it and however it collapses", () => {
     render(
       <>
         <CommandButton command={ECommand.TOGGLE_LAYERS}><PanelLeft /></CommandButton>

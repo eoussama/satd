@@ -30,7 +30,7 @@ const SIDES: ReadonlyArray<readonly [side: keyof ISize, unit: string, title: str
  *
  * - Appearance: the theme, with a button for each: Auto, which goes by the system, Dark and Light. The one it has is pressed.
  * - New projects: the target screen a new project is laid out at. A project keeps its own from then on,
- *   which the top bar changes, so this changes nothing of the project that is open.
+ *   which the bar over the stage changes, so this changes nothing of the project that is open.
  * - New TextDraws: whether one is made for the server or for each player.
  * - Properties: whether the panel shows what the game ignores for what is selected, or leaves it out.
  * - Confirmations: each thing the editor can ask before doing, on or off.

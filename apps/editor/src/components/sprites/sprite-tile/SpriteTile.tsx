@@ -22,7 +22,7 @@ import { useThumbnail } from "../../../hooks/thumbnail.hook.ts";
  * @returns The rendered tile
  */
 function SpriteTile(props: ISpriteTileProps): JSX.Element {
-  const { library, texture, selected, isStop, onPick } = props;
+  const { library, texture, selected, isStop, onPick, onHold } = props;
   const [ref, missing] = useThumbnail(library, texture.name);
   const scale = getThumbnailScale(texture);
   const size = `${texture.width} × ${texture.height}`;
@@ -36,7 +36,8 @@ function SpriteTile(props: ISpriteTileProps): JSX.Element {
       aria-pressed={selected}
       aria-label={`${toSpriteText(library, texture.name)} ${size}`}
       title={toSpriteText(library, texture.name)}
-      className="flex min-w-0 flex-col gap-1 rounded-md border border-transparent p-1.5 text-left transition-colors hover:bg-muted focus-frame aria-pressed:border-primary aria-pressed:bg-accent"
+      className="flex min-w-0 touch-pan-y flex-col gap-1 rounded-md border border-transparent p-1.5 text-left transition-colors hover:bg-muted focus-frame aria-pressed:border-primary aria-pressed:bg-accent"
+      onPointerDown={event => onHold?.(event.nativeEvent)}
       onClick={onPick}
     >
       <span className="flex aspect-square w-full items-center justify-center overflow-hidden rounded-sm bg-checker p-1">

@@ -55,7 +55,6 @@ function PropertiesPanel(): JSX.Element {
   return (
     <Panel
       panel={EPanel.PROPERTIES}
-      bare
       header={empty ? <span className="min-w-0 flex-1 truncate pl-1.5 text-sm font-semibold">Nothing selected</span> : <SelectionHead textdraws={textdraws} />}
     >
       <div ref={ref} role="group" aria-label={empty ? "Properties of the document" : "Properties of the selection"} tabIndex={-1} className="flex flex-col focus-frame [--frame-offset:-2px]">

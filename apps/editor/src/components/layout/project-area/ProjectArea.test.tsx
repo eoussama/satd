@@ -2,7 +2,9 @@ import { act, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { EAway } from "../../../core/enums/away.enum.ts";
+import { EPanel } from "../../../core/enums/panel.enum.ts";
 import { useProjectStore } from "../../../state/project.state.ts";
+import { useSettingsStore } from "../../../state/settings.state.ts";
 import { useTabsStore } from "../../../state/tabs.state.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import ProjectArea from "./ProjectArea.tsx";
@@ -10,15 +12,18 @@ import ProjectArea from "./ProjectArea.tsx";
 
 
 describe("what lies between the panels", () => {
-  it("should be the stage alone while one project is open", () => {
+  it("should be the stage under its bar, with the toolbox before it, and be what the tab shows with one project open too", () => {
     render(<TooltipProvider><ProjectArea /></TooltipProvider>);
 
-    expect(screen.queryByRole("tablist")).toBeNull();
-    expect(screen.queryByRole("tabpanel")).toBeNull();
-    expect(screen.getByRole("main")).toBeDefined();
+    const stage = screen.getByRole("main");
+
+    expect(screen.getAllByRole("tab")).toHaveLength(1);
+    expect(screen.getByRole("tabpanel", { name: "Untitled" }).contains(stage)).toBe(true);
+    expect(stage.previousElementSibling).toBe(screen.getByRole("toolbar", { name: "Tools" }));
+    expect(stage.nextElementSibling).toBeNull();
   });
 
-  it("should have the tabs over it once there are several, and be the same stage then, which is said to be what the tab shows", () => {
+  it("should be the same stage for every tab", () => {
     render(<TooltipProvider><ProjectArea /></TooltipProvider>);
 
     const stage = screen.getByRole("main");
@@ -28,7 +33,13 @@ describe("what lies between the panels", () => {
 
     expect(screen.getAllByRole("tab")).toHaveLength(2);
     expect(screen.getByRole("main")).toBe(stage);
-    expect(screen.getByRole("tabpanel", { name: /^Untitled/ }).contains(stage)).toBe(true);
+  });
+
+  it("should have the code at the right of the stage once it is opened", () => {
+    render(<TooltipProvider><ProjectArea /></TooltipProvider>);
+    act(() => useSettingsStore.getState().togglePanel(EPanel.SHEET));
+
+    expect(screen.getByRole("main").nextElementSibling).toBe(screen.getByRole("complementary", { name: "Text" }));
   });
 
   it("should leave the tabs at hand while another window has the project, and nothing of the stage", () => {

@@ -38,16 +38,16 @@ import ThemeMenu from "../theme-menu/ThemeMenu.tsx";
 
 /**
  * @description
- * The view menu of the top bar: how the TextDraws are shown, what is shown over the canvas beside the document,
- * whether things snap, and what the editor looks like.
+ * The View menu of the top bar: how the TextDraws are shown, what is shown over the canvas beside the document and whether things snap,
+ * which panels are open, and what the editor looks like.
  * The stage has two views, Game and Outline, and the one that shows is checked. They are switched here and by the shortcut
  * of the command that does, which the Outline view is listed with. While the game view cannot be shown it is off,
  * and the menu says what it is missing: the game's files, with the way to hand them over, WebGL2,
  * or a graphics card that paints.
- * The panel that shows the document as text is opened here, beside its button and its shortcut, and so is the Pawn code in it.
- * Over all of it is the command menu, which has everything these menus have.
  * The grid, the rulers and snapping are each toggled by their command, and the size of the grid is picked from the ones offered.
+ * The layers and the properties are opened here, beside their buttons and their shortcuts, and so are the text and the Pawn code of the panel of the code.
  * The theme of the editor is picked in a menu of its own, and so is another project to go to while several are open.
+ * Under all of it is the command menu, which has everything these menus have.
  *
  * @returns The rendered button and its menu
  */
@@ -61,21 +61,15 @@ function ViewMenu(): JSX.Element {
   return (
     <DropdownMenu>
       <Tooltip>
-        <TooltipTrigger render={<DropdownMenuTrigger render={<Button variant="ghost" className="gap-1 px-2" />} />}>
+        <TooltipTrigger render={<DropdownMenuTrigger render={<Button variant="ghost" className="gap-1 px-2 text-foreground" />} />}>
           View
-          <ChevronDown className="max-lg:hidden size-3.5" />
+          <ChevronDown className="size-3.5 text-muted-foreground max-lg:hidden" />
         </TooltipTrigger>
 
         <TooltipContent>View menu</TooltipContent>
       </Tooltip>
 
-      <DropdownMenuContent align="end" finalFocus={() => !useDialogStore.getState().menu}>
-        <CommandMenuItem command={ECommand.COMMAND_MENU} label="Command menu…">
-          <Search />
-        </CommandMenuItem>
-
-        <DropdownMenuSeparator />
-
+      <DropdownMenuContent className="min-w-52" finalFocus={() => !useDialogStore.getState().menu}>
         <DropdownMenuRadioGroup value={mode} onValueChange={next => next !== mode && outline.run()}>
           <DropdownMenuRadioItem value={EViewMode.GAME} disabled={!outline.available}>Game</DropdownMenuRadioItem>
 
@@ -106,16 +100,9 @@ function ViewMenu(): JSX.Element {
 
         <DropdownMenuSeparator />
 
-        <CommandMenuCheckboxItem command={ECommand.TOGGLE_SHEET} label="Text panel" />
-        <CommandMenuCheckboxItem command={ECommand.TOGGLE_PAWN} label="Pawn code" />
-
-        <DropdownMenuSeparator />
-
         <CommandMenuCheckboxItem command={ECommand.TOGGLE_GRID} />
         <CommandMenuCheckboxItem command={ECommand.TOGGLE_RULERS} />
         <CommandMenuCheckboxItem command={ECommand.TOGGLE_SNAPPING} />
-
-        <DropdownMenuSeparator />
 
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>
@@ -134,8 +121,23 @@ function ViewMenu(): JSX.Element {
           </DropdownMenuSubContent>
         </DropdownMenuSub>
 
-        <ThemeMenu />
+        <DropdownMenuSeparator />
+
+        <CommandMenuCheckboxItem command={ECommand.TOGGLE_LAYERS} label="Layers" />
+        <CommandMenuCheckboxItem command={ECommand.TOGGLE_PROPERTIES} label="Properties" />
+        <CommandMenuCheckboxItem command={ECommand.TOGGLE_SHEET} label="Text" />
+        <CommandMenuCheckboxItem command={ECommand.TOGGLE_PAWN} label="Pawn code" />
+
+        <DropdownMenuSeparator />
+
         <ProjectsMenu />
+        <ThemeMenu />
+
+        <DropdownMenuSeparator />
+
+        <CommandMenuItem command={ECommand.COMMAND_MENU} label="Command menu…">
+          <Search />
+        </CommandMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

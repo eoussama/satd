@@ -27,6 +27,7 @@ import { createNewTextDraw } from "../textdraw/textdraw.helper.ts";
 import { getUnitSize } from "../view/units.helper.ts";
 import { dragRect, showLines } from "./edge.helper.ts";
 import { describeDrawn } from "./readout.helper.ts";
+import { dressPicked } from "./picked.helper.ts";
 import { createSnapping, readStep } from "./subject.helper.ts";
 
 
@@ -114,7 +115,7 @@ const ROOM_SHARE = 0.5;
 
 /**
  * @description
- * Make the TextDraw a tool draws, as one of its kind starts, in the middle of the canvas until it is known where it goes
+ * Make the TextDraw a tool draws, as one of its kind starts, with what was picked last for it, in the middle of the canvas until it is known where it goes
  *
  * @param kind - The kind
  * @returns The TextDraw, which the document does not hold yet
@@ -123,7 +124,7 @@ function createDrawn(kind: TTextDrawKind): ITextDraw {
   const { scope } = useSettingsStore.getState().settings.editor;
   const { history } = useDocumentStore.getState();
 
-  return createNewTextDraw(history.present.state, readScreenLayout(), kind, { x: CANVAS_WIDTH / 2, y: CANVAS_HEIGHT / 2 }, scope);
+  return dressPicked(kind)(createNewTextDraw(history.present.state, readScreenLayout(), kind, { x: CANVAS_WIDTH / 2, y: CANVAS_HEIGHT / 2 }, scope));
 }
 
 /**

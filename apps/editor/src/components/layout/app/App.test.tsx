@@ -6,6 +6,7 @@ import { notify } from "../../../core/toast/toast.helper.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
+import { useToolStore } from "../../../state/tool.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
 import { FakeContainer } from "../../../test/workers.ts";
 import App from "./App.tsx";
@@ -17,12 +18,12 @@ vi.mock("../../../core/app/part.helper.ts", async original => ({ ...await origin
 
 /**
  * @description
- * Add a sprite to the document from the New menu: the tool that draws one is taken up, and Enter puts one in the middle.
+ * Add a sprite to the document from the toolbox: the tool that draws one is taken up, and Enter puts one in the middle once its picker is closed.
  * That goes on to what it shows, in a field that is left again.
  */
 function addTextDraw(): void {
-  fireEvent.click(screen.getByRole("button", { name: "New" }));
-  fireEvent.click(screen.getByRole("menuitem", { name: /^Sprite/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Sprite" }));
+  act(() => useToolStore.getState().openPicker(null));
   fireEvent.keyDown(document.body, { key: "Enter", code: "Enter" });
   fireEvent.keyDown(screen.getByRole("textbox", { name: "Picture, texture" }), { key: "Escape", code: "Escape" });
 }
@@ -78,22 +79,24 @@ describe("the app", () => {
     expect(screen.getByRole("main").contains(screen.getByRole("img", { name: "Game screen" }))).toBe(true);
   });
 
-  it("should give the stage the room of a panel that is collapsed, from the top bar or from the panel", () => {
+  it("should give the stage the room of a panel that is collapsed from the bar over it", () => {
     render(<App />);
 
-    fireEvent.click(screen.getByRole("banner").querySelector("[aria-label='Toggle layers panel']")!);
+    const area = screen.getByRole("tabpanel").parentElement;
+
+    fireEvent.click(screen.getByRole("button", { name: "Toggle layers panel" }));
 
     expect(screen.queryByRole("complementary", { name: "Layers" })).toBeNull();
-    expect(screen.getByRole("main").previousElementSibling).toBeNull();
+    expect(area?.previousElementSibling?.childElementCount).toBe(0);
 
-    fireEvent.click(screen.getByRole("banner").querySelector("[aria-label='Toggle layers panel']")!);
-    fireEvent.click(screen.getByRole("complementary", { name: "Properties" }).querySelector("[aria-label='Toggle properties panel']")!);
+    fireEvent.click(screen.getByRole("button", { name: "Toggle layers panel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Toggle properties panel" }));
 
     expect(screen.getByRole("complementary", { name: "Layers" })).toBeDefined();
     expect(screen.queryByRole("complementary", { name: "Properties" })).toBeNull();
   });
 
-  it("should add a TextDraw from the document menu, count it, and undo and redo it from the top bar", () => {
+  it("should add a TextDraw from the toolbox, count it, and undo and redo it from the top bar", () => {
     render(<App />);
     addTextDraw();
 
@@ -207,8 +210,8 @@ describe("the app", () => {
   it("should leave the keys to the field while the document is renamed", () => {
     render(<App />);
     addTextDraw();
-    fireEvent.click(screen.getByRole("button", { name: /^Document/ }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Rename" }));
+    fireEvent.click(screen.getByRole("button", { name: "File" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Rename project" }));
 
     const field = screen.getByRole("textbox", { name: "Document name" });
 
@@ -223,8 +226,8 @@ describe("the app", () => {
   it("should not deselect on the Escape that gives up on renaming the document", () => {
     render(<App />);
     addTextDraw();
-    fireEvent.click(screen.getByRole("button", { name: /^Document/ }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Rename" }));
+    fireEvent.click(screen.getByRole("button", { name: "File" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Rename project" }));
 
     fireEvent.keyDown(screen.getByRole("textbox", { name: "Document name" }), { key: "Escape", code: "Escape" });
 
@@ -253,8 +256,8 @@ describe("the app", () => {
 
   it("should keep the browser from zooming the interface with those shortcuts, even while a name is typed", () => {
     render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: /^Document/ }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Rename" }));
+    fireEvent.click(screen.getByRole("button", { name: "File" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Rename project" }));
 
     const field = screen.getByRole("textbox", { name: "Document name" });
 
