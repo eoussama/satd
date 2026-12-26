@@ -17,7 +17,7 @@ export const ESnapSource = {
 
   /**
    * @description
-   * A guide the user laid down.
+   * A guide the user laid down. It goes before anything else that is as near.
    */
   GUIDE: 2,
 } as const;

@@ -189,6 +189,64 @@ describe("snapMove", () => {
     expect(snapMove({ x: 0.1, y: 0, width: 1, height: 1 }, outside, { threshold: 0.2 }).rect.x).toBe(0);
   });
 
+  describe("a guide beside something else", () => {
+    /**
+     * @description
+     * Lay an upright guide down beside a rectangle that stands still, which has no width and so one candidate across
+     *
+     * @param guide - Where the guide is on the x axis
+     * @param other - Where the rectangle is
+     * @returns The two, as what a rectangle can snap to
+     */
+    function beside(guide: number, other: number) {
+      return createSnapTargets([...toRectCandidates({ x: other, y: 300, width: 0, height: 20 }, "other"), ...toGuideCandidates([{ id: "guide", axis: EAxis.X, position: guide }])]);
+    }
+
+    it("should be what a rectangle snaps to where the two are as near, on whichever side it is", () => {
+      const rect = { x: 100, y: 0, width: 30, height: 10 };
+
+      expect(snapMove(rect, beside(103, 97), OPTIONS).rect.x).toBe(103);
+      expect(snapMove(rect, beside(97, 103), OPTIONS).rect.x).toBe(97);
+    });
+
+    it("should be so for its end and its center as well", () => {
+      const rect = { x: 100, y: 0, width: 30, height: 10 };
+
+      expect(snapMove(rect, beside(133, 97), OPTIONS).rect.x).toBe(103);
+      expect(snapMove(rect, beside(118, 97), OPTIONS).rect.x).toBe(103);
+      expect(snapMove(rect, beside(118, 127), OPTIONS).rect.x).toBe(103);
+    });
+
+    it("should be so where only the noise of floats tells which is nearer", () => {
+      expect(0.5 - 0.4).toBeLessThan(0.4 - 0.3);
+      expect(snapMove({ x: 0.4, y: 0, width: 7, height: 1 }, beside(0.3, 0.5), { threshold: 0.2 }).rect.x).toBe(0.3);
+      expect(snapMove({ x: 0.4, y: 0, width: 7, height: 1 }, beside(0.5, 0.3), { threshold: 0.2 }).rect.x).toBe(0.5);
+    });
+
+    it("should be so where the guide lies on a candidate of something else, whichever of them was given first", () => {
+      const edge = toRectCandidates({ x: 103, y: 300, width: 0, height: 20 }, "edge");
+      const other = toRectCandidates({ x: 97, y: 300, width: 0, height: 20 }, "other");
+      const guide = toGuideCandidates([{ id: "guide", axis: EAxis.X, position: 103 }]);
+      const rect = { x: 100, y: 0, width: 30, height: 10 };
+
+      expect(snapMove(rect, createSnapTargets([...edge, ...guide, ...other]), OPTIONS).rect.x).toBe(103);
+      expect(snapMove(rect, createSnapTargets([...guide, ...edge, ...other]), OPTIONS).rect.x).toBe(103);
+    });
+
+    it("should not be where something else is nearer, or the guide is beyond the threshold", () => {
+      const rect = { x: 100, y: 0, width: 30, height: 10 };
+
+      expect(snapMove(rect, beside(103, 98), OPTIONS).rect.x).toBe(98);
+      expect(snapMove(rect, beside(106, 95), OPTIONS).rect.x).toBe(95);
+    });
+
+    it("should be told apart in the lines by where they came from", () => {
+      const result = snapMove({ x: 100, y: 0, width: 30, height: 10 }, beside(103, 103), OPTIONS);
+
+      expect(result.lines.map(({ source, id }) => [source, id])).toEqual([[ESnapSource.RECT, "other"], [ESnapSource.GUIDE, "guide"]]);
+    });
+  });
+
   it("should give the line of the candidate it snapped to, from the rectangle to what the candidate came from", () => {
     const below = snapMove({ x: 97, y: 200, width: 20, height: 10 }, TARGETS, OPTIONS);
     const above = snapMove({ x: 97, y: 20, width: 20, height: 10 }, TARGETS, OPTIONS);
@@ -617,7 +675,7 @@ describe("snapMove", () => {
       ]);
     });
 
-    it("should snap to whichever is nearer of a candidate and an even gap, and to the left one of two as near", () => {
+    it("should snap to whichever is nearer of a candidate and an even gap, to a guide where they are as near, and to the left one otherwise", () => {
       /**
        * @description
        * Lay an upright guide beside the two neighbors
@@ -633,6 +691,7 @@ describe("snapMove", () => {
       const toGuide = snapMove(rect, withGuide(63), OPTIONS);
       const toGap = snapMove(rect, withGuide(65.5), OPTIONS);
       const toBoth = snapMove(rect, withGuide(60), OPTIONS);
+      const post = toRectCandidates({ x: 64, y: 300, width: 0, height: 0 }, "post");
 
       expect(toGuide.rect.x).toBe(63);
       expect(toGuide.lines).toHaveLength(1);
@@ -640,7 +699,8 @@ describe("snapMove", () => {
       expect(toGap.rect.x).toBe(60);
       expect(toGap.lines).toEqual([]);
       expect(toGap.gaps).toHaveLength(2);
-      expect(snapMove(rect, withGuide(64), OPTIONS).rect.x).toBe(60);
+      expect(snapMove(rect, withGuide(64), OPTIONS).rect.x).toBe(64);
+      expect(snapMove(rect, createSnapTargets(post, [FIRST, SECOND]), OPTIONS).rect.x).toBe(60);
       expect(toBoth.rect.x).toBe(60);
       expect(toBoth.lines).toHaveLength(1);
       expect(toBoth.gaps).toHaveLength(2);
@@ -736,6 +796,17 @@ describe("snapResize", () => {
 
     expect(result).toEqual({ rect: RECT, delta: { x: 0, y: 0 }, lines: [], gaps: [] });
     expect(result.rect).not.toBe(RECT);
+  });
+
+  it("should snap an edge to a guide before anything else that is as near, on whichever side it is", () => {
+    const edge = toRectCandidates({ x: 253, y: 400, width: 0, height: 20 }, "edge");
+    const inner = toRectCandidates({ x: 247, y: 400, width: 0, height: 20 }, "inner");
+    const guide = (position: number) => toGuideCandidates([{ id: "guide", axis: EAxis.X, position }]);
+
+    expect(snapResize(RECT, EHandle.RIGHT, createSnapTargets([...guide(253), ...inner]), OPTIONS).rect.width).toBe(53);
+    expect(snapResize(RECT, EHandle.RIGHT, createSnapTargets([...guide(247), ...edge]), OPTIONS).rect.width).toBe(47);
+    expect(snapResize(RECT, EHandle.RIGHT, createSnapTargets([...inner, ...edge]), OPTIONS).rect.width).toBe(47);
+    expect(snapResize(RECT, EHandle.RIGHT, createSnapTargets([...guide(254), ...inner]), OPTIONS).rect.width).toBe(47);
   });
 
   it("should give the lines of the candidates its dragged edges snapped to, x axis first", () => {
@@ -1016,6 +1087,17 @@ describe("snapResize", () => {
 
       expect(result.rect).toEqual({ x: 200, y: 200, width: 62, height: 31 });
       expect(result.lines.map(line => line.id)).toEqual(["upright"]);
+    });
+
+    it("should let the edge that goes to a guide lead where the two take the corner as far", () => {
+      const square = { x: 200, y: 200, width: 30, height: 30 };
+      const post = toRectCandidates({ x: 233, y: 400, width: 0, height: 0 }, "post");
+      const shelf = toRectCandidates({ x: 400, y: 227, width: 0, height: 0 }, "shelf");
+      const level = toGuideCandidates([{ id: "level", axis: EAxis.Y, position: 227 }]);
+
+      expect(snapResize(square, EHandle.BOTTOM_RIGHT, createSnapTargets([...post, ...shelf]), LOCKED).rect.width).toBe(33);
+      expect(snapResize(square, EHandle.BOTTOM_RIGHT, createSnapTargets([...post, ...level]), LOCKED).rect).toEqual({ x: 200, y: 200, width: 27, height: 27 });
+      expect(snapResize(square, EHandle.BOTTOM_RIGHT, guides(233, 227), LOCKED).rect.width).toBe(33);
     });
 
     it("should not snap a corner where the edge that follows would go further than the threshold", () => {
