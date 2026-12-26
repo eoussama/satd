@@ -627,8 +627,8 @@ export function scoreMatch(subject: ISearchable, search: ISearch, isLenient: boo
     ? WHOLES.title
     : title.letters.startsWith(search.whole) ? WHOLES.start : words.some(other => other.letters === search.whole) ? WHOLES.words : 0;
 
-  // Of two that answer as well, the one that says a good deal less besides is the closer one.
-  return sum / count + whole - Math.floor(Math.min(title.letters.length, 60) / 10) / 2;
+  // Of two that answer as well, the one that says a good deal less besides is the closer one. A letter or two make no difference.
+  return sum / count + whole - Math.floor(Math.min(title.letters.length, 60) / 15) / 2;
 }
 
 /**
