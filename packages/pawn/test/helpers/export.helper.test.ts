@@ -694,6 +694,12 @@ describe("exportPawn", () => {
         expect(code).toContain("stock CreateGlobalHud(playerid)\n{\n\tspeed[playerid] = TextDrawCreate(1.0, 2.0, \"A\");\n}");
         expect(rewrite("td = TextDrawCreate(1.0, 2.0, GetName(playerid));", functions).written.code).toContain("stock CreateGlobalHud(playerid)");
         expect(rewrite("td = TextDrawCreate(1.0, 2.0, \"playerid\");", functions).written.code).toContain("stock CreateGlobalHud()");
+        expect(rewrite("speed[playerid] = TextDrawCreate(1.0, 2.0, \"A\");\ntd[id] = CreatePlayerTextDraw(id, 1.0, 2.0, \"B\");", functions).written.code).toContain("stock CreatePlayerHud(playerid)\n{\n\ttd[playerid] = CreatePlayerTextDraw(playerid, 1.0, 2.0, \"B\");");
+      });
+
+      it("should tell of the usual name of the player where the functions have another for it", () => {
+        expect(rewrite("td[id] = CreatePlayerTextDraw(id, 1.0, GetY(playerid), \"A\");", functions).written.names).toEqual(["GetY", "playerid"]);
+        expect(rewrite("td[playerid] = CreatePlayerTextDraw(playerid, 1.0, GetY(playerid), \"A\");", functions).written.names).toEqual(["GetY"]);
       });
 
       it("should show and hide what a variable holds once, where the script creates two TextDraws in it", () => {

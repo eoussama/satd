@@ -661,16 +661,18 @@ function tellUndeclared(placements: ReadonlyArray<IPawnPlacement>, undeclared: R
 /**
  * @description
  * Tell what the functions call the player they are given: what the script calls it, where it is one name in all of the
- * calls that are written, so that an argument of the script that names the player still does
+ * calls that are written, so that an argument of the script that names the player still does. The code of a global TextDraw
+ * says nowhere who the player is, so one that names the usual one is for that.
  *
  * @param placements - What the TextDraws that are written are kept in
+ * @param globalNames - The names in what the global ones are created with
  * @returns The name of the parameter
  */
-function toParameter(placements: ReadonlyArray<IPawnPlacement>): string {
+function toParameter(placements: ReadonlyArray<IPawnPlacement>, globalNames: ReadonlySet<string>): string {
   const players = new Set(placements.flatMap(({ player, setter }) => player === null ? [] : [setter ?? player]));
   const [player = PLAYER_PARAMETER] = players;
 
-  return players.size === 1 && isPawnName(player) ? player : PLAYER_PARAMETER;
+  return players.size === 1 && isPawnName(player) && !globalNames.has(PLAYER_PARAMETER) ? player : PLAYER_PARAMETER;
 }
 
 /**
@@ -690,7 +692,9 @@ function toScriptBlocks(textdraws: ReadonlyArray<ITextDraw>, options: IPawnExpor
   const computed = design.flatMap(({ id }) => Object.values(findOption(options.verbatim, id) ?? {})).flatMap(listNames);
   const { issues: told, placements, undeclared } = placeTextDraws(design, options.homes, [...reserved, ...computed]);
   const written = textdraws.flatMap(({ id }) => [placements.get(id)].filter(placement => placement !== undefined));
-  const parameter = options.functions ? toParameter(written) : PLAYER_PARAMETER;
+  const globals = written.filter(({ player }) => player === null);
+  const globalNames = new Set(globals.flatMap(({ handle, textdrawId }) => [handle, ...Object.values(findOption(options.verbatim, textdrawId) ?? {})]).flatMap(listNames));
+  const parameter = options.functions ? toParameter(written, globalNames) : PLAYER_PARAMETER;
   const issueOf = new Map(told.map(issue => [issue.textdrawId, issue]));
   const declarations = options.declarations ? [...new Set(written.flatMap(({ declaration }) => declaration === null ? [] : [declaration]))] : [];
 
@@ -732,7 +736,7 @@ function toScriptBlocks(textdraws: ReadonlyArray<ITextDraw>, options: IPawnExpor
     blocks,
     declarations: declarations.map(declaration => `${declaration.replaceAll("\n", options.lineEnding)};`),
     player: parameter,
-    hasGlobalPlayer: blocks.some(({ handle, textdraw: { id, scope } }) => scope === EScope.GLOBAL && [handle, ...Object.values(findOption(options.verbatim, id) ?? {})].flatMap(listNames).includes(parameter)),
+    hasGlobalPlayer: globalNames.has(parameter),
     given: [...declarations, ...namings.flatMap(({ handle, player, setter }) => [handle, player ?? "", setter ?? ""])],
     variables: written.map(({ variable }) => variable),
   };
@@ -868,7 +872,7 @@ export function exportPawn(textdraws: ReadonlyArray<ITextDraw>, init: TPawnExpor
   const reserved = [PLAYER_PARAMETER, "MAX_PLAYERS", ...Object.keys(PAWN_NATIVES), ...Object.keys(PAWN_CONSTANTS), ...(options.functions ? Object.values(functions).flat() : [])];
   const isScript = options.variables === EVariableShape.SCRIPT && [...options.design, ...textdraws].some(({ id }) => Object.hasOwn(options.homes, id));
   const { blocks, declarations, given, hasGlobalPlayer, player, variables } = isScript ? toScriptBlocks(textdraws, options, reserved, issues) : toBlocks(textdraws, options, reserved, issues);
-  const known = new Set([...reserved, ...variables, player]);
+  const known = new Set([...reserved.filter(name => name !== PLAYER_PARAMETER || !options.functions), ...variables, player]);
   const names = [...given, ...textdraws.flatMap(({ id }) => Object.values(findOption(options.verbatim, id) ?? {}))].flatMap(listNames).filter(name => !known.has(name));
   const output: IOutput = { lineEnding: options.lineEnding, places: [], code: "", count: 0 };
 
