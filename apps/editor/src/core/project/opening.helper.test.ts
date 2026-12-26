@@ -307,6 +307,23 @@ describe("opening a project file", () => {
       expect(toasts).toEqual([]);
     });
 
+    it("should go on writing back to the file of the project when the same file comes without the way back to it", async () => {
+      const file = new FakeFileHandle("radar.satd.json", serializeFile(RADAR, "radar"));
+
+      await seed();
+      await openLaunchedFiles([file.asHandle()]);
+      pick("radar.satd.json", file.text);
+      await openProjectFile();
+
+      expect(useProjectStore.getState().file?.handle).toBe(file);
+      expect((await readTie("radar"))[1]?.handle).not.toBeNull();
+
+      pick("copy.satd.json", file.text);
+      await openProjectFile();
+
+      expect(useProjectStore.getState().file).toMatchObject({ name: "copy.satd.json", handle: null });
+    });
+
     it("should say that the project is open already when it is the one being edited, and leave its history alone", async () => {
       const file = new FakeFileHandle("radar.satd.json", serializeProject(RADAR));
 

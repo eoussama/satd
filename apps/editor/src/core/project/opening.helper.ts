@@ -72,14 +72,16 @@ async function showFiled(id: string, project: IProject, tie: IFileTie): Promise<
 /**
  * @description
  * Go back to a project this browser has, from a file that is of it, and tie the project to that file.
+ * The way back to the file is not given up for one that came without: as far as anyone can tell it is the same file.
  * With the project open already there is nothing to leave, and that it is open is said.
  *
  * @param known - The project
- * @param tie - What ties it to the file
+ * @param file - What ties it to the file
  * @returns A promise that settles with whether the project shows, which it does not when the user chose to stay with the one that is open
  */
-async function goBack(known: IKnownProject, tie: IFileTie): Promise<boolean> {
+async function goBack(known: IKnownProject, file: IFileTie): Promise<boolean> {
   const { id, project: { document: { name } } } = known;
+  const tie = file.handle === null && known.tie?.name === file.name && known.tie.text === file.text ? known.tie : file;
 
   if (id !== useProjectStore.getState().id) {
     if (!await leaveProject() || !await claimProject(id, name)) {
