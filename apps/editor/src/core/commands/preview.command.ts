@@ -17,7 +17,7 @@ import { ECommand } from "../enums/command.enum.ts";
 export const previewCommand: ICommand = {
   id: ECommand.PREVIEW,
   title: "Preview",
-  words: "play, try out, as in the game, test, hover, click, select, clickable",
+  words: "play, try out, test, as in the game, full screen",
   group: ECommandGroup.VIEW,
   shortcuts: ["mod+enter"],
   whileTyping: true,
