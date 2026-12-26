@@ -28,8 +28,7 @@ function PlayZone(props: IPlayZoneProps): JSX.Element | null {
   };
   const className = cn(
     "pointer-events-none absolute block bg-transparent forced-color-adjust-none",
-    isShown && isHit && "[box-shadow:inset_0_0_0_1px_var(--select),inset_0_0_0_2px_var(--casing)]",
-    isShown && !isHit && "min-h-px min-w-px outline-1 outline-offset-0 outline-warning outline-dashed",
+    isShown && (isHit ? "border border-(--select) outline-1 -outline-offset-2 outline-(--casing)" : "border border-dashed border-warning"),
   );
 
   if (isLive && place !== null) {
