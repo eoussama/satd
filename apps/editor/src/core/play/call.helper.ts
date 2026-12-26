@@ -1,18 +1,16 @@
 import type { TNullable } from "@eoussama/core";
-import type { ITextDraw, TColor } from "@satd/model";
+import type { ITextDraw } from "@satd/model";
 
 import type { IExportSettings } from "../types/export.type.ts";
 
-import { EScope, formatHexColor } from "@satd/model";
+import { EScope } from "@satd/model";
 import { writeScript } from "../export/script.helper.ts";
 
 
 
 /*
- * What the script has to do with the selection: the line that starts it, and the callback it is told of a click with.
- *
- * The callback names the TextDraw as the exported code does, which can be another name than the one in the editor, a place in an array,
- * or one the user's script gave it. The pawn package tells the lines each TextDraw is written in and not what they keep it in, so it is read
+ * The callback a script is told of a click with. It names the TextDraw as the exported code does, which can be another name than the one in the editor,
+ * a place in an array, or one the user's script gave it. The pawn package tells the lines each TextDraw is written in and not what they keep it in, so it is read
  * off the first of them, which is always the handle and the call that creates it: `Buy[playerid] = CreatePlayerTextDraw(...)`.
  */
 
@@ -66,15 +64,4 @@ export function writeClickCall(textdraw: ITextDraw, textdraws: ReadonlyArray<ITe
   const handle = readHandles(textdraws, settings).get(textdraw.id) ?? textdraw.name;
 
   return textdraw.scope === EScope.PLAYER ? `OnPlayerClickPlayerTextDraw(playerid, PlayerText:${handle})` : `OnPlayerClickTextDraw(playerid, Text:${handle})`;
-}
-
-/**
- * @description
- * Write the line of a script that has a player select TextDraws, with the color what they point at takes
- *
- * @param color - The color, alpha included
- * @returns The line
- */
-export function writeSelectCall(color: TColor): string {
-  return `SelectTextDraw(playerid, ${formatHexColor(color)});`;
 }
