@@ -67,3 +67,31 @@ export async function readText(page: Page): Promise<string> {
  * What the field of the exported code is called
  */
 export const SCRIPT_FIELD = "Exported code";
+
+/**
+ * @description
+ * Show the Pawn code beside the canvas, with its shortcut
+ *
+ * @param page - The page the editor is on
+ * @returns A promise that settles with its field, once it shows
+ */
+export async function openPawn(page: Page): Promise<Locator> {
+  await page.keyboard.press("ControlOrMeta+.");
+
+  const field = codeField(page, SCRIPT_FIELD);
+
+  await expect(field).toBeVisible();
+
+  return field;
+}
+
+/**
+ * @description
+ * Read the Pawn code that shows as it was written last, whole
+ *
+ * @param page - The page the editor is on
+ * @returns A promise that settles with the code, which is empty while it shows nowhere
+ */
+export async function readPawn(page: Page): Promise<string> {
+  return page.evaluate<string>("window.__SATD__.script.getState().script?.code ?? ''");
+}
