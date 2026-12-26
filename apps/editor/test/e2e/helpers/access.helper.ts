@@ -108,8 +108,9 @@ export async function readStop(page: Page): Promise<IStop | null> {
 
     const row = document.getElementById(element.getAttribute("aria-activedescendant") ?? "") ?? element;
     const { x, y, width, height } = row.getBoundingClientRect();
-    // The tooltip of what had the focus before can still be on its way out.
-    const top = document.elementsFromPoint(x + width / 2, y + height / 2).find(under => under.closest("[data-slot=tooltip-content]") === null) ?? null;
+    // The tooltip of what had the focus before can still be on its way out, in what holds it at its place.
+    const isTooltip = under => under.closest("[data-slot=tooltip-content]") !== null || under.querySelector(":scope > [data-slot=tooltip-content]") !== null;
+    const top = document.elementsFromPoint(x + width / 2, y + height / 2).find(under => !isTooltip(under)) ?? null;
     const hasFrame = (target, pseudo) => {
       const { outlineStyle, outlineWidth, borderTopWidth, borderTopColor, backgroundColor, content } = getComputedStyle(target, pseudo);
 
