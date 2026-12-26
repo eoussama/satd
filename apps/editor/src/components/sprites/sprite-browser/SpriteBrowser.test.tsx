@@ -241,6 +241,21 @@ describe("the sprite browser", () => {
       expect(tiles()).toHaveLength(2);
     });
 
+    it("should tell a screen reader how many textures there are once they are known, and that none matches", async () => {
+      mount("LD_BEAT:chit");
+
+      const told = document.querySelector("[aria-live=polite]");
+
+      expect(told?.textContent).toBe("");
+      await waitFor(() => expect(told?.textContent).toBe("LD_BEAT: 2 textures"));
+
+      search("cring");
+      await waitFor(() => expect(told?.textContent).toBe("LD_BEAT: 1 texture"));
+
+      search("nothing of the kind");
+      await waitFor(() => expect(told?.textContent).toBe("No library and no texture matches"));
+    });
+
     it("should say that nothing matches once every library was looked in", async () => {
       mount();
       search("nothing of the kind");

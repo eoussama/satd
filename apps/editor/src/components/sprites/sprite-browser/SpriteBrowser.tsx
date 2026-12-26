@@ -35,6 +35,7 @@ import SpriteTile from "../sprite-tile/SpriteTile.tsx";
  *   the name of a library finds all of its textures, and the name of a texture finds it in every library.
  *   Searching reads every library, one after another, and lists each that has a match as soon as it is known to.
  * - A library that could not be read says why, in the words of the game package.
+ * - A screen reader is told how many textures there are of the library that shows, or that none matches, once it is known.
  *
  * Escape clears what was typed before it closes anything.
  *
@@ -60,6 +61,7 @@ function SpriteBrowser(props: ISpriteBrowserProps): JSX.Element {
   const listed = shelves.map(shelf => [shelf, listSprites(shelf, listings, query)] as const).filter(([shelf, found]) => query === "" || found.length > 0 || shelf.title.toLowerCase().includes(query));
   const [active, sprites] = listed.find(([shelf]) => shelf.id === (query === "" ? first?.id : chosen)) ?? listed[0] ?? [null, []];
   const problems = active === null || active === WEAPON_SHELF ? [] : active.libraries.flatMap(library => listings.get(library)?.problems ?? []);
+  const count = sprites.length === 1 ? "1 texture" : `${sprites.length} textures`;
   const isAway = active === WEAPON_SHELF && (reach === EArchiveReach.AWAY || reach === EArchiveReach.UNREAD);
 
   /**
@@ -78,6 +80,8 @@ function SpriteBrowser(props: ISpriteBrowserProps): JSX.Element {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      <p aria-live="polite" className="sr-only">{!searching && (active === null ? "No library and no texture matches" : `${active.title}: ${count}`)}</p>
+
       <div className="relative flex items-center border-b p-2">
         <Search aria-hidden className="pointer-events-none absolute left-4 size-3.5 text-muted-foreground" />
 

@@ -25,7 +25,7 @@ import ShortcutSearch from "../shortcut-search/ShortcutSearch.tsx";
  * The command that installs the editor is among them only where the browser offers to install it.
  * Over the list are the field that searches it, by name or by pressing a shortcut, and the button that gives every command
  * back the shortcuts it started with, which asks first unless the settings say not to, and can be taken back from a toast.
- * The list scrolls under them.
+ * The list scrolls under them. How many commands a search finds is said to a screen reader, and that it finds none to everybody.
  * Each change is in force at once, here and everywhere a shortcut is shown.
  *
  * @returns The rendered section
@@ -43,6 +43,8 @@ function ShortcutsSettings(): JSX.Element {
   }, [keymap, overrides, installable]);
 
   const found = filterShortcutGroups(groups, query);
+  const count = found.reduce((sum, group) => sum + group.rows.length, 0);
+  const isSearched = query.text !== "" || query.shortcut !== null;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -70,7 +72,9 @@ function ShortcutsSettings(): JSX.Element {
           </section>
         ))}
 
-        {found.length === 0 && <p role="status" className="px-2 py-6 text-center text-muted-foreground">No command found</p>}
+        <p role="status" className={count === 0 ? "px-2 py-6 text-center text-muted-foreground" : "sr-only"}>
+          {count === 0 ? "No command found" : isSearched && (count === 1 ? "1 command found" : `${count} commands found`)}
+        </p>
       </div>
     </div>
   );

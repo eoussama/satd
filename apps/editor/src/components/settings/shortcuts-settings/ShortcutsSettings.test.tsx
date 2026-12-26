@@ -77,6 +77,18 @@ describe("the shortcuts section of the settings", () => {
     expect(listed()).toEqual(["Undo"]);
   });
 
+  it("should tell a screen reader how many commands were found, and nothing before any is searched for", () => {
+    mount();
+
+    const status = screen.getByRole("status");
+
+    expect(status.textContent).toBe("");
+    fireEvent.change(screen.getByRole("textbox", { name: "Search commands" }), { target: { value: "zoom" } });
+    expect(status.textContent).toBe(`${listed().length} commands found`);
+    fireEvent.change(screen.getByRole("textbox", { name: "Search commands" }), { target: { value: "undo" } });
+    expect(status.textContent).toBe("1 command found");
+  });
+
   it("should say so when no command is found", () => {
     mount();
     fireEvent.change(screen.getByRole("textbox", { name: "Search commands" }), { target: { value: "teleport" } });
