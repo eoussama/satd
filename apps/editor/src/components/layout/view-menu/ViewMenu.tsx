@@ -1,6 +1,6 @@
 import type { JSX } from "react";
 
-import { ChevronDown, Grid3x3, Search, SeparatorHorizontal, SeparatorVertical, Trash2 } from "lucide-react";
+import { ChevronDown, Grid3x3, Play, Search, SeparatorHorizontal, SeparatorVertical, Trash2 } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { GRID_SIZES } from "../../../core/consts/view.const.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
@@ -45,7 +45,7 @@ import ThemeMenu from "../theme-menu/ThemeMenu.tsx";
  * and the menu says what it is missing: the game's files, with the way to hand them over, WebGL2,
  * or a graphics card that paints.
  * The panel that shows the document as text is opened here, beside its button and its shortcut, and so is the Pawn code in it.
- * Over all of it is the command menu, which has everything these menus have.
+ * Over all of it is the command menu, which has everything these menus have, and then the preview, which has the screen as a player sees it.
  * The grid, the rulers, the guides and snapping are each toggled by their command, and the size of the grid is picked from the ones offered.
  * A guide is made at a place that is typed in the command menu, and all of them are removed in one go.
  * The theme of the editor is picked in a menu of its own, and so is another project to go to while several are open.
@@ -73,6 +73,12 @@ function ViewMenu(): JSX.Element {
       <DropdownMenuContent align="end" finalFocus={() => !useDialogStore.getState().menu}>
         <CommandMenuItem command={ECommand.COMMAND_MENU} label="Command menu…">
           <Search />
+        </CommandMenuItem>
+
+        <DropdownMenuSeparator />
+
+        <CommandMenuItem command={ECommand.PREVIEW}>
+          <Play />
         </CommandMenuItem>
 
         <DropdownMenuSeparator />

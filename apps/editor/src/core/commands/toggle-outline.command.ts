@@ -20,7 +20,7 @@ import { readOutlineReason, readViewMode } from "../view/mode.helper.ts";
 export const toggleOutlineCommand: ICommand = {
   id: ECommand.TOGGLE_OUTLINE,
   title: "Outline view",
-  words: "wireframe, game view, real, preview",
+  words: "wireframe, game view, real",
   group: ECommandGroup.VIEW,
   shortcuts: ["shift+o"],
   whileTyping: false,
