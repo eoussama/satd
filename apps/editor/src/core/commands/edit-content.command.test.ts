@@ -4,9 +4,11 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { usePropertiesStore } from "../../state/properties.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
+import { useToolStore } from "../../state/tool.state.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { EAsk } from "../enums/ask.enum.ts";
 import { EPanel } from "../enums/panel.enum.ts";
+import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import { editContentCommand } from "./edit-content.command.ts";
 
 
@@ -45,6 +47,24 @@ describe("the edit content command", () => {
     });
 
     expect(asked).toEqual([EAsk.TEXT, EAsk.TEXT, EAsk.BOX_COLOR, EAsk.SPRITE, EAsk.MODEL]);
+  });
+
+  it("should put one in the middle first while a tool is taken up that draws, and ask for what makes that one what it is", () => {
+    useDocumentStore.getState().select([]);
+    useToolStore.getState().take(ETextDrawKind.SPRITE);
+
+    expect(editContentCommand.isAvailable()).toBe(true);
+
+    editContentCommand.run();
+
+    const { history, selection } = useDocumentStore.getState();
+    const added = history.present.state.textdraws.at(-1);
+
+    expect(history.present.state.textdraws).toHaveLength(6);
+    expect(added).toMatchObject({ font: EFont.SPRITE, position: { x: 288, y: 192 } });
+    expect(selection).toEqual([added?.id]);
+    expect(usePropertiesStore.getState().asked).toBe(EAsk.SPRITE);
+    expect(useToolStore.getState().tool).toBeNull();
   });
 
   it("should open the properties for it", () => {

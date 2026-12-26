@@ -18,6 +18,7 @@ import { usePictureStore } from "../../state/picture.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useScriptStore } from "../../state/script.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
+import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { MENU_GROUP_LIMITS, MENU_GROUP_TITLES, MENU_GROUP_WEIGHTS, MENU_RECENT_SHOWN } from "../consts/menu.const.ts";
 import { SETTINGS_SECTIONS } from "../consts/settings-section.const.ts";
@@ -116,11 +117,12 @@ const STORES = [
 /**
  * @description
  * Read what everything the editor does and sets is read from. Any of it changing has everything read again.
+ * Of the pointer on the canvas it is the tool alone that is taken up: the rest of it changes with every move, and decides nothing.
  *
  * @returns The state of each store
  */
 function readStores(): ReadonlyArray<unknown> {
-  return STORES.map(store => store.getState());
+  return [...STORES.map(store => store.getState()), useToolStore.getState().tool];
 }
 
 /**

@@ -11,8 +11,10 @@ import { COMMANDS } from "../consts/commands.const.ts";
 import { COMMAND_DEFAULTS, KEYMAP } from "../consts/keymap.const.ts";
 import { EAsk } from "../enums/ask.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
+import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import { watchKeyboard } from "../utils/keyboard.ts";
 import { runCommand } from "./command.helper.ts";
+import { addNewTextDraw } from "./create.helper.ts";
 import { isFieldKey, isSettled, readTyped, runKeyPress, takesKeys, undoesElsewhere } from "./shortcut.helper.ts";
 
 
@@ -110,7 +112,7 @@ describe("the shortcuts", () => {
 
   describe("a key press", () => {
     it("should run the command its shortcut stands for, and keep the press from the browser", () => {
-      runCommand(ECommand.NEW_TEXTDRAW);
+      addNewTextDraw(ETextDrawKind.TEXT);
 
       const event = press({ key: "z", code: "KeyZ", ctrlKey: true });
 
@@ -120,7 +122,7 @@ describe("the shortcuts", () => {
     });
 
     it("should read mod as Command on Apple's platforms and as Control on the others", () => {
-      runCommand(ECommand.NEW_TEXTDRAW);
+      addNewTextDraw(ETextDrawKind.TEXT);
 
       expect(runKeyPress(press({ key: "z", code: "KeyZ", ctrlKey: true }), KEYMAP, EPlatform.APPLE)).toBeNull();
       expect(runKeyPress(press({ key: "z", code: "KeyZ", metaKey: true }), KEYMAP, EPlatform.OTHER)).toBeNull();
@@ -130,7 +132,7 @@ describe("the shortcuts", () => {
     });
 
     it("should not be a shortcut with Control and Alt where AltGr types a letter, and be the sign it types", () => {
-      runCommand(ECommand.NEW_TEXTDRAW);
+      addNewTextDraw(ETextDrawKind.TEXT);
 
       const letter = press({ key: "\u0144", code: "KeyN", ctrlKey: true, altKey: true });
 
@@ -140,7 +142,7 @@ describe("the shortcuts", () => {
     });
 
     it("should run a command by any of its shortcuts", () => {
-      runCommand(ECommand.NEW_TEXTDRAW);
+      addNewTextDraw(ETextDrawKind.TEXT);
       runCommand(ECommand.UNDO);
 
       expect(runKeyPress(press({ key: "y", code: "KeyY", ctrlKey: true }), KEYMAP, EPlatform.OTHER)?.id).toBe(ECommand.REDO);
@@ -174,7 +176,7 @@ describe("the shortcuts", () => {
     });
 
     it("should run nothing for a press something else has handled", () => {
-      runCommand(ECommand.NEW_TEXTDRAW);
+      addNewTextDraw(ETextDrawKind.TEXT);
 
       const event = press({ key: "z", code: "KeyZ", ctrlKey: true });
 
@@ -198,7 +200,7 @@ describe("the shortcuts", () => {
     });
 
     it("should run nothing while the editor asks a question, and still keep the press from the browser", () => {
-      runCommand(ECommand.NEW_TEXTDRAW);
+      addNewTextDraw(ETextDrawKind.TEXT);
 
       const event = press({ key: "z", code: "KeyZ", ctrlKey: true });
 
@@ -208,7 +210,7 @@ describe("the shortcuts", () => {
     });
 
     it("should run nothing for a press that composes a character", () => {
-      runCommand(ECommand.NEW_TEXTDRAW);
+      addNewTextDraw(ETextDrawKind.TEXT);
 
       const event = press({ key: "z", code: "KeyZ", ctrlKey: true, isComposing: true });
 
@@ -219,7 +221,7 @@ describe("the shortcuts", () => {
 
   describe("a key press in a field", () => {
     it("should leave the press to the field, for a command that does not run while typing", () => {
-      runCommand(ECommand.NEW_TEXTDRAW);
+      addNewTextDraw(ETextDrawKind.TEXT);
 
       const input = mount("<input />");
       const undo = press({ key: "z", code: "KeyZ", ctrlKey: true }, input);
@@ -252,7 +254,7 @@ describe("the shortcuts", () => {
     });
 
     it("should run undo and redo from a field in which nothing is being typed, and nothing else", () => {
-      runCommand(ECommand.NEW_TEXTDRAW);
+      addNewTextDraw(ETextDrawKind.TEXT);
 
       const input = mount("<input data-settled />");
       const remove = press({ key: "Backspace", code: "Backspace" }, input);
@@ -278,7 +280,7 @@ describe("the shortcuts", () => {
     });
 
     it("should leave undo to a field of a dialog, in which nothing of the document is edited", () => {
-      runCommand(ECommand.NEW_TEXTDRAW);
+      addNewTextDraw(ETextDrawKind.TEXT);
 
       const undo = press({ key: "z", code: "KeyZ", ctrlKey: true }, mount("<input data-settled />", mount("<div role=\"dialog\"></div>")));
 
@@ -319,7 +321,7 @@ describe("the shortcuts", () => {
     });
 
     it("should leave Escape to a menu that is open", () => {
-      runCommand(ECommand.NEW_TEXTDRAW);
+      addNewTextDraw(ETextDrawKind.TEXT);
 
       const item = mount("<div role=\"menuitem\" tabindex=\"-1\"></div>", mount("<div role=\"menu\"></div>"));
 
@@ -431,8 +433,8 @@ describe("the shortcuts", () => {
 
   describe("a key that is held", () => {
     it("should run a command that repeats again and again", () => {
-      runCommand(ECommand.NEW_TEXTDRAW);
-      runCommand(ECommand.NEW_TEXTDRAW);
+      addNewTextDraw(ETextDrawKind.TEXT);
+      addNewTextDraw(ETextDrawKind.TEXT);
 
       runKeyPress(press({ key: "z", code: "KeyZ", ctrlKey: true }), KEYMAP, EPlatform.OTHER);
       runKeyPress(press({ key: "z", code: "KeyZ", ctrlKey: true, repeat: true }), KEYMAP, EPlatform.OTHER);
@@ -441,7 +443,7 @@ describe("the shortcuts", () => {
     });
 
     it("should run a command that does not repeat once, and still keep the press from the browser", () => {
-      runCommand(ECommand.NEW_TEXTDRAW);
+      addNewTextDraw(ETextDrawKind.TEXT);
 
       const first = press({ key: "d", code: "KeyD", ctrlKey: true });
       const held = press({ key: "d", code: "KeyD", ctrlKey: true, repeat: true });
@@ -466,7 +468,7 @@ describe("the shortcuts", () => {
       const unwatch = watchKeyboard();
       const button = mount("<button></button>");
 
-      runCommand(ECommand.NEW_TEXTDRAW);
+      addNewTextDraw(ETextDrawKind.TEXT);
 
       if (!selected) {
         useDocumentStore.getState().select([]);

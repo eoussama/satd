@@ -3,9 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { runCommand } from "../../../core/commands/command.helper.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
+import { ETextDrawKind } from "../../../core/enums/textdraw-kind.enum.ts";
 import { useAnnounceStore } from "../../../state/announce.state.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
-import { useDocumentStore } from "../../../state/document.state.ts";
+import { useToolStore } from "../../../state/tool.state.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import CommandMenu from "./CommandMenu.tsx";
 
@@ -34,7 +35,7 @@ describe("the command menu", () => {
 
     fireEvent.keyDown(field, { key: "Enter" });
 
-    expect(useDocumentStore.getState().history.present.state.textdraws).toHaveLength(1);
+    expect(useToolStore.getState().tool).toBe(ETextDrawKind.BOX);
     expect(useDialogStore.getState().menu).toBe(false);
   });
 

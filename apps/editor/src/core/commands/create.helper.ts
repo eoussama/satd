@@ -16,6 +16,7 @@ import { forgetTraces } from "../document/trace.helper.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
 import { createNewTextDraw, moveTextDraw } from "../textdraw/textdraw.helper.ts";
+import { findCanvas } from "../utils/focus.ts";
 import { getCanvasCenter } from "../view/camera.helper.ts";
 import { worldToCanvas, worldToCanvasRect } from "../view/units.helper.ts";
 
@@ -41,7 +42,7 @@ function getMiddle(textdraw: ITextDraw, layout: IScreenLayout): IVector2 {
  * One that is added from the menu of the canvas goes where the menu was opened.
  * It never lies right on one that is there: each that is added without looking elsewhere is a little down and to the right.
  * It is made for whom the settings have new TextDraws made for: the server, or each player.
- * This is what each command that creates a TextDraw does, with its own kind.
+ * A tool that is taken up to draw is put down with that.
  *
  * @param kind - The kind of TextDraw to add
  * @param dress - Gives it what it shows, such as a texture. It shows what one of its kind starts with unless given.
@@ -49,7 +50,7 @@ function getMiddle(textdraw: ITextDraw, layout: IScreenLayout): IVector2 {
 export function addNewTextDraw(kind: TTextDrawKind, dress: TTextDrawEdit = textdraw => textdraw): void {
   const { history, change } = useDocumentStore.getState();
   const { camera, stage, screen, options } = useViewStore.getState();
-  const { menu } = useToolStore.getState();
+  const { menu, take } = useToolStore.getState();
   const center = menu === null ? getCanvasCenter(camera, stage, screen, options) : worldToCanvas(screenToWorld(camera, menu), screen);
   const { scope } = useSettingsStore.getState().settings.editor;
   const layout = readScreenLayout();
@@ -57,6 +58,37 @@ export function addNewTextDraw(kind: TTextDrawKind, dress: TTextDrawEdit = textd
   const textdraw = dress(createNewTextDraw(history.present.state, layout, kind, center, scope));
   const offset = findFreeOffset(textdraws.map(other => getMiddle(other, layout)), [getMiddle(textdraw, layout)], 0);
 
+  take(null);
   forgetTraces([textdraw.id]);
   change(`Add ${KINDS[kind].title.toLowerCase()}`, document => addTextDraw(document, moveTextDraw(textdraw, offset)), null, [textdraw.id]);
+}
+
+/**
+ * @description
+ * Begin a TextDraw of a kind, which is what each command does that creates one, with its own kind.
+ *
+ * - The tool that draws one is taken up: the next drag on the canvas draws it there and as large, and a click puts one of the usual size there.
+ *   The keys go to the canvas, where Enter puts one in the middle of what is looked at and goes on to what it shows, as it does for one that is there:
+ *   the key of the kind and Enter do what they did while there was no drawing.
+ * - From the menu of the canvas, which was opened at a place, one is put there at once.
+ *
+ * @param kind - The kind of TextDraw
+ */
+export function beginTextDraw(kind: TTextDrawKind): void {
+  const { menu, take } = useToolStore.getState();
+  const { hand, toggleHand } = useViewStore.getState();
+
+  if (menu !== null) {
+    addNewTextDraw(kind);
+
+    return;
+  }
+
+  // A drag that pans draws nothing.
+  if (hand) {
+    toggleHand();
+  }
+
+  take(kind);
+  findCanvas()?.focus({ preventScroll: true });
 }

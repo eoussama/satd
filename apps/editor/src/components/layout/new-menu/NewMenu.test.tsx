@@ -1,9 +1,8 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { ETextDrawKind } from "../../../core/enums/textdraw-kind.enum.ts";
-import { getTextDrawKind } from "../../../core/textdraw/kind.helper.ts";
-import { useDocumentStore } from "../../../state/document.state.ts";
+import { useToolStore } from "../../../state/tool.state.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import NewMenu from "./NewMenu.tsx";
 
@@ -31,7 +30,7 @@ describe("the new menu", () => {
     expect(screen.getAllByRole("menuitem").map(item => item.textContent)).toEqual(["TextT", "BoxB", "SpriteS", "Model previewM"]);
   });
 
-  it("should add a TextDraw of the kind that is clicked, and select it", () => {
+  it("should take up the tool that draws the kind that is clicked, and show it", () => {
     const kinds = [
       ["Text", ETextDrawKind.TEXT],
       ["Box", ETextDrawKind.BOX],
@@ -41,15 +40,43 @@ describe("the new menu", () => {
 
     render(<TooltipProvider><NewMenu /></TooltipProvider>);
 
-    for (const [name] of kinds) {
-      fireEvent.click(screen.getByRole("button", { name: "New" }));
+    const button = screen.getByRole("button", { name: "New" });
+
+    expect(button.querySelector("[data-kind]")).toBeNull();
+
+    for (const [name, kind] of kinds) {
+      fireEvent.click(button);
       fireEvent.click(screen.getByRole("menuitem", { name: new RegExp(`^${name}`) }));
+
+      expect(useToolStore.getState().tool).toBe(kind);
+      expect(button.querySelector("[data-kind]")?.getAttribute("data-kind")).toBe(kind);
     }
 
-    const { history, selection } = useDocumentStore.getState();
+    act(() => useToolStore.getState().take(null));
 
-    expect(history.present.state.textdraws.map(getTextDrawKind)).toEqual(kinds.map(([, kind]) => kind));
-    expect(selection).toEqual([history.present.state.textdraws.at(-1)?.id]);
+    expect(button.querySelector("[data-kind]")).toBeNull();
+  });
+
+  it("should give the keys to the canvas once a tool is taken up, and back to its button when nothing is picked", async () => {
+    render(
+      <TooltipProvider>
+        <div data-slot="canvas" tabIndex={0} />
+        <NewMenu />
+      </TooltipProvider>,
+    );
+
+    const button = screen.getByRole("button", { name: "New" });
+
+    fireEvent.click(button);
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+
+    await waitFor(() => expect(document.activeElement).toBe(button));
+
+    fireEvent.click(button);
+    fireEvent.click(screen.getByRole("menuitem", { name: /^Box/ }));
+
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    expect(document.activeElement).toBe(document.querySelector("[data-slot=canvas]"));
   });
 
   it("should say what it is for in a tooltip", async () => {

@@ -17,11 +17,14 @@ vi.mock("../../../core/app/part.helper.ts", async original => ({ ...await origin
 
 /**
  * @description
- * Add a text TextDraw to the document from the New menu
+ * Add a sprite to the document from the New menu: the tool that draws one is taken up, and Enter puts one in the middle.
+ * That goes on to what it shows, in a field that is left again.
  */
 function addTextDraw(): void {
   fireEvent.click(screen.getByRole("button", { name: "New" }));
-  fireEvent.click(screen.getByRole("menuitem", { name: /^Text/ }));
+  fireEvent.click(screen.getByRole("menuitem", { name: /^Sprite/ }));
+  fireEvent.keyDown(document.body, { key: "Enter", code: "Enter" });
+  fireEvent.keyDown(screen.getByRole("textbox", { name: "Text" }), { key: "Escape", code: "Escape" });
 }
 
 describe("the app", () => {

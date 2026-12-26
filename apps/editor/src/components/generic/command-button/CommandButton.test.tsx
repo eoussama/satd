@@ -2,9 +2,10 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { Undo2 } from "lucide-react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { runCommand } from "../../../core/commands/command.helper.ts";
+import { addNewTextDraw } from "../../../core/commands/create.helper.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { EPanel } from "../../../core/enums/panel.enum.ts";
+import { ETextDrawKind } from "../../../core/enums/textdraw-kind.enum.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
 import CommandButton from "./CommandButton.tsx";
@@ -43,14 +44,14 @@ describe("the command button", () => {
   it("should be enabled as soon as its command is available", () => {
     render(<CommandButton command={ECommand.UNDO}><Undo2 /></CommandButton>);
 
-    act(() => void runCommand(ECommand.NEW_TEXTDRAW));
+    act(() => addNewTextDraw(ETextDrawKind.TEXT));
 
     expect(screen.getByRole("button", { name: "Undo" }).getAttribute("aria-disabled")).not.toBe("true");
   });
 
   it("should run its command when it is clicked", () => {
     render(<CommandButton command={ECommand.UNDO}><Undo2 /></CommandButton>);
-    act(() => void runCommand(ECommand.NEW_TEXTDRAW));
+    act(() => addNewTextDraw(ETextDrawKind.TEXT));
 
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
 
@@ -138,7 +139,7 @@ describe("the command button", () => {
 
   it("should say what its command would act on after its title", async () => {
     render(<CommandButton command={ECommand.UNDO}><Undo2 /></CommandButton>);
-    act(() => void runCommand(ECommand.NEW_TEXTDRAW));
+    act(() => addNewTextDraw(ETextDrawKind.TEXT));
 
     fireEvent.focus(screen.getByRole("button", { name: "Undo" }));
 

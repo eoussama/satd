@@ -1,11 +1,12 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { runCommand } from "../../../core/commands/command.helper.ts";
-import { ECommand } from "../../../core/enums/command.enum.ts";
+import { addNewTextDraw } from "../../../core/commands/create.helper.ts";
+import { ETextDrawKind } from "../../../core/enums/textdraw-kind.enum.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
+import { useToolStore } from "../../../state/tool.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
 import TopBar from "./TopBar.tsx";
 
@@ -52,13 +53,13 @@ describe("the top bar", () => {
     expect(screen.getByRole("menuitem", { name: "Rename" })).toBeDefined();
   });
 
-  it("should add a TextDraw of a kind from the New menu", () => {
+  it("should begin a TextDraw of a kind from the New menu", () => {
     render(<TopBar />);
 
     fireEvent.click(screen.getByRole("button", { name: "New" }));
     fireEvent.click(screen.getByRole("menuitem", { name: /^Sprite/ }));
 
-    expect(count()).toBe(1);
+    expect(useToolStore.getState().tool).toBe(ETextDrawKind.SPRITE);
   });
 
   it("should have nothing to undo or redo in a document nobody has changed", () => {
@@ -70,7 +71,7 @@ describe("the top bar", () => {
 
   it("should undo and redo from its buttons", () => {
     render(<TopBar />);
-    act(() => void runCommand(ECommand.NEW_TEXTDRAW));
+    act(() => addNewTextDraw(ETextDrawKind.TEXT));
 
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
 

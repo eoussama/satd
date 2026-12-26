@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { noteCanvasMenu } from "../../../core/tool/menu.helper.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
+import { useToolStore } from "../../../state/tool.state.ts";
 import { addSprite } from "../../../test/pointer.ts";
 import { ContextMenu, ContextMenuTrigger } from "../../ui/context-menu.tsx";
 import CanvasMenu from "./CanvasMenu.tsx";
@@ -55,6 +56,8 @@ describe("the canvas menu", () => {
 
     expect(screen.getAllByRole("menuitem").map(item => item.textContent)).toEqual(["PasteCtrl+V", "New", "Select allCtrl+A", "Zoom to fitShift+1"]);
 
+    // The stage says where the menu was opened, and what is new goes there.
+    act(() => useToolStore.getState().openMenu({ x: 200, y: 100 }));
     fireEvent.click(screen.getByRole("menuitem", { name: "New" }));
     fireEvent.click(screen.getByRole("menuitem", { name: /^Box/ }));
 

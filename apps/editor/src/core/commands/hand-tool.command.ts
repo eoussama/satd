@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
@@ -8,7 +9,8 @@ import { ECommand } from "../enums/command.enum.ts";
 
 /**
  * @description
- * Turn the hand tool on when it is off, and off when it is on. With it on, a drag pans the canvas, by the mouse or by one finger.
+ * Turn the hand tool on when it is off, and off when it is on. With it on, a drag pans the canvas, by the mouse or by one finger,
+ * and a tool that is taken up to draw is put down.
  */
 export const handToolCommand: ICommand = {
   id: ECommand.HAND_TOOL,
@@ -20,5 +22,8 @@ export const handToolCommand: ICommand = {
   repeats: false,
   isAvailable: () => true,
   isActive: () => useViewStore.getState().hand,
-  run: () => useViewStore.getState().toggleHand(),
+  run: () => {
+    useToolStore.getState().take(null);
+    useViewStore.getState().toggleHand();
+  },
 };

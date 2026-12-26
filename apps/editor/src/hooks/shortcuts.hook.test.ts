@@ -1,9 +1,10 @@
 import { fireEvent, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { runCommand } from "../core/commands/command.helper.ts";
+import { addNewTextDraw } from "../core/commands/create.helper.ts";
 import { EAway } from "../core/enums/away.enum.ts";
 import { ECommand } from "../core/enums/command.enum.ts";
+import { ETextDrawKind } from "../core/enums/textdraw-kind.enum.ts";
 import { useDialogStore } from "../state/dialog.state.ts";
 import { useDocumentStore } from "../state/document.state.ts";
 import { useProjectStore } from "../state/project.state.ts";
@@ -29,7 +30,7 @@ describe("useShortcuts", () => {
 
   it("should run the command of a key pressed anywhere in the window", () => {
     renderHook(() => useShortcuts());
-    runCommand(ECommand.NEW_TEXTDRAW);
+    addNewTextDraw(ETextDrawKind.TEXT);
 
     fireEvent.keyDown(document.body, { key: "z", code: "KeyZ", ctrlKey: true });
 
@@ -42,7 +43,7 @@ describe("useShortcuts", () => {
 
   it("should run a command with the shortcut the user gave it, and no longer with the one it started with", () => {
     renderHook(() => useShortcuts());
-    runCommand(ECommand.NEW_TEXTDRAW);
+    addNewTextDraw(ETextDrawKind.TEXT);
     useSettingsStore.getState().setShortcuts({ [ECommand.UNDO]: [{ mod: true, alt: false, shift: false, key: "u" }] });
 
     fireEvent.keyDown(document.body, { key: "z", code: "KeyZ", ctrlKey: true });
@@ -56,7 +57,7 @@ describe("useShortcuts", () => {
 
   it("should run no command while the editor asks a question", () => {
     renderHook(() => useShortcuts());
-    runCommand(ECommand.NEW_TEXTDRAW);
+    addNewTextDraw(ETextDrawKind.TEXT);
     void useDialogStore.getState().ask({ title: "Delete?", message: "It is gone.", confirm: "Delete", destructive: true, alternative: null });
 
     expect(fireEvent.keyDown(document.body, { key: "z", code: "KeyZ", ctrlKey: true })).toBe(false);
@@ -65,7 +66,7 @@ describe("useShortcuts", () => {
 
   it("should run no command while another window has the project", () => {
     renderHook(() => useShortcuts());
-    runCommand(ECommand.NEW_TEXTDRAW);
+    addNewTextDraw(ETextDrawKind.TEXT);
     useProjectStore.getState().leave(EAway.TAKEN);
     fireEvent.keyDown(document.body, { key: "z", code: "KeyZ", ctrlKey: true });
 
@@ -81,7 +82,7 @@ describe("useShortcuts", () => {
 
   it("should not run a command while the user types in a field", () => {
     renderHook(() => useShortcuts());
-    runCommand(ECommand.NEW_TEXTDRAW);
+    addNewTextDraw(ETextDrawKind.TEXT);
 
     const input = document.body.appendChild(document.createElement("input"));
 
@@ -92,7 +93,7 @@ describe("useShortcuts", () => {
 
   it("should run undo from a field in which nothing is being typed", () => {
     renderHook(() => useShortcuts());
-    runCommand(ECommand.NEW_TEXTDRAW);
+    addNewTextDraw(ETextDrawKind.TEXT);
 
     const input = document.body.appendChild(document.createElement("input"));
 
@@ -117,7 +118,7 @@ describe("useShortcuts", () => {
 
   it("should leave a key alone when what it is pressed on has handled it", () => {
     renderHook(() => useShortcuts());
-    runCommand(ECommand.NEW_TEXTDRAW);
+    addNewTextDraw(ETextDrawKind.TEXT);
 
     const button = document.body.appendChild(document.createElement("button"));
 
@@ -130,7 +131,7 @@ describe("useShortcuts", () => {
   it("should stop listening when what uses it goes away", () => {
     const { unmount } = renderHook(() => useShortcuts());
 
-    runCommand(ECommand.NEW_TEXTDRAW);
+    addNewTextDraw(ETextDrawKind.TEXT);
     unmount();
     fireEvent.keyDown(document.body, { key: "z", code: "KeyZ", ctrlKey: true });
 
@@ -144,8 +145,8 @@ describe("useShortcuts", () => {
   it("should run a command once however many times it is used", () => {
     renderHook(() => useShortcuts());
     renderHook(() => useShortcuts());
-    runCommand(ECommand.NEW_TEXTDRAW);
-    runCommand(ECommand.NEW_TEXTDRAW);
+    addNewTextDraw(ETextDrawKind.TEXT);
+    addNewTextDraw(ETextDrawKind.TEXT);
 
     fireEvent.keyDown(document.body, { key: "z", code: "KeyZ", ctrlKey: true });
 

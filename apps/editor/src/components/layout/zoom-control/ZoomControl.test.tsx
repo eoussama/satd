@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { runCommand } from "../../../core/commands/command.helper.ts";
-import { ECommand } from "../../../core/enums/command.enum.ts";
+import { addNewTextDraw } from "../../../core/commands/create.helper.ts";
+import { ETextDrawKind } from "../../../core/enums/textdraw-kind.enum.ts";
 import { useViewStore } from "../../../state/view.state.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import ZoomControl from "./ZoomControl.tsx";
@@ -183,7 +183,7 @@ describe("the zoom control", () => {
 
       expect(screen.getByRole("menuitem", { name: /Zoom to selection/ }).getAttribute("aria-disabled")).toBe("true");
 
-      act(() => void runCommand(ECommand.NEW_TEXTDRAW));
+      act(() => addNewTextDraw(ETextDrawKind.TEXT));
 
       expect(screen.getByRole("menuitem", { name: /Zoom to selection/ }).getAttribute("aria-disabled")).not.toBe("true");
     });

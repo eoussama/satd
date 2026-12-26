@@ -3,11 +3,13 @@ import type { TCommand } from "../core/enums/command.enum.ts";
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { runCommand } from "../core/commands/command.helper.ts";
+import { addNewTextDraw } from "../core/commands/create.helper.ts";
 import { ECommand } from "../core/enums/command.enum.ts";
 import { EPanel } from "../core/enums/panel.enum.ts";
+import { ETextDrawKind } from "../core/enums/textdraw-kind.enum.ts";
 import { useDocumentStore } from "../state/document.state.ts";
 import { useSettingsStore } from "../state/settings.state.ts";
+import { useToolStore } from "../state/tool.state.ts";
 import { useCommand } from "./command.hook.ts";
 
 
@@ -58,7 +60,7 @@ describe("useCommand", () => {
 
     expect(result.current.available).toBe(false);
 
-    act(() => void runCommand(ECommand.NEW_TEXTDRAW));
+    act(() => addNewTextDraw(ETextDrawKind.TEXT));
 
     expect(result.current.available).toBe(true);
 
@@ -72,7 +74,7 @@ describe("useCommand", () => {
 
     expect(result.current.available).toBe(false);
 
-    act(() => void runCommand(ECommand.NEW_TEXTDRAW));
+    act(() => addNewTextDraw(ETextDrawKind.TEXT));
 
     expect(result.current.available).toBe(true);
 
@@ -84,7 +86,7 @@ describe("useCommand", () => {
   it("should follow what the command would act on while the command stays available", () => {
     const { result } = renderHook(() => useCommand(ECommand.UNDO));
 
-    act(() => void runCommand(ECommand.NEW_TEXTDRAW));
+    act(() => addNewTextDraw(ETextDrawKind.TEXT));
 
     expect(result.current.detail).toBe("Add text");
 
@@ -100,7 +102,7 @@ describe("useCommand", () => {
 
     expect(undo.result.current.detail).toBeNull();
 
-    act(() => void runCommand(ECommand.NEW_TEXTDRAW));
+    act(() => addNewTextDraw(ETextDrawKind.TEXT));
 
     expect(undo.result.current.detail).toBe("Add text");
     expect(remove.result.current.detail).toBeNull();
@@ -123,7 +125,7 @@ describe("useCommand", () => {
 
     act(() => result.current.run());
 
-    expect(useDocumentStore.getState().history.present.state.textdraws).toHaveLength(1);
+    expect(useToolStore.getState().tool).toBe(ETextDrawKind.TEXT);
   });
 
   it("should run nothing when the command is not available", () => {
@@ -146,7 +148,7 @@ describe("useCommand", () => {
 
     const before = renders;
 
-    act(() => void runCommand(ECommand.NEW_TEXTDRAW));
+    act(() => addNewTextDraw(ETextDrawKind.TEXT));
     act(() => useSettingsStore.getState().togglePanel(EPanel.PROPERTIES));
 
     expect(renders).toBe(before);

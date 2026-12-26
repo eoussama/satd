@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { useDocumentStore } from "../../state/document.state.ts";
+import { useToolStore } from "../../state/tool.state.ts";
 import { COMMANDS } from "../consts/commands.const.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
+import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import { findCommand, isNativeShortcut, runCommand } from "./command.helper.ts";
 
 
@@ -48,7 +49,7 @@ describe("the commands", () => {
   describe("running", () => {
     it("should run a command that is available, and tell that it ran", () => {
       expect(runCommand(ECommand.NEW_TEXTDRAW)).toBe(true);
-      expect(useDocumentStore.getState().history.present.state.textdraws).toHaveLength(1);
+      expect(useToolStore.getState().tool).toBe(ETextDrawKind.TEXT);
     });
 
     it("should not run a command that is not available, and tell that it did not", () => {

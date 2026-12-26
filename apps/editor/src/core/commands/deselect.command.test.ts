@@ -2,7 +2,9 @@ import { createTextDraw } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useToolStore } from "../../state/tool.state.ts";
 import { addTextDraw } from "../document/document.helper.ts";
+import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import { deselectCommand } from "./deselect.command.ts";
 
 
@@ -22,6 +24,23 @@ describe("the deselect command", () => {
 
     expect(useDocumentStore.getState().selection).toEqual([]);
     expect(deselectCommand.isAvailable()).toBe(false);
+  });
+
+  it("should put a tool down that is taken up to draw, and select nothing only the next time", () => {
+    useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "a", name: "A" })), null, ["a"]);
+    useToolStore.getState().take(ETextDrawKind.BOX);
+    deselectCommand.run();
+
+    expect(useToolStore.getState().tool).toBeNull();
+    expect(useDocumentStore.getState().selection).toEqual(["a"]);
+
+    deselectCommand.run();
+
+    expect(useDocumentStore.getState().selection).toEqual([]);
+
+    useToolStore.getState().take(ETextDrawKind.BOX);
+
+    expect(deselectCommand.isAvailable()).toBe(true);
   });
 
   it("should leave the document as it is", () => {

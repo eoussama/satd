@@ -1,7 +1,7 @@
 import type { ITextDraw } from "@satd/model";
 
 import { undoLabel } from "@satd/history";
-import { EScope } from "@satd/model";
+import { EScope, validateDocument } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -12,7 +12,7 @@ import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
 import { getTextDrawKind } from "../textdraw/kind.helper.ts";
-import { addNewTextDraw } from "./create.helper.ts";
+import { addNewTextDraw, beginTextDraw } from "./create.helper.ts";
 
 
 
@@ -41,6 +41,19 @@ describe("adding a TextDraw of a kind", () => {
     addNewTextDraw(ETextDrawKind.BOX);
 
     expect(textdraws().map(textdraw => textdraw.scope)).toEqual([EScope.GLOBAL, EScope.PLAYER]);
+  });
+
+  it("should add nothing the game would refuse, of any kind", () => {
+    Object.values(ETextDrawKind).forEach(kind => addNewTextDraw(kind));
+
+    expect(validateDocument(useDocumentStore.getState().history.present.state)).toEqual([]);
+  });
+
+  it("should put a tool down that is taken up to draw", () => {
+    useToolStore.getState().take(ETextDrawKind.BOX);
+    addNewTextDraw(ETextDrawKind.SPRITE);
+
+    expect(useToolStore.getState().tool).toBeNull();
   });
 
   it("should select what it added, in place of what was selected", () => {
@@ -104,5 +117,33 @@ describe("adding a TextDraw of a kind", () => {
     });
 
     expect(new Set(middles).size).toBe(4);
+  });
+});
+
+describe("beginning a TextDraw of a kind", () => {
+  it("should take up the tool that draws it, with the keys on the canvas, and add nothing yet", () => {
+    document.body.innerHTML = "<div data-slot=\"canvas\" tabindex=\"0\"></div>";
+    beginTextDraw(ETextDrawKind.BOX);
+
+    expect(useToolStore.getState().tool).toBe(ETextDrawKind.BOX);
+    expect(document.activeElement).toBe(document.querySelector("[data-slot=canvas]"));
+    expect(textdraws()).toEqual([]);
+
+    document.body.innerHTML = "";
+  });
+
+  it("should turn the hand off, whose drag draws nothing", () => {
+    useViewStore.getState().toggleHand();
+    beginTextDraw(ETextDrawKind.TEXT);
+
+    expect(useViewStore.getState().hand).toBe(false);
+  });
+
+  it("should put one at once where the menu of the canvas was opened", () => {
+    useToolStore.getState().openMenu({ x: 200, y: 300 });
+    beginTextDraw(ETextDrawKind.SPRITE);
+
+    expect(textdraws().map(getTextDrawKind)).toEqual([ETextDrawKind.SPRITE]);
+    expect(useToolStore.getState().tool).toBeNull();
   });
 });

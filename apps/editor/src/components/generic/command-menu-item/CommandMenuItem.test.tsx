@@ -4,9 +4,11 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { Undo2 } from "lucide-react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { runCommand } from "../../../core/commands/command.helper.ts";
+import { addNewTextDraw } from "../../../core/commands/create.helper.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
+import { ETextDrawKind } from "../../../core/enums/textdraw-kind.enum.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
+import { useToolStore } from "../../../state/tool.state.ts";
 import { DropdownMenu, DropdownMenuContent } from "../../ui/dropdown-menu.tsx";
 import CommandMenuItem from "./CommandMenuItem.tsx";
 
@@ -67,7 +69,7 @@ describe("the command menu item", () => {
 
     expect(screen.getByRole("menuitem").getAttribute("aria-disabled")).toBe("true");
 
-    act(() => void runCommand(ECommand.NEW_TEXTDRAW));
+    act(() => addNewTextDraw(ETextDrawKind.TEXT));
 
     expect(screen.getByRole("menuitem").getAttribute("aria-disabled")).not.toBe("true");
   });
@@ -77,7 +79,7 @@ describe("the command menu item", () => {
 
     fireEvent.click(screen.getByRole("menuitem", { name: /^New text/ }));
 
-    expect(useDocumentStore.getState().history.present.state.textdraws).toHaveLength(1);
+    expect(useToolStore.getState().tool).toBe(ETextDrawKind.TEXT);
   });
 
   it("should run nothing when it is clicked while disabled", () => {

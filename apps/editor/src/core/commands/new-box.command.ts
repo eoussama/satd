@@ -3,22 +3,22 @@ import type { ICommand } from "../types/command.type.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
-import { addNewTextDraw } from "./create.helper.ts";
+import { beginTextDraw } from "./create.helper.ts";
 
 
 
 /**
  * @description
- * Add a box to the document, in the middle of what the camera shows, as one step, and select it
+ * Take up the tool that draws a box on the canvas, or put one where the menu of the canvas was opened
  */
 export const newBoxCommand: ICommand = {
   id: ECommand.NEW_BOX,
   title: "New box",
-  words: "add, create, rectangle, shape, panel",
+  words: "add, create, draw, rectangle, shape, panel",
   group: ECommandGroup.DOCUMENT,
   shortcuts: ["b"],
   whileTyping: false,
   repeats: false,
   isAvailable: () => true,
-  run: () => addNewTextDraw(ETextDrawKind.BOX),
+  run: () => beginTextDraw(ETextDrawKind.BOX),
 };
