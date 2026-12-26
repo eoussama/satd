@@ -24,7 +24,7 @@ const FOCUS_CLASS = "focus-frame [--frame-offset:2px]";
  * @description
  * What the handle of a track is styled with: a ring in two shades, which shows on any color
  */
-const THUMB_CLASS = "pointer-events-none absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_0_0_1px_rgb(0_0_0/0.6)]";
+const THUMB_CLASS = "pointer-events-none absolute size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_0_0_1px_rgb(0_0_0/0.6)]";
 
 /**
  * @description
@@ -122,7 +122,7 @@ function ColorPicker(props: IColorPickerProps): JSX.Element {
   const clamp = (value: number): number => Math.min(1, Math.max(0, value));
 
   return (
-    <div className="flex w-52 flex-col gap-2" data-slot="color-picker">
+    <div className="flex w-58 flex-col gap-2" data-slot="color-picker">
       <div
         role="slider"
         tabIndex={0}
@@ -146,7 +146,7 @@ function ColorPicker(props: IColorPickerProps): JSX.Element {
         aria-valuemin={0}
         aria-valuemax={360}
         aria-valuenow={Math.round(hsv.hue)}
-        className={cn("relative h-3 cursor-ew-resize touch-none rounded-full", FOCUS_CLASS)}
+        className={cn("relative h-4 cursor-ew-resize touch-none rounded-full", FOCUS_CLASS)}
         style={{ backgroundImage: "linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00)" }}
         onKeyDown={event => onKey(event, (x, y) => ({ ...hsv, hue: Math.min(360, Math.max(0, hsv.hue + (x + y) * 360)) }))}
         {...hue}
@@ -161,7 +161,7 @@ function ColorPicker(props: IColorPickerProps): JSX.Element {
         aria-valuemin={0}
         aria-valuemax={255}
         aria-valuenow={hsv.alpha}
-        className={cn("relative h-3 cursor-ew-resize touch-none rounded-full bg-checker", FOCUS_CLASS)}
+        className={cn("relative h-4 cursor-ew-resize touch-none rounded-full bg-checker", FOCUS_CLASS)}
         onKeyDown={event => onKey(event, (x, y) => ({ ...hsv, alpha: Math.min(255, Math.max(0, Math.round(hsv.alpha + (x + y) * 100))) }))}
         {...alpha}
       >
@@ -177,7 +177,7 @@ function ColorPicker(props: IColorPickerProps): JSX.Element {
               title={`${swatch.title}, ${formatHexColor(swatch.color)}`}
               aria-label={`${swatch.title}, ${formatHexColor(swatch.color)}`}
               aria-pressed={swatch.color === color}
-              className="relative size-5 overflow-hidden rounded-sm border border-input bg-checker hover:border-muted-foreground focus-frame aria-pressed:border-foreground"
+              className="relative size-6 overflow-hidden rounded-sm border border-input bg-checker hover:border-muted-foreground focus-frame aria-pressed:border-foreground"
               onClick={() => onPick(swatch.color)}
             >
               <span className="absolute inset-0" style={{ backgroundColor: toCssColor(swatch.color) }} />

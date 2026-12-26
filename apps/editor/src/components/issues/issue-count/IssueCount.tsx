@@ -42,7 +42,7 @@ function IssueCount(): JSX.Element {
   return (
     <Tooltip>
       <TooltipTrigger
-        render={<Button variant="ghost" size="sm" className="h-5 gap-1 px-1.5 font-normal tabular-nums" onClick={onShow} />}
+        render={<Button variant="ghost" size="sm" className="gap-1 px-1.5 font-normal tabular-nums" onClick={onShow} />}
       >
         {severity === null ? <CircleCheck className="size-3.5" /> : <IssueMark severity={severity} />}
         {formatIssueCount(count)}

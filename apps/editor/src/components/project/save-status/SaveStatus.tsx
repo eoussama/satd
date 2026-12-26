@@ -49,8 +49,8 @@ function SaveStatus(): JSX.Element {
       <Tooltip key={actionable ? "button" : "text"}>
         <TooltipTrigger
           render={actionable
-            ? <Button variant="ghost" size="sm" className={cn("h-5 gap-1 px-1.5 font-normal", color)} onClick={() => void runCommand(ECommand.SAVE_FILE)} />
-            : <p tabIndex={0} className="flex h-5 items-center gap-1 rounded-md px-1.5 focus-frame" />}
+            ? <Button variant="ghost" size="sm" className={cn("gap-1 px-1.5 font-normal", color)} onClick={() => void runCommand(ECommand.SAVE_FILE)} />
+            : <p tabIndex={0} className="flex h-6 items-center gap-1 rounded-md px-1.5 focus-frame" />}
         >
           <Icon className={cn("size-3.5 shrink-0", tone === ESaveTone.BUSY && "animate-spin")} />
           <span data-slot="save-status" data-tone={tone} className="max-w-72 truncate">{text}</span>

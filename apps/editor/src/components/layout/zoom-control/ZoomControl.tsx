@@ -114,7 +114,7 @@ function ZoomControl(): JSX.Element {
           <TooltipTrigger
             render={(
               <DropdownMenuTrigger
-                render={<Button variant="outline" aria-label="Zoom menu" className="relative -ml-px w-5 rounded-l-none px-0 text-muted-foreground focus-visible:z-10" />}
+                render={<Button variant="outline" aria-label="Zoom menu" className="relative -ml-px w-6 rounded-l-none px-0 text-muted-foreground focus-visible:z-10" />}
               />
             )}
           >

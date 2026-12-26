@@ -83,7 +83,7 @@ function ShortcutRecorder(props: IShortcutRecorderProps): JSX.Element {
             size={label === null && !recording ? "icon-sm" : "sm"}
             aria-label={name}
             data-recording={recording ? "" : undefined}
-            className={cn("font-normal tabular-nums", label !== null && "bg-stage px-1.5 text-foreground", recording && "border-ring px-1.5 text-muted-foreground ring-2 ring-ring/40")}
+            className={cn("min-w-6 font-normal tabular-nums", label !== null && "bg-stage px-1.5 text-foreground", recording && "border-ring px-1.5 text-muted-foreground ring-2 ring-ring/40")}
             onClick={() => setRecording(!recording)}
             onKeyDown={onKeyDown}
             onKeyUp={onKeyUp}

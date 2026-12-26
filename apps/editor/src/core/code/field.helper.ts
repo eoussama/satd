@@ -80,7 +80,7 @@ const LOOK: Extension = EditorView.theme({
   ".cm-panels.cm-panels-top": { borderBottom: "1px solid var(--border)" },
   ".cm-searchMatch": { backgroundColor: "color-mix(in srgb, var(--warning) 25%, transparent)" },
   ".cm-searchMatch.cm-searchMatch-selected": { backgroundColor: "color-mix(in srgb, var(--warning) 50%, transparent)" },
-  ".cm-panel.cm-search": { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px", padding: "6px 28px 6px 8px", fontFamily: "var(--font-sans)" },
+  ".cm-panel.cm-search": { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px", padding: "6px 34px 6px 8px", fontFamily: "var(--font-sans)" },
   // What replaces stands on a line of its own, however wide the field is. A line break does not end a line here, so something with no height does.
   ".cm-panel.cm-search br": { display: "none" },
   ".cm-panel.cm-search::after": { flexBasis: "100%", height: "0", marginTop: "-4px", content: "''", order: "1" },
@@ -92,7 +92,7 @@ const LOOK: Extension = EditorView.theme({
   ".cm-panel.cm-search .cm-button:focus-visible, .cm-panel.cm-search [name=close]:focus-visible": { outline: "2px solid var(--ring)" },
   ".cm-panel.cm-search label": { display: "inline-flex", alignItems: "center", gap: "4px", margin: "0 4px 0 0", color: "var(--muted-foreground)", fontSize: "12px" },
   ".cm-panel.cm-search [type=checkbox]": { margin: "0", accentColor: "var(--primary)" },
-  ".cm-panel.cm-search [name=close]": { top: "8px", right: "8px", width: "20px", height: "20px", margin: "0", color: "var(--muted-foreground)", borderRadius: "calc(var(--radius) - 2px)", fontSize: "16px", lineHeight: "18px" },
+  ".cm-panel.cm-search [name=close]": { top: "6px", right: "6px", width: "24px", height: "24px", margin: "0", color: "var(--muted-foreground)", borderRadius: "calc(var(--radius) - 2px)", fontSize: "16px", lineHeight: "22px" },
   ".cm-panel.cm-search [name=close]:hover": { backgroundColor: "var(--accent)", color: "var(--foreground)" },
 }, { dark: true });
 

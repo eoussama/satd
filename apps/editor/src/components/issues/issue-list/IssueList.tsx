@@ -97,8 +97,8 @@ function IssueList(): JSX.Element {
               </span>
             </button>
 
-            {needsFolder && <FolderButton className="absolute bottom-1.5 left-8.5 h-5" />}
-            {lost !== undefined && <GiveButton model={lost} className="absolute bottom-1.5 left-8.5 h-5" />}
+            {needsFolder && <FolderButton className="absolute bottom-1.5 left-8.5" />}
+            {lost !== undefined && <GiveButton model={lost} className="absolute bottom-1.5 left-8.5" />}
           </li>
         );
       })}

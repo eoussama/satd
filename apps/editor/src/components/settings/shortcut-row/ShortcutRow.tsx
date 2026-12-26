@@ -81,7 +81,6 @@ function ShortcutRow(props: IShortcutRowProps): JSX.Element {
                       variant="ghost"
                       size="icon-sm"
                       aria-label={`Remove ${key.label} from ${title}`}
-                      className="w-5"
                       onClick={() => change(overrides => unbindShortcut(COMMAND_DEFAULTS, overrides, command, key.shortcut))}
                     />
                   )}

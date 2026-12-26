@@ -27,7 +27,7 @@ import LayerName from "../layer-name/LayerName.tsx";
  * What the small buttons at the end of a row are styled with. One shows only while the row is pointed at or the keyboard is on it,
  * unless what it toggles is on: then it always shows, since it says something of the TextDraw.
  */
-const ACTION_CLASS = "size-5 rounded-sm opacity-0 group-hover/row:opacity-100 group-data-active/row:opacity-100 focus-visible:opacity-100 aria-pressed:opacity-100 [&_svg:not([class*='size-'])]:size-3.5";
+const ACTION_CLASS = "rounded-sm opacity-0 group-hover/row:opacity-100 group-data-active/row:opacity-100 focus-visible:opacity-100 aria-pressed:opacity-100 [&_svg:not([class*='size-'])]:size-3.5";
 
 /**
  * @description
@@ -78,7 +78,7 @@ function LayerRow(props: ILayerRowProps): JSX.Element {
       data-hidden={hidden || undefined}
       data-locked={locked || undefined}
       className={cn(
-        "group/row absolute inset-x-0 flex h-7 items-center gap-1.5 pr-1.5 pl-3 text-xs outline-none",
+        "group/row absolute inset-x-0 flex h-7 items-center gap-1.5 pr-1 pl-3 text-xs outline-none",
         "group-focus-visible/list:data-active:[outline:2px_solid_var(--ring)] group-focus-visible/list:data-active:-outline-offset-2",
         selected ? "bg-primary/25 shadow-[inset_2px_0_0_var(--primary)]" : hovered && "bg-muted",
         selected && hovered && "bg-primary/35",
@@ -107,7 +107,7 @@ function LayerRow(props: ILayerRowProps): JSX.Element {
                 tabIndex={-1}
                 data-row-action
                 aria-label={`Show the issues of ${name}`}
-                className="size-5 rounded-sm"
+                className="rounded-sm"
                 onClick={onShowIssues}
               />
             )}
