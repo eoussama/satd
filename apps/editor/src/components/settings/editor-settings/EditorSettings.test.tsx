@@ -1,9 +1,10 @@
 import { EScope } from "@satd/model";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { SCREEN_MIN } from "../../../core/consts/screen.const.ts";
 import { DEFAULT_EDITOR_SETTINGS } from "../../../core/consts/settings.const.ts";
+import { ETheme } from "../../../core/enums/theme.enum.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
 import { pickOption } from "../../../test/select.ts";
@@ -39,6 +40,30 @@ function type(name: string, value: string): void {
 }
 
 describe("the editor section of the settings", () => {
+  it("should show the three themes at once, first of all, with the one the editor has pressed", () => {
+    mount();
+
+    const themes = within(screen.getByRole("group", { name: "Theme" })).getAllByRole("button");
+
+    expect(screen.getAllByRole("heading")[0]?.textContent).toBe("Appearance");
+    expect(themes.map(theme => [theme.textContent, theme.getAttribute("aria-pressed")])).toEqual([["Auto", "true"], ["Dark", "false"], ["Light", "false"]]);
+    expect(screen.getByText("Auto follows your system as it turns dark or light.")).toBeDefined();
+  });
+
+  it("should give the editor the theme that is clicked, and leave it with one when that is clicked again", () => {
+    mount();
+
+    const light = screen.getByRole("button", { name: "Light" });
+
+    fireEvent.click(light);
+    expect(useSettingsStore.getState().settings.editor.theme).toBe(ETheme.LIGHT);
+    expect(light.getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.click(light);
+    expect(useSettingsStore.getState().settings.editor.theme).toBe(ETheme.LIGHT);
+    expect(light.getAttribute("aria-pressed")).toBe("true");
+  });
+
   it("should show the screen a new project starts with, and its shape", () => {
     mount();
 

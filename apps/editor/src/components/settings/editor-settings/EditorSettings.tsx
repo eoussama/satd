@@ -3,11 +3,12 @@ import type { JSX } from "react";
 
 import { SCOPE_OPTIONS } from "../../../core/consts/options.const.ts";
 import { SCREEN_MAX, SCREEN_MIN } from "../../../core/consts/screen.const.ts";
-import { CONFIRMATION_TITLES } from "../../../core/consts/setting-options.const.ts";
+import { CONFIRMATION_TITLES, THEME_OPTIONS } from "../../../core/consts/setting-options.const.ts";
 import { getScreenShape } from "../../../core/view/screen.helper.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
 import SelectProperty from "../../properties/select-property/SelectProperty.tsx";
 import { Switch } from "../../ui/switch.tsx";
+import { ToggleGroup, ToggleGroupItem } from "../../ui/toggle-group.tsx";
 import NumberSetting from "../number-setting/NumberSetting.tsx";
 import SettingGroup from "../setting-group/SettingGroup.tsx";
 import SettingRow from "../setting-row/SettingRow.tsx";
@@ -25,8 +26,9 @@ const SIDES: ReadonlyArray<readonly [side: keyof ISize, unit: string, title: str
 
 /**
  * @description
- * The editor section of the settings: what new things start with, what the panels show, and what the editor asks before doing.
+ * The editor section of the settings: what the editor looks like, what new things start with, what the panels show, and what it asks before doing.
  *
+ * - Appearance: the theme, with a button for each: Auto, which goes by the system, Dark and Light. The one it has is pressed.
  * - New projects: the target screen a new project is laid out at. A project keeps its own from then on,
  *   which the top bar changes, so this changes nothing of the project that is open.
  * - New TextDraws: whether one is made for the server or for each player.
@@ -41,8 +43,30 @@ function EditorSettings(): JSX.Element {
   const editor = useSettingsStore(state => state.settings.editor);
   const setEditor = useSettingsStore(state => state.setEditor);
 
+  /**
+   * @description
+   * Give the editor the theme whose button was clicked. A click on the one it has lets go of the button, and changes nothing.
+   *
+   * @param pressed - The theme whose button is pressed now, or nothing when none is
+   */
+  const pickTheme = (pressed: string | undefined): void => {
+    const picked = THEME_OPTIONS.find(({ value }) => value === pressed);
+
+    if (picked !== undefined) {
+      setEditor({ theme: picked.value });
+    }
+  };
+
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
+      <SettingGroup title="Appearance">
+        <SettingRow label="Theme" hint="Auto follows your system as it turns dark or light.">
+          <ToggleGroup aria-label="Theme" value={[editor.theme]} onValueChange={([pressed]) => pickTheme(pressed)}>
+            {THEME_OPTIONS.map(({ value, label }) => <ToggleGroupItem key={value} value={value} className="w-14">{label}</ToggleGroupItem>)}
+          </ToggleGroup>
+        </SettingRow>
+      </SettingGroup>
+
       <SettingGroup title="New projects">
         <SettingRow label="Target screen" hint={`The resolution a new project is laid out at, in pixels. Its shape is ${getScreenShape(editor.screen)}.`}>
           {SIDES.map(([side, unit, title]) => (
