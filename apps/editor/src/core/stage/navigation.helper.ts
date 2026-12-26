@@ -5,6 +5,7 @@ import { useCursorStore } from "../../state/cursor.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { keepMiddleButton } from "../clipboard/middle.helper.ts";
 import { takesKeys } from "../commands/shortcut.helper.ts";
 import { isPointerWorked, isPressable, watchKeyboard } from "../utils/keyboard.ts";
 import { readWheel } from "./wheel.helper.ts";
@@ -415,6 +416,7 @@ export function attachNavigation(container: HTMLElement): () => void {
   };
 
   const unwatch = watchKeyboard();
+  const unkeep = keepMiddleButton(container);
 
   const unsubscribes = [
     useViewStore.subscribe((state, previous) => {
@@ -454,6 +456,7 @@ export function attachNavigation(container: HTMLElement): () => void {
   return () => {
     unsubscribes.forEach(unsubscribe => unsubscribe());
     unwatch();
+    unkeep();
     container.removeEventListener("wheel", onWheel);
     container.removeEventListener("pointerdown", onPointerDown);
     container.removeEventListener("pointermove", onPointerMove);
