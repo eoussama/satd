@@ -152,7 +152,7 @@ function TextProperty(props: ITextPropertyProps): JSX.Element {
 
         <span data-slot="text-length" className={cn("shrink-0 tabular-nums", length !== null && length > limit && "text-destructive")}>
           <span aria-hidden="true">{length === null ? "Mixed" : `${length} / ${limit}`}</span>
-          <span className="sr-only">{length === null ? "The texts differ" : `${length} of ${limit} bytes`}</span>
+          <span className="sr-only">{length === null ? `The ${sprites ? "textures" : "texts"} differ` : `${length} of ${limit} bytes`}</span>
         </span>
       </div>
     </div>
