@@ -7,7 +7,7 @@ import { createDocument, createTextDraw, EScope } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { LAYER_SCROLL_MOST, LAYER_SCROLL_SPEED } from "../consts/layers.const.ts";
-import { bringForward, bringToFront, findDropPlace, getDragScrollSpeed, moveTextDraws, sendBackward, sendToBack, setScope } from "./reorder.helper.ts";
+import { bringForward, bringToFront, findDropPlace, findShownDropPlace, getDragScrollSpeed, moveTextDraws, sendBackward, sendToBack, setScope } from "./reorder.helper.ts";
 import { toLayerRows } from "./rows.helper.ts";
 
 
@@ -224,6 +224,53 @@ describe("reordering TextDraws", () => {
       const document = documentOf("abc");
 
       expect(bringForward(document, [])).toBe(document);
+    });
+  });
+
+  describe("a drop while only some of the list shows", () => {
+    /**
+     * @description
+     * Drop some of what shows at a gap of the list, and write the document it makes. The list shows it from the last letter, a player's own first.
+     *
+     * @param letters - The document
+     * @param shown - The letters that show, in small
+     * @param dragged - The letters that are dragged, in small
+     * @param gap - The gap they are dropped at: the number of rows above it, the heads of the scopes among them
+     * @returns The letters of the document after the drop, or null when it would move nothing
+     */
+    function drop(letters: string, shown: string, dragged: string, gap: number): TNullable<string> {
+      const document = documentOf(letters);
+      const place = findShownDropPlace(document.textdraws, toLayerRows(document.textdraws, new Set(shown)), [...dragged], gap);
+
+      return place === null ? null : lettersOf(moveTextDraws(document, [...dragged], place.target));
+    }
+
+    it("should land between the two rows it is dropped between, right over the lower of them, whatever lies there that does not show", () => {
+      // The list shows e, c and a, with d and b between them.
+      expect(drop("abcde", "ace", "e", 3)).toBe("aebcd");
+      expect(drop("abcde", "ace", "a", 2)).toBe("bcade");
+      expect(drop("abcde", "ace", "a", 1)).toBe("bcdea");
+    });
+
+    it("should land right under the last row that shows when it is dropped under it, and not under all of the scope", () => {
+      // The list shows e and c, with b and a under them.
+      expect(drop("abcde", "ce", "e", 3)).toBe("abecd");
+      expect(drop("abcde", "ae", "e", 3)).toBe("eabcd");
+    });
+
+    it("should move nothing where the rows that show would stay as they are, since only what does not show would be passed", () => {
+      expect(drop("abcde", "ace", "c", 2)).toBeNull();
+      expect(drop("abcde", "ace", "c", 3)).toBeNull();
+      expect(drop("abcde", "c", "c", 1)).toBeNull();
+      expect(drop("abcde", "c", "c", 2)).toBeNull();
+      expect(drop("abcde", "ace", "ace", 4)).toBeNull();
+    });
+
+    it("should give what is dropped in the other scope that scope, between the rows that show of it", () => {
+      // The list shows the head of the player's, X, the head of the global ones, c and a.
+      expect(drop("abcWX", "acx", "a", 2)).toBe("bcWAX");
+      expect(drop("abcWX", "acx", "x", 4)).toBe("axbcW");
+      expect(drop("abcX", "cx", "cx", 4)).toBe("abcx");
     });
   });
 
