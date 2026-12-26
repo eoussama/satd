@@ -93,7 +93,7 @@ function BackgroundProperty(): JSX.Element {
         <p data-slot="scene-missing" className="text-[0.6875rem] leading-4 text-pretty text-muted-foreground">
           {findScene(scene) === null
             ? `This version of SATD has no picture called ${scene}, and shows black. The project keeps its name.`
-            : "The picture is not there yet, and black shows in its place."}
+            : "The picture is not there yet, and black shows in its place. Pick it again to load it."}
         </p>
       )}
 
