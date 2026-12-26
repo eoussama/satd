@@ -53,7 +53,7 @@ describe("what is said of a text", () => {
   it("should be a note where a line of a right aligned or a centered text stands beside the others", () => {
     const right = { alignment: EAlignment.RIGHT };
     const center = { alignment: EAlignment.CENTER };
-    const tooFar = "In the game a ~n~ right after a letter moves a right aligned line a space to the right. A space before it undoes that.";
+    const tooFar = "A ~n~ right after a letter moves a right aligned line a space to the right. A space before it undoes that.";
     const moved = "The game counts the space at the end of a line, and sets the line further left for it. Without it all are in line.";
     const read = (text: string, init: Partial<ITextDraw>): Array<string> => say(text, init).filter(([code]) => code === ETextIssue.LINE_ASIDE).map(([, , message]) => message);
 

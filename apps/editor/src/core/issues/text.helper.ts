@@ -73,7 +73,7 @@ function findAside(textdraw: ITextDraw): Array<IEditorIssue> {
   const isTooFar = isRight && lines.slice(0, -1).some(line => hasLetters(line) && !line.endsWith(" "));
   const isMoved = (isRight ? lines.slice(-1) : lines).some(line => hasLetters(line) && line.endsWith(" "));
   const messages = [
-    ...isTooFar ? ["In the game a ~n~ right after a letter moves a right aligned line a space to the right. A space before it undoes that."] : [],
+    ...isTooFar ? ["A ~n~ right after a letter moves a right aligned line a space to the right. A space before it undoes that."] : [],
     ...isMoved ? ["The game counts the space at the end of a line, and sets the line further left for it. Without it all are in line."] : [],
   ];
 
