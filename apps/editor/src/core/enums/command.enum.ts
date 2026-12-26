@@ -373,6 +373,12 @@ export const ECommand = {
 
   /**
    * @description
+   * Show the Pawn code the document is exported as beside the canvas, or close the panel it shows in
+   */
+  TOGGLE_PAWN: "view.toggle-pawn",
+
+  /**
+   * @description
    * Step the zoom in to the next stop
    */
   ZOOM_IN: "view.zoom-in",

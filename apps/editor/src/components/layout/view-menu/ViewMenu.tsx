@@ -41,7 +41,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
  * of the command that does, which the Outline view is listed with. While the game view cannot be shown it is off,
  * and the menu says what it is missing: the game's files, with the way to hand them over, WebGL2,
  * or a graphics card that paints.
- * The panel that shows the document as text is opened here, beside its button and its shortcut.
+ * The panel that shows the document as text is opened here, beside its button and its shortcut, and so is the Pawn code in it.
  * The grid, the rulers and snapping are each toggled by their command, and the size of the grid is picked from the ones offered.
  *
  * @returns The rendered button and its menu
@@ -96,6 +96,7 @@ function ViewMenu(): JSX.Element {
         <DropdownMenuSeparator />
 
         <CommandMenuCheckboxItem command={ECommand.TOGGLE_SHEET} label="Text panel" />
+        <CommandMenuCheckboxItem command={ECommand.TOGGLE_PAWN} label="Pawn code" />
 
         <DropdownMenuSeparator />
 

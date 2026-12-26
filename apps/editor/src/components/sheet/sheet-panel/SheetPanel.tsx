@@ -1,55 +1,63 @@
 import type { JSX } from "react";
 
+import type { TSheetTab } from "../../../core/enums/sheet-tab.enum.ts";
+
 import { Copy, Download } from "lucide-react";
-import { createElement } from "react";
+import { useId } from "react";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { EPanel } from "../../../core/enums/panel.enum.ts";
+import { ESheetTab } from "../../../core/enums/sheet-tab.enum.ts";
 import { ESide } from "../../../core/enums/side.enum.ts";
-import { useLoadedComponent } from "../../../hooks/loaded-component.hook.ts";
+import { showSheet } from "../../../core/panel/sheet.helper.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
+import PawnSettingsButton from "../../export/pawn-settings-button/PawnSettingsButton.tsx";
 import CommandButton from "../../generic/command-button/CommandButton.tsx";
-import LoadFailure from "../../generic/load-failure/LoadFailure.tsx";
 import Panel from "../../layout/panel/Panel.tsx";
+import { Tabs, TabsList, TabsTrigger } from "../../ui/tabs.tsx";
+import SheetTabs from "../sheet-tabs/SheetTabs.tsx";
 
 
 
 /**
  * @description
- * Load the field of the text, with the editor of code it is made with
- *
- * @returns A promise that settles with the field
- */
-const loadField = async (): Promise<typeof import("../sheet-field/SheetField.tsx")> => import("../sheet-field/SheetField.tsx");
-
-/**
- * @description
- * The panel between the layers and the stage that shows the document as text, in which both can be edited: what is typed is on the canvas at once,
- * and what is done on the canvas is written into the text. Its header copies the text and saves it as a file.
- * The field is loaded once the panel is opened first, with the editor of code it is made with.
+ * The panel between the layers and the stage that shows the document as text, with two tabs in its header:
+ * the text, in which the document can be edited, and the Pawn code it is exported as, which follows it.
+ * The tab shown is the one the settings say, so that a command can show the one it is of, and the panel opens on the one it was left on.
+ * What the header offers is of the tab: both are copied and saved as a file there, and the code has its options.
  *
  * @returns The rendered panel, or nothing while it is collapsed
  */
 function SheetPanel(): JSX.Element {
-  const collapsed = useSettingsStore(state => state.settings.panels[EPanel.SHEET].collapsed);
-  const { component, failed, retry } = useLoadedComponent(loadField, !collapsed);
+  const tab = useSettingsStore(state => state.settings.editor.sheetTab);
+  const id = useId();
+  const [copies, saves] = tab === ESheetTab.PAWN ? [ECommand.COPY_AS_PAWN, ECommand.DOWNLOAD_AS_PAWN] : [ECommand.COPY_AS_TEXT, ECommand.SAVE_AS_TEXT];
 
   return (
     <Panel
       panel={EPanel.SHEET}
+      header={(
+        <Tabs value={tab} onValueChange={(value: TSheetTab) => showSheet(value)}>
+          <TabsList>
+            <TabsTrigger id={`${id}-text`} value={ESheetTab.TEXT}>Text</TabsTrigger>
+            <TabsTrigger id={`${id}-pawn`} value={ESheetTab.PAWN}>Pawn</TabsTrigger>
+          </TabsList>
+        </Tabs>
+      )}
       actions={(
         <>
-          <CommandButton command={ECommand.COPY_AS_TEXT} small align={ESide.LEFT}>
+          {tab === ESheetTab.PAWN && <PawnSettingsButton />}
+
+          <CommandButton key={copies} command={copies} small align={ESide.LEFT}>
             <Copy />
           </CommandButton>
 
-          <CommandButton command={ECommand.SAVE_AS_TEXT} small align={ESide.LEFT}>
+          <CommandButton key={saves} command={saves} small align={ESide.LEFT}>
             <Download />
           </CommandButton>
         </>
       )}
     >
-      {component !== null && createElement(component)}
-      {component === null && failed && <LoadFailure what="The text" onRetry={retry} />}
+      <SheetTabs tab={tab} id={id} />
     </Panel>
   );
 }
