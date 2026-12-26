@@ -6,6 +6,7 @@ import { EditorView } from "@codemirror/view";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { toPlainSheet } from "../character/code.helper.ts";
+import { toPlainText } from "../character/plain.helper.ts";
 import { isInText, passEnds } from "../sheet/pass.helper.ts";
 import { createPlainInput } from "./plain.helper.ts";
 
@@ -33,7 +34,7 @@ function open(code: string, extensions: Extension = []): void {
         extensions,
         closeBrackets(),
         EditorState.languageData.of(() => [{ closeBrackets: { brackets: ["(", "{", "\""] } }]),
-        createPlainInput({ toPasted: (text, state) => toPlainSheet(text, isInText(state)) }),
+        createPlainInput({ toTyped: toPlainText, toPasted: (text, state) => toPlainSheet(text, isInText(state)) }),
       ],
     }),
   });

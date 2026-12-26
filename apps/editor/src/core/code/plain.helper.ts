@@ -2,7 +2,6 @@ import type { EditorState, Extension } from "@codemirror/state";
 
 import { Prec } from "@codemirror/state";
 import { EditorView, ViewPlugin } from "@codemirror/view";
-import { toPlainText } from "../character/plain.helper.ts";
 
 
 
@@ -11,6 +10,16 @@ import { toPlainText } from "../character/plain.helper.ts";
  * What a field of code does with the characters that come into it that look like others or do not show (core/consts/character.const.ts)
  */
 export interface IPlainOptions {
+
+  /**
+   * @description
+   * Tell what is meant by what is typed or composed
+   *
+   * @param text - What is typed, with the letter before it where it is an accent
+   * @param state - The field, with the caret where it is typed
+   * @returns What is meant
+   */
+  readonly toTyped: (text: string, state: EditorState) => string;
 
   /**
    * @description
@@ -40,7 +49,7 @@ function isAccent(text: string): boolean {
  * What is typed goes on as if the plain character were typed, so that a brace is closed and a quote is passed as ever,
  * whichever keyboard they come from. What an input method composes is its own until it is done.
  *
- * @param options - What is meant by what is pasted
+ * @param options - What is meant by what is typed and by what is pasted
  * @returns The extension
  */
 export function createPlainInput(options: IPlainOptions): Extension {
@@ -61,7 +70,7 @@ export function createPlainInput(options: IPlainOptions): Extension {
 
       const from = Math.min(started, head);
       const typed = state.sliceDoc(from, head);
-      const plain = toPlainText(typed);
+      const plain = options.toTyped(typed, state);
 
       started = -1;
 
@@ -106,7 +115,7 @@ export function createPlainInput(options: IPlainOptions): Extension {
     const start = isAccent(text) ? Math.max(0, from - 1) : from;
     const typed = `${state.sliceDoc(start, from)}${text}`;
     // Several lines at once are what a program types and no hand, with the tabs they are indented by.
-    const plain = /[\t\n]/.test(text) ? options.toPasted(text, state) : toPlainText(typed);
+    const plain = /[\t\n]/.test(text) ? options.toPasted(text, state) : options.toTyped(typed, state);
 
     if (view.composing || plain === typed) {
       return false;

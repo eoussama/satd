@@ -89,6 +89,18 @@ test.describe("what a keyboard types", () => {
       await expect(page.locator(".cm-fault")).toHaveCount(0);
     });
 
+    test("is the words of a comment with the quotes and the dashes they have, and a minus in front of a number", async ({ page }) => {
+      const words = { "\u2019": ["BracketRight", "alt"], "\u2014": ["Minus", "alt"], "\u2212": ["Minus", "alt"], "\u00A0": ["Space", "alt"] } as const;
+
+      await startText(page);
+      await typeAs(page, "// It\u2019s\u00A0on \u2014 now", words);
+      await page.keyboard.press("Enter");
+      await typeAs(page, "a { position: \u201410 \u22125", words);
+
+      await expect.poll(() => readText(page)).toBe("// It\u2019s on \u2014 now\na { position: -10 -5}");
+      expect(await readTextDraws(page)).toMatchObject([{ position: { x: -10, y: -5 } }]);
+    });
+
     test("is a space in every field with Option held", async ({ page }) => {
       await addTextDraw(page, "Text");
       await property(page, "Text").focus();

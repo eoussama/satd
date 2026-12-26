@@ -7,15 +7,14 @@ import { indentLess, indentMore } from "@codemirror/commands";
 import { codeFolding, foldGutter, indentOnInput, indentUnit } from "@codemirror/language";
 import { EditorState } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
-import { toPlainSheet } from "../character/code.helper.ts";
-import { createPlainInput } from "../code/plain.helper.ts";
 import { createBraces } from "./brace.helper.ts";
 import { createColors } from "./colors.helper.ts";
 import { closeComments } from "./comment.helper.ts";
 import { createCompletion } from "./completion.helper.ts";
 import { FAULT_NUMBERS } from "./faults.helper.ts";
 import { commentsField, faultsField, pickedField, readingField } from "./field-state.helper.ts";
-import { isInText, passEnds } from "./pass.helper.ts";
+import { passEnds } from "./pass.helper.ts";
+import { SHEET_INPUT } from "./plain.helper.ts";
 import { SAMPLE } from "./sample.helper.ts";
 import { FOLD_KEYS, FOLDS, INDENTS } from "./shape.helper.ts";
 import { TIPS } from "./tips.helper.ts";
@@ -101,7 +100,7 @@ export function createSheetField(options: ISheetFieldOptions): Extension {
     closeComments,
     createBraces(readLast),
     passEnds,
-    createPlainInput({ toPasted: (text, state) => toPlainSheet(text, isInText(state)) }),
+    SHEET_INPUT,
     createCompletion(readKnowledge, readLast),
     EditorState.languageData.of(() => [{
       closeBrackets: { brackets: ["(", "{", "\""] },
