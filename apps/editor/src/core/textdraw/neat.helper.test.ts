@@ -16,6 +16,12 @@ describe("a number that reads well", () => {
     expect(toNeat(0.123456789, 0)).toBe(0.1235);
   });
 
+  it("should go up from halfway, which floats make a hair less than halfway of some numbers", () => {
+    expect(0.285 * 100).toBeLessThan(28.5);
+    expect(toNeat(0.285, 0.0051)).toBe(0.29);
+    expect(toNeat(-0.285, 0.0051)).toBe(-0.28);
+  });
+
   it("should keep a number that reads well as it is, and write zero without a sign", () => {
     expect(toNeat(0.48, 0)).toBe(0.48);
     expect(Object.is(toNeat(-0.0001, 0.001), 0)).toBe(true);
