@@ -285,6 +285,14 @@ describe("opening a project file", () => {
 
       expect(shown()).toBe("Radar");
       expect(useProjectStore.getState()).toMatchObject({ status: ESaveStatus.FAILED, failure: EStorageFailure.FULL });
+      expect(toasts.map(toast => toast.description)).toEqual(["Not saved: the storage of this browser is full. The project is in its file, and nowhere else: save to the file again after you change something."]);
+
+      // It is kept once there is room, with nothing changed.
+      fake.full = false;
+      await keepProject();
+
+      expect(useProjectStore.getState().status).toBe(ESaveStatus.SAVED);
+      expect(useProjectStore.getState().projects).toHaveLength(3);
     });
   });
 

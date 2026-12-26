@@ -13,6 +13,7 @@ import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { dismissToast, notify } from "../toast/toast.helper.ts";
 import { saveProjectFile } from "./file.helper.ts";
 import { readProjectMark, toOtherMark } from "./mark.helper.ts";
+import { isFileBehind } from "./snapshot.helper.ts";
 
 
 
@@ -21,6 +22,22 @@ import { readProjectMark, toOtherMark } from "./mark.helper.ts";
  * The failure that was said last and is not over, with the toast that said it, or null while the browser keeps the project
  */
 let told: TNullable<{ readonly failure: TStorageFailure; readonly toast: string }> = null;
+
+/**
+ * @description
+ * What a failure means for a project that was just opened from a file, or saved to one: all of it is there
+ */
+const FILED_HINT = "The project is in its file, and nowhere else: save to the file again after you change something.";
+
+/**
+ * @description
+ * Check if the file of the project has it as it is
+ *
+ * @returns True if it does, false when it is behind or the project has none
+ */
+function isFiled(): boolean {
+  return useProjectStore.getState().file !== null && !isFileBehind();
+}
 
 /**
  * @description
@@ -40,7 +57,7 @@ function toAction(failure: TStorageFailure, isAtStake: boolean): IToastAction | 
 
 /**
  * @description
- * Say in a toast that the browser does not keep the project, why, and what to do about it. It is said once:
+ * Say in a toast that the browser does not keep the project, why, and what that means for it and what to do about it. It is said once:
  * the status bar goes on saying it, and it is said again only for another reason, or once the browser had kept the project meanwhile.
  *
  * @param failure - Why the browser does not keep the project
@@ -55,7 +72,7 @@ export function announceFailure(failure: TStorageFailure, isAtStake: boolean): v
 
   const [text, hint] = FAILURES[failure];
 
-  told = { failure, toast: notify(`${text}. ${hint}`, { tone: EToastTone.ERROR, action: toAction(failure, isAtStake) }) };
+  told = { failure, toast: notify(`${text}. ${isFiled() ? FILED_HINT : hint}`, { tone: EToastTone.ERROR, action: toAction(failure, isAtStake) }) };
 }
 
 /**
@@ -70,7 +87,7 @@ export function announceUnkept(failure: TStorageFailure): void {
 
   report(ESaveStatus.FAILED, failure);
   settle(toOtherMark(readProjectMark()), file);
-  announceFailure(failure, true);
+  announceFailure(failure, !isFiled());
 }
 
 /**
