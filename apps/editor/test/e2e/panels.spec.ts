@@ -2,6 +2,8 @@ import type { Locator, Page } from "@playwright/test";
 
 import { expect, test } from "@playwright/test";
 
+import { layer, setTextDraws } from "./helpers/document.helper.ts";
+
 
 
 /**
@@ -211,6 +213,39 @@ test.describe("the panels", () => {
 
     await expect(page.getByRole("complementary", { name: "Properties" })).toBeVisible();
     expect(await widthOf(page.getByRole("complementary", { name: "Properties" }))).toBe(264);
+  });
+
+  test("keep all that is in the properties within reach at their narrowest", async ({ page }) => {
+    await setTextDraws(page, [
+      { name: "Title", text: "Score" },
+      { name: "Logo", font: 4, text: "LD_SPAC:white", textSize: { x: 40, y: 40 } },
+      { name: "Car", font: 5, textSize: { x: 100, y: 60 }, preview: { model: 411, rotation: { x: -15, y: 0, z: -35 }, zoom: 1, vehicleColors: [79, 1] } },
+    ]);
+
+    const panel = page.getByRole("complementary", { name: "Properties" });
+
+    await panel.getByRole("separator").focus();
+    await page.keyboard.press("Home");
+    expect(await widthOf(panel)).toBe(200);
+
+    for (const [name, modifiers] of [["Title", []], ["Logo", ["ControlOrMeta"]], ["Car", ["ControlOrMeta"]], ["Car", []]] as const) {
+      await layer(page, name).click({ modifiers: [...modifiers] });
+
+      const beyond = await panel.evaluate((element) => {
+        const { right } = element.getBoundingClientRect();
+
+        return [...element.querySelectorAll("button, input, textarea, [data-slot=text-length]")]
+          .filter(control => control.getBoundingClientRect().width > 1 && control.getBoundingClientRect().right > right)
+          .map(control => control.getAttribute("aria-label") ?? control.textContent);
+      });
+
+      expect(beyond, name).toEqual([]);
+    }
+
+    // The two scopes stand apart, one under the other.
+    const [global, own] = await Promise.all(["Global", "Per-player"].map(async scope => (await panel.getByRole("button", { name: scope, exact: true }).boundingBox())!));
+
+    expect(own!.y).toBeGreaterThanOrEqual(global!.y + global!.height);
   });
 
   test("open at their defaults when what the browser kept cannot be read", async ({ page }) => {

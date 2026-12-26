@@ -77,7 +77,7 @@ function ModelProperties(props: ITextDrawSectionProps): JSX.Element {
 
       <PropertyRow label={TURN}>
         {/* Three share the row, a little closer than two do, so that every whole angle is read whole, as -135 is. */}
-        <div className="flex min-w-0 flex-1 gap-1">
+        <div className="flex min-w-0 flex-1 flex-wrap gap-1 *:min-w-10">
           {[NUMBER_FIELDS.rotationX, NUMBER_FIELDS.rotationY, NUMBER_FIELDS.rotationZ].map(field => (
             <NumberProperty key={field.title} textdraws={textdraws} field={field} title={nameField(TURN, field.title)} />
           ))}
