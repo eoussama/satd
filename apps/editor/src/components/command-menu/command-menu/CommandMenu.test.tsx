@@ -59,4 +59,17 @@ describe("the command menu", () => {
     expect(document.activeElement?.textContent).toBe("Before");
     expect(screen.getByText("Zoom: 150%").getAttribute("aria-live")).toBe("polite");
   });
+
+  it("should open with nothing typed, however soon after it was closed", async () => {
+    render(<TooltipProvider><CommandMenu /></TooltipProvider>);
+    act(() => void runCommand(ECommand.COMMAND_MENU));
+
+    const field = await screen.findByRole("combobox", { name: "Command menu" }, { timeout: 15_000 });
+
+    fireEvent.change(field, { target: { value: "grid" } });
+    act(() => void runCommand(ECommand.COMMAND_MENU));
+    act(() => void runCommand(ECommand.COMMAND_MENU));
+
+    expect(screen.getByRole<HTMLInputElement>("combobox", { name: "Command menu" }).value).toBe("");
+  });
 });

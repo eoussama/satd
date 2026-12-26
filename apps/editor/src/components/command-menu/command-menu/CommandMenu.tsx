@@ -29,7 +29,14 @@ function CommandMenu(): JSX.Element {
   const [typed, setTyped] = useState("");
   const [said, setSaid] = useState("");
   const [aside, setAside] = useState<TNullable<TSide>>(null);
+  const [opening, setOpening] = useState({ open, count: 0 });
   const onSay = useCallback((message: string) => setSaid(message), []);
+
+  // It opens afresh each time, also so soon after it closed that what it held is still on the page.
+  if (open !== opening.open) {
+    setOpening({ open, count: opening.count + Number(open) });
+    setTyped("");
+  }
 
   // A dialog the menu was opened over does not show meanwhile, for the canvas to be seen. It goes on after, with what was typed in it.
   useLayoutEffect(() => void document.body.toggleAttribute("data-command-menu-open", open), [open]);
@@ -44,11 +51,7 @@ function CommandMenu(): JSX.Element {
 
   return (
     <>
-      <Dialog
-        open={open}
-        onOpenChange={next => !next && useDialogStore.getState().closeMenu()}
-        onOpenChangeComplete={isOpen => !isOpen && setTyped("")}
-      >
+      <Dialog open={open} onOpenChange={next => !next && useDialogStore.getState().closeMenu()}>
         <DialogContent
           data-command-menu
           showCloseButton={false}
@@ -64,7 +67,7 @@ function CommandMenu(): JSX.Element {
           <DialogTitle className="sr-only">Command menu</DialogTitle>
           <DialogDescription className="sr-only">Type to find anything the editor does or sets. The arrow keys go from one to the next, and Enter does it.</DialogDescription>
 
-          <MenuPlace start={typed} onSay={onSay} onAside={setAside} onType={setTyped} />
+          <MenuPlace key={opening.count} start={typed} onSay={onSay} onAside={setAside} onType={setTyped} />
         </DialogContent>
       </Dialog>
 
