@@ -16,6 +16,8 @@ import { useVirtualList } from "../../../hooks/virtual-list.hook.ts";
 import { useGameStore } from "../../../state/game.state.ts";
 import { useModelStore } from "../../../state/model.state.ts";
 import { Button } from "../../ui/button.tsx";
+import { Kbd } from "../../ui/kbd.tsx";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 import MenuCount from "../menu-count/MenuCount.tsx";
 import MenuKeys from "../menu-keys/MenuKeys.tsx";
 import MenuRow from "../menu-row/MenuRow.tsx";
@@ -120,9 +122,16 @@ function MenuPanel(props: IMenuPanelProps): JSX.Element {
           : (
               <>
                 {depth > 0 && (
-                  <Button variant="ghost" size="icon-sm" aria-label="Back" tabIndex={-1} className="-ml-1.5" onMouseDown={event => event.preventDefault()} onClick={menu.back}>
-                    <ArrowLeft className="size-4" />
-                  </Button>
+                  <Tooltip>
+                    <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Back" tabIndex={-1} className="-ml-1.5" onMouseDown={event => event.preventDefault()} onClick={menu.back} />}>
+                      <ArrowLeft className="size-4" />
+                    </TooltipTrigger>
+
+                    <TooltipContent align="start">
+                      Back
+                      <Kbd>Esc</Kbd>
+                    </TooltipContent>
+                  </Tooltip>
                 )}
                 <span className="max-w-[45%] shrink-0 truncate rounded-sm bg-accent px-1.5 text-xs leading-5 font-medium">{page.title}</span>
               </>
