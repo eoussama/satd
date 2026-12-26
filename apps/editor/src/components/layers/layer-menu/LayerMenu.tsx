@@ -15,7 +15,7 @@ import { ContextMenuContent } from "../../ui/context-menu.tsx";
  */
 function LayerMenu(): JSX.Element {
   return (
-    <ContextMenuContent finalFocus={returnsFocus}>
+    <ContextMenuContent aria-label="Layers" finalFocus={returnsFocus}>
       <EditItems />
     </ContextMenuContent>
   );

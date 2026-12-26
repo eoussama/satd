@@ -522,7 +522,7 @@ describe("the layer list", () => {
       fireEvent.contextMenu(row("a"));
 
       expect(selection()).toEqual(["a", "c"]);
-      expect(screen.getByRole("menu")).toBeDefined();
+      expect(screen.getByRole("menu", { name: "Layers" })).toBeDefined();
     });
 
     it("should not open off any row while nothing is selected", () => {

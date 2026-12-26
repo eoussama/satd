@@ -70,7 +70,7 @@ describe("the stage", () => {
     expect(screen.getByRole("menuitem", { name: /^Paste/ })).toBeDefined();
     expect(useToolStore.getState().menu).toEqual({ x: 40, y: 50 });
 
-    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    fireEvent.keyDown(screen.getByRole("menu", { name: "Canvas" }), { key: "Escape" });
 
     expect(useToolStore.getState().menu).toBeNull();
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());

@@ -94,7 +94,7 @@ describe("the properties panel", () => {
 
     expect(screen.getByRole("complementary", { name: "Properties" }).contains(document.activeElement)).toBe(true);
     expect(document.activeElement).not.toBe(document.body);
-    expect(document.activeElement?.contains(screen.getByRole("region", { name: "Document" }))).toBe(true);
+    expect(document.activeElement).toBe(screen.getByRole("group", { name: "Properties of the document" }));
   });
 
   it("should leave the focus where it is when it is not in the panel", () => {
