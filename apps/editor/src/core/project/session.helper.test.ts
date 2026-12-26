@@ -274,10 +274,11 @@ describe("the session of the editor", () => {
       expect(toasts).toEqual([]);
     });
 
-    it("should show a new project when none was open, and leave the kept ones listed", async () => {
+    it("should show the project that was edited last when none is known to have been open, as after the browser broke down", async () => {
       await seed(null);
 
-      expect(shown()).toBe("Untitled");
+      expect(shown()).toBe("Menu");
+      expect(useProjectStore.getState().id).toBe("two");
       expect(useProjectStore.getState().projects).toHaveLength(2);
     });
 
@@ -335,7 +336,7 @@ describe("the session of the editor", () => {
 
       await seed(null);
 
-      expect(shown()).toBe("Untitled");
+      expect(shown()).toBe("Menu");
     });
   });
 

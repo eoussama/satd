@@ -227,10 +227,28 @@ async function takeAsides(id: TNullable<string>): Promise<TNullable<IProjectReco
 
 /**
  * @description
+ * Find the first of some projects that no other window has, and hold it for this one
+ *
+ * @param projects - What the lists show of the projects
+ * @returns A promise that settles with the project, or with null when other windows have them all
+ */
+async function findFree(projects: ReadonlyArray<IProjectSummary>): Promise<TNullable<IProjectSummary>> {
+  for (const project of projects) {
+    if (await holdProject(project.id)) {
+      return project;
+    }
+  }
+
+  return null;
+}
+
+/**
+ * @description
  * Open the editor's session, before the editor shows: list the projects the browser keeps, and show the one that was open.
  * A window that is reloaded has its own project back, and a new one opens with the one that was opened last in any.
  * What the windows were last left with and the database did not have yet is moved to the database first.
- * With no project that was open, or one the browser never came to keep, a new project is shown under the id that was open.
+ * With one that was open and the browser never came to keep, a new project is shown under its id. With none known to have been open
+ * the one that was edited last is shown, and a new one when there is none.
  * A project another window has is shown as it is kept, and is not edited here until it is taken over.
  * When the project that was open cannot be read, it is left where it is and said so, and a new one is shown beside it.
  * In a browser that keeps nothing the editor opens all the same, with what was put aside when there is any,
@@ -259,9 +277,10 @@ export async function restoreSession(): Promise<void> {
 
   list(projects);
 
-  const open = projects.find(project => project.id === id);
+  // A browser that broke down before it noted which project was open knows of none: the one that was edited last is the likeliest.
+  const open = id === null ? await findFree(projects) : projects.find(project => project.id === id);
 
-  if (open === undefined) {
+  if (open === undefined || open === null) {
     startProject(isOurs ? id ?? createId() : createId());
   }
   else if (!await showKept(open.id, open.name)) {
@@ -453,23 +472,6 @@ export async function bringProjectBack(record: IProjectRecord, tie: TNullable<IF
   if (tie !== null) {
     await keepTie(record.id, tie);
   }
-}
-
-/**
- * @description
- * Find the first of some projects that no other window has, and hold it for this one
- *
- * @param projects - What the lists show of the projects
- * @returns A promise that settles with the project, or with null when other windows have them all
- */
-async function findFree(projects: ReadonlyArray<IProjectSummary>): Promise<TNullable<IProjectSummary>> {
-  for (const project of projects) {
-    if (await holdProject(project.id)) {
-      return project;
-    }
-  }
-
-  return null;
 }
 
 /**
