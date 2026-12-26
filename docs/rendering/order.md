@@ -10,7 +10,7 @@ On every frame the game draws the 3D scene, then its own 2D pass: the HUD, the r
 
 - Every shown TextDraw is drawn again on every frame. Nothing is cached, apart from the texture of a model preview.
 - No TextDraw is drawn while the game's pause menu is open, or while the scoreboard is open.
-- The client's own interface, such as the chat, dialogs and name tags, is drawn later still, when the frame is presented. It is above everything on this page.
+- The client's own interface, such as the chat, dialogs and name tags, is drawn later still, when the frame is presented. It is above everything on this page. Where the HUD and the chat are is in [The HUD and the chat](hud.md).
 
 ## The order is the id
 
