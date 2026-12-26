@@ -1,0 +1,124 @@
+import type { TNullable } from "@eoussama/core";
+
+import { useDialogStore } from "../../state/dialog.state.ts";
+import { usePropertiesStore } from "../../state/properties.state.ts";
+
+
+
+/*
+ * What becomes of the focus while the command menu is open, and of the field that is typed in.
+ * What had the focus as the menu opened has it again as the menu closes, unless what was done from it has the focus then.
+ * A field takes what is typed in it, or gives it up, as it is left. The menu has the focus for a moment and gives it back,
+ * and leaving a field for it is not leaving the field: it is not told, so that what was typed there is as it was.
+ * It is told after all when the focus does not come back to it, because what was done from the menu has it somewhere else.
+ */
+
+/**
+ * @description
+ * What the command menu is in
+ */
+const MENU = "[data-command-menu]";
+
+/**
+ * @description
+ * What had the focus as the menu opened, or null when nothing had it
+ */
+let origin: TNullable<HTMLElement> = null;
+
+/**
+ * @description
+ * The field that is held, or null while none is
+ */
+let held: TNullable<HTMLElement> = null;
+
+/**
+ * @description
+ * Keep the field from hearing that the focus left it
+ *
+ * @param event - The focus leaving something
+ */
+function onFocusOut(event: FocusEvent): void {
+  if (event.target === held) {
+    event.stopImmediatePropagation();
+  }
+}
+
+/**
+ * @description
+ * Keep the field from hearing that the focus is back, which would select all of what is in it, and hold it no longer
+ *
+ * @param event - The focus coming to something
+ */
+function onFocusIn(event: FocusEvent): void {
+  if (event.target === held) {
+    event.stopImmediatePropagation();
+    letGo();
+  }
+}
+
+/**
+ * @description
+ * Hold no field anymore
+ */
+function letGo(): void {
+  held = null;
+  window.removeEventListener("focusout", onFocusOut, true);
+  window.removeEventListener("focusin", onFocusIn, true);
+}
+
+/**
+ * @description
+ * Remember what has the focus, and hold it if it is a field, from before the menu takes the focus.
+ * The window hears of the focus before anything in it does, which is where the field is kept from hearing.
+ */
+export function holdFocus(): void {
+  const field = document.activeElement;
+
+  letGo();
+  origin = field instanceof HTMLElement && field !== document.body ? field : null;
+
+  if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) {
+    held = field;
+    window.addEventListener("focusout", onFocusOut, true);
+    window.addEventListener("focusin", onFocusIn, true);
+  }
+}
+
+/**
+ * @description
+ * Tell the field that is held that it was left, when the focus is not back in it by now: it takes what was typed in it, or gives it up,
+ * as it does whenever it is left. Without a field that is held nothing happens.
+ */
+function releaseField(): void {
+  const field = held;
+
+  letGo();
+
+  if (field !== null && field.isConnected && document.activeElement !== field) {
+    field.dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: document.activeElement }));
+  }
+}
+
+/**
+ * @description
+ * Give the focus back to what had it before the menu, at once as the menu closes, so that the next key is for it already.
+ * It stays where it is when what was done from the menu has it by then, as a field that opened, or is about to, as a dialog.
+ * When nothing had it before the menu nothing has it, and the keys are the canvas's.
+ */
+export function returnFocus(): void {
+  const { customs, dialog, question, settings } = useDialogStore.getState();
+  const active = document.activeElement;
+  // The menu may be gone from the page by now, and the focus with it.
+  const isFree = active === null || active === document.body || active.closest(MENU) !== null;
+  const isAwaited = settings || customs || dialog !== null || question !== null || usePropertiesStore.getState().asked !== null;
+
+  if (isFree && !isAwaited && origin?.isConnected === true) {
+    origin.focus({ preventScroll: true });
+  }
+  else if (isFree && active instanceof HTMLElement) {
+    active.blur();
+  }
+
+  origin = null;
+  releaseField();
+}
