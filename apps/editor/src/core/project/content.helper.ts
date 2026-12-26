@@ -5,7 +5,7 @@ import type { IFiledProject, IProject } from "../types/project.type.ts";
 
 import { isObject, tryCatchSync } from "@eoussama/core";
 import { hashBytes } from "@satd/game";
-import { readDocument, serializeDocument } from "@satd/model";
+import { readDocument, serializeDocument, toWrittenDocument } from "@satd/model";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
 import { DEFAULT_HOVER_COLOR } from "../consts/play.const.ts";
@@ -81,7 +81,7 @@ function writeContent(project: IProject, screen: ISize): string {
   const { document, editor } = project;
   const [, read] = readDocument(document);
 
-  return JSON.stringify([read ?? document, {
+  return JSON.stringify([toWrittenDocument(read ?? document), {
     ...editor,
     screen: editor.screen ?? screen,
     camera: null,

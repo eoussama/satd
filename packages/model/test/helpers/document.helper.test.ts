@@ -2,11 +2,12 @@ import type { IDocument } from "../../src/types/document.type.ts";
 
 import { describe, expect, it } from "vitest";
 
+import { MAX_GROUP_DEPTH } from "../../src/consts/group.const.ts";
 import { EAlignment } from "../../src/enums/alignment.enum.ts";
 import { EFont } from "../../src/enums/font.enum.ts";
 import { EScope } from "../../src/enums/scope.enum.ts";
 import { DocumentError } from "../../src/errors/document.error.ts";
-import { createDocument, parseDocument, readDocument, serializeDocument } from "../../src/helpers/document.helper.ts";
+import { createDocument, parseDocument, readDocument, serializeDocument, toWrittenDocument } from "../../src/helpers/document.helper.ts";
 import { createTextDraw } from "../../src/helpers/textdraw.helper.ts";
 
 
@@ -101,7 +102,7 @@ function writeWithout(path: string): string {
 
 describe("createDocument", () => {
   it("should create an empty document in the current version of the format", () => {
-    expect(createDocument({ name: "Speedometer" })).toEqual({ version: 1, name: "Speedometer", textdraws: [] });
+    expect(createDocument({ name: "Speedometer" })).toEqual({ version: 1, name: "Speedometer", textdraws: [], groups: [] });
   });
 
   it("should keep its TextDraws in the order they are given", () => {
@@ -163,7 +164,8 @@ describe("serializeDocument", () => {
     const [textdraw] = DOCUMENT.textdraws;
     const saved = JSON.parse(serializeDocument(DOCUMENT)) as { textdraws: Array<{ preview: object }> };
 
-    expect(Object.keys(saved.textdraws[0] ?? {})).toEqual(Object.keys(textdraw ?? {}));
+    // One that is in no group does not say so.
+    expect(Object.keys(saved.textdraws[0] ?? {})).toEqual(Object.keys(textdraw ?? {}).filter(key => key !== "group"));
     expect(Object.keys(saved.textdraws[0]?.preview ?? {})).toEqual(Object.keys(textdraw?.preview ?? {}));
   });
 
@@ -233,7 +235,7 @@ describe("parseDocument", () => {
   });
 
   it("should read an empty document", () => {
-    expect(parseDocument("{\"version\":1,\"name\":\"\",\"textdraws\":[]}")).toEqual([null, { version: 1, name: "", textdraws: [] }]);
+    expect(parseDocument("{\"version\":1,\"name\":\"\",\"textdraws\":[]}")).toEqual([null, { version: 1, name: "", textdraws: [], groups: [] }]);
   });
 
   it("should keep the white whose red would turn a signed number negative", () => {
@@ -613,6 +615,103 @@ describe("parseDocument", () => {
       expect(() => parseDocument(text)).not.toThrow();
       expect(parseDocument(text)[0]).toBeInstanceOf(DocumentError);
     }
+  });
+});
+
+describe("the groups of a document", () => {
+  /**
+   * @description
+   * A document with a group in a group, and one in both scopes
+   */
+  const GROUPED = createDocument({
+    name: "Shop",
+    textdraws: [
+      createTextDraw({ id: "back", name: "back", group: "card" }),
+      createTextDraw({ id: "buy", name: "buy", group: "button" }),
+      createTextDraw({ id: "price", name: "price", group: "card", scope: EScope.PLAYER }),
+      createTextDraw({ id: "title", name: "title" }),
+    ],
+    groups: [{ id: "card", name: "Card", group: null }, { id: "button", name: "", group: "card" }],
+  });
+
+  /**
+   * @description
+   * Read the grouped document with some of its values replaced
+   *
+   * @param change - Changes the document as JSON reads it
+   * @returns What is wrong with it then, each with where it is
+   */
+  const findProblems = (change: (saved: { groups: Array<Record<string, unknown>>; textdraws: Array<Record<string, unknown>> }) => void): ReadonlyArray<string> => {
+    const saved = JSON.parse(serializeDocument(GROUPED)) as Parameters<typeof change>[0];
+
+    change(saved);
+
+    return readDocument(saved)[0]?.problems.map(({ message, path }) => `${path}: ${message}`) ?? [];
+  };
+
+  it("should be read back as they were written", () => {
+    expect(parseDocument(serializeDocument(GROUPED))).toEqual([null, GROUPED]);
+  });
+
+  it("should be written after the TextDraws, and which group something is in only where it is in one", () => {
+    const saved = JSON.parse(serializeDocument(GROUPED)) as { groups: unknown; textdraws: ReadonlyArray<object> };
+
+    expect(Object.keys(saved)).toEqual(["version", "name", "textdraws", "groups"]);
+    expect(saved.groups).toEqual([{ id: "card", name: "Card" }, { id: "button", name: "", group: "card" }]);
+    expect(saved.textdraws.map(textdraw => "group" in textdraw)).toEqual([true, true, true, false]);
+  });
+
+  it("should not be written where there are none, so that such a document is the text it always was", () => {
+    expect(serializeDocument(DOCUMENT)).not.toContain("group");
+  });
+
+  it("should be written the same way by whoever writes the document as a part of something larger", () => {
+    expect(Object.keys(toWrittenDocument(DOCUMENT))).toEqual(["version", "name", "textdraws"]);
+    expect(JSON.parse(JSON.stringify(toWrittenDocument(GROUPED)))).toMatchObject({ groups: [{ id: "card" }, { group: "card" }] });
+    expect(readDocument(JSON.parse(JSON.stringify(toWrittenDocument(GROUPED))))).toEqual([null, GROUPED]);
+  });
+
+  it("should be left out by whoever does not know them, with everything else in place", () => {
+    const { groups, ...rest } = JSON.parse(serializeDocument(GROUPED)) as { groups: unknown; textdraws: ReadonlyArray<Record<string, unknown>> };
+    const older = { ...rest, textdraws: rest.textdraws.map(({ group, ...textdraw }) => textdraw) };
+
+    expect(groups).toHaveLength(2);
+    expect(readDocument(older)).toEqual([null, { ...GROUPED, groups: [], textdraws: GROUPED.textdraws.map(textdraw => ({ ...textdraw, group: null })) }]);
+  });
+
+  it("should each be one of the document that is listed before what is in it", () => {
+    const expected = "expected the id of a group of the document, listed before what is in it";
+
+    expect(findProblems(({ groups }) => groups.reverse())).toEqual([`groups[0].group: ${expected}`]);
+    expect(findProblems(({ groups }) => Object.assign(groups[0] ?? {}, { group: "card" }))).toEqual([`groups[0].group: ${expected}`]);
+    expect(findProblems(({ textdraws }) => Object.assign(textdraws[3] ?? {}, { group: "gone" }))).toEqual([`textdraws[3].group: ${expected}`]);
+    expect(findProblems(({ textdraws }) => Object.assign(textdraws[3] ?? {}, { group: 4 }))).toEqual([`textdraws[3].group: ${expected}`]);
+  });
+
+  it("should each have an id of its own and a name", () => {
+    expect(findProblems(({ groups }) => Object.assign(groups[1] ?? {}, { id: "card" }))).toEqual(["groups[1].id: expected an id that no group before it has", "textdraws[1].group: expected the id of a group of the document, listed before what is in it"]);
+    expect(findProblems(({ groups }) => Object.assign(groups[1] ?? {}, { name: null }))).toEqual(["groups[1].name: expected a string"]);
+    expect(findProblems(({ groups }) => groups.push({}))).toEqual(["groups[2].id: expected a string", "groups[2].name: expected a string"]);
+    expect(findProblems(({ groups }) => groups.push(null as never))).toEqual(["groups[2]: expected an object"]);
+    expect(findProblems(saved => Object.assign(saved, { groups: {} }))[0]).toBe("groups: expected a list");
+  });
+
+  it("should not stand deeper in one another than they can", () => {
+    const groups = Array.from({ length: MAX_GROUP_DEPTH + 1 }, (_, index) => ({ id: `${index}`, name: "", ...index > 0 && { group: `${index - 1}` } }));
+
+    expect(readDocument({ version: 1, name: "", textdraws: [], groups: groups.slice(0, -1) })[0]).toBeNull();
+    expect(readDocument({ version: 1, name: "", textdraws: [], groups })[0]?.problems).toEqual([{ path: `groups[${MAX_GROUP_DEPTH}].group`, message: `expected a group that is less than ${MAX_GROUP_DEPTH} deep` }]);
+  });
+
+  it("should be brought to their rules as they are read: none is empty, and what is in one stands together", () => {
+    const [, document] = readDocument({
+      ...GROUPED,
+      textdraws: [...GROUPED.textdraws, createTextDraw({ id: "late", name: "late", group: "button" })],
+      groups: [...GROUPED.groups, { id: "empty", name: "Empty", group: null }],
+    });
+
+    expect(document?.groups).toEqual(GROUPED.groups);
+    expect(document?.textdraws.map(textdraw => textdraw.id)).toEqual(["title", "back", "price", "buy", "late"]);
   });
 });
 

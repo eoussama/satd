@@ -17,6 +17,7 @@ import { createTextDraw } from "../../src/helpers/textdraw.helper.ts";
 const CUSTOM: ITextDraw = {
   id: "b",
   name: "gSpeedometer",
+  group: "panel",
   scope: EScope.PLAYER,
   text: "~r~100 km/h",
   position: { x: -12.5, y: 700 },
