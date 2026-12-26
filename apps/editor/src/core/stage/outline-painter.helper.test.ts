@@ -544,6 +544,43 @@ describe("the outline painter", () => {
     });
   });
 
+  describe("what a player points at", () => {
+    const BUTTON = { ...TEXT, id: "u", name: "", text: "Buy", useBox: true, textSize: { x: 300, y: 20 }, position: { x: 100, y: 300 } };
+
+    /**
+     * @description
+     * Paint some TextDraws as what a player points at
+     *
+     * @param change - What differs from the frame of the tests
+     * @returns Every call the painting made, in order
+     */
+    const paintPointed = (change?: Partial<IContentFrame>): Array<IContextCall> => {
+      const { context, calls } = createRecordingContext();
+
+      createOutlinePainter(TEST_THEME).paint(context, frame([{ ...SPRITE, name: "", textSize: { x: 200, y: 64 } }, BUTTON], change), () => true, "hover");
+
+      return calls;
+    };
+
+    it.each([
+      ["black", {}],
+      ["what may be light", { background: { kind: EBackground.COLOR, color: 0xFFFFFFFF } }],
+    ] as const)("should have the color the game gives it over %s, in its letters and in all of a picture", (_, change) => {
+      const calls = paintPointed(change);
+
+      expect(texts(calls, "hover").map(call => call.args[0])).toEqual(["Buy", SPRITE.text]);
+      expect(calls.filter(call => call.method === "fillRect" && call.state.fillStyle === "hover").map(call => call.args)[0]).toEqual([100, 100, 200, 1]);
+      expect(calls.filter(call => call.method === "stroke").at(-1)?.state.strokeStyle).toBe("hover");
+    });
+
+    it("should keep the color of its box, and of the quiet rectangle around its letters", () => {
+      const colors = paintPointed().filter(call => call.method === "fillRect").map(call => call.state.fillStyle);
+
+      // The four sides of the picture, those of the box, and those around the letters.
+      expect(colors).toEqual([...Array.from({ length: 4 }).fill("hover"), ...Array.from({ length: 8 }).fill("outline")]);
+    });
+  });
+
   describe("the painter", () => {
     it("should work out what it draws of a TextDraw once, and only place it in the frames that follow", () => {
       const painter = createOutlinePainter(TEST_THEME);
