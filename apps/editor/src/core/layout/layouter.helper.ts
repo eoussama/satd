@@ -20,11 +20,10 @@ import { layoutScreenFrom } from "@satd/layout";
  * @returns The layout of the document
  */
 function join(shown: ILaidScreen, hidden: ReadonlyMap<string, ILaidScreen>): IScreenLayout {
-  const layouts = new Map<string, TNullable<TLayout>>(shown.layouts);
-
-  for (const [id, alone] of hidden) {
-    layouts.set(id, alone.layouts.get(id) ?? null);
-  }
+  // With nothing hidden, as in nearly every document, the layouts are those of the screen.
+  const layouts: ReadonlyMap<string, TNullable<TLayout>> = hidden.size === 0
+    ? shown.layouts
+    : new Map([...shown.layouts, ...Array.from(hidden, ([id, alone]) => [id, alone.layouts.get(id) ?? null] as const)]);
 
   return {
     data: shown.data,
