@@ -28,7 +28,9 @@ import { TIPS } from "./tips.helper.ts";
 
 /**
  * @description
- * What the marks of the text of a document look like
+ * What the marks of the text of a document look like.
+ * A swatch stands in the middle of the letters beside it, and not on their line: browsers do not agree on where
+ * a button with nothing in it stands on a line, and Safari lets it hang below.
  */
 const LOOK = EditorView.theme({
   ".cm-fault": { textDecoration: "underline wavy var(--destructive) 1px", textDecorationSkipInk: "none", textUnderlineOffset: "3px" },
@@ -36,7 +38,7 @@ const LOOK = EditorView.theme({
   ".cm-lineNumbers .cm-fault-line": { color: "var(--destructive)" },
   ".cm-lineNumbers .cm-fault-line-warning": { color: "var(--warning)" },
   ".cm-picked": { backgroundColor: "color-mix(in srgb, var(--primary) 14%, transparent)", boxShadow: "inset 2px 0 0 var(--primary)" },
-  ".cm-swatch": { position: "relative", display: "inline-block", width: "10px", height: "10px", marginRight: "4px", padding: "0", verticalAlign: "-1px", overflow: "hidden", border: "1px solid color-mix(in srgb, var(--foreground) 45%, transparent)", borderRadius: "2px" },
+  ".cm-swatch": { position: "relative", display: "inline-block", width: "10px", height: "10px", marginRight: "4px", padding: "0", verticalAlign: "middle", overflow: "hidden", border: "1px solid color-mix(in srgb, var(--foreground) 45%, transparent)", borderRadius: "2px" },
   ".cm-swatch:hover": { borderColor: "var(--foreground)" },
   ".cm-swatch > span": { position: "absolute", inset: "0" },
   ".cm-tip": { maxWidth: "320px", padding: "6px 10px", fontSize: "12px", lineHeight: "16px", textWrap: "pretty" },
