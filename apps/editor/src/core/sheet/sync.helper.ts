@@ -1,10 +1,10 @@
 import type { TNullable } from "@eoussama/core";
-import type { ISheetChange } from "@satd/dsl";
+import type { ISheetChange, ISheetDeclaration } from "@satd/dsl";
 import type { IDocument, ITextDraw } from "@satd/model";
 
 import type { IReadSheet, ISheetReading, ISheetSaid, ISheetTyping, ISheetWritten } from "../types/sheet.type.ts";
 
-import { printSheet } from "@satd/dsl";
+import { parseSheet, printSheet } from "@satd/dsl";
 import { ESeverity } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
@@ -742,12 +742,32 @@ export function readDocument(source: string, name: string): TNullable<IDocument>
 
 /**
  * @description
- * Read the TextDraws of a text that was copied. The document and its own text stay as they are.
+ * Check if a text says things of TextDraws. A style sheet and most code have names with braces after them too, which would come out
+ * as TextDraws of which nothing is said. So most of what a text says has to be something a TextDraw has, with a value it can have.
  *
  * @param source - The text
- * @returns What was read, or null when it makes no TextDraw
+ * @returns True if it does, false when it is a text of another kind
+ */
+function isOfTextDraws(source: string): boolean {
+  const { groups, rules } = parseSheet(source).outline;
+  const said = [...groups, ...rules].flatMap<ISheetDeclaration>(({ declarations }) => declarations);
+  const read = said.filter(({ property, values }) => property !== null && values.length > 0 && values.every(({ value }) => value !== null));
+
+  return read.length > said.length / 2;
+}
+
+/**
+ * @description
+ * Read the TextDraws of a text that was copied, which may be of any kind. The document and its own text stay as they are.
+ *
+ * @param source - The text
+ * @returns What was read, or null when it makes no TextDraw or is a text of another kind
  */
 export function readCopied(source: string): TNullable<IReadSheet> {
+  if (!isOfTextDraws(source)) {
+    return null;
+  }
+
   const reading = readSheet(source);
   const { textdraws } = toDocument(reading, "")[0];
 

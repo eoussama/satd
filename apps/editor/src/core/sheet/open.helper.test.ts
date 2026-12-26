@@ -5,7 +5,7 @@ import { SHEET_MAX_LENGTH } from "../consts/sheet.const.ts";
 import { ESheetTab } from "../enums/sheet-tab.enum.ts";
 import { isSheetShown } from "../panel/sheet.helper.ts";
 import * as engines from "./engine.helper.ts";
-import { isSheetFile, nameByText, readSheetFile, showText } from "./open.helper.ts";
+import { isSheetFile, nameByText, readSheetFile, showText, takeSheetText } from "./open.helper.ts";
 
 
 
@@ -84,5 +84,37 @@ describe("a file of text", () => {
     showText();
 
     expect(isSheetShown(useSettingsStore.getState().settings, ESheetTab.TEXT)).toBe(true);
+  });
+});
+
+describe("a text that was copied", () => {
+  /**
+   * @description
+   * Read the TextDraws of a text that was copied
+   *
+   * @param text - The text
+   * @returns Whether it was taken, and what each TextDraw is called and where it is
+   */
+  async function read(text: string): Promise<readonly [isTaken: boolean, ReadonlyArray<string>]> {
+    const found: Array<string> = [];
+    const isTaken = await takeSheetText(text, ({ textdraws }) => found.push(...textdraws.map(({ name, position }) => `${name} ${position.x} ${position.y}`)));
+
+    return [isTaken, found];
+  }
+
+  it("should give the TextDraws it has, those of a group too, and of a text with a word in it that is no property", async () => {
+    expect(await read("@group shop { origin: 200 100; buy { position: 10 20; } }")).toEqual([true, ["buy 210 120"]]);
+    expect(await read("Here is your title:\n\na { text: \"Hi\"; position: 10 20; colour: red; }")).toEqual([true, ["a 10 20"]]);
+  });
+
+  it.each([
+    ["a style sheet", "main {\n  display: flex;\n  font: 12px serif;\n}\n.card { position: relative; margin: 0; }"],
+    ["a class", "class Card {\n  render() { return 1; }\n}\nif (isOpen) { close(); } else { open(); }"],
+    ["a type", "interface Card { text: string; position: number; }"],
+    ["a value with a text and a position", "const card = {\n  text: \"Hi\",\n  position: { x: 1, y: 2 },\n};"],
+    ["Pawn code that creates none", "public OnGameModeInit()\n{\n  return 1;\n}\nstock Greet(playerid) {\n  SendClientMessage(playerid, -1, \"Hi\");\n}"],
+    ["a name of which nothing is said", "a { }"],
+  ])("should give none for %s, which has names with braces after them too", async (_, text) => {
+    expect(await read(text)).toEqual([false, []]);
   });
 });

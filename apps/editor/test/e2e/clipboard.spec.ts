@@ -139,6 +139,12 @@ test.describe("the clipboard", () => {
     await expect.poll(async () => readPlaces(page)).toEqual(before);
     await page.keyboard.press("ControlOrMeta+z");
     await expect(page.getByRole("status")).toHaveText("0 TextDraws");
+
+    // A style sheet has names with braces after them too, and is no screen.
+    await page.evaluate("navigator.clipboard.writeText('main { display: flex; font: 12px serif; margin: 0; }')");
+    await page.keyboard.press("ControlOrMeta+v");
+    await expect(toast(page, "There are no TextDraws on the clipboard.")).toBeVisible();
+    await expect(page.getByRole("status")).toHaveText("0 TextDraws");
   });
 
   test("leaves the fields their own copy and paste, and says when it holds no TextDraw", async ({ page }) => {

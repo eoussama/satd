@@ -282,7 +282,7 @@ describe("the clipboard", () => {
     it("should tell that some of the text could not be read, and take no other text with braces for one", async () => {
       const before = places().length;
 
-      pasteText("title { text: \"Bank\"; width: 30; }", null);
+      pasteText("title { text: \"Bank\"; position: 320 100; width: 30; }", null);
       await vi.waitFor(() => expect(places()).toHaveLength(before + 1));
 
       expect(toasts.toasts.map(toast => toast.description)).toEqual(["Some of the text could not be read. Paste it in the Text panel to see what is wrong with it."]);
