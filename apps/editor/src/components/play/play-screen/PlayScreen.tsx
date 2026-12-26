@@ -1,7 +1,8 @@
 import type { JSX } from "react";
 
+import type { IPlayScreenProps } from "../../../core/types/props/play-screen.props.type.ts";
+
 import { useId } from "react";
-import { usePlay } from "../../../hooks/play.hook.ts";
 import { usePlayStore } from "../../../state/play.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
 import PlayZone from "../play-zone/PlayZone.tsx";
@@ -15,10 +16,11 @@ import PlayZone from "../play-zone/PlayZone.tsx";
  * It has the focus as the preview opens, so that the Tab key goes to the first thing that can be clicked, and on through the others
  * in the order they are read in.
  *
+ * @param props - The play screen props
  * @returns The rendered screen
  */
-function PlayScreen(): JSX.Element {
-  const { roomRef, boardRef, hostRef } = usePlay();
+function PlayScreen(props: IPlayScreenProps): JSX.Element {
+  const { roomRef, boardRef, hostRef } = props;
   const screen = useViewStore(state => state.screen);
   const zones = usePlayStore(state => state.zones);
   const isSelecting = usePlayStore(state => state.isSelecting);
