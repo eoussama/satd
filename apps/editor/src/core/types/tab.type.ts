@@ -136,7 +136,7 @@ export interface ITabWork {
 
 /**
  * @description
- * A project that is open in this window, which has a tab of its own once there are several
+ * A project that is open in this window, on a tab of its own
  */
 export interface ITab {
 
@@ -176,6 +176,12 @@ export interface ITab {
    * Whether the browser was never given a project that was not read yet to keep, as a new one nobody changed
    */
   readonly isNew: boolean;
+
+  /**
+   * @description
+   * Whether the tab is pinned: the pinned ones stand before all others, in the order they were pinned, and none is closed until it is unpinned
+   */
+  readonly isPinned: boolean;
 }
 
 /**
@@ -202,7 +208,7 @@ export interface IClosedTab extends Pick<ITab, "id" | "name" | "work"> {
  * @description
  * What the browser keeps of a tab, for the next time the window opens
  */
-export interface ITabRecord extends Pick<ITab, "id" | "isAway" | "isBehind" | "isNew" | "name"> {}
+export interface ITabRecord extends Pick<ITab, "id" | "isAway" | "isBehind" | "isNew" | "isPinned" | "name"> {}
 
 /**
  * @description
