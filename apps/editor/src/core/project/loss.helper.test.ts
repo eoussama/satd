@@ -10,9 +10,11 @@ import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { createProjectFile } from "../../test/file.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
+import { FakeLocks } from "../../test/locks.ts";
 import { recordToasts } from "../../test/toasts.ts";
 import { SETTINGS_STORAGE_KEY } from "../consts/settings.const.ts";
 import { DATABASE_NAME, PROJECT_STORAGE_KEY, PROJECTS_STORE } from "../consts/storage.const.ts";
+import { PROJECT_LOCK_PREFIX } from "../consts/window.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { EAway } from "../enums/away.enum.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
@@ -69,6 +71,7 @@ describe("a storage that is cleared while the editor is open", () => {
     useSettingsStore.getState().setCanvas({ nudge: 4 });
     fake.clear();
     localStorage.clear();
+    sessionStorage.clear();
     await lookAtStorage();
 
     expect(kept()).toEqual(["one"]);
@@ -76,10 +79,11 @@ describe("a storage that is cleared while the editor is open", () => {
     expect(hasUnkeptChanges()).toBe(false);
     expect((await readTie("one"))[1]?.name).toBe("hud.satd.json");
     expect(localStorage.getItem(PROJECT_STORAGE_KEY)).toBe("\"one\"");
+    expect(sessionStorage.getItem(PROJECT_STORAGE_KEY)).toBe("\"one\"");
     expect(localStorage.getItem(SETTINGS_STORAGE_KEY)).toContain("\"nudge\":4");
     expect(followGame).toHaveBeenCalledOnce();
     expect(toasts.map(toast => toast.description)).toEqual([
-      "The storage of this browser was cleared while SATD was open. Hud is kept again, as it is in this window. This is gone: Menu and Radar.",
+      "The storage of this browser was cleared while SATD was open. Hud is kept again, as it is in this window. This is gone: the projects Menu and Radar.",
     ]);
   });
 
@@ -88,7 +92,7 @@ describe("a storage that is cleared while the editor is open", () => {
     fake.clear();
     await lookAtStorage();
 
-    expect(toasts[0]?.description).toContain("These are gone: Menu and Radar; the game's files.");
+    expect(toasts[0]?.description).toContain("This is gone: the projects Menu and Radar; the game's files.");
   });
 
   it("should be looked at once, however many things ask", async () => {
@@ -113,6 +117,39 @@ describe("a storage that is cleared while the editor is open", () => {
     await lookAtStorage();
 
     expect(kept()).toEqual([]);
+    expect(toasts[0]?.description).toBe("The storage of this browser was cleared while SATD was open. This is gone: the projects Menu and Radar.");
+  });
+
+  it("should say nothing of the project another window has, which that window keeps again, or deleted", async () => {
+    const locks = new FakeLocks();
+
+    vi.stubGlobal("navigator", { locks });
+    locks.holdElsewhere(`${PROJECT_LOCK_PREFIX}two`);
+    fake.clear();
+    await lookAtStorage();
+
+    expect(toasts[0]?.description).toBe("The storage of this browser was cleared while SATD was open. Hud is kept again, as it is in this window. This is gone: the project Radar.");
+    expect(useProjectStore.getState().projects.map(project => project.id)).toEqual(["one", "two"]);
+
+    useProjectStore.getState().leave(EAway.TAKEN);
+    fake.clear();
+    await lookAtStorage();
+
+    expect(toasts).toHaveLength(1);
+  });
+
+  it("should say so when the browser does not keep the project again", async () => {
+    fake.clear();
+    fake.full = true;
+    await lookAtStorage();
+
+    expect(useProjectStore.getState().status).toBe(ESaveStatus.FAILED);
+    expect(hasUnkeptChanges()).toBe(true);
+    expect(toasts.map(toast => toast.description)).toEqual([
+      expect.stringContaining("Not saved: the storage of this browser is full."),
+      "The storage of this browser was cleared while SATD was open. This is gone: the projects Menu and Radar.",
+    ]);
+    fake.full = false;
   });
 
   it("should be looked at as the browser closes the database, until it is no longer followed", async () => {

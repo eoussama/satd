@@ -149,6 +149,20 @@ export async function holdProject(id: string, options: IHoldOptions = {}): Promi
 
 /**
  * @description
+ * List the projects other windows hold. In a browser that locks nothing there are none to tell of.
+ *
+ * @returns A promise that settles with their ids
+ */
+export async function listHeldElsewhere(): Promise<ReadonlySet<string>> {
+  const locks = (navigator as Partial<Navigator>).locks;
+  const [, snapshot] = locks === undefined ? [null, null] : await tryCatch<Error, LockManagerSnapshot>(async () => locks.query());
+  const names = (snapshot?.held ?? []).map(({ name = "" }) => name).filter(name => name.startsWith(PROJECT_LOCK_PREFIX));
+
+  return new Set(names.map(name => name.slice(PROJECT_LOCK_PREFIX.length)).filter(id => !isHeld(id)));
+}
+
+/**
+ * @description
  * Listen for a project this window holds being taken over by another
  *
  * @param listener - Told of the id of the project

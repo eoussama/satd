@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FakeLocks } from "../../test/locks.ts";
 import { PROJECT_LOCK_PREFIX } from "../consts/window.const.ts";
-import { holdProject, isHeld, releaseOthers, releaseProject, watchLosses } from "./hold.helper.ts";
+import { holdProject, isHeld, listHeldElsewhere, releaseOthers, releaseProject, watchLosses } from "./hold.helper.ts";
 
 
 
@@ -93,9 +93,18 @@ describe("the project a window holds", () => {
     expect([isHeld("one"), isHeld("two")]).toEqual([false, true]);
   });
 
+  it("should be told apart from those other windows hold", async () => {
+    await holdProject("one");
+    locks.holdElsewhere(`${PROJECT_LOCK_PREFIX}two`);
+    locks.holdElsewhere("something else");
+
+    expect(await listHeldElsewhere()).toEqual(new Set(["two"]));
+  });
+
   it("should be held without a lock in a browser that has none, or refuses to give any", async () => {
     vi.stubGlobal("navigator", {});
     expect(await holdProject("one")).toBe(true);
+    expect(await listHeldElsewhere()).toEqual(new Set());
     expect(isHeld("one")).toBe(true);
     releaseProject("one");
 

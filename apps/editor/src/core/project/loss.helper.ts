@@ -8,6 +8,7 @@ import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { PROJECT_STORAGE_KEY } from "../consts/storage.const.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
+import { EStorageArea } from "../enums/storage-area.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { followGame } from "../game/game.helper.ts";
 import { watchDatabase } from "../storage/database.helper.ts";
@@ -15,7 +16,9 @@ import { countProjects, listProjects, writeProject } from "../storage/projects.h
 import { writeStorage } from "../storage/storage.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { joinNames } from "../utils/names.ts";
+import { listHeldElsewhere } from "../window/hold.helper.ts";
 import { keepProject } from "./autosave.helper.ts";
+import { announceUnkept } from "./failure.helper.ts";
 import { readProjectMark } from "./mark.helper.ts";
 import { snapshotProject } from "./snapshot.helper.ts";
 import { keepTie } from "./tie.helper.ts";
@@ -35,10 +38,13 @@ async function keepAgain(): Promise<boolean> {
   const [error, summary] = await writeProject(id, snapshotProject(), Date.now());
 
   writeStorage(PROJECT_STORAGE_KEY, id);
+  writeStorage(PROJECT_STORAGE_KEY, id, EStorageArea.WINDOW);
   useSettingsStore.getState().keep();
   useNoticeStore.getState().keep();
 
   if (error !== null) {
+    announceUnkept(error.failure);
+
     return false;
   }
 
@@ -57,14 +63,16 @@ async function keepAgain(): Promise<boolean> {
  * which then would go on saying that everything is saved. What this window has is kept again, and what is gone is said:
  * the other projects, the game's files, and what lies beside the project. A single project that is missing was deleted
  * in another window, and is only taken out of the list.
+ * A project another window has is that window's to keep again, and is not told of here: neither one it edits,
+ * nor the one this window shows without editing it, which is looked for as this window goes on with it.
  *
  * @returns A promise that settles once the browser keeps what this window has
  */
 async function look(): Promise<void> {
-  const { id, away, projects: known, list, forget } = useProjectStore.getState();
-  const [, count] = known.length === 0 ? [null, null] : await countProjects();
+  const { id, away, projects: listed, list, forget } = useProjectStore.getState();
+  const [, count] = listed.length === 0 ? [null, null] : await countProjects();
 
-  if (count === null || count >= known.length) {
+  if (count === null || count >= listed.length) {
     return;
   }
 
@@ -74,7 +82,10 @@ async function look(): Promise<void> {
     return;
   }
 
+  const elsewhere = await listHeldElsewhere();
   const ids = new Set(projects.map(project => project.id));
+  const others = listed.filter(project => project.id === id ? away !== null : elsewhere.has(project.id));
+  const known = listed.filter(project => !others.includes(project));
   const gone = known.filter(project => !ids.has(project.id));
   const isOwnGone = gone.some(project => project.id === id);
 
@@ -84,25 +95,29 @@ async function look(): Promise<void> {
     return;
   }
 
+  if (gone.length === 0) {
+    return;
+  }
+
   const { name } = snapshotProject().document;
-  const others = gone.filter(project => project.id !== id).map(project => project.name);
+  const names = gone.filter(project => project.id !== id).map(project => project.name);
   const lost = [
-    ...(others.length === 0 ? [] : [joinNames(others)]),
+    ...(names.length === 0 ? [] : [`${names.length === 1 ? "the project" : "the projects"} ${joinNames(names)}`]),
     ...(useGameStore.getState().game === null ? [] : ["the game's files"]),
     ...(usePictureStore.getState().picture === null ? [] : ["the picture behind the project"]),
     ...(useCustomStore.getState().customs.length === 0 ? [] : ["the files of its custom models"]),
   ];
 
-  list(projects);
+  list([...projects, ...others.filter(project => !ids.has(project.id))]);
 
-  const isKept = isOwnGone && away === null && await keepAgain();
+  const isKept = isOwnGone && await keepAgain();
 
   await followGame();
 
   const said = [
     "The storage of this browser was cleared while SATD was open.",
     ...(isKept ? [`${name} is kept again, as it is in this window.`] : []),
-    ...(lost.length === 0 ? [] : [`${lost.length === 1 ? "This is" : "These are"} gone: ${lost.join("; ")}.`]),
+    ...(lost.length === 0 ? [] : [`This is gone: ${lost.join("; ")}.`]),
   ];
 
   notify(said.join(" "), { tone: EToastTone.ERROR });

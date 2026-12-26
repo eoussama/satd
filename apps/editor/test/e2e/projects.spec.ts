@@ -374,7 +374,7 @@ test.describe("a browser whose storage gives out", () => {
     await waitUntilSaved(page);
 
     await session.send("Storage.clearDataForOrigin", { origin: new URL(baseURL ?? "").origin, storageTypes: "all" });
-    await expect(toast(page, "The storage of this browser was cleared while SATD was open. Hud is kept again, as it is in this window. This is gone: Menu.")).toBeVisible();
+    await expect(toast(page, "The storage of this browser was cleared while SATD was open. Hud is kept again, as it is in this window. This is gone: the project Menu.")).toBeVisible();
 
     await page.reload();
     await expect(page.getByRole("button", { name: "Document Hud" })).toBeVisible();
@@ -478,6 +478,21 @@ test.describe("two windows", () => {
 
     await expect(away(page)).toBeHidden();
     await expect(page.getByRole("status")).toHaveText("2 TextDraws");
+  });
+
+  test("are told that their project was deleted in the other, and of nothing else", async ({ page }) => {
+    const other = await openSecond(page);
+
+    await away(other).getByRole("button", { name: "Go on here" }).click();
+    await expect(away(page)).toBeVisible();
+    await pickFromDocumentMenu(other, /^Delete/);
+    await other.getByRole("alertdialog", { name: "Delete Speedometer?" }).getByRole("button", { name: "Delete" }).click();
+    await expect(toast(other, "Deleted Speedometer")).toBeVisible();
+    await page.evaluate("window.dispatchEvent(new Event('focus'))");
+
+    await expect(toast(page, "Speedometer is no longer in this browser. It was deleted in another window.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Document Untitled" })).toBeVisible();
+    await expect(page.locator("[data-slot=toast]")).toHaveCount(1);
   });
 
   test("have a project each, list what the other keeps, and have their own back after a reload", async ({ page }) => {
