@@ -6,10 +6,17 @@ import type { IProject } from "../types/project.type.ts";
 
 import { isPreviewFont, isSpriteFont, splitSpriteText } from "@satd/model";
 import { useTabsStore } from "../../state/tabs.state.ts";
+import { HUD_LIBRARIES } from "../consts/hud.const.ts";
 import { toModelNumber } from "../preview/command.helper.ts";
 import { readWork } from "../tabs/work.helper.ts";
 
 
+
+/**
+ * @description
+ * What the HUD that shows over the screen uses, which no project does. It is kept while the HUD is hidden as well, for when it is shown again.
+ */
+const HUD_USES: IUses = { models: new Set(), libraries: new Set(HUD_LIBRARIES), customs: new Set() };
 
 /**
  * @description
@@ -68,7 +75,7 @@ export function listProjectUses(project: IProject): IUses {
 /**
  * @description
  * List what this window uses: each project it has something of, as it is and as every step that can be undone or redone has it,
- * whether it is open or its tab can be opened again, and what can still be brought back from a toast.
+ * whether it is open or its tab can be opened again, what can still be brought back from a toast, and what the HUD shows.
  * One that was not read yet uses what the browser keeps of it does.
  *
  * @returns What each of them uses
@@ -77,7 +84,7 @@ export function listWindowUses(): Array<IUses> {
   const { closed, tabs } = useTabsStore.getState();
   const works = [readWork(), ...[...tabs, ...closed].map(tab => tab.work).filter(work => work !== null)];
 
-  return [...works.map(({ customs, document: { history: { future, past, present } } }) => listUses([...past, present, ...future].map(entry => entry.state), customs.customs)), ...held];
+  return [...works.map(({ customs, document: { history: { future, past, present } } }) => listUses([...past, present, ...future].map(entry => entry.state), customs.customs)), HUD_USES, ...held];
 }
 
 /**

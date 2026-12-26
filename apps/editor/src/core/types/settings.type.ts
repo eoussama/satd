@@ -1,3 +1,4 @@
+import type { THudClient, THudPart } from "@satd/hud";
 import type { TOverrides } from "@satd/keymap";
 import type { TScope } from "@satd/model";
 import type { ISize } from "@satd/viewport";
@@ -143,6 +144,38 @@ export interface IEditorSettings {
 
 /**
  * @description
+ * What the editor shows over the game's screen of what the game and SA-MP show there. It is only a sight to lay a screen out around:
+ * nothing of it is in the project, in its code or in what is counted.
+ */
+export interface IHudSettings {
+
+  /**
+   * @description
+   * Which parts show
+   */
+  readonly parts: Readonly<Record<THudPart, boolean>>;
+
+  /**
+   * @description
+   * The client the parts are shown as, which decides the shape of the map
+   */
+  readonly client: THudClient;
+
+  /**
+   * @description
+   * How many lines the chat has, from 10 to 20, which a player sets with /pagesize
+   */
+  readonly chatLines: number;
+
+  /**
+   * @description
+   * Whether the chat shows as it does while a player types, with the line they type in under it
+   */
+  readonly typing: boolean;
+}
+
+/**
+ * @description
  * The user's settings: how they left the editor, apart from any project.
  * They are kept in the browser as they change, and read back when the editor opens.
  */
@@ -177,6 +210,12 @@ export interface ISettings {
    * What the editor looks like, what it starts new things with, what its panels show, and what it asks before doing
    */
   readonly editor: IEditorSettings;
+
+  /**
+   * @description
+   * What shows over the game's screen of what the game and SA-MP show there
+   */
+  readonly hud: IHudSettings;
 
   /**
    * @description

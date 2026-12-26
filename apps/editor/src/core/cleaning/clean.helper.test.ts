@@ -18,6 +18,7 @@ import { TEST_SERVICE } from "../../test/service.ts";
 import { recordToasts } from "../../test/toasts.ts";
 import { CLEANING_DELAY } from "../consts/cleaning.const.ts";
 import { GAME_INDEX_KEY } from "../consts/game.const.ts";
+import { HUD_LIBRARIES } from "../consts/hud.const.ts";
 import { CUSTOMS_STORE, DATABASE_NAME, GAME_STORE, PENDING_STORAGE_PREFIX, PICTURES_STORE, PROJECT_STORAGE_KEY, PROJECTS_STORE, TIES_STORE } from "../consts/storage.const.ts";
 import { WINDOW_LOCK } from "../consts/window.const.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
@@ -144,7 +145,7 @@ describe("what nothing uses anymore", () => {
       pictures: { count: 2, bytes: 200 },
       unused: { models: [], customs: [], pictures: [], ties: [], tally: { count: 0, bytes: 0 } },
     });
-    expect(unused).toHaveBeenCalledWith([411, 1500], []);
+    expect(unused).toHaveBeenCalledWith([411, 1500], [...HUD_LIBRARIES]);
   });
 
   it("should be taken out once its last project is gone, and not what another project uses", async () => {

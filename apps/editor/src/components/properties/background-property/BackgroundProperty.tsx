@@ -6,12 +6,14 @@ import type { IBackground } from "../../../core/types/background.type.ts";
 import { withAlpha } from "@satd/model";
 import { useRef } from "react";
 import { choosePicture, showBackground } from "../../../core/background/picture.helper.ts";
+import { findScene, getShownScene } from "../../../core/background/scene.helper.ts";
 import { BACKGROUND_OPTIONS } from "../../../core/consts/background.const.ts";
 import { EBackground } from "../../../core/enums/background.enum.ts";
 import { usePictureStore } from "../../../state/picture.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
 import ColorField from "../../generic/color-field/ColorField.tsx";
 import { Button } from "../../ui/button.tsx";
+import BackgroundPictures from "../background-pictures/BackgroundPictures.tsx";
 import PropertyRow from "../property-row/PropertyRow.tsx";
 import SelectProperty from "../select-property/SelectProperty.tsx";
 
@@ -19,11 +21,12 @@ import SelectProperty from "../select-property/SelectProperty.tsx";
 
 /**
  * @description
- * What the game's screen shows behind the TextDraws of the project: black, a color, a checkerboard, or a picture
- * of the user's own, such as a screenshot of their server.
+ * What the game's screen shows behind the TextDraws of the project: black, a color, a checkerboard, or a picture,
+ * of San Andreas or of the user's own, such as a screenshot of their server.
  *
  * - A color is typed or picked. A screen hides all of what lies behind it, so the color is solid whatever alpha it is given.
- * - A picture is chosen from the user's files and stretched over the screen, as the game stretches its frame.
+ * - A picture of San Andreas is picked by a small picture of it, comes with the editor, and is kept in the project by its name.
+ * - A picture of the user's own is chosen from their files and stretched over the screen, as the game stretches its frame.
  *   It stays in this browser, beside the project: the project file does not carry it, and it goes nowhere else.
  *   That is said where there is none, as in a project that comes from another browser.
  *
@@ -34,6 +37,7 @@ import SelectProperty from "../select-property/SelectProperty.tsx";
 function BackgroundProperty(): JSX.Element {
   const background = useViewStore(state => state.background);
   const picture = usePictureStore(state => state.picture);
+  const scene = getShownScene(background);
   const originRef = useRef<IBackground>(background);
 
   /**
@@ -43,7 +47,7 @@ function BackgroundProperty(): JSX.Element {
    * @param color - The color
    */
   const fill = (color: TColor): void => {
-    useViewStore.getState().setBackground({ kind: EBackground.COLOR, color: withAlpha(color, 255) });
+    useViewStore.getState().setBackground({ ...useViewStore.getState().background, kind: EBackground.COLOR, color: withAlpha(color, 255) });
   };
 
   return (
@@ -71,7 +75,9 @@ function BackgroundProperty(): JSX.Element {
         </PropertyRow>
       )}
 
-      {background.kind === EBackground.PICTURE && (
+      {background.kind === EBackground.PICTURE && <BackgroundPictures />}
+
+      {background.kind === EBackground.PICTURE && scene === null && (
         <PropertyRow label="Picture">
           <span data-slot="background-picture" className="min-w-0 flex-1 truncate text-xs" title={picture?.name}>
             {picture === null ? "None" : picture.name}
@@ -83,7 +89,15 @@ function BackgroundProperty(): JSX.Element {
         </PropertyRow>
       )}
 
-      {background.kind === EBackground.PICTURE && picture === null && (
+      {scene !== null && picture === null && (
+        <p data-slot="scene-missing" className="text-[0.6875rem] leading-4 text-pretty text-muted-foreground">
+          {findScene(scene) === null
+            ? `This version of SATD has no picture called ${scene}, and shows black. The project keeps its name.`
+            : "The picture is not there yet, and black shows in its place."}
+        </p>
+      )}
+
+      {background.kind === EBackground.PICTURE && scene === null && picture === null && (
         <p data-slot="picture-missing" className="text-[0.6875rem] leading-4 text-pretty text-muted-foreground">
           This browser has no picture for the project, and shows black. A project file does not carry its picture.
         </p>

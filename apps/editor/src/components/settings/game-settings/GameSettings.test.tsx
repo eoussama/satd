@@ -26,10 +26,10 @@ describe("the game files section of the settings", () => {
   });
 
   describe("why", () => {
-    it("should say that the editor ships nothing of the game's and reads the user's own copy", () => {
+    it("should say that the editor ships no file of the game and reads the user's own copy", () => {
       render(<GameSettings />);
 
-      expect(screen.getByText(/SATD ships nothing of the game's\..*from your own copy of GTA San Andreas/)).toBeDefined();
+      expect(screen.getByText(/SATD ships no file of the game\..*from your own copy of GTA San Andreas/)).toBeDefined();
     });
 
     it("should say that nothing leaves the browser", () => {

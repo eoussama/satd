@@ -366,7 +366,7 @@ The block from `[FONT_ID]` on comes twice, once for each table. A line that star
 | 0     | 0 and 2 | `font2` | 27          | 10                | 12, 13, 13, 28, 28, 28, 28, 8 |
 | 1     | 1 and 3 | `font1` | 20          | 10                | 15, 9, 17, 27, 20, 34, 23, 12 |
 
-This reference does not repeat the 416 widths, and the code does not hold them either. They are Rockstar's, and the project ships nothing of Rockstar's, the width tables of `fonts.dat` included: that is the policy of [The game files the editor reads](../assets.md#policy). The widths come from the user's own `data/fonts.dat`, which `@satd/fonts` reads with `parseFontData`. The same reference has the format as the game reads it, under [data/fonts.dat](../assets.md#datafontsdat).
+This reference does not repeat the 416 widths, and the code does not hold them either. They are Rockstar's, and the project ships no file of Rockstar's, the width tables of `fonts.dat` included: that is the policy of [The game files the editor reads](../assets.md#policy). The widths come from the user's own `data/fonts.dat`, which `@satd/fonts` reads with `parseFontData`. The same reference has the format as the game reads it, under [data/fonts.dat](../assets.md#datafontsdat).
 
 The game keeps each table in memory as one record of 210 bytes:
 

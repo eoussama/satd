@@ -1,4 +1,5 @@
 import type { TNullable } from "@eoussama/core";
+import type { IHudPicture } from "@satd/hud";
 import type { ISurface, ITextures } from "@satd/raster";
 import type { IRect, ISize } from "@satd/viewport";
 
@@ -6,7 +7,8 @@ import type { IPaintedShot, IShotBackdrop, IShotRequest } from "../types/shot.ty
 
 import { invariant } from "@eoussama/core";
 import { toChannels } from "@satd/model";
-import { createSurface, paintDisplayList, toPlainPixels } from "@satd/raster";
+import { compositeSurface, createSurface, paintDisplayList, toPlainPixels } from "@satd/raster";
+import { getCover } from "../background/scene.helper.ts";
 import { CHECKER_SIZE } from "../consts/background.const.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { encodePng } from "./png.helper.ts";
@@ -45,13 +47,14 @@ function drawCheckerboard(screen: ISize, squares: IShotBackdrop["squares"]): Uin
 
 /**
  * @description
- * Stretch a picture over a screen, the way the stage lays one behind the TextDraws. Black lies behind what of it is see-through.
+ * Lay a picture over a screen the way the stage lays one behind the TextDraws: stretched over it, or covering it. Black lies behind what of it is see-through.
  *
  * @param screen - How large the screen is, in pixels
  * @param image - The picture
+ * @param isCover - Whether it covers the screen with its middle
  * @returns The pixels of the screen
  */
-function drawImage(screen: ISize, image: ImageBitmap): Uint8Array<ArrayBuffer> {
+function drawImage(screen: ISize, image: ImageBitmap, isCover: boolean): Uint8Array<ArrayBuffer> {
   const context = new OffscreenCanvas(screen.width, screen.height).getContext("2d", { willReadFrequently: true });
 
   invariant(context, "The browser gives no canvas to draw the picture behind the TextDraws on");
@@ -60,7 +63,15 @@ function drawImage(screen: ISize, image: ImageBitmap): Uint8Array<ArrayBuffer> {
   context.fillRect(0, 0, screen.width, screen.height);
   context.imageSmoothingEnabled = true;
   context.imageSmoothingQuality = "high";
-  context.drawImage(image, 0, 0, screen.width, screen.height);
+
+  if (isCover) {
+    const part = getCover(image, screen);
+
+    context.drawImage(image, part.x, part.y, part.width, part.height, 0, 0, screen.width, screen.height);
+  }
+  else {
+    context.drawImage(image, 0, 0, screen.width, screen.height);
+  }
 
   return new Uint8Array(context.getImageData(0, 0, screen.width, screen.height).data.buffer);
 }
@@ -83,7 +94,7 @@ function createFrame(screen: ISize, backdrop: TNullable<IShotBackdrop>): ISurfac
   }
 
   if (backdrop?.kind === EBackground.PICTURE && backdrop.image !== null) {
-    return { width, height, pixels: drawImage(screen, backdrop.image) };
+    return { width, height, pixels: drawImage(screen, backdrop.image, backdrop.isCover) };
   }
 
   const [error, surface] = createSurface(width, height, backdrop?.color ?? 0);
@@ -93,6 +104,26 @@ function createFrame(screen: ISize, backdrop: TNullable<IShotBackdrop>): ISurfac
   }
 
   return surface;
+}
+
+/**
+ * @description
+ * Lay pictures of parts of the HUD over a screen, each where it is on it
+ *
+ * @param frame - The screen as it is painted so far
+ * @param pictures - The pictures, the first under the others
+ * @returns The screen with the pictures over it
+ */
+function layPictures(frame: ISurface, pictures: ReadonlyArray<IHudPicture>): ISurface {
+  return pictures.reduce((under, { surface, left, top }) => {
+    const [error, laid] = compositeSurface(under, surface, 1, left, top);
+
+    if (error !== null) {
+      throw error;
+    }
+
+    return laid;
+  }, frame);
 }
 
 /**
@@ -131,20 +162,20 @@ export function cropPixels(pixels: Uint8Array<ArrayBuffer>, screen: ISize, crop:
  * @returns A promise that settles with the picture, or rejects with why it could not be painted
  */
 export async function paintShot(request: IShotRequest): Promise<IPaintedShot> {
-  const { list, screen, crop, backdrop } = request;
+  const { list, screen, crop, backdrop, over, under } = request;
   const textures: ITextures = {
     sheets: new Map(request.textures.sheets),
     sprites: new Map(request.textures.sprites),
     previews: new Map(request.previews),
     buttons: new Map(request.textures.buttons),
   };
-  const [unpainted, painting] = paintDisplayList(createFrame(screen, backdrop), list, textures);
+  const [unpainted, painting] = paintDisplayList(layPictures(createFrame(screen, backdrop), under), list, textures);
 
   if (unpainted !== null) {
     throw unpainted;
   }
 
-  const [unread, pixels] = toPlainPixels(painting.surface);
+  const [unread, pixels] = toPlainPixels(layPictures(painting.surface, over));
 
   if (unread !== null) {
     throw unread;

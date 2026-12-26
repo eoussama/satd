@@ -10,7 +10,7 @@ import type { IGameProgress, IGameReport, IGameTally } from "../game.type.ts";
 /**
  * @description
  * The state of what the editor knows of the user's game: what it read of the game's own files, in this browser.
- * The editor ships nothing of the game's, so until the user hands it their game folder it lays text out
+ * The editor ships no file of the game, so until the user hands it their game folder it lays text out
  * with widths that stand in for the game's, and draws in outline.
  */
 export interface IGameState {

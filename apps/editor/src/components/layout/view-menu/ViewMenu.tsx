@@ -32,6 +32,7 @@ import {
   DropdownMenuTrigger,
 } from "../../ui/dropdown-menu.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
+import HudMenu from "../hud-menu/HudMenu.tsx";
 import ThemeMenu from "../theme-menu/ThemeMenu.tsx";
 
 
@@ -47,6 +48,7 @@ import ThemeMenu from "../theme-menu/ThemeMenu.tsx";
  * The panel that shows the document as text is opened here, beside its button and its shortcut, and so is the Pawn code in it.
  * Over all of it is the command menu, which has everything these menus have.
  * The grid, the rulers and snapping are each toggled by their command, and the size of the grid is picked from the ones offered.
+ * What the game and SA-MP show over the screen is turned on and off in a menu of its own.
  * The theme of the editor is picked in a menu of its own, and so is another project to go to while several are open.
  *
  * @returns The rendered button and its menu
@@ -134,6 +136,7 @@ function ViewMenu(): JSX.Element {
           </DropdownMenuSubContent>
         </DropdownMenuSub>
 
+        <HudMenu />
         <ThemeMenu />
         <ProjectsMenu />
       </DropdownMenuContent>
