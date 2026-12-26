@@ -2,6 +2,8 @@ import { createTextDraw } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useLayersStore } from "../../state/layers.state.ts";
+import { useProjectStore } from "../../state/project.state.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { selectAllCommand } from "./select-all.command.ts";
 
@@ -50,6 +52,31 @@ describe("the select all command", () => {
     selectAllCommand.run();
 
     expect(useDocumentStore.getState().selection).toEqual(["a", "b", "c"]);
+  });
+
+  it("should select what is found from the list of layers while something is searched for there, and everything from anywhere else", () => {
+    const list = document.createElement("div");
+
+    list.tabIndex = 0;
+    list.dataset.layerList = "";
+    document.body.append(list);
+    add("buy1");
+    add("price");
+    add("buy2");
+    useLayersStore.getState().search(useProjectStore.getState().id, "buy");
+    list.focus();
+    selectAllCommand.run();
+
+    expect(useDocumentStore.getState().selection).toEqual(["buy1", "buy2"]);
+    expect(selectAllCommand.isAvailable()).toBe(false);
+
+    list.remove();
+
+    expect(selectAllCommand.isAvailable()).toBe(true);
+
+    selectAllCommand.run();
+
+    expect(useDocumentStore.getState().selection).toEqual(["buy1", "price", "buy2"]);
   });
 
   it("should record no step", () => {
