@@ -5,6 +5,7 @@ import type { IPoint, IRect } from "@satd/viewport";
 import type { IScreenLayout } from "../types/layout.type.ts";
 
 import { findPaintedTextDraws, findTopTextDraw } from "@satd/layout";
+import { isTextFont } from "@satd/model";
 import { PIXEL_CENTER } from "@satd/raster";
 import { toDrawOrder } from "../layers/order.helper.ts";
 import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
@@ -26,12 +27,33 @@ function isNear(point: IPoint, rect: IRect, slack: number): boolean {
 
 /**
  * @description
+ * Check if a place the game paints something of a TextDraw at is on what shows of it. A letter is cut from a cell that is as wide
+ * for an i as for a W, and the game paints the empty part of the cell too: after the last letter of a large text it reaches
+ * over whatever stands beside it, with nothing to see there. So a text ends where its frame does,
+ * but for the pixel its edge runs through. Anything else is painted where it shows.
+ *
+ * @param layout - The layout of the document on the target screen
+ * @param textdraws - The TextDraws of the document
+ * @param id - The id of the TextDraw
+ * @param point - The place, in world units
+ * @param slack - How far outside a rectangle the place may be and still be over it, in world units
+ * @returns True if the place is on what shows, false when it is on the empty part of a letter's cell alone
+ */
+function isShown(layout: IScreenLayout, textdraws: ReadonlyArray<ITextDraw>, id: string, point: IPoint, slack: number): boolean {
+  const textdraw = textdraws.find(other => other.id === id);
+
+  return textdraw === undefined || !isTextFont(textdraw.font) || isNear(point, getTextDrawBounds(textdraw, layout), Math.max(slack, 1));
+}
+
+/**
+ * @description
  * Find the TextDraw a place of the target screen is over, from the layout of the document.
  *
  * It is the TextDraw the game paints last at that place, which is the one seen over the others there: the layout says
  * which, by the rectangles the game paints. That is not always the one created last, since the game paints text
  * later than it draws it (docs/rendering/order.md). What counts is the pixel of the screen the place is in,
  * which the game fills whole: far zoomed in, a place near an edge is over what shows there and not over what is beside it.
+ * The empty part of the cell a letter is cut from is painted as well, and does not count.
  * Where the game paints nothing, a TextDraw is still found by its rectangle, which comes from the one place the editor
  * takes it from, getTextDrawBounds, with some slack on every side: a sprite with no texture paints nothing,
  * a text has gaps between its lines, and one too thin to point at can still be found. Of those, it is the one
@@ -46,14 +68,15 @@ function isNear(point: IPoint, rect: IRect, slack: number): boolean {
  */
 export function findTextDrawAt(layout: IScreenLayout, textdraws: ReadonlyArray<ITextDraw>, point: IPoint, slack: number, isSkipped: (id: string) => boolean): TNullable<string> {
   const pixel = { x: Math.floor(point.x) + PIXEL_CENTER, y: Math.floor(point.y) + PIXEL_CENTER };
+  const isFound = (id: string): boolean => !isSkipped(id) && isShown(layout, textdraws, id, point, slack);
   const top = findTopTextDraw(layout.list, pixel);
 
-  if (top !== null && !isSkipped(top)) {
+  if (top !== null && isFound(top)) {
     return top;
   }
 
   // The one on top is passed over: what the game paints under it there is looked for, leaving out what is skipped.
-  const under = top === null ? undefined : findPaintedTextDraws(layout.list, pixel).find(id => !isSkipped(id));
+  const under = top === null ? undefined : findPaintedTextDraws(layout.list, pixel).find(isFound);
 
   if (under !== undefined) {
     return under;
@@ -92,7 +115,7 @@ export function findTextDrawAt(layout: IScreenLayout, textdraws: ReadonlyArray<I
  */
 export function findTextDrawsAt(layout: IScreenLayout, textdraws: ReadonlyArray<ITextDraw>, point: IPoint, slack: number, isSkipped: (id: string) => boolean): Array<string> {
   const pixel = { x: Math.floor(point.x) + PIXEL_CENTER, y: Math.floor(point.y) + PIXEL_CENTER };
-  const painted = findPaintedTextDraws(layout.list, pixel).filter(id => !isSkipped(id));
+  const painted = findPaintedTextDraws(layout.list, pixel).filter(id => !isSkipped(id) && isShown(layout, textdraws, id, point, slack));
   const placed = toDrawOrder(textdraws)
     .filter(textdraw => !isSkipped(textdraw.id) && isNear(point, getTextDrawBounds(textdraw, layout), slack))
     .map(textdraw => textdraw.id);

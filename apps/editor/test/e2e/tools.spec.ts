@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { EFont } from "@satd/model";
+import { EAlignment, EFont, EScope } from "@satd/model";
 
 import { canvasToWindow, layer, layerAction, property, readSelection, readSteps, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
 import { closeSettings, openSettings } from "./helpers/project.helper.ts";
@@ -107,6 +107,19 @@ test.describe("the tools of the canvas", () => {
       await clickCanvas(page, { x: 130, y: 130 });
 
       expect(await readSelection(page)).toEqual([]);
+    });
+
+    test("picks what stands beside a large text, and not the text by the empty end of the cell its last letter is cut from", async ({ page }) => {
+      await setTextDraws(page, [
+        { name: "Panel", text: "_", useBox: true, position: { x: 100, y: 100 }, textSize: { x: 500, y: 0 }, letterSize: { x: 0, y: 12 } },
+        { name: "Speed", text: "128", scope: EScope.PLAYER, alignment: EAlignment.RIGHT, position: { x: 300, y: 120 }, letterSize: { x: 1.5, y: 6 }, shadow: 0 },
+      ]);
+
+      await clickCanvas(page, { x: 290, y: 150 });
+      expect(await readSelection(page)).toEqual(["Speed"]);
+
+      await clickCanvas(page, { x: 308, y: 150 });
+      expect(await readSelection(page)).toEqual(["Panel"]);
     });
 
     test("takes everything a rectangle touches, or with Alt what it encloses, and what was selected on Escape", async ({ page }) => {

@@ -2,11 +2,13 @@ import type { ITextDraw } from "@satd/model";
 
 import type { IScreenLayout } from "../types/layout.type.ts";
 
+import { findTopTextDraw } from "@satd/layout";
 import { createTextDraw, EFont, EScope } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { TEST_FONT_DATA } from "../../test/fonts.ts";
 import { createLayouter } from "../layout/layouter.helper.ts";
+import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
 import { findTextDrawAt, findTextDrawsAt } from "./hit.helper.ts";
 
 
@@ -85,6 +87,21 @@ describe("the TextDraw a place of the screen is over", () => {
 
     expect(find([text, box], 110, 110)).toBe("text");
     expect(find([text, box], 60, 95)).toBe("box");
+  });
+
+  it("should not be a text beside its last letter, where the game paints the empty part of the cell the letter is cut from", () => {
+    const box = createTextDraw({ id: "box", name: "box", text: "_", useBox: true, position: { x: 50, y: 90 }, textSize: { x: 400, y: 0 }, letterSize: { x: 1, y: 8 } });
+    const text = createTextDraw({ id: "text", name: "text", text: "111", position: { x: 100, y: 100 }, letterSize: { x: 1, y: 4 }, shadow: 0, scope: EScope.PLAYER });
+    const textdraws = [box, text];
+    const layout = layOut(textdraws);
+    const { x, width } = getTextDrawBounds(text, layout);
+    const beside = { x: x + width + 4, y: 110 };
+
+    expect(findTopTextDraw(layout.list, beside)).toBe("text");
+    expect(findTextDrawAt(layout, textdraws, beside, 0, none)).toBe("box");
+    expect(findTextDrawsAt(layout, textdraws, beside, 0, none)).toEqual(["box"]);
+    expect(find(textdraws, x + width - 1, 110)).toBe("text");
+    expect(find([text], beside.x, beside.y)).toBeNull();
   });
 
   it("should be the one that fills the pixel the place is in, however near the edge of its rectangle that is", () => {
