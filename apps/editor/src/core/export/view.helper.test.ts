@@ -436,6 +436,19 @@ describe("the field of the exported code", () => {
      */
     const said = (): string | null => parent.querySelector(".cm-refusal")?.textContent ?? null;
 
+    /**
+     * @description
+     * Paste in the field or cut from it, which has the focus while that is done
+     *
+     * @param type - What is done, as the browser calls it
+     */
+    const send = (type: "cut" | "paste"): void => {
+      const focus = vi.spyOn(document, "activeElement", "get").mockReturnValue(view().contentDOM);
+
+      view().contentDOM.dispatchEvent(new Event(type, { bubbles: true, cancelable: true }));
+      focus.mockRestore();
+    };
+
     it("should change nothing, and be answered with where the code can be changed, for a moment", () => {
       const before = shown();
       const event = new InputEvent("beforeinput", { inputType: "insertText", data: "x", bubbles: true, cancelable: true });
@@ -453,7 +466,7 @@ describe("the field of the exported code", () => {
     });
 
     it("should be answered for what is pasted too, until the caret goes elsewhere or the field is left", () => {
-      view().contentDOM.dispatchEvent(new Event("paste", { bubbles: true, cancelable: true }));
+      send("paste");
 
       expect(said()).toBe(SCRIPT_REFUSAL);
 
@@ -461,7 +474,7 @@ describe("the field of the exported code", () => {
 
       expect(said()).toBeNull();
 
-      view().contentDOM.dispatchEvent(new Event("paste", { bubbles: true, cancelable: true }));
+      send("paste");
       view().contentDOM.dispatchEvent(new FocusEvent("blur"));
 
       expect(said()).toBeNull();
@@ -470,7 +483,7 @@ describe("the field of the exported code", () => {
     it("should be answered for what is cut, which is copied and stays, until Escape is pressed", () => {
       const before = shown();
 
-      view().contentDOM.dispatchEvent(new Event("cut", { bubbles: true, cancelable: true }));
+      send("cut");
 
       expect(said()).toBe(SCRIPT_REFUSAL);
       expect(shown()).toBe(before);
