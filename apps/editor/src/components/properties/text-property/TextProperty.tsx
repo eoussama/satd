@@ -12,6 +12,7 @@ import { changeField, getSharedField, listReaders } from "../../../core/properti
 import { countSentBytes } from "../../../core/textdraw/sent.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
 import { leaveField } from "../../../core/utils/focus.ts";
+import { isFieldEnter } from "../../../core/utils/keyboard.ts";
 import { useSpriteShelves } from "../../../hooks/sprite-shelves.hook.ts";
 import { usePropertiesStore } from "../../../state/properties.state.ts";
 import SpritePicker from "../../sprites/sprite-picker/SpritePicker.tsx";
@@ -109,7 +110,7 @@ function TextProperty(props: ITextPropertyProps): JSX.Element {
       leaveField(field);
     }
 
-    if (event.key !== "Enter") {
+    if (!isFieldEnter(event)) {
       return;
     }
 
