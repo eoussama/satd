@@ -11,7 +11,7 @@ import IgnoredMark from "../ignored-mark/IgnoredMark.tsx";
 
 /**
  * @description
- * A row of the properties panel: the name of a property, and its fields after it.
+ * A row of the properties panel: the name of a property, and its fields after it, which stand under one another in a panel too narrow for them.
  * A property the game ignores for what is selected is left out, unless the settings have it shown. It is then marked
  * beside its name, with why, and dimmed as a whole, its name included, until the pointer or the focus is in it:
  * its fields still take every change, since the value is kept and exported. For somebody whose system asks for more contrast
@@ -36,7 +36,7 @@ function PropertyRow(props: IPropertyRowProps): TNullable<JSX.Element> {
         {note}
       </div>
 
-      <div className={cn("flex min-h-6 min-w-0 items-center gap-1.5", wide && "flex-row-reverse")}>
+      <div className={cn("flex min-h-6 min-w-0 flex-wrap items-center gap-1.5", wide && "flex-row-reverse")}>
         {children}
       </div>
     </div>
