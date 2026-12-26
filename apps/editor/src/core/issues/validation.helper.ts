@@ -7,6 +7,7 @@ import { useIssuesStore } from "../../state/issues.state.ts";
 import { usePreviewStore } from "../../state/preview.state.ts";
 import { subscribeToSettledDocument } from "../../state/stores.helper.ts";
 import { useToolStore } from "../../state/tool.state.ts";
+import { showHidden } from "../character/describe.helper.ts";
 import { VALIDATION_DELAY } from "../consts/issue.const.ts";
 import { NAMES_PART } from "../consts/part.const.ts";
 import { findLostCustoms } from "../custom/entry.helper.ts";
@@ -54,7 +55,7 @@ export function watchIssues(delay: number = VALIDATION_DELAY): () => void {
       ...findLayoutIssues(readScreenLayout(), document.textdraws.map(textdraw => textdraw.id)),
       ...findPreviewIssues(document.textdraws, usePreviewStore.getState().notes, findLostCustoms(useCustomStore.getState().statuses)),
       ...findTextIssues(document.textdraws),
-    ]);
+    ].map(issue => ({ ...issue, message: showHidden(issue.message) })));
   };
 
   /**

@@ -1,6 +1,6 @@
 import type { ITextDraw } from "@satd/model";
 
-import { createTextDraw, EFont } from "@satd/model";
+import { createTextDraw, EFont, ESeverity } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { ETextIssue } from "../enums/text-issue.enum.ts";
@@ -42,9 +42,16 @@ describe("what is said of a text", () => {
     expect(say("", { font: EFont.PREVIEW })).toEqual([]);
   });
 
-  it("should be told in the order of the document, each with its TextDraw", () => {
-    const textdraws = ["a ", "b", ""].map((text, index) => createTextDraw({ id: `t${index}`, name: `t${index}`, text }));
+  it("should be a warning where the game has none for a character, which names it and what would work", () => {
+    expect(say("Da\u0161")).toEqual([[ETextIssue.UNKNOWN_CHARACTER, ESeverity.WARNING, "The game has no \u0161, which is left out. The nearest it has is s."]]);
+    expect(say("a\u00A0b", { font: EFont.SPRITE })[0]?.[2]).toContain("(U+00A0)");
+    expect(say("Da\u0161", { font: EFont.PREVIEW })).toEqual([]);
+    expect(say("\u00C9t\u00E9")).toEqual([]);
+  });
 
-    expect(findTextIssues(textdraws).map(issue => issue.textdrawId)).toEqual(["t0", "t2"]);
+  it("should be told in the order of the document, each with its TextDraw, and the notes after what is wrong", () => {
+    const textdraws = ["a ", "b", "", "\u2192"].map((text, index) => createTextDraw({ id: `t${index}`, name: `t${index}`, text }));
+
+    expect(findTextIssues(textdraws).map(issue => issue.textdrawId)).toEqual(["t3", "t0", "t2", "t3"]);
   });
 });

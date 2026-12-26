@@ -16,6 +16,12 @@ export const ETextIssue = {
    * There is nothing in the text but spaces, or nothing at all, and it is written as a blank line
    */
   NOTHING_IN_IT: "text-nothing-in-it",
+
+  /**
+   * @description
+   * There are characters in the text the game has none for, which are left out of what is drawn and written
+   */
+  UNKNOWN_CHARACTER: "text-unknown-character",
 } as const;
 
 export type TTextIssue = (typeof ETextIssue)[keyof typeof ETextIssue];
