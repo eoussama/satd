@@ -1,6 +1,7 @@
 import type { ITextDraw } from "@satd/model";
 
 import { createTextDraw, EFont } from "@satd/model";
+import { EAxis } from "@satd/snap";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -21,7 +22,7 @@ import { describeCanvas } from "./describe.helper.ts";
 function tell(textdraws: ReadonlyArray<ITextDraw>, selection: ReadonlyArray<string> = []): string {
   useDocumentStore.getState().change("Fill", document => ({ ...document, textdraws }), null, selection);
 
-  return describeCanvas(useDocumentStore.getState(), readScreenLayout());
+  return describeCanvas(useDocumentStore.getState(), null, readScreenLayout());
 }
 
 describe("what is on the canvas, in words", () => {
@@ -35,6 +36,18 @@ describe("what is on the canvas, in words", () => {
   it("should be the game's screen and how many TextDraws are on it", () => {
     expect(tell([])).toBe("The game's screen, 1280 × 896, with nothing on it.");
     expect(tell([logo])).toBe("The game's screen, 1280 × 896, with 1 TextDraw. Nothing is selected.");
+  });
+
+  it("should be the guide that is selected, in the place of a TextDraw, and speak of no other guide", () => {
+    const guide = { id: "one", axis: EAxis.Y, position: 100 };
+
+    tell([]);
+
+    expect(describeCanvas(useDocumentStore.getState(), guide, readScreenLayout())).toBe("The game's screen, 1280 × 896, with nothing on it. Horizontal guide at 100 is selected.");
+
+    tell([logo]);
+
+    expect(describeCanvas(useDocumentStore.getState(), guide, readScreenLayout())).toBe("The game's screen, 1280 × 896, with 1 TextDraw. Horizontal guide at 100 is selected.");
   });
 
   it("should be what is selected, with where it is and how large", () => {

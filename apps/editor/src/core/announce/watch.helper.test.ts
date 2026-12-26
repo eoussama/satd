@@ -1,8 +1,10 @@
 import { createTextDraw, EFont, EIssueCode, EScope, ESeverity } from "@satd/model";
+import { EAxis } from "@satd/snap";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useAnnounceStore } from "../../state/announce.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useGuideStore } from "../../state/guide.state.ts";
 import { useIssuesStore } from "../../state/issues.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
@@ -12,6 +14,7 @@ import { addNewTextDraw } from "../commands/create.helper.ts";
 import { ANNOUNCE_REST } from "../consts/announce.const.ts";
 import { giveName } from "../document/rename.helper.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
+import { addGuide, changeGuide, clearGuides, readSelectedGuide } from "../guide/change.helper.ts";
 import { shiftTextDraws } from "../move/move.helper.ts";
 import { watchChanges } from "./watch.helper.ts";
 
@@ -194,6 +197,35 @@ describe("what a screen reader is told of what changes", () => {
 
     useIssuesStore.getState().report([]);
     expect(hear()).toBe("No issues");
+  });
+
+  it("should be the guide that was made, moved, selected or deleted, by which way it runs and where it is", () => {
+    addGuide(EAxis.Y, 100);
+    expect(hear()).toBe("Horizontal guide at 100 added");
+
+    addGuide(EAxis.X, 320);
+    expect(hear()).toBe("Vertical guide at 320 added");
+
+    changeGuide(readSelectedGuide()!.id, 330);
+    expect(hear()).toBe("Vertical guide moved to 330");
+
+    useGuideStore.getState().select(null);
+    expect(hear()).toBe("Nothing selected");
+
+    addGuide(EAxis.Y, 100);
+    expect(hear()).toBe("Horizontal guide at 100 selected");
+
+    useDocumentStore.getState().select(["A"]);
+    expect(hear()).toBe("A selected, sprite");
+
+    clearGuides();
+    expect(hear()).toBe("2 guides deleted, 0 left");
+
+    useDocumentStore.getState().undo();
+    expect(hear()).toBe("Undid remove all guides. 2 guides added");
+
+    useDocumentStore.getState().undo();
+    expect(hear()).toBe("Undid move guide. Vertical guide moved to 320");
   });
 
   it("should wait for a drag to end", () => {

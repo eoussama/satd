@@ -4,6 +4,7 @@ import type { IMoment, ISaidElsewhere } from "../types/announce.type.ts";
 
 import { useAnnounceStore } from "../../state/announce.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useGuideStore } from "../../state/guide.state.ts";
 import { useIssuesStore } from "../../state/issues.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
@@ -46,6 +47,7 @@ function readMoment(): IMoment {
     tool: useToolStore.getState().tool,
     project: id,
     tab: [tabs.findIndex(tab => tab.id === id) + 1, tabs.length],
+    guide: useGuideStore.getState().selected,
   };
 }
 
@@ -110,6 +112,7 @@ export function watchChanges(rest: number = ANNOUNCE_REST): () => void {
     useDocumentStore.subscribe(follow),
     useIssuesStore.subscribe(follow),
     useToolStore.subscribe(({ tool }, before) => tool !== before.tool && follow()),
+    useGuideStore.subscribe(({ selected }, before) => selected !== before.selected && follow()),
     useProjectStore.subscribe(({ id }, before) => id !== before.id && follow()),
     useAnnounceStore.subscribe(({ done }, before) => done !== null && done !== before.done && follow()),
   ];
