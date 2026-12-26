@@ -1,29 +1,16 @@
-import { tryCatch, tryCatchSync } from "@eoussama/core";
+import { tryCatch } from "@eoussama/core";
 import { importPawn } from "@satd/pawn";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useImportStore } from "../../state/import.state.ts";
 import { SCRIPT_ACCEPT, SCRIPT_EXTENSIONS, SCRIPT_MAX_BYTES } from "../consts/import.const.ts";
 import { EDialog } from "../enums/dialog.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
+import { decodeText } from "../file/decode.helper.ts";
 import { pickFile } from "../file/file.helper.ts";
 import { describeFileError } from "../file/problem.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 
 
-
-/**
- * @description
- * Read the bytes of a file of code as text, the way the compiler tells the encoding of a file: as UTF-8 when all of it is valid UTF-8,
- * and byte for byte otherwise, which is what a file saved as Windows-1252 is
- *
- * @param bytes - What the file holds
- * @returns The code
- */
-export function decodeScript(bytes: Uint8Array<ArrayBuffer>): string {
-  const [error, text] = tryCatchSync(() => new TextDecoder("utf-8", { fatal: true }).decode(bytes));
-
-  return error === null ? text : new TextDecoder("windows-1252").decode(bytes);
-}
 
 /**
  * @description
@@ -49,7 +36,7 @@ async function takeScriptFile(file: File): Promise<boolean> {
     return false;
   }
 
-  const source = decodeScript(new Uint8Array(buffer));
+  const source = decodeText(new Uint8Array(buffer));
 
   if (source.includes("\0")) {
     notify(`${file.name} was not imported. It holds no text the compiler could read: give the source of the script, a .pwn or .inc file.`, { tone: EToastTone.ERROR });

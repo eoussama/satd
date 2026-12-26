@@ -4,6 +4,7 @@ import type { IFileKind, IHandedFile, IOpenedFile, ISavedFile } from "../types/f
 
 import { tryCatch } from "@eoussama/core";
 import { FILE_NAME_FALLBACK } from "../consts/file.const.ts";
+import { readText } from "./decode.helper.ts";
 
 
 
@@ -80,7 +81,7 @@ function toAccept(kind: IFileKind): string {
 export async function readHandedFile(handed: IHandedFile): Promise<TResult<Error, IOpenedFile>> {
   const { file, handle } = handed;
 
-  return tryCatch<Error, IOpenedFile>(async () => ({ name: file.name, text: await file.text(), modifiedAt: file.lastModified, handle }));
+  return tryCatch<Error, IOpenedFile>(async () => ({ name: file.name, text: await readText(file), modifiedAt: file.lastModified, handle }));
 }
 
 /**

@@ -7,7 +7,7 @@ import { useImportStore } from "../../state/import.state.ts";
 import { recordToasts } from "../../test/toasts.ts";
 import { SCRIPT_ACCEPT, SCRIPT_MAX_BYTES } from "../consts/import.const.ts";
 import { EDialog } from "../enums/dialog.enum.ts";
-import { decodeScript, isScriptFile, openScriptFile, openScriptText, pickScript } from "./source.helper.ts";
+import { isScriptFile, openScriptFile, openScriptText, pickScript } from "./source.helper.ts";
 
 
 
@@ -32,16 +32,6 @@ describe("the code that is to be imported", () => {
   });
 
   afterEach(() => stop());
-
-  describe("the encoding of a file", () => {
-    it("should be UTF-8 when all of the file is valid UTF-8", () => {
-      expect(decodeScript(new TextEncoder().encode("\"® é\""))).toBe("\"® é\"");
-    });
-
-    it("should be Windows-1252 otherwise, where each letter is a byte of its own", () => {
-      expect(decodeScript(Uint8Array.from([34, 174, 128, 34]))).toBe("\"®€\"");
-    });
-  });
 
   describe("from a file the user picks", () => {
     it("should be the code of the file, under its name", async () => {
