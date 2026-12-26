@@ -1,5 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 import type { IDocument } from "@satd/model";
+import type { IPawnArray, IPawnHome } from "@satd/pawn";
 
 import type { IExportSettings, IPawnSettings, IPictureSettings, IReadArgument, IReadTextDraw } from "../types/export.type.ts";
 
@@ -128,6 +129,59 @@ function readReadArgument(value: unknown): TNullable<IReadArgument> {
 
 /**
  * @description
+ * Check if a value is a place of an array
+ *
+ * @param value - The value to check
+ * @returns True if it is a whole number from 0 up, false otherwise
+ */
+function isPlace(value: unknown): value is number {
+  return Number.isInteger(value) && Number(value) >= 0;
+}
+
+/**
+ * @description
+ * Read the places of an array of imported code from a value that is not trusted
+ *
+ * @param value - The value to read
+ * @returns The places, or null if the value does not tell all there is of them
+ */
+function readArray(value: unknown): TNullable<IPawnArray> {
+  if (!isObject(value) || !isPlace(value.place) || !isPlace(value.size) || !Array.isArray(value.taken)) {
+    return null;
+  }
+
+  const taken: ReadonlyArray<unknown> = value.taken;
+
+  return { place: value.place, size: value.size, taken: taken.filter(isPlace) };
+}
+
+/**
+ * @description
+ * Read what imported code keeps a TextDraw in from a value that is not trusted
+ *
+ * @param value - The value to read
+ * @returns What it is kept in, or nothing if the value does not say
+ */
+function readHome(value: unknown): IPawnHome | undefined {
+  if (!isObject(value) || typeof value.handle !== "string") {
+    return undefined;
+  }
+
+  const readName = (name: unknown): TNullable<string> => typeof name === "string" ? name : null;
+
+  return {
+    handle: value.handle,
+    player: readName(value.player),
+    setter: readName(value.setter),
+    declaration: readName(value.declaration),
+    turn: isPlace(value.turn) ? value.turn : 0,
+    isCopy: readFlag(value.isCopy, false),
+    array: readArray(value.array),
+  };
+}
+
+/**
+ * @description
  * Read what is remembered of the code a TextDraw was imported from, from a value that is not trusted
  *
  * @param value - The value to read
@@ -142,10 +196,12 @@ function readReadTextDraw(value: unknown): IReadTextDraw {
 
     return read === null ? [] : [[argument, read] as const];
   });
+  const home = readHome(given.home);
 
   return {
     setters: [...new Set(setters)].flatMap(setter => Object.values(EPawnProperty).filter(property => property === setter)),
     arguments: Object.fromEntries(kept),
+    ...home === undefined ? {} : { home },
   };
 }
 

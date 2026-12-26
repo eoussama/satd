@@ -1,5 +1,5 @@
 import type { TNullable } from "@eoussama/core";
-import type { IPawnExportOptions, TPawnArgument, TPawnProperty } from "@satd/pawn";
+import type { IPawnExportOptions, IPawnHome, TPawnArgument, TPawnProperty } from "@satd/pawn";
 
 
 
@@ -60,6 +60,12 @@ export interface IReadTextDraw {
    * The arguments the TextDraw does not hold, each under the value of the TextDraw it was passed for
    */
   readonly arguments: Readonly<Partial<Record<TPawnArgument, IReadArgument>>>;
+
+  /**
+   * @description
+   * What the script keeps it in, which it can be exported under again. A project that was saved before this was remembered does not have it.
+   */
+  readonly home?: IPawnHome;
 }
 
 /**

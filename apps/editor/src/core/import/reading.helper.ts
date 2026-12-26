@@ -28,21 +28,21 @@ const LOOKLESS_CALLS: ReadonlySet<TPawnCall> = new Set([EPawnCall.SHOW, EPawnCal
 
 /**
  * @description
- * Tell what is to be remembered of the code a TextDraw was read from: the setters it had, and the arguments the TextDraw
- * does not hold, each with what the TextDraw was given in its place
+ * Tell what is to be remembered of the code a TextDraw was read from: the setters it had, the arguments the TextDraw
+ * does not hold, each with what the TextDraw was given in its place, and what the code keeps it in
  *
  * @param imported - The TextDraw, as the pawn package read it
  * @returns What is to be remembered
  */
 function toRead(imported: IPawnImported): IReadTextDraw {
-  const { textdraw, explicit, verbatim } = imported;
+  const { textdraw, explicit, home, verbatim } = imported;
   const known = Object.values(EPawnArgument).flatMap((argument): Array<readonly [string, IReadArgument]> => {
     const source = verbatim[argument];
 
     return source === undefined ? [] : [[argument, { source, value: getArgumentValue(textdraw, argument) }]];
   });
 
-  return { setters: explicit, arguments: Object.fromEntries(known) };
+  return { setters: explicit, arguments: Object.fromEntries(known), home };
 }
 
 /**

@@ -35,6 +35,7 @@ export function findKeptArguments(textdraw: ITextDraw, read: IReadTextDraw): Par
  * Tell what of the code a TextDraw was imported from is true of a copy of it: the setters it had, and the arguments the copy still has the value of.
  * What was moved with the copy, its position most of the time, is not what the code computed, and is not even remembered:
  * it would come back on the day the copy happened to be moved to that value.
+ * What the code keeps the original in goes on with the copy as that of a copy, which is kept beside it.
  *
  * @param copy - The copy, as it is made
  * @param read - What is remembered of the code the original was imported from
@@ -43,7 +44,11 @@ export function findKeptArguments(textdraw: ITextDraw, read: IReadTextDraw): Par
 export function toCopiedRead(copy: ITextDraw, read: IReadTextDraw): IReadTextDraw {
   const kept = findKeptArguments(copy, read);
 
-  return { setters: read.setters, arguments: Object.fromEntries(Object.entries(read.arguments).filter(([argument]) => Object.hasOwn(kept, argument))) };
+  return {
+    setters: read.setters,
+    arguments: Object.fromEntries(Object.entries(read.arguments).filter(([argument]) => Object.hasOwn(kept, argument))),
+    ...read.home === undefined ? {} : { home: { ...read.home, isCopy: true } },
+  };
 }
 
 /**
@@ -54,11 +59,12 @@ export function toCopiedRead(copy: ITextDraw, read: IReadTextDraw): IReadTextDra
  *
  * @param settings - How the project is exported
  * @param textdraws - The TextDraws to write
+ * @param design - Every TextDraw of the document, which the names of a script are given out among
  * @returns The options, as the package takes them
  */
-export function toExportOptions(settings: IExportSettings, textdraws: ReadonlyArray<ITextDraw>): TPawnExportInit {
+export function toExportOptions(settings: IExportSettings, textdraws: ReadonlyArray<ITextDraw>, design: ReadonlyArray<ITextDraw> = textdraws): TPawnExportInit {
   const { keepsArguments, keepsSetters, ...options } = settings.pawn;
-  const known = textdraws.flatMap((textdraw) => {
+  const known = design.flatMap((textdraw) => {
     const read = Object.hasOwn(settings.read, textdraw.id) ? settings.read[textdraw.id] : undefined;
 
     return read === undefined ? [] : [[textdraw, read] as const];
@@ -68,5 +74,7 @@ export function toExportOptions(settings: IExportSettings, textdraws: ReadonlyAr
     ...options,
     explicit: Object.fromEntries(keepsSetters ? known.map(([textdraw, read]) => [textdraw.id, read.setters]) : []),
     verbatim: Object.fromEntries(keepsArguments ? known.map(([textdraw, read]) => [textdraw.id, findKeptArguments(textdraw, read)]) : []),
+    homes: Object.fromEntries(known.flatMap(([{ id }, { home }]) => home === undefined ? [] : [[id, home]])),
+    design,
   };
 }

@@ -69,14 +69,16 @@ PlayerTextDrawFont(playerid, hud[other][i], 2);`);
     expect(guessed[0]?.message).toContain("alignment is 0");
   });
 
-  it("should remember the setters the code had, and what it computed with what stands in its place", () => {
+  it("should remember the setters the code had, what it computed with what stands in its place, and what it keeps each in", () => {
     const { textdraws } = readScript(SCRIPT);
+    const home = { player: "playerid", setter: null, declaration: "new PlayerText:hud[MAX_PLAYERS][2]", turn: 0, isCopy: false };
 
     expect(textdraws[0]?.read).toEqual({
       setters: [EPawnProperty.FONT, EPawnProperty.ALIGNMENT],
       arguments: { "position.x": { source: "baseX", value: 0 } },
+      home: { ...home, handle: "hud[playerid][0]", array: { place: 0, size: 2, taken: [] } },
     });
-    expect(textdraws[1]?.read).toEqual({ setters: [], arguments: {} });
+    expect(textdraws[1]?.read).toEqual({ setters: [], arguments: {}, home: { ...home, handle: "hud[playerid][1]", array: { place: 1, size: 2, taken: [] } } });
   });
 
   it("should remember with a computed argument the value the TextDraw holds for it, whatever kind of value that is", () => {
