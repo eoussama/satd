@@ -1,6 +1,10 @@
 import type { TNullable } from "@eoussama/core";
 import type { IRectangle } from "@satd/layout";
+import type { TColor } from "@satd/model";
 import type { IPoint, IRect } from "@satd/viewport";
+
+import type { IContentFrame } from "./frame.type.ts";
+import type { IScreenLayout } from "./layout.type.ts";
 
 
 
@@ -84,4 +88,54 @@ export interface IPlayClick {
    * How many clicks the script was told of one after the other, this one included, which tells two clicks on one TextDraw apart
    */
   readonly count: number;
+}
+
+/**
+ * @description
+ * What the preview is painted from: the screen as it is, and what of it a player points at
+ */
+export interface IPlayFrame extends IContentFrame {
+
+  /**
+   * @description
+   * Lay the same TextDraws out with the hover color in place of the color of each that is pointed at.
+   * It is asked for where the screen is painted as in the game, which has no other use for the color.
+   *
+   * @returns The layout
+   */
+  readonly tint: () => IScreenLayout;
+
+  /**
+   * @description
+   * The ids of the TextDraws that are pointed at
+   */
+  readonly pointed: ReadonlySet<string>;
+
+  /**
+   * @description
+   * The color they have, alpha included
+   */
+  readonly hoverColor: TColor;
+}
+
+/**
+ * @description
+ * What paints the preview
+ */
+export interface IPlayPainter {
+
+  /**
+   * @description
+   * Paint a frame, over whatever showed
+   *
+   * @param frame - The screen, what is pointed at, and how large it shows
+   * @returns Whether it shows the way the frame asks for: in outline it does, and as in the game once the graphics card painted it
+   */
+  readonly paint: (frame: IPlayFrame) => boolean;
+
+  /**
+   * @description
+   * Take the canvases out of the page, and what they hold off the graphics card
+   */
+  readonly dispose: () => void;
 }
