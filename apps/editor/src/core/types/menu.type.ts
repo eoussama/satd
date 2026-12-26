@@ -654,26 +654,3 @@ export interface IMenuText extends IMenuControlBase {
  * Something the command menu sets: a setting, a property of what is selected, an option of the view or of an export
  */
 export type TMenuControl = IMenuChoice | IMenuColor | IMenuNumbers | IMenuSwitch | IMenuText;
-
-/**
- * @description
- * Items of one kind that are read together, and only once more when what they are made of is something else
- */
-export interface IMenuSource {
-
-  /**
-   * @description
-   * Tell what the items are made of. They are read again once any of it is another.
-   *
-   * @returns What they are made of
-   */
-  readonly from: () => ReadonlyArray<unknown>;
-
-  /**
-   * @description
-   * Read the items
-   *
-   * @returns The items, in the order they are listed in
-   */
-  readonly read: () => ReadonlyArray<IMenuItem>;
-}
