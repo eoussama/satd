@@ -70,11 +70,11 @@ const PLAIN = createTextDraw({ id: "a", name: "a" });
 describe("parseSheet", () => {
   describe("the document", () => {
     it("should read an empty sheet as a document with no name and no TextDraw", () => {
-      expect(parseSheet("")).toEqual({ document: { version: 1, name: "", textdraws: [] }, problems: [], outline: { rules: [], groups: [], definitions: [], name: null } });
+      expect(parseSheet("")).toEqual({ document: { version: 1, name: "", textdraws: [], groups: [] }, problems: [], outline: { rules: [], groups: [], definitions: [], name: null } });
     });
 
     it("should name the document", () => {
-      expect(parseSheet("@name \"Bank\";").document).toEqual({ version: 1, name: "Bank", textdraws: [] });
+      expect(parseSheet("@name \"Bank\";").document).toEqual({ version: 1, name: "Bank", textdraws: [], groups: [] });
       expect(parseSheet("@name \"say \\\"hi\\\" ñ\"").document.name).toBe("say \"hi\" ñ");
     });
 

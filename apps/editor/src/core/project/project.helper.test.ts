@@ -1,4 +1,4 @@
-import { createDocument, createTextDraw } from "@satd/model";
+import { createDocument, createTextDraw, toWrittenDocument } from "@satd/model";
 import { EPawnArgument, EPawnProperty, EPawnTarget } from "@satd/pawn";
 import { EAxis } from "@satd/snap";
 import { ZOOM_MAX } from "@satd/viewport";
@@ -78,7 +78,7 @@ describe("a project", () => {
       const project = createProject(GUIDED);
 
       expect(project.editor.guides).toEqual([{ axis: "x", position: 320 }, { axis: "y", position: 100.5 }]);
-      expect(Object.keys(JSON.parse(JSON.stringify(project.document)) as object)).toEqual(["version", "name", "textdraws"]);
+      expect(Object.keys((JSON.parse(serializeProject(project)) as { document: object }).document)).toEqual(["version", "name", "textdraws"]);
     });
 
     it("should be there again on the document that is read, wherever that is opened", () => {
@@ -116,7 +116,7 @@ describe("a project", () => {
       const written = JSON.parse(serializeProject(createProject(DOCUMENT, { hidden: ["b"], locked: ["a"] }))) as Record<string, unknown>;
 
       expect(Object.keys(written)).toEqual(["version", "document", "editor"]);
-      expect(written.document).toEqual(JSON.parse(JSON.stringify(DOCUMENT)));
+      expect(written.document).toEqual(JSON.parse(JSON.stringify(toWrittenDocument(DOCUMENT))));
     });
   });
 
