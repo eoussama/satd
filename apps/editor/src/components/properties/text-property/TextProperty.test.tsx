@@ -297,7 +297,7 @@ describe("the text property", () => {
       const before = steps();
 
       fireEvent.click(screen.getByRole("button", { name: "Pick a sprite" }));
-      fireEvent.click(await screen.findByRole("button", { name: "hud:radar_centre, 16 × 16" }));
+      fireEvent.click(await screen.findByRole("button", { name: "hud:radar_centre 16 × 16" }));
 
       expect(texts()[2]).toBe("hud:radar_centre");
       expect(steps()).toBe(before + 1);
