@@ -250,25 +250,29 @@ test.describe("the theme", () => {
     await page.mouse.move(700, 400);
 
     // Each color is read beside what the page makes of the token it is to be.
-    const read = async (): Promise<Array<ReadonlyArray<string | undefined>>> => page.evaluate(() => {
+    const read = async (): Promise<Array<ReadonlyArray<string>>> => page.evaluate<Array<ReadonlyArray<string>>>(`(() => {
       const probe = document.body.appendChild(document.createElement("i"));
-      const token = (name: string): string => {
-        probe.style.color = `var(--${name})`;
+      const token = (name) => {
+        probe.style.color = "var(--" + name + ")";
 
         return getComputedStyle(probe).color;
       };
-      const row = getComputedStyle(document.querySelector("[role=option][data-layer=Title]")!);
+      const row = getComputedStyle(document.querySelector("[role=option][data-layer=Title]"));
+      const icon = name => getComputedStyle(document.querySelector("[role=option][data-layer=" + name + "] [data-kind]")).color;
+      const line = " 2px 0px 0px 0px inset";
       const pairs = [
         [row.backgroundColor, token("selected")],
-        [/rgb\([^)]*\) 2px 0px 0px 0px inset/.exec(row.boxShadow)?.[0], `${token("primary")} 2px 0px 0px 0px inset`],
-        ...([["Title", "text"], ["Panel", "box"], ["Logo", "sprite"], ["Car", "preview"]] as const)
-          .map(([name, kind]) => [getComputedStyle(document.querySelector(`[role=option][data-layer=${name}] [data-kind]`)!).color, token(`kind-${kind}`)]),
+        [row.boxShadow.split(/, (?=rgb)/).find(shadow => shadow.endsWith(line)) ?? "", token("primary") + line],
+        [icon("Title"), token("kind-text")],
+        [icon("Panel"), token("kind-box")],
+        [icon("Logo"), token("kind-sprite")],
+        [icon("Car"), token("kind-preview")],
       ];
 
       probe.remove();
 
       return pairs;
-    });
+    })()`);
 
     for (const colorScheme of ["dark", "light"] as const) {
       await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
