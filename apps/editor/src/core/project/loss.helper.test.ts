@@ -103,7 +103,7 @@ describe("a storage that is cleared while the editor is open", () => {
     ]);
   });
 
-  it("should leave a project to be opened again whose tab was closed, with what the window has of it", async () => {
+  it("should keep one again as well whose tab was closed, which is opened again with its history then", async () => {
     await openTabs("one", "two");
     addToTab("b");
     await keepProject();
@@ -111,7 +111,7 @@ describe("a storage that is cleared while the editor is open", () => {
     fake.clear();
     await lookAtStorage();
 
-    expect(toasts.at(-1)?.description).toContain("one can still be reopened in this window. This is gone: the project Radar.");
+    expect(toasts.at(-1)?.description).toContain("one and two are kept again, as they are in this window. This is gone: the project Radar.");
 
     await reopenTab();
 
