@@ -32,6 +32,14 @@ describe("a project", () => {
       expect(project.editor).toEqual({ hidden: ["b"], locked: ["a", "c"], screen: { width: 1280, height: 720 }, camera: { x: -40, y: 12, zoom: 2 }, background, customs: [], export: null, sheet: null });
     });
 
+    it("should keep the name of the picture of San Andreas it is laid over, one this version does not have included, and no name that is none", () => {
+      const read = (scene: unknown): unknown => parseProject(JSON.stringify({ version: 1, document: DOCUMENT, editor: { background: { kind: "picture", color: 255, scene } } }))[1]?.editor.background;
+
+      expect(read("desert")).toEqual({ kind: EBackground.PICTURE, color: 0xFF, scene: "desert" });
+      expect(read("liberty-city")).toEqual({ kind: EBackground.PICTURE, color: 0xFF, scene: "liberty-city" });
+      expect([read(""), read(7), read("x".repeat(65)), read(null)]).toEqual(Array.from({ length: 4 }).fill({ kind: EBackground.PICTURE, color: 0xFF }));
+    });
+
     it("should have nothing hidden, nothing locked, no screen, no camera, no background, no custom model and nothing said of how it is exported unless told", () => {
       expect(createProject(DOCUMENT).editor).toEqual({ hidden: [], locked: [], screen: null, camera: null, background: null, customs: [], export: null, sheet: null });
     });
@@ -49,7 +57,7 @@ describe("a project", () => {
     const read = { a: { setters: [EPawnProperty.FONT], arguments: { [EPawnArgument.X]: { source: "HUD_X", value: 0 } } } };
 
     it("should be said once something was asked for, and come back as it was", () => {
-      const settings = { pawn: { ...DEFAULT_PAWN_SETTINGS, target: EPawnTarget.SAMP, functions: true }, picture: { scale: 3, background: false }, read };
+      const settings = { pawn: { ...DEFAULT_PAWN_SETTINGS, target: EPawnTarget.SAMP, functions: true }, picture: { scale: 3, background: false, hud: false }, read };
       const project = createProject(DOCUMENT, { export: settings });
 
       expect(project.editor.export).toEqual(settings);

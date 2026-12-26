@@ -88,6 +88,8 @@ function explainSelection(): TNullable<string> {
 const REASONS: Readonly<Partial<Record<TCommand, () => string>>> = {
   [ECommand.UNDO]: () => "There is nothing to undo",
   [ECommand.REDO]: () => "There is nothing to redo",
+  [ECommand.SHOW_HUD]: () => "All of it shows already",
+  [ECommand.HIDE_HUD]: () => "None of it shows",
   [ECommand.SELECT_ALL]: () => "Everything that can be is selected, or there is nothing",
   [ECommand.EDIT_CONTENT]: () => useDocumentStore.getState().selection.length === 0 ? NOTHING_SELECTED : "One TextDraw is edited at a time",
   [ECommand.RENAME]: () => useDocumentStore.getState().selection.length === 0 ? NOTHING_SELECTED : "A name is given to one TextDraw",

@@ -93,7 +93,7 @@ describe("the options of the exports in the command menu", () => {
     set(PICTURE_CONTROLS.scale, "1280x896");
     set(PICTURE_CONTROLS.background, "off");
 
-    expect(useExportStore.getState().settings.picture).toEqual({ scale: 2, background: false });
+    expect(useExportStore.getState().settings.picture).toEqual({ scale: 2, background: false, hud: false });
 
     set(PICTURE_CONTROLS.scale, "4");
 

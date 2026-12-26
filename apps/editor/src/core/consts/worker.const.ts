@@ -35,3 +35,9 @@ export const HELD_MESSAGE = "satd:held";
  * It looks when it opens, and again when its window comes back and it has not looked for this long.
  */
 export const UPDATE_LOOK_INTERVAL = 3_600_000;
+
+/**
+ * @description
+ * What the cache is called the pictures of San Andreas are kept in once they were picked. It is no version's: they stay as a new one comes.
+ */
+export const PICTURE_CACHE = `${CACHE_PREFIX}pictures`;

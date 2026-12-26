@@ -816,7 +816,7 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
       };
 
       // Black alone is sure to be dark. Anything else, and what the game view painted, may be as light as the lines are.
-      const isShaded = frame.mode === EViewMode.GAME || frame.background.kind !== EBackground.BLACK;
+      const isShaded = frame.mode === EViewMode.GAME || frame.background.kind !== EBackground.BLACK || frame.hud.length > 0;
       const inner = { outline: theme.outline, name: theme.name, text: theme.text };
       const outer = { outline: theme.outerOutline, name: theme.outerOutline, text: theme.outerText };
 

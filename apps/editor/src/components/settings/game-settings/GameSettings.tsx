@@ -32,7 +32,7 @@ const ASKING_TITLES = {
  * @description
  * The game files section of the settings: where the user hands the editor their own game, and sees what it made of it.
  *
- * - Why: the editor ships nothing of the game's. It reads the fonts, the sprites and the models from the user's own copy,
+ * - Why: the editor ships no file of the game. It reads the fonts, the sprites and the models from the user's own copy,
  *   in the browser, and nothing leaves it.
  * - While nothing is known of the game, every way the browser has of handing the folder over.
  * - While a folder is read, how far the reading is.
@@ -68,7 +68,7 @@ function GameSettings(): JSX.Element {
     <div className="min-h-0 flex-1 overflow-y-auto">
       <SettingGroup title="Your own copy of the game">
         <p className="py-1 text-pretty">
-          SATD ships nothing of the game's. To draw TextDraws the way the game does, it reads the fonts, the textures and the models
+          SATD ships no file of the game. To draw TextDraws the way the game does, it reads the fonts, the textures and the models
           from your own copy of GTA San Andreas: the folder that holds gta_sa.exe, with data and models in it.
         </p>
 

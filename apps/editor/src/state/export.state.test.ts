@@ -22,12 +22,12 @@ describe("the export store", () => {
     expect(useExportStore.getState().settings).toEqual({
       ...DEFAULT_EXPORT_SETTINGS,
       pawn: { ...DEFAULT_EXPORT_SETTINGS.pawn, target: EPawnTarget.SAMP, functions: true },
-      picture: { scale: 2, background: true },
+      picture: { scale: 2, background: true, hud: false },
     });
   });
 
   it("should take how a project that is opened is exported, and let go of it for one that says nothing", () => {
-    const settings = { ...DEFAULT_EXPORT_SETTINGS, picture: { scale: 4, background: false } };
+    const settings = { ...DEFAULT_EXPORT_SETTINGS, picture: { scale: 4, background: false, hud: false } };
 
     useExportStore.getState().open(settings);
 

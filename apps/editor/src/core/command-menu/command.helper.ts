@@ -11,6 +11,7 @@ import { useSettingsStore } from "../../state/settings.state.ts";
 import { formatCommandShortcut } from "../commands/keymap.helper.ts";
 import { COMMAND_GROUP_TITLES } from "../consts/command-group.const.ts";
 import { COMMANDS } from "../consts/commands.const.ts";
+import { HUD_OFFERS } from "../consts/hud.const.ts";
 import { COMMAND_DEFAULTS } from "../consts/keymap.const.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
@@ -36,6 +37,7 @@ const TWINS: Readonly<Partial<Record<string, string>>> = {
   [ECommand.TOGGLE_GRID]: "view.grid",
   [ECommand.TOGGLE_RULERS]: "view.rulers",
   [ECommand.TOGGLE_SNAPPING]: "view.snapping",
+  ...Object.fromEntries(HUD_OFFERS.map(({ command, part }) => [command, `hud.${part}`])),
 };
 
 /**
