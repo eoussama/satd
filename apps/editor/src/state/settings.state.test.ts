@@ -213,6 +213,17 @@ describe("the settings store", () => {
     });
   });
 
+  describe("what shows of the HUD", () => {
+    it("should be changed in the settings and in the browser", () => {
+      const { parts } = useSettingsStore.getState().settings.hud;
+
+      useSettingsStore.getState().setHud({ parts: { ...parts, chat: true }, chatLines: 14 });
+
+      expect(useSettingsStore.getState().settings.hud).toMatchObject({ parts: { chat: true, map: false }, chatLines: 14 });
+      expect(kept()).toMatchObject({ hud: { parts: { chat: true, map: false }, chatLines: 14 } });
+    });
+  });
+
   describe("the shortcuts", () => {
     it("should take the user's own shortcuts, and keep them the way the keymap saves them", () => {
       useSettingsStore.getState().setShortcuts({ "edit.undo": [{ mod: true, alt: false, shift: false, key: "u" }] });

@@ -241,7 +241,7 @@ function runWorker(source: string, location: string = "https://satd.test/sw.js")
 
     const body = edge.get(request.url) ?? server.get(request.url.replace(/\?.*$/, ""));
 
-    return body === undefined ? { ok: false, body: "" } : { ok: true, body };
+    return body === undefined ? { ok: false, body: "" } : { ok: true, body, clone: () => ({ ok: true, body }) } as IResponse;
   };
 
   /**
@@ -271,6 +271,9 @@ function runWorker(source: string, location: string = "https://satd.test/sw.js")
         requests.forEach((request, index) => entries.set(request.url, responses[index] as IResponse));
       },
       match: async (url: string): Promise<IResponse | undefined> => entries.get(url),
+      put: async (url: string, response: IResponse): Promise<void> => void entries.set(url, response),
+      keys: async (): Promise<Array<{ url: string }>> => Array.from(entries.keys(), url => ({ url })),
+      delete: async (request: { url: string }): Promise<boolean> => entries.delete(request.url),
     };
   };
 
@@ -597,6 +600,48 @@ describe("the service worker of a build", () => {
       expect(world.asked).toEqual([]);
     });
 
+    it("should keep a picture of San Andreas once it was asked for, and answer with it from then on, with no network and in a later version", async () => {
+      const later = { "backgrounds/desert.webp": "aaa", "backgrounds/base.webp": "bbb" };
+      const picture = `${ORIGIN}/backgrounds/desert.webp`;
+      const pictured = runWorker(createServiceWorker(FILES, "one", later));
+
+      pictured.server.set(picture, "the desert");
+
+      expect((await pictured.request(picture)).response?.body).toBe("the desert");
+      expect(pictured.asked.map(request => request.url)).toEqual([`${picture}?aaa`]);
+
+      pictured.state.online = false;
+
+      expect((await pictured.request(picture)).response?.body).toBe("the desert");
+      expect(pictured.asked).toHaveLength(1);
+      await expect(pictured.request(`${ORIGIN}/backgrounds/base.webp`)).rejects.toThrow("Failed to fetch");
+
+      await pictured.dispatch("activate");
+
+      expect(Array.from(pictured.caches.get("satd-pictures")?.keys() ?? [])).toEqual([`${picture}?aaa`]);
+    });
+
+    it("should let go of a picture that is another one now, or is gone from this version", async () => {
+      const pictured = runWorker(createServiceWorker(FILES, "two", { "backgrounds/desert.webp": "ccc" }));
+
+      pictured.caches.set("satd-pictures", new Map([[`${ORIGIN}/backgrounds/desert.webp?aaa`, { ok: true, body: "old" }], [`${ORIGIN}/backgrounds/desert.webp?ccc`, { ok: true, body: "new" }], [`${ORIGIN}/backgrounds/base.webp?bbb`, { ok: true, body: "gone" }]]));
+      await pictured.dispatch("activate");
+
+      expect(Array.from(pictured.caches.get("satd-pictures")?.keys() ?? [])).toEqual([`${ORIGIN}/backgrounds/desert.webp?ccc`]);
+    });
+
+    it("should keep nothing of a picture the server does not have, and show one the browser has no caches for", async () => {
+      const pictured = runWorker(createServiceWorker(FILES, "one", { "backgrounds/desert.webp": "aaa" }));
+
+      expect((await pictured.request(`${ORIGIN}/backgrounds/desert.webp`)).response?.ok).toBe(false);
+      expect(pictured.caches.get("satd-pictures")?.size).toBe(0);
+
+      pictured.state.readable = false;
+      pictured.server.set(`${ORIGIN}/backgrounds/desert.webp`, "the desert");
+
+      expect((await pictured.request(`${ORIGIN}/backgrounds/desert.webp`)).response?.body).toBe("the desert");
+    });
+
     it("should ask the network for a file of the build its cache lost, and keep nothing of the answer", async () => {
       world.caches.get("satd-one")?.delete(`${ORIGIN}/favicon.svg?one`);
 
@@ -655,6 +700,23 @@ describe("the files of a build", () => {
     await writeFile(join(root, "social.png"), "picture");
 
     expect(await listFiles(root)).toEqual(["assets/index-abc.js", "favicon.svg", "index.html"]);
+  });
+
+  it("should not list what lies beside the pictures of San Andreas to be read, and have the pictures kept later than the rest", async () => {
+    await mkdir(join(root, "backgrounds/small"), { recursive: true });
+    await mkdir(join(root, "backgrounds/licenses"), { recursive: true });
+    await Promise.all(["README.md", "desert.webp", "small/desert.webp", "licenses/libsamp.txt"].map(async file => writeFile(join(root, "backgrounds", file), file)));
+
+    expect((await listFiles(root)).filter(file => file.startsWith("backgrounds/"))).toEqual(["backgrounds/desert.webp", "backgrounds/small/desert.webp"]);
+
+    await writeServiceWorker(root);
+
+    const source = await readFile(join(root, WORKER_FILE), "utf8");
+    const [, urls = ""] = /^const URLS = (.*);$/m.exec(source) ?? [];
+
+    expect(urls).toContain("./backgrounds/small/desert.webp");
+    expect(urls).not.toContain("./backgrounds/desert.webp");
+    expect(source).toMatch(/const LATER = new Map\(Object\.entries\(\{"backgrounds\/desert\.webp":"[\da-f]{12}"\}\)/);
   });
 
   it("should not list the worker itself", async () => {

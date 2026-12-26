@@ -20,14 +20,14 @@ const WHITE = 0xFFFFFFFF;
 
 /**
  * @description
- * Check if two backgrounds are the same: the same thing shown, and the same color kept
+ * Check if two backgrounds are the same: the same thing shown, and the same color and picture kept
  *
  * @param first - A background
  * @param second - Another background
  * @returns True if nothing tells the two apart, false otherwise
  */
 export function isSameBackground(first: IBackground, second: IBackground): boolean {
-  return first === second || (first.kind === second.kind && first.color === second.color);
+  return first === second || (first.kind === second.kind && first.color === second.color && (first.scene ?? null) === (second.scene ?? null));
 }
 
 /**

@@ -1,3 +1,4 @@
+import type { TNullable } from "@eoussama/core";
 import type { TColor } from "@satd/model";
 
 import type { TBackground } from "../enums/background.enum.ts";
@@ -24,6 +25,38 @@ export interface IBackground {
    * A screen hides all of what lies behind it, so the color is drawn solid whatever its alpha.
    */
   readonly color: TColor;
+
+  /**
+   * @description
+   * Which picture of San Andreas the screen shows while it shows a picture, by its name, or nothing for a picture of the user's own.
+   * It is kept as it is even when this version of the editor has no picture of that name.
+   */
+  readonly scene?: TNullable<string>;
+}
+
+/**
+ * @description
+ * A picture of San Andreas that comes with the editor
+ */
+export interface IScene {
+
+  /**
+   * @description
+   * What a project keeps of it, and what its files are named after
+   */
+  readonly name: string;
+
+  /**
+   * @description
+   * What it is called
+   */
+  readonly title: string;
+
+  /**
+   * @description
+   * What else people look for it by, for the command menu
+   */
+  readonly words: string;
 }
 
 /**
@@ -55,4 +88,11 @@ export interface IBackdropPicture {
    * The picture, as a canvas draws it
    */
   readonly image: CanvasImageSource;
+
+  /**
+   * @description
+   * Whether it covers the screen with its middle, and is cut where the screen has another shape, as a picture of San Andreas is.
+   * One of the user's own is stretched over the screen, as the game stretches its frame.
+   */
+  readonly isCover?: boolean;
 }

@@ -10,11 +10,12 @@ import { useViewStore } from "../../state/view.state.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { recordToasts } from "../../test/toasts.ts";
 import { PICTURE_MAX_BYTES } from "../consts/background.const.ts";
+import { SCENES } from "../consts/scene.const.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { closeDatabase } from "../storage/database.helper.ts";
 import { readPicture, writePicture } from "../storage/pictures.helper.ts";
 import { findWork, takeWork } from "../tabs/work.helper.ts";
-import { choosePicture, copyPicture, dropPicture, loadPicture, showBackground, takePicture } from "./picture.helper.ts";
+import { choosePicture, copyPicture, dropPicture, loadPicture, showBackground, showOwnPicture, showScene, takePicture } from "./picture.helper.ts";
 
 
 
@@ -273,6 +274,98 @@ describe("the picture a project is laid over", () => {
       expect(await takePicture("one")).toEqual(RECORD);
       expect((await readPicture("one"))[1]).toBeNull();
       expect(await takePicture("one")).toBeNull();
+    });
+  });
+
+  describe("a picture of San Andreas", () => {
+    const desert = SCENES.find(scene => scene.name === "desert")!;
+    const base = SCENES.find(scene => scene.name === "base")!;
+    let answer: (name: string) => Promise<object>;
+
+    beforeEach(() => {
+      answer = async () => ({ ok: true, blob: async () => new Blob([RECORD.bytes]) });
+      vi.stubGlobal("fetch", vi.fn(async (url: string) => answer(url)));
+    });
+
+    it("should lie behind the TextDraws once it is there, with what lay there before until then", async () => {
+      const showing = showScene(desert);
+
+      expect(useViewStore.getState().background.kind).toBe(EBackground.BLACK);
+
+      await showing;
+
+      expect(useViewStore.getState().background).toMatchObject({ kind: EBackground.PICTURE, scene: "desert" });
+      expect(usePictureStore.getState().picture).toMatchObject({ name: "Desert", isCover: true });
+    });
+
+    it("should be the last of several that are picked, whichever arrives first", async () => {
+      let arrive: () => void = () => {};
+
+      answer = async url => new Promise((resolve) => {
+        const settle = (): void => resolve({ ok: true, blob: async () => new Blob([RECORD.bytes]) });
+
+        if (url.includes("desert")) {
+          arrive = settle;
+        }
+        else {
+          settle();
+        }
+      });
+
+      const slow = showScene(desert);
+
+      await showScene(base);
+      arrive();
+      await slow;
+
+      expect(useViewStore.getState().background.scene).toBe("base");
+      expect(usePictureStore.getState().picture?.name).toBe("Desert base");
+      expect(toasts()).toEqual([]);
+    });
+
+    it("should change nothing when it cannot be had, and say so with the way to try again", async () => {
+      answer = async () => {
+        throw new TypeError("Failed to fetch");
+      };
+      await showScene(desert);
+
+      expect(useViewStore.getState().background.kind).toBe(EBackground.BLACK);
+      expect(toasts()).toEqual([["The picture of Desert could not be loaded. Look at your connection and try again.", "error"]]);
+      expect(asked[0]?.actionProps?.children).toBe("Try again");
+    });
+
+    it("should be there again as its project is opened, by the name the project keeps", async () => {
+      useViewStore.getState().setBackground({ kind: EBackground.PICTURE, color: 0xFF, scene: "desert" });
+      await writePicture("one", RECORD);
+      await loadPicture("one");
+
+      expect(usePictureStore.getState().picture?.name).toBe("Desert");
+    });
+
+    it("should be black for a name this version has no picture of, which the project keeps", async () => {
+      useViewStore.getState().setBackground({ kind: EBackground.PICTURE, color: 0xFF, scene: "liberty-city" });
+      await loadPicture("one");
+
+      expect(usePictureStore.getState().picture).toBeNull();
+      expect(useViewStore.getState().background.scene).toBe("liberty-city");
+      expect(fetch).not.toHaveBeenCalled();
+    });
+
+    it("should give way to the picture of the user's own the browser still keeps, or to one they are asked for", async () => {
+      await writePicture("one", RECORD);
+      await showScene(desert);
+      await showOwnPicture();
+
+      expect(usePictureStore.getState().picture?.name).toBe("server.png");
+      expect(useViewStore.getState().background).toMatchObject({ kind: EBackground.PICTURE, scene: null });
+
+      await showScene(desert);
+      await takePicture("one");
+      picked = file("mine.png", [137, 80]);
+      await showOwnPicture();
+
+      expect(usePictureStore.getState().picture?.name).toBe("mine.png");
+      expect(useViewStore.getState().background.scene).toBeNull();
     });
   });
 });

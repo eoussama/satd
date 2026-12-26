@@ -6,6 +6,7 @@ import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { findRow, toRows } from "../../test/menu.ts";
 import { BACKGROUND_OPTIONS } from "../consts/background.const.ts";
+import { SCENES } from "../consts/scene.const.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { readTypedValue, toControlItem, toControlPage } from "./control.helper.ts";
 import { beginViewTrial } from "./trial.helper.ts";
@@ -63,7 +64,7 @@ describe("the view in the command menu", () => {
     const rows = toRows(toControlPage(control("background")).list(""));
 
     expect(rows.slice(0, BACKGROUND_OPTIONS.length).map(row => row.title)).toEqual(BACKGROUND_OPTIONS.map(option => option.label));
-    expect(rows.slice(BACKGROUND_OPTIONS.length).map(row => row.id)).toEqual(["view:background-color", "view:background-picture"]);
+    expect(rows.slice(BACKGROUND_OPTIONS.length).map(row => row.id)).toEqual([...SCENES.map(scene => `view:background=scene:${scene.name}`), "view:background-color", "view:background-picture"]);
 
     findRow(rows, "view:background=checkerboard").run?.();
 
