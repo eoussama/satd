@@ -166,6 +166,7 @@ function LayerList(): JSX.Element {
   const dragRef = useRef<TNullable<IDrag>>(null);
   const pointerRef = useRef<TNullable<number>>(null);
   const revealedRef = useRef<TNullable<string>>(null);
+  const pointedRef = useRef<TNullable<string>>(null);
   const searchedRef = useRef({ project, search });
   const settled = settleSelection(order, { selection, anchor, active, roamed });
   const current = settled.active;
@@ -217,6 +218,19 @@ function LayerList(): JSX.Element {
       reveal(currentIndex);
     }
   }, [project, search, currentIndex, reveal, ref]);
+
+  // A row can go from under a pointer that rests, as while something is searched for, and nothing tells the canvas then to frame its TextDraw no longer.
+  useEffect(() => {
+    const { id, hover } = useHoverStore.getState();
+
+    if (pointedRef.current !== null && !order.includes(pointedRef.current)) {
+      if (id === pointedRef.current) {
+        hover(null);
+      }
+
+      pointedRef.current = null;
+    }
+  }, [order]);
 
   // A TextDraw is renamed where its row is, which can be out of view.
   useLayoutEffect(() => {
@@ -598,10 +612,11 @@ function LayerList(): JSX.Element {
    * @description
    * Tell the canvas which TextDraw the pointer is over in the list
    *
-   * @param event - The pointer coming over something of the list
+   * @param id - The id of the TextDraw, or null when the pointer is over none
    */
-  const onPointerOver = (event: PointerEvent<HTMLDivElement>): void => {
-    useHoverStore.getState().hover(event.target instanceof Element ? event.target.closest<HTMLElement>(ROW)?.dataset.layer ?? null : null);
+  const point = (id: TNullable<string>): void => {
+    pointedRef.current = id;
+    useHoverStore.getState().hover(id);
   };
 
   /**
@@ -658,8 +673,8 @@ function LayerList(): JSX.Element {
               onPointerMove={onPointerMove}
               onPointerUp={onPointerUp}
               onPointerCancel={onPointerCancel}
-              onPointerOver={onPointerOver}
-              onPointerLeave={() => useHoverStore.getState().hover(null)}
+              onPointerOver={event => point(event.target instanceof Element ? event.target.closest<HTMLElement>(ROW)?.dataset.layer ?? null : null)}
+              onPointerLeave={() => point(null)}
               onDoubleClick={onDoubleClick}
               onContextMenuCapture={onContextMenuCapture}
             />
