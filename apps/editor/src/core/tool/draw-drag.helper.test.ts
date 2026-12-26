@@ -119,6 +119,21 @@ describe("a drag that draws", () => {
     expect(seen().x + seen().width / 2).toBeCloseTo(600, 1);
   });
 
+  it("should keep what is square so where it catches on something, with a place that reads well across from that", () => {
+    addSprite("a", 100, 100);
+    useViewStore.setState({ screen: { width: 1920, height: 1080 } });
+
+    const drag = createDrawDrag({ x: 1200.4, y: 243 }, ETextDrawKind.SPRITE);
+
+    // The top is on that of the sprite, and the bottom on the middle of the screen.
+    drag.move({ x: 1500.4, y: 300 }, { ...NONE, shift: true });
+
+    expect(last().position.x).toBe(400);
+    expect(seen().y).toBeCloseTo(1080 * 100 / 448, 1);
+    expect(seen().y + seen().height).toBeCloseTo(540, 1);
+    expect(seen().width).toBeCloseTo(seen().height, 1);
+  });
+
   it("should begin and end on what is near, show what it caught on, and catch on nothing with Control or Command held", () => {
     addSprite("a", 100, 100);
 

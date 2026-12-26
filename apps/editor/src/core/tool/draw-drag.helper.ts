@@ -216,6 +216,7 @@ function drawRect(from: ICorner, point: IPoint, kind: TTextDrawKind, keys: IDrag
  * @description
  * Make what a drag has drawn: the TextDraw of the rectangle, with numbers that read well where its edges caught on nothing.
  * A square is as wide as it is high on the target screen, where a unit is not. Its width is what is rounded, and its height follows.
+ * One that caught on something is as large as that has it, and its place reads well on the axis it caught on nothing.
  *
  * @param created - The TextDraw, as one of its kind starts
  * @param drawing - The rectangle, with what its edges caught on
@@ -226,23 +227,23 @@ function fitDrawing(created: ITextDraw, drawing: IDrawing, isSquare: boolean): I
   const { rect, near, far } = drawing;
   const layout = readScreenLayout();
   const step = readStep();
-  const isHeld = isSquare && [near, far].some(caught => caught.x || caught.y);
-  const put = putTextDraw(created, rect, isHeld ? HELD : near, layout, step);
+  const isHeld = [near, far].some(caught => caught.x || caught.y);
+  const put = putTextDraw(created, rect, isSquare ? { x: near.x || far.x, y: near.y || far.y } : near, layout, step);
   const frame = getResizeFrame(put, layout);
 
   if (frame === null || (isTextFont(put.font) && !put.useBox && rect.width < frame.rect.height * ROOM_SHARE)) {
     return put;
   }
 
-  if (isSquare && !isHeld) {
+  if (isSquare) {
     const unit = getUnitSize(layout.screen).x;
-    const side = step === null ? rect.width : roundToStep(rect.width / unit, step) * unit;
+    const side = step === null || isHeld ? rect.width : roundToStep(rect.width / unit, step) * unit;
     const { x, y } = getFrameRect(frame);
 
     return stretchTextDraw(put, { x: x + side, y: y + side }, HELD, layout, step);
   }
 
-  return stretchTextDraw(put, { x: rect.x + rect.width, y: rect.y + rect.height }, isSquare ? HELD : far, layout, step);
+  return stretchTextDraw(put, { x: rect.x + rect.width, y: rect.y + rect.height }, far, layout, step);
 }
 
 /**
