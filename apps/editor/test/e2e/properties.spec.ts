@@ -6,7 +6,7 @@ import { EFont } from "@satd/model";
 import { addTextDraw, layer, property, readSteps, readTextDraws, scrubHandle, setTextDraws } from "./helpers/document.helper.ts";
 import { readShown } from "./helpers/game.helper.ts";
 import { menuRow } from "./helpers/menu.helper.ts";
-import { closeSettings, openSettings } from "./helpers/project.helper.ts";
+import { closeSettings, onTab, openSettings, toast } from "./helpers/project.helper.ts";
 
 
 
@@ -45,7 +45,7 @@ test.describe("the properties", () => {
     await panel.getByRole("textbox", { name: "Name", exact: true }).fill("Speedometer");
     await page.keyboard.press("Enter");
 
-    await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Speedometer");
 
     // The keys are the canvas's again: that of a tool takes it up, and is not typed over the name.
     await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
