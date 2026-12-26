@@ -166,6 +166,16 @@ describe("the outline painter", () => {
       expect(calls.filter(call => call.method === "fillText").map(call => call.state.fillStyle)).toEqual(["text", "text", "outer-text", "outer-outline"]);
     });
 
+    it("should draw on the other side only what lies there, and leave out the names it leaves out on the screen", () => {
+      const hidden = { ...BOX, id: "h", name: "Hidden", position: { x: 600, y: 125 } };
+      const calls = paintLight([ACROSS, hidden, SPRITE]);
+      const [, second] = calls.filter(call => call.method === "clip");
+      const written = calls.slice(calls.indexOf(second!)).filter(call => call.method === "fillText").map(call => call.args[0]);
+
+      // The sprite is all on the screen, and the name of the box would lie on what the text says.
+      expect(written).toEqual(["Hello", "Over"]);
+    });
+
     it("should draw once where nothing lies beyond it, a name over the top edge included, and where both sides have the same colors", () => {
       expect(paintLight([TEXT]).some(call => call.method === "clip")).toBe(false);
       expect(paintLight([{ ...TEXT, position: { x: 100, y: 4 } }]).some(call => call.method === "clip")).toBe(true);

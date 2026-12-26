@@ -257,9 +257,11 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
   const textFont = `${MEASURE_SIZE}px ${theme.font}`;
   const nameFont = `500 ${MEASURE_SIZE}px ${theme.font}`;
 
-  // The TextDraws a frame shows and where the rectangle each takes is, in device pixels. Both are written over by every frame.
+  // The TextDraws a frame shows, where the rectangle each takes is, in device pixels, and whether any of it, its name included,
+  // lies beyond the edge of the game's screen. All are written over by every frame.
   const shown: Array<IOutline> = [];
   const places: Array<IRect> = [];
+  const beyond: Array<boolean> = [];
 
   // Where the words of the frame are.
   const taken = createTaken();
@@ -516,7 +518,6 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
       const line = getLineWidth(ratio);
       const label = toDevicePixels(STAGE_SMALL_TEXT + STAGE_LABEL_GAP, ratio);
       let count = 0;
-      let isBeyond = false;
 
       /**
        * @description
@@ -541,14 +542,15 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
         if (place.x < pixels.width && place.x + Math.max(place.width, line) > 0 && place.y - label < pixels.height && place.y + Math.max(place.height, line) > 0) {
           shown[count] = outline;
           places[count] = place;
+          beyond[count] = place.x < board.x || place.y - label < board.y || place.x + place.width > board.x + board.width || place.y + place.height > board.y + board.height;
           count++;
-          isBeyond ||= place.x < board.x || place.y - label < board.y || place.x + place.width > board.x + board.width || place.y + place.height > board.y + board.height;
         }
       }
 
       // What the last frame showed beyond this one is let go of.
       shown.length = count;
       places.length = count;
+      beyond.length = count;
 
       if (count === 0) {
         return;
@@ -556,12 +558,14 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
 
       /**
        * @description
-       * Draw what the frame shows of the TextDraws in some colors
+       * Draw what the frame shows of the TextDraws in some colors. Which words are left out is worked out with all of them,
+       * so that it comes out the same whichever are drawn.
        *
        * @param colors - The colors
        * @param isShaded - Whether what lies behind may be as light as they are, and is to be shaded
+       * @param isDrawn - Tells whether a TextDraw is drawn, by its place among those the frame shows
        */
-      const draw = (colors: IOutlineColors, isShaded: boolean): void => {
+      const draw = (colors: IOutlineColors, isShaded: boolean, isDrawn: (index: number) => boolean = () => true): void => {
         if (isShaded) {
           shade(context, locate, line);
         }
@@ -569,8 +573,8 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
         context.globalAlpha = 1;
         context.fillStyle = isShaded ? colors.text : colors.outline;
 
-        for (const outline of shown) {
-          if (outline.frame !== null) {
+        for (const [index, outline] of shown.entries()) {
+          if (outline.frame !== null && isDrawn(index)) {
             strokeRect(context, locate(outline.frame), line);
           }
         }
@@ -581,7 +585,11 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
         context.lineWidth = line;
         context.beginPath();
 
-        for (const outline of shown) {
+        for (const [index, outline] of shown.entries()) {
+          if (!isDrawn(index)) {
+            continue;
+          }
+
           for (const text of outline.lines) {
             strokeRect(context, locate(text.rect), line);
           }
@@ -605,13 +613,19 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
         context.fillStyle = colors.text;
         context.textBaseline = "middle";
 
-        for (const outline of shown) {
+        for (const [index, outline] of shown.entries()) {
           for (const text of outline.lines) {
             const { x, y, width, height } = locate(text.rect);
             const size = height * OUTLINE_TEXT_FILL;
 
             // Nothing is drawn once the letters would be specks.
             if (size < OUTLINE_MIN_TEXT * ratio || text.width === 0 || width <= 0) {
+              continue;
+            }
+
+            taken.take({ x, y, width, height });
+
+            if (!isDrawn(index)) {
               continue;
             }
 
@@ -626,7 +640,6 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
             const squeeze = Math.min(1, width / (text.width * size));
             const anchor = side === "left" ? x : side === "center" ? x + width / 2 : x + width;
 
-            taken.take({ x, y, width, height });
             context.setTransform(scale * squeeze, 0, 0, scale, anchor, y + height / 2);
             context.lineWidth = STAGE_SHADE_WIDTH * ratio / scale;
             write(context, text.text, 0, 0, isShaded);
@@ -659,7 +672,10 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
             const width = (caption === outline.caption ? outline.captionWidth : outline.shortCaptionWidth) * small;
 
             taken.take({ x: place.x + (place.width - width) / 2, y: place.y + (place.height - small) / 2, width, height: small });
-            write(context, caption, place.x + place.width / 2, place.y + place.height / 2, isShaded);
+
+            if (isDrawn(index)) {
+              write(context, caption, place.x + place.width / 2, place.y + place.height / 2, isShaded);
+            }
           }
         }
 
@@ -683,19 +699,21 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
 
           if (name !== "" && !taken.isTaken(room)) {
             taken.take(room);
-            write(context, name, place.x, place.y - rise, isShaded);
+
+            if (isDrawn(index)) {
+              write(context, name, place.x, place.y - rise, isShaded);
+            }
           }
         }
       };
 
       // Black alone is sure to be dark. Anything else, and what the game view painted, may be as light as the lines are.
       const isShaded = frame.mode === EViewMode.GAME || frame.background.kind !== EBackground.BLACK;
-
       const inner = { outline: theme.outline, name: theme.name, text: theme.text };
       const outer = { outline: theme.outerOutline, name: theme.outerOutline, text: theme.outerText };
 
       // Nothing tells the two sides of the edge apart where nothing lies beyond it, or where what surrounds the screen is as dark as it is.
-      if (!isBeyond || (inner.outline === outer.outline && inner.text === outer.text)) {
+      if (!beyond.includes(true) || (inner.outline === outer.outline && inner.text === outer.text)) {
         draw(inner, isShaded);
 
         return;
@@ -706,7 +724,7 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
       draw(inner, isShaded);
       context.restore();
       clip(context, [{ x: 0, y: 0, ...pixels }, board]);
-      draw(outer, false);
+      draw(outer, false, index => beyond[index] === true);
       context.restore();
     },
   };
