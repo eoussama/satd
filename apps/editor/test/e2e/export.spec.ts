@@ -6,7 +6,8 @@ import { expect, test } from "@playwright/test";
 import { createTextDraw, EFont, EScope } from "@satd/model";
 import { EAccentStyle, EFloatStyle, EPawnTarget, ESetterPolicy, EVariableShape, exportPawn } from "@satd/pawn";
 
-import { layer, setTextDraws } from "./helpers/document.helper.ts";
+import { codeField, SCRIPT_FIELD } from "./helpers/code.helper.ts";
+import { layer, readSelection, setTextDraws } from "./helpers/document.helper.ts";
 import { closeSettings, openEditor, openSettings, pickFromDocumentMenu, recordShortcut, renameDocument, toast, waitUntilSaved } from "./helpers/project.helper.ts";
 
 
@@ -66,7 +67,7 @@ test.describe("the export to Pawn", () => {
   });
 
   test("shows the code live as its options change, and keeps them with the project", async ({ page }) => {
-    const code = page.getByRole("region", { name: "Exported code" });
+    const code = codeField(page, SCRIPT_FIELD);
 
     await openExport(page);
     await expect(code).toContainText("new PlayerText:Speed[MAX_PLAYERS];");
@@ -136,11 +137,12 @@ test.describe("the export to Pawn", () => {
 
     await list.getByRole("button", { name: /Señal/ }).click();
 
-    const [lit, line] = await Promise.all([page.locator("[data-slot=code-range]").boundingBox(), page.getByText("Se_al = TextDrawCreate").count()]);
-
-    expect(line).toBe(1);
-    expect(lit?.height).toBe(18);
+    await expect(page.locator(".cm-picked")).toHaveText([/^Se_al = TextDrawCreate/]);
     await expect(page.locator("[data-slot=code-mark]")).toHaveCount(2);
+
+    // Over the canvas a click in the code selects nothing on it.
+    await codeField(page, SCRIPT_FIELD).getByText("Needle = ").click();
+    expect(await readSelection(page)).toEqual([]);
   });
 
   test("writes the selection alone when that is asked for", async ({ page }) => {
@@ -155,7 +157,7 @@ test.describe("the export to Pawn", () => {
     await setTextDraws(page, Array.from({ length: 60 }, (_, index) => ({ name: `Td${index}`, text: `Text ${index}`, outline: 1 })));
     await page.keyboard.press("ControlOrMeta+e");
 
-    const code = page.getByRole("region", { name: "Exported code" });
+    const code = codeField(page, SCRIPT_FIELD);
 
     await code.click();
     await page.keyboard.press("ControlOrMeta+a");
@@ -163,8 +165,15 @@ test.describe("the export to Pawn", () => {
 
     const textdraws = Array.from({ length: 60 }, (_, index) => createTextDraw({ id: `${index}`, name: `Td${index}`, text: `Text ${index}`, outline: 1 }));
 
-    // A browser leaves out the end of the last line of what is selected by hand.
-    await expect.poll(async () => page.evaluate<string>("navigator.clipboard.readText()")).toBe(exportPawn(textdraws).code.trimEnd());
+    await expect.poll(async () => page.evaluate<string>("navigator.clipboard.readText()")).toBe(exportPawn(textdraws).code);
+
+    // It is searched like any code too, and Escape closes the search before it closes the dialog.
+    await page.keyboard.press("ControlOrMeta+f");
+    await page.getByRole("textbox", { name: "Find" }).pressSequentially("Text 47");
+    await page.keyboard.press("Enter");
+    await expect(page.locator(".cm-searchMatch-selected")).toBeInViewport();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog", { name: "Export to Pawn" })).toBeVisible();
   });
 
   test("gives the focus back to what had it, after another dialog took its place too", async ({ page }) => {

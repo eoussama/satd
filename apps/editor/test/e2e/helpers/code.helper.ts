@@ -61,3 +61,9 @@ export async function openText(page: Page): Promise<Locator> {
 export async function readText(page: Page): Promise<string> {
   return page.evaluate<string>("(() => { const { draft, said } = window.__SATD__.sheet.getState(); return draft?.source ?? said?.reading.source ?? ''; })()");
 }
+
+/**
+ * @description
+ * What the field of the exported code is called
+ */
+export const SCRIPT_FIELD = "Exported code";

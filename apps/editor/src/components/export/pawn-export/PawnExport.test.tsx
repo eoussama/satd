@@ -1,14 +1,14 @@
 import type { ITestClipboard } from "../../../test/clipboard.ts";
 
 import { createTextDraw, EScope } from "@satd/model";
-import { EFloatStyle, exportPawn } from "@satd/pawn";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { EFloatStyle, EPawnTarget, exportPawn } from "@satd/pawn";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { LONG_SCRIPT, WRITING_DELAY } from "../../../core/consts/export.const.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useExportStore } from "../../../state/export.state.ts";
 import { giveClipboard } from "../../../test/clipboard.ts";
+import { loadParts, readCode } from "../../../test/code.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import PawnExport from "./PawnExport.tsx";
 
@@ -23,11 +23,14 @@ let clipboard: ITestClipboard;
 
 /**
  * @description
- * Render what the dialog holds, for the document of the tests
+ * Render what the dialog holds, for the document of the tests, and wait for the field the code shows in
+ *
+ * @returns A promise that settles once it shows
  */
-function mount(): void {
+async function mount(): Promise<void> {
   act(() => useDocumentStore.getState().change("Fill", document => ({ ...document, name: "Speedometer", textdraws: TEXTDRAWS })));
   render(<TooltipProvider><PawnExport /></TooltipProvider>);
+  await loadParts();
 }
 
 /**
@@ -37,7 +40,18 @@ function mount(): void {
  * @returns The code
  */
 function shown(): string {
-  return [...screen.getByRole("region", { name: "Exported code" }).querySelectorAll("pre")].map(block => block.textContent).join("");
+  return readCode("Exported code");
+}
+
+/**
+ * @description
+ * Check that some code shows, now or in a moment: a change is written with the next frame
+ *
+ * @param code - The code
+ * @returns A promise that settles once it does
+ */
+async function expectShown(code: string): Promise<void> {
+  await waitFor(() => expect(shown()).toBe(code));
 }
 
 describe("the export to Pawn", () => {
@@ -46,103 +60,97 @@ describe("the export to Pawn", () => {
   });
 
   afterEach(() => {
-    vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
-  it("should show the code the document becomes, and say what file it is and how long", () => {
-    mount();
+  it("should show the code the document becomes, and say what file it is and how long", async () => {
+    await mount();
 
     expect(shown()).toBe(exportPawn(TEXTDRAWS).code);
     expect(screen.getByText(/^Speedometer\.pwn, 2 TextDraws, \d+ lines$/)).toBeDefined();
   });
 
-  it("should write a long script again once nothing is typed anymore, and copy it as the options are at any time", async () => {
-    vi.useFakeTimers();
-
-    const textdraws = Array.from({ length: LONG_SCRIPT + 1 }, (_, index) => createTextDraw({ id: `${index}`, name: `td${index}` }));
-
-    act(() => useDocumentStore.getState().change("Fill", document => ({ ...document, textdraws })));
+  it("should copy the code as the options are at any time, and show that then", async () => {
+    await mount();
     act(() => useExportStore.getState().setPawn({ functions: true }));
-    render(<TooltipProvider><PawnExport /></TooltipProvider>);
     fireEvent.change(screen.getByRole("textbox", { name: "Function name" }), { target: { value: "Hud" } });
-
-    expect(shown()).toContain("CreateGlobalTextDraws()");
-
     fireEvent.click(screen.getByRole("button", { name: "Copy" }));
-    await act(async () => vi.advanceTimersByTimeAsync(0));
 
-    expect(clipboard.text).toBe(exportPawn(textdraws, { functions: true, functionName: "Hud" }).code);
-    expect(shown()).toContain("CreateGlobalTextDraws()");
+    const { code } = exportPawn(TEXTDRAWS, { functions: true, functionName: "Hud" });
 
-    act(() => void vi.advanceTimersByTime(WRITING_DELAY));
-
-    expect(shown()).toContain("CreateGlobalHud()");
+    expect(shown()).toBe(code);
+    await vi.waitFor(() => expect(clipboard.text).toBe(code));
   });
 
-  it("should write what is hidden in the editor too, and say so", () => {
-    mount();
+  it("should write what is hidden in the editor too, and say so", async () => {
+    await mount();
     act(() => useDocumentStore.getState().setHidden(["a"], true));
 
     expect(shown()).toBe(exportPawn(TEXTDRAWS).code);
     expect(screen.getByText(/2 TextDraws, 1 of them hidden here, \d+ lines$/)).toBeDefined();
   });
 
-  it("should write the code again as an option changes, and keep the option with the project", () => {
-    mount();
+  it("should write the code again as an option changes, and keep the option with the project", async () => {
+    await mount();
     fireEvent.click(screen.getByRole("switch", { name: "Functions" }));
-
-    expect(shown()).toBe(exportPawn(TEXTDRAWS, { functions: true }).code);
+    await expectShown(exportPawn(TEXTDRAWS, { functions: true }).code);
     expect(useExportStore.getState().settings.pawn.functions).toBe(true);
   });
 
-  it("should put the options back as they come, once one was changed", () => {
-    mount();
+  it("should write the code for the server that is picked", async () => {
+    await mount();
+    fireEvent.click(screen.getByRole("button", { name: "SA-MP" }));
+    await expectShown(exportPawn(TEXTDRAWS, { target: EPawnTarget.SAMP }).code);
+  });
+
+  it("should put the options back as they come, once one was changed", async () => {
+    await mount();
 
     expect(screen.queryByRole("button", { name: "Reset the options" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Classic" }));
+    await expectShown(exportPawn(TEXTDRAWS, { floatStyle: EFloatStyle.CLASSIC }).code);
     fireEvent.click(screen.getByRole("button", { name: "Reset the options" }));
-
-    expect(shown()).toBe(exportPawn(TEXTDRAWS).code);
+    await expectShown(exportPawn(TEXTDRAWS).code);
     expect(screen.queryByRole("button", { name: "Reset the options" })).toBeNull();
   });
 
-  it("should write what is selected alone when that is asked for, and offer it only then", () => {
-    mount();
+  it("should write what is selected alone when that is asked for, and offer it only then", async () => {
+    await mount();
 
     expect(screen.queryByRole("group", { name: "TextDraws" })).toBeNull();
 
     act(() => useDocumentStore.getState().select(["b"]));
     fireEvent.click(within(screen.getByRole("group", { name: "TextDraws" })).getByRole("button", { name: "Selected 1" }));
 
-    expect(shown()).toBe(exportPawn([TEXTDRAWS[1]!]).code);
+    await expectShown(exportPawn([TEXTDRAWS[1]!]).code);
     expect(screen.getByText(/1 TextDraw, 3 lines$/)).toBeDefined();
   });
 
-  it("should list what could not be written as it is under the name of its TextDraw, and light its lines when it is clicked", () => {
-    mount();
+  it("should list what could not be written as it is under the name of its TextDraw, and mark its lines when it is clicked", async () => {
+    await mount();
 
     const list = screen.getByRole("list", { name: "Could not be written as it is" });
 
     expect(within(list).getAllByRole("button").map(note => note.textContent)).toEqual([expect.stringMatching(/^Warning: my unit.*exported as my_unit\.$/)]);
-    expect(document.querySelector("[data-slot=code-range]")).toBeNull();
+    expect(document.querySelector(".cm-picked")).toBeNull();
 
     act(() => useExportStore.getState().setPawn({ floatStyle: EFloatStyle.CLASSIC }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "2 could not be written as they are" })).toBeDefined());
 
-    expect(screen.getByRole("heading", { name: "Could not be written as it is 2" })).toBeDefined();
+    const note = within(list).getByRole("button", { name: /Speed/ });
 
-    fireEvent.click(within(list).getByRole("button", { name: /Speed/ }));
+    fireEvent.click(note);
 
-    const line = shown().split("\n").indexOf("Speed = TextDrawCreate(0.000000, 0.000000, \"128\");");
-
-    expect(document.querySelector<HTMLElement>("[data-slot=code-range]")?.style.top).toBe(`${8 + line * 18}px`);
+    expect(note.getAttribute("aria-current")).toBe("true");
+    expect(Array.from(document.querySelectorAll(".cm-picked"), line => line.textContent)).toEqual(["Speed = TextDrawCreate(0.000000, 0.000000, \"128\");", "TextDrawLetterSize(Speed, 0.289999, 1.000000);"]);
     expect(document.querySelectorAll("[data-slot=code-mark]")).toHaveLength(2);
+    expect(useDocumentStore.getState().selection).toEqual([]);
   });
 
   it("should copy the code as it is written, and not as it is shown", async () => {
-    mount();
+    await mount();
     act(() => useExportStore.getState().setPawn({ lineEnding: "\r\n" }));
     fireEvent.click(screen.getByRole("button", { name: "Copy" }));
 
@@ -157,18 +165,19 @@ describe("the export to Pawn", () => {
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
       names.push(this.download);
     });
-    mount();
+    await mount();
     fireEvent.click(screen.getByRole("button", { name: "Download" }));
 
     expect(names).toEqual(["Speedometer.pwn"]);
     expect(await (create.mock.calls[0]?.[0] as Blob).text()).toBe(exportPawn(TEXTDRAWS).code);
   });
 
-  it("should have nothing to copy or to download of a document with no TextDraw, and say so", () => {
+  it("should have nothing to copy or to download of a document with no TextDraw, and say so", async () => {
     render(<TooltipProvider><PawnExport /></TooltipProvider>);
+    await loadParts();
 
-    expect(screen.getByText("There is no code yet")).toBeDefined();
-    expect(screen.queryByRole("region")).toBeNull();
+    expect(screen.getByRole("textbox", { name: "Exported code" }).textContent).toContain("There is no code yet");
+    expect(screen.getByRole("button", { name: "Nothing to write" })).toBeDefined();
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "Copy" }).disabled).toBe(true);
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "Download" }).disabled).toBe(true);
   });

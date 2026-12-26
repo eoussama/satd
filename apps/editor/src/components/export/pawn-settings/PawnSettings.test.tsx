@@ -1,0 +1,40 @@
+import { createDocument, createTextDraw } from "@satd/model";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+
+import { DEFAULT_PAWN_SETTINGS } from "../../../core/consts/export.const.ts";
+import { useDocumentStore } from "../../../state/document.state.ts";
+import { useExportStore } from "../../../state/export.state.ts";
+import { TooltipProvider } from "../../ui/tooltip.tsx";
+import PawnSettings from "./PawnSettings.tsx";
+
+
+
+describe("the options of the project", () => {
+  it("should change how the project is written, and offer to put that back only then", () => {
+    render(<TooltipProvider><PawnSettings /></TooltipProvider>);
+
+    expect(screen.queryByRole("button", { name: "Reset the options" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("switch", { name: "Functions" }));
+
+    expect(useExportStore.getState().settings.pawn.functions).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Reset the options" }));
+
+    expect(useExportStore.getState().settings.pawn).toEqual(DEFAULT_PAWN_SETTINGS);
+    expect(screen.queryByRole("button", { name: "Reset the options" })).toBeNull();
+  });
+
+  it("should have what is about imported code once a TextDraw of the document was imported", () => {
+    useExportStore.getState().remember({ a: { setters: [], arguments: {} } });
+    render(<TooltipProvider><PawnSettings /></TooltipProvider>);
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
+
+    expect(screen.queryByRole("switch", { name: "Computed values" })).toBeNull();
+
+    act(() => useDocumentStore.getState().open(createDocument({ name: "Bank", textdraws: [createTextDraw({ id: "a", name: "a" })] })));
+
+    expect(screen.getByRole("switch", { name: "Computed values" })).toBeDefined();
+  });
+});

@@ -13,7 +13,6 @@ import {
   INDENT_CHOICES,
   LINE_ENDING_CHOICES,
   SETTER_CHOICES,
-  TARGET_CHOICES,
   VARIABLE_CHOICES,
 } from "../../../core/consts/pawn-options.const.ts";
 import NumberSetting from "../../settings/number-setting/NumberSetting.tsx";
@@ -33,7 +32,8 @@ const RARE: ReadonlyArray<keyof IPawnSettings> = ["declarations", "accents", "lo
 
 /**
  * @description
- * How a project is written as Pawn code: every option the pawn package has, each with what it does to the code as it is.
+ * How a project is written as Pawn code: every option the pawn package has but the server, each with what it does to the code as it is.
+ * The server is what is changed most, and stands where whoever shows the options has it at hand.
  *
  * - An option shows only while it does something: how many decimals there are while they are fixed, what the arrays are called
  *   while there are arrays, and what one server alone has while the code is for that server.
@@ -51,7 +51,6 @@ function PawnOptions(props: IPawnOptionsProps): JSX.Element {
 
   return (
     <>
-      <OptionChoice label="Server" value={settings.target} choices={TARGET_CHOICES} onChange={target => onChange({ target })} />
       <OptionChoice label="Setters" value={settings.setters} choices={SETTER_CHOICES} onChange={setters => onChange({ setters })} />
       <OptionChoice label="Variables" value={settings.variables} choices={VARIABLE_CHOICES} onChange={variables => onChange({ variables })} />
 

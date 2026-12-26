@@ -48,11 +48,11 @@ describe("the options of the export to Pawn", () => {
   it("should show the ones a scripter picks, and put the others away", () => {
     mount();
 
-    expect(names()).toEqual(["Server", "Setters", "Variables", "Functions", "Numbers", "Colors"]);
+    expect(names()).toEqual(["Setters", "Variables", "Functions", "Numbers", "Colors"]);
 
     more();
 
-    expect(names().slice(6)).toEqual(["Declarations", "Accented letters", "Long names", "Line endings"]);
+    expect(names().slice(5)).toEqual(["Declarations", "Accented letters", "Long names", "Line endings"]);
   });
 
   it("should show an option only while it does something", () => {
@@ -60,7 +60,6 @@ describe("the options of the export to Pawn", () => {
     more();
 
     expect(names()).toEqual([
-      "Server",
       "Setters",
       "Variables",
       "Global array",
@@ -82,7 +81,7 @@ describe("the options of the export to Pawn", () => {
     mount({}, true);
     more();
 
-    expect(names().slice(6, 8)).toEqual(["Computed values", "Imported setters"]);
+    expect(names().slice(5, 7)).toEqual(["Computed values", "Imported setters"]);
   });
 
   it("should show the ones that are put away from the start when one of them was changed", () => {
@@ -96,7 +95,7 @@ describe("the options of the export to Pawn", () => {
 
     more();
 
-    for (const name of ["SA-MP", "All", "Named", "Classic", "Decimal", "Bytes", "2 spaces", "CRLF"]) {
+    for (const name of ["All", "Named", "Classic", "Decimal", "Bytes", "2 spaces", "CRLF"]) {
       fireEvent.click(screen.getByRole("button", { name }));
     }
 
@@ -112,7 +111,6 @@ describe("the options of the export to Pawn", () => {
     fireEvent.keyDown(screen.getByRole("textbox", { name: "Decimals" }), { key: "Enter" });
 
     expect(onChange.mock.calls.map(([change]) => change as Partial<IPawnSettings>)).toEqual([
-      { target: EPawnTarget.SAMP },
       { setters: ESetterPolicy.ALL },
       { variables: EVariableShape.NAMED },
       { floatStyle: EFloatStyle.CLASSIC },

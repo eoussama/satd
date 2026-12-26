@@ -1,10 +1,7 @@
-import type { ICodeMark } from "../types/code.type.ts";
-
 import { ESeverity } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
-import { CODE_BLOCK_LINES } from "../consts/code.const.ts";
-import { getNoteHeight, groupMarks, mergeMarks } from "./note.helper.ts";
+import { getNoteHeight, mergeMarks } from "./note.helper.ts";
 
 
 
@@ -27,19 +24,5 @@ describe("the marks of a line", () => {
       { line: 1, severity: ESeverity.WARNING, title: "In a loop" },
     ]);
     expect(mergeMarks([])).toEqual([]);
-  });
-});
-
-describe("the marks of a block", () => {
-  it("should be the ones of the lines it shows, under its first line", () => {
-    const at = (line: number): ICodeMark => ({ line, severity: ESeverity.WARNING, title: `Line ${line}` });
-    const last = CODE_BLOCK_LINES - 1;
-
-    expect([...groupMarks([at(0), at(CODE_BLOCK_LINES), at(last), at(CODE_BLOCK_LINES * 3 + 5)])]).toEqual([
-      [0, [at(0), at(last)]],
-      [CODE_BLOCK_LINES, [at(CODE_BLOCK_LINES)]],
-      [CODE_BLOCK_LINES * 3, [at(CODE_BLOCK_LINES * 3 + 5)]],
-    ]);
-    expect(groupMarks([]).size).toBe(0);
   });
 });

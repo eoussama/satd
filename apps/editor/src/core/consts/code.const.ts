@@ -12,22 +12,9 @@ export const CODE_LINE_HEIGHT = 18;
 
 /**
  * @description
- * How many lines of code are shown together as one block.
- * A block is given its colors as it comes near the view, so the colors of a long script are paid for as they are looked at.
- */
-export const CODE_BLOCK_LINES = 64;
-
-/**
- * @description
  * How far there is from the top of where code is shown to its first line, in CSS pixels, and from its last line to the bottom
  */
 export const CODE_PADDING = 8;
-
-/**
- * @description
- * How far beyond the view a block of code is given its colors, as a margin around what scrolls: a block is colored before it shows
- */
-export const CODE_MARGIN = "900px 0px";
 
 /**
  * @description
