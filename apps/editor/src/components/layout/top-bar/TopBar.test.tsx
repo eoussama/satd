@@ -143,7 +143,7 @@ describe("the top bar", () => {
       "Edit",
       "Hand tool",
       "New",
-      "Command menu",
+      "Search: command menu",
       "View",
       "Target screen1920 × 108016:9",
       "Zoom",

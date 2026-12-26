@@ -11,7 +11,7 @@ describe("the button of the command menu", () => {
   it("should say what it opens and with which shortcut, and open it", () => {
     render(<TooltipProvider><MenuButton /></TooltipProvider>);
 
-    const button = screen.getByRole("button", { name: "Command menu" });
+    const button = screen.getByRole("button", { name: "Search: command menu" });
 
     expect(button.textContent).toBe("SearchCtrl+K");
 

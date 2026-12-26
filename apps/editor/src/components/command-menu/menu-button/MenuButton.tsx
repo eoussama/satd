@@ -13,7 +13,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 /**
  * @description
  * The button of the top bar that opens the command menu, for whoever does not know its shortcut, which it says.
- * It looks like the field it opens. In a window with little room it is an icon, and its tooltip says the rest.
+ * It looks like the field it opens, and is called what it shows, so that it can be asked for by voice. In a window with little room it is an icon, and its tooltip says the rest.
  *
  * @returns The rendered button
  */
@@ -26,7 +26,7 @@ function MenuButton(): JSX.Element {
         render={(
           <Button
             variant="outline"
-            aria-label={title}
+            aria-label={`Search: ${title.toLowerCase()}`}
             data-command={ECommand.COMMAND_MENU}
             className="w-40 justify-start gap-2 bg-stage px-2 font-normal text-muted-foreground max-xl:w-7 max-xl:justify-center max-xl:border-transparent max-xl:bg-transparent max-xl:px-0"
             onClick={run}
@@ -35,7 +35,7 @@ function MenuButton(): JSX.Element {
       >
         <Search className="size-3.5 max-xl:size-4" />
         <span className="max-xl:hidden">Search</span>
-        {shortcut !== null && <Kbd className="ml-auto max-xl:hidden">{shortcut}</Kbd>}
+        {shortcut !== null && <Kbd aria-hidden="true" className="ml-auto max-xl:hidden">{shortcut}</Kbd>}
       </TooltipTrigger>
       <TooltipContent>
         {title}
