@@ -263,7 +263,12 @@ test.describe("the tabs of the open projects", () => {
 
     await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeVisible();
     expect(await readOn(page)).toBe("Speedometer");
+    await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
+
+    // The key takes up the tool for texts, and the next one puts a text on the canvas.
     await page.keyboard.press("t");
+    await expect(page.locator("[data-slot=tool-status]")).toBeVisible();
+    await page.keyboard.press("Enter");
     await expect(page.getByRole("status")).toHaveText("2 TextDraws, 1 selected");
   });
 
