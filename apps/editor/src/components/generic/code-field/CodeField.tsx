@@ -20,7 +20,7 @@ import MarkIcons from "../../layers/mark-icons/MarkIcons.tsx";
  * @returns The rendered field
  */
 function CodeField(props: ICodeEditorProps): JSX.Element {
-  const { label, placeholder, source, marks, range, onChange } = props;
+  const { label, placeholder, source, caret, marks, range, onChange } = props;
   const ref = useRef<HTMLDivElement>(null);
   const iconsRef = useRef<HTMLDivElement>(null);
   const fieldRef = useRef<TNullable<IPawnFieldView>>(null);
@@ -31,6 +31,7 @@ function CodeField(props: ICodeEditorProps): JSX.Element {
     label,
     hint: placeholder,
     source,
+    caret,
     drawMark: severity => copyMark(icons, severity),
     onChange: next => onEdit(next),
   }));

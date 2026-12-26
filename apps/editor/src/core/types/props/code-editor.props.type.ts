@@ -30,6 +30,12 @@ export interface ICodeEditorProps {
 
   /**
    * @description
+   * Where the caret stands as the field appears, counted in characters from the start of the code
+   */
+  caret: number;
+
+  /**
+   * @description
    * What the lines of the code are marked with
    */
   marks: ReadonlyArray<ICodeMark>;
@@ -45,6 +51,7 @@ export interface ICodeEditorProps {
    * Called with the code each time it changes
    *
    * @param source - The code
+   * @param caret - Where the caret is in it, which only the field says that stands there while what this one is made with is on its way
    */
-  onChange: (source: string) => void;
+  onChange: (source: string, caret?: number) => void;
 }

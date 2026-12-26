@@ -7,6 +7,7 @@ import type { IReadNote } from "../../../core/types/reading.type.ts";
 import { FolderOpen } from "lucide-react";
 import { useMemo, useState } from "react";
 import { getNoteHeight, mergeMarks } from "../../../core/code/note.helper.ts";
+import { IMPORT_FIELD } from "../../../core/consts/import.const.ts";
 import { importTextDraws } from "../../../core/import/import.helper.ts";
 import { countTakenNames, readScript } from "../../../core/import/reading.helper.ts";
 import { pickScript } from "../../../core/import/source.helper.ts";
@@ -69,6 +70,7 @@ interface IPicked {
  */
 function PawnImport(): JSX.Element {
   const source = useImportStore(state => state.source);
+  const caret = useImportStore(state => state.caret);
   const file = useImportStore(state => state.file);
   const document = useSettledDocument(state => state.history.present.state);
   const reading = useReading(source);
@@ -107,9 +109,9 @@ function PawnImport(): JSX.Element {
       <div className="flex min-h-0 flex-1 max-sm:flex-none max-sm:flex-col">
         <div className="flex min-w-0 flex-1 flex-col max-sm:h-48 max-sm:flex-none">
           <CodeEditor
-            label="Pawn code"
-            placeholder="Paste the code of a script here, or open its file"
+            {...IMPORT_FIELD}
             source={source}
+            caret={caret}
             marks={marks}
             range={shown?.range ?? null}
             onChange={useImportStore.getState().edit}

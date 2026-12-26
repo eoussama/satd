@@ -157,6 +157,12 @@ export interface IPawnFieldOptions {
 
   /**
    * @description
+   * Where the caret starts in it
+   */
+  readonly caret: number;
+
+  /**
+   * @description
    * Draw the icon of a mark
    *
    * @param severity - How much what it stands for matters, or null for what is only good to know

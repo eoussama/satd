@@ -40,6 +40,18 @@ describe("a part of the editor in its place", () => {
     expect(screen.getByRole("button", { name: "Copy" })).toBeTruthy();
   });
 
+  it("should have what it is told to stand in its place until it is there", async () => {
+    render(<LoadedPart part={createPart(async () => ({ default: Part }))} what="The part" props={{ name: "Copy" }} standIn={<input aria-label="Draft" />} />);
+
+    expect(screen.getByRole("textbox", { name: "Draft" })).toBeTruthy();
+    expect(screen.queryByText("Loading")).toBeNull();
+
+    await act(async () => {});
+
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.getByRole("button", { name: "Copy" })).toBeTruthy();
+  });
+
   it("should be there with the first render once it was loaded", async () => {
     const part = createPart(async () => ({ default: Part }));
 
