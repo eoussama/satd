@@ -4,6 +4,7 @@ import type { IDuplication } from "../types/duplication.type.ts";
 
 import { toDerivedId } from "@satd/dsl";
 import { DUPLICATE_OFFSET } from "../consts/document.const.ts";
+import { carryGuides } from "../guide/keep.helper.ts";
 import { findFreeName } from "../textdraw/name.helper.ts";
 import { moveTextDraw } from "../textdraw/textdraw.helper.ts";
 import { listIds } from "./id.helper.ts";
@@ -22,7 +23,15 @@ import { listIds } from "./id.helper.ts";
 export function renameDocument(document: IDocument, name: string): IDocument {
   const trimmed = name.trim();
 
-  return trimmed === "" || trimmed === document.name ? document : { ...document, name: trimmed };
+  if (trimmed === "" || trimmed === document.name) {
+    return document;
+  }
+
+  const renamed = { ...document, name: trimmed };
+
+  carryGuides(document, renamed);
+
+  return renamed;
 }
 
 /**

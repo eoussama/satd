@@ -5,6 +5,7 @@ import type { ICamera, ISize } from "@satd/viewport";
 import type { IBackground } from "./background.type.ts";
 import type { ICustomEntry } from "./custom.type.ts";
 import type { IExportSettings } from "./export.type.ts";
+import type { TSavedGuide } from "./guide.type.ts";
 import type { IFileTie } from "./tie.type.ts";
 
 
@@ -13,7 +14,7 @@ import type { IFileTie } from "./tie.type.ts";
  * @description
  * What the editor keeps of a project beside its document: how the user left its TextDraws in the editor,
  * the screen it is laid out for, where it was looked at from, what the screen shows behind the TextDraws, the custom models it uses,
- * how it is exported, and the text it is written as.
+ * how it is exported, the text it is written as, and the guides that lie over it.
  * None of it is the game's. It is saved with the project and never exported.
  */
 export interface IEditorData {
@@ -71,6 +72,12 @@ export interface IEditorData {
    * The document is what counts: a text that says something else is brought to it when the project is opened.
    */
   readonly sheet: TNullable<string>;
+
+  /**
+   * @description
+   * The guides of the project, in canvas units. A project with none says nothing of them, so that it is saved as it was before there were guides.
+   */
+  readonly guides?: ReadonlyArray<TSavedGuide>;
 }
 
 /**

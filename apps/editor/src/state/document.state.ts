@@ -9,6 +9,7 @@ import { createDocument } from "@satd/model";
 import { create } from "zustand";
 import { DEFAULT_DOCUMENT_NAME } from "../core/consts/document.const.ts";
 import { isSameSelection, repairSelection } from "../core/document/selection.helper.ts";
+import { carryGuides } from "../core/guide/keep.helper.ts";
 import { withMembers } from "../core/utils/set.ts";
 
 
@@ -26,7 +27,8 @@ export const useDocumentStore = create<IDocumentState>((set, get) => {
   /**
    * @description
    * Take a history as the current one, with what is to be selected in it, and leave out of that what its document does not have.
-   * Every change of the document goes through here, so nothing that is gone is ever selected.
+   * Every change of the document goes through here, so nothing that is gone is ever selected, and a document that was made of the one before it
+   * has the guides of that one, whatever made it.
    *
    * @param history - The history after a change, which is the same history when nothing changed
    * @param selection - The ids to select, those that are selected unless given
@@ -37,6 +39,7 @@ export const useDocumentStore = create<IDocumentState>((set, get) => {
     if (history !== state.history) {
       const repaired = repairSelection(selection, history.present.state);
 
+      carryGuides(state.history.present.state, history.present.state);
       set({ history, selection: isSameSelection(repaired, state.selection) ? state.selection : repaired });
     }
   };

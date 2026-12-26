@@ -1,8 +1,10 @@
 import type { IDocument } from "@satd/model";
 
 import { createDocument, createTextDraw, MAX_GLOBAL_TEXTDRAWS, MAX_PLAYER_TEXTDRAWS, validateDocument } from "@satd/model";
+import { EAxis } from "@satd/snap";
 import { describe, expect, it, vi } from "vitest";
 
+import { getGuides, withGuides } from "../guide/keep.helper.ts";
 import { addTextDraw, duplicateTextDraws, insertTextDraws, removeTextDraws, renameDocument } from "./document.helper.ts";
 
 
@@ -29,6 +31,12 @@ describe("a document", () => {
 
       expect(renamed.name).toBe("Speedometer");
       expect(renamed.textdraws).toBe(document.textdraws);
+    });
+
+    it("should keep the guides that lie over it", () => {
+      const document = withGuides(documentOf("Speed"), [{ id: "one", axis: EAxis.X, position: 320 }]);
+
+      expect(getGuides(renameDocument(document, "Speedometer"))).toBe(getGuides(document));
     });
 
     it("should drop the spaces around the name", () => {

@@ -15,6 +15,7 @@ import { readCustomEntries } from "../custom/entry.helper.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { isDefaultExportSettings, readExportSettings } from "../export/settings.helper.ts";
 import { parseJson } from "../file/json.helper.ts";
+import { readGuides, setGuides, toSavedGuides } from "../guide/keep.helper.ts";
 import { isNewer } from "../utils/version.ts";
 import { clampScreen } from "../view/screen.helper.ts";
 
@@ -136,6 +137,7 @@ function toSaidExport(document: IDocument, settings: TNullable<IExportSettings>)
  * @description
  * Make a project of a document and what the editor keeps beside it.
  * The id of a TextDraw the document does not have is left out, so a project never speaks of what is gone.
+ * The guides are those of the document, which has them wherever it goes.
  *
  * @param document - The document
  * @param editor - What the editor keeps beside it: what is hidden and locked, the target screen, the camera,
@@ -144,6 +146,7 @@ function toSaidExport(document: IDocument, settings: TNullable<IExportSettings>)
  */
 export function createProject(document: IDocument, editor: IEditorInit = {}): IProject {
   const { hidden = [], locked = [], screen = null, camera = null, background = null, customs = [], export: exported = null, sheet = null } = editor;
+  const guides = toSavedGuides(document);
 
   return {
     version: PROJECT_VERSION,
@@ -157,6 +160,7 @@ export function createProject(document: IDocument, editor: IEditorInit = {}): IP
       customs,
       export: toSaidExport(document, exported),
       sheet,
+      ...guides === undefined ? null : { guides },
     },
   };
 }
@@ -204,8 +208,8 @@ export function readDocumentValue(value: unknown): TResult<Error, IDocument> {
  * The value is not trusted. Its document is read by the model, which says everything wrong with it,
  * and a project whose document cannot be read is not read.
  * What the editor keeps beside the document is read leniently: whatever of it is missing or is not what the format expects
- * is taken as nothing hidden, nothing locked, no screen, no camera, no background, no custom model, nothing said of how it is exported and no text,
- * since none of it is worth refusing a project for.
+ * is taken as nothing hidden, nothing locked, no screen, no camera, no background, no custom model, nothing said of how it is exported, no text
+ * and no guides, since none of it is worth refusing a project for.
  *
  * @param value - The value to read
  * @returns The project, or an error that says why the value is not one
@@ -226,6 +230,8 @@ export function readProjectValue(value: unknown): TResult<Error, IProject> {
   }
 
   const editor = isObject(value.editor) ? value.editor : {};
+
+  setGuides(document, readGuides(editor.guides));
 
   return [null, createProject(document, {
     hidden: readIds(editor.hidden),
