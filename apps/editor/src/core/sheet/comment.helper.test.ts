@@ -1,4 +1,4 @@
-import { EditorState } from "@codemirror/state";
+import { EditorSelection, EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -42,6 +42,12 @@ describe("a comment that is typed", () => {
     expect(type("/* note *| */", "/")).toBe("/* note */|");
     expect(type("/* note *|*/ a", "/")).toBe("/* note */| a");
     expect(type("/* note *|", "/")).toBeNull();
+  });
+
+  it("should be typed as it is at more than one caret", () => {
+    view = new EditorView({ state: EditorState.create({ doc: "/\n/", selection: EditorSelection.create([EditorSelection.cursor(1), EditorSelection.cursor(3)]), extensions: [closeComments, EditorState.allowMultipleSelections.of(true)] }) });
+
+    expect(view.state.facet(EditorView.inputHandler).some(handle => handle(view!, 1, 1, "*", () => view!.state.update({})))).toBe(false);
   });
 
   it("should not be opened in a text or in a comment that ends with its line", () => {
