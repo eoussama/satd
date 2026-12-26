@@ -6,6 +6,7 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useExportStore } from "../../state/export.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useScriptStore } from "../../state/script.state.ts";
+import { readSettledDocument, subscribeToSettledDocument } from "../../state/stores.helper.ts";
 import { LONG_SCRIPT, WRITING_DELAY, WRITING_MISSES, WRITING_SHARE, WRITING_SLICE } from "../consts/export.const.ts";
 import { getSelectedTextDraws } from "../document/selection.helper.ts";
 import { EReach } from "../enums/reach.enum.ts";
@@ -69,19 +70,21 @@ let misses = 0;
 
 /**
  * @description
- * Read what the code is to be written from now
+ * Read what the code is to be written from now. The TextDraws are as a drag that goes on has them, and what is selected is what was as it began,
+ * as in the panels: what a rectangle is drawn around on the canvas is selected once it is drawn.
  *
  * @returns The TextDraws and how they are written
  */
 function readSource(): IScriptSource {
-  const state = useDocumentStore.getState();
+  const { history } = useDocumentStore.getState();
+  const { selection } = readSettledDocument();
   const { settings } = useExportStore.getState();
   const { id: project } = useProjectStore.getState();
-  const selected = useScriptStore.getState().reach === EReach.SELECTED ? getSelectedTextDraws(state) : [];
+  const selected = useScriptStore.getState().reach === EReach.SELECTED ? getSelectedTextDraws({ history, selection }) : [];
 
   return selected.length === 0
-    ? { textdraws: state.history.present.state.textdraws, settings, project, picked: null }
-    : { textdraws: selected, settings, project, picked: state.selection };
+    ? { textdraws: history.present.state.textdraws, settings, project, picked: null }
+    : { textdraws: selected, settings, project, picked: selection };
 }
 
 /**
@@ -198,7 +201,8 @@ export function holdScript(): () => void {
 
   if (stop === null) {
     const unsubscribes = [
-      useDocumentStore.subscribe((state, previous) => (state.history !== previous.history || state.selection !== previous.selection) && writeSoon()),
+      useDocumentStore.subscribe((state, previous) => state.history !== previous.history && writeSoon()),
+      subscribeToSettledDocument(writeSoon),
       useExportStore.subscribe(writeSoon),
       useScriptStore.subscribe((state, previous) => state.reach !== previous.reach && writeSoon()),
     ];

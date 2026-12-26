@@ -8,6 +8,7 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useExportStore } from "../../state/export.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useScriptStore } from "../../state/script.state.ts";
+import { useToolStore } from "../../state/tool.state.ts";
 import { LONG_SCRIPT, WRITING_DELAY, WRITING_MISSES } from "../consts/export.const.ts";
 import { EReach } from "../enums/reach.enum.ts";
 import { holdScript, readScript } from "./live.helper.ts";
@@ -193,6 +194,23 @@ describe("the code that follows the document", () => {
 
     expect(shown()).toBe(exportPawn([textdraws()[0]!, textdraws()[2]!]).code);
     expect(useScriptStore.getState().script?.picked).toEqual(["t2", "t0"]);
+  });
+
+  it("should wait for a drag that goes on selecting to end, and then be of what it selected", () => {
+    hold();
+    useScriptStore.getState().setReach(EReach.SELECTED);
+    useDocumentStore.getState().select(["t0"]);
+    vi.advanceTimersByTime(FRAME);
+    useToolStore.getState().hold(useDocumentStore.getState());
+    useDocumentStore.getState().select(["t0", "t1"]);
+    vi.advanceTimersByTime(FRAME);
+
+    expect(shown()).toBe(exportPawn(textdraws().slice(0, 1)).code);
+
+    useToolStore.getState().hold(null);
+    vi.advanceTimersByTime(FRAME);
+
+    expect(shown()).toBe(exportPawn(textdraws().slice(0, 2)).code);
   });
 
   it("should list what could not be written under what the TextDraw is called", () => {
