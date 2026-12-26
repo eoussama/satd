@@ -447,6 +447,19 @@ describe("the field of the exported code", () => {
 
       expect(said()).toBeNull();
     });
+
+    it("should be answered for what is cut, which is copied and stays, until Escape is pressed", () => {
+      const before = shown();
+
+      view().contentDOM.dispatchEvent(new Event("cut", { bubbles: true, cancelable: true }));
+
+      expect(said()).toBe(SCRIPT_REFUSAL);
+      expect(shown()).toBe(before);
+
+      view().contentDOM.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+
+      expect(said()).toBeNull();
+    });
   });
 
   it("should show code whose lines end the way Windows ends them line for line, and copy it the way it is written", () => {

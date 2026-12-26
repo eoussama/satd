@@ -102,6 +102,16 @@ export function attachScript(parent: HTMLElement, options: IScriptFieldOptions):
 
   /**
    * @description
+   * Take what is said at the caret away
+   */
+  const hush = (): void => {
+    if (view.state.field(refusalField) !== null) {
+      view.dispatch({ effects: setRefusal.of(null) });
+    }
+  };
+
+  /**
+   * @description
    * Say at the caret that the code is not typed in, for a moment
    */
   const refuse = (): void => {
@@ -115,7 +125,7 @@ export function attachScript(parent: HTMLElement, options: IScriptFieldOptions):
 
     refusal = setTimeout(() => {
       refusal = null;
-      view.dispatch({ effects: setRefusal.of(null) });
+      hush();
     }, SCRIPT_REFUSAL_TIME);
   };
 
@@ -314,10 +324,21 @@ export function attachScript(parent: HTMLElement, options: IScriptFieldOptions):
 
           return true;
         },
-        blur: () => {
-          if (view.state.field(refusalField) !== null) {
-            view.dispatch({ effects: setRefusal.of(null) });
+        cut: () => {
+          // What is selected is copied, and stays.
+          refuse();
+
+          return false;
+        },
+        keydown: ({ key }) => {
+          if (key === "Escape") {
+            hush();
           }
+
+          return false;
+        },
+        blur: () => {
+          hush();
 
           return false;
         },
