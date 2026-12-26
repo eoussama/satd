@@ -1,4 +1,8 @@
-import { foldService, indentService } from "@codemirror/language";
+import type { KeyBinding } from "@codemirror/view";
+
+import { foldAll, foldKeymap, foldService, indentService, unfoldAll } from "@codemirror/language";
+import { toKeyPress } from "../shortcuts/press.helper.ts";
+import { getPlatform } from "../utils/platform.ts";
 import { readingField } from "./field-state.helper.ts";
 import { findFrom } from "./reading.helper.ts";
 
@@ -21,6 +25,28 @@ export const FOLDS = foldService.of((state, from, to) => {
 
   return block === undefined ? null : { from: block.open + 1, to: block.end - 1 };
 });
+
+/**
+ * @description
+ * What Control and Alt do with each bracket of a US keyboard: fold every block there is, and unfold them all
+ */
+const FOLD_EACH: Readonly<Record<string, typeof foldAll>> = { BracketLeft: foldAll, BracketRight: unfoldAll };
+
+/**
+ * @description
+ * The keys that fold and unfold. Many keyboards type the brackets with AltGr, which a browser on Windows can tell as Control and Alt:
+ * they are typed then, and fold nothing. The bindings of CodeMirror cannot tell the two apart.
+ */
+export const FOLD_KEYS: ReadonlyArray<KeyBinding> = [
+  ...foldKeymap.filter(({ key }) => key?.startsWith("Ctrl-Alt-") !== true),
+  {
+    any: (view, event) => {
+      const { altKey, code, ctrlKey, metaKey, shiftKey } = toKeyPress(event, getPlatform());
+
+      return ctrlKey && altKey && !metaKey && !shiftKey && FOLD_EACH[code]?.(view) === true;
+    },
+  },
+];
 
 /**
  * @description

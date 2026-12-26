@@ -4,7 +4,7 @@ import type { ISheetFieldOptions } from "../types/sheet.type.ts";
 
 import { acceptCompletion, completionKeymap } from "@codemirror/autocomplete";
 import { indentLess, indentMore } from "@codemirror/commands";
-import { codeFolding, foldGutter, foldKeymap, indentOnInput, indentUnit } from "@codemirror/language";
+import { codeFolding, foldGutter, indentOnInput, indentUnit } from "@codemirror/language";
 import { EditorState } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { toPlainSheet } from "../character/code.helper.ts";
@@ -17,7 +17,7 @@ import { FAULT_NUMBERS } from "./faults.helper.ts";
 import { commentsField, faultsField, pickedField, readingField } from "./field-state.helper.ts";
 import { isInText, passEnds } from "./pass.helper.ts";
 import { SAMPLE } from "./sample.helper.ts";
-import { FOLDS, INDENTS } from "./shape.helper.ts";
+import { FOLD_KEYS, FOLDS, INDENTS } from "./shape.helper.ts";
 import { TIPS } from "./tips.helper.ts";
 
 
@@ -110,7 +110,7 @@ export function createSheetField(options: ISheetFieldOptions): Extension {
     }]),
     keymap.of([
       ...completionKeymap,
-      ...foldKeymap,
+      ...FOLD_KEYS,
       { key: "Tab", run: acceptCompletion },
       { key: "Tab", run: indentMore, shift: indentLess },
     ]),

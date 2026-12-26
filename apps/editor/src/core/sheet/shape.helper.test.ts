@@ -1,10 +1,11 @@
-import { foldable, getIndentation, indentUnit } from "@codemirror/language";
+import { codeFolding, foldable, foldedRanges, getIndentation, indentUnit } from "@codemirror/language";
 import { EditorState } from "@codemirror/state";
-import { describe, expect, it } from "vitest";
+import { EditorView, keymap, runScopeHandlers } from "@codemirror/view";
+import { describe, expect, it, vi } from "vitest";
 
 import { readingField, setReading } from "./field-state.helper.ts";
 import { readSheet } from "./reading.helper.ts";
-import { FOLDS, INDENTS } from "./shape.helper.ts";
+import { FOLD_KEYS, FOLDS, INDENTS } from "./shape.helper.ts";
 
 
 
@@ -38,6 +39,30 @@ function fold(number: number): string | null {
   return range === null ? null : state.sliceDoc(range.from, range.to);
 }
 
+/**
+ * @description
+ * Press a key with Control and Alt in a field that knows the text, and tell what comes of it
+ *
+ * @param key - What the key types
+ * @param code - The place of the key
+ * @returns Whether the field took the key, and how many blocks are folded after it
+ */
+function press(key: string, code: string): [isTaken: boolean, folded: number] {
+  const view = new EditorView({ doc: SOURCE, extensions: [readingField, FOLDS, codeFolding(), keymap.of(FOLD_KEYS)] });
+  const event = new KeyboardEvent("keydown", { key, code, ctrlKey: true, altKey: true });
+
+  view.dispatch({ effects: setReading.of(readSheet(SOURCE)) });
+  // The document of the tests takes Alt for AltGr.
+  vi.spyOn(event, "getModifierState").mockReturnValue(false);
+
+  const isTaken = runScopeHandlers(view, event, "editor");
+  const { size } = foldedRanges(view.state);
+
+  view.destroy();
+
+  return [isTaken, size];
+}
+
 describe("the shape of the text", () => {
   it("should fold a block from the line it opens on, and none that is on one line or is never closed", () => {
     expect(fold(1)).toBe("\n  a { shadow: 1; }\n  b {\n    shadow: 1;\n  }\n");
@@ -62,5 +87,12 @@ describe("the shape of the text", () => {
     expect(indent("a {\n    shadow: 1;\n\n")).toBe(4);
     expect(indent("a {\n  shadow: 1;\n}")).toBe(0);
     expect(indent("a { shadow: 1; }\n")).toBe(0);
+  });
+
+  it("should fold all of it with Control, Alt and a bracket, and nothing for a bracket that AltGr types", () => {
+    expect(press("[", "BracketLeft")).toEqual([true, 1]);
+    // The brackets of a German keyboard, as a browser on Windows can tell of them.
+    expect(press("[", "Digit8")).toEqual([false, 0]);
+    expect(press("]", "Digit9")).toEqual([false, 0]);
   });
 });

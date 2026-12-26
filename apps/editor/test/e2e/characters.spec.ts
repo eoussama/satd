@@ -145,6 +145,21 @@ test.describe("what a keyboard types", () => {
       expect(await readFirst(page)).toBe("[]@#|~~\u0144\u0142\u0119\u00F3");
     });
 
+    test("is the brackets of a text among several blocks, and folds none of them", async ({ page }) => {
+      await startText(page);
+      await codeField(page, TEXT_FIELD).fill("a {\n  text: \"\";\n}\nb {\n  shadow: 1;\n}");
+      await expect.poll(() => readTextDraws(page)).toHaveLength(2);
+      await page.keyboard.press("ControlOrMeta+Home");
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("End");
+      await page.keyboard.press("ArrowLeft");
+      await page.keyboard.press("ArrowLeft");
+      await typeAs(page, "[1]", ALTGR);
+
+      await expect.poll(() => readFirst(page)).toBe("[1]");
+      await expect(page.locator(".cm-foldPlaceholder")).toHaveCount(0);
+    });
+
     test("starts no new project for a letter of Polish on the canvas, which Control, Alt and N do", async ({ page }) => {
       await addTextDraw(page, "Text");
       await page.keyboard.press("Escape");
