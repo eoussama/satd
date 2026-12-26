@@ -227,8 +227,8 @@ test.describe("the models of the game", () => {
     const dialog = await openPicker(page);
     const kinds = dialog.getByRole("navigation", { name: "Kinds of model" });
 
-    await expect(dialog.getByRole("button", { name: "Infernus (411)" })).toHaveAttribute("aria-pressed", "true");
-    await expect(dialog.locator("[data-slot=model-tile][aria-label='Infernus (411)'] canvas")).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Infernus 411" })).toHaveAttribute("aria-pressed", "true");
+    await expect(dialog.locator("[data-slot=model-tile][aria-label='Infernus 411'] canvas")).toBeVisible();
 
     await kinds.getByRole("button", { name: /^Skins/ }).click();
     await expect(dialog.getByRole("button", { name: /\(7\)$/ })).toBeVisible();

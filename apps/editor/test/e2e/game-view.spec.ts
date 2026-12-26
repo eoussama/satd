@@ -316,7 +316,7 @@ test.describe("the game view", () => {
       await expect(libraries.getByRole("button")).toHaveText([/^Weapon icons/, /^fonts/, /^hud/, /^LD_TEST/, /^ps2btns/]);
 
       await libraries.getByRole("button", { name: /^LD_TEST/ }).click();
-      await expect(dialog.locator("[data-slot=sprite-tile]")).toHaveText(["white8 × 8", "chit32 × 32", "glow16 × 16"]);
+      await expect(dialog.locator("[data-slot=sprite-tile]")).toHaveText(["white 8 × 8", "chit 32 × 32", "glow 16 × 16"]);
 
       // Each tile draws the picture of its texture, small: its canvas is given the size of the picture once it has arrived.
       await expect.poll(() => page.evaluate<Array<number>>("[...document.querySelectorAll('[data-slot=sprite-tile] canvas')].map(canvas => canvas.width)")).toEqual([8, 32, 16]);
@@ -327,7 +327,7 @@ test.describe("the game view", () => {
       await expect(dialog.locator("[data-slot=sprite-tile]")).toHaveText(["radardisc16 × 16", "radar_centre8 × 8"]);
 
       await dialog.getByRole("searchbox", { name: "Search sprites" }).fill("chit");
-      await dialog.getByRole("button", { name: "LD_TEST:chit, 32 × 32" }).click();
+      await dialog.getByRole("button", { name: "LD_TEST:chit 32 × 32" }).click();
 
       await expect(dialog).toBeHidden();
       await expect(panel.getByRole("textbox", { name: "Text", exact: true })).toHaveValue("LD_TEST:chit");
@@ -336,7 +336,7 @@ test.describe("the game view", () => {
 
       // It opens on the library the sprite names now, with its texture marked.
       await panel.getByRole("button", { name: "Pick a sprite" }).click();
-      await expect(dialog.getByRole("button", { name: "LD_TEST:chit, 32 × 32" })).toHaveAttribute("aria-pressed", "true");
+      await expect(dialog.getByRole("button", { name: "LD_TEST:chit 32 × 32" })).toHaveAttribute("aria-pressed", "true");
       await page.keyboard.press("Escape");
       await expect(dialog).toBeHidden();
 

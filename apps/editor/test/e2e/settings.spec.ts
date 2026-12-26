@@ -218,7 +218,7 @@ test.describe("the settings", () => {
     await expect(conflicts.first()).toContainText(`${DUPLICATE} is also a shortcut of Duplicate. It runs Undo.`);
     await expect(conflicts.last()).toContainText(`${DUPLICATE} is also a shortcut of Undo. It runs Undo.`);
 
-    await dialog.getByRole("button", { name: `Take ${DUPLICATE} over for Undo` }).click();
+    await dialog.getByRole("button", { name: `Take over ${DUPLICATE} for Undo` }).click();
 
     await expect(conflicts).toHaveCount(0);
     await expect(dialog.getByRole("button", { name: `Change ${DUPLICATE}, a shortcut of Duplicate` })).toHaveCount(0);

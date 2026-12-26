@@ -1,0 +1,328 @@
+import type { Page } from "@playwright/test";
+
+import { readFile } from "node:fs/promises";
+
+import { expect, test } from "@playwright/test";
+import { createTextDraw, EFont } from "@satd/model";
+
+import { readStop, walk } from "./helpers/access.helper.ts";
+import { codeField, openText, readText } from "./helpers/code.helper.ts";
+import { addTextDraw, layer, property, readSelection, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
+import { openEditor, openSettings, toast } from "./helpers/project.helper.ts";
+import { readCamera } from "./helpers/stores.helper.ts";
+import { readTextDraw } from "./helpers/tool.helper.ts";
+
+
+
+/**
+ * @description
+ * Three pictures beside one another
+ */
+const ICONS = ["A", "B", "C"].map((name, index) => createTextDraw({ id: name, name, font: EFont.SPRITE, text: "hud:radardisc", position: { x: 100 + index * 100, y: 100 }, textSize: { x: 40, y: 30 } }));
+
+/**
+ * @description
+ * Press keys, one after another
+ *
+ * @param page - The page the editor is on
+ * @param keys - The keys
+ * @returns A promise that settles once they were pressed
+ */
+async function press(page: Page, ...keys: ReadonlyArray<string>): Promise<void> {
+  for (const key of keys) {
+    await page.keyboard.press(key);
+  }
+}
+
+/**
+ * @description
+ * Expect a screen reader to be told something, once
+ *
+ * @param page - The page the editor is on
+ * @param words - What it is told
+ * @returns A promise that settles once it was
+ */
+async function expectSaid(page: Page, words: RegExp | string): Promise<void> {
+  await expect(page.locator("[data-slot=announcer] p").last()).toHaveText(words);
+}
+
+/*
+ * The whole editor without a mouse: nothing here clicks. The keys are the ones a user presses, and what has the focus is read after them.
+ */
+
+test.describe("the editor without a mouse", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openEditor(page);
+  });
+
+  test("goes from an empty editor to an exported file", async ({ page }) => {
+    const canvas = page.getByRole("application", { name: "Canvas" });
+
+    // A text, typed in right away, and back to the canvas.
+    await press(page, "t", "Enter");
+    await expect(property(page, "Text")).toBeFocused();
+    await page.keyboard.type("Speed");
+    await press(page, "Escape");
+    await expect(canvas).toBeFocused();
+
+    // A box, moved and resized from the canvas.
+    await press(page, "b");
+
+    const before = await readTextDraw(page, "TextDraw2");
+
+    await press(page, "Shift+ArrowRight", "ArrowDown", "ControlOrMeta+ArrowRight", "ControlOrMeta+Shift+ArrowDown");
+
+    const after = await readTextDraw(page, "TextDraw2");
+
+    expect([after.position.x - before.position.x, after.position.y - before.position.y]).toEqual([10, 1]);
+    expect(after.textSize.x).toBe(before.textSize.x + 11);
+    expect(after.letterSize.y).toBeGreaterThan(before.letterSize.y);
+
+    // Renamed in the list of layers, which has the focus afterward.
+    await press(page, "F2");
+    await page.keyboard.type("Panel");
+    await press(page, "Enter");
+    await expect(page.getByRole("listbox", { name: "Layers" })).toBeFocused();
+    await expect(layer(page, "Panel")).toBeVisible();
+
+    // And out as a file, from the dialog.
+    await press(page, "ControlOrMeta+e");
+
+    const dialog = page.getByRole("dialog", { name: "Export to Pawn" });
+
+    await expect(codeField(dialog, "Exported code")).toContainText("Panel");
+    await expect(dialog.getByRole("button", { name: "Copy" })).toBeFocused();
+    await press(page, "Shift+Tab");
+    await expect(dialog.getByRole("button", { name: "Download" })).toBeFocused();
+
+    const [download] = await Promise.all([page.waitForEvent("download"), press(page, "Enter")]);
+    const code = await readFile(await download.path(), "utf8");
+
+    expect(code).toContain("Panel = TextDrawCreate(");
+    expect(code).toContain("\"Speed\"");
+
+    await press(page, "Escape");
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole("listbox", { name: "Layers" })).toBeFocused();
+  });
+
+  test("stops at everything with the Tab key, in order, with a frame around each and nothing over it", async ({ page }) => {
+    await setTextDraws(page, ICONS);
+    await press(page, "n");
+
+    const stops = await walk(page);
+    const names = stops.map(stop => stop.name);
+    const places = [/^button Document|^button .*Untitled/, /^tab Layers/, /^listbox Layers/, /^separator Resize layers/, /^application Canvas/, /^input Name/, /^spinbutton Position X/, /^separator Resize properties/, /^button No issues/].map(name => names.findIndex(stop => name.test(stop)));
+
+    expect(stops.length).toBeGreaterThan(30);
+    expect(places).not.toContain(-1);
+    expect(places).toEqual([...places].sort((first, second) => first - second));
+    expect(stops.filter(stop => !stop.isFramed).map(stop => stop.name)).toEqual([]);
+    expect(stops.filter(stop => !stop.isInView).map(stop => stop.name)).toEqual([]);
+  });
+
+  test("goes from part to part with F6 and back with Shift, out of a field and into a toast too", async ({ page }) => {
+    await addTextDraw(page);
+    await openText(page);
+    await page.getByRole("application", { name: "Canvas" }).focus();
+
+    const names: Array<string | undefined> = [];
+
+    for (let step = 0; step < 6; step++) {
+      await press(page, "F6");
+      names.push((await readStop(page))?.name);
+    }
+
+    expect(names).toEqual([
+      expect.stringMatching(/^button Duplicate/),
+      expect.stringMatching(/^button No issues/),
+      expect.stringMatching(/^button Document/),
+      expect.stringMatching(/^listbox Layers/),
+      expect.stringMatching(/^textbox Text of the document/),
+      expect.stringMatching(/^application Canvas/),
+    ]);
+
+    await press(page, "Shift+F6");
+    await expect(codeField(page, "Text of the document")).toBeFocused();
+
+    // A toast is a part as well, for as long as there is one, and gives the focus back to the canvas once it is dismissed.
+    await page.evaluate("window.__SATD__.document.getState().select([])");
+    await openSettings(page);
+    await page.getByRole("button", { name: "Reset settings" }).press("Enter");
+    await page.getByRole("alertdialog").getByRole("button", { name: /^Reset/ }).press("Enter");
+    await expect(toast(page, "Settings reset")).toBeVisible();
+    await press(page, "F6");
+    await expect(page.getByRole("group", { name: "Settings reset" })).toBeFocused();
+    await press(page, "F6");
+    expect((await readStop(page))?.name).not.toContain("Settings reset");
+  });
+
+  test("picks layers apart, and has the menu of what is picked under the row", async ({ page }) => {
+    await setTextDraws(page, ICONS);
+    await press(page, "n", "Shift+F6");
+    await expect(page.getByRole("listbox", { name: "Layers" })).toBeFocused();
+    expect(await readSelection(page)).toEqual(["C"]);
+
+    await press(page, "ControlOrMeta+ArrowDown", "ControlOrMeta+ArrowDown");
+    expect(await readSelection(page)).toEqual(["C"]);
+    await press(page, "Space");
+    expect(await readSelection(page)).toEqual(["C", "A"]);
+    await expect(layer(page, "A")).toHaveAttribute("aria-selected", "true");
+    await expect(layer(page, "B")).toHaveAttribute("aria-selected", "false");
+
+    await press(page, "ControlOrMeta+Shift+h");
+    await expect(layer(page, "A")).toHaveAccessibleName(/, hidden$/);
+
+    // An open menu hides everything around it from a screen reader, the row too.
+    const row = (await layer(page, "A").boundingBox())!;
+
+    await press(page, "Shift+F10");
+
+    const menu = (await page.getByRole("menu").boundingBox())!;
+
+    expect(Math.abs(menu.y - (row.y + row.height))).toBeLessThan(12);
+
+    await press(page, "Escape");
+    await expect(page.getByRole("listbox", { name: "Layers" })).toBeFocused();
+  });
+
+  test("chooses, pans and zooms on the canvas, and tells a screen reader once what a held key led to", async ({ page }) => {
+    await setTextDraws(page, ICONS);
+
+    const canvas = page.getByRole("application", { name: "Canvas" });
+
+    await canvas.focus();
+    await expect(page.locator("[data-slot=announcer] p").filter({ hasText: "3 TextDraws added" })).toHaveCount(1);
+    await expect(canvas).toHaveAccessibleDescription("The game's screen, 640 × 448, with 3 TextDraws. Nothing is selected. N selects the next one.");
+    await press(page, "n", "n");
+    await expectSaid(page, "B selected, sprite");
+    await expect(canvas).toHaveAccessibleDescription(/B is selected: sprite, hud:radardisc, at 200, 100, 40 × 30\.$/);
+
+    // What is said is counted while the key repeats.
+    await page.evaluate(`(() => {
+      window.said = [];
+      new MutationObserver(records => window.said.push(...records.flatMap(record => [...record.addedNodes].map(node => node.textContent))))
+        .observe(document.querySelector("[data-slot=announcer]"), { childList: true });
+    })()`);
+
+    for (let repeat = 0; repeat < 15; repeat++) {
+      await page.keyboard.down("ArrowRight");
+    }
+
+    await page.keyboard.up("ArrowRight");
+    await expectSaid(page, "Moved to 215, 100");
+    expect(await page.evaluate("window.said")).toEqual(["Moved to 215, 100"]);
+
+    await press(page, "ControlOrMeta+ArrowRight");
+    await expectSaid(page, "Resized to 41 × 30");
+    await press(page, "ControlOrMeta+z");
+    await expectSaid(page, "Undid resize. Resized to 40 × 30");
+
+    const { y } = await readCamera(page);
+
+    await press(page, "PageDown");
+    expect((await readCamera(page)).y).toBeGreaterThan(y);
+    await press(page, "ControlOrMeta+0");
+    await expectSaid(page, "Zoom 100%");
+    await press(page, "Delete");
+    await expectSaid(page, "B deleted, 2 left");
+    expect((await readTextDraws(page)).map(textdraw => textdraw.name)).toEqual(["A", "C"]);
+  });
+
+  test("gives the focus to the canvas from every field that is left with Escape, and keeps it in a dialog", async ({ page }) => {
+    await setTextDraws(page, ICONS);
+    await press(page, "n");
+
+    const canvas = page.getByRole("application", { name: "Canvas" });
+
+    for (const field of [property(page, "Name"), property(page, "Position X"), property(page, "Color"), property(page, "Text"), page.getByRole("textbox", { name: "Zoom", exact: true })]) {
+      await field.focus();
+      await press(page, "Escape");
+      await expect(canvas).toBeFocused();
+    }
+
+    // The keys act on what is selected again, and what was selected still is.
+    await press(page, "ArrowRight");
+    expect((await readTextDraw(page, "C")).position.x).toBe(301);
+
+    const dialog = await openSettings(page, "Canvas");
+    const nudge = dialog.getByRole("spinbutton", { name: "Nudge", exact: true });
+
+    await nudge.fill("7");
+    await press(page, "Escape");
+    await expect(nudge).toBeFocused();
+    await expect(nudge).toHaveValue("1");
+    await press(page, "Escape");
+    await expect(dialog).toBeHidden();
+  });
+
+  test("keeps the focus where it was as what has it goes away", async ({ page }) => {
+    const dialog = await openSettings(page, "Shortcuts");
+
+    await dialog.getByRole("button", { name: /^Remove .+ from Duplicate$/ }).focus();
+    await press(page, "Shift+Tab", "Tab", "Enter");
+    await expect(dialog.getByRole("button", { name: "Add a shortcut to Duplicate" })).toBeFocused();
+
+    // Recorded, it is another button in the place of the one that was pressed.
+    await press(page, "Enter", "ControlOrMeta+Shift+d");
+    expect((await readStop(page))?.name).toMatch(/Duplicate/);
+
+    // Nothing is left to reset, and the button that did it is disabled.
+    await dialog.getByRole("button", { name: "Reset the shortcuts of Duplicate" }).focus();
+    await press(page, "Enter");
+    expect((await readStop(page))?.name).toMatch(/Duplicate/);
+  });
+
+  test("picks a color of the text, and leaves the text with Escape and Tab", async ({ page }) => {
+    await setTextDraws(page, [createTextDraw({ id: "Title", name: "Title", text: "Hi", color: 0xFF0000FF })]);
+    await openText(page);
+
+    const field = codeField(page, "Text of the document");
+
+    await field.focus();
+    await press(page, "ControlOrMeta+Home");
+
+    for (const line of (await readText(page)).split("\n")) {
+      if (line.includes("color:")) {
+        break;
+      }
+
+      await press(page, "ArrowDown");
+    }
+
+    await press(page, "Alt+Enter");
+    await expect(page.getByRole("dialog", { name: "Color" })).toBeVisible();
+    await page.getByRole("slider", { name: "Hue" }).press("End");
+    await page.getByRole("slider", { name: "Alpha" }).press("Home");
+    await press(page, "Escape");
+    await expect(field).toBeFocused();
+    expect(await readText(page)).toMatch(/color: #FF000000/i);
+
+    await press(page, "Escape", "Tab");
+    expect((await readStop(page))?.name).not.toContain("Text of the document");
+  });
+
+  test("turns a list of choices, a switch and a slider with the keys the pattern of each has", async ({ page }) => {
+    await setTextDraws(page, [createTextDraw({ id: "Title", name: "Title", text: "Hi" })]);
+    await press(page, "n");
+
+    const panel = page.getByRole("complementary", { name: "Properties" });
+
+    await panel.getByRole("combobox", { name: "Font" }).focus();
+    await press(page, "Enter", "ArrowDown", "Enter");
+    await expect(panel.getByRole("combobox", { name: "Font" })).toBeFocused();
+    expect((await readTextDraw(page, "Title")).font).toBe(EFont.PRICEDOWN - 1);
+
+    await panel.getByRole("switch", { name: "Use box" }).focus();
+    await press(page, "Space");
+    expect((await readTextDraw(page, "Title")).useBox).toBe(true);
+
+    await panel.getByRole("button", { name: "Pick the color", exact: true }).focus();
+    await press(page, "Enter");
+    await page.getByRole("slider", { name: "Alpha" }).press("Home");
+    expect((await readTextDraw(page, "Title")).color % 256).toBe(0);
+    await press(page, "Escape");
+    await expect(panel.getByRole("button", { name: "Pick the color", exact: true })).toBeFocused();
+  });
+});
