@@ -17,6 +17,7 @@ import { EAlignTarget } from "../enums/align-target.enum.ts";
 import { EConfirmation } from "../enums/confirmation.enum.ts";
 import { EPanel } from "../enums/panel.enum.ts";
 import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
+import { ESheetTab } from "../enums/sheet-tab.enum.ts";
 import { ESnapTarget } from "../enums/snap-target.enum.ts";
 import { EViewOption } from "../enums/view-option.enum.ts";
 import { EWheelAction } from "../enums/wheel-action.enum.ts";
@@ -235,6 +236,7 @@ function readEditor(value: unknown, fallback: IEditorSettings): IEditorSettings 
     screen: readScreen(value.screen, fallback.screen),
     scope: readValueOf(EScope, value.scope, fallback.scope),
     showIgnored: readBoolean(value.showIgnored, fallback.showIgnored),
+    sheetTab: readValueOf(ESheetTab, value.sheetTab, fallback.sheetTab),
     confirmations: readFlags(EConfirmation, value.confirmations, fallback.confirmations),
   };
 }

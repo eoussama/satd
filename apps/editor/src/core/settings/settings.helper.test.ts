@@ -10,6 +10,7 @@ import { DEFAULT_VIEW_OPTIONS, GRID_SIZE_MAX, GRID_SIZE_MIN } from "../consts/vi
 import { EAlignTarget } from "../enums/align-target.enum.ts";
 import { EPanel } from "../enums/panel.enum.ts";
 import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
+import { ESheetTab } from "../enums/sheet-tab.enum.ts";
 import { EWheelAction } from "../enums/wheel-action.enum.ts";
 import { createProject, serializeProject } from "../project/project.helper.ts";
 import {
@@ -57,6 +58,7 @@ const KEPT = {
     screen: { width: 1024, height: 768 },
     scope: 1,
     showIgnored: true,
+    sheetTab: "pawn",
     confirmations: { deleteProject: true, leaveFile: false, resetSettings: false },
   },
   shortcuts: { version: 1, overrides: { "edit.undo": ["mod+u", "alt+backspace"], "edit.redo": [] } },
@@ -70,7 +72,7 @@ const HELD: ISettings = {
   ...KEPT,
   version: 1,
   canvas: { ...KEPT.canvas, alignTo: EAlignTarget.SCREEN, rulerUnit: ERulerUnit.PIXELS, wheel: EWheelAction.ZOOM },
-  editor: { ...KEPT.editor, scope: EScope.PLAYER },
+  editor: { ...KEPT.editor, scope: EScope.PLAYER, sheetTab: ESheetTab.PAWN },
   shortcuts: {
     "edit.undo": [{ mod: true, alt: false, shift: false, key: "u" }, { mod: false, alt: true, shift: false, key: "backspace" }],
     "edit.redo": [],
@@ -254,12 +256,13 @@ describe("the settings", () => {
     });
 
     it("should read each setting of the editor by itself, and give one that is not what the format expects its default", () => {
-      const settings = readSettings({ version: 1, editor: { scope: 7, showIgnored: "yes", confirmations: { deleteProject: true, leaveFile: "no", other: true } } });
+      const settings = readSettings({ version: 1, editor: { scope: 7, showIgnored: "yes", sheetTab: "code", confirmations: { deleteProject: true, leaveFile: "no", other: true } } });
 
       expect(settings.editor).toEqual({
         screen: DEFAULT_SCREEN,
         scope: DEFAULT_EDITOR_SETTINGS.scope,
         showIgnored: DEFAULT_EDITOR_SETTINGS.showIgnored,
+        sheetTab: DEFAULT_EDITOR_SETTINGS.sheetTab,
         confirmations: { ...DEFAULT_EDITOR_SETTINGS.confirmations, deleteProject: true },
       });
     });

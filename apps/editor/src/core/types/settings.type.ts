@@ -6,6 +6,7 @@ import type { TAlignTarget } from "../enums/align-target.enum.ts";
 import type { TConfirmation } from "../enums/confirmation.enum.ts";
 import type { TPanel } from "../enums/panel.enum.ts";
 import type { TRulerUnit } from "../enums/ruler-unit.enum.ts";
+import type { TSheetTab } from "../enums/sheet-tab.enum.ts";
 import type { TSnapTarget } from "../enums/snap-target.enum.ts";
 import type { TWheelAction } from "../enums/wheel-action.enum.ts";
 import type { IViewOptions } from "./view.type.ts";
@@ -119,6 +120,12 @@ export interface IEditorSettings {
    * They are left out of it otherwise.
    */
   readonly showIgnored: boolean;
+
+  /**
+   * @description
+   * What the panel of the text shows: the text, or the Pawn code the document is exported as
+   */
+  readonly sheetTab: TSheetTab;
 
   /**
    * @description

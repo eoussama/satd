@@ -5,6 +5,7 @@ import { EAlignTarget } from "../enums/align-target.enum.ts";
 import { EConfirmation } from "../enums/confirmation.enum.ts";
 import { EPanel } from "../enums/panel.enum.ts";
 import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
+import { ESheetTab } from "../enums/sheet-tab.enum.ts";
 import { ESnapTarget } from "../enums/snap-target.enum.ts";
 import { EWheelAction } from "../enums/wheel-action.enum.ts";
 import { PANEL_DEFAULT_WIDTH, SHEET_PANEL_WIDTHS } from "./panel.const.ts";
@@ -81,13 +82,14 @@ export const DEFAULT_CANVAS_SETTINGS: ICanvasSettings = {
 /**
  * @description
  * What the editor starts new things with for someone who has changed nothing: a project laid out at 1920 by 1080,
- * a TextDraw that is global. The properties the game ignores are left out of the panel.
+ * a TextDraw that is global. The properties the game ignores are left out of the panel, and the panel of the text shows the text.
  * It asks before deleting a project, before leaving a file behind and before resetting the settings.
  */
 export const DEFAULT_EDITOR_SETTINGS: IEditorSettings = {
   screen: DEFAULT_SCREEN,
   scope: EScope.GLOBAL,
   showIgnored: false,
+  sheetTab: ESheetTab.TEXT,
   confirmations: {
     [EConfirmation.DELETE_PROJECT]: true,
     [EConfirmation.LEAVE_FILE]: true,
