@@ -471,6 +471,25 @@ test.describe("the view", () => {
       expect(await page.evaluate("[...document.querySelectorAll('footer [title]')].every(element => element.scrollWidth <= element.clientWidth)")).toBe(true);
     });
 
+    test("stands as far from what is beside it as everything at that end of the bar does, with no line between", async ({ page }) => {
+      await page.mouse.move(640, 360);
+
+      const gaps = await page.evaluate<Array<number>>(`(() => {
+        const ranges = [...document.querySelector("[data-slot=status-end]").children].map((part) => {
+          const range = document.createRange();
+
+          range.selectNodeContents(part);
+
+          return range.getBoundingClientRect();
+        });
+
+        return ranges.slice(1).map(({ left }, index) => Math.round(left - ranges[index].right));
+      })()`);
+
+      expect(gaps).toHaveLength(3);
+      expect(Math.max(...gaps) - Math.min(...gaps), String(gaps)).toBeLessThanOrEqual(1);
+    });
+
     test("says the same place, with the mark of the rulers on it, when a panel collapses beside a pointer that stays where it is", async ({ page }) => {
       const pixels = page.getByTitle("Cursor position, in pixels of the target screen");
 
