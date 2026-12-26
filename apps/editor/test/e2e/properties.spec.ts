@@ -169,7 +169,7 @@ test.describe("the properties", () => {
     await expect(field).toHaveCSS("text-overflow", "ellipsis");
   });
 
-  test("leave a number as it is when what is typed is not one", async ({ page }) => {
+  test("leave a number as it is when what is typed is not one, and say so", async ({ page }) => {
     await addTextDraw(page, "Text");
 
     const before = await property(page, "Position Y").inputValue();
@@ -177,6 +177,11 @@ test.describe("the properties", () => {
     await property(page, "Position Y").fill("high");
     await page.keyboard.press("Enter");
 
+    await expect(page.getByRole("alert")).toHaveText("That is not a number.");
+
+    await page.keyboard.press("Tab");
+
+    await expect(page.getByRole("alert")).toBeHidden();
     await expect(property(page, "Position Y")).toHaveValue(before);
     expect(await readSteps(page)).toBe(1);
   });

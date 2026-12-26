@@ -491,7 +491,7 @@ test.describe("the layers", () => {
     }
 
     await expect(layer(page, "T0")).toBeVisible();
-    await expect(list).toContainText("T0Row 0");
+    await expect(list).toContainText("T0 Row 0");
     expect(Date.now() - started).toBeLessThan(2000);
 
     await layer(page, "T0").click();

@@ -531,7 +531,7 @@ test.describe("the canvas", () => {
     });
 
     test("keeps its view through a window too small to leave the stage any room", async ({ page }) => {
-      const width = (): Promise<number> => page.evaluate<number>("document.querySelector('canvas[data-layer=\"content\"]').width");
+      const height = (): Promise<number> => page.evaluate<number>("document.querySelector('canvas[data-layer=\"content\"]').height");
 
       await page.mouse.move(640, 360);
       await page.keyboard.down("Control");
@@ -540,10 +540,10 @@ test.describe("the canvas", () => {
 
       const before = await readCamera(page);
 
-      await page.setViewportSize({ width: 320, height: 200 });
-      await expect.poll(width).toBe(0);
+      await page.setViewportSize({ width: 320, height: 60 });
+      await expect.poll(height).toBe(0);
       await page.setViewportSize({ width: 1280, height: 720 });
-      await expect.poll(width).toBeGreaterThan(0);
+      await expect.poll(height).toBeGreaterThan(0);
 
       expect(await readCamera(page)).toEqual(before);
     });

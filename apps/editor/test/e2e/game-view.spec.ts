@@ -324,7 +324,7 @@ test.describe("the game view", () => {
       // A search looks in every library.
       await dialog.getByRole("searchbox", { name: "Search sprites" }).fill("radar");
       await expect(libraries.getByRole("button")).toHaveText([/^hud\s*2$/]);
-      await expect(dialog.locator("[data-slot=sprite-tile]")).toHaveText(["radardisc16 × 16", "radar_centre8 × 8"]);
+      await expect(dialog.locator("[data-slot=sprite-tile]")).toHaveText(["radardisc 16 × 16", "radar_centre 8 × 8"]);
 
       await dialog.getByRole("searchbox", { name: "Search sprites" }).fill("chit");
       await dialog.getByRole("button", { name: "LD_TEST:chit 32 × 32" }).click();

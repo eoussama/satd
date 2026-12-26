@@ -231,10 +231,10 @@ test.describe("the models of the game", () => {
     await expect(dialog.locator("[data-slot=model-tile][aria-label='Infernus 411'] canvas")).toBeVisible();
 
     await kinds.getByRole("button", { name: /^Skins/ }).click();
-    await expect(dialog.getByRole("button", { name: /\(7\)$/ })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: / 7$/ })).toBeVisible();
 
     await dialog.getByRole("searchbox").fill("1500");
-    await expect(dialog.getByRole("button", { name: "test_crate (1500)" })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "test_crate 1500" })).toBeVisible();
     await page.keyboard.press("Enter");
     await expect(dialog).toBeHidden();
     expect((await readTextDraws(page))[0]?.preview.model).toBe(1500);
@@ -347,7 +347,7 @@ test.describe("the models of the game", () => {
 
     await models.getByRole("searchbox").fill("landst");
     await models.getByRole("button", { name: "Bring the folder back" }).click();
-    await expect(models.locator("[data-slot=model-tile][aria-label='Landstalker (400)'] canvas")).toBeVisible();
+    await expect(models.locator("[data-slot=model-tile][aria-label='Landstalker 400'] canvas")).toBeVisible();
   });
 
   test("are drawn in outline with their names from a folder without archives, which is said", async ({ page }) => {

@@ -469,7 +469,7 @@ test.describe("the tools of the canvas", () => {
 
     await page.mouse.dblclick(car.x, car.y);
     await expect(models).toBeVisible();
-    await models.getByRole("button", { name: "Bullet (541)" }).click();
+    await models.getByRole("button", { name: "Bullet 541" }).click();
     await expect(models).toBeHidden();
 
     expect((await readTextDraw(page, "Car")).preview.model).toBe(541);
