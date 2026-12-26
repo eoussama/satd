@@ -332,8 +332,19 @@ function LayerList(): JSX.Element {
 
   /**
    * @description
+   * Give up on a press whose pointer was taken away, or that ended where nothing told of it
+   */
+  const onPointerCancel = (): void => {
+    pressRef.current = null;
+    pointerRef.current = null;
+    track(null);
+  };
+
+  /**
+   * @description
    * Follow the pointer: move the drag on once the press has become one, and remember where the pointer is,
-   * for the list to scroll under it while it stays near the top or the bottom
+   * for the list to scroll under it while it stays near the top or the bottom.
+   * A press is over once the button is up: outside the list, where one that is not a drag yet can end, nothing tells of it.
    *
    * @param event - The pointer moving
    */
@@ -342,6 +353,12 @@ function LayerList(): JSX.Element {
     const scroller = ref.current;
 
     if (press === null || press.pointer !== event.pointerId || scroller === null) {
+      return;
+    }
+
+    if ((event.buttons & 1) === 0) {
+      onPointerCancel();
+
       return;
     }
 
@@ -393,16 +410,6 @@ function LayerList(): JSX.Element {
 
       useDocumentStore.getState().change(label, document => moveTextDraws(document, dropped.ids, target));
     }
-  };
-
-  /**
-   * @description
-   * Give up on a press whose pointer was taken away
-   */
-  const onPointerCancel = (): void => {
-    pressRef.current = null;
-    pointerRef.current = null;
-    track(null);
   };
 
   /**

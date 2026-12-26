@@ -96,7 +96,7 @@ function click(name: string, keys: { shiftKey?: boolean; ctrlKey?: boolean; meta
  */
 function dragTo(name: string, gap: number): void {
   fireEvent.pointerDown(row(name), { button: 0, pointerId: 1, clientX: 50, clientY: 0 });
-  fireEvent.pointerMove(row(name), { pointerId: 1, clientX: 50, clientY: gap * 28 });
+  fireEvent.pointerMove(row(name), { pointerId: 1, buttons: 1, clientX: 50, clientY: gap * 28 });
 }
 
 /**
@@ -559,9 +559,23 @@ describe("the layer list", () => {
       const area = scroller();
 
       fireEvent.pointerDown(row("a"), { button: 0, pointerId: 1, clientX: 50, clientY: 0 });
-      fireEvent.pointerMove(row("a"), { pointerId: 1, clientX: 52, clientY: 2 });
+      fireEvent.pointerMove(row("a"), { pointerId: 1, buttons: 1, clientX: 52, clientY: 2 });
 
       expect(area.querySelector("[data-drop-line]")).toBeNull();
+    });
+
+    it("should give up on a press that ended outside the list, where it was not told, and take no later click for a drop", () => {
+      const area = scroller();
+
+      fireEvent.pointerDown(row("a"), { button: 0, pointerId: 1, clientX: 50, clientY: 0 });
+      fireEvent.pointerMove(row("c"), { pointerId: 1, buttons: 0, clientX: 50, clientY: 112 });
+
+      expect(area.querySelector("[data-drop-line]")).toBeNull();
+
+      fireEvent.pointerMove(row("c"), { pointerId: 1, buttons: 1, clientX: 50, clientY: 112 });
+      fireEvent.pointerUp(row("c"), { pointerId: 1 });
+
+      expect(letters()).toBe("abcPQ");
     });
 
     it("should show a line where the row would be dropped, and fade the row", () => {
@@ -672,7 +686,7 @@ describe("the layer list", () => {
       // The list is 100 pixels tall from the top of the window, which is less than its rows take.
       area.getBoundingClientRect = () => new DOMRect(0, 0, 200, 100);
       fireEvent.pointerDown(row("q"), { button: 0, pointerId: 1, clientX: 50, clientY: 30 });
-      fireEvent.pointerMove(row("q"), { pointerId: 1, clientX: 50, clientY: 98 });
+      fireEvent.pointerMove(row("q"), { pointerId: 1, buttons: 1, clientX: 50, clientY: 98 });
 
       await waitFor(() => expect(area.scrollTop).toBeGreaterThan(0));
 
@@ -690,7 +704,7 @@ describe("the layer list", () => {
 
       area.getBoundingClientRect = () => new DOMRect(0, 0, 200, 100);
       fireEvent.pointerDown(row("q"), { button: 0, pointerId: 1, clientX: 50, clientY: 30 });
-      fireEvent.pointerMove(row("q"), { pointerId: 1, clientX: 50, clientY: 50 });
+      fireEvent.pointerMove(row("q"), { pointerId: 1, buttons: 1, clientX: 50, clientY: 50 });
 
       await new Promise(resolve => setTimeout(resolve, 60));
 
