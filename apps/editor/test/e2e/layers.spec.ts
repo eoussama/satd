@@ -277,6 +277,27 @@ test.describe("the layers", () => {
     await expect(page.getByText(/^Undo Move to per-player/)).toBeVisible();
   });
 
+  test("hide a whole scope with the button over it, on the canvas too, and leave what is selected and the other scope alone", async ({ page }) => {
+    await addTextDraw(page, "Text");
+    await addTextDraw(page, "Box");
+    await page.evaluate("window.__SATD__.document.getState().change('Scope', document => ({ ...document, textdraws: document.textdraws.map((textdraw, index) => index === 0 ? { ...textdraw, scope: 1 } : textdraw) }))");
+
+    const list = page.getByRole("listbox", { name: "Layers" });
+    const button = list.getByRole("button", { name: "Hide all global TextDraws" });
+    const selected = await list.getByRole("option", { selected: true }).count();
+
+    await button.click();
+
+    await expect(button).toHaveAttribute("aria-pressed", "true");
+    await expect(list.locator("[role=option][data-hidden]")).toHaveCount(1);
+    await expect(list.getByRole("option", { selected: true })).toHaveCount(selected);
+    await expect(list.getByRole("button", { name: "Hide all per-player TextDraws" })).toHaveAttribute("aria-pressed", "false");
+
+    await button.click();
+
+    await expect(list.locator("[role=option][data-hidden]")).toHaveCount(0);
+  });
+
   test("give a drag up on Escape, and keep what was selected", async ({ page }) => {
     await addTextDraw(page, "Text");
     await addTextDraw(page, "Text");
