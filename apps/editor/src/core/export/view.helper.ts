@@ -169,6 +169,8 @@ export function attachScript(parent: HTMLElement, options: IScriptFieldOptions):
       const range = EditorSelection.range(doc.line(Math.min(place.end, doc.lines)).to, doc.line(place.start + 1).from);
 
       view.dispatch({ effects: EditorView.scrollIntoView(range, { y: "nearest", yMargin: MARGIN }) });
+      // Far away in thousands of lines the editor of code gives up on the way, before it has the measure of the lines around. Asked again it gets there.
+      requestAnimationFrame(() => requestAnimationFrame(() => view.requestMeasure()));
     }
 
     return place !== undefined;
