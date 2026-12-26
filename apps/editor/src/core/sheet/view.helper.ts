@@ -133,25 +133,20 @@ export function attachSheet(parent: HTMLElement, listeners: ISheetListeners): IS
 
   /**
    * @description
-   * Keep the line that is typed in view as the field gets lower: a problem in it opens the list under it, over the line itself
+   * Keep the line that is typed in view as the field gets lower: a problem in it opens the list under it, over the line itself.
+   * The field is watched for that here, as its editor of code hears nothing of a size that changes right after a letter.
    */
-  const keepInView = (): void => {
-    view.requestMeasure({
-      key: "keep-in-view",
-      read: () => {
-        const { bottom } = view.scrollDOM.getBoundingClientRect();
-        const caret = view.coordsAtPos(view.state.selection.main.head);
-        const isCovered = caret !== null && caret.bottom > bottom && caret.bottom <= lowest;
+  const heights = new ResizeObserver(() => {
+    const { bottom } = view.scrollDOM.getBoundingClientRect();
+    const caret = view.hasFocus ? view.coordsAtPos(view.state.selection.main.head) : null;
+    const isCovered = caret !== null && caret.bottom > bottom && caret.bottom <= lowest;
 
-        lowest = bottom;
+    lowest = bottom;
 
-        return isCovered ? caret.bottom - bottom + KEPT_MARGIN : 0;
-      },
-      write: (distance) => {
-        view.scrollDOM.scrollTop += distance;
-      },
-    });
-  };
+    if (isCovered) {
+      view.scrollDOM.scrollTop += caret.bottom - bottom + KEPT_MARGIN;
+    }
+  });
 
   /**
    * @description
@@ -162,10 +157,6 @@ export function attachSheet(parent: HTMLElement, listeners: ISheetListeners): IS
   const onUpdate = (update: ViewUpdate): void => {
     const isElsewhere = update.transactions.some(transaction => transaction.annotation(elsewhere) === true);
     const { from, to } = update.state.selection.main;
-
-    if (update.geometryChanged && view.hasFocus) {
-      keepInView();
-    }
 
     if (update.docChanged && spot !== null) {
       spot = { ...spot, start: update.changes.mapPos(spot.start, 1), end: update.changes.mapPos(spot.end, -1) };
@@ -366,6 +357,8 @@ export function attachSheet(parent: HTMLElement, listeners: ISheetListeners): IS
     settleSheet(false);
   };
 
+  heights.observe(view.scrollDOM);
+
   const unsubscribes = [useSheetStore.subscribe(onSheet), subscribeToSettledDocument(onSelection)];
 
   BEGINNINGS.forEach(event => parent.addEventListener(event, onBeginning, true));
@@ -416,6 +409,7 @@ export function attachSheet(parent: HTMLElement, listeners: ISheetListeners): IS
         cancelAnimationFrame(revealing);
       }
 
+      heights.disconnect();
       view.destroy();
     },
   };
