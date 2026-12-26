@@ -176,6 +176,21 @@ export function isArrow(event: { readonly key: string }): boolean {
 
 /**
  * @description
+ * Check if a key is Enter as a field takes it, to keep what is typed or to go on in the next line.
+ * With Control or Command it is a shortcut of the editor, which a field leaves to it.
+ *
+ * @param event - The key press
+ * @param event.key - The key, as a browser names it
+ * @param event.ctrlKey - Whether Control is held
+ * @param event.metaKey - Whether Command is held
+ * @returns True if it is for the field, false otherwise
+ */
+export function isFieldEnter(event: { readonly key: string; readonly ctrlKey: boolean; readonly metaKey: boolean }): boolean {
+  return event.key === "Enter" && !event.ctrlKey && !event.metaKey;
+}
+
+/**
+ * @description
  * Check if something is a control that Enter or the space bar presses, or lies in one
  *
  * @param target - What the key is pressed on

@@ -7,7 +7,7 @@ import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { createTextDraw, EAlignment, EFont, EScope } from "@satd/model";
 
-import { layer, readSelection, setTextDraws } from "./helpers/document.helper.ts";
+import { layer, property, readSelection, setTextDraws } from "./helpers/document.helper.ts";
 import { playGame, removeFolder, writeGameFolder } from "./helpers/game.helper.ts";
 import { command } from "./helpers/menu.helper.ts";
 import { expectPainted } from "./helpers/paint.helper.ts";
@@ -307,6 +307,22 @@ test.describe("the preview", () => {
       await leave();
       await expect(preview).toHaveCount(0);
       expect([await readCamera(page), await readSelection(page), await read()]).toEqual(before);
+    }
+  });
+
+  test("opens from a field with what was typed in it kept, and gives the field the keys again", async ({ page }) => {
+    await prepare(page);
+    await layer(page, "Sell").click();
+
+    for (const [name, typed, shown] of [["Text", "SOLD", "SOLD"], ["Position X", "410", "410"], ["Color", "0x00FF00FF", "0x00FF00FF"]] as const) {
+      await property(page, name).fill(typed);
+
+      const preview = await openPreview(page);
+
+      await page.keyboard.press("Escape");
+      await expect(preview).toHaveCount(0);
+      await expect(property(page, name)).toBeFocused();
+      await expect(property(page, name)).toHaveValue(shown);
     }
   });
 

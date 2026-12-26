@@ -12,6 +12,7 @@ import { isMixed } from "../../../core/properties/mixed.helper.ts";
 import { clampNumber, formatNumber, getStepScale, parseNumber } from "../../../core/properties/number.helper.ts";
 import { countNotches, toStepPixels } from "../../../core/stage/wheel.helper.ts";
 import { leaveField } from "../../../core/utils/focus.ts";
+import { isFieldEnter } from "../../../core/utils/keyboard.ts";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 import FieldProblem from "../field-problem/FieldProblem.tsx";
 
@@ -200,7 +201,7 @@ function NumberField(props: INumberFieldProps): JSX.Element {
       return;
     }
 
-    if (event.key === "Enter") {
+    if (isFieldEnter(event)) {
       event.preventDefault();
 
       if (typed !== null && typed.trim() !== "" && parseNumber(typed) === null) {
