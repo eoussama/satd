@@ -29,6 +29,24 @@ describe("the view in the status bar", () => {
     expect(mount().textContent).toBe("Outline · no game files");
   });
 
+  it("should say that the game's files are missing in the color of a warning, and nothing else in it", () => {
+    const button = mount();
+
+    expect(button.classList.contains("text-warning")).toBe(true);
+
+    act(() => useGameStore.getState().begin());
+
+    expect(button.classList.contains("text-warning")).toBe(false);
+
+    act(() => useGameStore.getState().take(TEST_REPORT));
+
+    expect(button.classList.contains("text-warning")).toBe(false);
+
+    act(() => useViewStore.getState().toggleOption(EViewOption.OUTLINE));
+
+    expect(button.classList.contains("text-warning")).toBe(false);
+  });
+
   it("should say that the game view shows, and with which fonts, once files of the game are known", () => {
     const button = mount();
 
