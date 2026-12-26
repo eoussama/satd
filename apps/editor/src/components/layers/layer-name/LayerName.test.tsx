@@ -60,21 +60,23 @@ describe("the layer name", () => {
     expect(onClose).toHaveBeenCalledExactlyOnceWith(false);
   });
 
-  it.each([{ ctrlKey: true }, { metaKey: true }])("should leave Enter to the editor with %o held, which is a shortcut then, and keep every other key from it", (held) => {
+  it.each([{ ctrlKey: true }, { metaKey: true }])("should rename on Enter with %o held too, and let the editor hear it, which is a shortcut then", (held) => {
     const input = field();
     const heard: Array<string> = [];
     const hear = (event: KeyboardEvent): number => heard.push(event.key);
 
     window.addEventListener("keydown", hear);
 
+    fireEvent.change(input, { target: { value: "Dial" } });
+    fireEvent.keyDown(input, { key: "a" });
+
     expect(fireEvent.keyDown(input, { key: "Enter", ...held })).toBe(true);
 
-    fireEvent.keyDown(input, { key: "a" });
-    fireEvent.keyDown(input, { key: "Enter" });
     window.removeEventListener("keydown", hear);
 
     expect(heard).toEqual(["Enter"]);
-    expect(onClose).toHaveBeenCalledOnce();
+    expect(names()).toEqual(["Dial", "Needle"]);
+    expect(onClose).toHaveBeenCalledExactlyOnceWith(false);
   });
 
   it("should rename the TextDraw when the field is left, and say that it was left", () => {
