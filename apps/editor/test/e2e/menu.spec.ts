@@ -139,6 +139,35 @@ test.describe("the command menu", () => {
       await closeSettings(page);
     });
 
+    test("leaves what was typed in a dialog as it is, and closes the dialog with it when something is done", async ({ page }) => {
+      const dialog = await openSettings(page, "Shortcuts");
+      const search = dialog.getByRole("textbox", { name: "Search commands" });
+
+      await search.fill("zoom");
+      await openMenu(page);
+      await expect(page.locator("[data-slot=dialog-content]").first()).toHaveCSS("opacity", "0");
+      await page.mouse.click(20, 600);
+      await expect(search).toBeFocused();
+      await expect(search).toHaveValue("zoom");
+
+      await command(page, "new text", /^New text/);
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(page.getByRole("status")).toHaveText("1 TextDraw, 1 selected");
+    });
+
+    test("opens over the picker of a field, which goes on with what was searched for", async ({ page }) => {
+      await command(page, "new model", /^New model preview/);
+      await page.getByRole("button", { name: /^Pick a model/ }).click();
+
+      const search = page.getByRole("dialog", { name: "Pick a model" }).getByRole("searchbox");
+
+      await search.fill("bus");
+      await openMenu(page);
+      await page.keyboard.press("Escape");
+      await expect(search).toBeFocused();
+      await expect(search).toHaveValue("bus");
+    });
+
     test("closes a menu that is open, and gives the focus back to its button", async ({ page }) => {
       await page.getByRole("button", { name: "Edit", exact: true }).click();
       await expect(page.getByRole("menu")).toBeVisible();

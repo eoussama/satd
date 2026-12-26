@@ -167,7 +167,7 @@ export interface IMenuItem {
 
   /**
    * @description
-   * Whether a dialog the menu took the place of comes back once it is done, as it does after something was only set
+   * Whether a dialog the menu was opened over goes on once it is done, as it does after something was only set
    */
   readonly returns?: boolean;
 

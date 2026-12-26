@@ -135,7 +135,7 @@ describe("the dialog store", () => {
 
   describe("the command menu", () => {
     it("should be closed to start with, open, and close", () => {
-      expect(useDialogStore.getState()).toMatchObject({ menu: false, behind: null });
+      expect(useDialogStore.getState().menu).toBe(false);
 
       useDialogStore.getState().openMenu();
 
@@ -146,39 +146,36 @@ describe("the dialog store", () => {
       expect(useDialogStore.getState().menu).toBe(false);
     });
 
-    it("should take the place of the dialog that is open, and give it back as it was", () => {
+    it("should open over the dialog that is open, which goes on as it was", () => {
       useDialogStore.getState().openSettings(ESettingsSection.GAME);
       useDialogStore.getState().openMenu();
 
-      expect(useDialogStore.getState()).toMatchObject({ menu: true, settings: false });
+      expect(useDialogStore.getState()).toMatchObject({ menu: true, settings: true });
 
       useDialogStore.getState().closeMenu();
 
-      expect(useDialogStore.getState()).toMatchObject({ menu: false, settings: true, section: ESettingsSection.GAME, behind: null });
-
-      useDialogStore.getState().openCustoms(-2000);
-      useDialogStore.getState().openMenu();
-      useDialogStore.getState().closeMenu();
-
-      expect(useDialogStore.getState()).toMatchObject({ customs: true, giving: -2000 });
+      expect(useDialogStore.getState()).toMatchObject({ menu: false, settings: true, section: ESettingsSection.GAME });
     });
 
-    it("should not give it back when something was done from the menu, or when another dialog opened", () => {
+    it("should have that dialog close with it when something was done from it, or when another one opens", () => {
       useDialogStore.getState().openDialog(EDialog.EXPORT_PAWN);
       useDialogStore.getState().openMenu();
       useDialogStore.getState().closeMenu(false);
 
-      expect(useDialogStore.getState()).toMatchObject({ menu: false, dialog: null, behind: null });
+      expect(useDialogStore.getState()).toMatchObject({ menu: false, dialog: null });
 
       useDialogStore.getState().openDialog(EDialog.EXPORT_PAWN);
       useDialogStore.getState().openMenu();
       useDialogStore.getState().openSettings();
 
-      expect(useDialogStore.getState()).toMatchObject({ menu: false, settings: true, dialog: null, behind: null });
+      expect(useDialogStore.getState()).toMatchObject({ menu: false, settings: true, dialog: null });
+    });
 
-      useDialogStore.getState().closeMenu();
+    it("should close no dialog when it is closed already", () => {
+      useDialogStore.getState().openSettings();
+      useDialogStore.getState().closeMenu(false);
 
-      expect(useDialogStore.getState()).toMatchObject({ settings: true, dialog: null });
+      expect(useDialogStore.getState().settings).toBe(true);
     });
   });
 });

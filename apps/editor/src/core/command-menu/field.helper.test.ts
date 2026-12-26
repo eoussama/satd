@@ -94,6 +94,26 @@ describe("the focus while the command menu is open", () => {
     expect(document.activeElement).not.toBe(field);
   });
 
+  it("should go back into the dialog the menu was opened over while that goes on, and not into one that is closing", () => {
+    const dialog = put("<div role='dialog' data-open><input></div>");
+    const inside = dialog.querySelector("input");
+
+    useDialogStore.getState().openSettings();
+    inside?.focus();
+    holdFocus();
+    input.focus();
+    returnFocus();
+
+    expect(document.activeElement).toBe(inside);
+
+    holdFocus();
+    input.focus();
+    dialog.removeAttribute("data-open");
+    returnFocus();
+
+    expect(document.activeElement).not.toBe(inside);
+  });
+
   it("should go back to a button, which is told of it as ever", () => {
     const button = put("<button>One</button>");
 

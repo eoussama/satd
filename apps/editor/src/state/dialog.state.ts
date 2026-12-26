@@ -61,12 +61,6 @@ export const useDialogStore = create<IDialogState>((set, get) => {
 
     /**
      * @description
-     * The dialog the command menu took the place of
-     */
-    behind: null,
-
-    /**
-     * @description
      * What the editor is asking now
      */
     question: null,
@@ -78,7 +72,7 @@ export const useDialogStore = create<IDialogState>((set, get) => {
      * @param section - The section to open it on, the one it showed last unless given
      */
     openSettings(section: TSettingsSection = get().section): void {
-      set({ settings: true, section, customs: false, dialog: null, menu: false, behind: null });
+      set({ settings: true, section, customs: false, dialog: null, menu: false });
     },
 
     /**
@@ -106,7 +100,7 @@ export const useDialogStore = create<IDialogState>((set, get) => {
      * @param giving - The number of the model whose files it asks for, or null for another model
      */
     openCustoms(giving: TNullable<number> = null): void {
-      set({ customs: true, giving, settings: false, dialog: null, menu: false, behind: null });
+      set({ customs: true, giving, settings: false, dialog: null, menu: false });
     },
 
     /**
@@ -124,7 +118,7 @@ export const useDialogStore = create<IDialogState>((set, get) => {
      * @param dialog - Which dialog
      */
     openDialog(dialog: TDialog): void {
-      set({ dialog, settings: false, customs: false, menu: false, behind: null });
+      set({ dialog, settings: false, customs: false, menu: false });
     },
 
     /**
@@ -137,26 +131,21 @@ export const useDialogStore = create<IDialogState>((set, get) => {
 
     /**
      * @description
-     * Open the command menu, in the place of whichever dialog is open
+     * Open the command menu, over whichever dialog is open
      */
     openMenu(): void {
-      const { behind, customs, dialog, giving, menu, settings } = get();
-      const isOver = settings || customs || dialog !== null;
-
-      set({ menu: true, behind: menu ? behind : isOver ? { customs, dialog, giving, settings } : null, settings: false, customs: false, dialog: null });
+      set({ menu: true });
     },
 
     /**
      * @description
      * Close the command menu
      *
-     * @param restores - Whether the dialog it took the place of comes back, which it does unless given
+     * @param restores - Whether the dialog it was opened over goes on, which it does unless given
      */
     closeMenu(restores: boolean = true): void {
-      const { behind, menu } = get();
-
-      if (menu) {
-        set({ menu: false, behind: null, ...restores ? behind : null });
+      if (get().menu) {
+        set({ menu: false, ...restores ? null : { settings: false, customs: false, dialog: null } });
       }
     },
 

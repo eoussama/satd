@@ -54,6 +54,9 @@ function CommandMenu(): JSX.Element {
 
   useEffect(() => whenIdle(() => setReady(true)), []);
 
+  // A dialog the menu was opened over does not show meanwhile, for the canvas to be seen. It goes on after, with what was typed in it.
+  useLayoutEffect(() => void document.body.toggleAttribute("data-command-menu-open", open), [open]);
+
   // The menu gives the focus back as soon as it is told to close, before the next key: once the dialog knows that it is closing,
   // since it keeps the focus in it until then.
   useLayoutEffect(() => {
@@ -75,7 +78,7 @@ function CommandMenu(): JSX.Element {
           finalFocus={false}
           overlayClassName="bg-transparent transition-none"
           className={cn(
-            "top-14 flex w-148 transition-none translate-y-0 flex-col gap-0 overflow-hidden p-0 sm:max-w-[calc(100%-2rem)]",
+            "top-14 flex w-148 transition-none in-data-command-menu-open:opacity-100 translate-y-0 flex-col gap-0 overflow-hidden p-0 sm:max-w-[calc(100%-2rem)]",
             aside !== null && "w-86 translate-x-0",
             aside === ESide.LEFT && "left-2",
             aside === ESide.RIGHT && "right-2 left-auto",

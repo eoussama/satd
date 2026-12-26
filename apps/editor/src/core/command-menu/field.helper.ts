@@ -110,7 +110,9 @@ export function returnFocus(): void {
   const active = document.activeElement;
   // The menu may be gone from the page by now, and the focus with it.
   const isFree = active === null || active === document.body || active.closest(MENU) !== null;
-  const isAwaited = settings || customs || dialog !== null || question !== null || usePropertiesStore.getState().asked !== null;
+  // The dialog the menu was opened over goes on, unless it closed with the menu.
+  const isInDialog = origin?.closest("[role='dialog']")?.hasAttribute("data-open") === true;
+  const isAwaited = (!isInDialog && (settings || customs || dialog !== null)) || question !== null || usePropertiesStore.getState().asked !== null;
 
   if (isFree && !isAwaited && origin?.isConnected === true) {
     origin.focus({ preventScroll: true });
