@@ -53,7 +53,7 @@ function toSaid(issues: ReadonlyArray<IPawnIssue>, textdraws: ReadonlyArray<ITex
 function tellNames(names: ReadonlyArray<string>): Array<IPawnIssue> {
   const own = names.filter(name => !isIncludeName(name));
 
-  return own.length === 0 ? [] : [createPawnIssue(EPawnIssueCode.SCRIPT_NAMES, `The code uses ${listThings(own)} of its script, and compiles where ${own.length === 1 ? "that is" : "they are"} declared.`)];
+  return own.length === 0 ? [] : [createPawnIssue(EPawnIssueCode.SCRIPT_NAMES, `The code takes ${listThings(own)} from its script, and compiles there.`)];
 }
 
 /**

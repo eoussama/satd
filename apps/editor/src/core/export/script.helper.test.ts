@@ -153,8 +153,8 @@ describe("a script", () => {
       expect(code).toContain("g_Shop[1] = TextDrawCreate(1.0, 2.0, \"B\");");
       expect(added).toBe(0);
       expect(issues.map(({ message, severity }) => [severity, message])).toEqual([
-        [null, "The code uses CARDS and HUD_X of its script, and compiles where they are declared."],
-        [null, expect.stringContaining("does not declare g_Shop")],
+        [null, "The code takes CARDS and HUD_X from its script, and compiles there."],
+        [null, expect.stringContaining("Declared here, since the code that was read does not: g_Shop.")],
       ]);
     });
 

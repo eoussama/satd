@@ -644,12 +644,12 @@ describe("exportPawn", () => {
 
       expect(code.split("\n").slice(0, 3)).toEqual(["new Text:gLogo;", "new Text:gBox[2];", ""]);
       expect(issues.map(issue => [issue.code, issue.textdrawId, issue.message])).toEqual([
-        [EPawnIssueCode.UNDECLARED_VARIABLE, null, "The code that was read does not declare gLogo and gBox, so they are declared here. Where the script does so elsewhere, take that out."],
-        [EPawnIssueCode.UNDECLARED_VARIABLE, null, "The code that was read does not declare hud, and nothing tells how to. That is left to the script."],
+        [EPawnIssueCode.UNDECLARED_VARIABLE, null, "Declared here, since the code that was read does not: gLogo and gBox. Take that out where the script does so elsewhere."],
+        [EPawnIssueCode.UNDECLARED_VARIABLE, null, "Left to the script to declare: hud. The code that was read does not, and nothing tells how."],
       ]);
       expect(rewrite(source, { declarations: false }).written.issues).toEqual([]);
-      expect(rewrite("a = TextDrawCreate(1.0, 2.0, \"A\");").written.issues[0]?.message).toContain("declare a, so it is declared here");
-      expect(rewrite(Array.from({ length: 9 }, (_, index) => `t${index} = TextDrawCreate(1.0, 2.0, "A");`).join("\n")).written.issues[0]?.message).toContain("declare t0, t1, t2, t3 and 5 more, so");
+      expect(rewrite("a = TextDrawCreate(1.0, 2.0, \"A\");").written.issues[0]?.message).toContain("does not: a. Take");
+      expect(rewrite(Array.from({ length: 9 }, (_, index) => `t${index} = TextDrawCreate(1.0, 2.0, "A");`).join("\n")).written.issues[0]?.message).toContain("does not: t0, t1, t2, t3 and 5 more. Take");
     });
 
     it("should create for the player the script creates for, and set for the one it sets for", () => {

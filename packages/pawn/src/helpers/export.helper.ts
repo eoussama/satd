@@ -643,11 +643,11 @@ function tellUndeclared(placements: ReadonlyArray<IPawnPlacement>, undeclared: R
   const left = found.filter(variable => written.get(variable) === null);
 
   if (guessed.length > 0) {
-    issues.push(createPawnIssue(EPawnIssueCode.UNDECLARED_VARIABLE, `The code that was read does not declare ${listWords(guessed)}, so ${guessed.length === 1 ? "it is" : "they are"} declared here. Where the script does so elsewhere, take that out.`));
+    issues.push(createPawnIssue(EPawnIssueCode.UNDECLARED_VARIABLE, `Declared here, since the code that was read does not: ${listWords(guessed)}. Take that out where the script does so elsewhere.`));
   }
 
   if (left.length > 0) {
-    issues.push(createPawnIssue(EPawnIssueCode.UNDECLARED_VARIABLE, `The code that was read does not declare ${listWords(left)}, and nothing tells how to. That is left to the script.`));
+    issues.push(createPawnIssue(EPawnIssueCode.UNDECLARED_VARIABLE, `Left to the script to declare: ${listWords(left)}. The code that was read does not, and nothing tells how.`));
   }
 }
 
