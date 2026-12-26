@@ -35,7 +35,7 @@ function readList<T extends { readonly id: string }>(value: unknown, read: (item
 
 /**
  * @description
- * Read the tabs of a window from what the browser kept, which is not trusted: whatever of it is no tab is left out
+ * Read the tabs of a window from what the browser kept, which is not trusted: whatever of it is no tab is left out, and the pinned ones come first
  *
  * @param value - What the browser kept
  * @returns The tabs, or null when nothing was kept of any
@@ -46,8 +46,8 @@ export function parseTabs(value: unknown): TNullable<ITabsRecord> {
   }
 
   return {
-    tabs: readList(value.tabs, ({ id, isAway, isBehind, isNew, name }) =>
-      typeof id === "string" && id !== "" && typeof name === "string" ? { id, name, isAway: isAway === true, isBehind: isBehind === true, isNew: isNew === true } : null),
+    tabs: readList(value.tabs, ({ id, isAway, isBehind, isNew, isPinned, name }) =>
+      typeof id === "string" && id !== "" && typeof name === "string" ? { id, name, isAway: isAway === true, isBehind: isBehind === true, isNew: isNew === true, isPinned: isPinned === true } : null).toSorted((first, second) => Number(second.isPinned) - Number(first.isPinned)),
     closed: readList(value.closed, ({ id, index, name }) =>
       typeof id === "string" && id !== "" && typeof name === "string" && Number.isInteger(index) ? { id, name, index: Math.max(0, Number(index)) } : null),
   };
@@ -71,12 +71,12 @@ export function readTabs(): ITabsRecord {
  * @returns What to keep of it
  */
 function toRecord(tab: ITab): ITabRecord {
-  const { id, isAway, isBehind, isNew, name } = tab;
+  const { id, isAway, isBehind, isNew, isPinned, name } = tab;
   const work = findWork(id);
 
   return work === null
-    ? { id, isAway, isBehind, isNew, name }
-    : { id, isAway: work.project.away !== null, isBehind: isFileBehind(work), isNew: !isProjectKept(id), name: work.document.history.present.state.name };
+    ? { id, isAway, isBehind, isNew, isPinned, name }
+    : { id, isAway: work.project.away !== null, isBehind: isFileBehind(work), isNew: !isProjectKept(id), isPinned, name: work.document.history.present.state.name };
 }
 
 /**

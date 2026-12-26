@@ -19,10 +19,13 @@ function open(): void {
 }
 
 describe("the screen menu", () => {
-  it("should show the resolution of the target screen and its shape", () => {
+  it("should show the resolution of the target screen, and its shape in its tooltip", async () => {
     render(<TooltipProvider><ScreenMenu /></TooltipProvider>);
 
-    expect(screen.getByRole("button", { name: /^Target screen/ }).textContent).toBe("Target screen1920 × 108016:9");
+    expect(screen.getByRole("button", { name: /^Target screen/ }).textContent).toBe("Target screen1920 × 1080");
+
+    fireEvent.focus(screen.getByRole("button", { name: /^Target screen/ }));
+    expect(await screen.findByText("Target screen, 1920 × 1080, 16:9")).toBeDefined();
   });
 
   it("should follow the target screen", () => {
@@ -30,7 +33,7 @@ describe("the screen menu", () => {
 
     act(() => useViewStore.getState().setScreen({ width: 1024, height: 768 }));
 
-    expect(screen.getByRole("button", { name: /^Target screen/ }).textContent).toBe("Target screen1024 × 7684:3");
+    expect(screen.getByRole("button", { name: /^Target screen/ }).textContent).toBe("Target screen1024 × 768");
   });
 
   it("should list every screen the editor offers, under the shape it has", () => {
@@ -60,7 +63,7 @@ describe("the screen menu", () => {
 
     expect(useViewStore.getState().screen).toEqual({ width: 640, height: 480 });
     expect(useViewStore.getState().camera.zoom).toBeCloseTo((1000 - 20 - 64) / 640, 6);
-    expect(screen.getByRole("button", { name: /^Target screen/ }).textContent).toBe("Target screen640 × 4804:3");
+    expect(screen.getByRole("button", { name: /^Target screen/ }).textContent).toBe("Target screen640 × 480");
   });
 
   it("should ask for a custom size in two fields that take the place of the button", () => {
@@ -80,7 +83,7 @@ describe("the screen menu", () => {
     fireEvent.keyDown(screen.getByRole("textbox", { name: "Screen height" }), { key: "Enter" });
 
     expect(useViewStore.getState().screen).toEqual({ width: 1000, height: 200 });
-    expect(screen.getByRole("button", { name: /^Target screen/ }).textContent).toBe("Target screen1000 × 2005:1");
+    expect(screen.getByRole("button", { name: /^Target screen/ }).textContent).toBe("Target screen1000 × 200");
     expect(document.activeElement).toBe(screen.getByRole("button", { name: /^Target screen/ }));
   });
 

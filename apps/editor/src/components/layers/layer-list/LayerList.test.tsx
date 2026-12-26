@@ -130,7 +130,7 @@ describe("the layer list", () => {
 
       expect(screen.queryByRole("listbox")).toBeNull();
       expect(screen.getByText("No TextDraws yet")).toBeDefined();
-      expect(screen.getByText(/New menu/)).toBeDefined();
+      expect(screen.getByText(/in the toolbox/)).toBeDefined();
     });
 
     it("should list a player's own TextDraws over the global ones, each scope from the one drawn over the others", () => {

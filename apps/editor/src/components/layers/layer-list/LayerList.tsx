@@ -642,7 +642,7 @@ function LayerList(): JSX.Element {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-1 px-6 text-center text-xs text-muted-foreground">
         <p className="font-medium text-foreground">No TextDraws yet</p>
-        <p>Pick one in the New menu, and draw it on the canvas.</p>
+        <p>Pick one in the toolbox, and draw it on the canvas, or drag it there.</p>
       </div>
     );
   }
