@@ -46,7 +46,7 @@ export interface ICommandButtonProps {
   /**
    * @description
    * Whether it shows that what its command toggles is on, which it does unless told not to.
-   * A button that is only there while that is on, as the one that closes a panel is, has nothing to show.
+   * A button that is only there while that is on, as the one that closes a panel is, has nothing to show, and neither has one that opens a dialog.
    */
   toggles?: boolean;
 }

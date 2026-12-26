@@ -160,6 +160,6 @@ describe("the top bar", () => {
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
 
     expect(useDialogStore.getState().settings).toBe(true);
-    expect(screen.getByRole("button", { name: "Settings" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "Settings" }).hasAttribute("aria-pressed")).toBe(false);
   });
 });

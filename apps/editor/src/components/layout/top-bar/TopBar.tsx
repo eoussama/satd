@@ -89,7 +89,7 @@ function TopBar(): JSX.Element {
 
         <Separator orientation="vertical" className="mx-1 max-lg:hidden data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center" />
 
-        <CommandButton command={ECommand.SETTINGS} align={ESide.RIGHT}>
+        <CommandButton command={ECommand.SETTINGS} toggles={false} align={ESide.RIGHT}>
           <Settings />
         </CommandButton>
       </div>
