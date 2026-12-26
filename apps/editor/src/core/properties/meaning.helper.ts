@@ -67,6 +67,18 @@ export function getTextSizeMeaning(textdraw: ITextDraw): ITextSizeMeaning {
 
 /**
  * @description
+ * Name a field by the words of its row and by what it is called otherwise, so that whoever goes by the words beside it finds it, and a scripter too
+ *
+ * @param label - What its row is called
+ * @param title - What the field is called
+ * @returns The name, such as "Letters, letter size X"
+ */
+export function nameField(label: string, title: string): string {
+  return `${label}, ${title.charAt(0).toLowerCase()}${title.slice(1)}`;
+}
+
+/**
+ * @description
  * Name a value of the text size by what it means and by what a script calls it, so that whoever goes by the words beside its field finds it, and a scripter too
  *
  * @param label - What the value means, as its row says it

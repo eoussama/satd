@@ -18,7 +18,7 @@ function fields(): Array<string | null> {
   return screen.getAllByRole("spinbutton").map(field => field.getAttribute("aria-label"));
 }
 
-const BASE = ["Model number", "Rotation X", "Rotation Y", "Rotation Z", "Zoom"];
+const BASE = ["Model number", "Turn, rotation X", "Turn, rotation Y", "Turn, rotation Z", "Zoom"];
 
 describe("the properties of a model preview", () => {
   it("should be its model, its rotation and its zoom", () => {
@@ -30,7 +30,7 @@ describe("the properties of a model preview", () => {
   it("should have the two colors for a vehicle alone, and say what it takes to paint it until both are set", () => {
     renderSelected(ModelProperties, { id: "a", preview: { model: 411, vehicleColors: [3, -1] } });
 
-    expect(fields()).toEqual([...BASE, "Vehicle color 1", "Vehicle color 2"]);
+    expect(fields()).toEqual([...BASE, "Paint, vehicle color 1", "Paint, vehicle color 2"]);
     expect(document.querySelector("[data-slot=unpainted]")?.textContent).toMatch(/^Set both colors to paint the vehicle\./);
     expect(document.querySelector("[data-slot=ignored-mark]")).toBeNull();
   });
@@ -51,21 +51,21 @@ describe("the properties of a model preview", () => {
     useSettingsStore.getState().setEditor({ showIgnored: true });
     renderSelected(ModelProperties, { id: "a", preview: { model: 7, vehicleColors: [3, 1] } });
 
-    expect(fields()).toContain("Vehicle color 1");
-    expect(screen.getByRole("button", { name: "Color 1: ignored by the game. The model is not a vehicle." })).toBeTruthy();
+    expect(fields()).toContain("Paint, vehicle color 1");
+    expect(screen.getByRole("button", { name: "Paint: ignored by the game. The model is not a vehicle." })).toBeTruthy();
   });
 
   it("should be left out for a TextDraw that is no model preview", () => {
     renderSelected(ModelProperties, { id: "a", font: EFont.MENU });
 
-    expect(screen.queryByRole("region", { name: "Model preview" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Model" })).toBeNull();
   });
 
   it("should be marked as a whole for a TextDraw that is no model preview, when the settings have it shown", () => {
     useSettingsStore.getState().setEditor({ showIgnored: true });
     renderSelected(ModelProperties, { id: "a", font: EFont.MENU });
 
-    expect(screen.getByRole("button", { name: "Model preview: ignored by the game. Only a model preview reads it." })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Model: ignored by the game. Only a model preview reads it." })).toBeTruthy();
     expect(fields()).toEqual(BASE);
   });
 });
