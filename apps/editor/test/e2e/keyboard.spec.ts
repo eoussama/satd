@@ -166,7 +166,7 @@ test.describe("the editor without a mouse", () => {
     }
 
     expect(names).toEqual([
-      expect.stringMatching(/^button Duplicate/),
+      expect.stringMatching(/^textarea Text$/),
       expect.stringMatching(/^button No issues/),
       expect.stringMatching(/^button Document/),
       expect.stringMatching(/^listbox Layers/),
@@ -290,7 +290,7 @@ test.describe("the editor without a mouse", () => {
 
     const canvas = page.getByRole("application", { name: "Canvas" });
 
-    for (const field of [property(page, "Name"), property(page, "Position X"), property(page, "Color"), property(page, "Text"), page.getByRole("textbox", { name: "Zoom", exact: true })]) {
+    for (const field of [property(page, "Name"), property(page, "Position X"), property(page, "Tint"), property(page, "Picture, texture"), page.getByRole("textbox", { name: "Zoom", exact: true })]) {
       await field.focus();
       await press(page, "Escape");
       await expect(canvas).toBeFocused();
