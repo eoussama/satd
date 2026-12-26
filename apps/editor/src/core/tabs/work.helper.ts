@@ -157,7 +157,7 @@ export function takeWork(): ITabWork {
   const { selection, history, hidden, locked } = work.document;
   const { customs, statuses } = work.customs;
   const { area, settings } = work.exported;
-  const { draft, kept: text, note, said, typed } = work.sheet;
+  const { asked, caret, draft, kept: text, note, said, typed } = work.sheet;
   const { away, failure, file, kept, status } = work.project;
   const { active, anchor, roamed } = work.layers;
   const { issues, severities } = work.issues;
@@ -167,7 +167,7 @@ export function takeWork(): ITabWork {
     view: { ...work.view, isFitted: !placed || isSameCamera(camera, fitView(getScreenRect(screen), stage, options)) },
     customs: { customs, statuses },
     exported: { area, settings },
-    sheet: { draft, kept: text, note, said, typed },
+    sheet: { asked, caret, draft, kept: text, note, said, typed },
     project: { away, failure, file, kept, status },
     layers: { active, anchor, roamed },
     issues: { issues, severities },

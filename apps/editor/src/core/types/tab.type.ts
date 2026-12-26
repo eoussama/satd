@@ -87,7 +87,7 @@ export interface ITabWork {
    * @description
    * The text it is written as
    */
-  readonly sheet: Readonly<Pick<ISheetState, "draft" | "kept" | "note" | "said" | "typed">>;
+  readonly sheet: Readonly<Pick<ISheetState, "asked" | "caret" | "draft" | "kept" | "note" | "said" | "typed">>;
 
   /**
    * @description

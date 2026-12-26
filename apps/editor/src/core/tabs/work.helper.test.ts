@@ -110,6 +110,24 @@ describe("what the window has of a project", () => {
     expect(useProjectStore.getState()).toMatchObject({ status: ESaveStatus.SAVING, away: null, file: null });
   });
 
+  it("should have where the caret of its text was, and what was typed for the text while that was on its way, and leave none of it to the other", () => {
+    const caret = { source: "a { }", anchor: 3, head: 3 };
+
+    work();
+    useSheetStore.getState().leave(caret);
+    useSheetStore.getState().ask("box {");
+
+    const taken = takeWork();
+
+    useSheetStore.getState().open(null);
+
+    expect(useSheetStore.getState()).toMatchObject({ asked: null, caret: null });
+
+    give(taken);
+
+    expect(useSheetStore.getState()).toMatchObject({ asked: "box {", caret });
+  });
+
   it("should undo and redo as if nothing had come between, with what was selected at each step", () => {
     work();
 
