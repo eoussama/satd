@@ -2,6 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { THandle } from "@satd/snap";
 import type { IPoint } from "@satd/viewport";
 
+import type { TTextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import type { IDocumentState } from "../types/state/document-state.type.ts";
 import type { IDragKeys, IToolDrag } from "../types/tool.type.ts";
 import type { IEdgePan } from "./edge-pan.helper.ts";
@@ -18,12 +19,14 @@ import { runCommand } from "../commands/command.helper.ts";
 import { DRAG_SLOP, HANDLE_REACH, HANDLE_TOUCH_REACH, HOVER_SLACK } from "../consts/stage.const.ts";
 import { isSameSelection } from "../document/selection.helper.ts";
 import { ECommand } from "../enums/command.enum.ts";
+import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { findHandleAt, HANDLE_CURSORS, toStageRect } from "../stage/handle.helper.ts";
 import { findTextDrawsAt } from "../stage/hit.helper.ts";
 import { getPlatform } from "../utils/platform.ts";
 import { isUnderRuler } from "../view/camera.helper.ts";
 import { readViewMode } from "../view/mode.helper.ts";
+import { createDrawDrag, DRAW_CURSOR, placeTextDraw } from "./draw-drag.helper.ts";
 import { createEdgePan } from "./edge-pan.helper.ts";
 import { createMarqueeDrag } from "./marquee-drag.helper.ts";
 import { createMoveDrag } from "./move-drag.helper.ts";
@@ -63,6 +66,12 @@ interface IPress {
    * The handle it pressed, or null when it pressed none
    */
   readonly handle: TNullable<THandle>;
+
+  /**
+   * @description
+   * The kind of TextDraw it draws, or null when no tool was taken up that draws
+   */
+  readonly draws: TNullable<TTextDrawKind>;
 
   /**
    * @description
@@ -158,9 +167,25 @@ function findHandle(place: IPoint, reach: number): TNullable<THandle> {
 
 /**
  * @description
- * Make the canvas a place to work on: selecting, moving and resizing with the pointer.
+ * Go on from something that was drawn: the tool is put down, as it draws one TextDraw, and a text takes what is typed next as its own
+ *
+ * @param kind - The kind of TextDraw that was drawn, which is selected
+ */
+function finishDrawing(kind: TTextDrawKind): void {
+  useToolStore.getState().take(null);
+
+  if (kind === ETextDrawKind.TEXT) {
+    runCommand(ECommand.EDIT_CONTENT);
+  }
+}
+
+/**
+ * @description
+ * Make the canvas a place to work on: selecting, moving, resizing and drawing with the pointer.
  * Every handler changes a store and nothing else, so what is drawn follows on the next frame.
  *
+ * - While a tool is taken up that draws, a drag draws a TextDraw over whatever is there, and a click puts one of the usual size there.
+ *   The tool is put down with that, and a drag that is given up leaves it taken up.
  * - A click selects the TextDraw on top, and a click on nothing selects nothing. With Shift, Control or Command it adds
  *   the TextDraw or takes it out. A second click right after it in the same place, with nothing in between, reaches the TextDraw below,
  *   and a double click changes what the TextDraw shows: it edits a text, and opens what picks a sprite, a model or the color of a box.
@@ -195,11 +220,11 @@ export function attachPointer(container: HTMLElement): () => void {
    * Say with the cursor what a press would do where the pointer is, or what the drag that goes on does
    */
   const refresh = (): void => {
-    const { point } = useToolStore.getState();
+    const { point, tool } = useToolStore.getState();
     const { position } = useCursorStore.getState();
 
-    if (drag !== null) {
-      point(drag.cursor(keys), null);
+    if (drag !== null || tool !== null) {
+      point(drag?.cursor(keys) ?? DRAW_CURSOR, null);
 
       return;
     }
@@ -231,6 +256,7 @@ export function attachPointer(container: HTMLElement): () => void {
    */
   const release = (keeps: boolean): void => {
     const ended = drag;
+    const drawn = keeps && drag !== null ? press?.draws ?? null : null;
 
     edge?.stop();
     edge = null;
@@ -246,6 +272,11 @@ export function attachPointer(container: HTMLElement): () => void {
 
     if (ended !== null) {
       useToolStore.getState().hold(null);
+    }
+
+    // What the panels are asked for is asked once they show what was drawn.
+    if (drawn !== null) {
+      finishDrawing(drawn);
     }
 
     refresh();
@@ -266,7 +297,8 @@ export function attachPointer(container: HTMLElement): () => void {
 
   /**
    * @description
-   * Press what is under the pointer: a handle, a TextDraw or nothing
+   * Press what is under the pointer: a handle, a TextDraw or nothing. A tool that draws presses on nothing of it, and what is selected stays so
+   * until something is drawn.
    *
    * @param event - The pointer going down
    */
@@ -302,12 +334,14 @@ export function attachPointer(container: HTMLElement): () => void {
     keys = readKeys(event);
     last = place;
 
-    const handle = findHandle(place, isTouch ? HANDLE_TOUCH_REACH : HANDLE_REACH);
+    const { tool: draws } = useToolStore.getState();
+    const handle = draws === null ? findHandle(place, isTouch ? HANDLE_TOUCH_REACH : HANDLE_REACH) : null;
     const adds = keys.shift || keys.mod;
-    const stack = handle === null ? findStack(place) : [];
-    const pick = handle === null ? pickOnPress(stack, selection, adds, readHeld(stack)) : { found: null, wasSelected: true, selection };
+    const isPick = draws === null && handle === null;
+    const stack = isPick ? findStack(place) : [];
+    const pick = isPick ? pickOnPress(stack, selection, adds, readHeld(stack)) : { found: null, wasSelected: true, selection };
 
-    press = { pointer: event.pointerId, place, point: screenToWorld(useViewStore.getState().camera, place), handle, pick, stack, adds, previous: selection };
+    press = { pointer: event.pointerId, place, point: screenToWorld(useViewStore.getState().camera, place), handle, draws, pick, stack, adds, previous: selection };
     clicked = null;
     container.setPointerCapture(event.pointerId);
     select(pick.selection);
@@ -325,6 +359,10 @@ export function attachPointer(container: HTMLElement): () => void {
     const { hold } = useToolStore.getState();
 
     hold(useDocumentStore.getState());
+
+    if (from.draws !== null) {
+      return createDrawDrag(from.point, from.draws);
+    }
 
     const begun = from.handle !== null
       ? createResizeDrag(from.point, from.handle) ?? createScaleDrag(from.point, from.handle)
@@ -403,7 +441,7 @@ export function attachPointer(container: HTMLElement): () => void {
 
   /**
    * @description
-   * Select what a click picks, or change what the TextDraw shows that a double click is on. The browser counts the clicks, by the pace
+   * Put a TextDraw where a tool that draws is clicked, select what a click picks, or change what the TextDraw shows that a double click is on. The browser counts the clicks, by the pace
    * the user has set the system to. The first click of a double click may have reached a TextDraw below
    * the one that was selected, which is the one that was meant.
    *
@@ -415,6 +453,13 @@ export function attachPointer(container: HTMLElement): () => void {
     clicked = null;
 
     if (from === null || from.handle !== null) {
+      return;
+    }
+
+    if (from.draws !== null) {
+      placeTextDraw(from.point, from.draws, keys.mod);
+      finishDrawing(from.draws);
+
       return;
     }
 
@@ -587,6 +632,7 @@ export function attachPointer(container: HTMLElement): () => void {
     useDocumentStore.subscribe(onDocument),
     useHoverStore.subscribe(() => drag === null && refresh()),
     useCursorStore.subscribe(() => drag === null && refresh()),
+    useToolStore.subscribe((state, previous) => state.tool !== previous.tool && refresh()),
   ];
 
   container.addEventListener("pointerdown", onPointerDown);

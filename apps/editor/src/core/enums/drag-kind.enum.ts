@@ -21,6 +21,12 @@ export const EDragKind = {
    * It draws a rectangle that selects what it touches or encloses
    */
   MARQUEE: "marquee",
+
+  /**
+   * @description
+   * It draws a new TextDraw
+   */
+  DRAW: "draw",
 } as const;
 
 export type TDragKind = (typeof EDragKind)[keyof typeof EDragKind];

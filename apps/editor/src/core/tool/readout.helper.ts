@@ -1,9 +1,13 @@
 import type { ITextDraw, IVector2 } from "@satd/model";
 import type { ISize } from "@satd/viewport";
 
+import type { IScreenLayout } from "../types/layout.type.ts";
+
 import { isTextFont } from "@satd/model";
 import { getTextSizeMeaning } from "../properties/meaning.helper.ts";
 import { formatNumber, formatSize } from "../properties/number.helper.ts";
+import { hasRoom } from "../resize/frame.helper.ts";
+import { describeSize } from "../view/size.helper.ts";
 
 
 
@@ -80,4 +84,20 @@ export function describeResize(before: ITextDraw, after: ITextDraw): string {
  */
 export function describeScale(rect: ISize): string {
   return formatSize(rect.width, rect.height, SIZE_DECIMALS);
+}
+
+/**
+ * @description
+ * Tell how large what is drawn is: a text by how wide its lines may be, since its letters say how high it is, and anything else by what is seen of it
+ *
+ * @param textdraw - The TextDraw, as it is drawn now
+ * @param layout - The layout of the document on the target screen
+ * @returns What to say of it, in canvas units, or an empty text for a text whose lines have no limit
+ */
+export function describeDrawn(textdraw: ITextDraw, layout: IScreenLayout): string {
+  if (!isTextFont(textdraw.font) || textdraw.useBox) {
+    return describeSize([textdraw], layout)?.units ?? "";
+  }
+
+  return hasRoom(textdraw) ? `${formatNumber(textdraw.textSize.x - textdraw.position.x)} wide` : "";
 }

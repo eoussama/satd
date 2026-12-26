@@ -65,13 +65,13 @@ export interface IDragKeys {
 
   /**
    * @description
-   * Shift: a move keeps to one axis, a resize keeps the ratio, a marquee adds to what is selected
+   * Shift: a move keeps to one axis, a resize keeps the ratio, a marquee adds to what is selected, what is drawn is a square
    */
   readonly shift: boolean;
 
   /**
    * @description
-   * Alt: a move drags a copy, a resize keeps the middle where it is, a marquee selects what it encloses
+   * Alt: a move drags a copy, a resize keeps the middle where it is, a marquee selects what it encloses, what is drawn grows from its middle
    */
   readonly alt: boolean;
 
@@ -80,6 +80,31 @@ export interface IDragKeys {
    * Control, or Command: nothing catches on anything
    */
   readonly mod: boolean;
+}
+
+/**
+ * @description
+ * What a tool that draws does with what comes next, each in a few words
+ */
+export interface IDrawHint {
+
+  /**
+   * @description
+   * What a drag does
+   */
+  readonly drag: string;
+
+  /**
+   * @description
+   * What a click does
+   */
+  readonly click: string;
+
+  /**
+   * @description
+   * What the key does that puts one in the middle, or null while no key does
+   */
+  readonly key: TNullable<string>;
 }
 
 /**

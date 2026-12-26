@@ -17,7 +17,9 @@ import { SECOND_CLICK_TIME } from "../consts/stage.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { EAsk } from "../enums/ask.enum.ts";
 import { ESnapTarget } from "../enums/snap-target.enum.ts";
+import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import { EViewOption } from "../enums/view-option.enum.ts";
+import { getTextDrawKind } from "../textdraw/kind.helper.ts";
 
 
 
@@ -946,6 +948,95 @@ describe("the pointer on the canvas", () => {
       useCursorStore.getState().move(null);
 
       expect(stage.container.style.cursor).toBe("");
+    });
+  });
+
+  describe("a tool that draws", () => {
+    it("should draw over whatever is there, as one step, and be put down with that", () => {
+      useToolStore.getState().take(ETextDrawKind.BOX);
+      stage.drag([120, 120], [220, 170]);
+
+      expect(textdraws()).toHaveLength(4);
+      expect(getTextDrawKind(textdraws().at(-1)!)).toBe(ETextDrawKind.BOX);
+      expect(position("a")).toEqual({ x: 100, y: 100 });
+      expect(selected()).toEqual([textdraws().at(-1)?.id]);
+      expect(steps()).toBe(4);
+      expect(useToolStore.getState()).toMatchObject({ tool: null, drag: null, held: null });
+      // The next drag moves and selects again.
+      stage.drag([600, 50], [610, 60]);
+
+      expect(selected()).toEqual([]);
+    });
+
+    it("should put one of the usual size where it is clicked", () => {
+      useToolStore.getState().take(ETextDrawKind.SPRITE);
+      stage.click(150, 150);
+
+      expect(textdraws().at(-1)).toMatchObject({ position: { x: 150, y: 150 }, textSize: { x: 64, y: 64 } });
+      expect(selected()).toEqual([textdraws().at(-1)?.id]);
+      expect(useToolStore.getState().tool).toBeNull();
+    });
+
+    it("should have what is typed next go into a text, and into nothing else", () => {
+      useToolStore.getState().take(ETextDrawKind.SPRITE);
+      stage.drag([20, 20], [60, 60]);
+
+      expect(usePropertiesStore.getState().asked).toBeNull();
+
+      useToolStore.getState().take(ETextDrawKind.TEXT);
+      stage.drag([20, 300], [220, 340]);
+
+      expect(usePropertiesStore.getState().asked).toBe(EAsk.TEXT);
+
+      usePropertiesStore.getState().answer();
+      useToolStore.getState().take(ETextDrawKind.TEXT);
+      stage.click(20, 400);
+
+      expect(usePropertiesStore.getState().asked).toBe(EAsk.TEXT);
+    });
+
+    it("should be given up on Escape, with what was selected still so, and stay taken up", () => {
+      useDocumentStore.getState().select(["a"]);
+      useToolStore.getState().take(ETextDrawKind.BOX);
+      stage.pointer("pointerdown", 20, 20);
+
+      expect(selected()).toEqual(["a"]);
+
+      stage.pointer("pointermove", 80, 80);
+
+      expect(textdraws()).toHaveLength(4);
+
+      key("keydown", "Escape");
+      stage.pointer("pointerup", 80, 80);
+
+      expect(textdraws()).toHaveLength(3);
+      expect(selected()).toEqual(["a"]);
+      expect(steps()).toBe(3);
+      expect(useToolStore.getState().tool).toBe(ETextDrawKind.BOX);
+    });
+
+    it("should take no handle, and say so with the cursor wherever the pointer is", () => {
+      useDocumentStore.getState().select(["a"]);
+      useToolStore.getState().take(ETextDrawKind.BOX);
+
+      for (const [x, y] of [[200, 200], [150, 150], [600, 50]] as const) {
+        stage.pointer("pointermove", x, y);
+
+        expect(stage.container.style.cursor).toBe("crosshair");
+      }
+
+      stage.drag([200, 200], [260, 260]);
+
+      expect(textdraws().find(textdraw => textdraw.id === "a")?.textSize).toEqual({ x: 100, y: 100 });
+      expect(textdraws()).toHaveLength(4);
+    });
+
+    it("should give way to a press that pans", () => {
+      useToolStore.getState().take(ETextDrawKind.BOX);
+      stage.drag([20, 20], [60, 60], { button: 1 });
+
+      expect(textdraws()).toHaveLength(3);
+      expect(useToolStore.getState().tool).toBe(ETextDrawKind.BOX);
     });
   });
 
