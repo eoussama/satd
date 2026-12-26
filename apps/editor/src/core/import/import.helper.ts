@@ -1,5 +1,6 @@
 import type { IReading } from "../types/reading.type.ts";
 
+import { EVariableShape } from "@satd/pawn";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useExportStore } from "../../state/export.state.ts";
@@ -15,7 +16,8 @@ import { notify } from "../toast/toast.helper.ts";
  * @description
  * Put the TextDraws that were read of some code in the document, as one step, and select them: over the ones it has,
  * or in place of them all. Each lands where the code puts it, whatever lies there, and keeps its name unless the document
- * has it already. What the code computed is remembered for each, so that an export writes it back.
+ * has it already. What the code computed and what it keeps each in is remembered, so that an export writes it back.
+ * A document that has nothing else is exported under the names of that code from then on, so that it goes back into the script it is from.
  * The code is let go of then, and the dialog it was read in closes.
  *
  * @param reading - What was read
@@ -34,6 +36,11 @@ export function importTextDraws(reading: IReading, replaces: boolean): void {
   forgetTraces(ids);
   // It is remembered first: the project is looked at, to be kept, as soon as the document changes.
   useExportStore.getState().remember(Object.fromEntries(reading.textdraws.map((found, index) => [ids[index] ?? "", found.read])));
+
+  if (next.textdraws.length === ids.length) {
+    useExportStore.getState().setPawn({ variables: EVariableShape.SCRIPT });
+  }
+
   change("Import from Pawn", () => next, null, ids);
   useImportStore.getState().clear();
   useDialogStore.getState().closeDialog();

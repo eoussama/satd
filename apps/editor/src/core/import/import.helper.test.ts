@@ -133,6 +133,52 @@ describe("importing from Pawn", () => {
     expect(writeScript(textdraws.map(textdraw => ({ ...textdraw, position: { x: 10, y: 2 } })), settings).code).toContain("TextDrawCreate(10.0, 2.0, \"12:00\")");
   });
 
+  describe("into a document that has nothing else", () => {
+    const script = "new Text:td[3];\ntd[0] = TextDrawCreate(1.0, 2.0, \"a\"); td[1] = TextDrawCreate(1.0, 2.0, \"b\");";
+
+    /**
+     * @description
+     * Write the document as it is now, the way its project says
+     *
+     * @returns The code
+     */
+    const write = (): string => writeScript(useDocumentStore.getState().history.present.state.textdraws, useExportStore.getState().settings).code;
+
+    it("should have it exported under the names of the code, whether it was empty or was replaced", () => {
+      importTextDraws(readScript(script), false);
+
+      expect(useExportStore.getState().settings.pawn.variables).toBe(EVariableShape.SCRIPT);
+      expect(write()).toContain("new Text:td[3];\n\ntd[0] = TextDrawCreate(");
+
+      useExportStore.getState().setPawn({ variables: EVariableShape.ARRAY });
+      importTextDraws(readScript(script), true);
+
+      expect(useExportStore.getState().settings.pawn.variables).toBe(EVariableShape.SCRIPT);
+    });
+
+    it("should leave how the project is exported to one that has something of its own", () => {
+      fill([createTextDraw({ id: "a", name: "Logo" })]);
+      importTextDraws(readScript(script), false);
+
+      expect(useExportStore.getState().settings.pawn.variables).toBe(EVariableShape.NAMED);
+      expect(write()).toContain("new Text:Logo;\nnew Text:td_0;");
+    });
+
+    it("should be exported under the names it has once the import was undone, and under those of the code once it is redone", () => {
+      importTextDraws(readScript(script), false);
+      useDocumentStore.getState().undo();
+      fill([createTextDraw({ id: "a", name: "Logo" })]);
+
+      expect(write()).toContain("new Text:Logo;");
+
+      useDocumentStore.getState().undo();
+      useDocumentStore.getState().undo();
+      importTextDraws(readScript(script), false);
+
+      expect(write()).toContain("td[1] = TextDrawCreate(");
+    });
+  });
+
   describe("what was just exported", () => {
     const shapes: ReadonlyArray<readonly [string, Partial<IPawnSettings>]> = [
       ["for open.mp, as it comes", {}],
