@@ -7,7 +7,7 @@ import { expect, test } from "@playwright/test";
 import { EAlignment, EFont, EScope } from "@satd/model";
 
 import { codeField, readCode, SCRIPT_FIELD } from "./helpers/code.helper.ts";
-import { layer, readSelection, readSteps, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
+import { layer, property, readSelection, readSteps, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
 import { dropFolder } from "./helpers/game.helper.ts";
 import { openEditor, pickFromDocumentMenu, toast } from "./helpers/project.helper.ts";
 
@@ -93,6 +93,26 @@ test.describe("the import from Pawn", () => {
 
     await page.keyboard.press("ControlOrMeta+z");
     await expect(page.getByRole("status")).toHaveText("1 TextDraw");
+  });
+
+  test("says nothing of what only shows TextDraws, and tells in the issues what the script computes until it is changed here", async ({ page }) => {
+    await page.keyboard.press("ControlOrMeta+i");
+    await codeField(page).click();
+    await page.evaluate(`navigator.clipboard.writeText(${JSON.stringify(`${SCRIPT}ShowHud(playerid)\n{\n    for (new i; i < 2; i++) PlayerTextDrawShow(playerid, hud[playerid][i]);\n    TextDrawShowForPlayer(playerid, gLogo);\n}\n`)})`);
+    await page.keyboard.press("ControlOrMeta+v");
+    await expect(page.getByRole("list", { name: "Could not be read" }).getByRole("button")).toHaveText([/hud_1Line 18.*GetHudX\(playerid\)/]);
+    await bringIn(page, "Add to the document");
+
+    await page.getByRole("tab", { name: /^Issues/ }).click();
+
+    const note = page.getByRole("button", { name: /Computed by its script: position x \(GetHudX\(playerid\)\)/ });
+
+    await expect(note).toBeVisible();
+    await expect(page.getByText("No issues")).toBeVisible();
+    await note.click();
+    await property(page, "Position X").fill("40");
+    await page.keyboard.press("Enter");
+    await expect(note).toHaveCount(0);
   });
 
   test("reads a file, in the encoding it was saved in, and puts it in place of the document", async ({ page }, testInfo) => {
