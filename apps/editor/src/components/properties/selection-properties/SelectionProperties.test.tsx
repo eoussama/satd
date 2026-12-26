@@ -88,6 +88,17 @@ function showIgnored(): void {
 
 /**
  * @description
+ * Read what the rows of a section are called
+ *
+ * @param title - What the section is called
+ * @returns The names, from the top
+ */
+function rows(title: string): Array<string | undefined> {
+  return [...screen.getByRole("region", { name: title }).querySelectorAll("[data-slot='property-row']")].map(row => row.firstElementChild?.firstElementChild?.textContent);
+}
+
+/**
+ * @description
  * Read what the sections of the panel are called
  *
  * @returns The headings, from the top
@@ -98,18 +109,70 @@ function sections(): Array<string> {
 
 describe("the selection properties", () => {
   describe("what they show", () => {
-    it("should group the properties as a scripter thinks of them", () => {
+    it("should start with what is changed most, which goes by the kind, and end with what the game ignores", () => {
       showIgnored();
       properties({ id: "a" });
 
-      expect(sections()).toEqual([
-        "Identity",
-        "Text",
-        "Layout",
-        "Text size",
-        "Appearance",
-        "Model preview",
-      ]);
+      expect(sections()).toEqual(["Text", "Place", "Box", "Outline and shadow", "In the game", "Model"]);
+    });
+
+    it("should start with the color of a box, and end with what it has as a text that says nothing", () => {
+      properties({ id: "a", text: "_", useBox: true });
+
+      expect(sections()).toEqual(["Box", "Place", "In the game", "Text", "Outline and shadow"]);
+      expect(rows("Place")).toEqual(["Position", "Letters", "Right edge", "Click height"]);
+      expect(rows("Text")).toEqual(["Font", "Align", "Color", "Even letter widths"]);
+      expect(rows("In the game")).toEqual(["Scope", "Players can click it"]);
+    });
+
+    it("should start with the picture of a sprite", () => {
+      properties({ id: "a", font: EFont.SPRITE, text: "hud:radardisc" });
+
+      expect(sections()).toEqual(["Sprite", "Place", "In the game"]);
+      expect(rows("Sprite")).toEqual(["Picture", "Tint", "Font"]);
+      expect(rows("Place")).toEqual(["Position", "Size"]);
+      expect(rows("In the game")).toEqual(["Scope", "Players can click it"]);
+    });
+
+    it("should start with the model of a preview, and have what lies behind it by itself", () => {
+      properties({ id: "a", font: EFont.PREVIEW, preview: { model: 411 } });
+
+      expect(sections()).toEqual(["Model", "Place", "Behind the model", "In the game"]);
+      expect(rows("Model")).toEqual(["Turn", "Zoom", "Paint", "Tint", "Font"]);
+    });
+
+    it("should have what each of several kinds shows first, and the font once, since it is of all of them", () => {
+      properties({ id: "a" }, { id: "b", font: EFont.SPRITE, text: "hud:radardisc" }, { id: "c", font: EFont.PREVIEW, preview: { model: 411 } });
+
+      expect(sections()).toEqual(["Arrange", "Text", "Sprite", "Model", "Place", "Box", "Outline and shadow", "Behind the model", "In the game"]);
+      expect(screen.getAllByRole("combobox", { name: "Font" })).toHaveLength(1);
+    });
+
+    it("should have the same order of rows for a text as they are read in", () => {
+      properties({ id: "a", useBox: true });
+
+      expect(rows("Text")).toEqual(["Font", "Letters", "Align", "Color"]);
+      expect(rows("Place")).toEqual(["Position", "Right edge", "Click height"]);
+      expect(rows("Outline and shadow")).toEqual(["Size", "Color"]);
+      expect(rows("In the game")).toEqual(["Scope", "Players can click it", "Even letter widths"]);
+    });
+
+    it("should keep the order it has while a text is typed that has nothing to read, or a box gets a word, for the field not to go from under the keys", () => {
+      properties({ id: "a", useBox: true }, { id: "b" });
+      act(() => useDocumentStore.getState().select(["a"]));
+
+      const field = screen.getByRole("textbox", { name: "Text" });
+
+      act(() => field.focus());
+      fireEvent.change(field, { target: { value: "_" } });
+
+      expect(sections()[0]).toBe("Text");
+      expect(document.activeElement).toBe(field);
+
+      act(() => useDocumentStore.getState().select(["b"]));
+      act(() => useDocumentStore.getState().select(["a"]));
+
+      expect(sections()[0]).toBe("Box");
     });
 
     it("should have a field for every property of a TextDraw", () => {
@@ -119,59 +182,30 @@ describe("the selection properties", () => {
       const fields = [...document.querySelectorAll("input:not([aria-hidden]), textarea"), ...screen.getAllByRole("switch"), ...screen.getAllByRole("combobox")].map(field => field.getAttribute("aria-label"));
 
       expect(fields).toEqual([
-        "Name",
         "Text",
+        "Letters, letter size X",
+        "Letters, letter size Y",
+        "Color",
         "Position X",
         "Position Y",
-        "Letter size X",
-        "Letter size Y",
         "Right edge, text size X",
         "Click height, text size Y",
-        "Color",
         "Box color",
-        "Outline",
-        "Shadow",
+        "Outline size",
+        "Shadow size",
         "Background color",
         "Model number",
-        "Rotation X",
-        "Rotation Y",
-        "Rotation Z",
+        "Turn, rotation X",
+        "Turn, rotation Y",
+        "Turn, rotation Z",
         "Zoom",
-        "Selectable",
         "Use box",
-        "Proportional",
-        "Scope",
+        "Players can click it",
+        "Even letter widths",
         "Font",
       ]);
       expect(screen.getByRole("group", { name: "Alignment" })).toBeDefined();
-    });
-
-    it("should put what a model preview is about right after its identity", () => {
-      properties({ id: "a", font: EFont.PREVIEW, preview: { model: 411 } });
-
-      expect(sections()).toEqual(["Identity", "Model preview", "Layout", "Text size", "Appearance"]);
-    });
-
-    it("should say what is selected and its kind, on top", () => {
-      properties({ id: "Speedo", font: EFont.SPRITE, text: "hud:radardisc" });
-
-      expect(screen.getByText("Speedo").parentElement?.textContent).toBe("Speedo, Sprite");
-    });
-
-    it("should say a name whole in its tooltip, since one too long for the panel is cut", () => {
-      properties({ id: "A_name_that_is_longer_than_the_panel_is_wide" });
-
-      expect(screen.getByText("A_name_that_is_longer_than_the_panel_is_wide").title).toBe("A_name_that_is_longer_than_the_panel_is_wide");
-    });
-
-    it("should count several TextDraws, and say their kind only when they are of one", () => {
-      properties({ id: "a" }, { id: "b" });
-
-      expect(screen.getByText("2 TextDraws").parentElement?.textContent).toBe("2 TextDraws, Text");
-
-      act(() => useDocumentStore.getState().change("Change font", document => ({ ...document, textdraws: document.textdraws.map(textdraw => textdraw.id === "b" ? { ...textdraw, font: EFont.PREVIEW } : textdraw) })));
-
-      expect(screen.getByText("2 TextDraws").parentElement?.textContent).toBe("2 TextDraws");
+      expect(screen.getByRole("group", { name: "Scope" })).toBeDefined();
     });
 
     it("should show the values of the selected TextDraw", () => {
@@ -180,9 +214,9 @@ describe("the selection properties", () => {
       expect(screen.getByRole<HTMLInputElement>("spinbutton", { name: "Position X" }).value).toBe("320");
       expect(screen.getByRole<HTMLInputElement>("spinbutton", { name: "Position Y" }).value).toBe("101.25");
       expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Color" }).value).toBe("0xFF0000FF");
-      expect(screen.getByRole<HTMLInputElement>("spinbutton", { name: "Outline" }).value).toBe("1");
+      expect(screen.getByRole<HTMLInputElement>("spinbutton", { name: "Outline size" }).value).toBe("1");
       expect(screen.getByRole("combobox", { name: "Font" }).textContent).toContain("1 · Aharoni Bold");
-      expect(screen.getByRole("combobox", { name: "Scope" }).textContent).toContain("Global");
+      expect(screen.getByRole("button", { name: "Global" }).getAttribute("aria-pressed")).toBe("true");
     });
 
     it("should show the values several TextDraws share, and Mixed for those that differ", () => {
@@ -190,7 +224,7 @@ describe("the selection properties", () => {
 
       expect(screen.getByRole<HTMLInputElement>("spinbutton", { name: "Position X" }).placeholder).toBe("Mixed");
       expect(screen.getByRole<HTMLInputElement>("spinbutton", { name: "Position Y" }).value).toBe("50");
-      expect(screen.getByRole("combobox", { name: "Scope" }).textContent).toContain("Mixed");
+      expect(["Global", "Per-player"].map(name => screen.getByRole("button", { name }).getAttribute("aria-pressed"))).toEqual(["false", "false"]);
       expect(screen.getByRole("combobox", { name: "Font" }).textContent).toContain("1 · Aharoni Bold");
     });
   });
@@ -208,10 +242,10 @@ describe("the selection properties", () => {
 
       const value = (name: string): string => screen.getByRole<HTMLInputElement>("spinbutton", { name }).value;
 
-      expect(["Model number", "Rotation X", "Rotation Z", "Vehicle color 1", "Vehicle color 2"].map(value)).toEqual(["411", "-15", "-35", "3", "1"]);
-      expect(["Letter size X", "Letter size Y"].map(value)).toEqual(["0.3", "1.2"]);
+      expect(["Model number", "Turn, rotation X", "Turn, rotation Z", "Paint, vehicle color 1", "Paint, vehicle color 2"].map(value)).toEqual(["411", "-15", "-35", "3", "1"]);
+      expect(["Letters, letter size X", "Letters, letter size Y"].map(value)).toEqual(["0.3", "1.2"]);
       expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Text" }).placeholder).toBe("Mixed");
-      expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Texture" }).value).toBe("hud:radardisc");
+      expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Picture, texture" }).value).toBe("hud:radardisc");
     });
 
     it("should change the ones that have the value alone", () => {
@@ -221,18 +255,32 @@ describe("the selection properties", () => {
 
       fireEvent.change(model, { target: { value: "415" } });
       fireEvent.keyDown(model, { key: "Enter" });
-      fireEvent.change(screen.getByRole("textbox", { name: "Texture" }), { target: { value: "hud:radar_race" } });
+      fireEvent.change(screen.getByRole("textbox", { name: "Picture, texture" }), { target: { value: "hud:radar_race" } });
       fireEvent.change(screen.getByRole("textbox", { name: "Text" }), { target: { value: "Sold" } });
 
       expect(textdraws().map(textdraw => textdraw.preview.model)).toEqual([415, 0, 0, 0]);
       expect(textdraws().slice(1).map(textdraw => textdraw.text)).toEqual(["hud:radar_race", "Sold", "Sold"]);
     });
 
-    it("should have no texture of its own beside the text while only sprites are selected", () => {
+    it("should have the color of each kind be that of the kind alone, and what lies behind the model apart from the color of an outline", () => {
+      properties(...CARD);
+
+      for (const [name, color] of [["Color", "0x111111FF"], ["Tint", "0x222222FF"], ["Tint of the model", "0x333333FF"], ["Background color", "0x444444FF"], ["Color behind the model", "0x555555FF"]] as const) {
+        const field = screen.getByRole("textbox", { name });
+
+        fireEvent.change(field, { target: { value: color } });
+        fireEvent.keyDown(field, { key: "Enter" });
+      }
+
+      expect(textdraws().map(textdraw => textdraw.color)).toEqual([0x333333FF, 0x222222FF, 0x111111FF, 0x111111FF]);
+      expect(textdraws().map(textdraw => textdraw.backgroundColor)).toEqual([0x555555FF, 0x000000FF, 0x444444FF, 0x444444FF]);
+    });
+
+    it("should have the text of a sprite be its picture and no text", () => {
       properties({ id: "icon", font: EFont.SPRITE, text: "hud:radardisc" });
 
-      expect(screen.queryByRole("textbox", { name: "Texture" })).toBeNull();
-      expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Text" }).value).toBe("hud:radardisc");
+      expect(screen.queryByRole("textbox", { name: "Text" })).toBeNull();
+      expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Picture, texture" }).value).toBe("hud:radardisc");
     });
   });
 
@@ -240,34 +288,30 @@ describe("the selection properties", () => {
     it("should be a right edge and the height of a click for text aligned to the left", () => {
       properties({ id: "a" });
 
-      expect(within(screen.getByRole("region", { name: "Text size" })).getByText("Right edge")).toBeDefined();
-      expect(within(screen.getByRole("region", { name: "Text size" })).getByText("Click height")).toBeDefined();
+      expect(rows("Place")).toEqual(["Position", "Right edge", "Click height"]);
     });
 
     it("should be the height of a click and a width for centered text, and follow the alignment", () => {
       properties({ id: "a" });
       fireEvent.click(screen.getByRole("button", { name: "Center" }));
 
-      const rows = [...screen.getByRole("region", { name: "Text size" }).querySelectorAll("[data-slot='property-row']")].map(row => row.firstElementChild?.textContent);
-
-      expect(rows).toEqual(["Click height", "Width", "Selectable"]);
+      expect(rows("Place")).toEqual(["Position", "Click height", "Width"]);
     });
 
-    it("should be a width and a height for a sprite and for a model preview", () => {
+    it("should be a width and a height in one row for a sprite and for a model preview", () => {
       properties({ id: "a", font: EFont.SPRITE, text: "hud:radardisc" }, { id: "b", font: EFont.PREVIEW });
 
-      const region = within(screen.getByRole("region", { name: "Text size" }));
-
-      expect(region.getByText("Width")).toBeDefined();
-      expect(region.getByText("Height")).toBeDefined();
+      expect(rows("Place")).toEqual(["Position", "Size"]);
+      expect(screen.getByRole("spinbutton", { name: "Width, text size X" })).toBeDefined();
+      expect(screen.getByRole("spinbutton", { name: "Height, text size Y" })).toBeDefined();
     });
 
     it("should go by the plain names of its two values when it means something else for each selected TextDraw", () => {
       properties({ id: "a", alignment: EAlignment.LEFT }, { id: "b", alignment: EAlignment.CENTER });
 
-      const rows = [...screen.getByRole("region", { name: "Text size" }).querySelectorAll("[data-slot='property-row']")].map(row => row.firstElementChild?.textContent);
-
-      expect(rows).toEqual(["X", "Y", "Selectable"]);
+      expect(rows("Place")).toEqual(["Position", "Text size"]);
+      expect(screen.getByRole("spinbutton", { name: "Text size X" })).toBeDefined();
+      expect(screen.getByRole("spinbutton", { name: "Text size Y" })).toBeDefined();
     });
   });
 
@@ -276,7 +320,7 @@ describe("the selection properties", () => {
       properties({ id: "a" });
 
       expect(ignored()).toEqual([]);
-      expect(sections()).toEqual(["Identity", "Text", "Layout", "Text size", "Appearance"]);
+      expect(sections()).toEqual(["Text", "Place", "Box", "Outline and shadow", "In the game"]);
       expect(screen.queryByRole("textbox", { name: "Box color" })).toBeNull();
 
       fireEvent.click(screen.getByRole("switch", { name: "Use box" }));
@@ -287,50 +331,41 @@ describe("the selection properties", () => {
     it("should leave out for a sprite every property of letters", () => {
       properties({ id: "a", font: EFont.SPRITE, text: "hud:radardisc" });
 
-      expect(sections()).toEqual(["Identity", "Text", "Layout", "Text size", "Appearance"]);
-      expect([...document.querySelectorAll("[data-slot='property-row']")].map(row => row.firstElementChild?.textContent)).toEqual([
-        "Name",
-        "Scope",
-        "Font",
-        "Position",
-        "Width",
-        "Height",
-        "Selectable",
-        "Color",
-      ]);
+      expect(sections()).toEqual(["Sprite", "Place", "In the game"]);
+      expect(rows("In the game")).toEqual(["Scope", "Players can click it"]);
     });
 
     it("should keep the vehicle colors of a vehicle while they are not set, since that is where they are set", () => {
       properties({ id: "a", font: EFont.PREVIEW, preview: { model: 411, vehicleColors: [-1, -1] } });
 
-      expect(sections()).toEqual(["Identity", "Model preview", "Layout", "Text size", "Appearance"]);
-      expect(screen.getByRole("spinbutton", { name: "Vehicle color 1" })).toBeDefined();
-      expect(screen.getByRole("spinbutton", { name: "Vehicle color 2" })).toBeDefined();
+      expect(rows("Model")).toContain("Paint");
+      expect(screen.getByRole("spinbutton", { name: "Paint, vehicle color 1" })).toBeDefined();
+      expect(screen.getByRole("spinbutton", { name: "Paint, vehicle color 2" })).toBeDefined();
     });
 
     it("should leave out the vehicle colors of a model that is no vehicle", () => {
       properties({ id: "a", font: EFont.PREVIEW, preview: { model: 0 } });
 
       expect(screen.getByRole("spinbutton", { name: "Model number" })).toBeDefined();
-      expect(screen.queryByRole("spinbutton", { name: "Vehicle color 1" })).toBeNull();
+      expect(screen.queryByRole("spinbutton", { name: "Paint, vehicle color 1" })).toBeNull();
     });
 
     it("should keep what one of the selected TextDraws reads", () => {
       properties({ id: "a" }, { id: "b", font: EFont.PREVIEW });
 
-      expect(sections()).toEqual(["Arrange", "Identity", "Model preview", "Text", "Layout", "Text size", "Appearance"]);
-      expect(screen.queryByRole("spinbutton", { name: "Vehicle color 1" })).toBeNull();
+      expect(sections()).toEqual(["Arrange", "Text", "Model", "Place", "Box", "Outline and shadow", "Behind the model", "In the game"]);
+      expect(screen.queryByRole("spinbutton", { name: "Paint, vehicle color 1" })).toBeNull();
     });
 
     it("should show and leave out as the setting is turned on and off", () => {
       properties({ id: "a" });
       act(showIgnored);
 
-      expect(ignored()).toEqual(["Box color", "Model preview"]);
+      expect(ignored()).toEqual(["Color", "Model"]);
 
       act(() => useSettingsStore.getState().setEditor({ showIgnored: false }));
 
-      expect(sections()).not.toContain("Model preview");
+      expect(sections()).not.toContain("Model");
     });
   });
 
@@ -340,38 +375,41 @@ describe("the selection properties", () => {
     it("should mark for text what only a model preview reads, and the color of a box that is off", () => {
       properties({ id: "a" });
 
-      expect(ignored()).toEqual(["Box color", "Model preview"]);
+      expect(ignored()).toEqual(["Color", "Model"]);
+      expect(within(screen.getByRole("region", { name: "Box" })).getByRole("button", { name: "Color: ignored by the game. The box is off." })).toBeDefined();
     });
 
     it("should stop marking the box color once the box is turned on", () => {
       properties({ id: "a" });
       fireEvent.click(screen.getByRole("switch", { name: "Use box" }));
 
-      expect(ignored()).toEqual(["Model preview"]);
+      expect(ignored()).toEqual(["Model"]);
     });
 
-    it("should mark for a sprite every property of letters, the background color and the model preview", () => {
+    it("should mark for a sprite whatever is of letters, and the model", () => {
       properties({ id: "a", font: EFont.SPRITE, text: "hud:radardisc" });
 
-      expect(ignored()).toEqual(["Letter size", "Alignment", "Box", "Box color", "Outline", "Shadow", "Background", "Proportional", "Model preview"]);
+      expect(ignored()).toEqual(["Even letter widths", "Text", "Box", "Outline and shadow", "Model"]);
+      expect(rows("Text")).toEqual(["Letters", "Align"]);
     });
 
     it("should mark for a model preview its text and every property of letters, and vehicle colors that are set for a model that is no vehicle", () => {
       properties({ id: "a", font: EFont.PREVIEW, preview: { model: 7, vehicleColors: [3, 1] } });
 
-      expect(ignored()).toEqual(["Color 1", "Color 2", "Text", "Letter size", "Alignment", "Box", "Box color", "Outline", "Shadow", "Proportional"]);
+      expect(ignored()).toEqual(["Paint", "Even letter widths", "Text", "Box", "Outline and shadow"]);
     });
 
     it("should say why", () => {
       properties({ id: "a", font: EFont.SPRITE, text: "hud:radardisc" });
 
-      expect(screen.getByRole("button", { name: /^Letter size: ignored/ }).getAttribute("aria-label")).toBe("Letter size: ignored by the game. A sprite does not read the letter size.");
+      expect(screen.getByRole("button", { name: /^Text: ignored/ }).getAttribute("aria-label")).toBe("Text: ignored by the game. A sprite reads none of it.");
+      expect(screen.getByRole("button", { name: /^Even letter widths: ignored/ }).getAttribute("aria-label")).toBe("Even letter widths: ignored by the game. A sprite does not read the letter widths.");
     });
 
     it("should still take an edit of a property the game ignores", () => {
       properties({ id: "a", font: EFont.SPRITE, text: "hud:radardisc" });
 
-      const input = screen.getByRole<HTMLInputElement>("spinbutton", { name: "Outline" });
+      const input = screen.getByRole<HTMLInputElement>("spinbutton", { name: "Outline size" });
 
       fireEvent.keyDown(input, { key: "ArrowUp" });
 
@@ -381,8 +419,8 @@ describe("the selection properties", () => {
     it("should not mark a property one of the selected TextDraws reads, and mark what none of them reads", () => {
       properties({ id: "a" }, { id: "b", font: EFont.PREVIEW, preview: { model: 7, vehicleColors: [3, 1] } });
 
-      expect(ignored()).toEqual(["Color 1", "Color 2", "Box color"]);
-      expect(screen.getByRole("button", { name: /^Color 1: ignored/ }).getAttribute("aria-label")).toContain("None of the selected TextDraws reads it.");
+      expect(ignored()).toEqual(["Paint", "Color"]);
+      expect(screen.getByRole("button", { name: /^Paint: ignored/ }).getAttribute("aria-label")).toContain("None of the selected TextDraws reads it.");
     });
   });
 
@@ -392,10 +430,21 @@ describe("the selection properties", () => {
 
       expect(screen.getByText("The shadow is in effect.")).toBeDefined();
 
-      fireEvent.keyDown(screen.getByRole("spinbutton", { name: "Outline" }), { key: "ArrowUp" });
+      fireEvent.keyDown(screen.getByRole("spinbutton", { name: "Outline size" }), { key: "ArrowUp" });
 
       expect(screen.getByText(/^The outline is in effect\./)).toBeDefined();
-      expect(screen.queryByRole("spinbutton", { name: "Shadow" })).toBeNull();
+      expect(screen.queryByRole("spinbutton", { name: "Shadow size" })).toBeNull();
+    });
+
+    it("should mark the shadow an outline replaces beside the row the two share, when the settings have it shown", () => {
+      showIgnored();
+      properties({ id: "a", outline: 1 });
+
+      const row = screen.getByRole("spinbutton", { name: "Shadow size" }).closest("[data-slot='property-row']");
+
+      expect(within(row as HTMLElement).getByRole("button", { name: "Shadow: ignored by the game. The outline replaces the shadow." })).toBeDefined();
+      expect(row?.hasAttribute("data-ignored")).toBe(false);
+      expect(screen.getByRole("spinbutton", { name: "Shadow size" }).closest("[data-slot='property-part']")?.hasAttribute("data-ignored")).toBe(true);
     });
 
     it("should say nothing of them for a sprite, which has neither", () => {
@@ -408,8 +457,7 @@ describe("the selection properties", () => {
   describe("editing", () => {
     it("should give the selected TextDraws the scope that is picked, as one step that says which", () => {
       properties({ id: "a" }, { id: "b" });
-      fireEvent.click(screen.getByRole("combobox", { name: "Scope" }));
-      pick("Per-player");
+      fireEvent.click(screen.getByRole("button", { name: "Per-player" }));
 
       expect(textdraws().map(textdraw => textdraw.scope)).toEqual([EScope.PLAYER, EScope.PLAYER]);
       expect(undoLabel(useDocumentStore.getState().history)).toBe("Make per-player");
@@ -422,7 +470,7 @@ describe("the selection properties", () => {
 
       expect(textdraws()[0]?.font).toBe(EFont.SPRITE);
       expect(undoLabel(useDocumentStore.getState().history)).toBe("Change font");
-      expect(screen.queryByRole("spinbutton", { name: "Letter size X" })).toBeNull();
+      expect(screen.queryByRole("spinbutton", { name: "Letters, letter size X" })).toBeNull();
     });
 
     it("should apply an edit to every selected TextDraw", () => {
@@ -433,21 +481,30 @@ describe("the selection properties", () => {
       act(() => input.focus());
       fireEvent.change(input, { target: { value: "64" } });
       fireEvent.keyDown(input, { key: "Enter" });
-      fireEvent.click(screen.getByRole("switch", { name: "Selectable" }));
+      fireEvent.click(screen.getByRole("switch", { name: "Players can click it" }));
 
       expect(textdraws().map(textdraw => textdraw.position.x)).toEqual([64, 64]);
       expect(textdraws().map(textdraw => textdraw.selectable)).toEqual([true, true]);
     });
 
-    it("should duplicate and delete the selection from its buttons", () => {
+    it("should turn the game's proportional around where it asks for even letter widths, both ways", () => {
       properties({ id: "a" });
-      fireEvent.click(screen.getByRole("button", { name: "Duplicate" }));
 
-      expect(textdraws()).toHaveLength(2);
+      const even = screen.getByRole("switch", { name: "Even letter widths" });
 
-      fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+      // The game starts a TextDraw with each letter as wide as it is.
+      expect(textdraws()[0]?.proportional).toBe(true);
+      expect(even.getAttribute("aria-checked")).toBe("false");
 
-      expect(textdraws().map(textdraw => textdraw.id)).toEqual(["a"]);
+      fireEvent.click(even);
+
+      expect(textdraws()[0]?.proportional).toBe(false);
+      expect(even.getAttribute("aria-checked")).toBe("true");
+      expect(undoLabel(useDocumentStore.getState().history)).toBe("Toggle even letter widths");
+
+      fireEvent.click(even);
+
+      expect(textdraws()[0]?.proportional).toBe(true);
     });
   });
 });
