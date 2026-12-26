@@ -1,6 +1,6 @@
 import type { IExportSettings, IReadArgument } from "../types/export.type.ts";
 
-import { createTextDraw, EFont, EIssueCode, validateDocument } from "@satd/model";
+import { createDocument, createTextDraw, EFont, EIssueCode, validateDocument } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_EXPORT_SETTINGS } from "../consts/export.const.ts";
@@ -41,7 +41,7 @@ describe("what a script computes of the TextDraws that were imported from it", (
 
   it("should keep a sprite whose texture the script names from being told that it names none, and no other", () => {
     const textdraws = [ARROW, LOGO];
-    const issues = validateDocument({ name: "HUD", textdraws });
+    const issues = validateDocument(createDocument({ name: "HUD", textdraws }));
     const left = (settings: IExportSettings) => withoutComputedSprites(issues, textdraws, settings).map(({ code, textdrawId }) => [code, textdrawId]);
 
     expect(left(toSettings(COMPUTED))).toEqual([[EIssueCode.SPRITE_WITHOUT_COLON, "logo"]]);
