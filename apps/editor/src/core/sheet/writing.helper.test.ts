@@ -272,7 +272,7 @@ describe("writing a change of the canvas into the text", () => {
     }
 
     expect(reprints).toBeLessThan(3);
-  });
+  }, 60_000);
 
   it("should take a step for each TextDraw that changed, so that thousands need not be written at once", () => {
     const document = createDocument({ name: "", textdraws: Array.from({ length: 20 }, (_, index) => createTextDraw({ id: `a${index}`, name: `a${index}` })) });

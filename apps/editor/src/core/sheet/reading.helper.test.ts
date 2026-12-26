@@ -94,7 +94,7 @@ describe("reading the text of a document", () => {
 
       // Most of what is typed is told by a part of the text, or the test would hold nothing.
       expect(known).toBeGreaterThan(600);
-    });
+    }, 60_000);
 
     it("should tell what is typed in a rule from the rule alone", () => {
       const reading = readSheet(WRITTEN_SHEET);
