@@ -66,12 +66,12 @@ const SHARED = [
  * It stays as it is down to the pixel, so what it has there is what it is held to. Whoever raises one of its colors takes the line of it out.
  */
 const HELD: ReadonlyArray<readonly [pairs: RegExp, contrast: number]> = [
-  [/^the edge of a field under the pointer /, 2.6],
+  [/^the edge of a field under the pointer on popover$/, 2.9],
   [/^foreground that the game ignores$/, 4.4],
-  [/^muted-foreground that the game ignores$/, 2.4],
-  [/^muted-foreground that is hidden$/, 2.9],
-  [/ on what was found last$/, 2],
-  [/^code-comment on /, 3.8],
+  [/^muted-foreground that the game ignores$/, 2.7],
+  [/^muted-foreground that is hidden$/, 3.3],
+  [/ on what was found last$/, 2.2],
+  [/^code-comment on what was found$/, 4.3],
 ];
 
 /**
@@ -175,6 +175,14 @@ describe("the tokens of the style sheet", () => {
           for (const surface of ["panel", "popover", "muted", "selected", "accent"]) {
             measure(`kind-${kind} on ${surface}`, on(`kind-${kind}`), on(surface), WORDS);
           }
+        }
+      });
+    });
+
+    it("should have the mark of what players can click seen on its own ground, whatever row it is in", () => {
+      expectSeen(look, (measure) => {
+        for (const row of ["panel", "muted", "selected", "accent"]) {
+          measure(`the mark of a click on ${row}`, on("primary"), lay(on("primary", 0.15), on(row)), SHAPES);
         }
       });
     });
