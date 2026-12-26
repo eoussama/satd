@@ -164,6 +164,19 @@ describe("a drag that draws", () => {
     expect(last().textSize.x).toBe(250);
   });
 
+  it("should have a text that is dragged up begin where the pointer goes to, on either side", () => {
+    for (const [from, to] of [[50, 150], [150, 50]] as const) {
+      const drag = createDrawDrag({ x: from, y: 160 }, ETextDrawKind.TEXT);
+
+      drag.move({ x: to, y: 60 }, { ...NONE, mod: true });
+
+      expect(seen()).toMatchObject({ x: 50, width: 100 });
+      expect(Math.abs(seen().y - 60)).toBeLessThanOrEqual(0.5);
+
+      drag.cancel();
+    }
+  });
+
   it("should give a text no limit while it is drawn too narrow for a letter", () => {
     const drag = createDrawDrag({ x: 50, y: 60 }, ETextDrawKind.TEXT);
 
@@ -180,6 +193,20 @@ describe("a drag that draws", () => {
     drag.move({ x: 51, y: 61 }, NONE);
 
     expect(last()).toMatchObject({ position: { x: 50, y: 60 }, textSize: { x: 64, y: 64 } });
+  });
+
+  it("should show what is drawn, though one that had its name was hidden", () => {
+    useDocumentStore.getState().setHidden(["TextDraw1", "TextDraw2"], true);
+
+    const drag = createDrawDrag({ x: 50, y: 60 }, ETextDrawKind.BOX);
+
+    drag.move({ x: 100, y: 100 }, NONE);
+    drag.end();
+    expect(last().id).toBe("TextDraw1");
+
+    placeTextDraw({ x: 50, y: 60 }, ETextDrawKind.BOX, true);
+    expect(last().id).toBe("TextDraw2");
+    expect([...useDocumentStore.getState().hidden]).toEqual([]);
   });
 
   it("should make it for whom the settings have new TextDraws made for", () => {
