@@ -11,7 +11,7 @@ import { canvasToWindow, property, readSelection, readSteps, setTextDraws } from
 import { pullGuide, readGuides, rulerToWindow } from "./helpers/guide.helper.ts";
 import { activeRow, menuField, menuRow, openMenu } from "./helpers/menu.helper.ts";
 import { readPixels } from "./helpers/pixels.helper.ts";
-import { openEditor, pickFromDocumentMenu, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
+import { openEditor, pickFromDocumentMenu, saveStatus, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
 import { readStage, readStageCursor } from "./helpers/stores.helper.ts";
 import { clickCanvas, dragCanvas, readTextDraw } from "./helpers/tool.helper.ts";
 
@@ -148,6 +148,20 @@ test.describe("the guides", () => {
     await page.mouse.up();
     expect(await readGuides(page)).toEqual([]);
     expect(await readTextDraw(page, "Panel")).toMatchObject({ position: { x: 100, y: 100 } });
+  });
+
+  test("stay where they are as they are dragged along themselves from beside their line, which is no step", async ({ page }) => {
+    await pullGuide(page, "left", { x: 360, y: 60 });
+
+    const steps = await readSteps(page);
+    const { x, y } = await canvasToWindow(page, { x: 360, y: 20 });
+
+    await page.mouse.move(x + 3, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 3, y + 40, { steps: 4 });
+    await page.mouse.up();
+    expect(await readGuides(page)).toEqual(["x 360"]);
+    expect(await readSteps(page)).toBe(steps);
   });
 
   test("have what is dragged and resized catch on them, while they show and unless Control is held", async ({ page }) => {
@@ -360,5 +374,20 @@ test.describe("the guides, in a file", () => {
     expect(await readGuides(page)).toEqual([]);
     await open("guided.satd.json");
     expect(await readGuides(page)).toEqual(["x 360", "y 60"]);
+  });
+
+  test("are as many as were saved where one lies on another, and the project is as its file has it", async ({ page }) => {
+    await withoutFilePickers(page);
+    await openEditor(page);
+    await pullGuide(page, "left", { x: 360, y: 60 });
+    await pullGuide(page, "left", { x: 400, y: 60 });
+    await dragCanvas(page, { x: 400, y: 30 }, { x: 360, y: 30 });
+    expect(await readGuides(page)).toEqual(["x 360", "x 360"]);
+
+    await Promise.all([page.waitForEvent("download"), page.keyboard.press("ControlOrMeta+s")]);
+    await waitUntilSaved(page);
+    await page.reload();
+    await expect.poll(() => readGuides(page)).toEqual(["x 360", "x 360"]);
+    await expect(saveStatus(page)).toHaveText("Saved to Untitled.satd.json");
   });
 });
