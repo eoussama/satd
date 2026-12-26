@@ -73,6 +73,12 @@ describe("the layers panel", () => {
     expect(screen.getByRole("tab", { name: /Issues/ }).textContent).toBe("Issues");
   });
 
+  it("should say how many TextDraws there are at the end of its header", () => {
+    panel();
+
+    expect(document.querySelector("[data-slot=layer-count]")?.textContent).toBe("TextDraws: 1");
+  });
+
   it("should keep the list that is not shown as it was left", () => {
     panel();
     fireEvent.click(screen.getByRole("tab", { name: /Issues/ }));
