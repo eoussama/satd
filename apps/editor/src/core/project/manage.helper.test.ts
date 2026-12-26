@@ -31,6 +31,7 @@ import { readPicture, writePicture } from "../storage/pictures.helper.ts";
 import { toProjectRecord, writeProject } from "../storage/projects.helper.ts";
 import { readTie } from "../storage/ties.helper.ts";
 import { closeTab } from "../tabs/closing.helper.ts";
+import { goToTab } from "../tabs/going.helper.ts";
 import { releaseProject } from "../window/hold.helper.ts";
 import { hasUnkeptChanges, keepProject } from "./autosave.helper.ts";
 import { duplicateProject, removeProject, switchProject } from "./manage.helper.ts";
@@ -530,6 +531,32 @@ describe("what is done with the projects", () => {
       await vi.waitFor(() => expect(useProjectStore.getState().id).toBe(id));
 
       expect(useDocumentStore.getState().history.present.state.textdraws).toHaveLength(1);
+    });
+
+    it("should delete that one and nothing of another whose tab is gone to while it is being deleted", async () => {
+      await seedBoth();
+      await goToTab("two");
+      add("c");
+      await goToTab("one");
+
+      const removing = removeProject();
+
+      // The browser is still keeping the last of the one that goes.
+      await Promise.resolve();
+      await Promise.resolve();
+      await goToTab("two");
+      await removing;
+
+      expect(tabs()).toEqual(["Menu"]);
+      expect(useProjectStore.getState().id).toBe("two");
+      expect(useDocumentStore.getState().history.past).toHaveLength(1);
+      expect(useDocumentStore.getState().history.present.state.textdraws).toHaveLength(2);
+      expect(kept("one")).toBeUndefined();
+
+      await keepProject();
+
+      expect(hasUnkeptChanges()).toBe(false);
+      expect(kept("two")).toBeDefined();
     });
   });
 

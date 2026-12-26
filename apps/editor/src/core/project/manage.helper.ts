@@ -20,8 +20,9 @@ import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { deleteProject, readProjectRecord, toProjectRecord, writeProject, writeProjectRecord } from "../storage/projects.helper.ts";
 import { deleteTie } from "../storage/ties.helper.ts";
 import { openClosed, takeTabOut } from "../tabs/closing.helper.ts";
-import { goToTab, readPlace } from "../tabs/going.helper.ts";
+import { goToTab } from "../tabs/going.helper.ts";
 import { endWork } from "../tabs/show.helper.ts";
+import { changeKeeping, findWork } from "../tabs/work.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { createId } from "../utils/id.ts";
 import { claimProject } from "../window/claim.helper.ts";
@@ -235,18 +236,25 @@ export async function removeProject(): Promise<void> {
   // Whatever was being kept of the project is kept first, so that nothing writes it back once it is gone.
   await keepEveryChange(id);
 
-  const { kept: mark, file, open, settle, forget } = useProjectStore.getState();
-  const kept = isProjectKept();
-  const index = readPlace();
+  // Another tab can be gone to as this one goes, so all of it is about the project by its id.
+  const work = findWork(id);
+
+  if (work === null) {
+    return;
+  }
+
+  const { kept: mark, file } = work.project;
+  const kept = isProjectKept(id);
+  const index = useTabsStore.getState().tabs.findIndex(tab => tab.id === id);
   const record = toProjectRecord(id, project, listed?.updatedAt ?? Date.now());
 
   // From here on nothing of the project is kept, whatever changes.
-  open(id);
+  changeKeeping(id, { away: null, file: null, kept: null });
 
   const [error] = kept ? await deleteProject(id) : [null];
 
   if (error !== null) {
-    settle(mark ?? readProjectMark(), file);
+    changeKeeping(id, { file, kept: mark ?? readProjectMark(work) });
     notify(`${name} could not be deleted. ${error.message}`, { tone: EToastTone.ERROR });
 
     return;
@@ -255,7 +263,7 @@ export async function removeProject(): Promise<void> {
   const picture = await takePicture(id);
 
   await deleteTie(id);
-  forget(id);
+  useProjectStore.getState().forget(id);
 
   await takeTabOut(id, false);
 
