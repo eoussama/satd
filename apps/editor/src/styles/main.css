@@ -131,6 +131,18 @@
    the editor gives the focus to by itself, so a nudge would frame the canvas. A field shows one whenever it is typed in. */
 @custom-variant focus-visible (&:focus-visible:is(:where(input, textarea), :where([data-keyboard] *)));
 
+/* Where the frame of the focus lies and what color it has are for the one thing they are set on, and not for what is in it */
+@property --frame-offset {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: -1px;
+}
+
+@property --frame-color {
+  syntax: "*";
+  inherits: false;
+}
+
 /* The frame of what has the focus: two pixels, over the edge of the control and one pixel around it. It is an outline, which a system
    that draws with colors of its own draws too. What fills its room to the edge has it inside, and what is filled itself has it further out,
    with `--frame-offset`. */
@@ -139,7 +151,7 @@
 
   @variant focus-visible {
     outline: 2px solid var(--frame-color, var(--ring));
-    outline-offset: var(--frame-offset, -1px);
+    outline-offset: var(--frame-offset);
   }
 }
 
