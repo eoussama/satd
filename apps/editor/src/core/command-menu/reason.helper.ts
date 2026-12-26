@@ -13,6 +13,7 @@ import { EAlignTarget } from "../enums/align-target.enum.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { EOutlineReason } from "../enums/outline-reason.enum.ts";
+import { hasLayers } from "../layers/search.helper.ts";
 import { readOutlineReason } from "../view/mode.helper.ts";
 
 
@@ -116,7 +117,7 @@ const REASONS: Readonly<Partial<Record<TCommand, () => string>>> = {
   [ECommand.UNDO]: () => "There is nothing to undo",
   [ECommand.REDO]: () => "There is nothing to redo",
   [ECommand.SELECT_ALL]: () => "Everything that can be is selected, or there is nothing",
-  [ECommand.FIND_LAYER]: () => "There is no TextDraw to find",
+  [ECommand.FIND_LAYER]: () => hasLayers() ? "A dialog is open over the layers" : "There is no TextDraw to find",
   [ECommand.EDIT_CONTENT]: () => explainNothing() ?? "One TextDraw is edited at a time",
   [ECommand.RENAME]: () => explainNothing() ?? "A name is given to one TextDraw",
   [ECommand.DISTRIBUTE_HORIZONTALLY]: () => explainSelection() ?? explainDistribute(),

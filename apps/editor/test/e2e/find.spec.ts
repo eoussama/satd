@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 
 import { layer, property, readSelection, readSteps, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
 import { command } from "./helpers/menu.helper.ts";
-import { pickFromDocumentMenu, waitUntilSaved } from "./helpers/project.helper.ts";
+import { closeSettings, openSettings, pickFromDocumentMenu, waitUntilSaved } from "./helpers/project.helper.ts";
 import { clickCanvas } from "./helpers/tool.helper.ts";
 
 
@@ -187,6 +187,26 @@ test.describe("finding a layer", () => {
     await page.keyboard.press("Escape");
     await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
     await command(page, "find a layer", /^Find a layer/);
+    await expect(field).toBeFocused();
+  });
+
+  test("leaves its shortcut to a field of code, which has a search of its own, and rests under a dialog", async ({ page }) => {
+    const field = page.getByRole("searchbox", { name: "Find a layer" });
+
+    await page.keyboard.press("ControlOrMeta+j");
+    await expect(page.locator("[data-slot=sheet-field] .cm-content")).toBeFocused();
+    await page.keyboard.press("ControlOrMeta+f");
+    await expect(page.locator("[data-slot=sheet-field] .cm-search")).toBeVisible();
+    await expect(field).not.toBeFocused();
+    await page.keyboard.press("Escape");
+
+    // The page behind a dialog is hidden from whoever goes by names.
+    await openSettings(page, "Editor");
+    await page.keyboard.press("ControlOrMeta+f");
+    await expect(page.locator("[data-slot=layer-search] input")).not.toBeFocused();
+    await closeSettings(page);
+    await page.getByRole("application", { name: "Canvas" }).focus();
+    await page.keyboard.press("ControlOrMeta+f");
     await expect(field).toBeFocused();
   });
 

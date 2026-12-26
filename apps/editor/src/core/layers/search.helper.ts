@@ -104,6 +104,16 @@ export function readLayerSearch(): string {
 
 /**
  * @description
+ * Check if there is anything to find, in the list or for what is searched for in it already
+ *
+ * @returns True if there is, false otherwise
+ */
+export function hasLayers(): boolean {
+  return useDocumentStore.getState().history.present.state.textdraws.length > 0 || readLayerSearch() !== "";
+}
+
+/**
+ * @description
  * Read which TextDraws the list of layers shows while it has the keys and something is searched for in it.
  * What is done to all of the list from there, as selecting all of it, is done to those.
  *
