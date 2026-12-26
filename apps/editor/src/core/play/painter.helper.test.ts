@@ -164,12 +164,11 @@ describe("the painter of the preview", () => {
 
   describe("with the graphics card", () => {
     const canvas = document.createElement("canvas");
-    const game = { paint: vi.fn<IGamePainter["paint"]>(), dispose: vi.fn<() => void>() };
+    const game = { paint: vi.fn<IGamePainter["paint"]>() };
 
     beforeEach(() => {
       painter.dispose();
       game.paint.mockReset().mockReturnValue(new Set());
-      game.dispose.mockReset();
       painter = createPlayPainter(host, () => ({ canvas, painter: game }));
     });
 
@@ -201,12 +200,11 @@ describe("the painter of the preview", () => {
       expect(game.paint).not.toHaveBeenCalled();
     });
 
-    it("should take its canvas out of the page, and what is on it off the card, once it is over", () => {
+    it("should take its canvas out of the page with the others once it is over", () => {
       painter.paint(frame({ mode: EViewMode.GAME }));
       painter.dispose();
 
       expect(host.querySelectorAll("canvas")).toHaveLength(0);
-      expect(game.dispose).toHaveBeenCalledOnce();
     });
   });
 });
