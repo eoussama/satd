@@ -20,6 +20,7 @@ import { useMenuStore } from "../state/menu.state.ts";
 import { useModelStore } from "../state/model.state.ts";
 import { useNoticeStore } from "../state/notice.state.ts";
 import { usePictureStore } from "../state/picture.state.ts";
+import { usePlayStore } from "../state/play.state.ts";
 import { usePreviewStore } from "../state/preview.state.ts";
 import { useProjectStore } from "../state/project.state.ts";
 import { usePropertiesStore } from "../state/properties.state.ts";
@@ -45,7 +46,7 @@ beforeEach(() => useModelStore.getState().know(findCatalogModel));
 // Each test starts from an editor nobody has touched: nothing rendered, nothing kept in the browser, nothing known of the editor as an app,
 // an empty document with nothing to undo, the default settings, the dark look, a view nobody has moved, the pointer off the stage, over no TextDraw and dragging nothing,
 // nothing told to a screen reader, the layers panel on its list, nothing asked of the properties panel, no issue found, the settings dialog closed, nothing asked,
-// nothing used from the command menu,
+// nothing used from the command menu, the preview as it first opens,
 // a project the browser keeps nothing of, exported as every new one is and written as no text and no code yet, no code to import, nothing known of the user's game and of no model preview,
 // no notice sent away, no picture behind the TextDraws, no custom model, and a browser without WebGL2.
 afterEach(() => {
@@ -67,6 +68,7 @@ afterEach(() => {
   useIssuesStore.setState(useIssuesStore.getInitialState(), true);
   useDialogStore.setState(useDialogStore.getInitialState(), true);
   useMenuStore.setState({ used: [], sprites: [] });
+  usePlayStore.setState(usePlayStore.getInitialState(), true);
   useProjectStore.setState(useProjectStore.getInitialState(), true);
   useExportStore.setState(useExportStore.getInitialState(), true);
   useImportStore.setState(useImportStore.getInitialState(), true);

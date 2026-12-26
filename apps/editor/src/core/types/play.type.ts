@@ -81,7 +81,7 @@ export interface IPlayClick {
 
   /**
    * @description
-   * How many clicks there were since the preview opened, this one included, which tells two clicks on one TextDraw apart
+   * How many clicks the script was told of one after the other, this one included, which tells two clicks on one TextDraw apart
    */
   readonly count: number;
 }
