@@ -11,6 +11,7 @@ import { useProjectStore } from "../../../state/project.state.ts";
 import { useTabsStore } from "../../../state/tabs.state.ts";
 import { createFakeIndexedDb } from "../../../test/indexeddb.ts";
 import { openTabs, readOnTab, readTabNames } from "../../../test/tabs.ts";
+import { recordToasts } from "../../../test/toasts.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import TabStrip from "./TabStrip.tsx";
 
@@ -123,6 +124,25 @@ describe("the strip of tabs", () => {
     await vi.waitFor(() => expect(tab("two").getAttribute("aria-selected")).toBe("true"));
 
     expect(document.activeElement).toBe(document.querySelector("[data-slot=canvas]"));
+  });
+
+  it("should say once of a project that cannot be read that it is not, for the press and the click it makes", async () => {
+    const { stop: end, toasts } = recordToasts();
+
+    await mount();
+    closeDatabase();
+    vi.stubGlobal("indexedDB", undefined);
+    fireEvent.pointerDown(tab("two"), { button: 0, pointerType: "mouse" });
+    await vi.waitFor(() => expect(toasts).toHaveLength(1));
+    fireEvent.pointerUp(window);
+    fireEvent.click(tab("two"), { detail: 1 });
+    await Promise.resolve();
+
+    expect(useTabsStore.getState().going).toBeNull();
+    expect(toasts).toHaveLength(1);
+    expect(readTabNames()).toEqual(["one", "two", "three"]);
+
+    end();
   });
 
   it("should wait for a tap of a finger to be one, which may be scrolling the strip", async () => {

@@ -83,6 +83,7 @@ function TabStrip(): JSX.Element {
   const listRef = useRef<HTMLDivElement>(null);
   const originRef = useRef<TNullable<HTMLElement>>(null);
   const middleRef = useRef<TNullable<HTMLElement>>(null);
+  const pressedRef = useRef<TNullable<HTMLElement>>(null);
 
   useLayoutEffect(() => {
     if (scrollerRef.current !== null) {
@@ -129,10 +130,13 @@ function TabStrip(): JSX.Element {
   const onPointerDown = (event: PointerEvent<HTMLDivElement>): void => {
     const tab = findTab(event.target);
 
+    pressedRef.current = null;
+
     if (tab === null || event.button !== 0 || event.ctrlKey || event.pointerType === "touch" || (event.target as Element).closest("[data-tab-close]") !== null) {
       return;
     }
 
+    pressedRef.current = tab;
     void goToTab(tab.dataset.tab ?? "");
 
     if (listRef.current !== null && scrollerRef.current !== null) {
@@ -179,7 +183,8 @@ function TabStrip(): JSX.Element {
 
   /**
    * @description
-   * Close the tab whose cross is clicked, and go to one that is clicked elsewhere, which only a finger and a screen reader have not gone to by then
+   * Close the tab whose cross is clicked, and go to one that is clicked elsewhere, which only a finger and a screen reader have not gone to by then:
+   * one that could not be read as it was pressed is not read again, which would be said twice
    *
    * @param event - The click
    */
@@ -194,7 +199,7 @@ function TabStrip(): JSX.Element {
     if ((event.target as Element).closest("[data-tab-close]") !== null) {
       close(tab);
     }
-    else {
+    else if (event.detail === 0 || pressedRef.current !== tab) {
       void goToTab(tab.dataset.tab ?? "");
     }
   };
