@@ -11,6 +11,7 @@ import { fromHsv, toCssColor, toHsv } from "../../../core/color/color.helper.ts"
 import { SWATCHES } from "../../../core/consts/color.const.ts";
 import { cn } from "../../../core/utils/cn.ts";
 import { useTrackDrag } from "../../../hooks/track-drag.hook.ts";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 
 
 
@@ -180,16 +181,23 @@ function ColorPicker(props: IColorPickerProps): JSX.Element {
       <ul aria-label="Game colors" className="flex justify-between">
         {SWATCHES.map(swatch => (
           <li key={swatch.title} className="flex">
-            <button
-              type="button"
-              title={`${swatch.title}, ${formatHexColor(swatch.color)}`}
-              aria-label={`${swatch.title}, ${formatHexColor(swatch.color)}`}
-              aria-pressed={swatch.color === color}
-              className="relative size-6 overflow-hidden rounded-sm border border-input bg-checker hover:border-muted-foreground focus-frame aria-pressed:border-foreground"
-              onClick={() => onPick(swatch.color)}
-            >
-              <span className="absolute inset-0" style={{ backgroundColor: toCssColor(swatch.color) }} />
-            </button>
+            <Tooltip>
+              <TooltipTrigger
+                render={(
+                  <button
+                    type="button"
+                    aria-label={`${swatch.title}, ${formatHexColor(swatch.color)}`}
+                    aria-pressed={swatch.color === color}
+                    className="relative size-6 overflow-hidden rounded-sm border border-input bg-checker hover:border-muted-foreground focus-frame aria-pressed:border-foreground"
+                    onClick={() => onPick(swatch.color)}
+                  />
+                )}
+              >
+                <span className="absolute inset-0" style={{ backgroundColor: toCssColor(swatch.color) }} />
+              </TooltipTrigger>
+
+              <TooltipContent>{`${swatch.title}, ${formatHexColor(swatch.color)}`}</TooltipContent>
+            </Tooltip>
           </li>
         ))}
       </ul>
