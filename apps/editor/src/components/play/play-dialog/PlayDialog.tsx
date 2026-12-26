@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 
+import { findLastFocus } from "../../../core/command-menu/field.helper.ts";
 import { PLAY_PART } from "../../../core/consts/part.const.ts";
 import { findFirstFocus } from "../../../core/dialog/focus.helper.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
@@ -25,6 +26,7 @@ function PlayDialog(): JSX.Element {
       <DialogContent
         data-ground="dark"
         initialFocus={findFirstFocus}
+        finalFocus={findLastFocus}
         showCloseButton={false}
         overlayClassName="hidden"
         className="top-0 left-0 flex h-full max-h-none w-full max-w-none translate-none flex-col gap-0 overflow-hidden rounded-none border-0 bg-surround p-0 text-foreground shadow-none in-data-command-menu-open:opacity-100 sm:max-w-none"
