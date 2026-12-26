@@ -102,6 +102,13 @@ describe("what the code keeps a TextDraw in", () => {
     expect(first("td = CreatePlayerTextDraw(playerid, 1.0, 2.0, \"A\");\nfor (new i; i < 5; i++) PlayerTextDrawShow(i, td);")).toMatchObject({ player: "playerid", setter: null });
   });
 
+  it("should not take one it is set for in a loop behind the setters for the one it is set for", () => {
+    const source = "td[playerid] = CreatePlayerTextDraw(playerid, 1.0, 2.0, \"A\");\nPlayerTextDrawFont(playerid, td[playerid], 2);\nfor (new i; i < 5; i++) PlayerTextDrawColor(i, td[i], 5);";
+
+    expect(first(source)).toMatchObject({ player: "playerid", setter: null });
+    expect(first(source.replace("PlayerTextDrawColor(i, td[i], 5)", "PlayerTextDrawFont(i, td[i], 3)").replace("playerid, td[playerid], 2", "id, td[id], 2"))).toMatchObject({ player: "playerid", setter: "id" });
+  });
+
   describe("its declaration", () => {
     it("should be a statement of its own, whatever stands beside it in the code", () => {
       const source = "static stock\n\tText:a, // one\n\tText:b[2],\n\tc;\na = TextDrawCreate(1.0, 2.0, \"A\");\nb[0] = TextDrawCreate(1.0, 2.0, \"B\");\nc = TextDrawCreate(1.0, 2.0, \"C\");";

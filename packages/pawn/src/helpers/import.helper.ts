@@ -572,7 +572,7 @@ function findApplied(draft: IDraft): Set<IPawnInvocation> {
  * @description
  * Tell what the code keeps a TextDraw in, as far as the calls that are for it tell.
  * The player it is set for is told beside the one it is created for only where the function that creates it writes the two another way,
- * in a setter or in the handle. In another function the player goes by whatever that one calls it.
+ * in every setter or in the handle. In another function the player goes by whatever that one calls it, as in a loop behind the setters.
  *
  * @param code - The code being read
  * @param draft - The TextDraw on its way out of the code
@@ -581,8 +581,8 @@ function findApplied(draft: IDraft): Set<IPawnInvocation> {
 function toKept(code: ICode, draft: IDraft): IPawnKept {
   const { handle, invocation, players, turn } = draft;
   const player = toPlayer(invocation);
-  const setters = draft.calls.filter(([other]) => other.block === invocation.block && other.native.property !== null).map(([other]) => toPlayer(other));
-  const setter = setters.find(other => other.length > 0 && toKey(other) !== toKey(player)) ?? [];
+  const setters = draft.calls.filter(([other]) => other.block === invocation.block && other.native.property !== null).map(([other]) => toPlayer(other)).filter(other => other.length > 0);
+  const [setter = []] = setters.some(other => toKey(other) === toKey(player)) ? [] : setters;
   const index = handle.use.indexes.find((text, at) => players.has(at) && text !== handle.use.player) ?? null;
 
   return {
