@@ -118,7 +118,7 @@ describe("what a screen reader is told of what changes", () => {
     expect(hear()).toBe("Now per-player");
 
     useDocumentStore.getState().change("Change color", document => ({ ...document, textdraws: document.textdraws.map(textdraw => textdraw.id === "A" ? { ...textdraw, color: 0xFF0000FF } : textdraw) }));
-    expect(hear()).toBe("Change color");
+    expect(hear()).toBe("Done: change color");
   });
 
   it("should be what was added, deleted, renamed, and taken back or done again", () => {
@@ -179,18 +179,20 @@ describe("what a screen reader is told of what changes", () => {
     expect(hear()).toBe("Moved to 15, 20");
   });
 
-  it("should leave to a field what is changed in it, and to a list what is selected in it, but not a step that is taken back", () => {
-    document.body.innerHTML = "<input><div role='listbox' tabindex='0'></div>";
+  it("should leave to a field what is changed in it, to a list what is selected in it and to a choice what it sets, but not a step that is taken back", () => {
+    document.body.innerHTML = "<input><div role='listbox' tabindex='0'><button role='option'></button></div>";
     document.querySelector<HTMLElement>("[role=listbox]")?.focus();
     useDocumentStore.getState().select(["A"]);
     expect(hear()).toBeNull();
 
-    document.querySelector("input")?.focus();
-    useDocumentStore.getState().change("Move", document => shiftTextDraws(document, ["A"], { x: 5, y: 0 }));
-    expect(hear()).toBeNull();
+    for (const says of ["input", "[role=option]"]) {
+      document.querySelector<HTMLElement>(says)?.focus();
+      useDocumentStore.getState().change("Move", document => shiftTextDraws(document, ["A"], { x: 5, y: 0 }));
+      expect(hear()).toBeNull();
+    }
 
     useDocumentStore.getState().undo();
-    expect(hear()).toBe("Undid move. Moved to 10, 20");
+    expect(hear()).toBe("Undid move. Moved to 15, 20");
   });
 
   it("should be nothing once the watching stops", () => {

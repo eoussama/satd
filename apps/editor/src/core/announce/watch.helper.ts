@@ -14,9 +14,9 @@ import { describeChange } from "./change.helper.ts";
 
 /**
  * @description
- * What says by itself what is done with it: a field, and a control that shows a value or whether it is on
+ * What says by itself what is done with it: a field, a control that shows a value or whether it is on, and one of several to choose from
  */
-const SAYS_ITS_VALUE = "input, textarea, [contenteditable='true'], [role='slider'], [role='switch'], [role='combobox'], [aria-pressed]";
+const SAYS_ITS_VALUE = "input, textarea, [contenteditable='true'], [role='slider'], [role='switch'], [role='combobox'], [role='option'], [aria-pressed]";
 
 /**
  * @description

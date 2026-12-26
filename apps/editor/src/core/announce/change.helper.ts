@@ -82,7 +82,7 @@ function describeMembers(before: ReadonlyArray<ITextDraw>, after: ReadonlyArray<
  * @description
  * Tell what changed of the TextDraws that are selected: where they are, how large they are, how the model of a preview is turned and how near it is,
  * their place in the order they are drawn in, or their scope.
- * Any other change is told of by the name of its step.
+ * Any other change is told of as done by the name of its step, which is written as what to do.
  *
  * @param before - The moment before
  * @param after - The moment after
@@ -138,7 +138,13 @@ function describeEdits(before: IMoment, after: IMoment, layout: IScreenLayout): 
     parts.push(`At a zoom of ${formatNumber(zoom)}`);
   }
 
-  return parts.length > 0 ? parts.join(". ") : undoLabel(after.history);
+  if (parts.length > 0) {
+    return parts.join(". ");
+  }
+
+  const step = undoLabel(after.history);
+
+  return step === null ? null : `Done: ${step.toLowerCase()}`;
 }
 
 /**
